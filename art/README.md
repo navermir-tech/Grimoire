@@ -37,6 +37,7 @@
 - 축 위 점을 합친 lathe 면은 같은 꼭짓점을 두 번 든다 — `Kit.add` 가 거른다(블렌더 「Mesh is not valid」, glTF 가 메시를 버림).
 - 블렌더 +Y → 언리얼 −Y(가져오기 로그 「축 검사」). 비대칭 조각은 배치 때 yaw 로 맞춘다.
 - 미리보기(`--preview`)는 EEVEE — 워크벤치는 `-b` 에서 죽는다.
+- **Tripo 외관**(2026-11-19): `art/env/tower-exterior-tripo/` — 입력 그림 · Tripo GLB · 검토 렌더. GLB 검토는 `blender -b --factory-startup -P art/tools/inspect_glb.py -- <glb> <폴더> [목표 높이 m]`(크기 · 기준점 · 면 수 JSON + 앞 · 옆 · 뒤 · 위 · 비스듬 렌더). 스크립트가 경로를 절대 경로로 바꾼다 — 상대 경로 그대로면 블렌더가 렌더를 드라이브 뿌리(`C:\art\…`)에 저장한다.
 
 ## 캐릭터 의상 (커스터마이징 R39)
 

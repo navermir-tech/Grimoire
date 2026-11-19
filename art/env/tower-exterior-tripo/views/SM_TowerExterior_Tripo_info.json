@@ -1,0 +1,58 @@
+{
+ "file": "SM_TowerExterior_Tripo.glb",
+ "objects": 1,
+ "triangles": 1894046,
+ "vertices": 1031127,
+ "bounds_min": [
+  -0.2823,
+  -0.3015,
+  0.0
+ ],
+ "bounds_max": [
+  0.2823,
+  0.3015,
+  0.9847
+ ],
+ "size": [
+  0.5645,
+  0.6029,
+  0.9847
+ ],
+ "origin_offset_from_base_center": [
+  -0.0,
+  -0.0,
+  -0.0
+ ],
+ "materials": [
+  "tripo_material_8caee7f4-7c7e-43f9-a5b3-2f5504ef9eb1"
+ ],
+ "images": [
+  {
+   "name": "cf95238b-f3b0-4ce2-b3b1-a87929f7dc04_basecolor.jpg",
+   "size": [
+    4096,
+    4096
+   ]
+  },
+  {
+   "name": "cf95238b-f3b0-4ce2-b3b1-a87929f7dc04_normal.png",
+   "size": [
+    4096,
+    4096
+   ]
+  },
+  {
+   "name": "cf95238b-f3b0-4ce2-b3b1-a87929f7dc04_rm.jpg",
+   "size": [
+    4096,
+    4096
+   ]
+  }
+ ],
+ "scale_for_target_height": 27.8263,
+ "size_at_target_height_m": [
+  15.71,
+  16.78,
+  27.4
+ ]
+}
