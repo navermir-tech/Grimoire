@@ -142,6 +142,7 @@ $env:GRIM_TOWER_ART_REVERT = "1"; & $Cmd "$PWD\Grimoire.uproject" -run=pythonscr
 
 사용자 지시: 「마탑 외관을 먼저 해보자. 범위를 축소해서」 — 탑 **외관 하나만** Tripo Studio 웹(이미지 → 3D)으로 만들어 블렌더에서 봤다. **언리얼 가져오기 · 배치는 아직 안 했다**(다른 세션이 합치기 · 성능 측정 중).
 
+- **Tripo Studio 유료 플랜(2026-11-19)으로 생성**(계정 메뉴에 「Pro」 표시). 커뮤니티(다른 사람이 만든) 모델은 쓰지 않고 우리 콘셉트로 직접 만든다.
 - 입력: 콘셉트 `tower-exterior.jpg` 에서 탑만 잘라 키운 그림 한 장(`art/env/tower-exterior-tripo/tower-exterior-input.png`, 배경 그대로 — Tripo 가 오려 낸다).
 - 설정: HD 모델 · H3.1 최고 품질 · 기본값, **55 크레딧**(564 → 509). 내보내기 GLB · 텍스처 4K 는 크레딧이 들지 않았다.
 - 결과: `art/env/tower-exterior-tripo/SM_TowerExterior_Tripo.glb`(69 MB) — 메시 1 · 삼각형 **1,894,046** · 꼭짓점 1,031,127 · 재질 1(색 · 노멀 · 거칠기/금속 4K 각 1장, 자동 UV 아틀라스). 크기 0.56 × 0.60 × 0.98(단위 없음, 높이 약 1) · 기준점은 바닥 가운데 · 정면(현관)이 −Y(블렌더) = 언리얼 +Y 쪽 — 배치 때 yaw 로 맞춘다.
