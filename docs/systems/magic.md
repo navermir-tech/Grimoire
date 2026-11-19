@@ -30,7 +30,7 @@ ASC 는 **플레이어는 `AGrimPlayerState`**, **생물은 `AGrimCreature` 자�
 | `Circle` | 필요 서클 1~10. 배울 때 · 시전할 때 확인 |
 | `AbilityClass` | 비우면 공용 `UGrimSpellAbility` |
 | `ManaCost` · `ChannelManaPerSecond` · `Cooldown` · `CooldownTag` | 시전 비용 · 누르는 동안 초당 비용(Stream 만, Q19) · 쿨다운(`Cooldown.Spell.*`, 마법마다 달라야 서로 막지 않음) |
-| `CastMontage` · `CastWindup` · `bChanneled` | 시전 동작(연출 쪽이 Cast 큐에서 재생) · 입력부터 실제 발사까지 초 · 누르고 있는 동안 지속 |
+| `CastMontage` · `CastWindup` · `bChanneled` | 시전 동작(연출 쪽이 Cast 큐에서 재생) · 입력부터 실제 발사까지 초(시전 시간 — 0.25초 아래는 즉발로 본다, 지침이면 그 이상만 ×1.3: `UGrimSpellAbility::GetCastTime`) · 누르고 있는 동안 지속 |
 | `Delivery` | `Bolt` · `Stream` · `Cone` · `Beam` · `Lob`(열거형만, Bolt 로 처리) — [투사체 · 시전 감각](./spell-feel#전달-방식-delivery-다시-정의) |
 | `Radius` · `Range` | 판정 반지름(Bolt 구 · Stream 구간 스윕 · Beam 스윕) · 사거리(조준 트레이스 · 락온 거리 · Bolt 수명) |
 | `ProjectileClass` · `BoltSpeed` · `HomingStrength` | Bolt: 비우면 `AGrimSpellProjectile` · 속도 · 락온 대상 유도(초당 최대 회전 각, 0 = 없음) |
@@ -83,7 +83,7 @@ ASC 는 **플레이어는 `AGrimPlayerState`**, **생물은 `AGrimCreature` 자�
 2. `UGrimSpellAbility`(InstancedPerActor · LocalPredicted):
    - `CanActivateAbility` — 정의 있음 · 완드 있음(장비 완드 칸이 비었거나 부러졌으면 없음 — 기본 공격 입력은 주먹질, Q71 · Q22) · `Circle` ≥ 정의의 서클 · 쿨다운 · 비용. 막히면 [마법 실패 알림](#마법-실패-알림-q64)이 까닭을 알린다.
    - `CommitAbility` — 비용 `UGrimGE_SpellCost`(즉시, `Mana += SetByCaller.Magic.ManaCost`), 쿨다운 `UGrimGE_SpellCooldown`(지속 `SetByCaller.Magic.Cooldown` 초, `CooldownTag` 를 Spec 의 `DynamicGrantedTags` 로). 클라이언트도 예측 적용한다.
-   - 완드 · 숙련도 보정: 비용 = `ManaCost × (1 − ManaEfficiency) × 숙련도 ManaCostMultiplier`, 쿨다운 = `Cooldown × 숙련도 CooldownMultiplier ÷ CastSpeed`(`GrimMagicMath` · [숙련도](#숙련도-q26)). 누르는 마법은 시작할 때 `ManaCost` + 첫 판정 몫이 있어야 한다.
+   - 완드 · 숙련도 보정: 비용 = `ManaCost × (1 − ManaEfficiency) × 숙련도 ManaCostMultiplier`, 쿨다운 = `Cooldown × 숙련도 CooldownMultiplier ÷ CastSpeed`(`GrimMagicMath` · [숙련도](#숙련도-q26)). 이름은 `CastSpeed`(시전 속도)지만 코드는 **쿨다운**을 나눈다 — 스펙의 말뜻(시전 속도 = 시전 시간이 있는 마법의 시전 시간, 쿨다운 = 재사용 대기 — Q132)과 다르고, 어느 쪽으로 맞출지는 미결 Q166. 누르는 마법은 시작할 때 `ManaCost` + 첫 판정 몫이 있어야 한다.
 3. 조준 · 네트워크 — 자세한 표는 [투사체 · 시전 감각 — 네트워크](./spell-feel#네트워크-—-내-화면에서는-즉시):
    - **시전자(로컬)**: `UGrimTargetingStatics::FindAimProvider(폰)->GetCurrentAim(사거리)`(Cone 은 `ConeRange`), 제공자가 없으면 카메라 정면 Visibility 트레이스 → `FGrimAimResult`. 원격 클라이언트는 이것을 `FGameplayAbilityTargetData_SingleTargetHit`(TraceStart = 시선 시작, Location = 조준점, Actor = 대상, Item = 모드)로 서버에 보내고, 바로 **Cast 큐(예측)** · Stream 이면 **Channel 큐(예측, 끝나면 거둠)** 를 띄우고, Bolt 면 `CastWindup` 뒤 **가짜 볼트**를 쏜다.
    - **서버**: TargetData 를 받으면 검증(`IsClientAimPlausible` — 시선 시작이 폰 근처, 조준점이 사거리 안, 방향이 폰 조준과 60° 안. 대상은 `CanBeTargetedBy` · 거리를 다시 보고 조준점을 서버에서 다시 구함). 어긋나면 서버 조준(카메라 캐시 · 컨트롤 회전). 그 콜백 안(클라이언트 예측 키 창)에서 같은 Cast · Channel 큐를 실행 → 시전자는 두 번 보지 않는다. 지연 = 핑 ÷ 2 로 `SplitLag` → 남은 Windup 만큼 기다렸다가 판정, 이미 지난 시간은 Bolt 를 앞으로 당김(`CatchUp`, 상한 0.15초).
@@ -98,6 +98,7 @@ ASC 는 **플레이어는 `AGrimPlayerState`**, **생물은 `AGrimCreature` 자�
    - 네 방식 모두 **감지용 영역**(질의 전용이고 아무것도 막지 않는 트리거 상자 — 전투 금지 구역 · 퀘스트 발동 · 서식 구역)은 맞은 것으로 치지 않고 지나간다(`AGrimSpellProjectile::IsSensorComponent`, 2026-11-05 플레이 테스트에서 마법탑 실내 상자에 맞아 몸 앞에서 터지던 버그).
    - 조준점 · 유도: 대상이 있으면 발사 때 대상의 지금 조준점을 다시 읽고 Bolt 는 대상 쪽으로 휜다. **줌인 조준(`Mode = Zoom`)이면 대상이 있어도 따라가지 않고 겨눈 곳으로 곧게**(`UGrimSpellAbility::FollowsTarget`, R24).
 5. 맞은 대상마다 `UGrimSpellAbility::ApplySpellHit`:
+   - **지침 빗나감**(Q132, 2026-11-18): 대상에 ASC 가 있고(생물 · 플레이어) 시전자가 지침(피곤함 50~79)이면 먼저 `RollTiredMiss` — 빗나가면 피해 · 속성 자극 · 숙련도 경험 없이 끝나고 시전자 화면에 「MISS」(`UGrimSpellbookComponent::ClientShowMiss` → `AGrimMissText`). 사물은 늘 맞는다. 시전 시간(`GetCastTime` — 시전 시간 0.25초 이상인 마법만 ×1.3)도 지침을 본다 — [생존 — 피곤함](./survival#피곤함).
    - 대상 ASC(액터 → 폰이면 PlayerState 순으로 찾음)가 있으면 피해 GE 적용. 플레이어끼리는 `bFriendlyFire` 가 아니면 피해 없음. **전투 금지 구역**: 시전자나 대상 ASC 에 `Zone.NoCombat`(마법탑 실내 — `Source/Grimoire/Factions/GrimNoCombatVolume.h` 의 `AGrimNoCombatVolume` 이 붙인다)이 있으면 피해만 막고 속성 자극은 준다(`UGrimSpellAbility::IsCombatBlocked`, 주먹질도 같다). 피해 Spec 은 `SetByCaller.Magic.Damage = Damage × 완드 속성 위력` 과 에셋 태그 `Element.*` · `Spell.*` 를 가진다.
    - `UGrimElementalStatics::ApplyStimulusToActor(대상, Stimulus, 시전 폰)` — 받는 쪽(`IGrimElementalReceiver`)이 있으면 반응 규칙. Magic 은 구현체를 모른다. Cone 은 세기를 거리별 값으로 바꿔 준다.
 
@@ -211,8 +212,8 @@ S,마스터,1500,0.75,0.80,1.0
   - **시전 확정** — `UGrimSpellAbility::BeginAuthorityCast`(서버가 조준을 정한 순간)에서 `AwardCastXP(정의, 조준 대상)`. 누르는 마법(물줄기)은 시작할 때 한 번.
   - **의미 있는 명중** — `ApplySpellHit` 에서 `IsMeaningfulHit` 이면 `AwardHitXP(정의, 맞은 액터)`. 의미 있음 = 조준 종류 적 · 생물(`IGrimTargetable`), 플레이어가 아닌 ASC(협동 플레이어는 아님 — `bFriendlyFire` 면 예외), **이 마법 자극에 맞는 규칙이 있는 속성 사물**(반응 규칙표를 조회만 — 자극을 주기 **전에** 본다. 젖은 양초에 불씨처럼 반응이 없으면 아님).
   - 같은 (마법, 대상) 쌍은 `RepeatWindowSeconds` 안에서 이어 쓸수록 줄어든다(시전 대상 없음 = 「허공」도 한 대상으로 센다). 시전 경험과 명중 경험은 따로 센다(한 번 쏘아 맞히면 둘 다 온전히). 창이 지나면 다시 처음 값.
-- 마나: 비용 = `ManaCost × (1 − 완드 ManaEfficiency) × ManaCostMultiplier × 생존 ManaCostScale`. 누르는 마법의 초당 마나에도 곱한다. 쿨타임 = `Cooldown × CooldownMultiplier ÷ 생존 CastSpeedScale ÷ 완드 CastSpeed`. `UGrimSpellAbility::GetEffectiveManaCost/Cooldown(정의, 완드, 배율)` · `GetCasterMultipliers(정의, ASC)`(숙련도 × 생존) — `CheckCost` · `ApplyCost` · `ApplyCooldown` · `StreamTick` 의 비용 자리에서만 곱한다(전달 방식 코드는 그대로). 클라이언트 예측도 복제된 XP 로 같은 값을 쓴다.
-- 생존 쪽 연결(이름으로 — 없으면 1 · 무시, `[/Script/Grimoire.GrimSpellbookSettings]`): 어트리뷰트 `ManaCostScale`(더위) · `CastSpeedScale`(추위 · 피곤함), 시전 차단 태그 `CastBlockingTags` = `Status.Sleeping` · `Status.Downed` · `State.BuildMode`(마법 · 주먹질 모두), 마법만 막는 `MagicBlockingTags` = `Status.Exhausted`(탈진 — Q116, 기본 공격 입력은 주먹질이 대신 나간다)(`CanActivateAbility`). 감기(`Status.Sick.Cold`)의 「가끔 끊김」은 통합 뒤.
+- 마나: 비용 = `ManaCost × (1 − 완드 ManaEfficiency) × ManaCostMultiplier × 생존 ManaCostScale`. 누르는 마법의 초당 마나에도 곱한다. 쿨타임 = `Cooldown × CooldownMultiplier ÷ 생존 CastSpeedScale ÷ 완드 CastSpeed`(`CastSpeed…` 두 값은 이름과 달리 쿨다운 배율이다 — Q166). `UGrimSpellAbility::GetEffectiveManaCost/Cooldown(정의, 완드, 배율)` · `GetCasterMultipliers(정의, ASC)`(숙련도 × 생존) — `CheckCost` · `ApplyCost` · `ApplyCooldown` · `StreamTick` 의 비용 자리에서만 곱한다(전달 방식 코드는 그대로). 클라이언트 예측도 복제된 XP 로 같은 값을 쓴다.
+- 생존 쪽 연결(이름으로 — 없으면 1 · 무시, `[/Script/Grimoire.GrimSpellbookSettings]`): 어트리뷰트 `ManaCostScale`(더위) · `CastSpeedScale`(추위 — 쿨다운을 늘린다. 피곤함은 Q116 뒤로 쓰지 않는다), 시전 차단 태그 `CastBlockingTags` = `Status.Sleeping` · `Status.Downed` · `State.BuildMode`(마법 · 주먹질 모두), 마법만 막는 `MagicBlockingTags` = `Status.Exhausted`(탈진 — Q116, 기본 공격 입력은 주먹질이 대신 나간다)(`CanActivateAbility`). 감기(`Status.Sick.Cold`)의 「가끔 끊김」은 통합 뒤.
 - 추가 효과: `GetProficiencyExtraEffect(정의)` = `ProficiencyExtraEffect.MaxValue × ExtraEffectScale`.
 - 등급이 오르면 `OnProficiencyGradeUp(마법서, 정의, 등급 번호)` — 서버는 계산 직후, 소유 클라이언트는 FastArray 복제 콜백(처음 받은 값은 기준으로만 삼고 알리지 않는다). HUD 가 알림을 띄운다. 등급은 내려가지 않는다(XP 는 줄지 않는다).
 
@@ -233,7 +234,7 @@ S,마스터,1500,0.75,0.80,1.0
 - 구현: `Source/Grimoire/Magic/GrimWand.h` 의 `AGrimWand`. 장비 액터(복제 · 움직임 복제). M1 모양은 엔진 기본 실린더(가늘게, 길이 35cm).
 - 컴포넌트: `Root`(Scene, 변환 없음 — 소켓에 그대로 붙는다) → `Grip`(손 안에서 쥐는 자세, +X = 완드 끝) → `Mesh`(회전 · 비균일 스케일은 여기만) · `Muzzle`(Grip 아래 +X 27.5cm). 루트나 Muzzle 의 부모에 스케일을 걸지 않는다 — 자식이 찌그러진다.
 - `Grip` 기본값은 마네킹 `hand_r` 축을 재서 정했다: 손가락 −X, 손바닥 +Y, 엄지 쪽 +Z → 위치 (−9, 3.5, 0), 회전 Pitch 90(완드가 주먹에서 엄지 쪽으로 나옴). 캐릭터 뼈대 · 완드 모양이 바뀌면 블루프린트 자식에서 `Grip` 변환을 고친다. 콘솔 `Grim.Magic.DumpWands [지연초]` 가 부착 부모 · 손에서 떨어진 거리 · 손 공간 축을 찍는다.
-- 보정은 클래스 기본값: `ElementPower`(`TMap<Element, 배율>`, 없으면 1) · `ManaEfficiency`(0~1) · `CastSpeed`(쿨다운을 나눔). 완드 종류는 블루프린트 자식으로 만든다.
+- 보정은 클래스 기본값: `ElementPower`(`TMap<Element, 배율>`, 없으면 1) · `ManaEfficiency`(0~1) · `CastSpeed`(쿨다운을 나눔 — 이름과 달리 시전 시간이 아니다, Q166). 완드 종류는 블루프린트 자식으로 만든다.
 - **쥔 완드 = 장비 완드 칸(Q71 답 2026-11-07)**: 「보이지 않는 기본 완드로 시전」은 없앴다. 완드 칸(`UGrimEquipmentComponent`, [건축 · 장비 — 내구도](./building#내구도-·-수리-·-인챈트-r18-·-r19))이 비면 `Status.WandMissing`, 부러지면 `Status.WandBroken`(복제 루스 태그) — `UGrimSpellAbility::GetWand` 가 둘 다 「완드 없음」으로 보고, 기본 공격 입력은 주먹질이 된다. 마법서가 붙인 완드 액터는 그대로 두고, 두 태그가 바뀔 때마다 서버가 손에서 숨긴다/보인다(`RefreshWandVisibility`, `bHidden` 복제, 로그 `[Server] … 손의 완드 숨김(주먹질)` · `보임`).
   - **기본 완드 `Wand_Basic`**: 실제 아이템(`Items.csv` 「기본 완드」, `Equipment.csv` 완드 칸 · 내구도 200 · 시전마다 1 · 수리 재료 나무 — 다른 장비와 같은 M4 규칙: 수리마다 최대 −10%, 하한 50%, 부러지면 칸에 남고 「수리」로 되살림). 처음 들어온 플레이어는 이것을 입고 시작한다(`UGrimBaseSettings::StartingEquipment` — 튜토리얼 첫 단계 전부터 쥐고 있어 흐름이 그대로다). 마법탑 스승 마렌이 **늘** 판다(`Buy:Wand_Basic`, 10 솔 — `GrimShopSettings` `Prices`).
   - 완드 액터 하나가 모든 완드 아이템의 모양 · 보정을 맡는다 — 아이템마다 다른 액터 · 보정(참나무 완드 등)은 아직 없다.
@@ -414,6 +415,8 @@ M1 규칙(11행 — 원본은 CSV):
 | `Grass_Ignite` | Consumable, Wet · Burning · Charred 아님, Fire ≥ 0.5 | Burning +1(8초), 2.5m 전파 ×1.0 |
 | `Flammable_Ignite` | Flammable, Wet · Burning · Charred 아님, Fire ≥ 0.5 | Burning +1(무한), 1.2m 전파 ×0.5 |
 | `Grass_BurnOut` | Expire Burning, Consumable | Charred 1(다시 안 탄다) |
+
+초원 꾸밈(2026-11-18)이 `Water_Soak` 바로 위에 다섯 행을 더했다 — `Seedhead_Scatter` · `Thirsty_Revive` · `Paper_Blown` · `Swarm_Scatter` · `Floating_Struck`(재질 `Material.Seedhead` · `Thirsty` · `Paper` · `Swarm` · `Floating`). 뜻은 [초원 꾸밈 — 반응 규칙](./meadow-dressing#반응-규칙-elementalreactions-csv-에-더한-다섯-행).
 
 스펙의 「양초 예시」는 모두 이 표로 나온다: 켜짐 · 바람으로 커짐(최대 3) · 돌풍에 꺼짐 · 물로 꺼지고 젖음 · 젖으면 불 안 붙음 · 불 · 바람 · 시간(20초)으로 마름 · 어둠에 작아짐. `Grimoire.Interaction.CandleExample` 이 한 줄씩 확인한다.
 

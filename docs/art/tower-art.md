@@ -68,6 +68,7 @@ $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cm
 - `build_openbeta.py` · `dress_openbeta.py` 로 맵을 다시 만들면 2) 를 다시 돌린다.
 - 새 액터는 모두 태그 `TowerArt` · 폴더 `TowerArt/…` · 이름 `TA_*`, 늘 로드(먼 데서 보이는 랜드마크 · 시작 자리 — 그레이박스와 같다).
 - 그레이박스 · 팩 소품은 **지우지 않고 보이지만 않게** 했다(태그 `TowerArtHidden`, 충돌은 남음). 새 메시는 충돌이 없고, 새로 생긴 막는 곳(둥근 기단 · 현관 벽 · 통로 벽 · 더 놓은 책장 · 헛간 · 우물 · 석등 · 등 기둥 · 통)만 숨긴 상자 충돌(`TA_Block_*`)을 놓았다.
+  - **고침 11-19(BUG-013)**: 처음 놓은 메시 232 개는 `set_collision_enabled(NO_COLLISION)` 만으로는 저장 뒤 충돌이 켜진 채였다. 몸통 `SM_Tower_Drum` 의 단순 충돌이 1층 방을 채워 PlayerStart 를 덮었고, 엔진이 시작 자리를 버려 폰이 원점 땅 밑에 생겼다. 충돌 **프로필**을 `NoCollision` 으로 바꿔야 남는다 — `tower_art_dress.py` 의 `place()` 를 고쳤고, 이미 놓인 맵은 `Scripts/Tutorial/tower_art_fix_collision.py` 로 고쳤다. 확인은 `Scripts/Terrain/check_openbeta.ps1` 의 시작 자리 두 줄([QA-LVL-058](../qa/level-art)).
 - 탑 동문(X 16 m) → 통로(기단 벽 두께 안) → 현관 → 앞마당으로 길이 이어진다. 1층 방 배치 · 문 · 게임 액터 자리는 그대로다.
 - 방 안 · 현관 · 마당 풀은 `AGrimGrassExclusionVolume`(`Source/Grimoire/Environment/GrimGrassExclusionVolume.h`, `TA_NoGrass_*`)이 엔진 `ALandscapeProxy::AddExclusionBox` 로 막는다 — BUG-010 고침.
 
@@ -172,12 +173,12 @@ $env:GRIM_TOWER_ART_REVERT = "1"; & $Cmd "$PWD\Grimoire.uproject" -run=pythonscr
 **언리얼에 넣을 때 볼 것**(아직 안 함):
 
 - 삼각형 189만 — Nanite 면 그대로 된다. 충돌은 단순 모양(원기둥 몇 + 현관 상자)을 따로 둔다(지금 키트의 숨긴 차단 상자와 같은 방식).
-- **충돌이 속을 채우지 않게**: 통합 브랜치(`meadow-dressing-1`)에서 키트 기단 `TA_Tower_Drum_00` 의 단순 충돌이 속을 채워 `L_OpenBeta` PlayerStart(−150, 800, 4600)를 막고, 폰이 (0, 0) 땅 밑에 생겼다(초원 세션이 그 브랜치에서 고침 — 이 브랜치에서는 그 에셋을 고치지 않는다). Tripo 외관은 가져온 뒤 메시 충돌을 모두 빼고(`NoCollision`) 차단 모양만 쓴다. 배치 뒤 확인: ① 외관 메시의 `BodySetup` 에 단순 충돌(상자 · 볼록)이 없는지 ② PlayerStart 자리에서 캡슐 겹침 검사가 비는지 ③ PIE · `-game` 으로 시작 방에서 폰이 서는지.
+- **충돌이 속을 채우지 않게**: 통합 브랜치(`meadow-dressing-1`)에서 키트 기단 `TA_Tower_Drum_00` 의 단순 충돌이 속을 채워 `L_OpenBeta` PlayerStart(−150, 800, 4600)를 막고, 폰이 (0, 0) 땅 밑에 생겼다([BUG-013](../qa/bugs) — 충돌 프로필을 `NoCollision` 으로 고쳐 main 에 들어감, `Scripts/Tutorial/tower_art_fix_collision.py`). Tripo 외관도 놓을 때 충돌 프로필을 `NoCollision` 으로 하고 차단 모양만 쓴다. 배치 뒤 확인: ① 외관 메시의 `BodySetup` 에 단순 충돌(상자 · 볼록)이 없는지 ② PlayerStart 자리에서 캡슐 겹침 검사가 비는지 ③ PIE · `-game` 으로 시작 방에서 폰이 서는지.
 - 4K 아틀라스 한 장이 탑 전체를 덮어 가까이(문 앞 2 ~ 5 m)서는 흐릴 것이다(추정) — `M_GrimEnv_Master` 에 Tripo 색 · 노멀을 넣는 변형(자체 BC 를 쓰는 배너 · 깔개처럼)에 돌 디테일 노멀 · 큰 무늬 · 이끼를 겹친다. 색조(크림색) · 파란 그림자도 그 인스턴스로 맞춘다.
 - 자동 UV 라 텍스처를 손으로 고치기 어렵다 — 고칠 곳은 블렌더에서 메시를 자르거나 덧붙인다.
 
 ## 남은 것
 
 - **Tripo 둥근 소품 넷**: 2026-11-19 사용자가 크롬에서 Tripo Studio 에 로그인해 두었다(Q182). 이번 범위는 외관 하나라 소품은 아직이다. 입력 시트: `art/env/tower-yard-{brazier,lantern,well,cairn}/views/` → 웹 멀티뷰 → GLB 를 `art/env/tower-yard-<이름>/tripo/` → `blender_cleanup.py` 로 `SM_Tower_<이름>.glb` → 1) · 2) 다시.
-- **Tripo 외관을 레벨에**: 합치기 세션이 끝난 뒤 그 브랜치를 먼저 합치고, Q180 답에 따라 놓는다.
+- **Tripo 외관을 레벨에**: main(50a053cf)을 이 브랜치에 합쳤다(2026-11-19). 사용자가 Q180(① 안이 더 넓은 탑 / ② 뒤쪽 별관)을 고르면 놓는다. 놓은 뒤 `check_openbeta.ps1` 의 「PlayerStart 를 씀」 · 「시작 자리에 섬」 줄(QA-LVL-058)도 본다.
 - 나무 · 덩굴 · 풀 덩어리(카드), 탑 위층, 1층을 원통 안 곡면 방으로(Q180).
