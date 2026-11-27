@@ -3,6 +3,7 @@
     python -X utf8 art/mascot/publish.py
 
 v5(2026-11-27, 섬네일 탐색): make_prompts_v5.py 의 THUMBS · IDEAS_CUT · REVIEW. 보드 mascot-board-v5.jpg(남긴 것만, 번호 + 이름) · 실루엣 mascot-board-v5-silhouette.jpg · 쳐낸 섬네일 mascot-board-v5-cut.jpg.
+   2차(17~32): THUMBS_R2 · IDEAS_CUT_R2 · REVIEW_R2 → mascot-board-v5b.jpg · mascot-board-v5b-silhouette.jpg · mascot-board-v5b-cut.jpg.
 v4(반려 2026-11-27, 톤 축): make_prompts_v4.py 의 TONES · CANDIDATES · REJECTED. 비교 그림 mascot-compare-v4.jpg(3 × 3 — 비색이 3안 + 새 후보 6).
 v3(반려 2026-11-21, 한국 신화에서 출발 · 귀여움에 치중): make_prompts_v3.py — 페이지에서 접힘. 비교 그림 mascot-compare-v3.jpg.
 v2(2026-11-20, 고리 먼저): make_prompts.py 의 CANDIDATES · REJECTED. 비교 그림 mascot-compare.jpg(4 × 2).
@@ -22,6 +23,7 @@ from make_prompts import CANDIDATES, REJECTED  # noqa: E402
 from make_prompts_v3 import CANDIDATES as V3, REJECTED as V3_REJECTED  # noqa: E402
 from make_prompts_v4 import CANDIDATES as V4, REJECTED as V4_REJECTED, TONES  # noqa: E402
 from make_prompts_v5 import THUMBS as V5, IDEAS_CUT as V5_IDEAS_CUT, REVIEW as V5_REVIEW, BOARD_ORDER as V5_ORDER  # noqa: E402
+from make_prompts_v5 import THUMBS_R2 as V5B, IDEAS_CUT_R2 as V5B_IDEAS_CUT, REVIEW_R2 as V5B_REVIEW, BOARD_ORDER_R2 as V5B_ORDER  # noqa: E402
 from make_prompts_v1 import DIRECTIONS as V1  # noqa: E402
 
 OUT_IMG = os.path.join(ROOT, "docs", "public", "art", "mascot")
@@ -204,6 +206,16 @@ def main():
     silhouette_board([(t["id"], f"{i}. {t['name']}") for i, t in enumerate(keep, 1)], "mascot-board-v5-silhouette.jpg", 4)
     if cut:
         board([(t["id"], f"× {t['name']}") for t in cut], "mascot-board-v5-cut.jpg", 4)
+    have.update({t["id"]: publish_image(t["id"], 1024) for t in V5B})
+    by_id_b = {t["id"]: t for t in V5B}
+    keep_b = [by_id_b[i] for i in V5B_ORDER]
+    assert all(V5B_REVIEW[t["id"]][0] == "남김" for t in keep_b) and len(keep_b) == sum(v[0] == "남김" for v in V5B_REVIEW.values())
+    cut_b = [t for t in V5B if V5B_REVIEW[t["id"]][0] != "남김"]
+    first = len(keep) + 1
+    board([(t["id"], f"{i}. {t['name']}") for i, t in enumerate(keep_b, first)], "mascot-board-v5b.jpg", 4)
+    silhouette_board([(t["id"], f"{i}. {t['name']}") for i, t in enumerate(keep_b, first)], "mascot-board-v5b-silhouette.jpg", 4)
+    if cut_b:
+        board([(t["id"], f"× {t['name']}") for t in cut_b], "mascot-board-v5b-cut.jpg", 4)
     compare([(c["id"], f"{i}. {c['title'].split(' · ')[0]} — {c['tone']}" + (" (와일드카드)" if c.get("wild") else ""),
               "같은 고리 — " + c["contrast"] if c["id"].startswith("bisaek") else short_hook(c))
              for i, c in enumerate(V4, 1)], "mascot-compare-v4.jpg", 3)
@@ -218,9 +230,9 @@ def main():
         "",
         "# 마스코트 후보",
         "",
-        "> 상태: **v5 섬네일 — 고르는 중** · 2026-11-27 · GPT 이미지(Codex CLI). 사용자 요청(2026-11-19) 「팰월드 까부냥, 포켓몬 피카츄처럼 게임 얼굴이 될 오리지널 마법 생물 — **오픈 베타에 꼭 넣는다**」.",
+        "> 상태: **v5 섬네일 1차 1~16 · 2차 17~32 — 고르는 중** · 2026-11-27 · GPT 이미지(Codex CLI). 사용자 요청(2026-11-19) 「팰월드 까부냥, 포켓몬 피카츄처럼 게임 얼굴이 될 오리지널 마법 생물 — **오픈 베타에 꼭 넣는다**」.",
         ">",
-        "> v1~v4 는 모두 반려됐다(아래 「반려에서 배운 것」). v5 는 후보만 바꾸지 않고 **방법을 바꿨다** — 설정 · 신화 · 고리 없이 생김새만, 한 칸에 생물 하나를 같은 회색 스튜디오 · 같은 조명으로. 사용자가 2~3개를 고르면([미결 Q215](../spec/decisions#q215)) 그때 다듬고 이름 · 설정 · 고리를 붙인 뒤 4면 시트를 그려 [지역별 생물 명단](../spec/creature-roster)에 넣는다. 카벙클은 마스코트로 쓰지 않는다(주요 종).",
+        "> v1~v4 는 모두 반려됐다(아래 「반려에서 배운 것」). v5 는 후보만 바꾸지 않고 **방법을 바꿨다** — 설정 · 신화 · 고리 없이 생김새만, 한 칸에 생물 하나를 같은 회색 스튜디오 · 같은 조명으로. 1차 · 2차는 번호가 이어지는 한 풀이다. 사용자가 32개에서 2~3개를 고르면([미결 Q215](../spec/decisions#q215)) 그때 다듬고 이름 · 설정 · 고리를 붙인 뒤 4면 시트를 그려 [지역별 생물 명단](../spec/creature-roster)에 넣는다. 카벙클은 마스코트로 쓰지 않는다(주요 종).",
         "",
         "<script setup>",
         "import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)가 저절로 붙지 않는다",
@@ -248,7 +260,7 @@ def main():
         "",
         "## v5 — 섬네일 탐색 {#v5}",
         "",
-        f"설정 없이 생김새만 {len(V5) + len(V5_IDEAS_CUT)}개를 글로 쓰고 {len(V5_IDEAS_CUT)}개를 쳐낸 뒤 {len(V5)}개를 그렸다. 몸 구조(네발 · 뱀형 · 새형 · 떠다니는 것 · 무정형 · 곤충형 · 반인형 · 물건 같은 것) · 크기(손바닥 ~ 2 m) · 색 · 재질 · 톤(귀여움 · 멋 · 신비 · 기묘)을 고루 나눴다. 그린 뒤 아래 다섯 가지로 스스로 쳐내 **{len(keep)}개만 보드에 남겼다**.",
+        f"설정 없이 생김새만 그렸다. 두 차례 — **1차 1~{len(keep)}** · **2차 {len(keep) + 1}~{len(keep) + len(keep_b)}** — 번호가 이어지므로 둘을 한 풀로 보고 번호로 고르면 된다. 그린 뒤 아래 다섯 가지로 스스로 쳐내 기준을 넘는 것만 보드에 남겼다.",
         "",
         "1. 촌스러운가 — 전통 무늬를 그대로 붙였나, 디테일 과잉인가, 뻔한 조명인가",
         "2. 설정 때문에 붙인 부위가 있나",
@@ -256,7 +268,11 @@ def main():
         "4. 카벙클 1차 A 옆에 놓아도 버티나",
         "5. 유명 IP 와 닮았나 — 지브리 · 오카미 · 포켓몬 · 팰월드 · 투슬리스 · 오리 · 할로우 나이트 · 여우 · 카벙클",
         "",
-        '<div class="mascot-shot">' + shot("mascot-board-v5", "v5 마스코트 섬네일 보드") + "</div>",
+        f"### 1차 (1~{len(keep)}) {{#v5-1}}",
+        "",
+        f"글로 {len(V5) + len(V5_IDEAS_CUT)}개를 쓰고 {len(V5_IDEAS_CUT)}개를 쳐낸 뒤 {len(V5)}개를 그려 {len(keep)}개를 남겼다. 몸 구조(네발 · 뱀형 · 새형 · 떠다니는 것 · 무정형 · 곤충형 · 반인형 · 물건 같은 것) · 크기(손바닥 ~ 2 m) · 색 · 재질 · 톤(귀여움 · 멋 · 신비 · 기묘)을 고루 나눴다.",
+        "",
+        '<div class="mascot-shot">' + shot("mascot-board-v5", "v5 마스코트 섬네일 보드 1차") + "</div>",
         "",
         "흑백 실루엣(배경 회색과 다른 픽셀을 몸으로 보고 속을 메웠다, 접지 그림자는 뺐다 — 회색 · 크롬 몸은 일부가 빠질 수 있다):",
         "",
@@ -271,7 +287,7 @@ def main():
         L.append(f"| {i} | {big(t['id'], t['name'])} | {t['body']} | {t['tone']} | {cell(t['size'])} | {cell(t['palette'])} | {cell(V5_REVIEW[t['id']][1])} |")
     L += [
         "",
-        f"### 그린 뒤 쳐낸 섬네일 — {len(cut)}개",
+        f"#### 1차 — 그린 뒤 쳐낸 섬네일 {len(cut)}개",
         "",
     ]
     if cut:
@@ -281,15 +297,41 @@ def main():
             L.append(f"| {big(t['id'], t['name'])} | {t['body']} | {cell(V5_REVIEW[t['id']][1])} |")
     L += [
         "",
-        f"### 글에서 쳐낸 아이디어 — {len(V5_IDEAS_CUT)}개",
+        f"#### 1차 — 글에서 쳐낸 아이디어 {len(V5_IDEAS_CUT)}개",
         "",
         "| 아이디어 | 쳐낸 까닭 |",
         "|---|---|",
     ]
     L += [f"| {cell(n)} | {cell(w)} |" for n, w in V5_IDEAS_CUT]
+    last = len(keep) + len(keep_b)
     L += [
         "",
-        "생김새 · 주색 · 크기의 정본은 `art/mascot/make_prompts_v5.py`(`THUMBS` · `IDEAS_CUT` · `REVIEW`). 연출(단색 회색 스튜디오 · 왼쪽 위 키 라이트 하나 · 역광 · 금빛 · 파티클 금지)은 모든 칸이 같은 `STYLE` 을 쓴다.",
+        f"### 2차 ({len(keep) + 1}~{last}) {{#v5-2}}",
+        "",
+        f"사용자 「다른 안도 뽑아줘」(1차는 그대로 두고 풀을 넓힘). 1차에 많던 「실제 동물 + 마법 재질 한 군데」 · 물건 같은 것 대신 세 방향을 더 넣었다 — ① **마법이 몸 자체**(잉크 · 비눗막 · 그림자 · 털실 · 눈 · 물 · 꽃잎 · 빛 점 같은 현상 · 재질이 몸이 된 생물, 뻔한 정령은 쳐냄) ② **성격이 보이는 포즈 · 표정**(1차는 모두 무표정 측면) ③ 1차에 없던 **몸 구조**(다리 여럿 · 껍데기 속 · 군체 · 두 몸 한 쌍 · 걷는 식물). 연출은 1차와 같은 회색 스튜디오 · 같은 조명. 글로 {len(V5B) + len(V5B_IDEAS_CUT)}개 → {len(V5B_IDEAS_CUT)}개 쳐냄 → {len(V5B)}개 그림 → {len(keep_b)}개 남김.",
+        "",
+        '<div class="mascot-shot">' + shot("mascot-board-v5b", "v5 마스코트 섬네일 보드 2차") + "</div>",
+        "",
+        '<div class="mascot-shot">' + shot("mascot-board-v5b-silhouette", "v5 2차 섬네일 흑백 실루엣") + "</div>",
+        "",
+        "실루엣만으로 잘 남는 것은 17 큰그림자 생쥐(그림자가 실루엣의 주인공) · 18 한줄 고양이 · 19 먹구름 양 · 22 잉크 수달 · 27 뜨개 문어 · 28 호두 속 겁쟁이 · 32 뿌리 이끼공. 21 거울깃 허세새 · 29 콩알 무리곰 · 30 병 속 반딧불 · 31 물방울 사슬은 거울 · 유리 · 옅은 회색이라 자동 실루엣이 깨졌다(그림에서는 형태가 읽힌다).",
+        "",
+        "| # | 이름(누르면 큰 그림) | 몸 구조 | 톤 | 크기 | 주색 | 평가 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for i, t in enumerate(keep_b, len(keep) + 1):
+        L.append(f"| {i} | {big(t['id'], t['name'])} | {t['body']} | {t['tone']} | {cell(t['size'])} | {cell(t['palette'])} | {cell(V5B_REVIEW[t['id']][1])} |")
+    L += ["", f"#### 2차 — 그린 뒤 쳐낸 섬네일 {len(cut_b)}개", ""]
+    if cut_b:
+        L += ['<div class="mascot-shot">' + shot("mascot-board-v5b-cut", "v5 2차에서 쳐낸 섬네일") + "</div>", "",
+              "| 이름 | 몸 구조 | 쳐낸 까닭 |", "|---|---|---|"]
+        for t in cut_b:
+            L.append(f"| {big(t['id'], t['name'])} | {t['body']} | {cell(V5B_REVIEW[t['id']][1])} |")
+    L += ["", f"#### 2차 — 글에서 쳐낸 아이디어 {len(V5B_IDEAS_CUT)}개", "", "| 아이디어 | 쳐낸 까닭 |", "|---|---|"]
+    L += [f"| {cell(n)} | {cell(w)} |" for n, w in V5B_IDEAS_CUT]
+    L += [
+        "",
+        "생김새 · 주색 · 크기의 정본은 `art/mascot/make_prompts_v5.py`(1차 `THUMBS` · `IDEAS_CUT` · `REVIEW`, 2차 `THUMBS_R2` · `IDEAS_CUT_R2` · `REVIEW_R2` — 2차는 `pose` 칸이 더 있다). 연출(단색 회색 스튜디오 · 왼쪽 위 키 라이트 하나 · 역광 · 금빛 · 파티클 금지)은 모든 칸이 같은 `STYLE` 을 쓴다.",
         "",
         "## 옛 기준 (v2 ~ v4) {#old-criteria}",
         "",
