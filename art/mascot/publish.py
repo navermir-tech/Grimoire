@@ -2,7 +2,8 @@
 
     python -X utf8 art/mascot/publish.py
 
-v4(2026-11-21, 톤 축): make_prompts_v4.py 의 TONES · CANDIDATES · REJECTED. 비교 그림 mascot-compare-v4.jpg(3 × 3 — 비색이 3안 + 새 후보 6).
+v5(2026-11-27, 섬네일 탐색): make_prompts_v5.py 의 THUMBS · IDEAS_CUT · REVIEW. 보드 mascot-board-v5.jpg(남긴 것만, 번호 + 이름) · 실루엣 mascot-board-v5-silhouette.jpg · 쳐낸 섬네일 mascot-board-v5-cut.jpg.
+v4(반려 2026-11-27, 톤 축): make_prompts_v4.py 의 TONES · CANDIDATES · REJECTED. 비교 그림 mascot-compare-v4.jpg(3 × 3 — 비색이 3안 + 새 후보 6).
 v3(반려 2026-11-21, 한국 신화에서 출발 · 귀여움에 치중): make_prompts_v3.py — 페이지에서 접힘. 비교 그림 mascot-compare-v3.jpg.
 v2(2026-11-20, 고리 먼저): make_prompts.py 의 CANDIDATES · REJECTED. 비교 그림 mascot-compare.jpg(4 × 2).
 v1(반려, 2026-11-19): make_prompts_v1.py 의 DIRECTIONS — 페이지 아래 「옛 판(반려)」 접힘, 비교 그림 mascot-compare-v1.jpg.
@@ -20,6 +21,7 @@ sys.path.insert(0, HERE)
 from make_prompts import CANDIDATES, REJECTED  # noqa: E402
 from make_prompts_v3 import CANDIDATES as V3, REJECTED as V3_REJECTED  # noqa: E402
 from make_prompts_v4 import CANDIDATES as V4, REJECTED as V4_REJECTED, TONES  # noqa: E402
+from make_prompts_v5 import THUMBS as V5, IDEAS_CUT as V5_IDEAS_CUT, REVIEW as V5_REVIEW, BOARD_ORDER as V5_ORDER  # noqa: E402
 from make_prompts_v1 import DIRECTIONS as V1  # noqa: E402
 
 OUT_IMG = os.path.join(ROOT, "docs", "public", "art", "mascot")
@@ -37,13 +39,13 @@ def cell(text):
     return text.replace("|", "\\|")
 
 
-def publish_image(job):
+def publish_image(job, width=WIDTH):
     src = os.path.join(HERE, "raw", job + ".png")
     if not os.path.exists(src):
         return False
     image = Image.open(src).convert("RGB")
-    if image.width > WIDTH:
-        image = image.resize((WIDTH, round(image.height * WIDTH / image.width)), Image.LANCZOS)
+    if image.width > width:
+        image = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
     image.save(os.path.join(OUT_IMG, job + ".jpg"), quality=QUALITY, optimize=True)
     return True
 
@@ -72,10 +74,78 @@ def compare(items, out, cols):
     sheet.save(os.path.join(OUT_IMG, out), quality=QUALITY, optimize=True)
 
 
+def board(items, out, cols, cw=576, ch=384, band=46):
+    """v5 섬네일 보드 — 칸마다 번호 + 이름만. items = [(id, 제목)]."""
+    rows = (len(items) + cols - 1) // cols
+    sheet = Image.new("RGB", (cw * cols, (ch + band) * rows), (236, 232, 226))
+    draw = ImageDraw.Draw(sheet)
+    big = ImageFont.truetype(FONT, 26)
+    for i, (job, title) in enumerate(items):
+        x, y = (i % cols) * cw, (i // cols) * (ch + band)
+        draw.rectangle([x, y, x + cw, y + band], fill=(38, 34, 52))
+        draw.text((x + 14, y + 7), title, font=big, fill=(245, 230, 190))
+        im = Image.open(os.path.join(HERE, "raw", job + ".png")).convert("RGB")
+        im = im.resize((cw, round(im.height * cw / im.width)), Image.LANCZOS)
+        top = max(0, (im.height - ch) // 2)
+        sheet.paste(im.crop((0, top, cw, top + ch)), (x, y + band))
+        draw.rectangle([x, y, x + cw - 1, y + band + ch - 1], outline=(255, 255, 255), width=2)
+    sheet.save(os.path.join(OUT_IMG, out), quality=QUALITY, optimize=True)
+
+
+def silhouette(job, size=(576, 384)):
+    """흑백 실루엣 — 단색 회색 배경(가장자리 중앙값)과 색이 다른 픽셀을 몸으로 보고, 가장자리와 이어진 배경 밖은 메운다. 채도 없는 중간 회색(접지 그림자)은 뺀다 — 회색 · 크롬 몸은 일부가 빠질 수 있다."""
+    from PIL import ImageChops, ImageFilter, ImageStat
+    im = Image.open(os.path.join(HERE, "raw", job + ".png")).convert("RGB")
+    im = im.resize((size[0], round(im.height * size[0] / im.width)), Image.LANCZOS)
+    w, h = im.size
+    border = Image.new("RGB", (w * 2 + h * 2, 4))
+    for k, box in enumerate([(0, 0, w, 4), (0, h - 4, w, h)]):
+        border.paste(im.crop(box), (k * w, 0))
+    bg = tuple(int(v) for v in ImageStat.Stat(border).median)
+    diff = ImageChops.difference(im, Image.new("RGB", im.size, bg)).convert("L")
+    mask = diff.point(lambda v: 255 if v > 18 else 0)
+    # 접지 그림자 = 채도 없는 중간 회색(배경보다 조금 어두움) — 몸에서 뺀다. 아주 어두운 검정 몸은 남는다.
+    r, g, b = im.split()
+    hi = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    lo = ImageChops.darker(ImageChops.darker(r, g), b)
+    neutral = ImageChops.subtract(hi, lo).point(lambda v: 255 if v < 10 else 0)
+    bgl = sum(bg) // 3
+    midgray = im.convert("L").point(lambda v: 255 if bgl - 45 < v < bgl + 12 else 0)
+    shadow = ImageChops.multiply(neutral, midgray)
+    mask = ImageChops.subtract(mask, shadow).filter(ImageFilter.MedianFilter(5))
+    # 가장자리와 이어진 배경만 지우고 나머지(몸 속 구멍 · 유리 · 옅은 색)는 메운다.
+    pad = Image.new("L", (w + 2, h + 2), 0)
+    pad.paste(mask, (1, 1))
+    ImageDraw.floodfill(pad, (0, 0), 128)
+    mask = pad.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.MedianFilter(7))
+    out = Image.new("RGB", im.size, (255, 255, 255))
+    out.paste((20, 20, 20), mask=mask)
+    top = max(0, (h - size[1]) // 2)
+    return out.crop((0, top, size[0], top + size[1]))
+
+
+def silhouette_board(items, out, cols, cw=576, ch=384, band=46):
+    rows = (len(items) + cols - 1) // cols
+    sheet = Image.new("RGB", (cw * cols, (ch + band) * rows), (255, 255, 255))
+    draw = ImageDraw.Draw(sheet)
+    big = ImageFont.truetype(FONT, 26)
+    for i, (job, title) in enumerate(items):
+        x, y = (i % cols) * cw, (i // cols) * (ch + band)
+        draw.text((x + 14, y + 7), title, font=big, fill=(60, 60, 60))
+        sheet.paste(silhouette(job, (cw, ch)), (x, y + band))
+        draw.rectangle([x, y, x + cw - 1, y + band + ch - 1], outline=(200, 200, 200), width=2)
+    sheet.save(os.path.join(OUT_IMG, out), quality=QUALITY, optimize=True)
+
+
 def short_hook(c):
     # 비교 그림 띠 — 고리의 따옴표 안 첫 문장.
     h = c["hook"].split("」")[0].lstrip("「")
     return h if len(h) <= 44 else h[:43] + "…"
+
+
+def big(job, name):
+    # v5 표의 이름 — 누르면 섬네일 원본(가로 1024)을 연다.
+    return f"<a :href=\"withBase('/art/mascot/{job}.jpg')\" target=\"_blank\"><b>{esc(name)}</b></a>"
 
 
 def shot(job, alt):
@@ -125,6 +195,15 @@ def candidate_sections(cands, have, level, extra=()):
 def main():
     os.makedirs(OUT_IMG, exist_ok=True)
     have = {c["id"]: publish_image(c["id"]) for c in CANDIDATES + V3 + V4}
+    have.update({t["id"]: publish_image(t["id"], 1024) for t in V5})
+    by_id = {t["id"]: t for t in V5}
+    keep = [by_id[i] for i in V5_ORDER]
+    assert all(V5_REVIEW[t["id"]][0] == "남김" for t in keep) and len(keep) == sum(v[0] == "남김" for v in V5_REVIEW.values())
+    cut = [t for t in V5 if V5_REVIEW[t["id"]][0] != "남김"]
+    board([(t["id"], f"{i}. {t['name']}") for i, t in enumerate(keep, 1)], "mascot-board-v5.jpg", 4)
+    silhouette_board([(t["id"], f"{i}. {t['name']}") for i, t in enumerate(keep, 1)], "mascot-board-v5-silhouette.jpg", 4)
+    if cut:
+        board([(t["id"], f"× {t['name']}") for t in cut], "mascot-board-v5-cut.jpg", 4)
     compare([(c["id"], f"{i}. {c['title'].split(' · ')[0]} — {c['tone']}" + (" (와일드카드)" if c.get("wild") else ""),
               "같은 고리 — " + c["contrast"] if c["id"].startswith("bisaek") else short_hook(c))
              for i, c in enumerate(V4, 1)], "mascot-compare-v4.jpg", 3)
@@ -139,14 +218,9 @@ def main():
         "",
         "# 마스코트 후보",
         "",
-        "> 상태: **v4 톤 축 후보 9개(비색이 3안 + 새 후보 6) + v2 후보 8개 — 검토용** · 2026-11-21 · GPT 이미지(Codex CLI). 사용자 요청(2026-11-19) 「팰월드 까부냥, 포켓몬 피카츄처럼 게임 얼굴이 될 오리지널 마법 생물 — **오픈 베타에 꼭 넣는다**」.",
+        "> 상태: **v5 섬네일 — 고르는 중** · 2026-11-27 · GPT 이미지(Codex CLI). 사용자 요청(2026-11-19) 「팰월드 까부냥, 포켓몬 피카츄처럼 게임 얼굴이 될 오리지널 마법 생물 — **오픈 베타에 꼭 넣는다**」.",
         ">",
-        "> - **v4**(위): v3 반려 「다별론데... 비색이는 스토리는 좋은데 생김새가 그닥이야. 너무 귀여운거에만 치중되어 있지 않아? 다른 시안 여러 컨셉으로 뽑아줘」 → 「귀여움」 한 방향을 벗어나 **톤 축**(위엄 · 기묘 · 우아 · 날렵 · 아이콘 · 트릭스터 · 태고)으로 다시 뽑았다. 비색이는 이야기만 살리고 생김새를 톤이 다른 3안으로. 한국 신화 출발은 그대로(신화 밖 와일드카드는 표시).",
-        "> - **v3**(반려 2026-11-21, 접힘): 한국 신화 8개 — 귀여움에 치중. 비색이 이야기만 v4 로 살렸다. 카벙클은 마스코트로 쓰지 않는다(파이널판타지 · 뿌요뿌요가 대표 캐릭터로 써 왔고 민담 이름이라 독점할 수 없다 — 주요 종으로 남는다).",
-        "> - **v2**(아래): v1 이 「너무 틀에 박힌 느낌」으로 반려된 뒤 고리(행동 · 성격 · 플레이어와의 관계)부터 쓴 8개. 반려되지 않았다.",
-        "> - v1 시안 6개는 맨 아래 「옛 판(반려)」에 접어 두었다.",
-        ">",
-        "> 고를 것은 [미결 Q215](../spec/decisions#q215)(v4 · v2 가운데 어느 후보 · 어느 톤). 고른 뒤에 4면 시트를 그리고 [지역별 생물 명단](../spec/creature-roster)에 넣는다.",
+        "> v1~v4 는 모두 반려됐다(아래 「반려에서 배운 것」). v5 는 후보만 바꾸지 않고 **방법을 바꿨다** — 설정 · 신화 · 고리 없이 생김새만, 한 칸에 생물 하나를 같은 회색 스튜디오 · 같은 조명으로. 사용자가 2~3개를 고르면([미결 Q215](../spec/decisions#q215)) 그때 다듬고 이름 · 설정 · 고리를 붙인 뒤 4면 시트를 그려 [지역별 생물 명단](../spec/creature-roster)에 넣는다. 카벙클은 마스코트로 쓰지 않는다(주요 종).",
         "",
         "<script setup>",
         "import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)가 저절로 붙지 않는다",
@@ -154,7 +228,72 @@ def main():
         "",
         STYLE,
         "",
-        "## 기준",
+        "## 반려에서 배운 것 {#lessons}",
+        "",
+        "같은 길을 다시 걷지 않으려고 적는다. 사용자 말은 원문 그대로.",
+        "",
+        "| 판 | 무엇을 했나 | 반려 이유 | 다음 판에서 바꾼 것 |",
+        "|---|---|---|---|",
+        "| v1 (11-19) | 귀여운 동물 + 게임 소품 6개(책장귀 · 깃펜 도롱뇽 · 서클 나방 …) | 「너무 틀에 박힌 느낌」 — 여섯이 「실제 동물 + 붙인 소품 + 인형 비율」 한 공식 | 고리(행동 · 성격)를 먼저 쓰고 기준으로 쳐냄 |",
+        "| v2 (11-20) | 고리 먼저 8개(불발이 · 끄적이 · 장미창 …) | 고르지 않음 — 사용자가 「해태 · 동양 마스코트」로 방향을 돌림 | 한국 신화에서 출발 |",
+        "| v3 (11-20) | 한국 신화 8개(불먹이 · 몽당이 · 비색이 …) | 「너무 귀여운거에만 치중」 — 큰 머리 · 동그란 몸 · 웃는 얼굴 · 혀 내밀기 | 톤 축 7개로 나눔, 귀여움 금지 공식 |",
+        "| v4 (11-21) | 톤 축 9개(비색이 3안 · 꾀깨비 · 별등 …) | 「촌스러운 느낌 · 억지로 설정에 끼워맞춘 느낌」 | **v5 — 방법을 바꿈** ↓ |",
+        "",
+        "v1~v4 를 관통한 원인과 v5 에서 바꾼 것:",
+        "",
+        "- **억지 설정** — 후보마다 「신화 하나 + 그리모리 시스템 하나 + 고리 한 줄」 체크리스트로 만들어, 설정 때문에 붙인 부위(비색이의 턱밑 빈 홈 · 활개의 활 몸 · 맺음의 손목 매듭 · 별등의 등 위 거점)가 생김새에 그대로 드러났다. → **생김새 먼저.** 신화 · 시스템 연결 · 고리는 필수가 아니고, 사용자가 생김새를 고른 뒤에 붙인다.",
+        "- **촌스러움** — 전통 무늬를 몸에 그대로 붙였고(단청 · 청자 학 · 천마도 소용돌이 · 매듭 술), 장면이 과했고(번개 · 보름달 · 석양 · 금빛 역광), 렌더가 흔한 「AI 에픽 판타지」 톤이었다. → 주색 2~3 · 현대적 형태 언어 · 깨끗한 재질 · 무늬 최소. 한국 신화 출발은 필수가 아니다(쓰더라도 은근하게).",
+        "- **장면이 디자인을 가렸다** — 큰 장면 일러스트라 배경 · 조명 · 손 소품이 생김새보다 먼저 보였다. → 캐릭터만, 단색 연회색 스튜디오, 모든 칸 같은 조명 · 같은 렌더, 보드 칸엔 번호 + 이름만.",
+        "- **기준점** — 생물 작업 전체에서 사용자가 좋다고 한 것은 [카벙클 1차 A](./creature-concepts) 하나뿐: 자연스러운 해부, 마법 재질 하나(결정 날개)가 몸의 구조, 우아함과 귀여움 사이. 이것을 품질 기준으로 쓰되 여우 · 카벙클 변형은 금지.",
+        "",
+        "## v5 — 섬네일 탐색 {#v5}",
+        "",
+        f"설정 없이 생김새만 {len(V5) + len(V5_IDEAS_CUT)}개를 글로 쓰고 {len(V5_IDEAS_CUT)}개를 쳐낸 뒤 {len(V5)}개를 그렸다. 몸 구조(네발 · 뱀형 · 새형 · 떠다니는 것 · 무정형 · 곤충형 · 반인형 · 물건 같은 것) · 크기(손바닥 ~ 2 m) · 색 · 재질 · 톤(귀여움 · 멋 · 신비 · 기묘)을 고루 나눴다. 그린 뒤 아래 다섯 가지로 스스로 쳐내 **{len(keep)}개만 보드에 남겼다**.",
+        "",
+        "1. 촌스러운가 — 전통 무늬를 그대로 붙였나, 디테일 과잉인가, 뻔한 조명인가",
+        "2. 설정 때문에 붙인 부위가 있나",
+        "3. 실루엣만 봐도 기억나나 — 흑백 실루엣으로 줄여 확인(아래 둘째 그림)",
+        "4. 카벙클 1차 A 옆에 놓아도 버티나",
+        "5. 유명 IP 와 닮았나 — 지브리 · 오카미 · 포켓몬 · 팰월드 · 투슬리스 · 오리 · 할로우 나이트 · 여우 · 카벙클",
+        "",
+        '<div class="mascot-shot">' + shot("mascot-board-v5", "v5 마스코트 섬네일 보드") + "</div>",
+        "",
+        "흑백 실루엣(배경 회색과 다른 픽셀을 몸으로 보고 속을 메웠다, 접지 그림자는 뺐다 — 회색 · 크롬 몸은 일부가 빠질 수 있다):",
+        "",
+        '<div class="mascot-shot">' + shot("mascot-board-v5-silhouette", "v5 섬네일 흑백 실루엣") + "</div>",
+        "",
+        "실루엣만으로 가장 잘 남는 것은 4 뿔고둥 · 6 리본 장어 · 8 벨벳 방울 · 10 구름깃 장다리새 · 15 모빌. 1 유리꼬리 족제비 · 2 물막 날다람쥐 · 5 호박 젤리 · 11 털뱀은 실루엣만으로는 평범하고 매력이 재질(유리 꼬리 · 물 막 · 젤 속 뼈대 · 털)에서 나온다 — 고른다면 다듬을 때 실루엣을 더 민다. 13 수은 세발이는 크롬이 배경을 비춰 자동 실루엣이 깨졌다.",
+        "",
+        "| # | 이름(누르면 큰 그림) | 몸 구조 | 톤 | 크기 | 주색 | 평가 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for i, t in enumerate(keep, 1):
+        L.append(f"| {i} | {big(t['id'], t['name'])} | {t['body']} | {t['tone']} | {cell(t['size'])} | {cell(t['palette'])} | {cell(V5_REVIEW[t['id']][1])} |")
+    L += [
+        "",
+        f"### 그린 뒤 쳐낸 섬네일 — {len(cut)}개",
+        "",
+    ]
+    if cut:
+        L += ['<div class="mascot-shot">' + shot("mascot-board-v5-cut", "v5 에서 쳐낸 섬네일") + "</div>", "",
+              "| 이름 | 몸 구조 | 쳐낸 까닭 |", "|---|---|---|"]
+        for t in cut:
+            L.append(f"| {big(t['id'], t['name'])} | {t['body']} | {cell(V5_REVIEW[t['id']][1])} |")
+    L += [
+        "",
+        f"### 글에서 쳐낸 아이디어 — {len(V5_IDEAS_CUT)}개",
+        "",
+        "| 아이디어 | 쳐낸 까닭 |",
+        "|---|---|",
+    ]
+    L += [f"| {cell(n)} | {cell(w)} |" for n, w in V5_IDEAS_CUT]
+    L += [
+        "",
+        "생김새 · 주색 · 크기의 정본은 `art/mascot/make_prompts_v5.py`(`THUMBS` · `IDEAS_CUT` · `REVIEW`). 연출(단색 회색 스튜디오 · 왼쪽 위 키 라이트 하나 · 역광 · 금빛 · 파티클 금지)은 모든 칸이 같은 `STYLE` 을 쓴다.",
+        "",
+        "## 옛 기준 (v2 ~ v4) {#old-criteria}",
+        "",
+        '<details class="mascot-old"><summary>v2 ~ v4 에서 쓴 기준 보기 — v5 는 2 · 3 · 5 와 v3 줄(신화 출발)을 필수로 두지 않는다</summary>',
         "",
         "그리기 전에 글로 통과시켰다(2026-11-20 메인 세션 정리). v2 · v3 · v4 공통.",
         "",
@@ -171,7 +310,14 @@ def main():
         "",
         "그림은 시트가 아니라 **그 생물다운 순간 한 장**이다. 사람은 손 · 발 · 소매나 멀리 작은 실루엣만 보인다(크기 비교). 그린 뒤 「캡처해서 남에게 보여 주고 싶은가 · 카벙클 · 끄적이 옆에서 지지 않는가 · 신화를 그대로 옮기거나 또 동물 + 소품이 되지 않았는가 · **또 귀여움만인가**」로 스스로 평가해, 못 미친 그림은 다시 그렸다.",
         "",
-        "## v4 — 톤 축으로 다시 뽑은 후보 {#v4}",
+        "",
+        "</details>",
+        "",
+        "## 옛 판(반려) — v4 톤 축 후보 9개 (2026-11-21) {#v4}",
+        "",
+        '<details class="mascot-old"><summary>반려(2026-11-27): 촌스럽고 설정에 억지로 끼워맞춤. v4 보기 — 비색이 3안 · 별등 · 야광이 · 활개 · 꾀깨비 · 맺음 · 천마</summary>',
+        "",
+        "사용자 「마스코트 다른거 뽑아줘. 너무... 별로야. 다 좀 촌스러운 느낌도 들고 억지로 설정에 끼워맞춘 느낌까지 들어.」 정본은 `art/mascot/make_prompts_v4.py`.",
         "",
         "v3 여덟이 모두 「귀여움」 한 방향(큰 머리 · 동그란 몸 · 웃는 얼굴 · 혀 내밀기 · 인형 비율)이었다. 이번에는 톤 축을 먼저 정하고 축마다 고르게 나눴다. 비색이는 같은 이야기로 톤이 다른 3안, 새 후보 6개 가운데 귀여움이 매력의 중심인 것은 없다.",
         "",
@@ -195,9 +341,9 @@ def main():
         "비색이 3안이 함께 지키는 것 — 이야기(여의주가 없어 용이 못 된 이무기 · 동그란 것을 턱밑에 맞춰 보기 · 10서클에 용)와 「용이 되다 만」 표시: 턱밑의 **동그란 빈 홈**(여의주 자리) · 다 자라지 못한 뿔 · 몸 앞쪽에만 있는 용 비늘 · 돋다 만 앞발. v3 의 통통한 청자 뱀 인형 비율은 버렸다.",
         "",
     ]
-    L += candidate_sections(V4, have, "###", extra=(("톤 축", "tone"), ("출발", "myth"), ("톤을 그림으로", "mood")))
+    L += candidate_sections(V4, have, "####", extra=(("톤 축", "tone"), ("출발", "myth"), ("톤을 그림으로", "mood")))
     L += [
-        f"### v4 쳐낸 아이디어 — {len(V4_REJECTED)}개",
+        f"#### v4 쳐낸 아이디어 — {len(V4_REJECTED)}개",
         "",
         f"톤 축마다 글로 쓴 {len(V4) + len(V4_REJECTED)}개 가운데 기준으로 쳐낸 것. 고리가 좋은 것은 남은 후보에 녹였다.",
         "",
@@ -207,6 +353,8 @@ def main():
     for name, myth, tone, hook, why in V4_REJECTED:
         L.append(f"| {cell(name)} | {cell(myth)} | {tone} | {cell(hook)} | {cell(why)} |")
     L += [
+        "",
+        "</details>",
         "",
         "## 옛 판(반려) — v3 한국 신화 후보 8개 (2026-11-20) {#v3}",
         "",
@@ -237,7 +385,9 @@ def main():
         "",
         "</details>",
         "",
-        "## v2 — 고리 먼저 쓴 후보 {#v2}",
+        "## 옛 판 — v2 고리 먼저 쓴 후보 8개 (2026-11-20) {#v2}",
+        "",
+        '<details class="mascot-old"><summary>고르지 않음(사용자가 v3 「동양 마스코트」로 방향을 돌림). v2 보기 — 불발이 · 끄적이 · 갉작이 · 뒤집이 · 장미창 · 손그림자 · 도장이 · 안 깬 알</summary>',
         "",
         "v1 여섯이 모두 「귀여운 실제 동물 + 붙인 게임 소품 + 인형 비율」 한 공식이라 반려된 뒤, 고리부터 33개를 글로 쓰고 기준으로 쳐내 8개를 그렸다. 넷(불발이 · 갉작이 · 도장이 · 안 깬 알)은 첫 판을 버리고 다시 그렸다.",
         "",
@@ -249,9 +399,9 @@ def main():
     for i, c in enumerate(CANDIDATES, 1):
         L.append(f"| {i} | [**{c['title']}**](#{c['id']}) | {cell(c['hook'])} | {cell(c['contrast'])} | {cell(c['tie'])} |")
     L.append("")
-    L += candidate_sections(CANDIDATES, have, "###")
+    L += candidate_sections(CANDIDATES, have, "####")
     L += [
-        f"### v2 쳐낸 후보 — {len(REJECTED)}개",
+        f"#### v2 쳐낸 후보 — {len(REJECTED)}개",
         "",
         f"고리를 먼저 쓴 후보 {len(CANDIDATES) + len(REJECTED)}개 가운데 기준으로 쳐낸 것. 고리가 좋은 것은 남은 후보에 녹였다.",
         "",
@@ -261,6 +411,8 @@ def main():
     for name, hook, why in REJECTED:
         L.append(f"| {cell(name)} | {cell(hook)} | {cell(why)} |")
     L += [
+        "",
+        "</details>",
         "",
         "## 옛 판(반려) — v1 시안 6개 (2026-11-19)",
         "",
@@ -279,7 +431,7 @@ def main():
         "",
         "## 만든 과정",
         "",
-        "- 후보 · 프롬프트의 정본: v4 `art/mascot/make_prompts_v4.py`(`TONES` 톤 축 · `CANDIDATES` · `REJECTED` · 귀여움 금지 공식을 넣은 `RULES`), v3 `art/mascot/make_prompts_v3.py`(`CANDIDATES` · `REJECTED` · 한국 신화 규칙 `KOREAN`), v2 `art/mascot/make_prompts.py`(`CANDIDATES` · `REJECTED` · 공통 `RULES` · `STYLE`), v1 `make_prompts_v1.py`. 프롬프트 `art/mascot/prompts/`, 이 페이지 · JPG · 비교 그림은 `art/mascot/publish.py`. 원본 PNG `art/mascot/raw/`(버린 첫 판은 `raw/rejected/`)는 git 에 올리지 않는다.",
+        "- 후보 · 프롬프트의 정본: v5 `art/mascot/make_prompts_v5.py`(`THUMBS` 섬네일 · `IDEAS_CUT` · `REVIEW` 자체 평가 · 모든 칸 같은 연출 `STYLE`, 보드 · 흑백 실루엣은 `publish.py` 의 `board` · `silhouette_board`), v4 `art/mascot/make_prompts_v4.py`(`TONES` 톤 축 · `CANDIDATES` · `REJECTED` · 귀여움 금지 공식을 넣은 `RULES`), v3 `art/mascot/make_prompts_v3.py`(`CANDIDATES` · `REJECTED` · 한국 신화 규칙 `KOREAN`), v2 `art/mascot/make_prompts.py`(`CANDIDATES` · `REJECTED` · 공통 `RULES` · `STYLE`), v1 `make_prompts_v1.py`. 프롬프트 `art/mascot/prompts/`, 이 페이지 · JPG · 비교 그림은 `art/mascot/publish.py`. 원본 PNG `art/mascot/raw/`(버린 첫 판은 `raw/rejected/`)는 git 에 올리지 않는다.",
         "- 그리기는 생물 콘셉트와 같은 `art/tools/run_codex_job.sh` — 그림 하나에 codex 세션 하나, 자기 세션 폴더의 그림인지 비교한다. 같은 파이프라인을 쓰는 다른 세션과 섞이지 않게 한 번에 2장까지만 돌렸다.",
         "",
     ]
