@@ -336,6 +336,28 @@ struct GRIMOIRE_API FGrimSurvivalRules
 	FGrimDownedTuning Downed;
 };
 
+/**
+ * 피곤함을 푸는 음료 하나(Q53 · Q164) — 아이템 표(Items.csv)의 음식 행을 아이템 ID 로 가리킨다.
+ * 마시면 피곤함을 FatigueRestore 만큼 바로 푼다(탈진 중에도). 잠을 대신하지 못하게 같은 게임 날짜에 DailyLimit 잔까지 —
+ * 넘으면 마시지 못하고(아이템이 그대로 남는다) 안내가 뜬다. 게임 날짜(Day n)가 바뀌면 처음으로.
+ */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimFatigueDrink
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Drink")
+	FName ItemId;
+
+	/** 피곤함을 이만큼 푼다(0 아래로는 안 내려간다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Drink", meta = (ClampMin = "0"))
+	float FatigueRestore = 0.f;
+
+	/** 같은 게임 날짜에 마실 수 있는 잔 수(0 이하 = 제한 없음) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Drink")
+	int32 DailyLimit = 0;
+};
+
 /** 생존 설정. 정본은 Config/DefaultGame.ini 의 [/Script/Grimoire.GrimSurvivalSettings] — 묶음마다 한 줄. */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Grimoire Survival"))
 class GRIMOIRE_API UGrimSurvivalSettings : public UDeveloperSettings
@@ -367,4 +389,11 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Survival")
 	FGrimDownedTuning Downed;
+
+	/** 피곤함을 푸는 음료(Q164) — ini 에 +FatigueDrinks=(ItemId=…,FatigueRestore=…,DailyLimit=…) 한 줄씩 */
+	UPROPERTY(Config, EditAnywhere, Category = "Survival")
+	TArray<FGrimFatigueDrink> FatigueDrinks;
+
+	/** 아이템 ID 로 음료를 찾는다(없으면 nullptr — 보통 음식). */
+	const FGrimFatigueDrink* FindFatigueDrink(FName ItemId) const;
 };

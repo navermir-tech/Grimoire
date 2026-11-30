@@ -1,5 +1,6 @@
 #include "Items/GrimItemPickup.h"
 #include "Items/GrimInventoryComponent.h"
+#include "Items/GrimItemSubsystem.h"
 #include "Items/GrimItemSettings.h"
 #include "Items/GrimItemTags.h"
 #include "Core/GrimGameplayTags.h"
@@ -41,14 +42,14 @@ AGrimItemPickup::AGrimItemPickup()
 	Collision = CreateDefaultSubobject<UBoxComponent>(TEXT("Collision"));
 	SetRootComponent(Collision);
 	Collision->InitBoxExtent(FVector(12.5f));
-	// 마법(투사체 = WorldDynamic)에 맞고(불로 익히기), 시야 추적에 걸리고, 폰은 지나간다(겹침 — 저절로 줍기).
+	// 마법(투사체 = WorldDynamic)에 맞고(불로 익히기), 시야 추적에 걸리고, 폰은 지나간다.
+	// 저절로 줍기는 겹침이 아니라 서버 UGrimItemSubsystem 의 거리 검사(Q151 — 반경 2 m) — 겹침 이벤트를 쓰지 않는다.
 	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Collision->SetCollisionObjectType(ECC_WorldDynamic);
 	Collision->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Collision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	Collision->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
-	Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
-	Collision->SetGenerateOverlapEvents(true);
+	Collision->SetGenerateOverlapEvents(false);
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Collision);
@@ -78,7 +79,11 @@ void AGrimItemPickup::BeginPlay()
 			Destroy();
 			return;
 		}
-		Collision->OnComponentBeginOverlap.AddDynamic(this, &AGrimItemPickup::HandleOverlap);
+		SpawnedAt = GetWorldSeconds();
+		if (UGrimItemSubsystem* Items = GetWorld()->GetSubsystem<UGrimItemSubsystem>())
+		{
+			Items->RegisterPickup(this);
+		}
 		UpdateCookTimer();
 	}
 	RefreshVisuals();
@@ -89,6 +94,10 @@ void AGrimItemPickup::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(CookTimer);
+		if (UGrimItemSubsystem* Items = World->GetSubsystem<UGrimItemSubsystem>())
+		{
+			Items->UnregisterPickup(this);
+		}
 	}
 	Super::EndPlay(EndPlayReason);
 }
@@ -235,27 +244,71 @@ AGrimItemPickup* AGrimItemPickup::FindNearestReachable(const APawn* Pawn)
 	return Best;
 }
 
+double AGrimItemPickup::GetWorldSeconds() const
+{
+	const UWorld* World = GetWorld();
+	return World ? World->GetTimeSeconds() : 0.0;
+}
+
+float AGrimItemPickup::GetAgeSeconds() const
+{
+	return static_cast<float>(GetWorldSeconds() - SpawnedAt);
+}
+
 void AGrimItemPickup::BlockAutoPickupFor(const APawn* Pawn, float Seconds)
 {
 	AutoPickupBlockedPawn = Pawn;
-	AutoPickupBlockedUntil = FPlatformTime::Seconds() + Seconds;
+	AutoPickupBlockedUntil = GetWorldSeconds() + Seconds;
 }
 
-void AGrimItemPickup::HandleOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+void AGrimItemPickup::SetOwnerPriority(const FString& PlayerKey, float Seconds)
 {
-	const APawn* Pawn = Cast<APawn>(OtherActor);
-	if (!HasAuthority() || !Pawn || !UGrimItemSettings::Get()->bAutoPickupOnOverlap || IsActorBeingDestroyed())
+	if (PlayerKey.IsEmpty() || Seconds <= 0.f)
 	{
+		PriorityPlayerKey.Reset();
+		PriorityUntil = 0.0;
 		return;
 	}
-	if (AutoPickupBlockedPawn.Get() == Pawn && FPlatformTime::Seconds() < AutoPickupBlockedUntil)
+	PriorityPlayerKey = PlayerKey;
+	PriorityUntil = GetWorldSeconds() + Seconds;
+}
+
+bool AGrimItemPickup::IsPriorityAllowed(const FString& PlayerKey) const
+{
+	return PriorityPlayerKey.IsEmpty() || PlayerKey == PriorityPlayerKey || GetWorldSeconds() >= PriorityUntil;
+}
+
+bool AGrimItemPickup::CanAutoCollect(const APawn* Pawn, const FString& PlayerKey) const
+{
+	if (!Pawn || IsActorBeingDestroyed() || Item.IsEmpty())
 	{
-		return;
+		return false;
 	}
-	if (UGrimInventoryComponent* Inventory = UGrimInventoryComponent::FindForActor(Pawn))
+	const UGrimItemSettings* Settings = UGrimItemSettings::Get();
+	const double Now = GetWorldSeconds();
+	if (Now - SpawnedAt < Settings->AutoPickupDelay)
 	{
-		Inventory->PickUp(this, false);
+		return false;
 	}
+	if (AutoPickupBlockedPawn.Get() == Pawn && Now < AutoPickupBlockedUntil)
+	{
+		return false;
+	}
+	if (!IsPriorityAllowed(PlayerKey))
+	{
+		return false;
+	}
+	return FVector::DistSquared(Pawn->GetActorLocation(), GetActorLocation()) <= FMath::Square(Settings->AutoPickupRadius);
+}
+
+bool AGrimItemPickup::MarkBagFullNotified(const FString& PlayerKey)
+{
+	if (BagFullNotified.Contains(PlayerKey))
+	{
+		return true;
+	}
+	BagFullNotified.Add(PlayerKey);
+	return false;
 }
 
 // ───── 요리 (R16) ─────

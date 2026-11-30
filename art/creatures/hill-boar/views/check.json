@@ -1,0 +1,61 @@
+{
+  "sheet": "hill-boar-sheet.png",
+  "background": [
+    183,
+    183,
+    183
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 452,
+      "scale": 0.993,
+      "w": 256,
+      "h": 449,
+      "bottom": 467
+    },
+    "left": {
+      "raw_h": 446,
+      "scale": 1.007,
+      "w": 597,
+      "h": 449,
+      "bottom": 467
+    },
+    "back": {
+      "raw_h": 452,
+      "scale": 0.993,
+      "w": 254,
+      "h": 449,
+      "bottom": 467
+    },
+    "right": {
+      "raw_h": 419,
+      "scale": 1.072,
+      "w": 571,
+      "h": 449,
+      "bottom": 445
+    },
+    "q-front": {
+      "raw_h": 443,
+      "scale": 1.014,
+      "w": 436,
+      "h": 449,
+      "bottom": 450
+    },
+    "q-back": {
+      "raw_h": 435,
+      "scale": 1.032,
+      "w": 430,
+      "h": 449,
+      "bottom": 448
+    }
+  },
+  "check": {
+    "height_spread": 0.079,
+    "front_back_width": 0.008,
+    "side_width": 0.046,
+    "ground_spread_px": 22,
+    "left_right_iou": 0.876,
+    "cell_fallback_rows": []
+  }
+}

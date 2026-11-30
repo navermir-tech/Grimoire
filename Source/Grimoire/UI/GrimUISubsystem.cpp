@@ -1,6 +1,8 @@
 #include "UI/GrimUISubsystem.h"
 #include "UI/GrimGrimoireWidget.h"
 #include "UI/GrimHUDWidget.h"
+#include "UI/GrimMinimapWidget.h"
+#include "UI/GrimWorldMapWidget.h"
 #include "UI/GrimUISettings.h"
 #include "Magic/GrimSpellbookComponent.h"
 #include "Core/GrimPlayerState.h"
@@ -44,6 +46,24 @@ namespace GrimUISubsystemLocal
 					UI.SetGrimoireOpen(FCString::Atoi(*Args[0]) != 0);
 				}
 				UE_LOG(LogGrimUI, Display, TEXT("그리모어 화면 %s"), UI.IsGrimoireOpen() ? TEXT("열림") : TEXT("닫힘"));
+			});
+		}));
+
+	FAutoConsoleCommand GMapCommand(TEXT("Grim.UI.Map"),
+		TEXT("큰 지도 열기/닫기. [0|1] (없으면 토글)"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			UGrimUISubsystem::ForEach([&Args](UGrimUISubsystem& UI)
+			{
+				if (Args.Num() == 0)
+				{
+					UI.ToggleWorldMap();
+				}
+				else
+				{
+					UI.SetWorldMapOpen(FCString::Atoi(*Args[0]) != 0);
+				}
+				UE_LOG(LogGrimUI, Display, TEXT("큰 지도 %s"), UI.IsWorldMapOpen() ? TEXT("열림") : TEXT("닫힘"));
 			});
 		}));
 
@@ -142,6 +162,10 @@ void UGrimUISubsystem::SetupForController(APlayerController* PC)
 			UIInput->BindAction(SetAction, ETriggerEvent::Started, this, &ThisClass::HandleSlotSetInput, Index);
 		}
 	}
+	if (const UInputAction* MapAction = Settings->ToggleMapAction.LoadSynchronous())
+	{
+		UIInput->BindAction(MapAction, ETriggerEvent::Started, this, &ThisClass::HandleMapInput);
+	}
 	PC->PushInputComponent(UIInput);
 
 	// 위젯: 그릴 수 있을 때만.
@@ -160,6 +184,13 @@ void UGrimUISubsystem::SetupForController(APlayerController* PC)
 				}
 			}
 		}
+		// 미니맵(Q167): HUD 바로 위 층 — HUD 를 숨기면 같이 숨는다
+		Minimap = CreateWidget<UGrimMinimapWidget>(PC, UGrimMinimapWidget::StaticClass(), TEXT("GrimMinimap"));
+		if (Minimap)
+		{
+			Minimap->AddToPlayerScreen(1);
+			Minimap->SetVisibility(bHUDVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		}
 	}
 	UE_LOG(LogGrimUI, Log, TEXT("UI 준비: %s (위젯 %s)"), *GetNameSafe(PC), HUD ? TEXT("있음") : TEXT("없음 — 그리지 않는 프로세스"));
 }
@@ -172,7 +203,7 @@ void UGrimUISubsystem::TearDownController()
 		{
 			PC->PopInputComponent(UIInput);
 		}
-		if (bGrimoireOpen)
+		if (bGrimoireOpen || bWorldMapOpen)
 		{
 			PC->SetInputMode(FInputModeGameOnly());
 			PC->SetShowMouseCursor(false);
@@ -196,6 +227,17 @@ void UGrimUISubsystem::TearDownController()
 		HUD->RemoveFromParent();
 		HUD = nullptr;
 	}
+	if (Minimap)
+	{
+		Minimap->RemoveFromParent();
+		Minimap = nullptr;
+	}
+	if (WorldMap)
+	{
+		WorldMap->RemoveFromParent();
+		WorldMap = nullptr;
+	}
+	bWorldMapOpen = false;
 	if (Grimoire)
 	{
 		Grimoire->RemoveFromParent();
@@ -215,6 +257,85 @@ void UGrimUISubsystem::HandleToggleInput()
 	ToggleGrimoire();
 }
 
+void UGrimUISubsystem::HandleMapInput()
+{
+	ToggleWorldMap();
+}
+
+void UGrimUISubsystem::ToggleWorldMap()
+{
+	SetWorldMapOpen(!bWorldMapOpen);
+}
+
+void UGrimUISubsystem::SetWorldMapOpen(bool bOpen)
+{
+	APlayerController* PC = BoundController.Get();
+	if (!PC || bOpen == bWorldMapOpen)
+	{
+		return;
+	}
+	// 그리모어와 큰 지도는 같이 열지 않는다
+	if (bOpen && bGrimoireOpen)
+	{
+		SetGrimoireOpen(false);
+	}
+	bWorldMapOpen = bOpen;
+	if (FApp::CanEverRender())
+	{
+		if (bOpen)
+		{
+			if (!WorldMap)
+			{
+				WorldMap = CreateWidget<UGrimWorldMapWidget>(PC, UGrimWorldMapWidget::StaticClass(), TEXT("GrimWorldMap"));
+			}
+			if (WorldMap)
+			{
+				WorldMap->ResetView();
+				WorldMap->AddToViewport(12); // 퀘스트 추적(뷰포트 5) · 배너(6) 위
+			}
+		}
+		else if (WorldMap)
+		{
+			WorldMap->RemoveFromParent();
+		}
+	}
+	if (Minimap)
+	{
+		Minimap->SetVisibility(bHUDVisible && !bOpen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	ApplyInputMode();
+}
+
+void UGrimUISubsystem::ApplyInputMode()
+{
+	APlayerController* PC = BoundController.Get();
+	if (!PC)
+	{
+		return;
+	}
+	// 열려 있는 동안: 마우스 커서 · 시점 고정. 키 입력은 게임으로 계속 간다(같은 키로 닫는다).
+	if (bGrimoireOpen || bWorldMapOpen)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Mode.SetHideCursorDuringCapture(false);
+		if (bWorldMapOpen && WorldMap)
+		{
+			// 큰 지도는 Esc · Tab · PageUp 을 먼저 받는다(못 받은 키는 게임으로 — M 으로 닫힌다)
+			Mode.SetWidgetToFocus(WorldMap->TakeWidget());
+		}
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
+		PC->SetIgnoreLookInput(true);
+	}
+	else
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->SetShowMouseCursor(false);
+		PC->SetIgnoreLookInput(false);
+	}
+}
+
 void UGrimUISubsystem::HandleSlotSetInput(int32 SetIndex)
 {
 	SelectSlotSet(SetIndex);
@@ -231,6 +352,10 @@ void UGrimUISubsystem::SetGrimoireOpen(bool bOpen)
 	if (!PC || bOpen == bGrimoireOpen)
 	{
 		return;
+	}
+	if (bOpen && bWorldMapOpen)
+	{
+		SetWorldMapOpen(false);
 	}
 	bGrimoireOpen = bOpen;
 
@@ -254,22 +379,7 @@ void UGrimUISubsystem::SetGrimoireOpen(bool bOpen)
 		}
 	}
 
-	// 열려 있는 동안: 마우스 커서 · 시점 고정. 키 입력은 게임으로 계속 간다(같은 키로 닫는다).
-	if (bOpen)
-	{
-		FInputModeGameAndUI Mode;
-		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-		Mode.SetHideCursorDuringCapture(false);
-		PC->SetInputMode(Mode);
-		PC->SetShowMouseCursor(true);
-		PC->SetIgnoreLookInput(true);
-	}
-	else
-	{
-		PC->SetInputMode(FInputModeGameOnly());
-		PC->SetShowMouseCursor(false);
-		PC->SetIgnoreLookInput(false);
-	}
+	ApplyInputMode();
 }
 
 void UGrimUISubsystem::SelectSlotSet(int32 SetIndex)
@@ -297,5 +407,9 @@ void UGrimUISubsystem::SetHUDVisible(bool bVisible)
 	if (HUD)
 	{
 		HUD->SetVisibility(bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (Minimap)
+	{
+		Minimap->SetVisibility(bVisible && !bWorldMapOpen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }

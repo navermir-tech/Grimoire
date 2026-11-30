@@ -1,9 +1,11 @@
 # M3 생물 3종(재칼로프 · 켈피 · 검은 개)의 종 정의 DA_Creature_* 를 만든다 / 고친다. 값은 이 스크립트가 정본이다(스펙 docs/spec/creatures 「M3 생물 3종」).
-# 모델은 엔진 기본 도형 조합(몸 · 머리 · 다리 · 뿔 · 꼬리) — 진짜 메시가 오면 BodyParts 를 비우고 메시를 붙인다.
+# 모델은 엔진 기본 도형 조합(몸 · 머리 · 다리 · 뿔 · 꼬리). 진짜 메시(REAL_MESH)가 있는 종은 그 메시 부위 하나로 바꾼다(아래 use_real_meshes).
 # 색은 sRGB 16진수로 적고 선형으로 바꿔 넣는다(BasicShapeMaterial 의 Color 파라미터는 선형).
 #
 # 실행(에디터를 닫고, 저장소 루트에서):
 #   & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" -run=pythonscript -script="$PWD\Scripts\Creatures\make_creature_species.py" -unattended -nop4 -nosplash -nullrhi
+
+import os
 
 import unreal
 
@@ -297,8 +299,36 @@ def apply(species, values):
         species.set_editor_property(key, int(values[key]))
 
 
+# 진짜 메시(Tripo — docs/art/creature-3d 「게임 안 메시 교체」)가 있는 종은 기본 도형 부위 대신 메시 부위 하나.
+# 메시는 블렌더에서 실제 크기 · 바닥 가운데 기준점으로 맞췄고 머리가 +Y 를 본다 → 캡슐 바닥(-HalfHeight)에 놓고 Yaw -90(액터 앞 +X).
+# 아직 리깅 전이라 다리가 움직이지 않는다(기본 도형 몸과 같음). 색 영역 · 성별 부위는 칠하지 않는다 — Q254.
+REAL_MESH = {
+    "Jackalope": "/Game/Grimoire/Creatures/Jackalope/SM_Jackalope/StaticMeshes/SM_Jackalope",
+    "Kelpie": "/Game/Grimoire/Creatures/Kelpie/SM_Kelpie/StaticMeshes/SM_Kelpie",
+    "BlackDog": "/Game/Grimoire/Creatures/BlackDog/SM_BlackDog/StaticMeshes/SM_BlackDog",
+}
+
+
+def mesh_part(path, half_height):
+    p = part("몸(메시)", Shape.CUBE, (0, 0, -half_height), (1.0, 1.0, 1.0), 0, rot=(0, -90, 0))
+    p.set_editor_property("custom_mesh", unreal.load_asset(path))
+    return p
+
+
+def use_real_meshes():
+    if os.environ.get("GRIM_CREATURE_PRIMITIVE"):  # 비교 시험용 — 기본 도형 몸으로
+        unreal.log("[make_creature_species] GRIM_CREATURE_PRIMITIVE — 진짜 메시 안 씀")
+        return
+    for values in SPECIES:
+        path = REAL_MESH.get(values["species_id"])
+        if path and unreal.EditorAssetLibrary.does_asset_exist(path):
+            values["body_parts"] = [mesh_part(path, values["capsule_half_height"])]
+            unreal.log("[make_creature_species] %s — 진짜 메시 %s" % (values["asset"], path))
+
+
 def main():
     unreal.EditorAssetLibrary.make_directory(SPECIES_DIR)
+    use_real_meshes()
     for values in SPECIES:
         species = make_or_load(values["asset"])
         if species is None:

@@ -1,0 +1,838 @@
+{
+ "_comment": "생성물 — 고치지 말 것. 정본은 Scripts/Terrain/openbeta_layout.json(땅 · 표식)과 Scripts/Tutorial/tower2_plan.py(탑 층). python Scripts/UI/make_map_data.py (docs/systems/map-minimap.md)",
+ "Map": "L_OpenBeta",
+ "Image": "OpenBeta_Terrain.jpg",
+ "MapMin": {
+  "X": 0,
+  "Y": 0
+ },
+ "MapMax": {
+  "X": 2032.0,
+  "Y": 4064.0
+ },
+ "WorldOrigin": {
+  "X": 1000,
+  "Y": 380
+ },
+ "Markers": [
+  {
+   "Id": "Landmark_Tower",
+   "Kind": "Tower",
+   "Icon": "Landmark",
+   "Label": "마법탑",
+   "X": 1000,
+   "Y": 380
+  },
+  {
+   "Id": "Landmark_GiantTree",
+   "Kind": "GiantTree",
+   "Icon": "Landmark",
+   "Label": "거대 고목",
+   "X": 1100,
+   "Y": 1980
+  },
+  {
+   "Id": "Landmark_RockGate",
+   "Kind": "RockGate",
+   "Icon": "Landmark",
+   "Label": "북쪽 고개 바위 문",
+   "X": 1000,
+   "Y": 3890
+  },
+  {
+   "Id": "Landmark_StoneCircle",
+   "Kind": "StoneCircle",
+   "Icon": "Landmark",
+   "Label": "선돌 고리",
+   "X": 560,
+   "Y": 3700
+  },
+  {
+   "Id": "Landmark_Waterfall",
+   "Kind": "Waterfall",
+   "Icon": "Landmark",
+   "Label": "폭포",
+   "X": 1340,
+   "Y": 2880
+  },
+  {
+   "Id": "Landmark_Watchtower",
+   "Kind": "Watchtower",
+   "Icon": "Landmark",
+   "Label": "폐허 감시탑",
+   "X": 1620,
+   "Y": 2120
+  },
+  {
+   "Id": "Landmark_Windmill",
+   "Kind": "Windmill",
+   "Icon": "Landmark",
+   "Label": "풍차",
+   "X": 1400,
+   "Y": 870
+  },
+  {
+   "Id": "Landmark_FloatingRock",
+   "Kind": "FloatingRock",
+   "Icon": "Landmark",
+   "Label": "부유석",
+   "X": 560,
+   "Y": 800
+  },
+  {
+   "Id": "Poi_Yard_Brazier",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "꺼진 화로 제단",
+   "X": 1060,
+   "Y": 470
+  },
+  {
+   "Id": "Poi_Yard_Cairn",
+   "Kind": "Story",
+   "Icon": "Poi",
+   "Label": "길손의 돌무더기",
+   "X": 1075,
+   "Y": 585
+  },
+  {
+   "Id": "Poi_PondEast_Herbs",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "약초 밭",
+   "X": 925,
+   "Y": 590
+  },
+  {
+   "Id": "Poi_PondEast_Camp",
+   "Kind": "BaseSite",
+   "Icon": "Poi",
+   "Label": "연못가 거점 터",
+   "X": 820,
+   "Y": 640
+  },
+  {
+   "Id": "Poi_Pond_Burrow",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "재칼로프 굴",
+   "X": 800,
+   "Y": 470
+  },
+  {
+   "Id": "Poi_Pond_Reeds",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "갈대 군락",
+   "X": 650,
+   "Y": 610
+  },
+  {
+   "Id": "Poi_Pond_IceStones",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "가라앉은 징검돌",
+   "X": 748,
+   "Y": 548
+  },
+  {
+   "Id": "Poi_Float_Shards",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "부유석 조각",
+   "X": 632,
+   "Y": 725
+  },
+  {
+   "Id": "Poi_Float_Ruin",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "무너진 관측소",
+   "X": 520,
+   "Y": 690
+  },
+  {
+   "Id": "Poi_Float_Rune",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "바람 룬 돌",
+   "X": 600,
+   "Y": 820
+  },
+  {
+   "Id": "Poi_Beacon_Top",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "봉화 언덕 꼭대기",
+   "X": 880,
+   "Y": 960
+  },
+  {
+   "Id": "Poi_Beacon_Burrow",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "재칼로프 굴 무리",
+   "X": 955,
+   "Y": 880
+  },
+  {
+   "Id": "Poi_Beacon_Chest",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "비탈의 돌집 터",
+   "X": 800,
+   "Y": 880
+  },
+  {
+   "Id": "Poi_Meadow_Cart",
+   "Kind": "Story",
+   "Icon": "Poi",
+   "Label": "부서진 짐수레",
+   "X": 1081,
+   "Y": 866
+  },
+  {
+   "Id": "Poi_Road_Shrine",
+   "Kind": "Story",
+   "Icon": "Poi",
+   "Label": "이야기 흔적 — 길가 돌 사당",
+   "X": 993,
+   "Y": 766
+  },
+  {
+   "Id": "Poi_East_Herbs",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "자원 — 개울가 약초",
+   "X": 1655,
+   "Y": 915
+  },
+  {
+   "Id": "Poi_Saddle_Cairn",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "전망 — 동쪽 안부 돌무더기",
+   "X": 1404,
+   "Y": 674
+  },
+  {
+   "Id": "Poi_Meadow_Bees",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "들벌 둥지",
+   "X": 1150,
+   "Y": 820
+  },
+  {
+   "Id": "Poi_Windmill_Field",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "밀밭 · 건초 더미",
+   "X": 1345,
+   "Y": 745
+  },
+  {
+   "Id": "Poi_Windmill_Mill",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "멈춘 방아",
+   "X": 1430,
+   "Y": 800
+  },
+  {
+   "Id": "Poi_Windmill_Hut",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "무너진 방앗간 오두막",
+   "X": 1530,
+   "Y": 790
+  },
+  {
+   "Id": "Poi_Windmill_Burrow",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "재칼로프 굴",
+   "X": 1575,
+   "Y": 885
+  },
+  {
+   "Id": "Poi_Brook_Vines",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "마른 덩굴 돌문",
+   "X": 1160,
+   "Y": 1000
+  },
+  {
+   "Id": "Poi_Brook_Spring",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "개울 머리 샘",
+   "X": 1050,
+   "Y": 1035
+  },
+  {
+   "Id": "Poi_Pasture_Vines",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "Poi_Pasture_Vines",
+   "X": 846,
+   "Y": 1350
+  },
+  {
+   "Id": "Poi_Pasture_Spring",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_Pasture_Spring",
+   "X": 1220,
+   "Y": 1250
+  },
+  {
+   "Id": "Poi_Pasture_Cart",
+   "Kind": "Story",
+   "Icon": "Poi",
+   "Label": "Poi_Pasture_Cart",
+   "X": 1020,
+   "Y": 1402
+  },
+  {
+   "Id": "Poi_Pasture_BoundaryStone",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "Poi_Pasture_BoundaryStone",
+   "X": 824,
+   "Y": 1407
+  },
+  {
+   "Id": "Poi_Lowland_KelpiePond",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "Poi_Lowland_KelpiePond",
+   "X": 665,
+   "Y": 1465
+  },
+  {
+   "Id": "Poi_Lowland_Reeds",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_Lowland_Reeds",
+   "X": 520,
+   "Y": 1730
+  },
+  {
+   "Id": "Poi_Lowland_Altar",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "Poi_Lowland_Altar",
+   "X": 650,
+   "Y": 2100
+  },
+  {
+   "Id": "Poi_Lowland_Camp",
+   "Kind": "BaseSite",
+   "Icon": "Poi",
+   "Label": "Poi_Lowland_Camp",
+   "X": 420,
+   "Y": 1600
+  },
+  {
+   "Id": "Poi_Tree_Crown",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "Poi_Tree_Crown",
+   "X": 1065,
+   "Y": 1945
+  },
+  {
+   "Id": "Poi_Tree_Herbs",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_Tree_Herbs",
+   "X": 900,
+   "Y": 1880
+  },
+  {
+   "Id": "Poi_Tree_Chest",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "Poi_Tree_Chest",
+   "X": 930,
+   "Y": 2400
+  },
+  {
+   "Id": "Poi_Tree_Shrine",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "Poi_Tree_Shrine",
+   "X": 1240,
+   "Y": 2160
+  },
+  {
+   "Id": "Poi_East_Ford",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "Poi_East_Ford",
+   "X": 1603,
+   "Y": 981
+  },
+  {
+   "Id": "Poi_East_Ore",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_East_Ore",
+   "X": 1530,
+   "Y": 1260
+  },
+  {
+   "Id": "Poi_East_Lookout",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "Poi_East_Lookout",
+   "X": 1380,
+   "Y": 1580
+  },
+  {
+   "Id": "Poi_East_RiverNest",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "Poi_East_RiverNest",
+   "X": 1600,
+   "Y": 1480
+  },
+  {
+   "Id": "Poi_River_Sluice",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "Poi_River_Sluice",
+   "X": 1630,
+   "Y": 1840
+  },
+  {
+   "Id": "Poi_River_WatchRuin",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "Poi_River_WatchRuin",
+   "X": 1500,
+   "Y": 2110
+  },
+  {
+   "Id": "Poi_River_Satchel",
+   "Kind": "Story",
+   "Icon": "Poi",
+   "Label": "Poi_River_Satchel",
+   "X": 1600,
+   "Y": 2320
+  },
+  {
+   "Id": "Poi_River_TowerTop",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "Poi_River_TowerTop",
+   "X": 1595,
+   "Y": 2100
+  },
+  {
+   "Id": "Poi_Valley_Mushroom",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_Valley_Mushroom",
+   "X": 1105,
+   "Y": 2765
+  },
+  {
+   "Id": "Poi_Valley_Den",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "Poi_Valley_Den",
+   "X": 780,
+   "Y": 2950
+  },
+  {
+   "Id": "Poi_Valley_Cave",
+   "Kind": "Dungeon",
+   "Icon": "Poi",
+   "Label": "Poi_Valley_Cave",
+   "X": 930,
+   "Y": 3130
+  },
+  {
+   "Id": "Poi_Valley_Ledge",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "Poi_Valley_Ledge",
+   "X": 1112,
+   "Y": 3001
+  },
+  {
+   "Id": "Poi_High_Camp",
+   "Kind": "BaseSite",
+   "Icon": "Poi",
+   "Label": "Poi_High_Camp",
+   "X": 1130,
+   "Y": 3080
+  },
+  {
+   "Id": "Poi_High_Overlook",
+   "Kind": "Viewpoint",
+   "Icon": "Poi",
+   "Label": "Poi_High_Overlook",
+   "X": 1271,
+   "Y": 2926
+  },
+  {
+   "Id": "Poi_High_Ore",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_High_Ore",
+   "X": 630,
+   "Y": 3355
+  },
+  {
+   "Id": "Poi_High_Frostflower",
+   "Kind": "Resource",
+   "Icon": "Poi",
+   "Label": "Poi_High_Frostflower",
+   "X": 1040,
+   "Y": 3345
+  },
+  {
+   "Id": "Poi_Pass_Watchpost",
+   "Kind": "Ruin",
+   "Icon": "Poi",
+   "Label": "Poi_Pass_Watchpost",
+   "X": 690,
+   "Y": 3463
+  },
+  {
+   "Id": "Poi_Pass_StoneRune",
+   "Kind": "Puzzle",
+   "Icon": "Poi",
+   "Label": "Poi_Pass_StoneRune",
+   "X": 610,
+   "Y": 3620
+  },
+  {
+   "Id": "Poi_Pass_Nest",
+   "Kind": "Creature",
+   "Icon": "Poi",
+   "Label": "Poi_Pass_Nest",
+   "X": 1090,
+   "Y": 3790
+  },
+  {
+   "Id": "Poi_Pass_Cairn",
+   "Kind": "Story",
+   "Icon": "Poi",
+   "Label": "Poi_Pass_Cairn",
+   "X": 975,
+   "Y": 3845
+  }
+ ],
+ "Interiors": [
+  {
+   "Id": "Tower",
+   "Label": "마법탑",
+   "CenterWorld": {
+    "X": 0,
+    "Y": 0
+   },
+   "GroundZ": 4500,
+   "Floors": [
+    {
+     "Id": "F1",
+     "Label": "1층",
+     "Title": "1층 — 대홀 · 생활",
+     "Z0": 0.0,
+     "Z1": 9.0,
+     "Radius": 19.2,
+     "Image": "Tower_F1.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "현관 통로",
+       "X": 0.0,
+       "Y": 13.95
+      },
+      {
+       "Label": "주방 · 식당",
+       "X": 9.86,
+       "Y": 9.86
+      },
+      {
+       "Label": "촛불 공부방",
+       "X": 13.9,
+       "Y": -1.22
+      },
+      {
+       "Label": "견습생 침실",
+       "X": 9.86,
+       "Y": -9.86
+      },
+      {
+       "Label": "대홀 창가(큰 아치 창)",
+       "X": 0.0,
+       "Y": -13.95
+      },
+      {
+       "Label": "서고",
+       "X": -10.69,
+       "Y": -8.97
+      },
+      {
+       "Label": "수련실 · 시험의 방",
+       "X": -12.08,
+       "Y": 6.98
+      },
+      {
+       "Label": "대홀",
+       "X": 0.0,
+       "Y": 0.0
+      },
+      {
+       "Label": "현관",
+       "X": 0.0,
+       "Y": 21.2
+      }
+     ]
+    },
+    {
+     "Id": "F2",
+     "Label": "2층",
+     "Title": "2층 — 배움 · 보관",
+     "Z0": 9.0,
+     "Z1": 14.0,
+     "Radius": 21.6,
+     "Image": "Tower_F2.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "전망 휴게실",
+       "X": 0.0,
+       "Y": 14.1
+      },
+      {
+       "Label": "저장고",
+       "X": 8.58,
+       "Y": 11.19
+      },
+      {
+       "Label": "공부방",
+       "X": 14.05,
+       "Y": -1.23
+      },
+      {
+       "Label": "서고 위층",
+       "X": -2.45,
+       "Y": -13.89
+      },
+      {
+       "Label": "사육실",
+       "X": -12.51,
+       "Y": 6.51
+      }
+     ]
+    },
+    {
+     "Id": "F3",
+     "Label": "3층",
+     "Title": "3층 — 만들기 · 기르기",
+     "Z0": 14.0,
+     "Z1": 19.0,
+     "Radius": 20.6,
+     "Image": "Tower_F3.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "공방",
+       "X": 6.8,
+       "Y": 11.78
+      },
+      {
+       "Label": "연금실",
+       "X": 7.8,
+       "Y": -11.14
+      },
+      {
+       "Label": "온실",
+       "X": -13.55,
+       "Y": -1.19
+      }
+     ]
+    },
+    {
+     "Id": "F4",
+     "Label": "4층",
+     "Title": "4층 — 견습생 방(내 방 · 첫 스폰)",
+     "Z0": 19.0,
+     "Z1": 24.0,
+     "Radius": 20.6,
+     "Image": "Tower_F4.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "내 방(첫 스폰)",
+       "X": 0.0,
+       "Y": 13.6
+      },
+      {
+       "Label": "견습생 방 2",
+       "X": 9.62,
+       "Y": 9.62
+      },
+      {
+       "Label": "견습생 방 3",
+       "X": 13.6,
+       "Y": 0.0
+      },
+      {
+       "Label": "견습생 방 4",
+       "X": 9.62,
+       "Y": -9.62
+      },
+      {
+       "Label": "견습생 방 5",
+       "X": 0.0,
+       "Y": -13.6
+      },
+      {
+       "Label": "견습생 방 6",
+       "X": -9.62,
+       "Y": -9.62
+      },
+      {
+       "Label": "견습생 방 7",
+       "X": -13.6,
+       "Y": -0.0
+      },
+      {
+       "Label": "견습생 방 8",
+       "X": -9.62,
+       "Y": 9.62
+      }
+     ]
+    },
+    {
+     "Id": "F5",
+     "Label": "5층",
+     "Title": "5층 — 모임 · 기록",
+     "Z0": 24.0,
+     "Z1": 29.0,
+     "Radius": 19.6,
+     "Image": "Tower_F5.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "기록실",
+       "X": 0.0,
+       "Y": 13.1
+      },
+      {
+       "Label": "벽난로 거실",
+       "X": 11.34,
+       "Y": -6.55
+      },
+      {
+       "Label": "옛 스승들의 방",
+       "X": -11.34,
+       "Y": -6.55
+      }
+     ]
+    },
+    {
+     "Id": "F6",
+     "Label": "6층",
+     "Title": "6층 — 스승의 층",
+     "Z0": 29.0,
+     "Z1": 34.0,
+     "Radius": 19.6,
+     "Image": "Tower_F6.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "스승의 서재",
+       "X": 6.55,
+       "Y": 11.34
+      },
+      {
+       "Label": "스승의 방",
+       "X": 3.39,
+       "Y": -12.65
+      },
+      {
+       "Label": "봉인실",
+       "X": -12.65,
+       "Y": -3.39
+      }
+     ]
+    },
+    {
+     "Id": "UP1",
+     "Label": "윗탑 1",
+     "Title": "윗탑 1 — 옥상 테라스",
+     "Z0": 34.0,
+     "Z1": 40.0,
+     "Radius": 17.2,
+     "Image": "Tower_UP1.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "옥상 테라스",
+       "X": 11.86,
+       "Y": 6.85
+      }
+     ]
+    },
+    {
+     "Id": "UP2",
+     "Label": "윗탑 2",
+     "Title": "윗탑 2",
+     "Z0": 40.0,
+     "Z1": 46.0,
+     "Radius": 10.7,
+     "Image": "Tower_UP2.png",
+     "HalfExtent": 25.0,
+     "Rooms": []
+    },
+    {
+     "Id": "UP3",
+     "Label": "윗탑 3",
+     "Title": "윗탑 3",
+     "Z0": 46.0,
+     "Z1": 52.0,
+     "Radius": 13.1,
+     "Image": "Tower_UP3.png",
+     "HalfExtent": 25.0,
+     "Rooms": []
+    },
+    {
+     "Id": "UP4",
+     "Label": "윗탑 4",
+     "Title": "윗탑 4",
+     "Z0": 52.0,
+     "Z1": 58.0,
+     "Radius": 13.1,
+     "Image": "Tower_UP4.png",
+     "HalfExtent": 25.0,
+     "Rooms": []
+    },
+    {
+     "Id": "OBS",
+     "Label": "관측층",
+     "Title": "관측층",
+     "Z0": 58.0,
+     "Z1": 64.0,
+     "Radius": 12.5,
+     "Image": "Tower_OBS.png",
+     "HalfExtent": 25.0,
+     "Rooms": [
+      {
+       "Label": "관측실",
+       "X": 0.0,
+       "Y": 4.5
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -14,8 +14,9 @@ class UStaticMeshComponent;
 struct FHitResult;
 
 /**
- * 월드에 떨어진 아이템(전리품 · 버린 것 · 요리 결과). 다가가 F 로 줍는다(UGrimInventoryWidget → Server_PickUp).
- * 설정 bAutoPickupOnOverlap 이면 닿기만 해도 줍는다(서버 겹침).
+ * 월드에 떨어진 아이템(전리품 · 버린 것 · 요리 결과 · 공격 채집). 가까이 가면 저절로 줍는다(Q151 — 서버 UGrimItemSubsystem 이
+ * AutoPickupRadius 안 가장 가까운 플레이어에게, 생긴 지 AutoPickupDelay 뒤부터). 다가가 F 로도 줍는다(UGrimInventoryWidget → Server_PickUp).
+ * 공격 채집으로 떨어진 것은 친 사람이 OwnerPriorityWindow 동안 먼저 줍는다(SetOwnerPriority). 폰과는 겹치지 않는다(겹침 이벤트 없음).
  * 요리(R16): 날것(표에 CookResult)은 속성 자극을 받는다(IGrimElementalReceiver) —
  *  불 마법이 직접 닿거나(DirectFireHeatSeconds 동안 그 세기로), 근처에 불붙은 모닥불 · 아궁이가 있으면(CookHeatRadius) 익어 가고,
  *  다 익으면 State.Cooked → 결과 아이템으로 바뀐다. 물 · 흙 자극은 달군 열을 식힌다.
@@ -66,6 +67,30 @@ public:
 	/** 서버: 버린 사람은 잠시 저절로 줍지 않는다 */
 	void BlockAutoPickupFor(const APawn* Pawn, float Seconds);
 
+	/** 서버: 이 사람(PlayerId — FGrimPlayerIdentity::ResolveServerSide)이 Seconds 동안 먼저 줍는다. 빈 키 · 0 초 = 우선권 없음 */
+	void SetOwnerPriority(const FString& PlayerKey, float Seconds);
+	const FString& GetPriorityPlayerKey() const { return PriorityPlayerKey; }
+
+	/** 서버: 이 사람이 지금 주워도 되나(우선권만 — 거리 · 나이는 보지 않는다). F 줍기 · 저절로 줍기가 같이 쓴다 */
+	bool IsPriorityAllowed(const FString& PlayerKey) const;
+
+	/** 서버: 저절로 줍기 조건 — 생긴 지 AutoPickupDelay 넘음 · 버린 사람 막음 · 우선권 · AutoPickupRadius 안. 마스코트도 이것으로 본다 */
+	bool CanAutoCollect(const APawn* Pawn, const FString& PlayerKey) const;
+
+	/** 서버: 가방이 차서 못 넣었다고 이 사람에게 이미 알렸나 — 알렸으면 true, 처음이면 기록하고 false */
+	bool MarkBagFullNotified(const FString& PlayerKey);
+
+	/** 서버: 생긴 뒤 지난 초(월드 시간) */
+	float GetAgeSeconds() const;
+
+	/** 테스트: 월드 시계를 돌리지 않고 Seconds 가 지난 것처럼(나이 · 버린 사람 막음 · 우선권을 앞당긴다) */
+	void AdvanceClockForTest(float Seconds)
+	{
+		SpawnedAt -= Seconds;
+		AutoPickupBlockedUntil -= Seconds;
+		PriorityUntil -= Seconds;
+	}
+
 	/** 서버: 열을 한 번 본다 — 주변 불 · 직접 불, 진행, 다 익으면 바꾼다(타이머 · 테스트가 부른다). */
 	void UpdateCooking(float DeltaSeconds);
 
@@ -98,9 +123,6 @@ protected:
 	UFUNCTION()
 	void OnRep_Item();
 
-	UFUNCTION()
-	void HandleOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
-
 private:
 	void RefreshVisuals();
 	void UpdateCookTimer();
@@ -114,6 +136,14 @@ private:
 	float DirectHeatRemaining = 0.f;
 	float DirectHeatIntensity = 0.f;
 
+	double GetWorldSeconds() const;
+
 	TWeakObjectPtr<const APawn> AutoPickupBlockedPawn;
 	double AutoPickupBlockedUntil = 0.0;
+
+	/** 서버 전용(복제 안 함): 생긴 때 · 우선권 · 「가방 참」 알린 사람 */
+	double SpawnedAt = 0.0;
+	FString PriorityPlayerKey;
+	double PriorityUntil = 0.0;
+	TArray<FString> BagFullNotified;
 };

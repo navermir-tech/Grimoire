@@ -1,10 +1,10 @@
 Name,Quest,Step,Text,TimeLimitSeconds,TimeOfDayOnStart,PropsTag,Give
-Tutorial_00,Tutorial,0,"탑의 스승에게 다가가 말을 건다(F)",0,"",None,""
+Tutorial_00,Tutorial,0,"1층 홀의 스승 마렌에게 다가가 말을 건다(F) — 4층 「내 방」에서 깨어났다면 아트리움의 대계단을 따라 내려간다",0,"",None,""
 Tutorial_01,Tutorial,1,"가방(L)을 열어, 스승이 넣어 준 기본 공격 스킬북을 사용해 익힌다",0,"",None,"Skillbook:BasicAttack"
 Tutorial_02,Tutorial,2,"남쪽 수련실에서 기본 공격으로 과녁을 부순다",0,"",Tut_TrainingProp,""
 Tutorial_03,Tutorial,3,"스승에게 돌아간다",0,"",None,""
 Tutorial_04,Tutorial,4,"가방에 들어온 플라미스 · 아쿠엘 · 벤투스 스킬북을 사용해 익힌다",0,"",None,"Skillbook:Ember|Skillbook:WaterJet|Skillbook:Breeze"
-Tutorial_05,Tutorial,5,"플라미스로 시작 방의 양초를 켠다",0,"",None,""
+Tutorial_05,Tutorial,5,"플라미스로 1층 「시작 방」 탁자 위의 양초를 켠다",0,"",None,""
 Tutorial_06,Tutorial,6,"벤투스로 양초 불꽃을 키운다 — 너무 가까우면 돌풍이 되어 꺼진다",0,"",None,""
 Tutorial_07,Tutorial,7,"아쿠엘로 양초를 끈다",0,"",None,""
 Tutorial_08,Tutorial,8,"홀 화단의 작물 셋에 아쿠엘로 물을 준다",0,"",None,""
