@@ -263,6 +263,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Ecosystem")
 	FGrimEcosystemTuning Ecosystem;
 
+	/**
+	 * 진짜 메시 몸(부위 CustomMesh)이 죽어 옆으로 누울 때 더 내리는 비율 — 눕힌 경계 상자 높이 × 이 값.
+	 * 경계 상자는 갈기 · 다리 · 꼬리까지 덮어 실제 옆구리보다 넓어서 상자 바닥을 땅에 붙이면 몸이 뜬다(2026-11-30 켈피 약 20 cm).
+	 * 리깅 뒤 죽는 동작이 생기면 쓰지 않는다(docs/art/creature-3d 「게임 안 메시 교체」).
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float DeadMeshSinkRatio = 0.2f;
+
 	/** 이 체력 비율 이하로 처음 내려가면 「약해짐」(튜토리얼 · 다음 묶음의 포획 확률) */
 	UPROPERTY(Config, EditAnywhere, Category = "Quest", meta = (ClampMin = "0", ClampMax = "1"))
 	float WeakenedHealthRatio = 0.3f;

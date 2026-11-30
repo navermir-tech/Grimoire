@@ -9,7 +9,9 @@ import os
 
 import unreal
 
-MAP = "/Game/Grimoire/Maps/L_CreatureCheck"
+# GRIM_CHECK_NIGHT=1 이면 밤 판 L_CreatureCheck_Night(어둡고 푸른 달빛 · 하늘빛 — 발광 세기를 낮 · 밤으로 견줄 때). 자리 · 카메라는 같다
+NIGHT = bool(os.environ.get("GRIM_CHECK_NIGHT"))
+MAP = "/Game/Grimoire/Maps/L_CreatureCheck_Night" if NIGHT else "/Game/Grimoire/Maps/L_CreatureCheck"
 ROOT = "/Game/Grimoire/Creatures"
 MANNY = "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"
 # (종, 메시 경로, 떠 있는 높이 cm)
@@ -49,11 +51,13 @@ def main():
     # 빛 · 하늘 · 바닥 · 노출
     sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1000), unreal.Rotator(0, -38, -35))
     sun.set_actor_label("Sun")
-    sun.light_component.set_editor_property("intensity", 6.0)
+    sun.light_component.set_editor_property("intensity", 0.25 if NIGHT else 6.0)
+    if NIGHT:
+        sun.light_component.set_editor_property("light_color", unreal.Color(r=150, g=175, b=255, a=255))
     sun.light_component.set_editor_property("atmosphere_sun_light", True)
     sky = eas.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 500), unreal.Rotator(0, 0, 0))
     sky.light_component.set_editor_property("real_time_capture", True)
-    sky.light_component.set_editor_property("intensity", 1.2)
+    sky.light_component.set_editor_property("intensity", 0.12 if NIGHT else 1.2)
     eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     floor = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, SPACING_Y * 3, 0), unreal.Rotator(0, 0, 0))
     floor.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Plane"))
@@ -68,7 +72,7 @@ def main():
     s.set_editor_property("override_auto_exposure_apply_physical_camera_exposure", True)
     s.set_editor_property("auto_exposure_apply_physical_camera_exposure", False)
     s.set_editor_property("override_auto_exposure_bias", True)
-    s.set_editor_property("auto_exposure_bias", 0.0)
+    s.set_editor_property("auto_exposure_bias", 3.0 if NIGHT else 0.0)  # 밤: 눈이 어둠에 익은 정도(풍경은 어둡게 보이되 형태는 읽히게)
     ppv.set_editor_property("settings", s)
     # 플레이어는 바닥 위 · 자리 카메라 밖(-X 쪽 멀리). -Live 촬영은 여기서 앞(+X)에 생물을 불러낸다
     eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-15000, -6000, 100), unreal.Rotator(0, 0, 0))

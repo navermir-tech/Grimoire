@@ -8,6 +8,12 @@ param(
 	[string]$Only = "",
 	# 게임 안 생물(AGrimCreature — 종 정의의 진짜 메시 부위)을 플레이어 앞에 불러내 찍는다(check-live-<종>.jpg)
 	[switch]$Live,
+	# -Live 의 게임 시각(0.45 낮 · 0.02 밤)
+	[double]$LiveTime = 0.02,
+	# 밤 판 맵(L_CreatureCheck_Night — build_creature_check_map.py 를 GRIM_CHECK_NIGHT=1 로)에서 찍는다 → 이름 끝 -night
+	[switch]$Night,
+	# 그림 이름 끝에 붙일 꼬리표(전후 비교 — 예: -Tag before)
+	[string]$Tag = "",
 	[int]$Start = 25,
 	[int]$ResX = 1600,
 	[int]$ResY = 900,
@@ -33,29 +39,32 @@ $Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.Poo
 $T = $Start
 $Shots = @()
 if ($Live) {
-	# 종마다: 불러내기(앞 거리 cm) → 옆에서 본 고정 카메라 → 찍기 → 죽여 치우기. 플레이어는 (-15000, -6000) 에서 +X 를 본다.
-	$LiveSet = @(@("Jackalope", 300, "-14700 -6250 60 -8 90 50"), @("Kelpie", 600, "-14400 -7100 170 -6 90 55"), @("BlackDog", 450, "-14550 -6650 110 -8 90 50"))
+	# 게임 안 생물을 플레이어 앞(+X)에 불러내 **낮게 옆에서** 찍는다 — 발굽 · 발이 땅(그림자)에 닿는지(2026-11-30 메인 검수 「켈피가 떠 보임」).
+	# -LiveTime 0.45 = 낮(깨어 있음), 0.02 = 밤(재칼로프 · 켈피는 잠든 자세 — 떠 보이던 경우, 검은 개는 밤에만 나온다). 이 맵의 빛은 시각과 상관없이 고정.
+	$Phase = if ($LiveTime -gt 0.25 -and $LiveTime -lt 0.75) { "day" } else { "night" }
+	# 종, 앞 거리 cm, 옆 카메라 거리 cm, 카메라 높이 cm, 화각 — 플레이어는 (-15000, -6000) 에서 +X 를 본다
+	$LiveSet = @(@("Jackalope", 300, 230, 10, 40), @("Kelpie", 650, 820, 20, 55), @("BlackDog", 450, 420, 14, 50))
+	if ($Phase -eq "day") { $LiveSet = @($LiveSet | Where-Object { $_[0] -ne "BlackDog" }) }
 	$Stations = @()
-	$Cmds += "Grim.At 15 Grim.Creature.Time 0.02"   # 검은 개는 밤에만 나온다(이 맵의 빛은 시각과 상관없이 고정)
+	$Cmds += "Grim.At 15 Grim.Creature.Time $LiveTime"
 	$T = $Start
 	foreach ($L in $LiveSet) {
-		# 불러낸 바로 뒤 시간을 거의 멈춘다(겁 많은 재칼로프는 달아나고 검은 개는 플레이어에게 온다) — 그림은 실제 초로 기다린다
-		$Cmds += "Grim.At $T Grim.Creature.Spawn $($L[0]) 1 0 $($L[1])"
-		$Cmds += "Grim.At $T.3 slomo 0.01"
-		$Cmds += "Grim.At $T.5 Grim.Cam $($L[2])"
+		# 시간을 먼저 거의 멈추고 불러낸다(겁 많은 재칼로프는 달아나고 검은 개는 플레이어에게 온다) → 산 채로 → 그 종만 죽여 같은 자리에서 누운 자세
+		# — 그림은 실제 초로 기다린다. 죽이면 전리품 상자(아이템 줍기 자리표시)가 함께 떨어진다
+		$X = -15000 + $L[1]; $Y = -6000 - $L[2]
+		$Cmds += "Grim.At $T slomo 0.01"
+		$Cmds += "Grim.At $T.3 Grim.Creature.Spawn $($L[0]) 1 0 $($L[1])"
+		$Cmds += "Grim.At $T.5 Grim.Cam $X $Y $($L[3]) 0 90 $($L[4])"
 		$T += 6
 		$Cmds += "Grim.At $T shot"
-		$Cmds += "Grim.At $($T + 1) slomo 1"
-		$Cmds += "Grim.At $($T + 1).5 Grim.Creature.Kill 0 $($L[0])"
+		$Cmds += "Grim.At $($T + 1) Grim.Creature.Kill 0 $($L[0])"
 		$T += 4
-		$Shots += "live-$($L[0])"
+		$Cmds += "Grim.At $T shot"
+		$Cmds += "Grim.At $($T + 1) slomo 1"
+		$T += 2
+		$Shots += "live-$($L[0])-$Phase"
+		$Shots += "live-$($L[0])-$Phase-dead"
 	}
-	# 죽은 생물(눕는 자세 — 진짜 메시 몸이 떠 보이지 않고 땅에 눕는지. 앞 장면들에서 죽인 검은 개 · 켈피)
-	$Cmds += "Grim.At $T Grim.Cam -14400 -7300 140 -10 90 55"
-	$T += 3
-	$Cmds += "Grim.At $T shot"
-	$T += 2
-	$Shots += "live-dead"
 }
 foreach ($S in $Stations) {
 	# 종마다 둘: 사람 크기 비교(cam) · 가까이(close — 돌린 넷만)
@@ -73,7 +82,7 @@ $Cmds += "Grim.At $($T + 2) quit"
 $Cmds = $Cmds -join ","
 
 $Before = Get-Date
-$GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_CreatureCheck", "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
+$GameArgs = @("`"$Project`"", $(if ($Night) { "/Game/Grimoire/Maps/L_CreatureCheck_Night" } else { "/Game/Grimoire/Maps/L_CreatureCheck" }), "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[생물 확인 맵] $($Shots.Count) 장면, 약 $($T + 10) 초 뒤 끝남(PID $($Game.Id))"
@@ -93,7 +102,8 @@ for ($i = 0; $i -lt $Shots.Count; $i++) {
 	$Image = [System.Drawing.Image]::FromFile($Pngs[$i].FullName)
 	$W = [Math]::Min(1280, $Image.Width); $H = [int]($Image.Height * $W / $Image.Width)
 	$Small = New-Object System.Drawing.Bitmap($Image, $W, $H)
-	$Jpg = Join-Path $ArtDir "check-$Name.jpg"
+	$Suffix = $(if ($Night) { "-night" } else { "" }) + $(if ($Tag) { "-$Tag" } else { "" })
+	$Jpg = Join-Path $ArtDir "check-$Name$Suffix.jpg"
 	$Small.Save($Jpg, $Codec, $Params)
 	$Small.Dispose(); $Image.Dispose()
 	Write-Output "[OK]   $Jpg"

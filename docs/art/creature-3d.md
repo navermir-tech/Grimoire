@@ -24,7 +24,11 @@ const checks = [
   ['WispMoth', '위스프 나방'], ['WispMoth-close', '위스프 나방 — 가까이(날갯짓 WPO)'],
 ]
 const lives = [
-  ['live-Jackalope', '게임 안 재칼로프(조준 고리)'], ['live-Kelpie', '게임 안 켈피'], ['live-BlackDog', '게임 안 검은 개 — 왼쪽은 죽어 누운 켈피'], ['live-dead', '죽어 누운 검은 개'],
+  ['live-Jackalope-day', '재칼로프 — 낮(깨어 있음)'], ['live-Jackalope-day-dead', '재칼로프 — 낮, 죽어 누움'],
+  ['live-Kelpie-day', '켈피 — 낮'], ['live-Kelpie-day-dead', '켈피 — 낮, 죽어 누움'],
+  ['live-Jackalope-night', '재칼로프 — 밤(잠든 자세)'], ['live-Jackalope-night-dead', '재칼로프 — 밤, 죽어 누움'],
+  ['live-Kelpie-night', '켈피 — 밤(잠든 자세 — 떠 보이던 경우)'], ['live-Kelpie-night-dead', '켈피 — 밤, 죽어 누움'],
+  ['live-BlackDog-night', '검은 개 — 밤'], ['live-BlackDog-night-dead', '검은 개 — 밤, 죽어 누움'],
 ]
 const layers = [
   ['jackalope', '재칼로프'], ['kelpie', '켈피'], ['black-dog', '검은 개'], ['wolpertinger', '볼퍼팅어'], ['erdhenne', '흙닭 에르트헨'],
@@ -239,6 +243,22 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 | 불씨여우 | 주황(0.04 ± 0.05) × 꼬리 쪽 42 %(털도 주황이라 자리로 가름) | 숯 꼬리 불씨 × 6 |
 | 맨드레이크 | — | 없음 |
 
+### 발광 세기 — 낮엔 색, 밤엔 은은하게 {#glow}
+
+메인 검수(11-30): 「켈피 갈기가 한낮에 형광 청록으로 빛나 아트 방향(회화적 · 사실적 PBR)보다 세다 — 낮에는 거의 색만, 밤에 은은하게」. 처음 값은 밤에 갈기 빛이 바닥까지 비췄다(Lumen 이 발광을 빛으로 쓴다).
+
+| 종 | `GlowStrength` 전 → 후 | 그 밖 |
+|---|---|---|
+| 켈피 | 2 → **0.12** | 갈기 색조 덜 진하게, **마스크 안 채도 −35 % · 밝기 × 0.85**(`MaskDesaturate` · `MaskValueScale` — 형광 대신 젖은 물풀) |
+| 검은 개 | 8 → **1.2** | 색조 덜 진하게 |
+| 구릉 멧돼지 | 6 → **0.8** | 〃 |
+| 불씨여우 | 6 → **0.9** | 〃 |
+| 재칼로프 | 0.6 → **0.05** | 뿔은 색만(색 변이 자리) |
+
+<a :href="withBase('/art/creatures-3d/glow-compare.jpg')" target="_blank"><img src="/art/creatures-3d/glow-compare.jpg" alt="발광 전후 — 낮 · 밤"></a>
+
+왼쪽부터 낮 전 · 낮 후 · 밤 전 · 밤 후(위에서부터 검은 개 · 켈피 · 멧돼지 · 여우). 밤은 확인 맵의 밤 판 `L_CreatureCheck_Night`(어둡고 푸른 달빛 · 같은 카메라 — `build_creature_check_map.py` 를 `GRIM_CHECK_NIGHT=1` 로, `shoot_creature_check.ps1 -Night`). 레벨의 진짜 밤(하늘 컨트롤러 · 자동 노출)에선 다시 볼 일이 남는다.
+
 ### 확인 맵 촬영 {#check-map}
 
 - 맵 **`/Game/Grimoire/Maps/L_CreatureCheck`**(`Scripts/Creatures/build_creature_check_map.py`): 종마다 자리 하나 — 같은 메시를 0 · 90 · 180 · 270° 로 돌린 넷(옆 · 앞 · 옆 · 뒤) + 1.8 m 마네킹(`SKM_Manny_Simple`). 고정 빛 · 회색 바닥 · 노출 고정.
@@ -289,9 +309,17 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 
 기존 게임 데이터가 있는 **재칼로프 · 켈피 · 검은 개**를 기본 도형 몸에서 진짜 메시로 바꿨다.
 
-- C++: `FGrimCreatureBodyPart` 에 **`CustomMesh`**(정적 메시 소프트 참조) 한 칸 — 있으면 기본 도형 대신 그 메시를 부위로 쓰고, 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` 그대로). 죽어 옆으로 누울 때 진짜 메시 몸은 기준점이 발이라 떠 보여서(확인 맵에서 발견), 눕힌 뒤 부위들의 가장 낮은 점을 땅에 붙인다(`AGrimCreature::RefreshPose`).
+- C++: `FGrimCreatureBodyPart` 에 **`CustomMesh`**(정적 메시 소프트 참조) 한 칸 — 있으면 기본 도형 대신 그 메시를 부위로 쓰고, 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` 그대로). 메시는 비동기로 싣고(스폰 때 동기로 실으면 멈칫), 그리지 않는 프로세스(-nullrhi 점검)에선 싣지 않는다.
+- **땅에 붙이기**(`AGrimCreature::RefreshPose`): 메시 몸은 기준점이 발이라 캡슐 가운데를 축으로 돌리거나 누르면 뜬다. 어느 자세든 부위들의 가장 낮은 점을 캡슐 바닥 − 바닥 거리(캐릭터 이동이 캡슐을 1 ~ 2 cm 띄움)에 붙인다.
+  - **잠든 자세**: 기본 도형 몸은 높이를 0.7 로 누르는데, 메시 몸을 누르면 납작해지고 발이 떴다 — 메인 검수에서 「켈피가 떠 보임」으로 나온 것이 이것(밤 촬영이라 켈피가 잠들어 있었다). 메시 몸은 누르지 않는다(리깅 뒤 눕는 동작으로).
+  - **죽은 자세**: 옆으로 눕힌 경계 상자는 갈기 · 다리까지 덮어 실제 옆구리보다 넓다 — 상자 바닥을 땅에 붙인 뒤 상자 높이 × `DeadMeshSinkRatio`(0.2, `Config/DefaultGame.ini` `[GrimCreatureSettings]`)만큼 더 내린다.
+- **검은 상자**: 죽은 생물 둘레의 체크무늬 상자 · 원뿔 · 공은 옛 몸 부위가 아니라 **전리품 줍기 아이템**(`GrimItemPickup` — 아이템 갈래의 자리표시 모양, 로그 「픽업 GrimItemPickup_0: JackalopeMeat × 1」)이다. 메시 몸 종은 기본 도형 부위를 만들지 않는다(살아 있을 때 그림엔 없다). 아이템 모양을 바꾸는 것은 아이템 쪽 일로 남긴다.
 - 데이터: `Scripts/Creatures/make_creature_species.py` 의 `REAL_MESH` — 메시가 있으면 부위를 「몸(메시)」 하나로(캡슐 바닥 `-HalfHeight` · Yaw −90 — 메시 머리 +Y 를 액터 앞 +X 로). 캡슐 · 능력치 · AI 는 그대로.
-- **남은 흠**: ① 리깅 전이라 다리가 움직이지 않고 미끄러져 간다(기본 도형 몸과 같음 — Q253) ② 개체 색(성별 · 돌연변이 팔레트)과 성별 부위(수컷 큰 뿔 · 긴 갈기 · 큰 목털)가 메시에 안 칠해진다 — Q254 ③ 검은 개 그림자 걸음 때 「불씨 눈만 보이기」가 몸 전체와 함께 숨는다(눈 소켓 부위가 필요) ④ 메시 몸이 캡슐보다 크다(켈피 높이 210 vs 캡슐 170 — 길이 방향은 캡슐이 짧아 머리 · 꼬리가 벽을 뚫고 들어갈 수 있다).
+- **남은 흠**: ① 리깅 전이라 다리가 움직이지 않고 미끄러져 간다(기본 도형 몸과 같음 — Q253) ② 개체 색(성별 · 돌연변이 팔레트)과 성별 부위(수컷 큰 뿔 · 긴 갈기 · 큰 목털)가 메시에 안 칠해진다 — Q254 ③ 검은 개 그림자 걸음 때 「불씨 눈만 보이기」가 몸 전체와 함께 숨는다(눈 소켓 부위가 필요) ④ 메시 몸이 캡슐보다 크다(켈피 높이 210 vs 캡슐 170 — 길이 방향은 캡슐이 짧아 머리 · 꼬리가 벽을 뚫고 들어갈 수 있다). ⑤ 죽어 누운 자세는 몸을 통째로 90° 돌린 것이라 다리가 공중으로 뻗는다(리깅 뒤 죽는 동작으로).
+
+**땅에 닿는지 — 낮게 옆에서**(`shoot_creature_check.ps1 -Live -LiveTime 0.45` 낮 · `0.02` 밤, 불러내기 전에 시간을 멈추고 산 채로 → 그 종만 죽여 같은 자리):
+
+<a :href="withBase('/art/creatures-3d/live-ground.jpg')" target="_blank"><img src="/art/creatures-3d/live-ground.jpg" alt="낮게 옆에서 — 낮 · 밤 · 죽음" style="max-width: 720px"></a>
 
 <div class="sheet-grid">
 <figure v-for="s in lives" :key="s[0]">
@@ -317,6 +345,7 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 - **메시** `art/tools/blender_wisp_moth.py` → `art/creatures/wisp-moth/SM_WispMoth.glb`: 날개 폭 15.2 cm · 면 1,160. 몸 타원체 셋(머리 · 가슴 · 배, 위 투영 UV) + 좌우 날개 평면(12 × 12 격자) + 35° 들린 더듬이 띠 둘. 기준점은 가슴 가운데(나는 생물).
 - **언리얼** `Scripts/Creatures/import_creature_mesh.py`(`GRIM_CREATURE_KIND=moth`) → `/Game/Grimoire/Creatures/WispMoth/`: `SM_WispMoth`(Nanite 끔) · `T_WispMoth_D` · `T_WispMoth_E` · **`M_WispMoth`** — 마스크 · 양면, 발광 = 색 × 마스크 × `GlowStrength`(12) × `GlowTint`, **날갯짓 WPO** = 날개 가중치 × sin(시간 × `FlapSpeed` 16 + 물체 위치 위상) × `FlapAmplitudeCm` 3.5. 나이아가라 메시 파티클에선 재질의 Vertex Color 노드가 파티클 색을 돌려주므로 날개 가중치를 정점 색이 아니라 **로컬 X 거리**(뿌리 0.68 cm → 끝 7.1 cm)와 UV(더듬이 아틀라스 제외)로 낸다. 뼈대 없이 떼(나이아가라)로 쓸 수 있다.
 - 남은 것: 떼 나이아가라 `NS_WispMoth_Swarm`(3 ~ 5 마리 · 빛 자취 · 빛가루)과 병에 담는 등불 — FX 세션 몫으로 남긴다.
+- **흠**: 가까이 보면 날개가 납작한 잎처럼 보인다(평면 카드 하나 — 날개 두께 · 휨 · 반투명 겹침이 없다). 손바닥만 한 종이고 떼로 멀리서 보이므로 지금은 두고, 가까이 볼 일(병에 담은 등불 · 도감)이 생기면 날개를 휜 면 + 반투명 재질로 다시 만든다.
 
 ## 리깅 · 애니메이션 길 {#rigging}
 

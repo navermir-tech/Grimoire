@@ -414,35 +414,18 @@ void AGrimCreature::RefreshPose()
 		return;
 	}
 	const float Size = Instance.IsValid() ? FMath::Max(0.1f, Instance.SizeScale) : 1.f;
+	// 진짜 메시 몸(CustomMesh — docs/art/creature-3d 「게임 안 메시 교체」)은 기준점이 발이라 캡슐 가운데를 축으로 돌리거나 누르면 뜬다.
+	const bool bMeshBody = Species && Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); });
 	BodyRoot->SetRelativeLocation(FVector::ZeroVector);
 	if (Death.bDead)
 	{
 		// 옆으로 눕는다.
 		BodyRoot->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
 		BodyRoot->SetRelativeScale3D(FVector(Size));
-		// 진짜 메시 몸(CustomMesh)은 기준점이 발이라 캡슐 가운데로 돌리면 옆으로 누운 채 떠 보인다(2026-11-30 확인 맵) —
-		// 눕힌 뒤 부위들의 가장 낮은 점을 캡슐 바닥(땅)에 붙인다. 기본 도형 몸은 그대로.
-		const bool bMeshBody = Species && Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); });
-		if (bMeshBody)
-		{
-			FBox Box(ForceInit);
-			for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
-			{
-				if (PartMesh)
-				{
-					Box += PartMesh->Bounds.GetBox();
-				}
-			}
-			if (Box.IsValid)
-			{
-				const float Ground = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-				BodyRoot->AddWorldOffset(FVector(0.f, 0.f, Ground - Box.Min.Z));
-			}
-		}
 	}
-	else if (AIState == EGrimCreatureAIState::Sleep)
+	else if (AIState == EGrimCreatureAIState::Sleep && !bMeshBody)
 	{
-		// 웅크린다.
+		// 웅크린다(기본 도형 몸만 — 메시 몸을 누르면 납작해지고 발이 뜬다, 리깅 뒤 눕는 동작으로).
 		BodyRoot->SetRelativeRotation(FRotator::ZeroRotator);
 		BodyRoot->SetRelativeScale3D(FVector(Size, Size, Size * 0.7f));
 	}
@@ -450,6 +433,31 @@ void AGrimCreature::RefreshPose()
 	{
 		BodyRoot->SetRelativeRotation(FRotator::ZeroRotator);
 		BodyRoot->SetRelativeScale3D(FVector(Size));
+	}
+	if (bMeshBody)
+	{
+		// 어느 자세든 부위들의 가장 낮은 점을 캡슐 바닥(땅)에 붙인다 — 누운 몸이 떠 보이던 것(2026-11-30), 잠든 켈피 발굽이 뜨던 것(메인 검수)
+		FBox Box(ForceInit);
+		for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
+		{
+			if (PartMesh)
+			{
+				Box += PartMesh->Bounds.GetBox();
+			}
+		}
+		if (Box.IsValid)
+		{
+			float Ground = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			// 캐릭터 이동은 캡슐을 바닥에서 조금(1 ~ 2 cm) 띄워 둔다 — 발굽이 그만큼 떠 보이지 않게 그 거리만큼 내린다
+			const UCharacterMovementComponent* Move = GetCharacterMovement();
+			if (Move && Move->CurrentFloor.bBlockingHit)
+			{
+				Ground -= Move->CurrentFloor.FloorDist;
+			}
+			// 누운 몸: 경계 상자가 실제 옆구리보다 넓어 상자 바닥을 땅에 붙이면 뜬다 — 상자 높이의 일부만큼 더 내린다(설정 DeadMeshSinkRatio)
+			const float Sink = Death.bDead ? (Box.Max.Z - Box.Min.Z) * UGrimCreatureSettings::Get()->DeadMeshSinkRatio : 0.f;
+			BodyRoot->AddWorldOffset(FVector(0.f, 0.f, Ground - Box.Min.Z - Sink));
+		}
 	}
 }
 

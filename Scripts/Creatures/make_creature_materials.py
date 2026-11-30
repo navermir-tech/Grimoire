@@ -2,7 +2,8 @@
 #  - 마스터 M_GrimCreature: 기본색 · 노멀 · RM(glTF — G 거칠기 · B 금속) + **색으로 고르는 마스크**
 #    마스크 = 기본색의 색상(Hue)이 MaskHueCenter ± MaskHueWidth 안 · 채도 ≥ MaskMinSat · 밝기 ≥ MaskMinVal
 #           × 몸 안 자리(물체 로컬 경계 상자의 0~1 비율 RegionMin ~ RegionMax — 여우 꼬리 · 멧돼지 등 능선만 고를 때)
-#    발광 = 기본색 × 마스크 × GlowStrength × GlowTint, 색 변이 = 마스크 안의 색상을 VariantHueShift 만큼 돌림(재칼로프 뿔 색 변이).
+#    발광 = 기본색 × 마스크 × GlowStrength × GlowTint, 색 변이 = 마스크 안의 색상을 VariantHueShift 만큼 돌림(재칼로프 뿔 색 변이),
+#    마스크 안 채도 · 밝기 낮춤 MaskDesaturate · MaskValueScale(켈피 갈기 — 형광 대신 젖은 물풀).
 #    손으로 마스크를 칠하지 않는다 — Tripo 텍스처가 바뀌어도 그대로 맞는다.
 #  - 종마다 MI_<종>(값은 아래 SPECIES), 텍스처 이름을 규칙대로(T_<종>_BC · _N · _RM), Interchange 가 만든 tripo_material 은 지운다.
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\make_creature_materials.py" -unattended -nop4 -nosplash -nullrhi
@@ -14,14 +15,17 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 ROOT = "/Game/Grimoire/Creatures"
 MASTER = f"{ROOT}/Shared/M_GrimCreature"
 
+# 발광 세기 기준(2026-11-30 메인 검수 — 「켈피 갈기가 한낮에 형광 청록」): 낮에는 거의 색만 보이고 밤에 은은하게 — 콘셉트의
+# 「젖은 물풀이 빛을 머금은」 정도. 처음 값(켈피 2 · 검은 개 8 · 멧돼지 · 여우 6)은 밤에 바닥까지 비췄다(Lumen 이 발광을 빛으로 쓴다).
+# 확인은 shoot_creature_check.ps1 낮 · -Night 전후 그림(check-<종>-close[-night]-glowbefore/after.jpg).
 # 종 → MI 값. Hue 는 0~1(0 빨강 · 0.08 주황 · 0.17 노랑 · 0.33 초록 · 0.5 청록 · 0.66 파랑). Region 은 로컬 경계 상자 비율(X · Y · Z).
 SPECIES = {
-    "BlackDog": dict(MaskHueCenter=0.05, MaskHueWidth=0.05, MaskMinSat=0.55, MaskMinVal=0.35, GlowStrength=8.0, GlowTint=(1.0, 0.45, 0.12)),
-    "Jackalope": dict(MaskHueCenter=0.26, MaskHueWidth=0.09, MaskMinSat=0.25, MaskMinVal=0.35, GlowStrength=0.6, GlowTint=(0.7, 1.0, 0.5)),
-    "Kelpie": dict(MaskHueCenter=0.52, MaskHueWidth=0.10, MaskMinSat=0.35, MaskMinVal=0.50, GlowStrength=2.0, GlowTint=(0.45, 0.9, 1.0)),
-    "HillBoar": dict(MaskHueCenter=0.09, MaskHueWidth=0.06, MaskMinSat=0.55, MaskMinVal=0.60, GlowStrength=6.0, GlowTint=(1.0, 0.6, 0.2),
+    "BlackDog": dict(MaskHueCenter=0.05, MaskHueWidth=0.05, MaskMinSat=0.55, MaskMinVal=0.35, GlowStrength=1.2, GlowTint=(1.0, 0.55, 0.25)),
+    "Jackalope": dict(MaskHueCenter=0.26, MaskHueWidth=0.09, MaskMinSat=0.25, MaskMinVal=0.35, GlowStrength=0.05, GlowTint=(0.8, 1.0, 0.7)),
+    "Kelpie": dict(MaskHueCenter=0.52, MaskHueWidth=0.10, MaskMinSat=0.35, MaskMinVal=0.50, GlowStrength=0.12, GlowTint=(0.65, 0.85, 0.9), MaskDesaturate=0.35, MaskValueScale=0.85),
+    "HillBoar": dict(MaskHueCenter=0.09, MaskHueWidth=0.06, MaskMinSat=0.55, MaskMinVal=0.60, GlowStrength=0.8, GlowTint=(1.0, 0.65, 0.35),
                      RegionMin=(0.0, 0.0, 0.62), RegionMax=(1.0, 1.0, 1.0)),
-    "FoxfireFox": dict(MaskHueCenter=0.04, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.45, GlowStrength=6.0, GlowTint=(1.0, 0.45, 0.12),
+    "FoxfireFox": dict(MaskHueCenter=0.04, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.45, GlowStrength=0.9, GlowTint=(1.0, 0.55, 0.25),
                        RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.42, 1.0)),
     "Mandrake": dict(GlowStrength=0.0),
 }
@@ -98,6 +102,8 @@ return m * inside.x * inside.y * inside.z;
 
 SHIFT_CODE = HSV + """
 hsv.x = frac(hsv.x + Shift * M);
+hsv.y *= 1.0 - Desat * M;        // 마스크 안만 채도 낮춤(켈피 갈기 — 형광 대신 젖은 물풀)
+hsv.z *= lerp(1.0, ValScale, M); // 마스크 안만 조금 어둡게
 float3 rgb = saturate(abs(frac(hsv.xxx + float3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0);
 return hsv.z * lerp(float3(1, 1, 1), rgb, hsv.y);
 """
@@ -137,9 +143,11 @@ def make_master(any_tex):
     _connect(_vector(m, "RegionMin", (0, 0, 0), -1150, 1000), "RGB", mask, "RMin")
     _connect(_vector(m, "RegionMax", (1, 1, 1), -1150, 1100), "RGB", mask, "RMax")
 
-    shifted = _custom(m, SHIFT_CODE, ["C", "Shift", "M"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -600, -300, "GrimVariantHue")
+    shifted = _custom(m, SHIFT_CODE, ["C", "Shift", "M", "Desat", "ValScale"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -600, -300, "GrimVariantHue")
     _connect(bc, "RGB", shifted, "C")
     _connect(_scalar(m, "VariantHueShift", 0.0, -900, -200), "", shifted, "Shift")
+    _connect(_scalar(m, "MaskDesaturate", 0.0, -900, -140), "", shifted, "Desat")
+    _connect(_scalar(m, "MaskValueScale", 1.0, -900, -80), "", shifted, "ValScale")
     _connect(mask, "", shifted, "M")
     mel.connect_material_property(shifted, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
