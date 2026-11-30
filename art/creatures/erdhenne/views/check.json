@@ -1,0 +1,61 @@
+{
+  "sheet": "erdhenne-sheet.png",
+  "background": [
+    182,
+    182,
+    183
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 456,
+      "scale": 0.993,
+      "w": 255,
+      "h": 453,
+      "bottom": 479
+    },
+    "left": {
+      "raw_h": 450,
+      "scale": 1.007,
+      "w": 475,
+      "h": 453,
+      "bottom": 479
+    },
+    "back": {
+      "raw_h": 456,
+      "scale": 0.993,
+      "w": 263,
+      "h": 453,
+      "bottom": 479
+    },
+    "right": {
+      "raw_h": 446,
+      "scale": 1.016,
+      "w": 426,
+      "h": 453,
+      "bottom": 472
+    },
+    "q-front": {
+      "raw_h": 451,
+      "scale": 1.004,
+      "w": 399,
+      "h": 453,
+      "bottom": 474
+    },
+    "q-back": {
+      "raw_h": 445,
+      "scale": 1.018,
+      "w": 394,
+      "h": 453,
+      "bottom": 470
+    }
+  },
+  "check": {
+    "height_spread": 0.022,
+    "front_back_width": -0.03,
+    "side_width": 0.115,
+    "ground_spread_px": 7,
+    "left_right_iou": 0.811,
+    "cell_fallback_rows": []
+  }
+}

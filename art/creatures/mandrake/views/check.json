@@ -1,0 +1,61 @@
+{
+  "sheet": "mandrake-sheet.png",
+  "background": [
+    182,
+    181,
+    181
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 467,
+      "scale": 0.994,
+      "w": 367,
+      "h": 464,
+      "bottom": 478
+    },
+    "left": {
+      "raw_h": 459,
+      "scale": 1.011,
+      "w": 246,
+      "h": 464,
+      "bottom": 478
+    },
+    "back": {
+      "raw_h": 467,
+      "scale": 0.994,
+      "w": 362,
+      "h": 464,
+      "bottom": 478
+    },
+    "right": {
+      "raw_h": 462,
+      "scale": 1.004,
+      "w": 241,
+      "h": 464,
+      "bottom": 475
+    },
+    "q-front": {
+      "raw_h": 471,
+      "scale": 0.985,
+      "w": 328,
+      "h": 464,
+      "bottom": 475
+    },
+    "q-back": {
+      "raw_h": 470,
+      "scale": 0.987,
+      "w": 296,
+      "h": 464,
+      "bottom": 475
+    }
+  },
+  "check": {
+    "height_spread": 0.017,
+    "front_back_width": 0.014,
+    "side_width": 0.021,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.871,
+    "cell_fallback_rows": []
+  }
+}

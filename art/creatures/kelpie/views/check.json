@@ -1,0 +1,61 @@
+{
+  "sheet": "kelpie-sheet.png",
+  "background": [
+    179,
+    179,
+    178
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 436,
+      "scale": 1.0,
+      "w": 167,
+      "h": 436,
+      "bottom": 464
+    },
+    "left": {
+      "raw_h": 436,
+      "scale": 1.0,
+      "w": 609,
+      "h": 436,
+      "bottom": 464
+    },
+    "back": {
+      "raw_h": 435,
+      "scale": 1.002,
+      "w": 175,
+      "h": 436,
+      "bottom": 463
+    },
+    "right": {
+      "raw_h": 430,
+      "scale": 1.014,
+      "w": 547,
+      "h": 436,
+      "bottom": 445
+    },
+    "q-front": {
+      "raw_h": 432,
+      "scale": 1.009,
+      "w": 397,
+      "h": 436,
+      "bottom": 446
+    },
+    "q-back": {
+      "raw_h": 431,
+      "scale": 1.012,
+      "w": 375,
+      "h": 436,
+      "bottom": 446
+    }
+  },
+  "check": {
+    "height_spread": 0.014,
+    "front_back_width": -0.046,
+    "side_width": 0.113,
+    "ground_spread_px": 19,
+    "left_right_iou": 0.729,
+    "cell_fallback_rows": []
+  }
+}

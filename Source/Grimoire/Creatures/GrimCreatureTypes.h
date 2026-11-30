@@ -6,6 +6,7 @@
 #include "GrimCreatureTypes.generated.h"
 
 class APlayerState;
+class UStaticMesh;
 
 GRIMOIRE_API DECLARE_LOG_CATEGORY_EXTERN(LogGrimCreatures, Log, All);
 
@@ -145,7 +146,7 @@ struct GRIMOIRE_API FGrimCreatureColorRegion
 	bool bJitter = true;
 };
 
-/** 임시 모델 부위 하나 — 기본 도형 + 색 영역 + 성별 */
+/** 모델 부위 하나 — 기본 도형(또는 진짜 메시 CustomMesh) + 색 영역 + 성별 */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimCreatureBodyPart
 {
@@ -156,6 +157,14 @@ struct GRIMOIRE_API FGrimCreatureBodyPart
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	EGrimCreatureShape Shape = EGrimCreatureShape::Cube;
+
+	/**
+	 * 있으면 기본 도형 대신 이 메시를 부위로 쓴다 — Tripo 로 만든 진짜 몸(docs/art/creature-3d 「게임 안 메시 교체」).
+	 * 아직 리깅 전 정적 메시라 다리는 움직이지 않는다(기본 도형 몸과 같다). Scale 은 메시 배율(1 = 블렌더에서 맞춘 실제 크기),
+	 * 색 영역은 칠하지 않고 메시 재질(MI_<종>)을 그대로 쓴다.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	TSoftObjectPtr<UStaticMesh> CustomMesh;
 
 	/** 캡슐 가운데 기준(크기 1 일 때, cm) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
