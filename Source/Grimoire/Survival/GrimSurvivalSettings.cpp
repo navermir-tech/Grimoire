@@ -20,3 +20,12 @@ const FGrimFatigueDrink* UGrimSurvivalSettings::FindFatigueDrink(FName ItemId) c
 	}
 	return FatigueDrinks.FindByPredicate([ItemId](const FGrimFatigueDrink& Drink) { return Drink.ItemId == ItemId; });
 }
+
+const FGrimSicknessRemedy* UGrimSurvivalSettings::FindSicknessRemedy(FName ItemId) const
+{
+	if (ItemId.IsNone())
+	{
+		return nullptr;
+	}
+	return SicknessRemedies.FindByPredicate([ItemId](const FGrimSicknessRemedy& Remedy) { return Remedy.ItemId == ItemId; });
+}

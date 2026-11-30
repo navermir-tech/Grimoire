@@ -375,15 +375,44 @@ bool FGrimSurvivalDiseaseTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("모자람 2 는 아무리 오래도 병이 나지 않는다"), Onsets, 0);
 
-	// 열병(Q115 — 감기와 대칭 제안): 목표 체온이 오르고 피곤함이 빨리 쌓인다.
-	const FGrimClimateExposure NoDeficit;
-	TestEqual(TEXT("열병 체온 ↑"), FGrimSurvivalModel::ComputeTargetBodyTemperature(NoDeficit, Rules, true) - FGrimSurvivalModel::ComputeTargetBodyTemperature(NoDeficit, Rules),
-		Disease.FeverBodyTemperatureRise, 1e-4f);
+	// 열병(Q190 확정): 마나 회복 느려짐 + 피곤함이 빨리 쌓인다. 체온 게이지는 오르지 않는다(정상 체온이면 낫는 규칙과 맞게).
 	const float Plain = FGrimSurvivalModel::ComputeFatigueDelta(0.f, 60.f, false, false, false, false, Rules);
 	TestEqual(TEXT("열병 피곤함 가속"), FGrimSurvivalModel::ComputeFatigueDelta(0.f, 60.f, false, false, false, false, Rules, true), Plain * Disease.FeverFatigueRateScale, 1e-4f);
 	FGrimSurvivalInputs FeverInputs = MakeComfortInputs(Rules);
 	FeverInputs.bFeverSick = true;
-	TestTrue(TEXT("틱: 열병이면 체온이 오른다"), FGrimSurvivalModel::ComputeTick(FeverInputs, 10.f, Rules).BodyTemperature > 0.f);
+	TestEqual(TEXT("틱: 열병이어도 체온 게이지는 그대로(Q190)"), FGrimSurvivalModel::ComputeTick(FeverInputs, 10.f, Rules).BodyTemperature, 0.f, 1e-4f);
+	TestEqual(TEXT("틱: 열병 마나 회복 감소(Q190)"), FGrimSurvivalModel::ComputeTick(FeverInputs, 1.f, Rules).Mana, -Disease.FeverManaRegenPenaltyPerSecond, 1e-4f);
+	FeverInputs.bColdSick = true;
+	TestEqual(TEXT("틱: 감기 + 열병이면 더한다"), FGrimSurvivalModel::ComputeTick(FeverInputs, 1.f, Rules).Mana,
+		-(Disease.ColdManaRegenPenaltyPerSecond + Disease.FeverManaRegenPenaltyPerSecond), 1e-4f);
+
+	// 낫는 시간(Q190): 정상 체온(모자람 0)일 때만 흐르고, 춥거나 더우면 멈춘다(되돌리지 않음).
+	TestEqual(TEXT("낫는 시간 기본 5분"), Disease.ExposureRecoverySeconds, 300.f);
+	FGrimClimateExposure Normal;
+	FGrimClimateExposure Chilly;
+	Chilly.Cold = 1;
+	FGrimClimateExposure Hot;
+	Hot.Heat = 2;
+	TestTrue(TEXT("모자람 0 = 정상"), FGrimSurvivalModel::IsBodyTemperatureNormal(Normal));
+	TestFalse(TEXT("쌀쌀함은 정상이 아니다"), FGrimSurvivalModel::IsBodyTemperatureNormal(Chilly));
+	float Left = Disease.ExposureRecoverySeconds;
+	for (int32 i = 0; i < 100; ++i)
+	{
+		FGrimSurvivalModel::TickSicknessRecovery(Left, 1.f, Normal);
+	}
+	TestEqual(TEXT("정상 체온 100초 → 200 남음"), Left, 200.f, 1e-3f);
+	for (int32 i = 0; i < 500; ++i)
+	{
+		TestFalse(TEXT("추운 데서는 낫지 않는다"), FGrimSurvivalModel::TickSicknessRecovery(Left, 1.f, i % 2 ? Chilly : Hot));
+	}
+	TestEqual(TEXT("멈춰도 되돌리지 않는다"), Left, 200.f, 1e-3f);
+	int32 Cured = 0;
+	for (int32 i = 0; i < 200; ++i)
+	{
+		Cured += FGrimSurvivalModel::TickSicknessRecovery(Left, 1.f, Normal) ? 1 : 0;
+	}
+	TestEqual(TEXT("다시 정상 200초 → 낫는다(한 번)"), Cured, 1);
+	TestEqual(TEXT("0 아래로 안 간다"), Left, 0.f);
 
 	// 감기: 마나 회복이 도는 동안만 깎는다.
 	FGrimSurvivalInputs Inputs = MakeComfortInputs(Rules);
@@ -522,23 +551,33 @@ bool FGrimSurvivalEffectsTest::RunTest(const FString& Parameters)
 	ASC->RemoveActiveGameplayEffect(PenaltyHandle);
 	TestEqual(TEXT("떼면 이동 1"), Get(UGrimVitalAttributeSet::GetMoveSpeedScaleAttribute()), 1.f, 1e-4f);
 
-	// 질병: 태그를 주고 지속 시간이 SetByCaller.
-	FGameplayEffectSpecHandle Cold = ASC->MakeOutgoingSpec(UGrimDiseaseColdEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
-	Cold.Data->SetSetByCallerMagnitude(UGrimDiseaseEffect::DurationMagnitudeName, 300.f);
-	const FActiveGameplayEffectHandle ColdHandle = ASC->ApplyGameplayEffectSpecToSelf(*Cold.Data.Get());
+	// 질병: 태그를 준다. 배탈은 지속 시간이 SetByCaller, 감기 · 열병은 무한(낫는 시간은 생존 컴포넌트 — Q190).
+	auto ApplySick = [ASC](TSubclassOf<UGameplayEffect> Class)
+	{
+		FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(Class, 1.f, ASC->MakeEffectContext());
+		Spec.Data->SetSetByCallerMagnitude(UGrimDiseaseEffect::DurationMagnitudeName, 180.f);
+		return ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	};
+	const FActiveGameplayEffectHandle StomachHandle = ApplySick(UGrimDiseaseStomachEffect::StaticClass());
+	if (const FActiveGameplayEffect* Active = ASC->GetActiveGameplayEffect(StomachHandle))
+	{
+		TestEqual(TEXT("배탈 지속 시간"), Active->GetDuration(), 180.f, 1e-3f);
+	}
+	const FActiveGameplayEffectHandle ColdHandle = ApplySick(UGrimDiseaseColdEffect::StaticClass());
 	TestTrue(TEXT("감기 태그"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold));
 	TestTrue(TEXT("상위 Status.Sick 로도 보인다"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick));
 	if (const FActiveGameplayEffect* Active = ASC->GetActiveGameplayEffect(ColdHandle))
 	{
-		TestEqual(TEXT("지속 시간"), Active->GetDuration(), 300.f, 1e-3f);
+		TestEqual(TEXT("감기는 무한(Q190)"), Active->GetDuration(), static_cast<float>(FGameplayEffectConstants::INFINITE_DURATION), 1e-3f);
 	}
-	FGameplayEffectSpecHandle Fever = ASC->MakeOutgoingSpec(UGrimDiseaseFeverEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
-	Fever.Data->SetSetByCallerMagnitude(UGrimDiseaseEffect::DurationMagnitudeName, 300.f);
-	ASC->ApplyGameplayEffectSpecToSelf(*Fever.Data.Get());
+	ApplySick(UGrimDiseaseFeverEffect::StaticClass());
 	TestTrue(TEXT("열병 태그(Q115)"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever));
-	ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(GrimSurvivalTags::Status_Sick));
-	TestFalse(TEXT("Status.Sick 로 모두 낫는다"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold));
-	TestFalse(TEXT("열병도 낫는다"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever));
+	// 치료 GE(Q190 — 해독 물약 · 신성 치료 자리): 걸면 질병이 모두 낫는다.
+	TestTrue(TEXT("치료 GE 에셋 태그"), GetDefault<UGrimCureDiseaseEffect>()->GetAssetTags().HasTagExact(GrimSurvivalTags::Effect_Cure_Disease));
+	ASC->ApplyGameplayEffectToSelf(GetDefault<UGrimCureDiseaseEffect>(), 1.f, ASC->MakeEffectContext());
+	TestFalse(TEXT("치료 GE: 감기 나음"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold));
+	TestFalse(TEXT("치료 GE: 열병 나음"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever));
+	TestFalse(TEXT("치료 GE: 배탈 나음"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick));
 
 	// 저항 버프.
 	FGameplayEffectSpecHandle Resist = ASC->MakeOutgoingSpec(UGrimClimateResistEffect::StaticClass(), 1.f, ASC->MakeEffectContext());

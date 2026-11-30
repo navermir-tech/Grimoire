@@ -954,8 +954,11 @@ bool UGrimBuilderComponent::PlantOrHarvest(AGrimFarmPlot* Plot)
 		if (Crop && Plot->Plant(Crop->Id))
 		{
 			Bag->RemoveFromSlot(Index, 1);
-			SendNotice(EGrimBaseNotice::Planted, Crop->Row.SeedItem, 1);
-			UE_LOG(LogGrimBase, Log, TEXT("[Server] %s 밭 %s 에 %s 심음"), *GetNameSafe(GetOwner()), *Plot->GetName(), *Crop->Id.ToString());
+			// 재 거름(Q202): 재가 없는 밭이면 가방의 재 하나를 저절로 뿌린다(불에 탄 밭과 같은 생장 보너스)
+			const FName Fertilizer = UGrimBaseSettings::Get()->FertilizerItem;
+			const bool bAshed = !Fertilizer.IsNone() && !Plot->HasAsh() && Bag->CountOf(Fertilizer) > 0 && Plot->AddAsh() && Bag->RemoveItem(Fertilizer, 1) > 0;
+			SendNotice(bAshed ? EGrimBaseNotice::PlantedWithAsh : EGrimBaseNotice::Planted, Crop->Row.SeedItem, 1);
+			UE_LOG(LogGrimBase, Log, TEXT("[Server] %s 밭 %s 에 %s 심음%s"), *GetNameSafe(GetOwner()), *Plot->GetName(), *Crop->Id.ToString(), bAshed ? TEXT(" · 재 거름") : TEXT(""));
 			return true;
 		}
 	}
@@ -1229,6 +1232,7 @@ FText UGrimBuilderComponent::DescribeNotice(EGrimBaseNotice Notice, FName Item, 
 	case EGrimBaseNotice::NoMana: return LOCTEXT("NoMana", "마나가 모자라다");
 	case EGrimBaseNotice::BaseRepaired: return FText::Format(LOCTEXT("BaseRepaired", "거점을 고쳤다 — 저장고 재료 {0}개"), CountOrResult);
 	case EGrimBaseNotice::Planted: return FText::Format(LOCTEXT("Planted", "{0} 을(를) 심었다"), ItemName);
+	case EGrimBaseNotice::PlantedWithAsh: return FText::Format(LOCTEXT("PlantedWithAsh", "{0} 을(를) 심고 재를 거름으로 뿌렸다 — 더 빨리 자란다"), ItemName);
 	case EGrimBaseNotice::NoSeed: return LOCTEXT("NoSeed", "심을 씨앗이 없다");
 	case EGrimBaseNotice::Harvested: return FText::Format(LOCTEXT("Harvested", "{0} ×{1} 을(를) 거뒀다"), ItemName, CountOrResult);
 	case EGrimBaseNotice::StillGrowing: return FText::Format(LOCTEXT("StillGrowing", "아직 자라는 중 — {0}%"), CountOrResult);

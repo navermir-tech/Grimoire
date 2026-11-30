@@ -186,6 +186,8 @@ public:
 
 	/** 서버 */
 	bool Plant(FName InCropId);
+	/** 서버: 재 거름을 뿌린다(Q202 — 이미 재가 있으면 false) */
+	bool AddAsh();
 	/** 서버: 거둔 것(아이템 · 개수)을 돌려준다. 다 자라지 않았으면 빈 배열 */
 	TArray<FGrimItemInstance> Harvest();
 	/** 서버: 생장을 Seconds 만큼 그 조건으로 진행(틱 · 콘솔) */

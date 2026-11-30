@@ -179,6 +179,10 @@ struct GRIMOIRE_API FGrimEquipmentRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
 	float HeatResist = 0.f;
 
+	/** HP 자연 회복 보너스(0.1 = +10 %) — 장신구 「들풀 반지」(Q163). 어트리뷰트 HealthRegenBonus 에 더한다(상한 생존 설정) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (ClampMin = "0"))
+	float HealthRegenBonus = 0.f;
+
 	/** 재료 등급 1~5(장비 스펙 「재료 등급」). 서클 표(Circles.csv)의 EquipTier 이하여야 입는다(Q122) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (ClampMin = "1"))
 	int32 Tier = 1;

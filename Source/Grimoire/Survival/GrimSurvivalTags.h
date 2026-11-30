@@ -29,4 +29,7 @@ namespace GrimSurvivalTags
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Sick_Stomach);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Sick_Cold);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Sick_Fever);
+
+	// 질병 치료(Q190) — UGrimCureDiseaseEffect 의 에셋 태그. 신성 치료 마법 · 약이 이 GE 를 건다.
+	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Cure_Disease);
 }

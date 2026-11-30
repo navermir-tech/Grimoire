@@ -45,11 +45,10 @@ FGrimClimateExposure FGrimSurvivalModel::ComputeDeficit(const FGrimClimateExposu
 	return Result;
 }
 
-float FGrimSurvivalModel::ComputeTargetBodyTemperature(const FGrimClimateExposure& Deficit, const FGrimSurvivalRules& Rules, bool bFever)
+float FGrimSurvivalModel::ComputeTargetBodyTemperature(const FGrimClimateExposure& Deficit, const FGrimSurvivalRules& Rules)
 {
 	const float Target = Rules.Vital.NormalBodyTemperature
-		+ (Deficit.Heat - Deficit.Cold) * Rules.Climate.BodyTemperaturePerDeficit
-		+ (bFever ? Rules.Disease.FeverBodyTemperatureRise : 0.f);
+		+ (Deficit.Heat - Deficit.Cold) * Rules.Climate.BodyTemperaturePerDeficit;
 	return FMath::Clamp(Target, Rules.Vital.MinBodyTemperature, Rules.Vital.MaxBodyTemperature);
 }
 
@@ -194,7 +193,7 @@ FGrimSurvivalDeltas FGrimSurvivalModel::ComputeTick(const FGrimSurvivalInputs& I
 	Deltas.Hunger = -FMath::Min(FMath::Max(0.f, Inputs.Hunger), Vital.HungerDrainPerMinute / 60.f * DrainScale * Dt);
 
 	// 체온 게이지: 모자람이 정한 목표 쪽으로 수렴.
-	const float Target = ComputeTargetBodyTemperature(Deficit, Rules, Inputs.bFeverSick);
+	const float Target = ComputeTargetBodyTemperature(Deficit, Rules);
 	Deltas.BodyTemperature = StepBodyTemperature(Inputs.BodyTemperature, Target, Dt, Vital) - Inputs.BodyTemperature;
 
 	Deltas.Fatigue = ComputeFatigueDelta(Inputs.Fatigue, Dt, Inputs.bSleeping, Inputs.bDowned, Inputs.bNight, Status.IsModerateExposure(), Rules, Inputs.bFeverSick);
@@ -218,14 +217,17 @@ FGrimSurvivalDeltas FGrimSurvivalModel::ComputeTick(const FGrimSurvivalInputs& I
 		}
 		else if (!Status.bHungry && Inputs.Health > 0.f)
 		{
-			Deltas.Health = FMath::Min(FMath::Max(0.f, Inputs.MaxHealth - Inputs.Health), Vital.HealthRegenPerSecond * Dt);
+			const float RegenScale = 1.f + FMath::Clamp(Inputs.HealthRegenBonus, 0.f, Vital.HealthRegenBonusCap);
+			Deltas.Health = FMath::Min(FMath::Max(0.f, Inputs.MaxHealth - Inputs.Health), Vital.HealthRegenPerSecond * RegenScale * Dt);
 		}
 	}
 
-	// 감기: 마나 회복이 도는 동안(배고프지 않고 덜 찼을 때) 회복을 깎는다. 회복 자체는 Magic 의 GE 몫.
-	if (Inputs.bColdSick && !Status.bHungry && Inputs.Mana < Inputs.MaxMana)
+	// 감기 · 열병(Q190): 마나 회복이 도는 동안(배고프지 않고 덜 찼을 때) 회복을 깎는다 — 둘 다 앓으면 더한다. 회복 자체는 Magic 의 GE 몫.
+	const float ManaPenalty = (Inputs.bColdSick ? Rules.Disease.ColdManaRegenPenaltyPerSecond : 0.f)
+		+ (Inputs.bFeverSick ? Rules.Disease.FeverManaRegenPenaltyPerSecond : 0.f);
+	if (ManaPenalty > 0.f && !Status.bHungry && Inputs.Mana < Inputs.MaxMana)
 	{
-		Deltas.Mana = -FMath::Min(FMath::Max(0.f, Inputs.Mana), Rules.Disease.ColdManaRegenPenaltyPerSecond * Dt);
+		Deltas.Mana = -FMath::Min(FMath::Max(0.f, Inputs.Mana), ManaPenalty * Dt);
 	}
 	return Deltas;
 }
@@ -233,6 +235,15 @@ FGrimSurvivalDeltas FGrimSurvivalModel::ComputeTick(const FGrimSurvivalInputs& I
 float FGrimSurvivalModel::ComputeDiseaseChance(float BaseChance, float DiseaseResist)
 {
 	return FMath::Clamp(BaseChance * (1.f - FMath::Clamp(DiseaseResist, 0.f, 100.f) / 100.f), 0.f, 1.f);
+}
+
+bool FGrimSurvivalModel::TickSicknessRecovery(float& RecoveryLeft, float DeltaSeconds, const FGrimClimateExposure& Deficit)
+{
+	if (RecoveryLeft > 0.f && IsBodyTemperatureNormal(Deficit))
+	{
+		RecoveryLeft = FMath::Max(0.f, RecoveryLeft - FMath::Max(0.f, DeltaSeconds));
+	}
+	return RecoveryLeft <= 0.f;
 }
 
 bool FGrimSurvivalModel::AccumulateExposureSickness(float& AccumulatedSeconds, float DeltaSeconds, int32 DeficitGrade, const FGrimSurvivalRules& Rules)

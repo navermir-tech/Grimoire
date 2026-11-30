@@ -304,6 +304,7 @@ void UGrimSurvivalComponent::SurvivalTick()
 	Inputs.bStomachSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Stomach);
 	Inputs.bColdSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold);
 	Inputs.bFeverSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever);
+	Inputs.HealthRegenBonus = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthRegenBonusAttribute());
 
 	FGrimSurvivalDeltas Deltas = FGrimSurvivalModel::ComputeTick(Inputs, DeltaSeconds, Rules);
 	if (bCheat)
@@ -350,6 +351,7 @@ void UGrimSurvivalComponent::SurvivalTick()
 	}
 	else
 	{
+		TickSicknessRecovery(ASC, DeltaSeconds, Deficit);
 		if (FGrimSurvivalModel::AccumulateExposureSickness(ColdExposureSeconds, DeltaSeconds, Deficit.Cold, Rules))
 		{
 			RollDisease(EGrimDisease::Cold, Rules.Disease.ExposureSicknessChance);
@@ -766,17 +768,25 @@ void UGrimSurvivalComponent::ApplyDisease(EGrimDisease Disease)
 	case EGrimDisease::Cold:
 		Tag = GrimSurvivalTags::Status_Sick_Cold;
 		EffectClass = UGrimDiseaseColdEffect::StaticClass();
-		Duration = Tuning.ColdDurationSeconds;
+		Duration = Tuning.ExposureRecoverySeconds; // 무한 GE — 낫는 시간은 이 컴포넌트가 정상 체온일 때만 센다(Q190)
 		break;
 	case EGrimDisease::Fever:
 		Tag = GrimSurvivalTags::Status_Sick_Fever;
 		EffectClass = UGrimDiseaseFeverEffect::StaticClass();
-		Duration = Tuning.FeverDurationSeconds;
+		Duration = Tuning.ExposureRecoverySeconds;
 		break;
 	}
 	if (!EffectClass || ASC->HasMatchingGameplayTag(Tag))
 	{
 		return;
+	}
+	if (Disease == EGrimDisease::Cold)
+	{
+		ColdRecoveryLeft = Duration;
+	}
+	else if (Disease == EGrimDisease::Fever)
+	{
+		FeverRecoveryLeft = Duration;
 	}
 
 	const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(EffectClass, 1.f, ASC->MakeEffectContext());
@@ -793,7 +803,73 @@ void UGrimSurvivalComponent::CureAllDiseases()
 	UAbilitySystemComponent* ASC = GetASC();
 	if (ASC && GetOwner()->HasAuthority() && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick))
 	{
-		ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(GrimSurvivalTags::Status_Sick));
+		// 약 · 신성 치료 · 콘솔이 한 길(Q190): 치료 GE 가 Status.Sick 을 주는 GE 를 지운다.
+		ASC->ApplyGameplayEffectToSelf(GetDefault<UGrimCureDiseaseEffect>(), 1.f, ASC->MakeEffectContext());
+	}
+	ColdRecoveryLeft = 0.f;
+	FeverRecoveryLeft = 0.f;
+}
+
+void UGrimSurvivalComponent::TickSicknessRecovery(UAbilitySystemComponent* ASC, float DeltaSeconds, const FGrimClimateExposure& Deficit)
+{
+	const TPair<FGameplayTag, float*> Sicknesses[] = {
+		{ GrimSurvivalTags::Status_Sick_Cold, &ColdRecoveryLeft },
+		{ GrimSurvivalTags::Status_Sick_Fever, &FeverRecoveryLeft },
+	};
+	for (const TPair<FGameplayTag, float*>& Sickness : Sicknesses)
+	{
+		if (!ASC->HasMatchingGameplayTag(Sickness.Key))
+		{
+			*Sickness.Value = 0.f; // 다른 길(치료 GE 등)로 나았다
+			continue;
+		}
+		if (FGrimSurvivalModel::TickSicknessRecovery(*Sickness.Value, DeltaSeconds, Deficit))
+		{
+			ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(Sickness.Key));
+			UE_LOG(LogGrimSurvival, Log, TEXT("[Server] %s: %s 이(가) 나았다 — 정상 체온에서 시간이 지났다"), *GetNameSafe(GetOwner()), *Sickness.Key.ToString());
+		}
+	}
+}
+
+bool UGrimSurvivalComponent::ReduceSicknessRecovery(float Seconds)
+{
+	UAbilitySystemComponent* ASC = GetASC();
+	if (!ASC || !GetOwner()->HasAuthority())
+	{
+		return false;
+	}
+	bool bHad = false;
+	const TPair<FGameplayTag, float*> Sicknesses[] = {
+		{ GrimSurvivalTags::Status_Sick_Cold, &ColdRecoveryLeft },
+		{ GrimSurvivalTags::Status_Sick_Fever, &FeverRecoveryLeft },
+	};
+	for (const TPair<FGameplayTag, float*>& Sickness : Sicknesses)
+	{
+		if (!ASC->HasMatchingGameplayTag(Sickness.Key))
+		{
+			continue;
+		}
+		bHad = true;
+		const float Before = *Sickness.Value;
+		*Sickness.Value = FMath::Max(0.f, Before - FMath::Max(0.f, Seconds));
+		UE_LOG(LogGrimSurvival, Log, TEXT("[Server] %s: %s 낫는 시간 %.0f → %.0f초"), *GetNameSafe(GetOwner()), *Sickness.Key.ToString(), Before, *Sickness.Value);
+		if (*Sickness.Value <= 0.f)
+		{
+			ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(Sickness.Key));
+			UE_LOG(LogGrimSurvival, Log, TEXT("[Server] %s: %s 이(가) 나았다 — 약"), *GetNameSafe(GetOwner()), *Sickness.Key.ToString());
+		}
+	}
+	return bHad;
+}
+
+float UGrimSurvivalComponent::GetSicknessRecoveryLeft(EGrimDisease Disease) const
+{
+	const UAbilitySystemComponent* ASC = GetASC();
+	switch (Disease)
+	{
+	case EGrimDisease::Cold: return ASC && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold) ? ColdRecoveryLeft : 0.f;
+	case EGrimDisease::Fever: return ASC && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever) ? FeverRecoveryLeft : 0.f;
+	default: return 0.f;
 	}
 }
 
@@ -1025,6 +1101,14 @@ void UGrimSurvivalComponent::ServerDebugCommand_Implementation(const FString& Co
 	{
 		SetFatigue(A);
 	}
+	else if (Command == TEXT("Health"))
+	{
+		// 시험용: HP 를 값으로(붕대 · 회복 확인 — 최대 HP 로 자른다)
+		if (UAbilitySystemComponent* ASC = GetASC())
+		{
+			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetHealthAttribute(), FMath::Max(1.f, A));
+		}
+	}
 	else if (Command == TEXT("EatRaw"))
 	{
 		NotifyFoodEaten(true);
@@ -1094,8 +1178,9 @@ void UGrimSurvivalComponent::WriteSaveData(FArchive& Ar)
 	float Fatigue = Base(UGrimVitalAttributeSet::GetFatigueAttribute());
 	float DiseaseResist = Base(UGrimVitalAttributeSet::GetDiseaseResistAttribute());
 	float StomachSeconds = ASC ? GrimSurvivalSaveLocal::RemainingFor(ASC, GrimSurvivalTags::Status_Sick_Stomach) : 0.f;
-	float ColdSeconds = ASC ? GrimSurvivalSaveLocal::RemainingFor(ASC, GrimSurvivalTags::Status_Sick_Cold) : 0.f;
-	float FeverSeconds = ASC ? GrimSurvivalSaveLocal::RemainingFor(ASC, GrimSurvivalTags::Status_Sick_Fever) : 0.f;
+	// 감기 · 열병은 무한 GE — 「남은 초」 칸에 남은 낫는 시간을 쓴다(Q190, 예전 세이브의 남은 지속도 같은 칸 · 같은 뜻으로 읽는다).
+	float ColdSeconds = GetSicknessRecoveryLeft(EGrimDisease::Cold);
+	float FeverSeconds = GetSicknessRecoveryLeft(EGrimDisease::Fever);
 	float SavedColdExposure = ColdExposureSeconds;
 	float SavedHeatExposure = HeatExposureSeconds;
 	bool bSavedRespawn = bHasRespawnPoint;
@@ -1174,6 +1259,8 @@ void UGrimSurvivalComponent::ReadSaveData(FArchive& Ar, int32 Version)
 				ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 			}
 		}
+		ColdRecoveryLeft = FMath::Max(0.f, ColdSeconds);
+		FeverRecoveryLeft = FMath::Max(0.f, FeverSeconds);
 	}
 
 	bHasRespawnPoint = bSavedRespawn;

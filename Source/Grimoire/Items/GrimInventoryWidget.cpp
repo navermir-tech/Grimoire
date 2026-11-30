@@ -685,6 +685,10 @@ void UGrimInventoryWidget::RefreshBag()
 						Detail += FString::Printf(TEXT(" · 하루 %d잔까지"), Drink->DailyLimit);
 					}
 				}
+				if (const FGrimSicknessRemedy* Remedy = GetDefault<UGrimSurvivalSettings>()->FindSicknessRemedy(Def->Id))
+				{
+					Detail += FString::Printf(TEXT(" · 감기 · 열병 %.0f초 빨리 나음"), Remedy->RecoverySeconds);
+				}
 			}
 			if (Def->IsPotion())
 			{
@@ -853,12 +857,20 @@ FText UGrimInventoryWidget::DescribeNotice(EGrimItemNotice Notice, FName ItemId,
 		const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(ItemId);
 		if (!Drink)
 		{
+			// 붕대(Q202)는 물약과 같은 길이지만 「감았다」
+			const FGrimItemDefinition* UsedDef = UGrimItemSettings::GetDatabase().Find(ItemId);
+			if (UsedDef && UsedDef->IsInGroup(TEXT("Bandage")))
+			{
+				return FText::Format(LOCTEXT("Bandaged", "{0} 을(를) 감았다 — HP 가 {1} 찼다"), Name, FText::AsNumber(FMath::RoundToInt(UsedDef->Row.HealthRestore)));
+			}
 			return FText::Format(LOCTEXT("Drank", "{0} 을(를) 마셨다"), Name);
 		}
 		return Drink->DailyLimit > 0
 			? FText::Format(LOCTEXT("DrankFatigue", "{0} 을(를) 마셨다 — 피곤함이 {1} 풀렸다(오늘 {2}/{3}잔)"), Name, FText::AsNumber(FMath::RoundToInt(Drink->FatigueRestore)), Count, Drink->DailyLimit)
 			: FText::Format(LOCTEXT("DrankNoLimit", "{0} 을(를) 마셨다 — 피곤함이 풀렸다"), Name);
 	}
+	case EGrimItemNotice::Remedied:
+		return FText::Format(LOCTEXT("Remedied", "{0} 을(를) 마셨다 — 감기 · 열병이 {1}초 빨리 낫는다(정상 체온에서 낫는다)"), Name, Count);
 	case EGrimItemNotice::DailyLimitReached:
 		return FText::Format(LOCTEXT("DailyLimitReached", "{0} 은(는) 오늘 {1}잔을 다 마셨다 — 더 마셔도 듣지 않는다. 날이 바뀌면 다시 마실 수 있다(피곤함은 잠으로)"), Name, Count);
 	case EGrimItemNotice::Sealed: return FText::Format(LOCTEXT("Sealed", "{0} — {1}서클 책이라 「봉인된 책」으로 그리모어에 기록했다. 그 서클에 오르면 저절로 읽는다"), Name, Count);

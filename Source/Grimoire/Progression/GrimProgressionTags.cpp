@@ -7,6 +7,7 @@ namespace GrimProgressionTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_Skillbook, "Progression.XPSource.Skillbook", "스킬북으로 새 마법을 배움");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_CircleUp, "Progression.XPSource.CircleUp", "서클 승급");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_RegionDiscovery, "Progression.XPSource.RegionDiscovery", "새 기후 지역 첫 방문");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_ZoneDiscovery, "Progression.XPSource.ZoneDiscovery", "이름 붙은 큰 구역(Tier=Region) 첫 진입 — 기후 지역보다 적게(Q195)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_RuleDiscovery, "Progression.XPSource.RuleDiscovery", "상호작용 규칙 첫 발견(도감)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_Quest, "Progression.XPSource.Quest", "퀘스트 보상");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(XPSource_Hunt, "Progression.XPSource.Hunt", "생물 사냥 · 길들이기 · 사냥꾼 격파");

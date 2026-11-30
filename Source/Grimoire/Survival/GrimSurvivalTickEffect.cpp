@@ -3,6 +3,8 @@
 #include "Survival/GrimVitalAttributeSet.h"
 #include "Magic/GrimMagicAttributeSet.h"
 #include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
+#include "GameplayEffectComponents/AssetTagsGameplayEffectComponent.h"
+#include "GameplayEffectComponents/RemoveOtherGameplayEffectComponent.h"
 
 const FName UGrimSurvivalTickEffect::HealthMagnitudeName(TEXT("Survival.Health"));
 const FName UGrimSurvivalTickEffect::HungerMagnitudeName(TEXT("Survival.Hunger"));
@@ -90,12 +92,29 @@ UGrimDiseaseStomachEffect::UGrimDiseaseStomachEffect()
 
 UGrimDiseaseColdEffect::UGrimDiseaseColdEffect()
 {
+	DurationPolicy = EGameplayEffectDurationType::Infinite;
 	GrantTag(GrimSurvivalTags::Status_Sick_Cold);
 }
 
 UGrimDiseaseFeverEffect::UGrimDiseaseFeverEffect()
 {
+	DurationPolicy = EGameplayEffectDurationType::Infinite;
 	GrantTag(GrimSurvivalTags::Status_Sick_Fever);
+}
+
+UGrimCureDiseaseEffect::UGrimCureDiseaseEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::Instant;
+
+	UAssetTagsGameplayEffectComponent* AssetTags = CreateDefaultSubobject<UAssetTagsGameplayEffectComponent>(TEXT("CureTag"));
+	FInheritedTagContainer Tags;
+	Tags.Added.AddTag(GrimSurvivalTags::Effect_Cure_Disease);
+	AssetTags->SetAndApplyAssetTagChanges(Tags);
+	GEComponents.Add(AssetTags);
+
+	URemoveOtherGameplayEffectComponent* Remove = CreateDefaultSubobject<URemoveOtherGameplayEffectComponent>(TEXT("RemoveSick"));
+	Remove->RemoveGameplayEffectQueries.Add(FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(GrimSurvivalTags::Status_Sick)));
+	GEComponents.Add(Remove);
 }
 
 UGrimClimateResistEffect::UGrimClimateResistEffect()

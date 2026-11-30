@@ -310,6 +310,7 @@ void UGrimEquipmentComponent::RefreshEffects()
 	}
 	float Cold = 0.f;
 	float Heat = 0.f;
+	float RegenBonus = 0.f;
 	for (const FGrimItemInstance& Item : Slots)
 	{
 		const FGrimEquipmentDefinition* Def = UGrimBaseSettings::GetDatabase().FindEquipment(Item.ItemId);
@@ -317,6 +318,7 @@ void UGrimEquipmentComponent::RefreshEffects()
 		{
 			Cold += Def->Row.ColdResist;
 			Heat += Def->Row.HeatResist;
+			RegenBonus += Def->Row.HealthRegenBonus;
 		}
 	}
 	if (ResistHandle.IsValid())
@@ -324,13 +326,14 @@ void UGrimEquipmentComponent::RefreshEffects()
 		ASC->RemoveActiveGameplayEffect(ResistHandle);
 		ResistHandle.Invalidate();
 	}
-	if (!FMath::IsNearlyZero(Cold) || !FMath::IsNearlyZero(Heat))
+	if (!FMath::IsNearlyZero(Cold) || !FMath::IsNearlyZero(Heat) || !FMath::IsNearlyZero(RegenBonus))
 	{
 		const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UGrimEquipmentResistEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
 		if (Spec.IsValid())
 		{
 			Spec.Data->SetSetByCallerMagnitude(UGrimEquipmentResistEffect::ColdResistMagnitudeName, Cold);
 			Spec.Data->SetSetByCallerMagnitude(UGrimEquipmentResistEffect::HeatResistMagnitudeName, Heat);
+			Spec.Data->SetSetByCallerMagnitude(UGrimEquipmentResistEffect::HealthRegenBonusMagnitudeName, RegenBonus);
 			ResistHandle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 		}
 	}
