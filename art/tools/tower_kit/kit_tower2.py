@@ -81,8 +81,13 @@ def rooms(fid):
     return [r for r in P.ROOMS if r["floor"] == fid]
 
 
+UP_WINDOWS = {"UP1": [65.0, 245.0, 335.0], "UP2": [20.0, 65.0, 110.0, 200.0, 245.0, 290.0, 335.0]}   # 망루(150°) · 테라스 문을 피해
+
+
 def windows(fid):
     """[(각, 종류)] — 발코니 문 자리는 뺀다"""
+    if fid in UP_WINDOWS:
+        return [(a, "arch" if k % 2 == 0 else "round") for k, a in enumerate(UP_WINDOWS[fid])]
     out = []
     for r in rooms(fid):
         for k, a in enumerate(r.get("windows", [])):
@@ -95,6 +100,48 @@ def windows(fid):
 
 def balconies(fid):
     return [r["balcony"] for r in rooms(fid) if r.get("balcony") is not None]
+
+
+def terrace_doors(fid):
+    """윗탑 1층에서 옥상 테라스로 나가는 문(발코니 문과 같은 구멍, 발코니 판은 없다)"""
+    return list(P.TERRACE_DOORS) if fid == "UP1" else []
+
+
+def holes(fid):
+    """바깥벽 구멍 [(각, 반폭 m, 아래 z, 위 z)] — 뒤 막이벽(backing)이 비울 자리"""
+    z0 = floor_z(fid)
+    out = []
+    for a, kind in windows(fid):
+        w, spring, sill = win_spec(fid, kind)
+        top = w if kind == "round" else arch_height(w, spring)
+        out.append((a, w / 2 + 0.05, z0 + sill, z0 + sill + top + 0.05))
+    for a in balconies(fid) + terrace_doors(fid):
+        out.append((a, BDOOR["w"] / 2 + 0.05, z0, z0 + arch_height(BDOOR["w"], BDOOR["spring"]) + 0.05))
+    if fid == "F1":
+        out.append((0.0, DOOR_HALF + 0.05, 0.0, DOOR_TOP + 0.05))
+    return out
+
+
+def backing(kit, r0, r1, z0, z1, hole_list, step=3.0, mat="StoneIn"):
+    """마름돌 줄 사이 틈으로 빛이 새지 않게 벽 속에 숨긴 막이 띠 — 구멍 자리는 비운다"""
+    n = int(360 / step)
+    rm = (r0 + r1) / 2
+    for k in range(n):
+        a0, a1 = step * k, step * (k + 1)
+        mid = (a0 + a1) / 2
+        cuts = []
+        for a, half, zb, zt in hole_list:
+            if abs(((mid - a) + 180) % 360 - 180) < math.degrees(half / rm) + step / 2:
+                cuts.append((max(zb, z0), min(zt, z1)))
+        segs, cur = [], z0
+        for zb, zt in sorted(cuts):
+            if zb > cur + 0.02:
+                segs.append((cur, zb))
+            cur = max(cur, zt)
+        if cur < z1 - 0.02:
+            segs.append((cur, z1))
+        for zb, zt in segs:
+            kit.add(sector(r0, r1, a0, a1, zb, zt, step), T(), mat)
 
 
 WIN = {"F1": dict(w=1.5, spring=2.8, sill=1.4), "UP": dict(w=1.2, spring=1.8, sill=1.0)}
@@ -127,8 +174,10 @@ def build_shell(fid):
     for a, kind in windows(fid):
         w, spring, sill = win_spec(fid, kind)
         ops.append(KE.win_opening(A(a), z0 + sill, kind, w, spring if spring else 1.5))
-    for a in balconies(fid):
+    for a in balconies(fid) + terrace_doors(fid):
         ops.append(Opening(A(a), z0, arch_half(BDOOR["w"], BDOOR["spring"]), arch_half(BDOOR["w"] + 2 * KE.BORDER, BDOOR["spring"]), arch_height(BDOOR["w"] + 2 * KE.BORDER, BDOOR["spring"])))
+    ri = P.r_in(z0 + 0.5)
+    backing(kit, ri + 0.25, ri + 0.45, z0, z1, holes(fid))
     if fid == "F1":
         door = Opening(0.0, 0.0, rect_half(2 * DOOR_HALF, DOOR_TOP), rect_half(2 * DOOR_HALF, DOOR_TOP), DOOR_TOP)
         ops.append(door)
@@ -136,11 +185,21 @@ def build_shell(fid):
         ashlar_ring(kit, P.r_out, 0.55, z1, depth, openings=ops)
     else:
         ashlar_ring(kit, P.r_out, z0, z1, depth, openings=ops, block=(0.8, 1.3))
+    # 단(바깥벽이 안으로 들어가는 높이) — 남색 슬레이트 비탈 갓 + 놋쇠 띠(콘셉트의 층층 줄어듦)
+    r_low, r_up = P.r_out(z0 - 0.05), P.r_out(z0 + 0.05)
+    step_in = fid != "F1" and r_low > r_up + 0.2 and fid != "UP1"
+    if step_in:
+        prof = [(r_up - 0.2, z0 + 0.45), (r_up + 0.05, z0 + 0.45), (r_low + 0.2, z0 + 0.02), (r_low + 0.2, z0 - 0.14), (r_up - 0.2, z0 - 0.14)]
+        kit.add(lathe(prof, 192), mat="Slate", uv_scale=1.5)
+        kit.add(torus(r_low + 0.2, 0.05, 192, 6), T(0, 0, z0 - 0.04), "Brass", smooth=True)
+        for k in range(64):                                 # 단 밑 까치발
+            a = 360.0 * k / 64
+            kit.add(stone_block(0.4, 0.24, 0.32, kit.rng, bevel=0.03), pol(r_low + 0.05, a, z0 - 0.34), "Stone")
     # 층 띠(이 띠의 아래 끝 — 1층은 7 m 띠를 2층이 짓는다)
-    if fid != "F1":
+    if fid != "F1" and not step_in:
         r = P.r_out(z0)
         prof = [(r - 0.3, z0 - 0.16), (r + 0.02, z0 - 0.16), (r + 0.1, z0 - 0.06), (r + 0.16, z0 - 0.06), (r + 0.16, z0 + 0.1), (r + 0.06, z0 + 0.16), (r - 0.3, z0 + 0.16)]
-        gaps = [a for a in balconies(fid)]
+        gaps = [a for a in balconies(fid) + terrace_doors(fid)]
         if gaps:
             # 발코니 문 앞에서 끊는다(문턱과 겹치지 않게)
             pts = sorted(((a - 6) % 360, (a + 6) % 360) for a in gaps)
@@ -158,39 +217,49 @@ def build_shell(fid):
         w, spring, sill = win_spec(fid, kind)
         z = z0 + sill
         r = P.r_out(z + 1.0)
-        KE.window(kit, pol(r, a, z), kind, w, spring if spring else 1.5, depth=depth * 0.45, glass="GlassClear")
-    for a in balconies(fid):
+        kit.thin = True     # 창살 · 유리는 가늘다 — 나나이트 없는 「_Thin」 메시로(검수: 칼날처럼 튀어나옴)
+        KE.window(kit, pol(r, a, z), kind, w, spring if spring else 1.5, depth=depth + 0.02, glass="GlassClear")   # 테가 벽 두께를 다 덮는다(둘레 돌 어긋남 가림)
+        if fid != "F1" and kind == "arch" and int(a) % 2 == 0:
+            KE.flower_box(kit, pol(r + 0.02, a, z - 0.12), w + 0.3)      # 창 밑 꽃 상자(콘셉트 — 층마다 꽃)
+        kit.thin = False
+    for a in balconies(fid) + terrace_doors(fid):
         r = P.r_out(z0 + 1.0)
         door_frame(kit, pol(r, a, z0), BDOOR["w"], BDOOR["spring"], depth)
-        balcony(kit, pol(P.r_out(z0), a, z0))
+        if a in balconies(fid):
+            balcony(kit, pol(P.r_out(z0), a, z0))
     if fid == "F1":
         buttresses(kit)
-    if fid == FLOOR_IDS[-2]:
-        # 관측층 바닥 밑 처마 받침돌(콘셉트의 층층 까치발)
-        zt = P.FLOOR_Z["OBS"]
-        for k in range(48):
-            a = 360.0 * k / 48
-            r = P.r_out(zt)
+    if fid == "F6":
+        # 옥상 테라스 밑 처마 받침돌(콘셉트의 층층 까치발)
+        zt = band_top(fid)
+        for k in range(64):
+            a = 360.0 * k / 64
+            r = P.r_out(zt - 0.5)
             kit.add(stone_block(0.55, 0.3, 0.32, kit.rng, bevel=0.03), pol(r + 0.15, a, zt - 0.95), "Stone")
             kit.add(stone_block(0.9, 0.34, 0.22, kit.rng, bevel=0.03), pol(r + 0.35, a, zt - 0.65), "Stone")
-    return kit.build()
+    return kit.build_split()
+
+
+BIG_BUTTRESS = [45.0, 140.0, 235.0, 290.0]     # 창 사이 — 콘셉트 밑동의 크게 벌어진 버팀벽 넷
 
 
 def buttresses(kit):
-    """1층 둘레 버팀벽 — 콘셉트처럼 아래로 벌어진 탑 밑동. 정문 · 창 · 발코니를 피해 자리를 고른다"""
-    avoid = [0.0] + [a for a, _ in windows("F1")] + [a for a, _ in windows("F2")] + balconies("F2")
-    spots = []
+    """1층 둘레 큰 버팀벽 넷(단마다 좁아지며 2층 위 단까지) + 사이사이 작은 버팀벽"""
+    r = P.r_out(0)
+    for a in BIG_BUTTRESS:
+        wdt = 1.9
+        for step, (dx, h, wdt) in enumerate([(3.4, 2.6, 1.9), (2.6, 5.2, 1.7), (1.8, 7.8, 1.5), (1.0, 10.2, 1.3), (0.5, 11.5, 1.1)]):
+            z0 = [0.0, 2.6, 5.2, 7.8, 10.2][step]
+            kit.add(stone_block(dx + 0.5, wdt, h - z0 - 0.01, kit.rng, bevel=0.05), pol(r + dx / 2 - 0.25, a, (z0 + h) / 2), "Stone")
+            kit.add(box(dx + 0.6, wdt + 0.12, 0.16, bevel=0.03), pol(r + dx / 2 - 0.2, a, h + 0.07) @ R(0, 0, -18), "StoneDark")
+        kit.add(stone_block(4.4, 2.2, 0.5, kit.rng, bevel=0.05), pol(r + 1.7, a, 0.25), "StoneDark")       # 밑 받침
+    avoid = [0.0] + BIG_BUTTRESS + [a for a, _ in windows("F1")] + [a for a, _ in windows("F2")] + balconies("F2")
     for k in range(16):
         a = 360.0 * k / 16 + 11.25
-        if abs(((a + 180) % 360) - 180) < 22:
+        if abs(((a + 180) % 360) - 180) < 22 or any(abs(((a - b) + 180) % 360 - 180) < 8 for b in avoid):
             continue
-        if any(abs(((a - b) + 180) % 360 - 180) < 6.5 for b in avoid):
-            continue
-        spots.append(a)
-    for a in spots:
-        r = P.r_out(0)
-        for step, (dx, h, wdt) in enumerate([(1.8, 3.0, 1.1), (1.3, 6.0, 0.95), (0.8, 8.6, 0.85), (0.4, 10.5, 0.75)]):
-            z0 = [0.0, 3.0, 6.0, 8.6][step]
+        for step, (dx, h, wdt) in enumerate([(1.2, 3.0, 0.9), (0.7, 6.2, 0.8), (0.35, 8.4, 0.7)]):
+            z0 = [0.0, 3.0, 6.2][step]
             kit.add(stone_block(dx + 0.4, wdt, h - z0 - 0.01, kit.rng, bevel=0.04), pol(r + dx / 2 - 0.2, a, (z0 + h) / 2), "Stone")
             kit.add(box(dx + 0.5, wdt + 0.1, 0.14, bevel=0.03), pol(r + dx / 2 - 0.15, a, h + 0.06) @ R(0, 0, -16), "StoneDark")
 
@@ -203,12 +272,14 @@ def balcony(kit, M, radius=2.0):
     kit.add(prism([(x * 0.96, y * 0.96) for x, y in pts], 0.0, 0.02), M, "Flagstone")
     for k, y in enumerate((-1.2, -0.45, 0.45, 1.2)):
         kit.add(stone_block(0.9, 0.3, 0.6, kit.rng, bevel=0.03), M @ T(0.4, y, -0.55) @ R(0, 0, 22), "Stone")
+    kit.thin = True
     for i in range(n + 1):
         a = -math.pi / 2 + math.pi * i / n
         kit.add(box(0.04, 0.04, 1.05, center_z=False), M @ T((radius - 0.1) * math.cos(a), (radius - 0.1) * math.sin(a), 0.0), "Iron")
     kit.add(torus(radius - 0.1, 0.035, 40, 6, arc=math.pi), M @ R(-90) @ T(0, 0, 1.05), "Brass", smooth=True)
     kit.add(torus(radius - 0.1, 0.02, 40, 6, arc=math.pi), M @ R(-90) @ T(0, 0, 0.55), "Iron", smooth=True)
     KE.flower_box(kit, M @ T(radius - 0.04, 0, 0.88), 1.4)
+    kit.thin = False
 
 
 # ─────────────── 바닥 · 천장 ───────────────
@@ -216,11 +287,11 @@ def balcony(kit, M, radius=2.0):
 def build_floor(fid):
     kit = Kit(f"SM_Tower2_Floor_{fid}")
     z = floor_z(fid)
-    ri = P.r_in(z + 0.5) + 0.12
+    ri = max(P.r_in(z + 0.5), P.r_in(z - 0.5)) + 0.12     # 단이 들어가는 층은 아래층 방 끝까지 덮는다
     if fid == "F1":
         kit.add(cylinder(P.r_out(0) - 0.2, 0.3 + P.F1_RAISE, 96), T(0, 0, -0.3), "Flagstone", uv_scale=0.8)
         kit.add(ring_band(P.GALLERY_R + 0.3, P.GALLERY_R + 0.45, P.F1_RAISE, P.F1_RAISE + 0.02, 96), T(), "Brass")        # 대홀 가장자리 놋쇠 띠
-        return kit.build()
+        return kit.build_split()
     if fid == "OBS":
         hole = obs_stair_hole()
         for r0, r1, mat in ((3.0, P.STAIR_R0, "Flagstone"), (P.STAIR_R0, P.STAIR_R1 + 0.1, "Flagstone"), (P.STAIR_R1 + 0.1, P.OBS_GLASS_R, "Wood"), (P.OBS_GLASS_R, P.OBS_BALCONY_R + 0.1, "Flagstone")):
@@ -234,20 +305,35 @@ def build_floor(fid):
         for k in range(8):
             kit.add(box(6.0, 0.08, 0.1), T(0, 0, z - 0.06) @ R(22.5 * k), "Brass")
         corbels(kit, P.OBS_BALCONY_R - 0.3, z - P.SLAB_T, 60)
-        return kit.build()
+        return kit.build_split()
+    if fid == "UP1":
+        # 윗탑 회랑 + 옥상 테라스(6층 지붕) — 테라스 난간 · 아래 6층 천장 보
+        kit.add(ring_band(P.ATRIUM_R, P.R_UPPER, z - P.SLAB_T, z, 96), T(), "Flagstone")
+        kit.add(ring_band(P.R_UPPER, P.TERRACE_R + 0.35, z - P.SLAB_T, z, 160), T(), "Flagstone", uv_scale=0.8)
+        balustrade(kit, P.TERRACE_R, z)
+        _beams(kit, "F6", z)
+        return kit.build_split()
+    if fid == "UP2":
+        kit.add(ring_band(P.ATRIUM_R, ri, z - P.SLAB_T, z, 96), T(), "Flagstone")
+        return kit.build_split()
     # 회랑(돌) + 방(나무 마루), 아래는 천장 보
     kit.add(ring_band(P.ATRIUM_R, P.GALLERY_R + 0.25, z - P.SLAB_T, z, 96), T(), "Flagstone")
     kit.add(ring_band(P.GALLERY_R + 0.25, ri, z - P.SLAB_T, z, 128), T(), "Wood", uv_scale=1.4)
     prof = [(P.ATRIUM_R + 0.05, z - P.SLAB_T - 0.35), (P.ATRIUM_R - 0.12, z - P.SLAB_T - 0.35), (P.ATRIUM_R - 0.12, z - 0.2), (P.ATRIUM_R - 0.04, z - 0.12), (P.ATRIUM_R - 0.04, z + 0.02), (P.ATRIUM_R + 0.05, z + 0.02)]
-    kit.add(lathe(prof, 128), mat="Stone")                                                        # 회랑 가장자리 돌림띠
-    below = FLOOR_IDS[FLOOR_IDS.index(fid) - 1]
-    for r in rooms(below) if below != "F1" else rooms("F1"):
+    kit.add(lathe(prof, 128), mat="StoneIn")                                                      # 회랑 가장자리 돌림띠
+    _beams(kit, FLOOR_IDS[FLOOR_IDS.index(fid) - 1], z)
+    return kit.build_split()
+
+
+def _beams(kit, below, z):
+    """아래층 방 천장 보"""
+    ri = P.r_in(floor_z(below) + 0.5) + 0.12
+    for r in rooms(below):
         n = max(2, int((r["a1"] - r["a0"]) / 9))
         for i in range(1, n):
             a = r["a0"] + (r["a1"] - r["a0"]) * i / n
             L = ri - P.GALLERY_R - 0.4
             kit.add(box(L, 0.24, 0.3, bevel=0.02), pol(P.GALLERY_R + 0.3 + L / 2, a, z - P.SLAB_T - 0.15), "Wood")
-    return kit.build()
 
 
 def corbels(kit, r, z, count):
@@ -269,20 +355,29 @@ def build_walls(fid):
     z0 = floor_z(fid)
     z1 = band_top(fid) - P.SLAB_T
     spring = 2.9 if fid == "F1" else 2.3
+    if not rooms(fid):
+        balustrade(kit, P.ATRIUM_R + 0.12, z0, P.landings().get(fid))
+        return kit.build_split()
     # 회랑 고리벽(방 안쪽 벽) — 방마다 문
     ops = []
     for r in rooms(fid):
         w = r["door"]["w"]
         sp = 3.4 if w > 3 else spring
         ops.append(Opening(A(r["door"]["at"]), z0, arch_half(w, sp), arch_half(w + 0.5, sp), arch_height(w + 0.5, sp)))
-    ashlar_ring(kit, lambda z: P.GALLERY_R + P.INNER_T / 2, z0, z1, P.INNER_T, openings=ops, block=(0.7, 1.2), course=(0.38, 0.46))
+    ashlar_ring(kit, lambda z: P.GALLERY_R + P.INNER_T / 2, z0, z1, P.INNER_T, openings=ops, mat="StoneIn", block=(0.7, 1.2), course=(0.38, 0.46))
+    door_holes = []
+    for r in rooms(fid):
+        w = r["door"]["w"]
+        sp = 3.4 if w > 3 else spring
+        door_holes.append((r["door"]["at"], w / 2 + 0.05, z0, z0 + arch_height(w, sp) + 0.05))
+    backing(kit, P.GALLERY_R - 0.1, P.GALLERY_R + 0.1, z0, z1, door_holes)
     for r in rooms(fid):
         w = r["door"]["w"]
         sp = 3.4 if w > 3 else spring
         M = pol(P.GALLERY_R - P.INNER_T / 2, r["door"]["at"], z0) @ R(180)
         outer = resample_star(arch_outline(w + 0.5, sp, 32), (0.0, sp * 0.55), 64)
         inner = resample_star(arch_outline(w, sp, 32), (0.0, sp * 0.55), 64)
-        kit.add(frame_xz(outer, inner, -0.06, 0.08), M @ R(-90), "Stone")
+        kit.add(frame_xz(outer, inner, -P.INNER_T - 0.04, 0.08), M @ R(-90), "StoneIn")      # 테가 벽 두께를 다 덮는다
     # 칸막이(방 경계) — 옆문(links)
     bounds = {}
     for r in rooms(fid):
@@ -294,12 +389,20 @@ def build_walls(fid):
         ops = []
         if any(abs(((a - l) + 180) % 360 - 180) < 0.5 for l in links):
             ops.append(Opening(r_start + L * 0.45, z0, arch_half(1.4, spring), arch_half(1.8, spring), arch_height(1.8, spring)))
-        ashlar_wall(kit, L, z0, z1, P.PART_T, x0=r_start, openings=ops, M=pol(0, a, 0), block=(0.6, 1.1), course=(0.38, 0.46))
+        ashlar_wall(kit, L, z0, z1, P.PART_T, x0=r_start, openings=ops, M=pol(0, a, 0), mat="StoneIn", block=(0.6, 1.1), course=(0.38, 0.46))
+        M = pol(0, a, 0)
+        if ops:                                   # 칸막이 속 막이(옆문 비움)
+            mid = ops[0].at
+            kit.add(box(mid - 0.8 - r_start, 0.14, z1 - z0, center_z=False), M @ T((r_start + mid - 0.8) / 2, 0, z0), "StoneIn")
+            kit.add(box(r_start + L - mid - 0.8, 0.14, z1 - z0, center_z=False), M @ T((mid + 0.8 + r_start + L) / 2, 0, z0), "StoneIn")
+            kit.add(box(1.6, 0.14, z1 - z0 - 2.6, center_z=False), M @ T(mid, 0, z0 + 2.6), "StoneIn")
+        else:
+            kit.add(box(L, 0.14, z1 - z0, center_z=False), M @ T(r_start + L / 2, 0, z0), "StoneIn")
     # 아트리움 난간(2층부터) — 계단 층계참에서 끊는다
     if fid != "F1":
         land = P.landings().get(fid)
         balustrade(kit, P.ATRIUM_R + 0.12, z0, land)
-    return kit.build()
+    return kit.build_split()
 
 
 def balustrade(kit, r, z, gap=None):
@@ -311,14 +414,20 @@ def balustrade(kit, r, z, gap=None):
         a0, a1 = 0.0, 360.0
     span = a1 - a0
     segs = max(8, int(span / 1.5))
-    kit.add(ring_band(r - 0.15, r + 0.15, z, z + 0.16, segs, arc=math.radians(span), start=A(a1)), T(), "Stone")
-    kit.add(ring_band(r - 0.17, r + 0.17, z + 0.95, z + 1.08, segs, arc=math.radians(span), start=A(a1)), T(), "Stone")
-    count = int(math.radians(span) * r / 0.32)
-    for i in range(count + 1):
+    kit.add(ring_band(r - 0.15, r + 0.15, z, z + 0.16, segs, arc=math.radians(span), start=A(a1)), T(), "StoneIn")
+    kit.add(ring_band(r - 0.17, r + 0.17, z + 0.95, z + 1.08, segs, arc=math.radians(span), start=A(a1)), T(), "StoneIn")
+    # 동자: 곧은 네모 기둥 + 받침 · 머리(검수: 깎은 동자가 나나이트에서 거꾸로 선 세모 가시로 보였다) — 가는 메시로
+    kit.thin = True
+    count = int(math.radians(span) * r / 0.3)
+    for i in range(1, count):
         a = a0 + span * i / max(count, 1)
-        kit.add(lathe([(0.0, 0.0), (0.07, 0.0), (0.05, 0.12), (0.09, 0.32), (0.045, 0.62), (0.07, 0.72), (0.0, 0.79)], 8), pol(r, a, z + 0.16), "Stone", smooth=True)
+        M = pol(r, a, z + 0.16)
+        kit.add(box(0.13, 0.13, 0.08, center_z=False), M, "StoneIn")
+        kit.add(box(0.085, 0.085, 0.63, center_z=False), M @ T(0, 0, 0.08), "StoneIn")
+        kit.add(box(0.13, 0.13, 0.08, center_z=False), M @ T(0, 0, 0.71), "StoneIn")
+    kit.thin = False
     for e in (a0, a1):
-        kit.add(stone_block(0.34, 0.34, 1.18, kit.rng, bevel=0.03), pol(r, e, z + 0.59), "Stone")
+        kit.add(stone_block(0.34, 0.34, 1.18, kit.rng, bevel=0.03), pol(r, e, z + 0.59), "StoneIn")
 
 
 # ─────────────── 나선 대계단 ───────────────
@@ -332,12 +441,15 @@ def build_stair():
             s0 = a0 + (a1 - a0) * k / n
             s1 = a0 + (a1 - a0) * (k + 1) / n
             top = z0 + (z1 - z0) * (k + 1) / n
-            kit.add(sector(r0, r1, s0, s1 + 0.3, top - 0.17, top, 2.0), T(), "Stone")                       # 디딤
-            kit.add(sector(r0, r1, s0, s1 + 0.3, top - P.STEP_RISE - 0.45, top - 0.17, 2.0), T(), "StoneDark")  # 아래 몸
+            kit.add(sector(r0, r1, s0, s1 + 0.3, top - 0.17, top, 2.0), T(), "StoneIn")                     # 디딤(실내 돌 — 이끼 없음)
+            kit.add(sector(r0, r1, s0, s1 + 0.3, top - P.STEP_RISE - 0.45, top - 0.17, 2.0), T(), "StoneIn")   # 아래 몸
             if k % 2 == 0:
+                kit.thin = True
                 for rr in (r0 + 0.06, r1 - 0.06):
                     kit.add(box(0.05, 0.05, 1.0, center_z=False), pol(rr, (s0 + s1) / 2, top), "Iron")
+                kit.thin = False
         # 손잡이(놋쇠) — 디딤 코를 잇는 선 위 1 m
+        kit.thin = True
         for rr in (r0 + 0.06, r1 - 0.06):
             steps = 48
             for i in range(steps):
@@ -347,10 +459,11 @@ def build_stair():
                 d = p1 - p0
                 M = Matrix.Translation((p0 + p1) / 2) @ d.to_track_quat("X", "Z").to_matrix().to_4x4()
                 kit.add(box(d.length + 0.02, 0.06, 0.06), M, "Brass")
+        kit.thin = False
         # 층계참(위층 바닥 높이)
-        kit.add(sector(r0, r1 + 0.1, a1 + 0.3, a1 + P.LANDING_DEG, z1 - 0.62, z1, 3.0), T(), "Stone")
+        kit.add(sector(r0, r1 + 0.1, a1 + 0.3, a1 + P.LANDING_DEG, z1 - 0.62, z1, 3.0), T(), "StoneIn")
         kit.add(sector(r0 + 0.05, r1 + 0.05, a1 + 0.3, a1 + P.LANDING_DEG, z1, z1 + 0.02, 3.0), T(), "Flagstone")
-    return kit.build()
+    return kit.build_split()
 
 
 def obs_stair_hole():
@@ -371,6 +484,7 @@ def build_obs():
     rg = P.OBS_GLASS_R
     # 유리 띠 + 놋쇠 살(문 넷은 아래 2.6 m 를 비운다)
     n = 72
+    kit.thin = True
     for k in range(n):
         a = 360.0 * k / n
         kit.add(box(0.12, 0.12, zt - z0, center_z=False), pol(rg, a, z0), "Brass")
@@ -380,10 +494,18 @@ def build_obs():
         door = any(abs(((mid - d) + 180) % 360 - 180) < 3.0 for d in OBS_DOORS)
         zb = z0 + (2.6 if door else 0.4)
         kit.add(sector(rg - 0.03, rg + 0.03, a0, a1, zb, zt, 5.0), T(), "GlassClear")
-        if not door:
-            kit.add(sector(rg - 0.18, rg + 0.18, a0, a1, z0, z0 + 0.4, 5.0), T(), "Stone")
     for zz in (z0 + 2.6, z0 + 4.0):
         kit.add(torus(rg, 0.06, 144, 6), T(0, 0, zz), "Brass", smooth=True)
+    kit.thin = False
+    for k in range(n):
+        a0, a1 = 360.0 * k / n, 360.0 * (k + 1) / n
+        mid = (a0 + a1) / 2
+        if not any(abs(((mid - d) + 180) % 360 - 180) < 3.0 for d in OBS_DOORS):
+            kit.add(sector(rg - 0.18, rg + 0.18, a0, a1, z0, z0 + 0.4, 5.0), T(), "Stone")
+    # 윗탑 바깥벽 꼭대기에서 관측층 고리까지 내민 까치발(콘셉트)
+    for k in range(48):
+        a = 360.0 * k / 48
+        kit.add(stone_block(1.8, 0.3, 0.4, kit.rng, bevel=0.03), pol(P.R_UPPER + 0.8, a, z0 - P.SLAB_T - 0.25) @ R(0, 0, -12), "Stone")
     # 처마 · 낮은 돔(남색 슬레이트) · 놋쇠 갈빗대 — 콘셉트 꼭대기의 둥근 유리 방 지붕
     kit.add(cylinder(rg + 1.4, 0.5, 144), T(0, 0, zt), "Slate")
     kit.add(torus(rg + 1.4, 0.1, 144, 8), T(0, 0, zt + 0.25), "Brass", smooth=True)
@@ -404,6 +526,7 @@ def build_obs():
     rb = P.OBS_BALCONY_R
     t = P.TURRET
     turret_gap = math.degrees(math.asin(min(1.0, (t["radius"] + 0.4) / t["r"])))
+    kit.thin = True
     for k in range(120):
         a = 360.0 * k / 120
         if abs(((a - t["angle"]) + 180) % 360 - 180) < turret_gap:
@@ -415,7 +538,8 @@ def build_obs():
         kit.add(torus(rb, rad, 160, 6, arc=math.radians(arc)), T(0, 0, zz) @ R(math.degrees(A(start + arc))), mat, smooth=True)
     for k in range(10):
         KE.flower_box(kit, pol(rb + 0.05, 18 + 36 * k, z0 + 0.95), 1.3)
-    return kit.build()
+    kit.thin = False
+    return kit.build_split()
 
 
 def build_turret():
@@ -425,10 +549,13 @@ def build_turret():
     cx, cy = xy(t["r"], t["angle"])
     C = T(cx, cy, 0)
     rad = t["radius"]
-    ops = [KE.win_opening(math.radians(a), z, "round", 0.8) for a, z in ((30, 26.0), (-60, 30.0), (100, 33.0))]
+    wins = ((30, t["z0"] + 4.0), (-60, t["z0"] + 8.5), (100, t["z0"] + 12.5))
+    ops = [KE.win_opening(math.radians(a), z, "round", 0.8) for a, z in wins]
     ashlar_ring_at(kit, C, lambda z: rad, t["z0"] + 1.2, t["z1"], 0.5, ops)
-    for a, z in ((30, 26.0), (-60, 30.0), (100, 33.0)):
-        KE.window(kit, C @ polar(rad, math.radians(a), z), "round", 0.8, depth=0.25)   # 망루는 들어가지 않으니 빛나는 유리
+    kit.thin = True
+    for a, z in wins:
+        KE.window(kit, C @ polar(rad, math.radians(a), z), "round", 0.8, depth=0.52)   # 망루는 들어가지 않으니 빛나는 유리
+    kit.thin = False
     # 받침(까치발 원뿔)
     kit.add(lathe([(0.0, t["z0"]), (rad * 0.4, t["z0"]), (rad + 0.1, t["z0"] + 1.2), (0.0, t["z0"] + 1.2)], 32), C, "Stone")
     # 원뿔 지붕 · 놋쇠 띠 · 첨탑
@@ -437,7 +564,7 @@ def build_turret():
     kit.add(torus(rad + 0.58, 0.07, 64, 8), C @ T(0, 0, zc + 0.1), "Brass", smooth=True)
     kit.add(cylinder(0.08, 2.4, 8), C @ T(0, 0, zc + t["cone"] - 0.2), "Brass")
     kit.add(sphere(0.2, 12, 8), C @ T(0, 0, zc + t["cone"] + 1.0), "Brass", smooth=True)
-    return kit.build()
+    return kit.build_split()
 
 
 def ashlar_ring_at(kit, C, radius_at, z0, z1, depth, ops):
@@ -447,6 +574,8 @@ def ashlar_ring_at(kit, C, radius_at, z0, z1, depth, ops):
     base = len(kit.verts)
     kit.verts.extend([C @ v for v in tmp.verts])
     for (idx, mat, smooth, piece), uvs, cols in zip(tmp.faces, tmp.loop_uv, tmp.loop_col):
+        if kit.thin:
+            kit.thin_faces.add(len(kit.faces))
         kit.faces.append(([i + base for i in idx], mat, smooth, piece + kit.piece))
         kit.loop_uv.append(uvs)
         kit.loop_col.append(cols)
@@ -488,11 +617,24 @@ def build_hall_orb():
     return kit.build()
 
 
+PORCH_SCALE = 1.3     # 큰 탑에 맞춰 시범 현관을 키운다(검수: 콘셉트처럼 현관이 탑 밑동에서 읽히게) — 문 4.4 m · 박공 꼭대기 11.3 m
+
+
+def _scale_about_back(obj):
+    x0 = KE.PORCH_X0
+    for v in obj.data.vertices:
+        v.co.x = x0 + (v.co.x - x0) * PORCH_SCALE
+        v.co.y *= PORCH_SCALE
+        v.co.z *= PORCH_SCALE
+    obj.data.update()
+
+
 def build_porch():
     KE.PORCH_X0 = P.r_out(0.0) - 0.5
     KE.PORCH_X1 = KE.PORCH_X0 + 4.9
     obj = KE.build_porch()
     obj.name = obj.data.name = "SM_Tower2_Porch"
+    _scale_about_back(obj)
     return obj
 
 
@@ -510,10 +652,14 @@ def build_collision(fid):
     if fid == "F1":
         kit.add(prism(ccw([xy(P.r_out(0) - 0.2, 360.0 * i / 64) for i in range(64)]), -0.3, P.F1_RAISE), T(), "Stone")
     else:
+        r_floor = P.TERRACE_R + 0.35 if fid == "UP1" else max(P.r_in(z0 + 0.5), P.r_in(z0 - 0.5)) + 0.1
         for k in range(60):
-            kit.add(sector(P.ATRIUM_R, P.r_in(z0 + 0.5) + 0.1, 6.0 * k, 6.0 * (k + 1), z0 - P.SLAB_T, z0, 6.0), T(), "Stone")
-    # 바깥벽(정문 · 발코니 문만 비운다 — 창은 막는다)
-    doors = [(a, 0.5 * BDOOR["w"] + 0.2) for a in balconies(fid)]
+            kit.add(sector(P.ATRIUM_R, r_floor, 6.0 * k, 6.0 * (k + 1), z0 - P.SLAB_T, z0, 6.0), T(), "Stone")
+    if fid == "UP1":                       # 옥상 테라스 난간
+        for k in range(90):
+            kit.add(sector(P.TERRACE_R - 0.15, P.TERRACE_R + 0.2, 4.0 * k, 4.0 * (k + 1), z0, z0 + 1.15, 4.0), T(), "Stone")
+    # 바깥벽(정문 · 발코니 · 테라스 문만 비운다 — 창은 막는다)
+    doors = [(a, 0.5 * BDOOR["w"] + 0.2) for a in balconies(fid) + terrace_doors(fid)]
     if fid == "F1":
         doors.append((0.0, DOOR_HALF))
     ro, ri = P.r_out(z0 + 1.0), P.r_in(z0 + 1.0)
@@ -529,7 +675,7 @@ def build_collision(fid):
     # 회랑 고리벽(문 비움)
     rr0, rr1 = P.GALLERY_R - P.INNER_T / 2, P.GALLERY_R + P.INNER_T / 2
     door_arcs = [(r["door"]["at"], math.degrees((r["door"]["w"] / 2) / P.GALLERY_R)) for r in rooms(fid)]
-    for k in range(120):
+    for k in range(120 if rooms(fid) else 0):
         a0, a1 = 3.0 * k, 3.0 * (k + 1)
         mid = (a0 + a1) / 2
         open_ = any(abs(((mid - a) + 180) % 360 - 180) < h for a, h in door_arcs)
@@ -609,7 +755,7 @@ def build_collision_obs(kit):
         kit.add(sector(P.OBS_BALCONY_R - 0.05, P.OBS_BALCONY_R + 0.15, a0, a1, z0, z0 + 1.2, 5.0), T(), "Stone")
     t = P.TURRET
     cx, cy = xy(t["r"], t["angle"])
-    kit.add(cylinder(t["radius"] + 0.1, t["z1"] - z0 + 0.5, 16), T(cx, cy, z0 - 0.2), "Stone")
+    kit.add(cylinder(t["radius"] + 0.1, t["z1"] - t["z0"] + 0.5, 16), T(cx, cy, t["z0"] - 0.2), "Stone")
     return kit.build()
 
 
@@ -626,7 +772,9 @@ def build_collision_porch():
         kit.add(box(t, w, 5.4, center_z=False), T(x1 - t / 2, side * (pw + w / 2), 0), "Stone")
     kit.add(box(t, 2 * pw, 5.4 - 4.3, center_z=False), T(x1 - t / 2, 0, 4.3), "Stone")
     kit.add(box(x1 - x0, 2 * hw, 0.3, center_z=False), T((x0 + x1) / 2, 0, 5.4), "Stone")
-    return kit.build()
+    obj = kit.build()
+    _scale_about_back(obj)
+    return obj
 
 
 def build_all():
@@ -635,8 +783,12 @@ def build_all():
         if fid != "OBS":
             objs += [build_shell(fid), build_walls(fid)]
         objs += [build_floor(fid), build_collision(fid)]
-    objs += [build_stair(), build_obs(), build_turret(), build_armillary(), build_hall_orb(), build_porch(), build_collision_porch()]
-    return objs + build_props()
+    objs += [build_stair(), build_obs(), build_turret(), build_armillary(), build_hall_orb(), build_porch(), build_collision_porch(),
+             build_ivy(), build_hanging_vines(), build_chandelier(), build_magic_circle()]
+    out = []
+    for o in objs:
+        out += [x for x in (o if isinstance(o, tuple) else (o,)) if x is not None]
+    return out + build_props()
 
 
 # ─────────────── 실내 가구(키트) — 팩에 없는 것만 ───────────────
@@ -736,3 +888,102 @@ def build_chains():
 
 def build_props():
     return [*(build_bed(c) for c in BED_COLORS), build_long_table(), build_telescope(), build_chalkboard(), build_sofa(), build_wardrobe(), build_chains()]
+
+
+# ─────────────── 덩굴 · 샹들리에 · 마법진(검수 2: 콘셉트의 생활감) ───────────────
+
+LEAF_GREENS = [(0.18, 0.36, 0.12), (0.24, 0.44, 0.16), (0.14, 0.30, 0.10), (0.30, 0.48, 0.18)]
+
+
+def _leaf(kit, M, rng, size=0.22):
+    c = rng.choice(LEAF_GREENS)
+    kit.add(box(0.02, size, size * 0.8), M @ R(rng.uniform(-40, 40), rng.uniform(-30, 30), rng.uniform(-25, 25)), "Leaf", color=c)
+
+
+def build_ivy():
+    """바깥벽 담쟁이(콘셉트 tower-exterior — 한쪽 벽을 타고 오르는 덩굴) — 잎 상자 + 줄기, 가는 메시"""
+    kit = Kit("SM_Tower2_Ivy_Thin")
+    rng = kit.rng
+    for base, top, wave in ((70.0, 19.0, 6.0), (205.0, 15.0, 5.0), (318.0, 23.0, 7.0), (112.0, 9.0, 4.0)):
+        z = 0.0
+        prev = None
+        while z < top:
+            a = base + wave * math.sin(z * 0.45) + rng.uniform(-0.6, 0.6)
+            r = P.r_out(z) + 0.06
+            p = Vector((*xy(r, a), z))
+            if prev is not None:
+                d = p - prev
+                M = Matrix.Translation((p + prev) / 2) @ d.to_track_quat("Z", "X").to_matrix().to_4x4()
+                kit.add(cylinder(0.035, d.length + 0.02, 5, center_z=True), M, "Leaf", color=(0.22, 0.16, 0.08))
+            for _ in range(5):
+                aa = a + rng.uniform(-2.2, 2.2)
+                zz = z + rng.uniform(-0.2, 0.2)
+                _leaf(kit, pol(P.r_out(zz) + 0.08, aa, zz), rng)
+            prev = p
+            z += 0.32
+    return kit.build()
+
+
+def build_hanging_vines():
+    """아트리움 회랑 난간에서 늘어진 덩굴(2 ~ 5층) — 대홀에서 올려다보면 층층이 초록"""
+    kit = Kit("SM_Tower2_Vines_Thin")
+    rng = kit.rng
+    for fid in ("F2", "F3", "F4", "F5"):
+        z0 = floor_z(fid)
+        land = P.landings().get(fid)
+        for k in range(9):
+            a = 40.0 * k + rng.uniform(0, 30)
+            if land and in_arc(a % 360, (land[0] % 360, land[1] % 360)):
+                continue
+            L = rng.uniform(1.2, 3.2)
+            r = P.ATRIUM_R - 0.05
+            z = z0 + 1.0
+            while z > z0 + 1.0 - L:
+                for _ in range(3):
+                    _leaf(kit, pol(r - 0.05, a + rng.uniform(-1.5, 1.5), z + rng.uniform(-0.1, 0.1)) @ R(180), rng, 0.18)
+                z -= 0.22
+    return kit.build()
+
+
+def build_chandelier():
+    """놋쇠 고리 샹들리에(지름 2.4 m) — 초 12 · 불빛 구, 위로 사슬 2.5 m. 방 천장에 여러 번 쓴다"""
+    kit = Kit("SM_Tower2_Chandelier_Thin")
+    for rad, z in ((1.2, 0.0), (0.7, 0.45)):
+        kit.add(torus(rad, 0.05, 48, 8), T(0, 0, z), "Brass", smooth=True)
+        n = 12 if rad > 1 else 8
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            x, y = rad * math.cos(a), rad * math.sin(a)
+            kit.add(cylinder(0.05, 0.08, 10), T(x, y, z), "Brass")
+            kit.add(cylinder(0.035, 0.22, 10), T(x, y, z + 0.08), "Cloth", color=(0.92, 0.88, 0.78))
+            kit.add(sphere(0.045, 8, 6), T(x, y, z + 0.36), "Glass", smooth=True)
+    for k in range(4):
+        a = math.pi / 2 * k
+        p0 = Vector((1.2 * math.cos(a), 1.2 * math.sin(a), 0.0))
+        p1 = Vector((0.0, 0.0, 1.2))
+        d = p1 - p0
+        kit.add(cylinder(0.02, d.length, 6, center_z=True), Matrix.Translation((p0 + p1) / 2) @ d.to_track_quat("Z", "X").to_matrix().to_4x4(), "Iron")
+    kit.add(cylinder(0.025, 2.5, 6), T(0, 0, 1.2), "Iron")
+    kit.add(sphere(0.12, 12, 8), T(0, 0, 1.2), "Brass", smooth=True)
+    return kit.build()
+
+
+def build_magic_circle():
+    """대홀 바닥 빛나는 마법진(콘셉트 대홀의 색 마법진) — 푸른 고리 · 놋쇠 별 · 여섯 속성 작은 원"""
+    kit = Kit("SM_Tower2_MagicCircle")
+    z = P.F1_RAISE + 0.012
+    for r0, r1, mat in ((5.6, 5.75, "RuneBlue"), (5.0, 5.08, "Rune"), (3.4, 3.5, "RuneBlue"), (1.2, 1.28, "Rune")):
+        kit.add(ring_band(r0, r1, z, z + 0.012, 160), T(), mat)
+    for k in range(6):                                   # 육각 별(놋쇠 띠)
+        a0, a1 = math.radians(60 * k + 90), math.radians(60 * (k + 2) + 90)
+        p0, p1 = Vector((5.0 * math.cos(a0), 5.0 * math.sin(a0), z)), Vector((5.0 * math.cos(a1), 5.0 * math.sin(a1), z))
+        d = p1 - p0
+        kit.add(box(d.length, 0.09, 0.012), Matrix.Translation((p0 + p1) / 2) @ d.to_track_quat("X", "Z").to_matrix().to_4x4(), "Rune")
+    for k in range(6):                                   # 속성 작은 원 여섯
+        a = 60 * k + 30
+        x, y = xy(4.3, a)
+        kit.add(ring_band(0.45, 0.55, z, z + 0.014, 48), T(x, y, 0), "RuneBlue")
+    for k in range(36):                                  # 바깥 룬 눈금
+        a = 10 * k
+        kit.add(box(0.28, 0.05, 0.012), pol(5.35, a, z), "RuneBlue")
+    return kit.build()

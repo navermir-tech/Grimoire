@@ -198,12 +198,13 @@ $ShotsTower2 = @(
 	@("t2-gallery-$Tag", -530, 530, "5370", -45, -12, $false),          # 2층 회랑(북서) — 아트리움 건너편 · 대계단
 	@("t2-balcony-$Tag", -153, 1753, "5380", 40, -12, $false),           # 2층 공부방 북쪽 발코니 — 앞마당 · 초원 쪽
 	@("t2-alchemy-$Tag", -778, 545, "5820", 145, -8, $false),            # 3층 연금실
-	@("t2-greenhouse-$Tag", -83, -946, "5820", 265, -6, $false),         # 3층 온실
+	@("t2-greenhouse-$Tag", 540, -935, "5820", 215, -10, $false),        # 3층 온실 — 방을 따라(밭 · 화분 · 창 여섯)
 	@("t2-room-$Tag", 960, 0, "6270", 0, -4, $false),                    # 4층 내 방 1 — 창 · 발코니
 	@("t2-common-$Tag", -480, 831, "6720", 120, -8, $false),             # 5층 벽난로 거실
 	@("t2-master-$Tag", 831, 480, "7170", 30, -6, $false),               # 6층 스승의 서재
-	@("t2-obs-$Tag", 0, -500, "7620", 90, 6, $false),                    # 관측실 — 유리벽 · 망원경
-	@("t2-obsbalcony-$Tag", 600, -1039, "7620", 300, -8, $false)         # 관측층 고리 발코니 — 바다 쪽
+	@("t2-obs-$Tag", 0, -450, "8520", 90, 6, $false),                    # 관측실 — 유리벽 · 망원경(관측층 38.5 m)
+	@("t2-terrace-$Tag", 1178, 680, "7620", 140, 14, $false),            # 옥상 테라스(29.5 m) 가장자리에서 둘레 방향 — 윗탑 · 망루 · 관측층
+	@("t2-obsbalcony-$Tag", 480, -831, "8520", 300, -8, $false)          # 관측층 고리 발코니 — 바다 쪽
 )
 $ShotsTower = @(
 	@("tower-aerial-$Tag", 5200, -4200, "+2300", 141, -17, $false),      # 비스듬히 높은 데서(콘셉트 tower-exterior 구도)
@@ -224,6 +225,8 @@ $Settled = @("dress", "ld2", "ld3", "ld4", "water", "tower", "tower2") -contains
 if ($Settled) { $ArtDir = Join-Path $Root "docs\public\qa" }
 
 $Cmds = @()
+# 마법탑 2판 그림엔 개발 글씨(랜드마크 · 구역 이름)를 숨긴다 — 게임 기능은 그대로(콘솔 변수만)
+if ($Set -eq "tower2") { $Cmds += "Grim.DevLabels 0" }
 if ($TimeOfDay -ge 0) {
 	# 시각은 시간이 흐르니 자리마다 다시 맞춘다 — 찍는 사이 해가 움직이지 않게
 	$Cmds += "Grim.Creature.Time $TimeOfDay 2"

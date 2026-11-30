@@ -233,6 +233,8 @@ MATERIALS = {
     "Rug": ("Cloth", dict(BaseColorTex="T_GrimEnv_Rug_BC", VariationAmount=0.0, MacroStrength=0.0)),
     "Leaf": ("Leaf", dict(UseVertexColor=1.0, MacroStrength=0.0, RoughnessScale=1.1)),
     "Soil": ("Stone", dict(Tint=(0.36, 0.26, 0.18), Desaturate=0.3, VariationAmount=0.1, RoughnessScale=1.2, MacroStrength=0.3)),
+    "StoneIn": ("Stone", dict(Tint=(0.92, 0.82, 0.66), VariationAmount=0.18, MossAmount=0.0, MacroStrength=0.25, NormalStrength=1.2)),   # 2판 실내 돌(이끼 없음)
+    "RuneBlue": ("Metal", dict(Tint=(0.45, 0.62, 1.0), MetallicScale=0.6, RoughnessScale=0.5, VariationAmount=0.0, EmissiveColor=(0.35, 0.6, 1.0), EmissiveStrength=3.0, MacroStrength=0.0)),
     "Rune": ("Metal", dict(Tint=(1.0, 0.78, 0.42), MetallicScale=1.0, RoughnessScale=0.7, VariationAmount=0.0, EmissiveColor=(1.0, 0.7, 0.3), EmissiveStrength=0.15, MacroStrength=0.0)),
 }
 
@@ -301,7 +303,8 @@ def import_mesh(name, src, mis):
     mesh.set_editor_property("static_materials", mats)
     collision_only = "_Collision_" in name
     nanite = mesh.get_editor_property("nanite_settings")
-    nanite.set_editor_property("enabled", not collision_only)
+    # 가는 조각(난간 동자 · 창살 · 유리 · 잎 — 「_Thin」)은 나나이트를 끈다: 나나이트가 가는 면을 가시 · 칼날로 줄였다(2026-11-30 검수)
+    nanite.set_editor_property("enabled", not collision_only and "_Thin" not in name)
     mesh.set_editor_property("nanite_settings", nanite)
     unreal.EditorStaticMeshLibrary.remove_collisions(mesh)  # 커맨드렛엔 StaticMeshEditorSubsystem 이 없다
     body = mesh.get_editor_property("body_setup")

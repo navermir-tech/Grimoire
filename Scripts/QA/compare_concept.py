@@ -94,9 +94,33 @@ def main2(tag):
         print(f"[OK] {path}")
 
 
+# 2판 검수 전 · 후(같은 카메라): (이름, 콘셉트 또는 None, 그림 이름)
+REVIEW = [("exterior", "tower-exterior", "t2-exterior"), ("hall", "tower-in-hall", "t2-hall"), ("atrium", None, "t2-atrium"),
+          ("gallery", None, "t2-gallery"), ("room", None, "t2-room"), ("kitchen", "tower-in-kitchen", "t2-kitchen")]
+
+
+def review(before, after):
+    for name, concept, shot in REVIEW:
+        panels = ([(os.path.join(CONCEPT, concept + ".jpg"), "콘셉트")] if concept else []) +             [(os.path.join(QA, f"{shot}-{before}.jpg"), "검수 전(2판 첫판)"), (os.path.join(QA, f"{shot}-{after}.jpg"), "검수 뒤")]
+        panels = [(p, t) for p, t in panels if os.path.exists(p)]
+        ims = [(fit(p), t) for p, t in panels]
+        out = Image.new("RGB", (sum(im.width for im, _ in ims) + 8 * (len(ims) - 1), H + 40), (24, 24, 28))
+        d = ImageDraw.Draw(out)
+        x = 0
+        for im, title in ims:
+            out.paste(im, (x, 40))
+            d.text((x + 10, 8), title, fill=(235, 230, 220), font=font(22))
+            x += im.width + 8
+        path = os.path.join(QA, f"tower2-review-{name}.jpg")
+        out.save(path, quality=86)
+        print(f"[OK] {path}")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) > 2 and sys.argv[1] == "--tower2":
+    if len(sys.argv) > 3 and sys.argv[1] == "--review":
+        review(sys.argv[2], sys.argv[3])     # python Scripts/QA/compare_concept.py --review b c
+    elif len(sys.argv) > 2 and sys.argv[1] == "--tower2":
         main2(sys.argv[2])       # python Scripts/QA/compare_concept.py --tower2 <태그>
     else:
         main()

@@ -275,7 +275,8 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower-after -Only Render -Settl
 무엇을 어디에: [마법탑 실내 레벨 디자인](../art/tower-interior) · [레벨 디자인 「13」](../dev/level-design#_13-마법탑-2판-—-들어가-사는-큰-탑-2026-11-30). 브랜치 `claude/tower-artstyle-3be908`.
 
 ```powershell
-powershell -File Scripts\QAun_all.ps1 -Only automation,tutorial,openbeta
+powershell -File Scripts\QA
+un_all.ps1 -Only automation,tutorial,openbeta
 powershell -File Scripts\Tutorial\check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta -RunSeconds 170
 powershell -File Scripts\Terrain\shoot_openbeta.ps1 -Set tower2 -Tag b -RunSeconds 800
 powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -TowerOnly
@@ -291,4 +292,7 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -Towe
 | QA-LVL-064 | R16 | 성능 예산 안 — 실내 여러 자리 | ① `measure.ps1 -TowerOnly`(전 `tripo-before`, 후 `tower2-after`) | GPU ≤ 7 · 렌더 ≤ 10 · 드로 콜 ≤ 2,000 | ✅ 11-30 — GPU 4.36 ~ 4.97 ms, 렌더 스레드 ≤ 6.46, 드로 콜 791 ~ 1,369(대홀 1,240 → 1,104) | `Saved/Perf/tower2-after/summary.md` |
 | QA-LVL-065 | — | Tripo 앞마당 소품 넷이 블렌더 대체를 바꾼다 | ② `tower_art_dress.py` 로그(SM_Tower_StoneLantern · Brazier · Well · Cairn) · ③ `t2-exterior-b` · `tripo-*.jpg` | Tripo 메시가 놓이고 크기가 시트와 맞다 | ✅ 11-30 — 넷 모두 Tripo(20만 면으로 줄임), 석등 180 · 화로 87(폭 2.6 m) · 우물 270 · 돌무더기 100 cm | `docs/public/qa/tripo-*.jpg` |
 | QA-LVL-066 | — | 자동화 테스트 통과 | ② `run_all -Only automation` | 모두 통과 | ✅ 11-30 — 209/209 | `Saved/QA/summary.txt` |
-
+| QA-LVL-067 | — | 검수 결함 여섯이 없다(난간 동자 가시 · 계단 밑 가시 · 돌 틈 빛 · 창 칼날 · 계단 이끼 · 그림 글씨) | ③ `t2-*-c.jpg` · `tower2-review-*.jpg` 를 직접 연다 | 곧은 동자, 가시 · 칼날 없음, 실내 돌 이끼 없음, 글씨 없음 | ✅ 11-30 — 직접 봄: 회랑 · 아트리움 · 발코니 동자가 곧고, 계단 밑 가시 · 창 칼날 없음, 디딤판 이끼 없음, 그림에 글씨 없음. 틈 빛은 실내 그림에서 안 보임 | `docs/public/qa/tower2-review-*.jpg` |
+| QA-LVL-068 | — | 외관이 콘셉트에 다가갔다(단 · 옥상 테라스 · 윗탑 · 관측층 고리 · 버팀벽 · 꽃 · 덩굴) · 실내가 채워졌다 | ③ `tower2-review-exterior` · `-hall` · `t2-greenhouse-c` | 실루엣에 단 · 윗탑이 읽히고, 대홀 · 온실에 생활감 | ⚠️ 11-30 — 실루엣은 단 · 윗탑 · 돔으로 나아졌지만 아래 몸이 지름 33 m 라 콘셉트만큼 가늘지 않다(Q238). 대홀 · 온실 · 방은 채워짐 | `docs/public/qa/tower2-review-*.jpg` |
+| QA-LVL-069 | R08 | 검수 뒤에도 튜토리얼 · 시작 자리 · 자동화 | ② `run_all -Only automation,tutorial,openbeta` · `check_tutorial.ps1 -Map L_OpenBeta` | 모두 PASS | ✅ 11-30 — 자동화 209/209 · tutorial · openbeta · 튜토리얼(L_OpenBeta) PASS | `Saved/QA/summary.txt` |
+| QA-LVL-070 | R16 | 검수 뒤 성능 | ① `measure.ps1 -Label tower2-v2 -TowerOnly` | 예산 안 | ✅ 11-30 — GPU 4.36 ~ 4.97 ms, 드로 콜 734 ~ 1,445 | `Saved/Perf/tower2-v2/summary.md` |

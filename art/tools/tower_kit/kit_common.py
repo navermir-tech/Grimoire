@@ -15,7 +15,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 UV_M = 2.0
-MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear"]   # GlassClear = 반투명(창 너머가 보인다, 2판)
+MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue"]   # StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
 DIRECT_COLOR = {"Leaf", "Cloth"}
 
 
@@ -29,7 +29,7 @@ def ensure_materials():
                 "Brass": (0.85, 0.65, 0.30, 1), "Iron": (0.15, 0.15, 0.16, 1), "Glass": (0.20, 0.24, 0.30, 1),
                 "Cloth": (0.6, 0.6, 0.6, 1), "Banner": (0.12, 0.15, 0.40, 1), "Rug": (0.15, 0.17, 0.38, 1),
                 "Leaf": (0.25, 0.45, 0.20, 1), "Soil": (0.22, 0.16, 0.11, 1), "Rune": (0.85, 0.65, 0.30, 1),
-                "GlassClear": (0.55, 0.62, 0.70, 1),
+                "GlassClear": (0.55, 0.62, 0.70, 1), "StoneIn": (0.80, 0.72, 0.60, 1), "RuneBlue": (0.30, 0.50, 1.0, 1),
             }[name]
 
 
@@ -251,6 +251,8 @@ class Kit:
         self.loop_uv = []
         self.loop_col = []
         self.piece = 0
+        self.thin = False    # True 인 동안 더한 조각은 build_split 의 「_Thin」 메시로(가는 난간 · 창살 · 잎 — 나나이트가 가는 면을 가시 · 칼날로 줄인다, 2026-11-30)
+        self.thin_faces = set()
 
     def add(self, bm, matrix=Matrix(), mat="Stone", smooth=False, variation=None, color=None, uv_offset=None, uv_scale=1.0, keep_uv=False):
         """작은 bmesh 를 matrix 로 옮겨 더한다. color = (r, g, b) 면 정점 색을 그 색으로(Leaf · Cloth)"""
@@ -298,40 +300,60 @@ class Kit:
                     cols.append((color[0], color[1], color[2], 1.0))
                 else:
                     cols.append((var, (p.z - z_lo) / span, 0.0, 1.0))
+            if self.thin:
+                self.thin_faces.add(len(self.faces))
             self.faces.append((idx, mat, smooth, self.piece))
             self.loop_uv.append(uvs)
             self.loop_col.append(cols)
         bm.free()
         return self
 
-    def build(self, smooth_angle=40.0):
-        """메시 오브젝트를 만든다(장면에 링크)"""
+    def build_split(self, smooth_angle=40.0):
+        """(굵은 메시, 가는 메시 또는 None) — 가는 것은 「<이름>_Thin」(언리얼에서 나나이트 끔)"""
+        if not self.thin_faces:
+            return self.build(smooth_angle), None
+        keep = [i for i in range(len(self.faces)) if i not in self.thin_faces]
+        thin = sorted(self.thin_faces)
+        return self.build(smooth_angle, keep), self.build(smooth_angle, thin, self.name + "_Thin")
+
+    def build(self, smooth_angle=40.0, subset=None, name=None):
+        """메시 오브젝트를 만든다(장면에 링크). subset = 쓸 면 번호(없으면 전부)"""
         ensure_materials()
-        mesh = bpy.data.meshes.new(self.name)
-        mesh.from_pydata([tuple(v) for v in self.verts], [], [f[0] for f in self.faces])
+        if subset is None:
+            subset = range(len(self.faces))
+        faces = [self.faces[i] for i in subset]
+        loop_uv = [self.loop_uv[i] for i in subset]
+        loop_col = [self.loop_col[i] for i in subset]
+        used = sorted({v for f in faces for v in f[0]})
+        remap = {v: k for k, v in enumerate(used)}
+        verts = [self.verts[v] for v in used]
+        faces = [([remap[v] for v in f[0]],) + tuple(f[1:]) for f in faces]
+        name = name or self.name
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([tuple(v) for v in verts], [], [f[0] for f in faces])
         mesh.update()
-        mats = sorted({f[1] for f in self.faces}, key=MATERIALS.index)
+        mats = sorted({f[1] for f in faces}, key=MATERIALS.index)
         for m in mats:
             mesh.materials.append(bpy.data.materials[m])
         index = {m: i for i, m in enumerate(mats)}
         uv = mesh.uv_layers.new(name="UVMap")
         col = mesh.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
         li = 0
-        for poly, (_, mat, smooth, _) in zip(mesh.polygons, self.faces):
+        for poly, (_, mat, smooth, _) in zip(mesh.polygons, faces):
             poly.material_index = index[mat]
             poly.use_smooth = True
         for pi, poly in enumerate(mesh.polygons):
             for k, loop_index in enumerate(poly.loop_indices):
-                uv.data[loop_index].uv = self.loop_uv[pi][k]
-                col.data[loop_index].color = self.loop_col[pi][k]
+                uv.data[loop_index].uv = loop_uv[pi][k]
+                col.data[loop_index].color = loop_col[pi][k]
         mesh.color_attributes.active_color = col
         try:
             mesh.set_sharp_from_angle(angle=math.radians(smooth_angle))
         except AttributeError:
             pass
-        obj = bpy.data.objects.new(self.name, mesh)
+        obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
-        print(f"[kit] {self.name}: 조각 {self.piece}, 면 {len(mesh.polygons)}, 재질 {mats}")
+        print(f"[kit] {name}: 조각 {self.piece}, 면 {len(mesh.polygons)}, 재질 {mats}")
         return obj
 
 

@@ -221,19 +221,30 @@ def hide_visuals(actor):
 
 # ───── 5. 탑 몸(키트) ─────
 FLOORS = [f[0] for f in P.FLOORS]
+
+
+def place_kit(name, folder):
+    """키트 조각 + 같은 이름의 가는 조각(<이름>_Thin — 나나이트 없음, 난간 동자 · 창살 · 유리 · 잎)"""
+    place(K2.format(name), 0, 0, 0, folder=folder)
+    if eal.does_asset_exist(K2.format(name + "_Thin")):
+        place(K2.format(name + "_Thin"), 0, 0, 0, folder=folder, shadow=False)
+
+
 for fid in FLOORS:
     if fid != "OBS":
-        place(K2.format(f"SM_Tower2_Shell_{fid}"), 0, 0, 0, folder="Shell")
-        place(K2.format(f"SM_Tower2_Walls_{fid}"), 0, 0, 0, folder=f"Floors/{fid}")
-    place(K2.format(f"SM_Tower2_Floor_{fid}"), 0, 0, 0, folder=f"Floors/{fid}")
+        place_kit(f"SM_Tower2_Shell_{fid}", "Shell")
+        place_kit(f"SM_Tower2_Walls_{fid}", f"Floors/{fid}")
+    place_kit(f"SM_Tower2_Floor_{fid}", f"Floors/{fid}")
     place(K2.format(f"SM_Tower2_Collision_{fid}"), 0, 0, 0, folder="Collision", collision_only=True)
 for name in ("SM_Tower2_Stair", "SM_Tower2_Obs", "SM_Tower2_Turret", "SM_Tower2_Armillary", "SM_Tower2_HallOrb", "SM_Tower2_Porch"):
-    place(K2.format(name), 0, 0, 0, folder="Shell")
+    place_kit(name, "Shell")
+place(K2.format("SM_Tower2_Ivy_Thin"), 0, 0, 0, folder="Shell", shadow=False)
+place(K2.format("SM_Tower2_Vines_Thin"), 0, 0, 0, folder="Shell", shadow=False)
 place(K2.format("SM_Tower2_Collision_Porch"), 0, 0, 0, folder="Collision", collision_only=True)
 
 # 깃발(바깥벽 — 창 · 발코니를 피해)
 taken = [a for r in P.ROOMS for a in r.get("windows", [])] + [r["balcony"] for r in P.ROOMS if r.get("balcony") is not None]
-for a_deg, fz in ((22, 7.0), (-22, 7.0), (160, 11.5), (250, 16.0), (100, 20.5), (300, 25.0)):
+for a_deg, fz in ((22, 7.0), (-22, 7.0), (160, 11.5), (250, 16.0), (100, 20.5), (300, 25.0), (60, 11.5), (200, 20.5), (330, 16.0), (125, 25.0)):
     z = fz + 4.3
     r = P.r_out(z - 1.5) + 0.05
     x, y, _ = polar(r, a_deg)
@@ -290,6 +301,22 @@ for label, c, e in ZONES:
     a.set_actor_location(W(*c), False, True)
     a.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*e))
 
+# 마나 빛줄기(랜드마크, landmark_greybox.py — 땅 위 38 m 부터)는 관측층(38.5 ~ 43.5 m)을 뚫는다 → 혼천의 꼭대기에서 솟게 올린다
+BEAM_FROM = (P.ROOF_Z + 3.6 + 5.4) * 100       # 처마 + 돔 + 혼천의 가운데
+for a in actors:
+    lab = a.get_actor_label()
+    if not (lab.endswith("_ManaBeam") or lab.endswith("_ManaBeamTop")):
+        continue
+    loc = a.get_actor_location()
+    if math.hypot(loc.x, loc.y) > 500:
+        continue                                   # 부유석 빛줄기는 그대로
+    v = moved.get("actors", {}).get(lab)
+    base_z = v[2] if v else loc.z
+    remember(a)
+    a.modify()
+    a.set_actor_location(unreal.Vector(loc.x, loc.y, base_z + (BEAM_FROM - 3800)), False, True)
+    count("Moved")
+
 # 옛 그레이박스 방 빛(TowerSite/Tower/Lights) → 새 방 가운데로
 OLD_LIGHTS = {"Light_StartRoom": ("StartRoom", 3.0), "Light_Dormitory": ("Dorm", 3.0), "Light_Library": ("Library", 3.5), "Light_Kitchen": ("Kitchen", 3.5),
               "Light_Hall": (None, 5.5), "Light_TrialRoom": ("TrialRoom", 4.0)}
@@ -313,6 +340,7 @@ for label, (rid, zz) in OLD_LIGHTS.items():
     count("Moved")
 
 # ───── 7. 생활 · 활동 시설 ─────
+PLANTER_PATH = K1.format("SM_TowerIn_Planter")
 SKIN = {
     "/Script/Grimoire.GrimStorageChest": (EPR.format("Props/SM_TreasureChest"), 1.0),
     "/Script/Grimoire.GrimWorkbench": (EPR.format("Furniture/SM_Workbench"), 1.0),
@@ -327,6 +355,13 @@ for cls_path, rid, r_m, a_deg, yaw_add, label in P.STATIONS:
         hide_visuals(st)
         path, s = SKIN[cls_path]
         place(path, x, y, z, yaw=yaw + 90, folder=f"Stations/{room['floor']}", scale=s)
+    if cls_path.endswith("GrimFarmPlot"):
+        st.modify()
+        for comp in st.get_components_by_class(unreal.StaticMeshComponent):
+            if comp.get_name() == "Body":
+                comp.modify()
+                comp.set_visibility(False, False)
+        place(PLANTER_PATH, x, y, z, yaw=yaw, folder=f"Stations/{room['floor']}", scale=(0.42, 1.75, 1.3))
     if cls_path.endswith("GrimBed"):
         hide_visuals(st)
         col = ["Red", "Blue", "Green", "Gold"][int(rid[-1]) % 4] if rid.startswith("Room") else "Blue"
@@ -364,7 +399,7 @@ BANNER_IN, BARREL = K1.format("SM_TowerIn_Banner"), K1.format("SM_Tower_Barrel")
 E = lambda n: EPR.format(n)  # noqa: E731
 
 # 1층 대홀 · 현관 통로
-place(RUNE, 0, 0, RAISE + 1, folder="Rooms/F1/Hall", scale=1.4)
+place(K2.format("SM_Tower2_MagicCircle"), 0, 0, 0, folder="Rooms/F1/Hall", shadow=False)
 place(PLANTER, *polar(3.6, 80)[:2], RAISE, yaw=170, folder="Rooms/F1/Hall", scale=(1.5, 1.0, 1.0))
 blocker("Planter", *polar(3.6, 80)[:2], 0, 330, 90, 40, yaw=170)
 for k, a in enumerate((30, 150, 330)):
@@ -499,10 +534,162 @@ x, y, _ = polar(P.GALLERY_R, P.room("Relic")["door"]["at"])
 blocker("RelicDoor", x, y, P.FLOOR_Z["F6"] * 100, 80, 200, 260, yaw=P.room("Relic")["door"]["at"])
 
 # 관측층
-place(K2.format("SM_Tower2_Telescope"), *polar(7.6, 30)[:2], P.FLOOR_Z["OBS"] * 100, yaw=30, folder="Rooms/OBS")
-place(K2.format("SM_Tower2_LongTable"), *polar(7.4, 250)[:2], P.FLOOR_Z["OBS"] * 100, yaw=160, folder="Rooms/OBS", scale=(0.6, 1.0, 1.0))
-place(E("Props/SM_Paper_Roll"), *polar(7.4, 250)[:2], P.FLOOR_Z["OBS"] * 100 + 82, folder="Rooms/OBS")
-place(K1.format("SM_Tower_Armillary"), *polar(8.0, 140)[:2], P.FLOOR_Z["OBS"] * 100 - 50, folder="Rooms/OBS", scale=0.22)
+OZ = P.FLOOR_Z["OBS"] * 100
+place(K2.format("SM_Tower2_Telescope"), *polar(5.8, 120)[:2], OZ, yaw=120, folder="Rooms/OBS")
+place(K2.format("SM_Tower2_LongTable"), *polar(6.2, 250)[:2], OZ, yaw=160, folder="Rooms/OBS", scale=(0.6, 1.0, 1.0))
+place(E("Props/SM_Paper_Roll"), *polar(6.2, 250)[:2], OZ + 82, folder="Rooms/OBS")
+place(E("Props/SM_Paper_01"), *polar(6.0, 255)[:2], OZ + 82, yaw=30, folder="Rooms/OBS")
+place(E("Props/SM_Candlestick_01"), *polar(6.4, 245)[:2], OZ + 82, folder="Rooms/OBS")
+place(K1.format("SM_Tower_Armillary"), *polar(6.2, 190)[:2], OZ - 50, folder="Rooms/OBS", scale=0.22)
+place(E("Furniture/SM_HighChair"), *polar(6.6, 230)[:2], OZ, yaw=60, folder="Rooms/OBS")
+place(E("Props/SM_Carpet"), *polar(5.4, 300)[:2], OZ + 1, yaw=30, folder="Rooms/OBS", scale=1.3)
+
+# ───── 8b. 꾸밈 2(2026-11-30 검수 — 「텅 빈 방」): 샹들리에 · 카펫 · 벽 촛대 · 벽 화분 · 생활 소품 ─────
+CHANDELIER = K2.format("SM_Tower2_Chandelier_Thin")
+
+
+def chandelier(rid, r_m, da=0.0, scale=None):
+    room = P.room(rid)
+    fz = P.FLOOR_Z[room["floor"]]
+    ceil = (P.FLOOR_H[room["floor"]] - P.SLAB_T)
+    s_ = scale or (1.0 if room["floor"] == "F1" else 0.45)
+    z = ceil - 3.7 * s_
+    a = (room["a0"] + room["a1"]) / 2 + da
+    x, y, _ = polar(r_m, a)
+    place(CHANDELIER, x, y, (fz + z) * 100, folder=f"Rooms/{room['floor']}/{rid}", scale=s_, shadow=False)
+
+
+def wall_candle(rid, da, z_m=2.0):
+    room_place(rid, E("Props/SM_WallCandle"), wall_r(rid, 0.05), da, z_m=z_m, face="in", yaw_add=-90)
+
+
+def carpet(rid, r_m, da=0.0, s_=1.2):
+    room_place(rid, E("Props/SM_Carpet"), r_m, da, z_m=0.01, face="tan", scale=s_)
+
+
+def on_table(rid, path, r_m, da, h=0.82, yaw_add=0.0, s_=1.0):
+    room_place(rid, path, r_m, da, z_m=h, face="in", yaw_add=yaw_add, scale=s_)
+
+
+# 대홀: 정문 → 가운데 카펫 길, 벽(회랑 고리벽) 따라 큰 깃발 · 책장 · 화분, 회랑 밑 샹들리에 둘
+for r_c, sc in ((12.0, (3.4, 1.5, 1.0)), (7.2, (1.2, 1.5, 1.0))):
+    place(RUG, *polar(r_c, 0)[:2], RAISE + 1, yaw=0, folder="Rooms/F1/Hall", scale=sc)
+for a in (70, 120, 165, 250, 320):
+    x, y, _ = polar(P.GALLERY_R - 0.3, a)
+    place(BANNER_IN, x, y, RAISE + 520, yaw=a + 90, folder="Rooms/F1/Hall", scale=1.4)
+for a in (115, 255, 325):
+    x, y, _ = polar(P.GALLERY_R - 0.55, a + 8)
+    place(BOOKCASE, x, y, RAISE, yaw=a + 8 + 180, folder="Rooms/F1/Hall")
+    blocker(f"HallShelf_{a}", x, y, RAISE, 60, 180, 270, yaw=a + 8 + 180)
+for a in (60, 175, 230, 345):
+    place(E("Props/SM_Houseplant"), *polar(P.GALLERY_R - 0.6, a)[:2], RAISE, folder="Rooms/F1/Hall")
+for a in (100, 260):
+    x, y, _ = polar(7.4, a)
+    place(CHANDELIER, x, y, RAISE + (7.0 - P.SLAB_T - 3.7) * 100, folder="Rooms/F1/Hall", shadow=False)
+
+# 1층 방
+chandelier("Kitchen", 11.8)
+carpet("Kitchen", 11.6, 6, 1.4)
+for k, da in enumerate((-4, 0, 4, 9, 14)):
+    on_table("Kitchen", E(["Props/SM_Pumpkin", "Props/SM_Carrot", "Props/SM_Bottle_01", "Props/SM_Candlestick_01", "Props/SM_Pot"][k]), 11.6, da, s_=0.8 if k != 4 else 0.5)
+room_place("Kitchen", E("Props/SM_WoodenCrate"), 14.4, 24, face="in")
+room_place("Kitchen", E("Props/SM_Bag_01"), 14.6, 20, face="in")
+wall_candle("Kitchen", -26)
+wall_candle("StartRoom", -14)
+carpet("StartRoom", 12.0, 0, 1.0)
+on_table("StartRoom", E("Props/SM_Book_01"), 13.6, 5)
+room_place("StartRoom", E("Props/SM_WallPlant"), wall_r("StartRoom", 0.2), 14, z_m=2.0, face="in")
+for da in (-18, 18):
+    wall_candle("Dorm", da)
+room_place("Dorm", E("Props/SM_TreasureChest"), 14.2, 8, face="in", scale=0.7)
+carpet("Dorm", 11.6, -8, 1.0)
+chandelier("Library", 11.6)
+for da in (-28, 0, 28):
+    wall_candle("Library", da, 2.6)
+for da in (-12, 12):
+    on_table("Library", E("Props/SM_BookSet_03"), 11.2, da)
+    on_table("Library", E("Props/SM_Candlestick_02"), 11.2, da + 3)
+carpet("Library", 11.4, 0, 1.6)
+for da in (-40, -20, 20, 40):
+    room_place("TrialRoom", BANNER_IN, wall_r("TrialRoom", 0.1), da, z_m=4.8, face="in", yaw_add=-90, scale=1.2)
+for da in (-30, 30):
+    wall_candle("TrialRoom", da)
+
+# 2층
+room_place("Lounge", E("Furniture/SM_HighChair"), 12.4, -9, face="in", yaw_add=20)
+room_place("Lounge", E("Furniture/SM_HighChair"), 12.4, 9, face="in", yaw_add=-20)
+carpet("Lounge", 12.6, 0, 1.0)
+chandelier("Study", 11.8)
+for da in (-10, 10, 20):
+    on_table("Study", E("Props/SM_Book_05"), 11.5, da, h=0.86, yaw_add=30)
+on_table("Study", E("Props/SM_Candlestick_02"), 11.5, 0, h=0.86)
+room_place("Study", E("Props/SM_WallPlant"), wall_r("Study", 0.2), -30, z_m=2.0, face="in")
+for da in (-15, 15):
+    room_place("Storage", E("Props/SM_WoodenCrate"), 11.0, da, face="in")
+room_place("Storage", E("Props/SM_Barrel"), 10.6, 0, face="in")
+chandelier("LibraryUpper", 11.4, -20)
+for da in (-24, 24):
+    wall_candle("LibraryUpper", da, 2.4)
+carpet("LibraryUpper", 10.6, -20, 1.2)
+room_place("LibraryUpper", E("Furniture/SM_HighChair"), 10.2, 20, face="in")
+room_place("CreatureRoom", E("Props/SM_Carrot"), 11.0, -8, face="in")
+room_place("CreatureRoom", E("Props/SM_WoodenCrate"), 14.4, 0, face="in")
+room_place("CreatureRoom", E("Props/SM_WallPlant"), wall_r("CreatureRoom", 0.2), 12, z_m=2.0, face="in")
+
+# 3층
+chandelier("Workshop", 11.8, -20)
+chandelier("Workshop", 11.8, 25)
+room_place("Workshop", E("Props/SM_Bag_02"), 10.8, 0, face="in")
+room_place("Workshop", E("Props/SM_Broom"), 14.6, 52, face="in")
+carpet("Workshop", 11.4, 0, 1.5)
+chandelier("Alchemy", 11.4)
+for k, da in enumerate((-22, -18, 18, 22)):
+    room_place("Alchemy", E(f"Props/SM_MagicalBottle_0{k + 1}"), wall_r("Alchemy", 0.5), da, z_m=0.0, face="in")
+room_place("Alchemy", E("Props/SM_Fire"), 11.8, -5, face="in", scale=2.0)
+room_place("Alchemy", E("Props/SM_WallPlant"), wall_r("Alchemy", 0.2), 8, z_m=2.0, face="in")
+for da in (-56, -40, -26, 26, 40, 56):
+    room_place("Greenhouse", E("Props/SM_WallPlant"), wall_r("Greenhouse", 0.2), da, z_m=2.4, face="in")
+for da in (-8, 8):
+    room_place("Greenhouse", E("Props/SM_Houseplant"), 13.8, da * 4, face="in", scale=0.9)
+for da in (-14, -6, 6, 14):
+    room_place("Greenhouse", E("Props/SM_PottedPlant"), 10.0, da, z_m=0.0, face="in", scale=3.0)
+room_place("Greenhouse", E("Props/SM_Pot"), 10.4, 0, face="in")
+room_place("Greenhouse", E("Props/SM_Flower_LilyOfTheValley"), 10.2, 3, face="in", scale=1.6)
+
+# 4층 — 내 방마다 카펫 · 벽 촛대
+for k in range(8):
+    rid = f"Room{k + 1}"
+    carpet(rid, 11.4, 2, 0.8)
+    wall_candle(rid, -18 if k % 2 else 18, 2.0)
+
+# 5층
+chandelier("Archive", 11.0)
+for da in (-6, 6):
+    on_table("Archive", E("Props/SM_Candlestick_01"), 11.0, da)
+on_table("Archive", E("Props/SM_Paper_01"), 11.0, -2, yaw_add=20)
+carpet("Archive", 11.0, 0, 1.5)
+chandelier("Common", 11.2)
+room_place("Common", E("Props/SM_Bouquet"), 12.6, -30, z_m=0.33, face="in")
+room_place("Common", E("Props/SM_Houseplant"), wall_r("Common", 0.6), -40, face="in")
+room_place("Common", E("Props/SM_Houseplant"), wall_r("Common", 0.6), 40, face="in")
+for da in (-50, 50):
+    wall_candle("Common", da)
+chandelier("Gallery", 11.0)
+for da in (-38, 38):
+    wall_candle("Gallery", da, 2.4)
+carpet("Gallery", 11.0, 0, 1.6)
+
+# 6층
+chandelier("MasterStudy", 10.8, -5)
+for da in (-8, -2, 4):
+    on_table("MasterStudy", E(["Props/SM_Book_01", "Props/SM_MagicalBottle_02", "Props/SM_Candlestick_02"][int((da + 8) / 6)]), 10.8, da, h=1.2)
+carpet("MasterStudy", 10.6, -5, 1.6)
+for da in (-40, 40, 70):
+    wall_candle("MasterStudy", da, 2.2)
+carpet("MasterBed", 10.8, 0, 1.2)
+wall_candle("MasterBed", 20)
+for da in (-12, 12):
+    room_place("Relic", E("Props/SM_Candlestick_01"), 11.0, da, face="in")
 
 # ───── 9. 빛(층마다 4 개 이하, 그림자는 대홀 · 층 하나) ─────
 light("HallOrb", 0, 0, 1650, 40.0, 2600, shadow=False, color=(0.80, 0.86, 1.0))
@@ -513,6 +700,8 @@ for fid in FLOORS[1:]:
     for r in picks[:4]:
         x, y, _ = polar((P.GALLERY_R + P.r_in(P.FLOOR_Z[fid] + 1)) / 2, (r["a0"] + r["a1"]) / 2)
         light(f"{fid}_{r['id']}", x, y, z, 14.0, 1200, shadow=(fid == "F3" and r["id"] == "Greenhouse"))
+for fid in ("UP1", "UP2"):
+    light(fid, *polar(7.4, 30)[:2], (P.FLOOR_Z[fid] + 3.0) * 100, 10.0, 1000)
 light("OBS", 0, 0, (P.FLOOR_Z["OBS"] + 3.5) * 100, 12.0, 1400)
 light("Porch", 1900, 0, 470, 8.0, 1000)
 

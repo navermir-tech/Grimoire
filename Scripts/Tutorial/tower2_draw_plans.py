@@ -17,7 +17,7 @@ C = W // 2
 BG = (247, 244, 236)
 INK = (40, 38, 46)
 COL = {
-    "F1": (236, 214, 170), "F2": (200, 220, 236), "F3": (206, 232, 196), "F4": (238, 210, 222), "F5": (222, 212, 240), "F6": (240, 226, 200), "OBS": (210, 228, 236),
+    "F1": (236, 214, 170), "F2": (200, 220, 236), "F3": (206, 232, 196), "F4": (238, 210, 222), "F5": (222, 212, 240), "F6": (240, 226, 200), "UP1": (226, 226, 214), "UP2": (226, 226, 214), "OBS": (210, 228, 236),
 }
 
 
@@ -54,6 +54,11 @@ def draw_floor(fid):
     # 바깥벽
     d.ellipse([C - ro * S, C - ro * S, C + ro * S, C + ro * S], fill=(150, 140, 128))
     d.ellipse([C - ri * S, C - ri * S, C + ri * S, C + ri * S], fill=(255, 252, 246))
+    if fid == "UP1":
+        d.ellipse([C - P.TERRACE_R * S, C - P.TERRACE_R * S, C + P.TERRACE_R * S, C + P.TERRACE_R * S], outline=(90, 90, 120), width=4)
+        d.text(xy((P.TERRACE_R + P.R_UPPER) / 2, 60), "옥상 테라스", font=f_room, fill=INK)
+        for a in P.TERRACE_DOORS:
+            d.line([xy(P.R_UPPER - 0.8, a), xy(P.R_UPPER + 0.3, a)], fill=(40, 110, 60), width=9)
     if fid == "OBS":
         ring(d, P.OBS_BALCONY_R, (90, 90, 120), 3)
         d.ellipse([C - P.OBS_BALCONY_R * S, C - P.OBS_BALCONY_R * S, C + P.OBS_BALCONY_R * S, C + P.OBS_BALCONY_R * S], outline=(90, 90, 120), width=3)
@@ -114,7 +119,7 @@ def draw_floor(fid):
         tx, ty = xy(12.5, 95)
         d.polygon([(tx, ty - 10), (tx - 8, ty + 6), (tx + 8, ty + 6)], fill=(200, 40, 40))
         d.text((tx + 10, ty - 8), "시작", font=f_small, fill=(200, 40, 40))
-    if fid in ("F6", "OBS"):
+    if fid in ("UP1", "UP2", "OBS"):
         tx, ty = xy(P.TURRET["r"], P.TURRET["angle"])
         if True:
             d.ellipse([tx - P.TURRET["radius"] * S, ty - P.TURRET["radius"] * S, tx + P.TURRET["radius"] * S, ty + P.TURRET["radius"] * S], outline=(80, 80, 140), width=3)
@@ -127,11 +132,11 @@ def draw_floor(fid):
 
 
 def draw_section():
-    w, h = 1200, 1100
+    w, h = 1200, 1320
     im = Image.new("RGB", (w, h), BG)
     d = ImageDraw.Draw(im)
-    s = 18
-    cx, gz = w // 2, h - 80
+    s = 17
+    cx, gz = w // 2, h - 90
     f = font(16)
 
     def p(x, z):
@@ -141,7 +146,12 @@ def draw_section():
         d.rectangle([min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])], **kw)
     # 바깥벽
     for side in (-1, 1):
-        pts = [p(side * P.r_out(z), z) for z in [0, 7, 27.5]] + [p(side * P.r_in(z), z) for z in [27.5, 7, 0]]
+        zs = []
+        zb = 0.0
+        for top, r in P.STEPS + [(P.FLOOR_Z["OBS"], P.R_UPPER)]:
+            zs += [(zb, r), (top, r)]
+            zb = top
+        pts = [p(side * r, z) for z, r in zs] + [p(side * (r - P.wall_t(z - 0.01 if z > 0 else 0.0)), z) for z, r in reversed(zs)]
         d.polygon(pts, fill=(150, 140, 128))
     for fid, z, hh, name in P.FLOORS:
         ri = P.r_in(z + 0.5)
@@ -173,7 +183,7 @@ def draw_section():
         d.line(pts, fill=(190, 120, 40), width=4)
     d.text(p(-4.5, 1.2), "나선 대계단(아트리움 가장자리)", font=f, fill=(150, 80, 20))
     d.line([p(-22, 0), p(22, 0)], fill=(80, 120, 60), width=4)
-    d.text((20, 20), "단면(동서) — 아트리움이 1층 바닥에서 관측층 바닥(27.5 m)까지 뚫려 층마다 회랑이 내려다본다", font=font(20), fill=INK)
+    d.text((20, h - 40), f"단면(동서) — 아트리움이 1층 바닥에서 관측층 바닥({P.FLOOR_Z['OBS']:g} m)까지 뚫려 층마다 회랑이 내려다본다 · 두 층마다 단이 들어가고 6층 위는 옥상 테라스 + 윗탑", font=font(18), fill=INK)
     return im
 
 
@@ -187,9 +197,9 @@ def main():
     sec = draw_section()
     sec.save(os.path.join(OUT, "section.png"))
     tw, th = tiles[0].size
-    sheet = Image.new("RGB", (tw * 4, th * 2), BG)
+    sheet = Image.new("RGB", (tw * 5, th * 2), BG)
     for i, t in enumerate(tiles):
-        sheet.paste(t, ((i % 4) * tw, (i // 4) * th))
+        sheet.paste(t, ((i % 5) * tw, (i // 5) * th))
     sheet.save(os.path.join(OUT, "plans.png"))
     print("저장", OUT)
 
