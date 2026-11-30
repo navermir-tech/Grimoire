@@ -41,6 +41,18 @@
 | QA-CRE-029 | Q42 · M4 | 지은 생물 상자를 쿠스토디아 없이 헐어도 생물이 기본 보관함(10칸)으로 — 사라지지 않음 | ② `Scripts\Base\qa_creature_box.ps1`(C6) | `learned=0 … stored=1/10 box=no`, 「옮길 곳이 없다」 0줄, `QA_RESULT fail=0` | ✅ 11-07 | `Saved/QA/creature_box_2.log` — `learned=0 party=0/3 stored=0/10 box=yes boxEntries=1` → `learned=0 party=0/3 stored=1/10 box=no`, 경고 0줄, C5~C9 PASS |
 | QA-CRE-030 | Q64 | 계약이 안 걸리면 까닭 알림(갈 곳 없음 · 서클 · 받지 않음) + 생물 자리 피식 연출 | ① `Grimoire.Magic.CastFailure.Classify`(글) · `Grimoire.Creatures.Storage.BaseCapacity`(거절 판정) — 알림 · 연출 전달 길은 [QA-MAG-043](./magic) 과 같은 `GrimCastFailure::Report` | 통과 | ⏸ 11-07 — 판정 · 글 · 전달 길은 ①④ 로 확인, 「파티 · 보관함 · 상자가 모두 가득한 채 파크툼」을 2인으로 만드는 시나리오는 아직 없다(생물 13마리 길들이기) | 자동화 |
 
+## 3D 모델링 시트 — 1번 지역 (2026-11-30)
+
+[마법 생물 3D](../art/creature-3d). 브랜치 `claude/creature-3d-r1-0a8a98`. 그림 원본은 `art/creatures/raw/`(gitignore), 자른 결과는 그 세션 스크래치 폴더라 다시 돌려 만든다.
+
+| ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-CRE-031 | R23 | 시트가 10종 + 바로메츠 B 모두 있고, 동시에 뽑을 때 남의 세션 그림이 섞이지 않았다 | 셸: `md5sum art/creatures/raw/*.png art/creatures/raw/rejected/*.png \| sort \| uniq -w32 -d` | 출력 없음(해시 겹침 0), `raw/<id>-sheet.png` 10 + `barometz-sheet-b.png` | ✅ 11-30 — 18장 겹침 0. 「세션 그림으로 바꿈」 셋(켈피 · 검은 개 · 불씨여우)은 `run_codex_job.sh` 가 자기 그림으로 바꿈 | `run_batch` 출력의 `exit=0` 18줄 |
+| QA-CRE-032 | R23 | Tripo 대상 9종 시트가 여섯 시점으로 잘리고 일관성 수치가 기준 안 | 셸: `python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <폴더>` 9번 | 줄마다 생물 3개, `check.json` 키 차이 ≤ 0.08(넘으면 맞춘 결과를 눈으로) · IoU ≥ 0.75 | ✅ 11-30 — 키 차이 0.007 ~ 0.061, 볼퍼팅어만 0.259(정면 · 뒤를 작게 그림 → 맞춘 결과 눈으로 확인). IoU 0.78 ~ 0.91, 바로메츠 A 0.72(이끼 끝 · 꼬리 차이 — Tripo 는 왼쪽 거울을 넣어 영향 없음). 멧돼지 아래 줄은 칸 나눔(`cell_fallback_rows [2]`) | [자른 시점](/art/creatures-3d/views.jpg) |
+| QA-CRE-033 | R23 | 시트가 콘셉트와 같은 개체 · 시트 조건 · IP 닮음 없음 | ③ 눈(Claude): 콘셉트 ↔ 시트 보드 | 종마다 판정 · 쳐낸 판과 까닭이 [검수 표](../art/creature-3d#review)에 | ✅ 11-30 — 통과 9 · 보류 1(바로메츠 A · B, Q250), 쳐냄 7 | [시트 보드](/art/creatures-3d/board.jpg) |
+| QA-CRE-034 | R23 | 사용자가 시트를 3D 정본으로 받아들인다 | ③ 사람 눈 — 시트 보드 · Q250 · Q251 · Q252 | 「진행」 또는 고칠 종 | ⏸ 사용자 확인 대기(디자인 판단은 사람 몫) | — |
+| QA-CRE-035 | — | 새 페이지 · 그림 링크가 문서 빌드를 통과 | 셸: `npm run docs:build` | 깨진 링크 0, 빌드 성공 | ✅ 11-30 | 빌드 로그 |
+
 ## 그림
 
 ![QA-CRE-025 — 거점 생물 상자 관리 화면(Grim.Taming.Box Open)](/qa/qa-creature-box.jpg)

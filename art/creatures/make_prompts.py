@@ -490,17 +490,9 @@ def companion_prompt(c):
 
 
 def sheet_prompt(c):
-    cid, reg, name, src, adapt, main, sub, size, height, temper, role, habitat, use, rarity, look = c
-    return (
-        f"$imagegen\n"
-        f"그리모리 마법 생물 「{name}」의 Tripo 멀티뷰 입력용 4면 시트. 함께 준 콘셉트 그림과 같은 개체다 — 형태 · 비율 · 색 · 무늬를 그대로 지킨다(아래 색 변이 띠와 사람 실루엣은 무시).\n"
-        f"- 생김새(확인용): {look}\n"
-        f"- 배치: 2 × 2 칸. 왼쪽 위 = 정면, 오른쪽 위 = 왼쪽 옆, 왼쪽 아래 = 뒤, 오른쪽 아래 = 오른쪽 옆. 눈높이 · 거의 정투영, 네 칸 같은 크기 · 같은 바닥선, 칸마다 생물 하나가 칸 안에 다 들어오게.\n"
-        f"- 자세: 중립 자세(네 발 · 두 발로 곧게 서고, 날개는 반쯤 펴서 몸에 붙임, 입 다묾). 네 칸 모두 같은 자세.\n"
-        f"- 배경: 연회색 단색, 고르고 평평한 빛, 그림자 · 빛 번짐 · 안개 · 불꽃 · 파티클 없음(빛나는 부위는 색만).\n"
-        f"- 사람 실루엣 · 칸 테두리 · 글자 없음. 정사각 1024 × 1024 한 장.\n"
-        f"- 결과 PNG 를 raw/{cid}-sheet.png 로 복사한다.\n"
-    )
+    # 3D 모델링 시트(Tripo 멀티뷰 입력) — 조건 · 종별 3D 메모는 sheets3d.py(정본 docs/art/creature-3d.md)
+    import sheets3d
+    return sheets3d.sheet_prompt(c)
 
 
 def write():
@@ -518,7 +510,7 @@ def write():
         # 4면 시트는 콘셉트 그림을 참고로 준다(같은 개체 유지).
         with open(os.path.join(out, cid + "-sheet.refs"), "w", encoding="utf-8", newline="\n") as f:
             f.write(os.path.join(HERE, "raw", cid + ".png"))
-    print(f"{len(CREATURES)} + 새 {len(NEW_SPECIES)} 종 × 2(콘셉트 · 4면 시트) 프롬프트 → {out}", file=sys.stderr)
+    print(f"{len(CREATURES)} + 새 {len(NEW_SPECIES)} 종 × 2(콘셉트 · 3D 모델링 시트) 프롬프트 → {out}", file=sys.stderr)
 
 
 def role_text(role):
