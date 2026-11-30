@@ -64,12 +64,12 @@
 | Q | 지금 넣은 값 | 어디 |
 |---|---|---|
 | Q151 줍기와 R16 | 땅에 놓인 것(곁가지 · 돌멩이 · 책장)은 F, 달린 것(솜 · 꽃잎)은 마법으로 떨군 뒤 F(픽업) | `HarvestNodes.csv` · `ReactiveProps.csv` 의 `Rewards` |
-| Q152 모으면 무엇을 | 새 화폐 없이 책장 5 쪽마다 마나초 씨앗 2 | `UGrimDressingSettings` `PageMilestone*` |
+| Q152 모으면 무엇을 | 새 화폐 없이 책장 5 쪽마다 마나초 씨앗 2(제안 확정 2026-11-30 — 가방 칸 보상은 Q273 · 가방 칸 늘리기 기능 뒤) | `UGrimDressingSettings` `PageMilestone*` |
 | Q153 다시 나기 · 멀티 소유 | 자원 · 반응은 다음 아침에 다시(세계 공유), 책장은 사람별 한 번 | `ResetRule` · `Ownership` · `CollectedBy` |
 | Q154 불 번짐 | 마른 풀 → 2.5 m 안 불붙는 것만. 땅 풀밭은 안 탄다 | `ElementalReactions.csv` `Grass_Ignite` |
-| Q155 에셋 | 팩(StyleHex · EnchantedPotionRoom) 먼저, 나머지는 블렌더 | 위 표 |
-| Q156 마법 흔적 | 떠 있는 돌 14 · 나비 · 솜만(시골 쪽이 많다) | 배치 수 |
-| Q157 누가 살았나 | 책장 20 쪽 — 탑을 드나들던 길손 · 떠난 농가 · 사냥꾼의 옅은 복선 | `Journal.csv` |
+| Q155 에셋 | 팩(StyleHex · EnchantedPotionRoom) 먼저, 나머지는 블렌더(확정 2026-11-30 — 별로면 재검토) | 위 표 |
+| Q156 마법 흔적 | 떠 있는 돌 14 · 나비 · 솜만(시골 쪽이 많다). 확정 비율(2026-11-30 — 소형 평범 약 6 : 마법 약 4)로 다시 나누는 것은 [초원 꾸밈 — 마법 흔적의 비율](../spec/meadow-dressing#마법-흔적의-비율-q156) · Q272 | 배치 수 |
+| Q157 누가 살았나 | 책장 20 쪽 — 탑을 드나들던 길손 · 떠난 농가 · 사냥꾼의 옅은 복선. 이야기 초안 확정(2026-11-30 — [1번 지역 이야기](../spec/world#_1번-지역-이야기-—-초안-q157))에 맞춰 쪽 글을 다시 쓴다(남은 일) | `Journal.csv` |
 
 ## 배치 (`Scripts/Dressing/meadow_place.py`)
 
