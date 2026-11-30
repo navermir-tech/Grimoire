@@ -94,6 +94,8 @@
 ### 네트워크
 
 18. 세계 사물은 **휴면**(`DORM_DormantAll`) 으로 시작하고 상태가 바뀔 때만 깨운다(`FlushNetDormancy`). 상호작용 사물 · 거점 조각 · 작물 모두.
+    **맵에 놓인** 것은 한 걸음 더 — `DORM_Initial`(바뀌기 전까지 서버 복제 목록에서 빠진다). `DormantAll` 은 클라이언트에게 한 번 관련돼야 휴면 목록으로 빠져서, 멀리 있는 소품은 늘 「활성」으로 남아 복제 객체 예산(300)을 채운다(2026-11-30 — 맵의 원소 사물 205 개가 그랬다).
+    원소 사물(`AGrimElementalObject` 와 자식)은 BeginPlay 에서 알아서 한다(`Grim.Net.StartupDormancy`, 0 = 예전). 새 맵 사물 클래스도 같게 하되, **바꾸기 전에** `FlushNetDormancy` 하는 길이 모든 변경(처음 상태 · 세이브 읽기 포함)에 있어야 한다.
 19. `NetUpdateFrequency` 를 액터마다 정한다: 플레이어 · 탈것 60 ~ 100, 생물 10 ~ 30, 사물 1 ~ 4. `NetCullDistanceSquared` 는 생물 150 m, 사물 100 m 기본.
 20. 목록은 FastArray(`FFastArraySerializer`), 매 프레임 RPC 금지, 연출은 GameplayCue · Unreliable 멀티캐스트.
 21. **리슨 vs 전용**: 리슨 호스트는 렌더 + 서버를 한 스레드에 진다 — 서버 몫 4 ms 를 넘기는 기능(전체 지도 AI, 모든 사물 매 틱 갱신)은 만들지 않는다.
@@ -107,6 +109,8 @@
     입자 수 상한: 마법 하나 2,000, 비 · 눈 20,000(GPU 시뮬), 화면 전체 50,000. 자주 나는 이펙트는 풀링(`ENCPoolMethod::AutoRelease`).
 25. 반투명은 겹침이 비싸다 — 큰 반투명 판(안개 판 · 빛줄기)은 화면에 몇 장 이하, 월드 공간 위젯(개발 글씨)은 거리 · 화면 밖에서 그리지 않는다.
 26. 확장성(Scalability) 그룹은 `Config/DefaultScalability.ini`(아직 없음 — 다음 할 일 3)에서만 손댄다 — 코드에서 `r.` 변수를 직접 바꾸지 않는다(사용자 옵션이 덮인다).
+27. **나나이트 아닌 작은 메시는 최대 그림 거리**(`LDMaxDrawDistance`)를 준다 — 실내 소품(마켓 팩 · 책 · 화분)은 80 m, 작은 그레이박스(3 m 이하)는 250 m. 가림 컬링은 그림자 패스에서 돕지 않아, 탑 안 소품이 560 m 밖 언덕에서도 그림자 · 깊이 드로 콜을 냈다(2026-11-30 감사).
+    맵 규칙은 `Scripts/Perf/apply_draw_distances.py`(폴더 · 크기 규칙, 여러 번 돌려도 같다) — 탑 방 · 그레이박스를 다시 만드는 스크립트(`tower2_apply.py` · `build_openbeta.py`) **뒤에 한 번 더** 돌린다. 어디서 드로 콜이 나는지는 `Scripts/Perf/drawcall_audit.py`(자리별 어림 → `Saved/Perf/drawcall-audit.md`).
 
 ## 언제 재나 · 최적화 세션
 

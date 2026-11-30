@@ -168,6 +168,8 @@
 $env:GRIM_TOWER2 = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_art_import.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_art_dress.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower2_apply.py -unattended -nullrhi     # 되돌리기 GRIM_TOWER2_REVERT=1
+# 마지막에 그림 거리(성능 규칙 27 — 실내 소품 80 m). 방을 다시 놓으면 값이 사라지므로 늘 맨 끝에
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_draw_distances.py -unattended -nullrhi
 ```
 
 - **놓은 것**: 액터 334(키트 메시 · 충돌 메시 · 숨긴 막는 상자 54 · 빛 19 · 가구 · 시설) — 폴더 `Tower2/`, 태그 `Tower2`, 늘 로드(시작 자리 · 먼 데서 보이는 랜드마크). 게임 액터 25 는 옮기기만(`tower2_moved.json`).
