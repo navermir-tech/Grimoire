@@ -296,3 +296,21 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -Towe
 | QA-LVL-068 | — | 외관이 콘셉트에 다가갔다(단 · 옥상 테라스 · 윗탑 · 관측층 고리 · 버팀벽 · 꽃 · 덩굴) · 실내가 채워졌다 | ③ `tower2-review-exterior` · `-hall` · `t2-greenhouse-c` | 실루엣에 단 · 윗탑이 읽히고, 대홀 · 온실에 생활감 | ⚠️ 11-30 — 실루엣은 단 · 윗탑 · 돔으로 나아졌지만 아래 몸이 지름 33 m 라 콘셉트만큼 가늘지 않다(Q238). 대홀 · 온실 · 방은 채워짐 | `docs/public/qa/tower2-review-*.jpg` |
 | QA-LVL-069 | R08 | 검수 뒤에도 튜토리얼 · 시작 자리 · 자동화 | ② `run_all -Only automation,tutorial,openbeta` · `check_tutorial.ps1 -Map L_OpenBeta` | 모두 PASS | ✅ 11-30 — 자동화 209/209 · tutorial · openbeta · 튜토리얼(L_OpenBeta) PASS | `Saved/QA/summary.txt` |
 | QA-LVL-070 | R16 | 검수 뒤 성능 | ① `measure.ps1 -Label tower2-v2 -TowerOnly` | 예산 안 | ✅ 11-30 — GPU 4.36 ~ 4.97 ms, 드로 콜 734 ~ 1,445 | `Saved/Perf/tower2-v2/summary.md` |
+
+## 마법탑 3판 — 더 높고 크게 · 아트 톤 · 무드 조명 (2026-11-30)
+
+설계 · 그림: [마법탑 실내 「3판」](../art/tower-interior#_3판-—-더-높고-크게-q238-2026-11-30). 순서: 키트 → `tower_art_import.py`(`GRIM_TOWER2=1`) → `tower2_apply.py` → `world_look.py` → `tower_yard_ground.py` → `check_tower_embeds.py`.
+
+| ID | 요구 | 무엇을 | 어떻게 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-LVL-071 | Q238 | 탑이 더 높고 크다 · 대홀이 바깥벽 큰 아치 창에 닿는다 | ③ `tower3-exterior.jpg` · `tower3-hall.jpg` | 윗탑 · 관측층이 높이 서고, 대홀 서쪽에 큰 아치 창 셋 | ✅ 11-30 — 처마 64 m · 혼천의 75 m, 대홀 창가 큰 창 셋(트레이서리) | `docs/public/qa/tower3-*.jpg` |
+| QA-LVL-072 | Q238 | 멀리서 보이나 | ③ `shoot_openbeta.ps1 -Set tower2far -Tag v3` → `tower3-far.jpg` | 앞마당 · 큰길 · 300 · 600 m 에서 보인다 | ⚠️ 11-30 — 90 · 210 · 300 · 570 · 600 m 보임, 1 km 남부 목초지는 앞 언덕에 가림(2판도 같음) | `docs/public/qa/tower3-far.jpg` |
+| QA-LVL-073 | — | 벽 속 장식 없음 | ② `check_tower_embeds.py`(커맨드렛) | `tower_embed: PASS` | ✅ 11-30 — 349 개 검사 묻힘 0(2판 맵 23) | `Saved/TowerEmbed/report-v3.json` · `report-v2.json` |
+| QA-LVL-074 | Q230 | 첫 스폰 4층 「내 방」 | ② `run_all -Only openbeta`(시작 자리 (1351, −94) 둘레 · 아래 바닥) · ③ `tower3-myroom.jpg` | PASS, 4층 바닥 위 | ✅ 11-30 — openbeta PASS | `Saved/QA/openbeta.txt` |
+| QA-LVL-075 | — | 무드 조명(낮은 노출 · 빛 웅덩이 · 차가운 창빛 · 방별 색온도) 낮 · 밤 | ③ `tower3-light-*.jpg` | 2판보다 대비 · 색온도가 살고, 캐릭터 · 길이 보인다 | ✅ 11-30 — 대홀 · 주방 · 아트리움 빛 웅덩이와 어두운 구석, 밤 창 푸름. 온실은 첫 판에 너무 어두워 햇빛 채움 더함 | `docs/public/qa/tower3-light-*.jpg` |
+| QA-LVL-076 | Q101 · BUG-008 | 밤 바깥 · 창 빛 | ③ `t2-exterior-v3night.jpg` | 달빛 아래 실루엣, 창은 따뜻하게 켜짐, 낮처럼 밝지 않다 | ✅ 11-30 | `docs/public/qa/t2-exterior-v3night.jpg` |
+| QA-LVL-077 | — | 앞마당 바닥 겹 · 나무 | ③ `tower3-yard.jpg` | 탑 밑동 · 길 가장자리 · 앞마당에 풀 · 꽃 · 돌 · 자갈 · 낙엽 · 이끼, 둥근 수관 나무 | ✅ 11-30 — 바닥 겹 1,938 · 나무 10(앞마당 밖은 그대로) | `docs/public/qa/tower3-yard.jpg` |
+| QA-LVL-078 | — | 아트 톤 점수표 | ③ 같은 구도 콘셉트 비교 셋으로 여덟 기준 | 통과선(✗ 없음 · ✓ 다섯 이상) | ❌ 11-30 — ✗ 0 · ✓ 2 · △ 6, 통과선 아래(모자란 것은 문서 「아트 톤 점수표」) | [마법탑 실내 「아트 톤 점수표」](../art/tower-interior#아트-톤-점수표-전-·-후) |
+| QA-LVL-079 | R08 | 3판 뒤 자동화 · 튜토리얼 · 오픈 베타 | ② `run_all -Only automation,tutorial,openbeta` · `check_tutorial.ps1 -Map L_OpenBeta` · `check_cauldron.ps1` | 모두 PASS | ✅ 11-30 — 자동화 213/213(맵 시험 PlayerStart 1 → 8 고친 뒤) · tutorial · openbeta · 튜토리얼(L_OpenBeta) · 연금 솥 PASS | `Saved/QA/summary.txt` |
+| QA-LVL-080 | R16 | 3판 성능 | ① `measure.ps1 -Label tower3b -Only Render -TowerOnly` | 예산 안 | ✅ 11-30 — GPU 4.30 ~ 6.13 ms, 렌더 ≤ 7.88 ms, 드로 콜 720 ~ 1,990(앞마당이 예산에 붙음) | `Saved/Perf/tower3b/summary.md` |
+

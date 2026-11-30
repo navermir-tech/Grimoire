@@ -1,0 +1,28 @@
+{
+ "HeightFog.fog_density": 0.019999999552965164,
+ "HeightFog.fog_height_falloff": 0.20000000298023224,
+ "HeightFog.fog_inscattering_luminance": [
+  "LinearColor",
+  0.0,
+  0.0,
+  0.0,
+  1.0
+ ],
+ "HeightFog.directional_inscattering_luminance": [
+  "LinearColor",
+  0.0,
+  0.0,
+  0.0,
+  1.0
+ ],
+ "HeightFog.directional_inscattering_exponent": 4.0,
+ "HeightFog.start_distance": 0.0,
+ "HeightFog.volumetric_fog_extinction_scale": 1.0,
+ "HeightFog.volumetric_fog_distance": 6000.0,
+ "SkyAtmosphere.aerial_pespective_view_distance_scale": 1.0,
+ "Sun.enable_light_shaft_bloom": false,
+ "Sun.bloom_scale": 0.20000000298023224,
+ "Sun.bloom_threshold": 0.0,
+ "Sun.volumetric_scattering_intensity": 1.0,
+ "HeightFog.enable_volumetric_fog": false
+}

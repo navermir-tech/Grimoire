@@ -7,6 +7,7 @@ namespace GrimDressingTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Material_Paper, "Material.Paper", "센 바람에 날려 옮겨 가는 종이(책장 D21)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Material_Swarm, "Material.Swarm", "바람에 흩어지는 날벌레 무리(나비 D16)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Material_Floating, "Material.Floating", "충격에 튕겼다 돌아오는 떠 있는 돌(D29)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Material_FruitTree, "Material.FruitTree", "바람 · 충격에 흔들려 열매가 떨어지는 나무(사과나무 D33)");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Spent, "State.Spent", "날리거나 거둬서 비었다(다시 날 때까지)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Wilted, "State.Wilted", "시들었다 — 물을 받으면 핀다");

@@ -16,7 +16,7 @@
 | `Fatigue` | 0~`MaxFatigue`(100) | 0 = 쌩쌩. 깨어 있으면 증가, 밤 ×1.5 |
 | `HeatResist` · `ColdResist` | 제한 없음(음수 가능) | 음식 버프 · 스킬 트리 보너스(`Source/Grimoire/Progression/GrimProgressionEffects.h`) · 시험 GE 가 더한다(장비 · 인챈트는 나중). 정수처럼 쓴다 |
 | `DiseaseResist` | 0~100 | 질병 확률 × (1 − 값/100) |
-| `MoveSpeedScale` · `CastSpeedScale` · `ManaCostScale` | ≥ 0, 기본 1 | 패널티 GE 가 곱한다. 이동은 생존 컴포넌트가 폰에 반영, 쿨다운(`CastSpeedScale` — 이름과 달리 시전 시간이 아니라 쿨다운을 나눈다, Q166) · 마나 소모는 **마법 쪽이 읽는다** |
+| `MoveSpeedScale` · `CastSpeedScale` · `ManaCostScale` | ≥ 0, 기본 1 | 패널티 GE 가 곱한다. 이동은 생존 컴포넌트가 폰에 반영, 시전 시간(`CastSpeedScale` — 시전 시간이 있는 마법만, 쿨다운엔 걸리지 않는다, Q166) · 마나 소모는 **마법 쪽이 읽는다** |
 
 - 클램프는 `PreAttributeBaseChange` · `PreAttributeChange` 에서, 범위는 설정에서 읽는다.
 - 초기값(`InitialMaxHealth` · `InitialHunger` · `InitialBodyTemperature` · 피곤함 0 · `InitialDiseaseResist`)은 서버가 PlayerState 마다 **한 번** 넣는다(폰이 바뀌어도 유지).
@@ -41,14 +41,15 @@
 | `Climate.WetCold` · `BurningHeat` · `NearHeatSourceCold` · `SwimmingHeat` | 1 · 2 · 2 · 1 | 개인 몫: 젖음 추위 +1, 불붙음 더위 +2, 열원 근처 추위 −2, 물속 더위 −1 |
 | `Climate.BodyTemperaturePerDeficit` | 1.5 | 목표 체온 = 37 ∓ 1.5 × 모자람 |
 | `Climate.ModerateDeficit` · `SevereDeficit` | 2 · 3 | 단계 경계 |
-| `Climate.Chilly…Scale` · `Hypothermia…Scale` | 0.9 · 0.75 | 추위 1 · 2단계 이동 · `CastSpeedScale` 배율 — 코드는 쿨다운을 늘린다(스펙 「시전 느려짐」의 뜻은 Q166) |
+| `Climate.Chilly…Scale` · `Hypothermia…Scale` | 0.9 · 0.75 | 추위 1 · 2단계 이동 · `CastSpeedScale` 배율 — 「시전 느려짐」은 시전 시간이 있는 마법의 시전 시간만 늘린다(Q166, 쿨다운 그대로) |
 | `Climate.WarmManaCostScale` · `HyperthermiaManaCostScale` | 1.15 · 1.35 | 더위 1 · 2단계 마나 소모 배율 |
 | `Climate.ModerateFatigueRateScale` | 1.5 | 2단계 이상이면 피곤함이 빨리 쌓인다 |
 | `Fatigue.GainPerMinute` · `NightGainScale` | 1.5 · 1.5 | 하루(낮 30분 + 밤 18분)를 꼬박 새면 약 85 |
-| `Fatigue.TiredThreshold` · `TiredCastTimeScale` · `TiredCastTimeMinSeconds` | 50 · 1.3 · 0.25 | `Status.Tired`(지침, Q132) — 시전 시간 ≥ 0.25초인 마법만 시전 시간 ×1.3(즉발 · 쿨다운 그대로). 수치는 제안(Q165) |
-| `Fatigue.TiredMissChanceMin` · `TiredMissChanceMax` | 0.1 · 0.3 | 지침 빗나감 확률 — 피곤함 50 에서 10 %, 탈진 문턱으로 갈수록 30 % 쪽(곧게). 제안(Q165) |
+| `Fatigue.TiredThreshold` · `TiredCastTimeScale` · `TiredCastTimeMinSeconds` | 50 · 1.3 · 0.25 | `Status.Tired`(지침, Q132) — 시전 시간 ≥ 0.25초인 마법만 시전 시간 ×1.3(즉발 · 쿨다운 그대로). 0.25초는 「시전 시간이 있는 마법」의 기준 하나 — 시전 속도(Q166)도 쓴다. Q165 확정 |
+| `Fatigue.TiredMissChanceMin` · `TiredMissChanceMax` | 0.1 · 0.3 | 지침 빗나감 확률 — 피곤함 50 에서 10 %, 탈진 문턱으로 갈수록 30 % 쪽(곧게). Q165 확정 |
 | `Fatigue.ExhaustedThreshold` · `ExhaustedMoveSpeedScale` | 80 · 0.7 | `Status.Exhausted`(탈진) — 지친 걸음 이동 ×0.7. 시전 차단은 마법 쪽 `MagicBlockingTags`(Q116) |
 | `Fatigue.SleepRecoveryPerSecond` | 5 | 자는 동안 회복 |
+| `+FatigueDrinks=(ItemId,FatigueRestore,DailyLimit)` | 깨움차 25 · 2 / 각성 강장제 50 · 1 | 피곤함을 푸는 음료(Q164) — 마시면 피곤함 −, 같은 게임 날짜에 제한 잔 수까지(아래 「피곤함」) |
 | `Disease.RawFoodStomachChance` · `StomachDurationSeconds` · `StomachHungerDrainScale` | 0.3 · 180 · 2 | 배탈 |
 | `Disease.ExposureSicknessSeconds` · `ExposureSicknessChance` | 300 · 1 | 체온 질병(R29 · Q115): 모자람 3(`Climate.SevereDeficit`) 이상이 5분 이어지면 추위 감기 · 더위 열병(확률 × (1 − 질병 저항)) |
 | `Disease.ColdDurationSeconds` · `ColdManaRegenPenaltyPerSecond` | 300 · 1 | 감기 |
@@ -84,7 +85,7 @@
 - **패널티 GE** `UGrimSurvivalPenaltyEffect`(무한, `MultiplyCompound` SetByCaller 3개): 상태 → `FGrimSurvivalModel::ComputeModifiers` → 이동 · 시전 · 마나 소모 배율. 배율이 바뀌면 떼고 새 값으로 붙인다(동시에 하나).
   - 추위 1 · 2단계: 이동 · 시전 ×0.9 · ×0.75 / 더위 1 · 2단계: 마나 소모 ×1.15 · ×1.35 / Exhausted: 시전 ×0.7 / 잠: 이동 ×0 / 쓰러짐: 이동 ×0.25.
   - 이동: 컴포넌트가 `MoveSpeedScale` 변화를 듣고 폰의 `MaxWalkSpeed` 를 **비율로** 바꾼다(서버 · 소유 클라이언트, 바닥 0.01). 다른 감속(줌 조준)도 비율이면 서로 덮어쓰지 않는다.
-  - 쿨다운 · 마나 소모: Magic 이 읽는다(`CastSpeedScale` 은 이름과 달리 쿨다운에 걸린다 — Q166) — `UGrimSpellAbility::GetCasterMultipliers`(`Source/Grimoire/Magic/GrimSpellAbility.cpp`)가 마나 비용 × `ManaCostScale`, 쿨다운 ÷ `CastSpeedScale`(어트리뷰트 이름은 `UGrimSpellbookSettings` 의 `ManaCostScaleAttribute` · `CastSpeedScaleAttribute`).
+  - 시전 시간 · 마나 소모: Magic 이 읽는다 — `UGrimSpellAbility::GetCasterMultipliers`(`Source/Grimoire/Magic/GrimSpellAbility.cpp`)가 마나 비용 × `ManaCostScale`, `GetCasterCastSpeed` · `GetCastTime` 이 시전 시간이 있는 마법의 시전 시간 ÷ (`CastSpeedScale` × 완드 `CastSpeed`)(어트리뷰트 이름은 `UGrimSpellbookSettings` 의 `ManaCostScaleAttribute` · `CastSpeedScaleAttribute`). 쿨다운에는 걸리지 않는다 — 쿨다운을 줄이는 것은 숙련도뿐(Q166 — 2026-11-30 코드 고침).
 - 마나 회복은 Magic 시스템 몫 — 회복 GE 가 `Status.Hungry` 태그를 보고 멈춘다(`Source/Grimoire/Magic/GrimMagicEffects.cpp`). 감기는 회복이 도는 동안(배고프지 않고 덜 찼을 때) 초당 `ColdManaRegenPenaltyPerSecond` 를 깎는다.
 
 ## 체온 모델 — 등급 방식 (M2)
@@ -115,11 +116,15 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - `≥ 80 → Status.Exhausted` = **탈진**(R29 · Q116 확정 2026-11-08): 달리기 막힘(`AGrimPlayerCharacter::IsSprintBlocked`), 지친 걸음(이동 ×`ExhaustedMoveSpeedScale` 0.7 — 패널티 GE 의 `MoveSpeedScale`), **마법 시전 불가**. 100 이 되어도 **기절(강제 수면)은 없다** — 탈진 그대로 걷는다. 잠(침대 · 밤)만이 푼다.
 - 시전 막힘(`[/Script/Grimoire.GrimSpellbookSettings]`): `Status.Sleeping` · `Status.Downed`(+ 건축 모드)는 `CastBlockingTags` — 마법 · 기본 공격 · 주먹질을 모두 막고 알리지 않는다. `Status.Exhausted` 는 `MagicBlockingTags` — **마법만** 막는다: 슬롯 마법은 실패 알림 「너무 지쳐 마법을 쓸 수 없다 — 잠을 자야 풀린다」(`EGrimCastFailReason::Exhausted`), 기본 공격 입력은 주먹질이 대신 나간다(마법이 아니므로 — 구현에서 정한 것).
 - **지침** `Status.Tired`(50 이상 · 탈진 전, R29 · Q132 — 2026-11-18 구현): 이동 · 시전 속도 배율은 건드리지 않는다.
-  - **시전 시간**: 시전 시간이 있는 마법만 늘어난다 — `UGrimSpellAbility::GetCastTime` = `FGrimSurvivalModel::ComputeTiredCastTime(정의의 CastWindup, 피곤함)`. `CastWindup` 이 `TiredCastTimeMinSeconds`(0.25초) 아래면 즉발로 보고 그대로(지금 마법은 모두 0.1초 이하라 즉발 — 어떤 마법이 시전 시간을 가질지는 Q166). 쿨다운은 그대로. 서버(발사 대기 `SplitLag`)와 시전자 클라이언트(가짜 볼트 시각)가 복제된 피곤함으로 같은 값을 쓴다. 완드 끝 섬광 큐는 아직 정의의 `CastWindup` 을 그대로 읽는다(즉발에는 차이 없음).
+  - **시전 시간**: 시전 시간이 있는 마법만 늘어난다 — `UGrimSpellAbility::GetCastTime` = `FGrimSurvivalModel::ComputeTiredCastTime(정의의 CastWindup, 피곤함)`. `CastWindup` 이 `TiredCastTimeMinSeconds`(0.25초) 아래면 즉발로 보고 그대로(지금 마법은 모두 0.1초 이하라 즉발 — 어떤 마법이 시전 시간을 가질지는 Q285). 쿨다운은 그대로. 서버(발사 대기 `SplitLag`)와 시전자 클라이언트(가짜 볼트 시각)가 복제된 피곤함으로 같은 값을 쓴다. 완드 끝 섬광 큐는 아직 정의의 `CastWindup` 을 그대로 읽는다(즉발에는 차이 없음).
   - **빗나감**: 서버 `UGrimSpellAbility::ApplySpellHit` 가 맞는 판정 뒤 `RollTiredMiss` — 시전자 피곤함으로 `ComputeTiredMissChance`(50 에서 10 % → 탈진 문턱 쪽 30 %)를 굴린다. 대상이 생물 · 플레이어(ASC 가 있는 것)일 때만. 빗나가면 피해 · 속성 상태 · 숙련도 경험이 없고 `UGrimSpellbookComponent::ClientShowMiss`(시전자에게만, Unreliable)가 맞은 자리 위에 **「MISS」 피해 숫자**(`AGrimMissText` — 떠올라 1초에 줄며 사라지는 글, 빛을 받지 않는 `UnlitText` 머티리얼 — 기본 글 머티리얼은 불씨 터짐 빛에 하얗게 떠 뭉개졌다, 수치 `[/Script/Grimoire.GrimMagicSettings] MissText`)를 띄운다. 물줄기처럼 잦은 판정은 같은 자리 0.35초 안의 글을 건너뛴다. 사물(양초 · 풀 · 문 — ASC 없음)에 주는 속성 자극은 늘 된다(R16). 파크툼(계약 볼트 — 자기 판정)과 주먹질은 빗나가지 않는다. 조준 퍼짐은 쓰지 않는다.
-  - 확인: `Grimoire.Survival.Tired`(문턱 · 확률 곡선 · 시전 시간), `Grimoire.Magic.Tired.Miss`(서버 굴림 · 「MISS」 글), [QA-SUR-037 · 038](../qa/survival). 수치는 제안 — Q165.
+  - 확인: `Grimoire.Survival.Tired`(문턱 · 확률 곡선 · 시전 시간), `Grimoire.Magic.Tired.Miss`(서버 굴림 · 「MISS」 글), `Grimoire.Magic.CastSpeed.Split`(지침 · 추위 · 성장 트리가 시전 시간에만 — 쿨다운 그대로), [QA-SUR-037 · 038](../qa/survival). 수치는 Q165 확정(2026-11-30).
 - 옛 「탈진 시전 −30%」(`ExhaustedCastSpeedScale`)는 시전이 막히므로 지웠다. 바람 마법 「각성」은 나중.
-- **피곤함을 푸는 음료**(Q53 답 2026-11-18, 계획 — 코드 없음): 피곤함은 잠 말고는 거점에서 만든 커피 · 에너지 드링크로만 푼다(인챈트 · 장신구 · 마법은 안 됨). 만들 때는 음식과 같은 길로 — 아이템 표 `Content/Grimoire/Data/Items.csv` 에 「피곤함 회복량」 열을 더하고(`HungerRestore` 옆), 먹기 처리에서 `Survival.Fatigue` 를 깎는다. 연달아 마시면 줄어드는 규칙의 수치는 `[/Script/Grimoire.GrimSurvivalSettings]` 의 `Fatigue` 묶음에 둔다. 이름 · 수치는 미결 Q164 — [생존 — 피곤함을 푸는 법](../spec/survival#피곤함을-푸는-법-—-잠과-깨는-음료-q53).
+- **피곤함을 푸는 음료**(Q53 · Q164 — 2026-11-30 구현): 피곤함은 잠 말고는 거점에서 만든 깨움차 · 각성 강장제로만 푼다(인챈트 · 장신구 · 마법은 안 됨) — [생존 — 피곤함을 푸는 법](../spec/survival#피곤함을-푸는-법-—-잠과-깨는-음료-q53).
+  - **데이터**: 음료는 아이템 표의 음식 행(`WakeTea` · `WakeTonic` — Kind `Food`, 묶음 `Drink`, 배고픔 2 · 5)이고, 피곤함 회복 · 하루 제한은 `[/Script/Grimoire.GrimSurvivalSettings]` 의 `+FatigueDrinks=(ItemId,FatigueRestore,DailyLimit)` 줄(`FGrimFatigueDrink` — 깨움차 25 · 2잔, 강장제 50 · 1잔)에 둔다. 아이템 표에 열을 더하지 않은 까닭: 다른 갈래가 같은 표의 모든 줄을 고치고 있어 열을 더하면 합칠 때 줄마다 부딪힌다 — 생존 규칙(회복 · 하루 제한)은 생존 설정에 두는 편이 맞기도 하다. 만드는 길(깨움콩 · 볶은 깨움콩 · 꿀 · 조리법 · 작물)은 `Items.csv` · `Recipes.csv` · `Crops.csv` 에 줄로 더했다.
+  - **마시기(서버)**: 가방 사용 → `UGrimInventoryComponent::EatFood` 가 `UGrimSurvivalSettings::FindFatigueDrink(아이템 ID)` 로 음료인지 보고 `UGrimSurvivalComponent::TryDrinkFatigueDrink` 를 먼저 부른다. 오늘 제한 안이면 피곤함 기본값을 `FatigueRestore` 만큼 깎고(0 아래로 안 감, 탈진 중에도) 한 잔을 적는다 → 보통 먹기(배고픔 · 아이템 하나 줄임) → 알림 `Drank`(Count = 오늘 몇 잔째) — 「깨움차 을(를) 마셨다 — 피곤함이 25 풀렸다(오늘 1/2잔)」. 제한에 걸리면 **아무것도 바꾸지 않고**(아이템 · 피곤함 그대로) 알림 `DailyLimitReached`(Count = 제한) — 「… 오늘 2잔을 다 마셨다 — 더 마셔도 듣지 않는다. 날이 바뀌면 다시 마실 수 있다(피곤함은 잠으로)」, 사용 결과 `CannotUse`. 지침 · 탈진 태그는 다음 생존 틱(1초)에 풀린다. 가방 설명에 「피곤함 -25 · 하루 2잔까지」.
+  - **하루 기록**: `FGrimDailyUseLog`(`Survival/GrimSurvivalModel.h` — 게임 날짜 + 아이템 ID 별 잔 수). 날짜는 `UGrimTimeOfDaySubsystem::GetDayIndex`(누적 일수의 정수부 — **자정**에 바뀐다). 기록한 날짜와 오늘이 다르면 0 으로 보고, 다음에 적을 때 비운다 — 밤을 자서 건너뛰면 자정을 지나니 아침엔 다시 마신다. 서버만 들고(복제 안 함 — 알림이 잔 수를 알려 준다) 세이브 `Survival.Vitals` v3 에 남는다. 사람마다 따로.
+  - 확인: `Grimoire.Survival.Drink.DailyLog`(순수 기록 · ini 값 · 아이템 · 조리법), `Grimoire.Survival.Drink.Use`(가방에서 마시기 · 제한 · 날짜 바뀜 · 세이브 v3 · v2 읽기), [QA-SUR-039 ~ 041](../qa/survival).
 
 ## 질병
 
@@ -146,6 +151,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - 날것(`bRaw`)이면 배탈 굴림: 표의 `DiseaseChance`(음수면 `Disease.RawFoodStomachChance` 30%) × (1 − `DiseaseResist`/100) → `ApplyDisease(Stomach)`. 굴림은 아이템 쪽이 하고 생존 쪽은 `ApplyDisease` 만 부른다(아이템마다 확률이 달라서 — `NotifyFoodEaten(bRaw)` 은 콘솔 `EatRaw` 용으로 남는다).
 - 버프(`BuffSeconds` > 0): `UGrimFoodBuffEffect`(지속형, SetByCaller 시간 · 추위 · 더위 · 질병 저항, 태그 `Status.Buff.Food`). 새로 먹으면 전 버프를 떼고 다시 건다(겹치지 않음). 스튜 = 추위 저항 +1 · 5분.
 - 하나 소모 → 퀘스트 `Food.Eaten` → 소유 클라이언트에 알림(「배탈이 났다!」).
+- **물약**(Q231 — 종류 `Potion`, 연금 솥 `AGrimCauldron` 에서 달인다): 같은 길로 마신다(`DrinkPotion`). HP 회복은 같은 생존 틱 GE 의 SetByCaller `Survival.Health` = 표의 `HealthRestore`(최대 HP 로 자름), 버프는 음식 버프와 같은 GE(겹치지 않고 바꿔 건다 — 체온 물약을 마시면 스튜의 추위 저항이 빠진다), `bCuresDisease` 면 `CureAllDiseases`(배탈 · 감기 · 열병). 쓰러져 있으면 마시지 못한다(일으키기는 아래 「쓰러짐」). 퀘스트 `Potion.Drunk`.
 
 ### 요리 (R16 — 불 자극)
 
@@ -171,12 +177,12 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 - `Health ≤ 0`(어트리뷰트 변화 · 틱) → `Status.Downed` `DownedSeconds`(60초), 진행 중 능력 취소, 이동 ×0.25, HP 회복 · 피해 멈춤. 남은 시간은 `GetDownedSecondsRemaining()`(복제).
 - 그 안에 `Revive()` → MaxHealth × 0.3 으로 일어난다. 지금은 콘솔 `grim.Survival.Revive` — 동료의 빛 마법 치료가 생기면 그쪽이 부른다.
-- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 `GameMode->FindPlayerStart`. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
+- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 `GameMode->FindPlayerStart`(처음 났던 PlayerStart — L_OpenBeta 는 4층 탑 방, [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
 - 거점 핵 · 마법탑 부활 지점 고르기는 거점 시스템 뒤.
 
 ## 세이브
 
-`UGrimSurvivalComponent` 가 `IGrimSaveParticipant`(`Source/Grimoire/Core/GrimSaveTypes.h`) — Player 범위 `Survival.Vitals` v2: HP · 최대 HP · 배고픔 · 체온 · 피곤함 · 질병 저항(기본값), 질병 남은 시간(배탈 · 감기 · 열병), 체온 질병 시계(추위 · 더위), 부활 지점. v1(열병 없음 · 젖은 채 추운 누적)도 읽는다 — 옛 누적은 뜻이 달라 버린다. 잠 · 쓰러짐은 저장하지 않는다(다시 들어오면 깨어 있다).
+`UGrimSurvivalComponent` 가 `IGrimSaveParticipant`(`Source/Grimoire/Core/GrimSaveTypes.h`) — Player 범위 `Survival.Vitals` v3: HP · 최대 HP · 배고픔 · 체온 · 피곤함 · 질병 저항(기본값), 질병 남은 시간(배탈 · 감기 · 열병), 체온 질병 시계(추위 · 더위), 부활 지점, 피곤함 음료 하루 기록(v3 — 날짜 · 잔 수, Q164). v2(음료 기록 없음) · v1(열병 없음 · 젖은 채 추운 누적)도 읽는다 — 옛 누적은 뜻이 달라 버린다. 잠 · 쓰러짐은 저장하지 않는다(다시 들어오면 깨어 있다).
 
 ## 슈퍼치트
 

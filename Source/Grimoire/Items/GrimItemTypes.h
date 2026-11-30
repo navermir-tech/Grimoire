@@ -22,6 +22,8 @@ enum class EGrimItemKind : uint8
 	Equipment,
 	/** 씨앗(M4) — 밭에 F 로 심는다(Crops.csv 의 SeedItem) */
 	Seed,
+	/** 물약(Q231) — 쓰면 마신다: HP 회복(HealthRestore) · 버프(Buff*) · 질병 낫기(bCuresDisease). 연금 솥(AGrimCauldron)에서 달인다 */
+	Potion,
 };
 
 /** 땅에 떨어진 모양(엔진 기본 도형 — 아트 전 임시) */
@@ -91,6 +93,16 @@ struct GRIMOIRE_API FGrimItemRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Food")
 	float BuffDiseaseResist = 0.f;
 
+	// ── 물약(Q231 — 음식 · 물약 공통으로 읽는다) ──
+
+	/** 마시면(먹으면) HP 를 이만큼 채운다(최대 HP 를 넘지 않는다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Potion")
+	float HealthRestore = 0.f;
+
+	/** 마시면(먹으면) 걸린 질병(배탈 · 감기 · 열병)을 모두 낫게 한다 — 해독 물약 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Potion")
+	bool bCuresDisease = false;
+
 	// ── 요리(R16 — 불 자극을 받으면 익는다) ──
 
 	/** 익으면 바뀌는 아이템 ID. 비우면 익지 않는다 */
@@ -129,7 +141,7 @@ struct GRIMOIRE_API FGrimRecipeRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Recipe")
 	FString DisplayName;
 
-	/** 어느 시설에서(AGrimCookingPot::StationId) */
+	/** 어느 시설에서(AGrimCookingPot::StationId — 냄비 CookingPot · 연금 솥 Cauldron · 작업대 Workbench) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Recipe")
 	FName Station = TEXT("CookingPot");
 
@@ -204,8 +216,9 @@ struct GRIMOIRE_API FGrimItemDefinition
 
 	bool IsInGroup(FName Group) const { return Groups.Contains(Group); }
 	bool IsFood() const { return Row.Kind == EGrimItemKind::Food; }
-	/** 「사용」으로 무언가 일어나는 종류: 음식(먹기) · 스킬북(읽기) · 장비(입기). UGrimInventoryComponent::UseItem 의 분기와 맞춘다. */
-	bool IsUsable() const { return Row.Kind == EGrimItemKind::Food || Row.Kind == EGrimItemKind::Skillbook || Row.Kind == EGrimItemKind::Equipment; }
+	bool IsPotion() const { return Row.Kind == EGrimItemKind::Potion; }
+	/** 「사용」으로 무언가 일어나는 종류: 음식(먹기) · 물약(마시기) · 스킬북(읽기) · 장비(입기). UGrimInventoryComponent::UseItem 의 분기와 맞춘다. */
+	bool IsUsable() const { return IsFood() || IsPotion() || Row.Kind == EGrimItemKind::Skillbook || Row.Kind == EGrimItemKind::Equipment; }
 	bool IsCookable() const { return !Row.CookResult.IsNone() && Row.CookSeconds > 0.f; }
 	int32 GetMaxStack() const { return FMath::Max(1, Row.MaxStack); }
 	FText GetDisplayName() const;
@@ -311,6 +324,9 @@ namespace GrimItemEvents
 	GRIMOIRE_API extern const FName CookingIngredientsAdded; // Cooking.IngredientsAdded
 	GRIMOIRE_API extern const FName CookingCompleted;     // Cooking.Completed
 	GRIMOIRE_API extern const FName FoodCooked;           // Cooking.Cooked(바닥 · 불 위에서 익음 — 튜토리얼에는 없음)
+	GRIMOIRE_API extern const FName PotionDrunk;          // Potion.Drunk(물약을 마심 — Q231)
+	GRIMOIRE_API extern const FName AlchemyIngredientsAdded; // Alchemy.IngredientsAdded(연금 솥에 재료)
+	GRIMOIRE_API extern const FName AlchemyCompleted;     // Alchemy.Completed(연금 솥 완성 — 넣은 사람들)
 
 	/** Item.Obtained.<IdOrGroup> */
 	GRIMOIRE_API FName Obtained(FName IdOrGroup);

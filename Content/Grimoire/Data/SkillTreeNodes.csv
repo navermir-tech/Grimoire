@@ -17,10 +17,10 @@ Mana.Status,Normal,Mana,Status,마나 순환,마나 회복 +10%,6,1,Mana.Power,1
 Mana.Interaction,Normal,Mana,Interaction,깊은 그릇,최대 마나 +15,5,2,Mana.Efficiency,1,2,MaxMana=+15
 Mana.Survival,Normal,Mana,Survival,배움의 기쁨,숙련도 경험 +10%,6,2,Mana.Status,1,2,Mana.ProficiencyXP=+10
 Mana.Trait,Normal,Mana,Trait,피의 대가,[특성] 마나가 모자라면 한 번은 HP 로 대신 낸다,5.5,3,Mana.Interaction|Mana.Survival,2,4,Mana.Trait.BloodCast=+1
-Wand.Power,Normal,Wand,Power,완드 다루기,시전 속도 +3%,8,0,,1,1,CastSpeedScale=*1.03
+Wand.Power,Normal,Wand,Power,완드 다루기,시전 속도 +3%(시전 시간이 있는 마법),8,0,,1,1,CastSpeedScale=*1.03
 Wand.Efficiency,Normal,Wand,Efficiency,가벼운 걸음,이동 속도 +3%,7.5,1,Wand.Power,1,1,MoveSpeedScale=*1.03
 Wand.Status,Normal,Wand,Status,정밀 조준,조준 보정 +10%,8.5,1,Wand.Power,1,1,Wand.AimAssist=+10
-Wand.Interaction,Normal,Wand,Interaction,빠른 손,시전 속도 +3%,7.5,2,Wand.Efficiency,1,2,CastSpeedScale=*1.03
+Wand.Interaction,Normal,Wand,Interaction,빠른 손,시전 속도 +3%(시전 시간이 있는 마법),7.5,2,Wand.Efficiency,1,2,CastSpeedScale=*1.03
 Wand.Survival,Normal,Wand,Survival,완드 손질,완드 내구도 소모 -10%,8.5,2,Wand.Status,1,2,Wand.Durability=-10
 Wand.Trait,Normal,Wand,Trait,완드 공명,[특성] 완드 보정이 1.5배,8,3,Wand.Interaction|Wand.Survival,2,4,Wand.Trait.Resonance=+1
 Water.Power,Elemental,Water,Power,물 위력,물 속성 마법 위력 +5%,0.5,0,,1,1,Water.Power=+5

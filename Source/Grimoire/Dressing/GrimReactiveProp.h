@@ -18,7 +18,9 @@ struct FGrimReactivePropRow;
  * - 서버 권위: 상태 · 보상 · 옮겨 가기 · 수집 기록은 서버만 바꾼다. 상태는 FastArray 로, 수집 기록 · 위치는 액터 복제로 간다.
  * - 평소 휴면(DORM_DormantAll), 틱 없음 — 튀어 오르는 연출(KickState) 동안만 틱을 켠다.
  * - 수집품(JournalId)은 F 로 사람마다 한 번 줍는다(IGrimInteractable) — 주운 사람에게만 사라진다.
- * - 세이브: 상태는 상태 컴포넌트가(지속 상태만), 수집 기록 · 날려 간 자리는 이 액터가(World 「Dressing.Prop.<이름>」 v1).
+ * - 공격 채집(Q151): 보상은 땅에 떨어지고(RewardScatter 로 흩어) 가까이 가면 저절로 줍는다 — 그 상태를 만든 자극의 시전자에게 잠깐 우선권.
+ * - 다시 나기(Q153): ResetRule=Respawn 이면 처음과 달라진 뒤 게임 ResourceRespawnGameDays 일(시 바뀔 때마다 본다).
+ * - 세이브: 상태는 상태 컴포넌트가(지속 상태만), 수집 기록 · 날려 간 자리 · 재생 일은 이 액터가(World 「Dressing.Prop.<이름>」 v2).
  */
 UCLASS()
 class GRIMOIRE_API AGrimReactiveProp : public AGrimElementalObject, public IGrimInteractable, public IGrimSaveParticipant
@@ -44,8 +46,8 @@ public:
 	// IGrimSaveParticipant
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::World; }
 	virtual FName GetSaveId() const override;
-	virtual int32 GetSaveVersion() const override { return 1; }
-	/** v1: TArray<FString> 주운 사람, bool 날려 감, FTransform 자리 */
+	virtual int32 GetSaveVersion() const override { return 2; }
+	/** v2: TArray<FString> 주운 사람, bool 날려 감, FTransform 자리, double 재생 일(Respawn — 절대 게임 일, 음수 = 없음). v1 은 재생 일이 없다 */
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 
@@ -84,6 +86,19 @@ public:
 
 	/** 서버: 보상 굴림에 쓸 난수 시드 고정(테스트) */
 	void SetRewardSeed(int32 Seed) { RewardStream.Initialize(Seed); }
+
+	/** 서버: 다시 나는 게임 누적 일(ResetRule=Respawn — Q153). 음수 = 처음 상태라 기다릴 것 없음 */
+	double GetRespawnDay() const { return RespawnDay; }
+
+	/** 서버: NowDay 가 재생 일을 넘었으면 처음 상태로(시 바뀜 · 테스트). 되돌렸으면 true */
+	bool RespawnIfDue(double NowDay);
+
+	/** 서버: 시가 바뀌면(UGrimTimeOfDaySubsystem::OnHourChanged) — Respawn 행만 묶는다 */
+	UFUNCTION()
+	void HandleHourChanged(int32 Hour);
+
+	/** 자극의 시전자 → 줍기 우선권 키(PlayerId). 폰 · 투사체(Instigator) · 그 밖은 빈 키 */
+	static FString ResolveInstigatorKey(const AActor* Instigator);
 
 protected:
 	/** ReactiveProps.csv 행 이름 */
@@ -140,4 +155,7 @@ private:
 	bool bDrifted = false;
 	bool bBoundDawn = false;
 	bool bBoundDayNight = false;
+	bool bBoundHour = false;
+	/** 서버 전용(세이브됨): 다시 나는 게임 누적 일 */
+	double RespawnDay = -1.0;
 };

@@ -127,9 +127,9 @@ float UGrimSpellAbility::GetEffectiveManaCost(const UGrimSpellDefinition* Defini
 	return Definition ? GrimMagicMath::CalcManaCost(Definition->ManaCost, Wand ? Wand->GetManaEfficiency() : 0.f) * FMath::Max(ProficiencyMultiplier, 0.f) : 0.f;
 }
 
-float UGrimSpellAbility::GetEffectiveCooldown(const UGrimSpellDefinition* Definition, const AGrimWand* Wand, float ProficiencyMultiplier)
+float UGrimSpellAbility::GetEffectiveCooldown(const UGrimSpellDefinition* Definition, float ProficiencyMultiplier)
 {
-	return Definition ? GrimMagicMath::CalcCooldown(Definition->Cooldown * FMath::Max(ProficiencyMultiplier, 0.f), Wand ? Wand->GetCastSpeed() : 1.f) : 0.f;
+	return Definition ? GrimMagicMath::CalcCooldown(Definition->Cooldown, ProficiencyMultiplier) : 0.f;
 }
 
 namespace GrimSpellAbilityCasterLocal // 유니티 빌드에서 다른 파일과 부딪히지 않게
@@ -163,8 +163,22 @@ FGrimProficiencyMultipliers UGrimSpellAbility::GetCasterMultipliers(const UGrimS
 	Result.ManaCost *= FMath::Max(0.f, ReadAttributeByName(ASC, Settings->ManaCostScaleAttribute, 1.f));
 	// 격 차이 마나 효율(Q122) — 숙련도 배율과 곱으로 쌓인다.
 	Result.ManaCost *= GetCircleManaMultiplier(Definition, ASC);
-	Result.Cooldown /= FMath::Max(KINDA_SMALL_NUMBER, ReadAttributeByName(ASC, Settings->CastSpeedScaleAttribute, 1.f));
+	// 쿨다운은 숙련도 배율 그대로 — 시전 속도(CastSpeedScale)는 시전 시간에만 건다(Q166, GetCasterCastSpeed).
 	return Result;
+}
+
+float UGrimSpellAbility::GetCasterCastSpeed(const UAbilitySystemComponent* ASC)
+{
+	using namespace GrimSpellAbilityCasterLocal;
+	float Speed = FMath::Max(0.f, ReadAttributeByName(ASC, UGrimSpellbookSettings::Get()->CastSpeedScaleAttribute, 1.f));
+	// 빈 · 부러진 완드 칸이면 마법을 못 쓰니 완드 보정도 없다.
+	const UGrimSpellbookComponent* Spellbook = UGrimSpellbookComponent::FindForASC(ASC);
+	const AGrimWand* Wand = Spellbook && !IsWandMissing(ASC) && !IsWandBroken(ASC) ? Spellbook->GetWand() : nullptr;
+	if (Wand)
+	{
+		Speed *= FMath::Max(0.f, Wand->GetCastSpeed());
+	}
+	return Speed;
 }
 
 int32 UGrimSpellAbility::GetCasterCircle(const UAbilitySystemComponent* ASC)
@@ -399,7 +413,7 @@ bool UGrimSpellAbility::CheckCooldown(const FGameplayAbilitySpecHandle Handle, c
 void UGrimSpellAbility::ApplyCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo) const
 {
 	const UGrimSpellDefinition* Definition = GetSpellDefinition(Handle, ActorInfo);
-	const float Duration = GetEffectiveCooldown(Definition, GetWand(ActorInfo), GetCasterMultipliers(Definition, ActorInfo->AbilitySystemComponent.Get()).Cooldown);
+	const float Duration = GetEffectiveCooldown(Definition, GetCasterMultipliers(Definition, ActorInfo->AbilitySystemComponent.Get()).Cooldown);
 	if (!Definition || Duration <= 0.f || !Definition->CooldownTag.IsValid())
 	{
 		return;
@@ -1247,9 +1261,17 @@ float UGrimSpellAbility::GetCastTime(const UGrimSpellDefinition* Definition, con
 	{
 		return 0.f;
 	}
+	const FGrimSurvivalRules& Rules = UGrimSurvivalSettings::GetRules();
+	// 「시전 시간이 있는 마법」의 기준은 하나 — 지침 문턱(TiredCastTimeMinSeconds)과 같은 값을 시전 속도에도 쓴다.
+	const float MinCastTime = Rules.Fatigue.TiredCastTimeMinSeconds;
 	const float Fatigue = ASC && ASC->HasAttributeSetForAttribute(UGrimVitalAttributeSet::GetFatigueAttribute())
 		? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetFatigueAttribute()) : 0.f;
-	return FGrimSurvivalModel::ComputeTiredCastTime(Definition->CastWindup, Fatigue, UGrimSurvivalSettings::GetRules());
+	const float Tired = FGrimSurvivalModel::ComputeTiredCastTime(Definition->CastWindup, Fatigue, Rules);
+	if (Definition->CastWindup < MinCastTime)
+	{
+		return Tired; // 즉발 — 시전 속도 · 지침 모두 그대로
+	}
+	return GrimMagicMath::CalcCastTime(Tired, GetCasterCastSpeed(ASC), MinCastTime);
 }
 
 bool UGrimSpellAbility::RollTiredMiss(const UAbilitySystemComponent* SourceASC, const UAbilitySystemComponent* TargetASC, float Roll)

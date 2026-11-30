@@ -55,7 +55,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Wand", meta = (ClampMin = "0", ClampMax = "1"))
 	float ManaEfficiency = 0.f;
 
-	/** 시전 속도 배율. 쿨다운을 나눈다. */
+	/** 시전 속도 배율. 시전 시간이 있는 마법의 시전 시간을 나눈다 — 즉발 · 쿨다운엔 걸리지 않는다(Q166). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Wand", meta = (ClampMin = "0.1"))
 	float CastSpeed = 1.f;
 };

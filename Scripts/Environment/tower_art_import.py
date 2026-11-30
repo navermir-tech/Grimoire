@@ -133,7 +133,13 @@ def _tex_param(m, name, tex, sampler, uv, x, y):
     return n
 
 
+MOSS_TEX_PATH = "/Game/Fab/Megascans/Surfaces/Mossy_Forest_Floor_vfylbge/Medium/vfylbge_tier_2/Textures/T_vfylbge_2K_B"
+MOSS_TEX = None
+
+
 def make_master(tex):
+    global MOSS_TEX
+    MOSS_TEX = unreal.load_asset(MOSS_TEX_PATH) or tex["T_GrimEnv_Leaf_BC"]
     path = MAT_DIR + "/M_GrimEnv_Master"
     if eal.does_asset_exist(path):
         m = eal.load_asset(path)
@@ -187,7 +193,22 @@ def make_master(tex):
     moss_mask = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, up_ramp, macro, X2 + 1000, 1500, b_out="B"), _scalar(m, "MossAmount", 0.0, X2 + 800, 1650), X2 + 1200, 1500)
     moss_sat = _expr(m, unreal.MaterialExpressionSaturate, X2 + 1400, 1500)
     _connect(moss_mask, "", moss_sat, "")
-    col_moss = _lerp(m, col, _vector(m, "MossColor", (0.20, 0.30, 0.10), X2 + 1400, 1300), moss_sat, X2 + 1600, -300)
+    # 이끼 색: 스캔 이끼 텍스처(Megascans Mossy Forest Floor, 로컬 팩 — docs/art/credits.md) × MossColor 밝기, 월드 XY 3 m 타일
+    mxy = _bin(m, unreal.MaterialExpressionDivide, wxy, _scalar(m, "MossScale", 300.0, X2 + 600, 1900), X2 + 800, 1900)
+    moss_tex = _tex_param(m, "MossTex", MOSS_TEX, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, mxy, X2 + 1000, 1900)
+    moss_col = _bin(m, unreal.MaterialExpressionMultiply, _mask(m, moss_tex, "rgb", X2 + 1200, 1900), _vector(m, "MossColor", (1.0, 1.0, 1.0), X2 + 1200, 2020), X2 + 1400, 1900)
+    col_moss0 = _lerp(m, col, moss_col, moss_sat, X2 + 1600, -300)
+    # 아래쪽 때 · 이끼(3판 아트 톤): 메시 원점(탑 · 소품 밑동)에서 GrimeHeight m 까지 어두운 때 + 큰 무늬 B 자리엔 이끼
+    opos = _expr(m, unreal.MaterialExpressionObjectPositionWS, X2, 2200)
+    hgt = _bin(m, unreal.MaterialExpressionDivide, _bin(m, unreal.MaterialExpressionSubtract, _mask(m, wp, "b", X2, 2100), _mask(m, opos, "b", X2 + 200, 2200), X2 + 400, 2150),
+               _bin(m, unreal.MaterialExpressionMultiply, _scalar(m, "GrimeHeight", 3.5, X2 + 400, 2300), _const(m, 100.0, X2 + 400, 2400), X2 + 600, 2300), X2 + 800, 2150)
+    g0 = _expr(m, unreal.MaterialExpressionSaturate, X2 + 1000, 2150)
+    _connect(_bin(m, unreal.MaterialExpressionSubtract, _const(m, 1.0, X2 + 800, 2300), hgt, X2 + 900, 2250), "", g0, "")
+    grime = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, g0, g0, X2 + 1100, 2150), _scalar(m, "GrimeAmount", 0.0, X2 + 1100, 2300), X2 + 1200, 2150)
+    col_dirty = _bin(m, unreal.MaterialExpressionMultiply, col_moss0, _vector(m, "GrimeColor", (0.55, 0.52, 0.46), X2 + 1400, 2300), X2 + 1600, 2200)
+    col_g = _lerp(m, col_moss0, col_dirty, grime, X2 + 1700, -200)
+    moss_low = _bin(m, unreal.MaterialExpressionMultiply, grime, macro, X2 + 1500, 2400, b_out="B")
+    col_moss = _lerp(m, col_g, moss_col, moss_low, X2 + 1800, -200)
     # AO 색: 오목한 곳을 검정이 아니라 푸른 그늘로(Painterly — 따뜻한 빛 · 푸른 그림자)
     ao_tint = _lerp(m, _vector(m, "AOTint", (0.62, 0.66, 0.82), X2 + 1600, 400), _const(m, 1.0, X2 + 1600, 520), orm, X2 + 1800, 400, alpha_out="R")
     final_col = _bin(m, unreal.MaterialExpressionMultiply, col_moss, ao_tint, X2 + 2000, -300)
@@ -219,8 +240,8 @@ def make_master(tex):
 
 # 슬롯 이름 → (텍스처 세트, 파라미터). 색은 콘셉트 tower-exterior: 양피지색 돌 · 남색 슬레이트 · 놋쇠 · 잉크빛 창틀
 MATERIALS = {
-    "Stone": ("Stone", dict(Tint=(0.90, 0.77, 0.58), VariationAmount=0.2, MossAmount=0.6, MacroStrength=0.35, NormalStrength=1.4)),
-    "StoneDark": ("Stone", dict(Tint=(0.60, 0.55, 0.48), VariationAmount=0.16, MossAmount=0.8, MacroStrength=0.35, NormalStrength=1.4)),
+    "Stone": ("Stone", dict(Tint=(0.90, 0.77, 0.58), VariationAmount=0.2, MossAmount=0.6, MacroStrength=0.4, NormalStrength=1.4, GrimeAmount=0.75, GrimeHeight=4.0, MossColor=(0.85, 0.95, 0.7))),
+    "StoneDark": ("Stone", dict(Tint=(0.60, 0.55, 0.48), VariationAmount=0.16, MossAmount=0.8, MacroStrength=0.4, NormalStrength=1.4, GrimeAmount=0.8, GrimeHeight=4.0, MossColor=(0.85, 0.95, 0.7))),
     "Flagstone": ("Stone", dict(Tint=(0.70, 0.65, 0.57), VariationAmount=0.24, MossAmount=0.0, MacroStrength=0.4, RoughnessScale=0.95, NormalStrength=1.3)),
     "Slate": ("Slate", dict(Tint=(0.27, 0.33, 0.70), VariationAmount=0.12, MossAmount=0.25, MacroStrength=0.2, UVScale=1.0)),
     "Wood": ("Wood", dict(Tint=(1.0, 0.92, 0.86), VariationAmount=0.14, MacroStrength=0.1)),
@@ -361,11 +382,52 @@ def make_glass_clear():
     return m
 
 
+def make_light_shaft():
+    """3판 무드 조명: 창 · 천창 빛줄기 판(덧셈 · 빛 안 받음 · 양면). 세기 = 정점 색(키트가 끝으로 갈수록 옅게 칠함),
+    벽 · 바닥과 만나는 곳은 깊이 흐림, 카메라가 판을 지나갈 때는 가까이서 사라진다. 슬롯 LightShaft"""
+    path = MAT_DIR + "/M_GrimEnv_LightShaft"
+    m = eal.load_asset(path) if eal.does_asset_exist(path) else asset_tools.create_asset("M_GrimEnv_LightShaft", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -700, 0)
+    gain = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, 160)
+    gain.set_editor_property("parameter_name", "Intensity")
+    gain.set_editor_property("default_value", 2.0)
+    mul1 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -480, 40)
+    mel.connect_material_expressions(vc, "", mul1, "A")
+    mel.connect_material_expressions(gain, "", mul1, "B")
+    df = mel.create_material_expression(m, unreal.MaterialExpressionDepthFade, -480, 220)
+    df.set_editor_property("fade_distance_default", 120.0)
+    # 카메라 가까이서 사라지기: 픽셀 깊이(cm)를 400 cm 에 걸쳐 0 → 1 (판을 지나갈 때 벽처럼 보이지 않게)
+    pd = mel.create_material_expression(m, unreal.MaterialExpressionPixelDepth, -700, 360)
+    cdf0 = mel.create_material_expression(m, unreal.MaterialExpressionDivide, -560, 360)
+    mel.connect_material_expressions(pd, "", cdf0, "A")
+    k400 = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -700, 460)
+    k400.set_editor_property("r", 400.0)
+    mel.connect_material_expressions(k400, "", cdf0, "B")
+    cdf = mel.create_material_expression(m, unreal.MaterialExpressionSaturate, -480, 360)
+    mel.connect_material_expressions(cdf0, "", cdf, "")
+    mul2 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -280, 120)
+    mel.connect_material_expressions(mul1, "", mul2, "A")
+    mel.connect_material_expressions(df, "", mul2, "B")
+    mul3 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -120, 200)
+    mel.connect_material_expressions(mul2, "", mul3, "A")
+    mel.connect_material_expressions(cdf, "", mul3, "B")
+    mel.connect_material_property(mul3, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    log("빛줄기 M_GrimEnv_LightShaft")
+    return m
+
+
 tex = import_textures()
 master = make_master(tex)
 mis = make_instances(master, tex)
 if TOWER2:
     mis["GlassClear"] = make_glass_clear()
+    mis["LightShaft"] = make_light_shaft()
 if os.environ.get("GRIM_TOWER_SKIP_MESH") != "1":
     count = 0
     for name, src in sorted(kit_sources().items()):

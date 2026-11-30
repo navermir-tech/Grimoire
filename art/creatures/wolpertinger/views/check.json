@@ -1,0 +1,61 @@
+{
+  "sheet": "wolpertinger-sheet.png",
+  "background": [
+    181,
+    181,
+    180
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 331,
+      "scale": 0.973,
+      "w": 188,
+      "h": 322,
+      "bottom": 414
+    },
+    "left": {
+      "raw_h": 314,
+      "scale": 1.025,
+      "w": 639,
+      "h": 322,
+      "bottom": 411
+    },
+    "back": {
+      "raw_h": 329,
+      "scale": 0.979,
+      "w": 191,
+      "h": 322,
+      "bottom": 412
+    },
+    "right": {
+      "raw_h": 263,
+      "scale": 1.224,
+      "w": 590,
+      "h": 322,
+      "bottom": 349
+    },
+    "q-front": {
+      "raw_h": 289,
+      "scale": 1.114,
+      "w": 489,
+      "h": 322,
+      "bottom": 364
+    },
+    "q-back": {
+      "raw_h": 284,
+      "scale": 1.134,
+      "w": 471,
+      "h": 322,
+      "bottom": 360
+    }
+  },
+  "check": {
+    "height_spread": 0.259,
+    "front_back_width": -0.016,
+    "side_width": 0.083,
+    "ground_spread_px": 65,
+    "left_right_iou": 0.804,
+    "cell_fallback_rows": []
+  }
+}

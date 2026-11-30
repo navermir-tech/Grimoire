@@ -40,3 +40,13 @@
 - Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
 
 <!-- credits:end -->
+
+## 스캔 재질 · 무료 팩(Fab Standard — 표기 의무 없음, 기록만)
+
+[아트 방향 「예외 — 표면 재질」](../spec/art-direction#리소스-만드는-길-—-자체-제작-gpt-·-tripo-·-블렌더)(2026-11-30)에 따라 빌려 쓰는 표면 재질 · 바닥 소품. 표기 의무는 없지만 어디서 왔는지 남긴다. 팩은 로컬에만 두고 레벨이 쓰는 파일만 `git add -f`([마켓 에셋](../dev/market-assets)).
+
+| 에셋 | 출처 · 라이선스 | 어디에 | 고친 점 | 확인 |
+|---|---|---|---|---|
+| Quixel Megascans 「Mossy Forest Floor」(`/Game/Fab/Megascans/Surfaces/Mossy_Forest_Floor_vfylbge`, 2K 색) | Fab 무료 · Fab Standard License | 마스터 재질 `M_GrimEnv_Master` 의 이끼 색(`MossTex` — 위를 보는 면 · 탑 밑동 때 띠) | 색은 `MossColor` 로 곱해 묶는다. 원본 파일 그대로 | 2026-11-30 — `docs/dev/market-assets.md` 받은 팩 표(Fab 무료, Fab Std) |
+| StyleHex Studio 무료 팩 3(Forest Sample · Grass Flowers Foliage · Rocks and Stones) | Fab 무료 · Fab Standard License | 마탑 둘레 · 앞마당 바닥 겹(풀 · 꽃 · 작은 풀 · 길 가장자리 돌 · 자갈 — `Scripts/Tutorial/tower_yard_ground.py`) | 원본 그대로(폴리지 타입만 우리 것 `FT_TowerYard_*`) | 2026-11-30 — `docs/art/fab-free-assets.md` |
+

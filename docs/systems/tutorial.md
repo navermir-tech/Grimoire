@@ -50,6 +50,7 @@
 | `Creature.Weakened.Small` | 마지막으로 때린 플레이어, 생물 체력 30% 이하 — `AGrimCreature`(`WeakenedEventPrefix`) | 있음(M3 갈래 C) |
 | `Creature.Tamed.Small` | 파크툼(길들이기) 성공 — `UGrimTamingSubsystem`(`TamedEventPrefix`) | 있음(M3 갈래 C) |
 | `Cooking.IngredientsAdded` · `Cooking.Completed` · `Food.Eaten` | 아궁이 위 냄비(`Tut_CookingPot`, `AGrimCookingPot`)에 재료를 넣음 · 요리 완성(넣은 사람들) · 음식을 먹음 | 있음(갈래 I) |
+| `Alchemy.IngredientsAdded` · `Alchemy.Completed` · `Potion.Drunk` | 연금 솥(`AGrimCauldron`, Q231)에 약초를 넣음 · 물약 완성(넣은 사람들) · 물약을 마심. 튜토리얼 요리 단계(`Cooking.*`)와 섞이지 않게 이름을 나눴다 | 있음(쓰는 퀘스트는 아직 없음) |
 | `Base.Founded` | 거점 핵으로 첫 거점을 세움 | 미구현(M4) |
 
 없는 신호는 콘솔 `Grim.Quest.At <초> Event <ID>` 로 채운다.
@@ -60,12 +61,12 @@
 
 | 단계 | 할 일 | 목표 | 판정 |
 |---|---|---|---|
-| 0 | 스승에게 말 걸기(완드) | TalkToNpc Master | 진짜 |
+| 0 | (4층 「내 방」에서 깨어) 대계단으로 1층 홀에 내려가 스승에게 말 걸기(완드) | TalkToNpc Master | 진짜 |
 | 1 | 가방 열기 · 기본 공격 스킬북 사용 | Event `UI.Inventory.Opened`(가방 화면을 열면 소유 클라이언트가 서버로 알림) + KnowSpell BasicAttack (Give → 가방) | 진짜 |
 | 2 | 수련실 과녁을 기본 공격으로 부수기 | BreakTarget Tut_TrainingTarget(과녁 `HitsToBreak` = 3) | 진짜 |
 | 3 | 스승에게 | TalkToNpc | 진짜 |
 | 4 | 플라미스 · 아쿠엘 · 벤투스 스킬북 읽기 | KnowSpell × 3 (Give) | 진짜 |
-| 5~7 | 양초 켜기 → 벤투스로 키우기(세기 2) → 아쿠엘로 끄기(꺼짐 + 젖음) | ElementalState Tut_Candle | 진짜 |
+| 5~7 | 1층 「시작 방」 탁자의 양초 켜기 → 벤투스로 키우기(세기 2) → 아쿠엘로 끄기(꺼짐 + 젖음) | ElementalState Tut_Candle | 진짜 |
 | 8 | 홀 화단 작물 셋에 물 | ElementalState Tut_Crop State.Wet × 3 | 진짜(작물 자리 — 작물 M4) |
 | 9 | 앞마당으로 | ReachLocation Tut_Yard | 진짜 |
 | 10 · 11 | 소형 생물 사냥 · 고기 줍기 | Event | 진짜 — 사냥은 갈래 C, 줍기(`Item.Obtained.Meat`)는 갈래 I. 앞마당에 생물을 놓는 것은 맵 스크립트에 없다(표지 `Tut_CreatureSpot` 만) |
@@ -79,6 +80,7 @@
 | 22 | 아침 — 스승에게(거점 핵, 이제 승급 시험을 청할 수 있다) | TalkToNpc | 진짜 |
 | 23 · 24 | 거점 세울 곳으로(Item BaseCore) · 첫 거점 | ReachLocation Tut_BaseSite · Event Base.Founded | 진짜 · M4 |
 
+- **0단계 글**(Q234 답 2026-11-30): 추적 창 「1층 홀의 스승 마렌에게 다가가 말을 건다(F) — 4층 「내 방」에서 깨어났다면 아트리움의 대계단을 따라 내려간다」, 마렌의 첫 대사 「깨어났구나 … 네가 깬 견습 방은 모두가 함께 쓰는 잠자리다 — 지치면 거기 침대에서 쉬어라」. 1층 하나뿐인 L_Tower(홀 곁 시작 방에서 깬다)에서도 맞게 「깨어났다면」으로 적었다. 「내 방에 가 보라」 단계 · 상자 열쇠 보상은 두지 않는다(Q234 답) — 단계 번호 · 목표는 그대로라 `check_tutorial.ps1` · `Grimoire.Quest.TutorialFlow` 가 바뀌지 않는다.
 - **승급 시험**(튜토리얼 밖, 스승의 서비스 「서클 승급 시험」 — 첫 밤 뒤): `Trial_Circle2` = 시험의 방으로 → 40초 안에 양초 셋(소품 `Trial2_Prop` 을 처음 상태로), 보상 이그니스 스킬북. `Trial_Circle3` = 60초 안에 움직이는 표적 세 번 + 젖은 양초(젖음 2) 말려 켜기. 통과 = `UGrimProgressionComponent::TryCircleUp(강제)`. 시험을 청할 때 승급 자격(Q122 — 2서클 = 숙련도 C 이상 마법 둘, 3서클 = B 이상 둘, 그중 지금 서클 마법 하나 이상)을 본다(`RequireCircleConditions = True`). 모자라면 스승 대사 `Trial.NotReady` + HUD 위쪽 까닭 한 줄(마법 실패 알림 `PromotionGrade` · `PromotionCurrentCircle`) — [마법 — 서클](./magic#승급-—-숙련도-자격-시험-q122).
 - **사냥꾼 첫 등장**(`Hunter_FirstEncounter`): 튜토리얼을 끝낸 뒤 사냥꾼 거점의 발동 볼륨에 들어가면 시작 → 거점 살펴보기 → 스승에게 알리기. 이야기는 다음 묶음에서.
 
@@ -101,7 +103,19 @@
 
 - **탑 1층**(32 × 24m, 벽 5m · 지붕): 시작 방(북, 탁자 위 양초 `Tut_Candle` · PlayerStart), 숙소(북서, 침대 둘), 주방(북동, 아궁이 `Tut_Stove` · 냄비 `Tut_CookingPot`), 홀(스승 `Npc_Master` · 게시판 `QuestBoard` · 화단 작물 `Tut_Crop` × 3), 서고(서), 수련실 · 시험의 방(남 — 과녁 `Tut_TrainingTarget`, 시험 양초 `Trial2_Candle` × 3, 움직이는 표적 `Trial3_Target`, 젖은 양초 `Trial3_WetCandle`). 위에 첨탑(원통 · 원뿔).
 - **전투 금지**: 북쪽 방들 · 홀 · 서고에 `AGrimNoCombatVolume` 두 개 — 안에 있으면 폰 ASC 에 `Zone.NoCombat`(복제 루스 태그). 수련실과 탑 밖은 뺐다. 실내에서도 양초 · 아궁이 · 작물에는 마법을 써야 하니 **피해만** 막는다 — 구현: `Source/Grimoire/Magic/GrimSpellAbility.h` 의 `UGrimSpellAbility::IsCombatBlocked`(시전자나 대상이 이 태그를 가지면 피해 없음). 시전 자체는 막지 않는다.
-- **L_OpenBeta 의 탑은 2판**(2026-11-30, [마법탑 실내 레벨 디자인](../art/tower-interior)): 같은 게임 액터(태그 그대로)를 지름 33 m 둥근 탑 1층의 새 방으로 옮겼다 — 자리는 `Scripts/Tutorial/tower2_plan.py` 의 `GAMEPLAY`, 배치는 `tower2_apply.py`. 위 「탑 1층」 좌표는 L_Tower(튜토리얼 맵 · `check_tutorial.ps1` 기본) 기준. L_OpenBeta 에서 같은 단계를 밟으려면 `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta`.
+- **L_OpenBeta 의 탑은 2판**(2026-11-30, [마법탑 실내 레벨 디자인](../art/tower-interior)): 같은 게임 액터(태그 그대로)를 지름 33 m 둥근 탑 1층의 새 방으로 옮겼다 — 자리는 `Scripts/Tutorial/tower2_plan.py` 의 `GAMEPLAY`, 배치는 `tower2_apply.py`. 위 「탑 1층」 좌표는 L_Tower(튜토리얼 맵 · `check_tutorial.ps1` 기본) 기준. L_OpenBeta 에서 같은 단계를 밟으려면 `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta`. **L_OpenBeta 에서는 4층 탑 방에서 깬다**(아래 「시작 자리」).
+
+## 시작 자리 (Q230 · Q234)
+
+처음 접속한 플레이어가 나는 자리. 구현: `AGrimGameMode::ChoosePlayerStart`(`Source/Grimoire/Core/GrimGameMode.h`), 고르기는 순수 `FGrimSpawnMath`(`Source/Grimoire/Core/GrimSpawnSettings.h`), 설정 `UGrimSpawnSettings` — `[/Script/Grimoire.GrimSpawnSettings]`.
+
+- **맵과의 약속**: `APlayerStart` 여덟의 `PlayerStartTag` = `TowerRoom1` ~ `TowerRoom8`(앞부분 `TowerRoomTagPrefix`, 뒤는 1 이상 숫자 · 대소문자 무시). `TowerRoom1` = 4층 「내 방」(우선). L_OpenBeta 에 맵 세션이 놓는다.
+- **고르기**: 다른 플레이어 폰이 `OccupiedRadius`(400 cm) 안에 가장 적은 방, 같으면 번호가 작은 방. 혼자면 늘 `TowerRoom1`, 둘째 사람은 2번 …, 여덟 방이 다 찼으면 가장 덜 붐비는 방(같으면 작은 번호).
+- 맵에 태그 붙은 PlayerStart 가 없으면(L_Tower — 이름 없는 PlayerStart 하나) 엔진 기본 고르기 그대로. 태그 붙은 것이 있으면 이름 없는 PlayerStart(L_OpenBeta 1층 「시작 방」의 옛 것)는 고르지 않는다.
+- 「내 방」은 튜토리얼 동안 서버 모두가 함께 쓰는 **임시 거점**(Q230 답) — 침대 · 상자뿐, 사람마다 묶지 않고(세이브 없음) 이름표도 없다.
+- **부활**은 지금 규칙 그대로([생존 — 쓰러짐 · 죽음 · 부활](./survival#쓰러짐-·-죽음-·-부활)): 마지막으로 잔 침대 옆 → 없으면 `GameMode->FindPlayerStart` → 없으면 제자리. 엔진은 처음 고른 PlayerStart 를 컨트롤러의 `StartSpot` 으로 기억해 `FindPlayerStart` 가 그것을 돌려주므로, 침대에서 잔 적이 없으면 **처음 깬 4층 방**에서 다시 난다(같은 방 — 그때 다른 사람이 있어도 옮기지 않는다).
+- 다시 접속하면 세이브의 마지막 위치(`[/Script/Grimoire.GrimSaveSettings]` 「Player.Transform」)가 이긴다 — 시작 자리는 세이브가 없는 첫 접속에만 쓰인다.
+- 로그: `[Server] 시작 자리: <컨트롤러> → <PlayerStart>(탑 방 n, 후보 n · 다른 플레이어 n)`(`LogGrimoire`). 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom`(태그 읽기 · 고르기) · `Grimoire.Core.Spawn.GameMode`(맵 훑기 · L_Tower 대체).
 - **탑 밖**: 앞마당(`Tut_Yard`, 생물 자리 `Tut_CreatureSpot`, 모닥불 `Tut_Campfire`, 침낭 자리 `Tut_CampSite`), 초원(양초 둘 · 마른 풀 · 지붕 쉼터 · 나무), 거점 세울 곳(북동 돌판 `Tut_BaseSite`), 사냥꾼 거점(먼 남동 `Hunter_Camp` — 천막 · 상자 · 발동 볼륨). 하늘 `GrimSkyController`, 기후 볼륨 Meadow.
 
 ## 콘솔 · 확인

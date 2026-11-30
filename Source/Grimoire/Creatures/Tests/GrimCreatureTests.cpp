@@ -433,7 +433,9 @@ bool FGrimCreatureSpeciesAssetsTest::RunTest(const FString& Parameters)
 		TestTrue(Name + TEXT(": 부속성"), Species->SecondaryElement.IsValid() && Species->SecondaryElement != Species->PrimaryElement);
 		TestTrue(Name + TEXT(": 색 영역 2~6"), Species->ColorRegions.Num() >= 2 && Species->ColorRegions.Num() <= 6);
 		TestTrue(Name + TEXT(": 변이 팔레트 3~5"), Species->MutantPalette.Num() >= 3 && Species->MutantPalette.Num() <= 5);
-		TestTrue(Name + TEXT(": 부위가 있다"), Species->BodyParts.Num() >= 5);
+		// 진짜 메시 몸(CustomMesh — docs/art/creature-3d)이면 부위 하나로 충분하고, 성별 부위는 아직 없다(Q254)
+		const bool bMeshBody = Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); });
+		TestTrue(Name + TEXT(": 부위가 있다"), bMeshBody ? Species->BodyParts.Num() >= 1 : Species->BodyParts.Num() >= 5);
 		TestEqual(Name + TEXT(": 고유 능력 하나"), Species->AbilityTags.Num(), 1);
 		TestTrue(Name + TEXT(": 공격 = 주속성 하나 · 부속성 하나"), Species->FindAttack(Species->PrimaryElement) && Species->FindAttack(Species->SecondaryElement));
 		TestTrue(Name + TEXT(": 전리품이 있다"), !Species->Loot.IsEmpty());
@@ -444,7 +446,14 @@ bool FGrimCreatureSpeciesAssetsTest::RunTest(const FString& Parameters)
 			TestTrue(Name + TEXT(": 부위 색 영역"), Species->ColorRegions.IsValidIndex(Part.ColorRegion));
 			bHasSexPart |= Part.Sex != EGrimCreatureSexFilter::Any;
 		}
-		TestTrue(Name + TEXT(": 성별 부위"), bHasSexPart);
+		TestTrue(Name + TEXT(": 성별 부위"), bHasSexPart || bMeshBody);
+		for (const FGrimCreatureBodyPart& Part : Species->BodyParts)
+		{
+			if (!Part.CustomMesh.IsNull())
+			{
+				TestNotNull(Name + TEXT(": 진짜 메시가 실린다"), Part.CustomMesh.LoadSynchronous());
+			}
+		}
 		for (const FGrimCreatureColorRegion& Region : Species->ColorRegions)
 		{
 			TestTrue(Name + TEXT(": 팔레트 1색 이상"), !Region.BasePalette.IsEmpty());

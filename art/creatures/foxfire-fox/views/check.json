@@ -1,0 +1,61 @@
+{
+  "sheet": "foxfire-fox-sheet.png",
+  "background": [
+    182,
+    181,
+    182
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 329,
+      "scale": 0.991,
+      "w": 121,
+      "h": 326,
+      "bottom": 417
+    },
+    "left": {
+      "raw_h": 325,
+      "scale": 1.003,
+      "w": 542,
+      "h": 326,
+      "bottom": 417
+    },
+    "back": {
+      "raw_h": 328,
+      "scale": 0.994,
+      "w": 145,
+      "h": 326,
+      "bottom": 416
+    },
+    "right": {
+      "raw_h": 310,
+      "scale": 1.052,
+      "w": 495,
+      "h": 326,
+      "bottom": 396
+    },
+    "q-front": {
+      "raw_h": 315,
+      "scale": 1.035,
+      "w": 449,
+      "h": 326,
+      "bottom": 400
+    },
+    "q-back": {
+      "raw_h": 316,
+      "scale": 1.032,
+      "w": 444,
+      "h": 326,
+      "bottom": 400
+    }
+  },
+  "check": {
+    "height_spread": 0.061,
+    "front_back_width": -0.166,
+    "side_width": 0.095,
+    "ground_spread_px": 21,
+    "left_right_iou": 0.784,
+    "cell_fallback_rows": []
+  }
+}

@@ -56,12 +56,12 @@ class GRIMOIRE_API UGrimSurvivalComponent : public UActorComponent, public IGrim
 public:
 	UGrimSurvivalComponent();
 
-	// 세이브 (IGrimSaveParticipant — Player 「Survival.Vitals」 v2): HP · 최대 HP · 배고픔 · 체온 · 피곤함 · 질병 저항(기본값),
-	// 질병 남은 시간(배탈 · 감기 · 열병), 체온 질병 시계(추위 · 더위), 부활 지점. 잠 · 쓰러짐은 저장하지 않는다(다시 들어오면 깨어 있다).
-	// v1(젖은 채 추운 누적 하나 · 열병 없음)도 읽는다.
+	// 세이브 (IGrimSaveParticipant — Player 「Survival.Vitals」 v3): HP · 최대 HP · 배고픔 · 체온 · 피곤함 · 질병 저항(기본값),
+	// 질병 남은 시간(배탈 · 감기 · 열병), 체온 질병 시계(추위 · 더위), 부활 지점, 피곤함 음료 하루 기록(v3 — Q164).
+	// 잠 · 쓰러짐은 저장하지 않는다(다시 들어오면 깨어 있다). v1(젖은 채 추운 누적 하나 · 열병 없음) · v2(음료 기록 없음)도 읽는다.
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::Player; }
 	virtual FName GetSaveId() const override { return TEXT("Survival.Vitals"); }
-	virtual int32 GetSaveVersion() const override { return 2; }
+	virtual int32 GetSaveVersion() const override { return 3; }
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 
@@ -133,6 +133,18 @@ public:
 
 	/** 피곤함을 값으로(시험용). */
 	void SetFatigue(float Value);
+
+	/**
+	 * 피곤함을 푸는 음료를 마신다(Q53 · Q164 — 인벤토리 먹기가 부른다). 오늘(게임 날짜) 제한 안이면 피곤함을 FatigueRestore 만큼 풀고
+	 * 한 잔을 적은 뒤 true — OutCountToday = 오늘 몇 잔째. 제한에 걸리면 아무것도 바꾸지 않고 false(아이템은 부르는 쪽이 남긴다).
+	 */
+	bool TryDrinkFatigueDrink(const FGrimFatigueDrink& Drink, int32& OutCountToday);
+
+	/** 오늘 이 음료를 몇 잔 마셨나(서버 — 날짜가 바뀌었으면 0). */
+	int32 GetFatigueDrinkCountToday(FName ItemId) const;
+
+	/** 지금 게임 날짜(시간 서브시스템이 없으면 0). 자정에 바뀐다. */
+	int32 GetCurrentDayIndex() const;
 
 	// ── RPC ──
 
@@ -240,6 +252,9 @@ private:
 
 	bool bHasRespawnPoint = false;
 	FTransform RespawnTransform;
+
+	/** 피곤함 음료 하루 기록(Q164, 서버 · 세이브 v3) */
+	FGrimDailyUseLog DrinkLog;
 
 	/** MaxWalkSpeed 에 이미 곱해 둔 배율과 그 폰. */
 	TWeakObjectPtr<APawn> SpeedScaledPawn;
