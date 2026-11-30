@@ -183,7 +183,9 @@
 | `Grim.Meadow Spawn <PropId> [앞 cm] [Host\|Client\|All]` | (서버) 플레이어 앞에 반응 소품. 음수면 뒤 |
 | `Grim.Meadow SpawnCell <Kind> [앞 cm] [Host\|Client\|All]` | (서버) 플레이어마다 앞에 채집점 하나씩 든 셀 하나 |
 | `Grim.Meadow Hit <Element> <세기> [반경 cm, 0 = 전부] [PropId]` | (서버) 플레이어 둘레 소품에 속성 자극. 예: `Grim.Meadow Hit Element.Wind 1 0 D01_WindCotton` |
-| `Grim.Meadow Dawn` | (서버) 해 뜸 처리 — 아침에 되돌리는 소품 · 다시 나는 채집점 |
+| `Grim.Meadow Dawn` | (서버) 해 뜸 처리 — 아침에 되돌리는 소품(등잔). 자원은 아침이 아니라 게임 3일 뒤(아래 `Respawn`) |
+| `Grim.Meadow RespawnDays <일>` | (서버) 자원 재생 게임 일수(Q153 — 기본 3, ini `ResourceRespawnGameDays`). 이번 실행만 · 이미 적힌 재생 시각은 그대로 |
+| `Grim.Meadow Respawn [더할 일]` | (서버) 「지금 게임 일 + 더할 일」로 재생 검사 — 예: `Grim.Meadow Respawn 3.01` 이면 지금 거둔 자원이 다시 난다 |
 | `Grim.Meadow Interact` | F 와 같다(가장 가까운 소품 · 채집점 — 클라이언트면 서버 RPC) |
 | `Grim.Meadow Go <PropId\|Cell> [번째] [거리 cm]` | (서버) 그 소품 · 셀 첫 점을 바라보는 자리로 순간 이동(스크린숏) |
 | `Grim.Meadow Reload` | 표 셋 다시 읽기(놓인 소품에 다시 입힌다) |

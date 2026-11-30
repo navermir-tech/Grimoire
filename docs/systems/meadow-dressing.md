@@ -13,24 +13,24 @@
 | 클래스 | 하는 일 | 복제 | 구현 |
 |---|---|---|---|
 | `AGrimReactiveProp` | 반응 소품 공통 액터. `AGrimElementalObject`(몸 · 불꽃 · 빛 · 상태 컴포넌트 · 소프트 락온)를 이어받아 표의 메시 · 재질 · 맞는 상자(HitBox) · 바뀐 모습 · 덧붙은 메시 · 고리/한 번 이펙트 · 보상 · 되돌리기 · 바람에 날려 감 · 튀어 오름 · 수집(F)을 입힌다 | 휴면(DormantAll). `PropId` · `JournalOverride`(처음만) · `CollectedBy` · 자리(날려 갈 때만 깨운다) · 상태는 상태 컴포넌트의 FastArray | `Source/Grimoire/Dressing/GrimReactiveProp.h` |
-| `AGrimHarvestCell` | 채집 셀 관리자. 점(종류 · 변환)은 레벨 데이터, 종류별 ISM 으로 그리고, 거둔 점만 FastArray 로 복제. 공유 · 사람별 · 여러 번 쳐야 하는 것 · 아침/시간 재생 | 휴면, `Points`(처음만) · `Harvested`(FastArray). 늘 로드(`bIsSpatiallyLoaded` 끔 — 16 개 남짓) | `Source/Grimoire/Dressing/GrimHarvestCell.h` |
+| `AGrimHarvestCell` | 채집 셀 관리자(손 채집 — F 로 바로 가방). 점(종류 · 변환)은 레벨 데이터, 종류별 ISM 으로 그리고, 거둔 점만 FastArray 로 복제. 공유 · 사람별 · 여러 번 쳐야 하는 것 · 게임 일수/아침/시간 재생 | 휴면, `Points`(처음만) · `Harvested`(FastArray). 늘 로드(`bIsSpatiallyLoaded` 끔 — 16 개 남짓) | `Source/Grimoire/Dressing/GrimHarvestCell.h` |
 | `UGrimJournalComponent` | 도감 「발견」 임시 목록(도감 탭 전). 새 줄은 HUD 위쪽 알림, 쪽(Page)이 설정만큼 찰 때마다 한 번 보상 | 소유자만 | `Source/Grimoire/Dressing/GrimJournalComponent.h` |
 | `UGrimDressingSubsystem` | 서버: PlayerState 가 생기자마자 도감을 붙인다(가방 `UGrimItemSubsystem` 과 같은 방식 — PlayerState 파일을 고치지 않는다) | — | `Source/Grimoire/Dressing/GrimDressingSubsystem.h` |
 | `IGrimInteractable` · `UGrimInteractableSubsystem` | F 대상 약속(Core). 픽업 · 냄비가 없을 때 가방 위젯이 가장 가까운 대상을 고르고 `UGrimInventoryComponent::Server_Interact` 로 서버가 거리를 다시 재고 한다 | — | `Source/Grimoire/Core/GrimInteractable.h` |
-| `UGrimDressingSettings` | 표 경로 · 줍기 거리 · 쪽 보상(잠정 — Q152) | — | `Source/Grimoire/Dressing/GrimDressingSettings.h` |
+| `UGrimDressingSettings` | 표 경로 · 줍기 거리 · 쪽 보상(잠정 — Q152) · 자원 재생 게임 일수(`ResourceRespawnGameDays` 3 — 서버 설정) | — | `Source/Grimoire/Dressing/GrimDressingSettings.h` |
 
 상태 컴포넌트에 `UGrimElementalStateComponent::ResetStates`(규칙을 거치지 않고 처음 상태로 — 아침 되돌리기)를 더했다.
 
 ### 상태 → 모습 · 보상
 
 1. 서버: 자극 → 규칙표 → 상태 변화(복제) → 소품의 `OnStateChangedNative` 처리기
-   - `RewardState` 가 새로 생기면 `Rewards`(「아이템:최소-최대:무게|…」 + `NothingWeight`)에서 하나를 굴려 픽업으로 놓는다.
+   - `RewardState` 가 새로 생기면 `Rewards`(「아이템:최소-최대:무게|…」 + `NothingWeight`)에서 하나를 굴리고, `BonusRewards`(「아이템:최소-최대|…」)는 모두 — 각각 픽업으로 `RewardOffset` 둘레 `RewardScatter` 안에 흩어 놓는다(공격 채집 → 땅, [채집 · 줍기 · 다시 나기](#채집-·-줍기-·-다시-나기-q151-·-q153-·-q154-—-2026-11-30)). 그 상태를 만든 자극의 시전자가 플레이어면 그 사람에게 줍기 우선권.
    - `DriftState`(책장 State.Blown)가 새로 생기면 가장 가까운 플레이어 반대쪽(대개 시전자)으로 `DriftDistance` 만큼 옮기고 바닥에 앉힌다.
-   - `ResetRule` = `Dawn` 이면 해 뜸(`UGrimTimeOfDaySubsystem::OnNightEnd`)에 처음 상태로, `Seconds` 면 처음과 달라진 뒤 `ResetSeconds`.
+   - `ResetRule` = `Respawn` 이면 처음과 달라진 뒤 게임 시간 `ResourceRespawnGameDays`(3일) 뒤에 처음 상태로(자원 — Q153), `Dawn` 이면 해 뜸(`UGrimTimeOfDaySubsystem::OnNightEnd` — 등잔), `Seconds` 면 처음과 달라진 뒤 `ResetSeconds`(나비).
 2. 모두(서버 · 클라이언트): `AltState` 가 있으면 `AltMesh` · `AltMaterial` · `AltScale` · `AltRotation` · `bAltHidesBody`, 덧붙은 메시는 `AccentShow`(Always · Default · Alt), 고리 이펙트는 `LoopFXWhen`(Always · Day · Night · Alt) 이고 `LoopFXHideState` 가 있으면 끈다. `BurstState` 가 새로 생기면 `BurstFX` 한 번, `KickState` 면 몸이 튀어 올랐다 돌아온다(그 1.2초만 틱).
 3. 불(State.Burning)은 공통 액터의 원뿔 불꽃 · 점광(그림자 끔 · `LightMaxDrawDistance` 30 m). 불 붙은 소품은 생존의 열원 규칙(둘레 불)과 요리(픽업 곁 불)에 그대로 잡힌다.
 
-### 반응 규칙(ElementalReactions.csv 에 더한 다섯 행)
+### 반응 규칙(ElementalReactions.csv 에 더한 일곱 행)
 
 모두 `Water_Soak` 위(처음 맞는 행 하나만 — 시든 꽃이 물에 「젖음」 대신 「핌」). 재질 태그 · 상태 태그는 `Source/Grimoire/Dressing/GrimDressingTags.h`.
 
@@ -41,21 +41,50 @@
 | `Paper_Blown` | `Material.Paper` | 바람 1.0 이상 | `State.Blown` 1.5초 |
 | `Swarm_Scatter` | `Material.Swarm` | 바람 0.3 이상 | `State.Scattered` 20초 |
 | `Floating_Struck` | `Material.Floating` | 충격(무속성 `Element.None`) | `State.Struck` 1.2초 |
+| `FruitTree_ShakeWind` | `Material.FruitTree` | 바람 0.5 이상 | `State.Spent`(지속 — 열매가 떨어졌다) |
+| `FruitTree_ShakeStrike` | `Material.FruitTree` | 충격(기본 공격 0.3 이상) | `State.Spent` |
 
-마른 풀(D02) · 등잔(D04) · 모닥불(D20)은 있던 행(`Grass_Ignite` · `Grass_BurnOut` · `Flammable_Ignite` · `Gust_Extinguish` · `Water_Douse`)을 그대로 쓴다 — 마른 풀은 8초 타며 2.5 m 안의 불붙는 것으로 번지고(잠정 — Q154: 마른 풀 · 불붙는 소품만, 땅의 풀밭은 안 탄다), 다 타면 `State.Charred`.
+마른 풀(D02) · 등잔(D04) · 모닥불(D20)은 있던 행(`Grass_Ignite` · `Grass_BurnOut` · `Flammable_Ignite` · `Gust_Extinguish` · `Water_Douse`)을 그대로 쓴다 — 마른 풀은 8초 타며 2.5 m 안의 불붙는 것으로 번지고(Q154 확정: 마른 풀 · 불붙는 소품만, 땅의 풀밭은 안 탄다 — 밭 가장자리 · 건초가 생기면 같은 `Material.Consumable` + `Material.Flammable` 로), 다 타면 `State.Charred`.
+
+## 채집 · 줍기 · 다시 나기 (Q151 · Q153 · Q154 — 2026-11-30)
+
+규칙(무엇)은 [생존 — 채집 · 줍기 · 다시 나기](../spec/survival#채집-·-줍기-·-다시-나기-확정-2026-11-30-—-q151-·-q153-·-q154). 여기는 어떻게.
+
+**두 길은 이미 다른 액터다.** 손 채집 = `AGrimHarvestCell`(F → `UGrimItemStatics::GiveItem` 으로 바로 가방, 넘친 것만 발밑 픽업), 공격 채집 = `AGrimReactiveProp`(속성 자극 → 규칙표 → `RewardState` → 픽업을 땅에). 새로 만든 것은 그 사이의 **저절로 줍기**와 **게임 일수 재생**이다.
+
+### 저절로 줍기 (`UGrimItemSubsystem` · `AGrimItemPickup`)
+
+- 서버 전용. 픽업은 `BeginPlay` 에 서브시스템에 등록하고 `EndPlay` 에 뺀다. 서브시스템이 `AutoPickupInterval`(0.25초) 타이머로 **플레이어 폰 × 등록된 픽업**을 본다 — 플레이어 몇 · 픽업 수십이라 거리 비교만(겹침 이벤트 · 틱 없음). 픽업의 폰 겹침은 껐다(겹침 이벤트 비용도 없앴다).
+- 픽업마다: `AutoPickupRadius`(200 cm) 안 · 생긴 지 `AutoPickupDelay`(0.6초) 넘음 · 버린 사람 막음(`DropAutoPickupDelay` 3초) · 우선권(아래)을 통과한 폰 중 **가장 가까운** 한 명 → `UGrimItemSubsystem::CollectPickup(Pickup, Receiver)`.
+- `CollectPickup` 은 받는 사람 가방에 넣을 수 있는 만큼(`FGrimInventoryModel::GetAddableCount`)만 `UGrimInventoryComponent::PickUp`(얻음 알림 · 퀘스트 이벤트 그대로)으로 옮긴다. 0 이면 그 픽업 · 그 사람에게 「가방이 찼다」를 **한 번만** 알리고 땅에 남긴다(0.25초마다 알림이 쏟아지지 않게).
+- **우선권**(멀티): `AGrimItemPickup::SetOwnerPriority(PlayerKey, Seconds)` — 반응 소품 보상은 그 상태를 만든 자극의 시전자(폰이거나 투사체의 Instigator)가 플레이어면 그 사람에게 `OwnerPriorityWindow`(10초). 그동안은 그 사람만 저절로 줍고(F 줍기도 같은 규칙), 지나면 누구나. 키는 `FGrimPlayerIdentity::ResolveServerSide`(세이브 · 채집 셀과 같은 PlayerId). 시전자 기록은 `UGrimElementalStateComponent::GetLastStimulusInstigator`(자극을 처리하는 동안만 의미 — 상태 변화 처리기가 같은 호출 안에서 읽는다).
+- **마스코트 자리**: `CollectPickup(Pickup, Receiver)` 는 「누가 집었나」와 「누구 가방에 넣나」를 나누지 않는다 — 마스코트는 자기 자리에서 같은 함수를 주인 폰으로 부르면 된다(우선권 · 가방 참 규칙 그대로). `CanAutoCollect(Pawn, PlayerKey, Now)` 로 집을 수 있는지 먼저 본다.
+- F 줍기(`Server_PickUp`)는 그대로 둔다(자동을 끈 서버 · 가방 정리 뒤 바로 줍기).
+
+### 게임 일수 재생 (`EGrimPropReset::Respawn`)
+
+- 기준은 게임 시간 누적 일수 `UGrimTimeOfDaySubsystem::GetTotalDays()`(세이브됨 · 잠 건너뛰기 포함). 거둔(바뀐) 순간 `RespawnDay = 지금 + ResourceRespawnGameDays` 를 적고, 서버가 **시가 바뀔 때마다**(`OnHourChanged` — 48분 하루면 2분마다) `지금 ≥ RespawnDay` 인 것을 되돌린다. 하루 길이를 바꿔도 「게임 3일」이 지켜진다.
+- 값: `[/Script/Grimoire.GrimDressingSettings] ResourceRespawnGameDays=3.0` — 데디케이티드 서버는 자기 `Saved/Config/<플랫폼>/Game.ini` 에서 덮어쓴다. 콘솔 `Grim.Meadow RespawnDays <일>`(서버, 이번 실행만 — 이미 적힌 시각은 그대로).
+- 채집 셀: 항목에 `RespawnDay`(서버 전용). 세이브 v2 = 점 · 사람 · 친 횟수 · 남은 초(Seconds 규칙) · **재생 일(절대)**. v1 세이브를 읽으면 `Respawn` 행은 읽은 때부터 3일.
+- 반응 소품: 세이브 v2 = v1 + 재생 일. 상태는 상태 컴포넌트가 지속 상태만 저장하니(`State.Spent` · `State.Charred` · `State.Bloomed`) 둘이 맞물려 「열매 없는 나무 · 남은 날」이 그대로 돌아온다. 저장한 재생 일이 이미 지났으면 읽은 뒤 첫 시 바뀜에 되돌린다.
+- 표: 곁가지 · 돌멩이(D10) · 솜꽃(D01) · 마른 풀(D02) · 들꽃(D03) · 사과나무(D33) = `Respawn`. 등잔(D04) = `Dawn`(자원이 아니다), 나비(D16) = `Seconds`, 모닥불 · 책장 · 떠 있는 돌 = `Never`. 수집품(책장 `CollectedBy` · 채집 셀 `PerPlayer`)은 사람별 한 번이고 다시 나지 않는다(`PerPlayer` 행은 `Never` 로 둔다 — 표 검사 테스트가 본다).
+
+### 사과나무(D33 — 공격 채집 예)
+
+`ReactiveProps.csv` 한 행 `D33_AppleTree`: 몸 StyleHex `SM_Tree_Broadleaf_2` × 0.6(갓 약 5 m · 높이 7 m), 덧붙은 메시 = 블렌더 `SM_Meadow_AppleCluster`(나무와 같은 원점 · 크기로 갓 겉에 사과 22 개, `MI_Meadow_Apple`) — `AccentShow=Default` 라 `State.Spent` 면 숨는다(열매 없는 나무). 맞는 상자는 밑동부터 갓까지 크게(4.8 × 4.8 × 6.5 m — 멀리서 쏜 마법이 닿게), 폰은 지나간다(상자가 커서 막으면 보이지 않는 벽이 된다 — 줄기 충돌은 배치 때 Q282). 에셋은 `art/tools/blender_meadow_kit.py` → `Scripts/Dressing/make_apple_assets.py`(이것만 들인다 — `make_meadow_assets.py` 도 같은 값). 재질 `Material.FruitTree` → 바람 0.5 · 충격 0.3 이상이면 `State.Spent` → `BonusRewards` `Apple:2-3|Wood:1-2` 를 나무 둘레 3 m 안에 흩어 떨군다 → 가까이 가면 저절로 줍기. 게임 3일 뒤 열매가 다시 달린다.
 
 ## 데이터
 
 | 표 · 에셋 | 내용 | 만드는 것 |
 |---|---|---|
-| `Content/Grimoire/Data/ReactiveProps.csv` | 반응 소품 8 종(행 = PropId) — 몸 · 상자 · 재질 태그 · 처음 상태 · 바뀐 모습 · 덧붙은 메시 · 이펙트 · 불 · 보상 · 되돌리기 · 움직임 · 도감 | `Scripts/Dressing/make_meadow_tables.py`(값의 정본, CSV 를 손으로 고쳐도 된다) |
+| `Content/Grimoire/Data/ReactiveProps.csv` | 반응 소품 9 종(D33 사과나무 — 11-30)(행 = PropId) — 몸 · 상자 · 재질 태그 · 처음 상태 · 바뀐 모습 · 덧붙은 메시 · 이펙트 · 불 · 보상 · 되돌리기 · 움직임 · 도감 | `Scripts/Dressing/make_meadow_tables.py`(값의 정본, CSV 를 손으로 고쳐도 된다) |
 | `Content/Grimoire/Data/HarvestNodes.csv` | 채집점 종류(곁가지 셋 · 돌멩이 둘) — 메시 · 아이템 · 개수 · 친 횟수 · 소유 · 재생 · 닿는 거리 | 같은 스크립트 |
 | `Content/Grimoire/Data/Journal.csv` | 도감 줄(책장 20 쪽 「들판 일지」 — 잠정, Q157) | 같은 스크립트 |
-| `Content/Grimoire/Data/Items.csv` | 새 재료 `WindCotton`(솜씨앗) · `WildPetal`(들꽃잎) · `Ash`(재) | 손 |
+| `Content/Grimoire/Data/Items.csv` | 새 재료 `WindCotton`(솜씨앗) · `WildPetal`(들꽃잎) · `Ash`(재), 음식 `Apple`(사과 — 11-30) | 손 |
 | `Content/Grimoire/Dressing/` | 메시 `SM_Meadow_*` 8(블렌더) · 재질 `M_Meadow_Painted` · `M_Meadow_FloatStone`(WPO — 떠서 돈다) · `M_Meadow_Butterfly`(날갯짓 스프라이트) · `M_Meadow_Puff` · 색만 바꾼 `MI_Meadow_*` · `NS_Meadow_Butterflies` · `NS_Meadow_CottonBurst` · 폴리지 타입 `FT_Meadow_Blossom*`(3) · `FT_Meadow_Flower*`(8) | `art/tools/blender_meadow_kit.py` → `art/tools/make_meadow_textures.py` → `Scripts/Dressing/make_meadow_assets.py` |
 | `Content/Grimoire/Environment/FX/EFT_Grim_Ambient` | 환경 이펙트 Effect Type — 거리 컬 60 m · 전체 40 · 시스템당 24 · 멀어지면 끄고 다가오면 다시(성능 규칙 24, [BUG-006](../qa/bugs) 의 환경 몫) | `Scripts/Dressing/make_meadow_assets.py` |
 
-설정(`Config/DefaultGame.ini` 에 섹션이 없으면 기본값): `[/Script/Grimoire.GrimDressingSettings]` — `ReactivePropsCSV` · `HarvestNodesCSV` · `JournalCSV` · `CollectRadius`(220) · `ServerReachSlack`(150) · `PageMilestoneEvery`(5) · `PageMilestoneItem`(ManagrassSeed) · `PageMilestoneCount`(2).
+설정(`Config/DefaultGame.ini` 에 섹션이 없으면 기본값): `[/Script/Grimoire.GrimDressingSettings]` — `ReactivePropsCSV` · `HarvestNodesCSV` · `JournalCSV` · `CollectRadius`(220) · `ServerReachSlack`(150) · `PageMilestoneEvery`(5) · `PageMilestoneItem`(ManagrassSeed) · `PageMilestoneCount`(2) · `ResourceRespawnGameDays`(3).
 
 에셋은 사 오지 않았다(art-direction 「리소스 만드는 길」): 등잔 · 솜꽃 · 곁가지 · 재 자국 · 장작은 블렌더 스크립트, 나비 · 솜 텍스처는 PIL, 나머지는 이미 쓰던 StyleHex 메시의 색만 바꾼 재질 인스턴스와 `EnchantedPotionRoom`(4 MB) 모닥불 돌 · 종이. Tripo 는 쓰지 않았다(크레딧 0).
 
@@ -63,10 +92,10 @@
 
 | Q | 지금 넣은 값 | 어디 |
 |---|---|---|
-| Q151 줍기와 R16 | 땅에 놓인 것(곁가지 · 돌멩이 · 책장)은 F, 달린 것(솜 · 꽃잎)은 마법으로 떨군 뒤 F(픽업) | `HarvestNodes.csv` · `ReactiveProps.csv` 의 `Rewards` |
+| Q151 줍기와 R16 | ✅ 확정 11-30 — 손(F: 곁가지 · 돌멩이 · 책장)은 바로 가방, 공격(마법 · 기본 공격: 솜 · 꽃잎 · 사과 · 마른 풀 밑 돌)은 땅에 떨어지고 2 m 안에 가면 저절로 줍기 | `HarvestNodes.csv` · `ReactiveProps.csv` 의 `Rewards` · `BonusRewards` · `UGrimItemSettings` `AutoPickup*` |
 | Q152 모으면 무엇을 | 새 화폐 없이 책장 5 쪽마다 마나초 씨앗 2(제안 확정 2026-11-30 — 가방 칸 보상은 Q273 · 가방 칸 늘리기 기능 뒤) | `UGrimDressingSettings` `PageMilestone*` |
-| Q153 다시 나기 · 멀티 소유 | 자원 · 반응은 다음 아침에 다시(세계 공유), 책장은 사람별 한 번 | `ResetRule` · `Ownership` · `CollectedBy` |
-| Q154 불 번짐 | 마른 풀 → 2.5 m 안 불붙는 것만. 땅 풀밭은 안 탄다 | `ElementalReactions.csv` `Grass_Ignite` |
+| Q153 다시 나기 · 멀티 소유 | ✅ 확정 11-30 — 자원은 게임 3일 뒤(서버 설정) 세계 공유로 다시(`ResetRule=Respawn`), 등잔만 아침에 꺼짐, 책장은 사람별 한 번 | `ResetRule` · `Ownership` · `CollectedBy` · `ResourceRespawnGameDays` |
+| Q154 불 번짐 | ✅ 확정 11-30(제안대로) — 마른 풀 8초 · 2.5 m 안 불붙는 것만, 땅 풀밭은 안 탄다. 지금 규칙 그대로(바꾼 것 없음) | `ElementalReactions.csv` `Grass_Ignite` |
 | Q155 에셋 | 팩(StyleHex · EnchantedPotionRoom) 먼저, 나머지는 블렌더(확정 2026-11-30 — 별로면 재검토) | 위 표 |
 | Q156 마법 흔적 | 떠 있는 돌 14 · 나비 · 솜만(시골 쪽이 많다). 확정 비율(2026-11-30 — 소형 평범 약 6 : 마법 약 4)로 다시 나누는 것은 [초원 꾸밈 — 마법 흔적의 비율](../spec/meadow-dressing#마법-흔적의-비율-q156) · Q272 | 배치 수 |
 | Q157 누가 살았나 | 책장 20 쪽 — 탑을 드나들던 길손 · 떠난 농가 · 사냥꾼의 옅은 복선. 이야기 초안 확정(2026-11-30 — [1번 지역 이야기](../spec/world#_1번-지역-이야기-—-초안-q157))에 맞춰 쪽 글을 다시 쓴다(남은 일) | `Journal.csv` |
@@ -85,8 +114,9 @@
 ## 콘솔 · 확인
 
 - 콘솔(개발 빌드): `Grim.Meadow Dump` · `Grim.Meadow Spawn <PropId> [앞 cm] [Host|Client|All]` · `Grim.Meadow SpawnCell <Kind> …` · `Grim.Meadow Hit <Element> <세기> [반경] [PropId]` · `Grim.Meadow Dawn` · `Grim.Meadow Interact` · `Grim.Meadow Go <PropId|Cell> [번째] [거리]` · `Grim.Meadow Reload` · `Grim.Journal` — [테스트 치트](../dev/cheats).
-- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 시간 · 아침 · 세이브 왕복) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
-- 2인: `Scripts/Dressing/net_check_meadow.ps1`(리슨 + 클라이언트 — 상태 복제 · 클라이언트 F 채집 · 사람별 책장 · 아침 재생).
+- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
+- 2인: `Scripts/Dressing/net_check_meadow.ps1`(리슨 + 클라이언트 — 상태 복제 · 클라이언트 F 채집 · 사람별 책장 · 클라이언트 앞 픽업 저절로 줍기 · 아침엔 그대로 · 게임 3일 뒤 재생).
+- 사과나무 그림: `Scripts/Dressing/shoot_apple.ps1`(실제 벤투스 시전 → 떨어짐 → 걸어가 줍기 → 3일 뒤).
 - QA 항목: [QA — 초원 꾸밈](../qa/meadow).
 
 ## 결과

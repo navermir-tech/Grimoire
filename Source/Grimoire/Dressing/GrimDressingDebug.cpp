@@ -9,6 +9,7 @@
 //   Grim.Meadow GoNear <X> <Y> [거리 cm]             서버: 월드 (X, Y) 의 남쪽(−X) 으로 거리만큼 떨어진 땅 위로 순간 이동, 북쪽을 본다
 //   Grim.Meadow Reload                    표 셋 다시 읽기
 //   Grim.Journal                          내 도감 목록
+#include "Dressing/GrimDressingSettings.h"
 #include "Dressing/GrimDressingTypes.h"
 #include "Dressing/GrimHarvestCell.h"
 #include "Dressing/GrimJournalComponent.h"
@@ -233,6 +234,27 @@ namespace GrimDressingDebugLocal
 				}
 				UE_LOG(LogGrimDressing, Display, TEXT("[%s] Grim.Meadow Dawn"), NetModeName(World));
 			}
+			else if (Verb.Equals(TEXT("RespawnDays"), ESearchCase::IgnoreCase) && bServer && Args.IsValidIndex(1))
+			{
+				// 자원 재생 게임 일수(Q153 — 서버 설정). 이번 실행만, 이미 적힌 재생 시각은 그대로
+				GetMutableDefault<UGrimDressingSettings>()->ResourceRespawnGameDays = FMath::Max(0.f, FCString::Atof(*Args[1]));
+				UE_LOG(LogGrimDressing, Display, TEXT("[%s] Grim.Meadow RespawnDays %.2f"), NetModeName(World), GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays);
+			}
+			else if (Verb.Equals(TEXT("Respawn"), ESearchCase::IgnoreCase) && bServer)
+			{
+				// 지금 게임 일 + 더할 일(기본 0)로 재생 검사 — 「3일 지난 것처럼」 확인용
+				const double Now = AGrimHarvestCell::GetGameDayNow(World) + (Args.IsValidIndex(1) ? FCString::Atod(*Args[1]) : 0.0);
+				int32 Count = 0;
+				for (TActorIterator<AGrimReactiveProp> It(World); It; ++It)
+				{
+					Count += It->RespawnIfDue(Now) ? 1 : 0;
+				}
+				for (TActorIterator<AGrimHarvestCell> It(World); It; ++It)
+				{
+					Count += It->RespawnDueDays(Now);
+				}
+				UE_LOG(LogGrimDressing, Display, TEXT("[%s] Grim.Meadow Respawn 게임 %.2f 일 — %d 개 다시 났다"), NetModeName(World), Now, Count);
+			}
 			else if (Verb.Equals(TEXT("Interact"), ESearchCase::IgnoreCase) && Pawn)
 			{
 				FGrimInteractionOffer Offer;
@@ -307,7 +329,7 @@ namespace GrimDressingDebugLocal
 		});
 	}
 
-	FAutoConsoleCommand MeadowCmd(TEXT("Grim.Meadow"), TEXT("초원 꾸밈: Dump · Spawn <PropId> · SpawnCell <Kind> · Hit <Element> <세기> [반경] [PropId] · Dawn · Interact · Go <PropId|Cell> [번째] [거리] · GoNear <X> <Y> [거리] · Reload"),
+	FAutoConsoleCommand MeadowCmd(TEXT("Grim.Meadow"), TEXT("초원 꾸밈: Dump · Spawn <PropId> · SpawnCell <Kind> · Hit <Element> <세기> [반경] [PropId] · Dawn · RespawnDays <일> · Respawn [더할 일] · Interact · Go <PropId|Cell> [번째] [거리] · GoNear <X> <Y> [거리] · Reload"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&MeadowCommand));
 
 	FAutoConsoleCommand JournalCmd(TEXT("Grim.Journal"), TEXT("내 도감(임시 목록)"), FConsoleCommandDelegate::CreateLambda([]()

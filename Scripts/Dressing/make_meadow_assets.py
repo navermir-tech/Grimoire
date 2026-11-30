@@ -6,7 +6,7 @@
 #     -run=pythonscript -script="$PWD\Scripts\Dressing\make_meadow_assets.py" -unattended -nop4 -nosplash -AllowCommandletRendering
 #
 # 만드는 것(다시 돌리면 덮어쓴다 — 값은 이 파일이 정본):
-#  - Meshes   SM_Meadow_*            블렌더 메시(Saved/MeadowKit/*.fbx) — 등잔 · 솜꽃 줄기 · 솜 · 곁가지 셋 · 재 자국 · 장작
+#  - Meshes   SM_Meadow_*            블렌더 메시(Saved/MeadowKit/*.fbx) — 등잔 · 솜꽃 줄기 · 솜 · 곁가지 셋 · 재 자국 · 장작 · 사과 덩이(D33)
 #  - Materials M_Meadow_Painted(색 하나) · M_Meadow_FloatStone(떠서 도는 돌, WPO) · M_Meadow_Butterfly(날갯짓 스프라이트) · M_Meadow_Puff
 #             MI_Meadow_*            팩 재질의 색만 바꾼 인스턴스(마른 풀 · 시든 꽃 · 꽃밭 넷 · 꽃나무 셋 · 돌 · 나무)
 #  - FX       EFT_Grim_Ambient(환경 이펙트 — 성능 규칙 24, BUG-006) · NS_Meadow_Butterflies(낮 나비) · NS_Meadow_CottonBurst(솜 흩날림)
@@ -73,6 +73,7 @@ MESH_MATERIALS = {   # 메시: 재질(아래에서 만든다)
     "SM_Meadow_Twig1": "MI_Meadow_Wood", "SM_Meadow_Twig2": "MI_Meadow_Wood", "SM_Meadow_Twig3": "MI_Meadow_Wood",
     "SM_Meadow_AshPatch": "MI_Meadow_Ash",
     "SM_Meadow_FireLogs": "MI_Meadow_Char",
+    "SM_Meadow_AppleCluster": "MI_Meadow_Apple",   # D33 사과나무 열매(11-30 — make_apple_assets.py 와 같은 값)
 }
 
 
@@ -322,6 +323,7 @@ def make_materials():
     out["MI_Meadow_CottonStem"] = mi("MI_Meadow_CottonStem", painted, {"Color": (0.16, 0.26, 0.07)}, {"Roughness": 0.85})
     out["MI_Meadow_Ash"] = mi("MI_Meadow_Ash", painted, {"Color": (0.045, 0.04, 0.035)}, {"Roughness": 1.0})
     out["MI_Meadow_Char"] = mi("MI_Meadow_Char", painted, {"Color": (0.09, 0.055, 0.03)}, {"Roughness": 0.95})
+    out["MI_Meadow_Apple"] = mi("MI_Meadow_Apple", painted, {"Color": (0.62, 0.05, 0.03)}, {"Roughness": 0.55})
     out["MI_Meadow_LampStone"] = mi("MI_Meadow_LampStone", load(f"{SH_ROCKS}/Materials/Mat_Stones/MI_Stone_Small_1"))
     out["MI_Meadow_Wood"] = mi("MI_Meadow_Wood", load(f"{SH_FOREST}/Materials/Mat_Trees/MI_Tree_Broadleaf_Trunk"))
     out["MI_Meadow_DryGrass"] = mi("MI_Meadow_DryGrass", load(f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Grass_AlphaCut"),

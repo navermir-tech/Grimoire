@@ -45,6 +45,11 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Journal", meta = (ClampMin = "1"))
 	int32 PageMilestoneCount = 2;
 
+	/** 자원 재생(ResetRule=Respawn): 거둔 뒤 게임 시간 이만큼(일) 뒤에 다시 난다(Q153 — 세계 공유). 서버 설정 — 데디케이티드는 자기 Game.ini 로 덮어쓴다.
+	 *  콘솔 Grim.Meadow RespawnDays <일> 은 이번 실행만(이미 적힌 재생 시각은 그대로) */
+	UPROPERTY(config, EditAnywhere, Category = "Respawn", meta = (ClampMin = "0"))
+	float ResourceRespawnGameDays = 3.f;
+
 	/** 바람에 날려 옮겨 갈 때 아래로 바닥을 찾는 깊이(cm) */
 	UPROPERTY(config, EditAnywhere, Category = "Motion", meta = (ClampMin = "100"))
 	float DriftGroundTraceDepth = 3000.f;

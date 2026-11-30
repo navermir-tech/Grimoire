@@ -207,4 +207,19 @@ for i in range(6):
     parts.append(jitter(ico(rng.uniform(0.025, 0.04), (math.cos(a) * rr, math.sin(a) * rr, 0.02), sub=1, squash=(1.2, 1, 0.6)), 0.006, 320 + i))
 finish(parts, "SM_Meadow_FireLogs", "Char")
 
+# ── D33 사과나무 열매(2026-11-30 — Q151 예시): StyleHex SM_Tree_Broadleaf_2 × 0.6(갓 약 5 m · 높이 7 m) 갓 겉에 달린 사과 22 개 ──
+# 나무 메시와 같은 원점(밑동 바닥 가운데) · 같은 크기로 만든다 — 반응 소품의 덧붙은 메시(AccentScale 1)로 붙이면 제자리에 앉는다.
+# 갓은 타원체(가운데 높이 4.5 m, 가로 2.3 m · 세로 1.9 m)로 보고, 아래 · 옆쪽(매달린 자리)에 겉면보다 조금 밖으로.
+apple_rng = random.Random(20261130)
+parts = []
+for i in range(22):
+    a = apple_rng.uniform(0, math.tau)
+    t = apple_rng.uniform(-0.85, 0.35)          # 갓 높이 비율(-1 = 맨 아래)
+    ring = math.sqrt(max(0.0, 1.0 - t * t))
+    out = apple_rng.uniform(1.0, 1.06)
+    loc = (math.cos(a) * 2.3 * ring * out, math.sin(a) * 2.3 * ring * out, 4.5 + 1.9 * t * out)
+    r = apple_rng.uniform(0.065, 0.085)
+    parts.append(jitter(ico(r, loc, sub=2, squash=(1.0, 1.0, 0.9)), 0.006, 700 + i))
+finish(parts, "SM_Meadow_AppleCluster", "Apple", smooth=True)
+
 print("meadow_kit: done")

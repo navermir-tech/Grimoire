@@ -5,6 +5,8 @@ Water_Douse,"물로 꺼지고 젖음",Stimulus,State.Burning,(),None,Element.Wat
 Earth_Smother,"흙으로 덮어 끔",Stimulus,State.Burning,(),None,Element.Earth,0.5,(State.Burning),None,0,0,0,(),None
 Dark_Dim,"어둠에 불꽃 -1 (0 이 되면 꺼짐)",Stimulus,State.Burning,(),None,Element.Dark,0.5,(),State.Burning,-1,0,0,(),None
 Fire_Dry,"젖은 것에 센 불 → 마름(젖음 -1). 같은 자극으로 불이 붙지는 않는다",Stimulus,State.Wet,(),None,Element.Fire,1.0,(),State.Wet,-1,0,0,(),None
+FruitTree_ShakeWind,"초원 꾸밈 D33 사과나무: 바람(0.5 이상 — 벤투스 원뿔 10 m 끝도 닿는다)에 흔들려 열매 · 가지가 떨어졌다(State.Spent — 게임 3일 뒤 다시 열린다, Q151 · Q153). 젖어도 흔들린다 — Wind_Dry 보다 위",Stimulus,None,(State.Spent),Material.FruitTree,Element.Wind,0.5,(),State.Spent,1,1,0,(),None
+FruitTree_ShakeStrike,"초원 꾸밈 D33 사과나무: 충격(기본 공격 · 주먹 — 무속성 0.3 이상)에도 열매가 떨어진다",Stimulus,None,(State.Spent),Material.FruitTree,Element.None,0.3,(),State.Spent,1,1,0,(),None
 Wind_Dry,"젖은 것에 바람 → 마름(젖음 -1)",Stimulus,State.Wet,(),None,Element.Wind,0.5,(),State.Wet,-1,0,0,(),None
 Seedhead_Scatter,"초원 꾸밈 D01 바람솜꽃: 바람(0.5 이상)에 솜이 흩날리고 비었다(State.Spent — 다음 아침에 다시 난다). 젖었으면 안 날린다(위 Wind_Dry 가 먼저 말린다)",Stimulus,None,"(State.Spent,State.Wet,State.Burning)",Material.Seedhead,Element.Wind,0.5,(),State.Spent,1,1,0,(),None
 Thirsty_Revive,"초원 꾸밈 D03 목마른 들꽃: 물(비 0.5 · 물 마법)을 받으면 시든 꽃이 일어나 핀다(Wilted → Bloomed). Water_Soak 보다 위에 둔다",Stimulus,State.Wilted,(),Material.Thirsty,Element.Water,0.3,(State.Wilted),State.Bloomed,1,1,0,(),None

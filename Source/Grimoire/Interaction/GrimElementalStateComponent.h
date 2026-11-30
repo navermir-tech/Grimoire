@@ -69,6 +69,12 @@ public:
 
 	const FGrimElementalStateArray& GetStates() const { return States; }
 
+	/** 서버: 마지막으로 받은 자극의 시전자(폰 · 투사체 · 번진 불의 액터 · 없음). 상태 변화 처리기는 같은 호출 안에서 불리므로 「이 변화를 만든 자극」이다 — 공격 채집의 줍기 우선권 */
+	AActor* GetLastStimulusInstigator() const { return LastStimulusInstigator.Get(); }
+
+	/** 서버: 지금 세이브에서 상태를 되돌리는 중인가(ReadSaveData 의 변화 알림 동안 true) — 처리기는 보상 같은 한 번짜리 일을 건너뛴다 */
+	bool IsApplyingSave() const { return bApplyingSave; }
+
 	/** 서버: 상태를 모두 지우고 NewStates 로 둔다(다시 나기 · 아침에 되돌리기 — 반응 규칙을 거치지 않는다). 남은 시간은 무한 */
 	void ResetStates(const TMap<FGameplayTag, float>& NewStates);
 
@@ -104,4 +110,8 @@ private:
 	void CommitChanges(const TArray<FGrimElementalStateChange>& Changes);
 	void UpdateTimerAndPropagation();
 	void HandleStateTimer();
+
+private:
+	TWeakObjectPtr<AActor> LastStimulusInstigator;
+	bool bApplyingSave = false;
 };
