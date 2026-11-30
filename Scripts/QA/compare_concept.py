@@ -116,7 +116,7 @@ def review(before, after):
         print(f"[OK] {path}")
 
 
-def compose(name, panels, cols=None):
+def compose(name, panels, cols=None, prefix="tower3"):
     """panels = [(그림 경로, 제목)] — 있는 것만 한 줄(또는 cols 열 격자)로"""
     panels = [(p, t) for p, t in panels if os.path.exists(p)]
     if len(panels) < 2:
@@ -134,9 +134,19 @@ def compose(name, panels, cols=None):
             out.paste(im, (x, y + 40))
             d.text((x + 10, y + 8), title, fill=(235, 230, 220), font=font(22))
             x += im.width + 8
-    path = os.path.join(QA, f"tower3-{name}.jpg")
+    path = os.path.join(QA, f"{prefix}-{name}.jpg")
     out.save(path, quality=86)
     print(f"[OK] {path}")
+
+
+def scan(before, after):
+    """스캔 표면 재질(Fab Megascans 돌 · 슬레이트 · 나무) 전 · 후 — before = 3판 태그(v3), after = 스캔 뒤 태그 → tower3scan-*.jpg"""
+    q = lambda n: os.path.join(QA, n + ".jpg")  # noqa: E731
+    c = lambda n: os.path.join(CONCEPT, n + ".jpg")  # noqa: E731
+    for name, concept, shot in (("exterior", "tower-exterior", "exterior"), ("hall", "tower-in-hall", "hallbay"), ("yard", "tower-yard", "approach"),
+                                ("terrace", None, "terrace"), ("library", None, "library"), ("kitchen", None, "kitchen")):
+        panels = ([(c(concept), "콘셉트")] if concept else []) + [(q(f"t2-{shot}-{before}"), "3판"), (q(f"t2-{shot}-{after}"), "3판 + 스캔 표면")]
+        compose(name, panels, prefix="tower3scan")
 
 
 def v3(before, after):
@@ -160,6 +170,8 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) > 3 and sys.argv[1] == "--v3":
         v3(sys.argv[2], sys.argv[3])         # python Scripts/QA/compare_concept.py --v3 c v3
+    elif len(sys.argv) > 3 and sys.argv[1] == "--scan":
+        scan(sys.argv[2], sys.argv[3])       # python Scripts/QA/compare_concept.py --scan v3 v3scan
     elif len(sys.argv) > 3 and sys.argv[1] == "--review":
         review(sys.argv[2], sys.argv[3])     # python Scripts/QA/compare_concept.py --review b c
     elif len(sys.argv) > 2 and sys.argv[1] == "--tower2":

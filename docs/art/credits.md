@@ -48,5 +48,10 @@
 | 에셋 | 출처 · 라이선스 | 어디에 | 고친 점 | 확인 |
 |---|---|---|---|---|
 | Quixel Megascans 「Mossy Forest Floor」(`/Game/Fab/Megascans/Surfaces/Mossy_Forest_Floor_vfylbge`, 2K 색) | Fab 무료 · Fab Standard License | 마스터 재질 `M_GrimEnv_Master` 의 이끼 색(`MossTex` — 위를 보는 면 · 탑 밑동 때 띠) | 색은 `MossColor` 로 곱해 묶는다. 원본 파일 그대로 | 2026-11-30 — `docs/dev/market-assets.md` 받은 팩 표(Fab 무료, Fab Std) |
+| Quixel Megascans 「[Rough Rock](https://www.fab.com/listings/2915a771-db40-4140-a7b3-ecff8ea3d9e1)」(`/Game/Fab/Megascans/Surfaces/Rough_Rock_xbkgbjq`, 2K 색 · 노멀 · 거칠기) | Fab 무료(개인용 · 기업용 0원) · Fab Standard License | 돌 슬롯 넷(`MI_GrimEnv_Stone` · `StoneDark` · `StoneIn` · `Flagstone`)의 바위 결 · 노멀 · 거칠기(`ScanBaseTex` …, 0.5 m 에 한 장) | 색은 쓰지 않고 밝기 무늬만(평균으로 나눠 곱함 — 색은 `Tint` 그대로). 노멀 초록 뒤집음(원본 OpenGL) | 2026-11-30 — Fab 목록 · 받기 창에서 무료 · Standard License 확인(사용자 허락 뒤 받음) |
+| Quixel Megascans 「[Slate Roof](https://www.fab.com/listings/8f0ee5ce-6d6c-4b41-8bcd-73d31a4a32f7)」(`…/Slate_Roof_tejwdgos`, 2K) | Fab 무료 · Fab Standard License | 슬레이트 슬롯(`MI_GrimEnv_Slate` — 지붕 · 첨탑 고깔)의 슬레이트 줄 · 노멀 · 거칠기(4 m 에 한 장) | 위와 같음(남색은 우리 `Tint`) | 2026-11-30 — 같음 |
+| Quixel Megascans 「[Worn Wooden Planks](https://www.fab.com/listings/36a0fb15-fa6b-49a1-a56d-71d38d339c7f)」(`…/Worn_Wooden_Planks_wcvieg3n`, 2K) | Fab 무료 · Fab Standard License | 나무 슬롯(`MI_GrimEnv_Wood` · `WoodInk`)의 나뭇결 · 노멀 · 거칠기(2 m 에 한 장) | 위와 같음 | 2026-11-30 — 같음 |
 | StyleHex Studio 무료 팩 3(Forest Sample · Grass Flowers Foliage · Rocks and Stones) | Fab 무료 · Fab Standard License | 마탑 둘레 · 앞마당 바닥 겹(풀 · 꽃 · 작은 풀 · 길 가장자리 돌 · 자갈 — `Scripts/Tutorial/tower_yard_ground.py`) | 원본 그대로(폴리지 타입만 우리 것 `FT_TowerYard_*`) | 2026-11-30 — `docs/art/fab-free-assets.md` |
+
+**스캔 표면 다시 받기(다른 PC · 워크트리):** 위 Fab 목록 → **Download** → `texture set` 의 `…_2k.zip` 을 받아 각각 빈 폴더에 푼 뒤, 그 폴더들의 부모를 `GRIM_SCAN_SRC` 로 주고 `GRIM_TOWER2=1 GRIM_TOWER_SKIP_MESH=1` 로 `Scripts/Environment/tower_art_import.py` 를 돌린다(BaseColor · Normal · Roughness 셋만 가져온다). 저장소에는 그 텍스처 아홉 개만 `git add -f` 로 올라가 있어 보통은 받지 않아도 된다.
 

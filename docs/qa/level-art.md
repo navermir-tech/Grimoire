@@ -313,4 +313,5 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -Towe
 | QA-LVL-078 | — | 아트 톤 점수표 | ③ 같은 구도 콘셉트 비교 셋으로 여덟 기준 | 통과선(✗ 없음 · ✓ 다섯 이상) | ❌ 11-30 — ✗ 0 · ✓ 2 · △ 6, 통과선 아래(모자란 것은 문서 「아트 톤 점수표」) | [마법탑 실내 「아트 톤 점수표」](../art/tower-interior#아트-톤-점수표-전-·-후) |
 | QA-LVL-079 | R08 | 3판 뒤 자동화 · 튜토리얼 · 오픈 베타 | ② `run_all -Only automation,tutorial,openbeta` · `check_tutorial.ps1 -Map L_OpenBeta` · `check_cauldron.ps1` | 모두 PASS | ✅ 11-30 — 자동화 213/213(맵 시험 PlayerStart 1 → 8 고친 뒤) · tutorial · openbeta · 튜토리얼(L_OpenBeta) · 연금 솥 PASS | `Saved/QA/summary.txt` |
 | QA-LVL-080 | R16 | 3판 성능 | ① `measure.ps1 -Label tower3b -Only Render -TowerOnly` | 예산 안 | ✅ 11-30 — GPU 4.30 ~ 6.13 ms, 렌더 ≤ 7.88 ms, 드로 콜 720 ~ 1,990(앞마당이 예산에 붙음) | `Saved/Perf/tower3b/summary.md` |
-
+| QA-LVL-081 | — | 스캔 표면 재질(돌 · 슬레이트 · 나무) | ③ `shoot_openbeta.ps1 -Set tower2 -Tag v3scan` → `compare_concept.py --scan v3 v3scan` | 돌 · 나무에 스캔 결 · 노멀이 보이고 색(팔레트)은 그대로 | ✅ 11-30 — 실내 바닥 · 벽 · 책장 결 보임, 색 그대로. 바깥 벽은 차이 작음 · 서고 조금 어두워짐 · 슬레이트 가까이 그림 없음 | `docs/public/qa/tower3scan-*.jpg` |
+| QA-LVL-082 | R16 | 스캔 표면 뒤 성능 | ① `measure.ps1 -Label tower3scan -Only Render -TowerOnly` | 예산 안(GPU 7 ms · 렌더 10 ms · 드로 콜 2,000) | ⏸ 11-30 — 안 잼(통합 세션 성능 측정 동안 언리얼 작업 미룸) | — |
