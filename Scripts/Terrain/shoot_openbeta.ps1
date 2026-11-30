@@ -15,7 +15,7 @@
 #   powershell -File Scripts\Terrain\shoot_openbeta.ps1 -Set ld2 -RunSeconds 900   # 레벨 디자인 2차(docs/dev/level-design.md 「9」) — 구간마다 눈높이 · 하늘
 #                                                                               → docs/public/qa/ld2-<자리>.jpg(앞 다섯은 level-dress-*-after 와 같은 자리 = 전 · 후)
 param(
-	[ValidateSet("v3", "v2", "dress", "ld2", "ld3", "ld4", "water", "tower", "tower2", "tower2far")]
+	[ValidateSet("v3", "v2", "dress", "ld2", "ld3", "ld4", "water", "tower", "tower2", "tower2far", "tower2sur")]
 	[string]$Set = "v3",
 	[string]$Tag = "after",
 	# 시각 고정(0 자정 · 0.5 정오, Grim.Creature.Time) — 음수면 건드리지 않는다(시작 시각대로)
@@ -218,6 +218,15 @@ $ShotsTower2Far = @(
 	@("t2far-beacon-$Tag", 55500, -12000, "+170", 168, 3, $false),       # 570 m — 봉화 언덕
 	@("t2far-1km-$Tag", 95000, 28000, "+170", 196, 2, $false)            # 1 km — 남부 목초지
 )
+$ShotsTower2Sur = @(   # 탑 둘레 꾸밈(Q200, 2026-12-01 — docs/art/tower-surroundings.md)
+	@("sur-aerial-$Tag", 9500, -6500, "+2200", 146, -14, $false),       # 남동 높은 데서 — 뜰 · 정원 · 마나 길이 한눈에
+	@("sur-plaza-$Tag", 4600, -1200, "+450", 135, -14, $false),         # 광장 · 화로 제단 · 벤치 · 화단(현관 쪽을 내려다봄)
+	@("sur-yard-$Tag", 4700, -600, "+180", 165, 3, $false),            # 콘셉트 tower-yard 구도(앞마당에서 현관 쪽)
+	@("sur-garden-$Tag", 11000, 2500, "+250", 193, 6, $false),         # 정원과 길(110 m) — 꽃 띠 · 마나 길 너머 탑
+	@("sur-float-$Tag", 13000, -1500, "+200", 228, 8, $false),         # 떠 있는 돌 무리(115 m)
+	@("sur-stones-$Tag", -19800, 3500, "+220", 350, 3, $false),         # 선돌 원(180 m) 뒤에서 탑 쪽
+	@("sur-porchroof-$Tag", 2900, -600, "+650", 143, -6, $false)     # 현관 지붕 가까이 — 슬레이트 스캔 줄(QA-LVL-081)
+)
 $ShotsTower = @(
 	@("tower-aerial-$Tag", 5200, -4200, "+2300", 141, -17, $false),      # 비스듬히 높은 데서(콘셉트 tower-exterior 구도)
 	@("tower-road-$Tag", 6500, 1200, "+180", 190, 9, $false),           # 큰길에서 올려다봄(콘셉트 tower-dusk 구도)
@@ -231,9 +240,9 @@ $ShotsTower = @(
 	@("tower-lanternrow-$Tag", 5600, -500, "+170", 12, -3, $false),     # 석등 줄(큰길 52 · 70 · 88 m 양옆) 따라
 	@("tower-brazier-$Tag", 8350, 4950, "+190", 58, -10, $false)         # 꺼진 화로 제단(Poi_Yard_Brazier) 가까이
 )
-$Shots = if ($Set -eq "tower2far") { $ShotsTower2Far } elseif ($Set -eq "tower2") { $ShotsTower2 } elseif ($Set -eq "tower") { $ShotsTower } elseif ($Set -eq "ld4") { $ShotsLd4 } elseif ($Set -eq "ld3") { $ShotsLd3 } elseif ($Set -eq "water") { $ShotsWater } elseif ($Set -eq "v2") { $ShotsV2 } elseif ($Set -eq "dress") { $ShotsDress } elseif ($Set -eq "ld2") { $ShotsLd2 } else { $ShotsV3 }
+$Shots = if ($Set -eq "tower2sur") { $ShotsTower2Sur } elseif ($Set -eq "tower2far") { $ShotsTower2Far } elseif ($Set -eq "tower2") { $ShotsTower2 } elseif ($Set -eq "tower") { $ShotsTower } elseif ($Set -eq "ld4") { $ShotsLd4 } elseif ($Set -eq "ld3") { $ShotsLd3 } elseif ($Set -eq "water") { $ShotsWater } elseif ($Set -eq "v2") { $ShotsV2 } elseif ($Set -eq "dress") { $ShotsDress } elseif ($Set -eq "ld2") { $ShotsLd2 } else { $ShotsV3 }
 if ($Only) { $Shots = @($Shots | Where-Object { $_[0] -match $Only }) }   # 다듬는 중에는 몇 장만
-$Settled = @("dress", "ld2", "ld3", "ld4", "water", "tower", "tower2", "tower2far") -contains $Set   # 풀이 자랄 시간을 두고 docs/public/qa 에 두는 세트
+$Settled = @("dress", "ld2", "ld3", "ld4", "water", "tower", "tower2", "tower2far", "tower2sur") -contains $Set   # 풀이 자랄 시간을 두고 docs/public/qa 에 두는 세트
 if ($Settled) { $ArtDir = Join-Path $Root "docs\public\qa" }
 
 $Cmds = @()

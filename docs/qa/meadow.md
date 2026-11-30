@@ -54,6 +54,8 @@ powershell -File Scripts\Perf\measure.ps1 -Label meadow-after
 | QA-MDW-065 | R13 | 성능 — 떨어진 아이템 복제 · 저절로 줍기 타이머가 예산 안 | ④ `measure.ps1 -Only Render` · `-Only Net` | 드로 콜 · 복제 객체 · 대역폭 · 서버 틱이 전과 같은 범위 | ✅ 11-30 | 아래 「성능 (11-30)」 |
 | QA-MDW-066 | — | 다른 시스템 회귀 없음 | ① 자동화 전체 `Grimoire` | 모두 통과 | ✅ 11-30 | 자동화 로그 |
 | QA-MDW-067 | R16 | 사람 눈 — 2 m 줍기 거리 · 0.6초 · 사과나무 열매 모습(임시 솜 덩이)이 괜찮은가 | ⏸ 사람 — 게임에서 직접 | 너무 멀리서 빨려 오거나 너무 가까워야 하지 않다 | ⏸ | — |
+| QA-MDW-068 | — | Q201 블록아웃 꽃밭 빼기 | ② `remove_blockout_flowers.py`(`GRIM_FLOWER_APPLY=1`) · `plot_q201.py` | 블록아웃 꽃밭만 빠지고 돌담 밑 꽃 · D27 띠는 남는다 | ✅ 12-01 — 무리 27(꽃 596, 무리 크기 14~30 = flower_patch 범위) 지움, 돌담 밑 84 · 한두 포기 112 남김. 드로 콜 자리마다 ±8(측정 자리에서 꽃이 거의 컬링 거리 밖) | `docs/public/qa/q201-flowers-map.png` · `Saved/Perf/q201/summary.md` |
+| QA-MDW-069 | — | Q204 나비 3종 · 솜(GPT 그림) | ③ `shoot_meadow.ps1 -Only "D01\|D16" -DistScale 0.5 -Suffix -q204` | 귤빛 · 노랑 · 푸른 나비가 날갯짓, 솜 송이 텍스처 | ✅ 나비 12-01(`meadow-D16-q204-before.jpg` — 세 종이 보이고 접었다 편다) · ⏸ 솜 흩날림은 게임 그림에 못 잡음(솜이 위로 날아 화면 밖 — 텍스처만 확인 `art/meadow/textures/T_Meadow_CottonSeed.png`) | `docs/public/qa/meadow-D16-q204-*.jpg` |
 | QA-MDW-050 | R16 | 실제 마법으로 쏘아 보기(손맛) · F 안내 글 | ⏸ 사람 — 게임에서 벤투스 · 플라미스 · 아쿠엘 · 기본 공격을 소품에 | 소프트 락온이 잡히고 반응이 위 그림대로, F 안내 「줍기 — 곁가지」 · 「줍기 — 낡은 책장」 | ⏸ | — |
 
 ## 결과

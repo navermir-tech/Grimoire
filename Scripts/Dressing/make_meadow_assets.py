@@ -213,7 +213,7 @@ def make_float_stone():
 
 
 def make_butterfly(tex):
-    """나비 스프라이트: 마스크 · 양면, 날개 폭을 시간에 따라 접었다 편다(U 를 가운데 기준으로 늘림). 색은 파티클 난수로 셋 중 하나쯤"""
+    """나비 스프라이트: 마스크 · 양면, 날개 폭을 시간에 따라 접었다 편다(U 를 칸 가운데 기준으로 늘림). 종류(칸)는 파티클 난수로 셋 중 하나"""
     m = fresh_material("M_Meadow_Butterfly")
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     m.set_editor_property("two_sided", True)
@@ -233,25 +233,21 @@ def make_butterfly(tex):
     half = da._expr(m, unreal.MaterialExpressionConstant, -1300, 40)
     half.set_editor_property("r", 0.5)
     u2 = da._bin(m, unreal.MaterialExpressionAdd, da._bin(m, unreal.MaterialExpressionDivide, da._bin(m, unreal.MaterialExpressionSubtract, u, half, -1100, -150), width, -800, -150), half, -650, -150)
-    uv2 = da._bin(m, unreal.MaterialExpressionAppendVector, u2, v, -500, -100)
-    sample = da._expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -350, -100)
+    # Q204(2026-12-01): GPT 그림 나비 3종 아틀라스(가로 3 칸 — 귤빛부전나비 · 노랑나비 · 푸른 부전나비) — 파티클 난수로 칸을 고른다. 색은 그림 그대로
+    cell = da._expr(m, unreal.MaterialExpressionFloor, -800, 30)
+    da._connect(da._bin(m, unreal.MaterialExpressionMultiply, rnd, da._scalar(m, "Cells", 2.999, -1000, 60), -900, 30), "", cell, "")
+    u2s = da._expr(m, unreal.MaterialExpressionSaturate, -650, -60)
+    da._connect(u2, "", u2s, "")
+    ua = da._bin(m, unreal.MaterialExpressionDivide, da._bin(m, unreal.MaterialExpressionAdd, u2s, cell, -550, -40), da._scalar(m, "CellCount", 3.0, -550, 60), -450, -40)
+    uv2 = da._bin(m, unreal.MaterialExpressionAppendVector, ua, v, -350, -100)
+    sample = da._expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -200, -100)
     sample.set_editor_property("parameter_name", "WingTexture")
     sample.set_editor_property("texture", tex)
     sample.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     da._connect(uv2, "", sample, "UVs")
-    # 색: 귤빛 → 노랑 → 흰빛
-    t1 = da._expr(m, unreal.MaterialExpressionSaturate, -900, 450)
-    da._connect(da._bin(m, unreal.MaterialExpressionMultiply, rnd, da._scalar(m, "Two", 2.0, -1100, 520), -1000, 450), "", t1, "")
-    t2 = da._expr(m, unreal.MaterialExpressionSaturate, -900, 600)
-    da._connect(da._bin(m, unreal.MaterialExpressionSubtract, da._bin(m, unreal.MaterialExpressionMultiply, rnd, da._scalar(m, "Two2", 2.0, -1100, 680), -1000, 600),
-                        da._scalar(m, "One", 1.0, -1100, 760), -950, 650), "", t2, "")
-    c1 = da._vec(m, "ColorA", (1.0, 0.45, 0.08), -900, 750)
-    c2 = da._vec(m, "ColorB", (1.0, 0.85, 0.2), -900, 850)
-    c3 = da._vec(m, "ColorC", (0.95, 0.95, 1.0), -900, 950)
-    tint = da._lerp(m, da._lerp(m, c1, c2, t1, -600, 800), c3, t2, -450, 850)
-    color = da._bin(m, unreal.MaterialExpressionMultiply, sample, tint, -150, 100, "RGB", "")
+    color = da._bin(m, unreal.MaterialExpressionMultiply, sample, da._scalar(m, "Brightness", 1.0, -200, 120), -50, 100, "RGB", "")
     mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(da._bin(m, unreal.MaterialExpressionMultiply, color, da._scalar(m, "Glow", 0.25, -150, 300), 50, 250), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(da._bin(m, unreal.MaterialExpressionMultiply, color, da._scalar(m, "Glow", 0.12, -150, 300), 50, 250), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
     mel.connect_material_property(da._scalar(m, "Roughness", 0.8, -150, 400), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
@@ -265,9 +261,22 @@ def make_puff(tex):
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("used_with_niagara_sprites", True)
+    # Q204: GPT 그림 솜 송이 2 × 2 아틀라스 — 파티클 난수로 한 칸
+    rnd = da._expr(m, unreal.MaterialExpressionParticleRandom, -1300, -200)
+    idx = da._expr(m, unreal.MaterialExpressionFloor, -1100, -200)
+    da._connect(da._bin(m, unreal.MaterialExpressionMultiply, rnd, da._scalar(m, "Cells", 3.999, -1300, -100), -1200, -200), "", idx, "")
+    cx = da._expr(m, unreal.MaterialExpressionFmod, -950, -260)
+    da._connect(idx, "", cx, "A")
+    da._connect(da._scalar(m, "Two", 2.0, -1100, -320), "", cx, "B")
+    cy = da._expr(m, unreal.MaterialExpressionFloor, -950, -140)
+    da._connect(da._bin(m, unreal.MaterialExpressionMultiply, idx, da._scalar(m, "Half", 0.5, -1100, -80), -1000, -140), "", cy, "")
+    cxy = da._bin(m, unreal.MaterialExpressionAppendVector, cx, cy, -800, -200)
+    uvp = da._expr(m, unreal.MaterialExpressionTextureCoordinate, -950, 0)
+    puv = da._bin(m, unreal.MaterialExpressionMultiply, da._bin(m, unreal.MaterialExpressionAdd, uvp, cxy, -750, -60), da._scalar(m, "HalfUV", 0.5, -750, 40), -650, -40)
     sample = da._expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -600, 0)
     sample.set_editor_property("parameter_name", "PuffTexture")
     sample.set_editor_property("texture", tex)
+    da._connect(puv, "", sample, "UVs")
     pc = da._expr(m, unreal.MaterialExpressionParticleColor, -600, 250)
     emissive = da._bin(m, unreal.MaterialExpressionMultiply, da._bin(m, unreal.MaterialExpressionMultiply, sample, pc, -350, 0, "RGB", "RGB"),
                        da._scalar(m, "Brightness", 1.1, -350, 150), -150, 50)
@@ -449,11 +458,17 @@ def make_foliage(materials):
 
 
 def main():
+    if os.environ.get("GRIM_MEADOW_CARDS_ONLY") == "1":          # Q204: 나비 · 솜 카드만 다시(메시 · 이펙트 · 폴리지는 그대로 — 재질 경로가 같아 나이아가라는 그대로 집는다)
+        textures = import_textures()
+        make_butterfly(textures["T_Meadow_Butterflies"])
+        make_puff(textures["T_Meadow_CottonSeed"])
+        log("카드만 다시 만듦")
+        return
     textures = import_textures()
     materials = make_materials()
     meshes = import_meshes(materials)
-    butterfly = make_butterfly(textures["T_Meadow_Butterfly"])
-    puff = make_puff(textures["T_Meadow_Puff"])
+    butterfly = make_butterfly(textures["T_Meadow_Butterflies"])     # Q204 — GPT 그림(art/tools/make_meadow_cards.py)
+    puff = make_puff(textures["T_Meadow_CottonSeed"])
     eft = ensure_ambient_effect_type()
     make_fx(butterfly, puff, eft)
     make_foliage(materials)

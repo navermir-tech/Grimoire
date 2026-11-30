@@ -208,6 +208,7 @@ def make_master(tex, scans=None):
     else:
         m = asset_tools.create_asset("M_GrimEnv_Master", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("two_sided", False)
+    m.set_editor_property("used_with_instanced_static_meshes", True)   # 앞마당 나무 · 마나 길 판석 · 떠 있는 룬 돌을 폴리지(HISM)로 — 없으면 게임에서 기본 재질(2026-12-01)
     X = -2400
     # UV(1 UV = 2 m 를 메시가 이미 준다) × UVScale
     tc = _expr(m, unreal.MaterialExpressionTextureCoordinate, X, 0)
@@ -403,6 +404,9 @@ def kit_sources():
     return srcs
 
 
+SOLID_PREFIXES = ("SM_Tower2_Well", "SM_Tower2_StandingStone", "SM_Tower2_Woodpile")
+
+
 def import_mesh(name, src, mis):
     folder = f"{MESH_DIR}"
     task = unreal.AssetImportTask()
@@ -441,6 +445,12 @@ def import_mesh(name, src, mis):
     if body:
         # 충돌 전용 메시는 면 그대로(복잡을 단순으로 — 속을 채우는 볼록 껍질이 없다, BUG-013), 나머지는 충돌 없음
         body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if collision_only else unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
+    # 탑 둘레 꾸밈(Q200)의 큰 소품은 상자 충돌 하나(폰이 지나가지 않게 — 키트 메시 자체, 숨긴 상자 없이). 제단 · 광장 · 화단 · 판석은 밟고 지나간다
+    if name.startswith(SOLID_PREFIXES):
+        try:
+            unreal.EditorStaticMeshLibrary.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX)
+        except Exception as e:  # noqa: BLE001
+            log(f"경고: {name} 충돌 상자 실패 {e}")
     eal.save_loaded_asset(mesh, False)
     # 가져오기가 만든 재질 · 텍스처(키트는 슬롯 이름만 든 빈 재질) — 키트는 지운다, Tripo 는 텍스처를 쓴다
     if not tripo:

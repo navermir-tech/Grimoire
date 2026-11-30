@@ -58,6 +58,8 @@ LAYERS = {
 }
 lib = unreal.GrimTerrainEditorLibrary
 for path in eal.list_assets(FT_DIR, recursive=False, include_folder=False) if eal.does_directory_exist(FT_DIR) else []:
+    if "FT_TowerYard_" not in path:
+        continue                                                            # 같은 폴더의 탑 둘레 꾸밈(FT_TowerSurround_*)은 건드리지 않는다
     old = eal.load_asset(path)
     if old is not None and old.get_class().get_name().startswith("FoliageType"):
         unreal.InstancedFoliageActor.remove_all_instances(world, old)     # 이번 판에 안 쓰는 타입도 비운다(가짓수 줄임)
@@ -77,10 +79,26 @@ for layer, (meshes, cull, shadow) in LAYERS.items():
         eal.save_loaded_asset(ft)
         fts.setdefault(layer, []).append(ft)
         unreal.InstancedFoliageActor.remove_all_instances(world, ft)
+# 지난 판 걷기: 외부 액터 파일은 저장 뒤 직접 지운다(커맨드렛에서 destroy 만 하면 파일이 남아 다음 판과 겹친다 — 2026-12-01 겹친 나무 발견)
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+old_files = []
 for a in [a for a in actors if a.actor_has_tag(TAG)]:
+    package = a.get_package().get_name()
+    if package.startswith("/Game/__ExternalActors__/"):
+        old_files.append(os.path.join(ROOT, "Content", *package[len("/Game/"):].split("/")) + ".uasset")
     actor_subsystem.destroy_actor(a)
+
+
+def remove_old_files():
+    gone = 0
+    for path in old_files:
+        if os.path.exists(path):
+            os.remove(path)
+            gone += 1
+    log(f"지난 외부 액터 파일 {gone} 지움")
 if REVERT:
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    remove_old_files()
     log("되돌림 끝")
     raise SystemExit(0)
 
@@ -131,6 +149,11 @@ def on_road(x, y, pad=0.0):
     return abs(y - cy) < hw + pad
 
 
+_camp = next((a for a in actors if a.get_actor_label() == "Tut_Campfire"), None)
+PLAZA = (_camp.get_actor_location().x, _camp.get_actor_location().y) if _camp else (3000.0, 400.0)
+PLAZA_R = 1050.0     # tower_surround_place.py 광장(11 m × 배율) + 여유
+
+
 def free(x, y, near=150.0):
     r = math.hypot(x, y)
     if r < (P.R_BASE + 0.4) * 100:
@@ -138,6 +161,8 @@ def free(x, y, near=150.0):
     if abs(y) < 600 and 0 < x < porch_x + 100 and r < (P.R_BASE + 7.5) * 100:      # 현관
         return False
     if on_road(x, y, 60):
+        return False
+    if math.hypot(x - PLAZA[0], y - PLAZA[1]) < PLAZA_R:          # 탑 둘레 꾸밈의 광장(튜토리얼 모닥불 둘레 돌 포장) 위는 비운다
         return False
     return all(math.hypot(x - p.x, y - p.y) > near for p in props)
 
@@ -195,32 +220,60 @@ while x < ROAD_END:
     x += rng.uniform(130, 190)
 
 # 나무(케나풍 큰 둥근 수관) — 앞마당 둘레 · 탑 뒤. 줄기 충돌은 숨긴 상자
+# 2026-12-01(Q200): 액터 20(굵은 + 가는 잎) → 폴리지(종류 셋 × 굵은 · 가는 = 타입 여섯, HISM) — 드로 콜. 탑 몸을 가리는 자리는 각도를 옮긴다(check_tower_sightlines.py 와 같은 규칙)
 TREES = [(40, 36, "A", 1.15), (78, 41, "B", 1.0), (122, 38, "C", 1.25), (165, 44, "A", 1.3), (205, 40, "B", 1.1), (245, 37, "C", 1.2),
          (290, 43, "A", 1.05), (322, 39, "B", 1.3), (18, 62, "C", 1.1), (-22, 66, "A", 1.2)]
+VIEWS = {"yard": (9000, 600), "road": (21000, 3000), "300": (29000, -7500), "600": (42000, 42000)}
+_vz = {}
+
+
+def blocks_view(x, y, top):
+    for name, (vx, vy) in VIEWS.items():
+        if name not in _vz:
+            _vz[name] = (ground_at(vx, vy) or ground0) + 180
+        px, py = x - vx, y - vy
+        d_t, d_p = math.hypot(vx, vy), math.hypot(px, py)
+        if d_p < 1 or d_p > d_t or (-vx * px - vy * py) / (d_t * d_p) <= math.cos(math.radians(12)):
+            continue
+        if (top - _vz[name]) / d_p > (ground0 + 1500 - _vz[name]) / d_t:
+            return True
+    return False
+
+
 CUBE = unreal.load_asset("/Engine/BasicShapes/Cube")
+tree_ft = {}
+for kind in "ABC":
+    for suffix in ("", "_Thin"):
+        mesh = unreal.load_asset(K2.format(f"SM_Tower2_YardTree_{kind}{suffix}"))
+        if mesh is None:
+            continue
+        path = f"{FT_DIR}/FT_TowerYard_Tree_{kind}{suffix}"
+        ft = eal.load_asset(path) if eal.does_asset_exist(path) else lib.create_foliage_type_asset(path, mesh, None, 0, 0, True, False)
+        ft.set_editor_property("mesh", mesh)
+        ft.set_editor_property("cast_shadow", True)
+        eal.save_loaded_asset(ft)
+        unreal.InstancedFoliageActor.remove_all_instances(world, ft)
+        tree_ft[kind + suffix] = (ft, mesh.get_bounding_box().max.z)
+for kind in "ABC":     # 가림 검사는 굵은 몸 · 가는 잎 가운데 높은 쪽(잎 카드가 덩이 몸보다 위로 나온다)
+    if kind in tree_ft and kind + "_Thin" in tree_ft:
+        tree_ft[kind] = (tree_ft[kind][0], max(tree_ft[kind][1], tree_ft[kind + "_Thin"][1]))
 trees = 0
-for a_deg, r_m, kind, sc in TREES:
-    x, y = r_m * 100 * math.cos(math.radians(a_deg)), r_m * 100 * math.sin(math.radians(a_deg))
-    if on_road(x, y, 500):
-        continue
-    z = ground_at(x, y)
-    if z is None:
+for a0, r_m, kind, sc in TREES:
+    for da in (0, 8, -8, 16, -16, 24, -24, 32, -32):
+        a_deg = a0 + da
+        x, y = r_m * 100 * math.cos(math.radians(a_deg)), r_m * 100 * math.sin(math.radians(a_deg))
+        z = ground_at(x, y)
+        if z is None or on_road(x, y, 500):
+            continue
+        if not blocks_view(x, y, z + tree_ft[kind][1] * sc):
+            break
+    else:
+        log(f"나무 {a0}° 를 탑 몸을 가리지 않는 자리에 못 놓음 — 뺀다")
         continue
     yaw = rng.uniform(0, 360)
     for suffix in ("", "_Thin"):
-        path = K2.format(f"SM_Tower2_YardTree_{kind}{suffix}")
-        if not eal.does_asset_exist(path):
-            continue
-        t = actor_subsystem.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, z - 10), unreal.Rotator(0, 0, yaw))
-        c = t.static_mesh_component
-        c.set_static_mesh(unreal.load_asset(path))
-        c.set_collision_profile_name("NoCollision")
-        c.set_mobility(unreal.ComponentMobility.STATIC)
-        c.set_editor_property("cast_shadow", True)
-        t.set_actor_scale3d(unreal.Vector(sc, sc, sc))
-        t.set_actor_label(f"TowerYard_Tree_{trees:02d}{suffix}")
-        t.set_folder_path("Tower2/YardGround")
-        t.set_editor_property("tags", [unreal.Name(TAG)])
+        if kind + suffix in tree_ft:
+            unreal.InstancedFoliageActor.add_instances(world, tree_ft[kind + suffix][0], [unreal.Transform(unreal.Vector(x, y, z - 10), unreal.Rotator(0, 0, yaw), unreal.Vector(sc, sc, sc))])
     b = actor_subsystem.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, z + 200 * sc), unreal.Rotator(0, 0, 0))
     b.static_mesh_component.set_static_mesh(CUBE)
     b.static_mesh_component.set_visibility(False, True)
@@ -249,4 +302,5 @@ for layer, transforms in placed.items():
 log("겹 " + ", ".join(f"{k}={len(v)}" for k, v in placed.items()) + f", 나무 {trees}, 모두 {total}")
 if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
     raise RuntimeError("저장 실패")
+remove_old_files()
 log("끝")

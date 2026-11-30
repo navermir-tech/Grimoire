@@ -41,6 +41,9 @@ if "yard" in GROUPS:
 if "tower2" in GROUPS:
     import kit_tower2  # noqa: E402 — 들어가 사는 큰 탑(docs/art/tower-interior.md), 결과 폴더는 art/env/tower2-kit 로
     objs += kit_tower2.build_all()
+if "surround" in GROUPS:
+    import kit_surround  # noqa: E402 — 탑 둘레 꾸밈(Q200, docs/art/tower-surroundings.md), 결과 폴더는 art/env/tower2-kit 로
+    objs += kit_surround.build_all()
 
 if "--no-export" not in flags:
     for obj in objs:

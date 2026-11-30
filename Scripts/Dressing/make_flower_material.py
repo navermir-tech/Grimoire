@@ -251,7 +251,7 @@ def build():
     out["MI_Meadow_Wilted"] = make_mi("MI_Meadow_Wilted", master, None, {"Wilt": 1.0, "UseZoneMap": 1.0})
     out["MI_Meadow_Bloom"] = make_mi("MI_Meadow_Bloom", master, None, {"UseZoneMap": 1.0})
     out["MI_Grim_FlowerZone"] = make_mi("MI_Grim_FlowerZone", master, None, {"UseZoneMap": 1.0})
-    out["MI_Grim_FlowerMana"] = make_mi("MI_Grim_FlowerMana", master, {"PetalColor": (0.35, 0.85, 1.0)}, {"EmissiveStrength": 1.6})   # 마나초(빛나는 꽃)
+    out["MI_Grim_FlowerMana"] = make_mi("MI_Grim_FlowerMana", master, {"PetalColor": (0.18, 0.55, 0.95)}, {"EmissiveStrength": 0.7})   # 낮에 하얗게 날리지 않게(첫 판 1.6 은 흰 솜처럼 보였다)   # 마나초(빛나는 꽃)
     log(f"인스턴스 {len(out)}")
     return out
 

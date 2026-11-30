@@ -65,8 +65,19 @@ def value_from(v):
     return v
 
 
+# 지난 색 보정 볼륨 걷기 — 외부 액터 파일은 저장 뒤 직접 지운다(destroy 만 하면 남아 볼륨이 셋 겹쳐 있었다, 2026-12-01)
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+old_files = []
 for a in [a for a in actors if a.actor_has_tag(TAG)]:
+    package = a.get_package().get_name()
+    if package.startswith("/Game/__ExternalActors__/"):
+        old_files.append(os.path.join(ROOT, "Content", *package[len("/Game/"):].split("/")) + ".uasset")
     actor_subsystem.destroy_actor(a)
+
+
+def remove_old_files():
+    gone = sum(1 for p in old_files if os.path.exists(p) and (os.remove(p) or True))
+    log(f"지난 외부 액터 파일 {gone} 지움")
 
 sky.modify()
 if REVERT:
@@ -79,6 +90,7 @@ if REVERT:
                 comp.set_editor_property(prop, value_from(prev[key]))
         os.remove(PREV)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    remove_old_files()
     log("되돌림 끝")
     raise SystemExit(0)
 
@@ -119,4 +131,5 @@ v.set_editor_property("tags", [unreal.Name(TAG)])
 v.set_editor_property("is_spatially_loaded", False)
 if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
     raise RuntimeError("저장 실패")
+remove_old_files()
 log("끝 — 하늘 컨트롤러 값 %d · 색 보정 볼륨 1" % len(CHANGES))

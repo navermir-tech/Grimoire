@@ -86,7 +86,7 @@
 
 설정(`Config/DefaultGame.ini` 에 섹션이 없으면 기본값): `[/Script/Grimoire.GrimDressingSettings]` — `ReactivePropsCSV` · `HarvestNodesCSV` · `JournalCSV` · `CollectRadius`(220) · `ServerReachSlack`(150) · `PageMilestoneEvery`(5) · `PageMilestoneItem`(ManagrassSeed) · `PageMilestoneCount`(2) · `ResourceRespawnGameDays`(3).
 
-에셋은 사 오지 않았다(art-direction 「리소스 만드는 길」): 등잔 · 솜꽃 · 곁가지 · 재 자국 · 장작은 블렌더 스크립트, 나비 · 솜 텍스처는 PIL, 나머지는 이미 쓰던 StyleHex 메시의 색만 바꾼 재질 인스턴스와 `EnchantedPotionRoom`(4 MB) 모닥불 돌 · 종이. Tripo 는 쓰지 않았다(크레딧 0).
+에셋은 사 오지 않았다(art-direction 「리소스 만드는 길」): 등잔 · 솜꽃 · 곁가지 · 재 자국 · 장작은 블렌더 스크립트, 나비 · 솜 텍스처는 처음엔 PIL — 2026-12-01(Q204)부터 GPT 그림(codex 이미지, `art/meadow/prompts/butterflies.txt` · `cotton.txt` → `art/tools/make_meadow_cards.py` 가 크로마키를 알파로: 나비 3종 아틀라스 `T_Meadow_Butterflies` — 귤빛부전나비 · 노랑나비 · 푸른 부전나비, 파티클 난수로 칸을 고르고 칸 가운데 축으로 날갯짓, 솜 송이 2 × 2 `T_Meadow_CottonSeed`; 재질만 다시는 `GRIM_MEADOW_CARDS_ONLY=1 make_meadow_assets.py`), 나머지는 이미 쓰던 StyleHex 메시의 색만 바꾼 재질 인스턴스와 `EnchantedPotionRoom`(4 MB) 모닥불 돌 · 종이. Tripo 는 쓰지 않았다(크레딧 0).
 
 ### 잠정값(Q151~Q157 — 표에서 바꾼다)
 
