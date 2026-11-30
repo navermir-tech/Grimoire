@@ -44,7 +44,8 @@ def api_key():
 
 
 def request(method, url, body=None, content_type="application/json"):
-    headers = {"Authorization": "Bearer " + api_key()}
+    # User-Agent 가 없으면(파이썬 기본) Cloudflare 가 403 · error code 1010 으로 막는다(2026-11-30)
+    headers = {"Authorization": "Bearer " + api_key(), "User-Agent": "grimoire-asset-tool/1.0"}
     data = None
     if body is not None:
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
