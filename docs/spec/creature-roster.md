@@ -288,7 +288,7 @@
 | 작업 | 파일 | 내용 |
 |---|---|---|
 | 콘셉트 `<id>` | `prompts/<id>.txt` → `raw/<id>.png` | 3/4 앞 시점 전신, 연한 단색 배경, 1.8 m 사람 실루엣(축척), 아래 띠에 색 변이 3개(기본 · 암수 · 돌연변이). 1536 × 1024 |
-| 4면 시트 `<id>-sheet` | `prompts/<id>-sheet.txt` → `raw/<id>-sheet.png` | 콘셉트 그림을 참고로 같은 개체의 2 × 2 시트(왼쪽 위 정면 · 오른쪽 위 왼쪽 · 왼쪽 아래 뒤 · 오른쪽 아래 오른쪽). Tripo 멀티뷰 입력용 — [그림 작업 폴더](https://github.com/navermir-tech/Grimoire/blob/main/art/README.md) 「환경 에셋 만들기」와 같은 길 |
+| 3D 모델링 시트 `<id>-sheet` | `prompts/<id>-sheet.txt` → `raw/<id>-sheet.png` | 콘셉트 그림을 참고로 같은 개체의 3 × 2 시트(위 정면 · 왼쪽 옆 · 뒤, 아래 오른쪽 옆 · 3/4 앞 · 3/4 뒤 — 정투영 · 중립 자세 · 평평한 조명 · 몸만). Tripo 멀티뷰 입력용 — 조건과 검수는 [마법 생물 3D](../art/creature-3d#sheet-rules), 프롬프트 조건 · 종별 메모는 `art/creatures/sheets3d.py`, 자르기는 `sheets3d.py cut`(2026-11-30, 전에는 2 × 2) |
 
 공통 스타일 문단(톤 · 금지 목록)은 `make_prompts.py` 의 `STYLE` 하나에 있다 — 고치면 모든 프롬프트가 함께 바뀐다.
 
@@ -298,7 +298,7 @@
 bash art/tools/run_batch.sh /c/dev/Grimoire/art/creatures 3 $(python -X utf8 art/creatures/make_prompts.py --list)
 ```
 
-**2단계 — 4면 시트**(콘셉트를 눈으로 고른 뒤. `--list-sheets` 는 `raw/<id>.png` 가 있는 생물만 내놓는다):
+**2단계 — 3D 모델링 시트**(콘셉트를 눈으로 고른 뒤. 1번 지역 10종은 2026-11-30 뽑음 — [마법 생물 3D](../art/creature-3d). `--list-sheets` 는 `raw/<id>.png` 가 있는 생물만 내놓는다):
 
 ```bash
 bash art/tools/run_batch.sh /c/dev/Grimoire/art/creatures 3 $(python -X utf8 art/creatures/make_prompts.py --list-sheets)
@@ -315,4 +315,4 @@ bash art/tools/run_batch.sh /c/dev/Grimoire/art/creatures 3 $(python -X utf8 art
 - 오픈 베타 30종에 넣을 2 · 3번 지역 종 고르기(Q15 · Q50 — 콘셉트 그림을 보고 사용자가 고른다), 서클 · 희귀도 수치 다듬기.
 - 재칼로프는 **기능 없음**으로 확정(Q49, 2026-11-18) — [마법 생물](./creatures) 「M3 생물 3종」의 「밭 해충 잡기(나중 일꾼)」를 지워 두 문서를 맞췄다.
 - 전설: 길들이기 조건(Q160) · 재등장과 번식(Q161)이 정해지면 위 「전설」 절과 전설 줄을 고치고, 정본 `art/creatures/make_prompts.py` 의 전설 줄(각색 · 길들이기 칸)도 같이 맞춘다.
-- 콘셉트 그림이 나오면 사용자가 고르고, 고른 것만 4면 시트 → Tripo 로 넘긴다.
+- 콘셉트 그림이 나오면 사용자가 고르고, 고른 것만 3D 모델링 시트 → 검수 → Tripo 로 넘긴다. 1번 지역은 시트까지 했다(Tripo 는 사용자 확인 뒤 — [마법 생물 3D](../art/creature-3d)).
