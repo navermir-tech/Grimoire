@@ -328,12 +328,9 @@ def make_materials():
     out["MI_Meadow_Wood"] = mi("MI_Meadow_Wood", load(f"{SH_FOREST}/Materials/Mat_Trees/MI_Tree_Broadleaf_Trunk"))
     out["MI_Meadow_DryGrass"] = mi("MI_Meadow_DryGrass", load(f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Grass_AlphaCut"),
                                    {"Top Color": (0.66, 0.50, 0.17), "Base Color": (0.30, 0.20, 0.07)})
-    flower_parent = load(f"{SH_FOREST}/Materials/Mat_Foliage/MI_Fol_Flower_Atlas")
-    # 꽃 아틀라스의 Custom Color 는 「Desaturate Texture?」 를 켜야 꽃잎까지 물든다(끄면 잎 쪽만 — 첫 그림에서 색이 안 바뀌었다)
-    tint = {"Desaturate Texture?": True}
-    out["MI_Meadow_Wilted"] = mi("MI_Meadow_Wilted", flower_parent, {"Custom Color": (0.55, 0.36, 0.14)}, {"Texture Brightness": 0.8}, tint)   # 갈색으로 바랜 꽃(첫 그림에서 피기 전후가 잘 안 갈렸다)
-    for color, rgb in FLOWERS.items():
-        out[f"MI_Meadow_Flower_{color}"] = mi(f"MI_Meadow_Flower_{color}", flower_parent, {"Custom Color": rgb}, {"Texture Brightness": 1.15}, tint)
+    # 꽃밭(D27) · 시든 · 핀 들꽃(D03): 자체 꽃 재질 M_GrimFlower(Q205 — 팩 꽃 재질의 Custom Color 는 꽃잎을 물들이지 못했다). 값의 정본은 make_flower_material.py
+    import make_flower_material  # noqa: E402
+    out.update(make_flower_material.build())
     leaf_parent = load(f"{SH_FOREST}/Materials/Mat_Trees/MI_Tree_Leaves_Broadleaf")
     for color, (base, top, sss) in BLOSSOMS.items():
         out[f"MI_Meadow_Blossom_{color}"] = mi(f"MI_Meadow_Blossom_{color}", leaf_parent, {"Color Base": base, "Color Top": top, "Subsurface Color": sss})

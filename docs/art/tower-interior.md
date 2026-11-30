@@ -168,6 +168,14 @@
 $env:GRIM_TOWER2 = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_art_import.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_art_dress.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower2_apply.py -unattended -nullrhi     # 되돌리기 GRIM_TOWER2_REVERT=1
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_yard_ground.py -unattended -nullrhi   # 앞마당 바닥 겹 · 나무(폴리지)
+python Scripts/Dressing/make_flower_zone_map.py; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/make_flower_material.py -unattended -nullrhi   # 꽃 재질(Q205)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_surround_place.py -unattended -nullrhi  # 탑 둘레 꾸밈(Q200 — 둘레 꾸밈 계획)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/QA/check_tower_sightlines.py -unattended -nullrhi      # 탑이 늘 보이나
+# 끝에서 둘째: 실내 팩 소품(EnchantedPotionRoom)을 나나이트 사본으로 바꿔 끼운다(Tower2/PackNanite — 앞마당 자리 드로 콜, 2026-12-01 최적화)
+$env:GRIM_PACK_NANITE_SWAP = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/nanite_pack_props.py -unattended -nullrhi; $env:GRIM_PACK_NANITE_SWAP = $null
+# 마지막에 그림 거리(성능 규칙 27 — 실내 소품 80 m). 방을 다시 놓으면 값이 사라지므로 늘 맨 끝에
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_draw_distances.py -unattended -nullrhi
 ```
 
 - **놓은 것**: 액터 334(키트 메시 · 충돌 메시 · 숨긴 막는 상자 54 · 빛 19 · 가구 · 시설) — 폴더 `Tower2/`, 태그 `Tower2`, 늘 로드(시작 자리 · 먼 데서 보이는 랜드마크). 게임 액터 25 는 옮기기만(`tower2_moved.json`).

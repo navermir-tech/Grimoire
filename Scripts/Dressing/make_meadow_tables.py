@@ -60,7 +60,7 @@ PROPS = [
         Note="목마른 들꽃(D03): 고개 숙인 시든 꽃. 물(비 · 물 마법)을 받으면 일어나 피고 나비가 오며 들꽃잎이 떨어진다. 게임 3일 뒤 다시 시든다(Q153)", DisplayName="목마른 들꽃",
         Mesh=a(f"{SHF}/Meshes/Foliage/SM_Fol_Flower_Clump_3"), MeshMaterial=a(f"{D}/Materials/MI_Meadow_Wilted"), MeshScale=v(1.0, 1.0, 0.35), MeshRotation=r(-28, 0, 22),
         HitExtent=v(30, 30, 20), HitOffset=v(0, 0, 15), Materials="(Material.Thirsty)", InitialState="State.Wilted", AltState="State.Bloomed",
-        AltMaterial=a(f"{SHF}/Materials/Mat_Foliage/MI_Fol_Flower_Atlas"), AltScale=v(1.25, 1.25, 1.25), AltRotation=r(0, 0, 0), bAltUsesRotation=True,
+        AltMaterial=a(f"{D}/Materials/MI_Meadow_Bloom"), AltScale=v(1.25, 1.25, 1.25), AltRotation=r(0, 0, 0), bAltUsesRotation=True,
         LoopFX=a(f"{D}/FX/NS_Meadow_Butterflies"), LoopFXOffset=v(0, 0, 60), LoopFXWhen="Alt",
         RewardState="State.Bloomed", Rewards="WildPetal:1-2:1", RewardOffset=v(45, 0, 20), ResetRule="Respawn")),
     ("D04_StoneLamp", dict(

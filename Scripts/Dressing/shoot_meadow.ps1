@@ -8,6 +8,9 @@
 # 전 → 자극(Grim.Meadow Hit <속성> <세기> 1200 <PropId>) 또는 F(Grim.Meadow Interact) → 후. 시각은 낮(0.45)으로 고정, 등잔 · 모닥불은 늦은 오후(0.62) — 황혼은 자동 노출이 하얗게 날린다(BUG-008 계열).
 param(
 	[string]$Only = "",
+	# 가까이 보기(Q205 꽃잎 색 확인 등): 카메라 거리 · 높이에 곱한다. 이름 뒤에 -Suffix 를 붙여 원래 그림을 덮지 않는다
+	[double]$DistScale = 1.0,
+	[string]$Suffix = "",
 	[int]$RunSeconds = 1200,
 	[int]$ResX = 1600,
 	[int]$ResY = 900
@@ -57,12 +60,14 @@ $T = 20
 $Names = @()
 foreach ($E in $Elements) {
 	$P = First-Of $E[1] $E[2]
+	$E = @($E[0] + $Suffix) + $E[1..($E.Count - 1)]
+	$E[3] = [double]$E[3] * $DistScale; $E[4] = [double]$E[4] * $DistScale
 	$X = [double]$P.x - [double]$E[3]; $Y = [double]$P.y
 	# 플레이어를 그 소품 남쪽 8 m 로(반경 자극 · 스트리밍이 그 자리에, 화면 밖) → 카메라를 먼저 옮겨 풀이 자랄 25 초를 기다린다
 	$Cmds += "Grim.At $T Grim.Creature.Time $($E[7]) 0"
 	$Cmds += "Grim.At $T Grim.Meadow GoNear $($P.x) $($P.y) 800"
 	$Cmds += "Grim.Terrain.ViewFrom $X $Y +$($E[4]) 0 $($E[5]) $($T + 1)"
-	if ($E[0] -eq "D02-burnt") {
+	if ($E[0] -eq "D02-burnt$Suffix") {
 		$Cmds += "Grim.Terrain.ViewFrom $X $Y +$($E[4]) 0 $($E[5]) $($T + 1) meadow-D02-burnt"
 		$Names += "meadow-D02-burnt"
 		$T += 7
