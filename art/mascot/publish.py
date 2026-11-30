@@ -249,7 +249,7 @@ def final_section():
         publish_image(j["id"], 1774)
     for job in MC.REVIEW:
         publish_image(job, 1774)
-    cut = [job for job, (v, _) in MC.REVIEW.items() if v != "남김"]
+    cut = sorted(job for job, (v, _) in MC.REVIEW.items() if v != "남김")
     if cut:
         board([(job, "× " + MC.CUT_TITLES.get(job, job)) for job in cut], "mascot-c-cut.jpg", min(len(cut), 2))
     icon_out = {"mc_icon": "mascot-c-icon-sizes", "mc_icon_head": "mascot-c-icon-head-sizes"}
@@ -272,7 +272,7 @@ def final_section():
         "",
         "**생김새(모든 그림 공통)** — 몸길이 0.4 m(꼬리 빼고, 고양이만 함) · 여우와 고양이 사이의 날씬한 네발 짐승 · 은백 긴 털, 먹빛 발 · 귀 안 · "
         "호박색 눈 · 가장자리가 지느러미 막처럼 투명한 큰 귀 · **목둘레 패싯 결정 깃(연분홍 · 연초록 — 유일한 마법 재질, 기분 따라 빛)** · "
-        "접부채 주름의 무지갯빛 수정 막 날개 넷(위 둘 크고 아래 둘 작음) · 끝이 두 갈래 투명 지느러미인 흰 털 꼬리. 이마 보석 없음. 정본 `art/mascot/make_prompts_c.py`.",
+        "부챗살 사이가 보석 깎은 면 같은 무지갯빛 수정 판인 날개(설계는 넷, 로고 · 4면 그림은 한쪽 셋 — [Q246](../spec/decisions#q246)) · 끝이 두 갈래 투명 지느러미인 흰 털 꼬리. 이마 보석 없음. 정본 `art/mascot/make_prompts_c.py`.",
         "",
         "### 설정 {#final-lore}",
         "",
