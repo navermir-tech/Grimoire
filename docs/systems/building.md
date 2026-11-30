@@ -109,9 +109,10 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 ### 표 — `Content/Grimoire/Data/Items.csv` · `Recipes.csv` (정본, 런타임에 읽는다)
 
 - 퀘스트 표와 같은 방식: `UGrimItemSettings::GetDatabase()` 가 한 번 읽어 `FGrimItemDatabase` 로 둔다. 문제는 로그(Error) · 테스트 `Grimoire.Items.Table`. 콘솔 `Grim.Items.Reload`.
-- 아이템 행(행 이름 = 아이템 ID, `FGrimItemRow`): `DisplayName · Description · Kind(Material · Food · Skillbook · Tool) · MaxStack · Weight(자리만) · Groups(묶음, `|`)` · 음식 `HungerRestore · bRaw · DiseaseChance(음수 = 생존 기본) · BuffSeconds · BuffColdResist · BuffHeatResist · BuffDiseaseResist` · 요리 `CookResult · CookSeconds` · 스킬북 `TeachesSpell(DA_Spell_<ID>)` · 바닥 모양 `Shape · Size · Color`(엔진 기본 도형 — 아트 전).
+- 아이템 행(행 이름 = 아이템 ID, `FGrimItemRow`): `DisplayName · Description · Kind(Material · Food · Skillbook · Tool · Equipment · Seed · Potion) · MaxStack · Weight(자리만) · Groups(묶음, `|`)` · 음식 `HungerRestore · bRaw · DiseaseChance(음수 = 생존 기본) · BuffSeconds · BuffColdResist · BuffHeatResist · BuffDiseaseResist` · 물약(Q231 — 음식에도 쓸 수 있다) `HealthRestore`(HP +, 최대 HP 를 넘지 않음) · `bCuresDisease`(배탈 · 감기 · 열병을 모두 낫게 함) · 요리 `CookResult · CookSeconds` · 스킬북 `TeachesSpell(DA_Spell_<ID>)` · 바닥 모양 `Shape · Size · Color`(엔진 기본 도형 — 아트 전).
 - 묶음(Groups): 레시피 재료 `#Meat` 와 퀘스트 이벤트 `Item.Obtained.<묶음>` 에 쓴다. 고기 계열은 `Meat`(튜토리얼 `Item.Obtained.Meat`).
-- 레시피 행(`FGrimRecipeRow`): `DisplayName · Station(시설 ID) · Inputs("#Meat:1|Herb:1|Salt:1|Grain:1") · Output · OutputCount · CookSeconds`. 재료는 ID 재료를 먼저, 묶음 재료를 나중에 채운다. 내용물이 **정확히** 맞아야(남는 것 없음) 끓는다.
+- 레시피 행(`FGrimRecipeRow`): `DisplayName · Station(시설 ID — 냄비 `CookingPot` · 연금 솥 `Cauldron` · 작업대 `Workbench`) · Inputs("#Meat:1|Herb:1|Salt:1|Grain:1") · Output · OutputCount · CookSeconds`. 재료는 ID 재료를 먼저, 묶음 재료를 나중에 채운다. 내용물이 **정확히** 맞아야(남는 것 없음) 끓는다. 한 시설에 레시피가 여럿이면 F 는 **가방의 것으로 다 채워지는 레시피를 먼저** 고르고, 없으면 표 순서로 일부라도 넣는다(2026-11-30 — 그 전엔 늘 표 순서).
+- 검사(`Grimoire.Items.Table`): 물약(`Potion`)인데 효과(`HealthRestore` · `BuffSeconds` · `bCuresDisease`)가 하나도 없으면 · `HealthRestore` 가 음수면 문제.
 
 | 아이템 ID | 이름 | 종류 | 메모 |
 |---|---|---|---|
@@ -124,6 +125,9 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 | `Herb` · `Salt` · `Grain` | 허브 · 소금 · 곡물 | 재료 | 요리 재료(튜토리얼 17단계 지급) |
 | `Stew` | 고기 스튜 | 음식 | 배고픔 +55, 버프 추위 저항 +1 · 300초. 레시피 `MeatStew`(냄비) |
 | `Skillbook_Ember` · `_WaterJet` · `_Breeze` | 스킬북 | 스킬북 | 쓰면 `UseSkillbook` |
+| `HealingPotion` | 회복 물약 | 물약 | HP +40. 레시피 `HealingPotion`(연금 솥, 허브 2 · 마나초 1, 20초) |
+| `WarmthPotion` | 체온 물약 | 물약 | 버프 추위 · 더위 저항 +1 · 600초. 레시피 `WarmthPotion`(허브 1 · 들꽃잎 2 · 소금 1, 20초) |
+| `AntidotePotion` | 해독 물약 | 물약 | 질병을 모두 낫게 함 + 버프 질병 저항 +50 · 300초. 레시피 `AntidotePotion`(허브 1 · 수초 2, 20초) |
 
 ### 아이템 인스턴스 `FGrimItemInstance`
 
@@ -134,7 +138,7 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 - **붙이는 곳**: `UGrimItemSubsystem`(월드, 서버)이 PlayerState 가 스폰되자마자 붙인다(이름 고정 `GrimInventory`, 복제되는 동적 컴포넌트). PlayerState 파일(Core)을 고치지 않으려고 퀘스트 컴포넌트와 같은 방식을 썼다 — 스폰 콜백에서 붙이므로 PostLogin 의 세이브 읽기보다 먼저 있다. 서브시스템만 두지 않은 까닭: 소유 클라이언트 복제 · 서버 RPC 는 소유자 체인(PlayerState)의 컴포넌트여야 한다.
 - 칸 수 고정 `PlayerSlotCount`(24). 칸은 FastArray(`FGrimInventoryList`, 항목에 칸 번호)로 **소유 클라이언트에게만** 복제. 칸 계산은 순수 `FGrimInventoryModel`(쌓을 수 있는 칸 먼저 → 빈 칸, 옮기기 = 합치기 / 바꾸기).
 - 서버 함수: `AddItem · RemoveItem · RemoveFromSlot · MoveItem · UseItem · DropItem · PickUp · InteractWithPot`. 클라이언트 RPC: `Server_MoveItem · Server_UseItem · Server_DropItem · Server_PickUp · Server_InteractPot`(서버가 거리 검사 — `PickupRadius` · `PotInteractRadius` + `ServerReachSlack`). 알림은 `Client_Notice` → `OnNotice`.
-- 쓰기: 음식 = 먹기(아래 · [생존 — 먹기 · 요리](./survival#먹기-·-요리)), 스킬북 = `UGrimSpellbookComponent::UseSkillbook`(배우거나 숙련도를 받으면 하나 소모), 재료 · 도구 = 못 쓴다.
+- 쓰기: 음식 = 먹기(아래 · [생존 — 먹기 · 요리](./survival#먹기-·-요리)), 물약 = 마시기(`DrinkPotion` — 표의 HP · 버프 · 질병 낫기, 쓰러져 있으면 못 마심, 알림 「… 을(를) 마셨다」, 퀘스트 `Potion.Drunk`), 스킬북 = `UGrimSpellbookComponent::UseSkillbook`(배우거나 숙련도를 받으면 하나 소모), 재료 · 도구 = 못 쓴다.
 - 퀘스트 이벤트(`UGrimQuestComponent::NotifyQuestEvent`): 얻으면 `Item.Obtained.<ID>` 와 묶음마다 `Item.Obtained.<묶음>`, 먹으면 `Food.Eaten`, 냄비에 넣으면 `Cooking.IngredientsAdded`, 완성되면 넣은 사람들에게 `Cooking.Completed`. 퀘스트 `Give` 의 `Item:<ID>` 는 `UGrimItemStatics::GiveItem` 으로 가방에 하나 넣는다(표에 없는 거점 핵은 기록만).
 - 세이브: `IGrimSaveParticipant`(Player, `Items.Inventory` v1 — 칸 수 + 칸마다 인스턴스). 읽을 때 표에 없는 아이템은 버리고, 칸이 줄었으면 넘친 것을 빈 칸에 넣어 본다.
 
@@ -149,6 +153,21 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 
 아궁이(불붙는 사물 — 튜토리얼은 `AGrimCampfire` 「Tut_Stove」) 위의 냄비. 튜토리얼 맵 `L_Tower` 에 `Tut_CookingPot`(`build_tower_map.py`). 다가가 F = 가방에서 레시피 재료를 넣기(넣을 게 없고 끓기 전이면 도로 꺼내기). 끓기 · 완성은 [생존 — 먹기 · 요리](./survival#먹기-·-요리). 콜리전이 없다(불 마법이 아래 아궁이에 닿게). 세이브: World `CookingPot.<이름>` v1(내용물 · 진행).
 
+하위 클래스가 바꾸는 자리(가상 함수): `CanBrew`(레시피 · 불 말고 더 필요한 조건) · `OnBrewCompleted` · `GetStationName`(안내 「[F] <이름>에 재료 넣기」) · `GetBrewBlocker`(못 끓는 까닭 한 줄) · `GetIngredientsAddedEvent` · `GetCompletedEvent` · `RefreshVisuals`. 색(`PotColor` · `BrothColor` · `BoilingColor`)은 속성.
+
+### 연금 솥 `AGrimCauldron` (Q231)
+
+`Source/Grimoire/Items/GrimCauldron.h` — 냄비의 하위 클래스(클래스 경로 `/Script/Grimoire.GrimCauldron`), 마법탑 3층 연금실에 놓는다. 「약초 + 물 마법 + 불 세기 → 물약」.
+
+- **약초**: 다가가 F(냄비와 같은 `InteractWithPot` · 거리 `PotInteractRadius`) — 레시피는 `Recipes.csv` 의 `Station=Cauldron`(회복 · 체온 · 해독 물약).
+- **물**: 솥에 물 마법(아쿠엘 — 물 자극)을 맞히면 솥의 속성 상태(`UGrimElementalStateComponent`, 재질 태그 없음 — 불은 안 붙는다)에 `State.Wet` 이 생기고(규칙표 `Water_Soak`), 세기가 `CauldronFillMinWet`(1) 이상이면 물이 찬다 = 달이기 `CauldronBrewsPerFill`(1)번 몫. 물을 따로 길어 오지 않는다 — 속성 상태 한 시스템으로 채운다. 물이 없으면 레시피가 맞고 불이 있어도 끓지 않고(진행 남음) 안내가 「물이 없다 — 아쿠엘(물 마법)로 솥을 채우자」.
+- **불 세기**: 냄비와 같다 — 솥 아래 반경 `PotHeatRadius`(150) 안 `State.Burning` 세기(모닥불 · 아궁이), 바람으로 키운 불(세기 3)은 두 배 빠르다(`ExtraCookRatePerIntensity`).
+- **완성**: 재료 · 물 한 번 몫이 사라지고(물을 다 쓰면 젖음도 지운다 — 다음 물 마법이 다시 「채움」으로 잡히게) 물약이 솥 앞(`OutputOffset` 90 cm)에 픽업으로 놓인다 → 넣은 사람들에게 `Alchemy.Completed`(넣을 때 `Alchemy.IngredientsAdded` — 튜토리얼의 `Cooking.*` 과 섞이지 않는다).
+- **콜리전**: 냄비와 달리 몸통이 막는다(`BlockAllDynamic`, 카메라만 통과) — 투사체 · 물줄기가 솥에 닿아야 젖는다. 그래서 아래 모닥불은 옆(낮은 각도)에서 불 마법으로 붙인다.
+- 연출(아트 전 임시): 지름 70 cm · 높이 45 cm 원통, 물만 차면 파랑, 약초가 들면 초록, 달이는 중 보라.
+- 세이브: World `Cauldron.<이름>` v1 = 냄비 형식(내용물 · 진행) + int32 물 횟수. 젖음은 시간이 지나면 마르는 상태라 저장하지 않는다.
+- **맵에 놓기**: 원점 = 솥 바닥. 불붙는 열원 `AGrimCampfire`(`/Script/Grimoire.GrimCampfire`)를 솥 원점 바로 아래 55 cm(냄비 · 튜토리얼 아궁이와 같은 간격 — `PotHeatRadius` 150 안이면 옆이어도 된다)에 두고, 솥은 그 불의 열에 닿게 한다. 모닥불 `InitialStates` 를 비우면 플레이어가 불 마법으로 켠다. 확인 콘솔 `Grim.Items.SpawnCauldron`(가까운 모닥불 위에 놓기) · `Grim.Items.Water` · `Grim.Items.Pot` · `Grim.Items.Dump`(`cauldron … water=n`). 자동화 `Grimoire.Items.Cauldron` · `Grimoire.Items.Potion`.
+
 ### 화면 `UGrimInventoryWidget` (C++ 위젯 트리)
 
 - 아래 가운데: 줍기 · 냄비 안내(「[F] 줍기 — 재칼로프 고기(날)」, 「고기 스튜: 고기 1/1 · 허브 0/1 …」, 「익는 중 40%」 · 「불이 필요하다」), 그 위 알림 한 줄(`NoticeSeconds`).
@@ -159,11 +178,11 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 
 ### 설정 `UGrimItemSettings` — `[/Script/Grimoire.GrimItemSettings]`
 
-`ItemsCSV · RecipesCSV · PlayerSlotCount(24) · BagKey(L) · InteractKey(F) · PickupRadius(220) · ServerReachSlack(150) · bAutoPickupOnOverlap(False) · DropAutoPickupDelay(2) · DropDistance(120) · CookHeatRadius(170) · CookCheckInterval(0.5) · ExtraCookRatePerIntensity(0.5) · DirectFireHeatSeconds(4) · DirectFireMinIntensity(0.3) · PotInteractRadius(260) · PotHeatRadius(150) · SlotDoubleClickSeconds(0.5) · NoticeSeconds(3) · GroupDisplayNames`.
+`ItemsCSV · RecipesCSV · PlayerSlotCount(24) · BagKey(L) · InteractKey(F) · PickupRadius(220) · ServerReachSlack(150) · bAutoPickupOnOverlap(False) · DropAutoPickupDelay(2) · DropDistance(120) · CookHeatRadius(170) · CookCheckInterval(0.5) · ExtraCookRatePerIntensity(0.5) · DirectFireHeatSeconds(4) · DirectFireMinIntensity(0.3) · PotInteractRadius(260) · PotHeatRadius(150) · CauldronFillMinWet(1) · CauldronBrewsPerFill(1) · SlotDoubleClickSeconds(0.5) · NoticeSeconds(3) · GroupDisplayNames`.
 
 ### 콘솔 (개발 빌드, 친 플레이어의 가방 → 서버)
 
-`Grim.Items.Give <ID> [수]` · `Spawn <ID> [수]`(앞 1.5m 픽업) · `PickUp` · `Use <칸>` · `BagClick <칸> [횟수] [간격초]`(로컬 — 가방 화면 칸 누름) · `BagMouse <칸>`(로컬 — 슬레이트 더블클릭 입력) · `Eat <ID>` · `Drop <칸> [수]` · `DropId <ID> [수]` · `Move <칸> <칸>` · `Fire [세기]`(가까운 픽업에 불 자극) · `SpawnFire`(앞 2m 불붙은 모닥불) · `SpawnPot`(가까운 모닥불 위 냄비) · `Pot` · `Hunger <값>` · `Clear` · `Dump` · `Reload` · `At <초> <명령> [인자…]`. 2인 확인: `Scripts/Items/net_check_items.ps1`(L_Tower, 튜토리얼 11 · 17 · 18 단계까지).
+`Grim.Items.Give <ID> [수]` · `Spawn <ID> [수]`(앞 1.5m 픽업) · `PickUp` · `Use <칸>` · `BagClick <칸> [횟수] [간격초]`(로컬 — 가방 화면 칸 누름) · `BagMouse <칸>`(로컬 — 슬레이트 더블클릭 입력) · `Eat <ID>` · `Drop <칸> [수]` · `DropId <ID> [수]` · `Move <칸> <칸>` · `Fire [세기]`(가까운 픽업에 불 자극) · `SpawnFire`(앞 2m 불붙은 모닥불) · `SpawnPot`(가까운 모닥불 위 냄비) · `SpawnCauldron`(가까운 모닥불 위 연금 솥) · `Water [세기]`(가까운 연금 솥 6 m 에 물 자극) · `Pot`(곁의 냄비 · 솥에 F) · `Hunger <값>` · `Clear` · `Dump` · `Reload` · `At <초> <명령> [인자…]`. 2인 확인: `Scripts/Items/net_check_items.ps1`(L_Tower, 튜토리얼 11 · 17 · 18 단계까지).
 
 ### 남은 것 (M4)
 

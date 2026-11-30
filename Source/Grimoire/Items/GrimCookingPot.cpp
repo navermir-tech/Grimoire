@@ -14,12 +14,7 @@
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
-namespace GrimCookingPotLocal // 유니티 빌드에서 이름이 부딪히지 않게
-{
-	const FLinearColor PotColor(0.12f, 0.12f, 0.13f);
-	const FLinearColor BrothColor(0.55f, 0.42f, 0.2f);
-	const FLinearColor BoilingColor(0.45f, 0.24f, 0.08f);
-}
+#define LOCTEXT_NAMESPACE "GrimCookingPot"
 
 AGrimCookingPot::AGrimCookingPot()
 {
@@ -69,7 +64,7 @@ void AGrimCookingPot::BeginPlay()
 	{
 		if (UMaterialInstanceDynamic* PotMaterial = PotMesh->CreateDynamicMaterialInstance(0))
 		{
-			PotMaterial->SetVectorParameterValue(TEXT("Color"), GrimCookingPotLocal::PotColor);
+			PotMaterial->SetVectorParameterValue(TEXT("Color"), PotColor);
 		}
 		BrothMaterial = BrothMesh->CreateDynamicMaterialInstance(0);
 	}
@@ -207,6 +202,21 @@ FVector AGrimCookingPot::GetOutputLocation() const
 	return GetActorTransform().TransformPosition(OutputOffset);
 }
 
+FText AGrimCookingPot::GetStationName() const
+{
+	return LOCTEXT("PotName", "냄비");
+}
+
+FName AGrimCookingPot::GetIngredientsAddedEvent() const
+{
+	return GrimItemEvents::CookingIngredientsAdded;
+}
+
+FName AGrimCookingPot::GetCompletedEvent() const
+{
+	return GrimItemEvents::CookingCompleted;
+}
+
 // ───── 서버: 넣기 · 꺼내기 ─────
 
 void AGrimCookingPot::MergeContent(const FGrimItemInstance& Item)
@@ -247,68 +257,75 @@ int32 AGrimCookingPot::AddIngredientsFrom(UGrimInventoryComponent* Inventory)
 	const FGrimItemDatabase& Database = UGrimItemSettings::GetDatabase();
 	const TArray<FGrimItemInstance>& Bag = Inventory->GetSlots();
 
-	for (const FGrimRecipeDefinition& Recipe : Database.Recipes)
+	// 레시피가 여럿이면(연금 솥) 가방의 것으로 다 채워지는 레시피를 먼저 고르고, 없으면 표 순서로 일부라도 넣는다.
+	for (int32 Attempt = 0; Attempt < 2; ++Attempt)
 	{
-		if (Recipe.Row.Station != StationId)
+		const bool bRequireComplete = Attempt == 0;
+		for (const FGrimRecipeDefinition& Recipe : Database.Recipes)
 		{
-			continue;
-		}
-		const FGrimRecipeProgress Current = Database.EvaluateRecipe(Recipe, Contents);
-		if (Current.bHasExtra)
-		{
-			continue; // 다른 레시피의 것이 들어 있다
-		}
-
-		// 모자란 만큼 가방 칸에서 고른다(ID 재료 먼저, 묶음 재료 나중 — EvaluateRecipe 와 같은 순서).
-		TArray<int32> Available;
-		for (const FGrimItemInstance& Slot : Bag)
-		{
-			Available.Add(Slot.IsEmpty() ? 0 : Slot.Count);
-		}
-		TArray<TPair<int32, int32>> Moves; // (칸, 개수)
-		for (int32 Pass = 0; Pass < 2; ++Pass)
-		{
-			for (int32 InputIndex = 0; InputIndex < Recipe.Inputs.Num(); ++InputIndex)
+			if (Recipe.Row.Station != StationId)
 			{
-				const FGrimRecipeInput& Input = Recipe.Inputs[InputIndex];
-				if (Input.bGroup != (Pass == 1))
+				continue;
+			}
+			const FGrimRecipeProgress Current = Database.EvaluateRecipe(Recipe, Contents);
+			if (Current.bHasExtra)
+			{
+				continue; // 다른 레시피의 것이 들어 있다
+			}
+
+			// 모자란 만큼 가방 칸에서 고른다(ID 재료 먼저, 묶음 재료 나중 — EvaluateRecipe 와 같은 순서).
+			TArray<int32> Available;
+			for (const FGrimItemInstance& Slot : Bag)
+			{
+				Available.Add(Slot.IsEmpty() ? 0 : Slot.Count);
+			}
+			TArray<TPair<int32, int32>> Moves; // (칸, 개수)
+			bool bCompletes = true;
+			for (int32 Pass = 0; Pass < 2; ++Pass)
+			{
+				for (int32 InputIndex = 0; InputIndex < Recipe.Inputs.Num(); ++InputIndex)
 				{
-					continue;
-				}
-				int32 Missing = Input.Count - Current.Filled[InputIndex];
-				for (int32 SlotIndex = 0; SlotIndex < Bag.Num() && Missing > 0; ++SlotIndex)
-				{
-					if (Available[SlotIndex] > 0 && Database.MatchesInput(Bag[SlotIndex].ItemId, Input))
+					const FGrimRecipeInput& Input = Recipe.Inputs[InputIndex];
+					if (Input.bGroup != (Pass == 1))
 					{
-						const int32 Take = FMath::Min(Available[SlotIndex], Missing);
-						Available[SlotIndex] -= Take;
-						Missing -= Take;
-						Moves.Emplace(SlotIndex, Take);
+						continue;
 					}
+					int32 Missing = Input.Count - Current.Filled[InputIndex];
+					for (int32 SlotIndex = 0; SlotIndex < Bag.Num() && Missing > 0; ++SlotIndex)
+					{
+						if (Available[SlotIndex] > 0 && Database.MatchesInput(Bag[SlotIndex].ItemId, Input))
+						{
+							const int32 Take = FMath::Min(Available[SlotIndex], Missing);
+							Available[SlotIndex] -= Take;
+							Missing -= Take;
+							Moves.Emplace(SlotIndex, Take);
+						}
+					}
+					bCompletes &= Missing <= 0;
 				}
 			}
-		}
-		if (Moves.Num() == 0)
-		{
-			continue;
-		}
+			if (Moves.Num() == 0 || (bRequireComplete && !bCompletes))
+			{
+				continue;
+			}
 
-		int32 Moved = 0;
-		for (const TPair<int32, int32>& Move : Moves)
-		{
-			const FGrimItemInstance Taken = Inventory->RemoveFromSlot(Move.Key, Move.Value);
-			MergeContent(Taken);
-			Moved += Taken.Count;
-			UE_LOG(LogGrimItems, Display, TEXT("[Server] 냄비 %s 에 %s × %d (레시피 %s)"), *GetName(), *Taken.ItemId.ToString(), Taken.Count, *Recipe.Id.ToString());
+			int32 Moved = 0;
+			for (const TPair<int32, int32>& Move : Moves)
+			{
+				const FGrimItemInstance Taken = Inventory->RemoveFromSlot(Move.Key, Move.Value);
+				MergeContent(Taken);
+				Moved += Taken.Count;
+				UE_LOG(LogGrimItems, Display, TEXT("[Server] %s %s 에 %s × %d (레시피 %s)"), *GetStationName().ToString(), *GetName(), *Taken.ItemId.ToString(), Taken.Count, *Recipe.Id.ToString());
+			}
+			if (APlayerState* PlayerState = Cast<APlayerState>(Inventory->GetOwner()))
+			{
+				Contributors.AddUnique(PlayerState);
+			}
+			RefreshVisuals();
+			UpdateTimer();
+			ForceNetUpdate();
+			return Moved;
 		}
-		if (APlayerState* PlayerState = Cast<APlayerState>(Inventory->GetOwner()))
-		{
-			Contributors.AddUnique(PlayerState);
-		}
-		RefreshVisuals();
-		UpdateTimer();
-		ForceNetUpdate();
-		return Moved;
 	}
 	return 0;
 }
@@ -394,9 +411,9 @@ void AGrimCookingPot::UpdateCooking(float DeltaSeconds)
 		Progress = 0.f;
 		return;
 	}
-	if (!bNowHeated)
+	if (!bNowHeated || !CanBrew())
 	{
-		return; // 불이 꺼지면 멈춘다(진행은 남는다)
+		return; // 불이 꺼지거나(연금 솥은 물이 없으면) 멈춘다(진행은 남는다)
 	}
 	if (FGrimCookingModel::Advance(Progress, Heat, DeltaSeconds, Recipe->Row.CookSeconds, Settings->ExtraCookRatePerIntensity))
 	{
@@ -410,17 +427,19 @@ void AGrimCookingPot::Complete(const FGrimRecipeDefinition& Recipe)
 	Progress = 0.f;
 	bHeated = false;
 	AGrimItemPickup* Output = UGrimItemStatics::SpawnPickup(this, Recipe.Row.Output, Recipe.Row.OutputCount, GetOutputLocation());
-	UE_LOG(LogGrimItems, Display, TEXT("[Server] 냄비 %s: %s 완성 → %s × %d (%s)"), *GetName(), *Recipe.Id.ToString(), *Recipe.Row.Output.ToString(),
+	UE_LOG(LogGrimItems, Display, TEXT("[Server] %s %s: %s 완성 → %s × %d (%s)"), *GetStationName().ToString(), *GetName(), *Recipe.Id.ToString(), *Recipe.Row.Output.ToString(),
 		Recipe.Row.OutputCount, *GetNameSafe(Output));
 
+	const FName CompletedEvent = GetCompletedEvent();
 	for (const TWeakObjectPtr<APlayerState>& Weak : Contributors)
 	{
 		if (const UGrimInventoryComponent* Inventory = UGrimInventoryComponent::FindForActor(Weak.Get()))
 		{
-			Inventory->NotifyQuest(GrimItemEvents::CookingCompleted);
+			Inventory->NotifyQuest(CompletedEvent);
 		}
 	}
 	Contributors.Reset();
+	OnBrewCompleted();
 	RefreshVisuals();
 	UpdateTimer();
 	ForceNetUpdate();
@@ -438,6 +457,8 @@ void AGrimCookingPot::RefreshVisuals()
 	BrothMesh->SetVisibility(Contents.Num() > 0);
 	if (BrothMaterial)
 	{
-		BrothMaterial->SetVectorParameterValue(TEXT("Color"), bHeated ? GrimCookingPotLocal::BoilingColor : GrimCookingPotLocal::BrothColor);
+		BrothMaterial->SetVectorParameterValue(TEXT("Color"), bHeated ? BoilingColor : BrothColor);
 	}
 }
+
+#undef LOCTEXT_NAMESPACE

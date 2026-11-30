@@ -4,3 +4,6 @@ FurHood,"털 두건",Workbench,"JackalopeFur:3",FurHood,1,1
 HideRobe,"가죽 로브",Workbench,"BlackDogHide:2|JackalopeFur:2",HideRobe,1,1
 Wand_Oak,"참나무 완드",Workbench,"Wood:2|BlackDogFang:1",Wand_Oak,1,1
 GrainSeed,"곡물 씨앗 고르기",Workbench,"Grain:2",GrainSeed,2,1
+HealingPotion,"회복 물약",Cauldron,"Herb:2|Managrass:1",HealingPotion,1,20
+WarmthPotion,"체온 물약",Cauldron,"Herb:1|WildPetal:2|Salt:1",WarmthPotion,1,20
+AntidotePotion,"해독 물약",Cauldron,"Herb:1|Waterweed:2",AntidotePotion,1,20

@@ -166,6 +166,7 @@
 | `World.Zones` | 플레이어 | `UGrimZoneDiscoveryComponent` | 본 구역 이름 — 읽으면 지금 목록과 합친다 (Q130, [구역 이름 표시](./world-zones)) |
 | `Item.Pickup.<액터>` | 세계 | `AGrimItemPickup` | 떨어진 아이템 · 요리 진행 |
 | `CookingPot.<액터>` | 세계 | `AGrimCookingPot` | 든 재료 · 진행 |
+| `Cauldron.<액터>` | 세계 | `AGrimCauldron`(연금 솥, Q231) | 든 재료 · 진행 · 물(달이기 횟수) |
 | `CreatureBox.<액터>` | 세계 | `AGrimCreatureBox` | 거점 생물 상자 안 · 풀어놓은 생물 |
 
 ### 모으는 규칙

@@ -107,8 +107,8 @@ if "--preview" in flags:
         render_preview(os.path.join(OUT, "preview_yard.png"), meshes, (6, -10, 3.0), (0, 2, 0.6), lens=28)
     if "tower2" in GROUPS:
         seen = [o for o in meshes if "Collision" not in o.name]
-        render_preview(os.path.join(OUT, "preview_tower2_front.png"), seen, (95, -20, 14), (0, 0, 20), lens=30, res=(1100, 1300))
-        render_preview(os.path.join(OUT, "preview_tower2_aerial.png"), seen, (60, 55, 70), (0, 0, 18), lens=30)
-        render_preview(os.path.join(OUT, "preview_tower2_hall.png"), seen, (6.5, 0.5, 1.7), (-5, -1, 12), lens=16)
-        render_preview(os.path.join(OUT, "preview_tower2_gallery.png"), seen, (7.4, -2, 13.6), (-6, 3, 9), lens=18)
-        render_preview(os.path.join(OUT, "preview_tower2_collision.png"), [o for o in meshes if "Collision" in o.name], (60, 55, 70), (0, 0, 18), lens=30)
+        render_preview(os.path.join(OUT, "preview_tower2_front.png"), seen, (130, -26, 22), (0, 0, 32), lens=30, res=(1100, 1300))
+        render_preview(os.path.join(OUT, "preview_tower2_aerial.png"), seen, (85, 80, 100), (0, 0, 30), lens=30)
+        render_preview(os.path.join(OUT, "preview_tower2_hall.png"), seen, (9.0, 0.5, 1.7), (-17, -1, 4.5), lens=18)
+        render_preview(os.path.join(OUT, "preview_tower2_gallery.png"), seen, (8.8, -2.4, 10.7), (-7, 3, 7), lens=18)
+        render_preview(os.path.join(OUT, "preview_tower2_collision.png"), [o for o in meshes if "Collision" in o.name], (85, 80, 100), (0, 0, 30), lens=30)

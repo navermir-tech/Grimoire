@@ -106,9 +106,19 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Cooking", meta = (ClampMin = "0", Units = "cm"))
 	float PotInteractRadius = 260.f;
 
-	/** 냄비 아래 불을 찾는 반경(냄비 위치 기준) */
+	/** 냄비 아래 불을 찾는 반경(냄비 위치 기준) — 연금 솥도 같은 값 */
 	UPROPERTY(Config, EditAnywhere, Category = "Cooking", meta = (ClampMin = "0", Units = "cm"))
 	float PotHeatRadius = 150.f;
+
+	// ───── 연금 솥 (Q231 — AGrimCauldron) ─────
+
+	/** 솥이 이 세기 이상 젖으면(물 마법 · 물 자극 → State.Wet) 물이 찬다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Cauldron", meta = (ClampMin = "0.01"))
+	float CauldronFillMinWet = 1.f;
+
+	/** 한 번 채운 물로 달이는 횟수(다 쓰면 다시 채운다) */
+	UPROPERTY(Config, EditAnywhere, Category = "Cauldron", meta = (ClampMin = "1", ClampMax = "20"))
+	int32 CauldronBrewsPerFill = 1;
 
 	// ───── 화면 ─────
 

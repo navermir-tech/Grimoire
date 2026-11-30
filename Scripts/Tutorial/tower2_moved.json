@@ -249,5 +249,6 @@
  "visibility": {
   "Tut_Bed_0": true,
   "Tut_Bed_1": true
- }
+ },
+ "player_start_tag": "None"
 }

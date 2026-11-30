@@ -99,7 +99,7 @@
 | `DA_Spell_*` (`UGrimSpellDefinition`) | PrimaryDataAsset | 마법 하나 | 구현: `Source/Grimoire/Magic/GrimSpellDefinition.h`, `Scripts/Magic/make_spells.py` |
 | `DA_Creature_*` (`UGrimCreatureSpecies`) | PrimaryDataAsset | 생물 종 하나 | 구현: `Source/Grimoire/Creatures/GrimCreatureSpecies.h`, `Scripts/Creatures/make_creature_species.py` |
 | `VS_*` (`UGrimMagicFXVisualSet`) | DataAsset | 마법 연출 묶음 | 구현: `Source/Grimoire/MagicFX/GrimMagicFXVisualSet.h` |
-| `Items.csv` · `Recipes.csv` | CSV(런타임 읽기) | 아이템(재료 · 음식 · 스킬북 · 화폐) · 요리 | 구현: `Source/Grimoire/Items/GrimItemSettings.h` — 아이템은 DataAsset 이 아니라 표의 행(id) |
+| `Items.csv` · `Recipes.csv` | CSV(런타임 읽기) | 아이템(재료 · 음식 · 물약 · 스킬북 · 화폐) · 요리 · 연금(Station=Cauldron) | 구현: `Source/Grimoire/Items/GrimItemSettings.h` — 아이템은 DataAsset 이 아니라 표의 행(id) |
 | `ElementalReactions.csv` | CSV | 속성 반응 규칙 | 구현: `Source/Grimoire/Interaction/GrimInteractionSettings.h` |
 | `ReactiveProps.csv` · `HarvestNodes.csv` · `Journal.csv` | CSV | 반응 소품 · 채집점 · 도감 줄 | 구현: `Source/Grimoire/Dressing/GrimDressingSettings.h` |
 | `ClimateRegions.csv` | CSV | 지역 기온 곡선 · 등급 · 날씨 전이표 | 구현: `Source/Grimoire/Environment/GrimWeatherSettings.h` |
