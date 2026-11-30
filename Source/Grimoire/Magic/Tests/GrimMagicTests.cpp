@@ -111,9 +111,14 @@ bool FGrimMagicCostTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("효율 상한"), GrimMagicMath::CalcManaCost(10.f, 1.5f), 0.f);
 	TestEqual(TEXT("음수 효율은 0 으로"), GrimMagicMath::CalcManaCost(10.f, -1.f), 10.f);
 
-	TestEqual(TEXT("시전 속도 1"), GrimMagicMath::CalcCooldown(1.f, 1.f), 1.f);
-	TestEqual(TEXT("시전 속도 2"), GrimMagicMath::CalcCooldown(1.f, 2.f), 0.5f);
+	// 쿨다운 = 기본 × 숙련도 배율 — 시전 속도는 걸리지 않는다(Q166). 시전 속도는 시전 시간에만.
+	TestEqual(TEXT("숙련도 1 → 쿨 그대로"), GrimMagicMath::CalcCooldown(1.f, 1.f), 1.f);
+	TestEqual(TEXT("숙련도 S 0.8 → 쿨 0.8"), GrimMagicMath::CalcCooldown(1.f, 0.8f), 0.8f, KINDA_SMALL_NUMBER);
 	TestEqual(TEXT("음수 쿨다운은 0"), GrimMagicMath::CalcCooldown(-1.f, 1.f), 0.f);
+	TestEqual(TEXT("시전 속도 2 → 시전 시간 절반"), GrimMagicMath::CalcCastTime(1.f, 2.f, 0.25f), 0.5f, KINDA_SMALL_NUMBER);
+	TestEqual(TEXT("시전 속도 0.75 → 시전 시간 늘어남"), GrimMagicMath::CalcCastTime(1.5f, 0.75f, 0.25f), 2.f, 1e-4f);
+	TestEqual(TEXT("즉발(문턱 아래)은 시전 속도가 바꾸지 않는다"), GrimMagicMath::CalcCastTime(0.1f, 2.f, 0.25f), 0.1f, KINDA_SMALL_NUMBER);
+	TestEqual(TEXT("음수 시전 시간은 0"), GrimMagicMath::CalcCastTime(-1.f, 2.f, 0.25f), 0.f);
 
 	TestTrue(TEXT("딱 맞는 마나"), GrimMagicMath::CanAfford(10.f, 10.f));
 	TestFalse(TEXT("모자란 마나"), GrimMagicMath::CanAfford(9.9f, 10.f));

@@ -610,7 +610,7 @@ void UGrimGrimoireWidget::RefreshRows(const AGrimPlayerState* PlayerState)
 
 		const FGrimProficiencyMultipliers Caster = UGrimSpellAbility::GetCasterMultipliers(Spell, PlayerState->GetAbilitySystemComponent());
 		const float Mana = UGrimSpellAbility::GetEffectiveManaCost(Spell, Wand, Caster.ManaCost);
-		const float Cooldown = UGrimSpellAbility::GetEffectiveCooldown(Spell, Wand, Caster.Cooldown);
+		const float Cooldown = UGrimSpellAbility::GetEffectiveCooldown(Spell, Caster.Cooldown);
 		FText CostText = FText::Format(LOCTEXT("Cost", "마나 {0} · 쿨타임 {1}초"), FormatNumber(Mana), FormatNumber(Cooldown));
 		if (Spell->bChanneled && Spell->ChannelManaPerSecond > 0.f)
 		{
@@ -653,7 +653,7 @@ void UGrimGrimoireWidget::RefreshSlotEditor(const AGrimPlayerState* PlayerState)
 
 	const AGrimWand* Wand = Spellbook->GetWand();
 	WandText->SetText(Wand
-		? FText::Format(LOCTEXT("Wand", "완드 — 마나 절약 {0}% · 시전 속도 ×{1}"), FText::AsNumber(FMath::RoundToInt(Wand->GetManaEfficiency() * 100.f)), FormatNumber(Wand->GetCastSpeed()))
+		? FText::Format(LOCTEXT("Wand", "완드 — 마나 절약 {0}% · 시전 속도 ×{1}(시전 시간이 있는 마법만)"), FText::AsNumber(FMath::RoundToInt(Wand->GetManaEfficiency() * 100.f)), FormatNumber(Wand->GetCastSpeed()))
 		: LOCTEXT("NoWand", "완드 없음 — 기본 공격만 쓸 수 있다"));
 }
 

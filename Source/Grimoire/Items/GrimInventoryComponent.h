@@ -34,8 +34,10 @@ enum class EGrimItemNotice : uint8
 	CircleTooLow,
 	/** 서클이 모자란 스킬북을 「봉인된 책」으로 그리모어에 기록했다(Q122 — 책 소모) — Count = 필요한 서클 */
 	Sealed,
-	/** 물약을 마셨다(Q231) */
+	/** 마셨다 — 물약(Q231, Count = 1) · 피곤함을 푸는 음료(Q164, Count = 오늘 몇 잔째) */
 	Drank,
+	/** 음료 하루 제한에 걸려 못 마셨다(Q164 — 아이템은 그대로) — Count = 하루 제한 */
+	DailyLimitReached,
 };
 
 UENUM(BlueprintType)

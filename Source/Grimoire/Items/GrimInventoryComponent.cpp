@@ -396,6 +396,19 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 	{
 		return EGrimItemUseResult::Invalid;
 	}
+	// 피곤함을 푸는 음료(Q53 · Q164): 하루 제한을 먼저 본다 — 걸리면 마시지 않고 아이템도 그대로 남긴다.
+	const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(Def.Id);
+	int32 DrinkCountToday = 0;
+	if (Drink)
+	{
+		UGrimSurvivalComponent* Survival = PlayerState->GetSurvival();
+		if (!Survival || !Survival->TryDrinkFatigueDrink(*Drink, DrinkCountToday))
+		{
+			SendNotice(EGrimItemNotice::DailyLimitReached, Def.Id, Drink->DailyLimit);
+			return EGrimItemUseResult::CannotUse;
+		}
+	}
+
 	const float HungerBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute());
 	UGrimItemStatics::ApplyFoodEffects(ASC, Def);
 	if (Def.Row.bCuresDisease)
@@ -426,7 +439,14 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 	UE_LOG(LogGrimItems, Display, TEXT("[Server] %s 이(가) %s 을(를) 먹었다: 배고픔 %.1f → %.1f%s"), *GetNameSafe(GetOwner()), *Def.Id.ToString(),
 		HungerBefore, ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute()), bSick ? TEXT(" · 배탈") : TEXT(""));
 	NotifyQuest(GrimItemEvents::FoodEaten);
-	SendNotice(bSick ? EGrimItemNotice::GotSick : EGrimItemNotice::Eaten, Def.Id, 1);
+	if (Drink)
+	{
+		SendNotice(EGrimItemNotice::Drank, Def.Id, DrinkCountToday);
+	}
+	else
+	{
+		SendNotice(bSick ? EGrimItemNotice::GotSick : EGrimItemNotice::Eaten, Def.Id, 1);
+	}
 	return EGrimItemUseResult::Eaten;
 }
 

@@ -117,7 +117,7 @@ bool FGrimBaseTableTest::RunTest(const FString& Parameters)
 		TestTrue(*FString::Printf(TEXT("범주 %d 가 표에 있다"), static_cast<int32>(Category)), Categories.Contains(Category));
 	}
 	TestTrue(TEXT("시설 5종(침대 · 모닥불 · 저장고 · 작업대 · 밭)"), StationClasses.Num() >= 5);
-	TestEqual(TEXT("작물 2종"), Database.Crops.Num(), 2);
+	TestEqual(TEXT("작물 3종(곡물 · 마나초 · 깨움콩 — Q164)"), Database.Crops.Num(), 3);
 	TestTrue(TEXT("장비가 있다"), Database.Equipment.Num() >= 3);
 	TestEqual(TEXT("건축 패널 순서 = 조각 수"), Database.PieceOrder.Num(), Database.Pieces.Num());
 
