@@ -20,6 +20,7 @@
 #include "Magic/GrimSpellDefinition.h"
 #include "Quest/GrimQuestComponent.h"
 #include "Quest/GrimQuestSettings.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimSurvivalModel.h"
 #include "Survival/GrimSurvivalSettings.h"
@@ -396,6 +397,19 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 	{
 		return EGrimItemUseResult::Invalid;
 	}
+	// 피곤함을 푸는 음료(Q53 · Q164): 하루 제한을 먼저 본다 — 걸리면 마시지 않고 아이템도 그대로 남긴다.
+	const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(Def.Id);
+	int32 DrinkCountToday = 0;
+	if (Drink)
+	{
+		UGrimSurvivalComponent* Survival = PlayerState->GetSurvival();
+		if (!Survival || !Survival->TryDrinkFatigueDrink(*Drink, DrinkCountToday))
+		{
+			SendNotice(EGrimItemNotice::DailyLimitReached, Def.Id, Drink->DailyLimit);
+			return EGrimItemUseResult::CannotUse;
+		}
+	}
+
 	const float HungerBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute());
 	UGrimItemStatics::ApplyFoodEffects(ASC, Def);
 	if (Def.Row.bCuresDisease)
@@ -426,7 +440,14 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 	UE_LOG(LogGrimItems, Display, TEXT("[Server] %s 이(가) %s 을(를) 먹었다: 배고픔 %.1f → %.1f%s"), *GetNameSafe(GetOwner()), *Def.Id.ToString(),
 		HungerBefore, ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute()), bSick ? TEXT(" · 배탈") : TEXT(""));
 	NotifyQuest(GrimItemEvents::FoodEaten);
-	SendNotice(bSick ? EGrimItemNotice::GotSick : EGrimItemNotice::Eaten, Def.Id, 1);
+	if (Drink)
+	{
+		SendNotice(EGrimItemNotice::Drank, Def.Id, DrinkCountToday);
+	}
+	else
+	{
+		SendNotice(bSick ? EGrimItemNotice::GotSick : EGrimItemNotice::Eaten, Def.Id, 1);
+	}
 	return EGrimItemUseResult::Eaten;
 }
 
@@ -553,6 +574,11 @@ int32 UGrimInventoryComponent::PickUp(AGrimItemPickup* Pickup, bool bCheckReach)
 	if (bCheckReach && !Pickup->IsWithinReach(GetPawn(), UGrimItemSettings::Get()->ServerReachSlack))
 	{
 		UE_LOG(LogGrimItems, Warning, TEXT("[Server] %s: 픽업 %s 이(가) 너무 멀다"), *GetNameSafe(GetOwner()), *Pickup->GetName());
+		return 0;
+	}
+	// 공격 채집으로 떨어진 것은 친 사람이 잠깐 먼저(Q151 · Q280) — F 줍기도 같은 규칙
+	if (!Pickup->IsPriorityAllowed(FGrimPlayerIdentity::ResolveServerSide(Cast<APlayerState>(GetOwner()))))
+	{
 		return 0;
 	}
 	const FGrimItemInstance Item = Pickup->GetItem();

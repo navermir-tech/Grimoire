@@ -1,0 +1,61 @@
+{
+  "sheet": "black-dog-sheet.png",
+  "background": [
+    180,
+    180,
+    179
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 439,
+      "scale": 1.002,
+      "w": 170,
+      "h": 440,
+      "bottom": 458
+    },
+    "left": {
+      "raw_h": 439,
+      "scale": 1.002,
+      "w": 510,
+      "h": 440,
+      "bottom": 458
+    },
+    "back": {
+      "raw_h": 441,
+      "scale": 0.998,
+      "w": 167,
+      "h": 440,
+      "bottom": 458
+    },
+    "right": {
+      "raw_h": 444,
+      "scale": 0.991,
+      "w": 484,
+      "h": 440,
+      "bottom": 467
+    },
+    "q-front": {
+      "raw_h": 449,
+      "scale": 0.98,
+      "w": 410,
+      "h": 440,
+      "bottom": 470
+    },
+    "q-back": {
+      "raw_h": 449,
+      "scale": 0.98,
+      "w": 353,
+      "h": 440,
+      "bottom": 469
+    }
+  },
+  "check": {
+    "height_spread": 0.011,
+    "front_back_width": 0.018,
+    "side_width": 0.054,
+    "ground_spread_px": 9,
+    "left_right_iou": 0.848,
+    "cell_fallback_rows": []
+  }
+}

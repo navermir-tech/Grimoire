@@ -63,6 +63,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Grimoire|Terrain")
 	static bool ExportRegionPreviewImage(const FString& FilePath, FVector2D MapMin, FVector2D MapMax, float MetersPerPixel = 1.f, float ContourStep = 2.f);
 
+	/**
+	 * 게임 지도 바탕(미니맵 · 큰 지도 — docs/systems/map-minimap.md): 흐린 종이 지도 결(양피지 바탕 + 옅은 음영 · 등고선 + 물 · 큰길 · 숲 결).
+	 * 북쪽이 위, 땅 전체(지도 0 ~ 크기). 글자 · 아이콘은 넣지 않는다(게임이 가 본 곳만 얹는다). 확장자로 형식(.jpg · .png)
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Grimoire|Terrain")
+	static bool ExportParchmentMap(const FString& FilePath, float MetersPerPixel = 2.f, float ContourStep = 10.f);
+
 	/** 랜드스케이프 레이어 정보 에셋(무게 섞지 않음 — 레이어마다 따로 0~1) */
 	UFUNCTION(BlueprintCallable, Category = "Grimoire|Terrain")
 	static UObject* CreateLayerInfoAsset(const FString& PackagePath, FName LayerName, FLinearColor DebugColor);

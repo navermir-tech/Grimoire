@@ -830,6 +830,46 @@ void UGrimSurvivalComponent::SetFatigue(float Value)
 	}
 }
 
+// ── 피곤함을 푸는 음료(Q53 · Q164) ──
+
+int32 UGrimSurvivalComponent::GetCurrentDayIndex() const
+{
+	const UWorld* World = GetWorld();
+	const UGrimTimeOfDaySubsystem* TimeOfDay = World ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr;
+	return TimeOfDay ? TimeOfDay->GetDayIndex() : 0;
+}
+
+int32 UGrimSurvivalComponent::GetFatigueDrinkCountToday(FName ItemId) const
+{
+	return DrinkLog.GetCount(ItemId, GetCurrentDayIndex());
+}
+
+bool UGrimSurvivalComponent::TryDrinkFatigueDrink(const FGrimFatigueDrink& Drink, int32& OutCountToday)
+{
+	OutCountToday = 0;
+	UAbilitySystemComponent* ASC = GetASC();
+	if (!ASC || !GetOwner()->HasAuthority())
+	{
+		return false;
+	}
+	const int32 Today = GetCurrentDayIndex();
+	if (!DrinkLog.CanUse(Drink.ItemId, Drink.DailyLimit, Today))
+	{
+		OutCountToday = DrinkLog.GetCount(Drink.ItemId, Today);
+		UE_LOG(LogGrimSurvival, Display, TEXT("[Server] %s: %s 하루 제한(%d잔) — 오늘(Day %d) 더 못 마신다"),
+			*GetNameSafe(GetOwner()), *Drink.ItemId.ToString(), Drink.DailyLimit, Today + 1);
+		return false;
+	}
+	OutCountToday = DrinkLog.Record(Drink.ItemId, Today);
+	const float Before = ASC->GetNumericAttributeBase(UGrimVitalAttributeSet::GetFatigueAttribute());
+	const float After = FMath::Max(0.f, Before - FMath::Max(0.f, Drink.FatigueRestore));
+	ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetFatigueAttribute(), After);
+	UE_LOG(LogGrimSurvival, Display, TEXT("[Server] %s: %s 을(를) 마셨다 — 피곤함 %.1f → %.1f (Day %d, %d/%d잔)"),
+		*GetNameSafe(GetOwner()), *Drink.ItemId.ToString(), Before, After, Today + 1, OutCountToday, Drink.DailyLimit);
+	// 지침 · 탈진 태그는 다음 생존 틱(TickIntervalSeconds)에 새 피곤함으로 풀린다.
+	return true;
+}
+
 // ── 쓰러짐 · 죽음 · 부활 ──
 
 void UGrimSurvivalComponent::HandleHealthChanged(const FOnAttributeChangeData& Data)
@@ -1066,6 +1106,8 @@ void UGrimSurvivalComponent::WriteSaveData(FArchive& Ar)
 	Ar << bSavedRespawn << SavedRespawn;
 	// v2
 	Ar << FeverSeconds << SavedHeatExposure;
+	// v3 — 피곤함 음료 하루 기록(Q164)
+	Ar << DrinkLog;
 }
 
 void UGrimSurvivalComponent::ReadSaveData(FArchive& Ar, int32 Version)
@@ -1086,12 +1128,18 @@ void UGrimSurvivalComponent::ReadSaveData(FArchive& Ar, int32 Version)
 	{
 		SavedColdExposure = 0.f;
 	}
+	FGrimDailyUseLog SavedDrinkLog;
+	if (Version >= 3)
+	{
+		Ar << SavedDrinkLog;
+	}
 
 	UAbilitySystemComponent* ASC = GetASC();
 	if (!ASC || !GetOwner()->HasAuthority() || Ar.IsError())
 	{
 		return;
 	}
+	DrinkLog = SavedDrinkLog;
 
 	// MaxHealth 를 먼저 — Health 클램프가 MaxHealth 를 본다. HP 0 이면 다음 틱에 쓰러짐으로 이어진다(HandleHealthChanged).
 	ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetMaxHealthAttribute(), MaxHealth);

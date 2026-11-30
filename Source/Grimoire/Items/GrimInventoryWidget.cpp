@@ -1,4 +1,5 @@
 #include "Items/GrimInventoryWidget.h"
+#include "Survival/GrimSurvivalSettings.h"
 #include "Items/GrimInventoryTab.h"
 #include "Core/GrimInteractable.h"
 #include "Base/GrimEquipmentComponent.h"
@@ -676,6 +677,14 @@ void UGrimInventoryWidget::RefreshBag()
 				{
 					Detail += FString::Printf(TEXT(" · 버프 %.0f초"), Def->Row.BuffSeconds);
 				}
+				if (const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(Def->Id))
+				{
+					Detail += FString::Printf(TEXT(" · 피곤함 -%.0f"), Drink->FatigueRestore);
+					if (Drink->DailyLimit > 0)
+					{
+						Detail += FString::Printf(TEXT(" · 하루 %d잔까지"), Drink->DailyLimit);
+					}
+				}
 			}
 			if (Def->IsPotion())
 			{
@@ -836,9 +845,22 @@ FText UGrimInventoryWidget::DescribeNotice(EGrimItemNotice Notice, FName ItemId,
 	case EGrimItemNotice::IngredientsAdded: return FText::Format(LOCTEXT("IngredientsAdded", "재료 {0}개를 넣었다"), Count);
 	case EGrimItemNotice::NothingToAdd: return LOCTEXT("NothingToAdd", "넣을 재료가 없다");
 	case EGrimItemNotice::TookBack: return FText::Format(LOCTEXT("TookBack", "넣은 재료 {0}개를 꺼냈다"), Count);
-	case EGrimItemNotice::Drank: return FText::Format(LOCTEXT("Drank", "{0} 을(를) 마셨다"), Name);
 	case EGrimItemNotice::Equipped: return FText::Format(LOCTEXT("Equipped", "{0} 을(를) 입었다"), Name);
 	case EGrimItemNotice::CircleTooLow: return FText::Format(LOCTEXT("CircleTooLow", "{0} — {1}서클이 되어야 읽을 수 있다"), Name, Count);
+	case EGrimItemNotice::Drank:
+	{
+		// 피곤함 음료(Q164)면 오늘 잔 수까지, 아니면 물약(Q231) — 같은 「마셨다」 알림
+		const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(ItemId);
+		if (!Drink)
+		{
+			return FText::Format(LOCTEXT("Drank", "{0} 을(를) 마셨다"), Name);
+		}
+		return Drink->DailyLimit > 0
+			? FText::Format(LOCTEXT("DrankFatigue", "{0} 을(를) 마셨다 — 피곤함이 {1} 풀렸다(오늘 {2}/{3}잔)"), Name, FText::AsNumber(FMath::RoundToInt(Drink->FatigueRestore)), Count, Drink->DailyLimit)
+			: FText::Format(LOCTEXT("DrankNoLimit", "{0} 을(를) 마셨다 — 피곤함이 풀렸다"), Name);
+	}
+	case EGrimItemNotice::DailyLimitReached:
+		return FText::Format(LOCTEXT("DailyLimitReached", "{0} 은(는) 오늘 {1}잔을 다 마셨다 — 더 마셔도 듣지 않는다. 날이 바뀌면 다시 마실 수 있다(피곤함은 잠으로)"), Name, Count);
 	case EGrimItemNotice::Sealed: return FText::Format(LOCTEXT("Sealed", "{0} — {1}서클 책이라 「봉인된 책」으로 그리모어에 기록했다. 그 서클에 오르면 저절로 읽는다"), Name, Count);
 	default: return FText::GetEmpty();
 	}

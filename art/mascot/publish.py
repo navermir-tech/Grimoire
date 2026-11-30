@@ -2,6 +2,7 @@
 
     python -X utf8 art/mascot/publish.py
 
+확정(2026-11-30, 카벙클 시안 C → 우리 고유 종): make_prompts_c.py 의 JOBS · REVIEW · NAMES · LORE → mc_*.jpg(원본 크기) · 아이콘 크기 시험 mascot-c-icon-sizes.jpg · mascot-c-icon-head-sizes.jpg · 쳐낸 그림 mascot-c-cut.jpg.
 v5(2026-11-27, 섬네일 탐색): make_prompts_v5.py 의 THUMBS · IDEAS_CUT · REVIEW. 보드 mascot-board-v5.jpg(남긴 것만, 번호 + 이름) · 실루엣 mascot-board-v5-silhouette.jpg · 쳐낸 섬네일 mascot-board-v5-cut.jpg.
    2차(17~32): THUMBS_R2 · IDEAS_CUT_R2 · REVIEW_R2 → mascot-board-v5b.jpg · mascot-board-v5b-silhouette.jpg · mascot-board-v5b-cut.jpg.
    3차(33~48, 전령 새): THUMBS_R3 · IDEAS_CUT_R3 · REVIEW_R3 → mascot-board-v5c.jpg · mascot-board-v5c-silhouette.jpg · mascot-board-v5c-cut.jpg.
@@ -29,6 +30,7 @@ from make_prompts_v5 import THUMBS_R2 as V5B, IDEAS_CUT_R2 as V5B_IDEAS_CUT, REV
 from make_prompts_v5 import THUMBS_R3 as V5C, IDEAS_CUT_R3 as V5C_IDEAS_CUT, REVIEW_R3 as V5C_REVIEW, BOARD_ORDER_R3 as V5C_ORDER  # noqa: E402
 from make_prompts_v5 import THUMBS_R4 as V5D, IDEAS_CUT_R4 as V5D_IDEAS_CUT, REVIEW_R4 as V5D_REVIEW, BOARD_ORDER_R4 as V5D_ORDER  # noqa: E402
 from make_prompts_v1 import DIRECTIONS as V1  # noqa: E402
+import make_prompts_c as MC  # noqa: E402
 
 OUT_IMG = os.path.join(ROOT, "docs", "public", "art", "mascot")
 OUT_MD = os.path.join(ROOT, "docs", "art", "mascot-concepts.md")
@@ -203,6 +205,124 @@ SIL_R4 = '꼬리가 실루엣을 살렸다 — 3차에서는 새 실루엣끼리
 SIL_R3 = '실루엣만으로 잘 남는 것은 37 비행운 매(몸 + 휜 비행운 한 획) · 39 종이날개 매 · 41 청유리 까치 · 42 먹점 까마귀 · 43 깃펜꼬리 까마귀 · 46 숯깃 봉 · 47 세깃 봉. 33 투덜 쇠올빼미 · 36 품 부엉이 · 44 놀리는 까마귀는 실루엣이 둥근 새 덩어리이고 소품(통 · 편지)도 사라져 매력이 표정 · 색에서 나온다. 34 무음깃 원숭이올빼미 · 38 유리깃 송골매 · 40 맴도는 황조롱이 · 45 다섯깃 봉은 반투명 깃 · 흔들림이라 자동 실루엣이 깨졌고, 45 는 유리 꼬리가 빠지면 꿩처럼 보인다. 새는 실루엣끼리 서로 닮기 쉽다 — 고른다면 다듬을 때 37 · 47 처럼 몸 밖으로 뻗는 한 획(비행운 · 꼬리 판)을 민다.'
 
 
+def silhouette_light(src, close=5):
+    """밝은 몸(흰 털 · 투명 날개)용 실루엣 — silhouette() 는 연회색 배경과 흰 털을 못 가른다. 배경보다 밝거나 · 색이 있거나 · 아주 어두운(먹빛 발) 픽셀을 몸으로,
+    배경보다 조금 어두운 무채색(바닥 그림자)은 뺀다. 가장자리와 이어진 배경만 지우고 속은 메운다. 몸 = 검정(0)."""
+    from PIL import ImageChops, ImageFilter
+    im = src.filter(ImageFilter.GaussianBlur(2))
+    w, h = im.size
+    bgl = sum(im.getpixel((5, 5))) // 3
+    lum = im.convert("L")
+    r, g, b = im.split()
+    sat = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b), ImageChops.darker(ImageChops.darker(r, g), b))
+    m = ImageChops.lighter(ImageChops.lighter(lum.point(lambda v: 255 if v > bgl + 5 else 0), sat.point(lambda v: 255 if v > 10 else 0)),
+                           lum.point(lambda v: 255 if v < bgl - 55 else 0))
+    # close — 배경과 거의 같은 밝은 털(정면 얼굴)이 틈을 만들면 크게(15) 닫는다. 온몸 포즈는 작게(5) — 크게 닫으면 머리 · 날개가 붙어 용처럼 보인다.
+    m = m.filter(ImageFilter.MaxFilter(close)).filter(ImageFilter.MinFilter(close))
+    pad = Image.new("L", (w + 2, h + 2), 0)
+    pad.paste(m, (1, 1))
+    ImageDraw.floodfill(pad, (0, 0), 128)
+    m = pad.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.MedianFilter(7))
+    return Image.eval(m, lambda v: 255 - v)
+
+
+def icon_sizes(job, out, close=5):
+    """로고 · 아이콘 시험 — 실루엣(위 줄)과 색 그림(아래 줄)을 높이 256 · 128 · 64 · 32 · 16 px 로 줄여 한 장에."""
+    src = Image.open(os.path.join(HERE, "raw", job + ".png")).convert("RGB")
+    sil = silhouette_light(src, close)
+    box = sil.point(lambda v: 255 if v < 128 else 0).getbbox()
+    sil, col = sil.crop(box), src.crop(box)
+    sizes, pad = [256, 128, 64, 32, 16], 24
+    widths = [round(sil.width * h / sil.height) for h in sizes]
+    sheet = Image.new("RGB", (sum(widths) + pad * (len(sizes) + 1), 256 * 2 + pad * 3), (255, 255, 255))
+    x = pad
+    for h, w in zip(sizes, widths):
+        sheet.paste(sil.resize((w, h), Image.LANCZOS).convert("RGB"), (x, pad + 256 - h))
+        sheet.paste(col.resize((w, h), Image.LANCZOS), (x, pad * 2 + 256 * 2 - h))
+        x += w + pad
+    sheet.save(os.path.join(OUT_IMG, out), quality=QUALITY, optimize=True)
+
+
+def final_section():
+    """확정 — 카벙클 시안 C 를 다듬은 우리 고유 종(2026-11-30)."""
+    for j in MC.JOBS:
+        publish_image(j["id"], 1774)
+    for job in MC.REVIEW:
+        publish_image(job, 1774)
+    cut = sorted(job for job, (v, _) in MC.REVIEW.items() if v != "남김")
+    if cut:
+        board([(job, "× " + MC.CUT_TITLES.get(job, job)) for job in cut], "mascot-c-cut.jpg", min(len(cut), 2))
+    icon_out = {"mc_icon": "mascot-c-icon-sizes", "mc_icon_head": "mascot-c-icon-head-sizes"}
+    for job, out in icon_out.items():
+        if os.path.exists(os.path.join(HERE, "raw", job + ".png")):
+            icon_sizes(job, out + ".jpg", 15 if job == "mc_icon_head" else 5)
+    titles = {j["id"]: j["title"] for j in MC.JOBS}
+    L = [
+        "## 확정 — 카벙클 시안 C 를 다듬은 우리 고유 종 {#final}",
+        "",
+        "사용자(2026-11-30) 「카벙클은 C좋은 것 같아. 그럼 C가 되면 더 이상 카벙클이 아닌거 아냐? C로해서 얘를 마스코트로 다듬으면 어때?」 — "
+        "C 는 이제 카벙클이라기보다 **카벙클 전승에서 영감을 받은 우리 고유의 종**이다. 남은 것은 원전의 씨앗(동굴에서 보석이 등불처럼 빛나는 작은 짐승)뿐이고, "
+        "보석 자리(이마 → 목 둘레 결정 깃) · 이야기(결코 잡히지 않음 → 계약하면 결정을 나눠 줌) · 패싯 날개 · 지느러미 꼬리가 바뀌었다. "
+        "그래서 **새 고유 이름 젬냥(Gemew)** 을 붙이고([Q245](../spec/decisions#q245) ✅ 2026-11-30) 「카벙클」은 설정 속 한 줄 고리로만 남긴다 — 파이널판타지 카벙클과도 더 멀어진다. "
+        "아래 v5 1~4차 · v4 · v3 · v2 · v1 은 고르지 않은 기록이다.",
+        "",
+        "원본 — [생물 콘셉트의 카벙클 시안 C](./creature-concepts#carbuncle-drafts)(품질 기준: 자연스러운 해부, 마법 재질 하나 = 결정):",
+        "",
+        "<div class=\"mascot-shot\"><a :href=\"withBase('/art/creatures/carbuncle-c.jpg')\" target=\"_blank\"><img src=\"/art/creatures/carbuncle-c.jpg\" alt=\"카벙클 시안 C 원본\" loading=\"lazy\"></a></div>",
+        "",
+        "**생김새(모든 그림 공통)** — 몸길이 0.4 m(꼬리 빼고, 고양이만 함) · 여우와 고양이 사이의 날씬한 네발 짐승 · 은백 긴 털, 먹빛 발 · 귀 안 · "
+        "호박색 눈 · 가장자리가 지느러미 막처럼 투명한 큰 귀 · **목둘레 패싯 결정 깃(연분홍 · 연초록 — 유일한 마법 재질, 기분 따라 빛)** · "
+        "부챗살 사이가 보석 깎은 면 같은 무지갯빛 수정 판인 **날개 여섯(한쪽 셋 — [Q246](../spec/decisions#q246) 확정, 리깅은 [젬냥 동행 — 3D · 리깅](../spec/companion#rigging))** · 끝이 두 갈래 투명 지느러미인 흰 털 꼬리. 이마 보석 없음. 정본 `art/mascot/make_prompts_c.py`.",
+        "",
+        "### 설정 {#final-lore}",
+        "",
+        esc(MC.LORE),
+        "",
+        "세계와의 관계는 [Q247](../spec/decisions#q247) 답(2026-11-30): **야생 생물로는 나오지 않고, 계약도 안 했는데 플레이어를 따라다니며 돕는 동행**이다. 어떤 파크툼으로도 계약 확률 0, 정식 계약은 이야기로 맺고 그 뒤 성장이 열린다 — 역할 · 성장 · 멀티 설계는 [젬냥 동행](../spec/companion).",
+        "",
+        "### 이름 — 젬냥 · Gemew {#final-names}",
+        "",
+        "**2026-11-30 사용자 결정**([Q245](../spec/decisions#q245) ✅): 「마스코트 이름 '젬냥' 으로하고 영문 표기는 Gemew (제뮤) 라고 할게. 혹시 겹치는 이름이 있는지 검색해서 확인해봐.」 — "
+        "**젬냥** = 젬(보석 · 결정) + 냥(고양이). 영문 **Gemew**(「제뮤」) = gem + mew(고양이 울음) — 소리를 옮기지 않고 뜻을 살린 영문 이름([Q227](../spec/decisions#q227) 원칙). "
+        "「젬냥」은 종 이름이자 마스코트 이름이다 — 플레이어가 자기 젬냥에게 따로 이름을 지어 주는 것([Q248](../spec/decisions#q248) 제안)은 그대로.",
+        "",
+        "**겹침 검색(2026-11-30)** — 웹에서 볼 수 있는 범위만 봤다. **정식 상표 조사가 아니다** — 출시 전에 변리사 조사 또는 KIPRIS · USPTO · EUIPO · WIPO 에서 상품 분류(9 · 28 · 41류)별로 다시 본다.",
+        "",
+        "| 이름 | 어디서 · 무엇을 | 찾은 것 | 판단 |",
+        "|---|---|---|---|",
+    ]
+    L += [f"| **{esc(n)}** | {cell(w)} | {cell(f)} | {cell(j)} |" for n, w, f, j in MC.NAME_CHECK]
+    L += ["", "**정리 — 젬냥: 겹침 없음. Gemew: 상표 · 게임 겹침은 없고, 비슷한 것 셋(포켓몬 뮤 팬아트 · gemew.com · 개인 계정) — 위험은 포켓몬 연상이 중간, 나머지는 낮음.**", "",
+          MC.NAME_MEW, "", MC.NAME_READ, "",
+          "#### 2차 이름 후보(기록 — 고르지 않음) {#final-names-r2}",
+          "",
+          "**2차(2026-11-30)** — 사용자 「이름은 다시 추천해줘」: 1차 일곱(" + " · ".join(MC.NAMES_REJECTED) + ")은 반려. 새 정체성(계약도 안 했는데 졸졸 따라오는 고양이 같은 결정 날개 생물, 마음을 나눈 상대와만 계약)에 맞게 짧고 부르기 쉬운 이름으로 다시 골랐다. "
+        "웹 검색으로 유명 IP · 상표 겹침을 1차로 확인했다 — 출시 전에 KIPRIS · USPTO · EUIPO 상표 검색이 따로 필요하다.",
+        "",
+          "| 한국어 | 영어 | 뜻 · 고리 | 어감 | 웹 확인 |",
+          "|---|---|---|---|---|",
+          ]
+    L += [f"| **{esc(k)}** | {esc(e)} | {cell(esc(m))} | {cell(esc(f))} | {cell(esc(c))} |" for k, e, m, f, c in MC.NAMES]
+    L += ["", "쳐낸 이름: " + " · ".join(f"{esc(n)}({esc(w)})" for n, w in MC.NAMES_CUT) + ".", "", "그때의 제안 — " + MC.NAME_PICK, ""]
+    for j in MC.JOBS:
+        job = j["id"]
+        if not os.path.exists(os.path.join(HERE, "raw", job + ".png")):
+            continue
+        L += [f"### {titles[job]} {{#{job.replace('_', '-')}}}", "",
+              '<div class="mascot-shot">' + shot(job, titles[job]) + "</div>", ""]
+        if job in icon_out:
+            L += ["작게 줄여도 읽히나 — 위 줄 실루엣 · 아래 줄 색 그림, 높이 256 · 128 · 64 · 32 · 16 px:", "",
+                  '<div class="mascot-shot">' + shot(icon_out[job], titles[job] + " 크기 시험") + "</div>", ""]
+        if job in MC.REVIEW:
+            L += ["**자체 평가** — " + esc(MC.REVIEW[job][1]), ""]
+    if cut:
+        L += ["### 쳐낸 그림 {#final-cut}", "", '<div class="mascot-shot">' + shot("mascot-c-cut", "쳐낸 그림") + "</div>", "",
+              "| 그림 | 쳐낸 까닭 |", "|---|---|"]
+        L += [f"| {big(job, MC.CUT_TITLES.get(job, job))} | {cell(esc(MC.REVIEW[job][1]))} |" for job in cut]
+        L += [""]
+    return L
+
+
 def main():
     os.makedirs(OUT_IMG, exist_ok=True)
     have = {c["id"]: publish_image(c["id"]) for c in CANDIDATES + V3 + V4}
@@ -261,9 +381,11 @@ def main():
         "",
         "# 마스코트 후보",
         "",
-        "> 상태: **v5 섬네일 1차 1~16 · 2차 17~32 · 3차 전령 새 33~48 · 4차 까치류 49~64 — 까치류에서 고르는 중** · 2026-11-28 · GPT 이미지(Codex CLI). 사용자 요청(2026-11-19) 「팰월드 까부냥, 포켓몬 피카츄처럼 게임 얼굴이 될 오리지널 마법 생물 — **오픈 베타에 꼭 넣는다**」.",
+        "> 상태: **마스코트 확정 — 카벙클 시안 C 를 다듬은 우리 고유 종 · 외형 확정(날개 여섯) · 플레이어를 따라다니는 동행([설계](../spec/companion)) · 이름 젬냥 · Gemew(제뮤) — Q245 ✅** · 2026-11-30 · GPT 이미지(Codex CLI). 사용자 요청(2026-11-19) 「팰월드 까부냥, 포켓몬 피카츄처럼 게임 얼굴이 될 오리지널 마법 생물 — **오픈 베타에 꼭 넣는다**」.",
         ">",
-        "> v1~v4 는 모두 반려됐다(아래 「반려에서 배운 것」). v5 는 후보만 바꾸지 않고 **방법을 바꿨다** — 설정 · 신화 · 고리 없이 생김새만, 한 칸에 생물 하나를 같은 회색 스튜디오 · 같은 조명으로. 1~4차는 번호가 이어지는 한 풀이다. 사용자가 3차 뒤 까치류로 방향을 좁혀, 까치류(41 · 49~64)에서 2~3개를 고르면([미결 Q215](../spec/decisions#q215)) 그때 다듬고 이름 · 설정 · 고리를 붙인 뒤 4면 시트를 그려 [지역별 생물 명단](../spec/creature-roster)에 넣는다. 카벙클은 마스코트로 쓰지 않는다(주요 종).",
+        "> v1~v4 는 모두 반려됐다(아래 「반려에서 배운 것」). v5 는 후보만 바꾸지 않고 **방법을 바꿨다** — 설정 · 신화 · 고리 없이 생김새만, 한 칸에 생물 하나를 같은 회색 스튜디오 · 같은 조명으로. 1~4차는 번호가 이어지는 한 풀이다(3차 뒤 까치류로 좁혔다).",
+        ">",
+        "> **2026-11-30 사용자 결정 — 마스코트는 [카벙클 시안 C](./creature-concepts#carbuncle-drafts)**([Q215](../spec/decisions#q215) · [Q220](../spec/decisions#q220) 확정). 「카벙클은 마스코트로 쓰지 않는다」(2026-11-20)와 v5 의 「여우 · 카벙클 변형 금지」는 이 결정으로 풀렸다 — C 는 카벙클 전승에서 영감을 받은 우리 고유의 종이라 새 이름 **젬냥(Gemew)** 을 붙였다. 까치류(41 · 49~64)와 v1~v5 후보는 고르지 않은 기록으로 남긴다. 다듬은 그림 · 이름 후보 · 설정은 바로 아래 「확정」.",
         "",
         "<script setup>",
         "import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)가 저절로 붙지 않는다",
@@ -271,6 +393,7 @@ def main():
         "",
         STYLE,
         "",
+    ] + final_section() + [
         "## 반려에서 배운 것 {#lessons}",
         "",
         "같은 길을 다시 걷지 않으려고 적는다. 사용자 말은 원문 그대로.",
@@ -287,7 +410,7 @@ def main():
         "- **억지 설정** — 후보마다 「신화 하나 + 그리모리 시스템 하나 + 고리 한 줄」 체크리스트로 만들어, 설정 때문에 붙인 부위(비색이의 턱밑 빈 홈 · 활개의 활 몸 · 맺음의 손목 매듭 · 별등의 등 위 거점)가 생김새에 그대로 드러났다. → **생김새 먼저.** 신화 · 시스템 연결 · 고리는 필수가 아니고, 사용자가 생김새를 고른 뒤에 붙인다.",
         "- **촌스러움** — 전통 무늬를 몸에 그대로 붙였고(단청 · 청자 학 · 천마도 소용돌이 · 매듭 술), 장면이 과했고(번개 · 보름달 · 석양 · 금빛 역광), 렌더가 흔한 「AI 에픽 판타지」 톤이었다. → 주색 2~3 · 현대적 형태 언어 · 깨끗한 재질 · 무늬 최소. 한국 신화 출발은 필수가 아니다(쓰더라도 은근하게).",
         "- **장면이 디자인을 가렸다** — 큰 장면 일러스트라 배경 · 조명 · 손 소품이 생김새보다 먼저 보였다. → 캐릭터만, 단색 연회색 스튜디오, 모든 칸 같은 조명 · 같은 렌더, 보드 칸엔 번호 + 이름만.",
-        "- **기준점** — 생물 작업 전체에서 사용자가 좋다고 한 것은 [카벙클 1차 A](./creature-concepts) 하나뿐: 자연스러운 해부, 마법 재질 하나(결정 날개)가 몸의 구조, 우아함과 귀여움 사이. 이것을 품질 기준으로 쓰되 여우 · 카벙클 변형은 금지.",
+        "- **기준점** — 생물 작업 전체에서 사용자가 좋다고 한 것은 [카벙클 1차 A](./creature-concepts) 하나뿐: 자연스러운 해부, 마법 재질 하나(결정 날개)가 몸의 구조, 우아함과 귀여움 사이. 이것을 품질 기준으로 쓰되 여우 · 카벙클 변형은 금지(v5 당시 — 2026-11-30 사용자가 카벙클 C 를 마스코트로 정해 풀렸다).",
         "",
         "## v5 — 섬네일 탐색 {#v5}",
         "",

@@ -13,10 +13,15 @@
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Interaction/GrimInteractionSettings.h"
 #include "Interaction/GrimInteractionTags.h"
+#include "Items/GrimInventoryComponent.h"
 #include "Items/GrimItemPickup.h"
 #include "Items/GrimItemStatics.h"
+#include "Items/GrimItemSubsystem.h"
+#include "Core/GrimPlayerState.h"
 #include "Magic/GrimMagicTags.h"
 #include "Components/StaticMeshComponent.h"
+#include "GameFramework/DefaultPawn.h"
+#include "GameFramework/GameStateBase.h"
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -125,10 +130,18 @@ bool FGrimDressingTablesTest::RunTest(const FString& Parameters)
 	}
 	// 1차 묶음 중 액터 소품(D01 · D02 · D03 · D04 · D16 · D20 · D21 · D29) — D10 은 채집점, D26 · D27 은 폴리지
 	for (const TCHAR* Id : { TEXT("D01_WindCotton"), TEXT("D02_DryGrass"), TEXT("D03_ThirstyFlower"), TEXT("D04_StoneLamp"), TEXT("D16_Butterflies"),
-		TEXT("D20_Campfire"), TEXT("D21_Page"), TEXT("D29_FloatStone") })
+		TEXT("D20_Campfire"), TEXT("D21_Page"), TEXT("D29_FloatStone"), TEXT("D33_AppleTree") })
 	{
 		TestNotNull(FString::Printf(TEXT("소품 %s"), Id), FGrimDressingData::FindProp(FName(Id)));
 	}
+	// Q153: 보상을 주는 것(자원)은 게임 일수 재생, 등잔은 아침, 책장(수집품)은 다시 나지 않는다
+	for (const TCHAR* Id : { TEXT("D01_WindCotton"), TEXT("D02_DryGrass"), TEXT("D03_ThirstyFlower"), TEXT("D33_AppleTree") })
+	{
+		const FGrimReactivePropRow* Row = FGrimDressingData::FindProp(FName(Id));
+		TestTrue(FString::Printf(TEXT("%s 는 자원 — 게임 일수 재생(Respawn)"), Id), Row && Row->ResetRule == EGrimPropReset::Respawn);
+	}
+	TestTrue(TEXT("D04 등잔은 아침에 꺼진다"), FGrimDressingData::FindProp(TEXT("D04_StoneLamp"))->ResetRule == EGrimPropReset::Dawn);
+	TestTrue(TEXT("D21 책장(수집품)은 다시 나지 않는다"), FGrimDressingData::FindProp(TEXT("D21_Page"))->ResetRule == EGrimPropReset::Never);
 	for (const TPair<FName, uint8*>& Pair : Props->GetRowMap())
 	{
 		const FGrimReactivePropRow& Row = *reinterpret_cast<const FGrimReactivePropRow*>(Pair.Value);
@@ -166,6 +179,10 @@ bool FGrimDressingTablesTest::RunTest(const FString& Parameters)
 		{
 			TestTrue(FString::Printf(TEXT("%s 보상 %s 이 Items.csv 에"), *Id, *Entry.Item.ToString()), UGrimItemStatics::IsKnownItem(Entry.Item));
 		}
+		for (const FGrimRewardEntry& Entry : FGrimDressingData::ParseRewards(Row.BonusRewards, &Problems))
+		{
+			TestTrue(FString::Printf(TEXT("%s 덤 보상 %s 이 Items.csv 에"), *Id, *Entry.Item.ToString()), UGrimItemStatics::IsKnownItem(Entry.Item));
+		}
 		TestEqual(FString::Printf(TEXT("%s 보상 문법"), *Id), Problems.Num(), 0);
 		if (!Row.JournalId.IsNone())
 		{
@@ -179,6 +196,9 @@ bool FGrimDressingTablesTest::RunTest(const FString& Parameters)
 		TestNotNull(FString::Printf(TEXT("채집점 %s 메시"), *Pair.Key.ToString()), Row.Mesh.LoadSynchronous());
 		TestTrue(FString::Printf(TEXT("채집점 %s 아이템 %s"), *Pair.Key.ToString(), *Row.Item.ToString()), UGrimItemStatics::IsKnownItem(Row.Item));
 		TestTrue(FString::Printf(TEXT("채집점 %s 개수"), *Pair.Key.ToString()), Row.CountMin >= 1 && Row.CountMax >= Row.CountMin);
+		// Q153: 자원(공유)은 게임 일수 재생, 수집품(사람별)은 다시 나지 않는다
+		TestTrue(FString::Printf(TEXT("채집점 %s 재생 규칙"), *Pair.Key.ToString()),
+			Row.Ownership == EGrimHarvestOwnership::Shared ? Row.ResetRule == EGrimPropReset::Respawn : Row.ResetRule == EGrimPropReset::Never);
 	}
 	TestTrue(TEXT("책장 20 쪽"), Journal->GetRowMap().Num() >= 20);
 	return true;
@@ -301,9 +321,19 @@ bool FGrimDressingPropReactTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("D01 솜씨앗 픽업 하나"), TestWorld.CountPickups(TEXT("WindCotton")), 1);
 	UGrimElementalStatics::ApplyStimulusToActor(Cotton, GrimDressingTest::Stim(GrimTags::Element_Wind, 1.f), nullptr);
 	TestEqual(TEXT("D01 다시 쏴도 보상은 한 번"), TestWorld.CountPickups(TEXT("WindCotton")), 1);
+	// 다시 나기(Q153): 아침이 아니라 게임 3일 뒤
+	const double Today = AGrimHarvestCell::GetGameDayNow(TestWorld.World);
+	const double Days = GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays;
+	TestEqual(TEXT("자원 재생 기본 3일(ini)"), Days, 3.0);
+	const double CottonDay = Cotton->GetRespawnDay();
+	TestTrue(TEXT("D01 재생 일 = 지금 + 3일"), FMath::IsNearlyEqual(CottonDay, Today + Days, 0.01));
 	Cotton->HandleDawn();
-	TestTrue(TEXT("D01 아침에 다시 난다"), Cotton->IsAtInitialState());
+	TestFalse(TEXT("D01 아침에는 그대로(게임 3일 — Q153)"), Cotton->IsAtInitialState());
+	TestFalse(TEXT("D01 2.9 일 뒤엔 아직"), Cotton->RespawnIfDue(CottonDay - 0.1));
+	TestTrue(TEXT("D01 3일 뒤 다시 난다"), Cotton->RespawnIfDue(CottonDay + 0.01));
+	TestTrue(TEXT("D01 처음 상태"), Cotton->IsAtInitialState());
 	TestFalse(TEXT("D01 솜이 다시 보인다"), Cotton->IsShowingAlt());
+	TestTrue(TEXT("D01 재생 일 지움"), Cotton->GetRespawnDay() < 0.0);
 
 	// D03: 처음 시듦, 물 → 핌 + 꽃잎, 아침 → 다시 시듦
 	AGrimReactiveProp* Flower = TestWorld.SpawnProp(TEXT("D03_ThirstyFlower"), FVector(500.f, 0.f, 0.f));
@@ -312,7 +342,9 @@ bool FGrimDressingPropReactTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("D03 물 → 핌"), Flower->GetElementalState()->HasState(GrimDressingTags::State_Bloomed));
 	TestEqual(TEXT("D03 들꽃잎"), TestWorld.CountPickups(TEXT("WildPetal")), 1);
 	Flower->HandleDawn();
-	TestTrue(TEXT("D03 아침에 다시 시든다"), Flower->GetElementalState()->HasState(GrimDressingTags::State_Wilted) && Flower->IsAtInitialState());
+	TestFalse(TEXT("D03 아침에는 핀 채로(게임 3일)"), Flower->IsAtInitialState());
+	TestTrue(TEXT("D03 3일 뒤"), Flower->RespawnIfDue(Today + Days + 0.01));
+	TestTrue(TEXT("D03 3일 뒤 다시 시든다"), Flower->GetElementalState()->HasState(GrimDressingTags::State_Wilted) && Flower->IsAtInitialState());
 
 	// D02: 불 → 탄다 → 다 타면 몸이 사라지고 재 자국 · 보상 굴림(빈손일 수 있다)
 	AGrimReactiveProp* Grass = TestWorld.SpawnProp(TEXT("D02_DryGrass"), FVector(1000.f, 0.f, 0.f));
@@ -323,7 +355,8 @@ bool FGrimDressingPropReactTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("D02 다 탔다"), Grass->GetElementalState()->HasState(GrimInteractionTags::State_Charred));
 	TestTrue(TEXT("D02 탄 모습"), Grass->IsShowingAlt());
 	Grass->HandleDawn();
-	TestTrue(TEXT("D02 아침에 다시 자란다"), Grass->IsAtInitialState());
+	TestFalse(TEXT("D02 아침에는 탄 채로(게임 3일)"), Grass->IsAtInitialState());
+	TestTrue(TEXT("D02 3일 뒤 다시 자란다"), Grass->RespawnIfDue(Today + Days + 0.01) && Grass->IsAtInitialState());
 
 	// D02 → 옆 등잔 불 번짐은 규칙표 2.5 m(전파 서브시스템) — 여기서는 등잔 자체만
 	AGrimReactiveProp* Lamp = TestWorld.SpawnProp(TEXT("D04_StoneLamp"), FVector(1500.f, 0.f, 0.f));
@@ -359,6 +392,121 @@ bool FGrimDressingPropReactTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 사용자 예(Q151): 멀리서 바람 마법으로 사과나무를 치면 사과 · 나뭇가지가 바닥에 떨어지고, 가까이 가야 저절로 주워진다. 게임 3일 뒤 다시 열린다(Q153)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDressingAppleTreeTest, "Grimoire.Dressing.AppleTree", GrimDressingTest::Flags)
+bool FGrimDressingAppleTreeTest::RunTest(const FString& Parameters)
+{
+	FGrimDressingData::Reset();
+	GrimDressingTest::FScopedGameWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	AGameStateBase* GameState = World->SpawnActor<AGameStateBase>();
+	World->SetGameState(GameState);
+	AGrimPlayerState* PlayerState = World->SpawnActor<AGrimPlayerState>();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// 벤투스 원뿔 끝(10 m)
+	ADefaultPawn* Caster = World->SpawnActor<ADefaultPawn>(FVector(1000.f, 0.f, 100.f), FRotator(0.f, 180.f, 0.f), Params);
+	if (!TestNotNull(TEXT("플레이어"), PlayerState) || !TestNotNull(TEXT("폰"), Caster))
+	{
+		return false;
+	}
+	Caster->SetPlayerState(PlayerState);
+	UGrimInventoryComponent* Bag = UGrimInventoryComponent::FindForActor(Caster);
+	UGrimItemSubsystem* Items = World->GetSubsystem<UGrimItemSubsystem>();
+	if (!TestNotNull(TEXT("가방"), Bag) || !TestNotNull(TEXT("아이템 서브시스템"), Items))
+	{
+		return false;
+	}
+
+	AGrimReactiveProp* Tree = TestWorld.SpawnProp(TEXT("D33_AppleTree"), FVector::ZeroVector);
+	Tree->SetRewardSeed(11);
+	TestTrue(TEXT("처음엔 열매가 달렸다"), Tree->IsAtInitialState() && !Tree->IsShowingAlt());
+
+	// 약한 바람(0.4)은 못 흔든다, 벤투스 끝 세기(0.6)는 흔든다 — 시전자는 폰
+	UGrimElementalStatics::ApplyStimulusToActor(Tree, GrimDressingTest::Stim(GrimTags::Element_Wind, 0.4f), Caster);
+	TestEqual(TEXT("약한 바람에는 안 떨어진다"), TestWorld.CountPickups(), 0);
+	UGrimElementalStatics::ApplyStimulusToActor(Tree, GrimDressingTest::Stim(GrimTags::Element_Wind, 0.6f), Caster);
+	TestTrue(TEXT("바람 → 열매가 떨어졌다(State.Spent)"), Tree->GetElementalState()->HasState(GrimDressingTags::State_Spent));
+	TestTrue(TEXT("열매 없는 모습"), Tree->IsShowingAlt());
+	const int32 Apples = TestWorld.CountPickups(TEXT("Apple"));
+	const int32 Branches = TestWorld.CountPickups(TEXT("Wood"));
+	TestTrue(FString::Printf(TEXT("사과 2~3 개가 땅에(%d)"), Apples), Apples >= 2 && Apples <= 3);
+	TestTrue(FString::Printf(TEXT("나뭇가지 1~2 개가 땅에(%d)"), Branches), Branches >= 1 && Branches <= 2);
+	TestEqual(TEXT("공격 채집은 가방으로 바로 오지 않는다"), Bag->CountOf(TEXT("Apple")) + Bag->CountOf(TEXT("Wood")), 0);
+	UGrimElementalStatics::ApplyStimulusToActor(Tree, GrimDressingTest::Stim(GrimTags::Element_Wind, 2.f), Caster);
+	TestEqual(TEXT("다시 쳐도 더 안 떨어진다"), TestWorld.CountPickups(), Apples + Branches);
+
+	TArray<AGrimItemPickup*> Dropped;
+	for (TActorIterator<AGrimItemPickup> It(World); It; ++It)
+	{
+		Dropped.Add(*It);
+		TestTrue(TEXT("나무 둘레 3 m 안에 흩어졌다"), FVector::Dist2D(It->GetActorLocation(), Tree->GetActorLocation()) <= 301.f);
+		It->AdvanceClockForTest(1.f);
+	}
+
+	// 멀리(10 m) 있으면 줍지 않는다
+	TestEqual(TEXT("멀리서는 저절로 줍지 않는다"), Items->RunAutoPickup(), 0);
+	// 가까이 가면 하나씩 저절로
+	for (AGrimItemPickup* Pickup : Dropped)
+	{
+		if (IsValid(Pickup) && !Pickup->IsActorBeingDestroyed())
+		{
+			Caster->SetActorLocation(Pickup->GetActorLocation() + FVector(50.f, 0.f, 0.f));
+			Items->RunAutoPickup();
+		}
+	}
+	TestEqual(TEXT("가까이 가니 사과가 가방에"), Bag->CountOf(TEXT("Apple")), Apples);
+	TestEqual(TEXT("나뭇가지(나무)도 가방에"), Bag->CountOf(TEXT("Wood")), Branches);
+	TestEqual(TEXT("땅에 남은 것 없음"), TestWorld.CountPickups(), 0);
+
+	// 충격(기본 공격)으로도 흔든다 — 다른 나무
+	AGrimReactiveProp* Tree2 = TestWorld.SpawnProp(TEXT("D33_AppleTree"), FVector(5000.f, 0.f, 0.f));
+	UGrimElementalStatics::ApplyStimulusToActor(Tree2, GrimDressingTest::Stim(GrimMagicTags::Element_None, 1.f), Caster);
+	TestTrue(TEXT("기본 공격 → 열매가 떨어졌다"), Tree2->GetElementalState()->HasState(GrimDressingTags::State_Spent));
+	TestTrue(TEXT("기본 공격 보상도 땅에"), TestWorld.CountPickups(TEXT("Apple")) >= 2);
+
+	// 게임 3일 뒤 다시 열린다(세계 공유 — 한 나무 하나의 상태)
+	const double Day = Tree->GetRespawnDay();
+	TestTrue(TEXT("재생 일이 적혔다"), Day > 0.0);
+	TestFalse(TEXT("2.9 일엔 아직"), Tree->RespawnIfDue(Day - 0.1));
+	TestTrue(TEXT("3일 뒤 다시 열린다"), Tree->RespawnIfDue(Day + 0.01));
+	TestTrue(TEXT("열매가 다시 보인다"), Tree->IsAtInitialState() && !Tree->IsShowingAlt());
+
+	// 세이브 왕복: 열매 없는 나무 + 재생 일
+	UGrimElementalStatics::ApplyStimulusToActor(Tree, GrimDressingTest::Stim(GrimTags::Element_Wind, 1.f), Caster);
+	const double SavedDay = Tree->GetRespawnDay();
+	TArray<uint8> Bytes;
+	TArray<uint8> StateBytes;
+	{
+		FMemoryWriter Writer(Bytes);
+		Tree->WriteSaveData(Writer);
+		FMemoryWriter StateWriter(StateBytes);
+		Tree->GetElementalState()->WriteSaveData(StateWriter);
+	}
+	AGrimReactiveProp* Loaded = TestWorld.SpawnProp(TEXT("D33_AppleTree"), FVector(9000.f, 0.f, 0.f));
+	const int32 PickupsBeforeLoad = TestWorld.CountPickups();
+	// 상태는 상태 컴포넌트가 따로 읽는다 — 그때 새로 적히는 날(여기선 일부러 5일)을 세이브의 날이 덮어써야 한다
+	UGrimDressingSettings* DressingSettings = GetMutableDefault<UGrimDressingSettings>();
+	const float SavedDays = DressingSettings->ResourceRespawnGameDays;
+	DressingSettings->ResourceRespawnGameDays = 5.f;
+	{
+		FMemoryReader StateReader(StateBytes);
+		Loaded->GetElementalState()->ReadSaveData(StateReader, Loaded->GetElementalState()->GetSaveVersion());
+	}
+	DressingSettings->ResourceRespawnGameDays = SavedDays;
+	TestTrue(TEXT("세이브: 열매 없는 나무로 읽힌다"), Loaded->GetElementalState()->HasState(GrimDressingTags::State_Spent));
+	TestEqual(TEXT("세이브: 읽을 때 보상이 또 떨어지지 않는다"), TestWorld.CountPickups(), PickupsBeforeLoad);
+	TestTrue(TEXT("상태를 먼저 읽으면 새 날이 적힌다"), Loaded->GetRespawnDay() > SavedDay + 1.0);
+	{
+		FMemoryReader Reader(Bytes);
+		Loaded->ReadSaveData(Reader, Loaded->GetSaveVersion());
+	}
+	TestTrue(TEXT("세이브: 재생 일이 그대로"), FMath::IsNearlyEqual(Loaded->GetRespawnDay(), SavedDay, 1e-6));
+	TestTrue(TEXT("세이브: 3일 뒤 다시 열린다"), Loaded->RespawnIfDue(SavedDay + 0.01));
+	FGrimDressingData::Reset();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDressingHarvestTest, "Grimoire.Dressing.HarvestRespawn", GrimDressingTest::Flags)
 bool FGrimDressingHarvestTest::RunTest(const FString& Parameters)
 {
@@ -376,6 +524,12 @@ bool FGrimDressingHarvestTest::RunTest(const FString& Parameters)
 	TreeLike.ResetRule = EGrimPropReset::Seconds;
 	TreeLike.ResetSeconds = 5.f;
 	Harvest->AddRow(TEXT("Test_TreeLike"), TreeLike);
+	// 수집품 모양(사람별) — Respawn 이라 적어도 다시 나지 않는다(Q153 「수집품은 사람별 한 번」)
+	FGrimHarvestNodeRow Collectible = *Harvest->FindRow<FGrimHarvestNodeRow>(TEXT("D10_Pebble1"), TEXT("test"));
+	Collectible.Ownership = EGrimHarvestOwnership::PerPlayer;
+	Collectible.ResetRule = EGrimPropReset::Respawn;
+	Harvest->AddRow(TEXT("Test_Collectible"), Collectible);
+	TestTrue(TEXT("곁가지는 게임 일수 재생(Q153)"), Harvest->FindRow<FGrimHarvestNodeRow>(TEXT("D10_Branch1"), TEXT("test"))->ResetRule == EGrimPropReset::Respawn);
 	FGrimDressingData::SetTablesForTest(nullptr, Harvest, nullptr);
 
 	GrimDressingTest::FScopedGameWorld TestWorld;
@@ -383,7 +537,10 @@ bool FGrimDressingHarvestTest::RunTest(const FString& Parameters)
 	Cell->AddPoint(TEXT("D10_Branch1"), FTransform(FVector(0.f, 0.f, 0.f)));
 	Cell->AddPoint(TEXT("D10_Pebble1"), FTransform(FRotator::ZeroRotator, FVector(300.f, 0.f, 0.f), FVector(0.5f)));
 	Cell->AddPoint(TEXT("Test_TreeLike"), FTransform(FVector(600.f, 0.f, 0.f)));
+	Cell->AddPoint(TEXT("Test_Collectible"), FTransform(FVector(900.f, 0.f, 0.f)));
 	Cell->FinishSpawning(FTransform::Identity);
+	const double Today = AGrimHarvestCell::GetGameDayNow(TestWorld.World);
+	const double Days = GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays;
 
 	TestTrue(TEXT("점 0 보인다"), Cell->IsPointVisible(0));
 	Cell->HarvestPoint(0, TEXT(""), nullptr);
@@ -398,6 +555,8 @@ bool FGrimDressingHarvestTest::RunTest(const FString& Parameters)
 	Cell->HarvestPoint(2, TEXT("A"), nullptr);
 	TestTrue(TEXT("두 번 치면 A 몫은 거뒀다"), Cell->IsHarvestedFor(2, TEXT("A")));
 	TestFalse(TEXT("B 몫은 그대로"), Cell->IsHarvestedFor(2, TEXT("B")));
+	Cell->HarvestPoint(3, TEXT("A"), nullptr);
+	TestTrue(TEXT("수집품: A 몫만"), Cell->IsHarvestedFor(3, TEXT("A")) && !Cell->IsHarvestedFor(3, TEXT("B")));
 
 	// 세이브 왕복
 	TArray<uint8> Bytes;
@@ -413,23 +572,53 @@ bool FGrimDressingHarvestTest::RunTest(const FString& Parameters)
 	Loaded->FinishSpawning(FTransform::Identity);
 	{
 		FMemoryReader Reader(Bytes);
-		Loaded->ReadSaveData(Reader, 1);
+		Loaded->ReadSaveData(Reader, Loaded->GetSaveVersion());
 	}
 	TestTrue(TEXT("세이브 왕복: 점 0 거둠"), Loaded->IsHarvestedFor(0, TEXT("")));
 	TestTrue(TEXT("세이브 왕복: 점 2 는 A 몫만"), Loaded->IsHarvestedFor(2, TEXT("A")) && !Loaded->IsHarvestedFor(2, TEXT("B")));
+	// 재생 일은 절대 게임 일로 저장된다 — 서버를 다시 켜도(시간 서브시스템이 누적 일수를 읽는다) 남은 날이 그대로
+	TestEqual(TEXT("세이브 왕복: 2.9 일 뒤엔 아직"), Loaded->RespawnDueDays(Today + Days - 0.1), 0);
+	TestEqual(TEXT("세이브 왕복: 3일 뒤 곁가지만 다시"), Loaded->RespawnDueDays(Today + Days + 0.01), 1);
+	TestFalse(TEXT("세이브 왕복: 점 0 다시 났다"), Loaded->IsHarvestedFor(0, TEXT("")));
 
-	// 시간 재생: 5초 뒤
+	// v1 세이브(아침 재생 시절 — 재생 일 없음): Respawn 공유 행은 읽은 때부터 다시 센다
+	TArray<uint8> OldBytes;
+	{
+		FMemoryWriter Writer(OldBytes);
+		int32 Count = 1;
+		int32 Point = 0;
+		FString Key;
+		int32 Hits = 1;
+		float Remaining = -1.f;
+		Writer << Count << Point << Key << Hits << Remaining;
+	}
+	AGrimHarvestCell* Old = TestWorld.World->SpawnActorDeferred<AGrimHarvestCell>(AGrimHarvestCell::StaticClass(), FTransform::Identity);
+	Old->AddPoint(TEXT("D10_Branch1"), FTransform(FVector::ZeroVector));
+	Old->FinishSpawning(FTransform::Identity);
+	{
+		FMemoryReader Reader(OldBytes);
+		Old->ReadSaveData(Reader, 1);
+	}
+	TestTrue(TEXT("v1: 거둔 채로 읽는다"), Old->IsHarvestedFor(0, TEXT("")));
+	TestEqual(TEXT("v1: 3일 뒤 다시"), Old->RespawnDueDays(Today + Days + 0.01), 1);
+
+	// 시간 재생(Seconds): 5초 뒤
 	const double Now = TestWorld.World->GetTimeSeconds();
 	Cell->RespawnDue(Now + 2.0);
 	TestTrue(TEXT("2초 뒤엔 아직"), Cell->IsHarvestedFor(2, TEXT("A")));
 	Cell->RespawnDue(Now + 6.0);
 	TestFalse(TEXT("5초 지나면 다시 났다"), Cell->IsHarvestedFor(2, TEXT("A")));
-	TestTrue(TEXT("아침 재생 점은 시간으로는 안 난다"), Cell->IsHarvestedFor(0, TEXT("")));
+	TestTrue(TEXT("일수 재생 점은 초로는 안 난다"), Cell->IsHarvestedFor(0, TEXT("")));
 
-	// 아침
+	// 아침에는 안 난다 — 게임 3일 뒤(Q153)
 	Cell->HandleDawn();
-	TestFalse(TEXT("아침에 곁가지가 다시 났다"), Cell->IsHarvestedFor(0, TEXT("")));
+	TestTrue(TEXT("아침에는 곁가지가 그대로"), Cell->IsHarvestedFor(0, TEXT("")));
+	TestEqual(TEXT("2.9 일 뒤엔 아직"), Cell->RespawnDueDays(Today + Days - 0.1), 0);
+	TestEqual(TEXT("3일 뒤 곁가지 하나 다시(수집품은 아님)"), Cell->RespawnDueDays(Today + Days + 0.01), 1);
+	TestFalse(TEXT("곁가지가 다시 났다"), Cell->IsHarvestedFor(0, TEXT("")));
 	TestTrue(TEXT("다시 보인다"), Cell->IsPointVisible(0));
+	TestEqual(TEXT("수집품은 100일 뒤에도 안 난다"), Cell->RespawnDueDays(Today + 100.0), 0);
+	TestTrue(TEXT("수집품은 A 몫 그대로"), Cell->IsHarvestedFor(3, TEXT("A")));
 
 	FGrimDressingData::Reset();
 	return true;
@@ -471,9 +660,9 @@ bool FGrimDressingReplicationTest::RunTest(const FString& Parameters)
 	Client->ApplyReplicatedForTest(Server->GetHarvested());
 	TestFalse(TEXT("클라이언트: 거둔 점이 숨었다"), Client->IsPointVisible(1));
 	TestTrue(TEXT("클라이언트: 다른 점은 그대로"), Client->IsPointVisible(0));
-	Server->HandleDawn();
+	Server->RespawnDueDays(AGrimHarvestCell::GetGameDayNow(TestWorld.World) + GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays + 0.01);
 	Client->ApplyReplicatedForTest(Server->GetHarvested());
-	TestTrue(TEXT("클라이언트: 아침에 다시 보인다"), Client->IsPointVisible(1));
+	TestTrue(TEXT("클라이언트: 3일 뒤 다시 보인다"), Client->IsPointVisible(1));
 
 	// 소품 상태 → 클라이언트 모습: 상태 컴포넌트의 복제 콜백(HandleReplicatedStateChange)이 같은 델리게이트를 부른다
 	AGrimReactiveProp* Cotton = TestWorld.SpawnProp(TEXT("D01_WindCotton"), FVector::ZeroVector);

@@ -622,6 +622,142 @@ bool UGrimTerrainEditorLibrary::ExportRegionPreviewImage(const FString& FilePath
 	return FImageUtils::SaveImageByExtension(*FullPath, View);
 }
 
+bool UGrimTerrainEditorLibrary::ExportParchmentMap(const FString& FilePath, float MetersPerPixel, float ContourStep)
+{
+	if (!GrimTerrainEditorLocal::RequireCache(TEXT("ExportParchmentMap")))
+	{
+		return false;
+	}
+	const FGrimTerrainMaps& Maps = GrimTerrainEditorLocal::Cache().Maps;
+	const FGrimTerrainLayout& Layout = GrimTerrainEditorLocal::Cache().Layout;
+	const double Mpp = FMath::Max(static_cast<double>(MetersPerPixel), 0.25);
+	const double SizeU = (Maps.SizeX - 1) * Maps.QuadSize;
+	const double SizeV = (Maps.SizeY - 1) * Maps.QuadSize;
+	const int32 Width = FMath::Clamp(FMath::CeilToInt32(SizeU / Mpp), 8, 8192);
+	const int32 Height = FMath::Clamp(FMath::CeilToInt32(SizeV / Mpp), 8, 8192);
+	const double Step = FMath::Max(static_cast<double>(ContourStep), 1.0);
+	const FVector Light = FVector(-1.0, 1.0, 1.4).GetSafeNormal(); // 북서쪽 위에서
+
+	// 종이 결: 낮은 주파수 얼룩 + 고운 알갱이(픽셀 해시)
+	auto Hash = [](int32 X, int32 Y) -> float
+	{
+		uint32 H = static_cast<uint32>(X) * 73856093u ^ static_cast<uint32>(Y) * 19349663u;
+		H = (H ^ (H >> 13)) * 1274126177u;
+		return static_cast<float>(H & 0xFFFF) / 65535.f;
+	};
+	auto IsWaterAt = [&](double U, double V)
+	{
+		const int32 I = Maps.NearestIndex(U, V);
+		return Maps.WaterDistance[I] < 0.f || FGrimTerrainGenerator::SampleHeight(Maps, U, V) < Layout.SeaLevel;
+	};
+
+	const FLinearColor Paper(0.90f, 0.84f, 0.70f);
+	const FLinearColor LowLand(0.86f, 0.85f, 0.68f);
+	const FLinearColor HighLand(0.82f, 0.74f, 0.60f);
+	const FLinearColor ForestTint(0.66f, 0.72f, 0.55f);
+	const FLinearColor ForestInk(0.36f, 0.44f, 0.30f);
+	const FLinearColor WaterWash(0.66f, 0.76f, 0.76f);
+	const FLinearColor WaterDeep(0.52f, 0.66f, 0.70f);
+	const FLinearColor ShoreInk(0.26f, 0.38f, 0.42f);
+	const FLinearColor ContourInk(0.55f, 0.42f, 0.30f);
+	const FLinearColor RoadInk(0.50f, 0.30f, 0.18f);
+	const FLinearColor CliffInk(0.45f, 0.36f, 0.28f);
+
+	TArray<FColor> Pixels;
+	Pixels.SetNumUninitialized(Width * Height);
+	ParallelFor(Height, [&](int32 PY)
+	{
+		const double V = (Height - 1 - PY + 0.5) * Mpp; // 그림 위 = 북쪽
+		for (int32 PX = 0; PX < Width; ++PX)
+		{
+			const double U = (PX + 0.5) * Mpp;
+			const int32 I = Maps.NearestIndex(U, V);
+			const float H = FGrimTerrainGenerator::SampleHeight(Maps, U, V);
+			const float Mottle = FMath::PerlinNoise2D(FVector2D(U / 220.0, V / 220.0)) * 0.5f + FMath::PerlinNoise2D(FVector2D(U / 61.0, V / 61.0)) * 0.25f;
+			const float Grain = Hash(PX, PY) - 0.5f;
+			FLinearColor Color = Paper * (1.f + Mottle * 0.10f + Grain * 0.035f);
+
+			const bool bWater = Maps.WaterDistance[I] < 0.f || H < Layout.SeaLevel;
+			if (bWater)
+			{
+				const float Depth = FMath::Clamp((Layout.SeaLevel - H) / 12.f, 0.f, 1.f);
+				Color = FMath::Lerp(Color, FMath::Lerp(WaterWash, WaterDeep, Depth), 0.85f);
+				// 옛 지도식 물가 평행선(바다: 얕은 깊이 띠)
+				if (H < Layout.SeaLevel)
+				{
+					const float D = Layout.SeaLevel - H;
+					if (FMath::Abs(D - 1.2f) < 0.18f || FMath::Abs(D - 3.0f) < 0.18f)
+					{
+						Color = FMath::Lerp(Color, ShoreInk, 0.28f);
+					}
+				}
+				// 물가 선: 이웃이 땅이면 진하게
+				if (!IsWaterAt(U + Mpp, V) || !IsWaterAt(U - Mpp, V) || !IsWaterAt(U, V + Mpp) || !IsWaterAt(U, V - Mpp))
+				{
+					Color = FMath::Lerp(Color, ShoreInk, 0.75f);
+				}
+			}
+			else
+			{
+				const float T = FMath::Clamp((H - 20.f) / 90.f, 0.f, 1.f);
+				Color = Color * FMath::Lerp(LowLand, HighLand, T) / Paper;
+				// 옅은 음영(흐린 종이 지도 — 세기를 낮게)
+				const double D = FMath::Max(Mpp, 1.0);
+				const double DX = (FGrimTerrainGenerator::SampleHeight(Maps, U + D, V) - FGrimTerrainGenerator::SampleHeight(Maps, U - D, V)) / (2.0 * D);
+				const double DY = (FGrimTerrainGenerator::SampleHeight(Maps, U, V + D) - FGrimTerrainGenerator::SampleHeight(Maps, U, V - D)) / (2.0 * D);
+				const FVector Normal = FVector(-DX * 1.5, -DY * 1.5, 1.0).GetSafeNormal();
+				const float Shade = FMath::Max(0.f, static_cast<float>(Normal | Light));
+				Color *= 0.80f + 0.26f * Shade;
+				// 숲: 옅은 초록 물 + 점 찍기
+				const float Forest = Maps.Forest[I] / 255.f;
+				if (Forest > 0.05f)
+				{
+					Color = FMath::Lerp(Color, ForestTint, Forest * 0.45f);
+					const bool bStipple = ((PX + (PY / 3) * 2) % 4 == 0) && (PY % 3 == 0) && Hash(PX + 17, PY + 3) < Forest * 0.9f;
+					if (bStipple)
+					{
+						Color = FMath::Lerp(Color, ForestInk, 0.55f);
+					}
+				}
+				// 가파른 곳: 갈색 빗금
+				const float Slope = FGrimTerrainGenerator::SampleSlopeDeg(Maps, U, V);
+				if (Slope > 30.f && ((PX + PY) % 3 == 0))
+				{
+					Color = FMath::Lerp(Color, CliffInk, FMath::Clamp((Slope - 30.f) / 12.f, 0.f, 0.6f));
+				}
+				// 등고선
+				const float HR = FGrimTerrainGenerator::SampleHeight(Maps, U + Mpp, V);
+				const float HU = FGrimTerrainGenerator::SampleHeight(Maps, U, V + Mpp);
+				const int32 Band = FMath::FloorToInt32(H / Step);
+				if (Band != FMath::FloorToInt32(HR / Step) || Band != FMath::FloorToInt32(HU / Step))
+				{
+					Color = FMath::Lerp(Color, ContourInk, (Band % 5 == 0) ? 0.40f : 0.20f);
+				}
+				// 큰길: 갈색 잉크
+				const float Path = Maps.Path[I] / 255.f;
+				if (Path > 0.25f)
+				{
+					Color = FMath::Lerp(Color, RoadInk, FMath::Clamp((Path - 0.25f) * 1.6f, 0.f, 0.85f));
+				}
+			}
+			// 가장자리 그늘(종이 끝)
+			const float EdgeX = FMath::Min(PX, Width - 1 - PX) / static_cast<float>(Width);
+			const float EdgeY = FMath::Min(PY, Height - 1 - PY) / static_cast<float>(Height);
+			const float Edge = FMath::Clamp(FMath::Min(EdgeX * 18.f, EdgeY * 36.f), 0.f, 1.f);
+			Color *= FMath::Lerp(0.78f, 1.f, Edge);
+			Color.A = 1.f;
+			Pixels[PY * Width + PX] = Color.ToFColor(true);
+		}
+	});
+
+	const FString FullPath = GrimTerrainEditorLocal::ResolvePath(FilePath);
+	IFileManager::Get().MakeDirectory(*FPaths::GetPath(FullPath), true);
+	const FImageView View(Pixels.GetData(), Width, Height);
+	const bool bOk = FImageUtils::SaveImageByExtension(*FullPath, View, 92);
+	UE_LOG(LogGrimTerrain, Log, TEXT("ExportParchmentMap: %s %d x %d (%.2f m/px) %s"), *FullPath, Width, Height, Mpp, bOk ? TEXT("") : TEXT("실패"));
+	return bOk;
+}
+
 UObject* UGrimTerrainEditorLibrary::CreateLayerInfoAsset(const FString& PackagePath, FName LayerName, FLinearColor DebugColor)
 {
 #if WITH_EDITOR

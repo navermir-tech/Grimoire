@@ -183,7 +183,9 @@
 | `Grim.Meadow Spawn <PropId> [앞 cm] [Host\|Client\|All]` | (서버) 플레이어 앞에 반응 소품. 음수면 뒤 |
 | `Grim.Meadow SpawnCell <Kind> [앞 cm] [Host\|Client\|All]` | (서버) 플레이어마다 앞에 채집점 하나씩 든 셀 하나 |
 | `Grim.Meadow Hit <Element> <세기> [반경 cm, 0 = 전부] [PropId]` | (서버) 플레이어 둘레 소품에 속성 자극. 예: `Grim.Meadow Hit Element.Wind 1 0 D01_WindCotton` |
-| `Grim.Meadow Dawn` | (서버) 해 뜸 처리 — 아침에 되돌리는 소품 · 다시 나는 채집점 |
+| `Grim.Meadow Dawn` | (서버) 해 뜸 처리 — 아침에 되돌리는 소품(등잔). 자원은 아침이 아니라 게임 3일 뒤(아래 `Respawn`) |
+| `Grim.Meadow RespawnDays <일>` | (서버) 자원 재생 게임 일수(Q153 — 기본 3, ini `ResourceRespawnGameDays`). 이번 실행만 · 이미 적힌 재생 시각은 그대로 |
+| `Grim.Meadow Respawn [더할 일]` | (서버) 「지금 게임 일 + 더할 일」로 재생 검사 — 예: `Grim.Meadow Respawn 3.01` 이면 지금 거둔 자원이 다시 난다 |
 | `Grim.Meadow Interact` | F 와 같다(가장 가까운 소품 · 채집점 — 클라이언트면 서버 RPC) |
 | `Grim.Meadow Go <PropId\|Cell> [번째] [거리 cm]` | (서버) 그 소품 · 셀 첫 점을 바라보는 자리로 순간 이동(스크린숏) |
 | `Grim.Meadow Reload` | 표 셋 다시 읽기(놓인 소품에 다시 입힌다) |
@@ -223,6 +225,7 @@
 | `Grim.Terrain.Walk <지연초> <걷는초> [Yaw]` · `Grim.Terrain.Probe [지연초]` | 걸려 보고 처음 · 끝 위치 로그 · 땅 높이 · 프록시 수 · 시간 · 날씨 로그 |
 | `Grim.DevLabels 0/1` · `Grim.DevLabels.MaxDistance <cm>` | (콘솔 변수) 떠 있는 개발 글씨 보이기 · 숨기는 거리(0 = 액터 값 250 m) |
 | `Grim.Zones Where` · `Dump` · `Reset` · `Show <구역> [1/0]` · `Reload` | 구역 이름 표시(Q130): 지금 자리의 구역 · (서버) 본 구역 · (서버) 본 구역을 잊어 「처음」 배너 다시 보기 · 배너만 띄우기 · 구역 표 다시 읽기. 지연은 `Grim.Zones.At <초> <명령…>` — [구역 이름 표시 — 콘솔](../systems/world-zones#콘솔-개발-빌드) |
+| `Grim.Map Where` · `Reveal [m]` · `RevealAll` · `Reset` · `Pin <U> <V>` · `Creatures 0/1` · `Zoom <단계>` · `North 1/0` · `Floor <실내> <층>` · `Span <m>` · `Spawn <Kind> <앞 m> [오른쪽 m] [이름]` · `Reload`, `Grim.UI.Map [0/1]` | 지도 · 미니맵(Q167 ~ Q169): 지도 좌표 · 실내 층 · 가 본 곳 · 아이콘 수, (서버) 둘레 · 전부 밝히기 · 잊기, 내 핀, 마법 생물 표시(시험) 끄기, 미니맵 줌 · 북쪽 고정, 큰 지도 층 지도 · 범위, 로컬 시험 표식(적 아이콘), 큰 지도 열기 — [지도 · 미니맵 구현 — 콘솔](../systems/map-minimap) |
 | `Grim.Online.Settings [0/1]` | 설정 화면을 연다(0 = 설정 탭, 1 = 크레딧 확인 탭). 메인 메뉴가 떠 있으면 그 설정, 아니면 Esc 메뉴의 설정 |
 | `Grim.DevLabels.Sections 0/1` | (콘솔 변수) 하늘에 떠 있는 **구역 이름**(레벨 디자인 2차 — 「마탑 곶」「봉화 언덕」 …)만 끄고 켜기. 기본 1. `Grim.DevLabels 0` 이면 이것도 숨는다. `MaxDistance` 덮어쓰기를 받지 않는다(구역 이름 4.5 km · 마탑 구간 소구역 이름 1.6 km 까지 보임). 출시 빌드는 늘 숨김 — [지형 — 하늘 구역 이름](../systems/terrain#하늘-구역-이름-레벨-디자인-2차) |
 

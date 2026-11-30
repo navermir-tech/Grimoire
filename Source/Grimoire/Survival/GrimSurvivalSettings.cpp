@@ -11,3 +11,12 @@ FGrimSurvivalRules UGrimSurvivalSettings::MakeRules() const
 	Rules.Downed = Downed;
 	return Rules;
 }
+
+const FGrimFatigueDrink* UGrimSurvivalSettings::FindFatigueDrink(FName ItemId) const
+{
+	if (ItemId.IsNone())
+	{
+		return nullptr;
+	}
+	return FatigueDrinks.FindByPredicate([ItemId](const FGrimFatigueDrink& Drink) { return Drink.ItemId == ItemId; });
+}

@@ -7,3 +7,6 @@ GrainSeed,"곡물 씨앗 고르기",Workbench,"Grain:2",GrainSeed,2,1
 HealingPotion,"회복 물약",Cauldron,"Herb:2|Managrass:1",HealingPotion,1,20
 WarmthPotion,"체온 물약",Cauldron,"Herb:1|WildPetal:2|Salt:1",WarmthPotion,1,20
 AntidotePotion,"해독 물약",Cauldron,"Herb:1|Waterweed:2",AntidotePotion,1,20
+WakeTea,"깨움차",CookingPot,"RoastedWakeBean:2",WakeTea,1,8
+WakeTonic,"각성 강장제",CookingPot,"WakeTea:1|Managrass:2|Honey:1",WakeTonic,1,12
+WakeBeanSeed,"깨움콩 씨앗 고르기",Workbench,"WakeBean:2",WakeBeanSeed,2,1

@@ -68,13 +68,29 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "cm"))
 	float ServerReachSlack = 150.f;
 
-	/** 닿으면 저절로 줍기(겹침, 서버). 끄면 F 로만 */
+	/** 가까이 가면 저절로 줍기(Q151 — 서버 UGrimItemSubsystem 의 거리 검사). 끄면 F 로만 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup")
-	bool bAutoPickupOnOverlap = false;
+	bool bAutoPickup = true;
+
+	/** 저절로 줍는 거리(폰 위치 기준) */
+	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "cm"))
+	float AutoPickupRadius = 200.f;
+
+	/** 막 떨어진 것은 이만큼 뒤부터 줍는다(떨어지는 모습을 보게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "s"))
+	float AutoPickupDelay = 0.6f;
+
+	/** 서버가 저절로 줍기를 보는 간격 */
+	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0.05", Units = "s"))
+	float AutoPickupInterval = 0.25f;
+
+	/** 공격 채집으로 떨어진 것은 친 사람이 이 시간 동안 먼저 줍는다(멀티 — Q280). 0 = 우선권 없음 */
+	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "s"))
+	float OwnerPriorityWindow = 10.f;
 
 	/** 버린 사람이 이 시간 동안은 저절로 줍지 않는다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "s"))
-	float DropAutoPickupDelay = 2.f;
+	float DropAutoPickupDelay = 3.f;
 
 	/** 버리면 폰 앞 이 거리에 떨어진다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "cm"))

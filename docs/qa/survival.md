@@ -1,8 +1,8 @@
 # QA — 생존 · 밤낮 · 날씨
 
-[QA 절차](../dev/qa) · 스펙 [생존](../spec/survival) · [세계 · 환경](../spec/world), 설계 [생존](../systems/survival) · [환경 · 날씨](../systems/environment). 마지막 실행 **2026-11-18**(QA-SUR-004 · 037 · 038 — 브랜치 `claude/align-decisions-1c6ee9`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
+[QA 절차](../dev/qa) · 스펙 [생존](../spec/survival) · [세계 · 환경](../spec/world), 설계 [생존](../systems/survival) · [환경 · 날씨](../systems/environment). 마지막 실행 **2026-11-30**(QA-SUR-044 ~ 046 — 브랜치 `claude/survival-tuning-3c9861`), 그 전 **2026-11-18**(QA-SUR-004 · 037 · 038 — 브랜치 `claude/align-decisions-1c6ee9`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
 
-다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,survival,weather,items` · 지침 「MISS」 · 열병 화면 `Scripts\Survival\capture_tired_fever.ps1` · 화면 `Scripts\QA\shoot_qa.ps1` · 밤 화면 `Scripts\Environment\shoot_night.ps1 -Tag after`.
+다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,survival,weather,items` · 깨는 음료 `Scripts\Survival\check_drinks.ps1` · 지침 「MISS」 · 열병 화면 `Scripts\Survival\capture_tired_fever.ps1` · 화면 `Scripts\QA\shoot_qa.ps1` · 밤 화면 `Scripts\Environment\shoot_night.ps1 -Tag after`.
 
 ## 생존 스탯 (R03 · R25 · R29)
 
@@ -110,6 +110,9 @@
 | QA-SUR-046 | Q231 · R16 | 연금 솥: F 로 약초 넣기(가방으로 다 채워지는 해독 물약을 표 순서보다 먼저), 물이 없으면 불이 있어도 진행 0 · 안내 「물이 없다」, 물 자극 → `State.Wet` → 물 참, 다 달이면 물약 픽업 · 물 한 번 몫 · 젖음 지움, 불 없는 솥은 안 끓고 꺼냄, 세이브 왕복(내용물 · 물), 냄비는 그대로(`Cooking.*` 이벤트) | ① `Grimoire.Items.Cauldron` · `Grimoire.Items.Cook` | 통과 | ✅ 11-30 | 자동화 213/213 |
 | QA-SUR-047 | Q231 | 게임에서 연금 솥: 모닥불 위 솥 → 허브 1 · 수초 2 넣기 → 물 없이는 `progress=0.0 heated=1 water=0` → 물 자극으로 채움 → 20초 뒤 해독 물약 → 줍기 · 마시기 | ② `Scripts\Items\check_cauldron.ps1`(L_Tower, 콘솔 `Grim.Items.SpawnCauldron` · `Water` · `Pot`) | 7줄 `[OK]`, 끝에 `PASS` | ✅ 11-30 | `Saved\NetCheck\cauldron.log` 7/7 `PASS` — `cauldron GrimCauldron_0 … recipe=AntidotePotion progress=0.0 heated=1 water=0` → `물이 찼다(달이기 1번)` → 17초 뒤 `AntidotePotion 완성` · `물 0번 남음` → `AntidotePotion 을(를) 마셨다 … 질병 나음 · 버프` |
 | QA-SUR-048 | Q231 | 화면 · 손: 3층 연금실에 놓인 솥에 아쿠엘 물줄기를 쏘면 물이 차고(파랑), 아래 모닥불을 옆에서 플라미스로 켜면 달여져(보라) 물약이 솥 앞에 놓인다 | ③ 사람 눈(L_OpenBeta 3층 연금실) | 물 · 불 · 완성이 마법만으로 된다 | ⏸ 솥이 아직 맵에 없다(맵 세션이 놓는다) · 실제 조준은 사람 손 | — |
+| QA-SUR-049 | Q164 | 음료 하루 기록: 날짜마다 따로 세고 제한(깨움차 2 · 강장제 1)을 넘으면 막고, 날짜가 바뀌면 처음으로, 세이브 왕복. ini 값(−25 · 2잔 / −50 · 1잔) · 음료가 아이템 표의 음식 · 만드는 길(깨움콩 → 볶기 → 냄비 깨움차 → + 마나초 · 꿀 강장제) | ① `Grimoire.Survival.Drink.DailyLog` | 통과 | ✅ 11-30 | 자동화 213/213 |
+| QA-SUR-050 | Q164 | 가방에서 마시기(서버 경로): 탈진(90)에도 깨움차 −25, 3잔째는 `CannotUse` · 피곤함 · 아이템 그대로 · `DailyLimitReached`(2) 알림, 강장제 −50 따로 세고 0 아래로 안 감, 세이브 v3 왕복 뒤에도 제한, 게임 날짜가 바뀌면 다시 마심, v2 세이브 읽기 | ① `Grimoire.Survival.Drink.Use` | 통과 | ✅ 11-30 | 자동화 213/213 |
+| QA-SUR-051 | Q164 | 실제 게임(헤드리스 혼자, L_Tower 22시): 지급 → 마시기 → 제한 → 그 자리에서 자서 밤 건너뛰기(자정을 넘음) → 다음 날 다시 마심, 막힌 잔은 가방에 남음 | ④ `Scripts\Survival\check_drinks.ps1` | 끝 줄 `DRINKCHECK_RESULT fail=0` | ✅ 11-30 | PASS 9 — 서버 로그 「피곤함 90.1 → 65.1 (Day 1, 1/2잔)」 · 「65.2 → 40.2 (2/2잔)」 · 「WakeTea 하루 제한(2잔)」 · 강장제 「40.3 → 0.0 (1/1잔)」 · 「WakeTonic 하루 제한(1잔)」 · 「밤 건너뜀 — 0.262일」 · 「70.0 → 45.0 (Day 2, 1/2잔)」, 덤프 깨움차 3 → 1 · 강장제 2 → 1. 다른 세션 빌드가 `Build.bat` 뮤텍스를 쥐고 있으면 게임이 시작에서 멈춰(UBT ValidatePlatforms) 모두 FAIL — 빌드가 없을 때 다시 돌린다 |
 
 ## 그림
 

@@ -160,3 +160,43 @@ struct GRIMOIRE_API FGrimSurvivalModel
 	/** 건너뛴 하루 비율 → 배고픔 감소량(양수). */
 	static float ComputeSkippedHungerLoss(float SkippedDays, float DayLengthSeconds, const FGrimSurvivalRules& Rules);
 };
+
+/**
+ * 하루 제한 기록(Q164 — 피곤함을 푸는 음료). 게임 날짜(UGrimTimeOfDaySubsystem::GetDayIndex — 자정에 바뀐다)마다
+ * 아이템 ID 별로 몇 번 썼는지 센다. 날짜가 바뀌면(앞이든 뒤든) 처음으로. 서버가 들고 세이브(Survival.Vitals v3)에 남긴다.
+ */
+struct GRIMOIRE_API FGrimDailyUseLog
+{
+	/** 기록한 게임 날짜(INDEX_NONE = 아직 없음) */
+	int32 DayIndex = INDEX_NONE;
+	TMap<FName, int32> Counts;
+
+	/** 오늘(Today) 쓴 횟수 — 기록이 다른 날 것이면 0 */
+	int32 GetCount(FName Id, int32 Today) const { return DayIndex == Today ? Counts.FindRef(Id) : 0; }
+
+	/** 오늘 더 쓸 수 있나(Limit ≤ 0 = 제한 없음) */
+	bool CanUse(FName Id, int32 Limit, int32 Today) const { return Limit <= 0 || GetCount(Id, Today) < Limit; }
+
+	/** 한 번 썼다고 적는다(날짜가 바뀌었으면 먼저 비운다). 적은 뒤 오늘 횟수. */
+	int32 Record(FName Id, int32 Today)
+	{
+		if (DayIndex != Today)
+		{
+			Counts.Reset();
+			DayIndex = Today;
+		}
+		return ++Counts.FindOrAdd(Id);
+	}
+
+	void Reset()
+	{
+		DayIndex = INDEX_NONE;
+		Counts.Reset();
+	}
+
+	friend FArchive& operator<<(FArchive& Ar, FGrimDailyUseLog& Log)
+	{
+		Ar << Log.DayIndex << Log.Counts;
+		return Ar;
+	}
+};
