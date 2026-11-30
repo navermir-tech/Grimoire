@@ -168,7 +168,8 @@
 $env:GRIM_TOWER2 = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_art_import.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_art_dress.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower2_apply.py -unattended -nullrhi     # 되돌리기 GRIM_TOWER2_REVERT=1
-# 마지막에 그림 거리(성능 규칙 27 — 실내 소품 80 m). 방을 다시 놓으면 값이 사라지므로 늘 맨 끝에
+# 마지막에 성능(규칙 1 · 27) — 방을 다시 놓으면 사라지므로 늘 맨 끝에, 이 순서로: 팩 소품 → 나나이트 복사본, 그다음 그림 거리(실내 80 m)
+$env:GRIM_PACK_NANITE_SWAP = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/nanite_pack_props.py -unattended -nullrhi; Remove-Item Env:GRIM_PACK_NANITE_SWAP
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_draw_distances.py -unattended -nullrhi
 ```
 
