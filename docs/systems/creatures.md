@@ -51,7 +51,7 @@
 | 길들이기 자리 | `bTameable`, `TamingCircle`, `PreferredPactElement`(잘 듣는 파크툼 속성), `bMountable` |
 
 - 에디터 검사(`IsDataValid`): 종 id, 주속성 있음(무속성 생물 없음), 부속성 ≠ 주속성, 색 영역 1~6, 부위의 색 영역 번호, 무리 최소 ≤ 최대, 공격마다 속성.
-- 진짜 메시가 오면 `BodyParts` 를 비우고 스켈레탈 메시 + 마스크 머티리얼(`RegionColor0..5`)로 바꾼다 — 개체 기록은 그대로.
+- **진짜 메시(2026-11-30)**: 부위에 `CustomMesh`(정적 메시)가 있으면 기본 도형 대신 그 메시를 쓰고 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` — `M_GrimCreature` 의 색 마스크 발광). 재칼로프 · 켈피 · 검은 개는 `make_creature_species.py` 의 `REAL_MESH` 로 「몸(메시)」 부위 하나(캡슐 바닥 · Yaw −90). 죽어 누울 때 메시 몸은 가장 낮은 점을 땅에 붙인다. 리깅 뒤에는 스켈레탈 메시 + 개체 색 파라미터로 바꾼다 — 개체 기록은 그대로(Q253 · Q254, [마법 생물 3D](../art/creature-3d#in-game)).
 
 ### M3 생물 3종 (`make_creature_species.py`)
 

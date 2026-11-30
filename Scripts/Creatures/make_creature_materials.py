@@ -1,0 +1,208 @@
+# 마법 생물 Tripo 메시의 재질 — docs/art/creature-3d.md 「마법 층」의 「발광 · 색 변이 재질 마스크」.
+#  - 마스터 M_GrimCreature: 기본색 · 노멀 · RM(glTF — G 거칠기 · B 금속) + **색으로 고르는 마스크**
+#    마스크 = 기본색의 색상(Hue)이 MaskHueCenter ± MaskHueWidth 안 · 채도 ≥ MaskMinSat · 밝기 ≥ MaskMinVal
+#           × 몸 안 자리(물체 로컬 경계 상자의 0~1 비율 RegionMin ~ RegionMax — 여우 꼬리 · 멧돼지 등 능선만 고를 때)
+#    발광 = 기본색 × 마스크 × GlowStrength × GlowTint, 색 변이 = 마스크 안의 색상을 VariantHueShift 만큼 돌림(재칼로프 뿔 색 변이).
+#    손으로 마스크를 칠하지 않는다 — Tripo 텍스처가 바뀌어도 그대로 맞는다.
+#  - 종마다 MI_<종>(값은 아래 SPECIES), 텍스처 이름을 규칙대로(T_<종>_BC · _N · _RM), Interchange 가 만든 tripo_material 은 지운다.
+#   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\make_creature_materials.py" -unattended -nop4 -nosplash -nullrhi
+import unreal
+
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+ROOT = "/Game/Grimoire/Creatures"
+MASTER = f"{ROOT}/Shared/M_GrimCreature"
+
+# 종 → MI 값. Hue 는 0~1(0 빨강 · 0.08 주황 · 0.17 노랑 · 0.33 초록 · 0.5 청록 · 0.66 파랑). Region 은 로컬 경계 상자 비율(X · Y · Z).
+SPECIES = {
+    "BlackDog": dict(MaskHueCenter=0.05, MaskHueWidth=0.05, MaskMinSat=0.55, MaskMinVal=0.35, GlowStrength=8.0, GlowTint=(1.0, 0.45, 0.12)),
+    "Jackalope": dict(MaskHueCenter=0.26, MaskHueWidth=0.09, MaskMinSat=0.25, MaskMinVal=0.35, GlowStrength=0.6, GlowTint=(0.7, 1.0, 0.5)),
+    "Kelpie": dict(MaskHueCenter=0.52, MaskHueWidth=0.10, MaskMinSat=0.35, MaskMinVal=0.50, GlowStrength=2.0, GlowTint=(0.45, 0.9, 1.0)),
+    "HillBoar": dict(MaskHueCenter=0.09, MaskHueWidth=0.06, MaskMinSat=0.55, MaskMinVal=0.60, GlowStrength=6.0, GlowTint=(1.0, 0.6, 0.2),
+                     RegionMin=(0.0, 0.0, 0.62), RegionMax=(1.0, 1.0, 1.0)),
+    "FoxfireFox": dict(MaskHueCenter=0.04, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.45, GlowStrength=6.0, GlowTint=(1.0, 0.45, 0.12),
+                       RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.42, 1.0)),
+    "Mandrake": dict(GlowStrength=0.0),
+}
+
+
+def log(msg):
+    unreal.log(f"make_creature_materials: {msg}")
+
+
+def _expr(m, cls, x, y):
+    return mel.create_material_expression(m, cls, x, y)
+
+
+def _connect(a, a_out, b, b_in):
+    if not mel.connect_material_expressions(a, a_out, b, b_in):
+        raise RuntimeError(f"연결 실패 {a.get_name()}.{a_out} -> {b.get_name()}.{b_in}")
+
+
+def _scalar(m, name, v, x, y):
+    n = _expr(m, unreal.MaterialExpressionScalarParameter, x, y)
+    n.set_editor_property("parameter_name", name)
+    n.set_editor_property("default_value", v)
+    n.set_editor_property("group", "Grim Mask")
+    return n
+
+
+def _vector(m, name, v, x, y):
+    n = _expr(m, unreal.MaterialExpressionVectorParameter, x, y)
+    n.set_editor_property("parameter_name", name)
+    n.set_editor_property("default_value", unreal.LinearColor(v[0], v[1], v[2], 1.0))
+    n.set_editor_property("group", "Grim Mask")
+    return n
+
+
+def _tex(m, name, x, y, sampler):
+    n = _expr(m, unreal.MaterialExpressionTextureSampleParameter2D, x, y)
+    n.set_editor_property("parameter_name", name)
+    n.set_editor_property("sampler_type", sampler)
+    n.set_editor_property("group", "Grim Textures")
+    return n
+
+
+def _custom(m, code, inputs, out_type, x, y, desc):
+    n = _expr(m, unreal.MaterialExpressionCustom, x, y)
+    n.set_editor_property("code", code)
+    n.set_editor_property("output_type", out_type)
+    n.set_editor_property("description", desc)
+    ins = []
+    for nm in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", nm)
+        ins.append(ci)
+    n.set_editor_property("inputs", ins)
+    return n
+
+
+HSV = """
+float4 K = float4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+float4 p = lerp(float4(C.bg, K.wz), float4(C.gb, K.xy), step(C.b, C.g));
+float4 q = lerp(float4(p.xyw, C.r), float4(C.r, p.yzx), step(p.x, C.r));
+float d = q.x - min(q.w, q.y);
+float e = 1.0e-10;
+float3 hsv = float3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+"""
+
+MASK_CODE = HSV + """
+float dh = abs(frac(hsv.x - Center + 0.5) - 0.5);
+float m = saturate((Width - dh) / max(Width * 0.35, 1e-4));
+m *= saturate((hsv.y - MinSat) * 8.0) * saturate((hsv.z - MinVal) * 8.0);
+float3 r = (Local - BMin) / max(BMax - BMin, 1e-3);
+float3 inside = step(RMin, r) * step(r, RMax);
+return m * inside.x * inside.y * inside.z;
+"""
+
+SHIFT_CODE = HSV + """
+hsv.x = frac(hsv.x + Shift * M);
+float3 rgb = saturate(abs(frac(hsv.xxx + float3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0);
+return hsv.z * lerp(float3(1, 1, 1), rgb, hsv.y);
+"""
+
+
+def make_master(any_tex):
+    if eal.does_asset_exist(MASTER):
+        m = eal.load_asset(MASTER)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = tools.create_asset("M_GrimCreature", f"{ROOT}/Shared", unreal.Material, unreal.MaterialFactoryNew())
+    # 게임(-game)에서 쓰는 곳 — 없으면 「missing usage flag Nanite! Default Material will be used」(2026-11-30 확인 맵)
+    m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("used_with_static_lighting", True)
+    bc = _tex(m, "BaseColor", -1400, -300, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    bc.set_editor_property("texture", any_tex["BC"])
+    nrm = _tex(m, "Normal", -1400, 100, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    nrm.set_editor_property("texture", any_tex["N"])
+    rm = _tex(m, "RM", -1400, 400, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    rm.set_editor_property("texture", any_tex["RM"])
+    mel.connect_material_property(nrm, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    mel.connect_material_property(rm, "G", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(rm, "B", unreal.MaterialProperty.MP_METALLIC)
+
+    local = _expr(m, unreal.MaterialExpressionLocalPosition, -1400, 800)
+    bounds = _expr(m, unreal.MaterialExpressionObjectLocalBounds, -1400, 900)
+    mask = _custom(m, MASK_CODE, ["C", "Center", "Width", "MinSat", "MinVal", "Local", "BMin", "BMax", "RMin", "RMax"],
+                   unreal.CustomMaterialOutputType.CMOT_FLOAT1, -900, 400, "GrimColorMask")
+    _connect(bc, "RGB", mask, "C")
+    _connect(_scalar(m, "MaskHueCenter", 0.05, -1150, 500), "", mask, "Center")
+    _connect(_scalar(m, "MaskHueWidth", 0.05, -1150, 560), "", mask, "Width")
+    _connect(_scalar(m, "MaskMinSat", 0.5, -1150, 620), "", mask, "MinSat")
+    _connect(_scalar(m, "MaskMinVal", 0.4, -1150, 680), "", mask, "MinVal")
+    _connect(local, "", mask, "Local")
+    _connect(bounds, "Min", mask, "BMin")
+    _connect(bounds, "Max", mask, "BMax")
+    _connect(_vector(m, "RegionMin", (0, 0, 0), -1150, 1000), "RGB", mask, "RMin")
+    _connect(_vector(m, "RegionMax", (1, 1, 1), -1150, 1100), "RGB", mask, "RMax")
+
+    shifted = _custom(m, SHIFT_CODE, ["C", "Shift", "M"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -600, -300, "GrimVariantHue")
+    _connect(bc, "RGB", shifted, "C")
+    _connect(_scalar(m, "VariantHueShift", 0.0, -900, -200), "", shifted, "Shift")
+    _connect(mask, "", shifted, "M")
+    mel.connect_material_property(shifted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    glow = _expr(m, unreal.MaterialExpressionMultiply, -400, 300)
+    _connect(shifted, "", glow, "A")
+    _connect(mask, "", glow, "B")
+    glow2 = _expr(m, unreal.MaterialExpressionMultiply, -250, 300)
+    _connect(glow, "", glow2, "A")
+    _connect(_scalar(m, "GlowStrength", 0.0, -400, 420), "", glow2, "B")
+    glow3 = _expr(m, unreal.MaterialExpressionMultiply, -100, 300)
+    _connect(glow2, "", glow3, "A")
+    _connect(_vector(m, "GlowTint", (1, 1, 1), -250, 450), "RGB", glow3, "B")
+    mel.connect_material_property(glow3, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    return m
+
+
+def species_textures(sp):
+    base = f"{ROOT}/{sp}/SM_{sp}"
+    found = {}
+    for path in eal.list_assets(f"{base}/Textures", recursive=False):
+        a = eal.load_asset(path)
+        if not isinstance(a, unreal.Texture2D):
+            continue
+        n = a.get_name().lower()
+        key = "BC" if n.endswith("basecolor") or n.endswith("_bc") else "N" if n.endswith("normal") or n.endswith("_n") else "RM" if n.endswith("_rm") else None
+        if not key:
+            continue
+        want = f"{base}/Textures/T_{sp}_{key}"
+        if a.get_path_name().split(".")[0] != want:
+            eal.rename_asset(a.get_path_name().split(".")[0], want)
+            a = eal.load_asset(want)
+        found[key] = a
+    return found
+
+
+def main():
+    texs = {sp: species_textures(sp) for sp in SPECIES}
+    master = make_master(texs["BlackDog"])
+    for sp, values in SPECIES.items():
+        t = texs[sp]
+        mesh = eal.load_asset(f"{ROOT}/{sp}/SM_{sp}/StaticMeshes/SM_{sp}")
+        mi_path = f"{ROOT}/{sp}/MI_{sp}"
+        mi = eal.load_asset(mi_path) if eal.does_asset_exist(mi_path) else tools.create_asset(f"MI_{sp}", f"{ROOT}/{sp}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, master)
+        mel.set_material_instance_texture_parameter_value(mi, "BaseColor", t["BC"])
+        mel.set_material_instance_texture_parameter_value(mi, "Normal", t["N"])
+        mel.set_material_instance_texture_parameter_value(mi, "RM", t["RM"])
+        for k, v in values.items():
+            if isinstance(v, tuple):
+                mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(v[0], v[1], v[2], 1.0))
+            else:
+                mel.set_material_instance_scalar_parameter_value(mi, k, float(v))
+        eal.save_loaded_asset(mi, False)
+        old = mesh.get_material(0)
+        mesh.set_material(0, mi)
+        eal.save_loaded_asset(mesh, False)
+        if old and old.get_path_name().split(".")[0].startswith(f"{ROOT}/{sp}/SM_{sp}/Materials/"):
+            eal.delete_asset(old.get_path_name().split(".")[0])
+        box = mesh.get_bounding_box()
+        log(f"{sp}: MI {mi.get_path_name()} · 경계 {box.min} ~ {box.max}")
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+
+
+main()

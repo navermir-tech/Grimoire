@@ -4,18 +4,13 @@
 #  - GRIM_CREATURE_KIND=moth 면 위스프 나방: 텍스처 둘을 따로 가져와 M_WispMoth(마스크 · 양면 · 발광 · 날갯짓 WPO)를 만들어 붙이고 Nanite 를 끈다.
 # 커맨드렛은 인자를 넘기기 어려워 환경 변수로 받는다:
 #   $env:GRIM_CREATURE_GLB="C:\...\SM_WispMoth.glb"; $env:GRIM_CREATURE_DEST="WispMoth/SM_WispMoth"; $env:GRIM_CREATURE_KIND="moth"
+#   여럿: $env:GRIM_CREATURE_BATCH="C:\...\SM_BlackDog.glb|BlackDog/SM_BlackDog|;…"
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_mesh.py" -unattended -nop4 -nosplash -nullrhi
 import os
 
 import unreal
 
-SRC = os.environ.get("GRIM_CREATURE_GLB", "")
-DEST = os.environ.get("GRIM_CREATURE_DEST", "")
-KIND = os.environ.get("GRIM_CREATURE_KIND", "")
-if not SRC or not os.path.exists(SRC) or "/" not in DEST:
-    raise RuntimeError("GRIM_CREATURE_GLB(있는 파일) · GRIM_CREATURE_DEST(<종>/<이름>) 를 준다")
-species, name = DEST.rsplit("/", 1)
-folder = f"/Game/Grimoire/Creatures/{species}"
+folder = name = ""
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
 
@@ -35,13 +30,6 @@ def import_file(path, dest, dest_name=None):
     task.set_editor_property("save", True)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     return [unreal.load_asset(p) for p in task.get_editor_property("imported_object_paths")]
-
-
-imported = import_file(SRC, folder, name)
-meshes = [a for a in imported if isinstance(a, unreal.StaticMesh)]
-if not meshes:
-    raise RuntimeError(f"정적 메시가 안 나왔다: {[a.get_path_name() for a in imported if a]}")
-mesh = meshes[0]
 
 
 # ─────────────── 위스프 나방 재질 ───────────────
@@ -155,34 +143,57 @@ def _const3(m, v, x, y):
     return n
 
 
-if KIND == "moth":
-    src_dir = os.path.dirname(SRC)
-    tex = {}
-    for tname in ("T_WispMoth_D", "T_WispMoth_E"):
-        got = [a for a in import_file(os.path.join(src_dir, tname + ".png"), folder + "/Textures", tname) if isinstance(a, unreal.Texture2D)]
-        t = got[0]
-        if tname.endswith("_E"):
-            t.set_editor_property("srgb", False)
-            t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
-        eal.save_loaded_asset(t, False)
-        tex[tname] = t
-    mat = make_moth_material(tex["T_WispMoth_D"], tex["T_WispMoth_E"])
-    mesh.set_material(0, mat)
+def run(SRC, DEST, KIND=""):
+    global folder, name
+    if not SRC or not os.path.exists(SRC) or "/" not in DEST:
+        raise RuntimeError(f"있는 GLB 와 <종>/<이름> 을 준다: {SRC} {DEST}")
+    species, name = DEST.rsplit("/", 1)
+    folder = f"/Game/Grimoire/Creatures/{species}"
+    imported = import_file(SRC, folder, name)
+    meshes = [a for a in imported if isinstance(a, unreal.StaticMesh)]
+    if not meshes:
+        raise RuntimeError(f"정적 메시가 안 나왔다: {[a.get_path_name() for a in imported if a]}")
+    mesh = meshes[0]
+
+
+    if KIND == "moth":
+        src_dir = os.path.dirname(SRC)
+        tex = {}
+        for tname in ("T_WispMoth_D", "T_WispMoth_E"):
+            got = [a for a in import_file(os.path.join(src_dir, tname + ".png"), folder + "/Textures", tname) if isinstance(a, unreal.Texture2D)]
+            t = got[0]
+            if tname.endswith("_E"):
+                t.set_editor_property("srgb", False)
+                t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+            eal.save_loaded_asset(t, False)
+            tex[tname] = t
+        mat = make_moth_material(tex["T_WispMoth_D"], tex["T_WispMoth_E"])
+        mesh.set_material(0, mat)
+        eal.save_loaded_asset(mesh, False)
+        # Interchange 가 GLB 에 든 그림으로 만든 재질 · 텍스처(<이름>/Materials · Textures)는 쓰지 않는다 — 지운다
+        for sub in ("Materials", "Textures"):
+            d = f"{folder}/{name}/{sub}"
+            if eal.does_directory_exist(d):
+                eal.delete_directory(d)
+        settings = mesh.get_editor_property("nanite_settings")
+        settings.set_editor_property("enabled", False)  # 1,160 면 · 마스크 · WPO — 나이아가라 떼로 쓴다
+        mesh.set_editor_property("nanite_settings", settings)
+    else:
+        settings = mesh.get_editor_property("nanite_settings")
+        settings.set_editor_property("enabled", True)
+        mesh.set_editor_property("nanite_settings", settings)
     eal.save_loaded_asset(mesh, False)
-    # Interchange 가 GLB 에 든 그림으로 만든 재질 · 텍스처(<이름>/Materials · Textures)는 쓰지 않는다 — 지운다
-    for sub in ("Materials", "Textures"):
-        d = f"{folder}/{name}/{sub}"
-        if eal.does_directory_exist(d):
-            eal.delete_directory(d)
-    settings = mesh.get_editor_property("nanite_settings")
-    settings.set_editor_property("enabled", False)  # 1,160 면 · 마스크 · WPO — 나이아가라 떼로 쓴다
-    mesh.set_editor_property("nanite_settings", settings)
+    box = mesh.get_bounding_box()
+    size = box.max - box.min
+    log(f"{mesh.get_path_name()} 크기 {size.x:.1f}×{size.y:.1f}×{size.z:.1f} cm, 재질 {mesh.get_material(0).get_path_name() if mesh.get_material(0) else '-'}")
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+
+
+# 하나: GRIM_CREATURE_GLB · GRIM_CREATURE_DEST · GRIM_CREATURE_KIND, 여럿: GRIM_CREATURE_BATCH="<glb>|<종>/<이름>|<kind>;…"
+batch = os.environ.get("GRIM_CREATURE_BATCH", "")
+if batch:
+    for item in [b for b in batch.split(";") if b.strip()]:
+        parts = item.split("|") + [""]
+        run(parts[0], parts[1], parts[2])
 else:
-    settings = mesh.get_editor_property("nanite_settings")
-    settings.set_editor_property("enabled", True)
-    mesh.set_editor_property("nanite_settings", settings)
-eal.save_loaded_asset(mesh, False)
-box = mesh.get_bounding_box()
-size = box.max - box.min
-log(f"{mesh.get_path_name()} 크기 {size.x:.1f}×{size.y:.1f}×{size.z:.1f} cm, 재질 {mesh.get_material(0).get_path_name() if mesh.get_material(0) else '-'}")
-unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    run(os.environ.get("GRIM_CREATURE_GLB", ""), os.environ.get("GRIM_CREATURE_DEST", ""), os.environ.get("GRIM_CREATURE_KIND", ""))

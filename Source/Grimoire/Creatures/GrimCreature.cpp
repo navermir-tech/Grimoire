@@ -23,7 +23,10 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/AssetManager.h"
+#include "Misc/App.h"
 #include "Engine/OverlapResult.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -301,6 +304,33 @@ void AGrimCreature::BuildBodyParts()
 	{
 		return;
 	}
+	// 진짜 메시 몸(CustomMesh)은 비동기로 싣고 다 실린 뒤 다시 만든다 — 15만 면 메시 · 2K 텍스처를 스폰 때 동기로 실으면
+	// 리슨 서버가 멈칫해 그 사이 예약된 명령 · 덤프 차례가 뒤섞였다(2026-11-30 net_check_creatures, 기본 도형 몸이면 통과)
+	// 그리지 않는 프로세스(-nullrhi 점검 · 헤드리스)에서는 진짜 메시를 싣지 않는다 — 몸 부위는 충돌 없는 그림일 뿐이라
+	// 무거운 메시 · 텍스처를 싣는 동안의 멈칫이 2인 점검의 시간표만 흔들었다
+	const bool bCanRender = FApp::CanEverRender();
+	TArray<FSoftObjectPath> Pending;
+	for (const FGrimCreatureBodyPart& Part : Species->BodyParts)
+	{
+		if (bCanRender && !Part.CustomMesh.IsNull() && !Part.CustomMesh.IsValid())
+		{
+			Pending.AddUnique(Part.CustomMesh.ToSoftObjectPath());
+		}
+	}
+	if (!Pending.IsEmpty())
+	{
+		TWeakObjectPtr<AGrimCreature> WeakThis(this);
+		UAssetManager::GetStreamableManager().RequestAsyncLoad(Pending, FStreamableDelegate::CreateLambda([WeakThis]()
+		{
+			if (AGrimCreature* Self = WeakThis.Get())
+			{
+				Self->BuildBodyParts();
+				Self->RefreshBodyVisibility();
+				Self->RefreshPose();
+			}
+		}));
+		return;
+	}
 	for (UStaticMeshComponent* PartMesh : BodyPartMeshes)
 	{
 		if (PartMesh)
@@ -320,7 +350,13 @@ void AGrimCreature::BuildBodyParts()
 		{
 			continue;
 		}
-		UStaticMesh* Shape = GrimCreatureLocal::LoadShape(Part.Shape);
+		// 진짜 메시(CustomMesh)가 있으면 기본 도형 대신 그것 — 재질은 메시 것 그대로(색 영역을 칠하지 않는다)
+		const bool bCustomMesh = !Part.CustomMesh.IsNull();
+		if (bCustomMesh && !bCanRender)
+		{
+			continue;
+		}
+		UStaticMesh* Shape = bCustomMesh ? Part.CustomMesh.Get() : GrimCreatureLocal::LoadShape(Part.Shape);
 		if (!Shape)
 		{
 			continue;
@@ -336,7 +372,7 @@ void AGrimCreature::BuildBodyParts()
 		PartMesh->SetCanEverAffectNavigation(false);
 		PartMesh->RegisterComponent();
 
-		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(PartMesh->GetMaterial(0), this);
+		UMaterialInstanceDynamic* Material = bCustomMesh ? nullptr : UMaterialInstanceDynamic::Create(PartMesh->GetMaterial(0), this);
 		if (Material)
 		{
 			const FLinearColor Color = Instance.Colors.IsValidIndex(Part.ColorRegion) ? Instance.Colors[Part.ColorRegion].Color : FLinearColor(0.5f, 0.5f, 0.5f);
@@ -378,11 +414,31 @@ void AGrimCreature::RefreshPose()
 		return;
 	}
 	const float Size = Instance.IsValid() ? FMath::Max(0.1f, Instance.SizeScale) : 1.f;
+	BodyRoot->SetRelativeLocation(FVector::ZeroVector);
 	if (Death.bDead)
 	{
 		// 옆으로 눕는다.
 		BodyRoot->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
 		BodyRoot->SetRelativeScale3D(FVector(Size));
+		// 진짜 메시 몸(CustomMesh)은 기준점이 발이라 캡슐 가운데로 돌리면 옆으로 누운 채 떠 보인다(2026-11-30 확인 맵) —
+		// 눕힌 뒤 부위들의 가장 낮은 점을 캡슐 바닥(땅)에 붙인다. 기본 도형 몸은 그대로.
+		const bool bMeshBody = Species && Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); });
+		if (bMeshBody)
+		{
+			FBox Box(ForceInit);
+			for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
+			{
+				if (PartMesh)
+				{
+					Box += PartMesh->Bounds.GetBox();
+				}
+			}
+			if (Box.IsValid)
+			{
+				const float Ground = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+				BodyRoot->AddWorldOffset(FVector(0.f, 0.f, Ground - Box.Min.Z));
+			}
+		}
 	}
 	else if (AIState == EGrimCreatureAIState::Sleep)
 	{

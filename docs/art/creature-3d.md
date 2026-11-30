@@ -4,7 +4,7 @@ aside: false
 
 # 마법 생물 3D — 1번 지역
 
-> 상태: **1단계(모델링 시트) 검수용 — 보강 1차** · 2026-11-30 · GPT 이미지(Codex CLI). 메인 검수(같은 날)에서 「덩어리로 정리하다 대표 부위가 빠져 평범한 동물로 보인다」는 지적으로 켈피 · 재칼로프 · 구릉 멧돼지 시트를 다시 뽑고, 종마다 [마법 층](#layers) 표와 완성 예상 그림을 더했다. Tripo 크레딧은 아직 쓰지 않았다 — 시트를 사용자가 확인한 뒤 2단계(Tripo → 블렌더 → 언리얼)로 간다.
+> 상태: **2단계 진행 중** · 2026-11-30 · 1단계 시트(GPT 이미지) → 2단계 Tripo 6종 · 블렌더 · 언리얼 · 게임 안 메시 교체 3종([2단계](#tripo)). 남은 Tripo 3종(볼퍼팅어 · 흙닭 · 바로메츠)은 크레딧 충전 · Q250 뒤. 메인 검수(같은 날)에서 「덩어리로 정리하다 대표 부위가 빠져 평범한 동물로 보인다」는 지적으로 켈피 · 재칼로프 · 구릉 멧돼지 시트를 다시 뽑고, 종마다 [마법 층](#layers) 표와 완성 예상 그림을 더했다. Tripo 크레딧은 아직 쓰지 않았다 — 시트를 사용자가 확인한 뒤 2단계(Tripo → 블렌더 → 언리얼)로 간다.
 >
 > 대상: [마법 생물 콘셉트 「1. 마법탑 · 온난 지대」](./creature-concepts#region-1) 10종. 카벙클은 마스코트 세션이 다루므로 뺐다(1번 지역 명단에 원래 없다 — 새 종 후보).
 >
@@ -16,6 +16,15 @@ const sheets = [
   ['jackalope-sheet', '재칼로프'], ['kelpie-sheet', '켈피'], ['black-dog-sheet', '검은 개'], ['wolpertinger-sheet', '볼퍼팅어'],
   ['erdhenne-sheet', '흙닭 에르트헨'], ['barometz-sheet', '바로메츠 양 — A(콘셉트 그림)'], ['barometz-sheet-b', '바로메츠 양 — B(글)'],
   ['wisp-moth-sheet', '위스프 나방(블렌더 참고)'], ['mandrake-sheet', '맨드레이크'], ['foxfire-fox-sheet', '불씨여우'], ['hill-boar-sheet', '구릉 멧돼지'],
+]
+const checks = [
+  ['BlackDog', '검은 개'], ['BlackDog-close', '검은 개 — 가까이'], ['Jackalope', '재칼로프'], ['Jackalope-close', '재칼로프 — 가까이'],
+  ['Kelpie', '켈피'], ['Kelpie-close', '켈피 — 가까이'], ['HillBoar', '구릉 멧돼지'], ['HillBoar-close', '구릉 멧돼지 — 가까이'],
+  ['Mandrake', '맨드레이크'], ['Mandrake-close', '맨드레이크 — 가까이'], ['FoxfireFox', '불씨여우'], ['FoxfireFox-close', '불씨여우 — 가까이'],
+  ['WispMoth', '위스프 나방'], ['WispMoth-close', '위스프 나방 — 가까이(날갯짓 WPO)'],
+]
+const lives = [
+  ['live-Jackalope', '게임 안 재칼로프(조준 고리)'], ['live-Kelpie', '게임 안 켈피'], ['live-BlackDog', '게임 안 검은 개 — 왼쪽은 죽어 누운 켈피'], ['live-dead', '죽어 누운 검은 개'],
 ]
 const layers = [
   ['jackalope', '재칼로프'], ['kelpie', '켈피'], ['black-dog', '검은 개'], ['wolpertinger', '볼퍼팅어'], ['erdhenne', '흙닭 에르트헨'],
@@ -173,21 +182,122 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 </figure>
 </div>
 
-## 2단계 — Tripo 계획과 크레딧 {#tripo-plan}
+## 2단계 — Tripo 결과 {#tripo}
 
-> 1단계에서 쓴 Tripo 크레딧은 **0** 이다. 아래는 계획이다 — 메인 「진행」 뒤에만 한다. 한도는 이 작업 전체 **200**.
+> 2026-11-30 · Tripo Studio 웹(사용자 크롬 — 이 PC, 새 탭에서 · 끝나고 닫음). **6종 생성 · 180 크레딧**, 잔액 269 → **89**(마법탑 세션 몫 60 남김). 결제 · 크레딧 구매 · 플랜 변경 없음, 커뮤니티 모델 안 씀.
 
-- **넣는 것**: `sheets3d.py cut` 의 `front.png` · `left.png` · `back.png` · `right-mirror.png` → `python art/tools/tripo.py multiview <front> <left> <back> <right> <결과 폴더>`. 시범에서 Tripo `left` 가 시트의 왼쪽 옆(머리가 그림 왼쪽)과 같은지 본다.
-- **시범**: 켈피(정본 확인 · 형태 단순 · 기존 데이터) 한 종을 `--fast`(기하 · 텍스처 standard)로 먼저 — 결과 `task.json` 의 `consumed_credit` 로 실제 단가를 잰다. 모자라면 텍스처만 detailed 로 한 번 더. 가장 싼 쓸 만한 설정으로 나머지를 돈다.
-- **순서**: 켈피 → 검은 개 → 재칼로프(기존 게임 데이터) → 구릉 멧돼지(필드 보스) → 맨드레이크 → 볼퍼팅어 · 흙닭 · 불씨여우(Q251 뒤) → 바로메츠(Q250 뒤).
+<a :href="withBase('/art/creatures-3d/result-board.jpg')" target="_blank"><img src="/art/creatures-3d/result-board.jpg" alt="콘셉트 · 시트 · 블렌더 정리 · 언리얼 확인 맵"></a>
 
-| 설정 | 한 종 예상 | 9종(나방 빼고) | 200 안에서 |
+왼쪽부터 콘셉트 · 모델링 시트 · 블렌더 정리(Tripo → 실제 크기) · 언리얼 확인 맵(0 · 90 · 180 · 270° 돌린 넷, 발광 재질). 위스프 나방은 Tripo 가 아니라 블렌더(Q252).
+
+### 길과 설정 {#tripo-setup}
+
+- **API 대신 웹**: API 키 잔액은 0 이다(API 크레딧과 Studio 크레딧은 따로). Studio 「멀티 뷰 이미지 3D 변환」(상자 아이콘)에 `sheets3d.py cut` 의 넷을 넣는다 — 앞 `front.png` · 왼쪽 `left.png` · 오른쪽 `right-mirror.png` · 뒷면 `back.png`. **주의**: 그 옆 아이콘 「이미지 일괄 3D 변환」은 그림마다 모델을 하나씩 만든다(넷이면 크레딧 4 배 — 생성 버튼이 220 으로 바뀐다). 생성 전에 버튼의 크레딧을 본다.
+- **왼쪽 · 오른쪽**: Studio 칸의 그림(왼쪽 = 얼굴이 그림 왼쪽)이 시트의 「왼쪽 옆」(머리가 그림 왼쪽)과 같다. API 문서에는 방향 정의가 없다.
+- **값 고르기(시범 = 검은 개)**: 모델 H3.5 프리뷰 60 · H3.1 55 · **H3.0 40**, 텍스처 4K → **2K 면 H3.0 이 30**. 검은 개를 H3.0 · 2K · 조명 제거 · PBR · 삼각형 50만으로 뽑아 보니 털 다발 · 숯 틈 · 실루엣이 시트대로라 나머지도 이 값으로 했다. 내보내기(GLB 2K)는 무료. 무료 재시도 3 번이 남아 있다.
+- **생성은 서버에서 동시에** 돌아 다섯을 줄지어 걸어 두고 끝난 것부터 내보냈다(한 종 약 1 ~ 2 분).
+
+| 종 | 작업 번호(`tripo/task.json`) | 크레딧 | 잔액 | 결과 |
+|---|---|---|---|---|
+| 검은 개 | `e6a695c2-…` | 30 | 239 | ✅ 숯 결 털 덩어리 · 등 · 어깨 불씨 틈 · 호박 눈. 면 48.6만 |
+| 재칼로프 | `9b8619fc-…` | 30 | 209 | ✅ 귀 끝까지 오는 연두 사슴뿔이 귀와 떨어져 섬, 뒷다리 연두 털 다발. 수염이 가는 조각으로 남음 |
+| 켈피 | `9131c67a-…` | 30 | 179 | ✅ 물풀 리본 갈기 · 꼬리 부피 그대로, 청 → 연두, 몸 물결 맥 |
+| 구릉 멧돼지 | `dcf3ee30-…` | 30 | 149 | ✅ 바위 능선이 콘셉트 높이, 능선 틈 주황 |
+| 맨드레이크 | `9e2a7525-…` | 30 | 119 | ✅ A 자세 · 옹이 얼굴 · 잎 다발 · 꽃 · 열매 |
+| 불씨여우 | `2be3fccc-…` | 30 | 89 | ✅ 꼬리 하나 · 숯 꼬리 불씨 · 검은 다리 |
+| 볼퍼팅어 · 흙닭 | — | 각 30 | — | ⏸ 오늘 크레딧(마법탑 몫 60 남김)을 넘어 내일 충전 뒤 — **60** |
+| 바로메츠 양 | — | 30 | — | ⏸ Q250(A · B) 답 뒤 — **30** |
+| 위스프 나방 | — | 0 | — | ✅ 블렌더 + FX(아래 「위스프 나방」) |
+
+### 블렌더 정리 {#cleanup}
+
+`art/tools/blender_cleanup.py <raw.glb> art/creatures/<종> SM_<종> <높이cm> --faces 150000` — 실제 크기(가장 높은 쪽 = 문서 몸 크기에서 잡은 높이), 바닥 가운데 기준점, 면 줄임. 원본 `tripo/<종>_raw.glb`(17 MB 안팎)는 gitignore — Studio 「내 자산」에서 다시 받는다(`task.json` 의 작업 번호).
+
+| 종 | 높이(설정) | 결과 크기(폭 × 길이 × 높이) | 근거 |
 |---|---|---|---|
-| 최고(기하 · 텍스처 detailed, `tripo.py` 기본) | 약 50 ~ 60(앞마당 소품 넷 240 = 하나 60, Studio HD 55) | 약 450 ~ 540 | 3종 |
-| 텍스처만 detailed | 약 35 ~ 45(추정) | 약 315 ~ 405 | 4 ~ 5종 |
-| standard(`--fast`) | 약 25 ~ 35(추정) | 약 225 ~ 315 | 5 ~ 7종 |
+| 검은 개 | 115 | 46 × 142 × 115 cm | 어깨 0.9 m + 머리 · 귀 |
+| 재칼로프 | 55 | 28 × 56 × 55 cm | 몸길이 0.5 m 산토끼 + 뿔 |
+| 켈피 | 210 | 84 × 283 × 210 cm | 어깨 1.6 m + 든 머리(길이는 꼬리까지) |
+| 구릉 멧돼지 | 195 | 113 × 266 × 195 cm | 어깨 1.5 m + 바위 능선. 우두머리(보스)는 크기 배율로 키운다 |
+| 맨드레이크 | 40 | 32 × 21 × 40 cm | 키 0.4 m(잎 포함) |
+| 불씨여우 | 52 | 22 × 90 × 52 cm | 몸길이 0.6 m 들여우 + 귀(길이는 꼬리까지) |
 
-단가는 추정이다(API 단가표를 이 세션에서 확인하지 않았다) — 시범 한 번의 `consumed_credit` 로 바로잡는다. 계정 잔액 약 269 중 60 은 마법탑 세션 몫이라 이 작업 한도는 200 이다. **200 으로 9종을 다 하려면 한 종 22 이하**여야 해서 standard 로도 2 ~ 4종은 남을 수 있다 — 남는 종과 필요한 크레딧은 2단계 보고에 적는다.
+- **면 수는 15만**: 5만으로 줄이면 UV 이음매가 갈라져 털 끝에 흰 점이 박혔다(검은 개에서 또렷 — 50만 · 15만 · 5만 비교). 15만은 깨끗하다. 지금은 정적 Nanite 메시라 15만이 부담이 아니고, 리깅할 때는 리토폴로지(Tripo 「스마트 메시」 · 블렌더)로 따로 낮춘다.
+
+### 언리얼 — 가져오기 · 재질 {#import}
+
+- `Scripts/Creatures/import_creature_mesh.py`(`GRIM_CREATURE_BATCH` 로 여럿) → `/Game/Grimoire/Creatures/<종>/SM_<종>/StaticMeshes/SM_<종>`(Nanite 켬) · `Textures/T_<종>_BC · _N · _RM`.
+- `Scripts/Creatures/make_creature_materials.py` → 마스터 **`/Game/Grimoire/Creatures/Shared/M_GrimCreature`** + 종마다 **`MI_<종>`**. [마법 층](#layers)의 「발광 · 색 변이 재질 마스크」를 **손으로 칠하지 않고 색으로 고른다**: 기본색의 색상(Hue) 범위 · 채도 · 밝기 + 몸 안 자리(물체 로컬 경계 상자의 비율 — 여우는 꼬리 쪽 42 %, 멧돼지는 위쪽 38 %)로 마스크 → 발광(`GlowStrength` · `GlowTint`) · 색 변이(`VariantHueShift` — 재칼로프 뿔 색 변이 자리). Tripo 텍스처가 바뀌어도 그대로 맞는다.
+
+| 종 | 마스크(색상 · 자리) | 발광 |
+|---|---|---|
+| 검은 개 | 주황(0.05 ± 0.05), 채도 ≥ 0.55 | 숯 틈 불씨 × 8 |
+| 재칼로프 | 연두(0.26 ± 0.09) | 뿔 · 털끝 약하게 × 0.6 · 색 변이 자리 |
+| 켈피 | 청록(0.52 ± 0.10), 밝기 ≥ 0.5(짙은 몸 빼고 갈기만) | 갈기 · 꼬리 × 2 |
+| 구릉 멧돼지 | 주황(0.09 ± 0.06) × 위쪽 38 % | 능선 틈 × 6 |
+| 불씨여우 | 주황(0.04 ± 0.05) × 꼬리 쪽 42 %(털도 주황이라 자리로 가름) | 숯 꼬리 불씨 × 6 |
+| 맨드레이크 | — | 없음 |
+
+### 확인 맵 촬영 {#check-map}
+
+- 맵 **`/Game/Grimoire/Maps/L_CreatureCheck`**(`Scripts/Creatures/build_creature_check_map.py`): 종마다 자리 하나 — 같은 메시를 0 · 90 · 180 · 270° 로 돌린 넷(옆 · 앞 · 옆 · 뒤) + 1.8 m 마네킹(`SKM_Manny_Simple`). 고정 빛 · 회색 바닥 · 노출 고정.
+- 촬영 `powershell -File Scripts\Creatures\shoot_creature_check.ps1` → `check-<종>.jpg`(사람 크기 비교) · `check-<종>-close.jpg`(가까이). `-Live` 는 게임 안 생물(아래 「게임 안 메시 교체」)을 불러내 찍는다.
+
+<div class="sheet-grid">
+<figure v-for="s in checks" :key="s[0]">
+<a :href="withBase('/art/creatures-3d/check-' + s[0] + '.jpg')" target="_blank"><img :src="withBase('/art/creatures-3d/check-' + s[0] + '.jpg')" :alt="s[1]" loading="lazy"></a>
+<figcaption>{{ s[1] }}</figcaption>
+</figure>
+</div>
+
+### 아트 톤 평가 {#art-tone}
+
+[아트 방향 「Painterly High-Fidelity Stylized Realism」](../spec/art-direction) 여덟 키워드로 스스로 매겼다(3 맞음 · 2 대체로 · 1 모자람 · — 이 확인 맵에서 볼 수 없음). 확인 맵은 중립 조명이라 화면 쪽 키워드(색 보정 · 시네마틱 빛 · 환경 · 대기 원근)는 레벨에 놓은 뒤 본다.
+
+| 키워드 | 검은 개 | 재칼로프 | 켈피 | 구릉 멧돼지 | 맨드레이크 | 불씨여우 | 위스프 나방 |
+|---|---|---|---|---|---|---|---|
+| High-Fidelity 3D Modeling(블록이 아닌 실루엣 · 결) | 3 | 3 | 3 | 3 | 3 | 3 | 2(평면 날개 카드) |
+| Stylized Realism(형태 과장 · 재질 사실) | 3 | 3 | 3 | 3 | 3 | 3 | 2 |
+| Painterly Color Grading | — | — | — | — | — | — | — |
+| Realistic PBR Materials(구운 빛 없이) | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+| Cinematic Lighting | — | — | — | — | — | — | — |
+| Detailed Environment Art | — | — | — | — | — | — | — |
+| Atmospheric Perspective | — | — | — | — | — | — | — |
+| Fantasy Aesthetic(마법 빛 · 떠 있는 것) | 3 | 2 | 3 | 3 | 2 | 3 | 3 |
+
+- **PBR 이 2 인 까닭**: Tripo 「조명 제거」를 켰어도 털 다발 사이 그늘이 기본색에 조금 남는다(특히 켈피 몸 · 멧돼지 털). 레벨 빛에서 두 번 어두워 보이면 MI 에서 기본색 밝기를 올리거나 텍스처 들뜨기(AO 빼기)를 한다.
+- **재칼로프 · 맨드레이크 Fantasy 2**: 재칼로프는 뿔 빛이 약하고(바람 결 무늬 · 색 변이는 아직 파라미터 자리뿐), 맨드레이크는 마법 효과(비명 음파)가 FX 몫이라 몸만으로는 「걷는 뿌리」 생김새가 전부다.
+- 마스코트풍 · 다른 게임 생물 닮음은 1단계 시트 검수 그대로 없음.
+
+### 마법 층 — 한 것과 남은 것 {#layers-status}
+
+| 종 | Tripo 몸 | 따로 만드는 부위 | 재질 마스크 | FX |
+|---|---|---|---|---|
+| 검은 개 | ✅ | — | ✅ 숯 틈 발광 | ⏸ 그림자 안개 · 웅덩이 데칼 · 발자국 불씨 |
+| 재칼로프 | ✅ | — | ✅ 뿔 · 털끝 마스크(발광 약하게) · 색 변이 파라미터 자리 | ⏸ 바람 고리 · 줄기 · 씨앗 |
+| 켈피 | ✅ 갈기 · 꼬리 속심 | ⏸ **반투명 물풀 가닥**(블렌더 리본 카드 15 ~ 25 · 목 · 꼬리 본) | ✅ 갈기 발광(반투명 · 물결 노멀은 가닥과 함께) | ⏸ 물 원판 · 물보라 · 물방울 |
+| 구릉 멧돼지 | ✅ 바위 능선 | — | ✅ 능선 틈 발광 | ⏸ 솟는 땅 · 흙덩이 · 들꽃 |
+| 맨드레이크 | ✅ | ⏸ 잔뿌리 카드(선택) | — | ⏸ 비명 음파 · 흙먼지 |
+| 불씨여우 | ✅ 숯 꼬리 | ⏸ 여우불 구슬 셋(작은 구 + 빛) | ✅ 꼬리 불씨 발광 | ⏸ 구슬 빛 · 불티 |
+| 위스프 나방 | (블렌더 ✅) | ✅ 날개 카드 · 더듬이 | ✅ 배 · 날개 맥 발광 · 날갯짓 WPO | ⏸ 떼 · 빛 자취 |
+| 볼퍼팅어 · 흙닭 · 바로메츠 | ⏸ Tripo 대기 | ⏸ 활공 비막 · 떠 도는 돌 셋 · 등 꼬투리 | ⏸ | ⏸ |
+
+⏸ 은 다음 일이다 — FX 는 FX 세션, 켈피 가닥 · 여우불 구슬 · 흙닭 돌 셋은 블렌더 부위 세션이 이 표대로 만든다(Q254 와 함께 메인이 나눈다).
+
+### 게임 안 메시 교체 {#in-game}
+
+기존 게임 데이터가 있는 **재칼로프 · 켈피 · 검은 개**를 기본 도형 몸에서 진짜 메시로 바꿨다.
+
+- C++: `FGrimCreatureBodyPart` 에 **`CustomMesh`**(정적 메시 소프트 참조) 한 칸 — 있으면 기본 도형 대신 그 메시를 부위로 쓰고, 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` 그대로). 죽어 옆으로 누울 때 진짜 메시 몸은 기준점이 발이라 떠 보여서(확인 맵에서 발견), 눕힌 뒤 부위들의 가장 낮은 점을 땅에 붙인다(`AGrimCreature::RefreshPose`).
+- 데이터: `Scripts/Creatures/make_creature_species.py` 의 `REAL_MESH` — 메시가 있으면 부위를 「몸(메시)」 하나로(캡슐 바닥 `-HalfHeight` · Yaw −90 — 메시 머리 +Y 를 액터 앞 +X 로). 캡슐 · 능력치 · AI 는 그대로.
+- **남은 흠**: ① 리깅 전이라 다리가 움직이지 않고 미끄러져 간다(기본 도형 몸과 같음 — Q253) ② 개체 색(성별 · 돌연변이 팔레트)과 성별 부위(수컷 큰 뿔 · 긴 갈기 · 큰 목털)가 메시에 안 칠해진다 — Q254 ③ 검은 개 그림자 걸음 때 「불씨 눈만 보이기」가 몸 전체와 함께 숨는다(눈 소켓 부위가 필요) ④ 메시 몸이 캡슐보다 크다(켈피 높이 210 vs 캡슐 170 — 길이 방향은 캡슐이 짧아 머리 · 꼬리가 벽을 뚫고 들어갈 수 있다).
+
+<div class="sheet-grid">
+<figure v-for="s in lives" :key="s[0]">
+<a :href="withBase('/art/creatures-3d/check-' + s[0] + '.jpg')" target="_blank"><img :src="withBase('/art/creatures-3d/check-' + s[0] + '.jpg')" :alt="s[1]" loading="lazy"></a>
+<figcaption>{{ s[1] }}</figcaption>
+</figure>
+</div>
 
 ### 2단계 진행 기록 {#stage2-log}
 
@@ -195,6 +305,8 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 |---|---|---|
 | 11-30 | API 키 잔액 확인 — **0**(Tripo API 크레딧과 Studio 웹 크레딧은 따로다. 약 269 는 Studio 쪽). `tripo.py` 가 Cloudflare 에 막히던 것(403 · error code 1010 — 파이썬 기본 User-Agent)을 User-Agent 를 붙여 고침. 앱 내장 브라우저는 Tripo 에 로그인돼 있지 않아 어느 브라우저로 Studio 를 쓸지 사용자에게 물음 | 0 |
 | 11-30 | **위스프 나방**(Q252 ✅ 블렌더 + FX) — 아래 「위스프 나방」 | 0 |
+| 11-30 | 메인 「크롬으로」 → 사용자 크롬(이 PC) 새 탭에서 Studio. 시범 검은 개(H3.0 · 2K = 30) 뒤 다섯 줄지어 생성 · 내보내기, 탭 닫음 | 180(잔액 89) |
+| 11-30 | 블렌더 정리(15만 면) · 언리얼 가져오기 · `M_GrimCreature` · 확인 맵 촬영 · 게임 안 메시 교체(재칼로프 · 켈피 · 검은 개) | 0 |
 
 ### 위스프 나방 — 블렌더 + 언리얼 {#wisp-moth}
 
@@ -217,8 +329,8 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 
 **길 세 가지**(제안 순):
 
-1. **정적 메시로 먼저 바꾼다**(크레딧 0 · 하루): `FGrimCreatureBodyPart` 에 `CustomMesh`(정적 메시 소프트 참조)를 더해, 있으면 기본 도형 대신 그 메시를 부위로 쓴다(헤더 한 칸 — 에디터 닫고 빌드). 종 데이터 `make_creature_species.py` 에서 메시가 생긴 종은 부위를 메시 하나로 바꾼다. 지금 기본 도형 몸도 다리를 움직이지 않으므로 「미끄러져 가는 몸」은 같다 — 생김새만 먼저 바뀐다.
-2. **Tripo 자동 리깅 + 기본 동작**(Studio — 네발 · 두 발 리깅과 걷기 · 뛰기 · 가만히 같은 기본 동작): 시범 한 종에서 값 · 결과를 보고 고른다. 뼈대가 종마다 달라 애님 BP 를 종마다 만든다.
+1. ✅ **정적 메시로 먼저 바꾼다**(2026-11-30 재칼로프 · 켈피 · 검은 개 — [게임 안 메시 교체](#in-game)): `FGrimCreatureBodyPart` 에 `CustomMesh`(정적 메시 소프트 참조)를 더해, 있으면 기본 도형 대신 그 메시를 부위로 쓴다(헤더 한 칸 — 에디터 닫고 빌드). 종 데이터 `make_creature_species.py` 에서 메시가 생긴 종은 부위를 메시 하나로 바꾼다. 지금 기본 도형 몸도 다리를 움직이지 않으므로 「미끄러져 가는 몸」은 같다 — 생김새만 먼저 바뀐다.
+2. **Tripo 자동 리깅 + 기본 동작**(Studio 왼쪽 메뉴 「리깅」 · 「애니메이션」 작업 공간이 있다 — 값은 열어 보지 않았다. 네발 · 두 발 리깅과 걷기 · 뛰기 · 가만히 같은 기본 동작): 시범 한 종에서 값 · 결과를 보고 고른다. 뼈대가 종마다 달라 애님 BP 를 종마다 만든다.
 3. **블렌더 Rigify 네발 메타리그**(말 · 늑대 · 고양이 · 새) + 자동 가중치 → 걷기 · 뛰기를 손으로(또는 절차적으로) — 크레딧 0, 손이 많이 든다. 늑대 · 여우 · 멧돼지 · 말은 하나의 「네발 뼈대」를 함께 쓰고 IK 리타깃으로 몸 비율만 맞추면 애니메이션을 나눠 쓸 수 있다.
 
 종마다 고르는 일은 Q253.
@@ -230,6 +342,21 @@ python -X utf8 art/creatures/make_prompts.py        # prompts/<id>-sheet.txt (�
 # prompts/<id>-sheet.refs 에 콘셉트 그림 경로(메인 체크아웃 art/creatures/raw/<id>.png)를 쓴 뒤
 bash art/tools/run_batch.sh art/creatures 3 jackalope-sheet kelpie-sheet   # 한 장 = codex 세션 하나, 자기 세션 그림인지 검사
 python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <폴더>   # 시점 낱장 + check.json
+```
+
+2단계(Tripo 뒤):
+
+```powershell
+# 블렌더 정리(종마다) — 높이는 「블렌더 정리」 표
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_cleanup.py -- art/creatures/kelpie/tripo/kelpie_raw.glb art/creatures/kelpie SM_Kelpie 210 --faces 150000
+# 언리얼 가져오기 → 재질 → 종 데이터(진짜 메시) → 확인 맵 → 촬영
+$env:GRIM_CREATURE_BATCH = "<…>\SM_Kelpie.glb|Kelpie/SM_Kelpie|;…"   # 커맨드렛 -run=pythonscript 로 Scripts\Creatures\import_creature_mesh.py
+#   Scripts\Creatures\make_creature_materials.py · make_creature_species.py · build_creature_check_map.py (같은 커맨드렛)
+powershell -File Scripts\Creatures\shoot_creature_check.ps1          # check-<종>.jpg · check-<종>-close.jpg
+powershell -File Scripts\Creatures\shoot_creature_check.ps1 -Live    # 게임 안 생물 check-live-*.jpg
+# 위스프 나방
+python -X utf8 art/creatures/wisp_moth_textures.py
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_wisp_moth.py -- art/creatures/wisp-moth
 ```
 
 - 바로메츠 B 는 `SHEET_3D["barometz"]["alt"]` 로 note 첫 두 문장을 바꿔 뽑았다.
