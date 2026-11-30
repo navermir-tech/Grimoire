@@ -93,6 +93,7 @@ export default defineConfig({
             { text: '마법 생물 콘셉트 — 오픈 베타 후보', link: '/art/creature-concepts' },
             { text: '마스코트 후보', link: '/art/mascot-concepts' },
             { text: '마법탑 구역 아트 시범', link: '/art/tower-art' },
+            { text: '마법탑 실내 레벨 디자인', link: '/art/tower-interior' },
             { text: 'Fab 무료 에셋 후보', link: '/art/fab-free-assets' },
             { text: '크레딧 — 출처 표기', link: '/art/credits' },
           ],

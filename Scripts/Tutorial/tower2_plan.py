@@ -1,0 +1,196 @@
+# 마법탑 2판(들어가 사는 큰 탑) 평면 자료 — 한 곳에만 적고 셋이 같이 읽는다:
+#   art/tools/tower_kit/kit_tower2.py(블렌더 키트 · 충돌 메시) · Scripts/Tutorial/tower2_apply.py(L_OpenBeta 배치 · 게임 액터)
+#   · Scripts/Tutorial/tower2_draw_plans.py(문서 평면도 그림). 설계 문서: docs/art/tower-interior.md
+# 파이썬만(unreal · bpy 없음). 단위 m, 탑 기준 좌표: +X = 동쪽(정문 · 앞마당), +Y = 북쪽, z = 1층 바닥 위.
+# 각도는 도(+X 에서 반시계, 90 = 북). 방은 고리(r_in ~ 벽 안쪽 면)를 부채꼴로 나눈다.
+import math
+
+# ─────────────── 크기 ───────────────
+R_BASE = 16.5            # 1층 바깥 반지름(지름 33 m)
+R_TOP = 13.5             # 관측층 바닥(29.5 m)의 바깥 반지름(지름 27 m) — 콘셉트처럼 위로 가늘어진다
+Z_TAPER0 = 7.0           # 여기까지는 R_BASE, 그 위로 곧게 줄어든다
+WALL_F1 = 1.0            # 바깥벽 두께(1층)
+WALL_UP = 0.8            # 2층 위
+ATRIUM_R = 6.5           # 가운데 홀(아트리움) 빈 곳 반지름 — 1층 바닥에서 관측층 바닥까지 뚫림
+GALLERY_R = 8.5          # 층마다 아트리움을 두른 회랑 바깥 = 방 안쪽 벽(두께 INNER_T, 가운데가 이 반지름)
+INNER_T = 0.5
+PART_T = 0.4             # 방 사이 칸막이
+SLAB_T = 0.4             # 층 바닥 두께(위 면 = 층 높이)
+STAIR_R0, STAIR_R1 = 5.0, 6.4   # 나선 대계단(아트리움 가장자리를 돈다)
+STAIR_SLOPE = 0.5        # 오름/길이(26.6°) — 캐릭터 걷기 각 44° 안, 계단 한 단 0.25 m(MaxStepHeight 0.45 안)
+STEP_RISE = 0.25
+LANDING_DEG = 25.0
+
+FLOORS = [
+    # id, 바닥 높이, 층고(다음 층 바닥까지), 이름
+    ("F1", 0.0, 7.0, "1층 — 대홀 · 생활"),
+    ("F2", 7.0, 4.5, "2층 — 배움 · 보관"),
+    ("F3", 11.5, 4.5, "3층 — 만들기 · 기르기"),
+    ("F4", 16.0, 4.5, "4층 — 견습생 방"),
+    ("F5", 20.5, 4.5, "5층 — 모임 · 기록"),
+    ("F6", 25.0, 4.5, "6층 — 스승의 층"),
+    ("OBS", 29.5, 5.0, "관측층"),
+]
+FLOOR_Z = {f[0]: f[1] for f in FLOORS}
+FLOOR_H = {f[0]: f[2] for f in FLOORS}
+ROOF_Z = 34.5            # 관측층 지붕 처마(그 위 낮은 돔 · 혼천의)
+OBS_GLASS_R = 9.6        # 관측층 유리벽 반지름(바깥은 고리 발코니) — 탑 몸보다 좁아 꼭대기가 뾰족해 보인다
+OBS_BALCONY_R = 14.1     # 관측층 고리 발코니 난간(탑 몸 바깥으로 조금 내민다)
+TURRET = dict(angle=150.0, r=15.6, radius=2.3, z0=22.5, z1=40.0, cone=9.0)   # 콘셉트 왼쪽 원뿔 지붕 망루(꾸밈)
+
+
+def r_out(z):
+    """바깥벽 바깥면 반지름"""
+    if z <= Z_TAPER0:
+        return R_BASE
+    t = min(1.0, (z - Z_TAPER0) / (FLOOR_Z["OBS"] - Z_TAPER0))
+    return R_BASE + (R_TOP - R_BASE) * t
+
+
+def wall_t(z):
+    return WALL_F1 if z < FLOOR_Z["F2"] else WALL_UP
+
+
+def r_in(z):
+    """바깥벽 안쪽 면 반지름(방 바깥 끝)"""
+    return r_out(z) - wall_t(z)
+
+
+# ─────────────── 방 ───────────────
+# a0 · a1: 부채꼴(도, a0 < a1, 360 넘어도 됨). door: 회랑 쪽 문(방 가운데 각, 폭 m). windows: 바깥 창 각(도).
+# balcony: 그 각의 창을 발코니 문으로(밖으로 나갈 수 있다). links: 옆 방과 통하는 문(칸막이 각) — 고리 동선 · 지름길.
+# use: 할 일(게임 시스템) · dress: 꾸밈. combat: 전투 가능(수련실만).
+ROOMS = [
+    # 1층(z 0, 층고 7): 대홀은 아트리움 + 회랑(r < 8.5) 전체 — 스승 · 게시판 · 화단 · 룬 원
+    dict(floor="F1", id="Vestibule", ko="현관 통로", a0=-15, a1=15, door=dict(at=0, w=3.2), windows=[], use="정문 ↔ 대홀", dress="문장 깃발 · 놋쇠 등 · 깔개"),
+    dict(floor="F1", id="Kitchen", ko="주방 · 식당", a0=15, a1=75, door=dict(at=45, w=1.8), windows=[30, 60], links=[75], use="요리(아궁이 Tut_Stove · 냄비 Tut_CookingPot) · 먹기", dress="아궁이 · 조리대 · 긴 식탁 · 걸린 냄비 · 마른 약초 · 술통"),
+    dict(floor="F1", id="StartRoom", ko="시작 방(첫 침상)", a0=75, a1=115, door=dict(at=95, w=1.6), windows=[95], use="처음 깨어나는 곳(PlayerStart) · 탁자 양초 Tut_Candle", dress="침상 · 탁자 · 책 더미 · 창가 빛"),
+    dict(floor="F1", id="Dorm", ko="견습생 침실", a0=115, a1=165, door=dict(at=140, w=1.6), windows=[128, 152], links=[165], use="잠(침대 Tut_Bed × 2)", dress="침대 · 옷궤 · 걸린 망토 · 깔개"),
+    dict(floor="F1", id="Library", ko="서고", a0=165, a1=235, door=dict(at=200, w=1.8), windows=[180, 200, 220], use="책 읽기(스킬북 진열 — 공부)", dress="키 큰 책장 고리 · 읽기 탁자 · 사다리 · 촛대"),
+    dict(floor="F1", id="TrialRoom", ko="수련실 · 시험의 방", a0=235, a1=345, door=dict(at=290, w=2.4), windows=[250, 270, 310, 330], combat=True, use="과녁(Tut_TrainingTarget) · 승급 시험(Trial2 · Trial3)", dress="과녁 · 받침대 · 룬 바닥 · 그을린 벽"),
+    # 2층(z 7)
+    dict(floor="F2", id="Lounge", ko="전망 휴게실", a0=-15, a1=15, door=dict(at=0, w=2.0), windows=[], balcony=0, use="쉬기 · 앞마당 내려다보기(발코니)", dress="안락의자 · 낮은 탁자 · 화분"),
+    dict(floor="F2", id="Storage", ko="저장고", a0=15, a1=60, door=dict(at=38, w=1.6), windows=[38], use="보관(저장고 상자 × 3)", dress="상자 · 선반 · 자루 · 술통"),
+    dict(floor="F2", id="Study", ko="공부방", a0=60, a1=130, door=dict(at=95, w=1.8), windows=[75, 115], balcony=95, links=[130], use="공부(책상 · 칠판 — 스킬북 읽기 자리)", dress="책상 줄 · 칠판 · 지구의 · 책 더미"),
+    dict(floor="F2", id="LibraryUpper", ko="서고 위층", a0=130, a1=250, door=dict(at=190, w=1.8), windows=[150, 175, 205, 230], use="책 읽기 · 숨은 구석(책장 사이 보상 자리)", dress="책장 · 읽기 의자 · 사다리 · 쌓인 두루마리"),
+    dict(floor="F2", id="CreatureRoom", ko="사육실", a0=250, a1=345, door=dict(at=300, w=2.0), windows=[265, 300, 330], use="생물 보관함(쿠스토디아 상자)", dress="짚 · 물그릇 · 나무 우리 · 먹이 자루"),
+    # 3층(z 11.5)
+    dict(floor="F3", id="Workshop", ko="공방", a0=-30, a1=90, door=dict(at=70, w=2.0), windows=[-15, 15, 45, 75], use="만들기 · 수리(작업대 × 2)", dress="작업대 · 공구 걸이 · 나무 더미 · 완드 진열"),
+    dict(floor="F3", id="Alchemy", ko="연금실", a0=90, a1=200, door=dict(at=110, w=1.8), windows=[110, 145, 180], balcony=145, use="연금(자리만 — 시스템 없음, Q231)", dress="큰 솥 · 약병 선반 · 증류기 · 약초 건조대"),
+    dict(floor="F3", id="Greenhouse", ko="온실", a0=200, a1=330, door=dict(at=265, w=2.4), windows=[215, 235, 255, 275, 295, 315], balcony=265, use="기르기(밭 × 4 — 빛 · 물 마법)", dress="화분 · 덩굴 · 물뿌리개 · 유리창 많이"),
+    # 4층(z 16): 견습생 개인 방 8 — 접속 최대 8명(DefaultGame.ini MaxPlayers)
+    *[dict(floor="F4", id=f"Room{k + 1}", ko=f"내 방 {k + 1}", a0=-22.5 + 45 * k, a1=22.5 + 45 * k, door=dict(at=45 * k, w=1.4), windows=[45 * k], balcony=(45 * k if k % 2 == 0 else None),
+           use="내 방 — 잠(침대) · 보관(상자) · 꾸미기(자리만, Q230)", dress="침대 · 상자 · 책상 · 벽걸이 — 방마다 색 하나") for k in range(8)],
+    # 5층(z 20.5)
+    dict(floor="F5", id="Archive", ko="기록실", a0=-60, a1=60, door=dict(at=330, w=1.8), windows=[-40, -15, 15, 40], links=[60], use="지도 · 기록 보기(꾸밈)", dress="지도 탁자 · 두루마리 함 · 별자리 그림"),
+    dict(floor="F5", id="Common", ko="벽난로 거실", a0=60, a1=180, door=dict(at=120, w=2.0), windows=[80, 160], balcony=120, use="모여 쉬기 · 벽난로(불 마법으로 켬)", dress="벽난로 · 소파 · 깔개 · 보드게임 탁자"),
+    dict(floor="F5", id="Gallery", ko="옛 스승들의 방", a0=180, a1=300, door=dict(at=240, w=1.8), windows=[200, 240, 280], use="이야기(환경으로 — 옛 스승 초상 · 부러진 지팡이 · 쪽지)", dress="초상화 줄 · 진열장 · 부러진 지팡이"),
+    # 6층(z 25)
+    dict(floor="F6", id="MasterStudy", ko="스승의 서재", a0=-60, a1=120, door=dict(at=100, w=2.0), windows=[-40, -10, 10, 50, 80, 105], balcony=30, use="스승과 이야기(나중 퀘스트) · 유물 보기", dress="큰 책상 · 유물 진열장 · 책장 · 지구의"),
+    dict(floor="F6", id="MasterBed", ko="스승의 방", a0=120, a1=210, door=dict(at=180, w=1.6), windows=[190], use="(꾸밈)", dress="침대 · 옷장 · 기도대 · 그림"),
+    dict(floor="F6", id="Relic", ko="봉인실", a0=210, a1=300, door=dict(at=255, w=1.6), windows=[255], use="숨은 보상 자리(잠긴 문 — 나중 퀘스트, Q233)", dress="봉인 사슬 · 빛나는 룬 · 먼지"),
+]
+
+# 관측층(z 27.5): 유리벽(OBS_GLASS_R) 안은 한 방 — 망원경 · 별 지도 · 가운데 유리 창(아트리움 위), 밖은 고리 발코니
+OBSERVATORY = dict(id="Observatory", ko="관측실", use="별 보기(자리만 — 시스템 없음, Q) · 고리 발코니 전망", dress="큰 망원경 · 별 지도 탁자 · 혼천의 모형 · 쿠션")
+
+# ─────────────── 대계단(나선) ───────────────
+# 1층 서쪽(180°)에서 시작해 반시계로 돈다 — 정문으로 들어서면 맞은편에서 오르기 시작하는 계단이 보인다.
+STAIR_START = 180.0
+
+
+def stair_flights():
+    """[(층 id 아래, 층 id 위, 각 시작, 각 끝, z 아래, z 위)] — 각은 연속(360 넘음)"""
+    ids = [f[0] for f in FLOORS]
+    out, a = [], STAIR_START
+    rmid = (STAIR_R0 + STAIR_R1) / 2
+    for lo, hi in zip(ids[:-1], ids[1:]):
+        rise = FLOOR_Z[hi] - FLOOR_Z[lo]
+        span = math.degrees((rise / STAIR_SLOPE) / rmid)
+        out.append((lo, hi, a, a + span, FLOOR_Z[lo], FLOOR_Z[hi]))
+        a += span + LANDING_DEG
+    return out
+
+
+def landings():
+    """층마다 계단이 회랑에 닿는 곳(각 범위) — 아트리움 난간을 이 자리에서 끊는다"""
+    out = {}
+    for lo, hi, a0, a1, z0, z1 in stair_flights():
+        out[hi] = (a1, a1 + LANDING_DEG)
+        out.setdefault(lo, (a0 - LANDING_DEG, a0))
+    return out
+
+
+# ─────────────── 게임 액터(탑 기준 cm — 배치 스크립트가 쓴다) ───────────────
+def polar_cm(r_m, a_deg, z_m=0.0):
+    a = math.radians(a_deg)
+    return (round(r_m * math.cos(a) * 100), round(r_m * math.sin(a) * 100), round(z_m * 100))
+
+
+# label → (x, y, z, yaw) — 퀘스트 표 태그 그대로(바꾸면 안 된다)
+GAMEPLAY = {
+    "PlayerStart": (*polar_cm(12.5, 95, 1.0)[:2], 100, -90),
+    "Tut_Candle": (*polar_cm(13.6, 103)[:2], 80, 0),
+    "Tut_Bed_0": (*polar_cm(13.2, 125)[:2], 0, 125 + 90),
+    "Tut_Bed_1": (*polar_cm(13.2, 155)[:2], 0, 155 + 90),
+    "Tut_Kitchen": (*polar_cm(11.5, 45)[:2], 0, 0),
+    "Tut_Stove": (*polar_cm(14.6, 40)[:2], 50, 40 + 180),
+    "Tut_CookingPot": (*polar_cm(14.6, 40)[:2], 105, 40 + 180),
+    "Npc_Master": (250, -150, 92, 160),
+    "QuestBoard": (*polar_cm(7.9, 22)[:2], 100, 22 + 180),
+    "Tut_Crop_0": (*polar_cm(3.6, 60)[:2], 30, 0),
+    "Tut_Crop_1": (*polar_cm(3.6, 80)[:2], 30, 0),
+    "Tut_Crop_2": (*polar_cm(3.6, 100)[:2], 30, 0),
+    "Tut_TrainingTarget": (*polar_cm(14.0, 300)[:2], 120, 300 + 180),
+    "Trial_Room": (*polar_cm(11.5, 290)[:2], 0, 0),
+    "Trial2_Candle_0": (*polar_cm(12.0, 250)[:2], 80, 0),
+    "Trial2_Candle_1": (*polar_cm(12.0, 265)[:2], 80, 0),
+    "Trial2_Candle_2": (*polar_cm(12.0, 280)[:2], 80, 0),
+    "Trial3_WetCandle": (*polar_cm(13.0, 335)[:2], 80, 0),
+    "Trial3_Target": (*polar_cm(13.5, 318)[:2], 150, 0),
+}
+GAMEPLAY_PEDESTALS = ["Trial2_Candle_0", "Trial2_Candle_1", "Trial2_Candle_2", "Trial3_WetCandle", "Tut_Candle"]
+TRIAL3_MOVE = 300.0      # 움직이는 표적 진폭(cm) — 방 원호를 따라(접선 방향)
+
+
+def tangent(a_deg):
+    a = math.radians(a_deg)
+    return (-math.sin(a), math.cos(a))
+
+
+# 새 게임 액터(생활 · 활동): (클래스, 방 id, 반지름 m, 각 도, yaw 더함, 라벨)
+STATIONS = [
+    ("/Script/Grimoire.GrimStorageChest", "Storage", 14.2, 25, 180, "T2_Storage_0"),
+    ("/Script/Grimoire.GrimStorageChest", "Storage", 14.2, 38, 180, "T2_Storage_1"),
+    ("/Script/Grimoire.GrimStorageChest", "Storage", 14.2, 51, 180, "T2_Storage_2"),
+    ("/Script/Grimoire.GrimCreatureBox", "CreatureRoom", 13.6, 300, 180, "T2_CreatureBox"),
+    ("/Script/Grimoire.GrimWorkbench", "Workshop", 13.0, 10, 180, "T2_Workbench_0"),
+    ("/Script/Grimoire.GrimWorkbench", "Workshop", 13.0, 55, 180, "T2_Workbench_1"),
+    *[("/Script/Grimoire.GrimFarmPlot", "Greenhouse", 12.4, a, 90, f"T2_FarmPlot_{k}") for k, a in enumerate([225, 250, 280, 305])],
+    *[("/Script/Grimoire.GrimBed", f"Room{k + 1}", 12.2, 45 * k + 12, 90, f"T2_Bed_Room{k + 1}") for k in range(8)],
+    *[("/Script/Grimoire.GrimStorageChest", f"Room{k + 1}", 10.0, 45 * k - 14, 0, f"T2_Chest_Room{k + 1}") for k in range(8)],
+    ("/Script/Grimoire.GrimCampfire", "Common", 12.6, 120, 180, "T2_Fireplace"),
+]
+
+
+def room(rid):
+    return next(r for r in ROOMS if r["id"] == rid)
+
+
+def room_at(floor, a_deg):
+    for r in ROOMS:
+        if r["floor"] != floor:
+            continue
+        a = (a_deg - r["a0"]) % 360
+        if a <= (r["a1"] - r["a0"]):
+            return r
+    return None
+
+
+if __name__ == "__main__":
+    for f in FLOORS:
+        rooms = [r for r in ROOMS if r["floor"] == f[0]]
+        area = sum(math.radians(r["a1"] - r["a0"]) / 2 * (r_in(f[1] + 1) ** 2 - GALLERY_R ** 2) for r in rooms)
+        print(f"{f[0]} z {f[1]:>5} 층고 {f[2]} 바깥 r {r_out(f[1]):.2f} 안 r {r_in(f[1] + 1):.2f} 방 {len(rooms)} 방 넓이 {area:.0f} m²")
+    for fl in stair_flights():
+        print("계단", fl[0], "→", fl[1], f"{fl[2]:.0f}° → {fl[3]:.0f}°", f"z {fl[4]} → {fl[5]}")

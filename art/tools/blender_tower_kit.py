@@ -38,6 +38,9 @@ if "interior" in GROUPS:
 if "yard" in GROUPS:
     import kit_yard  # noqa: E402
     objs += kit_yard.build_all()
+if "tower2" in GROUPS:
+    import kit_tower2  # noqa: E402 — 들어가 사는 큰 탑(docs/art/tower-interior.md), 결과 폴더는 art/env/tower2-kit 로
+    objs += kit_tower2.build_all()
 
 if "--no-export" not in flags:
     for obj in objs:
@@ -102,3 +105,10 @@ if "--preview" in flags:
         render_preview(os.path.join(OUT, "preview_interior.png"), meshes, (6, -6, 1.8), (-3, 6, 1.4), lens=22)
     if "yard" in GROUPS:
         render_preview(os.path.join(OUT, "preview_yard.png"), meshes, (6, -10, 3.0), (0, 2, 0.6), lens=28)
+    if "tower2" in GROUPS:
+        seen = [o for o in meshes if "Collision" not in o.name]
+        render_preview(os.path.join(OUT, "preview_tower2_front.png"), seen, (95, -20, 14), (0, 0, 20), lens=30, res=(1100, 1300))
+        render_preview(os.path.join(OUT, "preview_tower2_aerial.png"), seen, (60, 55, 70), (0, 0, 18), lens=30)
+        render_preview(os.path.join(OUT, "preview_tower2_hall.png"), seen, (6.5, 0.5, 1.7), (-5, -1, 12), lens=16)
+        render_preview(os.path.join(OUT, "preview_tower2_gallery.png"), seen, (7.4, -2, 13.6), (-6, 3, 9), lens=18)
+        render_preview(os.path.join(OUT, "preview_tower2_collision.png"), [o for o in meshes if "Collision" in o.name], (60, 55, 70), (0, 0, 18), lens=30)
