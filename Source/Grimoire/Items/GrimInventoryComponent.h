@@ -34,7 +34,7 @@ enum class EGrimItemNotice : uint8
 	CircleTooLow,
 	/** 서클이 모자란 스킬북을 「봉인된 책」으로 그리모어에 기록했다(Q122 — 책 소모) — Count = 필요한 서클 */
 	Sealed,
-	/** 피곤함을 푸는 음료를 마셨다(Q164) — Count = 오늘 몇 잔째 */
+	/** 마셨다 — 물약(Q231, Count = 1) · 피곤함을 푸는 음료(Q164, Count = 오늘 몇 잔째) */
 	Drank,
 	/** 음료 하루 제한에 걸려 못 마셨다(Q164 — 아이템은 그대로) — Count = 하루 제한 */
 	DailyLimitReached,
@@ -237,6 +237,8 @@ private:
 	void RebuildSlotsFromList();
 
 	EGrimItemUseResult EatFood(int32 SlotIndex, const FGrimItemDefinition& Def);
+	/** 물약(Q231): 표의 효과(HP · 버프 · 질병 낫기). 쓰러져 있으면 못 마신다. 결과는 Eaten(먹기와 같은 「썼다」) */
+	EGrimItemUseResult DrinkPotion(int32 SlotIndex, const FGrimItemDefinition& Def);
 	EGrimItemUseResult ReadSkillbook(int32 SlotIndex, const FGrimItemDefinition& Def);
 
 	bool HasAuthority() const;

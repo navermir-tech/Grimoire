@@ -77,9 +77,12 @@ def draw_floor(fid):
         d.text((tx - tw / 2, ty - 12), label, font=f_room, fill=INK)
         if r.get("combat"):
             d.text((tx - 28, ty + 8), "전투 가능", font=f_small, fill=(170, 40, 40))
-        # 회랑 문
-        a = r["door"]["at"]
-        half = math.degrees(r["door"]["w"] / 2 / P.GALLERY_R)
+        # 회랑 문(대홀 창가는 큰 아치 — 고리벽이 방 폭의 85 % 트임)
+        if r.get("hall"):
+            a, half = mid, (r["a1"] - r["a0"]) / 2 * 0.85
+        else:
+            a = r["door"]["at"]
+            half = math.degrees(r["door"]["w"] / 2 / P.GALLERY_R)
         d.line([xy(P.GALLERY_R, a - half + i * half / 4) for i in range(9)], fill=(255, 252, 246), width=9)
         # 창 · 발코니
         for wa in r.get("windows", []):
@@ -91,7 +94,7 @@ def draw_floor(fid):
             d.ellipse([bx - 1.2 * S, by - 1.2 * S, bx + 1.2 * S, by + 1.2 * S], outline=(40, 110, 60), width=4)
             d.text((bx - 18, by - 9), "발코니", font=f_small, fill=(40, 110, 60))
         for la in r.get("links", []):
-            d.line([xy(11.0, la), xy(12.6, la)], fill=(200, 90, 30), width=7)
+            d.line([xy(P.GALLERY_R + 2.5, la), xy(P.GALLERY_R + 4.1, la)], fill=(200, 90, 30), width=7)
     # 회랑 · 아트리움
     if fid != "OBS":
         ring(d, P.GALLERY_R, INK, 3)
@@ -116,10 +119,14 @@ def draw_floor(fid):
         d.rectangle([C + (ro - 0.3) * S, C - 3.6 * S, C + (ro + 4.6) * S, C + 3.6 * S], outline=INK, width=3, fill=(220, 210, 190))
         d.text((C + (ro + 0.6) * S, C - 12), "현관", font=f_room, fill=INK)
         d.text((C + (ro + 0.2) * S, C + 3.8 * S), "정문(동) → 앞마당", font=f_small, fill=INK)
-        tx, ty = xy(12.5, 95)
-        d.polygon([(tx, ty - 10), (tx - 8, ty + 6), (tx + 8, ty + 6)], fill=(200, 40, 40))
-        d.text((tx + 10, ty - 8), "시작", font=f_small, fill=(200, 40, 40))
-    if fid in ("UP1", "UP2", "OBS"):
+    if fid == "F4":                        # 첫 스폰(Q230): 방마다 PlayerStart — 1 = 내 방
+        for tag, x_cm, y_cm, _, _ in P.SPAWNS:
+            tx, ty = C + x_cm / 100 * S, C - y_cm / 100 * S
+            first = tag.endswith("1")
+            d.polygon([(tx, ty - 10), (tx - 8, ty + 6), (tx + 8, ty + 6)], fill=(200, 40, 40) if first else (230, 140, 130))
+            if first:
+                d.text((tx + 10, ty - 8), "첫 스폰(내 방)", font=f_small, fill=(200, 40, 40))
+    if fid.startswith("UP") or fid == "OBS":
         tx, ty = xy(P.TURRET["r"], P.TURRET["angle"])
         if True:
             d.ellipse([tx - P.TURRET["radius"] * S, ty - P.TURRET["radius"] * S, tx + P.TURRET["radius"] * S, ty + P.TURRET["radius"] * S], outline=(80, 80, 140), width=3)

@@ -7,7 +7,7 @@
 # 장면 = 이름, 찍는 초, 앞서 칠 명령(쉼표 없이 ; 로 — 1초 간격으로 차례로). 맵 로드(10~40초)를 넉넉히 둔다.
 param(
 	# Main = 기본 장면들, Pose = 시작 자리 앞 고정 카메라로 완드 · 그리모어 앞모습과 시전 순간(R21)
-	[ValidateSet("Main", "Pose", "Fizzle", "Circle", "Creator", "Bag", "Zones", "MenuCredits")]
+	[ValidateSet("Main", "Pose", "Fizzle", "Circle", "Creator", "Bag", "Zones", "MenuCredits", "Map")]
 	[string]$Set = "Main",
 	[int]$Start = 45,
 	[int]$ResX = 1600,
@@ -95,6 +95,19 @@ $MenuCreditScenes = @(
 	,@("qa-menu-credits-tab", "Grim.Online.Settings 1", 2)
 )
 if ($Set -eq "MenuCredits") { $Scenes = $MenuCreditScenes }
+# 지도 · 미니맵(Q167 ~ Q169 — docs/qa/map.md): 탑 1층 층 지도(미니맵 · 큰 지도) → 4층 층 지도 → 앞마당에서 미니맵(NPC · 적 · 마법 생물)
+# → 마법 생물 표시 끔 → 고목에 다녀온 뒤 큰 지도(가 본 곳 · 안 가 본 곳) → 가까이. 적(사냥꾼)은 아직 없어 시험 표식(Grim.Map Spawn)으로
+$MapScenes = @(
+	@("qa-map-tower-minimap", "Grim.Weather.Set All Clear 0;Grim.Creature.Time 0.45;GrimSuperCheat 1;Grim.Map Where", 3),
+	@("qa-map-tower-big-f1", "Grim.UI.Map 1", 2),
+	@("qa-map-tower-big-f4", "Grim.Map Floor 0 3", 2),
+	@("qa-minimap-day", "Grim.UI.Map 0;Grim.Go Tut_Yard;Grim.Spawn Jack 3 22;Grim.Spawn BlackDog 2 40;Grim.Map Spawn Enemy 70 -35 사냥꾼;Grim.Map Spawn Enemy 88 25 사냥꾼;Grim.Map Spawn Npc 30 28 상인;Grim.Map Where", 4),
+	@("qa-minimap-creatures-off", "Grim.Map Creatures 0;Grim.Map Where", 2),
+	@("qa-minimap-north", "Grim.Map Creatures 1;Grim.Map North 1", 2),
+	@("qa-map-world", "Grim.Map North -1;Grim.Go GiantTree;Grim.At 4 Grim.Go Tut_Yard;Grim.At 7 Grim.Map Pin 1180 1500;Grim.At 8 Grim.UI.Map 1;Grim.At 9 Grim.Map Span 4300;Grim.At 10 Grim.Map Where", 13),
+	@("qa-map-world-near", "Grim.Map Span 900", 2)
+)
+if ($Set -eq "Map") { $Scenes = $MapScenes }
 
 $Cmds = @("r.ScreenPercentage 100")
 $T = $Start
@@ -133,6 +146,10 @@ for ($i = 0; $i -lt $Scenes.Count; $i++) {
 	$Small = New-Object System.Drawing.Bitmap($Image, $W, $H)
 	$Jpg = Join-Path $ArtDir "$Name.jpg"
 	$Small.Save($Jpg, $Codec, $Params)
+	# 원래 크기도 Saved\QAull 에(검토 보드가 미니맵을 크게 자를 때)
+	$FullDir = Join-Path $OutDir "full"
+	New-Item -ItemType Directory -Force $FullDir | Out-Null
+	$Image.Save((Join-Path $FullDir "$Name.jpg"), $Codec, $Params)
 	$Small.Dispose(); $Image.Dispose()
 	Write-Output "[OK]   $Jpg ← $($Pngs[$i].Name)"
 }

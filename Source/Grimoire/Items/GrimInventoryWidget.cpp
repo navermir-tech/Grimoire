@@ -76,6 +76,7 @@ namespace GrimInventoryWidgetLocal // 유니티 빌드에서 이름이 부딪히
 		case EGrimItemKind::Tool: return LOCTEXT("KindTool", "도구");
 		case EGrimItemKind::Equipment: return LOCTEXT("KindEquipment", "장비");
 		case EGrimItemKind::Seed: return LOCTEXT("KindSeed", "씨앗");
+		case EGrimItemKind::Potion: return LOCTEXT("KindPotion", "물약");
 		default: return LOCTEXT("KindMaterial", "재료");
 		}
 	}
@@ -529,7 +530,7 @@ FString UGrimInventoryWidget::DescribePot(const AGrimCookingPot* Pot)
 	const FString KeyName = UGrimItemSettings::Get()->InteractKey.GetDisplayName().ToString();
 	const FGrimRecipeProgress Progress = Pot->DescribeBestRecipe();
 
-	FString Text = FString::Printf(TEXT("[%s] 냄비에 재료 넣기"), *KeyName);
+	FString Text = FString::Printf(TEXT("[%s] %s에 재료 넣기"), *KeyName, *Pot->GetStationName().ToString());
 	if (Progress.Recipe)
 	{
 		TArray<FString> Parts;
@@ -543,14 +544,26 @@ FString UGrimInventoryWidget::DescribePot(const AGrimCookingPot* Pot)
 	}
 
 	const FGrimRecipeDefinition* Matching = Pot->GetMatchingRecipe();
+	const FString Blocker = Pot->GetBrewBlocker();
 	if (Pot->GetContents().Num() == 0)
 	{
+		if (!Blocker.IsEmpty())
+		{
+			Text += TEXT("\n") + Blocker;
+		}
 		return Text;
 	}
 	if (Matching)
 	{
 		const int32 Percent = FMath::Clamp(FMath::RoundToInt(100.f * Pot->GetProgress() / FMath::Max(0.01f, Matching->Row.CookSeconds)), 0, 100);
-		Text += Pot->IsHeated() ? FString::Printf(TEXT("\n끓는 중 %d%%"), Percent) : TEXT("\n불이 필요하다 — 아궁이에 불을 붙이자");
+		if (!Blocker.IsEmpty())
+		{
+			Text += TEXT("\n") + Blocker;
+		}
+		else
+		{
+			Text += Pot->IsHeated() ? FString::Printf(TEXT("\n끓는 중 %d%%"), Percent) : TEXT("\n불이 필요하다 — 아래에 불을 붙이자");
+		}
 	}
 	else if (Progress.bHasExtra)
 	{
@@ -673,6 +686,23 @@ void UGrimInventoryWidget::RefreshBag()
 					}
 				}
 			}
+			if (Def->IsPotion())
+			{
+				TArray<FString> Effects;
+				if (Def->Row.HealthRestore > 0.f)
+				{
+					Effects.Add(FString::Printf(TEXT("HP +%.0f"), Def->Row.HealthRestore));
+				}
+				if (Def->Row.bCuresDisease)
+				{
+					Effects.Add(TEXT("질병을 낫게 한다"));
+				}
+				if (Def->Row.BuffSeconds > 0.f)
+				{
+					Effects.Add(FString::Printf(TEXT("버프 %.0f초"), Def->Row.BuffSeconds));
+				}
+				Detail += TEXT("\n") + FString::Join(Effects, TEXT(" · ")) + TEXT(" — 사용하면 마신다");
+			}
 			if (Def->IsCookable())
 			{
 				Detail += TEXT("\n불 곁에 두거나 불 마법으로 익힌다");
@@ -689,7 +719,7 @@ void UGrimInventoryWidget::RefreshBag()
 	}
 	else
 	{
-		Detail = LOCTEXT("PickSlot", "칸을 골라 쓰거나 버린다. 음식 · 책 · 장비는 더블클릭하면 바로 쓴다. 옮기기: 칸을 고르고 [옮기기] 뒤 놓을 칸을 누른다.").ToString();
+		Detail = LOCTEXT("PickSlot", "칸을 골라 쓰거나 버린다. 음식 · 물약 · 책 · 장비는 더블클릭하면 바로 쓴다. 옮기기: 칸을 고르고 [옮기기] 뒤 놓을 칸을 누른다.").ToString();
 	}
 	if (bMoveArmed)
 	{
@@ -812,16 +842,21 @@ FText UGrimInventoryWidget::DescribeNotice(EGrimItemNotice Notice, FName ItemId,
 	case EGrimItemNotice::Learned: return FText::Format(LOCTEXT("Learned", "{0} 을(를) 읽었다"), Name);
 	case EGrimItemNotice::CannotUse: return FText::Format(LOCTEXT("CannotUse", "{0} 은(는) 지금 쓸 수 없다"), Name);
 	case EGrimItemNotice::Dropped: return FText::Format(LOCTEXT("Dropped", "{0} ×{1} 을(를) 버렸다"), Name, Count);
-	case EGrimItemNotice::IngredientsAdded: return FText::Format(LOCTEXT("IngredientsAdded", "냄비에 재료 {0}개를 넣었다"), Count);
+	case EGrimItemNotice::IngredientsAdded: return FText::Format(LOCTEXT("IngredientsAdded", "재료 {0}개를 넣었다"), Count);
 	case EGrimItemNotice::NothingToAdd: return LOCTEXT("NothingToAdd", "넣을 재료가 없다");
-	case EGrimItemNotice::TookBack: return FText::Format(LOCTEXT("TookBack", "냄비에서 {0}개를 꺼냈다"), Count);
+	case EGrimItemNotice::TookBack: return FText::Format(LOCTEXT("TookBack", "넣은 재료 {0}개를 꺼냈다"), Count);
 	case EGrimItemNotice::Equipped: return FText::Format(LOCTEXT("Equipped", "{0} 을(를) 입었다"), Name);
 	case EGrimItemNotice::CircleTooLow: return FText::Format(LOCTEXT("CircleTooLow", "{0} — {1}서클이 되어야 읽을 수 있다"), Name, Count);
 	case EGrimItemNotice::Drank:
 	{
+		// 피곤함 음료(Q164)면 오늘 잔 수까지, 아니면 물약(Q231) — 같은 「마셨다」 알림
 		const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(ItemId);
-		return Drink && Drink->DailyLimit > 0
-			? FText::Format(LOCTEXT("Drank", "{0} 을(를) 마셨다 — 피곤함이 {1} 풀렸다(오늘 {2}/{3}잔)"), Name, FText::AsNumber(FMath::RoundToInt(Drink->FatigueRestore)), Count, Drink->DailyLimit)
+		if (!Drink)
+		{
+			return FText::Format(LOCTEXT("Drank", "{0} 을(를) 마셨다"), Name);
+		}
+		return Drink->DailyLimit > 0
+			? FText::Format(LOCTEXT("DrankFatigue", "{0} 을(를) 마셨다 — 피곤함이 {1} 풀렸다(오늘 {2}/{3}잔)"), Name, FText::AsNumber(FMath::RoundToInt(Drink->FatigueRestore)), Count, Drink->DailyLimit)
 			: FText::Format(LOCTEXT("DrankNoLimit", "{0} 을(를) 마셨다 — 피곤함이 풀렸다"), Name);
 	}
 	case EGrimItemNotice::DailyLimitReached:

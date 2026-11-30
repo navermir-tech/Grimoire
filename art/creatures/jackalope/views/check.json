@@ -1,0 +1,61 @@
+{
+  "sheet": "jackalope-sheet.png",
+  "background": [
+    183,
+    183,
+    183
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 435,
+      "scale": 1.0,
+      "w": 230,
+      "h": 435,
+      "bottom": 448
+    },
+    "left": {
+      "raw_h": 433,
+      "scale": 1.005,
+      "w": 450,
+      "h": 435,
+      "bottom": 446
+    },
+    "back": {
+      "raw_h": 435,
+      "scale": 1.0,
+      "w": 200,
+      "h": 435,
+      "bottom": 448
+    },
+    "right": {
+      "raw_h": 439,
+      "scale": 0.991,
+      "w": 426,
+      "h": 435,
+      "bottom": 449
+    },
+    "q-front": {
+      "raw_h": 439,
+      "scale": 0.991,
+      "w": 334,
+      "h": 435,
+      "bottom": 453
+    },
+    "q-back": {
+      "raw_h": 436,
+      "scale": 0.998,
+      "w": 311,
+      "h": 435,
+      "bottom": 450
+    }
+  },
+  "check": {
+    "height_spread": 0.014,
+    "front_back_width": 0.15,
+    "side_width": 0.056,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.773,
+    "cell_fallback_rows": []
+  }
+}

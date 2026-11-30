@@ -2,6 +2,7 @@
 #include "Base/GrimBaseSettings.h"
 #include "Base/GrimBuilderComponent.h"
 #include "Base/GrimEquipmentComponent.h"
+#include "Items/GrimCauldron.h"
 #include "Items/GrimCookingPot.h"
 #include "Items/GrimInventoryWidget.h"
 #include "Items/GrimItemPickup.h"
@@ -19,6 +20,7 @@
 #include "Magic/GrimSpellDefinition.h"
 #include "Quest/GrimQuestComponent.h"
 #include "Quest/GrimQuestSettings.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimSurvivalModel.h"
 #include "Survival/GrimSurvivalSettings.h"
@@ -370,6 +372,7 @@ EGrimItemUseResult UGrimInventoryComponent::UseItem(int32 SlotIndex)
 	switch (Def->Row.Kind)
 	{
 	case EGrimItemKind::Food: return EatFood(SlotIndex, *Def);
+	case EGrimItemKind::Potion: return DrinkPotion(SlotIndex, *Def);
 	case EGrimItemKind::Skillbook: return ReadSkillbook(SlotIndex, *Def);
 	case EGrimItemKind::Equipment:
 		// 입기(M4) — 칸에 있던 것은 가방으로.
@@ -409,6 +412,13 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 
 	const float HungerBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute());
 	UGrimItemStatics::ApplyFoodEffects(ASC, Def);
+	if (Def.Row.bCuresDisease)
+	{
+		if (UGrimSurvivalComponent* Survival = PlayerState->GetSurvival())
+		{
+			Survival->CureAllDiseases();
+		}
+	}
 
 	// 날것이면 배탈 확률(저항 반영) — 생존 쪽 ApplyDisease(이미 걸렸거나 슈퍼치트면 그대로).
 	bool bSick = false;
@@ -438,6 +448,37 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 	{
 		SendNotice(bSick ? EGrimItemNotice::GotSick : EGrimItemNotice::Eaten, Def.Id, 1);
 	}
+	return EGrimItemUseResult::Eaten;
+}
+
+EGrimItemUseResult UGrimInventoryComponent::DrinkPotion(int32 SlotIndex, const FGrimItemDefinition& Def)
+{
+	const AGrimPlayerState* PlayerState = Cast<AGrimPlayerState>(GetOwner());
+	UAbilitySystemComponent* ASC = PlayerState ? PlayerState->GetAbilitySystemComponent() : nullptr;
+	if (!ASC)
+	{
+		return EGrimItemUseResult::Invalid;
+	}
+	// 쓰러진 사람은 마시지 못한다 — 일으키기는 동료 · 부활의 몫(생존 「쓰러짐」).
+	UGrimSurvivalComponent* Survival = PlayerState->GetSurvival();
+	if (Survival && Survival->IsDowned())
+	{
+		SendNotice(EGrimItemNotice::CannotUse, Def.Id, 1);
+		return EGrimItemUseResult::CannotUse;
+	}
+	const float HealthBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute());
+	UGrimItemStatics::ApplyFoodEffects(ASC, Def);
+	if (Def.Row.bCuresDisease && Survival)
+	{
+		Survival->CureAllDiseases();
+	}
+
+	RemoveFromSlot(SlotIndex, 1);
+	UE_LOG(LogGrimItems, Display, TEXT("[Server] %s 이(가) %s 을(를) 마셨다: HP %.1f → %.1f%s%s"), *GetNameSafe(GetOwner()), *Def.Id.ToString(),
+		HealthBefore, ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute()), Def.Row.bCuresDisease ? TEXT(" · 질병 나음") : TEXT(""),
+		Def.Row.BuffSeconds > 0.f ? TEXT(" · 버프") : TEXT(""));
+	NotifyQuest(GrimItemEvents::PotionDrunk);
+	SendNotice(EGrimItemNotice::Drank, Def.Id, 1);
 	return EGrimItemUseResult::Eaten;
 }
 
@@ -535,6 +576,11 @@ int32 UGrimInventoryComponent::PickUp(AGrimItemPickup* Pickup, bool bCheckReach)
 		UE_LOG(LogGrimItems, Warning, TEXT("[Server] %s: 픽업 %s 이(가) 너무 멀다"), *GetNameSafe(GetOwner()), *Pickup->GetName());
 		return 0;
 	}
+	// 공격 채집으로 떨어진 것은 친 사람이 잠깐 먼저(Q151 · Q280) — F 줍기도 같은 규칙
+	if (!Pickup->IsPriorityAllowed(FGrimPlayerIdentity::ResolveServerSide(Cast<APlayerState>(GetOwner()))))
+	{
+		return 0;
+	}
 	const FGrimItemInstance Item = Pickup->GetItem();
 	const int32 Added = AddItem(Item, true);
 	if (Added > 0)
@@ -558,7 +604,7 @@ bool UGrimInventoryComponent::InteractWithPot(AGrimCookingPot* Pot, bool bCheckR
 	}
 	if (const int32 Added = Pot->AddIngredientsFrom(this); Added > 0)
 	{
-		NotifyQuest(GrimItemEvents::CookingIngredientsAdded);
+		NotifyQuest(Pot->GetIngredientsAddedEvent());
 		SendNotice(EGrimItemNotice::IngredientsAdded, NAME_None, Added);
 		return true;
 	}
@@ -743,7 +789,7 @@ void UGrimInventoryComponent::ServerDebugCommand_Implementation(const FString& C
 				UGrimElementalStatics::GetStateIntensity(Campfire, GrimTags::State_Burning));
 		}
 	}
-	else if (Command == TEXT("SpawnPot") && Pawn)
+	else if ((Command == TEXT("SpawnPot") || Command == TEXT("SpawnCauldron")) && Pawn)
 	{
 		// 가장 가까운 모닥불 위(없으면 폰 앞 바닥)
 		FVector Location = UGrimItemStatics::FindDropLocation(World, Ahead, 0.f, Pawn);
@@ -760,9 +806,38 @@ void UGrimInventoryComponent::ServerDebugCommand_Implementation(const FString& C
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		const FRotator PotFacing(0.f, (Pawn->GetActorLocation() - Location).Rotation().Yaw, 0.f);
-		if (AGrimCookingPot* Pot = World->SpawnActor<AGrimCookingPot>(AGrimCookingPot::StaticClass(), Location, PotFacing, Params))
+		UClass* PotClass = Command == TEXT("SpawnCauldron") ? AGrimCauldron::StaticClass() : AGrimCookingPot::StaticClass();
+		if (AGrimCookingPot* Pot = World->SpawnActor<AGrimCookingPot>(PotClass, Location, PotFacing, Params))
 		{
-			UE_LOG(LogGrimItems, Display, TEXT("[Server] 냄비 %s at %s"), *Pot->GetName(), *Location.ToCompactString());
+			UE_LOG(LogGrimItems, Display, TEXT("[Server] %s %s at %s"), *Pot->GetStationName().ToString(), *Pot->GetName(), *Location.ToCompactString());
+		}
+	}
+	else if (Command == TEXT("Water") && Pawn)
+	{
+		// 아쿠엘을 쏜 셈 — 가장 가까운 연금 솥(6m 안)에 물 자극(속성 상태 State.Wet → 물이 찬다)
+		AGrimCauldron* Best = nullptr;
+		float BestDistSq = FMath::Square(600.f);
+		for (TActorIterator<AGrimCauldron> It(World); It; ++It)
+		{
+			const float DistSq = FVector::DistSquared(It->GetActorLocation(), Pawn->GetActorLocation());
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				Best = *It;
+			}
+		}
+		FGrimElementalStimulus Stimulus;
+		Stimulus.Element = GrimTags::Element_Water;
+		Stimulus.Intensity = A > 0 ? static_cast<float>(A) : 1.f;
+		Stimulus.Source = EGrimStimulusSource::Spell;
+		if (Best && UGrimElementalStatics::ApplyStimulusToActor(Best, Stimulus, Pawn))
+		{
+			UE_LOG(LogGrimItems, Display, TEXT("[Server] 연금 솥 %s 에 물 자극: Wet=%.1f 물=%d"), *Best->GetName(),
+				UGrimElementalStatics::GetStateIntensity(Best, GrimTags::State_Wet), Best->GetWaterCharges());
+		}
+		else
+		{
+			UE_LOG(LogGrimItems, Display, TEXT("[Server] %s: 곁(6m)에 연금 솥이 없다"), *GetNameSafe(GetOwner()));
 		}
 	}
 	else if (Command == TEXT("Pot"))

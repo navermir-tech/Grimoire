@@ -161,6 +161,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - 날것(`bRaw`)이면 배탈 굴림: 표의 `DiseaseChance`(음수면 `Disease.RawFoodStomachChance` 30%) × (1 − `DiseaseResist`/100) → `ApplyDisease(Stomach)`. 굴림은 아이템 쪽이 하고 생존 쪽은 `ApplyDisease` 만 부른다(아이템마다 확률이 달라서 — `NotifyFoodEaten(bRaw)` 은 콘솔 `EatRaw` 용으로 남는다).
 - 버프(`BuffSeconds` > 0): `UGrimFoodBuffEffect`(지속형, SetByCaller 시간 · 추위 · 더위 · 질병 저항, 태그 `Status.Buff.Food`). 새로 먹으면 전 버프를 떼고 다시 건다(겹치지 않음). 스튜 = 추위 저항 +1 · 5분.
 - 하나 소모 → 퀘스트 `Food.Eaten` → 소유 클라이언트에 알림(「배탈이 났다!」).
+- **물약**(Q231 — 종류 `Potion`, 연금 솥 `AGrimCauldron` 에서 달인다): 같은 길로 마신다(`DrinkPotion`). HP 회복은 같은 생존 틱 GE 의 SetByCaller `Survival.Health` = 표의 `HealthRestore`(최대 HP 로 자름), 버프는 음식 버프와 같은 GE(겹치지 않고 바꿔 건다 — 체온 물약을 마시면 스튜의 추위 저항이 빠진다), `bCuresDisease` 면 `CureAllDiseases`(배탈 · 감기 · 열병). 쓰러져 있으면 마시지 못한다(일으키기는 아래 「쓰러짐」). 퀘스트 `Potion.Drunk`.
 
 ### 요리 (R16 — 불 자극)
 
@@ -186,7 +187,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 - `Health ≤ 0`(어트리뷰트 변화 · 틱) → `Status.Downed` `DownedSeconds`(60초), 진행 중 능력 취소, 이동 ×0.25, HP 회복 · 피해 멈춤. 남은 시간은 `GetDownedSecondsRemaining()`(복제).
 - 그 안에 `Revive()` → MaxHealth × 0.3 으로 일어난다. 지금은 콘솔 `grim.Survival.Revive` — 동료의 빛 마법 치료가 생기면 그쪽이 부른다.
-- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 `GameMode->FindPlayerStart`. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
+- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 `GameMode->FindPlayerStart`(처음 났던 PlayerStart — L_OpenBeta 는 4층 탑 방, [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
 - 거점 핵 · 마법탑 부활 지점 고르기는 거점 시스템 뒤.
 
 ## 세이브

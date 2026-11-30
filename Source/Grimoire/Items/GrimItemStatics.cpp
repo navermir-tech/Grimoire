@@ -65,12 +65,13 @@ void UGrimItemStatics::ApplyFoodEffects(UAbilitySystemComponent* ASC, const FGri
 	{
 		return;
 	}
-	if (Food.Row.HungerRestore != 0.f)
+	// 배고픔 · HP(물약 — HealthRestore)는 생존 틱 GE 하나로(즉시, 베이스 가산 — 어트리뷰트 세트가 최대치로 자른다).
+	if (Food.Row.HungerRestore != 0.f || Food.Row.HealthRestore > 0.f)
 	{
 		FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UGrimSurvivalTickEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
 		if (Spec.IsValid())
 		{
-			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::HealthMagnitudeName, 0.f);
+			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::HealthMagnitudeName, FMath::Max(0.f, Food.Row.HealthRestore));
 			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::HungerMagnitudeName, Food.Row.HungerRestore);
 			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::BodyTemperatureMagnitudeName, 0.f);
 			ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());

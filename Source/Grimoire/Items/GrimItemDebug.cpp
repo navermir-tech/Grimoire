@@ -1,3 +1,4 @@
+#include "Items/GrimCauldron.h"
 #include "Items/GrimCookingPot.h"
 #include "Items/GrimInventoryComponent.h"
 #include "Items/GrimInventoryWidget.h"
@@ -138,8 +139,9 @@ namespace GrimItemConsolePrivate
 						}
 					}
 				}
-				UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] %s inv=%s slots=%d items=[%s] Hunger=%.1f ColdResist=%.1f tags=%s"), Side, *PlayerState->GetPlayerName(),
+				UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] %s inv=%s slots=%d items=[%s] Health=%.1f Hunger=%.1f ColdResist=%.1f tags=%s"), Side, *PlayerState->GetPlayerName(),
 					Inventory ? TEXT("yes") : TEXT("no"), Inventory ? Inventory->GetSlotCount() : 0, *Items,
+					ASC ? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute()) : -1.f,
 					ASC ? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute()) : -1.f,
 					ASC ? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetColdResistAttribute()) : -1.f, *Tags);
 			}
@@ -158,8 +160,10 @@ namespace GrimItemConsolePrivate
 				Contents += FString::Printf(TEXT("%s×%d "), *Item.ItemId.ToString(), Item.Count);
 			}
 			const FGrimRecipeDefinition* Recipe = It->GetMatchingRecipe();
-			UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] pot %s contents=[%s] recipe=%s progress=%.1f heated=%d"), Side, *It->GetName(), *Contents,
-				Recipe ? *Recipe->Id.ToString() : TEXT("-"), It->GetProgress(), It->IsHeated() ? 1 : 0);
+			const AGrimCauldron* Cauldron = Cast<AGrimCauldron>(*It);
+			UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] %s %s contents=[%s] recipe=%s progress=%.1f heated=%d%s"), Side, Cauldron ? TEXT("cauldron") : TEXT("pot"),
+				*It->GetName(), *Contents, Recipe ? *Recipe->Id.ToString() : TEXT("-"), It->GetProgress(), It->IsHeated() ? 1 : 0,
+				Cauldron ? *FString::Printf(TEXT(" water=%d"), Cauldron->GetWaterCharges()) : TEXT(""));
 		}
 	}
 
@@ -236,7 +240,11 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimItemsSpawnFireCommand(TEXT("Grim
 static FAutoConsoleCommandWithWorldAndArgs GGrimItemsSpawnPotCommand(TEXT("Grim.Items.SpawnPot"),
 	TEXT("가장 가까운 모닥불(8m) 위에 냄비를 놓는다(없으면 폰 앞)."), GrimItemConsolePrivate::Make(TEXT("SpawnPot")));
 static FAutoConsoleCommandWithWorldAndArgs GGrimItemsPotCommand(TEXT("Grim.Items.Pot"),
-	TEXT("곁의 냄비에 재료를 넣는다(F 와 같음)."), GrimItemConsolePrivate::Make(TEXT("Pot")));
+	TEXT("곁의 냄비(연금 솥 포함)에 재료를 넣는다(F 와 같음)."), GrimItemConsolePrivate::Make(TEXT("Pot")));
+static FAutoConsoleCommandWithWorldAndArgs GGrimItemsSpawnCauldronCommand(TEXT("Grim.Items.SpawnCauldron"),
+	TEXT("가장 가까운 모닥불(8m) 위에 연금 솥을 놓는다(없으면 폰 앞)."), GrimItemConsolePrivate::Make(TEXT("SpawnCauldron")));
+static FAutoConsoleCommandWithWorldAndArgs GGrimItemsWaterCommand(TEXT("Grim.Items.Water"),
+	TEXT("가장 가까운 연금 솥(6m)에 물 자극(아쿠엘을 쏜 셈 — 물이 찬다). 예: Grim.Items.Water 1"), GrimItemConsolePrivate::Make(TEXT("Water")));
 static FAutoConsoleCommandWithWorldAndArgs GGrimItemsHungerCommand(TEXT("Grim.Items.Hunger"),
 	TEXT("배고픔을 값으로(먹기 시험). 예: Grim.Items.Hunger 20"), GrimItemConsolePrivate::Make(TEXT("Hunger")));
 static FAutoConsoleCommandWithWorldAndArgs GGrimItemsClearCommand(TEXT("Grim.Items.Clear"),

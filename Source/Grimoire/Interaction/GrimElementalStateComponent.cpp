@@ -73,6 +73,7 @@ void UGrimElementalStateComponent::ApplyElementalStimulus(const FGrimElementalSt
 		return;
 	}
 
+	LastStimulusInstigator = Instigator;
 	TArray<FGrimElementalStateChange> Changes;
 	FGrimElementalReactionLibrary::ApplyStimulus(GetReactionTable(), States, Material, Stimulus,
 		GetDefault<UGrimInteractionSettings>()->MaxPropagationRadius, Changes);
@@ -397,5 +398,7 @@ void UGrimElementalStateComponent::ReadSaveData(FArchive& Ar, int32 Version)
 		}
 	}
 	// 바뀐 것이 없어도 타이머 · 전파 등록은 다시 맞춘다.
+	// 세이브에서 되돌리는 변화다 — 처리기가 보상 · 옮겨 가기 같은 「새로 생긴 일」을 다시 하지 않게 표시한다(소품 보상이 읽을 때마다 또 떨어지던 것)
+	TGuardValue<bool> ApplyingSave(bApplyingSave, true);
 	CommitChanges(Changes);
 }

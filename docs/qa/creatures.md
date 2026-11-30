@@ -51,8 +51,26 @@
 | QA-CRE-035 | R23 | Tripo 대상 9종 시트가 여섯 시점으로 잘리고 일관성 수치가 기준 안 | 셸: `python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <폴더>` 9번 | 줄마다 생물 3개, `check.json` 키 차이 ≤ 0.08(넘으면 맞춘 결과를 눈으로) · IoU ≥ 0.75 | ✅ 11-30 — 키 차이 0.007 ~ 0.061, 볼퍼팅어만 0.259(정면 · 뒤를 작게 그림 → 맞춘 결과 눈으로 확인). IoU 0.78 ~ 0.91, 바로메츠 A 0.72(이끼 끝 · 꼬리 차이 — Tripo 는 왼쪽 거울을 넣어 영향 없음). 멧돼지 아래 줄은 칸 나눔(`cell_fallback_rows [2]`) | [자른 시점](/art/creatures-3d/views.jpg) |
 | QA-CRE-036 | R23 | 시트가 콘셉트와 같은 개체 · 시트 조건 · IP 닮음 없음 | ③ 눈(Claude): 콘셉트 ↔ 시트 보드 | 종마다 판정 · 쳐낸 판과 까닭이 [검수 표](../art/creature-3d#review)에 | ✅ 11-30 — 통과 9 · 보류 1(바로메츠 A · B, Q250), 쳐냄 7. 메인 검수(켈피 · 재칼로프 · 멧돼지 대표 부위가 줄어 평범한 동물) 뒤 셋 다시 — 23장 중 쳐냄 12 | [시트 보드](/art/creatures-3d/board.jpg) |
 | QA-CRE-037 | R23 | 종마다 마법 층(Tripo 몸 · 따로 만드는 부위 · 재질 마스크 · FX)이 빠짐없이 적혀 있고, 완성 예상 그림이 시트와 같은 몸에 그 층을 얹었다 | 셸: `python -X utf8 art/creatures/sheets3d.py layers-md` + ③ 눈(Claude): 보드 셋째 칸 | 10종 네 칸 모두 채움, 메인이 든 예(켈피 갈기 · 재칼로프 뿔 색 · 멧돼지 금 · 흙닭 돌 · 불씨여우 숯 꼬리 · 볼퍼팅어 혈맥 · 검은 개 안개)가 다 있음, 완성 예상 10장이 시트와 같은 개체 | ✅ 11-30 — 10종 · 10장(세션 그림 바꿈 셋은 `run_codex_job.sh` 가 바로잡음, 해시 겹침 0) | [마법 층](/art/creature-3d#layers) · [보드](/art/creatures-3d/board.jpg) |
-| QA-CRE-038 | R23 | 사용자가 시트를 3D 정본으로 받아들인다 | ③ 사람 눈 — 시트 보드 · Q250 · Q251 · Q252 | 「진행」 또는 고칠 종 | ⏸ 사용자 확인 대기(디자인 판단은 사람 몫) | — |
+| QA-CRE-038 | R23 | 사용자가 시트를 3D 정본으로 받아들인다 | ③ 사람 눈 — 시트 보드 · Q250 · Q251 · Q252 | 「진행」 또는 고칠 종 | ✅ 11-30 — Q251 「ㅇㅇ그러자」 · Q252 「그렇게 하자」로 9종 확정, 바로메츠만 Q250 대기 | [결정 기록](../spec/decisions) |
 | QA-CRE-039 | — | 새 페이지 · 그림 링크가 문서 빌드를 통과 | 셸: `npm run docs:build` | 깨진 링크 0, 빌드 성공 | ✅ 11-30 | 빌드 로그 |
+
+### 2단계 — Tripo · 언리얼 · 게임 안 메시 (2026-11-30)
+
+| ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-CRE-040 | R23 | Tripo 6종이 시트 디자인대로 나오고 크레딧이 한도 안 | ③ 눈(Claude): Studio 뷰어에서 돌려 봄 + `art/creatures/<종>/tripo/task.json` | 6종 모두 시트 실루엣 · 마법 부위(뿔 · 갈기 · 능선 · 숯 꼬리) 그대로, 종당 30, 잔액 ≥ 60(마법탑 몫) | ✅ 11-30 — 180 크레딧 · 잔액 89 | [결과 보드](/art/creatures-3d/result-board.jpg) |
+| QA-CRE-041 | R23 | 블렌더 정리가 문서 크기 · 바닥 기준점 · 깨끗한 텍스처 | 셸: `blender_cleanup.py … --faces 150000` 6번 · `_preview.png` 눈 | 크기 표(검은 개 115 · 켈피 210 …)대로, 털 끝 흰 점 없음 | ✅ 11-30 — 5만 면에서 흰 점(UV 이음매) → 15만으로 고침 | `art/creatures/<종>/SM_<종>_preview.png` |
+| QA-CRE-042 | R23 | 언리얼 메시 · 재질 — 색 마스크 발광이 마법 부위에만 | ③ `Scripts\Creatures\shoot_creature_check.ps1` → `check-<종>-close.jpg` 눈 | 검은 개 숯 틈 · 켈피 갈기 · 멧돼지 능선 틈 · 여우 꼬리만 빛나고 털 · 몸은 안 빛남 | ✅ 11-30 | [확인 맵 그림](/art/creature-3d#check-map) |
+| QA-CRE-043 | R23 | 확인 맵이 종마다 사람 크기 비교 · 가까이 두 장을 찍는다 | ③ `shoot_creature_check.ps1` | 14장, `PASS` | ✅ 11-30 — 처음엔 PS 5.1 이 BOM 없는 스크립트의 한글 주석에서 다음 줄(`shot`)을 삼켜 0장 → BOM 으로 고침 | `docs/public/art/creatures-3d/check-*.jpg` |
+| QA-CRE-044 | R23 · Q253 | 게임 안 재칼로프 · 켈피 · 검은 개가 진짜 메시 몸으로 나오고 앞을 보며 **발이 땅에 닿는다**(낮 깨어 있음 · 밤 잠든 자세) | ③ `Scripts\Creatures\shoot_creature_check.ps1 -Live -LiveTime 0.45` · `-LiveTime 0.02`(시간을 멈춘 뒤 불러내기 → 낮게 옆 카메라) | 세 종 모두 메시 몸, 발굽 · 발이 그림자에 붙음 | ✅ 11-30 — 처음엔 밤에 잠든 켈피가 떴다(잠든 자세가 몸 높이를 0.7 로 눌러 발이 뜸 — 메인 검수) → 메시 몸은 누르지 않고 어느 자세든 가장 낮은 점을 땅에 붙임 | [낮게 옆에서](/art/creatures-3d/live-ground.jpg) · `check-live-*-day/night.jpg` |
+| QA-CRE-045 | R23 | 죽은 메시 몸이 떠 있지 않고 땅에 눕는다 | ③ 같은 실행의 `check-live-<종>-<낮·밤>-dead.jpg`(산 채로 찍은 자리에서 그 종만 죽임) | 옆으로 누운 몸이 바닥에 닿음(다리는 공중 — 리깅 전) | ✅ 11-30 — 캡슐 가운데에 뜸 → 가장 낮은 점을 땅에 → 경계 상자가 옆구리보다 넓어 약 20 cm 뜸 → `DeadMeshSinkRatio` 0.2 | `check-live-*-dead.jpg` |
+| QA-CRE-046 | R23 | 종 에셋 검사가 메시 몸을 받는다(부위 하나 · 성별 부위 없음 허용 · 메시가 실림) | ① `Grimoire.Creatures.SpeciesAssets` + 전체 `Automation RunTests Grimoire` | 209/209 | ✅ 11-30 — 고친 뒤 209/209 한 번. 다른 세션 언리얼이 같이 돌 때 `Base.Shelter` · `Storage.Rules` 가 번갈아 한 번씩 FAIL(이 변경과 무관한 테스트) → 따로 돌리면 `Grimoire.Base.Shelter` · `Grimoire.Creatures.*` 모두 Success | `Saved\QA\automation.txt` |
+| QA-CRE-047 | R23 · R13 | 2인: 메시 몸 생물도 서버 · 클라이언트 덤프가 같다 | ④ `Scripts\Creatures\net_check_creatures.ps1`(`run_all.ps1 -Only creatures`) | `NETCHECK_RESULT fail=0` | ⚠️ 11-30 — 조용할 때 메시 몸(비동기 싣기)으로 PASS 1 · FAIL 1, 다른 세션 셋이 언리얼을 돌리는 동안엔 **바꾸기 전 데이터(기본 도형 몸)로도 FAIL**(생물 4 · 길들이기 7) — 시간표 점검이 부하에 흔들린다. 메시 몸은 이제 그리지 않는 프로세스(-nullrhi)에서 싣지 않아 점검과 무관. 조용한 PC 에서 다시 돌릴 것 | `Saved\QA\creatures.txt` |
+| QA-CRE-048 | Q252 | 위스프 나방 메시 · 재질 — 날개 알파 · 발광 · 날갯짓 | ③ `check-WispMoth-close.jpg` | 날개가 오려지고 배 · 맥이 빛나며 날개가 흔들림(흐림) | ✅ 11-30 | `check-WispMoth-close.jpg` |
+| QA-CRE-049 | — | 성능 — 생물 메시가 들어간 뒤 렌더 예산 | ② `Scripts\Perf\measure.ps1 -Only Render` | [성능 예산](./perf) 안 | ⚠️ 11-30 — GPU 4.53 ~ 4.86 ms · 드로 콜 563 ~ 1,464 · p95 8 ~ 15 ms 는 예산 안. 렌더 스레드 6.5 ~ 11.6 ms 로 문 앞 · 큰길 · 비 · 생물 자리가 10 을 넘음 — 생물이 없는 자리도 넘고 측정 중 다른 세션 언리얼 3개가 돌았다(생물 자리 GPU 는 오히려 가장 낮음). 조용한 PC 에서 다시 잴 것 | `Saved\Perf\20261130-1823` | `Saved\Perf` |
+| QA-CRE-050 | R23 | 발광이 낮엔 거의 색만 · 밤엔 은은하게(형광 · 바닥 비춤 없음) — 켈피 갈기 · 검은 개 금 · 멧돼지 능선 · 여우 꼬리 | ③ `shoot_creature_check.ps1 -Tag glowbefore/glowafter` 낮 · `-Night`(밤 판 맵) 전후 | 낮 후 = 텍스처 색 정도, 밤 후 = 부위만 은은, 바닥에 빛 번짐 없음 | ✅ 11-30 — 처음 값(켈피 2 · 개 8 · 멧돼지 · 여우 6)은 밤에 켈피 빛이 바닥을 비춤(메인 검수 「형광 청록」) → 0.05 ~ 1.2, 켈피 갈기 채도 −35 % | [전후 비교](/art/creatures-3d/glow-compare.jpg) |
+| QA-CRE-051 | R23 | 죽은 생물 둘레 「검은 상자」의 정체 | ① 로그(`Saved\QA\shoot-creature-check.log` 「픽업 GrimItemPickup_n: JackalopeMeat …」) · ③ 살아 있을 때 그림 | 상자는 전리품 줍기 아이템이고 몸 부위가 아니다 — 살아 있는 메시 몸 옆엔 없다 | ✅ 11-30 — 아이템 자리표시 모양(아이템 갈래 일) | `check-live-*-dead.jpg` |
+
 
 ## 그림
 

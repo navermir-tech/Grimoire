@@ -128,6 +128,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Input")
 	TArray<TSoftObjectPtr<UInputAction>> SlotSetActions;
 
+	/** 큰 지도 열기 · 닫기(M · 패드 보기 단추 — docs/systems/map-minimap.md) */
+	UPROPERTY(Config, EditAnywhere, Category = "Input")
+	TSoftObjectPtr<UInputAction> ToggleMapAction;
+
 	/** 매핑 컨텍스트 우선순위(컨트롤러의 기본 컨텍스트는 0) */
 	UPROPERTY(Config, EditAnywhere, Category = "Input")
 	int32 InputPriority = 1;

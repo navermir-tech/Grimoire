@@ -116,9 +116,51 @@ def review(before, after):
         print(f"[OK] {path}")
 
 
+def compose(name, panels, cols=None):
+    """panels = [(그림 경로, 제목)] — 있는 것만 한 줄(또는 cols 열 격자)로"""
+    panels = [(p, t) for p, t in panels if os.path.exists(p)]
+    if len(panels) < 2:
+        print(f"건너뜀 {name}")
+        return
+    ims = [(fit(p), t) for p, t in panels]
+    cols = cols or len(ims)
+    rows = [ims[i:i + cols] for i in range(0, len(ims), cols)]
+    wmax = max(sum(im.width for im, _ in r) + 8 * (len(r) - 1) for r in rows)
+    out = Image.new("RGB", (wmax, (H + 40) * len(rows) + 8 * (len(rows) - 1)), (24, 24, 28))
+    d = ImageDraw.Draw(out)
+    for ri, r in enumerate(rows):
+        x, y = 0, ri * (H + 48)
+        for im, title in r:
+            out.paste(im, (x, y + 40))
+            d.text((x + 10, y + 8), title, fill=(235, 230, 220), font=font(22))
+            x += im.width + 8
+    path = os.path.join(QA, f"tower3-{name}.jpg")
+    out.save(path, quality=86)
+    print(f"[OK] {path}")
+
+
+def v3(before, after):
+    """3판(Q238 · 아트 톤 · 무드 조명) 전 · 후 — before = 2판 검수 뒤 낮 그림 태그(c), after = 3판 태그"""
+    q = lambda n: os.path.join(QA, n + ".jpg")  # noqa: E731
+    c = lambda n: os.path.join(CONCEPT, n + ".jpg")  # noqa: E731
+    compose("exterior", [(c("tower-exterior"), "콘셉트"), (q(f"t2-exterior-{before}"), "2판"), (q(f"t2-exterior-{after}"), "3판")])
+    compose("hall", [(c("tower-in-hall"), "콘셉트"), (q(f"t2-hall-{before}"), "2판"), (q(f"t2-hallbay-{after}"), "3판 — 대홀 창가 큰 아치 창")])
+    compose("yard", [(c("tower-yard"), "콘셉트"), (q(f"t2-approach-{before}"), "2판"), (q(f"t2-approach-{after}"), "3판 — 바닥 겹 · 나무")])
+    compose("myroom", [(q(f"t2-room-{before}"), "2판 4층 방"), (q(f"t2-myroom-{after}"), "3판 — 내 방(첫 스폰 자리)")])
+    for spot in ("hall", "atrium", "kitchen", "library", "room", "greenhouse"):
+        compose(f"light-{spot}", [(q(f"t2-{spot}-{before}"), "2판 낮"), (q(f"t2-{spot}-{after}"), "3판 낮"),
+                                  (q(f"t2-{spot}-beforenight"), "2판 밤"), (q(f"t2-{spot}-{after}night"), "3판 밤")], cols=2)
+    far = []
+    for spot, title in (("yard", "앞마당 90 m"), ("road", "큰길 210 m"), ("300", "300 m"), ("600", "풍차 언덕 600 m"), ("beacon", "봉화 언덕 570 m"), ("1km", "1 km")):
+        far += [(q(f"t2far-{spot}-before"), f"{title} — 2판"), (q(f"t2far-{spot}-{after}"), f"{title} — 3판")]
+    compose("far", far, cols=2)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) > 3 and sys.argv[1] == "--review":
+    if len(sys.argv) > 3 and sys.argv[1] == "--v3":
+        v3(sys.argv[2], sys.argv[3])         # python Scripts/QA/compare_concept.py --v3 c v3
+    elif len(sys.argv) > 3 and sys.argv[1] == "--review":
         review(sys.argv[2], sys.argv[3])     # python Scripts/QA/compare_concept.py --review b c
     elif len(sys.argv) > 2 and sys.argv[1] == "--tower2":
         main2(sys.argv[2])       # python Scripts/QA/compare_concept.py --tower2 <태그>

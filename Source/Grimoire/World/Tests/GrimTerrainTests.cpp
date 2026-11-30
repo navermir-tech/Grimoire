@@ -1151,7 +1151,7 @@ bool FGrimTerrainOpenBetaMapTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("스트리밍 프록시 여러 개"), CountOf(TEXT("LandscapeStreamingProxy")) >= 8);
 	TestTrue(TEXT("폴리지(식생)"), CountOf(TEXT("InstancedFoliageActor")) >= 1);
 	TestTrue(TEXT("물 볼륨(바다 · 연못)"), CountOf(TEXT("PhysicsVolume")) >= 4);
-	TestEqual(TEXT("시작 자리 하나"), CountOf(TEXT("PlayerStart")), 1);
+	TestEqual(TEXT("시작 자리 여덟(마법탑 4층 방 TowerRoom1~8 — Q230, 2026-11-30 전엔 하나)"), CountOf(TEXT("PlayerStart")), 8);
 	TestEqual(TEXT("기후 볼륨 하나(Meadow)"), CountOf(TEXT("GrimClimateRegionVolume")), 1);
 	TestEqual(TEXT("하늘 하나"), CountOf(TEXT("GrimSkyController")), 1);
 	TestEqual(TEXT("탑 스승 하나"), CountOf(TEXT("GrimTowerNPC")), 1);
