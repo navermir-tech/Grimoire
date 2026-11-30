@@ -63,6 +63,40 @@ def main():
     return made
 
 
+# 마법탑 2판(docs/art/tower-interior.md): 콘셉트 | 1판 시범(같은 콘셉트 자리) | 2판 — t2-<자리>-<태그>.jpg
+PAIRS2 = [
+    ("exterior", "tower-exterior", "tower-aerial-after", "t2-exterior"),
+    ("approach", "tower-yard", "tower-yard-after", "t2-approach"),
+    ("hall", "tower-in-hall", "tower-hall-after", "t2-hall"),
+    ("start", "tower-in-startroom", "tower-start-after", "t2-start"),
+    ("library", "tower-in-library", "tower-library-after", "t2-library"),
+    ("kitchen", "tower-in-kitchen", "tower-kitchen-after", "t2-kitchen"),
+]
+
+
+def main2(tag):
+    for name, concept, v1, v2 in PAIRS2:
+        panels = [(os.path.join(CONCEPT, concept + ".jpg"), "콘셉트"), (os.path.join(QA, v1 + ".jpg"), "1판 시범(11-18)"), (os.path.join(QA, f"{v2}-{tag}.jpg"), "2판 — 들어가 사는 탑")]
+        panels = [(p, t) for p, t in panels if os.path.exists(p)]
+        if len(panels) < 2:
+            print(f"건너뜀 {name}")
+            continue
+        ims = [(fit(p), t) for p, t in panels]
+        out = Image.new("RGB", (sum(im.width for im, _ in ims) + 8 * (len(ims) - 1), H + 40), (24, 24, 28))
+        d = ImageDraw.Draw(out)
+        x = 0
+        for im, title in ims:
+            out.paste(im, (x, 40))
+            d.text((x + 10, 8), title, fill=(235, 230, 220), font=font(22))
+            x += im.width + 8
+        path = os.path.join(QA, f"tower2-compare-{name}.jpg")
+        out.save(path, quality=86)
+        print(f"[OK] {path}")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    if len(sys.argv) > 2 and sys.argv[1] == "--tower2":
+        main2(sys.argv[2])       # python Scripts/QA/compare_concept.py --tower2 <태그>
+    else:
+        main()

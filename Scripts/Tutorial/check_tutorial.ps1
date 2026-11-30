@@ -18,7 +18,9 @@
 #   65 사냥꾼 거점(발동 볼륨) → 사냥꾼 퀘스트 → 66~67 스승 → 대화 → 완료 · 68 정화 의식(노말) · 69 덤프
 param(
 	# 지연은 엔진 시작부터 센다 — 맵 로드(10초 안팎)를 더해 마지막 덤프(69)보다 넉넉히
-	[int]$RunSeconds = 95
+	[int]$RunSeconds = 95,
+	# 맵 — 기본은 튜토리얼 맵. 마법탑 2판(옮긴 게임 액터)은 -Map /Game/Grimoire/Maps/L_OpenBeta 로 같은 단계를 밟는다
+	[string]$Map = "/Game/Grimoire/Maps/L_Tower"
 )
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -100,7 +102,7 @@ $Cmds = @(
 	"Grim.Quest.At 69 Dump"
 ) -join ","
 
-$GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_Tower", "-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
+$GameArgs = @("`"$Project`"", $Map, "-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=320", "-ResY=240", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Start-Sleep -Seconds $RunSeconds

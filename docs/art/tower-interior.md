@@ -1,6 +1,6 @@
 # 마법탑 실내 레벨 디자인 — 들어가 사는 큰 탑
 
-> 상태: **설계(2026-11-30)** · 구현은 이 문서대로 진행 중. 평면 자료 한 곳: `Scripts/Tutorial/tower2_plan.py`(이 문서의 그림 · 블렌더 키트 · 레벨 배치가 같이 읽는다).
+> 상태: **구현 · L_OpenBeta 에 놓음(2026-11-30)** — 아래 「구현 결과」. 평면 자료 한 곳: `Scripts/Tutorial/tower2_plan.py`(이 문서의 그림 · 블렌더 키트 · 레벨 배치가 같이 읽는다).
 > 앞 단계: [마법탑 구역 아트 시범](./tower-art)(1층만 둥근 기단으로 감쌌던 판 · Tripo 외관 시험).
 
 ## 왜 — Q180 답
@@ -152,6 +152,59 @@
 - 반투명(유리)은 창 · 천창만, 한 재질.
 - 잴 자리: `door` · `towerhall`(대홀) · `toweryard` + 2층 회랑 · 3층 온실 · 4층 내 방 · 관측 발코니(`measure.ps1 -TowerOnly`).
 
+## 구현 결과 (2026-11-30)
+
+```powershell
+# 블렌더 키트(층별 바깥벽 · 바닥 · 안벽 · 대계단 · 관측층 · 망루 · 혼천의 · 빛 구 · 현관 · 충돌 메시 · 가구) → art/env/tower2-kit/*.glb 43
+& "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_tower_kit.py -- art/env/tower2-kit tower2 [--preview]
+# 언리얼(헤드리스): 가져오기(GRIM_TOWER2=1 → /Game/Grimoire/Environment/Tower2) → 앞마당 · 그레이박스 숨김 → 2판 짓기
+$env:GRIM_TOWER2 = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_art_import.py -unattended -nullrhi
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_art_dress.py -unattended -nullrhi
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower2_apply.py -unattended -nullrhi     # 되돌리기 GRIM_TOWER2_REVERT=1
+```
+
+- **놓은 것**: 액터 334(키트 메시 · 충돌 메시 · 숨긴 막는 상자 54 · 빛 19 · 가구 · 시설) — 폴더 `Tower2/`, 태그 `Tower2`, 늘 로드(시작 자리 · 먼 데서 보이는 랜드마크). 게임 액터 25 는 옮기기만(`tower2_moved.json`).
+- **시설(생활 · 활동)**: 저장고 상자 3(2층) · 생물 보관함(2층 사육실) · 작업대 2(3층 공방) · 밭 4(3층 온실) · 내 방 8 의 침대 · 상자(4층) · 벽난로(5층 — 불 마법으로 켜는 모닥불 액터). 회색 상자 몸은 숨기고(충돌 · 상호작용은 남김) 옆에 팩 · 키트 겉을 놓았다. 연금 솥 · 망원경 · 칠판 · 지도 탁자는 꾸밈 자리(Q231 · Q232).
+- **꾸밈**: 키트(책장 · 책상 · 조리대 · 아궁이 · 깔개 · 화단 · 받침대 · 룬 원 · 깃발 · 새 가구 — 침대 4색 · 긴 식탁 · 망원경 · 칠판 · 소파 · 옷장 · 봉인 사슬) + 마켓 팩 **EnchantedPotionRoom**(솥 · 약병 · 진열장 · 작업대 · 새장 · 그림 · 화분 · 상자 · 책 — 쓰는 파일 71 개 2 MB 만 `git add -f`). Medieval_House_Props 는 텍스처가 무거워(Q155) 쓰지 않았다.
+- **창 유리**: 2판 창 · 관측실 · 천창은 반투명 `M_GrimEnv_GlassClear`(새 재질 — 창으로 바깥이 보인다). 1판 · 망루 · 빛 구는 그대로 빛나는 유리.
+- **충돌**: 보이는 메시 0 충돌. 층마다 `SM_Tower2_Collision_<층>`(바닥 · 바깥벽(정문 · 발코니 문만 뚫림) · 회랑 고리벽(방 문) · 칸막이(옆문) · 아트리움 난간 · 발코니 · 계단 비탈 · 층계참)을 숨겨 두고 복잡 충돌을 단순으로 — 시작 자리 검사 통과(BUG-013 재발 없음).
+
+| 외관 | 대홀 | 아트리움(위로) |
+|---|---|---|
+| ![](/qa/t2-exterior-b.jpg) | ![](/qa/t2-hall-b.jpg) | ![](/qa/t2-atrium-b.jpg) |
+| **2층 회랑 · 대계단** | **창 · 발코니(4층 내 방)** | **관측실** |
+| ![](/qa/t2-gallery-b.jpg) | ![](/qa/t2-room-b.jpg) | ![](/qa/t2-obs-b.jpg) |
+| **서고** | **3층 연금실** | **5층 벽난로 거실** |
+| ![](/qa/t2-library-b.jpg) | ![](/qa/t2-alchemy-b.jpg) | ![](/qa/t2-common-b.jpg) |
+
+콘셉트 · 1판 · 2판(같은 콘셉트 자리, `python Scripts/QA/compare_concept.py --tower2 b`):
+
+![](/qa/tower2-compare-exterior.jpg)
+
+![](/qa/tower2-compare-hall.jpg)
+
+### 성능
+
+`measure.ps1 -Only Render -TowerOnly`(전 `tripo-before` = 1판 시범, 후 `tower2-after`). 위층 자리는 `Grim.Perf.Goto` 의 발 높이 인자로 세운다.
+
+| 자리 | GPU ms 전 → 후 | 렌더 스레드 ms | 드로 콜 전 → 후 | 프리미티브 |
+|---|---|---|---|---|
+| 탑 문 앞(`door`) | 4.75 → 4.92 | 6.46 | 1,234 → 1,231 | 4.42 M |
+| 대홀(`towerhall` — 이제 현관 통로) | 5.30 → **4.49** | 5.78 | 1,240 → 1,104 | 1.41 M |
+| 앞마당(`toweryard`) | 5.35 → 4.97 | 6.30 | 1,489 → 1,369 | 2.51 M |
+| 2층 회랑(`t2gallery`) | — → 4.69 | 5.89 | — → 924 | 1.35 M |
+| 3층 온실(`t2greenhouse`) | — → 4.69 | 6.04 | — → 1,233 | 1.81 M |
+| 4층 내 방(`t2room`) | — → 4.36 | 5.70 | — → 946 | 1.19 M |
+| 관측 발코니(`t2obs`) | — → 4.36 | 5.86 | — → 791 | 2.85 M |
+
+모두 예산 안(GPU 7 · 렌더 스레드 10 · 드로 콜 2,000). 1판보다 대홀 · 앞마당 GPU · 드로 콜이 줄었다 — 1판의 1층 조각 148 개 대신 층마다 한 메시(Nanite), 그림자 빛을 대홀 · 온실 둘로 줄인 덕.
+
+### 아직 · 다음
+
+- 덩굴 · 잎 카드(콘셉트의 외벽 담쟁이), 층마다 바닥 색 하나(지금은 회랑 돌 · 방 나무 마루로만 나뉜다), 창 밖 밤 불빛 확인(BUG-008 밤 밝기 뒤).
+- 꾸밈 자리만 있는 기능: 연금(Q231) · 별 보기(Q232) · 봉인실(Q233) · 내 방 배정 · 꾸미기(Q230).
+- L_Tower(튜토리얼 시험 맵)는 아직 그레이박스 1층 그대로 — 2판으로 옮길지는 Q237.
+
 ## 미결
 
-Q230 내 방 배정 · 꾸미기, Q231 연금, Q232 관측(별 보기), Q233 봉인실 퀘스트, Q234 위층을 튜토리얼에, Q235 스승 일과(생활감), Q236 지하층(저장 · 양조) — [결정 · 미결](../spec/decisions#미결-질문).
+Q230 내 방 배정 · 꾸미기, Q231 연금, Q232 관측(별 보기), Q233 봉인실 퀘스트, Q234 위층을 튜토리얼에, Q235 스승 일과(생활감), Q236 지하층(저장 · 양조), Q237 L_Tower 도 2판으로 — [결정 · 미결](../spec/decisions#미결-질문).

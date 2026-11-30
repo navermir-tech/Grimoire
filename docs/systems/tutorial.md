@@ -101,10 +101,11 @@
 
 - **탑 1층**(32 × 24m, 벽 5m · 지붕): 시작 방(북, 탁자 위 양초 `Tut_Candle` · PlayerStart), 숙소(북서, 침대 둘), 주방(북동, 아궁이 `Tut_Stove` · 냄비 `Tut_CookingPot`), 홀(스승 `Npc_Master` · 게시판 `QuestBoard` · 화단 작물 `Tut_Crop` × 3), 서고(서), 수련실 · 시험의 방(남 — 과녁 `Tut_TrainingTarget`, 시험 양초 `Trial2_Candle` × 3, 움직이는 표적 `Trial3_Target`, 젖은 양초 `Trial3_WetCandle`). 위에 첨탑(원통 · 원뿔).
 - **전투 금지**: 북쪽 방들 · 홀 · 서고에 `AGrimNoCombatVolume` 두 개 — 안에 있으면 폰 ASC 에 `Zone.NoCombat`(복제 루스 태그). 수련실과 탑 밖은 뺐다. 실내에서도 양초 · 아궁이 · 작물에는 마법을 써야 하니 **피해만** 막는다 — 구현: `Source/Grimoire/Magic/GrimSpellAbility.h` 의 `UGrimSpellAbility::IsCombatBlocked`(시전자나 대상이 이 태그를 가지면 피해 없음). 시전 자체는 막지 않는다.
+- **L_OpenBeta 의 탑은 2판**(2026-11-30, [마법탑 실내 레벨 디자인](../art/tower-interior)): 같은 게임 액터(태그 그대로)를 지름 33 m 둥근 탑 1층의 새 방으로 옮겼다 — 자리는 `Scripts/Tutorial/tower2_plan.py` 의 `GAMEPLAY`, 배치는 `tower2_apply.py`. 위 「탑 1층」 좌표는 L_Tower(튜토리얼 맵 · `check_tutorial.ps1` 기본) 기준. L_OpenBeta 에서 같은 단계를 밟으려면 `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta`.
 - **탑 밖**: 앞마당(`Tut_Yard`, 생물 자리 `Tut_CreatureSpot`, 모닥불 `Tut_Campfire`, 침낭 자리 `Tut_CampSite`), 초원(양초 둘 · 마른 풀 · 지붕 쉼터 · 나무), 거점 세울 곳(북동 돌판 `Tut_BaseSite`), 사냥꾼 거점(먼 남동 `Hunter_Camp` — 천막 · 상자 · 발동 볼륨). 하늘 `GrimSkyController`, 기후 볼륨 Meadow.
 
 ## 콘솔 · 확인
 
-- `Grim.Quest.Dump` · `Grim.Quest.Run <명령> …` · `Grim.Quest.At <초> <명령> …` — 명령: `Dump`, `Talk <NPC>`, `Service <NPC> <서비스>`, `Teleport <태그|NPC> [거리]`, `Stimulus <태그> <Element.X> [세기]`(마법 자극, 쏜 쪽 = 첫 플레이어), `Start <퀘스트>`, `Skip [퀘스트]`(지금 단계를 채움), `Fail <퀘스트>`, `Event <ID> [수]`. `Grim.Quest.Reload` — 표 다시 읽기.
+- `Grim.Quest.Dump` · `Grim.Quest.Run <명령> …` · `Grim.Quest.At <초> <명령> …` — 명령: `Dump`, `Talk <NPC>`, `Service <NPC> <서비스>`, `Teleport <태그|NPC> [거리]`(대상 높이 + 1 m 에 놓는다 — 2026-11-30 전엔 폰 높이를 써서 언덕 많은 L_OpenBeta 에서 낮은 곳에 갔다 오면 탑 바닥 밑에 놓였다), `Stimulus <태그> <Element.X> [세기]`(마법 자극, 쏜 쪽 = 첫 플레이어), `Start <퀘스트>`, `Skip [퀘스트]`(지금 단계를 채움), `Fail <퀘스트>`, `Event <ID> [수]`. `Grim.Quest.Reload` — 표 다시 읽기.
 - `Scripts/Tutorial/check_tutorial.ps1` — 헤드리스 단독 게임으로 튜토리얼 · 시험 둘 · 사냥꾼 퀘스트를 끝까지 밟고 PASS/FAIL. 기본 공격 · 파크툼 스킬북 단계는 `Skip`, 생물 · 요리 · 거점 단계는 `Event` 로 넘긴다(정의 · 시스템이 생기기 전에 짠 그대로 — 스크립트 머리 주석도 옛 사정).
 - 자동화 테스트: `Grimoire.Quest.Table`(저장소 표 검사) · `TableProblems` · `TimeOfDay` · `Model` · `Timeout` · `Dialogue` · `Save` · `TutorialFlow`(저장소 표로 처음부터 끝까지).

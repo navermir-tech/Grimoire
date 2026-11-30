@@ -1,0 +1,237 @@
+{
+ "_comment": "tower2_apply.py 가 옮긴 게임 액터의 처음 자리(x, y, z, yaw, 볼륨 반크기, 표적 진폭) — 되돌리기 GRIM_TOWER2_REVERT=1",
+ "actors": {
+  "PlayerStart": [
+   -150.0,
+   800.0,
+   4600.0,
+   -50.0,
+   null,
+   null
+  ],
+  "Tut_Candle": [
+   300.0,
+   1000.0,
+   4580.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_Bed_0": [
+   -1300.0,
+   1000.0,
+   4500.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_Bed_1": [
+   -800.0,
+   1000.0,
+   4500.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_Kitchen": [
+   1100.0,
+   800.0,
+   4500.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_Stove": [
+   1300.0,
+   1050.0,
+   4550.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_CookingPot": [
+   1300.0,
+   1050.0,
+   4605.0,
+   -128.69999694824216,
+   null,
+   null
+  ],
+  "Npc_Master": [
+   300.0,
+   0.0,
+   4592.0,
+   89.99999999999999,
+   null,
+   null
+  ],
+  "QuestBoard": [
+   1430.0,
+   330.0,
+   4600.0,
+   -90.00000000000001,
+   null,
+   null
+  ],
+  "Tut_Crop_0": [
+   880.0,
+   -300.0,
+   4530.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_Crop_1": [
+   1050.0,
+   -300.0,
+   4530.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_Crop_2": [
+   1220.0,
+   -300.0,
+   4530.0,
+   0.0,
+   null,
+   null
+  ],
+  "Tut_TrainingTarget": [
+   300.0,
+   -1000.0,
+   4620.0,
+   0.0,
+   null,
+   null
+  ],
+  "Trial_Room": [
+   650.0,
+   -800.0,
+   4500.0,
+   0.0,
+   null,
+   null
+  ],
+  "Trial2_Candle_0": [
+   -1300.0,
+   -800.0,
+   4580.0,
+   0.0,
+   null,
+   null
+  ],
+  "Trial2_Candle_1": [
+   -1000.0,
+   -800.0,
+   4580.0,
+   0.0,
+   null,
+   null
+  ],
+  "Trial2_Candle_2": [
+   -700.0,
+   -800.0,
+   4580.0,
+   0.0,
+   null,
+   null
+  ],
+  "Trial3_WetCandle": [
+   -200.0,
+   -1000.0,
+   4580.0,
+   0.0,
+   null,
+   null
+  ],
+  "Trial3_Target": [
+   1200.0,
+   -800.0,
+   4650.0,
+   0.0,
+   null,
+   [
+    0.0,
+    300.0,
+    0.0
+   ]
+  ],
+  "NoCombat_North": [
+   0.0,
+   800.0,
+   4750.0,
+   0.0,
+   [
+    1600.0,
+    400.0,
+    300.0
+   ],
+   null
+  ],
+  "NoCombat_Middle": [
+   0.0,
+   0.0,
+   4750.0,
+   0.0,
+   [
+    1600.0,
+    400.0,
+    300.0
+   ],
+   null
+  ],
+  "Light_StartRoom": [
+   100.0,
+   800.0,
+   4900.0,
+   0.0,
+   null,
+   null
+  ],
+  "Light_Dormitory": [
+   -1000.0,
+   800.0,
+   4900.0,
+   0.0,
+   null,
+   null
+  ],
+  "Light_Library": [
+   -1000.0,
+   0.0,
+   4900.0,
+   0.0,
+   null,
+   null
+  ],
+  "Light_Kitchen": [
+   1100.0,
+   800.0,
+   4900.0,
+   0.0,
+   null,
+   null
+  ],
+  "Light_Hall": [
+   600.0,
+   0.0,
+   4900.0,
+   0.0,
+   null,
+   null
+  ],
+  "Light_TrialRoom": [
+   0.0,
+   -800.0,
+   4900.0,
+   0.0,
+   null,
+   null
+  ]
+ },
+ "visibility": {
+  "Tut_Bed_0": true,
+  "Tut_Bed_1": true
+ }
+}

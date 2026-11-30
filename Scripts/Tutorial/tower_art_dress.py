@@ -22,6 +22,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 REMOVED_JSON = os.path.join(HERE, "tower_art_removed.json")
 REVERT = os.environ.get("GRIM_TOWER_ART_REVERT") == "1"
+# 2026-11-30 Q180 답: 탑 몸 · 실내는 마법탑 2판(Scripts/Tutorial/tower2_apply.py, docs/art/tower-interior.md)이 짓는다.
+# 이 스크립트는 그레이박스 숨기기 · 앞마당 · 석등 줄 · POI · 폴리지만. 시범 1판(둥근 기단 · 네모 방)을 다시 보려면 GRIM_TOWER_ART_V1=1.
+V1 = os.environ.get("GRIM_TOWER_ART_V1") == "1"
 ZONE_R = 6200.0          # 탑 가운데에서 이 안의 팩 폴리지 인스턴스를 뺀다(평지 45 m + 길 어귀)
 SPOT_R = 350.0           # 석등 · 화로 제단 · 돌무더기 둘레에서 뺄 반지름
 
@@ -257,119 +260,120 @@ def light(label, x, y, z, intensity, radius, color=(1.0, 0.72, 0.45)):
     count("Light")
 
 
-# ───── 6. 탑 실외(블렌더 +Y 는 언리얼 −Y 로 들어온다 — 좌우 대칭 조각은 그대로, 비대칭은 yaw 로 맞춘다) ─────
-for name in ("SM_Tower_Drum", "SM_Tower_DrumRoof", "SM_Tower_Shaft", "SM_Tower_Observatory", "SM_Tower_Roof", "SM_Tower_Armillary", "SM_Tower_Porch", "SM_Tower_Vestibule"):
-    place(name, 0, 0, ground, folder="Exterior/Tower")
-
-
-def shaft_r(z_m):
-    t = (z_m - 5.5) / (29.6 - 5.5)
-    return 7.4 - 0.8 * max(0.0, min(1.0, t))
-
-
-for a_deg, z_top, r in [(20, 5.25, 20.92), (-20, 5.25, 20.92), (22.5, 16.9, None), (202.5, 16.9, None), (112.5, 24.9, None), (292.5, 24.9, None)]:
-    rr = (r if r else shaft_r(z_top - 1.5) + 0.08) * 100
-    a = math.radians(a_deg)
-    place("SM_Tower_Banner", rr * math.cos(a), rr * math.sin(a), ground + z_top * 100, yaw=a_deg - 90, folder="Exterior/Banners")
-
-# 막는 상자: 둥근 기단(문 구멍 ±6.6° 비움) · 현관 옆벽 · 앞벽 · 통로 옆벽
-R_mid, n_seg = 2043.0, 34
-a0, a1 = math.radians(6.8), math.radians(353.2)
-for k in range(n_seg):
-    a = a0 + (a1 - a0) * (k + 0.5) / n_seg
-    chord = 2 * R_mid * math.sin((a1 - a0) / n_seg / 2) + 12
-    blocker(f"Drum_{k:02d}", R_mid * math.cos(a), R_mid * math.sin(a), ground, 80, chord, 620, yaw=math.degrees(a))
-for s in (-1, 1):
-    blocker(f"PorchSide_{'N' if s > 0 else 'S'}", 2185, s * 330, ground, 450, 60, 540)
-    blocker(f"PorchFront_{'N' if s > 0 else 'S'}", 2430, s * 265, ground, 60, 190, 540)
-    blocker(f"Vestibule_{'N' if s > 0 else 'S'}", 1820, s * 240, ground, 410, 40, 500)
-light("Porch", 2200, 0, ground + 470, 8.0, 1000)
-light("Vestibule", 1800, 0, ground + 420, 5.0, 700)
-
-# ───── 7. 1층 실내 ─────
-wall_seq = 0
-
-
-def wall_modules(length):
-    mods, rem = [], length
-    while rem >= 399:
-        mods.append(400)
-        rem -= 400
-    while rem >= 199:
-        mods.append(200)
-        rem -= 200
-    while rem >= 99:
-        mods.append(100)
-        rem -= 100
-    if rem > 35 or not mods:
-        mods.append(100)
-    return mods, length / sum(mods)
-
-
-for a in actors:
-    if not isinstance(a, unreal.StaticMeshActor) or str(a.get_folder_path()) != "TowerSite/Tower":
-        continue
-    label = a.get_actor_label()
-    if not label.startswith("Wall_"):
-        continue
-    loc, sc = a.get_actor_location(), a.get_actor_scale3d()
-    along_x = sc.x >= sc.y
-    length = (sc.x if along_x else sc.y) * 100.0
-    height = sc.z * 100.0
-    yaw = 0.0 if along_x else 90.0
-    if "_Lintel" in label:
-        w = int(round(length / 100.0)) * 100
-        place(f"SM_TowerIn_Lintel{w}", loc.x, loc.y, ground + 300, yaw=yaw, folder="Interior/Walls")
-        place(f"SM_TowerIn_DoorFrame{w}", loc.x, loc.y, ground, yaw=yaw, folder="Interior/Walls")
-        continue
-    mods, f = wall_modules(length)
-    start = -length / 2
-    for m in mods:
-        c = start + f * m / 2
-        start += f * m
-        name = {400: "SM_TowerIn_Wall400A" if wall_seq % 2 == 0 else "SM_TowerIn_Wall400B", 200: "SM_TowerIn_Wall200", 100: "SM_TowerIn_Wall100"}[m]
-        wall_seq += 1
-        x, y = (loc.x + c, loc.y) if along_x else (loc.x, loc.y + c)
-        place(name, x, y, ground, yaw=yaw, folder="Interior/Walls", scale=(f, 1.0, height / 500.0))
-
-for i in range(8):
-    for j in range(6):
-        x, y = -1400 + 400 * i, -1000 + 400 * j
-        if j >= 4:
-            place("SM_TowerIn_FloorWood", x, y, ground, folder="Interior/Floor")
-        else:
-            place("SM_TowerIn_FloorFlagA" if (i + j) % 2 else "SM_TowerIn_FloorFlagB", x, y, ground, yaw=90.0 * rng.randrange(4), folder="Interior/Floor")
-        place("SM_TowerIn_Ceiling", x, y, ground, folder="Interior/Ceiling", shadow=True)
-
-
 def at(label):
     return by_label[label].get_actor_location()
 
 
-# 서고 책장: 그레이박스 셋(서벽, 앞 = 동) + 북벽 둘 · 남벽 셋(막는 상자 같이)
-for i in range(3):
-    p = at(f"Library_Shelf_{i}")
-    place("SM_TowerIn_Bookcase", -1548, p.y, ground, yaw=0, folder="Interior/Library")
-for k, (x, y, yaw) in enumerate([(-1350, 350, -90), (-650, 350, -90), (-1350, -350, 90), (-1000, -350, 90), (-650, -350, 90)]):
-    place("SM_TowerIn_Bookcase", x, y, ground, yaw=yaw, folder="Interior/Library")
-    blocker(f"Bookcase_{k}", x, y, ground, 175 if yaw else 60, 60 if yaw else 175, 270)
-p = at("Kitchen_Hearth")
-place("SM_TowerIn_Hearth", p.x, p.y, ground, yaw=180, folder="Interior/Kitchen")       # 갓(블렌더 +Y → 언리얼 −Y)을 북벽 쪽으로
-p = at("Kitchen_Counter")
-place("SM_TowerIn_Counter", p.x, p.y, ground, yaw=180, folder="Interior/Kitchen")      # 서랍(블렌더 −Y → 언리얼 +Y)을 방 쪽(−Y)으로
-p = at("Start_Table")
-place("SM_TowerIn_Desk", p.x, p.y, ground, folder="Interior/StartRoom")
-p = at("Start_Mat")
-place("SM_TowerIn_Rug", p.x, p.y, ground, folder="Interior/StartRoom")
-p = at("Hall_Planter")
-place("SM_TowerIn_Planter", p.x, p.y, ground, folder="Interior/Hall")
-for label in ["Trial2_Pedestal_0", "Trial2_Pedestal_1", "Trial2_Pedestal_2", "Trial3_Pedestal"]:
-    p = at(label)
-    place("SM_TowerIn_Pedestal", p.x, p.y, ground, folder="Interior/TrialRoom")
-place("SM_TowerIn_RuneCircle", 550, 0, ground, folder="Interior/Hall")
-place("SM_TowerIn_Rug", 1150, 0, ground, yaw=0, folder="Interior/Hall", scale=(1.6, 1.4, 1.0))     # 동문 → 홀 길 깔개
-for x, y in [(600, 372), (-150, 372), (0, -372), (1200, -372)]:
-    place("SM_TowerIn_Banner", x, y, ground + 470, yaw=0, folder="Interior/Hall")
+if V1:   # 2판(tower2_apply.py)에서는 탑 몸 · 실내를 짓지 않는다
+    # ───── 6. 탑 실외(블렌더 +Y 는 언리얼 −Y 로 들어온다 — 좌우 대칭 조각은 그대로, 비대칭은 yaw 로 맞춘다) ─────
+    for name in ("SM_Tower_Drum", "SM_Tower_DrumRoof", "SM_Tower_Shaft", "SM_Tower_Observatory", "SM_Tower_Roof", "SM_Tower_Armillary", "SM_Tower_Porch", "SM_Tower_Vestibule"):
+        place(name, 0, 0, ground, folder="Exterior/Tower")
+
+
+    def shaft_r(z_m):
+        t = (z_m - 5.5) / (29.6 - 5.5)
+        return 7.4 - 0.8 * max(0.0, min(1.0, t))
+
+
+    for a_deg, z_top, r in [(20, 5.25, 20.92), (-20, 5.25, 20.92), (22.5, 16.9, None), (202.5, 16.9, None), (112.5, 24.9, None), (292.5, 24.9, None)]:
+        rr = (r if r else shaft_r(z_top - 1.5) + 0.08) * 100
+        a = math.radians(a_deg)
+        place("SM_Tower_Banner", rr * math.cos(a), rr * math.sin(a), ground + z_top * 100, yaw=a_deg - 90, folder="Exterior/Banners")
+
+    # 막는 상자: 둥근 기단(문 구멍 ±6.6° 비움) · 현관 옆벽 · 앞벽 · 통로 옆벽
+    R_mid, n_seg = 2043.0, 34
+    a0, a1 = math.radians(6.8), math.radians(353.2)
+    for k in range(n_seg):
+        a = a0 + (a1 - a0) * (k + 0.5) / n_seg
+        chord = 2 * R_mid * math.sin((a1 - a0) / n_seg / 2) + 12
+        blocker(f"Drum_{k:02d}", R_mid * math.cos(a), R_mid * math.sin(a), ground, 80, chord, 620, yaw=math.degrees(a))
+    for s in (-1, 1):
+        blocker(f"PorchSide_{'N' if s > 0 else 'S'}", 2185, s * 330, ground, 450, 60, 540)
+        blocker(f"PorchFront_{'N' if s > 0 else 'S'}", 2430, s * 265, ground, 60, 190, 540)
+        blocker(f"Vestibule_{'N' if s > 0 else 'S'}", 1820, s * 240, ground, 410, 40, 500)
+    light("Porch", 2200, 0, ground + 470, 8.0, 1000)
+    light("Vestibule", 1800, 0, ground + 420, 5.0, 700)
+
+    # ───── 7. 1층 실내 ─────
+    wall_seq = 0
+
+
+    def wall_modules(length):
+        mods, rem = [], length
+        while rem >= 399:
+            mods.append(400)
+            rem -= 400
+        while rem >= 199:
+            mods.append(200)
+            rem -= 200
+        while rem >= 99:
+            mods.append(100)
+            rem -= 100
+        if rem > 35 or not mods:
+            mods.append(100)
+        return mods, length / sum(mods)
+
+
+    for a in actors:
+        if not isinstance(a, unreal.StaticMeshActor) or str(a.get_folder_path()) != "TowerSite/Tower":
+            continue
+        label = a.get_actor_label()
+        if not label.startswith("Wall_"):
+            continue
+        loc, sc = a.get_actor_location(), a.get_actor_scale3d()
+        along_x = sc.x >= sc.y
+        length = (sc.x if along_x else sc.y) * 100.0
+        height = sc.z * 100.0
+        yaw = 0.0 if along_x else 90.0
+        if "_Lintel" in label:
+            w = int(round(length / 100.0)) * 100
+            place(f"SM_TowerIn_Lintel{w}", loc.x, loc.y, ground + 300, yaw=yaw, folder="Interior/Walls")
+            place(f"SM_TowerIn_DoorFrame{w}", loc.x, loc.y, ground, yaw=yaw, folder="Interior/Walls")
+            continue
+        mods, f = wall_modules(length)
+        start = -length / 2
+        for m in mods:
+            c = start + f * m / 2
+            start += f * m
+            name = {400: "SM_TowerIn_Wall400A" if wall_seq % 2 == 0 else "SM_TowerIn_Wall400B", 200: "SM_TowerIn_Wall200", 100: "SM_TowerIn_Wall100"}[m]
+            wall_seq += 1
+            x, y = (loc.x + c, loc.y) if along_x else (loc.x, loc.y + c)
+            place(name, x, y, ground, yaw=yaw, folder="Interior/Walls", scale=(f, 1.0, height / 500.0))
+
+    for i in range(8):
+        for j in range(6):
+            x, y = -1400 + 400 * i, -1000 + 400 * j
+            if j >= 4:
+                place("SM_TowerIn_FloorWood", x, y, ground, folder="Interior/Floor")
+            else:
+                place("SM_TowerIn_FloorFlagA" if (i + j) % 2 else "SM_TowerIn_FloorFlagB", x, y, ground, yaw=90.0 * rng.randrange(4), folder="Interior/Floor")
+            place("SM_TowerIn_Ceiling", x, y, ground, folder="Interior/Ceiling", shadow=True)
+
+
+    # 서고 책장: 그레이박스 셋(서벽, 앞 = 동) + 북벽 둘 · 남벽 셋(막는 상자 같이)
+    for i in range(3):
+        p = at(f"Library_Shelf_{i}")
+        place("SM_TowerIn_Bookcase", -1548, p.y, ground, yaw=0, folder="Interior/Library")
+    for k, (x, y, yaw) in enumerate([(-1350, 350, -90), (-650, 350, -90), (-1350, -350, 90), (-1000, -350, 90), (-650, -350, 90)]):
+        place("SM_TowerIn_Bookcase", x, y, ground, yaw=yaw, folder="Interior/Library")
+        blocker(f"Bookcase_{k}", x, y, ground, 175 if yaw else 60, 60 if yaw else 175, 270)
+    p = at("Kitchen_Hearth")
+    place("SM_TowerIn_Hearth", p.x, p.y, ground, yaw=180, folder="Interior/Kitchen")       # 갓(블렌더 +Y → 언리얼 −Y)을 북벽 쪽으로
+    p = at("Kitchen_Counter")
+    place("SM_TowerIn_Counter", p.x, p.y, ground, yaw=180, folder="Interior/Kitchen")      # 서랍(블렌더 −Y → 언리얼 +Y)을 방 쪽(−Y)으로
+    p = at("Start_Table")
+    place("SM_TowerIn_Desk", p.x, p.y, ground, folder="Interior/StartRoom")
+    p = at("Start_Mat")
+    place("SM_TowerIn_Rug", p.x, p.y, ground, folder="Interior/StartRoom")
+    p = at("Hall_Planter")
+    place("SM_TowerIn_Planter", p.x, p.y, ground, folder="Interior/Hall")
+    for label in ["Trial2_Pedestal_0", "Trial2_Pedestal_1", "Trial2_Pedestal_2", "Trial3_Pedestal"]:
+        p = at(label)
+        place("SM_TowerIn_Pedestal", p.x, p.y, ground, folder="Interior/TrialRoom")
+    place("SM_TowerIn_RuneCircle", 550, 0, ground, folder="Interior/Hall")
+    place("SM_TowerIn_Rug", 1150, 0, ground, yaw=0, folder="Interior/Hall", scale=(1.6, 1.4, 1.0))     # 동문 → 홀 길 깔개
+    for x, y in [(600, 372), (-150, 372), (0, -372), (1200, -372)]:
+        place("SM_TowerIn_Banner", x, y, ground + 470, yaw=0, folder="Interior/Hall")
 
 # ───── 8. 앞마당 ─────
 COURT = (3560.0, 0.0)
@@ -422,8 +426,9 @@ for name, mesh_base, yaw, size in (("Poi_Yard_Brazier", "SM_Tower_Brazier", 200,
     log(f"{name}: ({p.x:.0f}, {p.y:.0f}) 땅 {g:.0f} (표식 {p.z:.0f})")
 
 # 풀 막기: 1층 · 통로 · 현관 · 마당
-grass_exclusion("Interior", 0, 0, ground + 250, 1660, 1260, 500)
-grass_exclusion("PorchVestibule", 2150, 0, ground + 250, 520, 390, 500)
+if V1:
+    grass_exclusion("Interior", 0, 0, ground + 250, 1660, 1260, 500)
+    grass_exclusion("PorchVestibule", 2150, 0, ground + 250, 520, 390, 500)
 grass_exclusion("Court", COURT[0], COURT[1], ground + 100, 900, 900, 300)
 
 # ───── 9. 팩 폴리지 인스턴스 빼기(탑 둘레 · 새 소품 자리) ─────

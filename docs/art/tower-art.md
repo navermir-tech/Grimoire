@@ -177,8 +177,20 @@ $env:GRIM_TOWER_ART_REVERT = "1"; & $Cmd "$PWD\Grimoire.uproject" -run=pythonscr
 - 4K 아틀라스 한 장이 탑 전체를 덮어 가까이(문 앞 2 ~ 5 m)서는 흐릴 것이다(추정) — `M_GrimEnv_Master` 에 Tripo 색 · 노멀을 넣는 변형(자체 BC 를 쓰는 배너 · 깔개처럼)에 돌 디테일 노멀 · 큰 무늬 · 이끼를 겹친다. 색조(크림색) · 파란 그림자도 그 인스턴스로 맞춘다.
 - 자동 UV 라 텍스처를 손으로 고치기 어렵다 — 고칠 곳은 블렌더에서 메시를 자르거나 덧붙인다.
 
+## Tripo 앞마당 소품 넷 (2026-11-30)
+
+석등 · 꺼진 화로 제단 · 우물 · 돌무더기를 Tripo Studio(유료 플랜 계정, H3.5 프리뷰 · HD, 이미지 → 3D 하나에 60 크레딧)로 만들어 블렌더 대체 모델을 바꿨다. **240 크레딧**(509 → 269). 커뮤니티 모델은 쓰지 않았다.
+
+- 입력: 4면 시트의 정면 그림(`art/env/tower-yard-<이름>/views/front.png`). 돌무더기 정면 그림엔 둘이 나란히 있어 하나만 잘라 넣었다(`front_single.png`).
+- 결과 GLB 하나가 **480 ~ 500만 면 · 150 MB** 라 `blender_cleanup.py --faces 200000` 으로 줄였다(Decimate 접기, UV · 4K 텍스처 그대로 — 20만 면 · 약 17 MB). 원본(150 MB)은 로컬 `art/env/tower-yard-<이름>/tripo/*_raw.glb` 에만 둔다(`.gitignore` — Tripo Studio 내 자산에서 다시 받는다).
+- 크기: 석등 69 × 68 × 180 cm · 화로 제단 260 × 242 × 87(시트의 지름 2.4 m 에 맞춰 높이를 줄였다) · 우물 201 × 189 × 270 · 돌무더기 106 × 106 × 100.
+- 가져오기 · 배치는 그대로: `tower_art_import.py`(GRIM_TOWER_ONLY=SM_Tower_StoneLantern,SM_Tower_Brazier,SM_Tower_Well,SM_Tower_Cairn) → `tower_art_dress.py` 가 `SM_Tower_<이름>` 이 있으면 Tripo 것을 먼저 쓴다.
+
+| 석등 | 화로 제단 | 우물 | 돌무더기 |
+|---|---|---|---|
+| ![](/qa/tripo-lantern.jpg) | ![](/qa/tripo-brazier.jpg) | ![](/qa/tripo-well.jpg) | ![](/qa/tripo-cairn.jpg) |
+
 ## 남은 것
 
-- **Tripo 둥근 소품 넷**: 2026-11-19 사용자가 크롬에서 Tripo Studio 에 로그인해 두었다(Q182). 이번 범위는 외관 하나라 소품은 아직이다. 입력 시트: `art/env/tower-yard-{brazier,lantern,well,cairn}/views/` → 웹 멀티뷰 → GLB 를 `art/env/tower-yard-<이름>/tripo/` → `blender_cleanup.py` 로 `SM_Tower_<이름>.glb` → 1) · 2) 다시.
-- **Tripo 외관을 레벨에**: main(50a053cf)을 이 브랜치에 합쳤다(2026-11-19). 사용자가 Q180(① 안이 더 넓은 탑 / ② 뒤쪽 별관)을 고르면 놓는다. 놓은 뒤 `check_openbeta.ps1` 의 「PlayerStart 를 씀」 · 「시작 자리에 섬」 줄(QA-LVL-058)도 본다.
+- **Tripo 외관**: Q180 답(2026-11-30)으로 쓰지 않는다 — 닫힌 껍데기라 들어가는 탑이 될 수 없다. 탑은 [마법탑 실내 레벨 디자인](./tower-interior)의 2판 키트로 바뀌었고, Tripo 외관은 비례 · 색 참고로만 남긴다.
 - 나무 · 덩굴 · 풀 덩어리(카드), 탑 위층, 1층을 원통 안 곡면 방으로(Q180).

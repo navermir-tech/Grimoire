@@ -8,6 +8,8 @@
 #   Materials/MI_GrimEnv_<슬롯>                슬롯 이름(Stone · Slate · Brass …)마다 인스턴스 — 모든 탑 에셋 색이 여기서 묶인다
 #   Tower/<SM_이름>/StaticMeshes/SM_*          art/env/tower-kit/*.glb (art/tools/blender_tower_kit.py), Nanite, 충돌 없음(충돌은 레벨의 숨긴 상자)
 # 환경 변수 GRIM_TOWER_ONLY=<이름,이름> 이면 그 메시만 다시 가져온다. GRIM_TOWER_SKIP_MESH=1 이면 재질만.
+# GRIM_TOWER2=1 이면 마법탑 2판 키트(art/env/tower2-kit, docs/art/tower-interior.md)를 Tower2/ 로 — SM_Tower2_Collision_* 는 Nanite 없이
+#   복잡 충돌을 단순으로 쓰는 충돌 전용 메시(레벨에서 숨긴다), 나머지는 충돌 없음.
 import glob
 import os
 
@@ -15,11 +17,12 @@ import unreal
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 TEX_SRC = os.path.join(ROOT, "art", "env", "materials")
-KIT_SRC = os.path.join(ROOT, "art", "env", "tower-kit")
+TOWER2 = os.environ.get("GRIM_TOWER2") == "1"
+KIT_SRC = os.path.join(ROOT, "art", "env", "tower2-kit" if TOWER2 else "tower-kit")
 TRIPO_SRC = os.path.join(ROOT, "art", "env")
 MAT_DIR = "/Game/Grimoire/Environment/Materials"
 TEX_DIR = MAT_DIR + "/Textures"
-MESH_DIR = "/Game/Grimoire/Environment/Tower"
+MESH_DIR = "/Game/Grimoire/Environment/Tower2" if TOWER2 else "/Game/Grimoire/Environment/Tower"
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -263,7 +266,7 @@ def make_instances(master, tex):
 def kit_sources():
     srcs = {os.path.splitext(os.path.basename(p))[0]: p for p in glob.glob(os.path.join(KIT_SRC, "SM_*.glb"))}
     # Tripo 결과(정리된 GLB 가 있으면) — art/env/tower-yard-<이름>/SM_*.glb
-    for p in glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb")):
+    for p in ([] if TOWER2 else glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb"))):
         srcs[os.path.splitext(os.path.basename(p))[0]] = p
     return srcs
 
@@ -296,13 +299,15 @@ def import_mesh(name, src, mis):
         else:
             unreal.log_warning(f"tower_art_import: {name} 슬롯 {slot} 에 맞는 인스턴스 없음")
     mesh.set_editor_property("static_materials", mats)
+    collision_only = "_Collision_" in name
     nanite = mesh.get_editor_property("nanite_settings")
-    nanite.set_editor_property("enabled", True)
+    nanite.set_editor_property("enabled", not collision_only)
     mesh.set_editor_property("nanite_settings", nanite)
     unreal.EditorStaticMeshLibrary.remove_collisions(mesh)  # 커맨드렛엔 StaticMeshEditorSubsystem 이 없다
     body = mesh.get_editor_property("body_setup")
     if body:
-        body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
+        # 충돌 전용 메시는 면 그대로(복잡을 단순으로 — 속을 채우는 볼록 껍질이 없다, BUG-013), 나머지는 충돌 없음
+        body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if collision_only else unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
     eal.save_loaded_asset(mesh, False)
     # 가져오기가 만든 재질 · 텍스처(키트는 슬롯 이름만 든 빈 재질) — 키트는 지운다, Tripo 는 텍스처를 쓴다
     if not tripo:
@@ -332,9 +337,32 @@ def axis_check(mesh_path):
                 log(f"축 검사 못 함: {e}")
 
 
+def make_glass_clear():
+    """2판 창 · 관측실 유리: 반투명(바깥이 보인다) — 마스터는 불투명이라 따로. 슬롯 GlassClear"""
+    path = MAT_DIR + "/M_GrimEnv_GlassClear"
+    m = eal.load_asset(path) if eal.does_asset_exist(path) else asset_tools.create_asset("M_GrimEnv_GlassClear", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+    m.set_editor_property("two_sided", True)
+    for prop, value, y in ((unreal.MaterialProperty.MP_OPACITY, 0.14, 0), (unreal.MaterialProperty.MP_ROUGHNESS, 0.05, 120), (unreal.MaterialProperty.MP_SPECULAR, 0.9, 240), (unreal.MaterialProperty.MP_METALLIC, 0.0, 360)):
+        e = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -300, y)
+        e.set_editor_property("r", value)
+        mel.connect_material_property(e, "", prop)
+    c = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -300, -140)
+    c.set_editor_property("constant", unreal.LinearColor(0.55, 0.66, 0.72, 1.0))
+    mel.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    log("반투명 유리 M_GrimEnv_GlassClear")
+    return m
+
+
 tex = import_textures()
 master = make_master(tex)
 mis = make_instances(master, tex)
+if TOWER2:
+    mis["GlassClear"] = make_glass_clear()
 if os.environ.get("GRIM_TOWER_SKIP_MESH") != "1":
     count = 0
     for name, src in sorted(kit_sources().items()):

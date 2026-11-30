@@ -54,6 +54,11 @@ if ($TowerOnly) { $Views = @(,$Views[0]) }
 if ($Tower -or $TowerOnly) {
 	$Views += ,@("towerhall", 1450, -150, 180, "")      # 1층 홀 — 동문 안에서 서쪽
 	$Views += ,@("toweryard", 4700, -600, 165, "")      # 앞마당에서 현관 · 탑 쪽
+	# 마법탑 2판(docs/art/tower-interior.md) — 위층은 여섯째 값 = 발 높이(월드 cm, 탑 바닥 4500 + 층 높이)
+	$Views += ,@("t2gallery", 705, 257, 200, "", 5200)  # 2층 회랑 — 아트리움 · 계단 · 건너편 회랑
+	$Views += ,@("t2greenhouse", -96, -1096, 85, "", 5650)  # 3층 온실 — 창 여섯 · 밭
+	$Views += ,@("t2room", 1150, 0, 180, "", 6100)      # 4층 내 방 1 — 방에서 회랑 쪽
+	$Views += ,@("t2obs", 600, -1039, 300, "", 7450)    # 관측층 고리 발코니 — 밖
 }
 
 # 같은 PC 에서 다른 언리얼 프로세스(다른 세션의 에디터 · 점검)가 돌면 GPU · CPU 를 나눠 써서 숫자가 흔들린다
@@ -88,7 +93,7 @@ if ($Only -ne "Net") {
 		foreach ($V in $Pending) {
 			$Name = $V[0]
 			if ($V[4]) { foreach ($Pre in ($V[4] -split ";")) { $Cmds += "Grim.At $T $Pre" } }
-			if ($Name -ne "creatures") { $Cmds += "Grim.Perf.Goto $($V[1]) $($V[2]) $($V[3]) -5 $($T + 1)" }
+			if ($Name -ne "creatures") { $Cmds += "Grim.Perf.Goto $($V[1]) $($V[2]) $($V[3]) -5 $($T + 1)$(if ($V.Count -gt 5) { " $($V[5])" })" }
 			# 생물 자리는 먼 곳으로 순간이동 + 소환이라 스트리밍 · 펼침이 더 걸린다
 			$S = $T + 1 + $(if ($Name -eq "creatures") { $Settle + 10 } else { $Settle })
 			$Cmds += "Grim.At $S CsvProfile Start"

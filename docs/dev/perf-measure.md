@@ -48,7 +48,7 @@ powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\after -Compare Saved
 
 | 명령 | 하는 일 |
 |---|---|
-| `Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초]` | 로컬 폰을 그 XY 땅 위로 옮기고 그쪽을 보게 한다 |
+| `Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]` | 로컬 폰을 그 XY 땅 위로 옮기고 그쪽을 보게 한다. 여섯째 인자(월드 cm)를 주면 땅 대신 그 높이에 세운다 — 마법탑 위층처럼 랜드스케이프가 아닌 바닥(`measure.ps1 -TowerOnly` 의 `t2gallery` · `t2greenhouse` · `t2room` · `t2obs`) |
 | `Grim.Perf.Sample <이름> <초> [지연초]` | 프레임 · 게임 · 렌더 · RHI · GPU ms, p95, 끊김(33 ms 초과) 수, 드로 콜, 메모리, 액터 · 생물 · 글씨 수를 `GrimPerf\|` 한 줄로 |
 | `Grim.Perf.Net <이름> <초> [지연초]` | 연결당 받음 · 보냄 kB/s, 패킷/s, 복제 객체 수를 `GrimPerfNet\|` 한 줄로 |
 

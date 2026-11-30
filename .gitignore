@@ -80,3 +80,6 @@ __pycache__/
 !/Content/__ExternalActors__/Grimoire/
 /Content/__ExternalObjects__/*
 !/Content/__ExternalObjects__/Grimoire/
+
+# Tripo 원본 다운로드(소품 하나 150 MB — 블렌더로 20만 면 줄인 SM_*.glb 만 올린다. 원본은 Tripo Studio 내 자산에서 다시 받는다)
+art/env/tower-yard-*/tripo/*_raw.glb

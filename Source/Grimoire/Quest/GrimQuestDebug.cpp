@@ -182,7 +182,8 @@ namespace GrimQuestDebugLocal // 유니티 빌드에서 다른 디버그 파일�
 						continue;
 					}
 					FVector Location = Target->GetActorLocation() + Target->GetActorForwardVector() * Distance + FVector(0.f, 80.f * Index, 0.f);
-					Location.Z = Pawn->GetActorLocation().Z;
+					// 높이는 대상 기준(+1 m, 떨어져 선다) — 폰 높이를 쓰면 언덕 많은 L_OpenBeta 에서 낮은 곳(사냥꾼 거점)에 갔다 오며 탑 바닥 밑에 놓였다(2026-11-30)
+					Location.Z = Target->GetActorLocation().Z + 100.f;
 					Pawn->SetActorLocation(Location, false, nullptr, ETeleportType::TeleportPhysics);
 					PlayerController->ClientSetLocation(Location, (Target->GetActorLocation() - Location).Rotation());
 					UE_LOG(LogGrimQuest, Display, TEXT("[Server] Teleport %s → %s 곁 %s"), *Pawn->GetName(), *Target->GetName(), *Location.ToCompactString());

@@ -32,6 +32,7 @@ FLOORS = [
     ("OBS", 29.5, 5.0, "관측층"),
 ]
 FLOOR_Z = {f[0]: f[1] for f in FLOORS}
+F1_RAISE = 0.08         # 1층 바닥을 땅(랜드스케이프)보다 조금 올린다 — 탑 평지가 몇 cm 울퉁불퉁해 풀 땅이 바닥 위로 비쳤다
 FLOOR_H = {f[0]: f[2] for f in FLOORS}
 ROOF_Z = 34.5            # 관측층 지붕 처마(그 위 낮은 돔 · 혼천의)
 OBS_GLASS_R = 9.6        # 관측층 유리벽 반지름(바깥은 고리 발코니) — 탑 몸보다 좁아 꼭대기가 뾰족해 보인다
@@ -69,7 +70,7 @@ ROOMS = [
     dict(floor="F1", id="Library", ko="서고", a0=165, a1=235, door=dict(at=200, w=1.8), windows=[180, 200, 220], use="책 읽기(스킬북 진열 — 공부)", dress="키 큰 책장 고리 · 읽기 탁자 · 사다리 · 촛대"),
     dict(floor="F1", id="TrialRoom", ko="수련실 · 시험의 방", a0=235, a1=345, door=dict(at=290, w=2.4), windows=[250, 270, 310, 330], combat=True, use="과녁(Tut_TrainingTarget) · 승급 시험(Trial2 · Trial3)", dress="과녁 · 받침대 · 룬 바닥 · 그을린 벽"),
     # 2층(z 7)
-    dict(floor="F2", id="Lounge", ko="전망 휴게실", a0=-15, a1=15, door=dict(at=0, w=2.0), windows=[], balcony=0, use="쉬기 · 앞마당 내려다보기(발코니)", dress="안락의자 · 낮은 탁자 · 화분"),
+    dict(floor="F2", id="Lounge", ko="전망 휴게실", a0=-15, a1=15, door=dict(at=0, w=2.0), windows=[-8, 8], use="쉬기 · 현관 지붕 너머 앞마당 내려다보기(창 — 발코니는 현관 지붕과 겹쳐 뺐다)", dress="안락의자 · 낮은 탁자 · 화분"),
     dict(floor="F2", id="Storage", ko="저장고", a0=15, a1=60, door=dict(at=38, w=1.6), windows=[38], use="보관(저장고 상자 × 3)", dress="상자 · 선반 · 자루 · 술통"),
     dict(floor="F2", id="Study", ko="공부방", a0=60, a1=130, door=dict(at=95, w=1.8), windows=[75, 115], balcony=95, links=[130], use="공부(책상 · 칠판 — 스킬북 읽기 자리)", dress="책상 줄 · 칠판 · 지구의 · 책 더미"),
     dict(floor="F2", id="LibraryUpper", ko="서고 위층", a0=130, a1=250, door=dict(at=190, w=1.8), windows=[150, 175, 205, 230], use="책 읽기 · 숨은 구석(책장 사이 보상 자리)", dress="책장 · 읽기 의자 · 사다리 · 쌓인 두루마리"),

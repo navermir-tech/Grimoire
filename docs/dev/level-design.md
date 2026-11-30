@@ -666,3 +666,13 @@
 - **뺀 것**(되돌리기 `GRIM_TOWER_ART_REVERT=1`, 목록 `Scripts/Tutorial/tower_art_removed.json`): 탑 그레이박스 도형 전부(`TowerSite/Tower` 폴더 — 벽 · 지붕 · 원통 · 원뿔 · 소품 상자), 앞마당 원뿔 나무 10(`TowerSite/Meadow/Trees`), 쉼터 상자 5, 모닥불 돌 3 · 양초 받침 2, 석등 줄 상자 18(`LevelDress/Sections/YardLanterns`), 화로 제단 · 돌무더기 POI 블록, 탑 둘레 62 m · 새 소품 둘레 3.5 m 안의 팩 폴리지 인스턴스 23(StyleHex 나무 1 · 덤불 3 · 꽃 4 · 풀포기 15). 한 메시를 폴리지 타입 여럿이 쓰는 것(길가 돌 · 돌담 돌 · 고사리 · 갈대 — `Wall_TowerRoad_W/E` 돌담 포함)은 파이썬에서 인스턴스가 어느 타입 것인지 가를 수 없어 **두었다**(지우고 다시 넣으면 다른 타입 인스턴스가 복사돼 돌릴 때마다 불어났다 — 고쳤다).
 - **새 C++**: `AGrimGrassExclusionVolume`(`Source/Grimoire/Environment/GrimGrassExclusionVolume.h`) — 상자 안에 랜드스케이프 풀이 나지 않는다(엔진 `ALandscapeProxy::AddExclusionBox`). 1층 · 현관 · 마당에 놓아 BUG-010(방 안 풀)을 고쳤다.
 - **결과 · 성능**: [QA — 레벨 아트](../qa/level-art#마법탑-구역-아트-시범-2026-11-18) QA-LVL-049~057.
+
+## 13. 마법탑 2판 — 들어가 사는 큰 탑 (2026-11-30)
+
+Q180 답(사용자): 「탑을 콘셉처럼 가늘게 하지 않고 플레이어가 다 들어가고 안을 확인하고 탐험할 수 있어야해 … 실내 꾸밈요소 + 실제 생활 및 활동 가능해야함」 → 1판(둥근 기단 + 네모 1층 방)을 걷고 **지름 33 m · 6층 + 관측층**의 속이 빈 탑을 지었다. 설계 · 평면도 · 방 기능은 [마법탑 실내 레벨 디자인](../art/tower-interior), 확인은 [QA — 레벨 아트](../qa/level-art#마법탑-2판-—-들어가-사는-큰-탑-2026-11-30).
+
+- **자료 한 곳**: `Scripts/Tutorial/tower2_plan.py`(크기 · 층 · 방 · 창 · 발코니 · 계단 · 게임 액터 자리 · 시설). 블렌더 키트(`art/tools/tower_kit/kit_tower2.py`) · 배치(`Scripts/Tutorial/tower2_apply.py`) · 평면도 그림(`tower2_draw_plans.py`)이 같이 읽는다.
+- **순서**: `blender_tower_kit.py -- art/env/tower2-kit tower2` → `tower_art_import.py`(`GRIM_TOWER2=1`) → `tower_art_dress.py`(그레이박스 숨김 · 앞마당 · 석등 · POI — 1판 탑 몸 · 실내는 이제 안 짓는다, 다시 보려면 `GRIM_TOWER_ART_V1=1`) → `tower2_apply.py`.
+- **게임 액터는 옮기기만**(태그 · 라벨 그대로 — 퀘스트 표 손대지 않음). 처음 자리는 `Scripts/Tutorial/tower2_moved.json`, 되돌리기 `GRIM_TOWER2_REVERT=1`. 1판 그레이박스(`TowerSite/Tower`)는 숨긴 채 충돌도 끈다(태그 `Tower2Off`).
+- **시작 자리가 바뀌었다**: PlayerStart (−150, 800) → (−109, 1245)(새 시작 방, 1층 북). `check_openbeta.ps1` 「시작 자리에 섬」 줄도 새 자리로.
+- **함정**: 커맨드렛에서 액터를 옮기기만 하면(`set_actor_location`) 패키지가 더러워지지 않아 **저장되지 않는다** — 옮기기 전에 `actor.modify()`. 탑 평지 땅이 몇 cm 울퉁불퉁해 1층 바닥이 땅과 같은 높이면 풀 땅이 비친다 — 1층 바닥을 8 cm 올렸다(`F1_RAISE`). 2층 정문 위 발코니는 현관 지붕과 겹쳐 뺐다.

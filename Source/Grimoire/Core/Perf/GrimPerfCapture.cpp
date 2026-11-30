@@ -1,5 +1,5 @@
 // 성능 측정 콘솔 명령(개발 빌드) — docs/systems/performance.md 「측정」, Scripts/Perf/measure.ps1 이 -ExecCmds 로 부른다.
-//   Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초]  로컬 폰을 그 XY 땅 위로 옮기고 그 방향을 보게 한다(뷰는 폰 카메라 — 실제 플레이 화면)
+//   Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]  로컬 폰을 그 XY 땅(또는 Z) 위로 옮기고 그 방향을 보게 한다(뷰는 폰 카메라 — 실제 플레이 화면)
 //   Grim.Perf.Sample <이름> <초> [지연초]          그동안의 프레임 · 게임 · 렌더 · RHI · GPU 시간, 드로 콜, 메모리를 한 줄(GrimPerf|)로 로그
 //   Grim.Perf.Net <이름> <초> [지연초]             그동안의 연결별 주고받은 바이트 · 패킷(초당), 복제 객체 수를 한 줄(GrimPerfNet|)로 로그
 // 줄 형식은 「키=값」 을 | 로 이은 것 — 요약 스크립트(Scripts/Perf/summarize.ps1)가 그대로 표로 옮긴다.
@@ -256,12 +256,15 @@ namespace GrimPerfLocal
 	{
 		if (Args.Num() < 3)
 		{
-			UE_LOG(LogGrimPerf, Warning, TEXT("사용: Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초]"));
+			UE_LOG(LogGrimPerf, Warning, TEXT("사용: Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]"));
 			return;
 		}
 		const FVector2D XY(FCString::Atof(*Args[0]), FCString::Atof(*Args[1]));
 		const FRotator Rotation(ParseFloatArg(Args, 3, -5.f), FCString::Atof(*Args[2]), 0.f);
-		RunLater(ParseFloatArg(Args, 4, 0.f), [XY, Rotation]()
+		// 여섯째 인자 = 발 높이(월드 cm) — 탑 위층처럼 랜드스케이프가 아닌 바닥에 세울 때(docs/art/tower-interior.md)
+		const bool bFixedZ = Args.Num() >= 6;
+		const double FixedZ = bFixedZ ? FCString::Atod(*Args[5]) : 0.0;
+		RunLater(ParseFloatArg(Args, 4, 0.f), [XY, Rotation, bFixedZ, FixedZ]()
 		{
 			UWorld* World = FindGameWorld();
 			APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
@@ -272,9 +275,9 @@ namespace GrimPerfLocal
 				return;
 			}
 			// 랜드스케이프 높이 — 나무 · 그레이박스에 맞으면 빼고 다시 쏜다
-			double GroundZ = Pawn->GetActorLocation().Z;
+			double GroundZ = bFixedZ ? FixedZ : Pawn->GetActorLocation().Z;
 			FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimPerfGoto), true, Pawn);
-			for (int32 Attempt = 0; Attempt < 16; ++Attempt)
+			for (int32 Attempt = 0; Attempt < (bFixedZ ? 0 : 16); ++Attempt)
 			{
 				FHitResult Hit;
 				if (!World->LineTraceSingleByChannel(Hit, FVector(XY.X, XY.Y, 100000.0), FVector(XY.X, XY.Y, -100000.0), ECC_Visibility, Params))

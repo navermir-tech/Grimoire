@@ -15,7 +15,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 UV_M = 2.0
-MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune"]
+MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear"]   # GlassClear = 반투명(창 너머가 보인다, 2판)
 DIRECT_COLOR = {"Leaf", "Cloth"}
 
 
@@ -29,6 +29,7 @@ def ensure_materials():
                 "Brass": (0.85, 0.65, 0.30, 1), "Iron": (0.15, 0.15, 0.16, 1), "Glass": (0.20, 0.24, 0.30, 1),
                 "Cloth": (0.6, 0.6, 0.6, 1), "Banner": (0.12, 0.15, 0.40, 1), "Rug": (0.15, 0.17, 0.38, 1),
                 "Leaf": (0.25, 0.45, 0.20, 1), "Soil": (0.22, 0.16, 0.11, 1), "Rune": (0.85, 0.65, 0.30, 1),
+                "GlassClear": (0.55, 0.62, 0.70, 1),
             }[name]
 
 

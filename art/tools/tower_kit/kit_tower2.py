@@ -158,7 +158,7 @@ def build_shell(fid):
         w, spring, sill = win_spec(fid, kind)
         z = z0 + sill
         r = P.r_out(z + 1.0)
-        KE.window(kit, pol(r, a, z), kind, w, spring if spring else 1.5, depth=depth * 0.45)
+        KE.window(kit, pol(r, a, z), kind, w, spring if spring else 1.5, depth=depth * 0.45, glass="GlassClear")
     for a in balconies(fid):
         r = P.r_out(z0 + 1.0)
         door_frame(kit, pol(r, a, z0), BDOOR["w"], BDOOR["spring"], depth)
@@ -218,8 +218,8 @@ def build_floor(fid):
     z = floor_z(fid)
     ri = P.r_in(z + 0.5) + 0.12
     if fid == "F1":
-        kit.add(cylinder(P.r_out(0) - 0.2, 0.3, 96), T(0, 0, -0.3), "Flagstone", uv_scale=0.8)
-        kit.add(ring_band(P.GALLERY_R + 0.3, P.GALLERY_R + 0.45, 0.0, 0.02, 96), T(), "Brass")        # 대홀 가장자리 놋쇠 띠
+        kit.add(cylinder(P.r_out(0) - 0.2, 0.3 + P.F1_RAISE, 96), T(0, 0, -0.3), "Flagstone", uv_scale=0.8)
+        kit.add(ring_band(P.GALLERY_R + 0.3, P.GALLERY_R + 0.45, P.F1_RAISE, P.F1_RAISE + 0.02, 96), T(), "Brass")        # 대홀 가장자리 놋쇠 띠
         return kit.build()
     if fid == "OBS":
         hole = obs_stair_hole()
@@ -229,7 +229,7 @@ def build_floor(fid):
                 if r0 >= P.STAIR_R0 - 1e-3 and r1 <= P.STAIR_R1 + 0.11 and in_arc((a0 + a1) / 2, hole):
                     continue
                 kit.add(sector(r0, r1, a0, a1, z - P.SLAB_T, z, 5.0), T(), mat)
-        kit.add(cylinder(3.02, 0.06, 64), T(0, 0, z - 0.12), "Glass")                     # 아트리움 위 유리 천창
+        kit.add(cylinder(3.02, 0.06, 64), T(0, 0, z - 0.12), "GlassClear")                     # 아트리움 위 유리 천창
         kit.add(torus(3.05, 0.08, 64, 8), T(0, 0, z - 0.02), "Brass", smooth=True)
         for k in range(8):
             kit.add(box(6.0, 0.08, 0.1), T(0, 0, z - 0.06) @ R(22.5 * k), "Brass")
@@ -379,7 +379,7 @@ def build_obs():
         mid = (a0 + a1) / 2
         door = any(abs(((mid - d) + 180) % 360 - 180) < 3.0 for d in OBS_DOORS)
         zb = z0 + (2.6 if door else 0.4)
-        kit.add(sector(rg - 0.03, rg + 0.03, a0, a1, zb, zt, 5.0), T(), "Glass")
+        kit.add(sector(rg - 0.03, rg + 0.03, a0, a1, zb, zt, 5.0), T(), "GlassClear")
         if not door:
             kit.add(sector(rg - 0.18, rg + 0.18, a0, a1, z0, z0 + 0.4, 5.0), T(), "Stone")
     for zz in (z0 + 2.6, z0 + 4.0):
@@ -428,7 +428,7 @@ def build_turret():
     ops = [KE.win_opening(math.radians(a), z, "round", 0.8) for a, z in ((30, 26.0), (-60, 30.0), (100, 33.0))]
     ashlar_ring_at(kit, C, lambda z: rad, t["z0"] + 1.2, t["z1"], 0.5, ops)
     for a, z in ((30, 26.0), (-60, 30.0), (100, 33.0)):
-        KE.window(kit, C @ polar(rad, math.radians(a), z), "round", 0.8, depth=0.25)
+        KE.window(kit, C @ polar(rad, math.radians(a), z), "round", 0.8, depth=0.25)   # 망루는 들어가지 않으니 빛나는 유리
     # 받침(까치발 원뿔)
     kit.add(lathe([(0.0, t["z0"]), (rad * 0.4, t["z0"]), (rad + 0.1, t["z0"] + 1.2), (0.0, t["z0"] + 1.2)], 32), C, "Stone")
     # 원뿔 지붕 · 놋쇠 띠 · 첨탑
@@ -474,7 +474,7 @@ def build_armillary():
 def build_hall_orb():
     """대홀 아트리움에 매달린 빛 구 — 탑 안의 첫 랜드마크(어느 층 회랑에서도 보인다)"""
     kit = Kit("SM_Tower2_HallOrb")
-    cz = 15.5
+    cz = 16.5
     kit.add(sphere(1.3, 32, 18), T(0, 0, cz), "Glass", smooth=True)
     for (rx, rz_) in ((0, 0), (90, 0), (90, 90), (35, 45)):
         kit.add(torus(1.75, 0.06, 64, 8), T(0, 0, cz) @ R(rz_, rx), "Brass", smooth=True)
@@ -508,7 +508,7 @@ def build_collision(fid):
     zw = z1 - P.SLAB_T
     # 바닥
     if fid == "F1":
-        kit.add(prism(ccw([xy(P.r_out(0) - 0.2, 360.0 * i / 64) for i in range(64)]), -0.3, 0.0), T(), "Stone")
+        kit.add(prism(ccw([xy(P.r_out(0) - 0.2, 360.0 * i / 64) for i in range(64)]), -0.3, P.F1_RAISE), T(), "Stone")
     else:
         for k in range(60):
             kit.add(sector(P.ATRIUM_R, P.r_in(z0 + 0.5) + 0.1, 6.0 * k, 6.0 * (k + 1), z0 - P.SLAB_T, z0, 6.0), T(), "Stone")
@@ -636,4 +636,103 @@ def build_all():
             objs += [build_shell(fid), build_walls(fid)]
         objs += [build_floor(fid), build_collision(fid)]
     objs += [build_stair(), build_obs(), build_turret(), build_armillary(), build_hall_orb(), build_porch(), build_collision_porch()]
-    return objs
+    return objs + build_props()
+
+
+# ─────────────── 실내 가구(키트) — 팩에 없는 것만 ───────────────
+
+BED_COLORS = {"Red": (0.55, 0.12, 0.10), "Blue": (0.12, 0.20, 0.50), "Green": (0.16, 0.36, 0.16), "Gold": (0.62, 0.46, 0.14)}
+
+
+def build_bed(color_name):
+    """견습생 침대(1 × 2.1 m) — 나무 틀 · 매트 · 이불(방 색) · 베개"""
+    kit = Kit(f"SM_Tower2_Bed_{color_name}")
+    c = BED_COLORS[color_name]
+    for x in (-1.0, 1.0):
+        for y in (-0.48, 0.48):
+            kit.add(box(0.09, 0.09, 0.55 if x < 0 else 0.95, center_z=False), T(x, y, 0), "Wood")
+    kit.add(box(2.1, 1.0, 0.12), T(0, 0, 0.32), "Wood")
+    kit.add(box(0.05, 1.0, 0.55), T(1.02, 0, 0.68), "Wood")
+    kit.add(box(2.0, 0.92, 0.16, bevel=0.04), T(0, 0, 0.46), "Cloth", color=(0.85, 0.82, 0.74))
+    kit.add(box(1.4, 0.98, 0.08, bevel=0.03), T(-0.32, 0, 0.56), "Cloth", color=c)
+    kit.add(box(0.36, 0.7, 0.14, bevel=0.06), T(0.74, 0, 0.6), "Cloth", color=(0.92, 0.9, 0.84))
+    return kit.build()
+
+
+def build_long_table():
+    """식당 긴 식탁(4 × 1 m) + 긴 의자 둘"""
+    kit = Kit("SM_Tower2_LongTable")
+    kit.add(box(4.0, 1.0, 0.08, bevel=0.015), T(0, 0, 0.78), "Wood")
+    for x in (-1.7, 1.7):
+        kit.add(box(0.12, 0.8, 0.74, center_z=False), T(x, 0, 0), "Wood")
+    kit.add(box(3.4, 0.08, 0.08), T(0, 0, 0.2), "Wood")
+    for y in (-0.8, 0.8):
+        kit.add(box(3.6, 0.34, 0.06), T(0, y, 0.46), "Wood")
+        for x in (-1.5, 1.5):
+            kit.add(box(0.08, 0.3, 0.43, center_z=False), T(x, y, 0), "Wood")
+    return kit.build()
+
+
+def build_telescope():
+    """관측실 큰 망원경 — 놋쇠 통 · 받침 세발"""
+    kit = Kit("SM_Tower2_Telescope")
+    for k in range(3):
+        a = 120 * k
+        kit.add(box(0.07, 0.07, 1.5), T(0, 0, 0.7) @ R(a) @ R(0, 0, 18) @ T(0.25, 0, 0), "Wood")
+    kit.add(sphere(0.12, 12, 8), T(0, 0, 1.45), "Brass", smooth=True)
+    M = T(0, 0, 1.5) @ R(0, 0, -35)
+    kit.add(cylinder(0.16, 2.4, 24, radius_top=0.1, center_z=True), M @ R(0, 90), "Brass", smooth=True)
+    for x in (-1.0, 0.0, 0.9):
+        kit.add(torus(0.17 - x * 0.03, 0.02, 24, 6), M @ T(x, 0, 0) @ R(0, 90), "Brass", smooth=True)
+    kit.add(cylinder(0.05, 0.3, 12, center_z=True), M @ T(-1.3, 0, 0) @ R(0, 90), "Iron")
+    return kit.build()
+
+
+def build_chalkboard():
+    kit = Kit("SM_Tower2_Chalkboard")
+    kit.add(box(0.06, 2.4, 1.3), T(0, 0, 1.45), "Iron")
+    kit.add(box(0.08, 2.55, 0.08), T(0.01, 0, 2.12), "Wood")
+    kit.add(box(0.08, 2.55, 0.08), T(0.01, 0, 0.78), "Wood")
+    for y in (-1.2, 1.2):
+        kit.add(box(0.08, 0.08, 2.2, center_z=False), T(0.01, y, 0), "Wood")
+    kit.add(box(0.12, 2.4, 0.04), T(0.08, 0, 0.8), "Wood")
+    return kit.build()
+
+
+def build_sofa():
+    kit = Kit("SM_Tower2_Sofa")
+    c = (0.42, 0.14, 0.12)
+    kit.add(box(0.9, 2.2, 0.42, bevel=0.05), T(0, 0, 0.21), "Cloth", color=c)
+    kit.add(box(0.25, 2.2, 0.55, bevel=0.06), T(-0.35, 0, 0.66), "Cloth", color=c)
+    for y in (-1.0, 1.0):
+        kit.add(box(0.9, 0.2, 0.3, bevel=0.05), T(0, y, 0.55), "Cloth", color=c)
+    for x in (-0.38, 0.38):
+        for y in (-1.0, 1.0):
+            kit.add(box(0.07, 0.07, 0.08, center_z=False), T(x, y, -0.08), "Wood")
+    return kit.build()
+
+
+def build_wardrobe():
+    kit = Kit("SM_Tower2_Wardrobe")
+    kit.add(box(0.6, 1.2, 2.1, bevel=0.02, center_z=False), T(0, 0, 0.05), "Wood")
+    kit.add(box(0.04, 0.02, 1.9, center_z=False), T(0.31, 0, 0.15), "WoodInk")
+    for y in (-0.08, 0.08):
+        kit.add(sphere(0.035, 8, 6), T(0.33, y, 1.1), "Brass", smooth=True)
+    kit.add(box(0.66, 1.26, 0.08), T(0, 0, 2.17), "Wood")
+    return kit.build()
+
+
+def build_chains():
+    """봉인실 문 사슬 — 고리 열여섯 X 자"""
+    kit = Kit("SM_Tower2_SealChains")
+    for sgn in (-1, 1):
+        for i in range(16):
+            t = i / 15
+            y, z = sgn * (-0.9 + 1.8 * t), 0.2 + 2.2 * t
+            kit.add(torus(0.08, 0.018, 12, 6), T(0, y, z) @ R(0, 90 if i % 2 else 0, 35 * sgn), "Iron", smooth=True)
+    kit.add(sphere(0.18, 16, 10), T(0.02, 0, 1.3), "Rune", smooth=True)
+    return kit.build()
+
+
+def build_props():
+    return [*(build_bed(c) for c in BED_COLORS), build_long_table(), build_telescope(), build_chalkboard(), build_sofa(), build_wardrobe(), build_chains()]

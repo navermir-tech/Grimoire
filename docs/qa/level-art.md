@@ -269,3 +269,26 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower-after -Only Render -Settl
 | QA-LVL-056 | R16 | 성능 예산 안 — 특히 탑 문 앞 · 홀 · 앞마당 | ① `measure.ps1 -Tower` 전(`tower-before`) · 후(`tower-after`) | QA-PRF 예산 안, 문 앞 자리 GPU · 드로 콜 증가가 작다 | ✅ 11-18 — 문 앞 GPU 4.34 → 4.95 ms · 홀 4.67 → 4.88 · 마당 4.42 → 5.19, 렌더 스레드 ≤ 6.2, 드로 콜 ≤ 1,512(홀 · 마당 +900 ~ 1,000 — 다음 줄일 곳). 모두 예산 안 | [아트 시범 「성능」](../art/tower-art#성능) |
 | QA-LVL-057 | — | 자동화 테스트 전체 통과 | ② `Scripts/QA/run_all.ps1` | 자동화 모두 통과(알려진 BUG 만) | ✅ 11-18 — 자동화 189/189. FAIL 셋(creatures · storage · taming)은 이 브랜치가 건드리지 않은 `L_M1_Sandbox` 2인 스크립트 — creatures · storage 는 혼자 다시 돌려 PASS, taming 은 알려진 BUG-007 | `Saved/QA/summary.txt` |
 | QA-LVL-058 | R08 | 시작 자리(PlayerStart)를 막는 충돌이 덮지 않아 게임을 켜면 탑 시작 방에 선다 · 탑 아트 메시는 충돌 없음(막는 건 숨긴 그레이박스 · `TA_Block_*`) — [BUG-013](./bugs) | ② `check_openbeta.ps1`(「시작 자리 PlayerStart 를 씀」 · 「시작 자리에 섬」 두 줄 — 첫 탐침 플레이어가 (−150, 800) 3 m 안, 아래에 땅) · 게임 안 캡슐 트레이스(시작 방 8 방향 · 몸통 바깥 12 방향) · ③ `shoot_qa.ps1 -Set Zones` | 로그에 `FindPlayerStart: PATHS NOT DEFINED` 없음, 시작 방 벽(숨긴 그레이박스)이 2 ~ 7 m 에서 막고 몸통은 `TA_Block_Drum_*` 가 반지름 약 21 m 에서 막되 정문은 열림, 배너 그림 배경이 탑 시작 방 | ✅ 11-19 — 탑 아트 메시 232 개를 충돌 프로필 `NoCollision` 으로(`Scripts/Tutorial/tower_art_fix_collision.py`, 막는 상자 64 그대로). 플레이어 (−150, 800, 4598) · 땅 4500. 시작 방 트레이스 196 ~ 696 cm(`Wall_Start*` · `Wall_North` · `Wall_HallNorth`), 몸통 11 방향 `TA_Block_Drum_*`, 0° 는 정문을 지나 홀의 스승까지. `check_openbeta` · `check_tutorial` PASS | `Saved/TerrainCheck/openbeta.log` · [QA-ZON-008](./world-zones) 그림 |
+
+## 마법탑 2판 — 들어가 사는 큰 탑 (2026-11-30)
+
+무엇을 어디에: [마법탑 실내 레벨 디자인](../art/tower-interior) · [레벨 디자인 「13」](../dev/level-design#_13-마법탑-2판-—-들어가-사는-큰-탑-2026-11-30). 브랜치 `claude/tower-artstyle-3be908`.
+
+```powershell
+powershell -File Scripts\QAun_all.ps1 -Only automation,tutorial,openbeta
+powershell -File Scripts\Tutorial\check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta -RunSeconds 170
+powershell -File Scripts\Terrain\shoot_openbeta.ps1 -Set tower2 -Tag b -RunSeconds 800
+powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -TowerOnly
+```
+
+| ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-LVL-059 | R08 | 탑 안으로 걸어 들어가 층을 오르내린다 — 바닥 · 벽 · 계단 비탈 · 난간 충돌이 있고 보이는 메시는 충돌 없음 | ② `tower2_apply.py` 로그(충돌 메시 7 · 막는 상자 54) · ③ `t2-*` 그림 · `preview_tower2_collision.png` | 층마다 충돌 메시가 놓이고, 계단 비탈 · 층계참 · 회랑 난간이 이어진다 | ✅ 11-30 — 충돌 메시 7(층 6 + 관측층) + 현관, 막는 상자 54. 계단 비탈은 단 대신 26.6° 매끈한 면 | `Saved/…/tower2_apply.log` · `art/env/tower2-kit/preview_tower2_collision.png` |
+| QA-LVL-060 | R08 | 시작 자리 · 튜토리얼이 새 방에서 끝까지 돈다(게임 액터는 태그 그대로 옮김) | ② `check_openbeta.ps1` · `check_tutorial.ps1 -Map L_OpenBeta` · `run_all`(L_Tower) | 「시작 자리에 섬」(−109, 1245) · 튜토리얼 18 줄 PASS | ✅ 11-30 — openbeta PASS(시작 자리 (−109, 1245, 4606) 아래 땅 4508), 튜토리얼 L_OpenBeta PASS · L_Tower PASS. 처음엔 「사냥꾼 · 정화」 두 줄이 FAIL — 디버그 `Teleport` 가 폰 높이를 써 낮은 사냥꾼 거점에서 돌아오면 탑 바닥 밑에 놓였다(옛 자리에서도 같았다) → 대상 높이로 고침 | `Saved/QA/summary.txt` · `Saved/NetCheck/tutorial.log` |
+| QA-LVL-061 | — | 옮긴 게임 액터가 저장된다 | ② 맵을 다시 열어 `PlayerStart` · `Npc_Master` · `Tut_Stove` 자리 확인 | 새 자리 | ✅ 11-30 — 처음엔 옮긴 것이 저장되지 않았다(커맨드렛에서 `set_actor_location` 만으로는 패키지가 안 더러워짐) → `modify()` 뒤 PlayerStart (−109, 1245) · 스승 (250, −150) 확인 | 확인 스크립트 로그 |
+| QA-LVL-062 | — | 창으로 바깥이 보이고 발코니로 나간다 · 1층 바닥에 풀 땅이 비치지 않는다 | ③ `t2-room-b` · `t2-balcony-b` · `t2-library-b` · `t2-start-b` | 반투명 유리 너머 풍경, 발코니 난간 · 꽃 상자, 1층 바닥은 판석 | ✅ 11-30 — 처음 그림(`-a`)은 1층 바닥이 땅 높이라 풀 땅이 비쳐 바닥을 8 cm 올렸다. 2층 정문 위 발코니는 현관 지붕과 겹쳐 뺐다 | `docs/public/qa/t2-*-b.jpg` |
+| QA-LVL-063 | — | 방마다 기능 · 꾸밈이 읽힌다(콘셉트 · 1판과 견줌) | ③ `tower2-compare-*.jpg` · `t2-*-b.jpg` 를 직접 연다 | 대홀 · 아트리움 · 회랑 · 대계단이 한눈에, 방마다 정체성 소품 | ✅ 11-30 — 직접 봄. 아트리움 · 계단 · 관측실은 잘 읽힘. 콘셉트보다 장식(덩굴 · 큰 창 · 상들리에)이 적고 벽이 맨 마름돌이라 휑한 방이 있다(다음: 잎 카드 · 벽 장식) | `docs/public/qa/tower2-compare-*.jpg` |
+| QA-LVL-064 | R16 | 성능 예산 안 — 실내 여러 자리 | ① `measure.ps1 -TowerOnly`(전 `tripo-before`, 후 `tower2-after`) | GPU ≤ 7 · 렌더 ≤ 10 · 드로 콜 ≤ 2,000 | ✅ 11-30 — GPU 4.36 ~ 4.97 ms, 렌더 스레드 ≤ 6.46, 드로 콜 791 ~ 1,369(대홀 1,240 → 1,104) | `Saved/Perf/tower2-after/summary.md` |
+| QA-LVL-065 | — | Tripo 앞마당 소품 넷이 블렌더 대체를 바꾼다 | ② `tower_art_dress.py` 로그(SM_Tower_StoneLantern · Brazier · Well · Cairn) · ③ `t2-exterior-b` · `tripo-*.jpg` | Tripo 메시가 놓이고 크기가 시트와 맞다 | ✅ 11-30 — 넷 모두 Tripo(20만 면으로 줄임), 석등 180 · 화로 87(폭 2.6 m) · 우물 270 · 돌무더기 100 cm | `docs/public/qa/tripo-*.jpg` |
+| QA-LVL-066 | — | 자동화 테스트 통과 | ② `run_all -Only automation` | 모두 통과 | ✅ 11-30 — 209/209 | `Saved/QA/summary.txt` |
+
