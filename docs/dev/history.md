@@ -382,3 +382,10 @@
 - **함정**: 워크트리에서 Bash 로 다른 워크트리에 `cd` 하면 세션의 작업 폴더가 그쪽으로 바뀐다 — 다른 워크트리는 `git -C` 나 절대 경로로만 본다.
 - **함정 — 테스트 이름**: `Grimoire.Magic.CastSpeed` 와 `Grimoire.Magic.CastSpeed.Data` 를 함께 두면 앞의 것이 「묶음」 이름이 되어 **돌지 않는다**(Found 212 — 하나 빠짐). 잎 이름(`.Split`)으로 바꿨다. 새 테스트는 다른 테스트 이름의 앞부분이 되지 않게 짓는다.
 - **함정 — 헤드리스 게임이 시작에서 멈춤**: 다른 세션의 빌드가 `Build.bat` 뮤텍스를 쥐고 있으면 `UnrealEditor-Cmd -game` 이 시작할 때 부르는 UBT(ValidatePlatforms)가 기다려 시간표가 하나도 돌지 않는다 — 결과가 모두 FAIL 이면 로그 끝의 「Launching UnrealBuildTool」을 보고, 빌드가 없을 때 다시 돌린다.
+## 미니맵 · 큰 지도 Q167 ~ Q169 (2026-11-30)
+
+- **무엇을**: 사용자 답 Q167(오른쪽 아래 둥근 미니맵 · 지름 20 % · 가운데 화살표 · 제안대로) · Q168(땅 · 길 · 물은 처음부터 흐린 종이 지도, 이름 · 흥미지점 · 지물은 80 m 안을 지난 곳만, 사람별 세이브) · Q169(실내 · 던전 · 일행은 제안대로, 아이콘 고침 — NPC 연두 사람 · 사냥꾼 빨간 삼각형 · 선공 마법 생물 빨간 원 · 아닌 생물 하늘색 원, 생물 표시는 시험). ① 미니맵(카메라를 따라 돎 · 북쪽 N · 줌 · 아래 띠 구역 · 시각) ② 큰 지도(M — 휠 · 끌기 · 클릭 핀 · 가 본 구역 이름 · 경계 · 범례) ③ 마법탑 안은 층별 평면도(미니맵 · 큰 지도, 층 바꾸기) ④ 가 본 곳 · 핀은 서버가 정하고 플레이어 세이브(`World.Map`), 일행 위치는 서버가 1 초마다. [지도 · 미니맵 구현](../systems/map-minimap).
+- **어떻게**: 씬 캡처 대신 **구운 종이 지도 한 장** — `Scripts/UI/bake_world_map.py`(헤드리스 에디터)가 레이아웃을 지형 생성기로 돌려 `ExportParchmentMap`(양피지 · 옅은 음영 · 등고선 · 잉크 길 · 청록 물 · 숲 점)으로 굽는다. 표식 · 탑 층은 `Scripts/UI/make_map_data.py`(언리얼 없음)가 레이아웃 `Landmarks` · `Pois` 와 `tower2_plan.py` 에서 `OpenBeta.json` · `Tower_<층>.png` 를 만든다 — 탑 3판이 오면 이것만 다시 돌린다. 그림은 `.uasset` 이 아니라 `Content/Grimoire/Data/Map` 의 파일을 런타임에 읽어 밉 있는 텍스처로. 그리기는 위젯 블루프린트 · 머티리얼 없이 Slate `NativePaint` — 둥근 지도는 부채꼴 꼭짓점마다 돌린 UV(`MakeCustomVerts`), 아이콘 모양은 프로그램이 만든 64 px 그림을 물들인다. 실내 판정은 맵에 볼륨을 놓지 않고(`L_OpenBeta` 를 안 고침) 평면 자료의 원기둥 층으로. 아이콘은 각 기기가 자기에게 복제된 액터(생물 · NPC · 「지도 표시」 컴포넌트)를 읽기만 한다 — 사냥꾼이 아직 없어 적은 `UGrimMapMarkerComponent`(Kind = Enemy)를 다는 자리만 두고 시험 표식으로 확인.
+- **확인**: 자동화 `Grimoire.World.Map.*` 7 · `Grimoire.UI.Map.Shapes`, 2인 `Scripts/QA/net_check_map.ps1`, 화면 `Scripts/QA/shoot_qa.ps1 -Set Map` — [QA — 지도 · 미니맵](../qa/map). 새 미결 Q290 ~ Q294.
+- **함정**:
+  - 탑 평면(`tower2_plan.py`)의 「+X = 동쪽(정문)」은 평면 안의 이름이고, 배치는 평면 (x, y) 를 월드 (X, Y) 그대로 쓴다 — 월드 X 는 지도의 **북**이다. 층 그림은 위 = 평면 +x 로 그려야 미니맵과 맞는다(문서용 평면도 `tower2_draw_plans.py` 는 +x 를 오른쪽으로 그린다).

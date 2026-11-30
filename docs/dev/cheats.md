@@ -225,6 +225,7 @@
 | `Grim.Terrain.Walk <지연초> <걷는초> [Yaw]` · `Grim.Terrain.Probe [지연초]` | 걸려 보고 처음 · 끝 위치 로그 · 땅 높이 · 프록시 수 · 시간 · 날씨 로그 |
 | `Grim.DevLabels 0/1` · `Grim.DevLabels.MaxDistance <cm>` | (콘솔 변수) 떠 있는 개발 글씨 보이기 · 숨기는 거리(0 = 액터 값 250 m) |
 | `Grim.Zones Where` · `Dump` · `Reset` · `Show <구역> [1/0]` · `Reload` | 구역 이름 표시(Q130): 지금 자리의 구역 · (서버) 본 구역 · (서버) 본 구역을 잊어 「처음」 배너 다시 보기 · 배너만 띄우기 · 구역 표 다시 읽기. 지연은 `Grim.Zones.At <초> <명령…>` — [구역 이름 표시 — 콘솔](../systems/world-zones#콘솔-개발-빌드) |
+| `Grim.Map Where` · `Reveal [m]` · `RevealAll` · `Reset` · `Pin <U> <V>` · `Creatures 0/1` · `Zoom <단계>` · `North 1/0` · `Floor <실내> <층>` · `Span <m>` · `Spawn <Kind> <앞 m> [오른쪽 m] [이름]` · `Reload`, `Grim.UI.Map [0/1]` | 지도 · 미니맵(Q167 ~ Q169): 지도 좌표 · 실내 층 · 가 본 곳 · 아이콘 수, (서버) 둘레 · 전부 밝히기 · 잊기, 내 핀, 마법 생물 표시(시험) 끄기, 미니맵 줌 · 북쪽 고정, 큰 지도 층 지도 · 범위, 로컬 시험 표식(적 아이콘), 큰 지도 열기 — [지도 · 미니맵 구현 — 콘솔](../systems/map-minimap) |
 | `Grim.Online.Settings [0/1]` | 설정 화면을 연다(0 = 설정 탭, 1 = 크레딧 확인 탭). 메인 메뉴가 떠 있으면 그 설정, 아니면 Esc 메뉴의 설정 |
 | `Grim.DevLabels.Sections 0/1` | (콘솔 변수) 하늘에 떠 있는 **구역 이름**(레벨 디자인 2차 — 「마탑 곶」「봉화 언덕」 …)만 끄고 켜기. 기본 1. `Grim.DevLabels 0` 이면 이것도 숨는다. `MaxDistance` 덮어쓰기를 받지 않는다(구역 이름 4.5 km · 마탑 구간 소구역 이름 1.6 km 까지 보임). 출시 빌드는 늘 숨김 — [지형 — 하늘 구역 이름](../systems/terrain#하늘-구역-이름-레벨-디자인-2차) |
 
