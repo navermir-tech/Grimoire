@@ -57,9 +57,9 @@
 | `Source/Grimoire/Quest/` | 퀘스트 표 · 진행 · 추적 위젯 · 튜토리얼 소품(작물 밭 · 트리거) ([튜토리얼](./tutorial)) |
 | `Source/Grimoire/Factions/` | 마법탑 NPC · 대화 · 상점 · 전투 금지 볼륨 · 시험 표적. 사냥꾼은 계획 |
 | `Source/Grimoire/Online/` | 세션 · 접속 · 메뉴 게임 모드 · 이 PC 의 옵션 ([월드 · 멀티](./world-multiplayer#세션-·-접속-·-메뉴-m3-갈래-j)) |
-| `Source/Grimoire/World/` | 지형 생성 · 분석 · 표식 · 개발 글씨 · 이동 치트 `Grim.Go` ([지형](./terrain)). 던전 인스턴스는 계획 |
+| `Source/Grimoire/World/` | 지형 생성 · 분석 · 표식 · 개발 글씨 · 이동 치트 `Grim.Go` ([지형](./terrain)), 구역 이름 ([구역](./world-zones)), 지도 자료 · 가 본 곳 · 핀 ([지도 · 미니맵](./map-minimap)). 던전 인스턴스는 계획 |
 | `Source/Grimoire/Save/` | 세이브 서브시스템 · 파일 · 레코드 · 플레이어 id |
-| `Source/Grimoire/UI/` | HUD · 그리모어 화면 · 레벨 · 성장 트리 · 메뉴 위젯 (C++ UMG — 위젯 블루프린트 없음) |
+| `Source/Grimoire/UI/` | HUD · 미니맵 · 큰 지도 · 그리모어 화면 · 레벨 · 성장 트리 · 메뉴 위젯 (C++ UMG · Slate — 위젯 블루프린트 없음) |
 | (계획) `Base` | 거점 · 건축 · 농사 · 생산 — M4 에 새 폴더로 ([건축](./building)). 인벤토리는 `Items/` 에 먼저 생겼다 |
 
 클래스 접두는 `Grim` (예: `AGrimWand`, `UGrimSpellDefinition`).
@@ -133,5 +133,6 @@
 - [레벨 · 성장 트리](./progression) · [마법탑 튜토리얼](./tutorial) · [커스터마이징](./customization) · [지형](./terrain)
 - [초원 꾸밈 · 작은 흥미지점](./meadow-dressing) — 반응 소품 공통 액터 · 채집 셀 관리자 · 배치
 - [건축 · 농사 · 생산](./building) — 거점 · 조각 건축 · 작물 · 생산 대기열 · 인벤토리
+- [지도 · 미니맵 구현](./map-minimap) — 구운 종이 지도 · 미니맵 · 큰 지도 · 탑 층 지도 · 가 본 곳 · 핀
 - [월드 · 멀티플레이 · 세이브](./world-multiplayer) — World Partition, 인스턴스 던전, 리슨/전용 서버, 세이브
 - [성능 예산](./performance) · [로드맵 · 리스크](./roadmap)

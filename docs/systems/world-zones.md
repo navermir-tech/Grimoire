@@ -73,7 +73,9 @@ UGrimZoneSubsystem(월드, 서버) ──0.5 초마다──▶ UGrimZoneDiscove
 - 본 구역 목록은 소유 클라이언트에게만 복제(`COND_OwnerOnly`, `OnDiscoveredChanged`) — 나중 지도 · 미니맵의 「가 본 곳」.
 - 기후 지역 첫 방문 경험치(`UGrimLevelComponent`, `Progression.Level` 의 「발견한 지역」)와는 다른 것이다 — 기후 지역은 날씨 · 체온용 볼륨, 이것은 이름 붙은 장소. 구역 첫 진입에 경험치를 줄지는 미결(Q195).
 
-### 미니맵 · 큰 지도가 쓸 조회 (`UGrimZoneSubsystem`, 블루프린트)
+### 미니맵 · 큰 지도가 쓰는 조회 (`UGrimZoneSubsystem`, 블루프린트)
+
+[지도 · 미니맵](./map-minimap)(2026-11-30)이 아래 띠의 구역 이름(`FindZonesAt`)과 큰 지도의 가 본 구역 이름 · 경계(`GetDiscovered` · `GetZone`)에 쓴다.
 
 | 함수 | 돌려주는 것 |
 |---|---|
