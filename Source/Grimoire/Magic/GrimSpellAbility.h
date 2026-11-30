@@ -78,18 +78,24 @@ public:
 	/** 완드 보정 · 숙련도 배율(Q26)까지 넣은 마나 비용. */
 	static float GetEffectiveManaCost(const UGrimSpellDefinition* Definition, const AGrimWand* Wand, float ProficiencyMultiplier = 1.f);
 
-	/** 완드 보정 · 숙련도 배율(Q26)까지 넣은 쿨다운(초). */
-	static float GetEffectiveCooldown(const UGrimSpellDefinition* Definition, const AGrimWand* Wand, float ProficiencyMultiplier = 1.f);
+	/** 숙련도 배율(Q26)까지 넣은 쿨다운(초). 쿨다운을 줄이는 것은 숙련도뿐 — 완드 · 생존의 시전 속도는 걸리지 않는다(Q166). */
+	static float GetEffectiveCooldown(const UGrimSpellDefinition* Definition, float ProficiencyMultiplier = 1.f);
 
 	/**
-	 * 시전자 배율(마나 · 쿨다운) = 숙련도(마법서) × 생존 상태(어트리뷰트 ManaCostScale · CastSpeedScale — 이름으로 읽고 없으면 1).
-	 * 추위 · 피곤함은 시전을 느리게(쿨다운 ÷ CastSpeedScale), 더위는 마나를 더(× ManaCostScale). 어트리뷰트 이름은 UGrimSpellbookSettings.
+	 * 시전자 배율(마나 · 쿨다운) = 숙련도(마법서) × 생존 상태(마나만 — 어트리뷰트 ManaCostScale, 이름으로 읽고 없으면 1) × 격 차이(마나).
+	 * 쿨다운 배율은 숙련도 그대로다(Q166). 시전 속도는 GetCasterCastSpeed — 시전 시간에만 걸린다.
 	 */
 	static FGrimProficiencyMultipliers GetCasterMultipliers(const UGrimSpellDefinition* Definition, const UAbilitySystemComponent* ASC);
 
 	/**
-	 * 시전 시간(정의의 CastWindup). 지침(피곤함 50 이상 — Q132)이면 시전 시간이 있는 마법만 늘어난다(즉발 · 쿨다운은 그대로).
-	 * 서버 · 시전자 클라이언트가 같은 값을 쓴다(피곤함 어트리뷰트는 복제된다).
+	 * 시전자의 시전 속도(1 = 그대로, 클수록 빠름) = 완드 CastSpeed × 어트리뷰트 CastSpeedScale(추위 「시전 느려짐」 · 성장 트리
+	 * 「완드 다루기 · 빠른 손」, 나중에 인챈트 「빠른 영창」). 시전 시간에만 걸리고 쿨다운엔 걸리지 않는다(Q166).
+	 */
+	static float GetCasterCastSpeed(const UAbilitySystemComponent* ASC);
+
+	/**
+	 * 시전 시간(정의의 CastWindup). 시전 시간이 있는 마법(TiredCastTimeMinSeconds 이상)만 시전 속도로 나누고, 지침(피곤함 50 이상 — Q132)이면
+	 * 늘어난다. 즉발 마법은 그대로, 쿨다운도 그대로(Q166). 서버 · 시전자 클라이언트가 같은 값을 쓴다(피곤함 · 배율 어트리뷰트는 복제된다).
 	 */
 	static float GetCastTime(const UGrimSpellDefinition* Definition, const UAbilitySystemComponent* ASC);
 

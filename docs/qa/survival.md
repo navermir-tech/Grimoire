@@ -1,8 +1,8 @@
 # QA — 생존 · 밤낮 · 날씨
 
-[QA 절차](../dev/qa) · 스펙 [생존](../spec/survival) · [세계 · 환경](../spec/world), 설계 [생존](../systems/survival) · [환경 · 날씨](../systems/environment). 마지막 실행 **2026-11-18**(QA-SUR-004 · 037 · 038 — 브랜치 `claude/align-decisions-1c6ee9`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
+[QA 절차](../dev/qa) · 스펙 [생존](../spec/survival) · [세계 · 환경](../spec/world), 설계 [생존](../systems/survival) · [환경 · 날씨](../systems/environment). 마지막 실행 **2026-11-30**(QA-SUR-044 ~ 046 — 브랜치 `claude/survival-tuning-3c9861`), 그 전 **2026-11-18**(QA-SUR-004 · 037 · 038 — 브랜치 `claude/align-decisions-1c6ee9`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
 
-다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,survival,weather,items` · 지침 「MISS」 · 열병 화면 `Scripts\Survival\capture_tired_fever.ps1` · 화면 `Scripts\QA\shoot_qa.ps1` · 밤 화면 `Scripts\Environment\shoot_night.ps1 -Tag after`.
+다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,survival,weather,items` · 깨는 음료 `Scripts\Survival\check_drinks.ps1` · 지침 「MISS」 · 열병 화면 `Scripts\Survival\capture_tired_fever.ps1` · 화면 `Scripts\QA\shoot_qa.ps1` · 밤 화면 `Scripts\Environment\shoot_night.ps1 -Tag after`.
 
 ## 생존 스탯 (R03 · R25 · R29)
 
@@ -105,6 +105,9 @@
 | QA-SUR-036 | R03 | 화면: 실제 칸 단추에 OS 마우스 메시지 경로로 더블클릭 입력 — 개수 ×3 → ×2, 배고픔 막대 30 → 60, 「먹었다」 알림, 재료는 고르기만 | ③ `Scripts\QA\shoot_qa.ps1 -Set Bag`(`Grim.Items.BagMouse`) | 그림과 `shoot.log` 의 덤프 | ✅ 11-08 · [그림](#그림) | `[BagInput] 칸 0 슬레이트 더블클릭 라우팅 됨` → 덤프 `RoastedJackalopeMeat×2` · Hunger 59.9 |
 | QA-SUR-037 | R29 · Q132 | 지침(피곤함 50~79 `Status.Tired`): 이동 · 시전 속도 배율은 그대로, 시전 시간이 있는 마법(0.25초 이상)만 ×1.3 · 즉발(불씨 0.1초)은 그대로, 빗나감 확률 50 에서 10 % → 탈진 문턱 쪽 30 %, 탈진에선 굴리지 않음. 서버 굴림은 생물 · 플레이어에게만(사물 자극은 늘) | ① `Grimoire.Survival.Tired` · `Grimoire.Magic.Tired.Miss`(굴림 0 · 0.99, 2,000번 ≈ 20 %, 시전 시간) | 통과 | ✅ 11-18 — 수치는 제안(Q165), 「시전 속도」 보정의 뜻은 Q166 | 자동화 195/195 |
 | QA-SUR-038 | Q132 | 화면: 지침에서 생물을 맞혔는데 빗나가면 맞은 자리 위에 「MISS」가 떠올라 사라지고 피해가 없다(로그 `빗나감(지침)`), 맞으면 그대로 | ③ `Scripts\Survival\capture_tired_fever.ps1 -Casts 20`(초원, 재칼로프 셋 8 m, 피곤함 79 고정, 불씨 연사 — 쏠 때마다 장면) | 몇 발이 빗나가고 그 장면에 「MISS」 글 | ✅ 11-18 — 17발 맞음 중 5발 빗나감(≈ 29 %, 피곤함 79 의 기대 30 %), 빗나간 장면에 흰 「MISS」가 터짐 위에 뜬다. 처음엔 기본 글 머티리얼이 불씨 터짐 빛을 받아 주황 덩어리로 뭉개졌다 → 빛을 받지 않는 `UnlitText` 로(데이터 `MissText.Material`) | `qa-surv-miss.jpg` · `Saved\TiredCapture\game.log` |
+| QA-SUR-044 | Q164 | 음료 하루 기록: 날짜마다 따로 세고 제한(깨움차 2 · 강장제 1)을 넘으면 막고, 날짜가 바뀌면 처음으로, 세이브 왕복. ini 값(−25 · 2잔 / −50 · 1잔) · 음료가 아이템 표의 음식 · 만드는 길(깨움콩 → 볶기 → 냄비 깨움차 → + 마나초 · 꿀 강장제) | ① `Grimoire.Survival.Drink.DailyLog` | 통과 | ✅ 11-30 | 자동화 213/213 |
+| QA-SUR-045 | Q164 | 가방에서 마시기(서버 경로): 탈진(90)에도 깨움차 −25, 3잔째는 `CannotUse` · 피곤함 · 아이템 그대로 · `DailyLimitReached`(2) 알림, 강장제 −50 따로 세고 0 아래로 안 감, 세이브 v3 왕복 뒤에도 제한, 게임 날짜가 바뀌면 다시 마심, v2 세이브 읽기 | ① `Grimoire.Survival.Drink.Use` | 통과 | ✅ 11-30 | 자동화 213/213 |
+| QA-SUR-046 | Q164 | 실제 게임(헤드리스 혼자, L_Tower 22시): 지급 → 마시기 → 제한 → 그 자리에서 자서 밤 건너뛰기(자정을 넘음) → 다음 날 다시 마심, 막힌 잔은 가방에 남음 | ④ `Scripts\Survival\check_drinks.ps1` | 끝 줄 `DRINKCHECK_RESULT fail=0` | ✅ 11-30 | PASS 9 — 서버 로그 「피곤함 90.1 → 65.1 (Day 1, 1/2잔)」 · 「65.2 → 40.2 (2/2잔)」 · 「WakeTea 하루 제한(2잔)」 · 강장제 「40.3 → 0.0 (1/1잔)」 · 「WakeTonic 하루 제한(1잔)」 · 「밤 건너뜀 — 0.262일」 · 「70.0 → 45.0 (Day 2, 1/2잔)」, 덤프 깨움차 3 → 1 · 강장제 2 → 1. 다른 세션 빌드가 `Build.bat` 뮤텍스를 쥐고 있으면 게임이 시작에서 멈춰(UBT ValidatePlatforms) 모두 FAIL — 빌드가 없을 때 다시 돌린다 |
 
 ## 그림
 

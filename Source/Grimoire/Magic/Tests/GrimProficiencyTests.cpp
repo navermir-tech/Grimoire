@@ -115,7 +115,7 @@ bool FGrimProficiencyMultipliersTest::RunTest(const FString& Parameters)
 	// 어빌리티 비용 · 쿨다운 식에 곱해진다(완드 없음).
 	UGrimSpellDefinition* Spell = MakeSpell(TEXT("ProficiencyMultSpell"), 1);
 	TestEqual(TEXT("S 비용 10 → 7.5"), UGrimSpellAbility::GetEffectiveManaCost(Spell, nullptr, S.ManaCost), 7.5f, 0.001f);
-	TestEqual(TEXT("S 쿨 1 → 0.8"), UGrimSpellAbility::GetEffectiveCooldown(Spell, nullptr, S.Cooldown), 0.8f, 0.001f);
+	TestEqual(TEXT("S 쿨 1 → 0.8"), UGrimSpellAbility::GetEffectiveCooldown(Spell, S.Cooldown), 0.8f, 0.001f);
 	TestEqual(TEXT("배율 없이 = 그대로"), UGrimSpellAbility::GetEffectiveManaCost(Spell, nullptr), 10.f, 0.001f);
 	return true;
 }

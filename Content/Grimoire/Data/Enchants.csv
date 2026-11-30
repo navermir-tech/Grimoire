@@ -12,7 +12,7 @@ Amplify.Shadow,그림자술 증폭,그림자술 속성 마법 위력 +n%,Offense
 Amplify.Arcane,순수 증폭,무속성 마법 · 기본 공격 위력 +n%,Offense,Arcane,Wand,Amplify,Arcane.Power|BasicAttack.Power,%,8,3,8,14,20,20,Player,5,True
 Amplify.All,만물 증폭,모든 마법 위력 +n%,Offense,Arcane,Wand,Amplify,SpellPower,%,3,3,3,5,8,8,Player,2,True
 ManaFlow,마나 순환,모든 마법 마나 소모 −n%,Offense,Arcane,Wand,,ManaCost,%,-4.5,3,-5,-8,-11,-11,Player,5,True
-QuickCast,빠른 영창,시전 속도 +n%(쿨타임은 그대로),Offense,Wind,Wand|Hands,,CastSpeed,%,4.5,3,5,8,11,15,Player,5,True
+QuickCast,빠른 영창,시전 속도 +n% — 시전 시간이 있는 마법만(쿨타임은 그대로),Offense,Wind,Wand|Hands,,CastSpeed,%,4.5,3,5,8,11,15,Player,5,True
 FarSight,먼 시야,마법 사거리 · 락온 거리 +n%,Offense,Light,Wand,,SpellRange,%,10,3,10,18,25,25,Player,5,True
 Deepen,심화,내 마법이 거는 속성 상태(화상 · 빙결 · 휘감김 · 저주 …)의 확률 · 지속 +n%,Offense,Hex,Wand,,StatusPotency,%,8,3,8,14,20,20,Player,3,True
 Resist.Water,물 저항,물 속성 피해 −n%,Defense,Water,Head|Body|Cloak|Hands|Feet,Guard,Water.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True
