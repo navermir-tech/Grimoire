@@ -424,7 +424,7 @@
 - **복제 객체**: 목록 275 개 중 205 개가 맵에 놓인 원소 사물이었다. `DORM_DormantAll` 은 클라이언트에게 한 번 관련돼야 휴면 목록으로 빠져, 멀리 있는 것은 늘 「활성」이다 → 맵에 놓인 것은 BeginPlay 에서 `DORM_Initial`(`AGrimElementalObject`, 콘솔 `Grim.Net.StartupDormancy`). 처음 상태 · 모든 변경은 이미 바꾸기 전에 `FlushNetDormancy` 하는 길이 있어(`HandlePreStateChange` · 줍기 · 날림 · 세이브) 그대로 `DormantAll` 로 돌아가 복제된다. 275 ~ 290 → 80 ~ 95, 근처 복제 · 대역폭 그대로. 2인 점검 `net_check_startup_dormancy.ps1`.
 - **드로 콜**: ① 탑 실내 팩 소품(EnchantedPotionRoom — 나나이트 아님 · 그림 거리 없음 · 그림자)이 560 m 밖 언덕에서도 ② 공사 중 표시 · 작은 POI 그레이박스가 수 km 까지 그려졌다 → `apply_draw_distances.py`(실내 80 m · 작은 그레이박스 250 m, 규칙 27). 앞마당(30 ~ 60 m)은 그림 거리로 못 줄여 `nanite_pack_props.py` — 쓰는 팩 메시 48 · 재질 28 을 `Tower2/PackNanite` 로 복사해 나나이트(팩 파일은 안 고침, 규칙 1). **맵 적용은 마법탑 갈래**(같은 외부 액터를 그 갈래가 고치는 중이라 — 이 갈래는 새 에셋 · 스크립트만 커밋).
 - **덤**: 반응 소품이 다시 스트리밍될 때 뜨던 `GrimElementalObject.cpp` 델리게이트 이중 바인딩 ensure → `AddUniqueDynamic`. `Grim.Meadow Go … All`(둘 다 옮기기).
-- **확인**: 조용한 PC(메인이 다른 세션을 멈추고, 측정마다 직전 다른 언리얼 · 빌드 0 확인) — [성능 「측정 기록」](../systems/performance) · [QA — 성능](../qa/perf) QA-PRF-008 · 011 ~ 013. 새 미결 Q305 ~ Q309.
+- **확인**: 조용한 PC(메인이 다른 세션을 멈추고, 측정마다 직전 다른 언리얼 · 빌드 0 확인) — [성능 「측정 기록」](../systems/performance) · [QA — 성능](../qa/perf) QA-PRF-008 · 011 ~ 013. 새 미결 Q305 ~ Q309. 자동화 227/227 · `run_all` 의 튜토리얼 · 저장 · 접속 · 오픈 베타 등 PASS. 생물 2인은 혼자 다시 돌려 PASS, **길들이기 · 보관함 2인은 FAIL** — 호스트 쪽 계약 시전이 재칼로프에 안 맞는 같은 증상이 같은 바이너리 예전 동작(`Grim.Net.StartupDormancy=0`)에서도 나서 이 갈래 탓이 아니다(다른 언리얼 0 일 때 잼, 기존 문제로 넘김).
 - **함정**:
   - 빌드 뒤 **첫 렌더 측정은 버린다** — 셰이더 예열로 바깥 자리 렌더 스레드가 8.7 ~ 10.7 ms 로 부풀었다(다시 재니 5.8 ~ 7.0).
   - 마켓 팩 재질은 「나나이트에서 씀(`used_with_nanite`)」 표시가 없다 — 메시만 나나이트로 복사하면 `-game` 에서 기본 재질이 된다. 재질도 복사해 표시를 켠다.
