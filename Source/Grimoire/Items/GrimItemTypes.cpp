@@ -10,6 +10,9 @@ namespace GrimItemEvents
 	const FName CookingIngredientsAdded(TEXT("Cooking.IngredientsAdded"));
 	const FName CookingCompleted(TEXT("Cooking.Completed"));
 	const FName FoodCooked(TEXT("Cooking.Cooked"));
+	const FName PotionDrunk(TEXT("Potion.Drunk"));
+	const FName AlchemyIngredientsAdded(TEXT("Alchemy.IngredientsAdded"));
+	const FName AlchemyCompleted(TEXT("Alchemy.Completed"));
 
 	FName Obtained(FName IdOrGroup)
 	{
@@ -261,6 +264,14 @@ bool FGrimItemDatabase::BuildFromCSV(const FString& ItemsCSV, const FString& Rec
 		if (Def.Row.Kind == EGrimItemKind::Food && Def.Row.HungerRestore <= 0.f)
 		{
 			OutProblems.Add(FString::Printf(TEXT("아이템 %s: 음식인데 HungerRestore 가 0 이하"), *Id));
+		}
+		if (Def.Row.Kind == EGrimItemKind::Potion && Def.Row.HealthRestore <= 0.f && Def.Row.BuffSeconds <= 0.f && !Def.Row.bCuresDisease)
+		{
+			OutProblems.Add(FString::Printf(TEXT("아이템 %s: 물약인데 효과가 없다(HealthRestore · BuffSeconds · bCuresDisease 중 하나)"), *Id));
+		}
+		if (Def.Row.HealthRestore < 0.f)
+		{
+			OutProblems.Add(FString::Printf(TEXT("아이템 %s: HealthRestore 가 음수"), *Id));
 		}
 		if (Def.Row.DiseaseChance > 1.f)
 		{

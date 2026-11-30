@@ -1,4 +1,5 @@
 #include "Misc/AutomationTest.h"
+#include "Items/GrimCauldron.h"
 #include "Items/GrimCookingPot.h"
 #include "Items/GrimInventoryComponent.h"
 #include "Items/GrimInventoryWidget.h"
@@ -16,7 +17,9 @@
 #include "Magic/GrimMagicAttributeSet.h"
 #include "Quest/GrimQuestSettings.h"
 #include "Quest/GrimQuestTypes.h"
+#include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimSurvivalSettings.h"
+#include "Survival/GrimSurvivalTags.h"
 #include "Survival/GrimVitalAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Engine/Engine.h"
@@ -34,17 +37,17 @@ namespace GrimItemTestsLocal
 	constexpr EAutomationTestFlags PureFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 	constexpr EAutomationTestFlags WorldFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
-	const TCHAR* ItemsHeader = TEXT("Name,DisplayName,Description,Kind,MaxStack,Weight,Groups,HungerRestore,bRaw,DiseaseChance,BuffSeconds,BuffColdResist,BuffHeatResist,BuffDiseaseResist,CookResult,CookSeconds,TeachesSpell,Shape,Size,Color\n");
+	const TCHAR* ItemsHeader = TEXT("Name,DisplayName,Description,Kind,MaxStack,Weight,Groups,HungerRestore,bRaw,DiseaseChance,BuffSeconds,BuffColdResist,BuffHeatResist,BuffDiseaseResist,HealthRestore,bCuresDisease,CookResult,CookSeconds,TeachesSpell,Shape,Size,Color\n");
 
 	/** 시험용 작은 표: 날고기(10 쌓임, 익으면 구운 고기) · 구운 고기 · 허브 · 소금 · 칼(쌓이지 않음) */
 	FGrimItemDatabase MakeTestDatabase(FAutomationTestBase& Test)
 	{
 		const FString Items = FString(ItemsHeader)
-			+ TEXT("Raw,날고기,,Food,10,0,\"Meat|Raw\",8,True,-1,0,0,0,0,Cooked,10,,Cube,20,\"(R=1,G=0,B=0,A=1)\"\n")
-			+ TEXT("Cooked,구운 고기,,Food,10,0,\"Meat|Cooked\",30,False,0,0,0,0,0,,0,,Cube,20,\"(R=1,G=0,B=0,A=1)\"\n")
-			+ TEXT("Herb,허브,,Material,20,0,Ingredient,0,False,0,0,0,0,0,,0,,Sphere,10,\"(R=0,G=1,B=0,A=1)\"\n")
-			+ TEXT("Salt,소금,,Material,20,0,Ingredient,0,False,0,0,0,0,0,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
-			+ TEXT("Knife,칼,,Tool,1,0,,0,False,0,0,0,0,0,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n");
+			+ TEXT("Raw,날고기,,Food,10,0,\"Meat|Raw\",8,True,-1,0,0,0,0,0,False,Cooked,10,,Cube,20,\"(R=1,G=0,B=0,A=1)\"\n")
+			+ TEXT("Cooked,구운 고기,,Food,10,0,\"Meat|Cooked\",30,False,0,0,0,0,0,0,False,,0,,Cube,20,\"(R=1,G=0,B=0,A=1)\"\n")
+			+ TEXT("Herb,허브,,Material,20,0,Ingredient,0,False,0,0,0,0,0,0,False,,0,,Sphere,10,\"(R=0,G=1,B=0,A=1)\"\n")
+			+ TEXT("Salt,소금,,Material,20,0,Ingredient,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
+			+ TEXT("Knife,칼,,Tool,1,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n");
 		const FString Recipes = TEXT("Name,DisplayName,Station,Inputs,Output,OutputCount,CookSeconds\n")
 			TEXT("Soup,수프,CookingPot,\"#Meat:1|Herb:2|Salt:1\",Cooked,1,5\n");
 		FGrimItemDatabase Database;
@@ -179,6 +182,37 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("튜토리얼 재료(고기 + 허브 · 소금 · 곡물)로 스튜가 된다"), Database.FindCompleteRecipe(TEXT("CookingPot"), Contents) == Stew);
 	}
 
+	// 연금 솥 물약(Q231): 회복 · 체온 · 해독 — 물약 종류, 레시피는 Station=Cauldron
+	for (const TCHAR* Id : { TEXT("HealingPotion"), TEXT("WarmthPotion"), TEXT("AntidotePotion") })
+	{
+		const FGrimItemDefinition* Potion = Database.Find(Id);
+		if (TestNotNull(*FString::Printf(TEXT("물약 %s"), Id), Potion))
+		{
+			TestTrue(*FString::Printf(TEXT("%s 는 물약 · 쓸 수 있다"), Id), Potion->IsPotion() && Potion->IsUsable());
+		}
+		const FGrimRecipeDefinition* PotionRecipe = Database.Recipes.FindByPredicate([Id](const FGrimRecipeDefinition& Recipe) { return Recipe.Row.Output == FName(Id); });
+		if (TestNotNull(*FString::Printf(TEXT("%s 레시피"), Id), PotionRecipe))
+		{
+			TestEqual(*FString::Printf(TEXT("%s 는 연금 솥에서"), Id), PotionRecipe->Row.Station, FName(TEXT("Cauldron")));
+		}
+	}
+	if (const FGrimItemDefinition* Healing = Database.Find(TEXT("HealingPotion")))
+	{
+		TestTrue(TEXT("회복 물약은 HP 를 채운다"), Healing->Row.HealthRestore > 0.f);
+	}
+	if (const FGrimItemDefinition* Warmth = Database.Find(TEXT("WarmthPotion")))
+	{
+		TestTrue(TEXT("체온 물약은 추위 · 더위 저항 버프"), Warmth->Row.BuffSeconds > 0.f && Warmth->Row.BuffColdResist > 0.f && Warmth->Row.BuffHeatResist > 0.f);
+	}
+	if (const FGrimItemDefinition* Antidote = Database.Find(TEXT("AntidotePotion")))
+	{
+		TestTrue(TEXT("해독 물약은 질병을 낫게 한다"), Antidote->Row.bCuresDisease);
+	}
+	const TArray<FGrimItemInstance> AntidoteContents = { FGrimItemInstance(TEXT("Herb"), 1), FGrimItemInstance(TEXT("Waterweed"), 2) };
+	const FGrimRecipeDefinition* AntidoteRecipe = Database.FindCompleteRecipe(TEXT("Cauldron"), AntidoteContents);
+	TestTrue(TEXT("허브 1 · 수초 2 = 해독 물약"), AntidoteRecipe && AntidoteRecipe->Row.Output == FName(TEXT("AntidotePotion")));
+	TestNull(TEXT("냄비에서는 물약 레시피가 안 맞는다"), Database.FindCompleteRecipe(TEXT("CookingPot"), AntidoteContents));
+
 	// 스킬북 아이템의 마법 정의가 있다(에디터에서). 노말 스킬 책(Skill:<ID> — 생물 보관함 R38)은 마법이 아니다.
 	for (const TPair<FName, FGrimItemDefinition>& Pair : Database.Items)
 	{
@@ -208,8 +242,9 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 
 	// 잘못된 표는 문제를 낸다.
 	const FString BadItems = FString(ItemsHeader)
-		+ TEXT("A,가,,Food,0,0,,0,True,2,0,0,0,0,Nope,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
-		+ TEXT("B,나,,Skillbook,1,0,,0,False,0,0,0,0,0,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n");
+		+ TEXT("A,가,,Food,0,0,,0,True,2,0,0,0,0,0,False,Nope,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
+		+ TEXT("B,나,,Skillbook,1,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
+		+ TEXT("C,다,,Potion,5,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n");
 	const FString BadRecipes = TEXT("Name,DisplayName,Station,Inputs,Output,OutputCount,CookSeconds\n")
 		TEXT("R1,,CookingPot,\"#Nothing:1|Ghost:2|A:x\",Missing,0,0\n");
 	FGrimItemDatabase Bad;
@@ -224,6 +259,7 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 	Expect(TEXT("확률 > 1"), TEXT("DiseaseChance"));
 	Expect(TEXT("모르는 익은 결과"), TEXT("Nope"));
 	Expect(TEXT("스킬북 마법 없음"), TEXT("TeachesSpell"));
+	Expect(TEXT("효과 없는 물약"), TEXT("물약인데 효과가 없다"));
 	Expect(TEXT("빈 묶음"), TEXT("#Nothing"));
 	Expect(TEXT("모르는 재료"), TEXT("Ghost"));
 	Expect(TEXT("개수를 못 읽음"), TEXT("A:x"));
@@ -649,6 +685,198 @@ bool FGrimItemsCookTest::RunTest(const FString& Parameters)
 	// 안내 글
 	TestTrue(TEXT("냄비 안내에 레시피 이름"), UGrimInventoryWidget::DescribePot(Pot).Contains(TEXT("고기 스튜")));
 	TestTrue(TEXT("픽업 안내에 아이템 이름"), UGrimInventoryWidget::DescribePickup(Far).Contains(TEXT("재칼로프 고기")));
+	return true;
+}
+
+// ───── 연금 솥 (Q231) ─────
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimItemsCauldronTest, "Grimoire.Items.Cauldron", WorldFlags)
+bool FGrimItemsCauldronTest::RunTest(const FString& Parameters)
+{
+	const UGrimItemSettings* Settings = UGrimItemSettings::Get();
+	const float Step = Settings->CookCheckInterval;
+	FItemTestWorld TestWorld;
+
+	// 불붙은 모닥불 위 솥
+	TestWorld.SpawnLitCampfire(FVector::ZeroVector);
+	AGrimCauldron* Cauldron = TestWorld.Spawn<AGrimCauldron>(FVector(0.f, 0.f, 55.f));
+	if (!TestNotNull(TEXT("연금 솥"), Cauldron))
+	{
+		return false;
+	}
+	TestEqual(TEXT("레시피 표의 Station = Cauldron"), Cauldron->GetStationId(), FName(TEXT("Cauldron")));
+	TestEqual(TEXT("완성 이벤트는 연금 쪽"), Cauldron->GetCompletedEvent(), GrimItemEvents::AlchemyCompleted);
+	TestEqual(TEXT("넣기 이벤트는 연금 쪽"), Cauldron->GetIngredientsAddedEvent(), GrimItemEvents::AlchemyIngredientsAdded);
+	TestFalse(TEXT("처음엔 물이 없다"), Cauldron->HasWater());
+	TestTrue(TEXT("빈 솥 안내: 물이 없다"), UGrimInventoryWidget::DescribePot(Cauldron).Contains(TEXT("물이 없다")));
+	TestTrue(TEXT("안내에 「연금 솥」"), UGrimInventoryWidget::DescribePot(Cauldron).Contains(TEXT("연금 솥")));
+
+	// 가방으로 다 채워지는 레시피를 먼저 고른다: 표 순서로는 회복 물약(허브 2 · 마나초 1)이 먼저지만 마나초가 없다 → 해독 물약
+	UGrimInventoryComponent* Inventory = TestWorld.MakeInventory();
+	Inventory->AddItem(FGrimItemInstance(TEXT("Herb"), 1), false);
+	Inventory->AddItem(FGrimItemInstance(TEXT("Waterweed"), 2), false);
+	TestTrue(TEXT("가방에서 약초를 넣는다"), Inventory->InteractWithPot(Cauldron, false));
+	const FGrimRecipeDefinition* Recipe = Cauldron->GetMatchingRecipe();
+	if (!TestNotNull(TEXT("내용물이 레시피와 맞는다"), Recipe))
+	{
+		return false;
+	}
+	TestEqual(TEXT("다 채워지는 해독 물약을 골랐다"), Recipe->Row.Output, FName(TEXT("AntidotePotion")));
+	TestEqual(TEXT("가방이 비었다"), Inventory->CountOf(TEXT("Herb")) + Inventory->CountOf(TEXT("Waterweed")), 0);
+
+	// 물이 없으면 불이 있어도 끓지 않는다
+	for (int32 Index = 0; Index < 6; ++Index)
+	{
+		Cauldron->UpdateCooking(Step);
+	}
+	TestTrue(TEXT("아래 불로 달궈진다"), Cauldron->IsHeated());
+	TestEqual(TEXT("물이 없으면 진행 없음"), Cauldron->GetProgress(), 0.f);
+	TestTrue(TEXT("안내: 물이 없다"), UGrimInventoryWidget::DescribePot(Cauldron).Contains(TEXT("물이 없다")));
+
+	// 물 마법(물 자극) → State.Wet → 물이 찬다
+	FGrimElementalStimulus Water;
+	Water.Element = GrimTags::Element_Water;
+	Water.Intensity = 1.f;
+	TestTrue(TEXT("솥은 속성 자극을 받는다"), UGrimElementalStatics::ApplyStimulusToActor(Cauldron, Water, nullptr));
+	TestTrue(TEXT("젖었다"), UGrimElementalStatics::GetStateIntensity(Cauldron, GrimTags::State_Wet) >= Settings->CauldronFillMinWet);
+	TestTrue(TEXT("물이 찼다"), Cauldron->HasWater());
+	TestEqual(TEXT("달이기 횟수 = 설정"), Cauldron->GetWaterCharges(), Settings->CauldronBrewsPerFill);
+	TestFalse(TEXT("물이 차면 「물이 없다」 안내가 사라진다"), UGrimInventoryWidget::DescribePot(Cauldron).Contains(TEXT("물이 없다")));
+
+	// 세이브 왕복(내용물 · 물)
+	{
+		TArray<uint8> Bytes;
+		FMemoryWriter Writer(Bytes);
+		Cauldron->WriteSaveData(Writer);
+		AGrimCauldron* Loaded = TestWorld.Spawn<AGrimCauldron>(FVector(9000.f, 0.f, 0.f));
+		FMemoryReader Reader(Bytes);
+		Loaded->ReadSaveData(Reader, Loaded->GetSaveVersion());
+		TestFalse(TEXT("세이브 읽기 오류 없음"), Reader.IsError());
+		TestEqual(TEXT("세이브: 내용물"), Loaded->GetContents().Num(), Cauldron->GetContents().Num());
+		TestEqual(TEXT("세이브: 물"), Loaded->GetWaterCharges(), Cauldron->GetWaterCharges());
+		TestTrue(TEXT("세이브 ID 는 Cauldron."), Loaded->GetSaveId().ToString().StartsWith(TEXT("Cauldron.")));
+		Loaded->Destroy();
+	}
+
+	// 다 달이면 물약이 솥 앞에, 물은 한 번 몫을 쓴다
+	const int32 Steps = FMath::CeilToInt(Recipe->Row.CookSeconds / Step) + 1;
+	for (int32 Index = 0; Index < Steps; ++Index)
+	{
+		Cauldron->UpdateCooking(Step);
+	}
+	TestEqual(TEXT("다 달이면 내용물이 사라진다"), Cauldron->GetContents().Num(), 0);
+	TestEqual(TEXT("해독 물약 하나가 솥 앞에"), TestWorld.CountPickups(TEXT("AntidotePotion")), 1);
+	TestEqual(TEXT("물 한 번 몫을 썼다"), Cauldron->GetWaterCharges(), Settings->CauldronBrewsPerFill - 1);
+	if (!Cauldron->HasWater())
+	{
+		TestEqual(TEXT("물을 다 쓰면 젖음도 지운다"), UGrimElementalStatics::GetStateIntensity(Cauldron, GrimTags::State_Wet), 0.f);
+	}
+
+	// 불이 없는 솥은 물이 있어도 끓지 않는다 — 꺼낼 수 있다
+	AGrimCauldron* Cold = TestWorld.Spawn<AGrimCauldron>(FVector(5000.f, 0.f, 0.f));
+	Cold->FillWater();
+	Inventory->AddItem(FGrimItemInstance(TEXT("Herb"), 2), false);
+	Inventory->AddItem(FGrimItemInstance(TEXT("Managrass"), 1), false);
+	TestTrue(TEXT("찬 솥에도 넣는다"), Cold->AddIngredientsFrom(Inventory) > 0);
+	const FGrimRecipeDefinition* Healing = Cold->GetMatchingRecipe();
+	TestTrue(TEXT("허브 2 · 마나초 1 = 회복 물약"), Healing && Healing->Row.Output == FName(TEXT("HealingPotion")));
+	Cold->UpdateCooking(Step);
+	TestFalse(TEXT("불이 없다"), Cold->IsHeated());
+	TestEqual(TEXT("진행 없음"), Cold->GetProgress(), 0.f);
+	TestTrue(TEXT("꺼낸다"), Cold->TakeBackInto(Inventory) > 0);
+
+	// 냄비는 그대로(물 없이 끓고, 요리 이벤트)
+	AGrimCookingPot* Pot = TestWorld.Spawn<AGrimCookingPot>(FVector(7000.f, 0.f, 0.f));
+	TestEqual(TEXT("냄비 완성 이벤트는 요리 쪽"), Pot->GetCompletedEvent(), GrimItemEvents::CookingCompleted);
+	TestTrue(TEXT("냄비 안내엔 물 이야기가 없다"), !UGrimInventoryWidget::DescribePot(Pot).Contains(TEXT("물이 없다")) && UGrimInventoryWidget::DescribePot(Pot).Contains(TEXT("냄비")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimItemsPotionTest, "Grimoire.Items.Potion", WorldFlags)
+bool FGrimItemsPotionTest::RunTest(const FString& Parameters)
+{
+	FItemTestWorld TestWorld;
+	AGrimPlayerState* Player = TestWorld.World->SpawnActor<AGrimPlayerState>();
+	if (!TestNotNull(TEXT("플레이어"), Player))
+	{
+		return false;
+	}
+	UAbilitySystemComponent* ASC = Player->GetAbilitySystemComponent();
+	ASC->InitAbilityActorInfo(Player, Player);
+	if (!ASC->GetSet<UGrimVitalAttributeSet>())
+	{
+		ASC->AddSpawnedAttribute(Player->GetVitalSet());
+	}
+	UGrimInventoryComponent* Bag = UGrimInventoryComponent::FindForActor(Player);
+	if (!TestNotNull(TEXT("가방"), Bag))
+	{
+		return false;
+	}
+	const FGrimItemDatabase& Database = UGrimItemSettings::GetDatabase();
+	const FGrimItemDefinition* Healing = Database.Find(TEXT("HealingPotion"));
+	const FGrimItemDefinition* Warmth = Database.Find(TEXT("WarmthPotion"));
+	const FGrimItemDefinition* Antidote = Database.Find(TEXT("AntidotePotion"));
+	if (!TestNotNull(TEXT("회복 물약"), Healing) || !TestNotNull(TEXT("체온 물약"), Warmth) || !TestNotNull(TEXT("해독 물약"), Antidote))
+	{
+		return false;
+	}
+	const auto Drink = [Bag](FName ItemId)
+	{
+		const int32 SlotIndex = Bag->GetSlots().IndexOfByPredicate([ItemId](const FGrimItemInstance& Slot) { return Slot.ItemId == ItemId; });
+		return SlotIndex == INDEX_NONE ? EGrimItemUseResult::Invalid : Bag->UseItem(SlotIndex);
+	};
+	TArray<EGrimItemNotice> Notices;
+	const FDelegateHandle NoticeHandle = Bag->OnNotice.AddLambda([&Notices](UGrimInventoryComponent*, EGrimItemNotice Notice, FName, int32) { Notices.Add(Notice); });
+
+	// 회복: HP + 표의 값, 최대 HP 를 넘지 않는다. 배고픔은 그대로
+	const FGameplayAttribute Health = UGrimVitalAttributeSet::GetHealthAttribute();
+	const FGameplayAttribute Hunger = UGrimVitalAttributeSet::GetHungerAttribute();
+	ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetMaxHealthAttribute(), 100.f);
+	ASC->SetNumericAttributeBase(Health, 30.f);
+	ASC->SetNumericAttributeBase(Hunger, 50.f);
+	Bag->AddItem(FGrimItemInstance(Healing->Id, 2), false);
+	TestTrue(TEXT("회복 물약을 마신다"), Drink(Healing->Id) == EGrimItemUseResult::Eaten);
+	TestEqual(TEXT("HP 30 + 회복"), ASC->GetNumericAttribute(Health), FMath::Min(100.f, 30.f + Healing->Row.HealthRestore));
+	TestEqual(TEXT("물약은 배고픔을 채우지 않는다"), ASC->GetNumericAttribute(Hunger), 50.f);
+	TestEqual(TEXT("하나 줄었다"), Bag->CountOf(Healing->Id), 1);
+	TestTrue(TEXT("마셨다 알림"), Notices.Contains(EGrimItemNotice::Drank));
+	ASC->SetNumericAttributeBase(Health, 95.f);
+	Drink(Healing->Id);
+	TestEqual(TEXT("HP 는 최대를 넘지 않는다"), ASC->GetNumericAttribute(Health), 100.f);
+	TestFalse(TEXT("회복 물약엔 버프가 없다"), ASC->HasMatchingGameplayTag(GrimItemTags::Status_Buff_Food));
+
+	// 체온: 추위 · 더위 저항 버프
+	const float ColdBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetColdResistAttribute());
+	const float HeatBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHeatResistAttribute());
+	const float DiseaseBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetDiseaseResistAttribute());
+	Bag->AddItem(FGrimItemInstance(Warmth->Id, 1), false);
+	Drink(Warmth->Id);
+	TestTrue(TEXT("체온 물약 버프 태그"), ASC->HasMatchingGameplayTag(GrimItemTags::Status_Buff_Food));
+	TestEqual(TEXT("추위 저항 + 표의 값"), ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetColdResistAttribute()), ColdBefore + Warmth->Row.BuffColdResist);
+	TestEqual(TEXT("더위 저항 + 표의 값"), ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHeatResistAttribute()), HeatBefore + Warmth->Row.BuffHeatResist);
+
+	// 해독: 걸린 질병이 낫고 질병 저항 버프(체온 버프와는 바꿔 건다)
+	UGrimSurvivalComponent* Survival = Player->GetSurvival();
+	if (TestNotNull(TEXT("생존 컴포넌트"), Survival))
+	{
+		Survival->ApplyDisease(EGrimDisease::Stomach);
+		TestTrue(TEXT("배탈에 걸렸다"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick));
+		Bag->AddItem(FGrimItemInstance(Antidote->Id, 1), false);
+		Drink(Antidote->Id);
+		TestFalse(TEXT("해독 물약으로 나았다"), ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick));
+		TestEqual(TEXT("질병 저항 + 표의 값"), ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetDiseaseResistAttribute()), DiseaseBefore + Antidote->Row.BuffDiseaseResist);
+		TestEqual(TEXT("버프는 하나 — 체온 물약의 추위 저항이 빠졌다"), ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetColdResistAttribute()), ColdBefore);
+
+		// 쓰러지면 못 마신다
+		Bag->AddItem(FGrimItemInstance(Healing->Id, 1), false);
+		// 쓰러짐 = Status.Downed 태그(IsDowned) — 테스트 월드엔 생존 틱이 없어 태그를 직접 붙인다
+		ASC->AddLooseGameplayTag(GrimSurvivalTags::Status_Downed);
+		TestTrue(TEXT("쓰러졌다"), Survival->IsDowned());
+		TestTrue(TEXT("쓰러지면 물약을 못 마신다"), Drink(Healing->Id) == EGrimItemUseResult::CannotUse);
+		TestEqual(TEXT("쓰지 않았다"), Bag->CountOf(Healing->Id), 1);
+		ASC->RemoveLooseGameplayTag(GrimSurvivalTags::Status_Downed);
+	}
+	Bag->OnNotice.Remove(NoticeHandle);
 	return true;
 }
 

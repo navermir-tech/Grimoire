@@ -166,6 +166,7 @@
 | `Grim.Items.PickUp` · `Grim.Items.Use <칸>` · `Grim.Items.Eat <id>` | 가장 가까운 픽업 줍기(F) · 칸 쓰기(먹기 · 읽기) · 그 아이템 첫 칸 쓰기 |
 | `Grim.Items.Drop <칸> [수]` · `Grim.Items.DropId <id> [수]` · `Grim.Items.Move <칸> <칸>` · `Grim.Items.Clear` | 버리기 · 옮기기(합치기 · 바꾸기) · 비우기 |
 | `Grim.Items.SpawnFire` · `Grim.Items.SpawnPot` · `Grim.Items.Pot` · `Grim.Items.Fire [세기]` | 모닥불 · 냄비 놓기, 곁 냄비에 재료 넣기(F), 가장 가까운 픽업에 불 자극(요리) |
+| `Grim.Items.SpawnCauldron` · `Grim.Items.Water [세기]` | 가까운 모닥불 위에 연금 솥 놓기(Q231), 가장 가까운 연금 솥(6 m)에 물 자극 — 물이 찬다. 넣기는 `Grim.Items.Pot`, 상태는 `Grim.Items.Dump` 의 `cauldron … water=n` |
 | `Grim.Items.Hunger <값>` | 배고픔을 값으로 |
 | `Grim.Items.BagClick <칸> [횟수=1] [간격초=0.1]` | (로컬) 가방 화면을 열고 칸을 누른다 — 두 번 · 짧은 간격이면 더블클릭(바로 사용) |
 | `Grim.Items.BagMouse <칸>` | (로컬) 열린 가방 칸에 슬레이트 더블클릭 입력(이동 · 누름 · 뗌 · 더블클릭 · 뗌)을 흘린다. 화면이 그려진 뒤에만 된다 |

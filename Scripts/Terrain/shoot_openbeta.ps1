@@ -15,7 +15,7 @@
 #   powershell -File Scripts\Terrain\shoot_openbeta.ps1 -Set ld2 -RunSeconds 900   # 레벨 디자인 2차(docs/dev/level-design.md 「9」) — 구간마다 눈높이 · 하늘
 #                                                                               → docs/public/qa/ld2-<자리>.jpg(앞 다섯은 level-dress-*-after 와 같은 자리 = 전 · 후)
 param(
-	[ValidateSet("v3", "v2", "dress", "ld2", "ld3", "ld4", "water", "tower", "tower2")]
+	[ValidateSet("v3", "v2", "dress", "ld2", "ld3", "ld4", "water", "tower", "tower2", "tower2far")]
 	[string]$Set = "v3",
 	[string]$Tag = "after",
 	# 시각 고정(0 자정 · 0.5 정오, Grim.Creature.Time) — 음수면 건드리지 않는다(시작 시각대로)
@@ -186,25 +186,37 @@ $ShotsWater = @(
 )
 # tower — 마법탑 아트 시범(docs/art/tower-art.md): 콘셉트 tower-exterior · tower-dusk · tower-yard · tower-in-* 와 견줄 자리 → docs/public/qa/tower-<자리>-<Tag>.jpg
 # tower2 — 마법탑 2판(들어가 사는 큰 탑, docs/art/tower-interior.md): 실내 · 창밖 · 발코니. Z 는 월드 cm(탑 바닥 4500 + 층 높이 + 눈 170) → docs/public/qa/t2-<자리>-<Tag>.jpg
-$ShotsTower2 = @(
-	@("t2-exterior-$Tag", 9000, -5200, "7000", 150, -12, $false),        # 콘셉트 tower-exterior 처럼 남동 위에서
-	@("t2-approach-$Tag", 6200, 600, "+180", 180, 6, $false),            # 앞마당에서 현관 · 탑 올려다보기
-	@("t2-hall-$Tag", -300, -60, "4680", 10, 18, $false),              # 대홀 가운데 서쪽에서 현관 쪽 — 스승 · 룬 원 · 회랑(계단 고리 r 5 ~ 6.4 m 밖)
+$ShotsTower2 = @(   # 3판(2026-11-30 — 지름 38 m · 1층 9 m · 층고 5 m · 관측층 58 m) 자리. 2판 그림(-Tag c 까지)은 옛 자리
+	@("t2-exterior-$Tag", 13500, -7800, "8500", 150, -8, $false),       # 콘셉트 tower-exterior 처럼 남동 위에서
+	@("t2-approach-$Tag", 7000, 600, "+180", 180, 10, $false),           # 앞마당에서 현관 · 탑 올려다보기
+	@("t2-hall-$Tag", -350, -70, "4680", 10, 18, $false),               # 대홀 가운데 서쪽에서 현관 쪽 — 스승 · 룬 원 · 회랑
+	@("t2-hallbay-$Tag", 900, 0, "4680", 180, 8, $false),                # 대홀 동쪽에서 서쪽 — 아트리움 · 대계단 너머 큰 아치 창(3판)
 	@("t2-atrium-$Tag", -250, 250, "4620", 20, 62, $false),              # 대홀 가운데에서 위로 — 층층 회랑 · 빛 구 · 천창
-	@("t2-start-$Tag", -87, 996, "4670", 95, -8, $false),                # 시작 방
-	@("t2-kitchen-$Tag", 707, 707, "4670", 45, -8, $false),              # 주방 · 식당
-	@("t2-library-$Tag", -940, -342, "4670", 200, -4, $false),           # 서고
-	@("t2-trial-$Tag", 342, -940, "4670", 290, -8, $false),              # 수련실 · 시험의 방
-	@("t2-gallery-$Tag", -530, 530, "5370", -45, -12, $false),          # 2층 회랑(북서) — 아트리움 건너편 · 대계단
-	@("t2-balcony-$Tag", -153, 1753, "5380", 40, -12, $false),           # 2층 공부방 북쪽 발코니 — 앞마당 · 초원 쪽
-	@("t2-alchemy-$Tag", -778, 545, "5820", 145, -8, $false),            # 3층 연금실
-	@("t2-greenhouse-$Tag", 540, -935, "5820", 215, -10, $false),        # 3층 온실 — 방을 따라(밭 · 화분 · 창 여섯)
-	@("t2-room-$Tag", 960, 0, "6270", 0, -4, $false),                    # 4층 내 방 1 — 창 · 발코니
-	@("t2-common-$Tag", -480, 831, "6720", 120, -8, $false),             # 5층 벽난로 거실
-	@("t2-master-$Tag", 831, 480, "7170", 30, -6, $false),               # 6층 스승의 서재
-	@("t2-obs-$Tag", 0, -450, "8520", 90, 6, $false),                    # 관측실 — 유리벽 · 망원경(관측층 38.5 m)
-	@("t2-terrace-$Tag", 1178, 680, "7620", 140, 14, $false),            # 옥상 테라스(29.5 m) 가장자리에서 둘레 방향 — 윗탑 · 망루 · 관측층
-	@("t2-obsbalcony-$Tag", 480, -831, "8520", 300, -8, $false)          # 관측층 고리 발코니 — 바다 쪽
+	@("t2-myroom-$Tag", 1351, -94, "6570", 176, -5, $false),             # 4층 내 방 — 첫 스폰 자리에서 본 방(Q230)
+	@("t2-start-$Tag", -102, 1166, "4670", 95, -8, $false),              # 촛불 공부방(옛 시작 방)
+	@("t2-kitchen-$Tag", 827, 827, "4670", 45, -8, $false),              # 주방 · 식당
+	@("t2-library-$Tag", -752, -896, "4670", 230, -4, $false),           # 서고
+	@("t2-trial-$Tag", 585, -1013, "4670", 300, -8, $false),             # 수련실 · 시험의 방
+	@("t2-gallery-$Tag", -615, 615, "5570", -45, -12, $false),          # 2층 회랑(북서) — 아트리움 건너편 · 대계단
+	@("t2-balcony-$Tag", -174, 1990, "5580", 40, -12, $false),           # 2층 공부방 북쪽 발코니 — 앞마당 · 초원 쪽
+	@("t2-alchemy-$Tag", -913, 639, "6070", 145, -8, $false),            # 3층 연금실
+	@("t2-greenhouse-$Tag", 632, -1094, "6070", 215, -10, $false),       # 3층 온실 — 방을 따라(밭 · 화분 · 창 여섯)
+	@("t2-room-$Tag", 1126, 0, "6570", 0, -4, $false),                   # 4층 내 방 1 — 창 · 발코니
+	@("t2-common-$Tag", -563, 975, "7070", 120, -8, $false),             # 5층 벽난로 거실
+	@("t2-master-$Tag", 975, 563, "7570", 30, -6, $false),               # 6층 스승의 서재
+	@("t2-obs-$Tag", 0, -500, "10520", 90, 6, $false),                   # 관측실 — 유리벽 · 망원경(관측층 58 m)
+	@("t2-terrace-$Tag", 1256, 725, "8070", 140, 14, $false),            # 옥상 테라스(34 m) 가장자리에서 둘레 방향 — 윗탑 · 망루 · 관측층
+	@("t2-obsbalcony-$Tag", 530, -918, "10520", 300, -8, $false)         # 관측층 고리 발코니 — 바다 쪽
+)
+# tower2far — 마법탑이 멀리서 보이나(2026-11-30 3판, Q238): 앞마당 · 큰길 · 300 / 600 / 1000 m 에서 탑 쪽으로(월드 좌표 = 지도 좌표 → (Y-380, X-1000) m).
+# 탑 꼭대기(약 월드 Z 9000 ~ 1만 cm)를 겨누도록 Pitch 를 조금 든다 → docs/public/qa/t2far-<자리>-<Tag>.jpg
+$ShotsTower2Far = @(
+	@("t2far-yard-$Tag", 9000, 600, "+170", 184, 14, $false),            # 앞마당 끝(90 m) — 시작 지역
+	@("t2far-road-$Tag", 21000, 3000, "+170", 188, 6, $false),           # 큰길(동쪽 210 m)
+	@("t2far-300-$Tag", 29000, -7500, "+170", 165, 4, $false),           # 300 m — 꽃길 초원 남쪽
+	@("t2far-600-$Tag", 42000, 42000, "+170", 225, 3, $false),           # 600 m — 풍차 언덕(곳간 · 방앗간, 가장 가까운 「마을」)
+	@("t2far-beacon-$Tag", 55500, -12000, "+170", 168, 3, $false),       # 570 m — 봉화 언덕
+	@("t2far-1km-$Tag", 95000, 28000, "+170", 196, 2, $false)            # 1 km — 남부 목초지
 )
 $ShotsTower = @(
 	@("tower-aerial-$Tag", 5200, -4200, "+2300", 141, -17, $false),      # 비스듬히 높은 데서(콘셉트 tower-exterior 구도)
@@ -219,14 +231,14 @@ $ShotsTower = @(
 	@("tower-lanternrow-$Tag", 5600, -500, "+170", 12, -3, $false),     # 석등 줄(큰길 52 · 70 · 88 m 양옆) 따라
 	@("tower-brazier-$Tag", 8350, 4950, "+190", 58, -10, $false)         # 꺼진 화로 제단(Poi_Yard_Brazier) 가까이
 )
-$Shots = if ($Set -eq "tower2") { $ShotsTower2 } elseif ($Set -eq "tower") { $ShotsTower } elseif ($Set -eq "ld4") { $ShotsLd4 } elseif ($Set -eq "ld3") { $ShotsLd3 } elseif ($Set -eq "water") { $ShotsWater } elseif ($Set -eq "v2") { $ShotsV2 } elseif ($Set -eq "dress") { $ShotsDress } elseif ($Set -eq "ld2") { $ShotsLd2 } else { $ShotsV3 }
+$Shots = if ($Set -eq "tower2far") { $ShotsTower2Far } elseif ($Set -eq "tower2") { $ShotsTower2 } elseif ($Set -eq "tower") { $ShotsTower } elseif ($Set -eq "ld4") { $ShotsLd4 } elseif ($Set -eq "ld3") { $ShotsLd3 } elseif ($Set -eq "water") { $ShotsWater } elseif ($Set -eq "v2") { $ShotsV2 } elseif ($Set -eq "dress") { $ShotsDress } elseif ($Set -eq "ld2") { $ShotsLd2 } else { $ShotsV3 }
 if ($Only) { $Shots = @($Shots | Where-Object { $_[0] -match $Only }) }   # 다듬는 중에는 몇 장만
-$Settled = @("dress", "ld2", "ld3", "ld4", "water", "tower", "tower2") -contains $Set   # 풀이 자랄 시간을 두고 docs/public/qa 에 두는 세트
+$Settled = @("dress", "ld2", "ld3", "ld4", "water", "tower", "tower2", "tower2far") -contains $Set   # 풀이 자랄 시간을 두고 docs/public/qa 에 두는 세트
 if ($Settled) { $ArtDir = Join-Path $Root "docs\public\qa" }
 
 $Cmds = @()
 # 마법탑 2판 그림엔 개발 글씨(랜드마크 · 구역 이름)를 숨긴다 — 게임 기능은 그대로(콘솔 변수만)
-if ($Set -eq "tower2") { $Cmds += "Grim.DevLabels 0" }
+if ($Set -like "tower2*") { $Cmds += "Grim.DevLabels 0" }
 if ($TimeOfDay -ge 0) {
 	# 시각은 시간이 흐르니 자리마다 다시 맞춘다 — 찍는 사이 해가 움직이지 않게
 	$Cmds += "Grim.Creature.Time $TimeOfDay 2"

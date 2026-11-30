@@ -17,6 +17,9 @@
 | QA-TUT-006 | R31 · R13 | 2인에서 튜토리얼이 플레이어마다 따로 진행(아이템 이벤트로 11 · 17 · 18 단계) | ④ `Scripts\Items\net_check_items.ps1` | 클라이언트 고기 줍기 → 12단계, 냄비 완성 → 18 | ❌ [BUG-007](./bugs) — 고기 줍기 → 12 는 됨(`GrimPlayerState_1 신호 Event Item.Obtained.Meat`), 클라이언트 요리 단계는 스크립트 시간표가 어긋나 못 봄 | `items.txt` |
 | QA-TUT-007 | R31 | 화면: 스승 대화 · 퀘스트 글 · 과녁 · 시험 연출이 읽히는가 | ③ 사람 눈 | — | ⏸ 대화 창은 F 키 대화가 필요해 이번 장면에 없음. 퀘스트 글(오른쪽 위 「마법탑의 견습」)은 [시작 그림](./character#그림)에 보인다 | — |
 | QA-TUT-008 | R08 | 화면: 탑 방 안에서 3인칭 카메라 · 바닥 | ③ 장면 `qa-tower-room`(`Grim.Go Tut_` → 주방) | 캐릭터 · 방이 함께 보이고 바닥이 돌 | ❌ → ✅ 11-18 바닥 · 풀 고침([QA-LVL-052](./level-art), 판석 · 마루 + 풀 제외 볼륨). 처음: [BUG-010](./bugs) — 방 바닥이 초원 · 방 안에 풀. 좁은 방이라 카메라가 등에 붙어 캐릭터가 화면을 채운다(벽 충돌 — 탑 방 크기는 지형 · 레벨 디자인 몫) | `qa-tower-room.jpg` |
+| QA-TUT-033 | Q230 · Q234 | 처음 나는 자리: PlayerStart 태그 `TowerRoom<n>` 읽기(대소문자 무시, 0 · 숫자 아님 · 다른 태그 거절), 혼자면 1번(「내 방」), 차 있는 방(`OccupiedRadius` 안 다른 폰)은 뒤로 · 같으면 작은 번호, 탑 방이 없는 맵(L_Tower)은 엔진 기본 · 있으면 이름 없는 PlayerStart 무시 | ① `Grimoire.Core.Spawn.TowerRoom` · `Grimoire.Core.Spawn.GameMode` | 통과 | ✅ 11-30 | 자동화 213/213(브랜치 `claude/tower-artstyle-3be908`) |
+| QA-TUT-034 | Q230 · Q234 | L_OpenBeta 에서 첫 접속이 4층 「내 방」(`TowerRoom1`)에, 둘째 사람은 다른 4층 방에 나고, 침대 없이 죽으면 처음 깬 방에서 다시 난다 | ④ 리슨 서버 + 클라이언트 L_OpenBeta, 로그 `[Server] 시작 자리:` 두 줄 · `grim.Survival.Die` 뒤 위치 | 호스트 `탑 방 1`, 클라이언트 `탑 방 2`, 부활 위치 = 처음 방 | ⏸ 맵에 `TowerRoom1~8` PlayerStart 가 아직 없다(맵 세션이 놓는다) — 놓은 뒤 돌린다 | — |
+| QA-TUT-035 | Q234 | 튜토리얼 0단계 글이 「1층 홀의 스승 마렌 … 4층 「내 방」에서 깨어났다면 대계단을 따라 내려간다」, 5단계 「1층 「시작 방」 탁자 위의 양초」로 바뀌고 단계 · 목표는 그대로라 흐름이 끝까지 넘어간다 | ① `Grimoire.Quest.*`(8) + ② `Scripts\Tutorial\check_tutorial.ps1`(L_Tower) | 통과 · 끝에 `PASS` | ✅ 11-30 | 자동화 `Grimoire.Quest.*` 8/8(`TutorialFlow` 포함, 전체 213/213) · `tutorial.txt` 18/18 `PASS` |
 
 ## 성장 · 세이브 (R05~R08 · R27)
 

@@ -13,10 +13,11 @@ import random
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils import noise as mnoise
 
 UV_M = 2.0
-MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue"]   # StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
-DIRECT_COLOR = {"Leaf", "Cloth"}
+MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
+DIRECT_COLOR = {"Leaf", "Cloth", "LightShaft"}
 
 
 def ensure_materials():
@@ -30,6 +31,7 @@ def ensure_materials():
                 "Cloth": (0.6, 0.6, 0.6, 1), "Banner": (0.12, 0.15, 0.40, 1), "Rug": (0.15, 0.17, 0.38, 1),
                 "Leaf": (0.25, 0.45, 0.20, 1), "Soil": (0.22, 0.16, 0.11, 1), "Rune": (0.85, 0.65, 0.30, 1),
                 "GlassClear": (0.55, 0.62, 0.70, 1), "StoneIn": (0.80, 0.72, 0.60, 1), "RuneBlue": (0.30, 0.50, 1.0, 1),
+                "LightShaft": (0.70, 0.78, 0.92, 1),
             }[name]
 
 
@@ -48,11 +50,57 @@ def box(sx, sy, sz, bevel=0.0, segments=2, center_z=True):
     return bm
 
 
+# 돌 모양 단계(3판 아트 톤, 2026-11-30 — 「벽돌이 각진 상자 쌓기」): 0 = 예전(작은 깎임), 1 = 실내(둥근 깎임 + 귀퉁이 깨짐),
+# 2 = 바깥(둥근 깎임 + 귀퉁이 · 모서리 깨짐 + 면 잘게 나눠 노이즈로 울퉁불퉁). 키트가 조각마다 바꾼다(set_stone_detail). 나나이트로 받는다.
+STONE = {"detail": 0}
+
+
+def set_stone_detail(level):
+    prev = STONE["detail"]
+    STONE["detail"] = level
+    return prev
+
+
+def _chip(bm, sx, sy, sz, rng, small):
+    """귀퉁이 하나를 비스듬히 쳐낸다(깨진 돌) — 잘린 구멍은 면으로 막는다"""
+    sgn = Vector((rng.choice((-1, 1)), rng.choice((-1, 1)), rng.choice((-1, 1))))
+    corner = Vector((sgn.x * sx / 2, sgn.y * sy / 2, sgn.z * sz / 2))
+    n = Vector((sgn.x * rng.uniform(0.5, 1.5), sgn.y * rng.uniform(0.5, 1.5), sgn.z * rng.uniform(0.5, 1.5))).normalized()
+    depth = rng.uniform(0.35, 0.8) * small
+    bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=corner - n * depth, plane_no=n, clear_outer=True)
+    edges = [e for e in bm.edges if e.is_boundary]
+    if edges:
+        bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+
+
 def stone_block(sx, sy, sz, rng, bevel=0.03, jitter=0.012):
-    """마름돌 하나: 깎인 모서리 + 면이 살짝 울퉁불퉁(정점을 조금 흔든다)"""
-    bm = box(sx, sy, sz, bevel=bevel, segments=2)
+    """마름돌 하나: 깎인 모서리 + 면이 살짝 울퉁불퉁. STONE["detail"] 에 따라 둥글게 깎고 귀퉁이를 깬다"""
+    level = STONE["detail"]
+    small = min(sx, sy, sz)
+    if level == 0:
+        bm = box(sx, sy, sz, bevel=bevel, segments=2)
+        for v in bm.verts:
+            v.co += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * jitter
+        return bm
+    bm = box(sx, sy, sz)
+    for _ in range(1 if rng.random() < (0.45 if level == 1 else 0.6) else 0):
+        _chip(bm, sx, sy, sz, rng, small * 0.35)
+    if level == 2 and rng.random() < 0.35:
+        _chip(bm, sx, sy, sz, rng, small * 0.25)
+    b = min(max(bevel, 0.045 if level == 1 else 0.06), small * 0.22)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=b, offset_type="OFFSET", segments=2 if level == 1 else 3, profile=0.62, affect="EDGES", clamp_overlap=True)
+    if level == 2:
+        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+        long_edges = [e for e in bm.edges if e.calc_length() > 0.22]
+        if long_edges:
+            bmesh.ops.subdivide_edges(bm, edges=long_edges, cuts=1, use_grid_fill=False)
+        bm.normal_update()
+        seed = Vector((rng.uniform(0, 100), rng.uniform(0, 100), rng.uniform(0, 100)))
+        for v in bm.verts:
+            amp = 0.014 + 0.01 * mnoise.noise(v.co * 1.3 + seed)
+            v.co += v.normal * (mnoise.noise(v.co * 4.5 + seed) * amp)
     for v in bm.verts:
-        v.co += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * jitter
+        v.co += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * jitter * 0.6
     return bm
 
 
@@ -462,6 +510,7 @@ def _fill(rng, length, block):
 
 def ashlar_ring(kit, radius_at, z0, z1, depth, openings=(), mat="Stone", block=(0.8, 1.4), course=(0.40, 0.52), bevel=0.03, gap=0.012):
     """원통 벽을 마름돌로 쌓는다. radius_at(z) = 그 높이의 바깥 반지름. openings = [Opening(at=각)]"""
+    gap = max(gap, 0.024) if STONE["detail"] else gap          # 3판: 깊은 줄눈(뒤 막이가 어두운 줄로 보인다)
     rng = kit.rng
     count = 0
     for c0, c1 in course_heights(rng, z0, z1, *course):
@@ -498,6 +547,7 @@ def ashlar_ring(kit, radius_at, z0, z1, depth, openings=(), mat="Stone", block=(
 
 def ashlar_wall(kit, length, z0, z1, thickness, x0=0.0, openings=(), mat="Stone", block=(0.7, 1.3), course=(0.40, 0.52), bevel=0.028, gap=0.012, y=0.0, M=None):
     """곧은 벽(X 방향으로 뻗음, 두께 Y). openings = [Opening(at=x)]. M = 벽 전체를 옮길 변환"""
+    gap = max(gap, 0.024) if STONE["detail"] else gap          # 3판: 깊은 줄눈(뒤 막이가 어두운 줄로 보인다)
     rng = kit.rng
     M = Matrix() if M is None else M
     for c0, c1 in course_heights(rng, z0, z1, *course):
