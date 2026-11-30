@@ -28,8 +28,8 @@ OUT = os.path.join(ROOT, "Content", "Grimoire", "Data", "Map")
 MAP_JSON = "OpenBeta.json"
 TERRAIN_IMAGE = "OpenBeta_Terrain.jpg"
 
-# 층 그림: 탑 가운데에서 ±HALF m(1층 현관 지붕 끝 21 m 를 넣는다), 한 변 SIZE px
-HALF = 22.0
+# 층 그림: 탑 가운데에서 ±HALF m(1층 현관 지붕 끝을 넣는다 — 탑 3판은 바깥 반지름 19 m + 현관 4.6 m = 23.6 m), 한 변 SIZE px
+HALF = 25.0
 SIZE = 640
 SS = 2  # 겹 그리기(계단 없게)
 
@@ -162,9 +162,13 @@ def draw_floor(fid):
     for r in rooms:
         for a in (r["a0"], r["a1"]):
             d.line([polar(P.GALLERY_R, a), polar(ri, a)], fill=INK, width=2 * SS)
-        door = r["door"]
-        half = math.degrees(door["w"] / 2 / P.GALLERY_R)
-        arc_line(d, P.GALLERY_R, door["at"] - half, door["at"] + half, PAPER, 5)
+        door = r.get("door")
+        if door is not None:
+            half = math.degrees(door["w"] / 2 / P.GALLERY_R)
+            arc_line(d, P.GALLERY_R, door["at"] - half, door["at"] + half, PAPER, 5)
+        elif r.get("hall"):
+            # 대홀 창가(탑 3판 HallBay — 문 없이 회랑 고리벽을 큰 아치로 텄다): 고리벽 전체를 연다
+            arc_line(d, P.GALLERY_R, r["a0"] + 1, r["a1"] - 1, PAPER_DARK, 5)
         for wa in r.get("windows", []):
             d.line([polar(ri + 0.05, wa), polar(ro - 0.05, wa)], fill=WINDOW, width=4 * SS)
         b = r.get("balcony")
