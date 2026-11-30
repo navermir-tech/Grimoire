@@ -11,7 +11,7 @@ class UStaticMesh;
 
 GRIMOIRE_API DECLARE_LOG_CATEGORY_EXTERN(LogGrimDressing, Log, All);
 
-/** 바뀐 상태를 언제 처음(표의 InitialState)으로 되돌리나 — 잠정(Q153: 자원은 다음 아침에 다시 난다). */
+/** 바뀐 상태 · 거둔 점을 언제 처음으로 되돌리나(Q153 확정 2026-11-30: 자원은 게임 3일 뒤 · 세계 공유 — Respawn). */
 UENUM(BlueprintType)
 enum class EGrimPropReset : uint8
 {
@@ -20,7 +20,9 @@ enum class EGrimPropReset : uint8
 	/** 해가 뜨면(UGrimTimeOfDaySubsystem::OnNightEnd) — 등잔이 꺼지고 꽃이 다시 시들고 솜 · 마른 풀이 다시 난다 */
 	Dawn,
 	/** 처음과 달라진 뒤 ResetSeconds 초 */
-	Seconds
+	Seconds,
+	/** 자원 재생: 처음과 달라진(거둔) 뒤 게임 시간 UGrimDressingSettings::ResourceRespawnGameDays 일(서버 설정, 기본 3) — 곁가지 · 열매 · 풀 · 솜 · 마른 풀 */
+	Respawn
 };
 
 /** 덧붙은 메시(솜 · 재 자국)를 언제 보이나. */
@@ -45,7 +47,7 @@ enum class EGrimPropFXWhen : uint8
 	Alt
 };
 
-/** 채집물 소유 — 잠정(Q153: 자원은 세계 공유, 수집품은 사람별 한 번). */
+/** 채집물 소유(Q153 확정: 자원은 세계 공유, 수집품은 사람별 한 번 — 사람별은 다시 나지 않는다). */
 UENUM(BlueprintType)
 enum class EGrimHarvestOwnership : uint8
 {
@@ -218,9 +220,17 @@ struct GRIMOIRE_API FGrimReactivePropRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reward", meta = (ClampMin = "0"))
 	float NothingWeight = 0.f;
 
+	/** 「아이템:최소-최대|…」 — 고르지 않고 모두 놓는다(사과나무: 사과와 나뭇가지). 무게는 쓰지 않는다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reward")
+	FString BonusRewards;
+
 	/** 보상을 놓을 자리(소품 기준, 바닥은 아래로 찾는다) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reward")
 	FVector RewardOffset = FVector(60.f, 0.f, 40.f);
+
+	/** 보상 픽업마다 RewardOffset 둘레 이 반경(cm) 안의 아무 데나 흩어 놓는다(0 = 그 자리). 공격 채집은 땅에 떨어지고 가까이 가면 저절로 줍는다(Q151) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reward", meta = (ClampMin = "0"))
+	float RewardScatter = 0.f;
 
 	// ── 되돌리기 ──
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reset")
@@ -289,7 +299,7 @@ struct GRIMOIRE_API FGrimHarvestNodeRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Yield", meta = (ClampMin = "1"))
 	int32 CountMax = 1;
 
-	/** 몇 번 F 해야 거두나(나무 베기 같은 것). 1 = 한 번에 */
+	/** 몇 번 F 해야 거두나. 1 = 한 번에. 벌목 · 채광(공격 채집)은 아직 없다 — Q281 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Yield", meta = (ClampMin = "1"))
 	int32 HitsToHarvest = 1;
 

@@ -5,6 +5,7 @@
 #include "Items/GrimItemPickup.h"
 #include "Items/GrimItemSettings.h"
 #include "Items/GrimItemStatics.h"
+#include "Items/GrimItemSubsystem.h"
 #include "Items/GrimItemTags.h"
 #include "Items/GrimItemTypes.h"
 #include "Core/GrimElementalTypes.h"
@@ -22,6 +23,8 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/DefaultPawn.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/WorldSettings.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
@@ -748,6 +751,110 @@ bool FGrimItemsInventoryTest::RunTest(const FString& Parameters)
 		Copy->ReadSaveData(Reader, 1);
 		TestTrue(TEXT("픽업 아이템 · 요리 진행이 이어진다"), Copy->GetItem() == Meat->GetItem() && FMath::IsNearlyEqual(Copy->GetCookProgress(), Meat->GetCookProgress()));
 	}
+	return true;
+}
+
+// ───── 저절로 줍기 (Q151) ─────
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimItemsAutoPickupTest, "Grimoire.Items.AutoPickup", WorldFlags)
+bool FGrimItemsAutoPickupTest::RunTest(const FString& Parameters)
+{
+	const UGrimItemSettings* Settings = UGrimItemSettings::Get();
+	TestTrue(TEXT("저절로 줍기 켜짐(ini)"), Settings->bAutoPickup);
+	TestEqual(TEXT("반경 2 m"), Settings->AutoPickupRadius, 200.f);
+	TestEqual(TEXT("친 사람 우선 10초"), Settings->OwnerPriorityWindow, 10.f);
+	TestEqual(TEXT("버린 사람 3초"), Settings->DropAutoPickupDelay, 3.f);
+	const AGrimItemPickup* PickupCDO = GetDefault<AGrimItemPickup>();
+	TestFalse(TEXT("픽업은 겹침 이벤트를 쓰지 않는다(거리 검사)"), PickupCDO->GetRootComponent() && PickupCDO->GetRootComponent()->IsA<UPrimitiveComponent>()
+		&& Cast<UPrimitiveComponent>(PickupCDO->GetRootComponent())->GetGenerateOverlapEvents());
+
+	FItemTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	AGameStateBase* GameState = World->SpawnActor<AGameStateBase>();
+	World->SetGameState(GameState);
+	auto MakePlayer = [&](const FVector& Location) -> APawn*
+	{
+		AGrimPlayerState* PlayerState = World->SpawnActor<AGrimPlayerState>();
+		ADefaultPawn* Pawn = TestWorld.Spawn<ADefaultPawn>(Location);
+		if (PlayerState && Pawn)
+		{
+			Pawn->SetPlayerState(PlayerState);
+		}
+		return Pawn;
+	};
+	APawn* PawnA = MakePlayer(FVector(0.f, 0.f, 0.f));
+	APawn* PawnB = MakePlayer(FVector(150.f, 0.f, 0.f));
+	UGrimItemSubsystem* Items = World->GetSubsystem<UGrimItemSubsystem>();
+	UGrimInventoryComponent* BagA = UGrimInventoryComponent::FindForActor(PawnA);
+	UGrimInventoryComponent* BagB = UGrimInventoryComponent::FindForActor(PawnB);
+	if (!TestNotNull(TEXT("서브시스템"), Items) || !TestNotNull(TEXT("가방 A"), BagA) || !TestNotNull(TEXT("가방 B"), BagB)
+		|| !TestEqual(TEXT("게임 상태에 둘"), GameState->PlayerArray.Num(), 2))
+	{
+		return false;
+	}
+
+	// 가까이 · 막 떨어진 것은 잠깐 뒤 · 둘이면 더 가까운 사람
+	AGrimItemPickup* Herb = UGrimItemStatics::SpawnPickup(World, TEXT("Herb"), 3, FVector(120.f, 0.f, 0.f));
+	if (!TestNotNull(TEXT("허브 픽업"), Herb))
+	{
+		return false;
+	}
+	TestEqual(TEXT("픽업이 서브시스템에 등록"), Items->GetRegisteredPickupCount(), 1);
+	TestEqual(TEXT("막 떨어진 것은 아직(0.6초)"), Items->RunAutoPickup(), 0);
+	Herb->AdvanceClockForTest(1.f);
+	TestEqual(TEXT("0.6초 뒤 하나 줍는다"), Items->RunAutoPickup(), 1);
+	TestEqual(TEXT("더 가까운 B 가 가졌다"), BagB->CountOf(TEXT("Herb")), 3);
+	TestEqual(TEXT("A 는 못 가졌다"), BagA->CountOf(TEXT("Herb")), 0);
+	TestEqual(TEXT("다 주우면 땅에 없다"), TestWorld.CountPickups(TEXT("Herb")), 0);
+
+	// 멀면 그대로
+	AGrimItemPickup* Far = UGrimItemStatics::SpawnPickup(World, TEXT("Salt"), 1, FVector(1000.f, 0.f, 0.f));
+	Far->AdvanceClockForTest(5.f);
+	TestEqual(TEXT("2 m 밖은 줍지 않는다"), Items->RunAutoPickup(), 0);
+	TestEqual(TEXT("멀리 있는 것은 땅에 남는다"), TestWorld.CountPickups(TEXT("Salt")), 1);
+
+	// 마스코트 자리: 거리와 상관없이 「누구 가방에」만 정해 같은 줍기
+	TestEqual(TEXT("CollectPickup — 멀어도 주인 가방에"), Items->CollectPickup(Far, PawnA), 1);
+	TestEqual(TEXT("A 소금 1"), BagA->CountOf(TEXT("Salt")), 1);
+
+	// 버린 사람은 잠깐 다시 줍지 않는다
+	PawnB->SetActorLocation(FVector(5000.f, 0.f, 0.f));
+	AGrimItemPickup* Dropped = UGrimItemStatics::SpawnPickup(World, TEXT("Grain"), 2, FVector(50.f, 0.f, 0.f));
+	Dropped->BlockAutoPickupFor(PawnA, Settings->DropAutoPickupDelay);
+	Dropped->AdvanceClockForTest(1.f);
+	TestEqual(TEXT("버린 사람은 3초 동안 안 줍는다"), Items->RunAutoPickup(), 0);
+	Dropped->AdvanceClockForTest(Settings->DropAutoPickupDelay);
+	TestEqual(TEXT("3초 지나면 줍는다"), Items->RunAutoPickup(), 1);
+	TestEqual(TEXT("A 곡물 2"), BagA->CountOf(TEXT("Grain")), 2);
+
+	// 친 사람 우선권(공격 채집) — F 줍기도 같은 규칙
+	AGrimItemPickup* Owned = UGrimItemStatics::SpawnPickup(World, TEXT("Wood"), 1, FVector(30.f, 0.f, 0.f));
+	Owned->SetOwnerPriority(TEXT("Someone"), Settings->OwnerPriorityWindow);
+	Owned->AdvanceClockForTest(1.f);
+	TestTrue(TEXT("우선권 주인은 된다"), Owned->IsPriorityAllowed(TEXT("Someone")));
+	TestFalse(TEXT("남은 10초 동안 안 된다"), Owned->IsPriorityAllowed(TEXT("Other")));
+	TestEqual(TEXT("남이 친 것은 10초 동안 저절로 안 줍는다"), Items->RunAutoPickup(), 0);
+	TestEqual(TEXT("F 줍기도 10초 동안 안 된다"), BagA->PickUp(Owned, false), 0);
+	Owned->AdvanceClockForTest(Settings->OwnerPriorityWindow);
+	TestTrue(TEXT("10초 뒤엔 누구나"), Owned->IsPriorityAllowed(TEXT("Other")));
+	TestEqual(TEXT("10초 뒤 줍는다"), Items->RunAutoPickup(), 1);
+
+	// 가방이 차면 땅에 남고 「가방이 찼다」는 한 번만
+	for (int32 i = 0; i < BagA->GetSlotCount(); ++i)
+	{
+		BagA->AddItem(FGrimItemInstance(TEXT("FurHood"), 1), false);
+	}
+	TArray<EGrimItemNotice> Notices;
+	const FDelegateHandle NoticeHandle = BagA->OnNotice.AddLambda([&Notices](UGrimInventoryComponent*, EGrimItemNotice Notice, FName, int32) { Notices.Add(Notice); });
+	AGrimItemPickup* NoRoom = UGrimItemStatics::SpawnPickup(World, TEXT("Herb"), 1, FVector(20.f, 0.f, 0.f));
+	NoRoom->AdvanceClockForTest(1.f);
+	TestEqual(TEXT("가방이 차면 못 줍는다"), Items->RunAutoPickup(), 0);
+	TestEqual(TEXT("또 봐도"), Items->RunAutoPickup(), 0);
+	TestEqual(TEXT("땅에 남는다"), TestWorld.CountPickups(TEXT("Herb")), 1);
+	TestEqual(TEXT("「가방이 찼다」 한 번만"), Notices.FilterByPredicate([](EGrimItemNotice N) { return N == EGrimItemNotice::BagFull; }).Num(), 1);
+	BagA->OnNotice.Remove(NoticeHandle);
+	BagA->RemoveItem(TEXT("FurHood"), 1);
+	TestEqual(TEXT("자리가 나면 다시 다가간 것으로 줍는다"), Items->RunAutoPickup(), 1);
 	return true;
 }
 

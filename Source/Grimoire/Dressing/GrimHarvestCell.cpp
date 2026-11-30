@@ -1,6 +1,7 @@
 #include "Dressing/GrimHarvestCell.h"
 #include "Dressing/GrimDressingSettings.h"
 #include "Dressing/GrimDressingTypes.h"
+#include "Environment/GrimEnvironmentSettings.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Items/GrimItemStatics.h"
 #include "Save/GrimPlayerIdentity.h"
@@ -101,6 +102,8 @@ void AGrimHarvestCell::BeginPlay()
 		{
 			Time->OnNightEnd.AddDynamic(this, &AGrimHarvestCell::HandleDawn);
 			bBoundDawn = true;
+			Time->OnHourChanged.AddDynamic(this, &AGrimHarvestCell::HandleHourChanged);
+			bBoundHour = true;
 		}
 	}
 	if (UGrimInteractableSubsystem* Interactables = World->GetSubsystem<UGrimInteractableSubsystem>())
@@ -114,11 +117,12 @@ void AGrimHarvestCell::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(RespawnTimer);
-		if (bBoundDawn)
+		if (bBoundDawn || bBoundHour)
 		{
 			if (UGrimTimeOfDaySubsystem* Time = World->GetSubsystem<UGrimTimeOfDaySubsystem>())
 			{
 				Time->OnNightEnd.RemoveDynamic(this, &AGrimHarvestCell::HandleDawn);
+				Time->OnHourChanged.RemoveDynamic(this, &AGrimHarvestCell::HandleHourChanged);
 			}
 		}
 		if (UGrimInteractableSubsystem* Interactables = World->GetSubsystem<UGrimInteractableSubsystem>())
@@ -373,6 +377,9 @@ int32 AGrimHarvestCell::HarvestPoint(int32 PointIndex, const FString& PlayerKey,
 	++Entry.Hits;
 	const bool bDone = Entry.Hits >= Row->HitsToHarvest;
 	Entry.RespawnAt = (bDone && Row->ResetRule == EGrimPropReset::Seconds) ? GetServerSeconds() + Row->ResetSeconds : -1.0;
+	// 자원 재생(Q153): 게임 시간 N 일 뒤 — 세계 공유. 사람별(수집품)은 다시 나지 않는다
+	Entry.RespawnDay = (bDone && Row->ResetRule == EGrimPropReset::Respawn && Row->Ownership == EGrimHarvestOwnership::Shared)
+		? GetGameDayNow(GetWorld()) + GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays : -1.0;
 	Harvested.MarkItemDirty(Entry);
 
 	int32 Given = 0;
@@ -454,6 +461,57 @@ void AGrimHarvestCell::RespawnDue(double NowSeconds)
 	UpdateRespawnTimer();
 }
 
+double AGrimHarvestCell::GetGameDayNow(const UWorld* World)
+{
+	if (!World)
+	{
+		return 0.0;
+	}
+	if (const UGrimTimeOfDaySubsystem* Time = World->GetSubsystem<UGrimTimeOfDaySubsystem>())
+	{
+		return Time->GetTotalDays();
+	}
+	const double DaySeconds = FMath::Max(1.0, GetDefault<UGrimEnvironmentSettings>()->DayLengthMinutes * 60.0);
+	return World->GetTimeSeconds() / DaySeconds;
+}
+
+void AGrimHarvestCell::HandleHourChanged(int32 Hour)
+{
+	if (HasAuthority())
+	{
+		RespawnDueDays(GetGameDayNow(GetWorld()));
+	}
+}
+
+int32 AGrimHarvestCell::RespawnDueDays(double NowDay)
+{
+	if (!HasAuthority())
+	{
+		return 0;
+	}
+	TArray<int32> Refresh;
+	for (const FGrimHarvestedEntry& Entry : Harvested.Items)
+	{
+		if (Entry.RespawnDay >= 0.0 && Entry.RespawnDay <= NowDay)
+		{
+			Refresh.Add(Entry.PointIndex);
+		}
+	}
+	if (Refresh.Num() == 0)
+	{
+		return 0; // 휴면을 깨우지 않는다
+	}
+	FlushNetDormancy();
+	Harvested.Items.RemoveAll([NowDay](const FGrimHarvestedEntry& Entry) { return Entry.RespawnDay >= 0.0 && Entry.RespawnDay <= NowDay; });
+	Harvested.MarkArrayDirty();
+	for (int32 Index : Refresh)
+	{
+		RefreshPoint(Index);
+	}
+	UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s: 게임 %.2f 일 — %d 점이 다시 났다"), *GetName(), NowDay, Refresh.Num());
+	return Refresh.Num();
+}
+
 void AGrimHarvestCell::HandleRespawnTimer()
 {
 	RespawnDue(GetServerSeconds());
@@ -519,7 +577,9 @@ void AGrimHarvestCell::WriteSaveData(FArchive& Ar)
 	for (FGrimHarvestedEntry& Entry : Harvested.Items)
 	{
 		float Remaining = Entry.RespawnAt >= 0.0 ? static_cast<float>(FMath::Max(0.0, Entry.RespawnAt - Now)) : -1.f;
-		Ar << Entry.PointIndex << Entry.PlayerKey << Entry.Hits << Remaining;
+		// 재생 일은 절대 게임 일 — 시간 서브시스템이 누적 일수를 세이브하므로 서버를 다시 켜도 남은 날이 그대로다
+		double RespawnDay = Entry.RespawnDay;
+		Ar << Entry.PointIndex << Entry.PlayerKey << Entry.Hits << Remaining << RespawnDay;
 	}
 }
 
@@ -535,11 +595,22 @@ void AGrimHarvestCell::ReadSaveData(FArchive& Ar, int32 Version)
 		FGrimHarvestedEntry Entry;
 		float Remaining = -1.f;
 		Ar << Entry.PointIndex << Entry.PlayerKey << Entry.Hits << Remaining;
-		Entry.RespawnAt = Remaining >= 0.f ? Now + Remaining : -1.0;
-		if (Points.IsValidIndex(Entry.PointIndex))
+		if (Version >= 2)
 		{
-			Harvested.Items.Add(Entry);
+			Ar << Entry.RespawnDay;
 		}
+		Entry.RespawnAt = Remaining >= 0.f ? Now + Remaining : -1.0;
+		if (!Points.IsValidIndex(Entry.PointIndex))
+		{
+			continue;
+		}
+		// v1(아침 재생 시절) 기록: 지금 Respawn 인 공유 행은 읽은 때부터 다시 센다
+		const FGrimHarvestNodeRow* Row = FGrimDressingData::FindHarvestNode(Points[Entry.PointIndex].Kind);
+		if (Version < 2 && Row && Row->ResetRule == EGrimPropReset::Respawn && Row->Ownership == EGrimHarvestOwnership::Shared && Entry.Hits >= Row->HitsToHarvest)
+		{
+			Entry.RespawnDay = GetGameDayNow(GetWorld()) + GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays;
+		}
+		Harvested.Items.Add(Entry);
 	}
 	Harvested.MarkArrayDirty();
 	for (int32 Index = 0; Index < Points.Num(); ++Index)

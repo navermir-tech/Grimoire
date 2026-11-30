@@ -141,8 +141,8 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 ### 월드 아이템 `AGrimItemPickup` · `UGrimItemStatics::SpawnPickup`
 
 - `UGrimItemStatics::SpawnPickup(World, ItemId, Count, Location)` — 서버 전용. 아래 바닥(WorldStatic)을 찾아 그 위에 놓는다. 생물 전리품(갈래 C)이 이 이름 · 인자 그대로 부른다. 모르는 ID · 개수 0 · 클라이언트면 nullptr.
-- 줍기: **다가가 F**(`InteractKey`, 침대 · NPC 와 같은 방식 — 마법 상호작용의 예외). 설정 `bAutoPickupOnOverlap` 이면 닿기만 해도 줍는다(버린 사람은 `DropAutoPickupDelay` 동안 제외). 가방이 차면 들어간 만큼만 줍고 나머지는 남는다.
-- 콜리전: 투사체(WorldDynamic)에 맞고 시야 추적에 걸리며 폰은 겹쳐 지나간다. 속성 자극을 받는다(`IGrimElementalReceiver`) — 요리.
+- 줍기: **가까이 가면 저절로**(Q151 — 서버 `UGrimItemSubsystem` 이 0.25초마다 `AutoPickupRadius` 2 m 안 가장 가까운 플레이어 가방에, 생긴 지 0.6초 뒤부터, 버린 사람은 `DropAutoPickupDelay` 동안 제외, 친 사람 10초 우선) — 자세히는 [초원 꾸밈 — 저절로 줍기](./meadow-dressing#저절로-줍기-ugrimitemsubsystem-·-agrimitempickup). **다가가 F**(`InteractKey`)로도 된다. 가방이 차면 들어간 만큼만 줍고 나머지는 남는다(「가방이 찼다」는 픽업 · 사람마다 한 번).
+- 콜리전: 투사체(WorldDynamic)에 맞고 시야 추적에 걸리며 폰은 무시한다(지나간다 — 저절로 줍기는 겹침이 아니라 서브시스템의 거리 검사). 속성 자극을 받는다(`IGrimElementalReceiver`) — 요리.
 - 세이브: World `Item.Pickup.<이름>` v1(인스턴스 + 요리 진행). 게임 중 스폰된 것은 다시 스폰된다.
 
 ### 조리 시설 `AGrimCookingPot`
@@ -159,7 +159,7 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 
 ### 설정 `UGrimItemSettings` — `[/Script/Grimoire.GrimItemSettings]`
 
-`ItemsCSV · RecipesCSV · PlayerSlotCount(24) · BagKey(L) · InteractKey(F) · PickupRadius(220) · ServerReachSlack(150) · bAutoPickupOnOverlap(False) · DropAutoPickupDelay(2) · DropDistance(120) · CookHeatRadius(170) · CookCheckInterval(0.5) · ExtraCookRatePerIntensity(0.5) · DirectFireHeatSeconds(4) · DirectFireMinIntensity(0.3) · PotInteractRadius(260) · PotHeatRadius(150) · SlotDoubleClickSeconds(0.5) · NoticeSeconds(3) · GroupDisplayNames`.
+`ItemsCSV · RecipesCSV · PlayerSlotCount(24) · BagKey(L) · InteractKey(F) · PickupRadius(220) · ServerReachSlack(150) · bAutoPickup(True) · AutoPickupRadius(200) · AutoPickupDelay(0.6) · AutoPickupInterval(0.25) · OwnerPriorityWindow(10) · DropAutoPickupDelay(3) · DropDistance(120) · CookHeatRadius(170) · CookCheckInterval(0.5) · ExtraCookRatePerIntensity(0.5) · DirectFireHeatSeconds(4) · DirectFireMinIntensity(0.3) · PotInteractRadius(260) · PotHeatRadius(150) · SlotDoubleClickSeconds(0.5) · NoticeSeconds(3) · GroupDisplayNames`.
 
 ### 콘솔 (개발 빌드, 친 플레이어의 가방 → 서버)
 

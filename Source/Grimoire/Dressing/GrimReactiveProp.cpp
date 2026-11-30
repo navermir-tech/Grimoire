@@ -1,9 +1,12 @@
 #include "Dressing/GrimReactiveProp.h"
 #include "Dressing/GrimDressingSettings.h"
 #include "Dressing/GrimDressingTypes.h"
+#include "Dressing/GrimHarvestCell.h"
 #include "Dressing/GrimJournalComponent.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Interaction/GrimElementalStateComponent.h"
+#include "Items/GrimItemPickup.h"
+#include "Items/GrimItemSettings.h"
 #include "Items/GrimItemStatics.h"
 #include "Save/GrimPlayerIdentity.h"
 #include "Components/BoxComponent.h"
@@ -220,6 +223,11 @@ void AGrimReactiveProp::BeginPlay()
 				Time->OnNightEnd.AddDynamic(this, &AGrimReactiveProp::HandleDawn);
 				bBoundDawn = true;
 			}
+			if (HasAuthority() && Row->ResetRule == EGrimPropReset::Respawn)
+			{
+				Time->OnHourChanged.AddDynamic(this, &AGrimReactiveProp::HandleHourChanged);
+				bBoundHour = true;
+			}
 			if (GetNetMode() != NM_DedicatedServer && !Row->LoopFX.IsNull()
 				&& (Row->LoopFXWhen == EGrimPropFXWhen::Day || Row->LoopFXWhen == EGrimPropFXWhen::Night))
 			{
@@ -255,6 +263,10 @@ void AGrimReactiveProp::EndPlay(const EEndPlayReason::Type EndPlayReason)
 			if (bBoundDawn)
 			{
 				Time->OnNightEnd.RemoveDynamic(this, &AGrimReactiveProp::HandleDawn);
+			}
+			if (bBoundHour)
+			{
+				Time->OnHourChanged.RemoveDynamic(this, &AGrimReactiveProp::HandleHourChanged);
 			}
 			if (bBoundDayNight)
 			{
@@ -294,7 +306,8 @@ void AGrimReactiveProp::HandlePropStateChanged(UGrimElementalStateComponent* Com
 	// 늦게 들어온 클라이언트가 이미 바뀐 상태를 받을 때는 한 번짜리 연출을 틀지 않는다
 	const bool bLive = HasActorBegunPlay() && GetGameTimeSinceCreation() > 0.5f;
 
-	if (HasAuthority() && bAppeared)
+	// 세이브에서 되돌린 상태는 새로 생긴 일이 아니다 — 보상 · 옮겨 가기를 다시 하지 않는다(떨어진 픽업 · 자리는 따로 세이브된다)
+	if (HasAuthority() && bAppeared && !Component->IsApplyingSave())
 	{
 		if (Row->RewardState.IsValid() && StateTag == Row->RewardState)
 		{
@@ -418,26 +431,68 @@ bool AGrimReactiveProp::IsNightNow() const
 	return Time && Time->IsNight();
 }
 
+FString AGrimReactiveProp::ResolveInstigatorKey(const AActor* Instigator)
+{
+	// 폰이면 그 사람, 투사체 · 번진 불이면 그 Instigator(폰). 플레이어가 아니면(비 · 낙뢰 · 번진 불의 소품) 빈 키 = 우선권 없음
+	const APawn* Pawn = Cast<APawn>(Instigator);
+	if (!Pawn && Instigator)
+	{
+		Pawn = Instigator->GetInstigator();
+	}
+	const APlayerState* PlayerState = Pawn ? Pawn->GetPlayerState() : nullptr;
+	return PlayerState ? FGrimPlayerIdentity::ResolveServerSide(PlayerState) : FString();
+}
+
 void AGrimReactiveProp::SpawnReward()
 {
 	const FGrimReactivePropRow* Row = GetRow();
-	if (!Row || Row->Rewards.IsEmpty())
+	if (!Row || (Row->Rewards.IsEmpty() && Row->BonusRewards.IsEmpty()))
 	{
 		return;
 	}
-	const TArray<FGrimRewardEntry> Entries = FGrimDressingData::ParseRewards(Row->Rewards);
-	const FGrimRewardEntry Picked = FGrimDressingData::PickReward(Entries, Row->NothingWeight, RewardStream.FRand());
-	if (Picked.Item.IsNone())
+	// 공격 채집(Q151): 땅에 떨어지고 가까이 가면 저절로 줍는다. 친 사람이 잠깐 먼저(Q280)
+	const FString OwnerKey = ResolveInstigatorKey(ElementalState->GetLastStimulusInstigator());
+	const float PriorityWindow = UGrimItemSettings::Get()->OwnerPriorityWindow;
+	const FVector Base = GetActorTransform().TransformPosition(Row->RewardOffset);
+	auto Drop = [&](FName Item, int32 Count)
 	{
-		UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s(%s): 빈손"), *GetName(), *PropId.ToString());
-		return;
+		FVector Location = Base;
+		if (Row->RewardScatter > 0.f)
+		{
+			const float Angle = RewardStream.FRandRange(0.f, 2.f * PI);
+			const float Radius = Row->RewardScatter * FMath::Sqrt(RewardStream.FRand());
+			Location += FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.f);
+		}
+		if (AGrimItemPickup* Pickup = UGrimItemStatics::SpawnPickup(this, Item, Count, Location))
+		{
+			Pickup->SetOwnerPriority(OwnerKey, PriorityWindow);
+			++RewardsSpawned;
+			UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s(%s): 보상 %s ×%d%s"), *GetName(), *PropId.ToString(), *Item.ToString(), Count,
+				OwnerKey.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" · %s 먼저"), *OwnerKey));
+		}
+	};
+
+	if (!Row->Rewards.IsEmpty())
+	{
+		const TArray<FGrimRewardEntry> Entries = FGrimDressingData::ParseRewards(Row->Rewards);
+		const FGrimRewardEntry Picked = FGrimDressingData::PickReward(Entries, Row->NothingWeight, RewardStream.FRand());
+		if (Picked.Item.IsNone())
+		{
+			UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s(%s): 빈손"), *GetName(), *PropId.ToString());
+		}
+		else
+		{
+			Drop(Picked.Item, RewardStream.RandRange(Picked.Min, Picked.Max));
+		}
 	}
-	const int32 Count = RewardStream.RandRange(Picked.Min, Picked.Max);
-	const FVector Location = GetActorTransform().TransformPosition(Row->RewardOffset);
-	if (UGrimItemStatics::SpawnPickup(this, Picked.Item, Count, Location))
+	// 고르지 않고 모두(사과나무: 사과 2~3 개 · 나뭇가지 1~2 개 — 하나씩 흩어 놓는다)
+	for (const FGrimRewardEntry& Entry : FGrimDressingData::ParseRewards(Row->BonusRewards))
 	{
-		++RewardsSpawned;
-		UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s(%s): 보상 %s ×%d"), *GetName(), *PropId.ToString(), *Picked.Item.ToString(), Count);
+		const int32 Count = RewardStream.RandRange(Entry.Min, Entry.Max);
+		for (int32 i = 0; i < Count; ++i)
+		{
+			Drop(Entry.Item, 1);
+		}
 	}
 }
 
@@ -559,10 +614,41 @@ void AGrimReactiveProp::HandleDawn()
 	}
 }
 
+void AGrimReactiveProp::HandleHourChanged(int32 Hour)
+{
+	RespawnIfDue(AGrimHarvestCell::GetGameDayNow(GetWorld()));
+}
+
+bool AGrimReactiveProp::RespawnIfDue(double NowDay)
+{
+	const FGrimReactivePropRow* Row = GetRow();
+	if (!HasAuthority() || !Row || Row->ResetRule != EGrimPropReset::Respawn || RespawnDay < 0.0 || NowDay < RespawnDay)
+	{
+		return false;
+	}
+	UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s(%s): 게임 %.2f 일 — 다시 났다"), *GetName(), *PropId.ToString(), NowDay);
+	RespawnDay = -1.0;
+	ResetToInitial();
+	return true;
+}
+
 void AGrimReactiveProp::ScheduleReset()
 {
 	const FGrimReactivePropRow* Row = GetRow();
 	UWorld* World = GetWorld();
+	if (Row && World && HasAuthority() && Row->ResetRule == EGrimPropReset::Respawn)
+	{
+		// 자원 재생(Q153): 처음과 달라진 순간 게임 N 일 뒤를 적는다(이미 적혔으면 그대로 — 세이브에서 읽은 날 포함)
+		if (IsAtInitialState())
+		{
+			RespawnDay = -1.0;
+		}
+		else if (RespawnDay < 0.0)
+		{
+			RespawnDay = AGrimHarvestCell::GetGameDayNow(World) + GetDefault<UGrimDressingSettings>()->ResourceRespawnGameDays;
+		}
+		return;
+	}
 	if (!Row || !World || !HasAuthority() || Row->ResetRule != EGrimPropReset::Seconds || Row->ResetSeconds <= 0.f)
 	{
 		return;
@@ -675,9 +761,11 @@ FName AGrimReactiveProp::GetSaveId() const
 void AGrimReactiveProp::WriteSaveData(FArchive& Ar)
 {
 	FTransform Where = GetActorTransform();
+	double SavedRespawnDay = RespawnDay;
 	Ar << CollectedBy;
 	Ar << bDrifted;
 	Ar << Where;
+	Ar << SavedRespawnDay;
 }
 
 void AGrimReactiveProp::ReadSaveData(FArchive& Ar, int32 Version)
@@ -685,10 +773,20 @@ void AGrimReactiveProp::ReadSaveData(FArchive& Ar, int32 Version)
 	TArray<FString> Collected;
 	bool bWasDrifted = false;
 	FTransform Where;
+	double LoadedRespawnDay = -1.0;
 	Ar << Collected;
 	Ar << bWasDrifted;
 	Ar << Where;
+	if (Version >= 2)
+	{
+		Ar << LoadedRespawnDay;
+	}
 	FlushNetDormancy();
+	// 재생 일은 절대 게임 일(시간 서브시스템이 누적 일수를 세이브) — 상태 컴포넌트가 먼저 읽혀 새로 적었어도 저장한 날로 되돌린다
+	if (LoadedRespawnDay >= 0.0)
+	{
+		RespawnDay = LoadedRespawnDay;
+	}
 	CollectedBy = MoveTemp(Collected);
 	bDrifted = bWasDrifted;
 	if (bDrifted)

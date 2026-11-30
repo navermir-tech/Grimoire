@@ -39,3 +39,4 @@ Skillbook_Restituo_Maxima,"스킬북: 레스티투오 막시마","4서클 노말
 WindCotton,"솜씨앗","바람솜꽃에서 날린 솜뭉치. 가볍고 부드럽다 — 쓰임은 아직 정하지 않았다(잠정 — Q151~Q157).",Material,30,0.01,"Ingredient|Plant",0,False,0,0,0,0,0,,0,,Sphere,10,"(R=0.95,G=0.95,B=0.92,A=1.0)"
 WildPetal,"들꽃잎","물을 받고 다시 핀 들꽃의 꽃잎. 향이 좋다.",Material,30,0.01,"Ingredient|Plant",0,False,0,0,0,0,0,,0,,Sphere,10,"(R=0.95,G=0.55,B=0.7,A=1.0)"
 Ash,"재","다 탄 풀에서 나온 고운 재. 거름으로 쓸 수 있을 것 같다.",Material,50,0.02,"Ingredient",0,False,0,0,0,0,0,,0,,Sphere,10,"(R=0.35,G=0.33,B=0.32,A=1.0)"
+Apple,"사과","나무에서 떨어진 붉은 사과. 날로 먹어도 탈이 없다.",Food,20,0.15,"Plant|Fruit",6,False,0,0,0,0,0,,0,,Sphere,12,"(R=0.8,G=0.12,B=0.1,A=1.0)"

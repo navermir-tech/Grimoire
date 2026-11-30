@@ -19,6 +19,7 @@
 #include "Magic/GrimSpellDefinition.h"
 #include "Quest/GrimQuestComponent.h"
 #include "Quest/GrimQuestSettings.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimSurvivalModel.h"
 #include "Survival/GrimSurvivalSettings.h"
@@ -513,6 +514,11 @@ int32 UGrimInventoryComponent::PickUp(AGrimItemPickup* Pickup, bool bCheckReach)
 	if (bCheckReach && !Pickup->IsWithinReach(GetPawn(), UGrimItemSettings::Get()->ServerReachSlack))
 	{
 		UE_LOG(LogGrimItems, Warning, TEXT("[Server] %s: 픽업 %s 이(가) 너무 멀다"), *GetNameSafe(GetOwner()), *Pickup->GetName());
+		return 0;
+	}
+	// 공격 채집으로 떨어진 것은 친 사람이 잠깐 먼저(Q151 · Q280) — F 줍기도 같은 규칙
+	if (!Pickup->IsPriorityAllowed(FGrimPlayerIdentity::ResolveServerSide(Cast<APlayerState>(GetOwner()))))
+	{
 		return 0;
 	}
 	const FGrimItemInstance Item = Pickup->GetItem();
