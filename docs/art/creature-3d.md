@@ -189,6 +189,40 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 
 단가는 추정이다(API 단가표를 이 세션에서 확인하지 않았다) — 시범 한 번의 `consumed_credit` 로 바로잡는다. 계정 잔액 약 269 중 60 은 마법탑 세션 몫이라 이 작업 한도는 200 이다. **200 으로 9종을 다 하려면 한 종 22 이하**여야 해서 standard 로도 2 ~ 4종은 남을 수 있다 — 남는 종과 필요한 크레딧은 2단계 보고에 적는다.
 
+### 2단계 진행 기록 {#stage2-log}
+
+| 때 | 한 일 | 크레딧 |
+|---|---|---|
+| 11-30 | API 키 잔액 확인 — **0**(Tripo API 크레딧과 Studio 웹 크레딧은 따로다. 약 269 는 Studio 쪽). `tripo.py` 가 Cloudflare 에 막히던 것(403 · error code 1010 — 파이썬 기본 User-Agent)을 User-Agent 를 붙여 고침. 앱 내장 브라우저는 Tripo 에 로그인돼 있지 않아 어느 브라우저로 Studio 를 쓸지 사용자에게 물음 | 0 |
+| 11-30 | **위스프 나방**(Q252 ✅ 블렌더 + FX) — 아래 「위스프 나방」 | 0 |
+
+### 위스프 나방 — 블렌더 + 언리얼 {#wisp-moth}
+
+<a :href="withBase('/art/creatures-3d/wisp-moth-blender.jpg')" target="_blank"><img src="/art/creatures-3d/wisp-moth-blender.jpg" alt="위스프 나방 블렌더 모델 · 텍스처" style="max-width: 720px"></a>
+
+- **텍스처** `art/creatures/wisp_moth_textures.py`: 시트 왼쪽 위 칸(위에서 본 모습)을 그대로 쓴다. 배경 회색은 가장자리부터 번져 지워 알파로(날개 속 회녹색은 남는다), 호박 · 금빛(색상 25 ~ 60°, 채도 · 밝기 높음)을 발광 마스크로. 더듬이는 그림 아래 빈 귀퉁이로 옮겼다 — 날개 평면이 더듬이 자리까지 덮어 더듬이가 두 번(납작하게 · 들려서) 보였기 때문.
+- **메시** `art/tools/blender_wisp_moth.py` → `art/creatures/wisp-moth/SM_WispMoth.glb`: 날개 폭 15.2 cm · 면 1,160. 몸 타원체 셋(머리 · 가슴 · 배, 위 투영 UV) + 좌우 날개 평면(12 × 12 격자) + 35° 들린 더듬이 띠 둘. 기준점은 가슴 가운데(나는 생물).
+- **언리얼** `Scripts/Creatures/import_creature_mesh.py`(`GRIM_CREATURE_KIND=moth`) → `/Game/Grimoire/Creatures/WispMoth/`: `SM_WispMoth`(Nanite 끔) · `T_WispMoth_D` · `T_WispMoth_E` · **`M_WispMoth`** — 마스크 · 양면, 발광 = 색 × 마스크 × `GlowStrength`(12) × `GlowTint`, **날갯짓 WPO** = 날개 가중치 × sin(시간 × `FlapSpeed` 16 + 물체 위치 위상) × `FlapAmplitudeCm` 3.5. 나이아가라 메시 파티클에선 재질의 Vertex Color 노드가 파티클 색을 돌려주므로 날개 가중치를 정점 색이 아니라 **로컬 X 거리**(뿌리 0.68 cm → 끝 7.1 cm)와 UV(더듬이 아틀라스 제외)로 낸다. 뼈대 없이 떼(나이아가라)로 쓸 수 있다.
+- 남은 것: 떼 나이아가라 `NS_WispMoth_Swarm`(3 ~ 5 마리 · 빛 자취 · 빛가루)과 병에 담는 등불 — FX 세션 몫으로 남긴다.
+
+## 리깅 · 애니메이션 길 {#rigging}
+
+조사(2026-11-30):
+
+| 무엇 | 지금 | 뜻 |
+|---|---|---|
+| 게임의 생물 몸 | `AGrimCreature` 는 종 정의 `BodyParts`(엔진 기본 도형 Cube · Sphere · Cylinder · Cone)를 `BodyRoot` 아래 정적 메시 부위로 만들고 색 영역을 칠한다. 캐릭터 스켈레탈 메시는 숨겨 둔다. 종 정의에 메시를 가리키는 칸이 없다 | 바로 바꾸려면 C++ 한 칸이 필요하다(아래 ①) |
+| 로컬 팩 | 동물 뼈대 · 애니메이션 없음(사람 마네킹뿐) | 마켓 팩으로 메우려면 새로 받아야 한다 |
+| Tripo 결과 | 뼈대 없는 정적 메시(GLB) | 움직이려면 리깅이 따로 필요 |
+
+**길 세 가지**(제안 순):
+
+1. **정적 메시로 먼저 바꾼다**(크레딧 0 · 하루): `FGrimCreatureBodyPart` 에 `CustomMesh`(정적 메시 소프트 참조)를 더해, 있으면 기본 도형 대신 그 메시를 부위로 쓴다(헤더 한 칸 — 에디터 닫고 빌드). 종 데이터 `make_creature_species.py` 에서 메시가 생긴 종은 부위를 메시 하나로 바꾼다. 지금 기본 도형 몸도 다리를 움직이지 않으므로 「미끄러져 가는 몸」은 같다 — 생김새만 먼저 바뀐다.
+2. **Tripo 자동 리깅 + 기본 동작**(Studio — 네발 · 두 발 리깅과 걷기 · 뛰기 · 가만히 같은 기본 동작): 시범 한 종에서 값 · 결과를 보고 고른다. 뼈대가 종마다 달라 애님 BP 를 종마다 만든다.
+3. **블렌더 Rigify 네발 메타리그**(말 · 늑대 · 고양이 · 새) + 자동 가중치 → 걷기 · 뛰기를 손으로(또는 절차적으로) — 크레딧 0, 손이 많이 든다. 늑대 · 여우 · 멧돼지 · 말은 하나의 「네발 뼈대」를 함께 쓰고 IK 리타깃으로 몸 비율만 맞추면 애니메이션을 나눠 쓸 수 있다.
+
+종마다 고르는 일은 Q253.
+
 ## 다시 만들기 {#reproduce}
 
 ```bash
