@@ -1,0 +1,65 @@
+{
+  "sheet": "mirror-pond-sheet.png",
+  "background": [
+    180,
+    180,
+    179
+  ],
+  "cell_fallback_rows": [
+    2
+  ],
+  "views": {
+    "front": {
+      "raw_h": 158,
+      "scale": 1.0,
+      "w": 470,
+      "h": 158,
+      "bottom": 352
+    },
+    "left": {
+      "raw_h": 158,
+      "scale": 1.0,
+      "w": 493,
+      "h": 158,
+      "bottom": 352
+    },
+    "back": {
+      "raw_h": 158,
+      "scale": 1.0,
+      "w": 468,
+      "h": 158,
+      "bottom": 352
+    },
+    "right": {
+      "raw_h": 158,
+      "scale": 1.0,
+      "w": 490,
+      "h": 158,
+      "bottom": 351
+    },
+    "q-front": {
+      "raw_h": 230,
+      "scale": 0.687,
+      "w": 324,
+      "h": 158,
+      "bottom": 380
+    },
+    "q-back": {
+      "raw_h": 233,
+      "scale": 0.678,
+      "w": 308,
+      "h": 158,
+      "bottom": 381
+    }
+  },
+  "check": {
+    "height_spread": 0.0,
+    "front_back_width": 0.004,
+    "side_width": 0.006,
+    "ground_spread_px": 1,
+    "left_right_iou": 0.617,
+    "cell_fallback_rows": [
+      2
+    ]
+  }
+}
