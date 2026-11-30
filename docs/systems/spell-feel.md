@@ -111,6 +111,9 @@
 | `VS_Arcane` 무속성(파크툼 · 모를 때) | `#D9C68C` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 빛 · 펄스 · 자국 없음 |
 | `VS_Earth` 땅(파크툼 테라 · 풀) | `#A0773F` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Dust`**(떨어지는 돌가루 불티) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 흙 자국 |
 | `VS_Dark` 어둠(파크툼 움브라 · 흑마법) | `#6B4FA0` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Smoke`**(뒤로 풀리는 연기 가닥) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 자국 없음 |
+| `VS_Water` 물 볼트(파크툼 아쿠아) — Q192 설계, 구현 예정 | `#3A7BD5` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Droplet`**(뒤로 떨어지는 물방울 꼬리 — 중력, 작은 구슬) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 젖은 자국 |
+| `VS_Wind` 바람 볼트(파크툼 벤투스) — Q192 설계, 구현 예정 | `#7CC9A6` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Haze`**(흐린 줄무늬 — 길게 늘인 옅은 띠가 비켜 흐름) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 자국 없음 |
+| `VS_Light` 빛 볼트 — Q192 설계, 구현 예정 | `#F2D06B` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Needle`**(밝은 바늘 — 짧고 흰 심이 센 가는 빛줄기가 앞으로 튐) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 자국 없음 |
 | `VS_WaterJet` 물줄기 | `#3A7BD5` | `NS_Bolt_Cast`(0.7배) | `NS_Stream_Trail`(이어진 바늘 빛줄기 · 물방울 불티 · 끝 물보라) | `NS_Stream_Impact` | 펄스 · 구슬 끔, 젖은 자국 |
 | `VS_Breeze` 미풍 | `#7CC9A6` | `NS_Bolt_Cast`(0.7배) | `NS_Cone_Trail`(부채꼴 깃털 빛줄기) | `NS_Cone_Impact` | 원뿔 껍질 · 펄스 끔, 자국 없음 |
 

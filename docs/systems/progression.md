@@ -54,6 +54,7 @@
 | `Skillbook` | 스킬북으로 **새** 마법을 배움(`UGrimSpellbookComponent::OnLearnResult` = `Learned` 구독) | 150 | 없음 |
 | `CircleUp` | 서클 승급 성공(`UGrimProgressionComponent::OnCircleUpResult` 구독) — 서클마다 한 번 | 400 | (첫 발견) |
 | `RegionDiscovery` | 새 기후 지역 첫 방문 — 서버가 `RegionCheckInterval`(2초)마다 폰 위치의 `UGrimWeatherSubsystem::GetRegionAt` | 250 | (첫 발견) |
+| `ZoneDiscovery` | 이름 붙은 **큰 구역**(`WorldZones.json` 의 `Tier=Region`, 8곳) 첫 진입 — `UGrimZoneDiscoveryComponent::ServerPoll` 이 처음 들어선 큰 구역이면 `AwardDiscovery(ZoneDiscovery, 구역 이름)`. 소구역(`Sector`)은 배너 · 지도만(Q195 확정 2026-11-30, 구현 예정) | 100 | (첫 발견) |
 | `RuleDiscovery` | 상호작용 규칙 첫 발견(도감) — `NotifyRuleDiscovered(RuleId)` | 60 | (첫 발견) |
 | `Quest` | 퀘스트 보상 — `UGrimQuestComponent` 가 퀘스트를 끝낼 때 표의 `RewardXP` 로 부른다 | 100 | 없음 |
 | `Hunt` · `Craft` | 사냥 · 제작 — 규칙만 있고 아직 부르는 곳이 없다(미구현, 생물 · 생산 쪽이 잇는다) | 30 · 5 | 0.8 / 120초 · 0.7 / 60초 |

@@ -139,6 +139,16 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - 확률 × (1 − `DiseaseResist`/100). 원인 확률 · 지속은 `UGrimSurvivalSettings.Disease`.
 - 체온 질병 시계(`FGrimSurvivalModel::AccumulateExposureSickness`): 추위 · 더위 따로 모자람 3 이상인 틱마다 쌓고, 5분을 채우면 굴린 뒤 처음부터. 3 아래로 내려가면 0. 예전 「젖은 채 추위 모자람 1 이상 60초마다 35 %」 규칙은 지웠다(Q115 — R29 에 없는 규칙). 그늘 더위 −1 은 넣지 않는다(Q115 — 물속 −1 만). 확인: `Grimoire.Survival.Disease`, [QA-SUR-004](../qa/survival).
 - 치료: 약초 아이템(GE 제거), 빛 마법 정화(`Status.Sick` 으로 `RemoveActiveEffectsWithGrantedTags` — `CureAllDiseases()`)는 나중.
+
+### 감기 · 열병 — 정상 체온에서만 낫는다 (Q190 설계 2026-11-30, 구현은 main 갱신 뒤)
+
+- **효과**: 감기 = 마나 회복 −`ColdManaRegenPenaltyPerSecond`. 열병 = 마나 회복 −`FeverManaRegenPenaltyPerSecond`(새, 1) + 피곤함 ×`FeverFatigueRateScale`(1.5). `FeverBodyTemperatureRise`(게이지 +1.5 ℃)는 지운다 — 「정상 체온이면 낫는다」와 게이지가 어긋나 보이므로.
+- **지속 → 낫는 시간**: 감기 · 열병 GE 는 **무한**으로 바꾸고, 낫는 시간은 `UGrimSurvivalComponent` 가 질병별로 센다(`SicknessRecoveryLeft` — 감기 · 열병 둘). 서버 틱마다 `Deficit.Cold == 0 && Deficit.Heat == 0`(체온 정상)일 때만 `Dt` 만큼 줄이고, 0 이 되면 그 GE 를 지운다. 정상이 아니면 멈춘다(되돌리지 않음). 처음 값 = `Disease.ExposureRecoverySeconds`(새, 300 — 예전 지속과 같다). 계산은 `FGrimSurvivalModel::TickSicknessRecovery`(순수 함수 — 테스트).
+- 이미 앓는 병은 다시 걸지 않는다(`ApplyDisease` 가 태그가 있으면 그대로 둔다 — 낫는 시간도 그대로).
+- **약**: 아이템 표 `bCuresDisease`(해독 물약 — 연금 솥)는 `CureAllDiseases()` 로 바로 낫는다. 들꽃차는 `[/Script/Grimoire.GrimSurvivalSettings] +SicknessRemedies=(ItemId="PetalTea",RecoverySeconds=150)` — 앓는 감기 · 열병의 남은 낫는 시간을 그만큼 줄인다(0 이 되면 낫는다, 앓지 않으면 먹기만). 깨는 음료와 같은 길(먹기 → 생존 컴포넌트, 서버).
+- **신성 치료 마법 자리**: `UGrimCureDiseaseEffect`(즉시 GE — `URemoveOtherGameplayEffectComponent` 로 `Status.Sick` 을 주는 GE 를 지운다) + 태그 `Effect.Cure.Disease`. 치료 마법이 생기면 대상에게 이 GE 를 걸기만 하면 된다. `CureAllDiseases()` 도 이 GE 를 거는 것으로 바꿔 약 · 마법 · 콘솔이 한 길을 쓴다.
+- **세이브**: `Survival.Vitals` 의 감기 · 열병 「남은 초」 칸을 그대로 쓰되 뜻이 「남은 낫는 시간」으로 바뀐다(예전 세이브의 남은 지속을 그대로 남은 낫는 시간으로 읽는다 — 버전 그대로).
+- 확인(예정): `Grimoire.Survival.Disease` 에 「추운 데서는 안 낫고 정상 체온에서 낫는다」 · 약 · 치료 GE, QA-SUR-047.
 - 생물 공격 · 오염 지역 원인은 생물 · 지역 시스템이 `ApplyDisease` 를 부른다(나중).
 
 ## 먹기 · 요리
