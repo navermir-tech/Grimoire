@@ -507,7 +507,11 @@ def write():
         if c[13] == "전설":  # 전설은 동행 장면 시안(<id>-b)을 하나 더
             with open(os.path.join(out, cid + "-b.txt"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(companion_prompt(c))
-        # 4면 시트는 콘셉트 그림을 참고로 준다(같은 개체 유지).
+        import sheets3d
+        if cid in sheets3d.MAGIC_LAYERS:  # 마법 층 완성 예상(문서 보드용) — 참고 그림은 시트 · 콘셉트
+            with open(os.path.join(out, cid + "-layers.txt"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(sheets3d.layers_prompt(c))
+        # 모델링 시트는 콘셉트 그림을 참고로 준다(같은 개체 유지).
         with open(os.path.join(out, cid + "-sheet.refs"), "w", encoding="utf-8", newline="\n") as f:
             f.write(os.path.join(HERE, "raw", cid + ".png"))
     print(f"{len(CREATURES)} + 새 {len(NEW_SPECIES)} 종 × 2(콘셉트 · 3D 모델링 시트) 프롬프트 → {out}", file=sys.stderr)
