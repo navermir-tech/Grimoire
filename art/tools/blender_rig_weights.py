@@ -37,6 +37,7 @@ def opt(name, default):
 REGION = opt("--region", "legs")
 RING = int(opt("--ring", "6"))  # 다시 칠한 부위 둘레로 섞는 고리 수
 REACH_IN, REACH_OUT = (float(x) for x in opt("--reach", "0.6,1.3" if "--mode" in argv and argv[argv.index("--mode") + 1] == "smooth" else "100,200").split(","))  # 위팔 · 허벅지 무게가 닿는 거리(뼈 길이 배수)
+MID_LOW = float(opt("--midline-low", "0"))  # 두 발 새: 정강이 사이 가운데 줄 무게를 몸으로(엉덩이 반폭 배수, 기본 끔)
 MODE = opt("--mode", "heat")  # heat = 대리 메시 뼈 열로 새로 / smooth = 있던 무게(Tripo)를 다리 기둥 · 섞임 끊기 · 매끄럽게만
 VOXEL = float(opt("--voxel", "0"))
 FACES = int(opt("--faces", "60000"))
@@ -224,6 +225,12 @@ for k, L in prof["legs"].items():
     below = co[:, 2] < heads[c[L["up"]]][2]
     f_up = np.where(below, np.clip((np.abs(co[:, 0]) - 0.15 * xl) / (0.45 * xl), 0, 1), 1.0)
     f_up = f_up * f_up * (3 - 2 * f_up)
+    if MID_LOW > 0:
+        # 아랫다리도 가운데 줄이면 몸으로(발목 ~ 엉덩이 높이, |x| < MID_LOW × 엉덩이 반폭에서 0 → 2 배에서 1) — 두 정강이 사이 깃 · 배 가죽이
+        # 양쪽 다리 무게라 걸을 때 4 ~ 5 배 늘었다(4 판 번개매 · 천둥새: 왼 ↔ 오 다리 모서리 28 · 25)
+        band = (co[:, 2] > heads[c[L["foot"]]][2]) & (co[:, 2] < heads[c[L["up"]]][2])
+        g = np.clip((np.abs(co[:, 0]) - MID_LOW * xl) / (MID_LOW * xl), 0, 1)
+        f_low = np.where(band, f_low * g * g * (3 - 2 * g), f_low)
     for cols, f in ((lc, f_low), (uc, f_up)):
         for j in cols:
             before = W_new[:, j].copy()
@@ -335,11 +342,39 @@ for n in _recv:
         BODY_SEGS.append((heads[n], np.array(arm.matrix_world @ arm.data.bones[n].tail_local)))
 
 
+# 덧 발가락(새 뒤발가락)은 땅 가까이만: 발 볼 높이 + 발목까지 높이 × 0.3 ~ 0.5 에서 줄어 그 위는 0 — 넘는 몫은 그 정점의 다리 밖 무게(꼬리 · 몸)
+# 비율대로, 없으면 가장 가까운 뼈(그 다리 부척골 · 척추 · 꼬리)로 — 늘 척추로 보내면 천둥새 부척골 뒤 가죽이 날 때 3 배, 늘 부척골로 보내면
+# 번개매 걷기가 2.3 → 2.9 로 늘었다. 맞춤 무게(뼈 열)가 뒤발가락 뼈 위로 늘어진 꽁지 깃 치마를 뒤발가락에 칠해(번개매 1130 정점,
+# 땅에서 0.43 m) 날 때 다리를 접으면 꼬리와 찢어졌다(4 판 — 15 → 1). 띠를 발 볼 ~ 0.25 로 낮추면 진짜 발가락까지 잘려 찢어짐 98
+XTOE = []
+_xrecv = [n for n in list(prof["spine"]) + list(prof["tail"]) if n in col]
+_xd = np.stack([seg_dist(co, heads[n], np.array(arm.matrix_world @ arm.data.bones[n].tail_local)) for n in _xrecv], 1) if _xrecv else np.full((NV, 1), np.inf)
+for k, L in prof["legs"].items():
+    c = L["chain"]
+    zb, za = heads[c[L["toe"]]][2], heads[c[L["foot"]]][2]
+    for n in L.get("extra_toes", []):
+        if n in col:
+            lo, hi = zb + 0.3 * (za - zb), zb + 0.5 * (za - zb)
+            nf = c[L["foot"]]
+            dfoot = seg_dist(co, heads[nf], np.array(arm.matrix_world @ arm.data.bones[nf].tail_local))
+            near = np.where(dfoot <= _xd.min(1), col[nf], np.array([col[x] for x in _xrecv] or [col[nf]])[np.argmin(_xd, 1)])
+            XTOE.append((col[n], near, 1 - np.clip((co[:, 2] - lo) / max(hi - lo, 1e-9), 0, 1)))
+_xoff = [col[n] for n in bones if n not in LEG_ALL and not any(n in L.get("extra_toes", []) for L in prof["legs"].values())]
+
+
 def limit_reach(W):
     for j, ju, f in CAP:
         take = W[:, j] * (1 - f)
         W[:, j] -= take
         W[:, ju] += take
+    for j, jf, f in XTOE:
+        take = W[:, j] * (1 - f)
+        W[:, j] -= take
+        rest = W[:, _xoff]
+        rs = rest.sum(1)
+        has = rs > 1e-6
+        W[np.ix_(has, _xoff)] += rest[has] / rs[has, None] * take[has, None]
+        np.add.at(W, (np.where(~has)[0], jf[~has]), take[~has])
     gone = np.zeros(NV)
     for j, f in REACH:
         before = W[:, j].copy()

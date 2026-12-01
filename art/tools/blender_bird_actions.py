@@ -33,6 +33,7 @@ ACTIONS = opt("--actions", "idle,walk,flap,glide").split(",")
 FPS = int(opt("--fps", "24"))
 # 서 있을 때 날개 접기 정도(1 = 몸 옆에 다 접음). 편 날개로 만든 메시(Tripo)는 다 접으면 깃 판이 크게 늘어난다 — 페리톤 0.x(docs 「두 발 새」)
 REST_FOLD = float(opt("--rest-fold", "1.0"))
+TUCK = float(opt("--tuck", "1.0"))  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
 FOLD_MODE = opt("--fold", "turn")  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -190,7 +191,7 @@ def flap(t):
     root_up(0.30 * H + 0.02 * H * math.sin(2 * math.pi * (t * beats - 0.15)))
     neck(pitch=-6.0)
     tail(pitch=4.0 * a)
-    legs_tucked(1.0)
+    legs_tucked(TUCK)
 
 
 def glide(t):
@@ -199,7 +200,7 @@ def glide(t):
     root_up(0.30 * H + 0.01 * H * s)
     LG.turn(prof["root"], Y, 5.0 * s)
     neck(pitch=-4.0)
-    legs_tucked(1.0)
+    legs_tucked(TUCK)
 
 
 def make(name, frames, fn, loop=True):
