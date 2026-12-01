@@ -281,6 +281,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 | 불씨여우 | 걷기 · 트롯 · 달리기 | 37 · 130 · 235 | 0.54 · 0.29 · 0.25 | 게임 종 데이터 없음(확인 맵만) — 넣을 때 그 속도로 다시 굽는다 |
 | 젬냥 | 걷기 · 뛰기 · 나르기 | 18 · 104 · 18 | 1.0 · 0.5 · 1.0 | 동행 코드(Q332 · 젬냥 동행 세션)가 이동 속도를 이 값에 맞추거나 이 값으로 다시 굽는다 |
 | 페리톤 | 걷기(두 발) | 156 | 0.54 | 종 데이터(DA)가 아직 없다 — 생기면 그 걷기 속도로 다시 굽는다(`blender_bird_actions.py --walk-speed`), 지금 156 |
+| 세이렌 | 헤엄(게임 걷기) · 빨리 헤엄(게임 달리기) | 발 없음 — 애님 속도 = 종 이동 속도 **230** · **620** | 1.0 · 0.67 | 걷기 230 · 달리기 620 → **1.0**(재생 배율 상한 1.2 — ±20 % 안). 뜨는 높이는 종 데이터 hover(80 cm)가 정한다 |
 
 - 새 종: `blender_quadruped_actions.py --walk-speed · --trot-speed · --run-speed · --hop-speed · --hopfast-speed` 에 **종 데이터 걷기 · 달리기 속도**를 넣는다. 다리가 닿는 범위로 그 속도를 못 내면 로그의 「땅 속도」가 낮게 나온다 — 그때는 종 데이터 속도를 그 값으로 맞추거나 걸음을 바꾼다.
 
@@ -553,7 +554,7 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 - **무게 규칙**: 정점마다 가장 가까운 뼈 100 %. 관절 둘레(뼈 길이 0.3 배 — `--blend`)만 부모 · 가장 가까운 자식과 섞어 관절에서 반반이 되게 한다. 처음엔 「가장 가까운 거리와의 차」 가우스로 섞었다. 그러자 굵은 몸통과 짧은 꼬리 마디(10 cm)에서는 반경이 거리를 지배해, 이웃 셋이 1/3 씩 나눠 가졌다(세이렌 꼬리 뼈 무게 0.5 넘는 정점 0).
 - **크기 예외는 해파리 우산뿐**(`scale_ok = ["bell"]`). 그래서 우산은 자식이 없다 — 촉수가 우산 크기를 물려받지 않게. 촉수 밑동을 우산 가장자리를 따라 옮기면 뼈 사이 거리가 바뀌어 `rig_check` 뼈 길이 실패가 난다. 그래서 옮기지 않고 맥박을 작게 했다(밑동은 우산 치마 안쪽).
 - **유리 겉껍질**(`SM_LouCarcolhShell` · `SM_StormJellyBell`)은 무게 없이 언리얼에서 `shell` · `bell` 뼈 소켓에 붙인다(맥박 크기를 따라감).
-- 결과(블렌더 검사 — 늘음 p99.9 · 찢어짐 0): **세이렌 4/4**(가만히 1.10 · 헤엄 1.23 · 공격 1.13 · 죽기 1.14), **달팽이 4/4**(1.08 · 기기 1.13 · 공격 1.97 · 죽기 1.62), **해파리 4/4**(1.02 · 헤엄 1.03 · 공격 1.05 · 죽기 1.02). 셈: 세이렌 팔 2 · 꼬리 1 · 지느러미 2, 달팽이 눈 더듬이 2 · 아래 더듬이 2 · 껍데기 1, 해파리 촉수 · 입 팔 14(조각 수). 결과물: `art/creatures/<종>/rig/SK_<종>_rig.glb` · `SK_<종>_set.glb`.
+- 결과(블렌더 검사 — 늘음 p99.9 · 찢어짐 0): **세이렌 5/5**(가만히 1.09 · 헤엄 1.21 · 빨리 헤엄 1.29 · 공격 1.13 · 죽기 1.15), **달팽이 4/4**(1.08 · 기기 1.13 · 공격 1.97 · 죽기 1.62), **해파리 4/4**(1.02 · 헤엄 1.03 · 공격 1.05 · 죽기 1.02). 셈: 세이렌 팔 2 · 꼬리 1 · 지느러미 2, 달팽이 눈 더듬이 2 · 아래 더듬이 2 · 껍데기 1, 해파리 촉수 · 입 팔 14(조각 수). 결과물: `art/creatures/<종>/rig/SK_<종>_rig.glb` · `SK_<종>_set.glb`.
 
 ```powershell
 $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
@@ -564,6 +565,14 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <set.glb> <SK_종_set.glb> --rounds 6
 & $B -b --factory-startup -P art/tools/rig_check.py -- <SK_종_set.glb> <결과 폴더> --name <종>
 ```
+
+- **언리얼 · 세이렌 종 데이터(2026-12-02 — QA-RIG-043)**: 카르키노스 · 세이렌 · 달팽이 · 해파리를 각 종 `Rig/SK_<종>_set`(+ `MI_<종>_Set`)으로 넣고 확인 맵에 자리 6(세이렌 가만히 · 헤엄, 달팽이 기기 · 공격, 해파리 헤엄 · 공격)을 더했다. 세이렌은 종 데이터가 있어 `DA_Creature_Siren.RigBody` 에 걸었다(`make_creature_species.py` `RIG_BODY["Siren"]`): 걷기 = 헤엄 · 달리기 = **빨리 헤엄**(`swimfast` 새 동작 — 꼬리를 크고 빠르게, 0.67 s) · 가만히 · 죽기, 애님 속도 = 종 이동 속도(230 · 620)라 재생 배율 1, 상한 1.2. **뜨는 높이는 애님에 굽지 않는다** — 게임이 종 데이터 hover 로 캡슐을 80 cm 띄우고 메시 경계 바닥(지느러미 끝)을 캡슐 바닥에 붙인다(처음 30 cm 를 애님에 구웠다가 겹쳐 되돌림 — `--hover` 는 떠 있는 종 행동이 없는 몸을 위해 남김, 기본 0). 생물 자동화 테스트 24/24 통과, 게임 안 낮 · 밤(`Scripts/Creatures/shoot_rig_ingame.ps1 -Species Siren` — 낮 L_CreatureCheck · 밤 L_CreatureCheck_Night):
+
+<a :href="withBase('/art/rigging/ingame-siren-day.jpg')" target="_blank"><img src="/art/rigging/ingame-siren-day.jpg" alt="세이렌 리깅 몸 — 게임 안 낮"></a>
+
+<a :href="withBase('/art/rigging/ingame-siren-night.jpg')" target="_blank"><img src="/art/rigging/ingame-siren-night.jpg" alt="세이렌 리깅 몸 — 게임 안 밤"></a>
+
+<a :href="withBase('/art/rigging/ue4-chain-bodies.jpg')" target="_blank"><img src="/art/rigging/ue4-chain-bodies.jpg" alt="세이렌 · 달팽이 · 해파리 — 확인 맵 낮 3 · 밤 1"></a>
 
 <a :href="withBase('/art/rigging/ba4-siren.jpg')" target="_blank"><img src="/art/rigging/ba4-siren.jpg" alt="세이렌 — 동작마다 가장 나쁜 프레임(4/4)"></a>
 

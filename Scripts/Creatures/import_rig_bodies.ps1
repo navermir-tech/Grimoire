@@ -30,7 +30,11 @@ $Bodies = @(
 	# 리깅 품질 4 판 — 천둥새 · 할시온(새, 종 데이터 없음) · 카르키노스(게) — RigBody 에 걸지 않음
 	@{ Name = "Thunderbird"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; MI = "MI_Thunderbird_Set"; Puff = "0" },
 	@{ Name = "Halcyon"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; MI = "MI_Halcyon_Set"; Puff = "0" },
-	@{ Name = "Karkinos"; Glb = "art\creatures\karkinos\rig\SK_Karkinos_set.glb"; Dest = "Karkinos/Rig"; Species = "Karkinos"; MI = "MI_Karkinos_Set"; Puff = "0" }
+	@{ Name = "Karkinos"; Glb = "art\creatures\karkinos\rig\SK_Karkinos_set.glb"; Dest = "Karkinos/Rig"; Species = "Karkinos"; MI = "MI_Karkinos_Set"; Puff = "0" },
+	# 다리 없는 몸 셋(blender_rig_body.py) — 유리 겉껍질(SM_LouCarcolhShell · SM_StormJellyBell)은 shell · bell 뼈 소켓에 붙인다(종 BP 몫)
+	@{ Name = "Siren"; Glb = "art\creatures\siren\rig\SK_Siren_set.glb"; Dest = "Siren/Rig"; Species = "Siren"; MI = "MI_Siren_Set"; Puff = "0" },
+	@{ Name = "LouCarcolh"; Glb = "art\creatures\lou-carcolh\rig\SK_LouCarcolh_set.glb"; Dest = "LouCarcolh/Rig"; Species = "LouCarcolh"; MI = "MI_LouCarcolh_Set"; Puff = "0" },
+	@{ Name = "StormJelly"; Glb = "art\creatures\storm-jelly\rig\SK_StormJelly_set.glb"; Dest = "StormJelly/Rig"; Species = "StormJelly"; MI = "MI_StormJelly_Set"; Puff = "0" }
 )
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |

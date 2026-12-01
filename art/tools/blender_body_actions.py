@@ -1,10 +1,10 @@
 """다리 없는 몸 공용 동작 — 세이렌 · 달팽이 · 해파리(art/tools/blender_rig_body.py 뼈대) — docs/art/rigging-guide.md 「다리 없는 몸」(#chain-bodies).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_body_actions.py -- <리깅.glb> <결과.glb>
-        [--actions …] [--fps 24]
+        [--actions …] [--hover 0.3] [--fps 24]
 
 동작(종류마다, 기본 전부):
-  siren: idle(떠서 꼬리 물결) · swim(돌고래 차기 — 제자리) · attack(앞으로 숙여 두 팔 뻗기) · death(앞으로 고꾸라지며 땅에 내려앉음)
+  siren: idle(떠서 꼬리 물결) · swim(돌고래 차기 — 제자리) · swimfast(빨리 — 게임 달리기 자리) · attack(앞으로 숙여 두 팔 뻗기) · death(앞으로 고꾸라지며 땅에 내려앉음)
   snail: idle(더듬이 흔들기) · walk(제자리 기기 — 목 늘었다 줄었다 · 발 물결) · attack(목을 뻗어 아래 더듬이로 낚아챔) · death(목 · 더듬이 늘어뜨림)
   jelly: idle(우산 맥박 · 촉수 흔들림) · swim(센 맥박 · 촉수 끌림) · attack(촉수 앞으로 채찍) · death(우산 늘어짐 · 촉수 처짐)
 규칙: 뼈 길이는 그대로(돌림 · 뿌리 옮김만). 크기는 해파리 우산(bell, 자식 없음)만 — rig_legs.profile 의 scale_ok.
@@ -30,6 +30,9 @@ def opt(name, default):
 
 
 FPS = int(opt("--fps", "24"))
+# 떠 있는 높이(m, 기본 0) — 게임의 세이렌은 종 데이터 hover 가 캡슐을 띄우고 메시 경계 바닥을 캡슐 바닥에 붙이므로 굽지 않는다(0).
+# 떠 있는 종 행동이 없는 몸을 띄워 보일 때만(죽기는 이 높이에서 땅으로 내려앉음)
+HOVER = float(opt("--hover", "0"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
@@ -103,7 +106,7 @@ def siren_arms(swing=0.0, back=0.0, reach=0.0, drop=0.0):
 
 
 def siren_idle(t):
-    root_off(Vector((0, 0, 0.008 * H * math.sin(TAU * t))))
+    root_off(Vector((0, 0, HOVER + 0.008 * H * math.sin(TAU * t))))
     wave(TAIL, X, 2.0, t, lag=0.7, grow=0.15)
     for s in ("L", "R"):
         turn(f"fin.{s}", X, 4.0 * math.sin(TAU * t - 6 * 0.7))
@@ -119,7 +122,18 @@ def siren_swim(t):
         turn(f"fin.{s}", X, 9.0 * math.sin(TAU * t - 6 * 0.7))
     turn("chest", X, -2.0 * math.sin(TAU * t))
     siren_arms(swing=12.0, back=18.0)
-    root_off(Vector((0, 0, 0.01 * H * math.sin(TAU * t))))
+    root_off(Vector((0, 0, HOVER + 0.01 * H * math.sin(TAU * t))))
+
+
+def siren_swimfast(t):
+    """빨리 헤엄(게임 달리기 자리): 더 눕히고 꼬리를 크고 빠르게 — 주기 0.67 s."""
+    turn("hips", X, 10.0)
+    wave(TAIL, X, 7.0, t, lag=0.7, grow=0.15)
+    for s in ("L", "R"):
+        turn(f"fin.{s}", X, 12.0 * math.sin(TAU * t - 6 * 0.7))
+    turn("chest", X, -3.0 * math.sin(TAU * t))
+    siren_arms(swing=16.0, back=26.0)
+    root_off(Vector((0, 0, HOVER + 0.012 * H * math.sin(TAU * t))))
 
 
 def siren_attack(t):
@@ -130,7 +144,7 @@ def siren_attack(t):
     turn("neck", X, -6.0 * a)
     siren_arms(reach=40.0 * r, swing=-10.0 * r)
     wave(TAIL, X, -4.0 * a, 0.25, lag=0.0)                   # 꼬리를 앞으로 말아 힘 모음
-    root_off(Vector((0, -0.04 * H * r, 0)))
+    root_off(Vector((0, -0.04 * H * r, HOVER)))
 
 
 def siren_death(t):
@@ -141,7 +155,7 @@ def siren_death(t):
     siren_arms(drop=20.0 * d, back=10.0 * d)
     for j, n in enumerate(TAIL):
         turn(n, X, -5.0 * d)
-    root_off(Vector((0, 0, -0.03 * H * d)))
+    root_off(Vector((0, 0, HOVER * (1 - d) - 0.03 * H * d)))
     land()
 
 
@@ -250,7 +264,8 @@ def jelly_death(t):
 
 
 SETS = {
-    "siren": [("idle", 48, siren_idle, True), ("swim", 24, siren_swim, True), ("attack", 24, siren_attack, False), ("death", 24, siren_death, False)],
+    "siren": [("idle", 48, siren_idle, True), ("swim", 24, siren_swim, True), ("swimfast", 16, siren_swimfast, True), ("attack", 24, siren_attack, False),
+              ("death", 24, siren_death, False)],
     "snail": [("idle", 48, snail_idle, True), ("walk", 48, snail_walk, True), ("attack", 24, snail_attack, False), ("death", 24, snail_death, False)],
     "jelly": [("idle", 48, jelly_idle, True), ("swim", 36, jelly_swim, True), ("attack", 24, jelly_attack, False), ("death", 24, jelly_death, False)],
 }[KIND]

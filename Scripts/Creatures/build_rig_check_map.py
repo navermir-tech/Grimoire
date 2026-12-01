@@ -47,6 +47,13 @@ STATIONS = [
     ("HalcyonFlap", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "setflap")]),
     ("KarkinosWalk", [(f"{C}/Karkinos/Rig/SK_Karkinos_set", "setwalk")]),
     ("KarkinosAttack", [(f"{C}/Karkinos/Rig/SK_Karkinos_set", "setattack")]),
+    # 다리 없는 몸 셋(blender_rig_body.py) — 세이렌은 애님에 30 cm 떠 있음
+    ("SirenIdle", [(f"{C}/Siren/Rig/SK_Siren_set", "setidle")]),
+    ("SirenSwim", [(f"{C}/Siren/Rig/SK_Siren_set", "setswim")]),
+    ("LouCarcolhWalk", [(f"{C}/LouCarcolh/Rig/SK_LouCarcolh_set", "setwalk")]),
+    ("LouCarcolhAttack", [(f"{C}/LouCarcolh/Rig/SK_LouCarcolh_set", "setattack")]),
+    ("StormJellySwim", [(f"{C}/StormJelly/Rig/SK_StormJelly_set", "setswim")]),
+    ("StormJellyAttack", [(f"{C}/StormJelly/Rig/SK_StormJelly_set", "setattack")]),
 ]
 SPACING_Y = 1500.0
 FOV = 30.0
