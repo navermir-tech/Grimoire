@@ -171,6 +171,7 @@ UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/to
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_yard_ground.py -unattended -nullrhi   # 앞마당 바닥 겹 · 나무(폴리지)
 python Scripts/Dressing/make_flower_zone_map.py; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/make_flower_material.py -unattended -nullrhi   # 꽃 재질(Q205)
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_surround_place.py -unattended -nullrhi  # 탑 둘레 꾸밈(Q200 — 둘레 꾸밈 계획)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_flower_beds.py -unattended -nullrhi     # 화단 다섯 — 잎 바탕 위 꽃(둘레 꾸밈 바로 뒤)
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/QA/check_tower_sightlines.py -unattended -nullrhi      # 탑이 늘 보이나
 # 아트 톤 2차 덮어쓰기(docs/art/art-tone-pass2.md) — tower2_apply · 그레이박스 · ld3_dress 를 다시 돌리면 같이 다시
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_light_tune.py -unattended -nullrhi        # 실내 빛 값(내 방 · 연금실)
