@@ -21,6 +21,10 @@
 - --tail-shorten "ystart,k": y > ystart 를 k 배로 당김(아팡크 꼬리 2.25 m → 1.2 m 남짓).
 - --rotate-x "yp,zp,y0,y1,deg,zmax,zbl": 뒤쪽(y0 → y1 동안 0 → deg 도) · 높이 zmax 아래 정점을 (yp, zp) 둘레로 들어 올림 —
   천둥새 꼬리깃이 땅까지 처져 정면에서 다리 둘레 치마로 보였다 → 뒤로 흐르는 폭풍 구름 꼬리처럼. 날개(zmax 위)는 그대로.
+- --delete-box "x0,x1,y0,y1,z0,z1[;…]": 상자(절대 m) 안을 지우고 떨어진 조각도 지운 뒤 구멍을 부채로 막는다(UV 는 둘레 평균) —
+  페리톤 Tripo 메시가 시트(다리 둘)와 달리 발굽 넷(앞 y −0.72 · 뒤 y −0.2) → 앞다리 한 쌍을 지우고 가슴 아래를 막음(2026-12-02).
+- --shift "x0,x1,y0,y1,z0,z1,dx,dy,dz,zfull,zzero[;…]": 상자 안을 옮김(zfull 아래 다 → zzero 위 0) — 남은 다리를 몸 무게 중심 아래로,
+  왼다리는 반 걸음 앞으로(시트 4판처럼 옆에서 두 다리가 겹치지 않게).
 - 결과는 같은 이름 GLB 에 덮어쓰고(텍스처 그대로), .blend 도 다시 저장한다.
 """
 import os
@@ -50,6 +54,8 @@ HUMP = opt("--hump", None, str)
 LEGS = opt("--legs", None, str)
 TAILK = opt("--tail-shorten", None, str)
 ROTX = opt("--rotate-x", None, str)
+DELBOX = opt("--delete-box", None, str)
+SHIFT = opt("--shift", None, str)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -219,6 +225,109 @@ if ROTX:
             v.co.z = zp + dy * math.sin(th) + dz * math.cos(th)
             n += 1
     print(f"[fix] 뒤 깃 들어 올림: 정점 {n} · 끝에서 {deg}°")
+
+if DELBOX:
+    # 상자(절대 좌표 m) 안 정점을 지우고, 생긴 구멍마다 가운데 점 부채로 막는다(가운데는 조금 아래로 — 둥근 배 밑).
+    # UV 는 둘레 모서리의 이웃 면 UV 평균. 페리톤: Tripo 가 시트(다리 둘)와 달리 앞다리 한 쌍을 더 만들었다 → 앞다리 둘을 지우고 가슴 아래를 막음
+    from mathutils import Vector
+    # 이음매(UV)로 갈린 같은 자리 정점을 먼저 묶는다 — 안 묶으면 이음매 모서리가 모두 「구멍 둘레」로 잡혀 부채가 수천 장 생긴다(12-02 첫 시도 3,876 면)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 0.0002)
+    for box in DELBOX.split(";"):
+        x0, x1, y0, y1, z0, z1 = (float(v) for v in box.split(","))
+        gone = [v for v in bm.verts if x0 <= v.co.x <= x1 and y0 <= v.co.y <= y1 and z0 <= v.co.z <= z1]
+        bmesh.ops.delete(bm, geom=gone, context="VERTS")
+        print(f"[fix] 상자 지움: 정점 {len(gone)}")
+    # 떨어져 남은 조각 지움(가장 큰 덩어리 하나만 — 이음매 묶어 셈)
+    key2 = lambda co: (round(co.x / (size * 0.0005)), round(co.y / (size * 0.0005)), round(co.z / (size * 0.0005)))
+    bm.verts.ensure_lookup_table()
+    par = list(range(len(bm.verts)))
+
+    def fnd(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+    first = {}
+    for v in bm.verts:
+        k = key2(v.co)
+        if k in first:
+            par[fnd(v.index)] = fnd(first[k])
+        else:
+            first[k] = v.index
+    for e in bm.edges:
+        par[fnd(e.verts[0].index)] = fnd(e.verts[1].index)
+    groups = {}
+    for v in bm.verts:
+        groups.setdefault(fnd(v.index), []).append(v)
+    keep = set(max(groups.values(), key=len))
+    extra = [v for v in bm.verts if v not in keep]
+    bmesh.ops.delete(bm, geom=extra, context="VERTS")
+    # 구멍 둘레 고리 찾기 — 경계 모서리를 위치 묶음으로 이어 고리마다 부채
+    uvl = bm.loops.layers.uv.active
+    bnd = [e for e in bm.edges if e.is_boundary]
+    lowz = max(z0 for z0 in [float(b.split(",")[5]) for b in DELBOX.split(";")])
+    bnd = [e for e in bnd if min(v.co.z for v in e.verts) < lowz + 0.25]
+    adj = {}
+    for e in bnd:
+        a0, a1 = e.verts
+        adj.setdefault(a0, []).append((a1, e))
+        adj.setdefault(a1, []).append((a0, e))
+    used = set()
+    nfill = 0
+    fans = []
+    for start in list(adj):
+        if start in used:
+            continue
+        loop, cur, prev = [], start, None
+        while cur not in used:
+            used.add(cur)
+            loop.append(cur)
+            nxt = [n for n, e in adj[cur] if n is not prev and n not in used]
+            if not nxt:
+                break
+            prev, cur = cur, nxt[0]
+        if len(loop) < 3:
+            continue
+        cen = sum((v.co for v in loop), Vector()) / len(loop)
+        cen.z -= 0.02
+        cv = bm.verts.new(cen)
+        uvs = {}
+        for v in loop:
+            us = [lp[uvl].uv.copy() for lp in v.link_loops] if uvl else []
+            uvs[v] = sum(us, us[0] * 0) / len(us) if us else None
+        cuv = sum((u for u in uvs.values() if u is not None), list(uvs.values())[0] * 0) / max(1, len([u for u in uvs.values() if u is not None]))
+        for i in range(len(loop)):
+            a0, a1 = loop[i], loop[(i + 1) % len(loop)]
+            try:
+                f = bm.faces.new((a1, a0, cv))
+            except ValueError:
+                continue
+            if uvl:
+                for lp in f.loops:
+                    lp[uvl].uv = uvs.get(lp.vert) if lp.vert in uvs and uvs[lp.vert] is not None else cuv
+            fans.append(f)
+            nfill += 1
+    bm.normal_update()
+    # 새 부채 면이 바깥(배 밑 — 아래)을 보게
+    flip = [f for f in fans if f.normal.z > 0]
+    bmesh.ops.reverse_faces(bm, faces=flip)
+    print(f"[fix] 구멍 막음: 부채 면 {nfill}")
+
+if SHIFT:
+    # 상자(절대 좌표 m — 경계에서 0.08 m 동안 부드럽게) 안을 (dx, dy, dz) 만큼 옮김, 높이 zfull 아래는 다 · zzero 위는 0(다리 밑동은 그대로).
+    # 페리톤: 남은 다리 한 쌍을 시트처럼 몸 무게 중심 아래(꿩처럼)로 — 발이 앞으로, 넓적다리는 엉덩이에 붙은 채
+    for one in SHIFT.split(";"):
+        x0, x1, y0, y1, z0, z1, dx, dy, dz, zf, zz = (float(v) for v in one.split(","))
+        n = 0
+        for v in bm.verts:
+            c = v.co
+            w = smooth01((c.x - x0) / 0.08) * smooth01((x1 - c.x) / 0.08) * smooth01((c.y - y0) / 0.08) * smooth01((y1 - c.y) / 0.08) *                 smooth01((c.z - z0) / 0.08) * smooth01((z1 - c.z) / 0.08) * (1 - smooth01((c.z - zf) / max(zz - zf, 1e-6)))
+            if w > 0:
+                c.x += dx * w
+                c.y += dy * w
+                c.z += dz * w
+                n += 1
+        print(f"[fix] 옮김: 정점 {n} · ({dx}, {dy}, {dz}) m")
 
 if SOFT:
     x0, x1, y0, y1, z0, z1, it, inf = (float(v) for v in SOFT.split(","))
