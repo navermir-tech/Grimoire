@@ -6,6 +6,14 @@
 
 #include "Creatures/GrimCreature.h"
 #include "Creatures/GrimCreatureAIController.h"
+#include "Creatures/GrimCreatureEffects.h"
+#include "Creatures/GrimCreatureStatusFX.h"
+#include "Creatures/GrimTamerComponent.h"
+#include "Base/GrimBaseCore.h"
+#include "Base/GrimBaseSettings.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "GameFramework/DefaultPawn.h"
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
@@ -24,6 +32,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
 #include "GameFramework/WorldSettings.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -31,7 +40,7 @@
 
 namespace GrimCreatureBehaviorTest // 유니티 빌드 이름 충돌 방지
 {
-	constexpr EAutomationTestFlags BehaviorTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter; // 이름이 Flags 면 아래 using namespace 가 유니티 빌드의 다음 파일까지 새어 엔진 헤더의 매개변수 Flags 를 가린다(C4459)
+	constexpr EAutomationTestFlags BehaviorTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
 	/** 자동화 테스트용 게임 월드(BeginPlay 까지) + 바닥 판 */
 	struct FBehaviorWorld
@@ -75,6 +84,24 @@ namespace GrimCreatureBehaviorTest // 유니티 빌드 이름 충돌 방지
 			}
 			const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, Seed, UGrimCreatureSettings::Get()->Roll);
 			return AGrimCreature::SpawnCreature(World, Species, Instance, Foot, 0.f);
+		}
+
+		/**
+		 * 대상 생물의 AI 를 떼어 제자리에 둔다 — 비명 · 노래 · 방범이 「누구를」 노리는지만 볼 때.
+		 * AI 가 살아 있으면 배회(무작위 목표)로 몇 초 안에 반경 밖으로 나가 시험이 가끔 흔들린다(통합 검증 1회째 Siren 「걸림 0」 —
+		 * 노래한 세이렌 자신이 배회해 개에서 멀어졌다).
+		 */
+		static void Freeze(AGrimCreature* Creature)
+		{
+			if (!Creature)
+			{
+				return;
+			}
+			if (AController* Controller = Creature->GetController())
+			{
+				Controller->UnPossess();
+			}
+			Creature->GetCharacterMovement()->StopMovementImmediately();
 		}
 
 		void Advance(float Seconds, float Step = 0.05f)
@@ -171,8 +198,33 @@ bool FGrimCreatureBehaviorMathTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("표적 쪽"), SameSpot.Y > 0.f);
 
 	// 노래 · 소리
-	TestEqual(TEXT("이끌림 3초"), CalcLureSeconds(3.f, false, 1.5f), 3.f);
-	TestEqual(TEXT("젖으면 1.5배"), CalcLureSeconds(3.f, true, 1.5f), 4.5f);
+	TestEqual(TEXT("혼란 3초"), CalcSoundSeconds(3.f, false, 1.5f), 3.f);
+	TestEqual(TEXT("젖으면 1.5배(Q302 — 이끌림 규칙 그대로)"), CalcSoundSeconds(3.f, true, 1.5f), 4.5f);
+
+	// 비틀거림(Q302): 같은 씨드 · 같은 초 = 같은 입력(서버 · 클라이언트), 크기 0.35~1, 씨드 · 시간에 따라 달라진다
+	{
+		bool bSame = true;
+		bool bInRange = true;
+		float MaxTurn = 0.f;
+		for (int32 i = 0; i <= 60; ++i)
+		{
+			const float T = i * 0.05f;
+			const FVector2D A = CalcStaggerInput(4242, T, 1.2f);
+			const FVector2D B = CalcStaggerInput(4242, T, 1.2f);
+			bSame &= A.Equals(B, 0.f);
+			bInRange &= A.Size() >= 0.34f && A.Size() <= 1.001f;
+			if (i > 0)
+			{
+				const FVector2D Prev = CalcStaggerInput(4242, T - 0.05f, 1.2f);
+				MaxTurn = FMath::Max(MaxTurn, FMath::Abs(FMath::FindDeltaAngleRadians(FMath::Atan2(Prev.Y, Prev.X), FMath::Atan2(A.Y, A.X))));
+			}
+		}
+		TestTrue(TEXT("같은 씨드 · 초 → 같은 흔들림"), bSame);
+		TestTrue(TEXT("흔들림 크기 0.35~1"), bInRange);
+		TestTrue(FString::Printf(TEXT("0.05초에 방향이 크게 튀지 않는다(부드러운 휘청 — 최대 %.2f rad)"), MaxTurn), MaxTurn < 0.6f);
+		TestFalse(TEXT("씨드가 다르면 다르다"), CalcStaggerInput(4242, 0.7f, 1.2f).Equals(CalcStaggerInput(4243, 0.7f, 1.2f), 0.01f));
+		TestFalse(TEXT("시간이 가면 바뀐다"), CalcStaggerInput(4242, 0.2f, 1.2f).Equals(CalcStaggerInput(4242, 0.8f, 1.2f), 0.01f));
+	}
 	TestTrue(TEXT("싸움 · 쿨다운 끝 · 가까움 → 노래"), ShouldStartSong(true, true, EGrimCreatureAIState::Fight, 500.f, 900.f));
 	TestFalse(TEXT("쿨다운 중"), ShouldStartSong(true, false, EGrimCreatureAIState::Fight, 500.f, 900.f));
 	TestFalse(TEXT("멀다"), ShouldStartSong(true, true, EGrimCreatureAIState::Fight, 1000.f, 900.f));
@@ -182,7 +234,13 @@ bool FGrimCreatureBehaviorMathTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("비명 4 m 밖"), IsAffectedBySound(410.f, 400.f, false));
 	TestFalse(TEXT("귀 막음이면 안 걸림"), IsAffectedBySound(100.f, 400.f, true));
 
-	// 다시 묻힘(Q301)
+	// 전투 끝(Q301 · Q312 제안): 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없다
+	TestTrue(TEXT("싸운 적 없고 아무도 없음 → 끝"), IsCombatOver(-1.f, 10.f, -1.f, 1200.f));
+	TestFalse(TEXT("맞은 지 5초 → 아직 전투"), IsCombatOver(5.f, 10.f, -1.f, 1200.f));
+	TestTrue(TEXT("10초 지나고 위협 멀리(15 m) → 끝"), IsCombatOver(10.f, 10.f, 1500.f, 1200.f));
+	TestFalse(TEXT("10초 지났어도 위협이 8 m → 아직 전투"), IsCombatOver(30.f, 10.f, 800.f, 1200.f));
+
+	// 다시 묻힘(Q301) — 전투가 끝난 뒤 30초
 	TestTrue(TEXT("30초 조용 → 묻힘"), ShouldRebury(true, false, 30.f, 30.f));
 	TestFalse(TEXT("29초"), ShouldRebury(true, false, 29.f, 30.f));
 	TestFalse(TEXT("길들인 것은 안 묻힘"), ShouldRebury(true, true, 60.f, 30.f));
@@ -240,6 +298,8 @@ bool FGrimCreatureBehaviorAssetsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("비명 반경 4 m(Q210)"), Mandrake->Burrow.ScreamRadius, 400.f);
 	TestEqual(TEXT("기절 2초(Q210)"), Mandrake->Burrow.StunSeconds, 2.f);
 	TestTrue(TEXT("다시 묻힘 30초"), FMath::IsNearlyEqual(Mandrake->Burrow.ReburyCalmSeconds, 30.f));
+	TestTrue(TEXT("전투 끝 = 10초 조용 · 12 m 비움(Q312)"), FMath::IsNearlyEqual(Mandrake->Burrow.CombatQuietSeconds, 10.f) && FMath::IsNearlyEqual(Mandrake->Burrow.CombatClearRadius, 1200.f));
+	TestTrue(TEXT("비명은 생물도 기절(Q300)"), Mandrake->Burrow.bStunCreatures);
 	TestEqual(TEXT("겁 많음 — 비명 뒤 도망"), Mandrake->Temperament, EGrimCreatureTemperament::Timid);
 	TestTrue(TEXT("길들이면 손재주(농사)"), Mandrake->WorkTags.HasTagExact(GrimCreatureTags::Creature_Work_Handiwork_Farming));
 	TestTrue(TEXT("쓰러뜨리면 약재(뿌리)"), Mandrake->Loot.ContainsByPredicate([](const FGrimCreatureLootEntry& E) { return E.ItemId == TEXT("MandrakeRoot") && E.Chance >= 1.f; }));
@@ -252,6 +312,14 @@ bool FGrimCreatureBehaviorAssetsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("물 밖 공중 유영"), Siren->Hover.bEnabled && Siren->Hover.Height > 0.f);
 	TestTrue(TEXT("홀림 노래"), Siren->Song.bEnabled && Siren->AbilityTags.HasTagExact(GrimCreatureTags::Creature_Ability_LureSong));
 	TestTrue(TEXT("노래 10 m · 3초 · 쿨다운 15초"), FMath::IsNearlyEqual(Siren->Song.Radius, 1000.f) && FMath::IsNearlyEqual(Siren->Song.SingSeconds, 3.f) && FMath::IsNearlyEqual(Siren->Song.Cooldown, 15.f));
+	TestTrue(TEXT("혼란 3초 · 젖으면 1.5배 · 비틀거림(Q302)"), FMath::IsNearlyEqual(Siren->Song.ConfuseSeconds, 3.f) && FMath::IsNearlyEqual(Siren->Song.WetConfuseScale, 1.5f)
+		&& UGrimCreatureSettings::Get()->Behavior.ConfuseStaggerInput > 0.f && Siren->Song.ConfuseMoveScale < 1.f);
+	TestTrue(TEXT("주인이 맞으면 10초 노림(Q304)"), FMath::IsNearlyEqual(Siren->Watch.OwnerHurtMemorySeconds, 10.f));
+	{
+		const UGrimCreatureSettings* CreatureSettings = UGrimCreatureSettings::Get();
+		TestTrue(TEXT("웅웅거림 소리 에셋"), !CreatureSettings->Behavior.ConfuseHumSound.IsNull() && CreatureSettings->Behavior.ConfuseHumSound.LoadSynchronous() != nullptr);
+		TestTrue(TEXT("먹먹함 저역 통과 < 2 kHz"), CreatureSettings->Behavior.ConfuseLowPassHz > 0.f && CreatureSettings->Behavior.ConfuseLowPassHz < 2000.f);
+	}
 	TestTrue(TEXT("경고 울음 · 방범 반경"), Siren->Watch.WarnRadius > 0.f && Siren->Watch.GuardRadius > 0.f);
 	TestTrue(TEXT("방범 일 적성"), Siren->WorkTags.HasTagExact(GrimCreatureTags::Creature_Work_Guard));
 	TestEqual(TEXT("경계(먼저 덤비지 않음)"), Siren->Temperament, EGrimCreatureTemperament::Docile);
@@ -314,6 +382,8 @@ bool FGrimCreatureBehaviorMandrakeTest::RunTest(const FString& Parameters)
 	AGrimCreature* Mandrake = TestWorld.Spawn(TEXT("Mandrake"), 101, FVector(0.f, 0.f, 0.f));
 	AGrimCreature* Near = TestWorld.Spawn(TEXT("Jackalope"), 102, FVector(250.f, 0.f, 0.f));
 	AGrimCreature* Far = TestWorld.Spawn(TEXT("Jackalope"), 103, FVector(900.f, 0.f, 0.f));
+	FBehaviorWorld::Freeze(Near);
+	FBehaviorWorld::Freeze(Far);
 	if (!TestNotNull(TEXT("맨드레이크"), Mandrake) || !TestNotNull(TEXT("가까운 재칼로프"), Near) || !TestNotNull(TEXT("먼 재칼로프"), Far))
 	{
 		return false;
@@ -341,6 +411,55 @@ bool FGrimCreatureBehaviorMandrakeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("다시 묻힘"), Mandrake->IsBuried());
 	Mandrake->ApplyDebugDamage(1.f, GrimTags::Element_Fire, nullptr);
 	TestEqual(TEXT("또 맞으면 또 비명"), Mandrake->GetAIState(), EGrimCreatureAIState::Emerging);
+
+	// 전투 끝(10초 조용 · 둘레에 위협 없음 — 재칼로프는 겁 많아 위협이 아니다) → 30초 뒤 다시 묻힘(Q301 · Q312)
+	const double HitAt = TestWorld.World->GetTimeSeconds();
+	TestWorld.Advance(38.f, 0.1f);
+	TestFalse(FString::Printf(TEXT("38초 — 아직(10 + 30초 전) 상태 %d"), static_cast<int32>(Mandrake->GetAIState())), Mandrake->IsBuried());
+	TestWorld.Advance(3.5f, 0.1f);
+	TestTrue(FString::Printf(TEXT("맞은 지 %.1f초 — 전투 끝 + 30초 → 다시 묻힘"), TestWorld.World->GetTimeSeconds() - HitAt), Mandrake->IsBuried());
+	return true;
+}
+
+// 혼란(Q302): 노래 효과 = Status.Confused + 걸음 배율 + 비틀거림 씨드(효과 스펙) — 같은 씨드에서 같은 흔들림, 시간이 끝나면 풀림
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorConfuseTest, "Grimoire.Creatures.Behavior.Confuse", BehaviorTestFlags)
+bool FGrimCreatureBehaviorConfuseTest::RunTest(const FString& Parameters)
+{
+	FBehaviorWorld TestWorld;
+	TestWorld.SpawnFloor();
+	AGrimCreature* Siren = TestWorld.Spawn(TEXT("Siren"), 501, FVector(0.f, 0.f, 0.f));
+	AGrimCreature* Target = TestWorld.Spawn(TEXT("Jackalope"), 502, FVector(300.f, 0.f, 0.f));
+	UAbilitySystemComponent* SourceASC = Siren ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Siren) : nullptr;
+	UAbilitySystemComponent* TargetASC = Target ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Target) : nullptr;
+	if (!TestNotNull(TEXT("세이렌 ASC"), SourceASC) || !TestNotNull(TEXT("표적 ASC"), TargetASC))
+	{
+		return false;
+	}
+	FGameplayEffectContextHandle Context = SourceASC->MakeEffectContext();
+	Context.AddSourceObject(Siren);
+	// 씨드 = 효과 레벨(복제되는 값)
+	const FGameplayEffectSpecHandle Spec = SourceASC->MakeOutgoingSpec(UGrimCreatureConfuseEffect::StaticClass(), 777.f, Context);
+	if (!TestTrue(TEXT("혼란 스펙"), Spec.IsValid()))
+	{
+		return false;
+	}
+	Spec.Data->SetSetByCallerMagnitude(GrimCreatureEffects::DurationName, 3.f);
+	Spec.Data->SetSetByCallerMagnitude(GrimCreatureEffects::MoveScaleName, 0.6f);
+	SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+	TestTrue(TEXT("Status.Confused"), TargetASC->HasMatchingGameplayTag(GrimCreatureTags::Status_Confused));
+
+	TestWorld.Advance(1.f);
+	FGrimConfusionInfo Info;
+	const double Now = TestWorld.World->GetTimeSeconds();
+	TestTrue(TEXT("효과에서 혼란 읽기"), UGrimCreatureStatusFXSubsystem::GetConfusion(TargetASC, Now, Info));
+	TestEqual(TEXT("씨드가 효과 레벨에 실린다"), Info.Seed, 777);
+	TestEqual(TEXT("흔들림 세기 = 공통 설정"), Info.Stagger, UGrimCreatureSettings::Get()->Behavior.ConfuseStaggerInput, 0.001f);
+	TestEqual(TEXT("걸린 뒤 약 1초"), Info.Elapsed, 1.f, 0.15f);
+	TestTrue(TEXT("흔들림 = 같은 씨드 · 경과의 계산"), Info.Input.Equals(GrimCreatureMath::CalcStaggerInput(777, Info.Elapsed, UGrimCreatureSettings::Get()->Behavior.ConfuseStaggerPeriod), 0.0001f));
+
+	TestWorld.Advance(2.3f);
+	TestFalse(TEXT("3초 뒤 풀림"), TargetASC->HasMatchingGameplayTag(GrimCreatureTags::Status_Confused));
+	TestFalse(TEXT("풀리면 읽을 것 없음"), UGrimCreatureStatusFXSubsystem::GetConfusion(TargetASC, TestWorld.World->GetTimeSeconds(), Info));
 	return true;
 }
 
@@ -353,6 +472,11 @@ bool FGrimCreatureBehaviorSirenTest::RunTest(const FString& Parameters)
 	AGrimCreature* Siren = TestWorld.Spawn(TEXT("Siren"), 201, FVector(0.f, 0.f, 0.f));
 	AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 202, FVector(500.f, 0.f, 0.f));
 	AGrimCreature* Hare = TestWorld.Spawn(TEXT("Jackalope"), 203, FVector(-400.f, 0.f, 0.f));
+	// 세이렌도 — 야생 세이렌 AI 가 뜨는 높이를 기다리는 3초 동안 배회해 검은 개에서 10 m 넘게 벗어나면 노래가 아무도 못 잡는다.
+	// 뜨는 높이(액터 틱) · 노래(StartSong 직접)는 AI 없이 돈다.
+	FBehaviorWorld::Freeze(Siren);
+	FBehaviorWorld::Freeze(Dog);
+	FBehaviorWorld::Freeze(Hare);
 	if (!TestNotNull(TEXT("세이렌"), Siren) || !TestNotNull(TEXT("검은 개"), Dog) || !TestNotNull(TEXT("재칼로프"), Hare))
 	{
 		return false;
@@ -371,7 +495,8 @@ bool FGrimCreatureBehaviorSirenTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("쿨다운 — 두 번 못 부름"), Siren->StartSong(true));
 	TestWorld.Advance(Species->Song.SingSeconds + 0.2f);
 	TestFalse(TEXT("노래 끝"), Siren->IsSingingServer());
-	TestEqual(TEXT("적대 생물 하나 붙잡힘"), Siren->GetLastSoundHits(), 1);
+	TestEqual(FString::Printf(TEXT("적대 생물 하나 붙잡힘(세이렌 – 검은 개 %.0f cm, 노래 반경 %.0f cm)"),
+		static_cast<float>(FVector::Dist(Siren->GetActorLocation(), Dog->GetActorLocation())), Species->Song.Radius), Siren->GetLastSoundHits(), 1);
 	TestTrue(TEXT("검은 개 붙잡힘"), Dog->IsStunnedServer());
 	TestFalse(TEXT("재칼로프는 침입자가 아니다"), Hare->IsStunnedServer());
 
@@ -465,11 +590,13 @@ bool FGrimCreatureBehaviorGuardTest::RunTest(const FString& Parameters)
 	Siren->GetTaming()->SetCommand(EGrimTamedCommand::Wait);
 	TestTrue(TEXT("길들임"), Siren->GetInstance().IsTamed());
 	AGrimCreature* Hare = TestWorld.Spawn(TEXT("Jackalope"), 402, FVector(600.f, 300.f, 0.f));
+	FBehaviorWorld::Freeze(Hare);
 	TestWorld.Advance(1.f);
 	TestFalse(TEXT("겁 많은 생물만 있으면 노래하지 않는다"), Siren->IsSingingServer());
 	const int32 CryBefore = Siren->GetCryCount();
 
 	AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 403, FVector(800.f, 0.f, 0.f));
+	FBehaviorWorld::Freeze(Dog);
 	if (!TestNotNull(TEXT("검은 개"), Dog) || !TestNotNull(TEXT("재칼로프"), Hare))
 	{
 		return false;
@@ -486,6 +613,90 @@ bool FGrimCreatureBehaviorGuardTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("방범 노래"), bSang);
 	TestTrue(TEXT("침입자(검은 개) 붙잡힘"), bHeld);
 	TestFalse(TEXT("재칼로프는 그대로"), Hare->IsStunnedServer());
+	return true;
+}
+
+// 방범 대상(Q304): 집이 거점 안이면 거점 영역(BaseRadius) 전체를 지킨다(15 m 밖이어도) · 침입자 태그(나중의 약탈자 NPC) · 주인을 때린 상대 기록
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorGuardBaseTest, "Grimoire.Creatures.Behavior.GuardBase", BehaviorTestFlags)
+bool FGrimCreatureBehaviorGuardBaseTest::RunTest(const FString& Parameters)
+{
+	// (가) 거점 영역
+	{
+		FBehaviorWorld TestWorld;
+		TestWorld.SpawnFloor();
+		AGrimBaseCore* Core = TestWorld.World->SpawnActor<AGrimBaseCore>(FVector(0.f, 0.f, 0.f), FRotator::ZeroRotator);
+		AGrimCreature* Siren = TestWorld.Spawn(TEXT("Siren"), 601, FVector(0.f, 0.f, 0.f));
+		if (!TestNotNull(TEXT("거점 핵"), Core) || !TestNotNull(TEXT("세이렌"), Siren) || !Siren->GetTaming())
+		{
+			return false;
+		}
+		Siren->GetTaming()->Claim(nullptr, TEXT("TestPlayer"));
+		Siren->GetTaming()->SetCommand(EGrimTamedCommand::Wait);
+		const float BaseRadius = UGrimBaseSettings::Get()->BaseRadius;
+		const float GuardRadius = Siren->GetSpecies()->Watch.GuardRadius;
+		const float DogAt = FMath::Min(BaseRadius - 300.f, GuardRadius + 600.f);
+		if (!TestTrue(FString::Printf(TEXT("거점 반경(%.0f)이 방범 반경(%.0f)보다 넓다"), BaseRadius, GuardRadius), DogAt > GuardRadius + 100.f))
+		{
+			return false;
+		}
+		TestWorld.Advance(0.5f);
+		const int32 CryBefore = Siren->GetCryCount();
+		AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 602, FVector(DogAt, 0.f, 0.f));
+		FBehaviorWorld::Freeze(Dog);
+		bool bReacted = false;
+		for (int32 i = 0; i < 20 && !bReacted; ++i)
+		{
+			TestWorld.Advance(0.1f);
+			bReacted = Siren->GetCryCount() > CryBefore;
+		}
+		TestTrue(FString::Printf(TEXT("거점 안 %.0f cm(방범 반경 밖)의 검은 개를 알린다"), DogAt), Dog && bReacted);
+	}
+	// (나) 침입자 태그 — 생물이 아닌 폰(나중의 약탈자 NPC)
+	{
+		FBehaviorWorld TestWorld;
+		TestWorld.SpawnFloor();
+		AGrimCreature* Siren = TestWorld.Spawn(TEXT("Siren"), 611, FVector(0.f, 0.f, 0.f));
+		if (!TestNotNull(TEXT("세이렌"), Siren) || !Siren->GetTaming())
+		{
+			return false;
+		}
+		Siren->GetTaming()->Claim(nullptr, TEXT("TestPlayer"));
+		Siren->GetTaming()->SetCommand(EGrimTamedCommand::Wait);
+		TestWorld.Advance(0.5f);
+		const int32 CryBefore = Siren->GetCryCount();
+		ADefaultPawn* Plain = TestWorld.World->SpawnActor<ADefaultPawn>(FVector(600.f, 0.f, 100.f), FRotator::ZeroRotator);
+		TestWorld.Advance(0.6f);
+		TestEqual(TEXT("태그 없는 폰은 침입자가 아니다"), Siren->GetCryCount(), CryBefore);
+		if (Plain)
+		{
+			Plain->Tags.Add(GrimCreatureTags::Faction_Intruder.GetTag().GetTagName());
+		}
+		bool bReacted = false;
+		for (int32 i = 0; i < 10 && !bReacted; ++i)
+		{
+			TestWorld.Advance(0.1f);
+			bReacted = Siren->GetCryCount() > CryBefore;
+		}
+		TestTrue(TEXT("Faction.Intruder 태그 폰을 알린다"), bReacted);
+	}
+	// (다) 주인을 때린 상대 기록 — 플레이어가 때린 것은 적지 않음 · 기억 시간
+	{
+		FBehaviorWorld TestWorld;
+		AActor* Holder = TestWorld.World->SpawnActor<AActor>();
+		UGrimTamerComponent* Tamer = Holder ? NewObject<UGrimTamerComponent>(Holder) : nullptr;
+		AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 621, FVector(500.f, 0.f, 0.f));
+		if (!TestNotNull(TEXT("길들이기 컴포넌트"), Tamer) || !TestNotNull(TEXT("검은 개"), Dog))
+		{
+			return false;
+		}
+		Tamer->RegisterComponent();
+		FVector Where;
+		TestNull(TEXT("처음엔 없음"), Tamer->GetRecentAttacker(10.f, Where));
+		Tamer->NoteOwnerHurtBy(Dog, FVector(10.f, 20.f, 0.f));
+		TestTrue(TEXT("때린 상대 · 자리"), Tamer->GetRecentAttacker(10.f, Where) == Dog && Where.Equals(FVector(10.f, 20.f, 0.f)));
+		TestWorld.Advance(10.5f, 0.25f);
+		TestNull(TEXT("10초 지나면 잊는다"), Tamer->GetRecentAttacker(10.f, Where));
+	}
 	return true;
 }
 

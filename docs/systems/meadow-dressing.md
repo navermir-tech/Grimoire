@@ -12,7 +12,7 @@
 
 | 클래스 | 하는 일 | 복제 | 구현 |
 |---|---|---|---|
-| `AGrimReactiveProp` | 반응 소품 공통 액터. `AGrimElementalObject`(몸 · 불꽃 · 빛 · 상태 컴포넌트 · 소프트 락온)를 이어받아 표의 메시 · 재질 · 맞는 상자(HitBox) · 바뀐 모습 · 덧붙은 메시 · 고리/한 번 이펙트 · 보상 · 되돌리기 · 바람에 날려 감 · 튀어 오름 · 수집(F)을 입힌다 | 휴면(DormantAll). `PropId` · `JournalOverride`(처음만) · `CollectedBy` · 자리(날려 갈 때만 깨운다) · 상태는 상태 컴포넌트의 FastArray | `Source/Grimoire/Dressing/GrimReactiveProp.h` |
+| `AGrimReactiveProp` | 반응 소품 공통 액터. `AGrimElementalObject`(몸 · 불꽃 · 빛 · 상태 컴포넌트 · 소프트 락온)를 이어받아 표의 메시 · 재질 · 맞는 상자(HitBox) · 바뀐 모습 · 덧붙은 메시 · 고리/한 번 이펙트 · 보상 · 되돌리기 · 바람에 날려 감 · 튀어 오름 · 수집(F)을 입힌다 | 휴면 — 맵에 놓인 것은 처음 휴면(`DORM_Initial`, 바뀌기 전까지 복제 목록에서 빠짐 — [성능](./performance) 규칙 18), 스폰한 것은 DormantAll. `PropId` · `JournalOverride`(처음만) · `CollectedBy` · 자리(날려 갈 때만 깨운다) · 상태는 상태 컴포넌트의 FastArray | `Source/Grimoire/Dressing/GrimReactiveProp.h` |
 | `AGrimHarvestCell` | 채집 셀 관리자(손 채집 — F 로 바로 가방). 점(종류 · 변환)은 레벨 데이터, 종류별 ISM 으로 그리고, 거둔 점만 FastArray 로 복제. 공유 · 사람별 · 여러 번 쳐야 하는 것 · 게임 일수/아침/시간 재생 | 휴면, `Points`(처음만) · `Harvested`(FastArray). 늘 로드(`bIsSpatiallyLoaded` 끔 — 16 개 남짓) | `Source/Grimoire/Dressing/GrimHarvestCell.h` |
 | `UGrimJournalComponent` | 도감 「발견」 임시 목록(도감 탭 전). 새 줄은 HUD 위쪽 알림, 쪽(Page)이 설정만큼 찰 때마다 한 번 보상 | 소유자만 | `Source/Grimoire/Dressing/GrimJournalComponent.h` |
 | `UGrimDressingSubsystem` | 서버: PlayerState 가 생기자마자 도감을 붙인다(가방 `UGrimItemSubsystem` 과 같은 방식 — PlayerState 파일을 고치지 않는다) | — | `Source/Grimoire/Dressing/GrimDressingSubsystem.h` |

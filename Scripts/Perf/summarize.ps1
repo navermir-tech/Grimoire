@@ -92,11 +92,11 @@ $NetRows = @(Read-PerfLines (Join-Path $Dir "net-server.log") "GrimPerfNet") + @
 $NetBefore = if ($Compare) { @(Read-PerfLines (Join-Path $Compare "net-server.log") "GrimPerfNet") + @(Read-PerfLines (Join-Path $Compare "net-client.log") "GrimPerfNet") } else { @() }
 if ($NetRows.Count -gt 0) {
 	$Out += "## 네트워크 (리슨 서버 + 클라이언트 1, 연결당)", ""
-	$Out += "| 구간 | 쪽 | 받음 kB/s | 보냄 kB/s | 받은 패킷/s | 보낸 패킷/s | 복제 객체 | 활성 |"
-	$Out += "|---|---|---|---|---|---|---|---|"
+	$Out += "| 구간 | 쪽 | 받음 kB/s | 보냄 kB/s | 받은 패킷/s | 보낸 패킷/s | 복제 객체 | 활성 | 연결 채널 |"
+	$Out += "|---|---|---|---|---|---|---|---|---|"
 	foreach ($R in $NetRows) {
 		$W = $NetBefore | Where-Object { $_.name -eq $R.name -and $_.role -eq $R.role } | Select-Object -First 1
-		$Out += "| $($R.name) | $($R.role) | $(Cell $R $W in_kBps '{0:N2}') | $(Cell $R $W out_kBps '{0:N2}') | $(Cell $R $W in_pps) | $(Cell $R $W out_pps) | $(Cell $R $W net_objects '{0:N0}') | $(Cell $R $W net_active '{0:N0}') |"
+		$Out += "| $($R.name) | $($R.role) | $(Cell $R $W in_kBps '{0:N2}') | $(Cell $R $W out_kBps '{0:N2}') | $(Cell $R $W in_pps) | $(Cell $R $W out_pps) | $(Cell $R $W net_objects '{0:N0}') | $(Cell $R $W net_active '{0:N0}') | $(Cell $R $W net_channels '{0:N0}') |"
 	}
 	$Out += ""
 	$Server = Read-PerfLines (Join-Path $Dir "net-server.log") "GrimPerf"
@@ -110,9 +110,17 @@ if ($NetRows.Count -gt 0) {
 		}
 		$Out += ""
 	}
+	# 서버 복제 목록 클래스별(많은 순) — 「복제 객체」 를 무엇이 채우나
+	$Classes = Read-PerfLines (Join-Path $Dir "net-server.log") "GrimPerfNetClass"
+	if ($Classes.Count -gt 0) {
+		$Out += "| 서버 구간 | 클래스 | 복제 객체 | 활성 |"
+		$Out += "|---|---|---|---|"
+		foreach ($R in $Classes) { $Out += "| $($R.name) | $($R.class) | $($R.all) | $($R.active) |" }
+		$Out += ""
+	}
 }
 
-$Mem = Join-Path $Dir "memreport.txt"
+$Mem =Join-Path $Dir "memreport.txt"
 if (Test-Path $Mem) {
 	$Out += "## 메모리 (memreport -full 머리)", "", '```'
 	$Out += Select-String -Path $Mem -Pattern "Process Physical Memory|Process Virtual Memory|Total texture memory|Texture Streaming|Nanite|RenderTargetPool|Total Physical" | Select-Object -First 12 | ForEach-Object { $_.Line.Trim() }

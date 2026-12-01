@@ -117,7 +117,7 @@
 1. 상태를 바꾸는 함수는 `HasAuthority()` 에서만 실행. 클라이언트는 `Server_*`(Reliable) 요청 또는 GAS 어빌리티.
 2. 복제는 **상태**(`Replicated` / `OnRep_`). 연출은 상태 변화에서 파생. 일회성 임팩트만 `NetMulticast` Unreliable 또는 GameplayCue.
 3. GAS 예측: 이동 · 시전 시작 · 로컬 이펙트는 예측, 피해 · 상태 변화 · 상호작용 결과는 서버 확정 후 복제.
-4. 관련성 · 휴면: 사물은 `DORM_DormantAll`, 변화 시 `FlushNetDormancy`. 생물 · 플레이어는 거리 기반 관련성(`NetCullDistanceSquared` 종별).
+4. 관련성 · 휴면: 사물은 `DORM_DormantAll`, 변화 시 `FlushNetDormancy`. **맵에 놓인** 원소 사물(`AGrimElementalObject` — 반응 소품 · 양초 · 모닥불 · 마른 풀)은 BeginPlay 에서 `DORM_Initial` 로 바꿔, 상태가 맵 그대로인 동안 서버 복제 목록에서 빠진다(클라이언트도 맵에서 같은 모습을 읽는다). 처음 상태를 입히거나 무엇이 바뀌면 같은 `FlushNetDormancy` 가 `DORM_DormantAll` 로 되돌려 복제한다(2026-11-30 — [성능](./performance) 규칙 18, 콘솔 `Grim.Net.StartupDormancy`). 생물 · 플레이어는 거리 기반 관련성(`NetCullDistanceSquared` 종별).
 5. 대역폭 예산: 플레이어당 약 100 KB/s 상한을 목표. 상호작용 상태는 FastArray, 인벤토리는 소유자 전용.
 6. 치트 방지는 최소(협동 게임): 서버 검증만, 난독화 없음.
 

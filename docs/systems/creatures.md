@@ -21,8 +21,9 @@
 | `UGrimCreatureSettings` | 수치 — `Config/DefaultGame.ini` `[/Script/Grimoire.GrimCreatureSettings]` |
 | `GrimCreatureTags` | `Creature.Ability.*` · `Creature.State.*` · `Habitat.*` · `Element.Earth.Plant`(풀) · `Element.Dark.Shadow`(그림자술) |
 | 에셋 | `Content/Grimoire/Creatures/Species/DA_Creature_{Jackalope, Kelpie, BlackDog, Mandrake, Siren}` — `Scripts/Creatures/make_creature_species.py` 가 정본 |
-| `GrimCreatureBehavior.cpp` (`AGrimCreature` 멤버) | 종 행동 — 묻힘 · 튀어나옴 · 비명 · 기절 · 노래 · 울음 · 공중 유영 높이 · 꼬리 물결 · 이끌림 끌기(아래 「종 행동」) |
-| `UGrimCreatureStunEffect` · `UGrimCreatureLureEffect` (`GrimCreatureEffects.h`) | 생물 소리가 플레이어에게 거는 GE — 기절 `Status.Stunned` · 이끌림 `Status.Lured`(걸음 배율 · 시간 SetByCaller) |
+| `GrimCreatureBehavior.cpp` (`AGrimCreature` 멤버) | 종 행동 — 묻힘 · 튀어나옴 · 비명 · 기절 · 노래 · 울음 · 공중 유영 높이 · 꼬리 물결(아래 「종 행동」) |
+| `UGrimCreatureStunEffect` · `UGrimCreatureConfuseEffect` (`GrimCreatureEffects.h`) | 생물 소리가 플레이어에게 거는 GE — 기절 `Status.Stunned` · 혼란 `Status.Confused`(걸음 배율 · 시간 SetByCaller, 비틀거림 씨드 = 효과 레벨) |
+| `UGrimCreatureStatusFXSubsystem` (`GrimCreatureStatusFX.h`) | 혼란의 각 기기 몫(데디케이티드 서버엔 없음) — 걸린 모든 플레이어의 몸 숙임 · 흔들림 · 머리 위 점, 걸린 본인의 먹먹함(저역 통과 SoundMix) · 웅웅거림 · 비틀거림 입력 |
 | `AGrimCreatureSoundRing` | 소리 고리 FX — 각 기기가 자기 화면에만 띄우는 점 고리(복제 없음) |
 | 표 · 소리 | `Content/Grimoire/Data/CreatureHabitats.csv`(런타임 서식 구역) · `Content/Grimoire/Creatures/Sounds/S_Creature_*`(`Scripts/Creatures/make_creature_sounds.py` 가 합성) |
 | 표 | `Content/Grimoire/Data/CreatureEcology.csv` — 먹이 관계(`Predator, Prey, Priority`) |
@@ -138,14 +139,14 @@
 
 | 필드 | 쓰는 종 | 값(맨드레이크 / 세이렌) |
 |---|---|---|
-| `Burrow` `FGrimCreatureBurrowTuning` | 맨드레이크 | 켬 · 땅속 비율 0.78 · 튀어나옴 0.6초 · 비명 400cm · 기절 2초 · 다시 묻힘 30초 · 생물도 기절 |
+| `Burrow` `FGrimCreatureBurrowTuning` | 맨드레이크 | 켬 · 땅속 비율 0.78 · 튀어나옴 0.6초 · 비명 400cm · 기절 2초 · 전투 끝 뒤 다시 묻힘 30초 · 전투 끝 = 조용 10초 + 반경 1200cm 비움(Q312) · 생물도 기절(Q300) |
 | `Hover` `FGrimCreatureHoverTuning` | 세이렌 | 켬 · 뜨는 높이 80cm · 높이 맞춤 4/초 · 떠오르내림 8cm/2.4초 · 꼬리 물결 14cm/1.3초/140cm |
-| `Song` `FGrimCreatureSongTuning` | 세이렌 | 켬 · 반경 1000cm · 노래 3초 · 이끌림 3초(젖음 ×1.5) · 걸음 ×0.5 · 끌기 입력 0.6 · 생물 붙잡힘 3초 · 쿨다운 15초 · 시작 거리 900cm |
-| `Watch` `FGrimCreatureWatchTuning` | 세이렌 | 경고 700cm · 경고 울음 6초마다 · 방범 반경 1500cm · 주인 알림 30초마다 |
+| `Song` `FGrimCreatureSongTuning` | 세이렌 | 켬 · 반경 1000cm · 노래 3초 · 혼란 3초(젖음 ×1.5) · 걸음 ×0.6 · 생물 붙잡힘 3초 · 쿨다운 15초 · 시작 거리 900cm |
+| `Watch` `FGrimCreatureWatchTuning` | 세이렌 | 경고 700cm · 경고 울음 6초마다 · 방범 반경 1500cm(거점 밖에서만 — 거점 안이면 거점 영역) · 주인 알림 30초마다 · 주인을 때린 상대 기억 10초 |
 | `WorkTags` (`Creature.Work.*`) | 둘 다 | `Creature.Work.Handiwork.Farming` / `Creature.Work.Guard` — 생물 메뉴 「일: 손재주(농사)」 · 「일: 방범」(작업 보드는 M5) |
 | `DryCapScale` | 맨드레이크 | 0.34 — 비 오지 않을 때 구역 상한 × 이 값(비 온 뒤 많이) |
 
-공통 수치는 `[/Script/Grimoire.GrimCreatureSettings] Behavior` — 귀 막음 태그 `State.EarsCovered` · 젖음 `State.Wet` · 빛 가장자리 여유 200cm · 비 문턱 0.2 · 비 온 뒤 1200초 · 비 온 뒤 돋음 ×4 · 소리 고리 점 20 · 0.7초 · 소리 세 개.
+공통 수치는 `[/Script/Grimoire.GrimCreatureSettings] Behavior` — 귀 막음 태그 `State.EarsCovered` · 젖음 `State.Wet` · 빛 가장자리 여유 200cm · 비 문턱 0.2 · 비 온 뒤 1200초 · 비 온 뒤 돋음 ×4 · 소리 고리 점 20 · 0.7초 · 소리 넷(비명 · 노래 · 울음 · 혼란 웅웅거림) · 혼란 비틀거림 입력 0.55 · 주기 1.2초 · 혼란 먹먹함 900 Hz · 음량 ×0.75 · 몸 숙임 18° · 흔들림 7° · 머리 위 점 3.
 
 ### AI 상태(뒤에 더함 — 번호는 그대로)
 
@@ -159,15 +160,26 @@
 2. 각 기기: `RefreshPose` 가 부위 경계 높이 × `SinkRatio` 만큼 몸(BodyRoot)을 땅속으로 — 진짜 메시(3D 세션 `SM_Mandrake`)의 잎 다발만 보인다. 캡슐 · 조준점은 그대로라 잎 다발을 겨눠 때릴 수 있다.
 3. 피해(`HandleHealthChanged` — 마법 · 기본 공격 · 생물) 또는 파크툼 볼트(`UGrimTamingSubsystem::TryTame` 이 굴림 전에)가 `WakeFromBurrow(때린 이)` → `Emerging` + `ScreamNow()`: 반경 안 플레이어마다 `UGrimCreatureStunEffect`(2초 — 걸음 배율 0(바닥 0.01) · `Status.Stunned` → ini `CastBlockingTags` 가 시전 · 주먹질을 막음, 귀 막음 태그가 있으면 건너뜀), `Burrow.bStunCreatures` 면 둘레 생물마다 `StunCreature(2초)`(AI `Stunned`). 각 기기는 `Emerging` 을 받아 비명 소리 · 연둣빛 소리 고리를 내고 0.6초 동안 몸을 끌어올린다.
 4. 0.6초 뒤 `FinishEmerge` → 다음 판단에서 겁 많은 종 규칙대로 때린 이에게서 도망.
-5. 컨트롤러가 위협 없음 · 맞음 없음 · `Idle`/`Sleep` 이 이어진 시간을 세어 `ShouldRebury`(30초)면 `Rebury()` → 다시 `Buried`. 길들인 맨드레이크는 묻히지 않는다.
+5. **전투 끝 → 30초 → 다시 묻힘**(Q301 · Q312 제안): 생물이 맞거나(`HandleHealthChanged`) 공격을 발동하면(`TryAttack`) 서버가 `LastCombatTime` 을 적는다. 컨트롤러는 판단마다 `IsCombatOver`(마지막 전투에서 `CombatQuietSeconds` 10초 이상 · `FindNearestThreatDistance` — 화나게 한 이 · 플레이어 · 야생 공격적 종 · 화난 생물 — 가 `CombatClearRadius` 1200cm 밖)를 보고, 처음 끝난 때를 `CalmSince` 로 적어(로그 「전투 끝」) `ShouldRebury`(30초)면 `Rebury()` → 다시 `Buried`. 그사이 위협이 들어오거나 맞으면 `CalmSince` 를 지운다. 길들인 맨드레이크는 묻히지 않는다.
 
 ### 세이렌 — 공중 유영 · 노래 · 울음 · 방범
 
 - **공중 유영**: `InitBehaviorServer` 가 `MOVE_Flying` · 비행 감속 1200 · `MaxFlySpeed` = 걷기/달리기(`SetRunning` 이 함께 바꾼다). 서버 틱(`TickHoverServer`)이 아래로 WorldStatic 트레이스 → `CalcHoverVerticalSpeed`(목표 = 바닥 + 80cm × 크기 + 캡슐 반높이, ±400cm/s) 만큼 `SafeMoveUpdatedComponent` 로 위아래만 옮긴다 — 수평은 AI 이동 입력 그대로, 위치는 Character 이동 복제. 물 볼륨 안이면 `MOVE_Swimming`(헤엄). 바닥이 멀면(낭떠러지 · 바다 위) 천천히 내려온다.
 - **겉모습**(각 기기 틱 — 복제 없음): BodyRoot 떠오르내림(사인, 개체마다 위상), 부위마다 처음 자리에서 몸 뒤쪽 거리에 따라 `CalcTailWaveOffset` 만큼 옆으로 — 머리에서 꼬리로 흐르는 물결. 꼬리는 충돌이 없어 지형에 끼이지 않는다(팰월드 Jormuntide 사례).
-- **홀림 노래**(야생): 판단이 `Fight` 이고 상대가 900cm 안 · 쿨다운 끝이면 `StartSong(false)` → `Sing` 3초(쿨다운은 시작부터 15초). 노래 중 맞으면 `CancelSong`. 끝나는 순간 `FinishSong` 이 반경 1000cm 안 플레이어마다 `UGrimCreatureLureEffect`(3초, 젖었으면 ×1.5, 걸음 ×0.5, `Status.Lured`, 효과 원인 = 세이렌). **끌려가는 입력은 소유 기기**가 더한다 — 각 기기의 세이렌 틱(`TickLurePull`)이 로컬 플레이어 ASC 에 자기가 건 이끌림이 있으면 `AddMovementInput(세이렌 쪽, 0.6)`. 이동 예측 그대로라 서버 보정으로 끊기지 않는다. 각 기기는 `Sing` 동안 0.9초마다 청록 소리 고리, 첫 고리에 노래 소리.
+- **홀림 노래**(야생): 판단이 `Fight` 이고 상대가 900cm 안 · 쿨다운 끝이면 `StartSong(false)` → `Sing` 3초(쿨다운은 시작부터 15초). 노래 중 맞으면 `CancelSong`. 끝나는 순간 `FinishSong` 이 반경 1000cm 안 플레이어마다 **혼란** `UGrimCreatureConfuseEffect`(Q302 — 3초, 젖었으면 ×1.5: 이끌림의 규칙을 `CalcSoundSeconds` 로 그대로, 걸음 ×0.6, `Status.Confused`). 각 기기는 `Sing` 동안 0.9초마다 청록 소리 고리, 첫 고리에 노래 소리.
+
+### 혼란(Q302) — 머리 감싸기 · 먹먹함 · 비틀거림
+
+- **서버**: 혼란 GE 스펙에 SetByCaller 로 시간 · 걸음 배율, **효과 레벨에 씨드**(1 ~ 2^20, 서버 난수)를 싣는다 — SetByCaller 는 `TMap` 이라 클라이언트로 복제되지 않는다(처음엔 씨드를 SetByCaller 에 실었다가 클라이언트가 0 을 읽었다). 레벨은 이 효과의 다른 값에 쓰지 않는다. 비틀거림 세기 0.55 · 주기 1.2초는 공통 ini(`Behavior.ConfuseStaggerInput` · `ConfuseStaggerPeriod`). 로그 「소리 GrimCreatureConfuseEffect → <폰> 3.0초 씨드=N」. 시전은 막지 않는다(`CastBlockingTags` 에 없음 — 기절과 다름).
+- **복제**: 플레이어 ASC 는 Mixed — 효과(스펙의 레벨 · 길이 · `StartServerWorldTime`)는 걸린 본인에게, 태그 `Status.Confused` 는 모두에게. **새 복제 값 없음.**
+- **각 기기**(`UGrimCreatureStatusFXSubsystem` 틱): 게임 상태의 플레이어마다 태그를 보고
+  - 걸린 모든 플레이어: 캐릭터 메시를 부모 공간에서 앞으로 18° 숙이고 좌우 ±7° 흔든다 + 청록 점 셋이 **머리 뼈(`head`) 위 30 cm** 를 반지름 30 cm 로 돈다(숙이면 같이 내려온다 — 캡슐 꼭대기 기준이면 숙인 머리에서 떨어져 보였고, 반지름이 작으면 큰 모자에 가렸다) — **임시 머리 감싸기**(애니메이션 몽타주가 생기면 바꾼다). 풀리면 원래 회전으로.
+  - 걸린 본인(로컬 조종 폰): ① `GetConfusion` — 가장 늦게 끝나는 혼란 효과의 씨드(레벨) · 경과(서버 월드 초 − 효과 시작 시각) → `GrimCreatureMath::CalcStaggerInput(씨드, 경과, 주기)`(크기 0.35~1 의 휘청이는 2D 방향, 같은 씨드 · 같은 초면 어느 기기나 같다) × 세기 0.55 를 `AddMovementInput` — **소유 기기가 더하는 입력**이라 이동 예측이 서버로 보내 같은 결과(서버가 밀지 않으니 보정으로 끊기지 않는다). ② 먹먹함: 런타임 `USoundMix`(Master · 기본 사운드 클래스와 그 아래 모두, 저역 통과 900 Hz · 음량 ×0.75, 들어감 0.25초 · 빠짐 0.6초)를 push, ③ 웅웅거림 `S_Creature_ConfuseHum`(2초 되풀이 합성음 — **임시**)을 2D 로. 풀리면 pop · 멈춤. 로그 「혼란 시작 <폰> 씨드=N」 · 「혼란 끝」.
 - **경고 울음**(야생): `Wary` 이면 6초마다 `Cry()`(울음 수 +1 → 각 기기 울음 소리 · 하늘색 고리), 경고 거리의 0.7 안이면 물러선다.
-- **방범**(길들임): `ThinkTamed` 앞에서 `ThinkGuard` — 명령이 기다리기 · 풀어놓음(`Roam`)이고 집(상자 → 집 자리 → 지금 자리) 1500cm 안에 **야생 적대 생물**(공격적 종 · 화난 생물, 숨은 것 제외)이 있으면 ① 울음 + 주인 알림 「<이름> 이(가) 침입자(<종>)를 알린다」(30초마다, 주인이 접속해 있으면 어디 있든) ② `StartSong(true)` — 끝에 반경 안 적대 생물만 3초 붙잡힘 ③ 싸움. 물이 없어도 된다.
+- **방범**(길들임, Q304): `ThinkTamed` 앞에서 `ThinkGuard` — 명령이 기다리기 · 풀어놓음(`Roam`)일 때 집(상자 → 집 자리 → 기다린 자리)을 기준으로 **지키는 곳**을 정한다: 집이 거점 안이면(`UGrimBaseSubsystem::FindBaseAt`) 그 거점 영역(`AGrimBaseCore::IsInside` — `BaseRadius`), 아니면 집 둘레 `GuardRadius` 1500cm. 노리는 순서
+  1. (b) **주인을 때린 상대** — 주인의 `UGrimTamerComponent`(서버)가 PlayerState ASC 의 체력이 줄 때 효과 원인(원래 시전자 → 없으면 일으킨 것)을 적어 둔다(`NoteOwnerHurtBy` — 플레이어 · 자기는 적지 않음). `GetRecentAttacker(10초)` 이고 **맞은 자리가 지키는 곳 안**이면 그 상대.
+  2. (a) 지키는 곳 안의 **야생 적대 생물**(공격적 종 · 화난 생물, 숨은 것 제외)과 **침입자 폰**(생물 · 플레이어가 아닌 폰 중 `Faction.Intruder` 를 ASC 태그나 액터 태그로 단 것 — 나중의 약탈자 NPC), 가장 가까운 것.
+  찾으면 ① 울음 + 주인 알림 「<이름> 이(가) 침입자(<이름>)를 알린다」 · 「… 주인을 때린 <이름> 에게 달려든다」(30초마다, 주인이 접속해 있으면 어디 있든) ② `StartSong(true)` — 끝에 반경 안 적대 생물만 3초 붙잡힘 ③ 싸움(`TryAttack` — 생물이 아닌 상대도). 로그 「방범 … 영역=거점|집 둘레」. 물이 없어도 된다.
 - **말하지 않는다**: 대사 · 자막 · 말소리 경로가 없다. 소리는 `S_Creature_SirenSong`(3초 허밍 선율) · `S_Creature_SirenCry`(0.7초 울음) 둘.
 
 ### 검은 개 — 켜진 등잔 피하기(Q203)
@@ -351,7 +363,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 | `Grim.Taming.Box <Open\|Close> [지연초]` | 로컬 플레이어: 곁의 상자 관리 화면 |
 | `Grim.Taming.StorageDump [지연초] [Local\|Remote]` | 이 프로세스가 본 그 플레이어의 상한 · 목록(`storage` · `storagerow` 줄 — 비교용, `storagetext` 화면 글) |
 
-- `Scripts/Creatures/net_check_storage.ps1` — 리슨 서버 + 클라이언트 헤드리스: 호스트 · 클라이언트가 각자 파크툼으로 길들임 → 스킬북 아이템 읽기 → 넣기 → 목록 → 꺼내기 → 상자 → 풀어놓기 → 데리고 다니기. 서버가 본 클라이언트 목록(Remote)과 클라이언트가 본 목록(Local)을 다섯 번 비교하고, 양쪽 단계별 기대 줄 · 서버 로그(두 플레이어 몫)를 본다(`NETCHECK_RESULT fail=0`).
+- `Scripts/Creatures/net_check_storage.ps1` — 리슨 서버 + 클라이언트 헤드리스: 호스트 · 클라이언트가 각자 파크툼으로 길들임 → 스킬북 아이템 읽기 → 넣기 → 목록 → 꺼내기 → 상자 → 풀어놓기 → 데리고 다니기. 서버가 본 클라이언트 목록(Remote)과 클라이언트가 본 목록(Local)을 다섯 번 비교하고, 양쪽 단계별 기대 줄 · 서버 로그(두 플레이어 몫)를 본다(`NETCHECK_RESULT fail=0`). 클라이언트 · 호스트 파크툼 직전에 서버가 그 재칼로프를 4초 제자리에 묶는다(`Grim.Taming.Hold` 5.1 · 9.1초) — 달아난 재칼로프가 사거리를 벗어나 빗나가던 것(2026-12-01).
 - 테스트 `Grimoire.Creatures.Storage.*`: `Limits`(서클 표 · 태그 보너스 · ini) · `Rules`(옮기기 판정 · 갈 곳 · 회복 · 노말 스킬 · 상점 이름 · 대사 표 검사) · `Serialize`(상자 세이브 왕복 · 깨진 데이터) · `Actor`(안 배움 10칸 → 스킬북으로 배움 18칸 → 상한 → 넘친 계약은 보관함 → 넣기 · 꺼내기 개체 기록 그대로 → 보관함 · 데리고 다님 가득 → 상자 · 풀어놓기 · 거두기 · 남의 칸 → 상자 가득 → 보관함 · 상자 세이브 왕복) · `ReleasedSave`(풀어놓은 생물 다시 불러오기 · 놓아주면 칸에서 지움) · `Shop`(솔 모자람 · 산다 · 팔지 않음 · 기본 완드 10 솔 두 번) · `BaseCapacity`(Q42 — 안 배워도 넣고 꺼냄 → 10마리 → `StorageFullUnlearned` → 상자 없으면 계약 거절 · 상자 있으면 상자 → 배우면 18칸).
 
 ## 충성도 (갈래 T)
@@ -429,7 +441,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 | `Grim.Taming.Dump [지연초]` | 이 프로세스에서 본 생물의 주인 · 충성도 · 이름 · 명령 · 탄 사람 · `State.Mounted` · 붙음 · 까닭 · 단계 태그 + 위치 줄 |
 | `Grim.Taming.ForceRoll <0~1>` (콘솔 변수) | 포획 굴림 고정, 음수 = 끔 |
 
-- `Scripts/Creatures/net_check_taming.ps1` — 리슨 서버 + 클라이언트 헤드리스: 클라이언트가 물줄기 · 플라미스로 재칼로프를 약하게 → 파크툼 → 따라오기 → 켈피 파크툼 아쿠아 → 이름 → 타기 → 타고 달리기 → 탄 채 플라미스 → 내리기 → 기다리기. 덤프 여섯 번을 서버 · 클라이언트끼리 비교하고 꼭 있어야 할 줄(길들임 · 퀘스트 이벤트 · 탔다 · 내렸다 · 탄 채 발동)을 본다(`NETCHECK_RESULT fail=0`). 켈피를 타고 간 끝이 맵 가장자리면 `SpawnNearClient` 가 시선 앞 대신 좌우 · 뒤(45° 씩) · 가까운 거리(0.6배)로 바닥 있고 보이는 자리를 다시 찾는다. 포트가 쓰이고 있으면 빈 포트로 옮기고, 서버 로그에 `Join succeeded` 가 없으면(다른 실행의 서버에 붙음) 실패로 센다.
+- `Scripts/Creatures/net_check_taming.ps1` — 리슨 서버 + 클라이언트 헤드리스: 클라이언트가 물줄기 · 플라미스로 재칼로프를 약하게 → 파크툼 → 따라오기 → 켈피 파크툼 아쿠아 → 이름 → 타기 → 타고 달리기 → 탄 채 플라미스 → 내리기 → 기다리기. 덤프 여섯 번을 서버 · 클라이언트끼리 비교하고 꼭 있어야 할 줄(길들임 · 퀘스트 이벤트 · 탔다 · 내렸다 · 탄 채 발동)을 본다(`NETCHECK_RESULT fail=0`). 켈피를 타고 간 끝이 맵 가장자리면 `SpawnNearClient` 가 시선 앞 대신 좌우 · 뒤(45° 씩) · 가까운 거리(0.6배)로 바닥 있고 보이는 자리를 다시 찾는다. 포트가 쓰이고 있으면 빈 포트로 옮기고, 서버 로그에 `Join succeeded` 가 없으면(다른 실행의 서버에 붙음) 실패로 센다. 시간표는 두 플레이어가 모인 때부터(`Grim.Taming.AfterJoin`) 세고, 파크툼 직전에 서버가 클라이언트를 다시 재칼로프 앞에 두고 그 재칼로프를 3초 제자리에 묶으며(`Grim.Taming.Hold`), 켈피는 클라이언트 뒤(쫓아온 반대 = 맵 안쪽)에 놓는다 — 달아나는 재칼로프 · 맵 가장자리 때문에 흔들리던 것(2026-12-01).
 - 테스트 `Grimoire.Taming.*`: `Chance`(몫 · 곱하는 등급 · 거대 · 창 밖 0) · `CircleCurve`(Q118 곡선 모서리 — 차 0 · ±1 · −3 · −4(정확히 0) · 상한, 단조 증가, 사용자 목표: 1서클 전설 0 · 6서클 전설 0~3% · 7~10서클 오름, 보통 생물 넉넉함 · 가파름, 0~상한, 알림 글, ini) · `Loyalty`(사건 · 자르기 · 단계 · 까닭 · ini 표) · `Personality`(배율 · ini 성격) · `Commands`(길들인 AI 판단 · 화난 야생 · 순종 · 거부 · 떨어뜨림 · 이름) · `SaveRoundTrip`(기록 왕복 · 깨진 데이터) · `Assets`(파크툼 6 · 스킬북 · 켈피 · 먹이 표) · `Actor`(길들임 → 태그 → 기절 → 떠남).
 
 ## 설정 `[/Script/Grimoire.GrimCreatureSettings]`
@@ -462,8 +474,8 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 
 - `Scripts/Creatures/make_creature_species.py` — 3종 에셋을 만든다 / 고친다(값의 정본).
 - `Scripts/Creatures/place_creature_test.py` — `L_M1_Sandbox` 를 사본 `/Game/Grimoire/Creatures/Test/L_CreatureTest` 로 떠서 서식 구역 3곳(재칼로프 초원 25m · 켈피 물가 · 검은 개 밤길 30m) + 마른 풀 6 + 켜진 모닥불을 놓는다. 원본 맵은 저장하지 않는다. 사본은 커밋하지 않는다. 통합 때는 `GRIM_CREATURE_TEST_MAP` 을 대상 맵으로 주고 돌린다(지형 맵에는 갈래 W 의 서식 구역 자리에).
-- `Scripts/Creatures/net_check_creatures.ps1` — 리슨 서버 + 클라이언트 헤드리스. 스폰 · 서식 구역 펼치기 · 약해짐 · 죽음 · 전리품 · 밤 사냥 · 개체군을 돌리고 덤프 다섯 번을 서버 · 클라이언트끼리 비교한다(`NETCHECK_RESULT fail=0`).
-- 테스트 `Grimoire.Creatures.Behavior.*`(종 행동): `Math`(판단 우선순위 · 불빛 가장자리 · 노래 · 소리 · 다시 묻힘 · 비 온 뒤 · 유영 높이 · 꼬리 물결 · 일 적성 글) · `Assets`(두 종 · 사용자 답 값 · 아이템 · 소리 · 서식 구역 표 · 기절이 시전을 막음) · `Mandrake`(묻힘 → 맞음 → 비명 기절 → 다 나옴 → 다시 묻힘) · `Siren`(Flying · 뜨는 높이 · 방범 노래 → 적대 생물만 붙잡힘 · 맞으면 끊김 · 울음) · `Guard`(길들여 기다리기 → 겁 많은 생물엔 가만, 검은 개가 오면 울음 · 노래로 붙잡음) · `LampAvoid`(켜진 등잔 빛 안으로 들어가지 않음 → 꺼지면 덤빔).
+- `Scripts/Creatures/net_check_creatures.ps1` — 리슨 서버 + 클라이언트 헤드리스. 스폰 · 서식 구역 펼치기 · 약해짐 · 죽음 · 전리품 · 밤 사냥 · 개체군을 돌리고 덤프 다섯 번을 서버 · 클라이언트끼리 비교한다(`NETCHECK_RESULT fail=0`). 시간표는 두 플레이어가 모인 때부터(`Grim.Taming.AfterJoin`) 세고 클라이언트 덤프는 서버보다 0.5초 뒤 — 예전 고정 시계(클라이언트 = 서버 − 12초)는 클라이언트가 빨리 들어오면 덤프가 서버 피해보다 먼저 찍혔다(2026-12-01).
+- 테스트 `Grimoire.Creatures.Behavior.*`(종 행동): `Math`(판단 우선순위 · 불빛 가장자리 · 노래 · 소리 · 혼란 시간 · 비틀거림(같은 씨드 · 같은 초 = 같은 입력, 크기, 부드러움) · 전투 끝 · 다시 묻힘 · 비 온 뒤 · 유영 높이 · 꼬리 물결 · 일 적성 글) · `Assets`(두 종 · 사용자 답 값 · 아이템 · 소리 넷 · 서식 구역 표 · 기절이 시전을 막음) · `Mandrake`(묻힘 → 맞음 → 비명 기절 → 다 나옴 → 다시 묻힘 → 맞은 뒤 38초엔 그대로 · 41.5초엔 다시 묻힘) · `Confuse`(혼란 GE → 태그 · 씨드 · 경과 · 같은 흔들림 → 3초 뒤 풀림) · `Siren`(Flying · 뜨는 높이 · 방범 노래 → 적대 생물만 붙잡힘 · 맞으면 끊김 · 울음) · `Guard`(길들여 기다리기 → 겁 많은 생물엔 가만, 검은 개가 오면 울음 · 노래로 붙잡음) · `GuardBase`(거점 안이면 방범 반경 밖 거점 영역의 검은 개도 · `Faction.Intruder` 폰 · 주인을 때린 상대 기록 10초) · `LampAvoid`(켜진 등잔 빛 안으로 들어가지 않음 → 꺼지면 덤빔).
 - `Scripts/Creatures/make_creature_sounds.py` — 생물 소리 셋을 코드로 합성(파이썬 `wave`)해 `/Game/Grimoire/Creatures/Sounds` 로 가져온다.
 - 테스트 `Grimoire.Creatures.*`: `Roll`(개체 굴림) · `DualAffinity`(Q35 식 · 주 · 부 가리기 · 실제 GE) · `Loot` · `AIDecide`(활동 시간 · 판단) · `Population`(회복 · 접기 · 펼치기 · 무리) · `SpeciesAssets`(3종 에셋 · 먹이 관계 표 · 설정) · `Actor`(스폰 → 태그 · 체력 · 재질 → 약해짐 → 죽음 · 전리품 이벤트) · `Ecosystem`(구역 등록 · 접힌 기록).
 

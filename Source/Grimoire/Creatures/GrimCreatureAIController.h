@@ -45,8 +45,10 @@ private:
 	AActor* FindLitLightNear(const FVector& Point, const AActor* IgnoreA, const AActor* IgnoreB) const;
 	/** 종 행동 상태(Stunned · Buried · Emerging · Sing · Wary)를 처리했으면 true */
 	bool ThinkBehavior(AGrimCreature* Creature, EGrimCreatureAIState& InOutState);
-	/** 길들인 방범(세이렌): 집 둘레 침입자를 알리고 · 노래로 붙잡고 · 싸운다. 처리했으면 true */
+	/** 길들인 방범(세이렌): 지키는 곳(거점 영역 · 없으면 집 둘레) 안의 침입자 · 주인을 때린 상대를 알리고 · 노래로 붙잡고 · 싸운다. 처리했으면 true */
 	bool ThinkGuard(AGrimCreature* Creature);
+	/** 전투 끝 판단(Q301): Radius 안의 가장 가까운 위협(나를 노린 상대 · 플레이어 · 적대 생물) 거리. 없으면 -1 */
+	float FindNearestThreatDistance(const AGrimCreature* Creature, float Radius) const;
 
 	FTimerHandle ThinkTimer;
 	FGrimCreatureSenses LastSenses;
@@ -70,7 +72,7 @@ private:
 	/** 싸울 상대 · 먹이가 들어가 있는 불빛(빛 피하는 종) */
 	TWeakObjectPtr<AActor> FightTargetLight;
 	TWeakObjectPtr<AActor> PreyLight;
-	/** 위협 없이 조용해진 때(다시 묻힘 — 음수 = 조용하지 않음) */
+	/** 전투가 끝났다고 본 때(다시 묻힘 Q301 — 음수 = 아직 전투 중) */
 	double CalmSince = -1.0;
 	double NextWarnCryTime = 0.0;
 	double NextGuardAlertTime = 0.0;

@@ -33,8 +33,11 @@ namespace GrimCreatureTags
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Creature_Work_Handiwork_Farming);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Creature_Work_Guard);
 
-	/** 플레이어 상태 — 생물 소리에 걸림(기절 · 이끌림), 귀 막음(나중 스킬이 붙인다) */
+	/** 플레이어 상태 — 생물 소리에 걸림(기절 · 혼란), 귀 막음(나중 스킬이 붙인다) */
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Stunned);
-	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Lured);
+	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Confused);
+
+	/** 방범 대상 표시 — 나중의 약탈자 NPC(Q304) */
+	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Faction_Intruder);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_EarsCovered);
 }

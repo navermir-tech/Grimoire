@@ -90,8 +90,20 @@ namespace GrimCreatureMath
 	/** 이 점이 켜진 불빛 반경 안인가(2D 거리) */
 	GRIMOIRE_API bool IsInsideLight(const FVector& Point, const FVector& LightCenter, float LightRadius);
 
-	/** 노래 이끌림 시간(젖었으면 배율) */
-	GRIMOIRE_API float CalcLureSeconds(float BaseSeconds, bool bWet, float WetScale);
+	/** 소리 상태 시간(기절 · 혼란 — 젖었으면 배율, Q302) */
+	GRIMOIRE_API float CalcSoundSeconds(float BaseSeconds, bool bWet, float WetScale);
+
+	/**
+	 * 혼란 비틀거림 입력(Q302): 씨드 · 효과가 걸린 뒤 초 → 크기 0.35~1 의 2D 방향. 같은 씨드 · 같은 초면 어느 기기에서나 같다.
+	 * 방향은 주기마다 한 바퀴 남짓 돌며 출렁이고, 세기는 휘청 · 멈칫을 오간다.
+	 */
+	GRIMOIRE_API FVector2D CalcStaggerInput(int32 Seed, float Elapsed, float Period);
+
+	/**
+	 * 전투가 끝났나(Q301 · Q312 제안): 맞거나 때린 지 QuietSeconds 이상 지났고, ClearRadius 안에 나를 노린 상대 · 플레이어 · 적대 생물이 없다.
+	 * SecondsSinceCombat < 0 = 싸운 적 없음. NearestThreatDistance < 0 = 둘레에 아무도 없음.
+	 */
+	GRIMOIRE_API bool IsCombatOver(float SecondsSinceCombat, float QuietSeconds, float NearestThreatDistance, float ClearRadius);
 
 	/** 노래를 시작하나 — 노래 종 · 쿨다운 끝 · 싸움 중 · 상대가 시작 거리 안 */
 	GRIMOIRE_API bool ShouldStartSong(bool bSongEnabled, bool bCooldownReady, EGrimCreatureAIState Decided, float TargetDistance, float TriggerRange);
@@ -99,7 +111,7 @@ namespace GrimCreatureMath
 	/** 소리(비명 · 노래)에 걸리나 — 반경 안 · 귀 막음 없음 */
 	GRIMOIRE_API bool IsAffectedBySound(float Distance, float Radius, bool bEarsCovered);
 
-	/** 다시 묻히나 — 묻힘 종 · 야생 · 위협 없음이 이만큼 이어짐(0 = 안 묻힘) */
+	/** 다시 묻히나 — 묻힘 종 · 야생 · 전투가 끝난 뒤 이만큼 지남(0 = 안 묻힘, Q301) */
 	GRIMOIRE_API bool ShouldRebury(bool bBurrowEnabled, bool bTamed, float CalmSeconds, float ReburyCalmSeconds);
 
 	/** 비 온 뒤인가 — 지금 비 양이 문턱 이상이거나, 마지막 비 뒤 AfterRainSeconds 안(LastRainTime < 0 = 비 온 적 없음) */

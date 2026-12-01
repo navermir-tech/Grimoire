@@ -738,6 +738,10 @@ bool AGrimCreature::TryAttack(AActor* Target)
 	PendingAttackTarget = Target;
 	const bool bActivated = AbilitySystem->TryActivateAbility(AttackHandles[Chosen->Element]);
 	PendingAttackTarget = nullptr;
+	if (bActivated)
+	{
+		LastCombatTime = Now; // 때림 — 전투 중(Q301)
+	}
 	return bActivated;
 }
 
@@ -945,6 +949,7 @@ void AGrimCreature::HandleHealthChanged(const FOnAttributeChangeData& Data)
 	}
 	if (Data.NewValue < Data.OldValue)
 	{
+		LastCombatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : LastCombatTime; // 맞음 — 전투 중(Q301)
 		NoteAttacker(InstigatorActor, CauserActor);
 		// 맞으면 그림자에서 드러난다.
 		EndShadowStep(true);

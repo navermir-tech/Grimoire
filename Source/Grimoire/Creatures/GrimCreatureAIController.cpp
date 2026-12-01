@@ -15,6 +15,11 @@
 #include "Core/GrimElementalTypes.h"
 #include "Core/GrimGameplayTags.h"
 #include "Interaction/GrimElementalStateComponent.h"
+#include "Base/GrimBaseCore.h"
+#include "Base/GrimBaseSubsystem.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "EngineUtils.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -314,6 +319,51 @@ bool AGrimCreatureAIController::ThinkBehavior(AGrimCreature* Creature, EGrimCrea
 	}
 }
 
+float AGrimCreatureAIController::FindNearestThreatDistance(const AGrimCreature* Creature, float Radius) const
+{
+	const FVector Me = Creature->GetActorLocation();
+	float Best = -1.f;
+	auto Consider = [&](const AActor* Other)
+	{
+		if (!Other || Other == Creature)
+		{
+			return;
+		}
+		const float Distance = static_cast<float>(FVector::Dist(Me, Other->GetActorLocation()));
+		if (Distance <= Radius && (Best < 0.f || Distance < Best))
+		{
+			Best = Distance;
+		}
+	};
+	// 나를 노린 상대(화나게 한 이) · 플레이어
+	Consider(Creature->GetProvoker());
+	if (const UWorld* World = GetWorld())
+	{
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			Consider(It->Get() ? It->Get()->GetPawn() : nullptr);
+		}
+		// 적대 생물(야생 공격적 종 · 화난 생물)
+		if (const UGrimEcosystemSubsystem* Ecosystem = World->GetSubsystem<UGrimEcosystemSubsystem>())
+		{
+			for (const TWeakObjectPtr<AGrimCreature>& Weak : Ecosystem->GetCreatures())
+			{
+				const AGrimCreature* Other = Weak.Get();
+				if (!Other || Other->IsDead() || Other->GetInstance().IsTamed() || !Other->GetSpecies())
+				{
+					continue;
+				}
+				const UGrimCreatureTamingComponent* OtherTaming = Other->GetTaming();
+				if (Other->GetSpecies()->Temperament == EGrimCreatureTemperament::Aggressive || (OtherTaming && OtherTaming->IsEnraged()))
+				{
+					Consider(Other);
+				}
+			}
+		}
+	}
+	return Best;
+}
+
 bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
 {
 	const UGrimCreatureSpecies* Species = Creature->GetSpecies();
@@ -342,33 +392,78 @@ bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
 		bGuardAnchorSet = true;
 	}
 	const FVector Anchor = Box ? Box->GetActorLocation() : (Command == EGrimTamedCommand::Roam ? Creature->GetHomeLocation() : GuardAnchor);
-	// 침입자 = 집 둘레의 야생 적대 생물(공격적 종 · 화난 생물 — Q304), 가장 가까운 것.
-	AGrimCreature* Intruder = nullptr;
-	float IntruderDistance = TNumericLimits<float>::Max();
-	for (const TWeakObjectPtr<AGrimCreature>& Weak : Ecosystem->GetCreatures())
+	// 지키는 곳(Q304): 집이 거점 안이면 그 거점 영역(BaseRadius), 아니면 집 둘레 GuardRadius.
+	const UGrimBaseSubsystem* Bases = World->GetSubsystem<UGrimBaseSubsystem>();
+	const AGrimBaseCore* BaseCore = Bases ? Bases->FindBaseAt(Anchor) : nullptr;
+	auto InZone = [&](const FVector& Location)
 	{
-		AGrimCreature* Other = Weak.Get();
-		if (!Other || Other == Creature || Other->IsDead() || Other->GetInstance().IsTamed() || !Other->GetSpecies() || Other->IsShadowHidden())
+		return BaseCore ? BaseCore->IsInside(Location) : FVector::Dist2D(Anchor, Location) <= Species->Watch.GuardRadius;
+	};
+	AActor* Intruder = nullptr;
+	float IntruderDistance = TNumericLimits<float>::Max();
+	FString IntruderName;
+	bool bOwnerHurt = false;
+	// (b) 주인이 지키는 곳 안에서 맞았으면 때린 상대를 먼저.
+	const UGrimTamerComponent* OwnerTamer = UGrimTamerComponent::FindForActor(Taming->GetOwnerPawn());
+	FVector HurtWhere = FVector::ZeroVector;
+	if (AActor* Attacker = OwnerTamer ? OwnerTamer->GetRecentAttacker(Species->Watch.OwnerHurtMemorySeconds, HurtWhere) : nullptr;
+		Attacker && Attacker != Creature && InZone(HurtWhere))
+	{
+		Intruder = Attacker;
+		IntruderDistance = FVector::Dist(Me, Attacker->GetActorLocation());
+		bOwnerHurt = true;
+	}
+	// (a) 지키는 곳 안의 적대 마법 생물(야생 공격적 종 · 화난 생물) · 침입자(Faction.Intruder — 나중의 약탈자 NPC), 가장 가까운 것.
+	if (!Intruder)
+	{
+		for (const TWeakObjectPtr<AGrimCreature>& Weak : Ecosystem->GetCreatures())
 		{
-			continue;
+			AGrimCreature* Other = Weak.Get();
+			if (!Other || Other == Creature || Other->IsDead() || Other->GetInstance().IsTamed() || !Other->GetSpecies() || Other->IsShadowHidden())
+			{
+				continue;
+			}
+			const UGrimCreatureTamingComponent* OtherTaming = Other->GetTaming();
+			const bool bHostile = Other->GetSpecies()->Temperament == EGrimCreatureTemperament::Aggressive || (OtherTaming && OtherTaming->IsEnraged());
+			if (!bHostile || !InZone(Other->GetActorLocation()))
+			{
+				continue;
+			}
+			const float Distance = FVector::Dist(Me, Other->GetActorLocation());
+			if (Distance < IntruderDistance)
+			{
+				IntruderDistance = Distance;
+				Intruder = Other;
+			}
 		}
-		const UGrimCreatureTamingComponent* OtherTaming = Other->GetTaming();
-		const bool bHostile = Other->GetSpecies()->Temperament == EGrimCreatureTemperament::Aggressive || (OtherTaming && OtherTaming->IsEnraged());
-		if (!bHostile || FVector::Dist2D(Anchor, Other->GetActorLocation()) > Species->Watch.GuardRadius)
+		for (TActorIterator<APawn> It(World); It; ++It)
 		{
-			continue;
-		}
-		const float Distance = FVector::Dist(Me, Other->GetActorLocation());
-		if (Distance < IntruderDistance)
-		{
-			IntruderDistance = Distance;
-			Intruder = Other;
+			APawn* Other = *It;
+			if (!Other || Other->IsA<AGrimCreature>() || Other->GetPlayerState() || !IsValid(Other))
+			{
+				continue;
+			}
+			const UAbilitySystemComponent* PawnASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Other);
+			const bool bTagged = Other->Tags.Contains(GrimCreatureTags::Faction_Intruder.GetTag().GetTagName())
+				|| (PawnASC && PawnASC->HasMatchingGameplayTag(GrimCreatureTags::Faction_Intruder));
+			if (!bTagged || !InZone(Other->GetActorLocation()))
+			{
+				continue;
+			}
+			const float Distance = FVector::Dist(Me, Other->GetActorLocation());
+			if (Distance < IntruderDistance)
+			{
+				IntruderDistance = Distance;
+				Intruder = Other;
+			}
 		}
 	}
 	if (!Intruder)
 	{
 		return false;
 	}
+	const AGrimCreature* IntruderCreature = Cast<AGrimCreature>(Intruder);
+	IntruderName = IntruderCreature && IntruderCreature->GetSpecies() ? IntruderCreature->GetSpecies()->DisplayName.ToString() : Intruder->GetName();
 	const double Now = World->GetTimeSeconds();
 	// 1. 울음으로 알린다 — 주인에게 한 줄(접속해 있으면, 가까이 없어도).
 	if (Now >= NextGuardAlertTime)
@@ -378,10 +473,12 @@ bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
 		if (UGrimTamerComponent* Tamer = UGrimTamerComponent::FindForActor(Taming->GetOwnerPawn()))
 		{
 			const FString Name = Creature->GetInstance().Nickname.IsEmpty() ? Species->DisplayName.ToString() : Creature->GetInstance().Nickname;
-			Tamer->SendNotice(FString::Printf(TEXT("%s 이(가) 침입자(%s)를 알린다"), *Name, *Intruder->GetSpecies()->DisplayName.ToString()));
+			Tamer->SendNotice(bOwnerHurt
+				? FString::Printf(TEXT("%s 이(가) 주인을 때린 %s 에게 달려든다"), *Name, *IntruderName)
+				: FString::Printf(TEXT("%s 이(가) 침입자(%s)를 알린다"), *Name, *IntruderName));
 		}
-		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 방범 %s seed=%d 침입자 %s seed=%d 거리 %.0fcm"), *Creature->GetInstance().SpeciesId.ToString(),
-			Creature->GetInstance().Seed, *Intruder->GetInstance().SpeciesId.ToString(), Intruder->GetInstance().Seed, IntruderDistance);
+		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 방범 %s seed=%d %s %s 거리 %.0fcm 영역=%s"), *Creature->GetInstance().SpeciesId.ToString(),
+			Creature->GetInstance().Seed, bOwnerHurt ? TEXT("주인을 때린") : TEXT("침입자"), *IntruderName, IntruderDistance, BaseCore ? TEXT("거점") : TEXT("집 둘레"));
 	}
 	// 2. 노래로 붙잡는다.
 	if (Creature->IsSingingServer())
@@ -446,25 +543,32 @@ void AGrimCreatureAIController::Think()
 	}
 	EGrimCreatureAIState State = GrimCreatureMath::Decide(LastSenses, Info);
 
-	// 다시 묻힘(Q301): 위협 없이 조용한 시간이 이어지면.
-	const bool bCalm = !LastSenses.bThreatNear && !LastSenses.bProvoked && (State == EGrimCreatureAIState::Idle || State == EGrimCreatureAIState::Sleep);
-	if (bCalm && Creature->GetSpecies()->Burrow.bEnabled)
+	// 다시 묻힘(Q301 · Q312): 전투가 끝났다고 본 뒤(맞거나 때린 지 CombatQuietSeconds + 둘레 CombatClearRadius 에 위협 없음) ReburyCalmSeconds 가 지나면.
+	const FGrimCreatureBurrowTuning& Burrow = Creature->GetSpecies()->Burrow;
+	if (Burrow.bEnabled && !Creature->IsBuried())
 	{
-		if (CalmSince < 0.0)
+		const double LastCombat = Creature->GetLastCombatTime();
+		const float SinceCombat = LastCombat < 0.0 ? -1.f : static_cast<float>(Now - LastCombat);
+		const float Threat = FindNearestThreatDistance(Creature, Burrow.CombatClearRadius);
+		if (GrimCreatureMath::IsCombatOver(SinceCombat, Burrow.CombatQuietSeconds, Threat, Burrow.CombatClearRadius))
 		{
-			CalmSince = Now;
+			if (CalmSince < 0.0)
+			{
+				CalmSince = Now;
+				UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 전투 끝 %s seed=%d — %.0f초 뒤 다시 묻힘"), *Creature->GetInstance().SpeciesId.ToString(), Creature->GetInstance().Seed, Burrow.ReburyCalmSeconds);
+			}
+			else if (GrimCreatureMath::ShouldRebury(true, Creature->GetInstance().IsTamed(), static_cast<float>(Now - CalmSince), Burrow.ReburyCalmSeconds))
+			{
+				CalmSince = -1.0;
+				StopMoving();
+				Creature->Rebury();
+				return;
+			}
 		}
-		else if (GrimCreatureMath::ShouldRebury(true, Creature->GetInstance().IsTamed(), static_cast<float>(Now - CalmSince), Creature->GetSpecies()->Burrow.ReburyCalmSeconds))
+		else
 		{
 			CalmSince = -1.0;
-			StopMoving();
-			Creature->Rebury();
-			return;
 		}
-	}
-	else
-	{
-		CalmSince = -1.0;
 	}
 
 	// 홀림 노래(세이렌): 싸울 상대가 가까우면 먼저 노래한다.

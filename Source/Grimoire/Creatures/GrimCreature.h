@@ -175,6 +175,9 @@ public:
 	/** 서버: 다시 묻힌다(야생 · 묻힘 종만) */
 	void Rebury();
 
+	/** 서버: 마지막으로 맞거나 때린 시각(월드 초, 싸운 적 없으면 < 0) — 전투 끝 판단(Q301) */
+	double GetLastCombatTime() const { return LastCombatTime; }
+
 	/** 서버: 기절 · 붙잡힘(비명 · 노래). 길게 걸린 쪽이 남는다 */
 	void StunCreature(float Seconds);
 	bool IsStunnedServer() const;
@@ -183,7 +186,7 @@ public:
 	bool IsSingingServer() const;
 	bool IsSongReady() const;
 
-	/** 서버: 홀림 노래 시작 — bGuard = 방범(둘레 적대 생물을 붙잡음), 아니면 둘레 플레이어 이끌림. 노래 종 · 쿨다운이 아니면 false */
+	/** 서버: 홀림 노래 시작 — bGuard = 방범(둘레 적대 생물을 붙잡음), 아니면 둘레 플레이어 혼란(Q302). 노래 종 · 쿨다운이 아니면 false */
 	bool StartSong(bool bGuard);
 
 	/** 서버: 울음(소리 · 고리만 — 경고 · 알림) */
@@ -264,11 +267,10 @@ private:
 	void FinishEmerge();
 	void FinishSong();
 	void CancelSong();
-	int32 ApplySoundToPlayers(TSubclassOf<class UGameplayEffect> EffectClass, float Radius, float Seconds, float WetScale, float MoveScale);
+	int32 ApplySoundToPlayers(TSubclassOf<class UGameplayEffect> EffectClass, float Radius, float Seconds, float WetScale, float MoveScale, bool bWithSeed = false);
 	int32 StunCreaturesAround(float Radius, float Seconds, bool bOnlyHostile);
 	void TickHoverServer(float DeltaSeconds);
 	void TickBehaviorVisual(float DeltaSeconds);
-	void TickLurePull();
 	void HandleLocalStateFX(EGrimCreatureAIState OldState, EGrimCreatureAIState NewState);
 	void PlaySoundFX(int32 Kind, bool bWithSound = true) const;
 	void UpdateBehaviorTick();
@@ -330,6 +332,7 @@ private:
 	// 종 행동 — 서버
 	double EmergeEndTime = -1.0;
 	double StunnedUntil = -1.0;
+	double LastCombatTime = -1.0;
 	double SongEndTime = -1.0;
 	double SongCooldownUntil = 0.0;
 	bool bSongGuard = false;

@@ -7,10 +7,18 @@
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "HAL/IConsoleManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
 {
+	// 맵에 놓인 사물을 DORM_Initial 로 — 상태가 맵 그대로인 동안 서버 복제 목록에서 빠진다(docs/systems/performance.md 규칙 18).
+	// 0 이면 예전 동작(DORM_DormantAll — 클라이언트에게 한 번 관련돼야 휴면 목록으로 빠져 멀리 있는 것은 늘 「활성」). 전후 측정용,
+	// 맵을 읽기 전에 정해야 하므로 명령줄 -dpcvars=Grim.Net.StartupDormancy=0 으로 준다.
+	TAutoConsoleVariable<bool> CVarStartupDormancy(
+		TEXT("Grim.Net.StartupDormancy"), true,
+		TEXT("맵에 놓인 원소 사물(반응 소품 · 양초 등)을 바뀌기 전까지 복제 목록에서 뺀다(DORM_Initial). 0 = 예전 DORM_DormantAll"));
+
 	UStaticMesh* FindBasicShape(const TCHAR* Path)
 	{
 		ConstructorHelpers::FObjectFinder<UStaticMesh> Finder(Path);
@@ -51,7 +59,16 @@ AGrimElementalObject::AGrimElementalObject()
 void AGrimElementalObject::BeginPlay()
 {
 	// 컴포넌트 BeginPlay(초기 상태) 전에 묶어야 처음 상태도 연출된다.
-	ElementalState->OnStateChanged.AddDynamic(this, &AGrimElementalObject::HandleElementalStateChanged);
+	// 스트리밍으로 같은 액터의 BeginPlay 가 다시 불리면 이미 묶여 있다 — AddUnique(AddDynamic 은 이중 바인딩 ensure)
+	ElementalState->OnStateChanged.AddUniqueDynamic(this, &AGrimElementalObject::HandleElementalStateChanged);
+
+	// 맵에 놓인 것은 클라이언트도 맵에서 같은 모습으로 읽는다 — 바뀌기 전까지 보낼 것이 없다.
+	// 처음 상태(InitialStates)가 있으면 아래 컴포넌트 BeginPlay 가 바꾸기 전에 FlushNetDormancy 를 불러 DORM_DormantAll 로 돌아가 복제된다.
+	// 그 뒤 모든 변경도 같은 길(HandlePreStateChange · 반응 소품의 줍기 · 날림 · 세이브)로 먼저 깨운다.
+	if (HasAuthority() && IsNetStartupActor() && NetDormancy == DORM_DormantAll && CVarStartupDormancy.GetValueOnGameThread())
+	{
+		NetDormancy = DORM_Initial;
+	}
 
 	if (GetNetMode() != NM_DedicatedServer)
 	{
