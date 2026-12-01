@@ -28,7 +28,14 @@ SCALARS = {
     "SeaFoam_Emissive": 0.3,
     "Opacity": 0.75,
     "CubeMap_Intensity": 0.06,
-    "FakeSpec_Intensity": 0.35,   # 노을 무렵 흰 줄무늬 반짝임이 길게 늘어졌다(팩 0.5, 0.2 는 낮 물결 반짝임이 사라졌다)
+    # 수평선 흰 줄무늬(메인 지적): 비스듬히 본 가짜 반짝임 텍스처가 길게 늘어졌다 — 끄고(팩 0.5), 먼 노멀을 더 평평하게(팩 0.5) 해 먼 물결 밉 떨림을 줄인다
+    "FakeSpec_Intensity": float(os.environ.get("GRIM_SEA_FAKESPEC", "0.0")),
+    "FarNormal_Flatten": float(os.environ.get("GRIM_SEA_FARFLAT", "0.5")),       # 0.85 는 먼 바다에 어두운 얼룩
+    # 해안 쪽 흰 줄: 팩의 밀려오는 물결 거품(Intensity1~3 = 6 · 1 · 0.5)이 완만한 바다 바닥에서 몇십 m 로 늘어났다
+    "Intensity1": float(os.environ.get("GRIM_SEA_WAVE1", "1.5")),
+    "Intensity2": 0.5,
+    "Intensity3": 0.3,
+    "OceanShore_Intensity": 0.3,
 }
 
 

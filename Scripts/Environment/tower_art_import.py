@@ -404,7 +404,7 @@ def kit_sources():
     return srcs
 
 
-SOLID_PREFIXES = ("SM_Tower2_Well", "SM_Tower2_StandingStone", "SM_Tower2_Woodpile")
+SOLID_PREFIXES = ("SM_Tower2_Well", "SM_Tower2_StandingStone", "SM_Tower2_Woodpile", "SM_Camp_Tent", "SM_Camp_Crate", "SM_Camp_DryingRack")   # 사냥꾼 야영지(아트 톤 2차 5단계) — 그레이박스 원뿔 · 상자도 막았다
 
 
 def import_mesh(name, src, mis):
@@ -446,7 +446,7 @@ def import_mesh(name, src, mis):
         # 충돌 전용 메시는 면 그대로(복잡을 단순으로 — 속을 채우는 볼록 껍질이 없다, BUG-013), 나머지는 충돌 없음
         body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if collision_only else unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
     # 탑 둘레 꾸밈(Q200)의 큰 소품은 상자 충돌 하나(폰이 지나가지 않게 — 키트 메시 자체, 숨긴 상자 없이). 제단 · 광장 · 화단 · 판석은 밟고 지나간다
-    if name.startswith(SOLID_PREFIXES):
+    if name.startswith(SOLID_PREFIXES) and "_Thin" not in name:
         try:
             unreal.EditorStaticMeshLibrary.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX)
         except Exception as e:  # noqa: BLE001
