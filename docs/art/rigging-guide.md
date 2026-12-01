@@ -322,6 +322,16 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 <a :href="withBase('/art/rigging/ba2-blackdog.jpg')" target="_blank"><img src="/art/rigging/ba2-blackdog.jpg" alt="검은 개 가죽 늘음 2 판 전 · 후"></a>
 
+**언리얼(다시 가져온 뒤 — 같은 경로 · 이름, 무게만 바뀜)**: 스켈레톤 애셋은 바뀌지 않았고(뼈 수 그대로 — 검은 개 · 재칼로프 Tripo 뼈대, 여우 Rigify 31), `rig_check_ue.py` 새 애님 뼈 길이 모두 0 %(실패 3 은 안 쓰는 옛 애셋 — Q361), 종 데이터 RigBody 그대로(검은 개 걷기 = 트롯 300 · 달리기 = 갤럽 800 · 시작 450, 재칼로프 뛰기 220 · 빠른 뛰기 650 · 시작 400). 리깅 확인 맵 같은 자리 전(1 판 뒤) · 후 — 털에 흰 줄 없음:
+
+| 자리 | 낮 | 밤 |
+|---|---|---|
+| 검은 개 트롯 · 갤럽 | <a :href="withBase('/art/rigging/ue2-BlackDogWalk.gif')" target="_blank">트롯</a> · <a :href="withBase('/art/rigging/ue2-BlackDogRun.gif')" target="_blank">갤럽</a> | <a :href="withBase('/art/rigging/ue2-BlackDogWalk-night.gif')" target="_blank">트롯</a> · <a :href="withBase('/art/rigging/ue2-BlackDogRun-night.gif')" target="_blank">갤럽</a> |
+| 재칼로프 뛰기 · 빠른 뛰기 | <a :href="withBase('/art/rigging/ue2-JackalopeHop.gif')" target="_blank">뛰기</a> · <a :href="withBase('/art/rigging/ue2-JackalopeRun.gif')" target="_blank">빠른 뛰기</a> | <a :href="withBase('/art/rigging/ue2-JackalopeHop-night.gif')" target="_blank">뛰기</a> · <a :href="withBase('/art/rigging/ue2-JackalopeRun-night.gif')" target="_blank">빠른 뛰기</a> |
+| 불씨여우 걷기 · 달리기 | <a :href="withBase('/art/rigging/ue2-FoxWalk.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue2-FoxRun.gif')" target="_blank">달리기</a> | <a :href="withBase('/art/rigging/ue2-FoxWalk-night.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue2-FoxRun-night.gif')" target="_blank">달리기</a> |
+
+<img :src="withBase('/art/rigging/ue2-JackalopeRun.gif')" alt="재칼로프 빠른 뛰기 — 언리얼 전 · 후(2 판)">
+
 ```powershell
 # 실제로 구운 차례(같은 결과를 내려면 이 인자 그대로 — 판마다 결과가 조금씩 다르다)
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_FoxfireFox_set.glb> <결과> --kernel 0.06,0.04,0.03,0.025,0.02,0.03,0.02 --rounds 8
