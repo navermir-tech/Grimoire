@@ -72,6 +72,17 @@
 | QA-CRE-051 | R23 | 죽은 생물 둘레 「검은 상자」의 정체 | ① 로그(`Saved\QA\shoot-creature-check.log` 「픽업 GrimItemPickup_n: JackalopeMeat …」) · ③ 살아 있을 때 그림 | 상자는 전리품 줍기 아이템이고 몸 부위가 아니다 — 살아 있는 메시 몸 옆엔 없다 | ✅ 11-30 — 아이템 자리표시 모양(아이템 갈래 일) | `check-live-*-dead.jpg` |
 
 
+## 젬냥 3D — Tripo 고퀄 입력 시트 (2026-12-01)
+
+[젬냥 3D](../art/mascot-3d). main(이 세션). 그림 원본은 `art/mascot/raw/`(gitignore), 자른 시점은 `art/mascot/gemew/views/`.
+
+| ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-CRE-064 | Q263 | 시트 세 판이 이 세션 그림이고(다른 세션 Codex 그림과 안 섞임) 서로 다르다 | 셸: `md5sum art/mascot/raw/*.png art/creatures/raw/*.png \| sort \| uniq -w32 -d` · 로그 `art/mascot/logs/mc_sheet3d.log` 의 세션 id | 출력 없음(해시 겹침 0), 판마다 `run_codex_job.sh` 가 「세션 그림으로 바꿈」 없이 끝남 | ✅ 12-01 — 266장 겹침 0, 세 판 모두 바꿈 없음 | `mc_sheet3d_a` · `mc_sheet3d` · `mc_sheet3d_c` |
+| QA-CRE-065 | Q263 | 남긴 시트가 여섯 시점으로 잘리고 일관성 수치가 기준 안 | 셸: `python -X utf8 art/creatures/sheets3d.py cut art/mascot/raw/mc_sheet3d.png art/mascot/gemew/views` | 줄마다 생물 3, 키 차이 ≤ 0.08 · IoU ≥ 0.75(낮으면 Tripo 는 왼쪽 거울 — 눈으로) | ✅ 12-01 — 키 차이 0.005 · 너비 차 0.004 / -0.004 · 바닥선 3 px. IoU 0.514(그린 오른쪽 옆의 날개 · 꼬리 각도 — 거울을 넣으므로 눈 검수로 통과) | `gemew/views/check.json` |
+| QA-CRE-066 | Q246 · Q263 | 시트가 콘셉트 · 로고 · 4면 시트 3판과 같은 개체 · 시트 조건 · 마법 부위(날개 여섯 · 귀 막 · 결정 고리 · 지느러미) 안 줄임 · IP 닮음 없음 | ③ 눈(Claude): [나란히 보드](../art/mascot-3d#concept-compare) + [아트 톤 점수표](../art/mascot-3d#art-tone) | 부위 표 ✓, 점수표 ✗ 없음 | ✅ 12-01 Claude — 부위 7 중 ✓ 6 · △ 1(다리 조금 김), 점수표 ✓ 3 · △ 1 · — 4. 흠 셋(귀 밑동 닿음 · 다리 · 구운 반짝임) 문서에. **메인 검수 🟡 대기** | [판 기록](../art/mascot-3d#sheet-review) |
+| QA-CRE-067 | Q263 | Tripo 최고 품질 결과가 시트와 같은 개체이고 날개 · 귀 막 · 결정이 무너지지 않음, 크레딧 기록 · 마법탑 몫 60 남김 | Studio 웹(사용자 크롬 — 자기 탭) → [크레딧 기록](../art/mascot-3d#credits) · 블렌더 미리보기 | 날개 여섯 · 결정 고리 · 얼굴이 시트대로, 잔액 ≥ 60 | ⏸ 메인 승인 뒤 | — |
+
 ## 종 행동 — 맨드레이크 · 세이렌 · 검은 개 (Q203 · Q210 · Q211)
 
 스펙 [생물 행동](../spec/creature-behaviors), 설계 [생물 시스템 — 종 행동](../systems/creatures#종-행동-—-맨드레이크-·-세이렌-·-검은-개). 2026-11-30 브랜치 `claude/creature-behavior-67535d`.

@@ -1,0 +1,65 @@
+{
+  "sheet": "mc_sheet3d.png",
+  "background": [
+    183,
+    182,
+    182
+  ],
+  "cell_fallback_rows": [
+    1
+  ],
+  "views": {
+    "front": {
+      "raw_h": 388,
+      "scale": 1.0,
+      "w": 460,
+      "h": 388,
+      "bottom": 424
+    },
+    "left": {
+      "raw_h": 388,
+      "scale": 1.0,
+      "w": 464,
+      "h": 388,
+      "bottom": 424
+    },
+    "back": {
+      "raw_h": 388,
+      "scale": 1.0,
+      "w": 458,
+      "h": 388,
+      "bottom": 424
+    },
+    "right": {
+      "raw_h": 386,
+      "scale": 1.005,
+      "w": 466,
+      "h": 388,
+      "bottom": 421
+    },
+    "q-front": {
+      "raw_h": 394,
+      "scale": 0.985,
+      "w": 469,
+      "h": 388,
+      "bottom": 423
+    },
+    "q-back": {
+      "raw_h": 400,
+      "scale": 0.97,
+      "w": 406,
+      "h": 388,
+      "bottom": 422
+    }
+  },
+  "check": {
+    "height_spread": 0.005,
+    "front_back_width": 0.004,
+    "side_width": -0.004,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.514,
+    "cell_fallback_rows": [
+      1
+    ]
+  }
+}
