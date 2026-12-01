@@ -314,6 +314,19 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 **남은 것**(기준 +100 % 를 못 넘은 곳 — 숫자 그대로): 검은 개 갤럽 +115 % · 죽기 +114 %, 재칼로프 빠른 뛰기 +104 %, 여우 트롯 찢어짐 1(3.0 배). 남은 늘음은 무게로는 더 줄지 않았다(판을 더 돌리면 흔들림) — 줄이려면 동작 쪽(갤럽 · 빠른 뛰기에서 허벅지를 덜 뒤로 — 같은 땅 속도면 걸음 수를 늘림)이나 교정 모프다.
 
+**동작 손질(3 판 — 메인 판단: 교정 모프 대신 동작으로)**: 해 본 것(블렌더, 무게는 2 판 그대로, 게임 속도 300 · 800 / 220 · 650 그대로):
+
+| 손질(`blender_quadruped_actions.py` 인자) | 검은 개 갤럽 | 재칼로프 빠른 뛰기 | 여우 트롯 | 검은 개 죽기 |
+|---|---|---|---|---|
+| 그대로 | 2.15 | 2.04 | 1.97 · 찢어짐 1 | 2.14 |
+| 뒷다리 디딤 앞으로 `--hind-fwd <걸음>=0.15` (허벅지를 뒤로 덜 뻗음) | 2.23 · 찢어짐 2 | 2.10 · 1 | 2.04 · 0 | — |
+| 디딤 앞으로 0.3 | 2.34 · 4 | — | — | — |
+| 디딤 뒤로 −0.15 | 2.13 | 2.04 | 2.11 · 1 | — |
+| 등 굽힘 줄임 `--gather 0.6` · `0.3` | 2.22 · 2.24 | — | — | — |
+| **죽기 접힘 줄임 `--death-fold 0.8`**(주저앉는 깊이 · 누운 뒤 다리 접힘 각 × 0.8) | — | — | — | **1.98 ✅** · 0.65 는 1.84 |
+
+빠른 걸음은 이미 주기 6 프레임(0.25 s) · 디딤 약 1 프레임이라 같은 땅 속도에서 보폭을 더 줄일 수 없고(디딤이 한 프레임보다 짧아짐), 디딤 자리를 앞 · 뒤로 옮기면 허벅지 앞쪽이나 엉덩이 위가 대신 늘었다 — **허벅지를 뒤로 덜 뻗는 손질은 늘음을 줄이지 못했다**. 죽기만 `--death-fold 0.8` 로 바꿨다(검은 개 죽기 +114 → **+98 %**, 주저앉아 옆으로 눕는 모양 그대로 — 보드는 QA-RIG-029). 검은 개 **4/5**.
+
 같은 각도 전(1 판 뒤) · 후 — 동작마다 가장 나빴던 프레임, 옆 · 3/4, 빨강 = 늘어남:
 
 <a :href="withBase('/art/rigging/ba2-fox.jpg')" target="_blank"><img src="/art/rigging/ba2-fox.jpg" alt="불씨여우 가죽 늘음 2 판 전 · 후"></a>
@@ -337,7 +350,8 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_FoxfireFox_set.glb> <결과> --kernel 0.06,0.04,0.03,0.025,0.02,0.03,0.02 --rounds 8
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_Jackalope_set.glb> <tmp> --tear-kernel 0.06 --rounds 6
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <tmp> <결과> --kernel 0.08,0.05,0.035,0.025 --ratio 1.6 --rounds 6
-& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_BlackDog_set.glb> <결과> --tear-kernel 0.06 --rounds 6
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_BlackDog_set.glb> <tmp> --tear-kernel 0.06 --rounds 6
+& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <tmp> <결과> --actions walk,trot,run,idle,death --walk-speed 73 --trot-speed 300 --run-speed 800 --keep-old 0 --death-fold 0.8   # 3 판 죽기
 # 재칼로프 암컷은 그 뒤 blender_morph_shrink.py 로 다시(아래 「다시 재기」)
 ```
 
@@ -383,6 +397,10 @@ Rigify 에는 새 메타리그가 없다([조사](#research)). 종별 길(Q341)�
 - **진짜 페리톤 메시(2026-12-02, main `art/creatures/peryton/SM_Peryton.glb`)는 다리가 넷**이다 — 맞춤이 땅에 닿는 덩어리 5(꽁지깃 끝 1 포함) → 발 4(앞 둘 y −0.71 · 뒤 둘 y −0.22) · 날개 2 를 세고 경고했다. 두 발 뼈대를 맞추지 않고 생물 3D 세션에 다리 둘 시트 · Tripo 를 다시 맡겼다(뼈로 고칠 일이 아님). 보드:
 
 <a :href="withBase('/art/rigging/peryton-count.jpg')" target="_blank"><img src="/art/rigging/peryton-count.jpg" alt="진짜 페리톤 메시 — 미리보기와 옆 · 앞 · 위에서 센 다리 4 · 날개 2"></a>
+- **진짜 페리톤 맞춤(2026-12-02, main 2caa2ac5 다리 둘 메시 — QA-RIG-028)**: 센 수 발 2(왼 1 · 오 1) · 날개 2. 뼈 30 · 굽 변형. 뼈 열 다시 칠하기(`--mode heat`)는 이 메시(깃 조각이 많음)에서 복셀 크기를 바꿔도 모두 비어, **맞춤 도구의 뼈 열 무게 → `--mode smooth` → `blender_rig_relax.py`** 로 했다. **편 날개 Tripo 메시는 몸 옆에 다 접으면(접기 1.0) 깃 판이 7 배 늘고 찢어짐 185** — 「마디마다 접은 방향을 겨누는」 접기(`--fold aim` — 위팔 뒤 · 아래로 몸 옆, 아래팔 앞으로, 손 뒤로 · 날개를 든 메시도 몸 옆으로 접힘)로 모양은 맞았지만 늘음은 그대로였다. 그래서 서 있을 때 접기를 `--rest-fold 0.25`(날개를 든 채 조금 뒤로 접음)로 두고 접기 방식은 예전 각도 접기(`--fold turn`, 기본 — 반 접기에서 날갯짓 찢어짐 0, aim 은 11)를 쓴다. 다 접은 날개가 필요하면 접은 날개 메시가 따로 있어야 한다. 결과: 가만히 ✅ · 활공 ✅ · 날갯짓 ✅ · 걷기 다리 늘음 2.03(156 cm/s — 종 데이터 없음) → **3/4**, 찢어짐 0. 시험 도형은 같은 방식으로 다시 재면 무게(뼈 열)가 조금 달라 숫자가 흔들린다(위 표는 처음 잰 값). 파일 `art/creatures/peryton/rig/SK_Peryton_rig.glb` · `SK_Peryton_set.glb`.
+
+<a :href="withBase('/art/rigging/peryton-fit.jpg')" target="_blank"><img src="/art/rigging/peryton-fit.jpg" alt="페리톤 두 발 새 뼈대 — 옆 · 앞 · 위, 다리 2 · 날개 2"></a>
+
 - **새 15 종 다리 · 날개 셈(2026-12-02, 읽기 전용 — QA-RIG-026)**: main `art/creatures/*/SM_*.glb` 를 앞 · 옆 · 위 · 밑 직교 렌더로 눈으로 셈(자동 셈은 붙은 발 · 접은 날개를 놓쳐 참고만). 눈 셈은 14 종 맞음 · **페리톤 다리 4** 였으나, 카르키노스는 눈 셈이 놓쳤다(실제 9). 두 메시 모두 생물 3D 가 고침(main 2caa2ac5).
 
 | 종 | 다리 | 날개 | 기대 | 판정 |
@@ -417,7 +435,9 @@ Rigify 에는 새 메타리그가 없다([조사](#research)). 종별 길(Q341)�
 $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $B -b --factory-startup -P art/tools/blender_rig_bird.py -- <SM_종.glb> <tmp_rig.glb> 25000 --legs bird --debug <뼈자리.png>   # 페리톤은 --legs hoof
 & $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <tmp_rig.glb> <SK_종_rig.glb> --mode heat --region all
-& $B -b --factory-startup -P art/tools/blender_bird_actions.py -- <SK_종_rig.glb> <SK_종_set.glb> --actions idle,walk,flap,glide --walk-speed <cm/s>
+& $B -b --factory-startup -P art/tools/blender_bird_actions.py -- <SK_종_rig.glb> <tmp_set.glb> --actions idle,walk,flap,glide --walk-speed <cm/s>   # 편 날개 Tripo 메시면 --rest-fold 0.25
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <tmp_set.glb> <SK_종_set.glb> --rounds 6
+#   뼈 열(--mode heat)이 비면(깃 조각 많은 메시 — 진짜 페리톤) 맞춤 도구 무게를 --mode smooth --region all --smooth 20 으로
 & $B -b --factory-startup -P art/tools/rig_check.py -- <SK_종_set.glb> <결과 폴더> --name <종> --speed walk=<cm/s>
 ```
 

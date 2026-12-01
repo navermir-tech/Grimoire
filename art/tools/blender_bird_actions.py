@@ -31,6 +31,9 @@ def opt(name, default):
 
 ACTIONS = opt("--actions", "idle,walk,flap,glide").split(",")
 FPS = int(opt("--fps", "24"))
+# 서 있을 때 날개 접기 정도(1 = 몸 옆에 다 접음). 편 날개로 만든 메시(Tripo)는 다 접으면 깃 판이 크게 늘어난다 — 페리톤 0.x(docs 「두 발 새」)
+REST_FOLD = float(opt("--rest-fold", "1.0"))
+FOLD_MODE = opt("--fold", "turn")  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
@@ -66,18 +69,51 @@ def root_up(dz):
     ROOT.location = ROOT.location + R0.inverted() @ Vector((0, 0, dz))
 
 
+# 날개 쉰 자세(편 날개) 마디 방향 · 길이 — 접기는 이 방향에서 「접은 방향」으로 겨눈다(메시가 날개를 든 각도와 상관없이)
+WREST = {}
+for _s, _sg in (("L", 1), ("R", -1)):
+    if _s in prof["wings"]:
+        _u, _f, _h = prof["wings"][_s]
+        _P = [arm.matrix_world @ arm.data.bones[n].head_local for n in (_u, _f, _h)] + [arm.matrix_world @ arm.data.bones[_h].tail_local]  # 손 끝만 꼬리
+        WREST[_s] = [(_P[i + 1] - _P[i]) for i in range(3)]
+
+
+def _fold_dirs(sg):
+    """접은 날개 마디 방향(몸 기준 — 앞 · 옆 · 위): 위팔 뒤 · 아래로 몸 옆, 아래팔 앞으로(위팔 위에 겹침), 손 뒤로(첫째깃이 등 · 꼬리 쪽)."""
+    fwd, side, up = LG.body_axes()
+    out = side * sg
+    d1 = (-fwd * 0.80 + out * 0.15 - up * 0.55).normalized()
+    d2 = (fwd * 0.95 + out * 0.10 + up * 0.15).normalized()
+    d3 = (-fwd * 1.00 + out * 0.06 - up * 0.20).normalized()
+    return d1, d2, d3
+
+
 def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0):
-    """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기 · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
+    """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
+    · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
     for s, sg in SIDES:
         if s not in prof["wings"]:
             continue
         up_b, fore, hand = prof["wings"][s]
-        # 위팔: 뒤로(위축 Z 둘레) · 위아래(앞뒤축 Y 둘레 — 왼쪽은 - 가 위)
-        LG.turn(up_b, Z, sg * (70.0 * fold + sweep))
-        LG.turn(up_b, Y, -sg * (up - 15.0 * fold))
-        # 팔꿈치 · 손목이 한 값으로: 아래팔은 앞으로, 손은 뒤로 접힌다(Z 접기)
-        LG.turn(fore, Z, -sg * 125.0 * fold)
-        LG.turn(hand, Z, sg * 115.0 * fold)
+        if fold > 1e-4 and FOLD_MODE == "turn":
+            LG.turn(up_b, Z, sg * 70.0 * fold)
+            LG.turn(up_b, Y, sg * 15.0 * fold)
+            LG.turn(fore, Z, -sg * 125.0 * fold)
+            LG.turn(hand, Z, sg * 115.0 * fold)
+        elif fold > 1e-4:
+            chain = (up_b, fore, hand)
+            for i, (n, r, d) in enumerate(zip(chain, WREST[s], _fold_dirs(sg))):
+                a = r.normalized()
+                w = (a * (1 - fold) + d * fold)
+                if w.length < 1e-6:
+                    w = d
+                LG.update()
+                end = LG.world_head(chain[i + 1]) if i < 2 else arm.matrix_world @ pb[n].tail  # 마디 끝 = 다음 관절(glTF 꼬리는 어림)
+                LG.aim(n, LG.world_head(n) + w.normalized() * r.length, end=end)
+        if sweep:
+            LG.turn(up_b, Z, sg * sweep)
+        if up:
+            LG.turn(up_b, Y, -sg * up)
         if lag:
             LG.turn(hand, Y, sg * lag)
 
@@ -117,7 +153,7 @@ def idle(t):
         LG.turn(n, X, 0.8 * s / len(prof["spine"]))
     neck(pitch=-2.0 * s, yaw=25.0 * math.sin(2 * math.pi * t) * math.sin(math.pi * t))
     tail(pitch=-3.0 * max(0.0, math.sin(4 * math.pi * t)))
-    wings(fold=1.0, up=1.0 * s)
+    wings(fold=REST_FOLD, up=1.0 * s)
     root_up(0.003 * H * s)
     legs_planted()
 
@@ -133,7 +169,7 @@ def walk(t):
     push = math.sin(math.pi * min(1.0, b / 0.35)) if b < 0.35 else 0.0
     neck(pitch=8.0 * push)
     tail(yaw=4.0 * math.sin(2 * math.pi * t))
-    wings(fold=1.0)
+    wings(fold=REST_FOLD)
     for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, g, t, HIP, H).items():
         if sw:
             rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])

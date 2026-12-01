@@ -265,7 +265,7 @@ GAITS = {
 MIN_FRAMES = 6
 
 
-def plan_gait(LG, name, v, fps, hip, frames=None):
+def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0):
     """보폭 = min(걸음 보폭, 다리가 닿는 범위) — 늘이지 않는 다리가 디딤 처음 · 끝에서 발 볼에 닿게. 다리마다 디딤 가운데를 닿는 범위 안으로.
     v: 땅 속도 m/s. frames 를 주면 주기를 그 프레임 수로 두고 보폭을 v 에서 정한다(닿는 범위를 넘으면 v 를 줄여 알린다)."""
     g = dict(GAITS[name])
@@ -292,6 +292,9 @@ def plan_gait(LG, name, v, fps, hip, frames=None):
     center = {}
     for leg, (lo, hi) in spans.items():
         center[leg] = min(max(0.0, lo + stance / 2), hi - stance / 2) if hi - lo >= stance else (lo + hi) / 2
+        if hind_fwd and not LG.legs[leg]["front"] and hi - lo >= stance:
+            # 뒷다리 디딤을 앞으로(디딤 거리 × hind_fwd) — 같은 보폭 · 속도에서 허벅지가 뒤로 덜 뻗는다(빠른 걸음 엉덩이 가죽 늘음 — 2026-12-02 3 판)
+            center[leg] = min(center[leg] + hind_fwd * stance, hi - stance / 2)
     g.update(v=v, stance=stance, frames=frames, center=center, width=width, want=g["stride"] * hip)
     return g
 
