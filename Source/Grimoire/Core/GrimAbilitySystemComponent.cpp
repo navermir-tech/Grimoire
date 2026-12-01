@@ -2,6 +2,8 @@
 #include "Magic/GrimCastFailure.h"
 #include "Magic/GrimSpellDelivery.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 
 UGrimAbilitySystemComponent::UGrimAbilitySystemComponent()
 {
@@ -77,6 +79,35 @@ void UGrimAbilitySystemComponent::Server_ReportCastFailed_Implementation(FGamepl
 	int32 Param = 0;
 	const EGrimCastFailReason Reason = GrimCastFailure::Judge(this, Handle, Param);
 	GrimCastFailure::Report(this, Reason, Param);
+}
+
+void UGrimAbilitySystemComponent::Server_SyncAimView_Implementation(FRotator View)
+{
+	if (View.ContainsNaN())
+	{
+		return;
+	}
+	// ASC 주인은 플레이어 스테이트 — 그 컨트롤러가 이 연결의 것일 때만(ServerMove 와 같은 자리 · 같은 값)
+	const APlayerState* PlayerState = Cast<APlayerState>(GetOwnerActor());
+	APlayerController* PC = PlayerState ? PlayerState->GetPlayerController() : nullptr;
+	if (PC && PC->GetPawn() && !PC->IsLocalController())
+	{
+		PC->SetControlRotation(View.GetNormalized());
+		LastSyncedAimView = View.GetNormalized();
+		LastSyncedAimViewTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	}
+}
+
+bool UGrimAbilitySystemComponent::GetRecentSyncedAimView(double MaxAgeSeconds, FRotator& OutView, double& OutAgeSeconds) const
+{
+	const UWorld* World = GetWorld();
+	if (!World || LastSyncedAimViewTime < 0.0)
+	{
+		return false;
+	}
+	OutAgeSeconds = World->GetTimeSeconds() - LastSyncedAimViewTime;
+	OutView = LastSyncedAimView;
+	return OutAgeSeconds >= 0.0 && OutAgeSeconds <= MaxAgeSeconds;
 }
 
 void UGrimAbilitySystemComponent::Client_CastFailed_Implementation(uint8 Reason, int32 Param)
