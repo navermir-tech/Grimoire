@@ -314,3 +314,13 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -Towe
 | QA-LVL-079 | R08 | 3판 뒤 자동화 · 튜토리얼 · 오픈 베타 | ② `run_all -Only automation,tutorial,openbeta` · `check_tutorial.ps1 -Map L_OpenBeta` · `check_cauldron.ps1` | 모두 PASS | ✅ 11-30 — 자동화 213/213(맵 시험 PlayerStart 1 → 8 고친 뒤) · tutorial · openbeta · 튜토리얼(L_OpenBeta) · 연금 솥 PASS | `Saved/QA/summary.txt` |
 | QA-LVL-080 | R16 | 3판 성능 | ① `measure.ps1 -Label tower3b -Only Render -TowerOnly` | 예산 안 | ✅ 11-30 — GPU 4.30 ~ 6.13 ms, 렌더 ≤ 7.88 ms, 드로 콜 720 ~ 1,990(앞마당이 예산에 붙음) | `Saved/Perf/tower3b/summary.md` |
 
+## 마법탑 리디자인 원화 1판 (2026-12-01)
+
+[마법탑 리디자인 원화](../art/tower-redesign) — 외관 네 안 · 안마다 1층 대홀(GPT 그림 8장). 게임 안 결과가 아니라 원화 검수다.
+
+| ID | 요구 | 무엇을 | 어떻게 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-LVL-081 | 사용자 12-01 | 여섯 가지(큰 아치 창 · 여섯 속성 마법진 · 뚫린 나선 계단 · 혼천의 · 빛기둥 · 테라스)가 외관 + 대홀 짝마다 있다 | ③ `board-<안>.jpg` 를 눈으로 | 네 안 모두 6/6 | ✅ 12-01 — 네 안 6/6(D 는 마법진이 탑 밖 테라스에 그려짐 → Q345 · 2판 때 고침) | `docs/public/art/tower-redesign/board-*.jpg` |
+| QA-LVL-082 | — | 동시 뽑기 섞임 · 금지 항목 | ③ 8장을 프롬프트와 대조(hall-b 는 스크립트가 「세션 그림으로 바꿈」) · 생물 · 글자 · 비행선 없음 | 안마다 제 그림, 금지 항목 없음 | ✅ 12-01 — 8장 모두 제 안(hall-b 창밖 공중 섬 = B), 생물 · 읽히는 글자 없음 | 같은 폴더 |
+| QA-LVL-083 | 아트 방향 | 아트 톤 점수표 | ③ 기존 콘셉트와 나란히(보드) 여덟 기준 | 장마다 ✗ 없음 · ✓ 다섯 이상 | ✅ 12-01 — 8장 통과(△ 는 실내 대기 원근 · 고른 조명) | [점수표](../art/tower-redesign#art-tone) |
+| QA-LVL-084 | — | 문서 사이트 | ② `npm run docs:build` · 사이드바 「마법탑 리디자인 원화」 | 빌드 성공, 깨진 링크 없음 | ✅ 12-01 | 빌드 로그 |

@@ -1,0 +1,61 @@
+{
+  "sheet": "bubble-snout-sheet.png",
+  "background": [
+    182,
+    181,
+    181
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 426,
+      "scale": 0.972,
+      "w": 219,
+      "h": 414,
+      "bottom": 470
+    },
+    "left": {
+      "raw_h": 402,
+      "scale": 1.03,
+      "w": 630,
+      "h": 414,
+      "bottom": 470
+    },
+    "back": {
+      "raw_h": 426,
+      "scale": 0.972,
+      "w": 219,
+      "h": 414,
+      "bottom": 470
+    },
+    "right": {
+      "raw_h": 370,
+      "scale": 1.119,
+      "w": 574,
+      "h": 414,
+      "bottom": 429
+    },
+    "q-front": {
+      "raw_h": 397,
+      "scale": 1.043,
+      "w": 404,
+      "h": 414,
+      "bottom": 431
+    },
+    "q-back": {
+      "raw_h": 389,
+      "scale": 1.064,
+      "w": 454,
+      "h": 414,
+      "bottom": 431
+    }
+  },
+  "check": {
+    "height_spread": 0.151,
+    "front_back_width": 0.0,
+    "side_width": 0.098,
+    "ground_spread_px": 41,
+    "left_right_iou": 0.542,
+    "cell_fallback_rows": []
+  }
+}
