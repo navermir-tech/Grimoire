@@ -48,8 +48,9 @@ def tile(d, name, s, view):
 
 
 def nums(r):
-    return (f"찢어짐 {r['tear']} · 다리 늘음 {r['leg_p999']:.2f} · 반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · "
-            f"미끄러짐 {r['slide_cm']:.1f} cm" + (f" · 이음 {r.get('seam_mm', 0):.0f} mm" if "seam_mm" in r else ""))
+    # 늘어남 % = 뼈 길이 변화(%) · 다리 가죽 늘음(가장 늘어난 0.1 % 모서리가 쉰 자세보다 몇 % 긴가), 땅 뚫음 mm = 몸이 땅 아래로 들어간 깊이
+    return (f"뼈 길이 {r['seg_max'] * 100:+.1f} % · 가죽 늘음 {(r['leg_p999'] - 1) * 100:+.0f} % · 찢어짐 {r['tear']} · 반대 꺾임 {len(r['reverse'])} · "
+            f"땅 뚫음 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm" + (f" · 이음 {r.get('seam_mm', 0):.0f} mm" if "seam_mm" in r else ""))
 
 
 for fn in sorted(os.listdir(BEFORE)):
