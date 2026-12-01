@@ -55,10 +55,10 @@ namespace GrimQuestTestsLocal // 유니티 빌드에서 다른 테스트 파일�
 
 	// 작은 표: A(두 단계) → B. A 의 1단계는 시간 제한.
 	const TCHAR* MiniQuests =
-		TEXT("Name,Title,Summary,Kind,AutoStart,TrialCircle,RequireCircleConditions,RequiresQuest,RequiresStep,RewardXP,RewardSpell,NextQuest\n")
-		TEXT("A,\"가\",\"\",Main,True,0,False,None,0,10,None,B\n")
-		TEXT("B,\"나\",\"\",Main,False,0,False,A,0,0,None,None\n")
-		TEXT("T,\"시험\",\"\",Trial,False,2,True,B,1,0,None,None\n");
+		TEXT("Name,Title,Summary,Kind,AutoStart,TrialCircle,RequireCircleConditions,RequiresQuest,RequiresStep,RewardXP,RewardSpell,RewardSol,RewardItems,NextQuest\n")
+		TEXT("A,\"가\",\"\",Main,True,0,False,None,0,10,None,5,\"Wand_Basic:1|Herb\",B\n")
+		TEXT("B,\"나\",\"\",Main,False,0,False,A,0,0,None,0,\"\",None\n")
+		TEXT("T,\"시험\",\"\",Trial,False,2,True,B,1,0,None,0,\"\",None\n");
 	const TCHAR* MiniSteps =
 		TEXT("Name,Quest,Step,Text,TimeLimitSeconds,TimeOfDayOnStart,PropsTag,Give\n")
 		TEXT("A0,A,0,\"말 걸기\",0,\"\",None,\"Skillbook:Ember\"\n")
@@ -179,6 +179,11 @@ bool FGrimQuestTableProblemsTest::RunTest(const FString& Parameters)
 	{
 		AddError(Problem);
 	}
+	if (const FGrimQuestDef* A = Database.Find(TEXT("A")))
+	{
+		TestEqual(TEXT("A 보상 솔 5"), A->RewardSol, 5);
+		TestTrue(TEXT("A 보상 아이템 둘(개수 없으면 1)"), A->RewardItems.Num() == 2 && A->RewardItems[0].Key == FName(TEXT("Wand_Basic")) && A->RewardItems[1].Value == 1);
+	}
 
 	auto ExpectProblem = [this](const TCHAR* What, const FString& Quests, const FString& Steps, const FString& Objectives)
 	{
@@ -197,7 +202,8 @@ bool FGrimQuestTableProblemsTest::RunTest(const FString& Parameters)
 	ExpectProblem(TEXT("Target 이 빔"), Q, S, O.Replace(TEXT("TalkToNpc,Master"), TEXT("TalkToNpc,None")));
 	ExpectProblem(TEXT("목표 없는 단계"), Q, S, O.Replace(TEXT("B1a,B,1,SleepThroughNight,None,None,AtLeast,0,1,\"\"\n"), TEXT("")));
 	ExpectProblem(TEXT("못 읽는 시각"), Q, S.Replace(TEXT("Dusk+0.5"), TEXT("Sunset")), O);
-	ExpectProblem(TEXT("없는 NextQuest"), Q.Replace(TEXT(",None,B\n"), TEXT(",None,Nope\n")), S, O);
+	ExpectProblem(TEXT("없는 NextQuest"), Q.Replace(TEXT("|Herb\",B\n"), TEXT("|Herb\",Nope\n")), S, O);
+	ExpectProblem(TEXT("못 읽는 RewardItems(개수 0)"), Q.Replace(TEXT("Wand_Basic:1"), TEXT("Wand_Basic:0")), S, O);
 	ExpectProblem(TEXT("없는 CompleteQuest 대상"), Q, S, O.Replace(TEXT("CompleteQuest,T,"), TEXT("CompleteQuest,Nope,")));
 	ExpectProblem(TEXT("시험이 아닌데 TrialCircle"), Q.Replace(TEXT("Main,False,0,False,A"), TEXT("Main,False,3,False,A")), S, O);
 	ExpectProblem(TEXT("모르는 줄 것"), Q, S.Replace(TEXT("Item:Meat"), TEXT("Sword:Big")), O);

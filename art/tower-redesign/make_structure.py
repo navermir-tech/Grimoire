@@ -3,7 +3,9 @@
 python -X utf8 art/tower-redesign/make_structure.py
 → docs/public/art/tower-redesign/struct-section.svg · struct-plans-1.svg · struct-plans-2.svg, 표준 출력에 층별 면적 표(문서용)
 
-단위 m. 각도 = 위에서 본 도(+X = 동쪽 0°, 북 90°, 서 180°, 남 270°) — Scripts/Tutorial/tower2_plan.py 와 같다.
+단위 m. 각도 = 나침반 방위(0° = 북 = 정문 · 큰길, 90° = 동, 180° = 남 = 바다, 270° = 서). Scripts/Tutorial/tower2_plan.py 의 각도와 같다 —
+L_OpenBeta 는 월드 +X = 북 · +Y = 동이고 탑 Yaw 0 이라, tower2_plan 주석의 「+X = 동쪽」은 실제로는 북이다(2026-12-01 확인, art/tower-redesign/make_views.py).
+평면은 위가 북, 오른쪽이 동이다.
 외형 치수는 건축 조사 A 안(docs/art/tower-architecture.md (d))과 리디자인 1판 A 원화를 맞춘 것.
 """
 import math
@@ -24,7 +26,7 @@ ROOF_Z = 84.0
 ARMIL_Z, ARMIL_R = 88.0, 4.0                           # 혼천의 84 ~ 92
 RINGS = [(30.0, 17.0, 8), (44.0, 15.5, -6), (56.0, 14.5, 5)]   # 떠 있는 고리(높이, 반지름, 기울기°)
 BARTIZAN = dict(angle=150.0, z0=58.0, z1=72.0, cone=78.0, r=2.6)
-WINDOWS = [(185.0, "들판 · 연못 · 구릉"), (215.0, "해안선(땅 반 · 바다 반)"), (245.0, "곶 절벽 · 바다")]
+WINDOWS = [(185.0, "남 — 곶 끝 · 바다"), (215.0, "남서 — 해안 · 바다"), (245.0, "서남서 — 해안 · 서쪽 들")]
 WIN_W, WIN_Z0, WIN_Z1 = 4.2, 1.0, 12.0
 GATE = 0.0
 SHAFT_FLOORS = [14.0 + 5.0 * k for k in range(11)]   # 14, 19, … 64
@@ -34,7 +36,7 @@ MEZ_R0 = 13.7   # 중이층 방 안쪽 벽 — 기둥 고리(12.5) ~ 13.7 은 �
 # 방: (r0, r1, a0, a1, 이름, 종류)  종류 → 색
 OPT1 = dict(
     key="1", title="안 1 — 끝까지 뚫린 우물(큰 대홀 · 1층 방은 지하 · 중이층)",
-    well_r=4.5, stair=(4.5, 6.0), room_r0=6.0,
+    well_r=4.5, stair=(3.2, 4.5), gallery=(4.5, 6.0), room_r0=6.0,   # 계단은 우물 안쪽 가장자리, 회랑 고리는 우물 둘레(3.5판)
     levels=[
         ("B1", -6.0, "지하 1층", [
             (4.0, 17.5, -40, 50, "주방 · 식당", "life"), (4.0, 17.5, 50, 120, "저장고", "store"),
@@ -113,7 +115,7 @@ def _opt1b():
             rooms = [(6.0, 10.0, 0, 360, "견습생 거실 · 전망 휴게실(벽난로 · 공용 보관함)", "life")]
         elif lid == "S1":
             rooms = [(6.0, 10.0, a0, a1, f"{n}(침대 {DORM_BEDS})", "dorm") for a0, a1, n, _ in DORMS]
-            rooms += [(6.0, 10.0, 160, 200, "씻는 곳", "life"), (6.0, 10.0, -20, 20, "보관 · 층참", "store")]
+            rooms += [(6.0, 10.0, 160, 200, "씻는 곳", "life"), (6.0, 10.0, -20, 20, "공용 보관함", "store")]
             name = "몸 19 m — 기숙사 층"
         elif lid == "S4":
             rooms, name = [(6.0, 10.0, 0, 180, "공부방", "learn"), (6.0, 10.0, 180, 360, "기록실", "learn")], "몸 34 m"
@@ -179,7 +181,7 @@ class Svg:
         print("wrote", path.name)
 
 
-# ─────────────── 단면(서 ← → 동) ───────────────
+# ─────────────── 단면(남 ← → 북) ───────────────
 def shaft_r(z):
     if z <= BASE_TOP:
         return SHAFT_R_FOOT
@@ -190,10 +192,10 @@ def shaft_r(z):
 
 
 def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
-    """ox = 탑 축의 x(px). 왼쪽 = 서(큰 아치 창 쪽), 오른쪽 = 동(정문)."""
+    """ox = 탑 축의 x(px). 왼쪽 = 남(바다 · 큰 아치 창 쪽), 오른쪽 = 북(정문 · 큰길)."""
     Y = lambda z: top + (zmax - z) * s
-    X = lambda r: ox + r * s          # r < 0 = 서쪽
-    # 땅(서쪽으로 조금 낮아짐)
+    X = lambda r: ox + r * s          # r < 0 = 남쪽
+    # 땅(남쪽 = 바다 쪽으로 조금 낮아짐)
     svg.poly([(X(-40), Y(-1.5)), (X(-TALUS_R0), Y(0)), (X(TALUS_R0), Y(0)), (X(40), Y(0.3)), (X(40), Y(zmin)), (X(-40), Y(zmin))],
              "#d6cfb8")
     svg.line(X(-40), Y(-1.5), X(-TALUS_R0), Y(0), "#8a7f63", 1.2)
@@ -224,21 +226,21 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
     svg.circle(X(0), Y(ARMIL_Z), ARMIL_R * s, "none", GOLD, 2.2)
     svg.path(f"M {X(-ARMIL_R):.1f} {Y(ARMIL_Z):.1f} A {ARMIL_R * s:.1f} {ARMIL_R * s * 0.35:.1f} 0 0 0 {X(ARMIL_R):.1f} {Y(ARMIL_Z):.1f}", stroke=GOLD, sw=1.6)
     svg.path(f"M {X(-ARMIL_R * 0.9):.1f} {Y(ARMIL_Z + 1.6):.1f} A {ARMIL_R * s:.1f} {ARMIL_R * s * 0.5:.1f} 20 0 1 {X(ARMIL_R * 0.9):.1f} {Y(ARMIL_Z - 1.6):.1f}", stroke=GOLD, sw=1.4)
-    # 망루(서북 150° → 단면 왼쪽에 투영)
+    # 망루(남남동 150° → 단면 왼쪽 = 남에 투영)
     bx = -SHAFT_R - BARTIZAN["r"] + 0.6
     svg.poly([(X(-SHAFT_R), Y(BARTIZAN["z0"] - 3)), (X(bx - BARTIZAN["r"]), Y(BARTIZAN["z0"])), (X(bx - BARTIZAN["r"]), Y(BARTIZAN["z1"])),
               (X(-SHAFT_R), Y(BARTIZAN["z1"]))], STONE, INK, 1.0)
     svg.poly([(X(bx - BARTIZAN["r"] - 0.5), Y(BARTIZAN["z1"])), (X(-SHAFT_R + 0.3), Y(BARTIZAN["z1"])), (X(bx - 0.4), Y(BARTIZAN["cone"]))], "#3d4a78", INK, 1.0)
     for k in range(3):
         svg.line(X(-SHAFT_R), Y(BARTIZAN["z0"] - 3 + k), X(-SHAFT_R - (k + 1) * 1.1), Y(BARTIZAN["z0"] - 3 + k), INK, 0.6)
-    # 큰 아치 창(서쪽 벽) · 정문(동쪽 벽)
+    # 큰 아치 창(남쪽 벽) · 정문(북쪽 벽)
     wx0, wx1 = X(-BASE_R - 0.1), X(-BASE_R + BASE_WALL + 0.1)
     svg.rect(wx0, Y(WIN_Z1 - 1.2), wx1 - wx0, (WIN_Z1 - 1.2 - WIN_Z0) * s, GLASS, MANA, 1.0)
     svg.text(X(-BASE_R) - 6, Y(7.5), "큰 아치 창", 11, "end", MANA, "bold")
     svg.text(X(-BASE_R) - 6, Y(5.6), "1 ~ 12 m", 10, "end", MANA)
     gx0, gx1 = X(BASE_R - BASE_WALL - 0.1), X(BASE_R + 0.1)
     svg.rect(gx0, Y(6.0), gx1 - gx0, 6.0 * s, "#fbf8f1", INK, 0.8)
-    svg.text(X(BASE_R) + 6, Y(3.2), "정문(동)", 11, "start", INK, "bold")
+    svg.text(X(BASE_R) + 6, Y(3.2), "정문(북)", 11, "start", INK, "bold")
     # 몸 세로 유리창 줄(빛기둥 빛이 비침)
     for side in (-1, 1):
         for z in SHAFT_FLOORS[1:-1]:
@@ -270,7 +272,7 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
             svg.rect(a, Y(BASE_TOP), b - a, 4.5 * s, STONE, INK, 1.0)
             svg.rect(a, Y(9.5), b - a, 9.5 * s, "none", INK, 0.7, dash="3 2")
         svg.text(X(0), Y(12.6), "기둥 · 아치 고리 Ø23 — 몸 벽을 받친다", 9.5, "middle", "#6d5f45")
-        # 중이층(동쪽만 — 서쪽은 큰 창) · 둘레 복도 지붕
+        # 중이층(북 · 동 · 서 — 남 ~ 남서는 큰 창) · 둘레 복도 지붕
         slab(7.0, 12.5, BASE_R - BASE_WALL)
         slab(BASE_TOP, 12.5, BASE_R - BASE_WALL)
         slab(BASE_TOP, opt["well_r"], 11.5)
@@ -293,13 +295,13 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
         svg.text(X(0.8), Y(37.0), "14 → 70 m", 10, "start", MANA)
         pillar_z0 = 0.0
     else:
-        # 대홀 둘레 벽(Ø23) = 몸 벽이 땅까지 내려온 것. 서쪽은 큰 아치 셋으로 터서 창가와 잇는다
+        # 대홀 둘레 벽(Ø23) = 몸 벽이 땅까지 내려온 것. 남서쪽은 큰 아치 셋으로 터서 창가와 잇는다
         a, b = sorted((X(11.5), X(12.5)))
         svg.rect(a, Y(BASE_TOP), b - a, BASE_TOP * s, STONE, INK, 1.0)
         a, b = sorted((X(-11.5), X(-12.5)))
         svg.rect(a, Y(BASE_TOP), b - a, 2.0 * s, STONE, INK, 1.0)
         svg.text(X(0), Y(12.6), "대홀 벽 Ø23 = 몸 벽이 땅까지", 9.5, "middle", "#6d5f45")
-        slab(9.0, 12.5, BASE_R - BASE_WALL)       # 2층(동쪽) — 서쪽은 큰 창
+        slab(9.0, 12.5, BASE_R - BASE_WALL)       # 2층(북쪽) — 남쪽은 큰 창
         stairs(0, BASE_TOP, 9.5, 11.0, -1)
         slab(BASE_TOP, opt["tube_r"], BASE_R - BASE_WALL)
         svg.rect(X(-opt["tube_r"] - 2.5), Y(BASE_TOP), (2 * opt["tube_r"] + 5) * s, 0.5 * s, GLASS, MANA, 0.8)
@@ -348,8 +350,8 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
     dim(-8.4, BASE_R, "기단 Ø38 (밑동 비탈 Ø42)")
     dim(GALLERY_Z + 3.6, GALLERY_R, "회랑 Ø26")
     svg.text(X(0), top - 30, opt["title"], 15, "middle", INK, "bold")
-    svg.text(X(-27), Y(-7.6), "서 ←", 11, "middle")
-    svg.text(X(27), Y(-7.6), "→ 동", 11, "middle")
+    svg.text(X(-27), Y(-7.6), "남(바다) ←", 11, "middle")
+    svg.text(X(27), Y(-7.6), "→ 북(정문 · 큰길)", 11, "middle")
     svg.text(X(-SHAFT_R) - 4, Y(36), "몸 Ø22", 10, "end", "#7a6f58")
     svg.text(X(-SHAFT_R_FOOT) - 4, Y(16), "밑 Ø25", 10, "end", "#7a6f58")
     svg.text(X(-17.5), Y(31.8), "떠 있는 룬 고리", 10, "end", GOLD, "bold")
@@ -369,14 +371,15 @@ def draw_section():
     svg = Svg(1720, 1000)
     section(svg, 250, OPT1)
     section(svg, 1090, OPT2)
-    svg.text(24, 990, "단면 — 서(큰 아치 창) ↔ 동(정문). 단위 m. 외형은 두 안 같다(1판 A 원화 · 건축 조사 A 안 치수). 금빛 타원 = 떠 있는 룬 고리, 청록 = 빛기둥 · 유리.", 12)
+    svg.text(24, 990, "단면 — 남(큰 아치 창 · 바다) ↔ 북(정문 · 큰길). 단위 m. 외형은 두 안 같다(1판 A 원화 · 건축 조사 A 안 치수). 금빛 타원 = 떠 있는 룬 고리, 청록 = 빛기둥 · 유리.", 12)
     svg.save(OUT / "struct-section.svg")
 
 
 # ─────────────── 평면 ───────────────
 def P(cx, cy, s, r, a):
+    """나침반 방위 a(0 = 북 = 위, 90 = 동 = 오른쪽, 시계 방향)."""
     t = math.radians(a)
-    return cx + r * s * math.cos(t), cy - r * s * math.sin(t)
+    return cx + r * s * math.sin(t), cy - r * s * math.cos(t)
 
 
 def sector(svg, cx, cy, s, r0, r1, a0, a1, fill, stroke=INK, sw=0.8):
@@ -391,11 +394,44 @@ def sector(svg, cx, cy, s, r0, r1, a0, a1, fill, stroke=INK, sw=0.8):
     if r0 > 0:
         x2, y2 = P(cx, cy, s, r0, a1)
         x3, y3 = P(cx, cy, s, r0, a0)
-        d = (f"M {x0:.1f} {y0:.1f} A {r1 * s:.1f} {r1 * s:.1f} 0 {large} 0 {x1:.1f} {y1:.1f} L {x2:.1f} {y2:.1f} "
-             f"A {r0 * s:.1f} {r0 * s:.1f} 0 {large} 1 {x3:.1f} {y3:.1f} Z")
+        d = (f"M {x0:.1f} {y0:.1f} A {r1 * s:.1f} {r1 * s:.1f} 0 {large} 1 {x1:.1f} {y1:.1f} L {x2:.1f} {y2:.1f} "
+             f"A {r0 * s:.1f} {r0 * s:.1f} 0 {large} 0 {x3:.1f} {y3:.1f} Z")
     else:
-        d = f"M {cx:.1f} {cy:.1f} L {x0:.1f} {y0:.1f} A {r1 * s:.1f} {r1 * s:.1f} 0 {large} 0 {x1:.1f} {y1:.1f} Z"
+        d = f"M {cx:.1f} {cy:.1f} L {x0:.1f} {y0:.1f} A {r1 * s:.1f} {r1 * s:.1f} 0 {large} 1 {x1:.1f} {y1:.1f} Z"
     svg.path(d, fill, stroke, sw)
+
+
+LANDING_DEG = 31.0     # 몸 계단참(우물 안 계단이 층에 닿는 평평한 자리) — 걷는 선 r 3.85 에서 2 m
+FLIGHT_DEG = 149.0     # 한 층(5 m)을 오르는 계단 — 경사 0.5, 걷는 선 10 m
+
+
+def landing_angle(z):
+    """몸 층 z 의 계단참 시작 방위 — 14 m = 북(0°)에서 시작해 층마다 반 바퀴(180°)씩 돈다: 14 · 24 · … 북, 19 · 29 · … 남."""
+    k = int(round((z - 14.0) / 5.0))
+    return 0.0 if k % 2 == 0 else 180.0
+
+
+def well_ring(svg, cx, cy, s, z, detail=False):
+    """안 1 몸 한 층의 가운데: 빛기둥 · 떠오르는 원판 · 우물 안 나선 계단 · 계단참 · 회랑 고리."""
+    g0, g1 = 4.5, 6.0
+    st0, st1 = 3.2, 4.5
+    sector(svg, cx, cy, s, g0, g1, 0, 360, "#f7f1e3", INK, 0.8)                # 회랑 고리
+    svg.circle(cx, cy, st1 * s, "#dff4f6", MANA, 1.0, "4 2")                    # 우물 Ø9
+    sector(svg, cx, cy, s, st0, st1, 0, 360, "#efe7d6", "#8a7a5a", 0.6)       # 나선 계단(우물 안쪽 가장자리)
+    for a in range(0, 360, 8 if detail else 12):
+        x0, y0 = P(cx, cy, s, st0, a)
+        x1, y1 = P(cx, cy, s, st1, a)
+        svg.line(x0, y0, x1, y1, "#8a7a5a", 0.5)
+    svg.circle(cx, cy, st0 * s, "#e8f8f9", MANA, 0.8)
+    la = landing_angle(z)
+    sector(svg, cx, cy, s, st0, st1, la, la + LANDING_DEG, "#f6d48a", "#b8860b", 1.2)   # 계단참
+    svg.circle(cx, cy, 2.6 * s, "none", GOLD, 2.2)                              # 떠오르는 원판(고리 꼴)
+    svg.circle(cx, cy, 0.8 * s, "none", GOLD, 1.2)
+    svg.circle(cx, cy, 0.5 * s, MANA, MANA, 1)                                  # 빛기둥
+    x0, y0 = P(cx, cy, s, 2.6, la + LANDING_DEG / 2)                            # 원판 → 계단참 빛 다리
+    x1, y1 = P(cx, cy, s, st0, la + LANDING_DEG / 2)
+    svg.line(x0, y0, x1, y1, GOLD, 4 if detail else 2.5)
+    return la
 
 
 def area(r0, r1, a0, a1):
@@ -442,15 +478,9 @@ def plan(svg, cx, cy, s, opt, lids, caption):
             if lids == "F1+M1":
                 pass
             else:
-                sector(svg, cx, cy, s, opt["stair"][0], opt["stair"][1], 0, 360, "#efe7d6")
-                for a in range(0, 360, 12):
-                    x0, y0 = P(cx, cy, s, opt["stair"][0], a)
-                    x1, y1 = P(cx, cy, s, opt["stair"][1], a)
-                    svg.line(x0, y0, x1, y1, "#8a7a5a", 0.5)
-                svg.circle(cx, cy, opt["well_r"] * s, "#dff4f6", MANA, 1.2, "4 2")
-                svg.circle(cx, cy, 0.5 * s, MANA, MANA, 1)
-                svg.text(cx, cy - 1.4 * s, "우물 Ø9", 9.5, "middle", "#1d7f89", "bold")
-                svg.text(cx, cy + 2.6 * s, "빛기둥", 9, "middle", "#1d7f89")
+                la = well_ring(svg, cx, cy, s, lv[lids.split("+")[0]][1])
+                xl, yl = P(cx, cy, s, 3.85, la + LANDING_DEG / 2)
+                svg.text(xl, yl + 3, "참", 8.5, "middle", "#8a5a00", "bold")
         if opt["key"] == "2" and lids not in ("F1", "F2"):
             sector(svg, cx, cy, s, opt["stair"][0], opt["stair"][1], 0, 360, "#efe7d6")
             for a in range(0, 360, 15):
@@ -483,8 +513,16 @@ def plan(svg, cx, cy, s, opt, lids, caption):
             sector(svg, cx, cy, s, 11.5, 12.5, 194, 206, STONE, INK, 0.8)
             sector(svg, cx, cy, s, 11.5, 12.5, 224, 236, STONE, INK, 0.8)
             sector(svg, cx, cy, s, 11.5, 12.5, 254, 260, STONE, INK, 0.8)
-        sector(svg, cx, cy, s, 9.5, 11.0, 120, 175, "#efe7d6", "#8a7a5a", 0.8)
-        svg.text(*P(cx, cy, s, 10.25, 147), "계단", 9, "middle")
+        if opt["key"].startswith("1"):
+            # 3.5판 제안: 0 → 7 m 는 120 → 42°(동), 7 m 계단참에서 중이층, 7 → 14 m 는 30 → 312°(정문 위 약 10 m 를 지나 북서)
+            sector(svg, cx, cy, s, 9.5, 11.0, 41.7, 120, "#efe7d6", "#8a7a5a", 0.8)
+            sector(svg, cx, cy, s, 9.5, 11.0, 30.5, 41.7, "#f6d48a", "#b8860b", 1.0)
+            sector(svg, cx, cy, s, 9.5, 11.0, -47.8, 30.5, "#f3ede0", "#8a7a5a", 0.8)
+            svg.text(*P(cx, cy, s, 6.4, 100), "계단 0→7", 8.5, "middle")
+            svg.text(*P(cx, cy, s, 7.6, -12), "7→14", 8.5, "middle")
+        else:
+            sector(svg, cx, cy, s, 9.5, 11.0, 120, 175, "#efe7d6", "#8a7a5a", 0.8)
+            svg.text(*P(cx, cy, s, 10.25, 147), "계단", 9, "middle")
     if lids == "F2":
         svg.circle(cx, cy, opt["hall_r"] * s, "#e8f6f7", MANA, 1.0, "4 2")
         sector(svg, cx, cy, s, 11.5, 12.5, 0, 360, STONE, INK, 0.8)
@@ -520,7 +558,7 @@ def plan(svg, cx, cy, s, opt, lids, caption):
             x1, y1 = P(cx, cy, s, BASE_R + 0.3, a + half)
             svg.line(x0, y0, x1, y1, MANA, 4)
             xl, yl = P(cx, cy, s, BASE_R + 3.5, a)
-            svg.text(xl, yl + 4, lab, 9.5, "end" if math.cos(math.radians(a)) < 0 else "start", MANA, "bold")
+            svg.text(xl, yl + 4, lab, 9.5, "end" if math.sin(math.radians(a)) < 0 else "start", MANA, "bold")
         xg, yg = P(cx, cy, s, BASE_R + 0.3, GATE)
         svg.rect(xg - 3, yg - 1.6 * s, 6, 3.2 * s, INK)
         svg.text(xg + 8, yg + 4, "정문", 10, "start", INK, "bold")
@@ -538,7 +576,7 @@ def plan(svg, cx, cy, s, opt, lids, caption):
 
 
 def dorm_floor(svg, cx, cy, s):
-    """몸 19 m 기숙사 층 전체를 크게 — 우물 · 계단 고리 · 기숙사 둘(침대 칸) · 씻는 곳 · 층참."""
+    """몸 19 m 기숙사 층 전체를 크게 — 우물(원판 · 계단 · 계단참) · 회랑 고리 · 기숙사 둘(침대 칸) · 씻는 곳 · 공용 보관함."""
     r_well, r_st, r_in, r_out = 4.5, 6.0, 6.0, 10.0
     r_cur = 7.7
     svg.circle(cx, cy, SHAFT_R * s, STONE, INK, 1.4)
@@ -547,18 +585,11 @@ def dorm_floor(svg, cx, cy, s):
         sector(svg, cx, cy, s, r_in, r_out, a0, a1, "#fbe3ee", INK, 1.0)
     sector(svg, cx, cy, s, r_in, r_out, 160, 200, COLORS["life"], INK, 1.0)
     sector(svg, cx, cy, s, r_in, r_out, -20, 20, COLORS["store"], INK, 1.0)
-    sector(svg, cx, cy, s, 4.5, 6.0, 0, 360, "#efe7d6", INK, 0.8)
-    for a in range(0, 360, 10):
-        x0, y0 = P(cx, cy, s, r_well, a)
-        x1, y1 = P(cx, cy, s, r_st, a)
-        svg.line(x0, y0, x1, y1, "#8a7a5a", 0.5)
-    svg.circle(cx, cy, r_well * s, "#dff4f6", MANA, 1.2, "4 2")
-    svg.circle(cx, cy, 0.5 * s, MANA, MANA, 1)
-    for a, r in ((15, 0.8), (195, 0.8)):
-        pass
-    svg.text(cx, cy - 1.6 * s, "우물 Ø9", 11, "middle", "#1d7f89", "bold")
-    svg.text(cx, cy + 1.4 * s, "떠오르는 원판", 10, "middle", "#8a6d12", "bold")
-    svg.text(cx, cy + 2.4 * s, "· 빛기둥", 10, "middle", "#1d7f89")
+    la = well_ring(svg, cx, cy, s, DORM_Z, detail=True)
+    svg.text(cx, cy - 1.1 * s, "원판", 10, "middle", "#8a6d12", "bold")
+    svg.text(cx, cy + 1.6 * s, "빛기둥", 9, "middle", "#1d7f89")
+    xl, yl = P(cx, cy, s, 3.85, la + LANDING_DEG / 2)
+    svg.text(xl + 4, yl + 16, "계단참", 9.5, "middle", "#8a5a00", "bold")
     for a0, a1, name, first in DORMS:
         step = (a1 - a0) / DORM_BEDS
         for k in range(DORM_BEDS):
@@ -584,16 +615,16 @@ def dorm_floor(svg, cx, cy, s):
             x1, y1 = P(cx, cy, s, SHAFT_R - 0.5, am + bw)
             svg.line(x0, y0, x1, y1, MANA, 4)
             c0, c1 = P(cx, cy, s, r_cur, b0 + 1.5), P(cx, cy, s, r_cur, b1 - 1.5)
-            svg.path(f"M {c0[0]:.1f} {c0[1]:.1f} A {r_cur * s:.1f} {r_cur * s:.1f} 0 0 0 {c1[0]:.1f} {c1[1]:.1f}", stroke="#8d4f9e", sw=2.0, dash="5 3")
+            svg.path(f"M {c0[0]:.1f} {c0[1]:.1f} A {r_cur * s:.1f} {r_cur * s:.1f} 0 0 1 {c1[0]:.1f} {c1[1]:.1f}", stroke="#8d4f9e", sw=2.0, dash="5 3")
             xs_, ys_ = P(cx, cy, s, r_out - 1.1, am)
             svg.text(xs_, ys_ + 4, f"{first + k}", 11, "middle", "#b0306e", "bold")
-        # 문(계단 고리 쪽)
+        # 문(회랑 고리 쪽)
         x0, y0 = P(cx, cy, s, r_in, (a0 + a1) / 2 - 4)
         x1, y1 = P(cx, cy, s, r_in, (a0 + a1) / 2 + 4)
         svg.line(x0, y0, x1, y1, "#fbf8f1", 5)
         xn, yn = P(cx, cy, s, 6.85, (a0 + a1) / 2)
         svg.text(xn, yn + 4, f"{name} · 문", 10, "middle", INK, "bold")
-    for a, t in ((180, "씻는 곳"), (0, "보관 · 층참")):
+    for a, t in ((180, "씻는 곳"), (0, "공용 보관함")):
         x, y = P(cx, cy, s, 8.0, a)
         svg.text(x, y + 4, t, 10, "middle", INK)
     svg.text(cx, cy - (SHAFT_R + 1.6) * s, f"몸 19 m 기숙사 층 확대 — 기숙사 둘 × 침대 {DORM_BEDS}(각 약 {area(r_in, r_out, 20, 160):.0f} m²)", 12, "middle", INK, "bold")
@@ -632,7 +663,7 @@ def draw_plans(opt):
         x = lx + k * 128
         svg.rect(x, ly, 14, 14, COLORS[kind], INK, 0.6)
         svg.text(x + 20, ly + 12, KIND_KO[kind], 11)
-    svg.text(lx, ly + 32, "청록 점선 = 위로 뚫린 우물 · 빛 관, 빗금 고리 = 나선 계단, 청록 굵은 선 = 큰 아치 창(보는 풍경). 몸 평면은 확대(축척 막대 참고).", 11)
+    svg.text(lx, ly + 32, "청록 점선 = 위로 뚫린 우물 · 빛 관, 빗금 고리 = 나선 계단(안 1 은 우물 안쪽 가장자리), 노란 칸(참) = 계단참, 금빛 고리 = 떠오르는 원판, 청록 굵은 선 = 큰 아치 창. 몸 평면은 확대.", 11)
     svg.save(OUT / f"struct-plans-{opt['key']}.svg")
 
 

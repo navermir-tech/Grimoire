@@ -100,6 +100,14 @@ struct GRIMOIRE_API FGrimQuestRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
 	FName RewardSpell;
 
+	/** 끝냈을 때 솔(Q335 ② — 화폐 아이템 UGrimShopSettings::CurrencyItem 으로 가방에, 넘치면 발밑) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest", meta = (ClampMin = "0"))
+	int32 RewardSol = 0;
+
+	/** 끝냈을 때 아이템 "아이템ID:개수" 를 `|` 로 여럿(예: 2서클 시험 → 참나무 완드 — Q337 완드는 만들지 않고 보상 · 상점으로) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	FString RewardItems;
+
 	/** 끝나면 이어서 시작할 퀘스트 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
 	FName NextQuest;
@@ -232,6 +240,9 @@ struct GRIMOIRE_API FGrimQuestDef
 	int32 RequiresStep = 0;
 	int32 RewardXP = 0;
 	FName RewardSpell;
+	int32 RewardSol = 0;
+	/** RewardItems 를 풀어 둔 것(아이템 ID · 개수) */
+	TArray<TPair<FName, int32>> RewardItems;
 	FName NextQuest;
 	TArray<FGrimQuestStepDef> Steps;
 

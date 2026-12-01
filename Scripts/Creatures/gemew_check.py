@@ -17,7 +17,7 @@ ROOT = "/Game/Grimoire/Creatures/Gemew"
 MAP = "/Game/Grimoire/Maps/L_GemewCheck_Night" if NIGHT else "/Game/Grimoire/Maps/L_GemewCheck"
 MANNY = "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"
 PROJ = os.path.abspath(os.path.join(unreal.Paths.project_dir()))
-VARIANTS = ["A", "B", "C"]
+VARIANTS = [v for v in os.environ.get("GRIM_GEMEW_VARIANTS", "C,S").split(",") if v]  # 얼굴 C 확정(2026-12-01) — C(4단계) · S(부드러운 털) 견줌
 FOV = 40.0
 
 eal = unreal.EditorAssetLibrary
@@ -175,7 +175,7 @@ def make_material(name, base, orm, nrm, kind, noise=None):
         nflat = expr(m, unreal.MaterialExpressionLinearInterpolate, -600, 100)
         mel.connect_material_expressions(flat, "", nflat, "A")
         mel.connect_material_expressions(tn, "RGB", nflat, "B")
-        mel.connect_material_expressions(scalar(m, "NormalStrength", 0.35, -900, 180), "", nflat, "Alpha")
+        mel.connect_material_expressions(scalar(m, "NormalStrength", float(os.environ.get("GRIM_GEMEW_NORMAL", "0.15")), -900, 180), "", nflat, "Alpha")
         mel.connect_material_property(nflat, "", P.MP_NORMAL)
         mel.connect_material_property(tr, "R", P.MP_AMBIENT_OCCLUSION)
         if kind == "fuzz":

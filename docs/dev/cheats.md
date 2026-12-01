@@ -197,6 +197,7 @@
 | `Grim.Meadow Go <PropId\|Cell> [번째] [거리 cm] [Host\|Client\|All]` | (서버) 그 소품 · 셀 첫 점을 바라보는 자리로 순간 이동(스크린숏). 다섯째 인자로 클라이언트만 · 모두(2인 점검 — 12-01 `Client` 더함) |
 | `Grim.Meadow Reload` | 표 셋 다시 읽기(놓인 소품에 다시 입힌다) |
 | `Grim.Journal` | 내 도감(임시 목록) |
+| `Grim.Dressing.ForceRewardRoll <0~1 \| -1>` | (서버 · 콘솔 변수) 꾸밈 소품의 「하나 고르기」 보상 굴림을 그 값으로 고정 — 0 = 표의 첫 보상(금 간 항아리의 솔), 0.9 = 빈손. −1(기본) = 끔. 2인 점검 `net_check_gather.ps1` 이 쓴다 |
 
 ## 레벨 · 성장 트리 · UI
 

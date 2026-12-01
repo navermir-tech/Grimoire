@@ -191,7 +191,10 @@ bool FGrimShopTradeTest::RunTest(const FString& Parameters)
 
 	FScopedSellSol HerbPrice(Herb, 4);
 	int32 Got = 0;
-	TestEqual(TEXT("가방에 없는 물건"), Ledger->SellOne(TEXT("Apple")), GrimDialogueContexts::SellRefused); // 사과는 값이 없다
+	{
+		FScopedSellSol ApplePrice(TEXT("Apple"), 2);
+		TestEqual(TEXT("값은 있지만 가방에 없는 물건"), Ledger->SellOne(TEXT("Apple")), GrimDialogueContexts::SellNone);
+	}
 	int32 Total = 0;
 	for (int32 Index = 0; Index < 12; ++Index)
 	{

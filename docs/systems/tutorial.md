@@ -19,7 +19,7 @@
 
 ## 퀘스트 표
 
-- **Quests.csv**: 행 이름 = 퀘스트 ID. `Kind`(Main · Trial · Side), `AutoStart`(설정 `AutoStartMaps` 의 맵에서만), `TrialCircle`(시험이면 통과 때 오르는 서클), `RequireCircleConditions`(시험 시작에 승급 자격 — 서클 표의 숙련도 조건, Q122 — 도 볼까. 지금 두 시험 모두 True), `RequiresQuest` · `RequiresStep`(그 퀘스트를 끝냈거나 그 단계 이상 진행 중), `RewardXP`(`UGrimLevelComponent::AwardExperience`, 출처 `XPSource.Quest`), `RewardSpell`(스킬북 하나를 쓴 것처럼), `NextQuest`.
+- **Quests.csv**: 행 이름 = 퀘스트 ID. `Kind`(Main · Trial · Side), `AutoStart`(설정 `AutoStartMaps` 의 맵에서만), `TrialCircle`(시험이면 통과 때 오르는 서클), `RequireCircleConditions`(시험 시작에 승급 자격 — 서클 표의 숙련도 조건, Q122 — 도 볼까. 지금 두 시험 모두 True), `RequiresQuest` · `RequiresStep`(그 퀘스트를 끝냈거나 그 단계 이상 진행 중), `RewardXP`(`UGrimLevelComponent::AwardExperience`, 출처 `XPSource.Quest`), `RewardSpell`(스킬북 하나를 쓴 것처럼), `RewardSol`(솔 — 화폐 아이템으로 가방에, 넘치면 발밑. Q335 ②: 튜토리얼 30 · 2서클 시험 50 · 3서클 시험 80 · 사냥꾼의 흔적 40), `RewardItems`(`아이템ID:개수` 를 `|` 로 — 2서클 시험 → `Wand_Oak:1`, 완드는 만들지 않고 보상 · 상점으로 — Q337), `NextQuest`.
 - **QuestSteps.csv**: `Quest` · `Step`(0 부터 빈틈 없이) · `Text`(추적 창) · `TimeLimitSeconds`(넘기면 퀘스트 실패 — 다시 청할 수 있다) · `TimeOfDayOnStart`(`Dusk+0.2` = 해넘이 + 0.2시간, `Dawn` · `Noon` · `Midnight` · 숫자 시) · `PropsTag`(이 태그의 소품을 단계 시작에 처음 상태로 되돌리고 켠다, 끝나면 끈다) · `Give`(아래).
 - **QuestObjectives.csv**: 한 단계의 목표를 **모두** 채우면 다음 단계. 한 번 채운 목표는 그 단계 동안 남는다(켰던 양초가 꺼져도 「켰다」).
 

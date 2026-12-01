@@ -131,13 +131,13 @@ struct GRIMOIRE_API FGrimItemRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pickup")
 	FLinearColor Color = FLinearColor(0.6f, 0.6f, 0.6f);
 
-	// ── 팔기(Q318) ──
+	// ── 팔기(Q318 · Q335) ──
 
 	/**
-	 * 서고지기에게 팔 때 값(솔, 하루 많이 팔면 내려간다 — UGrimShopSettings). 0 = 안 산다(퀘스트 물건 · 화폐 · 책 · 장비).
-	 * 값은 채집 세션이 채운다 — 표에 열이 없어도 읽는다(0).
+	 * 마법탑(서고지기 — Q317)에 팔 때 받는 솔. 살 값의 1/4 안팎, 0 = 안 산다(책 · 장비 · 화폐 · 만든 음식). 생물 재료 · 채집물만 값이 있다(값은 채집 세션).
+	 * 같은 물건을 하루에 많이 팔면 값이 내려간다 — UGrimShopSettings · GrimTowerShop::TrySell.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0", DataTableImportOptional))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0"))
 	int32 SellSol = 0;
 };
 

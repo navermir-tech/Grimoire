@@ -35,7 +35,7 @@
 <text x="99.6" y="773.0" font-size="11" text-anchor="end" fill="#2bb3c0" font-weight="bold">큰 아치 창</text>
 <text x="99.6" y="787.4" font-size="10" text-anchor="end" fill="#2bb3c0" font-weight="normal">1 ~ 12 m</text>
 <rect x="382.2" y="784.4" width="12.9" height="45.6" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<text x="400.4" y="805.7" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="bold">정문(동)</text>
+<text x="400.4" y="805.7" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="bold">정문(북)</text>
 <rect x="168.3" y="656.7" width="3.8" height="19.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.6" opacity="1.0"/>
 <rect x="168.3" y="618.7" width="3.8" height="19.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.6" opacity="1.0"/>
 <rect x="168.3" y="580.7" width="3.8" height="19.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.6" opacity="1.0"/>
@@ -95,66 +95,66 @@
 <line x1="166.4" y1="776.8" x2="177.8" y2="766.2" stroke="#6d5f45" stroke-width="0.8"/>
 <line x1="166.4" y1="759.1" x2="177.8" y2="748.4" stroke="#6d5f45" stroke-width="0.8"/>
 <line x1="166.4" y1="741.3" x2="177.8" y2="730.7" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="723.6" x2="215.8" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="723.6" x2="215.8" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="723.6" x2="215.8" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="723.6" x2="215.8" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="723.6" x2="215.8" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="723.6" x2="215.8" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="685.6" x2="295.6" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="685.6" x2="295.6" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="685.6" x2="295.6" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="685.6" x2="295.6" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="685.6" x2="295.6" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="685.6" x2="295.6" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="647.6" x2="215.8" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="647.6" x2="215.8" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="647.6" x2="215.8" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="647.6" x2="215.8" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="647.6" x2="215.8" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="647.6" x2="215.8" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="609.6" x2="295.6" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="609.6" x2="295.6" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="609.6" x2="295.6" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="609.6" x2="295.6" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="609.6" x2="295.6" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="609.6" x2="295.6" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="571.6" x2="215.8" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="571.6" x2="215.8" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="571.6" x2="215.8" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="571.6" x2="215.8" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="571.6" x2="215.8" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="571.6" x2="215.8" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="533.6" x2="295.6" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="533.6" x2="295.6" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="533.6" x2="295.6" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="533.6" x2="295.6" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="533.6" x2="295.6" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="533.6" x2="295.6" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="495.6" x2="215.8" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="495.6" x2="215.8" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="495.6" x2="215.8" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="495.6" x2="215.8" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="495.6" x2="215.8" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="495.6" x2="215.8" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="457.6" x2="295.6" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="457.6" x2="295.6" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="457.6" x2="295.6" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="457.6" x2="295.6" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="457.6" x2="295.6" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="457.6" x2="295.6" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="419.6" x2="215.8" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="419.6" x2="215.8" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="419.6" x2="215.8" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="419.6" x2="215.8" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="419.6" x2="215.8" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="204.4" y1="419.6" x2="215.8" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="381.6" x2="295.6" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="381.6" x2="295.6" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="381.6" x2="295.6" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="381.6" x2="295.6" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="381.6" x2="295.6" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
-<line x1="284.2" y1="381.6" x2="295.6" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="723.6" x2="225.7" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="723.6" x2="225.7" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="723.6" x2="225.7" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="723.6" x2="225.7" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="723.6" x2="225.7" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="723.6" x2="225.7" y2="723.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="685.6" x2="284.2" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="685.6" x2="284.2" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="685.6" x2="284.2" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="685.6" x2="284.2" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="685.6" x2="284.2" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="685.6" x2="284.2" y2="685.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="647.6" x2="225.7" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="647.6" x2="225.7" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="647.6" x2="225.7" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="647.6" x2="225.7" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="647.6" x2="225.7" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="647.6" x2="225.7" y2="647.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="609.6" x2="284.2" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="609.6" x2="284.2" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="609.6" x2="284.2" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="609.6" x2="284.2" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="609.6" x2="284.2" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="609.6" x2="284.2" y2="609.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="571.6" x2="225.7" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="571.6" x2="225.7" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="571.6" x2="225.7" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="571.6" x2="225.7" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="571.6" x2="225.7" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="571.6" x2="225.7" y2="571.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="533.6" x2="284.2" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="533.6" x2="284.2" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="533.6" x2="284.2" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="533.6" x2="284.2" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="533.6" x2="284.2" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="533.6" x2="284.2" y2="533.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="495.6" x2="225.7" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="495.6" x2="225.7" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="495.6" x2="225.7" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="495.6" x2="225.7" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="495.6" x2="225.7" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="495.6" x2="225.7" y2="495.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="457.6" x2="284.2" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="457.6" x2="284.2" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="457.6" x2="284.2" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="457.6" x2="284.2" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="457.6" x2="284.2" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="457.6" x2="284.2" y2="457.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="419.6" x2="225.7" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="419.6" x2="225.7" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="419.6" x2="225.7" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="419.6" x2="225.7" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="419.6" x2="225.7" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="215.8" y1="419.6" x2="225.7" y2="419.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="381.6" x2="284.2" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="381.6" x2="284.2" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="381.6" x2="284.2" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="381.6" x2="284.2" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="381.6" x2="284.2" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
+<line x1="274.3" y1="381.6" x2="284.2" y2="381.6" stroke="#6d5f45" stroke-width="0.8"/>
 <rect x="192.2" y="298.0" width="23.6" height="3.8" fill="#9a8f78" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
 <rect x="284.2" y="298.0" width="23.6" height="3.8" fill="#9a8f78" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
 <rect x="215.8" y="294.2" width="68.4" height="3.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.8" opacity="1.0"/>
@@ -209,8 +209,8 @@
 <line x1="151.2" y1="285.8" x2="348.8" y2="285.8" stroke="#7a6f58" stroke-width="0.7" stroke-dasharray="3 2"/>
 <text x="352.8" y="289.8" font-size="10" text-anchor="start" fill="#7a6f58" font-weight="normal">회랑 Ø26</text>
 <text x="250.0" y="40.0" font-size="15" text-anchor="middle" fill="#2b2f3a" font-weight="bold">안 1 — 끝까지 뚫린 우물(큰 대홀 · 1층 방은 지하 · 중이층)</text>
-<text x="44.8" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서 ←</text>
-<text x="455.2" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">→ 동</text>
+<text x="44.8" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">남(바다) ←</text>
+<text x="455.2" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">→ 북(정문 · 큰길)</text>
 <text x="162.4" y="556.4" font-size="10" text-anchor="end" fill="#7a6f58" font-weight="normal">몸 Ø22</text>
 <text x="151.0" y="708.4" font-size="10" text-anchor="end" fill="#7a6f58" font-weight="normal">밑 Ø25</text>
 <text x="117.0" y="588.3" font-size="10" text-anchor="end" fill="#c9a227" font-weight="bold">떠 있는 룬 고리</text>
@@ -250,7 +250,7 @@
 <text x="939.6" y="773.0" font-size="11" text-anchor="end" fill="#2bb3c0" font-weight="bold">큰 아치 창</text>
 <text x="939.6" y="787.4" font-size="10" text-anchor="end" fill="#2bb3c0" font-weight="normal">1 ~ 12 m</text>
 <rect x="1222.2" y="784.4" width="12.9" height="45.6" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<text x="1240.4" y="805.7" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="bold">정문(동)</text>
+<text x="1240.4" y="805.7" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="bold">정문(북)</text>
 <rect x="1008.3" y="656.7" width="3.8" height="19.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.6" opacity="1.0"/>
 <rect x="1008.3" y="618.7" width="3.8" height="19.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.6" opacity="1.0"/>
 <rect x="1008.3" y="580.7" width="3.8" height="19.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.6" opacity="1.0"/>
@@ -411,11 +411,11 @@
 <line x1="991.2" y1="285.8" x2="1188.8" y2="285.8" stroke="#7a6f58" stroke-width="0.7" stroke-dasharray="3 2"/>
 <text x="1192.8" y="289.8" font-size="10" text-anchor="start" fill="#7a6f58" font-weight="normal">회랑 Ø26</text>
 <text x="1090.0" y="40.0" font-size="15" text-anchor="middle" fill="#2b2f3a" font-weight="bold">안 2 — 기단까지만 뚫린 우물(1·2층 방은 기단 고리 · 몸은 빛 관 둘레 계단)</text>
-<text x="884.8" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서 ←</text>
-<text x="1295.2" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">→ 동</text>
+<text x="884.8" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">남(바다) ←</text>
+<text x="1295.2" y="887.8" font-size="11" text-anchor="middle" fill="#2b2f3a" font-weight="normal">→ 북(정문 · 큰길)</text>
 <text x="1002.4" y="556.4" font-size="10" text-anchor="end" fill="#7a6f58" font-weight="normal">몸 Ø22</text>
 <text x="991.0" y="708.4" font-size="10" text-anchor="end" fill="#7a6f58" font-weight="normal">밑 Ø25</text>
 <text x="957.0" y="588.3" font-size="10" text-anchor="end" fill="#c9a227" font-weight="bold">떠 있는 룬 고리</text>
 <text x="959.3" y="328.4" font-size="10" text-anchor="end" fill="#2b2f3a" font-weight="normal">망루 58 ~ 78</text>
-<text x="24.0" y="990.0" font-size="12" text-anchor="start" fill="#2b2f3a" font-weight="normal">단면 — 서(큰 아치 창) ↔ 동(정문). 단위 m. 외형은 두 안 같다(1판 A 원화 · 건축 조사 A 안 치수). 금빛 타원 = 떠 있는 룬 고리, 청록 = 빛기둥 · 유리.</text>
+<text x="24.0" y="990.0" font-size="12" text-anchor="start" fill="#2b2f3a" font-weight="normal">단면 — 남(큰 아치 창 · 바다) ↔ 북(정문 · 큰길). 단위 m. 외형은 두 안 같다(1판 A 원화 · 건축 조사 A 안 치수). 금빛 타원 = 떠 있는 룬 고리, 청록 = 빛기둥 · 유리.</text>
 </svg>

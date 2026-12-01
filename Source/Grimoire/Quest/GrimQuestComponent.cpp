@@ -7,6 +7,7 @@
 #include "Factions/GrimShopSettings.h"
 #include "Factions/GrimTowerNPC.h"
 #include "Items/GrimInventoryComponent.h"
+#include "Items/GrimItemStatics.h"
 #include "Core/GrimPlayerState.h"
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Magic/GrimProgressionComponent.h"
@@ -521,6 +522,27 @@ void UGrimQuestComponent::GrantRewards(const FGrimQuestDef& Def)
 		else
 		{
 			UE_LOG(LogGrimQuest, Warning, TEXT("[Server] 보상 스킬북 %s 를 줄 수 없다(마법 정의 없음)"), *Def.RewardSpell.ToString());
+		}
+	}
+
+	// 솔 · 아이템(Q335 ② · Q337): 가방에, 넘치면 폰 발밑에 픽업으로
+	TArray<TPair<FName, int32>> Items = Def.RewardItems;
+	if (Def.RewardSol > 0)
+	{
+		Items.Insert(TPair<FName, int32>(UGrimShopSettings::Get()->CurrencyItem, Def.RewardSol), 0);
+	}
+	if (Items.Num() > 0)
+	{
+		UGrimInventoryComponent* Inventory = UGrimInventoryComponent::FindForActor(PlayerState);
+		APawn* Pawn = PlayerState->GetPawn();
+		for (const TPair<FName, int32>& Reward : Items)
+		{
+			const int32 Added = Inventory ? Inventory->AddItem(FGrimItemInstance(Reward.Key, Reward.Value)) : 0;
+			if (Added < Reward.Value && Pawn)
+			{
+				UGrimItemStatics::SpawnPickup(Pawn, Reward.Key, Reward.Value - Added, Pawn->GetActorLocation() + Pawn->GetActorForwardVector() * 80.f);
+			}
+			UE_LOG(LogGrimQuest, Display, TEXT("[Server] %s 퀘스트 %s 보상 %s ×%d(가방 %d)"), *GetNameSafe(PlayerState), *Def.Id.ToString(), *Reward.Key.ToString(), Reward.Value, Added);
 		}
 	}
 

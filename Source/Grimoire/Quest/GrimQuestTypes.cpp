@@ -154,7 +154,7 @@ bool FGrimQuestDatabase::Build(const UDataTable* QuestTable, const UDataTable* S
 	}
 
 	// 퀘스트(행 순서 유지)
-	QuestTable->ForeachRow<FGrimQuestRow>(TEXT("GrimQuest"), [&Out](const FName& Key, const FGrimQuestRow& Row)
+	QuestTable->ForeachRow<FGrimQuestRow>(TEXT("GrimQuest"), [&Out, &OutProblems](const FName& Key, const FGrimQuestRow& Row)
 	{
 		FGrimQuestDef& Def = Out.Quests.AddDefaulted_GetRef();
 		Def.Id = Key;
@@ -168,6 +168,26 @@ bool FGrimQuestDatabase::Build(const UDataTable* QuestTable, const UDataTable* S
 		Def.RequiresStep = Row.RequiresStep;
 		Def.RewardXP = Row.RewardXP;
 		Def.RewardSpell = Row.RewardSpell;
+		Def.RewardSol = Row.RewardSol;
+		TArray<FString> RewardParts;
+		Row.RewardItems.ParseIntoArray(RewardParts, TEXT("|"), true);
+		for (FString Part : RewardParts)
+		{
+			Part.TrimStartAndEndInline();
+			FString ItemText, CountText;
+			if (!Part.Split(TEXT(":"), &ItemText, &CountText))
+			{
+				ItemText = Part;
+				CountText = TEXT("1");
+			}
+			const int32 Count = FCString::Atoi(*CountText);
+			if (ItemText.TrimStartAndEnd().IsEmpty() || Count < 1)
+			{
+				OutProblems.Add(FString::Printf(TEXT("퀘스트 %s: RewardItems 의 \"%s\" 를 못 읽는다(아이템ID:개수)"), *Key.ToString(), *Part));
+				continue;
+			}
+			Def.RewardItems.Emplace(FName(*ItemText.TrimStartAndEnd()), Count);
+		}
 		Def.NextQuest = Row.NextQuest;
 	});
 
