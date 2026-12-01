@@ -225,6 +225,30 @@ struct GRIMOIRE_API FGrimCreatureBehaviorTuning
 	TSoftObjectPtr<class USoundBase> SongSound;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	TSoftObjectPtr<class USoundBase> CrySound;
+
+	/** 혼란(Q302) — 걸린 사람에게만 들리는 웅웅거림(되풀이, 임시 합성음) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse")
+	TSoftObjectPtr<class USoundBase> ConfuseHumSound;
+
+	/** 혼란 비틀거림: 걸린 본인의 기기가 더하는 흔들림 입력 세기(0~1) · 방향이 한 바퀴 남짓 도는 주기 — 어느 기기나 같은 값(ini) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "1"))
+	float ConfuseStaggerInput = 0.55f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0.1", Units = "s"))
+	float ConfuseStaggerPeriod = 1.2f;
+
+	/** 혼란 중 내 귀의 모든 소리: 저역 통과(먹먹함) 차단 주파수 · 음량 배율 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "100", ClampMax = "20000", Units = "Hz"))
+	float ConfuseLowPassHz = 900.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "1"))
+	float ConfuseVolumeScale = 0.75f;
+
+	/** 머리 감싸기(임시 — 애니메이션이 생기기 전): 몸 앞으로 숙임 · 좌우 흔들림 각도 · 머리 위 도는 점 수 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", Units = "deg"))
+	float ConfuseBowDegrees = 18.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", Units = "deg"))
+	float ConfuseSwayDegrees = 7.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "8"))
+	int32 ConfuseDots = 3;
 };
 
 /** 생태계 스폰 · 서버 성능 상한 */

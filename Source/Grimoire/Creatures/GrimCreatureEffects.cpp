@@ -43,16 +43,16 @@ UGrimCreatureStunEffect::UGrimCreatureStunEffect()
 	GEComponents.Add(TargetTags);
 }
 
-UGrimCreatureLureEffect::UGrimCreatureLureEffect()
+UGrimCreatureConfuseEffect::UGrimCreatureConfuseEffect()
 {
 	using namespace GrimCreatureEffectsPrivate;
 	SetupDuration(*this);
 	FSetByCallerFloat MoveScale;
 	MoveScale.DataName = GrimCreatureEffects::MoveScaleName;
 	Modifiers.Add(MakeMoveScale(FGameplayEffectModifierMagnitude(MoveScale)));
-	UTargetTagsGameplayEffectComponent* TargetTags = CreateDefaultSubobject<UTargetTagsGameplayEffectComponent>(TEXT("LureTag"));
+	UTargetTagsGameplayEffectComponent* TargetTags = CreateDefaultSubobject<UTargetTagsGameplayEffectComponent>(TEXT("ConfuseTag"));
 	FInheritedTagContainer Granted;
-	Granted.Added.AddTag(GrimCreatureTags::Status_Lured);
+	Granted.Added.AddTag(GrimCreatureTags::Status_Confused);
 	TargetTags->SetAndApplyTargetTagChanges(Granted);
 	GEComponents.Add(TargetTags);
 }
