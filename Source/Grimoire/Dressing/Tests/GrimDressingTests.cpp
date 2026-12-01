@@ -9,6 +9,7 @@
 #include "Dressing/GrimReactiveProp.h"
 #include "Core/GrimElementalTypes.h"
 #include "Core/GrimGameplayTags.h"
+#include "Core/GrimInteractable.h"
 #include "Interaction/GrimElementalReactionLibrary.h"
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Interaction/GrimInteractionSettings.h"
@@ -19,6 +20,7 @@
 #include "Items/GrimItemSubsystem.h"
 #include "Core/GrimPlayerState.h"
 #include "Magic/GrimMagicTags.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/DefaultPawn.h"
 #include "GameFramework/GameStateBase.h"
@@ -421,6 +423,26 @@ bool FGrimDressingAppleTreeTest::RunTest(const FString& Parameters)
 	AGrimReactiveProp* Tree = TestWorld.SpawnProp(TEXT("D33_AppleTree"), FVector::ZeroVector);
 	Tree->SetRewardSeed(11);
 	TestTrue(TEXT("처음엔 열매가 달렸다"), Tree->IsAtInitialState() && !Tree->IsShowingAlt());
+
+	// Q282: 줄기만 폰을 막는다(마법 · 비 · 시야는 지나간다 — 반응은 큰 HitBox). Q281: 「친다」 안내 글이 없다
+	if (const UBoxComponent* Blocker = Tree->GetPawnBlocker(); TestNotNull(TEXT("줄기 상자"), Blocker))
+	{
+		TestTrue(TEXT("줄기 상자 충돌 켜짐"), Blocker->IsCollisionEnabled());
+		TestEqual(TEXT("폰은 막는다"), Blocker->GetCollisionResponseToChannel(ECC_Pawn), ECR_Block);
+		TestEqual(TEXT("마법 투사체(WorldDynamic)는 지나간다"), Blocker->GetCollisionResponseToChannel(ECC_WorldDynamic), ECR_Ignore);
+		TestEqual(TEXT("시야 · 카메라는 지나간다"), Blocker->GetCollisionResponseToChannel(ECC_Camera), ECR_Ignore);
+		TestTrue(TEXT("줄기 상자는 작다(반 폭 50 cm 이하)"), Blocker->GetUnscaledBoxExtent().X <= 50.f && Blocker->GetUnscaledBoxExtent().Y <= 50.f);
+		FCollisionQueryParams Query(TEXT("AppleTrunk"), false);
+		const FCollisionShape Capsule = FCollisionShape::MakeCapsule(34.f, 88.f);
+		TestTrue(TEXT("폰 캡슐로 줄기를 지나가면 막힌다"), World->SweepTestByChannel(FVector(-300.f, 0.f, 100.f), FVector(300.f, 0.f, 100.f), FQuat::Identity, ECC_Pawn, Capsule, Query));
+		TestFalse(TEXT("줄기에서 2 m 옆(갓 아래)은 지나간다"), World->SweepTestByChannel(FVector(-300.f, 200.f, 100.f), FVector(300.f, 200.f, 100.f), FQuat::Identity, ECC_Pawn, Capsule, Query));
+	}
+	FGrimInteractionOffer Offer;
+	TestFalse(TEXT("사과나무는 F 안내를 띄우지 않는다(마법으로만)"), Tree->GetInteractionOffer(Caster, Offer));
+	if (AGrimReactiveProp* Cotton = TestWorld.SpawnProp(TEXT("D01_WindCotton"), FVector(-5000.f, 0.f, 0.f)))
+	{
+		TestFalse(TEXT("줄기 상자가 없는 소품은 충돌 꺼짐"), Cotton->GetPawnBlocker()->IsCollisionEnabled());
+	}
 
 	// 약한 바람(0.4)은 못 흔든다, 벤투스 끝 세기(0.6)는 흔든다 — 시전자는 폰
 	UGrimElementalStatics::ApplyStimulusToActor(Tree, GrimDressingTest::Stim(GrimTags::Element_Wind, 0.4f), Caster);
