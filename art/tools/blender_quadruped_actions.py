@@ -147,6 +147,30 @@ def ground_body(allow_up_only=True):
         root_world_offset(Vector((0, 0, dz)))
 
 
+# 몸 땅 틈 지킴(4 판): 다리 · 꼬리가 아닌 몸 정점(배 털 · 등딱지 · 털 치마)이 땅 밑으로 가면 다리를 디디기 **전에** 뿌리를 올린다 —
+# 땅에 가까운 몸(거북 · 아팡크 · 오초)은 숨쉬기 · 걸음 내려앉음만으로 18 ~ 70 mm 파고들었다(생물 3D 12-02). 발은 그 뒤 IK 로 디딘다.
+_legset = {n for L in LEGS.values() for n in L["chain"]}
+_g = {v.index: v.name for v in mesh.vertex_groups}
+CLEARV = np.array([v.index for v in mesh.data.vertices
+                   if (lambda b: b is not None and b not in _legset and b not in set(TAIL))(
+                       _g.get(max(v.groups, key=lambda e: e.weight).group) if v.groups else None)], np.int64)
+CLEAR0 = float(REST[CLEARV, 2].min()) - GROUND if len(CLEARV) else 1.0
+print(f"[actions] 몸 땅 틈 {CLEAR0 * 100:.1f} cm(정점 {len(CLEARV)})")
+
+
+KEEP_CLEAR = opt("--keep-clear", "1") == "1"
+
+
+def keep_clear():
+    if not KEEP_CLEAR or not len(CLEARV):
+        return
+    LG.update()
+    z = float(np.percentile(rig_legs.mesh_points(mesh, CLEARV)[:, 2], 0.05)) - GROUND
+    allowed = min(0.0, CLEAR0) - 0.002 * H
+    if z < allowed:
+        root_world_offset(Vector((0, 0, allowed - z)))
+
+
 def spine_pitch(total):
     for n in SPINE:
         LG.turn(n, Vector((1, 0, 0)), total / max(1, len(SPINE)))
@@ -207,6 +231,7 @@ def gait_pose(name, t, g, stance):
         root_world_offset(Vector((0, 0, (0.05 * air - 0.025 - drop) * HIP)))
         head_turn(pitch=4.0 * gather)
         tail_wave(t, sway=3.0, lift=-6.0 * gather)
+    keep_clear()
     for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, g, t, HIP, H).items():
         if sw:
             rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
@@ -219,7 +244,10 @@ def idle_pose(t):
     spine_pitch(1.2 * s)
     head_turn(pitch=-1.0 * s, yaw=12.0 * math.sin(2 * math.pi * t) * math.sin(math.pi * t))
     tail_wave(t, sway=5.0, k=2.0)
-    root_world_offset(Vector((0, 0, 0.004 * H * s)))
+    # 숨쉬기는 쉰 자세 **아래로만**(4 판): 기둥 다리(거북 · 아팡크 · 오초)는 쉰 자세가 거의 곧아 몸이 올라가면 닿지 않아 뒤꿈치가 들리고
+    # 발 · 발가락 사이 정점이 땅을 146 mm 팠다. 내려가는 쪽은 무릎이 조금 굽을 뿐이고, 땅 가까운 몸은 keep_clear 가 막는다.
+    root_world_offset(Vector((0, 0, -0.004 * H * (1 + s) / 2)))
+    keep_clear()
     for leg, L in LEGS.items():
         LG.plant(leg, L["toe0"])
 

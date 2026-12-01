@@ -293,6 +293,16 @@ for k, L in prof["legs"].items():
         ln = float(np.linalg.norm(b - a))
         dd = seg_dist(co, a, b)
         REACH.append((col[c[i]], 1 - np.clip((dd - REACH_IN * ln) / ((REACH_OUT - REACH_IN) * ln), 0, 1)))
+# 아랫다리(정강이 · 발 · 발가락) 무게도 제 마디에서 다리 길이 × --distal-reach(안, 밖)까지만 — 뼈 열이 다리 사이 틈을 건너
+# 턱 · 가슴에 발가락 무게를 칠했다(2026-12-02 아팡크: 낮은 턱이 앞발가락을 따라 땅을 61 mm 팜). 넘는 몫은 가까운 척추로.
+D_IN, D_OUT = (float(x) for x in opt("--distal-reach", "0,0").split(","))  # 기본 끔 — 0.18 은 코끼리발 발바닥을 잘랐고, 0.35 도 턱 · 발이 한 겉면으로 붙은 메시(아팡크)에선 경계만 옮겨 더 늘었다
+for k, L in (prof["legs"].items() if D_OUT > 0 else []):
+    c = L["chain"]
+    pts = [heads[n] for n in c] + [np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)]
+    leg_len = float(sum(np.linalg.norm(pts[i + 1] - pts[i]) for i in range(L["up"], len(c))))
+    for i in range(L["low"], len(c)):
+        dd = seg_dist(co, pts[i], pts[i + 1])
+        REACH.append((col[c[i]], 1 - np.clip((dd - D_IN * leg_len) / ((D_OUT - D_IN) * leg_len), 0, 1)))
 
 
 # 관절 천장(--joint-cap k, 기본 끔): 아랫마디(정강이 · 아래팔) 무게는 윗관절(무릎 · 팔꿈치)에서 윗마디 쪽으로 윗마디 길이 × k 까지만 —
@@ -310,6 +320,13 @@ if JOINT_CAP > 0:
         CAP.append((col[c[L["low"]]], col[c[L["up"]]], f))
 
 
+BODY_COLS, BODY_SEGS = [], []
+for n in list(prof["spine"]) + list(prof["head"]):
+    if n in col:
+        BODY_COLS.append(col[n])
+        BODY_SEGS.append((heads[n], np.array(arm.matrix_world @ arm.data.bones[n].tail_local)))
+
+
 def limit_reach(W):
     for j, ju, f in CAP:
         take = W[:, j] * (1 - f)
@@ -320,10 +337,13 @@ def limit_reach(W):
         before = W[:, j].copy()
         W[:, j] *= f
         gone += before - W[:, j]
-    if spine_cols:
-        near = np.argmin(np.abs(co[:, 1:2] - spine_y[None, :]), 1)
-        for i in np.where(gone > 1e-6)[0]:
-            W[i, spine_cols[near[i]]] += gone[i]
+    if BODY_COLS:
+        idx = np.where(gone > 1e-6)[0]
+        if len(idx):  # 가장 가까운 몸 뼈(척추 · 목 · 머리 선분)로 — 턱 정점이 척추로 가면 고개를 돌릴 때 남는다
+            dd = np.stack([seg_dist(co[idx], a, b) for a, b in BODY_SEGS], 1)
+            near = np.argmin(dd, 1)
+            for i, nb in zip(idx, near):
+                W[i, BODY_COLS[nb]] += gone[i]
     return gone
 
 
@@ -338,7 +358,17 @@ for k, L in prof["legs"].items():
     oc = [col[n] for n in bones if n not in c[L["foot"]:]]
     zb = heads[c[L["toe"]]][2]                           # 발 볼 높이
     za = heads[c[L["foot"]]][2]                          # 발목 높이
-    m = (W[:, pc].sum(1) >= 0.5) & (co[:, 2] < zb + 0.35 * (za - zb))  # 땅에 닿는 발바닥 · 발가락만 고정(그 위는 매끄럽게 이어짐)
+    top = zb + 0.35 * (za - zb)
+    sel = W[:, pc].sum(1) >= 0.5
+    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행(뒤꿈치가 땅 가까이 — 곰 · 거북): 발바닥 전체를 발 뼈로
+        top = za + 0.25 * (za - zb)
+        # 발바닥 높이 · 발 선(발목 → 발끝) 둘레의 정점은 지금 무게와 상관없이 — 오초 발바닥은 정강이 0.73 이라 고정에서 빠져 디딤 처음에 땅을 팠다
+        tip = np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)
+        leg_len = float(np.linalg.norm(heads[c[L["up"]]] - heads[c[L["foot"]]]))
+        sel = sel | ((seg_dist(co, heads[c[L["foot"]]], tip) < 0.25 * leg_len) & (W[:, [col[n] for n in c if n in col]].sum(1) > 0.3))
+    m = sel & (co[:, 2] < top)
+    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):
+        m = sel & (co[:, 2] < zb + 0.6 * (za - zb))  # 발바닥 보행은 고정을 뒤꿈치 아래까지만 — 위로는 매끄럽게 이어지게(딱 자르면 손목이 4 배 늘었다)  # 땅에 닿는 발바닥 · 발가락만 고정(그 위는 매끄럽게 이어짐)
     W[np.ix_(m, oc)] = 0
     paw[k] = (m, pc)
 pawmask = np.any(np.stack([m for m, _ in paw.values()], 1), 1)

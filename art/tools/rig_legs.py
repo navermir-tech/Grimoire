@@ -27,6 +27,17 @@ TOL = {"어깨": 10, "팔꿈치": 10, "앞발목": 25, "무릎": 10, "뒷발목"
 def profile(arm):
     names = {b.name for b in arm.data.bones}
     legs = {}
+    if "leg1.L" in names and "body" in names:
+        # 게 공용 뼈대(art/tools/blender_rig_crab.py): 다리 n = leg<n>(밑마디 → 무릎) · leg<n>_mid(→ 발목) · leg<n>_tip(→ 발끝).
+        # 다리가 몸 옆으로 뻗어 다리마다 세로 평면에서 굽는다 — 몸 옆축(앞뒤 평면) 기준 관절 표 · 반대 꺾임은 맞지 않아 joints() 는 비운다.
+        for s in ("L", "R"):
+            i = 1
+            while f"leg{i}.{s}" in names:
+                legs[f"{i}{s}"] = dict(chain=[f"leg{i}.{s}", f"leg{i}_mid.{s}", f"leg{i}_tip.{s}"], up=0, low=1, foot=2, toe=3, front=i <= 2, base=None)
+                legs[f"{i}{s}"]["mid"], legs[f"{i}{s}"]["ank"] = +1, -1
+                i += 1
+        return dict(kind="crab", legs=legs, root="root", spine=["body"], flex=["body"], head=[], tail=[], wings={},
+                    claws={s: [f"claw_arm.{s}", f"claw_fore.{s}", f"claw_hand.{s}", f"claw_finger.{s}"] for s in ("L", "R") if f"claw_arm.{s}" in names})
     if "tarsus.L" in names:
         # 두 발 새 공용 뼈대(art/tools/blender_rig_bird.py): 허벅지(몸 속) · 정강이 · 부척골(페리톤 = 대롱뼈) · 발가락(페리톤 = 발굽 위 마디 → 굽)
         #   무릎 꼭지 앞(+1, 깃털 · 털 속) · 발목 = 「거꾸로 무릎」 꼭지 뒤(-1)
@@ -75,6 +86,8 @@ def profile(arm):
 def joints(prof):
     """rig_check.py 관절 표: (부모 뼈, 자식 뼈, 이름, 꼭지, 허용각)."""
     out = []
+    if prof["kind"] == "crab":
+        return out
     for name, L in prof["legs"].items():
         s = name[1]
         c = L["chain"]
@@ -113,6 +126,21 @@ class Legs:
             L["toe_dirs0"] = [(P[i + 1] - P[i]).normalized() for i in range(L["toe"], len(c))]
             L["hip0"] = P[L["up"]].copy()
             L["thigh_dir0"] = (P[L["low"]] - P[L["up"]]).normalized()
+            # 쉰 자세 엉덩이 ↔ 발목 거리 — 기둥 다리(거북 · 곰 · 아팡크)는 쉰 자세가 이미 거의 곧아 닿음 한도(0.985)를 넘는다
+            L["rest_reach"] = (P[L["toe"]] - L["foot_dir0"] * L["lf"] - P[L["up"]]).length
+            # 기둥 다리 = 쉰 자세가 거의 곧고(0.97 넘음) 뒤꿈치 · 손목이 땅 가까이(엉덩이 높이 0.12 아래 — 발바닥 보행: 거북 · 아팡크 · 오초).
+            # 검은 개 앞다리도 곧지만(0.99) 손목이 높아(0.19) 빼야 했다 — 넣으면 갤럽 보폭이 줄어 발이 4.7 cm 미끄러졌다(4 판)
+            _heel = (P[L["foot"]].z - P[L["toe"]].z) / max(P[L["up"]].z - P[L["toe"]].z, 1e-6)
+            L["column"] = L["rest_reach"] > 0.97 * (L["l1"] + L["l2"]) and _heel < 0.12
+            # 쉰 자세 무릎 · 팔꿈치가 엉덩이 ↔ 발목 선에서 벗어난 방향(꼭지) — 다리가 옆으로 벌어진 몸(거북 팔꿈치)은 앞뒤 평면이 아니다
+            _A0 = P[L["toe"]] - L["foot_dir0"] * L["lf"]
+            _u0 = (_A0 - P[L["up"]]).normalized()
+            _k = P[L["low"]] - P[L["up"]]
+            _w0 = _k - _u0 * _k.dot(_u0)
+            L["apex0"] = _w0.normalized() if _w0.length > 1e-6 else None
+            # 발 · 발가락 뼈 쉰 자세 위 방향(뼈 Z) — 겨눈 뒤 비틀림을 되돌리는 기준
+            L["up0"] = {n: (arm.matrix_world.to_3x3() @ arm.data.bones[n].matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()
+                        for n in c[L["foot"]:]}
             L["extra_dirs0"] = [(self.rest_tail[n] - self.rest[n]).normalized() for n in L.get("extra_toes", [])]
         self.ground = min(L["toe0"].z for L in self.legs.values())
 
@@ -144,6 +172,28 @@ class Legs:
         R0 = (self.arm.matrix_world @ self.arm.data.bones[self.prof["root"]].matrix_local).to_3x3().normalized()
         Q = R @ R0.inverted()
         return (Q @ Vector((0, -1, 0))).normalized(), (Q @ Vector((1, 0, 0))).normalized(), (Q @ Vector((0, 0, 1))).normalized()
+
+    def _body_q(self):
+        R = (self.arm.matrix_world @ self.pb[self.prof["root"]].matrix).to_3x3().normalized()
+        R0 = (self.arm.matrix_world @ self.arm.data.bones[self.prof["root"]].matrix_local).to_3x3().normalized()
+        return (R @ R0.inverted()).to_quaternion()
+
+    def _unroll(self, n, up_want):
+        """뼈 n 을 제 축 둘레로만 돌려 뼈 Z(위)가 up_want(쉰 자세 위를 몸 돌림만큼)에 가깝게 — 겨누기(가장 작은 돌림)가 쌓은 비틀림을 되돌린다.
+        발바닥이 누운 발(발바닥 보행)은 비틀리면 발바닥이 옆으로 기울어 땅을 판다(4 판 거북 앞발 25°)."""
+        self.update()
+        M = (self.arm.matrix_world @ self.pb[n].matrix).to_3x3()
+        y = (M @ Vector((0, 1, 0))).normalized()
+        z = (M @ Vector((0, 0, 1))).normalized()
+        zw = up_want - y * up_want.dot(y)
+        if zw.length < 1e-6:
+            return
+        zw.normalize()
+        ang = z.angle(zw)
+        if ang < 1e-4:
+            return
+        sgn = 1.0 if y.dot(z.cross(zw)) > 0 else -1.0
+        self.turn(n, y, math.degrees(ang) * sgn)
 
     def aim(self, n, target, end=None):
         """뼈 n 을 「머리 → 끝」이 target 점을 향하게(지금 자세에서 가장 작은 돌림)."""
@@ -194,7 +244,7 @@ class Legs:
             # 어깨뼈는 위팔을 따라 반쯤 돈다(어깨뼈가 가만히 있으면 위팔이 뒤로 갈 때 어깨 관절이 반대로 꺾인다)
             self.update()
             Hs = self.world_head(c[L["base"]])
-            d0 = (L["toe0"] - L["hip0"])
+            d0 = (L["toe0"] - self.rest[c[L["base"]]])  # 쉰 자세도 어깨뼈 머리에서(예전 위팔 머리 — 쉰 자리에 디뎌도 어깨뼈가 돌았다)
             d1 = (toe - Hs)
             a0 = math.atan2(-d0.dot(fwd), -d0.dot(up))
             a1 = math.atan2(-d1.dot(fwd), -d1.dot(up))
@@ -205,7 +255,17 @@ class Legs:
         dir0 = Quaternion(side, math.radians(foot_pitch)) @ L["foot_dir0"]
         A = toe - dir0 * lf
         far = (l1 + l2) * reach
-        if (A - H).length > far:  # 닿지 않음 → 발 뼈를 엉덩이 쪽으로 세운다(뒤꿈치 듦) — 늘이지 않는다
+        if L.get("column", False):  # 기둥 다리만
+            far = min(max(far, L["rest_reach"] * 1.001), (l1 + l2) * 0.9995)
+        # ↑ 쉰 자세가 한도보다 곧으면 쉰 길이까지 허용 — 아니면 서 있기만 해도 「닿지 않음」으로 발을 세워 발가락이 땅을 팠다(4 판 거북 · 아팡크 · 오초)
+        short = (A - H).length - far
+        column = L.get("column", False)  # 기둥 다리(곧고 뒤꿈치 낮음)만
+        if column and 0 < short < 0.03 * (l1 + l2):
+            # 기둥 다리가 조금 모자람(다리 길이 3 % 안) → 발을 엉덩이 쪽으로 그만큼 옮긴다(몇 mm 미끄러짐). 뒤꿈치를 들면 기둥 다리(거북 · 아팡크 · 오초)는
+            # 숨쉬기 · 고개 돌림만으로도 발 볼 둘레로 발이 돌아 발 · 발가락 사이 정점이 땅을 146 mm 팠다(4 판)
+            A = H + (A - H).normalized() * far
+            toe = A + dir0 * lf
+        elif short > 0:  # 많이 모자람 → 발 뼈를 엉덩이 쪽으로 세운다(뒤꿈치 듦) — 늘이지 않는다
             lo, hi = 0.0, 1.0
             aim_dir = (toe - H).normalized()
             mix = lambda m: (dir0 * (1 - m) + aim_dir * m).normalized()
@@ -225,6 +285,14 @@ class Legs:
         w = fwd - u * fwd.dot(u)
         w = w - side * w.dot(side)
         w = w.normalized() if w.length > 1e-6 else up.cross(u).normalized()
+        Qb = self._body_q()
+        if L.get("apex0") is not None:
+            # 꼭지 = 쉰 자세 무릎 · 팔꿈치가 벗어난 방향(몸을 따라 돎) — 그 다리 쉰 평면을 지켜, 쉰 발자리에 디디면 쉰 자세가 그대로 나온다
+            # (4 판: 앞뒤 평면으로 억지로 넣으면 거북 뒷다리가 쉰 자리에 서기만 해도 5 ~ 9° 돌아 발바닥이 20 mm 내려갔다). 꼭지가 해부와 반대면 예전대로.
+            wr = Qb @ L["apex0"]
+            wr = wr - u * wr.dot(u)
+            if wr.length > 1e-6 and wr.normalized().dot(w * L["mid"]) > 0 and wr.normalized().angle(w * L["mid"]) > math.radians(8):
+                w = wr.normalized() * L["mid"]  # 8° 안은 예전대로(앞뒤 평면) — 검은 개 갤럽은 쉰 평면을 따르면 디딘 발이 4.7 cm 미끄러졌다
         ca = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
         sa = math.sqrt(max(0.0, 1 - ca * ca))
         K = H + u * (l1 * ca) + w * (l1 * sa * L["mid"])
@@ -261,11 +329,15 @@ class Legs:
         self.aim(c[L["up"]], K)
         self.aim(c[L["low"]], At)
         self.aim(c[L["foot"]], toe)
+        if column:  # 비틀림 되돌림은 기둥 다리(누운 발바닥)만 — 검은 개 발에선 디딘 발이 미끄러졌다
+            self._unroll(c[L["foot"]], Qb @ L["up0"][c[L["foot"]]])
         # 발가락: 쉰 자세 월드 방향(땅에 누움)을 toe_pitch 만큼
         for i, n in enumerate(c[L["toe"]:]):
             td = Quaternion(side, math.radians(toe_pitch)) @ L["toe_dirs0"][i]
             self.update()
             self.aim(n, self.world_head(n) + td)
+            if column and n in L["up0"]:
+                self._unroll(n, Qb @ L["up0"][n])
         for n, d0 in zip(L.get("extra_toes", []), L.get("extra_dirs0", [])):
             td = Quaternion(side, math.radians(toe_pitch)) @ d0
             self.update()
@@ -308,13 +380,31 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0):
     v: 땅 속도 m/s. frames 를 주면 주기를 그 프레임 수로 두고 보폭을 v 에서 정한다(닿는 범위를 넘으면 v 를 줄여 알린다)."""
     g = dict(GAITS[name])
     fwd = Vector((0, -1, 0))
+    # 기둥 다리(쉰 자세가 거의 곧은 다리 — 거북 · 아팡크 · 오초): 걸을 때 몸을 조금 더 낮춰 다리가 디딤 처음 · 끝까지 닿게(4 판 — 아팡크 걷기 보폭 13 cm 로 줄었다)
+    cols = [L for L in LG.legs.values() if L.get("column", False)]
+    need = max((L["rest_reach"] - 0.9 * (L["l1"] + L["l2"])) for L in cols) if cols else 0.0
+    if need > 0:  # 기둥 다리가 있는 몸만(검은 개처럼 쉰 자세가 0.9 ~ 0.97 곧은 다리는 예전 걸음 그대로 — 갤럽 발이 4.7 cm 미끄러졌다)
+        g["drop"] = max(g["drop"], need / hip)
     spans = {}
     for leg, L in LG.legs.items():
+        # 발 볼을 앞뒤로 옮겨 발목(발 볼 − 쉰 방향 발 뼈)이 엉덩이에서 (위 + 아랫다리) × 0.95 안에 드는 범위를 바로 잰다 —
+        # 예전 식((위 + 아랫다리 + 발) 길이로 원)은 발이 누운 발바닥 보행에서 닿는 범위를 부풀려 디딤 처음 · 끝에 뒤꿈치가 들려 땅을 팠다(4 판)
+        hip_d = L["hip0"] - Vector((0, 0, g["drop"] * hip))
+        reach = (L["l1"] + L["l2"]) * 0.95
+        ok = [x for x in (i * 0.005 * hip for i in range(-400, 401))
+              if (L["toe0"] + fwd * x - L["foot_dir0"] * L["lf"] - hip_d).length <= reach]
+        new = (min(ok), max(ok)) if ok else (-0.05 * hip, 0.05 * hip)
+        # 예전 식(다리 + 발 길이 원)과 겹치는 범위만 — 예전 범위를 넘지 않게(넘으면 검은 개 갤럽 디딤 처음에 발이 4.7 cm 미끄러졌다)
         rmax = (L["l1"] + L["l2"]) * 0.97 + L["lf"]
         dz = (L["hip0"].z - g["drop"] * hip) - L["toe0"].z
         R = math.sqrt(max(rmax * rmax - dz * dz, 0.0)) * 0.95
         b0 = (L["toe0"] - L["hip0"]).dot(fwd)
-        spans[leg] = (-R - b0, R - b0)
+        flat = L.get("column", False)  # 기둥 다리만
+        if flat:  # 누운 발(발바닥 보행) · 기둥 다리만 바로 잰 범위로 좁힌다
+            lo, hi = max(new[0], -R - b0), min(new[1], R - b0)
+            spans[leg] = (lo, hi) if hi > lo else new
+        else:  # 선 발(발가락 · 굽 보행)은 예전 식 그대로 — 바로 재면 검은 개 갤럽이 닿는 폭 41 → 31 cm 로 줄어 땅 속도가 686 이 됐다
+            spans[leg] = (-R - b0, R - b0)
     width = min(hi - lo for lo, hi in spans.values())
     if frames is None:
         stance = min(g["stride"] * hip, width)
@@ -329,7 +419,7 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0):
         v = stance / (g["beta"] * frames / fps)
     center = {}
     for leg, (lo, hi) in spans.items():
-        center[leg] = min(max(0.0, lo + stance / 2), hi - stance / 2) if hi - lo >= stance else (lo + hi) / 2
+        center[leg] = min(max(0.0, lo + stance / 2), hi - stance / 2) if hi - lo >= stance else (lo + hi) / 2  # 예전 식과 같은 뜻(쉰 자리 기준)
         if hind_fwd and not LG.legs[leg]["front"] and hi - lo >= stance:
             # 뒷다리 디딤을 앞으로(디딤 거리 × hind_fwd) — 같은 보폭 · 속도에서 허벅지가 뒤로 덜 뻗는다(빠른 걸음 엉덩이 가죽 늘음 — 2026-12-02 3 판)
             center[leg] = min(center[leg] + hind_fwd * stance, hi - stance / 2)
