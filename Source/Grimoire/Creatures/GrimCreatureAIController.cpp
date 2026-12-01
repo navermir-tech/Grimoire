@@ -1,4 +1,5 @@
 #include "Creatures/GrimCreatureAIController.h"
+#include "Core/GrimCombatStateComponent.h"
 #include "Creatures/GrimCreature.h"
 #include "Creatures/GrimCreatureBox.h"
 #include "Creatures/GrimCreatureSettings.h"
@@ -319,51 +320,6 @@ bool AGrimCreatureAIController::ThinkBehavior(AGrimCreature* Creature, EGrimCrea
 	}
 }
 
-float AGrimCreatureAIController::FindNearestThreatDistance(const AGrimCreature* Creature, float Radius) const
-{
-	const FVector Me = Creature->GetActorLocation();
-	float Best = -1.f;
-	auto Consider = [&](const AActor* Other)
-	{
-		if (!Other || Other == Creature)
-		{
-			return;
-		}
-		const float Distance = static_cast<float>(FVector::Dist(Me, Other->GetActorLocation()));
-		if (Distance <= Radius && (Best < 0.f || Distance < Best))
-		{
-			Best = Distance;
-		}
-	};
-	// 나를 노린 상대(화나게 한 이) · 플레이어
-	Consider(Creature->GetProvoker());
-	if (const UWorld* World = GetWorld())
-	{
-		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
-		{
-			Consider(It->Get() ? It->Get()->GetPawn() : nullptr);
-		}
-		// 적대 생물(야생 공격적 종 · 화난 생물)
-		if (const UGrimEcosystemSubsystem* Ecosystem = World->GetSubsystem<UGrimEcosystemSubsystem>())
-		{
-			for (const TWeakObjectPtr<AGrimCreature>& Weak : Ecosystem->GetCreatures())
-			{
-				const AGrimCreature* Other = Weak.Get();
-				if (!Other || Other->IsDead() || Other->GetInstance().IsTamed() || !Other->GetSpecies())
-				{
-					continue;
-				}
-				const UGrimCreatureTamingComponent* OtherTaming = Other->GetTaming();
-				if (Other->GetSpecies()->Temperament == EGrimCreatureTemperament::Aggressive || (OtherTaming && OtherTaming->IsEnraged()))
-				{
-					Consider(Other);
-				}
-			}
-		}
-	}
-	return Best;
-}
-
 bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
 {
 	const UGrimCreatureSpecies* Species = Creature->GetSpecies();
@@ -543,14 +499,12 @@ void AGrimCreatureAIController::Think()
 	}
 	EGrimCreatureAIState State = GrimCreatureMath::Decide(LastSenses, Info);
 
-	// 다시 묻힘(Q301 · Q312): 전투가 끝났다고 본 뒤(맞거나 때린 지 CombatQuietSeconds + 둘레 CombatClearRadius 에 위협 없음) ReburyCalmSeconds 가 지나면.
+	// 다시 묻힘(Q301 · Q312 · Q338): 전투가 끝났다고 본 뒤(공용 전투 상태 — 맞거나 때린 지 조용한 시간 + 둘레에 위협 없음) ReburyCalmSeconds 가 지나면.
 	const FGrimCreatureBurrowTuning& Burrow = Creature->GetSpecies()->Burrow;
-	if (Burrow.bEnabled && !Creature->IsBuried())
+	const UGrimCombatStateComponent* Combat = Creature->GetCombatState();
+	if (Burrow.bEnabled && !Creature->IsBuried() && Combat)
 	{
-		const double LastCombat = Creature->GetLastCombatTime();
-		const float SinceCombat = LastCombat < 0.0 ? -1.f : static_cast<float>(Now - LastCombat);
-		const float Threat = FindNearestThreatDistance(Creature, Burrow.CombatClearRadius);
-		if (GrimCreatureMath::IsCombatOver(SinceCombat, Burrow.CombatQuietSeconds, Threat, Burrow.CombatClearRadius))
+		if (Combat->IsCombatOverAt(Now))
 		{
 			if (CalmSince < 0.0)
 			{

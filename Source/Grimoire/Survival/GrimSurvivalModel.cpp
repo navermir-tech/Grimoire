@@ -218,16 +218,20 @@ FGrimSurvivalDeltas FGrimSurvivalModel::ComputeTick(const FGrimSurvivalInputs& I
 		else if (!Status.bHungry && Inputs.Health > 0.f)
 		{
 			const float RegenScale = 1.f + FMath::Clamp(Inputs.HealthRegenBonus, 0.f, Vital.HealthRegenBonusCap);
-			Deltas.Health = FMath::Min(FMath::Max(0.f, Inputs.MaxHealth - Inputs.Health), Vital.HealthRegenPerSecond * RegenScale * Dt);
+			const float Recovery = FMath::Max(1.f, Inputs.RecoveryScale); // 전투 뒤 ×1.5(Q339 ②)
+			Deltas.Health = FMath::Min(FMath::Max(0.f, Inputs.MaxHealth - Inputs.Health), Vital.HealthRegenPerSecond * RegenScale * Recovery * Dt);
 		}
 	}
 
 	// 감기 · 열병(Q190): 마나 회복이 도는 동안(배고프지 않고 덜 찼을 때) 회복을 깎는다 — 둘 다 앓으면 더한다. 회복 자체는 Magic 의 GE 몫.
 	const float ManaPenalty = (Inputs.bColdSick ? Rules.Disease.ColdManaRegenPenaltyPerSecond : 0.f)
 		+ (Inputs.bFeverSick ? Rules.Disease.FeverManaRegenPenaltyPerSecond : 0.f);
-	if (ManaPenalty > 0.f && !Status.bHungry && Inputs.Mana < Inputs.MaxMana)
+	// 전투 뒤 마나 회복 ×1.5(Q339 ②): 기본 회복(Magic 의 GE — 배고프면 멈춤)에 넘는 몫을 더한다. 감기 · 열병 깎기와 합친다.
+	const float ManaBonus = FMath::Max(0.f, Inputs.BaseManaRegenPerSecond) * (FMath::Max(1.f, Inputs.RecoveryScale) - 1.f);
+	if ((ManaPenalty > 0.f || ManaBonus > 0.f) && !Status.bHungry && Inputs.Mana < Inputs.MaxMana)
 	{
-		Deltas.Mana = -FMath::Min(FMath::Max(0.f, Inputs.Mana), ManaPenalty * Dt);
+		const float Net = (ManaBonus - ManaPenalty) * Dt;
+		Deltas.Mana = Net < 0.f ? -FMath::Min(FMath::Max(0.f, Inputs.Mana), -Net) : FMath::Min(Inputs.MaxMana - Inputs.Mana, Net);
 	}
 	return Deltas;
 }

@@ -1,6 +1,7 @@
 #include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimVitalAttributeSet.h"
 #include "Core/GrimPlayerState.h"
+#include "Core/GrimCombatStateComponent.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Magic/GrimMagicAttributeSet.h"
 #include "AbilitySystemComponent.h"
@@ -92,7 +93,7 @@ namespace GrimSurvivalConsolePrivate
 			const UCharacterMovementComponent* Movement = Character ? Character->GetCharacterMovement() : nullptr;
 			const FGrimClimateExposure Exposure = Survival->GetClimateExposure();
 			UE_LOG(LogGrimSurvival, Display,
-				TEXT("[SurvivalDump %s] %s time=%.3f day=%d HP=%.1f Hunger=%.1f Fatigue=%.1f Body=%.2f Cold=%d Heat=%d Deficit=%d/%d Recover=%.0f/%.0f Regen=%.2f Move=%.2f Cast=%.2f ManaCost=%.2f Walk=%.0f pos=%s tags=%s"),
+				TEXT("[SurvivalDump %s] %s time=%.3f day=%d HP=%.1f Hunger=%.1f Fatigue=%.1f Body=%.2f Cold=%d Heat=%d Deficit=%d/%d Recover=%.0f/%.0f Regen=%.2f Fight=%d Rest=%s Mana=%.1f Move=%.2f Cast=%.2f ManaCost=%.2f Walk=%.0f pos=%s tags=%s"),
 				World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"),
 				*GrimPlayerState->GetPlayerName(),
 				TimeOfDay ? TimeOfDay->GetTimeOfDay() : -1.f, TimeOfDay ? TimeOfDay->GetDayIndex() : -1,
@@ -103,6 +104,10 @@ namespace GrimSurvivalConsolePrivate
 				Exposure.Cold, Exposure.Heat, Survival->GetClimateDeficit().Cold, Survival->GetClimateDeficit().Heat,
 				Survival->GetSicknessRecoveryLeft(EGrimDisease::Cold), Survival->GetSicknessRecoveryLeft(EGrimDisease::Fever),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthRegenBonusAttribute()),
+				ASC->HasMatchingGameplayTag(GrimCombatTags::State_InCombat) ? 1 : 0,
+				// 전투 뒤 회복 배율은 서버만 안다(전투 상태는 서버 권위 — 클라이언트는 태그만 받는다)
+				World->GetNetMode() == NM_Client || !GrimPlayerState->GetCombatState() ? TEXT("-") : *FString::Printf(TEXT("%.2f"), GrimPlayerState->GetCombatState()->GetRecoveryScale()),
+				ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetManaAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMoveSpeedScaleAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetCastSpeedScaleAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetManaCostScaleAttribute()),
@@ -184,6 +189,11 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalFatigueCommand(
 	TEXT("grim.Survival.Fatigue"),
 	TEXT("피곤함을 값으로. 예: grim.Survival.Fatigue 85"),
 	GrimSurvivalConsolePrivate::Make(TEXT("Fatigue")));
+
+static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalFightCommand(
+	TEXT("grim.Survival.Fight"),
+	TEXT("싸움이 있었던 셈 — 공용 전투 상태가 전투 중이 된다(Q338 시험). 상대가 없으니 조용한 시간이 지나면 끝난다."),
+	GrimSurvivalConsolePrivate::Make(TEXT("Fight")));
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalHealthCommand(
 	TEXT("grim.Survival.Health"),

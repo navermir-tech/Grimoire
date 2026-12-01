@@ -1,4 +1,5 @@
 #include "Creatures/GrimCreatureMath.h"
+#include "Core/GrimCombatSettings.h"
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
 
@@ -305,9 +306,7 @@ FVector2D GrimCreatureMath::CalcStaggerInput(int32 Seed, float Elapsed, float Pe
 
 bool GrimCreatureMath::IsCombatOver(float SecondsSinceCombat, float QuietSeconds, float NearestThreatDistance, float ClearRadius)
 {
-	const bool bQuiet = SecondsSinceCombat < 0.f || SecondsSinceCombat >= QuietSeconds;
-	const bool bClear = NearestThreatDistance < 0.f || NearestThreatDistance > ClearRadius;
-	return bQuiet && bClear;
+	return FGrimCombatMath::IsCombatOver(SecondsSinceCombat, QuietSeconds, NearestThreatDistance, ClearRadius); // 공용(Q338)
 }
 
 bool GrimCreatureMath::ShouldStartSong(bool bSongEnabled, bool bCooldownReady, EGrimCreatureAIState Decided, float TargetDistance, float TriggerRange)

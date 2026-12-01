@@ -47,8 +47,6 @@ private:
 	bool ThinkBehavior(AGrimCreature* Creature, EGrimCreatureAIState& InOutState);
 	/** 길들인 방범(세이렌): 지키는 곳(거점 영역 · 없으면 집 둘레) 안의 침입자 · 주인을 때린 상대를 알리고 · 노래로 붙잡고 · 싸운다. 처리했으면 true */
 	bool ThinkGuard(AGrimCreature* Creature);
-	/** 전투 끝 판단(Q301): Radius 안의 가장 가까운 위협(나를 노린 상대 · 플레이어 · 적대 생물) 거리. 없으면 -1 */
-	float FindNearestThreatDistance(const AGrimCreature* Creature, float Radius) const;
 
 	FTimerHandle ThinkTimer;
 	FGrimCreatureSenses LastSenses;

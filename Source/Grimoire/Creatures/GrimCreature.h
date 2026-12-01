@@ -21,6 +21,7 @@ class UPrimitiveComponent;
 class UMaterialInstanceDynamic;
 class UGrimCreatureTamingComponent;
 class UGrimMountComponent;
+class UGrimCombatStateComponent;
 struct FOnAttributeChangeData;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FGrimCreatureDiedNative, AGrimCreature* /*Creature*/, AActor* /*Killer*/);
@@ -144,6 +145,8 @@ public:
 	// ── 길들이기 · 탑승(갈래 T) ──
 
 	UGrimCreatureTamingComponent* GetTaming() const { return Taming; }
+	/** 공용 전투 상태(Q338) — 서버 */
+	UGrimCombatStateComponent* GetCombatState() const { return CombatState; }
 	UGrimMountComponent* GetMount() const { return Mount; }
 
 	/** 서버: 개체 기록을 바꾼다(주인 · 충성도 · 이름) — 복제되고 각 기기가 태그를 맞춘다 */
@@ -177,8 +180,8 @@ public:
 	/** 서버: 다시 묻힌다(야생 · 묻힘 종만) */
 	void Rebury();
 
-	/** 서버: 마지막으로 맞거나 때린 시각(월드 초, 싸운 적 없으면 < 0) — 전투 끝 판단(Q301) */
-	double GetLastCombatTime() const { return LastCombatTime; }
+	/** 서버: 마지막으로 맞거나 때린 시각(월드 초, 싸운 적 없으면 < 0) — 공용 전투 상태(Q338)의 값 */
+	double GetLastCombatTime() const;
 
 	/** 서버: 기절 · 붙잡힘(비명 · 노래). 길게 걸린 쪽이 남는다 */
 	void StunCreature(float Seconds);
@@ -240,6 +243,9 @@ protected:
 	/** 길들이기 · 충성도(갈래 T) */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UGrimCreatureTamingComponent> Taming;
+
+	UPROPERTY(VisibleAnywhere, Category = "Creature")
+	TObjectPtr<UGrimCombatStateComponent> CombatState;
 
 	/** 탈것(갈래 T — 탈것 종에서만 일한다) */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -352,7 +358,6 @@ private:
 	// 종 행동 — 서버
 	double EmergeEndTime = -1.0;
 	double StunnedUntil = -1.0;
-	double LastCombatTime = -1.0;
 	double SongEndTime = -1.0;
 	double SongCooldownUntil = 0.0;
 	bool bSongGuard = false;

@@ -3,6 +3,7 @@
 // AGrimCreature 의 멤버 구현을 GrimCreature.cpp 에서 떼어 둔 파일이다.
 
 #include "Creatures/GrimCreature.h"
+#include "Core/GrimCombatStateComponent.h"
 #include "Creatures/GrimCreatureEffects.h"
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureSettings.h"
@@ -141,6 +142,11 @@ void AGrimCreature::WakeFromBurrow(AActor* By)
 	if (By)
 	{
 		Provoke(By);
+	}
+	// 땅에서 끌려 나왔다 = 싸움의 시작(Q338) — 깨운 것이 상대 없는 피해(불 · 시험)여도 다시 묻힘은 전투가 끝난 뒤부터 센다.
+	if (CombatState)
+	{
+		CombatState->NotifyCombatActivity(By);
 	}
 	SetAIState(EGrimCreatureAIState::Emerging);
 	UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 깨어남 %s seed=%d 깨운 이=%s"), GrimCreatureBehaviorLocal::Role(this),

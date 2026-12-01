@@ -178,7 +178,7 @@
 2. 각 기기: `RefreshPose` 가 부위 경계 높이 × `SinkRatio` 만큼 몸(BodyRoot)을 땅속으로 — 진짜 메시(3D 세션 `SM_Mandrake`)의 잎 다발만 보인다. 캡슐 · 조준점은 그대로라 잎 다발을 겨눠 때릴 수 있다.
 3. 피해(`HandleHealthChanged` — 마법 · 기본 공격 · 생물) 또는 파크툼 볼트(`UGrimTamingSubsystem::TryTame` 이 굴림 전에)가 `WakeFromBurrow(때린 이)` → `Emerging` + `ScreamNow()`: 반경 안 플레이어마다 `UGrimCreatureStunEffect`(2초 — 걸음 배율 0(바닥 0.01) · `Status.Stunned` → ini `CastBlockingTags` 가 시전 · 주먹질을 막음, 귀 막음 태그가 있으면 건너뜀), `Burrow.bStunCreatures` 면 둘레 생물마다 `StunCreature(2초)`(AI `Stunned`). 각 기기는 `Emerging` 을 받아 비명 소리 · 연둣빛 소리 고리를 내고 0.6초 동안 몸을 끌어올린다.
 4. 0.6초 뒤 `FinishEmerge` → 다음 판단에서 겁 많은 종 규칙대로 때린 이에게서 도망.
-5. **전투 끝 → 30초 → 다시 묻힘**(Q301 · Q312 제안): 생물이 맞거나(`HandleHealthChanged`) 공격을 발동하면(`TryAttack`) 서버가 `LastCombatTime` 을 적는다. 컨트롤러는 판단마다 `IsCombatOver`(마지막 전투에서 `CombatQuietSeconds` 10초 이상 · `FindNearestThreatDistance` — 화나게 한 이 · 플레이어 · 야생 공격적 종 · 화난 생물 — 가 `CombatClearRadius` 1200cm 밖)를 보고, 처음 끝난 때를 `CalmSince` 로 적어(로그 「전투 끝」) `ShouldRebury`(30초)면 `Rebury()` → 다시 `Buried`. 그사이 위협이 들어오거나 맞으면 `CalmSince` 를 지운다. 길들인 맨드레이크는 묻히지 않는다.
+5. **전투 끝 → 30초 → 다시 묻힘**(Q301 · Q312 · Q338): 「전투 끝」은 공용 전투 상태([전투 상태](./combat-state) — `UGrimCombatStateComponent`, 생물 기본 컴포넌트)가 정한다. 맞음(상대 있는 피해) · 공격 발동(`TryAttack`) · 화남(`NoteAttacker`) · 땅에서 끌려 나옴(`WakeFromBurrow`)이 싸움을 알리고, 컨트롤러는 판단마다 `GetCombatState()->IsCombatOverAt`(조용 10초 · 12 m 안 위협 — 화나게 한 이 · 플레이어 · 야생 공격적 종 · 화난 생물 — 없음, 종 `CombatQuietSeconds` · `CombatClearRadius` 가 0 보다 크면 덮어씀)을 보고, 처음 끝난 때를 `CalmSince` 로 적어(로그 「전투 끝」) `ShouldRebury`(30초)면 `Rebury()` → 다시 `Buried`. 그사이 위협이 들어오면 처음부터 다시 센다.
 
 ### 세이렌 — 공중 유영 · 노래 · 울음 · 방범
 

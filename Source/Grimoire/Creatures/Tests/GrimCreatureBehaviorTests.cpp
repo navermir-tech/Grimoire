@@ -17,6 +17,7 @@
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
+#include "Core/GrimCombatSettings.h"
 #include "Creatures/GrimCreatureTags.h"
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimTamingTypes.h"
@@ -298,7 +299,9 @@ bool FGrimCreatureBehaviorAssetsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("비명 반경 4 m(Q210)"), Mandrake->Burrow.ScreamRadius, 400.f);
 	TestEqual(TEXT("기절 2초(Q210)"), Mandrake->Burrow.StunSeconds, 2.f);
 	TestTrue(TEXT("다시 묻힘 30초"), FMath::IsNearlyEqual(Mandrake->Burrow.ReburyCalmSeconds, 30.f));
-	TestTrue(TEXT("전투 끝 = 10초 조용 · 12 m 비움(Q312)"), FMath::IsNearlyEqual(Mandrake->Burrow.CombatQuietSeconds, 10.f) && FMath::IsNearlyEqual(Mandrake->Burrow.CombatClearRadius, 1200.f));
+	// 전투 끝(Q312 · Q338): 맨드레이크는 덮어쓰지 않고 공용 값 10초 조용 · 12 m 비움을 쓴다
+	TestTrue(TEXT("전투 끝 = 공용(덮어쓰기 0)"), Mandrake->CombatQuietSeconds <= 0.f && Mandrake->CombatClearRadius <= 0.f);
+	TestTrue(TEXT("공용 전투 끝 = 10초 조용 · 12 m 비움(Q312)"), FMath::IsNearlyEqual(UGrimCombatSettings::Get()->QuietSeconds, 10.f) && FMath::IsNearlyEqual(UGrimCombatSettings::Get()->ClearRadius, 1200.f));
 	TestTrue(TEXT("비명은 생물도 기절(Q300)"), Mandrake->Burrow.bStunCreatures);
 	TestEqual(TEXT("겁 많음 — 비명 뒤 도망"), Mandrake->Temperament, EGrimCreatureTemperament::Timid);
 	TestTrue(TEXT("길들이면 손재주(농사)"), Mandrake->WorkTags.HasTagExact(GrimCreatureTags::Creature_Work_Handiwork_Farming));

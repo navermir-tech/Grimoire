@@ -28,6 +28,8 @@ enum class EGrimSleepResult : uint8
 	Downed,
 	NotAllowed,
 	Woke,
+	/** 전투 중(Q339 ① — 공용 전투 상태 State.InCombat). 까닭(가장 가까운 위협 · 거리)을 함께 보낸다 */
+	InCombat,
 };
 
 /** 질병 종류 — 배탈(날것) · 감기(오래 추움) · 열병(오래 더움 — Q115). */
@@ -194,7 +196,7 @@ public:
 
 protected:
 	UFUNCTION(Client, Reliable)
-	void ClientSleepResult(EGrimSleepResult Result);
+	void ClientSleepResult(EGrimSleepResult Result, const FString& Detail);
 
 	UFUNCTION(Client, Reliable)
 	void ClientNightSkipFade(float FadeSeconds);

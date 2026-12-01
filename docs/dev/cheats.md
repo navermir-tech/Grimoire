@@ -138,6 +138,7 @@
 | `grim.Survival.Sleep` · `grim.Survival.Wake` | 눕기(반경 안 침대가 있으면 그 침대 = 부활 지점) · 일어나기 |
 | `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활 |
 | `grim.Survival.Health <값>` | HP 를 값으로(붕대 · 물약 확인, 2026-11-30) |
+| `grim.Survival.Fight` | 싸운 셈 — 공용 전투 상태가 전투 중이 된다(`State.InCombat` · 잠 거부 시험, Q338). 상대가 없으니 조용한 10초 뒤 끝나고 1분 동안 회복 ×1.5. 덤프 `Fight=` · `Rest=`(서버만) |
 | `grim.Survival.Fatigue <값>` · `grim.Survival.EatRaw` · `grim.Survival.Sick <0 배탈\|1 감기\|2 열병>` · `grim.Survival.Cure` | 피곤함 · 날것 먹기(배탈 굴림) · 질병 걸기 · 모두 낫기 |
 | `grim.Survival.SpawnBed [1 = 침낭]` | (서버) 앞 1.5m 에 침대 |
 | `grim.Survival.Resist <더위> <추위>` | 시험용 저항 버프(장비 M4 전). `0 0` 이면 뗀다 |

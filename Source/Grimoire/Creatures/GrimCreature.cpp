@@ -13,6 +13,7 @@
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimMountComponent.h"
 #include "Core/GrimAbilitySystemComponent.h"
+#include "Core/GrimCombatStateComponent.h"
 #include "Core/GrimGameplayTags.h"
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Magic/GrimDamageExecution.h"
@@ -148,6 +149,7 @@ AGrimCreature::AGrimCreature(const FObjectInitializer& ObjectInitializer)
 	// 길들이기 · 탑승(갈래 T)
 	Taming = CreateDefaultSubobject<UGrimCreatureTamingComponent>(TEXT("Taming"));
 	Mount = CreateDefaultSubobject<UGrimMountComponent>(TEXT("Mount"));
+	CombatState = CreateDefaultSubobject<UGrimCombatStateComponent>(TEXT("CombatState"));
 }
 
 AGrimCreature* AGrimCreature::SpawnCreature(UWorld* World, UGrimCreatureSpecies* InSpecies, const FGrimCreatureInstance& InInstance, const FVector& FootLocation, float Yaw, float HealthRatio, AGrimHabitatVolume* InHabitat, int32 InHerdId)
@@ -697,6 +699,10 @@ void AGrimCreature::ApplySpeciesServer()
 	}
 	bServerInitialized = true;
 	const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
+	if (CombatState)
+	{
+		CombatState->SetTuningOverrides(Species->CombatQuietSeconds, Species->CombatClearRadius); // 0 = 공용(Q338)
+	}
 
 	const float MaxHealth = FMath::Max(1.f, Species->MaxHealth * Instance.StatScale);
 	AbilitySystem->SetNumericAttributeBase(UGrimVitalAttributeSet::GetMaxHealthAttribute(), MaxHealth);
@@ -931,9 +937,9 @@ bool AGrimCreature::TryAttack(AActor* Target)
 	PendingAttackTarget = Target;
 	const bool bActivated = AbilitySystem->TryActivateAbility(AttackHandles[Chosen->Element]);
 	PendingAttackTarget = nullptr;
-	if (bActivated)
+	if (bActivated && CombatState)
 	{
-		LastCombatTime = Now; // 때림 — 전투 중(Q301)
+		CombatState->NotifyCombatActivity(Target); // 때림 — 전투 중(Q301 · Q338)
 	}
 	return bActivated;
 }
@@ -1100,6 +1106,11 @@ void AGrimCreature::TickSeedSpread()
 
 // ───────────────────────── 피해 · 죽음 ─────────────────────────
 
+double AGrimCreature::GetLastCombatTime() const
+{
+	return CombatState ? CombatState->GetLastCombatTime() : -1.0;
+}
+
 void AGrimCreature::NoteAttacker(AActor* InstigatorActor, AActor* CauserActor)
 {
 	AActor* Attacker = nullptr;
@@ -1119,6 +1130,11 @@ void AGrimCreature::NoteAttacker(AActor* InstigatorActor, AActor* CauserActor)
 	{
 		LastAttacker = Attacker;
 		LastAttackedTime = GetWorld()->GetTimeSeconds();
+		// 화나게 한 이가 생김(맞음 · 자극 · 길들이기) — 전투 중(Q338). 상대가 있는 피해는 전투 상태가 따로 양쪽에 알린다.
+		if (CombatState)
+		{
+			CombatState->NotifyCombatActivity(Attacker);
+		}
 		if (APlayerState* AttackerState = GrimCreatureLocal::FindPlayerState(Attacker))
 		{
 			LastDamagerForQuest = AttackerState;
@@ -1142,7 +1158,6 @@ void AGrimCreature::HandleHealthChanged(const FOnAttributeChangeData& Data)
 	}
 	if (Data.NewValue < Data.OldValue)
 	{
-		LastCombatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : LastCombatTime; // 맞음 — 전투 중(Q301)
 		NoteAttacker(InstigatorActor, CauserActor);
 		// 맞으면 그림자에서 드러난다.
 		EndShadowStep(true);

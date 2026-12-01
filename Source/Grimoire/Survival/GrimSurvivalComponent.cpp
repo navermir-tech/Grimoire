@@ -1,5 +1,11 @@
 #include "Survival/GrimSurvivalComponent.h"
 #include "Core/GrimGameMode.h"
+#include "Core/GrimCombatStateComponent.h"
+#include "Magic/GrimMagicSettings.h"
+#include "UI/GrimHUDWidget.h"
+#include "UI/GrimUISubsystem.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerState.h"
 #include "Survival/GrimBed.h"
 #include "Survival/GrimSleepSubsystem.h"
 #include "Survival/GrimSurvivalModel.h"
@@ -306,6 +312,9 @@ void UGrimSurvivalComponent::SurvivalTick()
 	Inputs.bColdSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold);
 	Inputs.bFeverSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever);
 	Inputs.HealthRegenBonus = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthRegenBonusAttribute());
+	const UGrimCombatStateComponent* Combat = UGrimCombatStateComponent::FindFor(GetOwner());
+	Inputs.RecoveryScale = Combat ? Combat->GetRecoveryScale() : 1.f;
+	Inputs.BaseManaRegenPerSecond = UGrimMagicSettings::Get()->ManaRegenPerSecond;
 
 	FGrimSurvivalDeltas Deltas = FGrimSurvivalModel::ComputeTick(Inputs, DeltaSeconds, Rules);
 	if (bCheat)
@@ -366,7 +375,13 @@ void UGrimSurvivalComponent::SurvivalTick()
 	// 피곤함이 바닥나도 기절(강제 수면)은 없다(R29 · Q116) — 탈진(Status.Exhausted)으로 걸음이 느려지고 시전이 막힌다.
 	if (IsSleeping())
 	{
-		if (HasHostileNearby(Pawn))
+		if (const UGrimCombatStateComponent* SleepCombat = UGrimCombatStateComponent::FindFor(GetOwner()); SleepCombat && SleepCombat->IsInCombat())
+		{
+			// 자다가 맞았다 — 전투 중엔 잘 수 없다(Q339 ①)
+			StopSleeping();
+			SendSleepResult(EGrimSleepResult::InCombat);
+		}
+		else if (HasHostileNearby(Pawn))
 		{
 			// 전투 중 회피 금지 — 적이 다가오면 깬다.
 			StopSleeping();
@@ -626,6 +641,11 @@ EGrimSleepResult UGrimSurvivalComponent::StartSleeping(AGrimBed* Bed)
 	{
 		return EGrimSleepResult::TooFar;
 	}
+	// 전투 중엔 못 잔다 — 잠 · 밤 건너뛰기(모두가 자야 넘김)를 막는다(Q339 ①). 까닭은 SendSleepResult 가 붙인다.
+	if (const UGrimCombatStateComponent* Combat = UGrimCombatStateComponent::FindFor(GetOwner()); Combat && Combat->IsInCombat())
+	{
+		return EGrimSleepResult::InCombat;
+	}
 	if (HasHostileNearby(Pawn))
 	{
 		return EGrimSleepResult::HostileNearby;
@@ -689,13 +709,37 @@ void UGrimSurvivalComponent::ClientNightSkipFade_Implementation(float FadeSecond
 
 void UGrimSurvivalComponent::SendSleepResult(EGrimSleepResult Result)
 {
-	ClientSleepResult(Result);
+	FString Detail;
+	if (Result == EGrimSleepResult::InCombat)
+	{
+		const UGrimCombatStateComponent* Combat = UGrimCombatStateComponent::FindFor(GetOwner());
+		Detail = Combat ? Combat->DescribeCombat() : FString();
+		UE_LOG(LogGrimSurvival, Display, TEXT("[Server] %s 잠 거부 — 전투 중: %s"), *GetNameSafe(GetOwner()), *Detail);
+	}
+	ClientSleepResult(Result, Detail);
 }
 
-void UGrimSurvivalComponent::ClientSleepResult_Implementation(EGrimSleepResult Result)
+void UGrimSurvivalComponent::ClientSleepResult_Implementation(EGrimSleepResult Result, const FString& Detail)
 {
-	UE_LOG(LogGrimSurvival, Log, TEXT("잠 요청 결과: %s"), *UEnum::GetValueAsString(Result));
+	UE_LOG(LogGrimSurvival, Log, TEXT("잠 요청 결과: %s %s"), *UEnum::GetValueAsString(Result), *Detail);
 	OnSleepResult.Broadcast(Result);
+
+	// 못 자는 까닭은 화면에 알린다(Q339 ①).
+	if (Result != EGrimSleepResult::InCombat && Result != EGrimSleepResult::HostileNearby)
+	{
+		return;
+	}
+	const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+	const APlayerController* PC = PlayerState ? Cast<APlayerController>(PlayerState->GetOwner()) : nullptr;
+	const ULocalPlayer* LocalPlayer = PC && PC->IsLocalController() ? PC->GetLocalPlayer() : nullptr;
+	UGrimUISubsystem* UI = LocalPlayer ? LocalPlayer->GetSubsystem<UGrimUISubsystem>() : nullptr;
+	if (UI && UI->GetHUD())
+	{
+		const FText Text = Result == EGrimSleepResult::InCombat
+			? FText::Format(NSLOCTEXT("GrimSurvival", "SleepInCombat", "싸우는 중이라 잘 수 없다 — {0}"), FText::FromString(Detail))
+			: NSLOCTEXT("GrimSurvival", "SleepHostile", "가까이에 적이 있어 잘 수 없다");
+		UI->GetHUD()->ShowToast(Text, FLinearColor(1.f, 0.6f, 0.45f));
+	}
 }
 
 void UGrimSurvivalComponent::ServerRequestSleep_Implementation(AGrimBed* Bed)
@@ -1091,6 +1135,13 @@ void UGrimSurvivalComponent::ServerDebugCommand_Implementation(const FString& Co
 	else if (Command == TEXT("Down"))
 	{
 		ForceDown();
+	}
+	else if (Command == TEXT("Fight"))
+	{
+		if (UGrimCombatStateComponent* Combat = UGrimCombatStateComponent::FindFor(GetOwner()))
+		{
+			Combat->NotifyCombatActivity(nullptr);
+		}
 	}
 	else if (Command == TEXT("Die"))
 	{

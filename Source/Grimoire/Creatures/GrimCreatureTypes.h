@@ -158,17 +158,9 @@ struct GRIMOIRE_API FGrimCreatureBurrowTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
 	float StunSeconds = 2.f;
 
-	/** 전투가 끝났다고 본 뒤 이만큼 지나면 다시 묻힌다(0 = 다시 묻히지 않음, Q301) */
+	/** 전투가 끝났다고 본 뒤 이만큼 지나면 다시 묻힌다(0 = 다시 묻히지 않음, Q301). 「전투 끝」은 공용 전투 상태(Q338 — 종 CombatQuietSeconds · CombatClearRadius 로 덮어씀) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
 	float ReburyCalmSeconds = 30.f;
-
-	/** 전투 끝 조건 ①: 이만큼 맞지도 때리지도 않았다(Q301 · Q312) */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
-	float CombatQuietSeconds = 10.f;
-
-	/** 전투 끝 조건 ②: 이 반경 안에 나를 노린 상대(화나게 한 이) · 플레이어 · 적대 생물이 없다(Q301 · Q312) */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "cm"))
-	float CombatClearRadius = 1200.f;
 
 	/** 비명이 생물도 기절시키나(Q300 — 생물 · 마법사 모두. 플레이어는 늘 기절) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow")

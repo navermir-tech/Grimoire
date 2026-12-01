@@ -69,7 +69,7 @@
 - 틱마다 입력(HP · 배고픔 · 체온 · 피곤함 · 마나 · 등급 · 저항 · 밤 · 잠 · 쓰러짐 · 질병)을 모아 `FGrimSurvivalModel::ComputeTick` 으로 변화량을 구하고 **즉시 GE** 두 개로 적용한다(C++ CDO, 에셋 없음, SetByCaller 베이스 가산):
   - `UGrimSurvivalTickEffect` — `Survival.Health` · `Survival.Hunger` · `Survival.BodyTemperature`
   - `UGrimSurvivalExtraTickEffect` — `Survival.Fatigue` · `Survival.Mana`(감기). 0 이 아닐 때만.
-- HP: 쓰러져 있으면 그대로. 굶주림(배고픔 0) · 체온 3단계면 감소, 아니고 배고프지 않으면 자연 회복(최대치까지).
+- HP: 쓰러져 있으면 그대로. 굶주림(배고픔 0) · 체온 3단계면 감소, 아니고 배고프지 않으면 자연 회복(최대치까지). **전투가 끝난 뒤 1분** 동안 HP 회복 ×1.5 · 마나는 기본 회복(`ManaRegenPerSecond`)의 0.5배를 `Survival.Mana` 로 더한다(입력 `RecoveryScale` · `BaseManaRegenPerSecond` — 공용 전투 상태 `GetRecoveryScale`, Q339 ② — [전투 상태](./combat-state)).
 - 상태 태그(`Survival/GrimSurvivalTags`, 복제 루스 태그 `TagOnly` — 모든 클라이언트가 본다):
 
 | 태그 | 조건 |
@@ -176,8 +176,8 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 ## 잠 · 밤 건너뛰기
 
 - **`AGrimBed`**(`Source/Grimoire/Survival/GrimBed.h`, 침대 · 침낭 겸용 — `bBedroll` 이면 납작, 엔진 기본 큐브 임시). 「마법으로 상호작용」의 예외: 로컬 플레이어가 `BedInteractRadius` 안이면 침대가 머리 위에 `[F] Sleep` 을 띄우고, 컨트롤러의 키 상태(`WasInputKeyJustPressed(BedInteractKey)`)를 직접 읽어 생존 컴포넌트의 서버 RPC(`ServerRequestSleep(Bed)` · `ServerRequestWake`)를 부른다. 캐릭터 입력을 고치지 않으려는 임시 길 — 캐릭터 상호작용 키가 생기면 그쪽에서 같은 RPC 를 부른다.
-- 서버 `StartSleeping`: 쓰러짐 · 이미 잠 · 거리(`BedInteractRadius` + 100) · 반경 `HostileBlockRadius` 안 적대(지금은 `IGrimTargetable` 종류 Enemy)를 보고 거부한다. 받아들이면 `Status.Sleeping`, 진행 중 능력 취소, 이동 ×0. **침대에서 자면 그 침대 옆(`RespawnOffset`)이 부활 지점**(생존 컴포넌트 = PlayerState 에 저장, 세이브에도 들어간다 — 아래 「세이브」). 결과는 `ClientSleepResult` → `OnSleepResult`.
-- 자다가 적이 다가오면 깬다. 낮잠은 피곤함이 0 이 되면 저절로 깬다.
+- 서버 `StartSleeping`: 쓰러짐 · 이미 잠 · 거리(`BedInteractRadius` + 100) · **전투 중**(공용 전투 상태 `State.InCombat` — `EGrimSleepResult::InCombat`, 까닭 「가까이에 검은 개(9 m)」 · 「방금 싸웠다 — 조용히 n초 더」를 `ClientSleepResult(결과, 까닭)` 이 HUD 알림으로, Q339 ①) · 반경 `HostileBlockRadius` 안 적대(지금은 `IGrimTargetable` 종류 Enemy)를 보고 거부한다. 받아들이면 `Status.Sleeping`, 진행 중 능력 취소, 이동 ×0. **침대에서 자면 그 침대 옆(`RespawnOffset`)이 부활 지점**(생존 컴포넌트 = PlayerState 에 저장, 세이브에도 들어간다 — 아래 「세이브」). 결과는 `ClientSleepResult` → `OnSleepResult`.
+- 자다가 적이 다가오거나 전투가 시작되면(맞음) 깬다. 낮잠은 피곤함이 0 이 되면 저절로 깬다.
 - **`UGrimSleepSubsystem`**(`Source/Grimoire/Survival/GrimSleepSubsystem.h`, 서버): 1초마다 · 누가 눕거나 일어날 때 접속자(관전자 · 비활성 제외) 중 잠든 비율을 센다. `≥ SleepSkipRatio` 이고 밤이면 페이드 시작 — 소유 클라이언트에 `OnNightSkipFade(3초)`(화면 연출은 UI 몫), 서버 `OnNightSkipBegin`. 페이드 중 비율이 깨지면 취소(`OnNightSkipCancelled`). 끝나면 다시 확인하고:
   - 시각 → 해돋이 + `WakeAfterDawn`. `SetTimeOfDay` 가 날짜를 유지해서, 자정 전이면 하루 끝(0.9999)으로 갔다가 날짜가 바뀐 뒤 목표로 옮긴다(**날씨 갈래에 앞으로만 가는 `SkipTo` 요청** — 아직 없다, 코드 TODO).
   - 잠든 사람: `Fatigue = 0`, 배고픔 −(건너뛴 하루 비율 × 하루 길이(분) × `HungerDrainPerMinute` × `SkippedHungerScale`), 깨운다. `OnNightSkipped`.

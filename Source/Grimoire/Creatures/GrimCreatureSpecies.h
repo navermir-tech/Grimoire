@@ -75,6 +75,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "0"))
 	float AggroRadius = 800.f;
 
+	/** 전투 끝 조건 ① 덮어쓰기(Q338): 이만큼 맞지도 때리지도 않았다. 0 = 공용 [/Script/Grimoire.GrimCombatSettings] QuietSeconds */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0", Units = "s"))
+	float CombatQuietSeconds = 0.f;
+
+	/** 전투 끝 조건 ② 덮어쓰기(Q338): 이 반경 안에 위협이 없다. 0 = 공용 ClearRadius */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0", Units = "cm"))
+	float CombatClearRadius = 0.f;
+
 	/** 체력 비율이 이 아래면 도망(0 = 설정값) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "0", ClampMax = "1"))
 	float FleeHealthRatio = 0.f;

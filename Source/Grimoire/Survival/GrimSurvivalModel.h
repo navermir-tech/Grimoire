@@ -41,6 +41,10 @@ struct FGrimSurvivalInputs
 	bool bFeverSick = false;
 	/** HP 자연 회복 보너스(0.1 = +10 % — 들풀 반지, Q163). 상한은 Tuning.HealthRegenBonusCap */
 	float HealthRegenBonus = 0.f;
+	/** 전투 뒤 자연 회복 배율(Q339 ② — 공용 전투 상태가 정한다, 전투 중 · 평소 1) — HP 회복과 마나 회복에 곱한다 */
+	float RecoveryScale = 1.f;
+	/** 기본 마나 회복(초당 — Magic 의 회복 GE 몫). RecoveryScale 이 1 보다 크면 그 넘는 몫을 생존 틱이 더한다 */
+	float BaseManaRegenPerSecond = 0.f;
 };
 
 /** 한 틱 동안의 변화량(GE SetByCaller 로 베이스에 더한다). */
