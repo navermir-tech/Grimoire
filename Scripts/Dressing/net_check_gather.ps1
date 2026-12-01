@@ -11,11 +11,19 @@
 #   9 · 10 · 11 클라이언트 F 셋                         기대: 서버 「거둠 — Herb · WakeBeanSeed · Salt」, 클라이언트 가방에 셋
 #   7~16 곁의 클라이언트는 솔을 못 줍다가 → 16 넘어 「저절로 줍기: <클라이언트 폰> ← Solidus」
 #   20  서버: 게임 3일 뒤 → 항아리 「다시 났다」, 22 클라이언트 덤프에 깨진 항아리 없음
+#
+#   -Placed : L_OpenBeta 에 놓인 것(gather_place.py — 태그 GatherDress)으로 — 스폰하지 않고 Grim.Meadow Go 로 첫 항아리 · 둥지 · 채집점 곁에 데려간다.
+#             모든 항아리 · 둥지를 친다(12 · 3), 클라이언트는 첫 항아리 곁에서 솔을 기다린 뒤 허브 · 덤불 · 소금 바위 곁으로 옮겨 F(서버 · 클라이언트 시계가 1~2 초 어긋나 4 초 간격).
 param(
 	[int]$Port = 17799,
 	[int]$RunSeconds = 90,
-	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox"
+	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
+	[switch]$Placed
 )
+if ($Placed) {
+	if ($Map -eq "/Game/Grimoire/Maps/L_M1_Sandbox") { $Map = "/Game/Grimoire/Maps/L_OpenBeta" }
+	if ($RunSeconds -eq 90) { $RunSeconds = 135 }
+}
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -34,6 +42,35 @@ function Join-Schedule([string[]]$Items) {
 	($Items | ForEach-Object { $Parts = $_ -split ' ', 2; "Grim.Taming.AfterJoin 2 $($Parts[0]) $($Parts[1])" }) -join ","
 }
 
+if ($Placed) {
+# 놓인 것은 서로 수백 m 떨어져 있다 — 클라이언트에 복제되는 것은 곁(넷 관련 거리 안)의 것뿐이라, 확인할 곳마다 클라이언트를 데려간다
+$ServerCmds = Join-Schedule @(
+	"3 Grim.Dressing.ForceRewardRoll 0",
+	"3.2 Grim.Meadow Go D07_CrackedPot 0 1000 Host",
+	"3.5 Grim.Meadow Go D07_CrackedPot 0 90 Client",
+	"6 Grim.Meadow Hit Element.None 0.5 0 D07_CrackedPot",
+	"6.5 Grim.Meadow Hit Element.Wind 0.6 0 D14_BeeNest",
+	"8 Grim.Items.Dump",
+	"17 Grim.Meadow Go D14_BeeNest 0 500 Client",
+	"21 Grim.Meadow Go D12_Herb 0 60 Client",
+	"25 Grim.Meadow Go D34_WakeBeanBush 0 60 Client",
+	"29 Grim.Meadow Go D35_SaltRock 0 60 Client",
+	"33 Grim.Meadow Go D07_CrackedPot 0 90 Client",
+	"35 Grim.Meadow Respawn 3.01",
+	"36 Grim.Meadow Dump"
+)
+$ClientCmds = Join-Schedule @(
+	"8 Grim.Meadow Dump",
+	"8.5 Grim.Items.Dump",
+	"13 Grim.Items.Dump",
+	"20 Grim.Items.Dump",
+	"23 Grim.Meadow Interact",
+	"27 Grim.Meadow Interact",
+	"31 Grim.Meadow Interact",
+	"32.5 Grim.Items.Dump",
+	"40 Grim.Meadow Dump"
+)
+} else {
 $ServerCmds = Join-Schedule @(
 	"3 Grim.Dressing.ForceRewardRoll 0",
 	"3.1 Grim.Meadow Spawn D07_CrackedPot 130 Client",
@@ -58,6 +95,7 @@ $ClientCmds = Join-Schedule @(
 	"19 Grim.Items.Dump",
 	"22 Grim.Meadow Dump"
 )
+}
 
 $Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-GrimPlayerId=GatherHost", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
 Start-Sleep -Seconds 12
@@ -110,6 +148,14 @@ if ($Gap -ge 9.5) { "PASS  서버: 곁의 클라이언트도 호스트 우선 10
 
 # 다시 놓임 복제: 클라이언트 마지막 MeadowDump(같은 프레임 줄들)에 D07 줄이 없으면 처음 모습
 $MSum = Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump 합계" | Select-Object -Last 1
-$Broken = if ($MSum) { $Frame = Get-Frame $MSum.Line; @(Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump prop .* D07_CrackedPot " | Where-Object { (Get-Frame $_.Line) -eq $Frame }).Count } else { -1 }
+# -Placed: 클라이언트에 복제되는 것은 곁의 것뿐 — 멀리(50 m 밖) 두고 온 항아리는 돌아가야 새 모습을 받는다(관련 거리). 첫 항아리 둘레만 센다
+$Near = $null
+if ($Placed) { $GoLine = Select-String -Path $ServerLog -Pattern "Grim.Meadow Go D07_CrackedPot 0 → V\(X=([-\d.]+), Y=([-\d.]+)" | Select-Object -Last 1; if ($GoLine) { $Near = @([double]$GoLine.Matches[0].Groups[1].Value, [double]$GoLine.Matches[0].Groups[2].Value) } }
+function Test-NearPot([string]$Line) {
+	if (-not $Near) { return $true }
+	if ($Line -match 'at=V\(X=([-\d.]+), Y=([-\d.]+)') { return [math]::Sqrt([math]::Pow([double]$Matches[1] - $Near[0], 2) + [math]::Pow([double]$Matches[2] - $Near[1], 2)) -le 5000 }
+	return $true
+}
+$Broken = if ($MSum) { $Frame = Get-Frame $MSum.Line; @(Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump prop .* D07_CrackedPot " | Where-Object { (Get-Frame $_.Line) -eq $Frame -and (Test-NearPot $_.Line) }).Count } else { -1 }
 if ($Broken -eq 0) { "PASS  클라이언트: 3일 뒤 깨지지 않은 항아리(마지막 덤프에 깨진 것 없음)" } else { "FAIL  클라이언트: 3일 뒤에도 깨진 항아리($Broken)"; $Fail++ }
 "NETCHECK_RESULT fail=$Fail"

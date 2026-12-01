@@ -5,7 +5,7 @@
 //   Grim.Meadow Hit <Element> <세기> [반경 cm] [PropId]   서버: 플레이어 둘레 소품에 속성 자극(기본 반경 1500)
 //   Grim.Meadow Dawn                      서버: 해 뜸 처리(되돌리기 · 다시 나기)
 //   Grim.Meadow Interact                  F 와 같다(가장 가까운 소품 · 채집점 — 클라이언트면 서버 RPC)
-//   Grim.Meadow Go <PropId|Cell> [번째] [거리 cm]   서버: 그 소품 · 셀 첫 점 앞으로 순간 이동(스크린숏)
+//   Grim.Meadow Go <PropId|Cell|채집점 종류> [번째] [거리 cm]   서버: 그 소품 · 셀 첫 점 앞으로 순간 이동(스크린숏)
 //   Grim.Meadow GoNear <X> <Y> [거리 cm]             서버: 월드 (X, Y) 의 남쪽(−X) 으로 거리만큼 떨어진 땅 위로 순간 이동, 북쪽을 본다
 //   Grim.Meadow Reload                    표 셋 다시 읽기
 //   Grim.Journal                          내 도감 목록
@@ -310,6 +310,17 @@ namespace GrimDressingDebugLocal
 							Target = It->GetActorLocation();
 						}
 					}
+					// 소품이 아니면 채집점 종류(D12_Herb …) — 맵에 놓인 셀 점 가운데 n 째(2인 점검이 놓인 자리로 데려간다)
+					for (TActorIterator<AGrimHarvestCell> It(World); It && !Target; ++It)
+					{
+						for (const FGrimHarvestPoint& Point : It->GetPoints())
+						{
+							if (!Target && Point.Kind == FName(*Args[1]) && Seen++ == Nth)
+							{
+								Target = Point.Transform.GetLocation();
+							}
+						}
+					}
 				}
 				if (Target)
 				{
@@ -335,7 +346,7 @@ namespace GrimDressingDebugLocal
 		});
 	}
 
-	FAutoConsoleCommand MeadowCmd(TEXT("Grim.Meadow"), TEXT("초원 꾸밈: Dump · Spawn <PropId> · SpawnCell <Kind> · Hit <Element> <세기> [반경] [PropId] · Dawn · RespawnDays <일> · Respawn [더할 일] · Interact · Go <PropId|Cell> [번째] [거리] [Host|Client|All] · GoNear <X> <Y> [거리] · Reload"),
+	FAutoConsoleCommand MeadowCmd(TEXT("Grim.Meadow"), TEXT("초원 꾸밈: Dump · Spawn <PropId> · SpawnCell <Kind> · Hit <Element> <세기> [반경] [PropId] · Dawn · RespawnDays <일> · Respawn [더할 일] · Interact · Go <PropId|Cell|채집점 종류> [번째] [거리] [Host|Client|All] · GoNear <X> <Y> [거리] · Reload"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&MeadowCommand));
 
 	FAutoConsoleCommand JournalCmd(TEXT("Grim.Journal"), TEXT("내 도감(임시 목록)"), FConsoleCommandDelegate::CreateLambda([]()
