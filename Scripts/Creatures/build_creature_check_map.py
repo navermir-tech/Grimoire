@@ -23,7 +23,17 @@ STATIONS = [
     ("Mandrake", f"{ROOT}/Mandrake/SM_Mandrake/StaticMeshes/SM_Mandrake", 0),
     ("FoxfireFox", f"{ROOT}/FoxfireFox/SM_FoxfireFox/StaticMeshes/SM_FoxfireFox", 0),
     ("WispMoth", f"{ROOT}/WispMoth/SM_WispMoth/StaticMeshes/SM_WispMoth", 110),
+    ("Wolpertinger", f"{ROOT}/Wolpertinger/SM_Wolpertinger/StaticMeshes/SM_Wolpertinger", 0),
+    ("Erdhenne", f"{ROOT}/Erdhenne/SM_Erdhenne/StaticMeshes/SM_Erdhenne", 0),
+    ("Barometz", f"{ROOT}/Barometz/SM_Barometz/StaticMeshes/SM_Barometz", 0),
+    ("Shatterling", f"{ROOT}/Shatterling/SM_Shatterling/StaticMeshes/SM_Shatterling", 0),
+    ("BubbleSnout", f"{ROOT}/BubbleSnout/SM_BubbleSnout/StaticMeshes/SM_BubbleSnout", 0),
+    ("EmberThief", f"{ROOT}/EmberThief/SM_EmberThief/StaticMeshes/SM_EmberThief", 0),
+    ("GeodeWalker", f"{ROOT}/GeodeWalker/SM_GeodeWalker/StaticMeshes/SM_GeodeWalker", 0),
+    ("MirrorPond", f"{ROOT}/MirrorPond/SM_MirrorPond/StaticMeshes/SM_MirrorPond", 0),
 ]
+# 리깅 시범 — <종>/Rig 의 스켈레탈 메시 + 걷기 애님
+RIGS = ["BlackDog"]
 SPACING_Y = 4000.0
 FOV = 50.0
 
@@ -79,6 +89,7 @@ def main():
 
     manny = unreal.load_asset(MANNY)
     out = []
+    prev_yc = prev_right = 0.0
     for i, (sp, path, lift) in enumerate(STATIONS):
         mesh = unreal.load_asset(path)
         if not mesh:
@@ -88,10 +99,13 @@ def main():
         size = box.max - box.min
         foot = max(size.x, size.y)
         k = max(foot * 1.15, 18.0)  # 돌린 넷이 겹치지 않는 간격(나방 15 cm 도 가까이 잡히게)
-        yc = i * SPACING_Y
+        # 자리 간격은 SPACING_Y 이상, 큰 종(거울못 지름 8 m)은 앞 자리 오른쪽 끝 + 이 자리 왼쪽 끝 + 10 m
+        yc = 0.0 if not out else max(prev_yc + SPACING_Y, prev_right + 2.0 * k + 1000.0)
+        prev_yc = yc
         for j, yaw in enumerate((0, 90, 180, 270)):
             spawn_mesh(mesh, (0, yc + (j - 1.5) * k, lift - box.min.z), yaw, f"{sp}_{yaw}", f"Stations/{sp}")
         my = yc + 2.5 * k + 40
+        prev_right = my + 100
         m = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, my, 0), unreal.Rotator(0, 0, 180))
         m.skeletal_mesh_component.set_editor_property("skeletal_mesh_asset", manny)
         m.set_actor_label(f"{sp}_Human180")
@@ -109,6 +123,51 @@ def main():
         close = dict(x=-cdist, y=yc, z=lift + ch * 0.55 + cdist * 0.08, pitch=-6.0, yaw=0.0, fov=FOV)
         out.append(dict(species=sp, size=[size.x, size.y, size.z], spacing=k, cam=cam, close=close))
         log(f"{sp}: 크기 {size.x:.0f}×{size.y:.0f}×{size.z:.0f} cm · 간격 {k:.0f} · 카메라 거리 {dist:.0f}")
+    # 리깅 시범(docs 「리깅 시범」): <종>/Rig 폴더의 스켈레탈 메시를 그 폴더 애님(걷기)을 되풀이 재생하게 — 옆 · 앞 둘 + 마네킹
+    for sp in RIGS:
+        folder = f"{ROOT}/{sp}/Rig"
+        assets = [unreal.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)]
+        skm = next((a for a in assets if isinstance(a, unreal.SkeletalMesh)), None)
+        anim = next((a for a in assets if isinstance(a, unreal.AnimSequence)), None)
+        if not skm:
+            log(f"리깅 메시 없음 {folder}")
+            continue
+        b = skm.get_bounds()
+        ext = b.box_extent
+        k = max(ext.x, ext.y) * 2 * 1.15
+        yc = max(prev_yc + SPACING_Y, prev_right + 2.0 * k + 1000.0)
+        prev_yc = yc
+        for j, yaw in enumerate((0, 90)):
+            # 경계 상자 바닥(origin.z - ext.z)이 땅(0)에 오게
+            a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, yc + (j - 0.5) * k, ext.z - b.origin.z), unreal.Rotator(0, 0, yaw))
+            c = a.skeletal_mesh_component
+            c.set_editor_property("skeletal_mesh_asset", skm)
+            if anim:
+                c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+                d = unreal.SingleAnimationPlayData()
+                d.set_editor_property("anim_to_play", anim)
+                d.set_editor_property("saved_looping", True)
+                d.set_editor_property("saved_playing", True)
+                c.set_editor_property("animation_data", d)
+            a.set_actor_label(f"{sp}Rig_{yaw}")
+            a.set_folder_path(f"Stations/{sp}Rig")
+        my = yc + 1.5 * k + 40
+        prev_right = my + 100
+        m = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, my, 0), unreal.Rotator(0, 0, 180))
+        m.skeletal_mesh_component.set_editor_property("skeletal_mesh_asset", manny)
+        m.set_actor_label(f"{sp}Rig_Human180")
+        m.set_folder_path(f"Stations/{sp}Rig")
+        height = max(ext.z * 2, 185.0)
+        left, right = yc - 1.0 * k, my + 50
+        dist = max((right - left) / (2 * math.tan(math.radians(FOV / 2))) * 1.12, height * 1.6)
+        cam = dict(x=-dist, y=(left + right) / 2, z=height * 0.5 + dist * 0.06, pitch=-4.0, yaw=0.0, fov=FOV)
+        cdist = max(2 * k / (2 * math.tan(math.radians(FOV / 2))) * 1.08, ext.z * 2 * 1.8)
+        close = dict(x=-cdist, y=yc, z=ext.z * 2 * 0.55 + cdist * 0.08, pitch=-6.0, yaw=0.0, fov=FOV)
+        out.append(dict(species=f"{sp}Rig", size=[ext.x * 2, ext.y * 2, ext.z * 2], spacing=k, cam=cam, close=close))
+        log(f"{sp}Rig: 스켈레탈 {skm.get_path_name()} · 애님 {anim.get_path_name() if anim else '-'} · 크기 {ext.x * 2:.0f}×{ext.y * 2:.0f}×{ext.z * 2:.0f}")
+    span = (out[-1]["cam"]["y"] if out else 0) + 20000
+    floor.set_actor_location(unreal.Vector(0, span / 2 - 10000, 0), False, False)
+    floor.set_actor_scale3d(unreal.Vector(400, max(400, (span + 20000) / 100), 1))
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "CreatureCheck")
     os.makedirs(saved, exist_ok=True)
