@@ -177,7 +177,7 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalReviveCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalDieCommand(
 	TEXT("grim.Survival.Die"),
-	TEXT("바로 사망 → 마지막 침대(없으면 PlayerStart)에서 부활."),
+	TEXT("바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활."),
 	GrimSurvivalConsolePrivate::Make(TEXT("Die")));
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalFatigueCommand(

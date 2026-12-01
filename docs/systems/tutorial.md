@@ -113,7 +113,7 @@
 - **고르기**: 다른 플레이어 폰이 `OccupiedRadius`(400 cm) 안에 가장 적은 방, 같으면 번호가 작은 방. 혼자면 늘 `TowerRoom1`, 둘째 사람은 2번 …, 여덟 방이 다 찼으면 가장 덜 붐비는 방(같으면 작은 번호).
 - 맵에 태그 붙은 PlayerStart 가 없으면(L_Tower — 이름 없는 PlayerStart 하나) 엔진 기본 고르기 그대로. 태그 붙은 것이 있으면 이름 없는 PlayerStart(L_OpenBeta 1층 「시작 방」의 옛 것)는 고르지 않는다.
 - 「내 방」은 튜토리얼 동안 서버 모두가 함께 쓰는 **임시 거점**(Q230 답) — 침대 · 상자뿐, 사람마다 묶지 않고(세이브 없음) 이름표도 없다.
-- **부활**은 지금 규칙 그대로([생존 — 쓰러짐 · 죽음 · 부활](./survival#쓰러짐-·-죽음-·-부활)): 마지막으로 잔 침대 옆 → 없으면 `GameMode->FindPlayerStart` → 없으면 제자리. 엔진은 처음 고른 PlayerStart 를 컨트롤러의 `StartSpot` 으로 기억해 `FindPlayerStart` 가 그것을 돌려주므로, 침대에서 잔 적이 없으면 **처음 깬 4층 방**에서 다시 난다(같은 방 — 그때 다른 사람이 있어도 옮기지 않는다).
+- **부활**([생존 — 쓰러짐 · 죽음 · 부활](./survival#쓰러짐-·-죽음-·-부활)): 마지막으로 잔 침대 옆 → 없으면 **4층 방들 가운데 무작위**(Q242 확정 2026-12-01 — 「침대 없이 죽으면 처음 깬 4층 방중 랜덤으로」, `AGrimGameMode::ChooseRespawnStart`, 후보 `RespawnRoomNumbers` — 비면 태그 붙은 방 모두) → 탑 방이 없는 맵은 `FindPlayerStart`(처음 고른 PlayerStart — 엔진 `StartSpot`) → 없으면 제자리. 처음 깨는 자리(위 「고르기」)는 그대로 가장 빈 방이다. 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom` · `.GameMode`, 2인 `Scripts/Survival/net_check_respawn.ps1`.
 - 다시 접속하면 세이브의 마지막 위치(`[/Script/Grimoire.GrimSaveSettings]` 「Player.Transform」)가 이긴다 — 시작 자리는 세이브가 없는 첫 접속에만 쓰인다.
 - 로그: `[Server] 시작 자리: <컨트롤러> → <PlayerStart>(탑 방 n, 후보 n · 다른 플레이어 n)`(`LogGrimoire`). 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom`(태그 읽기 · 고르기) · `Grimoire.Core.Spawn.GameMode`(맵 훑기 · L_Tower 대체).
 - **탑 밖**: 앞마당(`Tut_Yard`, 생물 자리 `Tut_CreatureSpot`, 모닥불 `Tut_Campfire`, 침낭 자리 `Tut_CampSite`), 초원(양초 둘 · 마른 풀 · 지붕 쉼터 · 나무), 거점 세울 곳(북동 돌판 `Tut_BaseSite`), 사냥꾼 거점(먼 남동 `Hunter_Camp` — 천막 · 상자 · 발동 볼륨). 하늘 `GrimSkyController`, 기후 볼륨 Meadow.

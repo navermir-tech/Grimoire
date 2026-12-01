@@ -136,7 +136,7 @@
 | 명령 | 효과 |
 |---|---|
 | `grim.Survival.Sleep` · `grim.Survival.Wake` | 눕기(반경 안 침대가 있으면 그 침대 = 부활 지점) · 일어나기 |
-| `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 PlayerStart)에서 부활 |
+| `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활 |
 | `grim.Survival.Health <값>` | HP 를 값으로(붕대 · 물약 확인, 2026-11-30) |
 | `grim.Survival.Fatigue <값>` · `grim.Survival.EatRaw` · `grim.Survival.Sick <0 배탈\|1 감기\|2 열병>` · `grim.Survival.Cure` | 피곤함 · 날것 먹기(배탈 굴림) · 질병 걸기 · 모두 낫기 |
 | `grim.Survival.SpawnBed [1 = 침낭]` | (서버) 앞 1.5m 에 침대 |

@@ -1,4 +1,5 @@
 #include "Survival/GrimSurvivalComponent.h"
+#include "Core/GrimGameMode.h"
 #include "Survival/GrimBed.h"
 #include "Survival/GrimSleepSubsystem.h"
 #include "Survival/GrimSurvivalModel.h"
@@ -1026,13 +1027,16 @@ void UGrimSurvivalComponent::DieAndRespawn()
 	// 가방 일부 떨굼은 인벤토리(M4) 뒤 — OnDied 에 붙인다.
 	OnDied.Broadcast();
 
-	// 부활 지점: 마지막 침대 → 없으면 PlayerStart → 그것도 없으면 제자리.
+	// 부활 지점: 마지막 침대 → 없으면 탑 4층 방 가운데 무작위(Q242 — AGrimGameMode::ChooseRespawnStart, 탑 방이 없는 맵은 PlayerStart)
+	// → 그것도 없으면 제자리.
 	FTransform Target = Pawn->GetActorTransform();
 	if (!GetRespawnPoint(Target))
 	{
 		AController* Controller = Pawn->GetController();
 		AGameModeBase* GameMode = World->GetAuthGameMode();
-		if (AActor* Start = (GameMode && Controller) ? GameMode->FindPlayerStart(Controller) : nullptr)
+		AGrimGameMode* GrimGameMode = Cast<AGrimGameMode>(GameMode);
+		AActor* Start = GrimGameMode ? GrimGameMode->ChooseRespawnStart(Controller) : ((GameMode && Controller) ? GameMode->FindPlayerStart(Controller) : nullptr);
+		if (Start)
 		{
 			Target = Start->GetActorTransform();
 		}

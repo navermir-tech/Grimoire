@@ -161,7 +161,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - 날것(`bRaw`)이면 배탈 굴림: 표의 `DiseaseChance`(음수면 `Disease.RawFoodStomachChance` 30%) × (1 − `DiseaseResist`/100) → `ApplyDisease(Stomach)`. 굴림은 아이템 쪽이 하고 생존 쪽은 `ApplyDisease` 만 부른다(아이템마다 확률이 달라서 — `NotifyFoodEaten(bRaw)` 은 콘솔 `EatRaw` 용으로 남는다).
 - 버프(`BuffSeconds` > 0): `UGrimFoodBuffEffect`(지속형, SetByCaller 시간 · 추위 · 더위 · 질병 저항, 태그 `Status.Buff.Food`). 새로 먹으면 전 버프를 떼고 다시 건다(겹치지 않음). 스튜 = 추위 저항 +1 · 5분.
 - 하나 소모 → 퀘스트 `Food.Eaten` → 소유 클라이언트에 알림(「배탈이 났다!」).
-- **물약**(Q231 — 종류 `Potion`, 연금 솥 `AGrimCauldron` 에서 달인다): 같은 길로 마신다(`DrinkPotion`). HP 회복은 같은 생존 틱 GE 의 SetByCaller `Survival.Health` = 표의 `HealthRestore`(최대 HP 로 자름), 버프는 음식 버프와 같은 GE(겹치지 않고 바꿔 건다 — 체온 물약을 마시면 스튜의 추위 저항이 빠진다), `bCuresDisease` 면 `CureAllDiseases`(배탈 · 감기 · 열병). 쓰러져 있으면 마시지 못한다(일으키기는 아래 「쓰러짐」). 퀘스트 `Potion.Drunk`.
+- **물약**(Q231 — 종류 `Potion`, 연금 솥 `AGrimCauldron` 에서 달인다): 같은 길로 마신다(`DrinkPotion`). HP 회복은 같은 생존 틱 GE 의 SetByCaller `Survival.Health` = 표의 `HealthRestore`(최대 HP 로 자름), 버프는 음식 버프와 같은 GE(겹치지 않고 바꿔 건다 — 체온 물약을 마시면 스튜의 추위 저항이 빠진다. **한 칸 그대로**가 Q240 확정 2026-12-01 — 먹고 마시는 것만으로 다 챙기지 못하게 해 치유 · 정화 마법의 쓸모가 커지도록), `bCuresDisease` 면 `CureAllDiseases`(배탈 · 감기 · 열병). 쓰러져 있으면 마시지 못한다(일으키기는 아래 「쓰러짐」). 퀘스트 `Potion.Drunk`.
 
 ### 요리 (R16 — 불 자극)
 
@@ -187,7 +187,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 - `Health ≤ 0`(어트리뷰트 변화 · 틱) → `Status.Downed` `DownedSeconds`(60초), 진행 중 능력 취소, 이동 ×0.25, HP 회복 · 피해 멈춤. 남은 시간은 `GetDownedSecondsRemaining()`(복제).
 - 그 안에 `Revive()` → MaxHealth × 0.3 으로 일어난다. 지금은 콘솔 `grim.Survival.Revive` — 동료의 빛 마법 치료가 생기면 그쪽이 부른다.
-- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 `GameMode->FindPlayerStart`(처음 났던 PlayerStart — L_OpenBeta 는 4층 탑 방, [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
+- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 **탑 4층 방 가운데 무작위**(Q242 확정 2026-12-01 — 서버 `AGrimGameMode::ChooseRespawnStart`: 태그 `TowerRoom<번호>` PlayerStart 가운데 `[/Script/Grimoire.GrimSpawnSettings] RespawnRoomNumbers`(비면 모두 — 지금 1 ~ 8 모두 4층 견습 방)에 든 것을 고르게 하나. 사람이 서 있는 방도 후보다 — 캡슐이 밀어낸다. `bRandomRespawnRoom=False` 면 처음 깬 방(엔진 StartSpot). 탑 방이 없는 맵(L_Tower · 샌드박스)은 `FindPlayerStart` — [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. 로그 `[Server] 부활 자리: <컨트롤러> → <PlayerStart>(탑 방 n 무작위, 후보 방 n) at=<위치>`. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
 - 거점 핵 · 마법탑 부활 지점 고르기는 거점 시스템 뒤.
 
 ## 세이브
@@ -228,3 +228,5 @@ PlayerState 의 소유 로컬 플레이어 화면 왼쪽 위에 시각 · HP · 
 `Source/Grimoire/Survival/Tests/` — `Grimoire.Survival.Climate.Exposure` · `.Climate.Status` · `.BodyTemperature.Converge` · `.BodyTemperature.Exposure` · `.Hunger` · `.Fatigue` · `.Penalty` · `.Disease` · `.Sleep` · `.AttributeClamp` · `.Effects`(빈 월드 ASC 로 GE 확인).
 
 2인 헤드리스 확인: `Scripts/Survival/net_check_survival.ps1`(리슨 서버 + 클라이언트) — 호스트 침대 눕기 → 클라이언트 눕기로 전원 충족 → 밤 건너뜀, 클라이언트 저항 · 쓰러짐 · 일으킴, 호스트 사망 → 침대 옆 부활, 피곤함 패널티를 양쪽 덤프로 본다.
+
+침대 없는 부활 2인(Q242): `Scripts/Survival/net_check_respawn.ps1` — L_OpenBeta 에서 호스트 · 클라이언트가 번갈아 다섯 번씩 죽고, 서버 「부활 자리」 로그(방 번호 · 위치)와 양쪽 생존 덤프 위치를 벽시계로 맞춰 본다(시간표 시계는 견주지 않는다 — 서버는 클라이언트 컨트롤러가 생기면 맵 로드 전에 둘로 센다). 고르기 자동화는 `Grimoire.Core.Spawn.TowerRoom` · `.GameMode`.

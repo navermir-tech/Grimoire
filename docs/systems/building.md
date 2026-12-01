@@ -162,7 +162,7 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 
 - **약초**: 다가가 F(냄비와 같은 `InteractWithPot` · 거리 `PotInteractRadius`) — 레시피는 `Recipes.csv` 의 `Station=Cauldron`(회복 · 체온 · 해독 물약).
 - **물**: 솥에 물 마법(아쿠엘 — 물 자극)을 맞히면 솥의 속성 상태(`UGrimElementalStateComponent`, 재질 태그 없음 — 불은 안 붙는다)에 `State.Wet` 이 생기고(규칙표 `Water_Soak`), 세기가 `CauldronFillMinWet`(1) 이상이면 물이 찬다 = 달이기 `CauldronBrewsPerFill`(1)번 몫. 물을 따로 길어 오지 않는다 — 속성 상태 한 시스템으로 채운다. 물이 없으면 레시피가 맞고 불이 있어도 끓지 않고(진행 남음) 안내가 「물이 없다 — 아쿠엘(물 마법)로 솥을 채우자」.
-- **불 세기**: 냄비와 같다 — 솥 아래 반경 `PotHeatRadius`(150) 안 `State.Burning` 세기(모닥불 · 아궁이), 바람으로 키운 불(세기 3)은 두 배 빠르다(`ExtraCookRatePerIntensity`).
+- **불 세기**: 냄비와 같다 — 솥 아래 반경 `PotHeatRadius`(150) 안 `State.Burning` 세기(모닥불 · 아궁이), 바람으로 키운 불(세기 3)은 두 배 빠르다(`ExtraCookRatePerIntensity`). **오픈 베타는 속도만**(Q241 확정 2026-12-01) — 레시피의 「최소 불 세기」(`MinHeat` 열, 그보다 약한 불이면 끓지 않고 「더 센 불이 필요하다」)는 두 번째 물약 묶음 때 `FGrimRecipeRow` 에 더한다(지금 열 없음).
 - **완성**: 재료 · 물 한 번 몫이 사라지고(물을 다 쓰면 젖음도 지운다 — 다음 물 마법이 다시 「채움」으로 잡히게) 물약이 솥 앞(`OutputOffset` 90 cm)에 픽업으로 놓인다 → 넣은 사람들에게 `Alchemy.Completed`(넣을 때 `Alchemy.IngredientsAdded` — 튜토리얼의 `Cooking.*` 과 섞이지 않는다).
 - **콜리전**: 냄비와 달리 몸통이 막는다(`BlockAllDynamic`, 카메라만 통과) — 투사체 · 물줄기가 솥에 닿아야 젖는다. 그래서 아래 모닥불은 옆(낮은 각도)에서 불 마법으로 붙인다.
 - 연출(아트 전 임시): 지름 70 cm · 높이 45 cm 원통, 물만 차면 파랑, 약초가 들면 초록, 달이는 중 보라.

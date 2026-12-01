@@ -1,8 +1,8 @@
 # QA — 생존 · 밤낮 · 날씨
 
-[QA 절차](../dev/qa) · 스펙 [생존](../spec/survival) · [세계 · 환경](../spec/world), 설계 [생존](../systems/survival) · [환경 · 날씨](../systems/environment). 마지막 실행 **2026-11-30**(QA-SUR-004 · 049 ~ 056 — 브랜치 `claude/survival-tuning-3c9861`), 그 전 **2026-11-18**(QA-SUR-004 · 037 · 038 — 브랜치 `claude/align-decisions-1c6ee9`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
+[QA 절차](../dev/qa) · 스펙 [생존](../spec/survival) · [세계 · 환경](../spec/world), 설계 [생존](../systems/survival) · [환경 · 날씨](../systems/environment). 마지막 실행 **2026-12-01**(QA-SUR-057 · 058 — 브랜치 `claude/survival-tuning-3c9861`), 그 전 **2026-11-30**(QA-SUR-004 · 049 ~ 056), 그 전 **2026-11-18**(QA-SUR-004 · 037 · 038 — 브랜치 `claude/align-decisions-1c6ee9`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
 
-다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,survival,weather,items` · 깨는 음료 `Scripts\Survival\check_drinks.ps1` · 감기 · 열병 낫기 · 반지 · 붕대 `Scripts\Survival\check_sickness.ps1` · 지침 「MISS」 · 열병 화면 `Scripts\Survival\capture_tired_fever.ps1` · 화면 `Scripts\QA\shoot_qa.ps1` · 밤 화면 `Scripts\Environment\shoot_night.ps1 -Tag after`.
+다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,survival,weather,items` · 깨는 음료 `Scripts\Survival\check_drinks.ps1` · 감기 · 열병 낫기 · 반지 · 붕대 `Scripts\Survival\check_sickness.ps1` · 침대 없는 부활 2인 `Scripts\Survival\net_check_respawn.ps1` · 지침 「MISS」 · 열병 화면 `Scripts\Survival\capture_tired_fever.ps1` · 화면 `Scripts\QA\shoot_qa.ps1` · 밤 화면 `Scripts\Environment\shoot_night.ps1 -Tag after`.
 
 ## 생존 스탯 (R03 · R25 · R29)
 
@@ -118,6 +118,8 @@
 | QA-SUR-054 | Q202 | 새 재료 쓰임: 솜씨앗 → 붕대(HP +20, 「감았다」 알림) · 침낭(침대와 같은 잠자리, 더 약함), 들꽃잎 → 들꽃차(감기 · 열병 약) · 들풀 반지, 재 → 빈 밭에 심을 때 가방의 재 하나를 저절로 뿌림(재 없으면 그냥 심음, 이미 재 밭엔 안 씀) | ① `Grimoire.Answers2.Data` · `.Ash` | 통과 | ✅ 11-30 | 자동화 231/231 |
 | QA-SUR-055 | Q195 | 큰 구역(`Tier=Region`) 첫 진입 경험치 출처 `ZoneDiscovery` 100 < 기후 지역 250, 소구역은 없음 | ① `Grimoire.Answers2.Data`(ini) | 통과 | ✅ 11-30 — 주는 길(`ServerPoll` → `AwardDiscovery`)은 코드 읽기만 | 자동화 231/231 |
 | QA-SUR-056 | Q190 · Q163 · Q202 | 실제 게임(헤드리스 혼자, L_Tower): 감기 → 시험 저항으로 추위 모자람 3 → 낫는 시간 멈춤 → 정상 체온 20초 → 줄어듦 → 들꽃차 두 잔으로 나음, 들풀 반지를 끼면 `Regen=0.10`, 붕대 HP +20, 열병 → 해독 물약으로 바로 나음 | ④ `Scripts\Survival\check_sickness.ps1` | 끝 줄 `SICKCHECK_RESULT fail=0` | ✅ 11-30 | PASS 9 — 덤프 `Recover=298` → 추운 20초 뒤 298 → 정상 20초 뒤 275, 「낫는 시간 274 → 124초」, 「Bandage … HP 50.5 → 70.5」 |
+| QA-SUR-057 | Q242 | 침대 없는 부활 고르기: 탑 방 PlayerStart(태그 `TowerRoom<번호>`) 가운데 고르게 무작위(400번이면 여덟 방 모두), 후보 번호(`RespawnRoomNumbers`)만, 맵에 없는 번호 · 방 없음 → 없음, 같은 씨앗 = 같은 방. 게임 모드는 이름 없는 PlayerStart 를 부활 자리로 고르지 않고 탑 방 둘이 다 나온다, ini `bRandomRespawnRoom=True` | ① `Grimoire.Core.Spawn.TowerRoom` · `Grimoire.Core.Spawn.GameMode` | 통과 | ✅ 12-01 | 자동화 239/239 |
+| QA-SUR-058 | Q242 · R13 | 2인(L_OpenBeta, 침대에서 잔 적 없음): 호스트 · 클라이언트가 번갈아 다섯 번씩 죽으면 서버가 매번 4층 방 여덟 가운데 무작위로 고르고, 서버 · 클라이언트 덤프 모두 그 방 PlayerStart 에 선다 — 한 사람이 한 방에만 가지 않는다. 다른 사람이 서 있는 방에 나도 캡슐이 밀어낸다 | ④ `powershell -File Scripts\Survival\net_check_respawn.ps1` | 끝 줄 `RESPAWNCHECK_RESULT fail=0` | ✅ 12-01 | PASS 11 — 호스트 방 6 · 2 · 6 · 7 · 1, 클라이언트 방 1 · 4 · 3 · 5 · 2, 열 번 모두 양쪽 덤프 0 cm. 앞 회차(점검 스크립트 시계 비교를 고치기 전)에는 두 사람이 연달아 방 7 → 둘째가 84 cm 밀려 섰다 |
 
 ## 그림
 
