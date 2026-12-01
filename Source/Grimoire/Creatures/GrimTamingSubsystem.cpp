@@ -240,6 +240,11 @@ EGrimTamingResult UGrimTamingSubsystem::TryTame(const UGrimSpellDefinition* Spel
 	{
 		return EGrimTamingResult::Invalid;
 	}
+	// 묻힌 맨드레이크: 계약 볼트도 「맞음」이라 튀어나와 비명을 지른다(docs/spec/creature-behaviors — 굴림은 그대로).
+	if (Creature->IsBuried())
+	{
+		Creature->WakeFromBurrow(Caster->GetPawn());
+	}
 	if (!Species->bTameable || Creature->IsDead() || Taming->IsTamed())
 	{
 		const FVector At = Creature->GetActorLocation();

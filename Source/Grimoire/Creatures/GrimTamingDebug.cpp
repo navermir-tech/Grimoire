@@ -290,7 +290,7 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 		});
 	}
 
-	/** 서버: 원격 클라이언트 폰 앞(시선 방향) 거리에 그 종을 놓는다(탄 채 시전 표적) */
+	/** 서버: 원격 클라이언트 폰 앞(시선 방향) 거리에 그 종을 놓는다(탄 채 시전 표적). 앞이 맵 밖이면 다른 방향 · 가까운 거리로 다시 찾는다 */
 	void SpawnNearClientCommand(const TArray<FString>& Args)
 	{
 		const FName SpeciesId(Args.IsValidIndex(0) ? *Args[0] : TEXT("Jackalope"));
@@ -310,17 +310,60 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 				{
 					continue;
 				}
-				const FVector Forward = FRotator(0.f, PC->GetControlRotation().Yaw, 0.f).Vector();
-				const FVector Point = Pawn->GetActorLocation() + Forward * Distance;
-				FVector Ground = Point;
-				if (!UGrimEcosystemSubsystem::FindGround(World, Point, Ground))
+				// 시선 방향이 맵 가장자리를 향할 수 있다(탄 채 달린 끝 등) — 앞부터 좌우로 돌려 가며, 거리도 줄여 가며
+				// 바닥이 있고 폰에서 보이는(가리는 것 없는) 첫 자리를 쓴다. 보이는 자리가 없으면 바닥만 있는 첫 자리.
+				static const float YawOffsets[] = { 0.f, 45.f, -45.f, 90.f, -90.f, 135.f, -135.f, 180.f };
+				static const float DistanceScales[] = { 1.f, 0.6f };
+				const FVector From = Pawn->GetPawnViewLocation();
+				FCollisionQueryParams SightParams(SCENE_QUERY_STAT(GrimTamingSpawnNear), false, Pawn);
+				if (AActor* Mount = Pawn->GetAttachParentActor())
 				{
-					UE_LOG(LogGrimTaming, Warning, TEXT("[%s] Taming.SpawnNearClient: 바닥 없음(맵 밖) — 놓지 않는다"), NetModeName(World));
+					SightParams.AddIgnoredActor(Mount);
+				}
+				bool bFound = false;
+				bool bVisible = false;
+				FVector Ground = FVector::ZeroVector;
+				float UsedYaw = 0.f;
+				float UsedDistance = Distance;
+				for (const float Scale : DistanceScales)
+				{
+					for (const float YawOffset : YawOffsets)
+					{
+						const FVector Dir = FRotator(0.f, PC->GetControlRotation().Yaw + YawOffset, 0.f).Vector();
+						FVector Candidate;
+						if (!UGrimEcosystemSubsystem::FindGround(World, Pawn->GetActorLocation() + Dir * Distance * Scale, Candidate))
+						{
+							continue;
+						}
+						FHitResult Hit;
+						const bool bClear = !World->LineTraceSingleByChannel(Hit, From, Candidate + FVector(0.f, 0.f, 50.f), ECC_Visibility, SightParams);
+						if (!bFound || (bClear && !bVisible))
+						{
+							bFound = true;
+							bVisible = bClear;
+							Ground = Candidate;
+							UsedYaw = YawOffset;
+							UsedDistance = Distance * Scale;
+						}
+						if (bVisible)
+						{
+							break;
+						}
+					}
+					if (bVisible)
+					{
+						break;
+					}
+				}
+				if (!bFound)
+				{
+					UE_LOG(LogGrimTaming, Warning, TEXT("[%s] Taming.SpawnNearClient: 둘레 어디에도 바닥 없음(맵 밖) — 놓지 않는다"), NetModeName(World));
 					continue;
 				}
 				const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, FMath::Rand() + 1, UGrimCreatureSettings::Get()->Roll);
 				AGrimCreature::SpawnCreature(World, Species, Instance, Ground, 0.f);
-				UE_LOG(LogGrimTaming, Display, TEXT("[%s] Taming.SpawnNearClient %s 앞 %.0fcm"), NetModeName(World), *SpeciesId.ToString(), Distance);
+				UE_LOG(LogGrimTaming, Display, TEXT("[%s] Taming.SpawnNearClient %s 앞 %.0fcm (시선 %+.0f° · 보임 %d) pos=(%.0f,%.0f)"),
+					NetModeName(World), *SpeciesId.ToString(), UsedDistance, UsedYaw, bVisible ? 1 : 0, Ground.X, Ground.Y);
 			}
 		});
 	}

@@ -74,7 +74,7 @@
 | `Grim.Taming.Act <Follow\|Wait\|Mount\|Feed\|Release\|Dismount\|Name> [종 id\|*] [이름] [지연초]` | (로컬) 내 생물에게 행동 |
 | `Grim.Taming.Move <앞> <옆> <초> [지연초]` | (로컬) 이동 입력(탄 채 이동 시험) |
 | `Grim.Taming.Loyalty <사건\|Set> [값] [종 id\|*] [지연초]` | (서버) 충성도 사건(`Fed` · `Starved` …) 또는 값 |
-| `Grim.Taming.Place <종 id\|*> [거리cm] [지연초]` · `Grim.Taming.SpawnNearClient <종 id> [거리cm] [지연초]` | (서버) 원격 클라이언트를 야생 생물 앞에 · 원격 클라이언트 앞에 생물 |
+| `Grim.Taming.Place <종 id\|*> [거리cm] [지연초]` · `Grim.Taming.SpawnNearClient <종 id> [거리cm] [지연초]` | (서버) 원격 클라이언트를 야생 생물 앞에 · 원격 클라이언트 앞에 생물(앞이 맵 밖이면 좌우 · 뒤 · 가까운 거리로 다시 찾는다) |
 | `Grim.Taming.AfterJoin <플레이어 수> <초> <명령 …>` | 플레이어가 그 수만큼 모이고 몇 초 뒤 명령 |
 | `Grim.Taming.Dump [지연초]` | 이 프로세스에서 본 생물의 길들이기 상태 |
 | `Grim.Taming.ForceRoll <0~1>` | (콘솔 변수) 포획 굴림 고정. 0 = 늘 성공, 0.999 = 거의 늘 실패, 음수 = 끔 |

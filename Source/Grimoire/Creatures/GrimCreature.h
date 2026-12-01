@@ -160,6 +160,42 @@ public:
 	/** 서버: 서식 구역에서 떼어 낸다(길들임 — 개체군에서 빠졌다) */
 	void DetachFromHabitat() { Habitat = nullptr; }
 
+	// ── 종 행동(docs/spec/creature-behaviors — 구현 GrimCreatureBehavior.cpp) ──
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	bool IsBuried() const { return AIState == EGrimCreatureAIState::Buried; }
+
+	/** 서버: 튀어나오는 중인가(시간) */
+	bool IsEmergingServer() const;
+
+	/** 서버: 묻힌 생물(맨드레이크)을 깨운다 — 튀어나오며 비명, 깨운 이에게서 달아난다. 묻혀 있지 않으면 아무 일 없음 */
+	void WakeFromBurrow(AActor* By);
+
+	/** 서버: 다시 묻힌다(야생 · 묻힘 종만) */
+	void Rebury();
+
+	/** 서버: 기절 · 붙잡힘(비명 · 노래). 길게 걸린 쪽이 남는다 */
+	void StunCreature(float Seconds);
+	bool IsStunnedServer() const;
+
+	/** 서버: 노래하는 중 · 노래 쿨다운이 끝났나 */
+	bool IsSingingServer() const;
+	bool IsSongReady() const;
+
+	/** 서버: 홀림 노래 시작 — bGuard = 방범(둘레 적대 생물을 붙잡음), 아니면 둘레 플레이어 이끌림. 노래 종 · 쿨다운이 아니면 false */
+	bool StartSong(bool bGuard);
+
+	/** 서버: 울음(소리 · 고리만 — 경고 · 알림) */
+	void Cry();
+
+	/** 시험 · 덤프: 마지막 비명 · 노래가 건 플레이어 · 생물 수, 울음 수 */
+	int32 GetLastSoundHits() const { return LastSoundHits; }
+	int32 GetCryCount() const { return CryCount; }
+
+	/** 물 밖 공중 유영 종(세이렌)인가 */
+	bool IsHoverSpecies() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -176,6 +212,9 @@ protected:
 
 	UFUNCTION()
 	void OnRep_Death();
+
+	UFUNCTION()
+	void OnRep_CryCount();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UGrimAbilitySystemComponent> AbilitySystem;
@@ -218,6 +257,22 @@ private:
 	void TickBurning();
 	void TickSeedSpread();
 
+	// 종 행동(GrimCreatureBehavior.cpp)
+	void InitBehaviorServer();
+	void InitBehaviorLocal();
+	void ScreamNow();
+	void FinishEmerge();
+	void FinishSong();
+	void CancelSong();
+	int32 ApplySoundToPlayers(TSubclassOf<class UGameplayEffect> EffectClass, float Radius, float Seconds, float WetScale, float MoveScale);
+	int32 StunCreaturesAround(float Radius, float Seconds, bool bOnlyHostile);
+	void TickHoverServer(float DeltaSeconds);
+	void TickBehaviorVisual(float DeltaSeconds);
+	void TickLurePull();
+	void HandleLocalStateFX(EGrimCreatureAIState OldState, EGrimCreatureAIState NewState);
+	void PlaySoundFX(int32 Kind, bool bWithSound = true) const;
+	void UpdateBehaviorTick();
+
 	UPROPERTY(ReplicatedUsing = OnRep_Instance)
 	TObjectPtr<UGrimCreatureSpecies> Species;
 
@@ -229,6 +284,10 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_ShadowHidden)
 	bool bShadowHidden = false;
+
+	/** 울음 수(복제 — 바뀌면 각 기기가 울음 소리 · 고리를 낸다) */
+	UPROPERTY(ReplicatedUsing = OnRep_CryCount)
+	uint8 CryCount = 0;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Death)
 	FGrimCreatureDeath Death;
@@ -267,4 +326,24 @@ private:
 	FTimerHandle BurnTimer;
 	FTimerHandle SeedTimer;
 	FDelegateHandle HealthChangedHandle;
+
+	// 종 행동 — 서버
+	double EmergeEndTime = -1.0;
+	double StunnedUntil = -1.0;
+	double SongEndTime = -1.0;
+	double SongCooldownUntil = 0.0;
+	bool bSongGuard = false;
+	int32 LastSoundHits = 0;
+	FTimerHandle EmergeTimer;
+	FTimerHandle SongTimer;
+
+	// 종 행동 — 겉모습(각 기기)
+	EGrimCreatureAIState LastFXState = EGrimCreatureAIState::Idle;
+	FVector PoseRelativeLocation = FVector::ZeroVector;
+	float BuriedSinkDepth = 0.f;
+	double EmergeVisualStart = -1.0;
+	double NextSongRingTime = 0.0;
+	TArray<FVector> BodyPartBaseLocations;
+	float TailLength = 0.f;
+	uint8 LastSeenCryCount = 0;
 };

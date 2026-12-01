@@ -275,7 +275,9 @@ void UGrimCreatureMenuWidget::RefreshInfo()
 	DetailText->SetText(FText::FromString(FString::Printf(TEXT("%s · %s%s · 성격 %s · 체력 %.0f/%.0f · %s%s"),
 		Instance.Sex == EGrimCreatureSex::Male ? TEXT("수") : TEXT("암"), Instance.bGiant ? TEXT("거대 · ") : TEXT(""),
 		Instance.bMutant ? TEXT("돌연변이") : TEXT("보통 색"), *PersonalityName, Target->GetHealth(), Target->GetMaxHealth(),
-		*GrimCreatureMenuLocal::CommandName(Taming->GetCommand()), Taming->IsKnockedOut() ? TEXT(" · 쓰러짐") : TEXT(""))));
+		*GrimCreatureMenuLocal::CommandName(Taming->GetCommand()), Taming->IsKnockedOut() ? TEXT(" · 쓰러짐") : TEXT(""))
+		// 일 적성(맨드레이크 손재주 · 세이렌 방범 — 작업 보드는 M5)
+		+ (Species && !Species->WorkTags.IsEmpty() ? FString::Printf(TEXT(" · 일: %s"), *GrimCreatureMath::DescribeWorkTags(Species->WorkTags)) : FString())));
 
 	const FGrimLoyaltyStageTuning* Stage = Settings->FindStage(Taming->GetStage());
 	LoyaltyText->SetText(FText::FromString(FString::Printf(TEXT("충성도 %.0f / 100 — %s"), Taming->GetLoyalty(), Stage ? *Stage->DisplayName : TEXT(""))));
