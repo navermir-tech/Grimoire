@@ -124,7 +124,10 @@ for L in prof["legs"].values():
     pc = [col[n] for n in c[L["foot"]:] if n in col]
     toe_p = heads[c[L["toe"]]] if L["toe"] < len(c) else np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)  # 게: 발끝 = 끝 마디 꼬리
     zb, za = toe_p[2], heads[c[L["foot"]]][2]
-    paw.append((pc, zb + 0.35 * (za - zb)))
+    top = zb + 0.35 * (za - zb)
+    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행: 발바닥 전체(blender_rig_weights.py 와 같은 규칙)
+        top = zb + 0.6 * (za - zb)  # 뒤꿈치 아래까지만(blender_rig_weights.py 와 같음)
+    paw.append((pc, top))
 leg_bones = [col[n] for L in prof["legs"].values() for n in L["chain"] if n in col]
 
 

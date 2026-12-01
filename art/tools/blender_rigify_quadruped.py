@@ -1,7 +1,7 @@
 """블렌더 Rigify 네발 공용 뼈대(늑대 메타리그 이름 31)를 생물 메시에 맞춰 붙인다 — Q253 ③ · 기준 docs/art/rigging-guide.md 「뼈」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb>
-        [면 25000] [--foot digi|plant|ungu] [--debug <그림.png>]
+        [면 25000] [--foot digi|plant|ungu] [--tail-min-z 0.3] [--debug <그림.png>]
 
 1. 메시를 합치고 면을 줄인 뒤 같은 자리 정점을 붙인다(Tripo 는 UV 이음마다 정점이 갈라져 뼈 열이 빈다).
 2. 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨뼈/허벅지 · 정강이 · 발 · 발가락)만 남기고 맨 위에 root.
@@ -258,6 +258,11 @@ B = N.lerp(skull, 0.55)
 nose_end = skull.lerp(nose, 0.75)
 # 꼬리: 골반 뒤 정점을 P0 에서의 거리 사분위로
 tailv = V[V[:, 1] > P0.y + 0.02 * body]
+TAIL_MIN_Z = float(opt("--tail-min-z", "0.3" if FOOT == "plant" else "0"))
+if TAIL_MIN_Z > 0:
+    # 짧은 꼬리 몸(곰 · 거북 — 발바닥 보행): 골반 뒤 정점 전부를 꼬리로 잡으면 엉덩이 털 치마 · 뒷다리 뒤쪽까지 땅으로 끌려 내려간다
+    # (2026-12-02 오초 — 꼬리 끝이 땅 0.09 m) → 몸 가운데 줄(엉덩이 반폭 0.6 배 안) · 골반 높이 TAIL_MIN_Z 배 위만
+    tailv = tailv[(np.abs(tailv[:, 0] - cx) < 0.6 * LEGX) & (tailv[:, 2] > z0 + TAIL_MIN_Z * (P0.z - z0))]
 if len(tailv) > 40:
     d = np.linalg.norm(tailv - np.array(P0), axis=1)
     qs = np.quantile(d, [0.25, 0.5, 0.75, 0.97])
