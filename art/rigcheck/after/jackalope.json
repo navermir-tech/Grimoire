@@ -2,79 +2,79 @@
  "name": "jackalope",
  "source": "art/creatures/jackalope/rig/SK_Jackalope_set.glb",
  "profile": "tripo5",
- "height_m": 0.5500001407318251,
- "ground_z": -1.2881089617167163e-07,
+ "height_m": 0.5500000883160467,
+ "ground_z": 4.2814171763438935e-08,
  "weights": {
-  "vertices": 21105,
+  "vertices": 21111,
   "empty": 0,
   "unnormalized": 0,
   "max_influences": 4,
   "over4": 0,
   "over8": 0,
-  "leg_bleed": 0
+  "leg_bleed": 399
  },
  "pivots": [
   {
    "joint": "어깨.L",
-   "radius_mm": 31.531610409777677,
-   "pivot_off_mm": 12.256394138621364,
-   "pivot_off": 0.38870181317541463,
-   "seam_off_mm": -5.215989449396088,
-   "seam_off": 0.10376258939504623,
+   "radius_mm": 31.56690902038548,
+   "pivot_off_mm": 14.153936345724066,
+   "pivot_off": 0.4483789127590429,
+   "seam_off_mm": -5.346750399523086,
+   "seam_off": 0.10636371374130249,
    "bad": false
   },
   {
    "joint": "팔꿈치.L",
-   "radius_mm": 20.907049167147946,
-   "pivot_off_mm": 10.05699815235576,
-   "pivot_off": 0.48103384040243763,
-   "seam_off_mm": -4.921372324661083,
-   "seam_off": 0.05449121072888374,
+   "radius_mm": 20.658987751953156,
+   "pivot_off_mm": 7.658037623205447,
+   "pivot_off": 0.3706879405299727,
+   "seam_off_mm": 5.942923849844818,
+   "seam_off": 0.06580223143100739,
    "bad": false
   },
   {
    "joint": "앞발목.L",
-   "radius_mm": 13.853946350513127,
-   "pivot_off_mm": 12.976514799783066,
-   "pivot_off": 0.9366655876578039,
-   "seam_off_mm": -2.0926111718637226,
-   "seam_off": 0.10316174477338791,
-   "bad": false
+   "radius_mm": 10.233245616019794,
+   "pivot_off_mm": 16.69164876418328,
+   "pivot_off": 1.6311197239371527,
+   "seam_off_mm": -3.2128388632680993,
+   "seam_off": 0.1583871990442276,
+   "bad": true
   },
   {
    "joint": "무릎.L",
-   "radius_mm": 21.32165098363332,
-   "pivot_off_mm": 31.178473317803185,
-   "pivot_off": 1.4622917025391724,
-   "seam_off_mm": -6.671984187572044,
-   "seam_off": 0.07887822389602661,
+   "radius_mm": 21.858231592591594,
+   "pivot_off_mm": 22.014854897295937,
+   "pivot_off": 1.0071654151911094,
+   "seam_off_mm": -5.858248280521082,
+   "seam_off": 0.06925798952579498,
    "bad": false
   },
   {
    "joint": "뒷발목.L",
-   "radius_mm": 19.831517915693514,
-   "pivot_off_mm": 2.2502442435243775,
-   "pivot_off": 0.11346807909966714,
-   "seam_off_mm": -5.9272502065386465,
-   "seam_off": 0.08282285928726196,
+   "radius_mm": 19.831506459496993,
+   "pivot_off_mm": 2.250283181268375,
+   "pivot_off": 0.11347010807596769,
+   "seam_off_mm": -3.7178709368003546,
+   "seam_off": 0.051950689405202866,
    "bad": false
   },
   {
    "joint": "어깨.R",
-   "radius_mm": 31.59426269854751,
-   "pivot_off_mm": 14.169294833432492,
-   "pivot_off": 0.4484768316522196,
-   "seam_off_mm": -5.7972473290015145,
-   "seam_off": 0.11771779507398605,
+   "radius_mm": 33.7073408777937,
+   "pivot_off_mm": 13.020621225083115,
+   "pivot_off": 0.3862844379296934,
+   "seam_off_mm": -4.5684384329552445,
+   "seam_off": 0.09276585280895233,
    "bad": false
   },
   {
    "joint": "팔꿈치.R",
-   "radius_mm": 19.788344799026298,
-   "pivot_off_mm": 11.674617146980426,
-   "pivot_off": 0.5899744150180203,
-   "seam_off_mm": -8.458081504309101,
-   "seam_off": 0.09351219236850739,
+   "radius_mm": 20.27172596853855,
+   "pivot_off_mm": 9.633095198514193,
+   "pivot_off": 0.475198570337061,
+   "seam_off_mm": 5.5517262314230855,
+   "seam_off": 0.061379674822092056,
    "bad": false
   },
   {
@@ -84,81 +84,77 @@
   },
   {
    "joint": "무릎.R",
-   "radius_mm": 19.841178019095032,
-   "pivot_off_mm": 25.255405789751908,
-   "pivot_off": 1.272878342477763,
-   "seam_off_mm": -17.483277540163296,
-   "seam_off": 0.20669279992580414,
+   "radius_mm": 20.444830765940633,
+   "pivot_off_mm": 24.541308783434545,
+   "pivot_off": 1.2003674212025417,
+   "seam_off_mm": -13.060849817340216,
+   "seam_off": 0.15440945327281952,
    "bad": false
   },
   {
    "joint": "뒷발목.R",
-   "radius_mm": 3.827901093269535,
-   "pivot_off_mm": 23.429000277948727,
-   "pivot_off": 6.120586636667056,
-   "seam_off_mm": NaN,
-   "seam_off": NaN,
-   "bad": true
+   "n": 0,
+   "note": "단면 정점 부족"
   }
  ],
  "rom": {
   "어깨.L": {
-   "p99": 1.7830204206129892,
-   "max_mm": 12.22010406417334,
+   "p99": 1.573631889856456,
+   "max_mm": 19.249391131295404,
    "tear": 0,
    "bad": true
   },
   "팔꿈치.L": {
-   "p99": 1.1800984770343563,
-   "max_mm": 2.8093776937723365,
+   "p99": 1.1062055022841775,
+   "max_mm": 2.689106589105682,
    "tear": 0,
    "bad": false
   },
   "앞발목.L": {
-   "p99": 1.2185439505940896,
-   "max_mm": 3.9941086759497266,
+   "p99": 1.2196232345668816,
+   "max_mm": 4.904749845123981,
    "tear": 0,
    "bad": false
   },
   "무릎.L": {
-   "p99": 1.344136138673364,
-   "max_mm": 8.735452860084582,
+   "p99": 1.3495997823902222,
+   "max_mm": 8.653023917995649,
    "tear": 0,
    "bad": false
   },
   "뒷발목.L": {
-   "p99": 1.1610066835304125,
-   "max_mm": 2.9279288216760047,
+   "p99": 1.1797328394895674,
+   "max_mm": 3.8558648471494776,
    "tear": 0,
    "bad": false
   },
   "어깨.R": {
-   "p99": 1.8094176231736279,
-   "max_mm": 11.884438632744788,
+   "p99": 1.6318738930493737,
+   "max_mm": 26.577755362430633,
    "tear": 0,
    "bad": true
   },
   "팔꿈치.R": {
-   "p99": 1.197553127712287,
-   "max_mm": 2.1879385670926372,
+   "p99": 1.0839068853989366,
+   "max_mm": 1.8279386256467283,
    "tear": 0,
    "bad": false
   },
   "앞발목.R": {
-   "p99": 1.1883372110687929,
-   "max_mm": 8.122735888267655,
+   "p99": 1.3409324383619914,
+   "max_mm": 8.34612251528246,
    "tear": 0,
    "bad": false
   },
   "무릎.R": {
-   "p99": 1.330278625008541,
-   "max_mm": 28.205505100607684,
-   "tear": 1,
+   "p99": 1.6851257504548172,
+   "max_mm": 26.4774467053935,
+   "tear": 0,
    "bad": true
   },
   "뒷발목.R": {
-   "p99": 1.6949892647147702,
-   "max_mm": 17.29839947851596,
+   "p99": 1.6182143253972132,
+   "max_mm": 18.117926060315998,
    "tear": 0,
    "bad": true
   }
@@ -194,14 +190,14 @@
    "seconds": 1.0,
    "keyed_loc": [],
    "keyed_scale": [],
-   "seg_max": 4.701620858194033e-06,
+   "seg_max": 8.58595503472337e-06,
    "seg_where": "f4 tripo::1_Right_Limb_1 → tripo::1_Right_Limb_2",
-   "scale_max": 2.6285648345947266e-05,
-   "scale_where": "f5 bone_42",
-   "tear": 4,
-   "tear_where": "f9 bone_36 · bone_36 (4.7 배 · 21 mm)",
-   "p999": 2.4448589470794078,
-   "leg_p999": 2.447192652568287,
+   "scale_max": 3.910064697265625e-05,
+   "scale_where": "f24 bone_42",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.70031003505138,
+   "leg_p999": 1.8336499103672725,
    "memb_p999": 0.0,
    "reverse": [],
    "bend_range": {
@@ -246,39 +242,16 @@
      -58.5
     ]
    },
-   "sink_mm": 0.0015717841250761921,
-   "sink_frame": 11,
+   "sink_mm": 0.0056306527386254515,
+   "sink_frame": 14,
    "float_mm": null,
-   "slide_cm": 0.9414980123880817,
+   "slide_cm": 0.9415100053422659,
    "slide_where": "FL f0–14",
    "ground_speed": 0.0,
    "seam_mm": 0.0,
    "slide_limit_cm": 2.0,
-   "bad_frames": [
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22,
-    23,
-    24
-   ],
-   "fail": [
-    "다리 늘어남",
-    "찢어짐"
-   ]
+   "bad_frames": [],
+   "fail": []
   },
   {
    "action": "hop",
@@ -286,14 +259,14 @@
    "seconds": 0.25,
    "keyed_loc": [],
    "keyed_scale": [],
-   "seg_max": 5.095570742019717e-06,
-   "seg_where": "f4 tripo::1_Right_Limb_2 → tripo::1_Right_Limb_3",
-   "scale_max": 2.6166439056396484e-05,
-   "scale_where": "f3 bone_42",
-   "tear": 3,
-   "tear_where": "f4 bone_36 · bone_36 (4.2 배 · 18 mm)",
-   "p999": 2.7058501712592626,
-   "leg_p999": 2.8050438633255763,
+   "seg_max": 9.032844455525435e-06,
+   "seg_where": "f1 tripo::1_Right_Limb_1 → tripo::1_Right_Limb_2",
+   "scale_max": 3.892183303833008e-05,
+   "scale_where": "f4 bone_42",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.7000689881037399,
+   "leg_p999": 1.8113970868785159,
    "memb_p999": 0.0,
    "reverse": [],
    "bend_range": {
@@ -340,24 +313,14 @@
    },
    "sink_mm": 0.0,
    "sink_frame": null,
-   "float_mm": 0.17532071635625926,
-   "slide_cm": 0.05014183547151097,
+   "float_mm": 0.16647874185320008,
+   "slide_cm": 0.05015759851176576,
    "slide_where": "BL f0–1",
    "ground_speed": 220.00000000000003,
    "seam_mm": 0.0,
    "slide_limit_cm": 2.0,
-   "bad_frames": [
-    0,
-    1,
-    3,
-    4,
-    5,
-    6
-   ],
-   "fail": [
-    "다리 늘어남",
-    "찢어짐"
-   ]
+   "bad_frames": [],
+   "fail": []
   },
   {
    "action": "hopfast",
@@ -365,14 +328,14 @@
    "seconds": 0.25,
    "keyed_loc": [],
    "keyed_scale": [],
-   "seg_max": 5.697210001098796e-06,
-   "seg_where": "f4 tripo::1_Right_Limb_2 → tripo::1_Right_Limb_3",
-   "scale_max": 2.6106834411621094e-05,
-   "scale_where": "f3 bone_42",
-   "tear": 16,
-   "tear_where": "f4 bone_36 · bone_36 (5.0 배 · 23 mm)",
-   "p999": 3.3592078112122494,
-   "leg_p999": 3.365458374559346,
+   "seg_max": 8.778771678041863e-06,
+   "seg_where": "f2 tripo::1_Right_Limb_1 → tripo::1_Right_Limb_2",
+   "scale_max": 3.898143768310547e-05,
+   "scale_where": "f1 bone_42",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.977662490971027,
+   "leg_p999": 2.0394781267540107,
    "memb_p999": 0.0,
    "reverse": [],
    "bend_range": {
@@ -419,24 +382,17 @@
    },
    "sink_mm": 0.0,
    "sink_frame": null,
-   "float_mm": 0.5720200689012245,
+   "float_mm": 0.5717849392752328,
    "slide_cm": 0.0,
    "slide_where": "",
    "ground_speed": 650.0,
    "seam_mm": 0.0,
    "slide_limit_cm": 2.0,
    "bad_frames": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6
+    5
    ],
    "fail": [
-    "다리 늘어남",
-    "찢어짐"
+    "다리 늘어남"
    ]
   },
   {
@@ -445,14 +401,14 @@
    "seconds": 2.0,
    "keyed_loc": [],
    "keyed_scale": [],
-   "seg_max": 3.918252845513948e-06,
-   "seg_where": "f35 tripo::1_Right_Limb_1 → tripo::1_Right_Limb_2",
-   "scale_max": 2.6226043701171875e-05,
+   "seg_max": 7.346468710478504e-06,
+   "seg_where": "f30 tripo::1_Right_Limb_1 → tripo::1_Right_Limb_2",
+   "scale_max": 3.904104232788086e-05,
    "scale_where": "f0 bone_42",
    "tear": 0,
    "tear_where": "",
-   "p999": 1.1501057800778047,
-   "leg_p999": 1.1071777515259769,
+   "p999": 1.103953602579042,
+   "leg_p999": 1.0785447545782618,
    "memb_p999": 0.0,
    "reverse": [],
    "bend_range": {
@@ -500,7 +456,7 @@
    "sink_mm": 0.0,
    "sink_frame": null,
    "float_mm": null,
-   "slide_cm": 0.0036277057920833253,
+   "slide_cm": 0.0036264635926389135,
    "slide_where": "BL f0–48",
    "ground_speed": 0.0,
    "seam_mm": 0.0,
@@ -514,14 +470,14 @@
    "seconds": 0.625,
    "keyed_loc": [],
    "keyed_scale": [],
-   "seg_max": 5.445456488173406e-06,
-   "seg_where": "f5 tripo::1_Right_Limb_2 → tripo::1_Right_Limb_3",
-   "scale_max": 2.6166439056396484e-05,
-   "scale_where": "f0 bone_42",
-   "tear": 1,
-   "tear_where": "f3 bone_36 · bone_36 (3.6 배 · 15 mm)",
-   "p999": 2.2968745498474665,
-   "leg_p999": 2.426968030370168,
+   "seg_max": 9.123976788316668e-06,
+   "seg_where": "f3 tripo::1_Right_Limb_1 → tripo::1_Right_Limb_2",
+   "scale_max": 3.904104232788086e-05,
+   "scale_where": "f2 bone_42",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.5973180166447543,
+   "leg_p999": 1.7033214291399772,
    "memb_p999": 0.0,
    "reverse": [],
    "bend_range": {
@@ -568,28 +524,14 @@
    },
    "sink_mm": 0.0,
    "sink_frame": null,
-   "float_mm": 0.11190256355596374,
-   "slide_cm": 0.0796524735225563,
+   "float_mm": 0.10680047240776959,
+   "slide_cm": 0.07766471693131424,
    "slide_where": "BR f0–2",
    "ground_speed": 32.0,
    "seam_mm": 0.0,
    "slide_limit_cm": 2.0,
-   "bad_frames": [
-    0,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    14,
-    15
-   ],
-   "fail": [
-    "다리 늘어남",
-    "찢어짐"
-   ]
+   "bad_frames": [],
+   "fail": []
   }
  ]
 }
