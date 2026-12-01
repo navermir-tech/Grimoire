@@ -26,7 +26,7 @@ _MID = dict(height=8.5, spread=1.9, limbs=3, split=0.36, limb_angle=(48, 70), dr
 _SMALL = dict(height=6.0, spread=2.1, limbs=3, split=0.42, limb_angle=(45, 68), droop=0.0, gnarl=0.9, trunk_r=0.3, lean=0.12, masses=3, cards=180, roots=5, mass_scale=0.85, mass_flat=(0.6, 0.8))
 # 사과나무(Q282 — 마탑 근처 2~3 그루, 공격 채집 D33 의 몸): 낮게 갈라진 둥근 갓, 잎이 작고, 열매(fruit)는 따로 메시 — D33 의 「덧붙은 메시」(열매가 빠지면 숨는다)
 _APPLE = dict(height=5.0, spread=2.0, limbs=4, split=0.3, limb_angle=(48, 70), droop=0.25, gnarl=0.85, trunk_r=0.2, lean=0.1, masses=4, cards=210, roots=3, mass_scale=0.95, mass_flat=(0.75, 0.95),
-              leaf=0.75, tip_out=2.6, fruit=42, fruit_r=(0.11, 0.14))
+              leaf=0.75, tip_out=2.6, cap=True, fruit=42, fruit_r=(0.11, 0.14))
 _BUSH = dict(height=2.6, spread=1.4, limbs=5, split=0.05, limb_angle=(30, 60), droop=0.0, gnarl=0.5, trunk_r=0.12, lean=0.0, masses=3, cards=170, roots=0, mass_scale=1.0, mass_flat=(0.6, 0.8))
 # 종 넷 × 변형(시드 · 키 · 덩이 수를 흔든다 — 이웃에 같은 나무가 서지 않게 배치 스크립트가 고른다). 「A · B · C」는 첫 표본(호환)
 SPECIES = {
@@ -192,6 +192,15 @@ def build(name, sp):
         rz = max(0.8, min(rx, ry) * rng.uniform(*sp["mass_flat"]))        # 위가 둥글고 밑이 평평한 구름
         c.z = max(c.z, fork.z + rz * 0.85 + 0.3)                       # 덩이가 첫 갈래보다 낮게 처져 땅에 닿지 않게(Big3 · Mid1 첫 판)
         masses.append((c, Vector((rx, ry, rz)), len(g)))
+    if sp.get("cap"):
+        # 꼭대기 덩이(사과나무 — 메인 지적 「수관 윗면이 칼로 자른 듯 평평」): 덩이들 무게 가운데 위에 둥근 덩이 하나. 난수를 쓰지 않는다(다른 종 그대로)
+        tot = sum(n for _, _, n in masses)
+        cx = sum(c.x * n for c, _, n in masses) / tot
+        cy = sum(c.y * n for c, _, n in masses) / tot
+        rr = sum(max(r.x, r.y) * n for _, r, n in masses) / tot
+        top = max(c.z + r.z for c, r, _ in masses)
+        rc = Vector((rr * 0.8, rr * 0.8, rr * 0.62))
+        masses.append((Vector((cx, cy, top - rc.z * 0.3)), rc, max(1, int(tot * 0.35))))
     zlo = min(c.z - r.z for c, r, _ in masses)
     zhi = max(c.z + r.z for c, r, _ in masses)
     total = sum(n for _, _, n in masses)

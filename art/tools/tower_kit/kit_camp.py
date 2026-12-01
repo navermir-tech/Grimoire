@@ -10,7 +10,7 @@ import math
 
 from mathutils import Vector
 
-from kit_common import Kit, T, R, S, box, cylinder, stone_block
+from kit_common import Kit, T, R, S, box, cylinder, ico, stone_block, torus
 
 CANVAS = [(0.3, 0.25, 0.18), (0.26, 0.22, 0.16), (0.29, 0.24, 0.17)]     # 바랜 범포(정점 색 — 0.74 · 0.64 · 0.47 과 0.5 · 0.42 · 0.3 은 햇빛에 하얗게 날렸다)
 
@@ -196,8 +196,35 @@ def build_dry_tuft():
     return kit.build()
 
 
+def build_waystone():
+    """길 표지 기둥(2026-12-01 — 메인 지적 「회색 기둥 위 노란 덩이」): 레벨 디자인 그레이박스 Waystone_NN(육면체 기둥 · 갓 · 놋쇠 고리 원기둥 · 공)을 바꾼다.
+    원점 = 땅. 높이 약 2.9 m — 그레이박스와 같은 키 · 자리(충돌은 숨긴 그레이박스가 맡는다).
+    깎은 돌 세 단(위로 갈수록 좁게) + 갓돌 + 놋쇠 고리에 걸린 푸른 룬 구슬(탑의 마법 — 아트 방향 Fantasy), 기둥 면에 길 표시 홈."""
+    kit = Kit("SM_Camp_Waystone")
+    rng = kit.rng
+    z = -0.3
+    for k, (sx, sy, h) in enumerate(((0.72, 0.6, 0.85), (0.62, 0.52, 0.8), (0.54, 0.46, 0.75))):
+        kit.add(stone_block(sx, sy, h, rng, bevel=0.05), T(rng.uniform(-0.015, 0.015), rng.uniform(-0.015, 0.015), z + h / 2) @ R(rng.uniform(-3, 3)), "Stone")
+        z += h
+    kit.add(stone_block(0.86, 0.74, 0.2, rng, bevel=0.05), T(0, 0, z + 0.1), "Stone")                   # 갓돌
+    kit.add(stone_block(0.3, 0.3, 0.16, rng, bevel=0.03), T(0, 0, z + 0.28), "StoneDark")              # 목
+    top = z + 0.36
+    # 놋쇠 고리(세운 원) + 받침 두 갈래
+    kit.add(torus(0.26, 0.03, segments=40, sides=8), T(0, 0, top + 0.3) @ R(0, 90), "Brass")
+    for side in (-1, 1):
+        kit.add(cylinder(0.022, 0.2, segments=8), T(0, side * 0.2, top) @ R(0, -side * 25), "Brass")
+    kit.add(ico(0.13, subdiv=2), T(0, 0, top + 0.3), "RuneBlue")                                        # 룬 구슬
+    # 길 표시 홈: 앞뒤 면에 화살 · 획(짙은 돌)
+    for face in (1, -1):
+        y = face * 0.262                                                   # 가운데 단(폭 0.52 m) 면 바로 밖
+        kit.add(box(0.05, 0.02, 0.32), T(0, y, 0.95), "StoneDark")
+        kit.add(box(0.2, 0.02, 0.05), T(0.06, y, 1.06) @ R(0, 0, 35), "StoneDark")
+        kit.add(box(0.2, 0.02, 0.05), T(-0.06, y, 1.06) @ R(0, 0, -35), "StoneDark")
+    return kit.build()
+
+
 def build_all():
-    out = []
+    out = [build_waystone()]
     for s in (0, 1, 2):
         out += [o for o in build_tent(s) if o]
     out += [build_crate(0), build_crate(1), build_bedroll(), build_log_seat(0), build_log_seat(1), build_drying_rack(), build_planter(), build_dry_tuft()]
