@@ -6,6 +6,7 @@
 - 결과: <결과 폴더>/front.png · left.png · back.png · right.png. left = 머리가 그림 왼쪽(시트의 「왼쪽 옆」).
 - --yaw: 모델의 정면이 카메라를 보지 않으면 돌릴 각도(도). glTF 를 블렌더로 들이면 보통 정면이 -Y 쪽이다.
 - 면이 수백만이어도 읽기만 하므로 줄이지 않는다.
+- 가까이(얼굴 등): --center x,y,z --ortho <m> --angles front:0,q30:30 — 그 점을 가운데로, 화면 폭 <m>, 이름:각도(도) 목록.
 """
 import math
 import os
@@ -20,6 +21,9 @@ if len(argv) < 2:
 SRC, OUT = os.path.abspath(argv[0]), os.path.abspath(argv[1])
 SIZE = int(argv[argv.index("--size") + 1]) if "--size" in argv else 768
 YAW = float(argv[argv.index("--yaw") + 1]) if "--yaw" in argv else 0.0
+CENTER = [float(v) for v in argv[argv.index("--center") + 1].split(",")] if "--center" in argv else None
+ORTHO = float(argv[argv.index("--ortho") + 1]) if "--ortho" in argv else None
+ANGLES = dict((a.split(":")[0], float(a.split(":")[1])) for a in argv[argv.index("--angles") + 1].split(",")) if "--angles" in argv else None
 os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -54,7 +58,9 @@ scene.collection.objects.link(sun)
 
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
 cam.data.type = "ORTHO"
-cam.data.ortho_scale = span * 1.15
+cam.data.ortho_scale = ORTHO or span * 1.15
+if CENTER:
+    center = Vector(CENTER)
 scene.collection.objects.link(cam)
 scene.camera = cam
 
@@ -65,7 +71,7 @@ scene.render.image_settings.color_mode = "RGBA"
 
 dist = span * 3
 # 정면 = 모델이 카메라를 봄. glTF 정면(+Z) → 블렌더 -Y. 카메라를 -Y 쪽에 두고 +Y 를 보게.
-views = {"front": 0, "left": 90, "back": 180, "right": -90}
+views = ANGLES or {"front": 0, "left": 90, "back": 180, "right": -90}
 for name, deg in views.items():
     a = math.radians(deg + YAW)
     # 카메라 위치: 정면은 (0, -dist). left(머리가 그림 왼쪽) = 생물의 왼쪽 옆구리를 봄.
