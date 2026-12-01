@@ -1,4 +1,4 @@
-"""게 · 갑각류 공용 뼈대(카르키노스 — 걷는 다리 8 + 집게 2) — docs/art/rigging-guide.md 「게(갑각류)」.
+"""게 · 갑각류 공용 뼈대(카르키노스 — 걷는 다리 8 + 집게 2) — docs/art/rigging-guide.md 「게(갑각류) 공용 뼈대」(#crab).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rig_crab.py -- <메시.glb> <결과.glb>
         --hints <fit_hints.json> [면 25000] [--debug <뼈자리.png>]

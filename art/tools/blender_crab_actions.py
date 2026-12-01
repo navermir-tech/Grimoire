@@ -1,7 +1,7 @@
-"""게 공용 동작 — 가만히 · 옆걸음 · 집게 치기 · 죽기(docs/art/rigging-guide.md 「게(갑각류)」).
+"""게 공용 동작 — 가만히 · 옆걸음 · 집게 치기 · 죽기(docs/art/rigging-guide.md 「게(갑각류) 공용 뼈대」(#crab)).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_crab_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,attack,death] [--walk-speed <cm/s>] [--fps 24]
+        [--actions idle,walk,attack,death] [--walk-speed <cm/s>] [--claw-raise 20] [--death-drop 0.12] [--fps 24]
 
 뼈대는 art/tools/blender_rig_crab.py(프로필 "crab" — art/tools/rig_legs.py). 기준은 네발과 같다: 뼈는 돌리기만(뿌리만 자리), 다리는 늘이지 않는 IK.
 - 다리 IK: 발끝 마디(leg<n>_tip)는 쉰 자세 방향(몸을 따라 돎)으로 두고, 밑마디 · 가운데 마디를 두 뼈 해석 IK 로 — 무릎 꼭지는 **위**(다리마다 세로 평면).
@@ -32,6 +32,8 @@ def opt(name, default):
 
 ACTIONS = opt("--actions", "idle,walk,attack,death").split(",")
 FPS = int(opt("--fps", "24"))
+CLAW_RAISE = float(opt("--claw-raise", "20"))  # 공격 때 집게 드는 각(도) — 큰 집게 밑동 가죽이 몸과 이어져 들수록 찢어진다(카르키노스 35° 찢어짐 17 → 20° 0)
+DEATH_DROP = float(opt("--death-drop", "0.12"))  # 죽기 몸 내려앉음(키 배수) — 0.22 는 다리 늘음 2.05
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
@@ -119,7 +121,9 @@ def plant(k, tip):
     ca = max(-1.0, min(1.0, (L["l1"] ** 2 + d * d - L["l2"] ** 2) / (2 * L["l1"] * d)))
     K = B + u * (L["l1"] * ca) + w * (L["l1"] * math.sqrt(max(0.0, 1 - ca * ca)))
     aim(a, K, head(b))
+    LG.update()  # 다음 마디 끝은 앞 마디를 돌린 뒤에 읽는다 — 돌리기 전 자리를 넘기면 가운데 · 끝 마디가 옛 자리로 겨눠 발끝이 0.38 m 빗나갔다(옆걸음 미끄러짐 29 cm)
     aim(b, B + u * d, head(c))
+    LG.update()
     aim(c, tip, MW @ pb[c].tail)
 
 
@@ -233,7 +237,8 @@ def attack(t):
     lunge = e((t - 0.45) / 0.15) * (1 - e((t - 0.75) / 0.25))
     root_off(Vector((0, -0.02 * H * lunge, 0.01 * H * lift)))
     LG.turn("body", X, -4.0 * lift + 2.0 * lunge)  # 집게를 들 때 앞이 들림(-X 둘레 = 머리 -Y 쪽이 위 — 앞이 내려가면 뒷다리가 닿지 않아 끝이 땅을 판다)
-    claws(opn=opn, raise_=35.0 * lift)
+    claws(opn=opn, raise_=CLAW_RAISE * lift)
+    ground_fit()  # 내리칠 때 앞이 숙어 큰 집게 · 입이 땅을 34 mm 팠다 — 다리를 딛기 전에 몸을 올린다
     for k, L in LEGS.items():
         plant(k, L["tip0"])
 
@@ -243,7 +248,7 @@ def death(t):
     e = rig_legs.smoothstep
     drop = e(t / 0.7)
     lift = e((t - 0.7) / 0.3)
-    root_off(Vector((0, 0, -0.22 * H * drop)))
+    root_off(Vector((0, 0, -DEATH_DROP * H * drop)))
     LG.turn("body", Y, 6.0 * drop)
     claws(opn=0.6 * drop)
     for k, L in LEGS.items():
