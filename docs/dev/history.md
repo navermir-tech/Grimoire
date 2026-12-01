@@ -527,3 +527,10 @@
 - **어떻게**: 마법탑 세션의 「벽돌 점검」(키트 읽기만)과 이 세션의 키트 코드 읽기(`kit_common.ashlar_ring` · `stone_block` · `_chip`, `kit_tower2.backing` · `buttresses`, `tower2_plan`) · 스샷 22장(`Saved/Gallery/tower-1201`) · 웹 조사. 도해 일곱 장은 `docs/public/art/tower-architecture/make_figures.py` 가 SVG 를 글자로 쓴다(matplotlib 없음, 진단 모음만 Pillow). 다른 게임 스샷 · 실제 건물 사진은 올리지 않고 링크만(Q328).
 - **어디에**: `docs/art/tower-architecture.md` · `docs/public/art/tower-architecture/` · [결정 · 미결](../spec/decisions) Q320 ~ Q329. 메시 · 맵은 고치지 않았다(마법탑 세션이 승인 뒤 구현).
 - **함정**: 호그와트 레거시가 알닉 · 더럼 · 옥스퍼드를 참고했다는 말은 영화 촬영지 이야기다 — 게임 쪽 공식 출처는 찾지 못했다. 나나이트 테셀레이션은 5.6 문서까지 「실험」이라 5.8 에서 쓸지 구현 때 확인한다.
+
+## 마법탑 리디자인 원화 1판 (2026-12-01, Q343~Q345)
+
+- **무엇을**: 사용자 「마법탑 새롭게 리디자인 · 너무 현실적인 건축물로만 가는 것 같아서 · 판타지적 요소를 좀 섞어줘 · 1층 와우 포인트」 → 외관 네 안(A 빛고리 등대탑 · B 나선 회랑 탑 · C 수정 심장 탑 · D 공중 정원 성채)과 안마다 1층 대홀 원화. 사용자가 좋아한 여섯 가지(큰 아치 창 · 여섯 속성 마법진 · 뚫린 나선 계단 · 혼천의 · 빛기둥 · 테라스)를 모두에 넣었다. [건축 조사](../art/tower-architecture) Q320~Q329 는 보류(원리는 유지).
+- **어떻게**: `art/tower-redesign/make_prompts.py`(안 정의 `OPTIONS` → 프롬프트) → `run_batch.sh` 4개 동시(GPT 이미지) → `publish.py`(사이트 JPG · 기존 콘셉트와 나란히 보드). 사용자 무드 그림 다섯 장은 GPT 에 넣지 않고 읽은 요소만 말로 풀었다. 참고 그림은 옷 기준 하나뿐(기존 탑 콘셉트도 넣지 않아 옛 탑을 베끼지 않게).
+- **어디에**: `docs/art/tower-redesign.md` · `docs/public/art/tower-redesign/` · `art/tower-redesign/`(원본 PNG · 무드 그림은 gitignore) · [결정 · 미결](../spec/decisions) Q343 ~ Q345 · QA-LVL-081 ~ 084.
+- **함정**: GPT 는 실내를 보여 주려고 바깥벽을 열어 단면 그림을 만든다(A 몸 앞면 · D 탑 앞면) — 외관 원화를 구현 근거로 쓸 때 벽이 닫힌 모양으로 다시 읽어야 한다(Q345). 동시 4개 중 하나(hall-b)가 25분 걸리고 스크립트가 세션 그림으로 바꿔 넣었다 — 눈으로 대조해 맞았다.
