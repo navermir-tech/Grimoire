@@ -215,6 +215,9 @@ for k, L in prof["legs"].items():
     own = np.isin(top, lc)
     r = float(np.median(d[own])) if own.sum() > 20 else H * 0.03
     f_low = 1 - np.clip((d - COL_IN * r) / ((COL_OUT - COL_IN) * r), 0, 1) if COL_IN > 0 else np.ones(NV)
+    # 발목 아래(발 · 발가락)는 기둥 규칙을 쓰지 않는다 — 새 발가락은 옆 · 뒤로 넓게 퍼져(뒤발가락은 사슬 밖) 기둥 밖으로 나가
+    # 발 정점이 골반 무게를 받았다(4 판 늪새: 낮은 정점 124 개 → 걸을 때 발끝 13 배)
+    f_low = np.where(co[:, 2] < heads[c[L["foot"]]][2], 1.0, f_low)
     upper = [c[i] for i in range(0, L["low"])]
     uc = [col[n] for n in upper if n in col]
     xl = abs(heads[c[L["up"]]][0])
@@ -321,7 +324,12 @@ if JOINT_CAP > 0:
 
 
 BODY_COLS, BODY_SEGS = [], []
-for n in list(prof["spine"]) + list(prof["head"]):
+# 거둔 무게를 받을 뼈: 몸(척추 · 목 · 머리) + 다리 아랫마디(정강이 · 발 · 발가락) — 몸만 받으면 다리 긴 새(늪새)의 발 정점이 골반 무게를 받아
+# 걸을 때 발끝이 골반에 끌려 13 배 늘었다(4 판). 위팔 · 허벅지(거두는 쪽)는 받지 않는다
+_recv = list(prof["spine"]) + list(prof["head"])
+for _k, _L in prof["legs"].items():
+    _recv += _L["chain"][_L["low"]:]
+for n in _recv:
     if n in col:
         BODY_COLS.append(col[n])
         BODY_SEGS.append((heads[n], np.array(arm.matrix_world @ arm.data.bones[n].tail_local)))
