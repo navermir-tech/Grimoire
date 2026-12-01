@@ -123,6 +123,32 @@ LEGX = min(abs(f[0] - cx) for f in feet.values())
 between = V[(np.abs(V[:, 0] - cx) < 0.6 * LEGX) & (V[:, 2] > z0 + 0.12 * HM)]
 
 
+EDGES = np.array([e.vertices[:] for e in mesh.data.edges], dtype=np.int64).reshape(-1, 2)
+
+
+def _band_reach(ztop, foot):
+    """z < ztop 띠 안에서 메시 모서리로 foot(xy) 가장 가까운 띠 정점과 이어진 정점 마스크."""
+    inb = V[:, 2] < ztop
+    e = EDGES[inb[EDGES[:, 0]] & inb[EDGES[:, 1]]]
+    idx = np.where(inb)[0]
+    if len(idx) == 0:
+        return inb
+    seed = idx[np.argmin(np.linalg.norm(V[idx, :2] - np.asarray(foot)[:2], axis=1))]
+    adj = {}
+    for a, b in e:
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, []).append(a)
+    seen, stack = {seed}, [seed]
+    while stack:
+        for n in adj.get(stack.pop(), ()):
+            if n not in seen:
+                seen.add(n)
+                stack.append(n)
+    m = np.zeros(len(V), bool)
+    m[list(seen)] = True
+    return m
+
+
 def belly_z(y, w=0.05):
     s = between[np.abs(between[:, 1] - y) < w * HM]
     return float(s[:, 2].min()) if len(s) else z0 + 0.4 * HM
@@ -214,7 +240,13 @@ for left, col in cols.items():
     tipf = front[np.argmin(front[:, 1])]
     pos["tip"] = Vector((float(tipf[0]), float(tipf[1]), FZ + 0.005 * HM))
     if LEGS_KIND == "bird":
-        back = front[np.argmax(front[:, 1])]
+        # 뒤발가락: 발 높이 띠(키 0.08 배) 안에서 메시 모서리로 발 볼과 이어진 정점 중 가장 뒤(같은 쪽 · 발 x 둘레 · 볼 뒤 키 0.3 배 안).
+        # 발 덩어리 안에서만 찾으면 큰 새(천둥새)는 뒤발가락이 따로 덩어리라 끝이 부척골 무게로 남아 디딤 끝에 땅을 381 mm 팠고(4 판),
+        # 거리로만 넓히면 번개매는 땅에 끌리는 꽁지 끝을 집어 toe_back · tail 이 찢어졌다 — 꽁지는 몸통을 거쳐서만 발과 이어진다
+        reach = _band_reach(FZ + 0.08 * HM, feet[left])
+        bk = V[reach & ((V[:, 0] > cx) == left) & (np.abs(V[:, 0] - feet[left][0]) < 0.08 * HM)
+               & (V[:, 2] < FZ + 0.04 * HM) & (V[:, 1] > feet[left][1]) & (V[:, 1] - feet[left][1] < 0.3 * HM)]
+        back = bk[np.argmax(bk[:, 1])] if len(bk) else front[np.argmax(front[:, 1])]
         pos["back"] = Vector((float(back[0]), float(back[1]), FZ + 0.005 * HM))
     J[left] = pos
     print(f"[bird] {'왼' if left else '오'} 다리: " + " · ".join(f"{k} ({v.x:.3f}, {v.y:.3f}, {v.z:.3f})" for k, v in pos.items()))
