@@ -532,6 +532,37 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 
 <a :href="withBase('/art/rigging/ba4-karkinos.jpg')" target="_blank"><img src="/art/rigging/ba4-karkinos.jpg" alt="카르키노스 — 동작마다 가장 나쁜 프레임(4 판, 4/4)"></a>
 
+## 다리 없는 몸 — 세이렌 · 달팽이 · 해파리 {#chain-bodies}
+
+다리가 없는 세 몸은 한 쌍의 공용 스크립트로 만든다: `art/tools/blender_rig_body.py --kind siren|snail|jelly`(맞춤 · 무게) · `blender_body_actions.py`(동작). `rig_legs.profile` 이 뼈 이름으로 종류를 알아낸다(siren · snail · jelly). 다리가 없으므로 `rig_check` · `relax` 는 다리 대신 **사슬**(`chains` — 꼬리 · 팔 · 촉수 · 더듬이) 둘레 모서리로 늘음(한도 2.0)을 잰다. 꼬리 · 촉수는 `tail` 에 넣어 땅 파고듦에서 뺀다(떠 있는 몸이라 지느러미 · 촉수 끝이 땅).
+
+| 몸 | 뼈(이름 · 위계) | 맞춤 | 동작 |
+|---|---|---|---|
+| 세이렌(키 2.4 m) | `root → hips → spine → chest → neck → head`, `chest → upper_arm → forearm → hand`(.L/.R), `hips → tail.001 … tail.006 → fin.L · fin.R` | 몸통 · 꼬리 = 키 비율 높이의 가운데 폭 단면 가운데(꼬리 앞뒤 S 자를 따라감). 팔 = 몸통 폭 밖 정점에서 어깨와 가장 먼 점이 손끝, 거리 45 · 82 % 고리 가운데가 팔꿈치 · 손목. 지느러미 = 밑동 → 쪽마다 가장 바깥 · 낮은 점 | 가만히(떠서 꼬리 물결) · 헤엄(돌고래 차기, 제자리) · 공격(숙여 두 팔 앞으로) · 죽기(고꾸라져 내려앉음) |
+| 루 카르콜 달팽이(키 1.0 m) | `root → body → foot_back.001 → .002`, `body → foot_front → neck.001 → neck.002 → head → eye.<L/R>.001 → .002 · tentacle.<L/R>`, `body → shell` | 발 = 길이 비율. 목 = 발 위 단면 위아래 가운데. 눈 더듬이 끝 = 앞 1/5 쪽마다 가장 높은 점, 아래 더듬이 끝 = 머리 높이 둘레 가장 바깥 · 앞. **껍데기** = `--shell SM_LouCarcolhShell.glb`(유리 겉껍질)에서 키 0.08 배 안 정점 → shell 100 % | 가만히(더듬이) · 기기(제자리 — 목 늘었다 줄었다 · 발 물결) · 공격(목 뻗어 머리 내리고 아래 더듬이로 낚아챔) · 죽기(목 · 더듬이 늘어뜨림) |
+| 폭풍 해파리(키 2.7 m) | `root → body → bell`(자식 없음), `body → tent<i>.001 …`(조각마다 3 ~ 5 마디) | 메시 조각(섬)마다 한 사슬 — 가장 큰 조각 = 우산(bell 100 %), 키 0.08 배 안 작은 조각은 우산에, 나머지는 위 → 아래 단면 가운데. 촉수끼리 무게가 섞이지 않는다(조각 제한) | 가만히(우산 맥박 4 % · 촉수 흔들림) · 헤엄(맥박 7 % · 끌림) · 공격(촉수가 끝으로 갈수록 늦게 앞으로 채찍) · 죽기(우산 납작 · 촉수 처짐) |
+
+- **무게 규칙**: 정점마다 가장 가까운 뼈 100 %. 관절 둘레(뼈 길이 0.3 배 — `--blend`)만 부모 · 가장 가까운 자식과 섞어 관절에서 반반이 되게 한다. 처음엔 「가장 가까운 거리와의 차」 가우스로 섞었다. 그러자 굵은 몸통과 짧은 꼬리 마디(10 cm)에서는 반경이 거리를 지배해, 이웃 셋이 1/3 씩 나눠 가졌다(세이렌 꼬리 뼈 무게 0.5 넘는 정점 0).
+- **크기 예외는 해파리 우산뿐**(`scale_ok = ["bell"]`). 그래서 우산은 자식이 없다 — 촉수가 우산 크기를 물려받지 않게. 촉수 밑동을 우산 가장자리를 따라 옮기면 뼈 사이 거리가 바뀌어 `rig_check` 뼈 길이 실패가 난다. 그래서 옮기지 않고 맥박을 작게 했다(밑동은 우산 치마 안쪽).
+- **유리 겉껍질**(`SM_LouCarcolhShell` · `SM_StormJellyBell`)은 무게 없이 언리얼에서 `shell` · `bell` 뼈 소켓에 붙인다(맥박 크기를 따라감).
+- 결과(블렌더 검사 — 늘음 p99.9 · 찢어짐 0): **세이렌 4/4**(가만히 1.10 · 헤엄 1.23 · 공격 1.13 · 죽기 1.14), **달팽이 4/4**(1.08 · 기기 1.13 · 공격 1.97 · 죽기 1.62), **해파리 4/4**(1.02 · 헤엄 1.03 · 공격 1.05 · 죽기 1.02). 셈: 세이렌 팔 2 · 꼬리 1 · 지느러미 2, 달팽이 눈 더듬이 2 · 아래 더듬이 2 · 껍데기 1, 해파리 촉수 · 입 팔 14(조각 수). 결과물: `art/creatures/<종>/rig/SK_<종>_rig.glb` · `SK_<종>_set.glb`.
+
+```powershell
+$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+& $B -b --factory-startup -P art/tools/blender_rig_body.py -- art/creatures/siren/SM_Siren.glb <rig.glb> --kind siren
+& $B -b --factory-startup -P art/tools/blender_rig_body.py -- art/creatures/lou-carcolh/SM_LouCarcolh.glb <rig.glb> --kind snail --shell art/creatures/lou-carcolh/SM_LouCarcolhShell.glb
+& $B -b --factory-startup -P art/tools/blender_rig_body.py -- art/creatures/storm-jelly/SM_StormJelly.glb <rig.glb> --kind jelly
+& $B -b --factory-startup -P art/tools/blender_body_actions.py -- <rig.glb> <set.glb>
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <set.glb> <SK_종_set.glb> --rounds 6
+& $B -b --factory-startup -P art/tools/rig_check.py -- <SK_종_set.glb> <결과 폴더> --name <종>
+```
+
+<a :href="withBase('/art/rigging/ba4-siren.jpg')" target="_blank"><img src="/art/rigging/ba4-siren.jpg" alt="세이렌 — 동작마다 가장 나쁜 프레임(4/4)"></a>
+
+<a :href="withBase('/art/rigging/ba4-snail.jpg')" target="_blank"><img src="/art/rigging/ba4-snail.jpg" alt="루 카르콜 달팽이 — 동작마다 가장 나쁜 프레임(4/4)"></a>
+
+<a :href="withBase('/art/rigging/ba4-jelly.jpg')" target="_blank"><img src="/art/rigging/ba4-jelly.jpg" alt="폭풍 해파리 — 동작마다 가장 나쁜 프레임(4/4)"></a>
+
 ## 다시 재기 {#reproduce}
 
 ```powershell

@@ -93,7 +93,7 @@ _TAIL = {"spine.003", "spine.002", "spine.001", "spine"}
 
 
 def scale_ok(n):
-    return GEMEW and (n in _TAIL or n.startswith(("tail_tip", "tail_fin")))
+    return (GEMEW and (n in _TAIL or n.startswith(("tail_tip", "tail_fin")))) or n in _prof.get("scale_ok", [])  # 해파리 우산 맥박
 NOT_GROUND = ("wing", "tail", "ear", "whisker") if GEMEW else ("tripo::Tail",)
 TAIL_SET = set(_prof["tail"])  # 꼬리는 땅에 끌리거나 눕는다 — 파고듦에서 뺀다
 
@@ -177,7 +177,7 @@ face_w = bone_w(STRETCH_OK) if STRETCH_OK else np.zeros(NV)
 face_e = (face_w[ed[:, 0]] + face_w[ed[:, 1]]) > 0.2
 membrane_w = bone_w(("wing", "ear_membrane", "tail_fin")) if GEMEW else np.zeros(NV)
 memb_e = (membrane_w[ed[:, 0]] + membrane_w[ed[:, 1]]) > 1.0  # 막(날개 · 귀 · 지느러미)은 늘어나는 것이 원래 — 따로 센다
-leg_bones = tuple(b for chain in LEGS.values() for b in chain)
+leg_bones = tuple(b for chain in LEGS.values() for b in chain) + tuple(b for c in _prof.get("chains", []) for b in c)  # 다리 없는 몸은 사슬(꼬리 · 촉수)
 leg_w = bone_w(leg_bones)
 leg_e = (leg_w[ed[:, 0]] + leg_w[ed[:, 1]]) > 0.6
 ground_v = np.array([not (str(top[i]).startswith(NOT_GROUND) or str(top[i]) in TAIL_SET) for i in range(NV)])

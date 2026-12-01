@@ -27,6 +27,23 @@ TOL = {"어깨": 10, "팔꿈치": 10, "앞발목": 25, "무릎": 10, "뒷발목"
 def profile(arm):
     names = {b.name for b in arm.data.bones}
     legs = {}
+    # 다리 없는 몸(art/tools/blender_rig_body.py): 사슬(꼬리 · 촉수 · 더듬이 · 팔)은 chains — rig_check · relax 가 다리 대신 이 사슬 둘레 늘음을 잰다.
+    # scale_ok = 일부러 크기를 바꾸는 뼈(해파리 우산 맥박 — 자식 없음).
+    if "fin.L" in names and "tail.001" in names:
+        tail = sorted(n for n in names if n.startswith("tail."))
+        arms = [[f"upper_arm.{s}", f"forearm.{s}", f"hand.{s}"] for s in ("L", "R")]
+        return dict(kind="siren", legs={}, root="root", spine=["hips", "spine", "chest"], flex=["hips", "spine", "chest"],
+                    head=["neck", "head"], tail=tail + ["fin.L", "fin.R"], wings={}, chains=[tail + ["fin.L"], tail + ["fin.R"]] + arms, scale_ok=[])
+    if "shell" in names and "foot_front" in names:
+        ch = [["foot_back.002", "foot_back.001", "body", "foot_front", "neck.001", "neck.002", "head"]]
+        ch += [[f"eye.{s}.001", f"eye.{s}.002"] for s in ("L", "R")] + [[f"tentacle.{s}"] for s in ("L", "R")]
+        return dict(kind="snail", legs={}, root="root", spine=["body"], flex=["body"], head=["neck.001", "neck.002", "head"],
+                    tail=["foot_back.001", "foot_back.002"], wings={}, chains=ch, scale_ok=[])
+    if "bell" in names and "body" in names:
+        tl = sorted({n.rsplit(".", 1)[0] for n in names if n.startswith("tent")})
+        ch = [sorted(n for n in names if n.rsplit(".", 1)[0] == t) for t in tl]
+        return dict(kind="jelly", legs={}, root="root", spine=["body"], flex=["body"], head=[], tail=[n for c in ch for n in c],
+                    wings={}, chains=ch, scale_ok=["bell"])
     if "leg1.L" in names and "body" in names:
         # 게 공용 뼈대(art/tools/blender_rig_crab.py): 다리 n = leg<n>(밑마디 → 무릎) · leg<n>_mid(→ 발목) · leg<n>_tip(→ 발끝).
         # 다리가 몸 옆으로 뻗어 다리마다 세로 평면에서 굽는다 — 몸 옆축(앞뒤 평면) 기준 관절 표 · 반대 꺾임은 맞지 않아 joints() 는 비운다.
@@ -86,7 +103,7 @@ def profile(arm):
 def joints(prof):
     """rig_check.py 관절 표: (부모 뼈, 자식 뼈, 이름, 꼭지, 허용각)."""
     out = []
-    if prof["kind"] == "crab":
+    if prof["kind"] in ("crab", "siren", "snail", "jelly"):
         return out
     for name, L in prof["legs"].items():
         s = name[1]
@@ -143,7 +160,7 @@ class Legs:
             L["up0"] = {n: (arm.matrix_world.to_3x3() @ arm.data.bones[n].matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()
                         for n in c[L["foot"]:]}
             L["extra_dirs0"] = [(self.rest_tail[n] - self.rest[n]).normalized() for n in L.get("extra_toes", [])]
-        self.ground = min(L["toe0"].z for L in self.legs.values())
+        self.ground = min((L["toe0"].z for L in self.legs.values()), default=min(p.z for p in self.rest.values()))  # 다리 없는 몸(세이렌 · 달팽이 · 해파리)은 가장 낮은 뼈 머리
 
     # 뼈 행렬
     def world_head(self, n):
