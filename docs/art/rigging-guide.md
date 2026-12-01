@@ -44,6 +44,8 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 | 리타깃 | 사슬 = 시작 · 끝 뼈, 리타깃 자세가 서로 같아야 한다. **다리를 늘이는 설정**: FK 사슬 「Translation Mode」의 Stretch 류(→ **None**), Stretch Chains 단계, 골반 이동 배율 · 오프셋, 소스 크기, IK 목표 배율 · 블렌드 — 다리엔 None · 늘이기 단계 없음 · FBIK Allow Stretch 끔 | [Epic — 리타깃](https://dev.epicgames.com/documentation/en-us/unreal-engine/ik-rig-animation-retargeting-in-unreal-engine) · [리타깃 단계(5.8)](https://dev.epicgames.com/documentation/en-us/unreal-engine/retargeting-operation-stack-in-unreal-engine-5-8) |
 | 발 미끄러짐 | 재생 속도 · 보폭 맞춤은 ±15 ~ 20 % 안이 업계 관행 — 넘으면 동작을 따로 | [Epic — Lyra 블로그](https://www.unrealengine.com/tech-blog/adapting-lyra-animation-to-your-ue5-game) · [포즈 워핑](https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine) |
 | 게임 리깅 실무 | 메시 변환 없음 · 기준 자세에서 묶음 · 뼈에 크기 없음 · 한 위계 · 메시가 관절에 맞음. 영향 4 권장(최대 8). 무게는 관절 양쪽 두 뼈가 나누고 자세를 바꿔 가며 칠한다 | [CRYENGINE — 캐릭터 준비](https://cryengine.com/docs/static/engines/cryengine-5/categories/23756816/pages/23307986) · [영향 수](https://www.cryengine.com/docs/static/engines/cryengine-5/categories/23756816/pages/23307988) · [Roblox — 스키닝](https://create.roblox.com/docs/art/modeling/skin-a-humanoid-model) |
+| 털 가죽 늘음(2 판 조사) | 굽힌 관절 둘레가 늘어나는 것은 선형 스키닝 · 무게 경사 탓. 고치는 길(비용 순): ① 무게 다듬기(런타임 비용 0) ② 구운 보조 · 비틀림 뼈(뼈 몇 개 · 애님 BP 없음) ③ 교정 모프(커브로 구동 — 나나이트 스켈레탈과 안 맞고 애님 BP 필요) ④ 듀얼 쿼터니언(베타) · 포즈 드라이버(실험) · ML 디포머(무거움). **우리 메시에서는 ① 만으로 가장 나았다** — [가죽 늘음 2 판](#skin-stretch) | [Epic — 스켈레탈 렌더 경로](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine) · [Kavan 2007](https://users.cs.utah.edu/~ladislav/kavan07skinning/kavan07skinning.html) |
+| 언리얼 glTF 영향 수 | 언리얼 5.8 glTF 가져오기(Interchange)는 정점마다 `JOINTS_0` · `WEIGHTS_0` 만 읽는다 — **4 뼈**. 블렌더에서 8 뼈로 내보내면 블렌더 검사만 좋아지고 게임에서는 잘린다 | 엔진 소스 `Plugins/Interchange/.../GLTFCore/Private/GLTF/GLTFMesh.cpp` `GetJointInfluences` |
 | 해부 — 걷는 발 | 발바닥(곰 · 사람) · 발가락(개 · 고양이 · 새 — 뒤꿈치 듦) · 굽(말 · 사슴 — 발끝) | [Plantigrade](https://en.wikipedia.org/wiki/Plantigrade) · [Digitigrade](https://en.wikipedia.org/wiki/Digitigrade) · [Unguligrade](https://en.wikipedia.org/wiki/Unguligrade) |
 | 해부 — 다리 관절 | 「거꾸로 무릎」은 뒷발목(hock), 말의 앞 「무릎」은 손목(carpus). 팔꿈치 꼭지는 뒤 · 굽히면 아래팔이 앞 · 위로, 손목 꼭지는 앞 · 굽히면 발이 뒤 · 위로, 무릎 꼭지는 앞 · 굽히면 정강이가 뒤로, 뒷발목 꼭지는 뒤 · 굽히면 발이 앞 · 위로. 말은 무릎과 뒷발목이 함께 굽는다 | [Hock](https://en.wikipedia.org/wiki/Hock_(anatomy)) · [말 앞다리](https://en.wikipedia.org/wiki/Equine_forelimb_anatomy) · [대동물 해부 — 앞다리](https://open.lib.umn.edu/largeanimalanatomy/chapter/thoracic-limb-forelimb/) · [뒷다리](https://open.lib.umn.edu/largeanimalanatomy/chapter/pelvic-limb/) · [개 · 고양이 앞다리 끝](https://open.lib.umn.edu/dogcatanatomylabguide/chapter/part-4-distal-thoracic-limb/) · [Stifle](https://en.wikipedia.org/wiki/Stifle_joint) |
 | 해부 — 새 | 무릎은 깃털 속에 숨어 앞을 향하고, 보이는 「거꾸로 무릎」은 발목(경부족근골 ↔ 부척골). 다리 셋째 마디 = 부척골 | [Bird legs](https://en.wikipedia.org/wiki/Bird_legs) · [Tarsometatarsus](https://en.wikipedia.org/wiki/Tarsometatarsus) |
@@ -119,11 +121,12 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 ### 가중치 {#rules-weights}
 
-1. 정점마다 뼈 **4 개까지**(젬냥처럼 털 · 막이 많은 몸은 8 — 언리얼 기본 한도 안), 합 1, 0.01 아래 버림.
+1. 정점마다 뼈 **4 개까지**(젬냥처럼 털 · 막이 많은 몸은 8 — 언리얼 기본 한도 안. **glTF 로 가져오는 몸은 4** — 언리얼 glTF 는 `JOINTS_0` 만 읽는다), 합 1, 0.01 아래 버림.
 2. 관절 곁 정점은 **그 관절 양쪽 두 뼈**가 나눠 갖는다. 무게가 반반인 자리(가중치 이음)는 관절 머리에서 짧은 마디의 35 % 안.
 3. **번짐 막기**: 다리끼리(왼 · 오, 앞 · 뒤) 섞이지 않게 — 배 · 가슴 털은 다리 뼈가 아니라 몸통 뼈. 허벅지 가죽은 **허벅지 뼈**가 갖는다(뿌리 뼈 ↔ 정강이로 건너뛰면 다리를 흔들 때 허벅지 가죽이 늘어난다 — 재칼로프 「전」).
 4. 굳은 부위(뿔 · 껍데기 · 등딱지 · 발굽 · 부리)는 한 뼈 100 %.
 5. 관절마다 **45° 굽혀 보기(ROM)** 로 늘어남을 본다 — 검사가 자동으로.
+6. **무게 경사는 미터로 넓게**: 관절 둘레의 무게가 바뀌는 폭은 메시 모서리 수가 아니라 거리로 잰다 — Tripo 메시는 1 ~ 2 mm 모서리가 섞여 있어, 이웃 평균으로 편 경사가 몇 mm 에 몰리면 그 작은 모서리가 3 ~ 10 배 늘어난다. 동작을 굽고 나서 `blender_rig_relax.py`(쉰 자세 거리 가우스 평균)로 편다 — [가죽 늘음 2 판](#skin-stretch). 이때 사타구니 · 가슴 밑 가운데 줄은 왼 · 오 다리 무게가 조금 섞인다(검사 「다리 둘 넘게 섞임」 40 ~ 400 정점) — 두 다리가 반대로 흔들리는 그 자리를 반씩 따르게 하는 것이라 3번의 예외로 둔다.
 
 ## 동작 규칙 {#rules-motion}
 
@@ -280,6 +283,54 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 - 새 종: `blender_quadruped_actions.py --walk-speed · --trot-speed · --run-speed · --hop-speed · --hopfast-speed` 에 **종 데이터 걷기 · 달리기 속도**를 넣는다. 다리가 닿는 범위로 그 속도를 못 내면 로그의 「땅 속도」가 낮게 나온다 — 그때는 종 데이터 속도를 그 값으로 맞추거나 걸음을 바꾼다.
 
+## 가죽 늘음 2 판 — 털 끝 · 엉덩이 · 사타구니(2026-12-02) {#skin-stretch}
+
+메인 검수: 1 판 뒤에도 검은 개 2/5 · 재칼로프 1/5 · 불씨여우 1/5 — 달리기 · 빠른 뛰기 · 죽기에서 털 가죽이 2 ~ 4 배 늘었다(여우 달리기 다리 늘음 4.13 = **+313 %**). 기준은 **+100 % 안 · 찢어짐 0**.
+
+**어디가 늘어나나**(가장 늘어난 모서리 25 개를 자리 · 무게로 찍어 봄 — 여우 달리기 f5): 사타구니 · 엉덩이 밑 가운데 줄 곁(x ≈ 2 cm), **1 ~ 2 mm 짧은 모서리**, 양 끝 무게가 허벅지 · 정강이 · 골반으로 0.1 ~ 0.2 씩 다름. 늘음 = 「이웃 무게 차 × 두 뼈가 그 자리를 옮기는 거리 차」라 짧은 모서리에 걸친 좁은 경사가 10 배까지 늘었다. 검은 개 달리기는 위 세 뼈 무게가 같은데 **넷째 뼈**가 서로 달라(4 뼈로 자를 때 순서가 바뀌는 자리) 3 배.
+
+**해 본 것**(여우 달리기 다리 늘음 · 찢어짐, 처음 4.13 · 8):
+
+| 길 | 결과 | 쓰나 |
+|---|---|---|
+| 이웃 평균 무게 완화(늘어나는 자리만, 붙인 위상) | 3.30 · 3 에서 멈춤 | ✗ |
+| **구운 관절 보조 뼈**(엉덩이 · 어깨에 `*_helper` 넷 더하고 다리 돌림의 반을 따라 키로 굽기, 섞인 무게 몫을 옮김) | 반 돌림은 맞았는데(골반 ↔ 허벅지 36° 일 때 18° · 18°) **5.76 · 31**(옮김 0.25 도 5.05), 아래 거리 완화와 같이 써도 2.14 · 4 — 없이 1.97 · 1 보다 나쁨 | ✗ — 메인 허락까지 받았으나 시험으로 접음. 뼈대 · 뼈 수 그대로 |
+| 사타구니 가운데 다리 무게를 골반으로 옮김 | 굳은 경계 — 6.36 · 106 | ✗ |
+| **쉰 자세 거리 가우스 무게 완화**(키 × 6 → 4 → 3 → 2.5 %) | **1.97 · 1** | ✓ |
+| 찢어짐 둘레만 넓은 커널 | 2.15 · 0 뒤 흔들려 2.97 | ✗(`--tear-kernel` 기본 끔) |
+| 정점마다 8 뼈 | 블렌더에서 1.90 · 2 — 그러나 언리얼 glTF 는 4 뼈만 읽음 | ✗ |
+| 4 뼈 이어 자르기(다섯째 무게를 뺌) | 통과 수가 그냥 자르기와 같거나 적음 | ✗(`--cut soft`) |
+| 교정 모프 | 시험 안 함 — 나나이트 스켈레탈과 안 맞고 애님 BP 가 필요해 마지막 수단(쓰려면 메인에 먼저) | — |
+
+**고침**: `art/tools/blender_rig_relax.py` — 동작을 다 굽고 난 세트에서, 동작 모든 프레임의 모서리 늘음 비가 1.8 을 넘는 자리(+ 둘레 3 고리)만 무게를 **쉰 자세 거리 반지름(키 × --kernel) 안 가우스 평균**으로 편다(같은 자리 정점은 한 점 — 이음이 안 열리게, 땅 닿는 발바닥은 발 뼈끼리, 4 뼈 · 합 1). 판마다 다시 재서 「기준 넘은 만큼 + 찢어짐 수」가 가장 작은 판을 남긴다. 뼈대 · 뼈 이름 · 위계 · 동작 키는 그대로 — 언리얼에서는 메시 무게만 바뀐다.
+
+| 몸 · 동작 | 다리 늘음 전 → 후 (가죽 늘음 %) | 찢어짐 전 → 후 | 판정 후 |
+|---|---|---|---|
+| 불씨여우 달리기 · 트롯 · 걷기 · 죽기 | 4.13 · 3.63 · 2.97 · 3.37 → 1.85 · 1.97 · 1.72 · 1.65 (+313 → **+85 %**) | 8 · 7 · 1 · 2 → 0 · **1** · 0 · 0 | **4/5**(트롯 찢어짐 1 — `spine.005` · `thigh.R` 모서리 3.0 배 · 42 mm) |
+| 재칼로프(암수) 빠른 뛰기 · 뛰기 · 걷기 · 죽기 | 3.37 · 2.81 · 2.43 · 2.45 → 2.04 · 1.81 · 1.70 · 1.83 (+237 → **+104 %**) | 16 · 3 · 1 · 4 → 0 · 0 · 0 · 0 | **4/5**(빠른 뛰기 +104 %) |
+| 검은 개 갤럽 · 트롯 · 걷기 · 죽기 | 2.55 · 2.53 · 1.93 · 2.85 → 2.15 · 1.94 · 1.72 · 2.14 (+185 → **+115 %**) | 0 · 0 · 0 · 4 → 0 | **3/5**(갤럽 +115 % · 죽기 +114 %) |
+
+모든 몸 × 동작: 뼈 길이 0 % · 이음 0 mm · 반대 꺾임 0 · 파고듦 0 · 미끄러짐 그대로(≤ 0.9 cm). 가중치 정점마다 4 뼈.
+
+**남은 것**(기준 +100 % 를 못 넘은 곳 — 숫자 그대로): 검은 개 갤럽 +115 % · 죽기 +114 %, 재칼로프 빠른 뛰기 +104 %, 여우 트롯 찢어짐 1(3.0 배). 남은 늘음은 무게로는 더 줄지 않았다(판을 더 돌리면 흔들림) — 줄이려면 동작 쪽(갤럽 · 빠른 뛰기에서 허벅지를 덜 뒤로 — 같은 땅 속도면 걸음 수를 늘림)이나 교정 모프다.
+
+같은 각도 전(1 판 뒤) · 후 — 동작마다 가장 나빴던 프레임, 옆 · 3/4, 빨강 = 늘어남:
+
+<a :href="withBase('/art/rigging/ba2-fox.jpg')" target="_blank"><img src="/art/rigging/ba2-fox.jpg" alt="불씨여우 가죽 늘음 2 판 전 · 후"></a>
+
+<a :href="withBase('/art/rigging/ba2-jackalope.jpg')" target="_blank"><img src="/art/rigging/ba2-jackalope.jpg" alt="재칼로프 가죽 늘음 2 판 전 · 후"></a>
+
+<a :href="withBase('/art/rigging/ba2-blackdog.jpg')" target="_blank"><img src="/art/rigging/ba2-blackdog.jpg" alt="검은 개 가죽 늘음 2 판 전 · 후"></a>
+
+```powershell
+# 실제로 구운 차례(같은 결과를 내려면 이 인자 그대로 — 판마다 결과가 조금씩 다르다)
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_FoxfireFox_set.glb> <결과> --kernel 0.06,0.04,0.03,0.025,0.02,0.03,0.02 --rounds 8
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_Jackalope_set.glb> <tmp> --tear-kernel 0.06 --rounds 6
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <tmp> <결과> --kernel 0.08,0.05,0.035,0.025 --ratio 1.6 --rounds 6
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_BlackDog_set.glb> <결과> --tear-kernel 0.06 --rounds 6
+# 재칼로프 암컷은 그 뒤 blender_morph_shrink.py 로 다시(아래 「다시 재기」)
+```
+
 ## 새 종에 쓰는 법(공용 스크립트) {#new-species}
 
 2 · 3번 지역 새 종(creature-3d 세션)은 아래 차례 그대로 — 기준이 스크립트 기본값에 들어 있다(늘이기 끔 · 발 고정 IK · 해부 굽힘 · 다리가 닿는 보폭 · 관절 자리 맞춤 · 가중치 손질).
@@ -292,7 +343,9 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <tmp_rig.glb> <SK_종_rigify.glb> --mode heat --region all
 #   Tripo 자동 리깅 몸이면 ①대신: blender_rig_cleanup.py(크기 · 마스크) → blender_rig_weights.py 를 --mode smooth · --mode heat 둘 다 만들어 아래 ③ 으로 견줘 나은 쪽
 # ② 공용 동작(늘이기 없음 · 발 고정) — 땅 속도는 종 데이터와 같은 값(cm/s), 결과 로그의 「땅 속도」를 RigBody 에 적는다
-& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <SK_종_rigify.glb> <SK_종_set.glb> --actions walk,run,idle,death --walk-speed <cm/s> --run-speed <cm/s> --keep-old 0
+& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <SK_종_rigify.glb> <tmp_set.glb> --actions walk,run,idle,death --walk-speed <cm/s> --run-speed <cm/s> --keep-old 0
+# ②' 가죽 늘음 완화 — 동작에서 늘어나는 자리만 무게 경사를 거리로 편다(뼈대 · 키 그대로, 4 뼈)
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <tmp_set.glb> <SK_종_set.glb> --rounds 6
 # ③ 검사(통과해야 언리얼로)
 & $B -b --factory-startup -P art/tools/rig_check.py -- <SK_종_set.glb> <결과 폴더> --name <종> --speed walk=<cm/s>,run=<cm/s>
 python -X utf8 art/tools/rig_check_sheet.py <결과 폴더>
@@ -363,6 +416,7 @@ $env:GRIM_RIGCHECK_LABEL = "before"
 & $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <tmp>/bd_w.glb art/creatures/black-dog/rig/SK_BlackDog_set.glb --actions walk,run,idle,death --walk-speed 73 --run-speed 530 --keep-old 0
 & $B -b --factory-startup -P art/tools/blender_rig_weights.py -- art/creatures/jackalope/rig/SK_Jackalope_walk.glb <tmp>/jk_w.glb --mode heat --smooth 20
 & $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <tmp>/jk_w.glb art/creatures/jackalope/rig/SK_Jackalope_set.glb --actions walk,hop,idle,death --walk-speed 32 --hop-speed 85 --keep-old 0
+# 가죽 늘음 2 판: 위 세트 셋을 blender_rig_relax.py 로 한 번 더(인자는 「가죽 늘음 2 판」 표 밑) — 재칼로프 암컷은 그 뒤에
 & $B -b --factory-startup -P art/tools/blender_morph_shrink.py -- art/creatures/jackalope/rig/SK_Jackalope_set.glb art/creatures/jackalope/rig/SK_Jackalope_setF.glb --scale 0.5 --bones Head_1,Head_2,bone_6,bone_8
 & $B -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- art/creatures/foxfire-fox/SM_FoxfireFox.glb <tmp>/fox_rig.glb 25000 --debug <tmp>/fox_dbg.png
 & $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <tmp>/fox_rig.glb art/creatures/foxfire-fox/rig/SK_FoxfireFox_rigify.glb --mode heat --region all --smooth 20
