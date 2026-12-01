@@ -53,7 +53,7 @@
 
 | 명령 | 효과 |
 |---|---|
-| `Grim.Taming.StorageLearn [1/0] [지연초]` | (서버) 모든 플레이어가 생물 보관함을 배운다 · 잊는다. 스킬북으로 배우려면 `Grim.Items.Give Skillbook_CreatureStorage 1` → 가방(L)에서 사용(또는 `Grim.Items.Eat Skillbook_CreatureStorage`) |
+| `Grim.Taming.StorageLearn [1/0] [지연초]` | (서버) 모든 플레이어가 생물 보관함을 배운다 · 잊는다. 스킬북으로 배우려면 `Grim.Items.Give Skillbook_Custodia 1` → 가방(L)에서 사용(또는 `Grim.Items.Eat Skillbook_Custodia`) |
 | `Grim.Items.Give Solidus 200` | 솔 200 — 마법탑 마렌 「스킬북: 쿠스토디아 사기 (120 솔)」 시험 |
 | `Grim.Taming.SpawnBox [거리cm] [지연초] [Host/Client]` | (서버) 그 플레이어 앞에 거점 생물 상자. 다가가 F 로 관리 화면 |
 | `Grim.Taming.Storage <From> <To> [종 id\|*] [지연초]` | (로컬) 생물 옮기기 — 자리 `Party`(데리고 다님) · `Storage`(보관함) · `Box`(상자 안) · `Released`(풀어놓음). 예: `Grim.Taming.Storage Party Storage Jackalope` |

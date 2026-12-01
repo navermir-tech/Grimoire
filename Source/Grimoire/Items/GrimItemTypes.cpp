@@ -1,4 +1,5 @@
 #include "Items/GrimItemTypes.h"
+#include "Items/GrimItemSettings.h"
 #include "Engine/DataTable.h"
 #include "UObject/Package.h"
 
@@ -71,7 +72,8 @@ void FGrimItemInstance::Serialize(FArchive& Ar)
 	NumEnchantments &= ~RepairCountFlag;
 	if (Ar.IsLoading())
 	{
-		ItemId = IdText.IsEmpty() || IdText == TEXT("None") ? NAME_None : FName(*IdText);
+		// 이름을 바꾼 아이템은 새 ID 로(UGrimItemSettings::ItemIdRedirects — 옛 세이브)
+		ItemId = IdText.IsEmpty() || IdText == TEXT("None") ? NAME_None : UGrimItemSettings::ResolveItemId(FName(*IdText));
 		Enchantments.Reset();
 		RepairCount = 0;
 		NumEnchantments = FMath::Clamp(NumEnchantments, 0, 64);

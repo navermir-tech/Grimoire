@@ -92,7 +92,7 @@
 - **장비 내구도**: 장비는 아이템 인스턴스 데이터(내구도 · 수리 횟수 · 인챈트)를 가진다(인벤토리 슬롯에 같이 복제 · 저장). 서버만 깎는다 — 완드는 `UGrimSpellAbility` 의 시전 확정 때 `DurabilityCostPerCast`, 방어구는 피해 실행(`UGrimDamageExecution`) 뒤 피해량 비례. 0 → 장비 해제 + 잔해 아이템으로 교체(완드는 `bBroken` 표시만 — Q22).
 - **건축 내구도**: 조각의 `Health`(세이브에 이미 있음)를 쓰고, 피해는 GAS 가 아닌 조각 전용 `ApplyStructureDamage` 하나로 받는다(습격 · 불 · 노후 모두). 불은 속성 상태 컴포넌트가 `State.Burning` 세기 × 초당 피해로 넘긴다 — 조각도 `UGrimElementalStateComponent` 를 가진다(재료 태그 `Material.Flammable` 은 나무만).
 - **수리 — 배워서 해금(Q121 답 2026-11-07 · Q123 확정 2026-11-18)**: 구현 `UGrimBuilderComponent::PerformRepair` · 탭 `UGrimRepairTab`(`Source/Grimoire/Base/GrimBaseTabs.h`) · 볼트 `AGrimRepairProjectile`.
-  - **레스티투오**(무속성 2서클 수리 마법 `DA_Spell_Repair`, 스킬북 아이템 `Skillbook_Repair`): 배우면 작업대 옆 **「수리」 탭**이 열린다 — 입은 장비를 가방의 재료로 모두 고친다(재료 1개 = 최대 내구도 25%, 고칠 때마다 최대치 −10%, 레스티투오 마나). 볼트를 겨누면 맞은 조각 · 시설 **하나**를 가방 재료로 고친다(작업대 · 거점 핵도 자기 몸만). 배우지 않았으면 탭 · 조각 수리가 잠겨 있고, 누르면 서버가 까닭을 HUD 에 알린다(`RepairLocked` — [마법 실패 알림](./magic#마법-실패-알림-q64) 방식, 피식 연출 없음). 확인: `Grimoire.Base.Repair.Unlock` · `Grimoire.Base.Repair.Piece`(배우기 전 잠김 · 배운 뒤 40 % → 재료 3개로 가득, 2026-11-18).
+  - **레스티투오**(무속성 2서클 수리 마법 `DA_Spell_Repair`, 스킬북 아이템 `Skillbook_Restituo`): 배우면 작업대 옆 **「수리」 탭**이 열린다 — 입은 장비를 가방의 재료로 모두 고친다(재료 1개 = 최대 내구도 25%, 고칠 때마다 최대치 −10%, 레스티투오 마나). 볼트를 겨누면 맞은 조각 · 시설 **하나**를 가방 재료로 고친다(작업대 · 거점 핵도 자기 몸만). 배우지 않았으면 탭 · 조각 수리가 잠겨 있고, 누르면 서버가 까닭을 HUD 에 알린다(`RepairLocked` — [마법 실패 알림](./magic#마법-실패-알림-q64) 방식, 피식 연출 없음). 확인: `Grimoire.Base.Repair.Unlock` · `Grimoire.Base.Repair.Piece`(배우기 전 잠김 · 배운 뒤 40 % → 재료 3개로 가득, 2026-11-18).
   - **마법탑 대리 수리**(레스티투오 전): 스승 마렌 서비스 `Repair` → `GrimTowerShop::TryRepair` — 입은 장비의 닳은 만큼(재료 몫 × `RepairPricePerMaterial` 5 솔, `[/Script/Grimoire.GrimShopSettings]`)을 받고 재료 없이 고친다(수리 횟수 · 최대치 −10% 는 같다). 대사 맥락 `Repair` · `Repair.NoMoney` · `Repair.Nothing`.
   - **레스티투오 막시마**(노말 스킬 `RestituoMaxima`, 스킬북 `Skillbook_Restituo_Maxima` — `Skill:RestituoMaxima`, 4서클): 배우면 거점 핵 「전체 수리」가 열린다 — 반경 안 닳은 조각 · 시설을 저장고 재료로 모두(마나 `BaseRepairManaCost` 40). 배운 노말 스킬은 `UGrimBuilderComponent::LearnedSkills`(소유자 복제, 세이브 Player `Base.Skills` v1). 잠겼으면 `BaseRepairLocked` 알림.
   - 수치 `UGrimBaseSettings`(ini): 재료당 회복 25%, 수리마다 최대치 −10%, 하한 50%, `BaseRepairSkillId` · `BaseRepairRequiredCircle`(4), `bRequireRepairSpell`(끄면 모두 열림).
@@ -180,6 +180,8 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 ### 설정 `UGrimItemSettings` — `[/Script/Grimoire.GrimItemSettings]`
 
 `ItemsCSV · RecipesCSV · PlayerSlotCount(24) · BagKey(L) · InteractKey(F) · PickupRadius(220) · ServerReachSlack(150) · bAutoPickup(True) · AutoPickupRadius(200) · AutoPickupDelay(0.6) · AutoPickupInterval(0.25) · OwnerPriorityWindow(10) · DropAutoPickupDelay(3) · DropDistance(120) · CookHeatRadius(170) · CookCheckInterval(0.5) · ExtraCookRatePerIntensity(0.5) · DirectFireHeatSeconds(4) · DirectFireMinIntensity(0.3) · PotInteractRadius(260) · PotHeatRadius(150) · CauldronFillMinWet(1) · CauldronBrewsPerFill(1) · SlotDoubleClickSeconds(0.5) · NoticeSeconds(3) · GroupDisplayNames`.
+
+- **이름을 바꾼 아이템**: `ItemIdRedirects`(옛 ID → 새 ID). 세이브의 아이템 칸을 읽는 곳 하나(`FGrimItemInstance::Serialize` — 가방 · 장비 · 상자 · 냄비 · 바닥 아이템)가 `UGrimItemSettings::ResolveItemId` 로 바꿔 끼우므로 세이브 판(version)을 올리지 않는다. 지금: `Skillbook_CreatureStorage` → `Skillbook_Custodia`, `Skillbook_Repair` → `Skillbook_Restituo`(2026-12-01 — 스킬북 아이템을 스킬북 목록 `Skillbooks.csv` 이름으로). 표 · 상점 · 퀘스트의 참조는 새 ID 로 고쳐야 한다(리디렉트는 세이브만). 시험 `Grimoire.Items.IdRedirect`.
 
 ### 콘솔 (개발 빌드, 친 플레이어의 가방 → 서버)
 

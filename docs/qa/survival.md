@@ -120,6 +120,7 @@
 | QA-SUR-056 | Q190 · Q163 · Q202 | 실제 게임(헤드리스 혼자, L_Tower): 감기 → 시험 저항으로 추위 모자람 3 → 낫는 시간 멈춤 → 정상 체온 20초 → 줄어듦 → 들꽃차 두 잔으로 나음, 들풀 반지를 끼면 `Regen=0.10`, 붕대 HP +20, 열병 → 해독 물약으로 바로 나음 | ④ `Scripts\Survival\check_sickness.ps1` | 끝 줄 `SICKCHECK_RESULT fail=0` | ✅ 11-30 | PASS 9 — 덤프 `Recover=298` → 추운 20초 뒤 298 → 정상 20초 뒤 275, 「낫는 시간 274 → 124초」, 「Bandage … HP 50.5 → 70.5」 |
 | QA-SUR-057 | Q242 | 침대 없는 부활 고르기: 탑 방 PlayerStart(태그 `TowerRoom<번호>`) 가운데 고르게 무작위(400번이면 여덟 방 모두), 후보 번호(`RespawnRoomNumbers`)만, 맵에 없는 번호 · 방 없음 → 없음, 같은 씨앗 = 같은 방. 게임 모드는 이름 없는 PlayerStart 를 부활 자리로 고르지 않고 탑 방 둘이 다 나온다, ini `bRandomRespawnRoom=True` | ① `Grimoire.Core.Spawn.TowerRoom` · `Grimoire.Core.Spawn.GameMode` | 통과 | ✅ 12-01 | 자동화 239/239 |
 | QA-SUR-058 | Q242 · R13 | 2인(L_OpenBeta, 침대에서 잔 적 없음): 호스트 · 클라이언트가 번갈아 다섯 번씩 죽으면 서버가 매번 4층 방 여덟 가운데 무작위로 고르고, 서버 · 클라이언트 덤프 모두 그 방 PlayerStart 에 선다 — 한 사람이 한 방에만 가지 않는다. 다른 사람이 서 있는 방에 나도 캡슐이 밀어낸다 | ④ `powershell -File Scripts\Survival\net_check_respawn.ps1` | 끝 줄 `RESPAWNCHECK_RESULT fail=0` | ✅ 12-01 | PASS 11 — 호스트 방 6 · 2 · 6 · 7 · 1, 클라이언트 방 1 · 4 · 3 · 5 · 2, 열 번 모두 양쪽 덤프 0 cm. 앞 회차(점검 스크립트 시계 비교를 고치기 전)에는 두 사람이 연달아 방 7 → 둘째가 84 cm 밀려 섰다 |
+| QA-SUR-059 | 목록 정리 | 스킬북 아이템 ID 하나로: 아이템 표에 `Skillbook_Custodia` · `Skillbook_Restituo` 가 있고 옛 `Skillbook_CreatureStorage` · `Skillbook_Repair` 는 없다, 옛 ID 로 쓴 세이브 칸을 읽으면 새 ID(개수 · 내구도 그대로), 바꾸지 않은 ID 는 그대로. 상점(마렌 `Buy:` · 값)과 쿠스토디아 · 레스티투오 시험도 새 ID 로 | ① `Grimoire.Items.IdRedirect` · `Grimoire.Creatures.Storage.*` · `Grimoire.Base.Repair.Unlock` | 통과 | ✅ 12-01 | 자동화 243/243 |
 
 ## 그림
 

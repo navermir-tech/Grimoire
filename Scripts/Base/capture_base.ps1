@@ -32,7 +32,7 @@ $Steps = @(
 	@(8, "Grim.Taming.Grant 1"),
 	@(9, "Grim.Creature.Spawn Jackalope 1 0 600"), @(11, "Grim.Taming.Cast DA_Spell_Pactum Jackalope 0"),
 	@(13, "Grim.Creature.Spawn Jackalope 1 0 600"), @(15, "Grim.Taming.Cast DA_Spell_Pactum Jackalope 0"),
-	@(17, "Grim.Items.Give Skillbook_CreatureStorage 1"), @(17.5, "Grim.Items.Eat Skillbook_CreatureStorage"),
+	@(17, "Grim.Items.Give Skillbook_Custodia 1"), @(17.5, "Grim.Items.Eat Skillbook_Custodia"),
 	@(19, "Grim.Taming.Storage Party Storage Jackalope"),
 	# 재료 · 장비
 	@(20, "Grim.Items.Give Wood 50"), @(20.2, "Grim.Items.Give Wood 50"), @(20.4, "Grim.Items.Give Stone 40"), @(20.6, "Grim.Items.Give JackalopeFur 8"),
