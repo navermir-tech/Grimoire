@@ -38,7 +38,8 @@ TUCK = float(opt("--tuck", "1.0"))
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
 GROUND_FEET = opt("--ground", "") == "feet"
 TAIL_LIFT = float(opt("--tail-lift", "0"))
-LEAN = float(opt("--lean", "0"))  # 발 기준 땅: 몸을 앞으로 숙이는 각(도) — 꽁지를 밑동에서만 들면 엉덩이가 찢어져(할시온 30° 찢어짐 4) 몸 숙임과 나눈다  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
+LEAN = float(opt("--lean", "0"))
+TAIL_BEND = float(opt("--tail-bend", "0"))  # 꽁지 가운데(밑동 다음 마디와 꽁지 부채)를 더 듦 — 밑동에서만 많이 들면 엉덩이가 찢어진다  # 발 기준 땅: 몸을 앞으로 숙이는 각(도) — 꽁지를 밑동에서만 들면 엉덩이가 찢어져(할시온 30° 찢어짐 4) 몸 숙임과 나눈다  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
 FOLD_MODE = opt("--fold", "turn")  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -70,7 +71,8 @@ HIP = float(np.mean([L["hip0"].z for L in LG.legs.values()]) - REST[:, 2].min())
 FOOTV, FOOT_LOW0 = rig_legs.foot_vertices(mesh, LG)
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 SIDES = (("L", 1), ("R", -1))
-DROP = (min(L["toe0"].z for L in LG.legs.values()) - float(REST[:, 2].min())) if GROUND_FEET else 0.0
+# 발 기준 땅 = 발 정점(부척골 · 발가락 무게 > 0.5)의 가장 낮은 점 — 발 볼 관절 높이로 내리면 그 아래 발가락 정점이 12 mm 팠다
+DROP = (min(FOOT_LOW0.values()) - float(REST[:, 2].min())) if GROUND_FEET else 0.0
 if GROUND_FEET:
     HIP -= DROP
 print(f"[bird_actions] 키 {H:.2f} m · 엉덩이 {HIP:.2f} m · 날개 {list(prof['wings'])}" + (f" · 발 기준 땅(몸 {DROP * 100:.1f} cm 내림 · 꽁지 {TAIL_LIFT:.0f}° 듦)" if GROUND_FEET else ""))
@@ -134,14 +136,17 @@ def toe0(L):
     return L["toe0"] - Vector((0, 0, DROP))
 
 
-def base_pose():
-    """발 기준 땅: 몸을 DROP 만큼 내리고 꽁지를 든다(모든 동작 처음에)."""
-    if DROP:
+def base_pose(ground=True):
+    """발 기준 땅: 몸을 DROP 만큼 내리고 꽁지를 든다(동작 처음에). 날기(ground=False)는 내리지 않는다 — 쉰 자세 기준으로 떠 있다."""
+    if DROP and ground:
         root_up(-DROP)
     if LEAN:
         LG.turn(prof["root"], X, LEAN)
     if TAIL_LIFT and prof["tail"]:
         LG.turn(prof["tail"][0], X, TAIL_LIFT)  # 꽁지 밑동에서 한 번에 — 꽁지 부채(tail_fan)는 밑동 자식이라 나눠 돌리면 반만 들렸다
+    if TAIL_BEND and prof["tail"]:
+        for n in [b.name for b in arm.data.bones[prof["tail"][0]].children]:  # 밑동 자식(다음 마디 · 꽁지 부채)을 같이 — 따로 돌리면 부채와 갈라진다
+            LG.turn(n, X, TAIL_BEND)
 
 
 def legs_planted():
@@ -238,7 +243,7 @@ def hop(t):
 
 
 def flap(t):
-    base_pose()
+    base_pose(ground=False)
     beats = 2
     ph = (t * beats) % 1.0
     down = ph < 0.45  # 내리침 45 % · 올림 55 %
@@ -252,7 +257,7 @@ def flap(t):
 
 
 def glide(t):
-    base_pose()
+    base_pose(ground=False)
     s = math.sin(2 * math.pi * t)
     wings(fold=0.0, up=8.0 + 2.0 * s, sweep=-4.0)
     root_up(0.30 * H + 0.01 * H * s)
