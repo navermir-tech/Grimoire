@@ -131,6 +131,7 @@ class Legs:
             # 기둥 다리 = 쉰 자세가 거의 곧고(0.97 넘음) 뒤꿈치 · 손목이 땅 가까이(엉덩이 높이 0.12 아래 — 발바닥 보행: 거북 · 아팡크 · 오초).
             # 검은 개 앞다리도 곧지만(0.99) 손목이 높아(0.19) 빼야 했다 — 넣으면 갤럽 보폭이 줄어 발이 4.7 cm 미끄러졌다(4 판)
             _heel = (P[L["foot"]].z - P[L["toe"]].z) / max(P[L["up"]].z - P[L["toe"]].z, 1e-6)
+            L["plantigrade"] = False  # 발바닥 보행은 동작 스크립트 --foot plant 로만 켠다(뒤꿈치 높이로 가르면 재칼로프 앞발도 걸려 빠른 뛰기 땅 속도가 줄었다)
             L["column"] = L["rest_reach"] > 0.97 * (L["l1"] + L["l2"]) and _heel < 0.12
             # 쉰 자세 무릎 · 팔꿈치가 엉덩이 ↔ 발목 선에서 벗어난 방향(꼭지) — 다리가 옆으로 벌어진 몸(거북 팔꿈치)은 앞뒤 평면이 아니다
             _A0 = P[L["toe"]] - L["foot_dir0"] * L["lf"]
@@ -381,8 +382,8 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0):
     g = dict(GAITS[name])
     fwd = Vector((0, -1, 0))
     # 기둥 다리(쉰 자세가 거의 곧은 다리 — 거북 · 아팡크 · 오초): 걸을 때 몸을 조금 더 낮춰 다리가 디딤 처음 · 끝까지 닿게(4 판 — 아팡크 걷기 보폭 13 cm 로 줄었다)
-    cols = [L for L in LG.legs.values() if L.get("column", False)]
-    need = max((L["rest_reach"] - 0.9 * (L["l1"] + L["l2"])) for L in cols) if cols else 0.0
+    cols = [L for L in LG.legs.values() if L.get("column", False) or L.get("plantigrade", False)]
+    need = max((L["rest_reach"] - 0.86 * (L["l1"] + L["l2"])) for L in cols) if cols else 0.0  # 걸을 때 다리가 0.86 까지 굽게 몸을 낮춤(닿는 0.9 안에서 보폭이 나오게)
     if need > 0:  # 기둥 다리가 있는 몸만(검은 개처럼 쉰 자세가 0.9 ~ 0.97 곧은 다리는 예전 걸음 그대로 — 갤럽 발이 4.7 cm 미끄러졌다)
         g["drop"] = max(g["drop"], need / hip)
     spans = {}
@@ -390,7 +391,7 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0):
         # 발 볼을 앞뒤로 옮겨 발목(발 볼 − 쉰 방향 발 뼈)이 엉덩이에서 (위 + 아랫다리) × 0.95 안에 드는 범위를 바로 잰다 —
         # 예전 식((위 + 아랫다리 + 발) 길이로 원)은 발이 누운 발바닥 보행에서 닿는 범위를 부풀려 디딤 처음 · 끝에 뒤꿈치가 들려 땅을 팠다(4 판)
         hip_d = L["hip0"] - Vector((0, 0, g["drop"] * hip))
-        reach = (L["l1"] + L["l2"]) * 0.95
+        reach = (L["l1"] + L["l2"]) * (0.9 if L.get("plantigrade") else 0.95)  # 발바닥 보행은 어깨뼈 · 척추가 움직일 몫을 더 남김(디딤 처음에 앞발이 닿지 않아 뒤꿈치가 41° 들렸다)
         ok = [x for x in (i * 0.005 * hip for i in range(-400, 401))
               if (L["toe0"] + fwd * x - L["foot_dir0"] * L["lf"] - hip_d).length <= reach]
         new = (min(ok), max(ok)) if ok else (-0.05 * hip, 0.05 * hip)
@@ -399,7 +400,7 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0):
         dz = (L["hip0"].z - g["drop"] * hip) - L["toe0"].z
         R = math.sqrt(max(rmax * rmax - dz * dz, 0.0)) * 0.95
         b0 = (L["toe0"] - L["hip0"]).dot(fwd)
-        flat = L.get("column", False)  # 기둥 다리만
+        flat = L.get("column", False) or L.get("plantigrade", False)  # 기둥 다리 · --foot plant 몸만
         if flat:  # 누운 발(발바닥 보행) · 기둥 다리만 바로 잰 범위로 좁힌다
             lo, hi = max(new[0], -R - b0), min(new[1], R - b0)
             spans[leg] = (lo, hi) if hi > lo else new
@@ -443,6 +444,8 @@ def gait_targets(LG, g, t, hip, height):
             fold = math.sin(math.pi * min(1.0, s * 1.3))
             fp = (45.0 if L["front"] else 30.0) * fold  # 앞발목 굽힘(발이 뒤로 접힘) · 뒷발도 끌리듯 뒤로
             tp = 25.0 * fold
+            if L.get("plantigrade"):  # 발바닥 보행(거북 · 곰 · 아팡크)은 발을 거의 접지 않고 들어 옮긴다 — 다 접으면 땅 가까운 손목이 4 배 늘었다(4 판)
+                fp, tp = 0.3 * fp, 0.3 * tp
             sw = True
         out[leg] = (L["toe0"] + fwd * (x + g["center"][leg]) + Vector((0, 0, z)), fp, tp, sw, z)
     return out
