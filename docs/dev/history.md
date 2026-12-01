@@ -74,6 +74,7 @@
 | 11-30 | 마법탑 3판 — 더 높고 크게 · 아트 톤 · 무드 조명 (Q230 ~ Q238) | 지름 38 m · 처마 64 m(혼천의 꼭대기 75 m) · 1층 9 m · 윗탑 4단, 대홀 창가 큰 아치 창, 깨진 돌 · 깊은 줄눈 · 트레이서리 · 놋쇠 테 · 첨탑 · 문장, 잎 모양 덩굴, 2K 재질 + 아래쪽 때 · 스캔 이끼(Megascans), 앞마당 바닥 겹 · 케나풍 나무, 벽 속 장식 자동 검사 · 벽면에 붙이기, 무드 조명(실내 노출 · 빛 웅덩이 · 빛줄기 판 · 방별 색온도) · 화면 톤(안개 · 대기 · 색 보정). 코드: 첫 스폰 4층 「내 방」(`GrimSpawnSettings` · `ChoosePlayerStart`), 튜토리얼 0단계 글, 연금 솥 `AGrimCauldron` · 물약 셋 | [마법탑 실내 「3판」](../art/tower-interior#_3판-—-더-높고-크게-q238-2026-11-30) · [튜토리얼 「시작 자리」](../systems/tutorial#시작-자리-q230-·-q234) · [건축 「연금 솥」](../systems/building#연금-솥-agrimcauldron-q231) |
 | 11-30 | 마법탑 2판 검수 반영 | 나나이트가 가는 면을 가시로 줄여 가는 조각을 `_Thin`(나나이트 끔) 메시로 분리, 벽 속 막이 · 테가 벽 두께를 덮음, 실내 돌 이끼 끔, 외관 단 들이기 · 옥상 테라스 · 윗탑, 실내 꾸밈 2차 | [마법탑 실내 「검수 반영」](../art/tower-interior#검수-반영-2026-11-30-2차) |
 | 11-30 | 마법탑 2판 — 들어가 사는 큰 탑 (Q180) | 큰 성 실내 레벨 디자인에서 원리만 조사 → 설계 문서 · 평면 자료(`tower2_plan.py`) → 블렌더 키트로 속 빈 탑(지름 33 m · 6층 + 관측층 · 아트리움 · 나선 대계단 · 층별 충돌 전용 메시) → 게임 액터 옮기기 · 시설(침대 · 상자 · 작업대 · 밭 · 생물 보관함 · 벽난로) · 방 꾸밈(키트 + EnchantedPotionRoom). Tripo 앞마당 소품 넷(240 크레딧). `Grim.Perf.Goto` 에 발 높이 인자 | [마법탑 실내 레벨 디자인](../art/tower-interior) · [레벨 디자인 「13」](./level-design#_13-마법탑-2판-—-들어가-사는-큰-탑-2026-11-30) · 브랜치 `claude/tower-artstyle-3be908` |
+| 12-01 | 마렌 + 서고지기 · 상점 창 · 팔기 Q317 ~ Q319 | 서고지기 「베다」(서비스 Shop — 상점 창: 사기 = 스킬북 목록 탑 서고 책 + 기본 완드, 팔기 = 아이템 표 SellSol · 하루 10개 뒤 −10 %씩), 마렌은 가르침 · 수리 · 지우기, 1층 대홀 고정 | 브랜치 `claude/survival-tuning-3c9861` |
 | 12-01 | 공용 전투 상태 Q338 · Q339 | `UGrimCombatStateComponent`(플레이어 · 생물) + `State.InCombat`, 10초 · 12 m 는 ini(종이 덮어씀), 전투 중 잠 · 밤 건너뛰기 거부(까닭 알림) · 전투 뒤 1분 회복 ×1.5, 맨드레이크 다시 묻힘이 공용 상태를 씀 | 브랜치 `claude/survival-tuning-3c9861` |
 | 12-01 | 채집물 목록 정리 — 코드 몫 | 스킬북 아이템 ID 하나로(`Skillbook_Custodia` · `Skillbook_Restituo`, 옛 세이브는 ini `ItemIdRedirects`), 체온 물약 · 참나무 완드 차이 제안(수치 그대로), 생존 스펙 미결 줄(Q280~Q284) 정리 | 브랜치 `claude/survival-tuning-3c9861` |
 | 12-01 | 사용자 답 Q288 · Q312 (성장 트리 · 전투 상태 조사) | 시전 속도 노드 둘을 5서클 줄로, 완드 다루기 갈래 위쪽은 완드가 덜 닳는다 −5 % · 마나 소모 −2 %(`Wand.Durability` 가 완드 닳기에 실제로 이어짐), 「전투 끝」 공용화 조사 · 제안([전투 상태](../systems/combat-state), 새 미결 Q338 · Q339) | 브랜치 `claude/survival-tuning-3c9861` |
@@ -591,6 +592,15 @@
 - **확인**: 빌드 성공 · 자동화 247/247(새 `Grimoire.Combat.Math` · `.Player` · `.Creature`), 2인 `Scripts/Survival/net_check_combat.ps1` PASS 10 · 생물 행동 2인 fail=0 · 생존 2인 그대로 — [QA — 생존](../qa/survival) QA-SUR-060 · 061.
 - **함정 — 상대 없는 피해로 깨운 맨드레이크**: 행동 시험은 주인 없는 피해(`ApplyDebugDamage(…, nullptr)`)로 맨드레이크를 깨운다. 「상대 있는 피해만 싸움」으로 바꾸자 깨운 직후가 전투가 아니어서 30초 만에 다시 묻혔다(기대 40초) — 땅에서 끌려 나오는 것(`WakeFromBurrow`)을 싸움의 시작으로 쳐서 예전 시간을 지켰다.
 - **함정 — PowerShell 함수가 한 줄을 돌려주면 문자열**: 점검 스크립트의 `Lines` 가 맞는 줄이 하나면 배열이 아니라 문자열을 돌려줘 `$Dog[0]` 이 첫 글자(`[`)가 됐다 — 부르는 쪽을 `@(…)` 로 감싼다.
+
+## 마렌 + 서고지기 · 상점 창 · 팔기 Q317 ~ Q319 (2026-12-01)
+
+- **무엇을**: 사용자 「제안대로」 — 오픈 베타 NPC 둘(Q317 B), 솔 버는 길 ① 팔기(Q318), 마렌 1층 대홀 고정(Q319), 상점 목록 = 스킬북 목록(Q335). [오픈 베타 NPC](../spec/openbeta-npcs) · [튜토리얼 설계 — 마렌 · 서고지기](../systems/tutorial#마렌-·-서고지기-q317-·-q318-·-q319-확정-2026-12-01).
+- **어떻게**: 새 서비스 `Shop`(상점 창)과 `Sell:<아이템>` 을 기존 NPC 요청 길(`Server_NpcRequest` → `ExecuteService` → 대사 맥락)에 얹었다 — `Shop` 이 있는 NPC 는 목록의 `Buy:<아이템>` · 아무 `Sell:<아이템>` 을 받는다. 목록은 `GrimTowerShop::GetCatalog`(스킬북 목록 CSV 를 `FCsvParser` 로 읽어 출처 `TowerShop` · 값 `PriceSol` + ini `Prices`). 팔 값은 아이템 표 `SellSol`(`DataTableImportOptional` — 열과 값은 채집 세션 몫), 하루 판 수는 `UGrimShopComponent`(PlayerState, 복제 안 함 · 세이브)에 두고 클라이언트엔 퀘스트 컴포넌트 RPC 로 보낸다. 창은 대화 위젯의 새 단계(`EPhase::Shop`). 대사 표 검사는 NPC 가 가진 서비스의 결과 맥락만 요구하게 바꿨다.
+- **복제**: `AGrimTowerNPC::NpcId` 를 처음 한 번 복제(`COND_InitialOnly`) — 런타임에 둔 NPC(2인 점검의 서고지기)를 클라이언트가 알아보게. 넷 측정은 (아래 「확인」).
+- **확인**: 빌드 성공 · 자동화 250/250(새 `Grimoire.Shop.Math` · `.Data` · `.Trade`), 2인 `Scripts/Factions/net_check_shop.ps1` PASS 9 — [QA — 튜토리얼](../qa/tutorial) QA-TUT-036 · 037.
+- **함정 — 표에 없는 열**: 행 구조체에 칸을 더하면 CSV 에 그 열이 없을 때 `CreateTableFromCSVString` 이 「Expected column … not found」 문제를 내 표 검사가 깨진다. 다른 세션이 열을 채울 칸은 `meta = (DataTableImportOptional)` 로 둔다(에디터 빌드에서만 조용 — 패키지 빌드는 경고 한 줄).
+- **함정 — 런타임에 둔 복제 액터의 편집 속성**: 맵에 놓인 액터는 클라이언트도 맵에서 속성을 읽지만, 서버가 런타임에 둔 액터는 복제하지 않은 속성(`NpcId`)이 클라이언트에서 기본값(「Master」)이 되어 클라이언트가 「Librarian」 을 못 찾는다 — 처음 한 번 복제로 막았다(2인 점검이 이를 본다).
 
 ## 미니맵 · 큰 지도 Q167 ~ Q169 (2026-11-30)
 

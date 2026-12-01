@@ -8,6 +8,7 @@
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
 #include "Factions/GrimFactionTypes.h"
+#include "Factions/GrimShopSettings.h"
 #include "Environment/GrimTimeOfDayMath.h"
 
 namespace GrimQuestTestsLocal // 유니티 빌드에서 다른 테스트 파일과 이름이 부딪히지 않게
@@ -161,8 +162,10 @@ bool FGrimQuestTableTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("대사 표 문제 없음"), bDialogueOk);
 	const FGrimNpcDef* Master = Dialogues.FindNpc(TEXT("Master"));
-	TestTrue(TEXT("스승은 서비스 아홉(시험 · 정화 넷 · 수리 · 지우기 · 생물 보관함 스킬북 · 기본 완드 상점)"), Master && Master->Services.Num() == 9);
-	TestTrue(TEXT("스승이 기본 완드를 늘 판다(Q71)"), Master && Master->Services.Contains(FName(TEXT("Buy:Wand_Basic"))));
+	TestTrue(TEXT("스승은 서비스 일곱(시험 · 정화 넷 · 수리 · 지우기 — 장사는 서고지기, Q317)"), Master && Master->Services.Num() == 7);
+	const FGrimNpcDef* Librarian = Dialogues.FindNpc(TEXT("Librarian"));
+	TestTrue(TEXT("서고지기 = 상점 창(Q317)"), Librarian && Librarian->Services.Num() == 1 && Librarian->Services[0] == GrimTowerServices::Shop);
+	TestTrue(TEXT("기본 완드는 서고지기 목록에(Q71 — 늘 판다)"), GrimTowerShop::FindPrice(TEXT("Wand_Basic")) == 10);
 	return true;
 }
 

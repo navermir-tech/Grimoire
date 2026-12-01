@@ -218,6 +218,8 @@
 |---|---|
 | `Grim.Quest.Run <명령> [인자 …]` | 바로 — `Dump` · `Talk <NPC>` · `Service <NPC> <서비스>` · `Teleport <태그\|NPC> [거리]` · `Stimulus <태그> <Element.X> [세기]` · `Start <퀘스트>` · `Skip [퀘스트]` · `Fail <퀘스트>` · `Event <이벤트 ID> [수]` |
 | `Grim.Quest.At <초> <명령> [인자 …]` | 위 명령을 몇 초 뒤 |
+| `Grim.Quest.Run SpawnNpc <NPC> [거리]` | (서버) 맵에 없는 마법탑 NPC 를 첫 플레이어 앞에 둔다 — 예: `SpawnNpc Librarian`(서고지기, Q317). 이미 있으면 그대로 |
+| `Grim.Shop.SetSellSol <아이템> <솔>` · `Grim.Shop.Dump` | 이 프로세스의 아이템 표 팔 값 바꾸기(시험용 — 서버 · 클라이언트 둘 다에) · 각 플레이어의 솔 · 가방 · 오늘 판 수 · 상점 목록(Q318) |
 | `Grim.Quest.Dump` | 플레이어별 퀘스트 진행 로그 |
 | `Grim.Quest.Reload` | 퀘스트 · NPC · 대사 표 다시 읽기 |
 

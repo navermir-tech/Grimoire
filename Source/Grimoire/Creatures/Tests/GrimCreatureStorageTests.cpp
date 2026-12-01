@@ -558,8 +558,8 @@ bool FGrimCreatureStorageShopTest::RunTest(const FString& Parameters)
 	}
 	const UGrimShopSettings* Shop = UGrimShopSettings::Get();
 	const FName Book(TEXT("Skillbook_Custodia"));
-	const int32 Price = Shop->FindPrice(Book);
-	TestEqual(TEXT("ini: 쿠스토디아 스킬북 120 솔(제안 — Q42)"), Price, 120);
+	const int32 Price = GrimTowerShop::FindPrice(Book);
+	TestEqual(TEXT("스킬북 목록: 쿠스토디아 120 솔(탑 서고 — Q42 · Q335)"), Price, 120);
 	TestEqual(TEXT("ini: 화폐 = 솔리두스"), Shop->CurrencyItem, FName(TEXT("Solidus")));
 	TestNotNull(TEXT("아이템 표: 솔리두스"), UGrimItemSettings::GetDatabase().Find(Shop->CurrencyItem));
 	TestEqual(TEXT("솔 없음"), GrimTowerShop::TryBuy(Inventory, Book), GrimDialogueContexts::BuyNoMoney);
@@ -571,7 +571,7 @@ bool FGrimCreatureStorageShopTest::RunTest(const FString& Parameters)
 
 	// Q71: 기본 완드는 아주 싼 값에 늘 판다(여러 번 사도 된다).
 	const FName BasicWand(TEXT("Wand_Basic"));
-	TestEqual(TEXT("ini: 기본 완드 10 솔(제안 — Q71)"), Shop->FindPrice(BasicWand), 10);
+	TestEqual(TEXT("ini: 기본 완드 10 솔(제안 — Q71)"), GrimTowerShop::FindPrice(BasicWand), 10);
 	TestEqual(TEXT("기본 완드 산다"), GrimTowerShop::TryBuy(Inventory, BasicWand), GrimDialogueContexts::Buy);
 	TestEqual(TEXT("또 산다(늘 판다)"), GrimTowerShop::TryBuy(Inventory, BasicWand), GrimDialogueContexts::Buy);
 	TestEqual(TEXT("완드 둘"), Inventory->CountOf(BasicWand), 2);

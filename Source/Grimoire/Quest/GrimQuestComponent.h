@@ -102,6 +102,9 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_NpcRequest(AActor* Npc, FName Request);
 
+	/** 서버: 상점 장부(오늘 판 수, Q318)를 소유 클라이언트에 — NPC 응답보다 먼저 보내 창이 맞는 값을 보인다(UGrimShopComponent::SendLedgerToOwner) */
+	void SendSalesLedger(int32 Day, const TArray<FName>& Items, const TArray<int32>& Counts);
+
 	/** 진행이 바뀌었다(서버 · 소유 클라이언트) */
 	FGrimOnQuestLogChanged OnLogChanged;
 
@@ -131,6 +134,9 @@ protected:
 
 	UFUNCTION(Client, Reliable)
 	void Client_NpcResponse(AActor* Npc, FName Context);
+
+	UFUNCTION(Client, Reliable)
+	void Client_SalesLedger(int32 Day, const TArray<FName>& Items, const TArray<int32>& Counts);
 
 	/** 서버: 모델이 내놓은 변화 → 시각 · 소품 · 보상 · 알림 */
 	void HandleChanges(const TArray<FGrimQuestChange>& Changes);

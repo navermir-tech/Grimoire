@@ -1,4 +1,5 @@
 #include "Quest/GrimQuestComponent.h"
+#include "Factions/GrimShopComponent.h"
 #include "Quest/GrimQuestSettings.h"
 #include "Quest/GrimQuestSubsystem.h"
 #include "Quest/GrimQuestTrackerWidget.h"
@@ -654,10 +655,38 @@ FName UGrimQuestComponent::ExecuteService(AActor* Npc, FName Service)
 	FName ItemId;
 	if (GrimTowerServices::ParseBuy(Service, ItemId))
 	{
-		// 상점: 솔리두스(Q38)로 산다 — 값은 UGrimShopSettings(첫 물건: 스킬북 생물 보관함, R38).
+		// 상점: 솔리두스(Q38)로 산다 — 값은 GrimTowerShop::FindPrice(스킬북 목록 TowerShop + ini Prices, Q335).
 		return GrimTowerShop::TryBuy(UGrimInventoryComponent::FindForActor(GetOwner()), ItemId);
 	}
+	UGrimShopComponent* ShopLedger = UGrimShopComponent::FindForActor(GetOwner());
+	if (Service == GrimTowerServices::Shop)
+	{
+		// 상점 창을 연다(Q317 — 서고지기): 장부를 먼저 보내고 첫 한 줄 맥락을 돌려준다. 창은 클라이언트가 그린다.
+		if (ShopLedger)
+		{
+			ShopLedger->SendLedgerToOwner();
+		}
+		return GrimDialogueContexts::ShopOpen;
+	}
+	if (GrimTowerServices::ParseSell(Service, ItemId))
+	{
+		// 팔기(Q318): 아이템 표 SellSol, 하루 많이 팔면 내려간다 — 장부는 사람마다(서버 · 세이브).
+		return ShopLedger ? ShopLedger->SellOne(ItemId) : GrimDialogueContexts::Refused;
+	}
 	return GrimDialogueContexts::Refused;
+}
+
+void UGrimQuestComponent::SendSalesLedger(int32 Day, const TArray<FName>& Items, const TArray<int32>& Counts)
+{
+	Client_SalesLedger(Day, Items, Counts);
+}
+
+void UGrimQuestComponent::Client_SalesLedger_Implementation(int32 Day, const TArray<FName>& Items, const TArray<int32>& Counts)
+{
+	if (UGrimShopComponent* ShopLedger = UGrimShopComponent::FindForActor(GetOwner()))
+	{
+		ShopLedger->ApplyLedgerFromServer(Day, Items, Counts);
+	}
 }
 
 void UGrimQuestComponent::SendNpcResponse(AActor* Npc, FName Context)
@@ -673,6 +702,8 @@ void UGrimQuestComponent::SendNpcResponse(AActor* Npc, FName Context)
 
 void UGrimQuestComponent::Client_NpcResponse_Implementation(AActor* Npc, FName Context)
 {
+	const AGrimTowerNPC* TowerNpc = Cast<AGrimTowerNPC>(Npc);
+	UE_LOG(LogGrimQuest, Display, TEXT("[Client] NPC 답 %s: %s"), TowerNpc ? *TowerNpc->GetNpcId().ToString() : *GetNameSafe(Npc), *Context.ToString());
 	OnNpcResponse.Broadcast(this, Npc, Context);
 }
 

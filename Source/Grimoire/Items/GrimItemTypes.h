@@ -130,6 +130,15 @@ struct GRIMOIRE_API FGrimItemRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pickup")
 	FLinearColor Color = FLinearColor(0.6f, 0.6f, 0.6f);
+
+	// ── 팔기(Q318) ──
+
+	/**
+	 * 서고지기에게 팔 때 값(솔, 하루 많이 팔면 내려간다 — UGrimShopSettings). 0 = 안 산다(퀘스트 물건 · 화폐 · 책 · 장비).
+	 * 값은 채집 세션이 채운다 — 표에 열이 없어도 읽는다(0).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0", DataTableImportOptional))
+	int32 SellSol = 0;
 };
 
 /** 요리 표(Content/Grimoire/Data/Recipes.csv) 한 행. 행 이름 = 레시피 ID. */
