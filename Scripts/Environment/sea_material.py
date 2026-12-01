@@ -18,24 +18,25 @@ MI_NAME = "MI_Grim_Sea"
 OLD = "/Game/Grimoire/Terrain/M_Terrain_Water"
 REVERT = os.environ.get("GRIM_SEA_REVERT") == "1"
 COLORS = {
-    "Colour": (0.06, 0.29, 0.37),          # 얕은 곳 — 콘셉트 곶 아래 청록(0.07 · 0.34 · 0.42 는 남국 바다처럼 떴고, 0.045 · 0.22 · 0.3 은 물결이 안 보이는 회청색)
+    "Colour": (0.075, 0.34, 0.41),          # 얕은 곳 — 콘셉트 곶 아래 청록(0.07 · 0.34 · 0.42 는 남국 바다처럼 떴고, 0.045 · 0.22 · 0.3 은 물결이 안 보이는 회청색)
     "ColourDeep": (0.015, 0.07, 0.16),     # 깊은 곳 — 남청
     "ColourVariation": (0.05, 0.16, 0.2),
 }
 SCALARS = {
     "Emissive": 0.8,              # 팩 기본 2 는 밤에 바다가 떠 보인다
-    "EdgeFoam_Emissive": 0.9,
-    "SeaFoam_Emissive": 0.3,
+    "EdgeFoam_Emissive": 0.25,    # 거품은 빛을 안 받는 발광이라 노을 역광에서 흰 줄로 떴다(팩 1.5 → 0.9 → 0.25)
+    "SeaFoam_Emissive": 0.08,
     "Opacity": 0.75,
-    "CubeMap_Intensity": 0.06,
+    "CubeMap_Intensity": float(os.environ.get("GRIM_SEA_CUBE", "0.0")),   # 노을 역광: 큐브맵 하늘 반사가 비스듬히 늘어나 흰 줄(팩 0.1 → 0.06 → 0)
+    "NearNormal_Flatten": float(os.environ.get("GRIM_SEA_NEARFLAT", "0.5")),    # 0.65 는 낮 얕은 바다가 우윳빛
     # 수평선 흰 줄무늬(메인 지적): 비스듬히 본 가짜 반짝임 텍스처가 길게 늘어졌다 — 끄고(팩 0.5), 먼 노멀을 더 평평하게(팩 0.5) 해 먼 물결 밉 떨림을 줄인다
     "FakeSpec_Intensity": float(os.environ.get("GRIM_SEA_FAKESPEC", "0.0")),
     "FarNormal_Flatten": float(os.environ.get("GRIM_SEA_FARFLAT", "0.5")),       # 0.85 는 먼 바다에 어두운 얼룩
     # 해안 쪽 흰 줄: 팩의 밀려오는 물결 거품(Intensity1~3 = 6 · 1 · 0.5)이 완만한 바다 바닥에서 몇십 m 로 늘어났다
-    "Intensity1": float(os.environ.get("GRIM_SEA_WAVE1", "1.5")),
-    "Intensity2": 0.5,
-    "Intensity3": 0.3,
-    "OceanShore_Intensity": 0.3,
+    "Intensity1": float(os.environ.get("GRIM_SEA_WAVE1", "0.4")),   # 노을 역광에서 해안을 따라 흰 줄로 남았다(1.0 → 0.4)
+    "Intensity2": 0.2,
+    "Intensity3": 0.1,
+    "OceanShore_Intensity": 0.15,
 }
 
 
