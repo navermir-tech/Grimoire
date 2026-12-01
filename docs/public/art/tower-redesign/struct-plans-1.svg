@@ -25,10 +25,10 @@
 <circle cx="530.0" cy="285.0" r="130.2" fill="none" stroke="#8a7f63" stroke-width="0.8" opacity="1.0" stroke-dasharray="4 3"/>
 <circle cx="530.0" cy="285.0" r="108.5" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
 <circle cx="530.0" cy="285.0" r="108.5" fill="#f3dfa6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<path d="M 511.2 391.9 A 108.5 108.5 0 0 0 632.0 322.1 L 602.8 311.5 A 77.5 77.5 0 0 1 516.5 361.3 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<path d="M 632.0 247.9 A 108.5 108.5 0 0 0 567.1 183.0 L 556.5 212.2 A 77.5 77.5 0 0 1 602.8 258.5 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<path d="M 567.1 183.0 A 108.5 108.5 0 0 0 484.1 186.7 L 497.2 214.8 A 77.5 77.5 0 0 1 556.5 212.2 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<path d="M 484.1 186.7 A 108.5 108.5 0 0 0 423.1 266.2 L 453.7 271.5 A 77.5 77.5 0 0 1 497.2 214.8 Z" fill="#e9c9a0" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 511.2 391.9 A 108.5 108.5 0 0 0 632.0 322.1 L 609.8 314.1 A 84.9 84.9 0 0 1 515.3 368.6 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 632.0 247.9 A 108.5 108.5 0 0 0 567.1 183.0 L 559.1 205.2 A 84.9 84.9 0 0 1 609.8 255.9 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 567.1 183.0 A 108.5 108.5 0 0 0 484.1 186.7 L 494.1 208.0 A 84.9 84.9 0 0 1 559.1 205.2 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 484.1 186.7 A 108.5 108.5 0 0 0 423.1 266.2 L 446.4 270.3 A 84.9 84.9 0 0 1 494.1 208.0 Z" fill="#e9c9a0" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
 <circle cx="530.0" cy="285.0" r="31.0" fill="#f6d48a" stroke="#c98a1c" stroke-width="1.2" opacity="1.0"/>
 <path d="M 528.0 256.5 A 28.5 28.5 0 0 0 506.4 269.1 L 518.7 277.4 A 13.6 13.6 0 0 1 529.0 271.4 Z" fill="#3A7BD5" stroke="none" stroke-width="0" opacity="1.0"/>
 <path d="M 504.4 272.5 A 28.5 28.5 0 0 0 504.4 297.5 L 517.7 291.0 A 13.6 13.6 0 0 1 517.7 279.0 Z" fill="#E0582B" stroke="none" stroke-width="0" opacity="1.0"/>
@@ -51,10 +51,10 @@
 <text x="530.0" y="328.4" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="bold">천장 구멍 → 우물 Ø9</text>
 <path d="M 495.9 225.9 A 68.2 68.2 0 0 0 462.1 279.1 L 471.3 279.9 A 58.9 58.9 0 0 1 500.6 234.0 Z" fill="#efe7d6" stroke="#8a7a5a" stroke-width="0.8" opacity="1.0"/>
 <text x="476.7" y="250.4" font-size="9" text-anchor="middle" fill="#2b2f3a" font-weight="normal">계단</text>
-<text x="576.5" y="369.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서고 회랑</text>
-<text x="595.8" y="223.2" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서고 회랑</text>
-<text x="525.9" y="196.1" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">촛불 공부방</text>
-<text x="456.2" y="232.4" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">견습생 침실</text>
+<text x="578.4" y="372.8" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서고 회랑</text>
+<text x="598.4" y="220.6" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서고 회랑</text>
+<text x="525.8" y="192.4" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">촛불 공부방</text>
+<text x="453.3" y="230.1" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">견습생 침실</text>
 <line x1="410.4" y1="282.2" x2="412.7" y2="308.5" stroke="#2bb3c0" stroke-width="4"/>
 <text x="391.0" y="301.2" font-size="9.5" text-anchor="end" fill="#2bb3c0" font-weight="bold">들판 · 연못 · 구릉</text>
 <line x1="425.0" y1="342.4" x2="440.1" y2="364.0" stroke="#2bb3c0" stroke-width="4"/>

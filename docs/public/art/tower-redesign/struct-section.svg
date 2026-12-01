@@ -159,6 +159,10 @@
 <rect x="284.2" y="298.0" width="23.6" height="3.8" fill="#9a8f78" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
 <rect x="215.8" y="294.2" width="68.4" height="3.8" fill="#bfe6ee" stroke="#2bb3c0" stroke-width="0.8" opacity="1.0"/>
 <text x="250.0" y="750.2" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">대홀 0 ~ 14 m</text>
+<rect x="228.7" y="627.8" width="15.2" height="4.6" fill="#8f8170" stroke="#c9a227" stroke-width="1.2" opacity="1.0"/>
+<rect x="256.1" y="627.8" width="15.2" height="4.6" fill="#8f8170" stroke="#c9a227" stroke-width="1.2" opacity="1.0"/>
+<text x="225.7" y="621.8" font-size="9.5" text-anchor="end" fill="#8a6d12" font-weight="bold">떠오르는 원판</text>
+<text x="225.7" y="633.2" font-size="9" text-anchor="end" fill="#8a6d12" font-weight="normal">(Q347)</text>
 <text x="256.1" y="536.6" font-size="11" text-anchor="start" fill="#2bb3c0" font-weight="bold">우물 Ø9 m</text>
 <text x="256.1" y="548.8" font-size="10" text-anchor="start" fill="#2bb3c0" font-weight="normal">14 → 70 m</text>
 <rect x="247.3" y="70.0" width="5.3" height="760.0" fill="#2bb3c0" stroke="none" stroke-width="1.0" opacity="0.85"/>

@@ -28,6 +28,7 @@ WINDOWS = [(185.0, "들판 · 연못 · 구릉"), (215.0, "해안선(땅 반 · 
 WIN_W, WIN_Z0, WIN_Z1 = 4.2, 1.0, 12.0
 GATE = 0.0
 SHAFT_FLOORS = [14.0 + 5.0 * k for k in range(11)]   # 14, 19, … 64
+MEZ_R0 = 13.7   # 중이층 방 안쪽 벽 — 기둥 고리(12.5) ~ 13.7 은 대홀을 내려다보는 회랑 길
 
 # ─── 두 안 ───
 # 방: (r0, r1, a0, a1, 이름, 종류)  종류 → 색
@@ -44,9 +45,9 @@ OPT1 = dict(
             (0.0, 17.5, 0, 360, "대홀", "hall"),
         ]),
         ("M1", 7.0, "대홀 중이층 회랑(7 m)", [
-            (12.5, 17.5, 260, 340, "서고 회랑", "learn"),
-            (12.5, 17.5, 20, 70, "서고 회랑", "learn"), (12.5, 17.5, 70, 115, "촛불 공부방", "learn"),
-            (12.5, 17.5, 115, 170, "견습생 침실", "life"),
+            (MEZ_R0, 17.5, 260, 340, "서고 회랑", "learn"),
+            (MEZ_R0, 17.5, 20, 70, "서고 회랑", "learn"), (MEZ_R0, 17.5, 70, 115, "촛불 공부방", "learn"),
+            (MEZ_R0, 17.5, 115, 170, "견습생 침실", "life"),
         ]),
         ("S0", 14.0, "몸 14 m — 테라스층", [(6.0, 10.0, 0, 360, "전망 휴게실 · 테라스 문 넷", "life")]),
         ("S1", 19.0, "몸 19 m", [(6.0, 10.0, 0, 180, "공부방", "learn"), (6.0, 10.0, 180, 360, "기록실", "learn")]),
@@ -96,10 +97,37 @@ OPT2 = dict(
     plans=["F1", "F2", "S0", "S4", "TOP"],
 )
 
+DORM_BEDS = 4          # 기숙사 하나의 침대 — 둘 × 4 = 8 = 최대 동시 접속(Q11)
+DORMS = [(62.0, 113.0, "기숙사 1"), (113.0, 164.0, "기숙사 2")]   # 중이층 북쪽 — 대홀 바로 위, 계단 층참(≈147°) 곁
+
+
+def _opt1b():
+    import copy
+    o = copy.deepcopy(OPT1)
+    o["key"] = "1b"
+    o["title"] = "안 1-나 — 기숙사(중이층 기숙사 둘 × 침대 4)"
+    lv = []
+    for lid, z, name, rooms in o["levels"]:
+        if lid == "M1":
+            rooms = [(MEZ_R0, 17.5, 260, 340, "서고 회랑", "learn"), (MEZ_R0, 17.5, 20, 62, "촛불 공부방", "learn")]
+            rooms += [(MEZ_R0, 17.5, a0, a1, f"{n}(침대 {DORM_BEDS})", "dorm") for a0, a1, n in DORMS]
+            name = "대홀 중이층(7 m) — 기숙사 둘"
+        elif lid == "S4":
+            rooms, name = [(6.0, 10.0, 0, 360, "견습생 거실 · 공용 보관함(벽난로)", "life")], "몸 34 m"
+        elif lid == "S5":
+            rooms, name = [(6.0, 10.0, 0, 360, "빈 층(나중 스승 연구실, Q235)", "spare")], "몸 39 m"
+        elif lid == "S6":
+            rooms = [(6.0, 10.0, 0, 360, "옛 스승들의 방", "story")]
+        lv.append((lid, z, name, rooms))
+    o["levels"] = lv
+    o["plans"] = ["F1+M1", "DORM", "S4", "S5", "S6"]
+    return o
+
+
 COLORS = dict(hall="#f3dfa6", life="#e9c9a0", learn="#b9cde8", make="#c6e0b4", mine="#f2b8b0",
-              store="#d8d2c4", combat="#e8a98f", story="#cdbfe3", master="#a9c7c3", magic="#9fe3df", spare="#eeeeee")
+              store="#d8d2c4", combat="#e8a98f", story="#cdbfe3", master="#a9c7c3", magic="#9fe3df", spare="#eeeeee", dorm="#f6a8c8")
 KIND_KO = dict(hall="대홀", life="생활", learn="배움", make="만들기 · 기르기", mine="견습생 방", store="보관",
-               combat="수련(전투)", story="이야기 · 꾸밈", master="스승 · 관측", magic="마법 장치", spare="빈 방")
+               combat="수련(전투)", story="이야기 · 꾸밈", master="스승 · 관측", magic="마법 장치", spare="빈 방", dorm="기숙사")
 INK, STONE, GOLD, MANA, GLASS = "#2b2f3a", "#d9cdb4", "#c9a227", "#2bb3c0", "#bfe6ee"
 
 
@@ -228,7 +256,7 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
             zz = z0 + (z1 - z0) * k / n
             svg.line(a, Y(zz), b, Y(zz + (z1 - z0) / n * 0.6), "#6d5f45", 0.8)
 
-    if opt["key"] == "1":
+    if opt["key"].startswith("1"):
         # 지하
         svg.rect(X(-BASE_R + BASE_WALL), Y(0), (2 * (BASE_R - BASE_WALL)) * s, 6 * s, "#e9e1cf", INK, 1.0)
         slab(0, 0, BASE_R - BASE_WALL)
@@ -252,6 +280,12 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
         slab(GALLERY_Z + 2, opt["well_r"], LANTERN_R - 0.4, glass=False)
         svg.rect(X(-opt["well_r"]), Y(LANTERN_Z0 + 0.5), 2 * opt["well_r"] * s, 0.5 * s, GLASS, MANA, 0.8)
         svg.text(X(0), Y(10.5), "대홀 0 ~ 14 m", 12, "middle", INK, "bold")
+        # 떠오르는 원판(Q347) — 우물 안, 빛기둥을 가운데 두고 고리 꼴 룬 돌 원판(층마다 선다)
+        for side in (-1, 1):
+            a_, b_ = sorted((X(side * 0.8), X(side * 2.8)))
+            svg.rect(a_, Y(26.6), b_ - a_, 0.6 * s, "#8f8170", GOLD, 1.2)
+        svg.text(X(-3.2), Y(27.4), "떠오르는 원판", 9.5, "end", "#8a6d12", "bold")
+        svg.text(X(-3.2), Y(25.9), "(Q347)", 9, "end", "#8a6d12")
         svg.text(X(0.8), Y(38.6), "우물 Ø9 m", 11, "start", MANA, "bold")
         svg.text(X(0.8), Y(37.0), "14 → 70 m", 10, "start", MANA)
         pillar_z0 = 0.0
@@ -317,6 +351,15 @@ def section(svg, ox, opt, s=7.6, zmin=-9.0, zmax=100.0, top=70):
     svg.text(X(-SHAFT_R_FOOT) - 4, Y(16), "밑 Ø25", 10, "end", "#7a6f58")
     svg.text(X(-17.5), Y(31.8), "떠 있는 룬 고리", 10, "end", GOLD, "bold")
     svg.text(X(-17.2), Y(66), "망루 58 ~ 78", 10, "end", INK)
+
+
+def draw_section_dorm():
+    svg = Svg(1720, 1000)
+    o1 = dict(OPT1, title="안 1-가 — 개인 방 여덟(몸 34 · 39 m)")
+    section(svg, 250, o1)
+    section(svg, 1090, OPT1B)
+    svg.text(24, 990, "Q346 — 같은 안 1(끝까지 뚫린 우물 · 지하 1층 · 중이층)에서 견습생 방만 다르다. 왼쪽 개인 방 여덟, 오른쪽 중이층 기숙사 둘 × 침대 4. 우물 안 떠오르는 원판(Q347)은 두 쪽 같다.", 12)
+    svg.save(OUT / "struct-section-dorm.svg")
 
 
 def draw_section():
@@ -392,7 +435,7 @@ def plan(svg, cx, cy, s, opt, lids, caption):
         sector(svg, cx, cy, s, r0, r1, a0, a1, COLORS[kind], INK, 0.8)
     # 우물 · 계단 · 빛 관
     if not top:
-        if opt["key"] == "1" and lids not in ("B1",):
+        if opt["key"].startswith("1") and lids not in ("B1",):
             if lids == "F1+M1":
                 pass
             else:
@@ -419,7 +462,7 @@ def plan(svg, cx, cy, s, opt, lids, caption):
         for k, col in enumerate(("#3A7BD5", "#E0582B", "#7CC9A6", "#A0773F", "#F2D06B", "#6B4FA0")):
             sector(svg, cx, cy, s, 2.2, 4.6, 90 + k * 60 + 4, 90 + k * 60 + 56, col, "none", 0)
         svg.circle(cx, cy, 0.7 * s, MANA, MANA, 1)
-        if opt["key"] == "1":
+        if opt["key"].startswith("1"):
             # 대홀에서 오르는 나선 계단(벽을 따라 중이층 → 몸 우물)
             for a in range(0, 360, 30):
                 if 170 < a % 360 < 260:
@@ -491,13 +534,75 @@ def plan(svg, cx, cy, s, opt, lids, caption):
     svg.text(cx, cy - (r_frame + 2.6) * s - (12 if base else 4), caption, 12, "middle", INK, "bold")
 
 
+def dorm_detail(svg, cx, cy, s):
+    """기숙사 1 하나를 크게 — 원의 중심(cx, cy)은 그림 아래 멀리, 방은 북쪽(위)에 둥근 띠로 선다."""
+    a0, a1, name = DORMS[0]
+    r_in, r_out, r_cur = MEZ_R0, 17.5, 15.0
+    sector(svg, cx, cy, s, 12.5, MEZ_R0, a0 - 6, a1 + 6, "#efe7d6", INK, 0.6)
+    sector(svg, cx, cy, s, r_in, r_out, a0, a1, "#fbe3ee", INK, 1.2)
+    sector(svg, cx, cy, s, r_out, r_out + 1.5, a0 - 6, a1 + 6, STONE, INK, 1.2)
+    step = (a1 - a0) / DORM_BEDS
+    for k in range(DORM_BEDS):
+        b0, b1 = a0 + k * step, a0 + (k + 1) * step
+        am = (b0 + b1) / 2
+        if k:
+            x0, y0 = P(cx, cy, s, r_cur, b0)
+            x1, y1 = P(cx, cy, s, r_out, b0)
+            svg.line(x0, y0, x1, y1, "#7a6f58", 2.2)          # 낮은 나무 칸막이
+        # 침대: 바깥벽에 머리, 반지름 방향 2.0 × 0.95 m
+        bw = math.degrees(0.95 / 16.2)
+        pts = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.1, am - bw / 2), (r_out - 0.1, am + bw / 2), (r_out - 2.1, am + bw / 2), (r_out - 2.1, am - bw / 2))]
+        svg.poly(pts, "#ffffff", INK, 0.9)
+        pil = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.15, am - bw / 2.6), (r_out - 0.15, am + bw / 2.6), (r_out - 0.6, am + bw / 2.6), (r_out - 0.6, am - bw / 2.6))]
+        svg.poly(pil, "#e9e1cf", INK, 0.5)
+        # 상자(침대 발치 옆) · 선반(창가)
+        cw = math.degrees(0.55 / 16.0)
+        off = bw / 2 + cw / 2 + 0.6
+        box = [P(cx, cy, s, r, a) for r, a in ((r_out - 1.3, am + off - cw / 2), (r_out - 1.3, am + off + cw / 2), (r_out - 2.0, am + off + cw / 2), (r_out - 2.0, am + off - cw / 2))]
+        svg.poly(box, "#c9a46a", INK, 0.8)
+        sh = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.05, am - off - cw / 2), (r_out - 0.05, am - off + cw / 2), (r_out - 0.45, am - off + cw / 2), (r_out - 0.45, am - off - cw / 2))]
+        svg.poly(sh, "#a07a4a", INK, 0.6)
+        # 창(바깥벽) · 커튼(자리 앞)
+        x0, y0 = P(cx, cy, s, r_out + 0.75, am - bw)
+        x1, y1 = P(cx, cy, s, r_out + 0.75, am + bw)
+        svg.line(x0, y0, x1, y1, MANA, 4)
+        svg.path(f"M {P(cx, cy, s, r_cur, b0 + 0.6)[0]:.1f} {P(cx, cy, s, r_cur, b0 + 0.6)[1]:.1f} "
+                 f"A {r_cur * s:.1f} {r_cur * s:.1f} 0 0 0 {P(cx, cy, s, r_cur, b1 - 0.6)[0]:.1f} {P(cx, cy, s, r_cur, b1 - 0.6)[1]:.1f}",
+                 stroke="#8d4f9e", sw=2.0, dash="5 3")
+        xs_, ys_ = P(cx, cy, s, r_out - 1.1, am)
+        svg.text(xs_, ys_ + 4, f"{DORM_BEDS - k}", 11, "middle", "#b0306e", "bold")   # 화면 왼쪽부터 1 — 각이 커질수록 왼쪽
+    # 문 · 회랑 길
+    x0, y0 = P(cx, cy, s, r_in, (a0 + a1) / 2 - 3)
+    x1, y1 = P(cx, cy, s, r_in, (a0 + a1) / 2 + 3)
+    svg.line(x0, y0, x1, y1, "#fbf8f1", 5)
+    xd, yd = P(cx, cy, s, r_in - 0.5, (a0 + a1) / 2)
+    svg.text(xd, yd + 4, "문", 10, "middle", INK, "bold")
+    xg, yg = P(cx, cy, s, 13.1, a0 - 3)
+    svg.text(xg, yg + 14, "회랑 길(대홀을 내려다봄)", 9.5, "middle", "#6d5f45")
+    xa, ya = P(cx, cy, s, 14.35, (a0 + a1) / 2)
+    svg.text(xa, ya + 4, "가운데 통로", 9.5, "middle", "#6d5f45")
+    xt, yt = P(cx, cy, s, r_out + 2.6, (a0 + a1) / 2)
+    svg.text(xt, yt, f"{name} 확대 — 침대 {DORM_BEDS} · 약 {area(r_in, r_out, a0, a1):.0f} m²", 12, "middle", INK, "bold")
+    ly = cy - 10.6 * s
+    items = [("#ffffff", "침대 2.0 × 0.95"), ("#c9a46a", "개인 상자"), ("#a07a4a", "창가 선반"), ("#7a6f58", "낮은 칸막이"), ("#8d4f9e", "커튼(점선)"), (MANA, "창")]
+    for k, (c, t) in enumerate(items):
+        x = cx - 170 + (k % 3) * 118
+        y = ly + (k // 3) * 20
+        svg.rect(x, y, 14, 12, c, INK, 0.6)
+        svg.text(x + 19, y + 11, t, 10)
+    svg.text(cx - 170, ly + 52, "번호 = 첫 스폰 · 부활 침대(태그 TowerDorm1 ~ 8)", 10, "start", "#b0306e")
+
+
 def draw_plans(opt):
     lv = {l[0]: l for l in opt["levels"]}
     wide = opt["key"] == "2"
-    svg = Svg(1700 if wide else 1640, 560)
+    svg = Svg(1700 if wide else (1790 if opt["key"] == "1b" else 1640), 560)
     svg.text(24, 30, opt["title"] + " — 층별 평면(위가 북, 바다는 남 · 남서)", 15, "start", INK, "bold")
-    xs = [265, 620, 930, 1235, 1530] if wide else [150, 530, 880, 1190, 1480]
+    xs = [265, 620, 930, 1235, 1530] if wide else ([275, 700, 1120, 1385, 1640] if opt["key"] == "1b" else [150, 530, 880, 1190, 1480])
     for x, lids in zip(xs, opt["plans"]):
+        if lids == "DORM":
+            dorm_detail(svg, x + 20, 285 + 15.6 * 24, 24)
+            continue
         first = lids.split("+")[0]
         base = first in ("B1", "F1", "F2", "S0")
         s = 6.2 if base else (10.5 if lids != "TOP" else 9.0)
@@ -521,17 +626,22 @@ def draw_plans(opt):
 def table(opt):
     print(f"\n### {opt['title']}\n\n| 높이 | 층 | 방(면적 m²) |\n|---|---|---|")
     for lid, z, name, rooms in opt["levels"]:
-        if lid == "F1" and opt["key"] == "1":
+        if lid == "F1" and opt["key"].startswith("1"):
             txt = f"대홀 {area(0, 17.5, 0, 360):.0f}(Ø35, 높이 14)"
         else:
             txt = " · ".join(f"{n} {area(r0, r1, a0, a1):.0f}" for r0, r1, a0, a1, n, k in rooms)
         print(f"| {z:g} m | {name} | {txt} |")
 
 
+OPT1B = _opt1b()
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     draw_section()
+    draw_section_dorm()
     draw_plans(OPT1)
     draw_plans(OPT2)
+    draw_plans(OPT1B)
     table(OPT1)
     table(OPT2)
+    table(OPT1B)
