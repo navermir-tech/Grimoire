@@ -1,0 +1,61 @@
+{
+  "sheet": "dryad-stag-sheet.png",
+  "background": [
+    180,
+    179,
+    179
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 467,
+      "scale": 1.006,
+      "w": 305,
+      "h": 470,
+      "bottom": 491
+    },
+    "left": {
+      "raw_h": 474,
+      "scale": 0.992,
+      "w": 354,
+      "h": 470,
+      "bottom": 491
+    },
+    "back": {
+      "raw_h": 466,
+      "scale": 1.009,
+      "w": 304,
+      "h": 470,
+      "bottom": 491
+    },
+    "right": {
+      "raw_h": 476,
+      "scale": 0.987,
+      "w": 352,
+      "h": 470,
+      "bottom": 487
+    },
+    "q-front": {
+      "raw_h": 481,
+      "scale": 0.977,
+      "w": 327,
+      "h": 470,
+      "bottom": 492
+    },
+    "q-back": {
+      "raw_h": 483,
+      "scale": 0.973,
+      "w": 293,
+      "h": 470,
+      "bottom": 494
+    }
+  },
+  "check": {
+    "height_spread": 0.021,
+    "front_back_width": 0.003,
+    "side_width": 0.006,
+    "ground_spread_px": 4,
+    "left_right_iou": 0.887,
+    "cell_fallback_rows": []
+  }
+}

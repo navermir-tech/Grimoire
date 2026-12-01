@@ -1,0 +1,65 @@
+{
+  "sheet": "afanc-sheet.png",
+  "background": [
+    183,
+    182,
+    182
+  ],
+  "cell_fallback_rows": [
+    2
+  ],
+  "views": {
+    "front": {
+      "raw_h": 322,
+      "scale": 0.925,
+      "w": 271,
+      "h": 298,
+      "bottom": 397
+    },
+    "left": {
+      "raw_h": 274,
+      "scale": 1.088,
+      "w": 731,
+      "h": 298,
+      "bottom": 392
+    },
+    "back": {
+      "raw_h": 323,
+      "scale": 0.923,
+      "w": 268,
+      "h": 298,
+      "bottom": 399
+    },
+    "right": {
+      "raw_h": 224,
+      "scale": 1.33,
+      "w": 652,
+      "h": 298,
+      "bottom": 343
+    },
+    "q-front": {
+      "raw_h": 288,
+      "scale": 1.035,
+      "w": 530,
+      "h": 298,
+      "bottom": 371
+    },
+    "q-back": {
+      "raw_h": 278,
+      "scale": 1.072,
+      "w": 526,
+      "h": 298,
+      "bottom": 363
+    }
+  },
+  "check": {
+    "height_spread": 0.442,
+    "front_back_width": 0.011,
+    "side_width": 0.121,
+    "ground_spread_px": 56,
+    "left_right_iou": 0.874,
+    "cell_fallback_rows": [
+      2
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "sheet": "halcyon-sheet.png",
+  "background": [
+    180,
+    179,
+    179
+  ],
+  "cell_fallback_rows": [
+    1,
+    2
+  ],
+  "views": {
+    "front": {
+      "raw_h": 481,
+      "scale": 0.979,
+      "w": 470,
+      "h": 471,
+      "bottom": 498
+    },
+    "left": {
+      "raw_h": 461,
+      "scale": 1.022,
+      "w": 493,
+      "h": 471,
+      "bottom": 492
+    },
+    "back": {
+      "raw_h": 481,
+      "scale": 0.979,
+      "w": 440,
+      "h": 471,
+      "bottom": 498
+    },
+    "right": {
+      "raw_h": 458,
+      "scale": 1.028,
+      "w": 493,
+      "h": 471,
+      "bottom": 490
+    },
+    "q-front": {
+      "raw_h": 462,
+      "scale": 1.019,
+      "w": 484,
+      "h": 471,
+      "bottom": 488
+    },
+    "q-back": {
+      "raw_h": 471,
+      "scale": 1.0,
+      "w": 460,
+      "h": 471,
+      "bottom": 494
+    }
+  },
+  "check": {
+    "height_spread": 0.05,
+    "front_back_width": 0.068,
+    "side_width": 0.0,
+    "ground_spread_px": 8,
+    "left_right_iou": 0.89,
+    "cell_fallback_rows": [
+      1,
+      2
+    ]
+  }
+}

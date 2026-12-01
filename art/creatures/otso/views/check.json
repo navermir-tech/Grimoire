@@ -1,0 +1,61 @@
+{
+  "sheet": "otso-sheet.png",
+  "background": [
+    186,
+    186,
+    185
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 443,
+      "scale": 0.998,
+      "w": 279,
+      "h": 442,
+      "bottom": 465
+    },
+    "left": {
+      "raw_h": 443,
+      "scale": 0.998,
+      "w": 514,
+      "h": 442,
+      "bottom": 465
+    },
+    "back": {
+      "raw_h": 442,
+      "scale": 1.0,
+      "w": 278,
+      "h": 442,
+      "bottom": 465
+    },
+    "right": {
+      "raw_h": 435,
+      "scale": 1.016,
+      "w": 500,
+      "h": 442,
+      "bottom": 459
+    },
+    "q-front": {
+      "raw_h": 444,
+      "scale": 0.995,
+      "w": 386,
+      "h": 442,
+      "bottom": 460
+    },
+    "q-back": {
+      "raw_h": 441,
+      "scale": 1.002,
+      "w": 447,
+      "h": 442,
+      "bottom": 459
+    }
+  },
+  "check": {
+    "height_spread": 0.018,
+    "front_back_width": 0.004,
+    "side_width": 0.028,
+    "ground_spread_px": 6,
+    "left_right_iou": 0.898,
+    "cell_fallback_rows": []
+  }
+}
