@@ -370,6 +370,24 @@ for k, L in prof["legs"].items():
     if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):
         m = sel & (co[:, 2] < zb + 0.6 * (za - zb))  # 발바닥 보행은 고정을 뒤꿈치 아래까지만 — 위로는 매끄럽게 이어지게(딱 자르면 손목이 4 배 늘었다)  # 땅에 닿는 발바닥 · 발가락만 고정(그 위는 매끄럽게 이어짐)
     W[np.ix_(m, oc)] = 0
+    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb) and L["toe"] < len(c) and m.any():
+        # 발바닥 보행: 고정한 발바닥의 발 · 발가락 몫을 자리로 다시 — 발 볼 뒤 = 발 뼈, 앞 = 발가락 뼈(발 볼 둘레 발 길이 30 % 에서 섞임).
+        # 발 볼 앞인데 발 뼈 100 % 인 정점은 뒤꿈치를 들 때(발 뼈가 발 볼 둘레로 돎) 땅을 94 mm 팠다(4 판 아팡크 뒷발)
+        hf = heads[c[L["foot"]]]
+        ball = heads[c[L["toe"]]]
+        tip2 = np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)
+        ax = tip2 - hf
+        lf2 = float(np.linalg.norm(ax))
+        ax = ax / max(lf2, 1e-9)
+        t = (co[m] - hf) @ ax
+        tb = float((ball - hf) @ ax)
+        x = np.clip((t - (tb - 0.15 * lf2)) / (0.3 * lf2), 0, 1)
+        wt = x * x * (3 - 2 * x)
+        tot = W[np.ix_(m, pc)].sum(1)
+        fi, ti = col[c[L["foot"]]], col[c[L["toe"]]]
+        W[np.ix_(m, pc)] = 0
+        W[np.where(m)[0], fi] = (1 - wt) * tot
+        W[np.where(m)[0], ti] = wt * tot
     paw[k] = (m, pc)
 pawmask = np.any(np.stack([m for m, _ in paw.values()], 1), 1)
 

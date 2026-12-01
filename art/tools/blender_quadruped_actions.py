@@ -58,6 +58,9 @@ for tr in list(arm.animation_data.nla_tracks):
 
 prof = rig_legs.profile(arm)
 LG = rig_legs.Legs(arm, prof)
+if opt("--foot", "") == "plant":  # 발바닥 보행 몸(거북 · 곰 · 아팡크 — blender_rigify_quadruped.py --foot plant 와 같게): 휘두르는 발을 덜 접고 보폭을 닿는 범위 0.9 로
+    for _L in LG.legs.values():
+        _L["plantigrade"] = True
 pb = arm.pose.bones
 ROOT = pb[prof["root"]]
 SPINE, HEAD, TAIL = prof["spine"], prof["head"], prof["tail"]

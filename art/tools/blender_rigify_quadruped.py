@@ -93,6 +93,41 @@ for front in (True, False):
     for left in (True, False):
         g = low[((low[:, 1] < ycut) == front) & ((low[:, 0] > cx) == left)]
         feet[(front, left)] = g.mean(0) if len(g) else None
+
+
+def _clusters(P, cell):
+    keys = {}
+    for i, k in enumerate(map(tuple, np.floor(P / cell).astype(np.int64))):
+        keys.setdefault(k, []).append(i)
+    seen, out = set(), []
+    for k in keys:
+        if k in seen:
+            continue
+        stack, idx = [k], []
+        seen.add(k)
+        while stack:
+            q = stack.pop()
+            idx += keys[q]
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    for e in (-1, 0, 1):
+                        nb = (q[0] + a, q[1] + b, q[2] + e)
+                        if nb in keys and nb not in seen:
+                            seen.add(nb)
+                            stack.append(nb)
+        out.append(np.array(idx))
+    return out
+
+
+# 발 = 땅에 닿는 정점 덩어리 중 사분면마다 가장 큰 것(몸 가운데 줄 덩어리 — 땅에 누운 꼬리 · 턱 · 털 치마 — 는 뺀다).
+# 사분면 평균만 내면 아팡크는 누운 꼬리 · 앞발 사이 턱에 끌려 발 볼이 몸 안쪽 0.3 ~ 0.5 m 로 잡혀 발 뼈가 발 밖을 지났다(4 판)
+_cs = [c for c in _clusters(low, 0.025 * HM) if len(c) >= 5]
+_maxx = max((float(np.abs(low[c, 0] - cx).mean()) for c in _cs), default=1.0)
+for (front, left) in list(feet):
+    cand = [c for c in _cs if ((low[c, 1].mean() < ycut) == front) and ((low[c, 0].mean() > cx) == left)
+            and abs(low[c, 0].mean() - cx) > 0.35 * _maxx]
+    if cand:
+        feet[(front, left)] = low[max(cand, key=len)].mean(0)
 print(f"[rigify] 키 {HM:.3f} m · 앞뒤 발 나눔 y {ycut:.3f} · 발 {[(k, None if v is None else np.round(v, 3)) for k, v in feet.items()]}")
 
 
@@ -144,7 +179,10 @@ def trace(foot, left):
         if len(rads) > 8 and rr > 2.5 * np.median(rads[3:]):
             print(f"[rigify]   기둥 끝 z {z:.3f}: 단면 반지름 {rr * 1000:.0f} mm")
             break
-        c = s[:, :2].mean(0)
+        step = s[:, :2].mean(0) - c
+        if len(pts) and np.linalg.norm(step) > dz:  # 조각마다 옆으로 조각 높이까지만(45°) — 털 치마로 끌려 아팡크 앞오 팔꿈치가 1.3 m 뒤로 갔다(4 판)
+            step = step / np.linalg.norm(step) * dz
+        c = c + step
         pts.append((z + dz / 2, c[0], c[1]))
         rads.append(rr)
         z += dz
@@ -206,6 +244,10 @@ for (front, left), col in cols.items():
     prev = None
     for n in order:
         xy = at(col, zz[n])
+        if xy is None and zz[n] < p[0, 0]:
+            # 기둥 맨 아래 조각보다 낮은 관절(발바닥 보행 발 볼 — 땅 위 5 %)은 맨 아래 조각 자리 — 예전엔 기둥 **꼭대기** 자리를 써서
+            # 아팡크 · 거북 발 볼이 몸 안쪽 0.3 m 로 가 발 뼈가 발 밖을 지났다(4 판)
+            xy = p[0, 1:].copy()
         if xy is None:
             base = prev if prev is not None else Vector((p[-1, 1], p[-1, 2], zz[n]))
             xy = np.array([cx + (base.x - cx) * (0.85 if n in ("shoulder", "hip") else 1.0), base.y + dy[n] * h])
