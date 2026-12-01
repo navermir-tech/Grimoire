@@ -90,3 +90,6 @@ art/creatures/*/tripo/*_raw.glb
 art/mascot/*/tripo/*_raw.glb
 # 블렌더 정리가 GLB 옆에 쏟는 텍스처(GLB 안에 같은 것이 들어 있다)
 art/mascot/gemew/T_Gemew_*
+
+# 나무 검수 뼈대(art/tools/oak_check.py — blender_oak.py 가 다시 만든다)
+art/trees/check/

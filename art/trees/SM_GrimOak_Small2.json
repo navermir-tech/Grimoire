@@ -1,6 +1,8 @@
 {
  "fork_z": 2.161,
  "trunk_r": 0.3,
- "height": 6.43,
- "crown_r": 4.851
+ "height": 6.249,
+ "crown_r": 4.974,
+ "kz": 0.729,
+ "kxy": 0.687
 }
