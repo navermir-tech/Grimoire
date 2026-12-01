@@ -402,7 +402,7 @@ UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_
 
 - **색은 우리 것 그대로**: 마스터 재질 `M_GrimEnv_Master` 의 새 스캔 층은 스캔 색을 밝기로만 바꿔 평균(`ScanMean`, 텍스처마다 잰 선형 휘도)으로 나눈 「결」(0.4 ~ 1.6)을 `Tint` 색에 곱한다. 노멀은 우리 노멀에 더해 정규화, 거칠기는 스캔 값. `ScanAmount` 0 인 슬롯(놋쇠 · 천 · 잎 …)은 그대로.
 - Megascans 원본 노멀은 OpenGL(높이 맵 기울기와 초록 채널이 같은 방향 — 세 장 모두 상관 +0.84 이상)이라 초록을 뒤집어 가져왔다.
-- 저장소에 올린 것: 텍스처 9 장 39.7 MB(`Content/Fab/Megascans/Surfaces/…`, `git add -f`).
+- 저장소에 올린 것: 텍스처 9 장 39.7 MB(`Content/Fab/Megascans/Surfaces` 아래, `git add -f`).
 
 | 같은 구도(3판 → 3판 + 스캔) | 그림 |
 |---|---|

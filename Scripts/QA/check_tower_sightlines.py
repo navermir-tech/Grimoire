@@ -43,7 +43,8 @@ def ground_at(x, y):
 
 objects = []   # (이름, x, y, 꼭대기 z)
 for a in actors:
-    if (a.actor_has_tag("TowerSurround") or a.actor_has_tag("TowerYard3")) and "TreeBlock" not in a.get_actor_label():   # 숨긴 충돌 상자는 빼고
+    # 숨긴 충돌 상자 · 보이지 않는 볼륨(풀 빼기 등)은 빼고
+    if (a.actor_has_tag("TowerSurround") or a.actor_has_tag("TowerYard3")) and "TreeBlock" not in a.get_actor_label() and not isinstance(a, unreal.Volume) and "Exclusion" not in a.get_class().get_name():
         o, e = a.get_actor_bounds(False)
         objects.append((a.get_actor_label(), o.x, o.y, o.z + e.z))
     if a.get_class().get_name() == "InstancedFoliageActor":

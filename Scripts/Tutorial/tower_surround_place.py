@@ -71,6 +71,7 @@ for label, loc in moved_prev.items():
         a.set_actor_location(unreal.Vector(*loc), False, False)
 for a in actors:
     if a.get_actor_label() in hidden_prev:
+        a.modify()      # 표시를 바꾸기 전에 고침 표시 — 없으면 커맨드렛 저장에 안 들어간다(12-01 첫 판: 숨김이 저장되지 않았다)
         a.set_actor_hidden_in_game(False)
         a.set_is_temporarily_hidden_in_editor(False)
         for c in a.get_components_by_class(unreal.PrimitiveComponent):
@@ -315,14 +316,17 @@ plaza_scale = max(0.55, min(1.0, (d_wall - 120) / 1100))
 spawn("SM_Tower2_Plaza", cx, cy, rng.uniform(0, 360), plaza_scale, z_off=0.0, sink=2.0)
 spawn("SM_Tower2_FireAltar", cx, cy, 22.5, 1.0, sink=1.0)
 log(f"광장 · 제단: 모닥불 ({cx:.0f}, {cy:.0f}), 탑 벽에서 {d_wall / 100:.1f} m, 광장 배율 {plaza_scale:.2f}")
-# 광장 · 제단과 겹치는 1판 앞마당 것(둥근 마당판 · 화단 · 모닥불 돌 고리)은 게임에서 숨긴다 — 되돌리기 때 다시 보인다(지우지 않는다: 다른 스크립트 몫)
-HIDE_PREFIXES = ("TA_Tower_Court", "TA_Tower_FlowerBed", "TA_CampStone", "Yard_CampStone")
+# 제단과 겹치는 1판 모닥불 돌 고리만 게임에서 숨긴다 — 되돌리기 때 다시 보인다(지우지 않는다: 다른 스크립트 몫).
+# 1판 둥근 마당판(TA_Tower_Court — 놋쇠 선이 밤에 빛남) · 화단(라벤더 · 흰 수국 — 콘셉트 화단)은 둔다: 12-01 숨겨 보니 광장보다 콘셉트에 가까웠다.
+HIDE_PREFIXES = ("TA_CampStone", "Yard_CampStone")
+KEEP_FIRST = [a for a in actors if a.get_actor_label().startswith(("TA_Tower_Court", "TA_Tower_FlowerBed"))]   # 바닥 겹 걷기에 쓴다
 hidden = []
 for a in actors:
     lab = a.get_actor_label()
     if lab.startswith(HIDE_PREFIXES):
         l = a.get_actor_location()
         if math.hypot(l.x - cx, l.y - cy) < 1100 * plaza_scale + 600:
+            a.modify()
             a.set_actor_hidden_in_game(True)
             for c in a.get_components_by_class(unreal.PrimitiveComponent):
                 c.set_visibility(False, True)
@@ -553,9 +557,19 @@ for _ in range(60):
 # ───── 앞마당 바닥 겹(tower_yard_ground.py) 가운데 광장 · 화단 위에 난 것을 걷는다 ─────
 # 그 스크립트가 먼저 돈다(파이프라인 순서) — 폴리지 타입마다 인스턴스를 모아 광장 · 화단 안 것만 빼고 다시 넣는다(같은 메시 · 재질 컴포넌트 = 그 타입)
 def prune_yard_foliage():
+    first = []      # 1판 마당판(원) · 화단(상자) — 그 위로 바닥 겹 돌 · 풀이 솟지 않게
+    for fa in KEEP_FIRST:
+        o, e = fa.get_actor_bounds(False)
+        first.append((fa.get_actor_label().startswith("TA_Tower_Court"), o.x, o.y, e.x, e.y))
+
     def inside(x, y):
         if math.hypot(x - cx, y - cy) < R_PLAZA + 40:
             return True
+        for disc, ox, oy, ex, ey in first:
+            if disc and math.hypot(x - ox, y - oy) < ex + 40:
+                return True
+            if not disc and abs(x - ox) < ex + 20 and abs(y - oy) < ey + 20:
+                return True
         for bx, by, byaw in bed_spots:
             a = math.radians(-byaw)
             lx = (x - bx) * math.cos(a) - (y - by) * math.sin(a)
