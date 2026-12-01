@@ -1,8 +1,14 @@
 """Tripo 메시에서 서로 다른 부위를 잇는 긴 면(다리 ↔ 털 치마, 턱 ↔ 앞발)을 잘라 겉면을 나눈다(2026-12-02, 발바닥 큰 셋 — 리깅 품질 세션이 찾음).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cut_bridges.py -- <SM.glb> <뼈 무게가 든 SK.glb> \
-        [--min 0.12] [--head-min 0.03] [--up-min 0.15] [--rip-gap 0.00075] [--lift-test <시험.glb>] [--dry]
+        [--min 0.12] [--head-min 0.03] [--up-min 0.15] [--rip-gap 0.00075] [--lift-test <시험.glb>] [--label-x zmax --lr-min m] [--dry]
+        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]]
 
+- 새(번개매 · 천둥새, 12-02): `--lr-only --lr-up --lr-min 0 --cap-uv single` — 새 뼈대(thigh · shin · tarsus · toe) 무게로 왼 · 오 다리(허벅지 포함) 사이 면만 자르고,
+  막은 UV 하나(깃 무늬 이음매 평균이 금빛 무늬를 집지 않게). `--spread-test` 는 두 다리를 15° 벌린, `--scissor` 를 더하면 걷기 꼴(왼 앞 · 오른 뒤 20°) 시험 메시.
+- 자르기 전 · 뒤 숫자는 같은 규칙(is_bridge)으로 센다.
+
+- --label-x zmax: 뼈 무게 대신 땅에서 zmax(m) 아래를 x 부호로 왼 · 오 발로 가른다(SK 자리는 "-") — 두 발가락이 땅에서 붙은 새(키키모라 늪새, 왼 ↔ 오 발 모서리).
 - 부위 가르기: SK(리깅 맞춤 · 무게)의 정점마다 가장 큰 무게 뼈 → 부위(머리 · 몸통 · 다리 위 · 다리 아래 넷 · 꼬리), SM 정점은 가장 가까운 SK 정점의 부위를 받는다
   (SK 는 면을 줄이고 묶은 메시라 정점이 다르다). 뼈 이름은 공용 네발 뼈대(늑대 메타리그) 그대로.
 - 다리(bridge) 모서리: 두 끝 부위가 **서로 잇지 않는 짝** — 머리 ↔ 다리는 --head-min(3 cm) 넘으면, 몸통 · 꼬리 ↔ 다리 아래 · 왼 ↔ 오 · 앞 ↔ 뒤 다리는 --min(12 cm) 넘으면,
@@ -41,7 +47,7 @@ def part_of(bone):
     side = "L" if b.endswith(".L") else "R" if b.endswith(".R") else ""
     if b.startswith(("front_shin", "front_foot", "front_toe")):
         return "legF" + side
-    if b.startswith(("shin", "foot", "toe")):
+    if b.startswith(("shin", "foot", "toe", "tarsus")):   # tarsus: 새 뼈대(발목 아래)
         return "legH" + side
     if b.startswith(("shoulder", "front_thigh")):
         return "upF" + side
@@ -70,20 +76,50 @@ def bad_pair(a, b):
     return False
 
 
+LABEL_X = opt("--label-x", "")   # "zmax"(m): 뼈 무게 대신 땅에서 zmax 아래 정점을 x 부호로 왼 · 오 발(legHL · legHR), 나머지 몸통 — 두 발이 붙은 새(키키모라 늪새)
+LRMIN = float(opt("--lr-min", str(MINLEN)))   # 왼 ↔ 오 다리 모서리 최소 길이(발가락끼리는 짧다)
+LRONLY = "--lr-only" in argv   # 왼 ↔ 오 짝만 자른다(새 — 다리 ↔ 몸통 · 꼬리 이음은 새 몸의 원래 이음이라 그대로)
+LRUP = "--lr-up" in argv   #왼 ↔ 오 에 허벅지(up)도 넣는다 — 두 허벅지 사이 배 가죽이 양쪽 다리 무게인 새(번개매 · 천둥새)
+SPREAD = opt("--spread-test", "")   # <결과.glb>: 자른 뒤 두 다리(허벅지 · 다리 아래 — 막 정점 포함)를 허벅지 뿌리 둘레로 15° 씩 밖으로 벌린 시험 메시
+CAPUV = opt("--cap-uv", "avg")   # avg: 둘레 정점 UV 평균(아팡크 · 오초 · 늪새) · single: 막 하나에 UV 하나(깃 무늬가 섬마다 다른 새)
+SCISSOR = "--scissor" in argv   # 벌림 대신 걷기 꼴(왼 앞 · 오른 뒤 20°)
+
+
+def is_lr(a, b):
+    """다른 다리끼리 짝(--lr-min 길이부터). --lr-up 이면 허벅지도 넣고 왼 ↔ 오 쪽이 다른 것만."""
+    if not LRUP:
+        return a.startswith("leg") and b.startswith("leg") and a != b
+    k = ("leg", "up")
+    return a.startswith(k) and b.startswith(k) and a[-1:] in ("L", "R") and b[-1:] in ("L", "R") and a[-1:] != b[-1:]
+
+
+def is_bridge(a, b, L):
+    """자를 모서리 — 자르기 전 · 뒤 같은 규칙으로 센다."""
+    same_side_up = ((a.startswith("up") and b.startswith("leg") and a[2:] == b[3:]) or (b.startswith("up") and a.startswith("leg") and b[2:] == a[3:]))
+    head_leg = "head" in (a, b) and (a.startswith("leg") or b.startswith("leg"))
+    lr = is_lr(a, b)
+    if LRONLY:
+        return lr and L >= LRMIN
+    return (head_leg and L >= HEADMIN) or (lr and L >= LRMIN) or (L >= MINLEN and bad_pair(a, b) and not head_leg and not lr) or (same_side_up and L >= UPMIN)
+
+
 # SK 부위
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=SK)
-skm = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.vertex_groups][0]
-gname = {g.index: g.name for g in skm.vertex_groups}
-kd = KDTree(len(skm.data.vertices))
-skpart = []
-for v in skm.data.vertices:
-    kd.insert(skm.matrix_world @ v.co, v.index)
-    best = max(v.groups, key=lambda g: g.weight, default=None)
-    skpart.append(part_of(gname[best.group]) if best else "torso")
-kd.balance()
+if not LABEL_X:
+    bpy.ops.import_scene.gltf(filepath=SK)
+if not LABEL_X:
+    skm = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.vertex_groups][0]
+    gname = {g.index: g.name for g in skm.vertex_groups}
+    kd = KDTree(len(skm.data.vertices))
+    skpart = []
+    for v in skm.data.vertices:
+        kd.insert(skm.matrix_world @ v.co, v.index)
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        skpart.append(part_of(gname[best.group]) if best else "torso")
+    kd.balance()
 _arm = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
 PIVOT = (_arm.matrix_world @ _arm.data.bones["front_thigh.L"].head_local) if _arm and "front_thigh.L" in _arm.data.bones else None
+THIGH = {s: _arm.matrix_world @ _arm.data.bones[f"thigh.{s}"].head_local for s in ("L", "R") if _arm and f"thigh.{s}" in _arm.data.bones}   # 벌림 시험 축(SK 는 곧 지운다)
 LIFT = opt("--lift-test", "")   # <결과.glb>: 자른 뒤 앞왼다리(이 스크립트가 정한 부위 — 막 정점 포함)를 어깨 둘레로 30° 든 시험 메시
 
 # SM
@@ -97,15 +133,18 @@ bm.from_mesh(ob.data)
 size = max(ob.dimensions)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 0.0002)
 bm.verts.ensure_lookup_table()
-part = {v: skpart[kd.find(mw @ v.co)[1]] for v in bm.verts}
+if LABEL_X:
+    zmax = float(LABEL_X)
+    z0 = min((mw @ v.co).z for v in bm.verts)
+    part = {v: (("legHL" if (mw @ v.co).x > 0 else "legHR") if (mw @ v.co).z < z0 + zmax else "torso") for v in bm.verts}
+else:
+    part = {v: skpart[kd.find(mw @ v.co)[1]] for v in bm.verts}
 pairs = defaultdict(list)
 bad_edges = []
 for e in bm.edges:
     L = (mw @ e.verts[0].co - mw @ e.verts[1].co).length
     a, b = part[e.verts[0]], part[e.verts[1]]
-    same_side_up = (a.startswith("up") and b.startswith("leg") or b.startswith("up") and a.startswith("leg")) and a[2:] == b[3:] or         (a.startswith("leg") and b.startswith("up") and a[3:] == b[2:])
-    is_head_leg = "head" in (a, b) and (a.startswith("leg") or b.startswith("leg"))
-    if (is_head_leg and L >= HEADMIN) or (L >= MINLEN and bad_pair(a, b) and not is_head_leg) or (same_side_up and L >= UPMIN):
+    if is_bridge(a, b, L):
         key = " ↔ ".join(sorted((a, b)))
         pairs[key].append(L)
         bad_edges.append(e)
@@ -168,6 +207,14 @@ def fan(chain):
         uvs[v] = (sum(us, us[0] * 0) / len(us)) if us else None
     good = [u for u in uvs.values() if u is not None]
     cuv = sum(good, good[0] * 0) / len(good) if good else None
+    if CAPUV == "single" and uvl:
+        # 막 전체에 진짜 UV 하나(가운데에 가장 가까운 둘레 정점의 첫 UV) — 이음매 정점의 UV 를 평균하면 섬 밖(번개매 금빛 무늬)을 집는다(12-02)
+        for v in sorted(chain, key=lambda q: (q.co - cen).length):
+            us = [lp[uvl].uv.copy() for lp in UVSRC.get(v, v).link_loops if lp.face not in RIPFACES]
+            if us:
+                cuv = us[0]
+                break
+        uvs = {v: cuv for v in chain}
     new = []
     for k in range(len(chain)):
         a, b = chain[k], chain[(k + 1) % len(chain)]
@@ -249,8 +296,7 @@ post = defaultdict(list)
 for e in bm.edges:
     L = (mw @ e.verts[0].co - mw @ e.verts[1].co).length
     a, b = part.get(e.verts[0], "torso"), part.get(e.verts[1], "torso")
-    hl = "head" in (a, b) and (a.startswith("leg") or b.startswith("leg"))
-    if (hl and L >= HEADMIN) or (L >= MINLEN and bad_pair(a, b) and not hl):
+    if is_bridge(a, b, L):   # 자르기 전과 같은 규칙(12-02 늪새 전까지는 짧은 왼 ↔ 오 · 같은 쪽 위 ↔ 아래를 세지 않았다)
         post[" ↔ ".join(sorted((a, b)))].append(L)
 print(f"[bridges] 자른 뒤 남은 잇는 긴 모서리 {sum(len(v) for v in post.values())}(막은 가운데 점은 그 무리 부위로 셈) " +
       " · ".join(f"{k} {len(v)}({max(v) * 1000:.0f} mm)" for k, v in sorted(post.items(), key=lambda kv: -len(kv[1]))))
@@ -292,6 +338,49 @@ if LIFT and PIVOT is not None:
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(LIFT), export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True)
     bpy.data.objects.remove(tob)
     print(f"[bridges] 시험 자세: 앞왼다리 정점 {moved} 를 30° 듦 → {LIFT}")
+if SPREAD:
+    import math
+    from mathutils import Matrix
+    inv = mw.inverted()
+    tb = bmesh.new()
+    tb.from_mesh(ob.data)
+    labs = [part.get(v, "torso") for v in bm.verts]
+    tb.verts.ensure_lookup_table()
+    moved = Counter()
+    for s in ("L", "R"):
+        idx = [i for i, lb in enumerate(labs) if lb in ("legH" + s, "upH" + s)]
+        if not idx:
+            continue
+        ws = [mw @ tb.verts[i].co for i in idx]
+        if s in THIGH:
+            piv = THIGH[s]
+        else:
+            top = sorted(ws, key=lambda w: -w.z)[:max(1, len(ws) // 10)]
+            piv = sum(top, Vector()) / len(top)
+        low = min(ws, key=lambda w: w.z)
+        best = None
+        if SCISSOR:   # 걷기 꼴: 왼다리 앞 · 오른다리 뒤로 20° (앞 = -Y)
+            best = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(-20 if s == "L" else 20), 4, "X") @ Matrix.Translation(-piv)
+        for sg in (() if SCISSOR else (1, -1)):   # 발끝이 가운데에서 멀어지는 쪽으로 돌린다
+            R = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(15 * sg), 4, "Y") @ Matrix.Translation(-piv)
+            if best is None or abs((R @ low).x) > abs((best @ low).x):
+                best = R
+        for i, w in zip(idx, ws):
+            tb.verts[i].co = inv @ (best @ w)
+        moved[s] = len(idx)
+    tme = bpy.data.meshes.new("spread")
+    tb.to_mesh(tme)
+    tb.free()
+    tob = bpy.data.objects.new("spread", tme)
+    tob.matrix_world = mw.copy()
+    for m in ob.data.materials:
+        tme.materials.append(m)
+    bpy.context.scene.collection.objects.link(tob)
+    bpy.ops.object.select_all(action="DESELECT")
+    tob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.abspath(SPREAD), export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True)
+    bpy.data.objects.remove(tob)
+    print(f"[bridges] 시험 자세: {'걷기 꼴(왼 앞 · 오른 뒤 20°)' if SCISSOR else '두 다리 15° 씩 벌림'}(정점 {dict(moved)}) → {SPREAD}")
 bm.free()
 print(f"[bridges] 지운 면 {len(faces)} · 막은 무리 {dict(filled)}(다리 · 머리 · 몸통 — 무리마다 따로)")
 bpy.ops.object.select_all(action="DESELECT")
