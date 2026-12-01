@@ -1,7 +1,7 @@
 # QA — 지도 · 미니맵
 
-> [지도 · 미니맵 구현](../systems/map-minimap)(Q167 · Q168 · Q169). 절차는 [QA 절차](../dev/qa). 마지막 실행 2026-11-30, 브랜치 `claude/minimap-1a96c5`.
-> 결과: 통과 19 · 실패 0(만들며 고친 것 1 — 아래) · 보류 1(실제 마우스 · 키 입력). **사용자 검토 그림**: [아래 「그림」](#그림).
+> [지도 · 미니맵 구현](../systems/map-minimap)(Q167 · Q168 · Q169 · Q290 ~ Q294). 절차는 [QA 절차](../dev/qa). 마지막 실행 2026-12-01(main `2c125f29` 합친 뒤), 브랜치 `claude/minimap-1a96c5`.
+> 결과: 통과 20 · 실패 0(만들며 고친 것 1 — 아래) · 보류 1(실제 마우스 · 키 입력). **사용자 검토 그림**: [아래 「그림」](#그림).
 
 ## 자료 · 계산
 
@@ -21,14 +21,15 @@
 | ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
 |---|---|---|---|---|---|---|
 | QA-MAP-010 | Q167 | 낮 앞마당 미니맵 — 자리 · 크기 · 돌아감 · 북쪽 · 아래 띠 | ③ `powershell -File Scripts\QA\shoot_qa.ps1 -Set Map` 장면 `qa-minimap-day` | 오른쪽 아래 둥근 지도(지름 = 화면 높이 20 %), 가운데 흰 화살표, 테두리 「N」, 아래 띠 「마탑 곶 · 마탑 앞마당 hh:mm 낮」, 종이 지도 바탕 | ✅ 11-30 | `qa-minimap-day.jpg`(아래) — 띠 「마탑 곶 · 마탑 앞마당 11:04 낮」 |
-| QA-MAP-011 | Q169 | NPC · 적 · 마법 생물 아이콘 | 같은 장면 · `Grim.Map Where` 로그 | 연두 사람(탑 안 스승) · 빨간 삼각형(시험 표식 2) · 빨간 원(검은 개) · 하늘색 원(재칼로프) | ✅ 11-30 | `shoot.log` 「아이콘 … NPC 2 적 2 선공 2 비선공 3 … 목표 1」(NPC = 탑 안 스승 + 시험 표식 「상인」). 스승 자리엔 퀘스트 목표(금빛 마름모)가 겹친다 |
-| QA-MAP-012 | Q169 | 마법 생물 표시를 끄면 원이 사라진다 | 같은 스크립트 `qa-minimap-creatures-off`(`Grim.Map Creatures 0`) | 빨간 · 하늘색 원만 없고 NPC · 적은 그대로 | ✅ 11-30 | 「선공 0 비선공 0」, NPC · 적 그대로 — `qa-map-creatures-compare.jpg` |
+| QA-MAP-011 | Q169 | NPC · 적 · 마법 생물 아이콘 | 같은 장면(생물 표시는 `Grim.Map Creatures 1` 로 켬 — 비교용) · `Grim.Map Where` 로그 | 연두 사람(탑 안 스승) · 빨간 삼각형(시험 표식 2) · 빨간 원(검은 개) · 하늘색 원(재칼로프) | ✅ 11-30 | `shoot.log` 「아이콘 … NPC 2 적 2 선공 2 비선공 3 … 목표 1」(NPC = 탑 안 스승 + 시험 표식 「상인」). 스승 자리엔 퀘스트 목표(금빛 마름모)가 겹친다 |
+| QA-MAP-012 | Q169 · Q290 | 마법 생물 표시를 끄면 원이 사라진다(Q290 부터 이것이 기본) | 같은 스크립트 `qa-minimap-creatures-off`(`Grim.Map Creatures 0`) | 빨간 · 하늘색 원만 없고 NPC · 적은 그대로 | ✅ 11-30 | 「선공 0 비선공 0」, NPC · 적 그대로 — `qa-map-creatures-compare.jpg` |
 | QA-MAP-013 | Q167 | 북쪽 고정 | `qa-minimap-north`(`Grim.Map North 1`) | 「N」이 위, 화살표가 보는 쪽으로 돈다 | ✅ 11-30 | `qa-minimap-north.jpg` |
 | QA-MAP-014 | Q168 | 큰 지도 — 가 본 곳만 이름 · 아이콘, 안 가 본 곳은 땅만 | `qa-map-world`(고목에 다녀온 뒤 M, 4.3 km) | 마탑 곶 · 중부 구릉 이름 · 경계, 탑 · 고목 둘레 흥미지점, 북쪽은 땅 · 물 · 길만. 핀 · 범례 · 「가 본 곳 n / 64」 | ✅ 11-30 — 처음 실행에서 큰 지도가 멈춤(❌, 아래 「만들며 고친 것」) → 고쳐 통과 | `qa-map-world.jpg` — 「가 본 곳 3 / 64」(탑 · 고목 · 고목 꼭대기), 마탑 곶 · 중부 구릉 이름 · 경계 · 핀 |
 | QA-MAP-015 | Q168 | 큰 지도 가까이 — 흥미지점 이름 | `qa-map-world-near`(0.9 km) | 흥미지점 이름 · 소구역 이름 | ✅ 11-30 | `qa-map-world-near.jpg` — 「마탑 앞마당」 소구역 이름, 상인(NPC) 이름 |
 | QA-MAP-016 | Q169 | 마법탑 안 미니맵 = 층 평면도 | `qa-map-tower-minimap`(시작 방) | 탑 1층 평면(방 · 회랑 · 계단 · 현관), 위 「1층」, 아래 띠 「마법탑 · 1층」, 바깥 지도는 어둡게 | ✅ 11-30 | `qa-map-tower-minimap.jpg` — Where 「마법탑 1층(바닥 위 0.2 m)」 |
 | QA-MAP-017 | Q169 | 큰 지도 층 지도 · 층 바꾸기 | `qa-map-tower-big-f1` · `qa-map-tower-big-f4`(`Grim.Map Floor 0 3`) | 층 단추(관측층 ~ 1층, 지금 층 「● 여기」), 방 이름표, 4층 「내 방 1 ~ 8」 | ✅ 11-30 | `qa-map-tower-big-f1.jpg` · `qa-map-tower-big-f4.jpg` |
 | QA-MAP-018 | — | 마우스 휠 · 끌기 · 클릭으로 핀 · Tab · PageUp 키 | 사람 — 에디터 PIE 에서 M | 휠 확대 · 끌기 옮김 · 클릭 핀 · Tab 층 지도 · Esc 닫기 | ⏸ 실제 마우스 · 키 입력 | — |
+| QA-MAP-022 | Q290 | 기본 상태에서 야생 마법 생물을 띄우지 않는다 | ① `Grimoire.World.Map.IconStyles`(새 검사) · ③ `shoot_qa.ps1 -Set Map` 의 `qa-minimap-north`(생물을 켜지 않고 찍음) | 설정 `bShowWildCreatures` 거짓, 미니맵에 연두 사람 · 빨간 삼각형만 있고 빨간 · 하늘색 원 없음, 내 길들인 생물은 그대로 | ✅ 12-01 | 자동화 235/235 · `shoot.log` 「선공 0 비선공 0」, `qa-minimap-north.jpg`(아래) |
 
 ## 서버 · 멀티
 
@@ -67,7 +68,7 @@ etmap_server.log`: 「GrimPlayerState_0 의 지도에 「마법탑」」 · 「G
 
 ![지도 · 미니맵 검토 보드](/qa/qa-map-review.jpg)
 
-| 마법 생물 표시 켬 · 끔(Q290) | 북쪽 고정(`Grim.Map North 1`) |
+| 마법 생물 표시 켬(비교) · 끔(Q290 기본) | 북쪽 고정(`Grim.Map North 1`, 기본 — 생물 원 없음) |
 |---|---|
 | ![](/qa/qa-map-creatures-compare.jpg) | ![](/qa/qa-minimap-north.jpg) |
 | **큰 지도 — 전체(4.3 km)** | **큰 지도 — 가까이(0.9 km)** |

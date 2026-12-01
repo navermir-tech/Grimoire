@@ -65,8 +65,8 @@ def main():
     north = load("qa-minimap-north")
 
     if day and off:
-        compare = grid([captioned(crop_minimap(day), "마법 생물 표시 켬(지금 기본 — 시험)", 560),
-                        captioned(crop_minimap(off), "끔 (bShowWildCreatures=False)", 560)], 2)
+        compare = grid([captioned(crop_minimap(day), "마법 생물 표시 켬(Q169 시험 — 비교용)", 560),
+                        captioned(crop_minimap(off), "끔 (Q290 기본 — bShowWildCreatures=False)", 560)], 2)
         compare.save(os.path.join(QA, "qa-map-creatures-compare.jpg"), quality=90)
 
     cells = []
@@ -90,7 +90,7 @@ def main():
         cells.append(captioned(f4, "③ 큰 지도 층 지도 — 4층(내 방 1 ~ 8)", 900))
     if day and off:
         cells.append(captioned(crop_minimap(day), "④ 마법 생물 표시 켬", 900))
-        cells.append(captioned(crop_minimap(off), "④ 마법 생물 표시 끔", 900))
+        cells.append(captioned(crop_minimap(off), "④ 마법 생물 표시 끔(Q290 기본)", 900))
     if cells:
         grid(cells, 2).save(os.path.join(QA, "qa-map-review.jpg"), quality=88)
         print("저장", os.path.join(QA, "qa-map-review.jpg"))
