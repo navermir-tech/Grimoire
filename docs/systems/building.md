@@ -146,7 +146,7 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 ### 월드 아이템 `AGrimItemPickup` · `UGrimItemStatics::SpawnPickup`
 
 - `UGrimItemStatics::SpawnPickup(World, ItemId, Count, Location)` — 서버 전용. 아래 바닥(WorldStatic)을 찾아 그 위에 놓는다. 생물 전리품(갈래 C)이 이 이름 · 인자 그대로 부른다. 모르는 ID · 개수 0 · 클라이언트면 nullptr.
-- 줍기: **가까이 가면 저절로**(Q151 — 서버 `UGrimItemSubsystem` 이 0.25초마다 `AutoPickupRadius` 2 m 안 가장 가까운 플레이어 가방에, 생긴 지 0.6초 뒤부터, 버린 사람은 `DropAutoPickupDelay` 동안 제외, 친 사람 10초 우선) — 자세히는 [초원 꾸밈 — 저절로 줍기](./meadow-dressing#저절로-줍기-ugrimitemsubsystem-·-agrimitempickup). **다가가 F**(`InteractKey`)로도 된다. 가방이 차면 들어간 만큼만 줍고 나머지는 남는다(「가방이 찼다」는 픽업 · 사람마다 한 번).
+- 줍기: **가까이 가면 저절로**(Q151 — 서버 `UGrimItemSubsystem` 이 0.25초마다 `AutoPickupRadius` 2 m 안 가장 가까운 플레이어 가방에, 생긴 지 0.6초 뒤부터, 버린 사람은 `DropAutoPickupDelay` 동안 제외, 친 사람 10초 우선) — 자세히는 [초원 꾸밈 — 저절로 줍기](./meadow-dressing#저절로-줍기-ugrimitemsubsystem-·-agrimitempickup). **다가가 F**(`InteractKey`)로도 된다. 가방이 차면 들어간 만큼만 줍고 나머지는 남는다(「가방이 찼다」는 픽업 · 사람마다 한 번). 게임 중 떨어진 것은 아무도 안 주우면 **게임 하루(48분) 뒤 사라진다**(Q284 — `PickupLifetimeGameDays`, 맵에 놓은 것은 그대로).
 - 콜리전: 투사체(WorldDynamic)에 맞고 시야 추적에 걸리며 폰은 무시한다(지나간다 — 저절로 줍기는 겹침이 아니라 서브시스템의 거리 검사). 속성 자극을 받는다(`IGrimElementalReceiver`) — 요리.
 - 세이브: World `Item.Pickup.<이름>` v1(인스턴스 + 요리 진행). 게임 중 스폰된 것은 다시 스폰된다.
 

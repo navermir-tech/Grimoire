@@ -66,6 +66,17 @@ AGrimReactiveProp::AGrimReactiveProp()
 	HitBox->SetCanEverAffectNavigation(false);
 	HitBox->SetGenerateOverlapEvents(false);
 
+	// 폰만 막는다(마법 투사체 · 비 · 시야는 지나간다 — 반응은 HitBox). 행 BlockExtent 가 0 이면 충돌을 끈다.
+	PawnBlocker = CreateDefaultSubobject<UBoxComponent>(TEXT("PawnBlocker"));
+	PawnBlocker->SetupAttachment(Root);
+	PawnBlocker->SetCollisionObjectType(ECC_WorldStatic);
+	PawnBlocker->SetCollisionResponseToAllChannels(ECR_Ignore);
+	PawnBlocker->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	PawnBlocker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	PawnBlocker->SetCanEverAffectNavigation(false);
+	PawnBlocker->SetGenerateOverlapEvents(false);
+	PawnBlocker->InitBoxExtent(FVector(1.f));
+
 	BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	BodyMesh->SetCastShadow(false);
 	BodyMesh->SetCanEverAffectNavigation(false);
@@ -175,6 +186,10 @@ void AGrimReactiveProp::ApplyDefinition()
 	HitBox->SetBoxExtent(Row->HitExtent, false);
 	HitBox->SetRelativeLocation(Row->HitOffset);
 	HitBox->SetCollisionResponseToChannel(ECC_Pawn, Row->bBlocksPawn ? ECR_Block : ECR_Overlap);
+	const bool bHasBlocker = Row->BlockExtent.GetMin() > 0.f;
+	PawnBlocker->SetBoxExtent(bHasBlocker ? Row->BlockExtent : FVector(1.f), false);
+	PawnBlocker->SetRelativeLocation(Row->BlockOffset);
+	PawnBlocker->SetCollisionEnabled(bHasBlocker ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 
 	FlameMesh->SetRelativeLocation(Row->FlameOffset);
 	FlameScaleAtOne = Row->FlameScale;
