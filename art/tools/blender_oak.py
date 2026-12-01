@@ -21,15 +21,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(os.path.join(HERE, "..", "trees"))
 
 # 표본 모양 — height 키(m), spread 수관 너비 / 키, limbs 큰 가지 수, split 갈라지는 높이(키 비율), droop 가지 끝 처짐, gnarl 굽음
+_BIG = dict(height=11.0, spread=1.8, limbs=4, split=0.30, limb_angle=(50, 70), droop=0.0, gnarl=0.6, trunk_r=0.62, lean=0.05, masses=5, cards=330, roots=7, mass_scale=1.1, mass_flat=(0.7, 0.9))
+_MID = dict(height=8.5, spread=1.9, limbs=3, split=0.36, limb_angle=(48, 70), droop=0.0, gnarl=0.75, trunk_r=0.45, lean=0.08, masses=4, cards=250, roots=6, mass_scale=1.0, mass_flat=(0.65, 0.85))
+_SMALL = dict(height=6.0, spread=2.1, limbs=3, split=0.42, limb_angle=(45, 68), droop=0.0, gnarl=0.9, trunk_r=0.3, lean=0.12, masses=3, cards=180, roots=5, mass_scale=0.85, mass_flat=(0.6, 0.8))
+_BUSH = dict(height=2.6, spread=1.4, limbs=5, split=0.05, limb_angle=(30, 60), droop=0.0, gnarl=0.5, trunk_r=0.12, lean=0.0, masses=3, cards=170, roots=0, mass_scale=1.0, mass_flat=(0.6, 0.8))
+# 종 넷 × 변형(시드 · 키 · 덩이 수를 흔든다 — 이웃에 같은 나무가 서지 않게 배치 스크립트가 고른다). 「A · B · C」는 첫 표본(호환)
 SPECIES = {
-    # 큰 참나무 — 낮게 갈라진 굵은 가지, 큰 덩이 다섯
-    "A": dict(seed=11, height=11.0, spread=1.8, limbs=4, split=0.30, limb_angle=(50, 70), droop=0.0, gnarl=0.6, trunk_r=0.62, lean=0.05, masses=5, cards=330, roots=7, mass_scale=1.1, mass_flat=(0.7, 0.9)),
-    # 작은 나무 — 덩이 셋
-    "B": dict(seed=41, height=7.5, spread=2.3, limbs=3, split=0.42, limb_angle=(50, 72), droop=0.0, gnarl=0.9, trunk_r=0.36, lean=0.12, masses=4, cards=200, roots=5, mass_scale=0.85, mass_flat=(0.6, 0.8)),
-    # 덤불 — 땅에서 여러 줄기, 낮은 덩이 둘 · 셋
-    "C": dict(seed=73, height=2.6, spread=1.4, limbs=5, split=0.05, limb_angle=(30, 60), droop=0.0, gnarl=0.5, trunk_r=0.12, lean=0.0, masses=3, cards=170, roots=0, mass_scale=1.0, mass_flat=(0.6, 0.8)),
+    "A": dict(_BIG, seed=11), "B": dict(_SMALL, seed=41, height=7.5, spread=2.3, masses=4, cards=200), "C": dict(_BUSH, seed=73),
+    "Big1": dict(_BIG, seed=11), "Big2": dict(_BIG, seed=113, height=12.0, limbs=5, masses=6, lean=0.08), "Big3": dict(_BIG, seed=157, height=10.0, spread=2.1, masses=4, gnarl=0.8),
+    "Mid1": dict(_MID, seed=23), "Mid2": dict(_MID, seed=211, height=9.0, masses=5, lean=0.12), "Mid3": dict(_MID, seed=307, spread=2.2, limbs=4),
+    "Small1": dict(_SMALL, seed=41), "Small2": dict(_SMALL, seed=401, height=5.2, masses=2, lean=0.18),
+    "Bush1": dict(_BUSH, seed=73), "Bush2": dict(_BUSH, seed=503, height=1.9, masses=2, cards=120), "Bush3": dict(_BUSH, seed=601, height=3.2, spread=1.7, masses=4, cards=210),
 }
-
 class Mesh:
     def __init__(self):
         self.v, self.f, self.uv, self.col, self.mat, self.nrm = [], [], [], [], [], []
@@ -104,6 +107,9 @@ def bend_path(start, direction, length, segs, rng, up_pull, droop, gnarl):
         t = (i + 1) / segs
         wob = Vector((noise.noise(seed + Vector((t * 2.0, 0, 0))), noise.noise(seed + Vector((0, t * 2.0, 3))), noise.noise(seed + Vector((5, 0, t * 2.0)))))
         d = (d + Vector((0, 0, up_pull * (1 - t) - droop * t * t)) * 0.35 + wob * gnarl * 0.35).normalized()
+        if d.z < -0.15 and up_pull > 0:                                   # 가지는 땅으로 곤두박질치지 않는다(뿌리는 up_pull 0 — 예외)
+            d.z = -0.15
+            d.normalize()
         pts.append(pts[-1] + d * step)
     return pts
 
@@ -180,6 +186,7 @@ def build(name, sp):
         rx = max(1.0, max(abs(p.x - c.x) for p in g) * 0.8 + 0.5) * sp["mass_scale"]
         ry = max(1.0, max(abs(p.y - c.y) for p in g) * 0.8 + 0.5) * sp["mass_scale"]
         rz = max(0.8, min(rx, ry) * rng.uniform(*sp["mass_flat"]))        # 위가 둥글고 밑이 평평한 구름
+        c.z = max(c.z, fork.z + rz * 0.85 + 0.3)                       # 덩이가 첫 갈래보다 낮게 처져 땅에 닿지 않게(Big3 · Mid1 첫 판)
         masses.append((c, Vector((rx, ry, rz)), len(g)))
     zlo = min(c.z - r.z for c, r, _ in masses)
     zhi = max(c.z + r.z for c, r, _ in masses)
@@ -187,6 +194,18 @@ def build(name, sp):
     cells = [(0.0, 0.5), (0.5, 0.5), (0.0, 0.0), (0.5, 0.0)]     # 2 × 2 칸의 왼쪽 아래(UV)
     for c, r, n in masses:
         hue = rng.uniform(0.2, 0.8)                                     # 덩이마다 색 조금 다르게(G)
+        # 속 그늘 껍질(깊이 0.35~0.6): 어두운 카드로 덩이 속을 메운다 — 겉 카드 사이로 하늘 대신 깊은 그늘이 보인다(콘셉트의 덩이 깊이감)
+        for _ in range(int(sp["cards"] * 0.25 * (0.4 + 0.6 * n / total))):
+            u = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+            q0 = Vector((c.x + u.x * r.x * rng.uniform(0.35, 0.6), c.y + u.y * r.y * rng.uniform(0.35, 0.6), c.z + u.z * r.z * rng.uniform(0.35, 0.6)))
+            fwd = u
+            right = Vector((0, 0, 1)).cross(fwd)
+            right = right.normalized() if right.length > 1e-3 else Vector((1, 0, 0))
+            upv = fwd.cross(right).normalized()
+            hw = rng.uniform(0.6, 0.95)
+            corners = [q0 - right * hw - upv * hw, q0 + right * hw - upv * hw, q0 + right * hw + upv * hw, q0 - right * hw + upv * hw]
+            u0, v0 = rng.choice(cells)
+            mesh.card(corners, [(u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5)], [u] * 4, [(0.12, hue, 0.0, 1.0)] * 4, 1)
         for _ in range(int(sp["cards"] * (0.4 + 0.6 * n / total) * len(masses) / max(len(masses), 1))):
             # 덩이 겉 껍질(깊이 0.6~1) — 위쪽 · 바깥에 더 많이, 밑면은 적게
             while True:
@@ -223,18 +242,21 @@ def build(name, sp):
     # 덩이 밖으로 뻗은 가지 끝에도 작은 잎 무리(맨 가지가 막대처럼 삐져나오지 않게)
     for p, d, level in tips:
         inside = any(((p.x - c.x) / r.x) ** 2 + ((p.y - c.y) / r.y) ** 2 + ((p.z - c.z) / r.z) ** 2 < 1.2 for c, r, _ in masses)
-        if inside:
+        if inside or p.z < fork.z + 0.5:                               # 첫 갈래 아래로 처진 가지 끝엔 잎을 달지 않는다(땅에 닿는 잎 무리)
             continue
         for _ in range(rng.randint(3, 6)):
             q0 = p + Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), rng.gauss(0.15, 0.25)))
-            fwd = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0.3, 0.6))).normalized()
+            out = (q0 - Vector((0, 0, zlo + (zhi - zlo) * 0.4)))
+            out.z *= 0.6
+            fwd = (out.normalized() + Vector((rng.gauss(0, 0.3), rng.gauss(0, 0.3), rng.gauss(0.2, 0.2)))).normalized()   # 바깥을 본다(옆으로 선 납작한 판이 안 보이게)
             right = Vector((0, 0, 1)).cross(fwd)
             right = right.normalized() if right.length > 1e-3 else Vector((1, 0, 0))
             upv = fwd.cross(right).normalized()
-            hw = rng.uniform(0.45, 0.7)
+            hw = rng.uniform(0.35, 0.55)
             corners = [q0 - right * hw - upv * hw * 0.6, q0 + right * hw - upv * hw * 0.6, q0 + right * hw + upv * hw * 1.4, q0 - right * hw + upv * hw * 1.4]
             u0, v0 = rng.choice(cells)
-            mesh.card(corners, [(u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5)], [fwd] * 4, [(0.8, 0.5, 0.5, 1.0)] * 4, 1)
+            mesh.card(corners, [(u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5)], [fwd] * 4, [(0.7, 0.5, 0.35, 1.0)] * 4, 1)
+    mesh.info = dict(fork_z=round(fork.z, 3), trunk_r=round(r0, 3), height=round(zhi, 3), crown_r=round(max(max(r.x, r.y) + math.hypot(c.x, c.y) for c, r, _ in masses), 3))   # 충돌 캡슐 · 배치용
     return mesh, len(tips)
 
 
@@ -278,4 +300,6 @@ if __name__ == "__main__":
         cards = sum(1 for x in mesh.mat if x == 1)
         print(f"[oak] {nm}: 꼭짓점 {len(mesh.v)}, 면 {len(mesh.f)}, 잎 카드 {cards}, 끝 {n_tips}")
         export(obj, os.path.join(OUT, f"SM_GrimOak_{nm}.glb"))
+        import json
+        json.dump(mesh.info, open(os.path.join(OUT, f"SM_GrimOak_{nm}.json"), "w"), indent=1)
         bpy.data.objects.remove(obj)

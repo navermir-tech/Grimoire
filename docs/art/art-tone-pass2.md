@@ -50,6 +50,27 @@
 - **점수**(표본 가까운 중경): ✓1 △7 → ✓2 △6 — 회화적 색감 ✓.
 - **다음**: 사용자가 ① 이 표본을 다듬어 탑 600 m 안 StyleHex 나무를 바꿀지, ② 유료 Fab 팩(사용자가 직접 산다)을 쓸지 고른다. Fab 무료 후보는 화풍이 맞지 않았다(공유 노트 `fab-trees-grass-candidates-1201.md`).
 
+### 참나무 다듬기 · 600 m 안 바꾸기 (2026-12-01 — 사용자 「나무는 표본을 다듬어보자」)
+
+- **다듬은 것**(메인 지적):
+  - 해 받는 위쪽의 라임빛 → 황금 · 올리브: 재질 `SunTint` (0.98, 0.94, 0.66) · `LeafTint` (0.76, 0.9, 0.66) · `ShadeTint` (0.34, 0.4, 0.28).
+  - 덩이 속 깊이: 속 그늘 껍질 — 덩이 깊이 0.35~0.6 에 어두운 카드(정점 색 R 0.12), `InnerShade` 0.2.
+  - 가장자리 납작한 카드: 덩이 밖 가지 끝 잎 무리도 나무 가운데에서 바깥을 보게, 크기를 줄였다.
+  - 땅에 닿는 덩이 · 잎: 덩이는 첫 갈래 위에만, 첫 갈래 아래 가지 끝엔 잎을 달지 않는다, 가지는 땅으로 곤두박질치지 않는다(방향 z ≥ −0.15).
+- **종 넷 × 변형**(`SPECIES`): 큰 참나무 `Big1~3`(높이 약 12~14 m) · 중간 `Mid1~3`(10~14 m) · 작은 `Small1~2`(6~8 m) · 덤불 `Bush1~3`(2~3.5 m). 변형은 시드 · 키 · 덩이 수 · 가지 수 · 기울기를 흔든다.
+- **바꾸기**(`Scripts/Environment/tower_trees.py`):
+  - 탑 600 m 안 StyleHex 나무(`FT_Dress_Broadleaf1/2 · Birch1/2`), 3판 앞마당 나무(`FT_TowerYard_Tree_*`), 둘레 꾸밈 황금 나무(StyleHex 메시)를 뺀다. 뺀 것은 `tower_trees_removed.json`.
+  - 뺀 자리마다 키가 비슷한 종을 놓는다. 이웃 넷과 같은 변형은 피하고, 돌림 · 크기 0.85~1.15 를 흔든다.
+  - 배치에 이유를 둔다: 탑 몸을 가리면 한 단계 작은 종(시야 규칙 — 탑 둘레 꾸밈과 같고, 보는 자리에 바다 · 남동 높은 데를 더함), 숲 가장자리 덤불, 큰 바위 곁 덤불, 탑 앞 50~300 m 빈 잔디에 작은 숲 덩이(큰 · 중간 나무 + 덤불, 길 7 m · 튜토리얼 자리 피함).
+  - 폴리지(HISM): 나무 컬 360~480 m · 그림자, 덤불 120~160 m · 그림자 없음. LOD 셋(100 · 50 · 25 %), 줄기만 캡슐 충돌(잎은 막지 않음).
+  - 표본 액터 여섯(`OakSample`)은 걷었다. 되돌리기 `GRIM_TREES_REVERT=1`.
+- **사람이 블렌더에서 손보기**:
+  - 생성기 `art/tools/blender_oak.py`: 종 표 `SPECIES` — 키 `height` · 퍼짐 `spread` · 큰 가지 수 `limbs` · 갈라지는 높이 `split` · 가지 각 `limb_angle` · 굽음 `gnarl` · 줄기 굵기 `trunk_r` · 기울기 `lean` · 덩이 수 `masses` · 카드 수 `cards` · 뿌리 판 수 `roots` · 덩이 크기 `mass_scale` · 덩이 납작함 `mass_flat`. 시드를 바꾸면 같은 종의 다른 나무가 나온다.
+  - 결과: `art/trees/SM_GrimOak_<종>.glb`(+ `.json` — 첫 갈래 높이 · 줄기 굵기 · 수관 반지름 — 충돌 캡슐 · 배치용).
+  - 미리 보기 `art/tools/blender_oak_preview.py` → `art/trees/preview_<종>.png`. 블렌더에서 손으로 고친 `.glb` 를 같은 이름으로 두면 `tower_trees.py` 가 그대로 가져온다.
+  - 텍스처: 잎 덩이 아틀라스 · 껍질 — GPT(codex) 그림 `art/trees/raw/` → `art/tools/make_tree_textures.py` → `art/trees/textures/T_GrimOak_Leaves.png`(2 × 2 칸, 알파) · `T_GrimOak_Bark.png` · `_N.png`. 프롬프트 `art/trees/prompts/`. 칸을 다시 그리면 모든 나무가 바뀐다.
+  - 재질 값(언리얼 `M_GrimLeafCard` · `M_GrimBark`): `Scripts/Environment/oak_assets.py`.
+
 - 로컬 팩: 손그림 풍 나무는 StyleHex(지금 쓰는 동그란 「막대사탕」 나무)뿐이다. Megaplants 참나무는 사실풍이고 나나이트 잎(무겁다)이다. PN 풀은 사실풍이다.
 - 그래서 우리 블렌더 앞마당 나무 생성기(`kit_tower2.build_yard_tree` — 굵고 휜 줄기 · 덩이 수관 · 잎 카드)를 늘려 종을 몇 더 만들고, 탑 600 m 안의 StyleHex 나무를 바꾸는 쪽을 먼저 본다.
 - 풀은 색을 1단계 LUT 와 풀 재질 색으로 맞춘다. 지면은 지형 재질 `M_Terrain_Dress`(`Scripts/Terrain/dress_assets.py`)에 흙 · 마른 풀 · 이끼 얼룩 층을 더한다. 레벨 디자인 갈래와 같은 파일이라 미리 알린다.

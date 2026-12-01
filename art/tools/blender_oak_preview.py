@@ -66,7 +66,7 @@ for nm in argv:
         slot.material = bark if "Bark" in (slot.name or "") or i == 0 else leaf
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
-    sc.render.resolution_x, sc.render.resolution_y = 1280, 900
+    sc.render.resolution_x, sc.render.resolution_y = 800, 560
     sc.render.film_transparent = False
     w = bpy.data.worlds.new("W")
     w.use_nodes = True
