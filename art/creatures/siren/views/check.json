@@ -1,0 +1,61 @@
+{
+  "sheet": "siren-sheet.png",
+  "background": [
+    176,
+    176,
+    177
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 494,
+      "scale": 1.004,
+      "w": 252,
+      "h": 496,
+      "bottom": 499
+    },
+    "left": {
+      "raw_h": 491,
+      "scale": 1.01,
+      "w": 232,
+      "h": 496,
+      "bottom": 498
+    },
+    "back": {
+      "raw_h": 508,
+      "scale": 0.976,
+      "w": 246,
+      "h": 496,
+      "bottom": 512
+    },
+    "right": {
+      "raw_h": 499,
+      "scale": 0.994,
+      "w": 230,
+      "h": 496,
+      "bottom": 502
+    },
+    "q-front": {
+      "raw_h": 500,
+      "scale": 0.992,
+      "w": 259,
+      "h": 496,
+      "bottom": 503
+    },
+    "q-back": {
+      "raw_h": 500,
+      "scale": 0.992,
+      "w": 237,
+      "h": 496,
+      "bottom": 500
+    }
+  },
+  "check": {
+    "height_spread": 0.035,
+    "front_back_width": 0.024,
+    "side_width": 0.009,
+    "ground_spread_px": 14,
+    "left_right_iou": 0.521,
+    "cell_fallback_rows": []
+  }
+}

@@ -42,6 +42,27 @@ SPECIES = {
     "Wolpertinger": dict(MaskHueCenter=0.20, MaskHueWidth=0.06, MaskMinSat=0.30, MaskMinVal=0.45, GlowStrength=0.15, GlowTint=(0.8, 1.0, 0.6)),  # 비막 혈맥
     "Erdhenne": dict(GlowStrength=0.0),
     "Barometz": dict(GlowStrength=0.0),
+    # 2026-12-02 남은 16종 첫 메시(정적 — 리깅은 리깅 품질 세션 기준 뒤). 발광은 낮엔 색만 · 밤에 은은하게(위 기준). 별 · 반투명 · 무지갯빛은 다음 재질 일
+    "Baku": dict(GlowStrength=0.0),
+    "DryadStag": dict(MaskHueCenter=0.08, MaskHueWidth=0.04, MaskMinSat=0.65, MaskMinVal=0.70, GlowStrength=0.2, GlowTint=(1.0, 0.7, 0.3)),  # 가슴 껍질 틈 호박 수액
+    "KudaFox": dict(GlowStrength=0.0),
+    "KikimoraHeron": dict(GlowStrength=0.0),
+    "HiisiTortoise": dict(MaskHueCenter=0.11, MaskHueWidth=0.04, MaskMinSat=0.55, MaskMinVal=0.70, GlowStrength=0.25, GlowTint=(1.0, 0.75, 0.35),
+                          RegionMin=(0.0, 0.0, 0.70), RegionMax=(1.0, 1.0, 1.0)),  # 그루터기 나이테 · 버섯(위 30 %)
+    "LouCarcolh": dict(MaskHueCenter=0.48, MaskHueWidth=0.06, MaskMinSat=0.45, MaskMinVal=0.45, GlowStrength=0.12, GlowTint=(0.5, 0.95, 0.9),
+                       RegionMin=(0.0, 0.0, 0.25), RegionMax=(1.0, 1.0, 1.0)),  # 청록 껍데기 물빛(반투명 · 몸 색조는 다음 재질 일)
+    "Halcyon": dict(GlowStrength=0.0),
+    "Siren": dict(GlowStrength=0.0),
+    "ThunderHawk": dict(MaskHueCenter=0.12, MaskHueWidth=0.04, MaskMinSat=0.55, MaskMinVal=0.60, GlowStrength=0.3, GlowTint=(1.0, 0.85, 0.4),
+                        RegionMin=(0.0, 0.0, 0.30), RegionMax=(1.0, 1.0, 1.0)),  # 날개 금빛 번개(노란 발은 아래 30 % 라 빼고)
+    "Thunderbird": dict(MaskHueCenter=0.11, MaskHueWidth=0.05, MaskMinSat=0.45, MaskMinVal=0.50, GlowStrength=0.3, GlowTint=(1.0, 0.85, 0.45),
+                        RegionMin=(0.0, 0.0, 0.25), RegionMax=(1.0, 1.0, 1.0)),  # 금빛 깃맥(발 빼고)
+    "Otso": dict(GlowStrength=0.0),  # 초승달 · 털 속 금빛 덩굴 · 버섯 발광은 마법 층(재질) 일
+    "Afanc": dict(MaskHueCenter=0.62, MaskHueWidth=0.06, MaskMinSat=0.50, MaskMinVal=0.45, GlowStrength=0.3, GlowTint=(0.45, 0.7, 1.0)),  # 골판 틈 파란 물빛
+    "Raiju": dict(MaskHueCenter=0.12, MaskHueWidth=0.04, MaskMinSat=0.60, MaskMinVal=0.60, GlowStrength=0.35, GlowTint=(1.0, 0.85, 0.35)),  # 번개 꼬리 · 등 지그재그(뿌리 → 끝 짙어지는 결은 마법 층 일)
+    "Peryton": dict(MaskHueCenter=0.38, MaskHueWidth=0.07, MaskMinSat=0.25, MaskMinVal=0.55, GlowStrength=0.15, GlowTint=(0.6, 1.0, 0.75),
+                    RegionMin=(0.0, 0.0, 0.80), RegionMax=(1.0, 1.0, 1.0)),  # 뿔 끝 연녹(위 20 %)
+    "Karkinos": dict(MaskHueCenter=0.47, MaskHueWidth=0.06, MaskMinSat=0.40, MaskMinVal=0.45, GlowStrength=0.25, GlowTint=(0.45, 1.0, 0.9)),  # 껍데기 틈 청록 빛줄
 }
 
 

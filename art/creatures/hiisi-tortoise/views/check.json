@@ -1,0 +1,65 @@
+{
+  "sheet": "hiisi-tortoise-sheet.png",
+  "background": [
+    183,
+    183,
+    183
+  ],
+  "cell_fallback_rows": [
+    2
+  ],
+  "views": {
+    "front": {
+      "raw_h": 386,
+      "scale": 0.977,
+      "w": 345,
+      "h": 377,
+      "bottom": 440
+    },
+    "left": {
+      "raw_h": 369,
+      "scale": 1.022,
+      "w": 595,
+      "h": 377,
+      "bottom": 440
+    },
+    "back": {
+      "raw_h": 385,
+      "scale": 0.979,
+      "w": 343,
+      "h": 377,
+      "bottom": 439
+    },
+    "right": {
+      "raw_h": 349,
+      "scale": 1.08,
+      "w": 534,
+      "h": 377,
+      "bottom": 422
+    },
+    "q-front": {
+      "raw_h": 376,
+      "scale": 1.003,
+      "w": 483,
+      "h": 377,
+      "bottom": 424
+    },
+    "q-back": {
+      "raw_h": 371,
+      "scale": 1.016,
+      "w": 465,
+      "h": 377,
+      "bottom": 425
+    }
+  },
+  "check": {
+    "height_spread": 0.106,
+    "front_back_width": 0.006,
+    "side_width": 0.114,
+    "ground_spread_px": 18,
+    "left_right_iou": 0.861,
+    "cell_fallback_rows": [
+      2
+    ]
+  }
+}

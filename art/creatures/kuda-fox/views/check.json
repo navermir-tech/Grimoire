@@ -1,0 +1,61 @@
+{
+  "sheet": "kuda-fox-sheet.png",
+  "background": [
+    183,
+    182,
+    182
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 360,
+      "scale": 0.961,
+      "w": 127,
+      "h": 346,
+      "bottom": 427
+    },
+    "left": {
+      "raw_h": 334,
+      "scale": 1.036,
+      "w": 632,
+      "h": 346,
+      "bottom": 425
+    },
+    "back": {
+      "raw_h": 358,
+      "scale": 0.966,
+      "w": 124,
+      "h": 346,
+      "bottom": 425
+    },
+    "right": {
+      "raw_h": 297,
+      "scale": 1.165,
+      "w": 600,
+      "h": 346,
+      "bottom": 366
+    },
+    "q-front": {
+      "raw_h": 321,
+      "scale": 1.078,
+      "w": 440,
+      "h": 346,
+      "bottom": 377
+    },
+    "q-back": {
+      "raw_h": 318,
+      "scale": 1.088,
+      "w": 456,
+      "h": 346,
+      "bottom": 375
+    }
+  },
+  "check": {
+    "height_spread": 0.212,
+    "front_back_width": 0.024,
+    "side_width": 0.053,
+    "ground_spread_px": 61,
+    "left_right_iou": 0.573,
+    "cell_fallback_rows": []
+  }
+}
