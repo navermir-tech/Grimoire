@@ -38,6 +38,7 @@ REGION = opt("--region", "legs")
 RING = int(opt("--ring", "6"))  # 다시 칠한 부위 둘레로 섞는 고리 수
 REACH_IN, REACH_OUT = (float(x) for x in opt("--reach", "0.6,1.3" if "--mode" in argv and argv[argv.index("--mode") + 1] == "smooth" else "100,200").split(","))  # 위팔 · 허벅지 무게가 닿는 거리(뼈 길이 배수)
 MID_LOW = float(opt("--midline-low", "0"))  # 두 발 새: 정강이 사이 가운데 줄 무게를 몸으로(엉덩이 반폭 배수, 기본 끔)
+PLANT = opt("--foot", "") == "plant"  # 발바닥 보행 몸(blender_rigify_quadruped.py · blender_quadruped_actions.py --foot plant 와 같게): 모든 발에 발바닥 고정 — 높이 비로만 가르면 아팡크 · 오초 앞발(손목이 조금 높음)이 빠져 발바닥이 앞정강이 0.6 ~ 0.9 로 땅을 86 ~ 170 mm 팠다
 MODE = opt("--mode", "heat")  # heat = 대리 메시 뼈 열로 새로 / smooth = 있던 무게(Tripo)를 다리 기둥 · 섞임 끊기 · 매끄럽게만
 VOXEL = float(opt("--voxel", "0"))
 FACES = int(opt("--faces", "60000"))
@@ -403,17 +404,22 @@ for k, L in prof["legs"].items():
     za = heads[c[L["foot"]]][2]                          # 발목 높이
     top = zb + 0.35 * (za - zb)
     sel = W[:, pc].sum(1) >= 0.5
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행(뒤꿈치가 땅 가까이 — 곰 · 거북): 발바닥 전체를 발 뼈로
+    flat = PLANT or (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb)
+    if flat:  # 발바닥 보행(뒤꿈치가 땅 가까이 — 곰 · 거북): 발바닥 전체를 발 뼈로
         top = za + 0.25 * (za - zb)
         # 발바닥 높이 · 발 선(발목 → 발끝) 둘레의 정점은 지금 무게와 상관없이 — 오초 발바닥은 정강이 0.73 이라 고정에서 빠져 디딤 처음에 땅을 팠다
         tip = np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)
         leg_len = float(np.linalg.norm(heads[c[L["up"]]] - heads[c[L["foot"]]]))
         sel = sel | ((seg_dist(co, heads[c[L["foot"]]], tip) < 0.25 * leg_len) & (W[:, [col[n] for n in c if n in col]].sum(1) > 0.3))
+        if PLANT:
+            # --foot plant: 발 선에서 먼 발바닥도 — 굵은 기둥 다리(아팡크 · 오초)는 발 볼 · 손목이 발 앞 끝에 서서 발바닥 뒤(0.9 ~ 1.0 m)가
+            # 앞정강이 0.6 ~ 0.9 로 남아 걸을 때 땅을 86 ~ 170 mm 팠다(4 판). 그 다리 무게가 반 넘는 땅 높이 정점은 모두 고정
+            sel = sel | (W[:, [col[n] for n in c if n in col]].sum(1) > 0.5)
     m = sel & (co[:, 2] < top)
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):
+    if flat:
         m = sel & (co[:, 2] < zb + 0.6 * (za - zb))  # 발바닥 보행은 고정을 뒤꿈치 아래까지만 — 위로는 매끄럽게 이어지게(딱 자르면 손목이 4 배 늘었다)  # 땅에 닿는 발바닥 · 발가락만 고정(그 위는 매끄럽게 이어짐)
     W[np.ix_(m, oc)] = 0
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb) and L["toe"] < len(c) and m.any():
+    if flat and L["toe"] < len(c) and m.any():
         # 발바닥 보행: 고정한 발바닥의 발 · 발가락 몫을 자리로 다시 — 발 볼 뒤 = 발 뼈, 앞 = 발가락 뼈(발 볼 둘레 발 길이 30 % 에서 섞임).
         # 발 볼 앞인데 발 뼈 100 % 인 정점은 뒤꿈치를 들 때(발 뼈가 발 볼 둘레로 돎) 땅을 94 mm 팠다(4 판 아팡크 뒷발)
         hf = heads[c[L["foot"]]]
