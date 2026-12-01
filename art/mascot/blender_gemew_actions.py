@@ -16,6 +16,9 @@ import bpy
 import numpy as np
 from mathutils import Quaternion, Vector
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import rig_legs  # noqa: E402 — 공용 다리(해부 굽힘 · 늘이기 없는 IK · 발 고정 · 걸음) art/tools/rig_legs.py
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT = argv[0]
 ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
@@ -309,6 +312,41 @@ TORSOV = np.intersect1d(BODYV, np.where(_rest[:, 2] > 0.12)[0])
 GROUNDV = BODYV
 
 
+# ── 공용 다리(2026-12-02 리깅 기준 — docs/art/rigging-guide.md) ───────────────────
+LG = rig_legs.Legs(arm)
+HIPG = float(np.mean([L["hip0"].z for L in LG.legs.values() if not L["front"]]) - _rest[:, 2].min())
+HG = float(np.ptp(_rest[:, 2]))
+FOOTV, FOOT_LOW0 = rig_legs.foot_vertices(mesh, LG)
+# 걷기 · 뛰기 주기는 그대로(24 · 12 프레임) — 보폭은 다리가 닿는 범위 안에서 정하고 땅 속도를 알린다(동행 코드 WalkAnimSpeed)
+PLAN = {"walk": rig_legs.plan_gait(LG, "walk", 0.5 * HIPG / (0.62 * 1.0), FPS, HIPG, frames=24),
+        "run": rig_legs.plan_gait(LG, "run", 0.8 * HIPG / (0.28 * 0.5), FPS, HIPG, frames=12)}
+for _k, _g in PLAN.items():
+    print(f"[act] 걸음 {_k}: 땅 속도 {_g['v'] * 100:.0f} cm/s · 디딤 {_g['stance'] * 100:.1f} cm(닿는 폭 {_g['width'] * 100:.1f})")
+
+
+def gait_legs(name, t):
+    for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, PLAN[name], t, HIPG, HG).items():
+        if sw:
+            rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
+        else:
+            LG.plant(leg, target, foot_pitch=fp, toe_pitch=tp)
+
+
+LEG_BONES = [n for L in LG.legs.values() for n in L["chain"]]
+
+
+def plant_all(w=1.0):
+    """네 발을 쉰 자세 자리에 고정(IK) — 몸 · 척추를 움직이는 서 있는 동작에서 발이 끌리지 않게. w < 1 이면 지금(FK) 자세와 섞는다."""
+    if w <= 0:
+        return
+    fk = {n: pb[n].rotation_quaternion.copy() for n in LEG_BONES}
+    for leg, L in LG.legs.items():
+        LG.plant(leg, L["toe0"])
+    if w < 1:
+        for n in LEG_BONES:
+            pb[n].rotation_quaternion = fk[n].slerp(pb[n].rotation_quaternion, w)
+
+
 def grounded(fn, t_probe=0.0, torso=False, center=False):
     """fn 자세의 가장 낮은 몸 정점이 땅(0)에 닿게 뿌리를 올리고 내리는 값 — 한 번 재서 모든 프레임에.
     torso: 몸통(쉰 자세 높이 12 cm 위)만 잰다 — 누운 자세는 배가 땅에 닿고 접은 다리 털은 조금 묻혀도 된다.
@@ -343,18 +381,11 @@ def Idle(t):
 
 
 def walk_core(t, amp_f=22.0, amp_b=26.0):
-    # 고양이 걸음(옆 순서): 뒷왼 0 · 앞왼 0.25 · 뒷오 0.5 · 앞오 0.75. 디딤 60 % · 휘두름 40 %
-    for name, ph in (("BL", 0.0), ("FL", 0.25), ("BR", 0.5), ("FR", 0.75)):
-        p = (t - ph) % 1.0
-        if p < 0.6:   # 디딤: 앞 → 뒤
-            swing, lift = 1 - 2 * (p / 0.6), 0.0
-        else:         # 휘두름: 뒤 → 앞
-            q = (p - 0.6) / 0.4
-            swing, lift = -math.cos(math.pi * q), math.sin(math.pi * q)
-        leg_pose(name, swing, lift, amp_f, amp_b)
+    # 고양이 걸음(옆 순서): 뒷왼 0 · 앞왼 0.25 · 뒷오 0.5 · 앞오 0.75 — 몸을 먼저 잡고 다리는 공용 걸음(발 고정 IK · 해부 굽힘)
     for i, nm in enumerate(BACK):
         rot(nm, yaw=2.5 * wave(t, 1, 0.1 * i), roll=1.5 * wave(t, 1))
-    root(dz=0.004 * wave(t, 2, 0.15) - 0.003)
+    root(dz=0.004 * wave(t, 2, 0.15) - 0.003 - PLAN["walk"]["drop"] * HIPG)
+    gait_legs("walk", t)
 
 
 def Walk(t):
@@ -367,21 +398,17 @@ def Walk(t):
 
 
 def Run(t):
-    for name, phase in (("BL", 0.0), ("BR", 0.08), ("FL", 0.45), ("FR", 0.53)):
-        p = (t - phase) % 1.0
-        swing = math.cos(2 * math.pi * p)
-        lift = math.sin(math.pi * (2 * p - 1)) if p > 0.5 else 0.0
-        leg_pose(name, swing, lift)
     flex = math.cos(2 * math.pi * (t - 0.2))
     for nm in BACK + ["spine.004"]:
         rot(nm, pitch=3.0 * flex)
+    root(dz=0.035 * (0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.7))) - 0.01 - PLAN["run"]["drop"] * HIPG)
+    gait_legs("run", t)  # 회전 갤럽(공용) — 발 고정 · 해부 굽힘
     look(pitch=-5.0 * flex - 4)
     ears(back=0.35)
     tail(t, curl=-6, sway=3, up=-4, k=1, bounce=8, kb=1, phb=0.7)
     for i, nm in enumerate(TAIL):
         rot(nm, pitch=6.0 * flex)
     wings(fold=1.0, lift=4 * flex)
-    root(dz=0.035 * (0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.7))) - 0.01)
 
 
 SIT_DZ = None
@@ -645,7 +672,7 @@ def legs_hang(a=1.0):
     """떠 있을 때 다리: 앞다리는 조금 앞으로 늘어뜨리고 발목을 굽힘, 뒷다리는 뒤로 늘어뜨리고 발끝이 아래."""
     for s, sg in SIDES:
         rot(f"front_thigh.{s}", pitch=-12 * a)
-        rot(f"front_shin.{s}", pitch=28 * a)
+        rot(f"front_shin.{s}", pitch=-12 * a)   # 팔꿈치 굽힘 = 아래팔이 앞으로(예전 +28 은 팔꿈치를 반대로 젖혔다)
         rot(f"front_foot.{s}", pitch=45 * a)
         rot(f"thigh.{s}", pitch=22 * a)
         rot(f"shin.{s}", pitch=-12 * a)
@@ -656,11 +683,11 @@ def legs_tuck_fly(a=1.0):
     """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다."""
     for s, sg in SIDES:
         aim(f"front_thigh.{s}", (0, 0.45, -1), a)
-        aim(f"front_shin.{s}", (0, 0.8, -0.6), a)
-        aim(f"front_foot.{s}", (0, 1, 0.1), a)
+        aim(f"front_shin.{s}", (0, -0.7, -0.5), a)   # 팔꿈치 꼭지는 뒤 — 아래팔은 앞 · 아래로 접는다(예전 뒤로 = 반대 꺾임 +29°)
+        aim(f"front_foot.{s}", (0, 0.3, -1), a)      # 앞발목 굽힘 = 발이 뒤로
         aim(f"thigh.{s}", (0, 1, -0.45), a)
         aim(f"shin.{s}", (0, 1, -0.1), a)
-        aim(f"foot.{s}", (0, 1, 0.15), a)
+        aim(f"foot.{s}", (0, 1, -0.35), a)           # 뒷발목 꼭지는 뒤 — 발은 정강이보다 아래로(예전 위로 = 반대 꺾임 +14°)
 
 
 def Hover(t):
@@ -716,6 +743,7 @@ def TakeOff(t):
     look(pitch=8 * up - 6 * crouch)
     legs_hang(up)
     root(dz=-0.04 * crouch + 0.45 * ease(up))
+    plant_all(1.0 - seg(t, 0.25, 0.34))  # 발을 뗄 때까지 디딘 발 고정
     if t < 0.25:
         wings_sweep(1.0 - 0.9 * seg(t, 0.0, 0.25), lift=20 * seg(t, 0.1, 0.25))
     else:
@@ -747,6 +775,7 @@ def Land(t):
         wings_sweep(seg(t, 0.74, 1.0), lift=8 * (1 - seg(t, 0.74, 1.0)))
     tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=5, up=-22 * air + 4 * (1 - air), k=1, bounce=3 * air, kb=6)
     ears(perk=0.3)
+    plant_all(seg(t, 0.68, 0.74))  # 닿은 뒤 발 고정
 
 
 def Blink(t):
@@ -767,6 +796,8 @@ ACTIONS = {
     "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}
+# 네 발로 서서 몸 · 척추 · 고개만 움직이는 동작 — 네 발을 고정(IK)해 발이 끌리거나 땅에 묻히지 않게
+STAND = {"Idle", "Alert", "Talk", "Sulk", "WingFlap", "Greet", "Startle", "Blink", "MouthOpen", "MouthO", "MouthSmile", "FetchPick", "FetchDrop"}
 
 # 땅 높이(가장 낮은 몸 정점 = 0)
 SIT_DZ = grounded(lambda t: sit_pose(t))
@@ -792,6 +823,8 @@ for name, (frames, fn, loop) in ACTIONS.items():
         reset()
         t = (f % frames) / frames if loop else f / last
         fn(t)
+        if name in STAND:
+            plant_all()
         for b in pb:
             b.keyframe_insert("rotation_quaternion", frame=f)
             b.keyframe_insert("location", frame=f)

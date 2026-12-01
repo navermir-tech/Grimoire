@@ -1,21 +1,29 @@
-"""네발 공용 동작 — 달리기(갤럽) · 가만히 · 죽기를 스크립트 키로 만든다(Q340 — docs/art/creature-3d.md 「공용 동작」, 크레딧 0).
+"""네발 공용 동작 — 걷기 · 달리기(갤럽) · 뛰기(바운드) · 가만히 · 죽기를 스크립트 키로 만든다(Q340 — docs/art/creature-3d.md 「공용 동작」,
+기준 docs/art/rigging-guide.md, 크레딧 0).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <리깅.glb> <결과.glb> --rig tripo|rigify [--actions run,idle,death]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <리깅.glb> <결과.glb>
+        [--actions walk,run,idle,death] [--walk-speed 73] [--run-speed 530] [--hop-speed 85] [--fps 24] [--keep-old 1]
 
-- 같은 스크립트가 뼈 이름 표만 바꿔 Tripo 자동 리깅 뼈대(tripo::Root · Spine_n · Head_n · Tail_n · 0_/1_<Left|Right>_Limb_n)와
-  Rigify 네발 공용 뼈대(root · spine.00n · front_thigh/shin/foot/toe · thigh/shin/foot/toe)에 같은 동작을 넣는다.
-  Rigify 공용 뼈대 종끼리는 이 세트 한 벌을 언리얼 리타깃(Scripts/Creatures/retarget_creature_anim.py)으로 나눠 쓴다.
-- 다리는 뼈마다 축이 달라도 같은 뜻이 되게 **월드 옆축(X)** 둘레로 돌린다(머리가 -Y — 앞으로 휘두르기 = X 둘레 음의 각).
-- 있던 동작(걷기 · hop)은 그대로 두고 더해 모두 내보낸다(언리얼에서 애님 여럿).
-- 달리기: 회전 갤럽(뒷다리 왼 · 오 → 앞다리 왼 · 오, 한 번 뜸), 12 프레임 0.5 s 되풀이.
-  가만히: 숨(척추 ±1.5°) · 고개 돌림 · 꼬리 흔들기, 48 프레임 2 s 되풀이.
-  죽기: 다리가 꺾이고 주저앉아 옆으로 쓰러짐, 24 프레임 1 s — 마지막 프레임에 멈춘다(되풀이 안 함).
+- 뼈대는 이름으로 알아낸다(art/tools/rig_legs.py profile — Tripo 4 · 5 마디 다리, Rigify 네발 공용, 젬냥). --rig 는 옛 인자(무시).
+- **기준(2026-12-02 rigging-guide)**: 뼈는 돌리기만(뿌리만 자리 이동 — 늘이기 없음), 다리는 늘이지 않는 IK 로 발을 땅에 고정하고
+  무릎 · 팔꿈치 · 발목은 해부 방향으로만 굽는다, 몸은 땅을 파고들지 않는다. 결과는 art/tools/rig_check.py 로 잰다.
+- 제자리 이동(걷기 · 달리기 · 뛰기): 디딘 발이 땅 속도(--…-speed cm/s = 종 데이터 RigBody.WalkAnimSpeed · RunAnimSpeed)로 곧게 뒤로 간다.
+  주기는 보폭(엉덩이 높이 비율)과 속도로 정한다 — 게임이 그 속도에서 1 배로 재생하면 발이 미끄러지지 않는다.
+  걷기 = 옆 순서(뒷왼 → 앞왼 → 뒷오 → 앞오), 달리기 = 회전 갤럽(뒷왼 · 뒷오 → 앞오 · 앞왼, 한 번 뜸), 뛰기 = 바운드(뒷다리 둘이 함께 밂 · 앞발 먼저).
+- 가만히: 네 발 고정, 숨 · 한 번 옆을 봄 · 꼬리 흔들기. 죽기: 발을 디딘 채 주저앉고(0 ~ 0.4) 한쪽 발 선을 축으로 옆으로 굴러 눕는다(0.4 ~ 0.85),
+  프레임마다 몸이 땅에 닿게 뿌리 높이를 맞춘다. 끝 프레임에 멈춘다.
+- 있던 동작(Tripo 걷기 프리셋 · hop)은 --keep-old 1(기본)이면 그대로 두고 더해 내보낸다.
 """
 import math
+import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rig_legs  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, DST = argv[0], argv[1]
@@ -25,186 +33,285 @@ def opt(name, default):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
-RIG = opt("--rig", "tripo")
-ACTIONS = opt("--actions", "run,idle,death").split(",")
-
-
-def tripo_leg(i, side):
-    return [f"tripo::{i}_{side}_Limb_{k}" for k in range(4)]
-
-
-ROLES = {
-    "tripo": dict(
-        root="tripo::Root", spine=["tripo::Spine_0", "tripo::Spine_1", "tripo::Spine_2"], head=["tripo::Head_0", "tripo::Head_1"],
-        tail=["tripo::Tail_0", "tripo::Tail_1", "tripo::Tail_2"],
-        legs={"FL": tripo_leg(0, "Left"), "FR": tripo_leg(0, "Right"), "BL": tripo_leg(1, "Left"), "BR": tripo_leg(1, "Right")}),
-    "rigify": dict(
-        root="root", spine=["spine.005", "spine.006", "spine.007", "spine.008"], head=["spine.009", "spine.010", "spine.011"],
-        tail=["spine.003", "spine.002", "spine.001"],
-        legs={"FL": ["front_thigh.L", "front_shin.L", "front_foot.L", "front_toe.L"], "FR": ["front_thigh.R", "front_shin.R", "front_foot.R", "front_toe.R"],
-              "BL": ["thigh.L", "shin.L", "foot.L", "toe.L"], "BR": ["thigh.R", "shin.R", "foot.R", "toe.R"]}),
-}[RIG]
+ACTIONS = opt("--actions", "walk,run,idle,death").split(",")
+FPS = int(opt("--fps", "24"))
+KEEP_OLD = opt("--keep-old", "1") == "1"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
+scene.render.fps, scene.render.fps_base = FPS, 1
 arm = next(o for o in scene.objects if o.type == "ARMATURE")
 meshes = [o for o in scene.objects if o.type == "MESH" and len(o.data.polygons) > 200]
 for o in list(scene.objects):
     if o.type == "MESH" and o not in meshes:
         bpy.data.objects.remove(o, do_unlink=True)
-bpy.context.view_layer.update()
-zs = [(o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices]
-HEIGHT = max(zs) - min(zs)
-pb = arm.pose.bones
-
-
-def bone(name):
-    b = pb.get(name)
-    if b is None:
-        raise RuntimeError(f"뼈 없음 {name} — 있는 뼈 {[x.name for x in pb]}")
-    return b
-
-
-ROOT = bone(ROLES["root"])
-SPINE = [bone(n) for n in ROLES["spine"]]
-HEAD = [bone(n) for n in ROLES["head"]]
-TAIL = [bone(n) for n in ROLES["tail"] if pb.get(n)]
-LEGS = {k: [bone(n) for n in v] for k, v in ROLES["legs"].items()}
-FRONT = ("FL", "FR")
-
-
-def local_axis(b, axis):
-    m = (arm.matrix_world.to_3x3() @ b.bone.matrix_local.to_3x3()).inverted()
-    return (m @ Vector(axis)).normalized()
-
-
-def rot(b, pitch=0.0, yaw=0.0, roll=0.0):
-    """월드 옆축(X) · 위축(Z) · 앞뒤축(Y) 둘레 각(도) — 뼈 로컬로."""
-    q = Quaternion()
-    for axis, deg in (((1, 0, 0), pitch), ((0, 0, 1), yaw), ((0, 1, 0), roll)):
-        if deg:
-            q = Quaternion(local_axis(b, axis), math.radians(deg)) @ q
-    return q
-
-
-UP = local_axis(ROOT, (0, 0, 1))
-SIDE = local_axis(ROOT, (1, 0, 0))
-ALL = [ROOT] + SPINE + HEAD + TAIL + [b for v in LEGS.values() for b in v]
-
-
-def reset():
-    for b in ALL:
-        b.rotation_mode = "QUATERNION"
-        b.rotation_quaternion = Quaternion()
-        b.location = Vector()
-
-
-def key(frame):
-    for b in ALL:
-        b.keyframe_insert("rotation_quaternion", frame=frame)
-    ROOT.keyframe_insert("location", frame=frame)
-
-
-def leg_pose(name, swing, lift):
-    """swing: 1 = 발이 가장 앞, -1 = 가장 뒤. lift: 0 ~ 1 들어 올림(휘두르는 동안)."""
-    up, low, foot, toe = LEGS[name]
-    front = name in FRONT
-    amp = 34.0 if front else 40.0
-    up.rotation_quaternion = rot(up, pitch=-amp * swing)
-    if front:  # 앞다리: 팔꿈치 · 앞발목이 뒤로 접힌다
-        low.rotation_quaternion = rot(low, pitch=55.0 * lift)
-        foot.rotation_quaternion = rot(foot, pitch=35.0 * lift)
-    else:  # 뒷다리: 무릎이 앞 · 뒷발목이 뒤로
-        low.rotation_quaternion = rot(low, pitch=-35.0 * lift)
-        foot.rotation_quaternion = rot(foot, pitch=45.0 * lift)
-    toe.rotation_quaternion = rot(toe, pitch=20.0 * lift)
-
-
-def make(name, frames, fn):
-    act = bpy.data.actions.new(name)
-    arm.animation_data_create() if not arm.animation_data else None
-    arm.animation_data.action = act
-    for f in range(frames + 1):
-        reset()
-        fn(f / frames)
-        key(f)
-    act.use_fake_user = True
-    print(f"[actions] {name}: {frames} 프레임 = {frames / (scene.render.fps / scene.render.fps_base):.2f} s")
-    return act
-
-
-def run(t):
-    # 회전 갤럽: 뒷왼 0 · 뒷오 0.08 · 앞왼 0.45 · 앞오 0.53. 발 앞쪽 = cos, 앞 → 뒤(디딤) 절반 · 뒤 → 앞(휘두름) 절반
-    for name, phase in (("BL", 0.0), ("BR", 0.08), ("FL", 0.45), ("FR", 0.53)):
-        p = (t - phase) % 1.0
-        swing = math.cos(2 * math.pi * p)
-        lift = math.sin(math.pi * (2 * p - 1)) if p > 0.5 else 0.0
-        leg_pose(name, swing, lift)
-    flex = math.cos(2 * math.pi * (t - 0.2))  # 뒷다리가 앞으로 올 때 등을 굽힘(모음) — 펼 때 뜬다
-    for b in SPINE:
-        b.rotation_quaternion = rot(b, pitch=6.0 * flex / len(SPINE) * 2)
-    for b in HEAD:
-        b.rotation_quaternion = rot(b, pitch=-5.0 * flex)
-    for i, b in enumerate(TAIL):
-        b.rotation_quaternion = rot(b, pitch=-8.0 * flex - 6.0, yaw=4.0 * math.sin(2 * math.pi * t) * (i + 1))
-    ROOT.location = UP * (HEIGHT * 0.05 * (0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.7))))
-
-
-def idle(t):
-    s = math.sin(2 * math.pi * t)
-    for b in SPINE:
-        b.rotation_quaternion = rot(b, pitch=1.5 * s / len(SPINE) * 2)
-    look = 12.0 * math.sin(2 * math.pi * t) * math.sin(math.pi * t)  # 한 번 옆을 보고 돌아옴
-    for i, b in enumerate(HEAD):
-        b.rotation_quaternion = rot(b, yaw=look / len(HEAD), pitch=-1.0 * s)
-    for i, b in enumerate(TAIL):
-        b.rotation_quaternion = rot(b, yaw=5.0 * math.sin(4 * math.pi * t + i * 0.6))
-    ROOT.location = UP * (HEIGHT * 0.004 * s)
-
-
-def death(t):
-    buckle = min(1.0, t / 0.35)              # 0 ~ 0.35: 다리가 꺾이며 주저앉음
-    fall = max(0.0, min(1.0, (t - 0.35) / 0.45))  # 0.35 ~ 0.8: 옆으로 쓰러짐
-    ease = lambda x: x * x * (3 - 2 * x)
-    b_, f_ = ease(buckle), ease(fall)
-    for name in LEGS:
-        up, low, foot, toe = LEGS[name]
-        if name in FRONT:
-            up.rotation_quaternion = rot(up, pitch=15.0 * b_)
-            low.rotation_quaternion = rot(low, pitch=70.0 * b_)
-            foot.rotation_quaternion = rot(foot, pitch=30.0 * b_)
-        else:
-            up.rotation_quaternion = rot(up, pitch=-35.0 * b_)
-            low.rotation_quaternion = rot(low, pitch=-50.0 * b_)
-            foot.rotation_quaternion = rot(foot, pitch=60.0 * b_)
-    for b in HEAD:
-        b.rotation_quaternion = rot(b, pitch=(12.0 * b_ + 25.0 * f_) / len(HEAD))
-    for b in TAIL:
-        b.rotation_quaternion = rot(b, pitch=10.0 * b_)
-    # 뿌리(땅 높이): 주저앉음 → 앞뒤축 둘레로 옆으로 굴러 눕는다
-    # 굴러 누우면 몸 옆구리(반 두께 약 0.17 × 키)가 땅 밑으로 가므로 쓰러지는 동안 그만큼 올린다(12-01 첫 판은 땅에 묻혔다)
-    ROOT.location = UP * (-HEIGHT * 0.20 * b_ + HEIGHT * 0.17 * f_) + SIDE * (HEIGHT * 0.12 * f_)
-    ROOT.rotation_quaternion = rot(ROOT, roll=82.0 * f_)
-
-
-made = []
-fns = {"run": (12, run), "idle": (48, idle), "death": (24, death)}
-old = [a for a in bpy.data.actions]
-for a in ACTIONS:
-    frames, fn = fns[a]
-    made.append(make(a, frames, fn))
-for a in old:
-    a.use_fake_user = True
+mesh = max(meshes, key=lambda o: len(o.data.vertices))
+old = [a for a in bpy.data.actions] if KEEP_OLD else []
+if not KEEP_OLD:
+    for a in list(bpy.data.actions):
+        bpy.data.actions.remove(a)
+arm.animation_data_create()
 arm.animation_data.action = None
 for tr in list(arm.animation_data.nla_tracks):
     arm.animation_data.nla_tracks.remove(tr)
+
+prof = rig_legs.profile(arm)
+LG = rig_legs.Legs(arm, prof)
+pb = arm.pose.bones
+ROOT = pb[prof["root"]]
+SPINE, HEAD, TAIL = prof["spine"], prof["head"], prof["tail"]
+LEGS = LG.legs
+REST = rig_legs.mesh_points(mesh)
+H = float(REST[:, 2].max() - REST[:, 2].min())
+GROUND = float(REST[:, 2].min())
+HIP = float(np.mean([L["hip0"].z for n, L in LEGS.items() if not L["front"]]) - GROUND)  # 엉덩이 높이
+BODYV = rig_legs.body_vertices(mesh, ["tripo::Tail", "spine.003", "spine.002", "spine.001", "spine"] if prof["kind"] != "tripo4" and prof["kind"] != "tripo5"
+                               else ["tripo::Tail"])
+if prof["kind"] in ("rigify", "gemew"):  # 「spine」 앞부분이 척추 전체와 겹치므로 꼬리 이름만 정확히
+    g = {v.index: v.name for v in mesh.vertex_groups}
+    tailset = set(TAIL)
+    keep = []
+    for v in mesh.data.vertices:
+        best = max(v.groups, key=lambda e: e.weight, default=None)
+        if best is None or g.get(best.group) not in tailset:
+            keep.append(v.index)
+    BODYV = np.array(keep, np.int64)
+ALL = [b.name for b in pb]
+# 다리마다 발(발허리 · 발가락) 정점 — 휘두르는 발의 땅 틈을 메시로 잰다
+FOOTV, FOOT_LOW0 = rig_legs.foot_vertices(mesh, LG)
+# 엉덩이 보조 뼈: 뿌리에 바로 붙은 이름 없는 변형 뼈 중 뒷다리 엉덩이 둘레(엉덩이 높이 0.6 배 안)에 있는 것 —
+# Tripo 가 엉덩이 · 꼬리 밑 털에 주는 뼈다. 가만히 있으면 허벅지를 흔들 때 그 사이 털이 늘어난다 → 두 허벅지 돌림의 반을 따라 돈다.
+_named = set(prof["spine"] + prof["head"] + prof["tail"] + [n for L in LEGS.values() for n in L["chain"]] + [prof["root"], "spine.004"])  # spine.004 = Rigify 골반
+_hipc = sum((L["hip0"] for L in LEGS.values() if not L["front"]), Vector()) / 2
+HIP_HELPERS = [b.name for b in arm.data.bones if b.use_deform and b.parent and b.parent.name == prof["root"] and b.name not in _named
+               and ((arm.matrix_world @ b.head_local) - _hipc).length < 0.6 * HIP]
+print(f"[actions] 엉덩이 보조 뼈 {HIP_HELPERS}")
+
+
+def follow_hips(k=0.5, k_mid=0.25):
+    """옆 보조 뼈(엉덩이 바깥)는 같은 쪽 허벅지 돌림의 k 만큼, 가운데 보조 뼈(꼬리 밑)는 두 허벅지 평균의 k_mid 만큼."""
+    if not HIP_HELPERS:
+        return
+    LG.update()
+    qs = {}
+    for leg, L in LEGS.items():
+        if L["front"]:
+            continue
+        n = L["chain"][L["up"]]
+        Mr = (arm.matrix_world @ arm.data.bones[n].matrix_local).to_quaternion()
+        Mp = (arm.matrix_world @ pb[n].matrix).to_quaternion()
+        qs[leg[1]] = Mp @ Mr.inverted()  # 쉰 자세에서 월드 돌림
+    mid = qs["L"].slerp(qs["R"], 0.5)
+    halfw = max(abs(L["hip0"].x) for L in LEGS.values() if not L["front"])
+    for n in HIP_HELPERS:
+        x = (arm.matrix_world @ arm.data.bones[n].head_local).x
+        if abs(x) < 0.4 * halfw:
+            qk = Quaternion().slerp(mid, k_mid)
+        else:
+            qk = Quaternion().slerp(qs["L" if x > 0 else "R"], k)
+        b = pb[n]
+        Mq = (arm.matrix_world @ b.matrix).to_quaternion()
+        b.rotation_quaternion = b.rotation_quaternion @ (Mq.inverted() @ qk @ Mq)
+
+
+def speed(name, default_cm):
+    return float(opt(f"--{name}-speed", str(default_cm))) / 100.0
+
+
+def root_world_offset(delta):
+    """뿌리 뼈를 월드 delta 만큼(뿌리 뼈 쉰 자세 로컬로 바꿔)."""
+    R0 = (arm.matrix_world @ arm.data.bones[prof["root"]].matrix_local).to_3x3().normalized()
+    ROOT.location = ROOT.location + R0.inverted() @ delta
+
+
+def root_world_rot(q, pivot=None):
+    """뿌리 뼈를 월드 돌림 q 만큼(pivot 점 둘레 — 없으면 뿌리 머리 둘레)."""
+    LG.update()
+    Mq = (arm.matrix_world @ ROOT.matrix).to_quaternion()
+    ROOT.rotation_quaternion = ROOT.rotation_quaternion @ (Mq.inverted() @ q @ Mq)
+    if pivot is not None:
+        p0 = arm.matrix_world @ arm.data.bones[prof["root"]].head_local
+        LG.update()
+        cur = arm.matrix_world @ ROOT.head
+        want = pivot + q @ (cur - pivot)
+        root_world_offset(want - cur)
+
+
+def ground_body(allow_up_only=True):
+    """몸 정점 가장 낮은 점이 땅에 닿게 뿌리를 올린다(파고들면). allow_up_only=False 면 떠 있어도 내린다."""
+    co = rig_legs.mesh_points(mesh, BODYV)
+    z = float(np.percentile(co[:, 2], 0.02))
+    dz = GROUND - z
+    if dz > 0 or not allow_up_only:
+        root_world_offset(Vector((0, 0, dz)))
+
+
+def spine_pitch(total):
+    for n in SPINE:
+        LG.turn(n, Vector((1, 0, 0)), total / max(1, len(SPINE)))
+
+
+def head_turn(pitch=0.0, yaw=0.0):
+    for n in HEAD:
+        if pitch:
+            LG.turn(n, Vector((1, 0, 0)), pitch / len(HEAD))
+        if yaw:
+            LG.turn(n, Vector((0, 0, 1)), yaw / len(HEAD))
+
+
+def tail_wave(t, sway=5.0, lift=0.0, k=1.0):
+    for i, n in enumerate(TAIL):
+        LG.turn(n, Vector((0, 0, 1)), sway * math.sin(2 * math.pi * (k * t) - 0.6 * i) * (0.6 + 0.2 * i))
+        if lift:
+            LG.turn(n, Vector((1, 0, 0)), lift / len(TAIL))
+
+
+def key_all(frame):
+    for n in ALL:
+        pb[n].keyframe_insert("rotation_quaternion", frame=frame)
+    ROOT.keyframe_insert("location", frame=frame)
+
+
+# ── 걸음(rig_legs.GAITS · plan_gait · gait_targets) ───────────────────────────
+PLANS = {}
+
+
+def gait_frames(name):
+    g = rig_legs.plan_gait(LG, name, speed(name, rig_legs.GAITS[name]["v"] * H), FPS, HIP)
+    PLANS[name] = g
+    print(f"[actions] {name}: 바라는 디딤 {g['want'] * 100:.1f} cm · 닿는 폭 {g['width'] * 100:.1f} cm · 가운데 옮김 "
+          f"{ {k: round(v * 100, 1) for k, v in g['center'].items()} } cm")
+    return g, g["v"], g["stance"], g["frames"]
+
+
+def gait_pose(name, t, g, stance):
+    # 몸: 걷기 = 디딤마다 살짝 내려앉음, 달리기 · 뛰기 = 모음(등 굽힘) ↔ 폄 · 뜸
+    drop = g["drop"]
+    if name == "walk":
+        root_world_offset(Vector((0, 0, -0.012 * HIP * (1 + math.cos(4 * math.pi * t)) / 2 - (drop - 0.006) * HIP)))
+        head_turn(pitch=2.0 * math.sin(4 * math.pi * t))
+        tail_wave(t, sway=6.0)
+    else:
+        gather = math.cos(2 * math.pi * (t - 0.9))  # 뒷발이 앞으로 오기 직전(0.9) 가장 굽음
+        spine_pitch(-(10.0 if name == "run" else 8.0) * gather)  # - = 등을 위로 굽힘(척추 앞이 아래로)
+        air = 0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.75))  # 앞발을 떼고 뒷발이 닿기 전(0.75) 가장 높음
+        root_world_offset(Vector((0, 0, (0.05 * air - 0.025 - drop) * HIP)))
+        head_turn(pitch=4.0 * gather)
+        tail_wave(t, sway=3.0, lift=-6.0 * gather)
+    for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, g, t, HIP, H).items():
+        if sw:
+            rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
+        else:
+            LG.plant(leg, target, foot_pitch=fp, toe_pitch=tp)
+
+
+def idle_pose(t):
+    s = math.sin(2 * math.pi * t)
+    spine_pitch(1.2 * s)
+    head_turn(pitch=-1.0 * s, yaw=12.0 * math.sin(2 * math.pi * t) * math.sin(math.pi * t))
+    tail_wave(t, sway=5.0, k=2.0)
+    root_world_offset(Vector((0, 0, 0.004 * H * s)))
+    for leg, L in LEGS.items():
+        LG.plant(leg, L["toe0"])
+
+
+LEFT_X = float(np.mean([L["toe0"].x for n, L in LEGS.items() if n.endswith("L")]))
+
+
+def death_pose(t):
+    e = rig_legs.smoothstep
+    buckle = e(t / 0.4)
+    fall = e((t - 0.4) / 0.45)
+    # 주저앉음: 발 고정 IK 로 몸을 내린다(다리가 해부 방향으로 접힌다)
+    root_world_offset(Vector((0, 0, -0.30 * HIP * buckle)))
+    head_turn(pitch=10.0 * buckle + 20.0 * fall)
+    for n in TAIL:
+        LG.turn(n, Vector((1, 0, 0)), -8.0 * buckle / max(1, len(TAIL)))
+    # 옆으로 구름: 왼발 선(땅) 둘레 +Y 축으로(위가 +X 쪽으로 눕는다)
+    roll = 80.0 * fall
+    if roll > 0:
+        root_world_rot(Quaternion(Vector((0, 1, 0)), math.radians(roll)), pivot=Vector((LEFT_X, 0.0, GROUND)))
+    # 다리: 구르기 앞은 네 발 고정, 구르는 동안 왼발은 디딘 채 · 오른발은 들려 접힘, 다 누우면 모두 느슨하게 접힘(FK)
+    w_fk = e((roll - 30.0) / 30.0)  # 30° 넘게 기운 뒤에야 디딘 발을 놓는다(그 전엔 발 고정)
+    fk_q = {}
+    if w_fk > 0:
+        for leg, L in LEGS.items():
+            LG.reset(L["chain"])
+            LG.flex(leg, "up", -15.0 if L["front"] else 10.0)
+            LG.flex(leg, "mid", 35.0)
+            LG.flex(leg, "ank", 30.0)
+        LG.update()
+        fk_q = {n: pb[n].rotation_quaternion.copy() for L in LEGS.values() for n in L["chain"]}
+    ik_q = {}
+    if w_fk < 1:
+        for leg, L in LEGS.items():
+            LG.reset(L["chain"])
+            if leg.endswith("L") or roll < 1e-3:
+                LG.plant(leg, L["toe0"])
+            else:  # 오른발은 몸과 함께 왼발 선 둘레로 들려 올라간다(땅을 끌지 않게) · 조금 접힘
+                q = Quaternion(Vector((0, 1, 0)), math.radians(roll))
+                piv = Vector((LEFT_X, 0.0, GROUND))
+                LG.plant(leg, piv + q @ (L["toe0"] - piv) + Vector((0, 0, 0.02 * HIP * fall)), foot_pitch=30.0 * fall, toe_pitch=20.0 * fall)
+        LG.update()
+        ik_q = {n: pb[n].rotation_quaternion.copy() for L in LEGS.values() for n in L["chain"]}
+    for n in set(fk_q) | set(ik_q):
+        a = ik_q.get(n, fk_q.get(n))
+        b = fk_q.get(n, a)
+        pb[n].rotation_quaternion = a.slerp(b, w_fk)
+    ground_body(allow_up_only=fall < 0.5)
+
+
+def make(name, frames, fn, loop=True):
+    """프레임마다 자세를 **동작 없이** 계산해 모아 둔 뒤 한꺼번에 키를 넣는다 — 동작이 붙은 채 view_layer.update() 를 부르면
+    이미 넣은 키가 손으로 준 돌림을 덮어써 계산한 자세와 키가 어긋났다(2026-12-02 여우 척추 — 내보낸 뒤 어깨가 7 cm 높았다)."""
+    arm.animation_data.action = None
+    poses = []
+    for f in range(frames + 1):
+        LG.reset()
+        t = (f % frames) / frames if loop else f / frames
+        fn(t)
+        follow_hips()
+        LG.update()
+        poses.append(({n: pb[n].rotation_quaternion.copy() for n in ALL}, ROOT.location.copy()))
+    act = bpy.data.actions.new(name)
+    arm.animation_data.action = act
+    for f, (qs, loc) in enumerate(poses):
+        for n in ALL:
+            pb[n].rotation_quaternion = qs[n]
+            pb[n].keyframe_insert("rotation_quaternion", frame=f)
+        ROOT.location = loc
+        ROOT.keyframe_insert("location", frame=f)
+    act.use_fake_user = True
+    arm.animation_data.action = None
+    print(f"[actions] {name}: {frames} 프레임 = {frames / FPS:.2f} s")
+    return act
+
+
+made = []
+for a in ACTIONS:
+    if a in rig_legs.GAITS:
+        g, v, stance, n = gait_frames(a)
+        made.append(make(a, n, lambda t, a=a, g=g, stance=stance: gait_pose(a, t, g, stance)))
+        print(f"[actions] {a}: 땅 속도 {v * 100:.0f} cm/s · 디딤 거리 {stance * 100:.1f} cm · 주기 {n / FPS:.2f} s — 종 데이터 이 속도에서 1 배")
+    elif a == "idle":
+        made.append(make("idle", 48, idle_pose))
+    elif a == "death":
+        made.append(make("death", 24, death_pose, loop=False))
+    else:
+        raise SystemExit(f"모르는 동작 {a}")
+for a in old:
+    a.use_fake_user = True
+arm.animation_data.action = None
 for act in old + made:
     tr = arm.animation_data.nla_tracks.new()
     tr.name = act.name
     tr.strips.new(act.name, 0, act)
 scene.frame_start, scene.frame_end = 0, max(int(a.frame_range[1]) for a in old + made)
+LG.reset()
 has_col = any(o.data.color_attributes for o in meshes)
 bpy.ops.export_scene.gltf(filepath=DST, export_format="GLB", export_animations=True, export_animation_mode="ACTIONS",
-                          export_vertex_color="ACTIVE" if has_col else "MATERIAL")
-print(f"[actions] 저장 {DST} — 동작 {[a.name for a in old + made]} · 키 {HEIGHT:.2f} m · 뼈대 {RIG}")
+                          export_vertex_color="ACTIVE" if has_col else "MATERIAL", export_all_influences=False)
+if opt("--blend", ""):
+    bpy.ops.wm.save_as_mainfile(filepath=opt("--blend", ""))
+print(f"[actions] 저장 {DST} — 동작 {[a.name for a in old + made]} · 뼈대 {prof['kind']}")

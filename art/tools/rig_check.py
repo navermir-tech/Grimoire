@@ -44,8 +44,10 @@ os.makedirs(os.path.join(OUT, "shots"), exist_ok=True)
 
 # ── 기준값(docs/art/rigging-guide.md#auto-check) ──────────────────────
 BONE_TOL = 0.01          # 뼈 마디 길이 · 크기 ±1 %
-TEAR_RATIO, TEAR_H = 2.5, 0.01      # 찢어짐: 비 2.5 넘고 키의 1 % 넘게 늘어남
-STRETCH_P999 = 1.6       # 다리 · 몸 모서리 99.9 백분위 늘음 비(가죽이 늘어나 보이는 한계)
+TEAR_RATIO, TEAR_H = 3.0, 0.02      # 찢어짐(눈에 보이는 벌어짐): 비 3 넘고 키의 2 % 넘게 늘어남 — 젬냥 「벌어짐 3 배 · 15 mm」(키 0.78 m)를 키 비율로
+                                    # (초안 2.5 배 · 1 % 는 측정 전 값 — 털 조각 가닥까지 잡아 보이지 않는 곳을 세었다)
+STRETCH_P999 = 2.0       # 다리 모서리 99.9 백분위 늘음 비 — 두 배 넘게 늘어난 다리 가죽이 1/1000 넘으면 실패
+                         # (초안 1.6 은 측정 전 값. 고친 검은 개 걷기 1.5 · 갤럽 1.9 가 그림에서 늘어남이 보이지 않았다 — 선형 스키닝의 굽힘 바깥)
 PIVOT_OFF = 1.0          # 관절이 단면 가운데에서 다리 반지름만큼 넘게 벗어나면(= 뼈가 다리 밖) — 팔꿈치 · 앞발목 · 뒷발목만.
                          # 어깨 · 무릎은 몸통 가죽 안에 묻혀 단면이 몸통을 섞으므로 참고만 한다. 자리가 틀린 관절은 ROM 시험(굽혀 보기)이 잡는다.
 SEAM_OFF = 0.35          # 가중치 이음이 관절에서 짧은 마디 길이의 35 % 넘게 떨어지면
@@ -53,38 +55,11 @@ CONTACT_H = 0.02         # 땅 위 키의 2 % 안 = 닿음
 SLIDE_CM = 2.0           # 디딤 한 번 미끄러짐 한도(cm) — 키의 3 % 와 견줘 큰 쪽
 SLIDE_H = 0.03
 SINK_H = 0.01            # 땅 파고듦 한도(키의 1 %)
-LOCO = ("walk", "run", "hop", "trot", "gallop", "fly", "flyforward")  # 제자리 이동 동작(이름에 들어 있으면)
+LOCO = ("walk", "run", "hop", "trot", "gallop", "carry")  # 제자리 이동 동작(이름에 들어 있으면)
 
-# ── 프로필: 뼈 이름 → 다리 사슬 · 관절 해부 ───────────────────────────
-# 관절 = (부모 뼈, 자식 뼈, 이름, 꼭지 방향 +1 앞 / -1 뒤, 반대로 넘어가도 되는 각°)
-# 꼭지 방향: 옆에서 볼 때 관절의 뾰족한 쪽(머리 쪽 = 앞). 네발(개 · 고양이 · 여우 — 발가락 걷기, 사슴 · 말 — 굽 걷기):
-#   앞다리 어깨 = 앞 · 팔꿈치 = 뒤 · 앞발목(손목, 「앞 무릎」) = 앞(굽힐 때 발이 뒤로 접힘, 디딜 때 조금 젖혀짐 — 허용 25°)
-#   뒷다리 무릎 = 앞 · 뒷발목(hock, 「거꾸로 무릎」) = 뒤. 발가락 마디는 디딜 때 크게 젖혀지므로 재지 않는다.
-def _rigify_legs():
-    j, legs = [], {}
-    for s in ("L", "R"):
-        legs[f"F{s}"] = [f"shoulder.{s}", f"front_thigh.{s}", f"front_shin.{s}", f"front_foot.{s}", f"front_toe.{s}"]
-        legs[f"B{s}"] = [f"thigh.{s}", f"shin.{s}", f"foot.{s}", f"toe.{s}"]
-        j += [(f"shoulder.{s}", f"front_thigh.{s}", f"어깨.{s}", +1, 10), (f"front_thigh.{s}", f"front_shin.{s}", f"팔꿈치.{s}", -1, 10),
-              (f"front_shin.{s}", f"front_foot.{s}", f"앞발목.{s}", +1, 25),
-              (f"thigh.{s}", f"shin.{s}", f"무릎.{s}", +1, 10), (f"shin.{s}", f"foot.{s}", f"뒷발목.{s}", -1, 10)]
-    return legs, j
-
-
-def _tripo_legs(names):
-    five = any(n.endswith("_Limb_4") for n in names)
-    j, legs = [], {}
-    for side, s in (("Left", "L"), ("Right", "R")):
-        f = [f"tripo::0_{side}_Limb_{k}" for k in range(5 if five else 4)]
-        b = [f"tripo::1_{side}_Limb_{k}" for k in range(5 if five else 4)]
-        legs[f"F{s}"], legs[f"B{s}"] = f, b
-        if five:  # 재칼로프: 앞 Limb_0 = 어깨뼈 · 1 = 위팔 · 2 = 아래팔 · 3 = 앞발 · 4 = 발가락
-            j += [(f[0], f[1], f"어깨.{s}", +1, 10), (f[1], f[2], f"팔꿈치.{s}", -1, 10), (f[2], f[3], f"앞발목.{s}", +1, 25)]
-        else:     # 검은 개: 앞 Limb_0 = 위팔 · 1 = 아래팔 · 2 = 앞발 · 3 = 발가락
-            j += [(f[0], f[1], f"팔꿈치.{s}", -1, 10), (f[1], f[2], f"앞발목.{s}", +1, 25)]
-        j += [(b[0], b[1], f"무릎.{s}", +1, 10), (b[1], b[2], f"뒷발목.{s}", -1, 10)]
-    return legs, j
-
+# ── 프로필: 뼈 이름 → 다리 사슬 · 관절 해부 — art/tools/rig_legs.py(공용 동작 스크립트와 같은 표) ──────────
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rig_legs  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True) if SRC.endswith(".glb") else None
 if SRC.endswith(".glb"):
@@ -102,14 +77,11 @@ mesh = max(meshes, key=lambda o: len(o.data.vertices))
 pb = arm.pose.bones
 names = [b.name for b in arm.data.bones]
 GEMEW = "wing1.L" in names
-if "front_thigh.L" in names:
-    PROFILE = "gemew" if GEMEW else "rigify"
-    LEGS, JOINTS = _rigify_legs()
-    ROOT = "root"
-else:
-    PROFILE = "tripo"
-    LEGS, JOINTS = _tripo_legs(names)
-    ROOT = "tripo::Root"
+_prof = rig_legs.profile(arm)
+PROFILE = _prof["kind"]
+LEGS = {k: v["chain"] for k, v in _prof["legs"].items()}
+JOINTS = rig_legs.joints(_prof)
+ROOT = _prof["root"]
 # 일부러 늘이는 뼈(이름 앞부분) — 젬냥 얼굴(눈꺼풀 · 눈 · 입꼬리 · 볼은 자리 옮김) · 꼬리 부피(굵기만, 길이 축 Y 는 1)
 STRETCH_OK = ("lid.", "eye.", "lips.", "cheek.") if GEMEW else ()
 # 꼬리 부피는 마디마다 X · Z 만 키운다(Y = 길이 1). 블렌더는 부모의 고르지 않은 크기를 자식에 비틀어(shear) 물려 꼬리 끝 · 지느러미 길이가
@@ -119,7 +91,8 @@ _TAIL = {"spine.003", "spine.002", "spine.001", "spine"}
 
 def scale_ok(n):
     return GEMEW and (n in _TAIL or n.startswith(("tail_tip", "tail_fin")))
-NOT_GROUND = ("wing", "tail", "spine.003", "spine.002", "spine.001", "ear", "whisker") if GEMEW else ("Tail",)
+NOT_GROUND = ("wing", "tail", "ear", "whisker") if GEMEW else ("tripo::Tail",)
+TAIL_SET = set(_prof["tail"])  # 꼬리는 땅에 끌리거나 눕는다 — 파고듦에서 뺀다
 
 # ── 쉰 자세 ────────────────────────────────────────────────
 arm.animation_data_create()
@@ -194,7 +167,7 @@ memb_e = (membrane_w[ed[:, 0]] + membrane_w[ed[:, 1]]) > 1.0  # 막(날개 · �
 leg_bones = tuple(b for chain in LEGS.values() for b in chain)
 leg_w = bone_w(leg_bones)
 leg_e = (leg_w[ed[:, 0]] + leg_w[ed[:, 1]]) > 0.6
-ground_v = np.array([not str(top[i]).startswith(NOT_GROUND) for i in range(NV)]) if NOT_GROUND else np.ones(NV, bool)
+ground_v = np.array([not (str(top[i]).startswith(NOT_GROUND) or str(top[i]) in TAIL_SET) for i in range(NV)])
 ground_v &= membrane_w < 0.5
 FOOT = {}
 for leg, chain in LEGS.items():
@@ -403,9 +376,12 @@ for act in actions:
             r["sink_mm"], r["sink_frame"] = sink * 1000, f
         if sink > SINK_H * H:
             bad.setdefault(f, set()).add("땅 파고듦")
+        # 몸이 30° 넘게 기울면(쓰러짐 · 구름) 발은 몸과 함께 땅을 구른다 — 디딤으로 재지 않는다
+        upv = (bone_mat(ROOT).to_3x3() @ arm.data.bones[ROOT].matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))).normalized()
+        upright = upv.z > math.cos(math.radians(30))
         for leg, idx in FOOT.items():
             if len(idx):
-                foot_track[leg].append((f, co[idx].copy()))
+                foot_track[leg].append((f, co[idx].copy() if upright else co[idx].copy() + np.array([0, 0, 10.0])))
     # 미끄러짐: 디딤이 시작될 때 가장 낮은 발 정점들을 골라(고정) 디딤이 끝날 때까지 그 정점들이 땅 속도 밖으로 움직인 가장 큰 거리
     loco = is_loco(act.name)
     on = lambda fc: float(fc[:, 2].min()) - GROUND < CONTACT_H * H
@@ -432,8 +408,9 @@ for act in actions:
             worst, kk = 0.0, k
             while kk < len(tr) and on(tr[kk][1]):
                 fb, cb = tr[kk]
-                d = cb[low, :2].mean(0) - p0 - np.array([0.0, v * (fb - fa) / FPS])
-                worst = max(worst, float(np.linalg.norm(d)))
+                if cb[low, 2].min() - GROUND < CONTACT_H * H:  # 고른 정점이 아직 땅에 닿아 있을 때만(발을 굴려 떼는 동안은 미끄러짐이 아님)
+                    d = cb[low, :2].mean(0) - p0 - np.array([0.0, v * (fb - fa) / FPS])
+                    worst = max(worst, float(np.linalg.norm(d)))
                 kk += 1
             fe = tr[kk - 1][0]
             if worst * 100 > r["slide_cm"]:

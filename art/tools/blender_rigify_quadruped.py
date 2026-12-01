@@ -1,32 +1,54 @@
-"""블렌더 Rigify 네발 공용 뼈대(늑대 메타리그)를 생물 메시에 맞춰 붙인다 — Q253 ③(docs/art/creature-3d.md 「리깅 세 길 견줌」).
+"""블렌더 Rigify 네발 공용 뼈대(늑대 메타리그 이름 31)를 생물 메시에 맞춰 붙인다 — Q253 ③ · 기준 docs/art/rigging-guide.md 「뼈」.
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb> [면 25000]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb>
+        [면 25000] [--foot digi|plant|ungu] [--debug <그림.png>]
 
-1. 메시를 합치고 면을 줄인다(Q307 — 스켈레탈은 나나이트가 아니라 2 ~ 3만 면).
-2. Rigify 늑대 메타리그를 넣고, 게임에 쓸 뼈만 남긴다(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨/허벅지 · 정강이 · 발 · 발끝 —
-   얼굴 · 발가락 · 가슴 · 골반 보조 뼈는 뺀다). 맨 위에 root 를 둔다(Tripo 리깅의 Root 와 같은 자리 — 언리얼 리타깃 뿌리).
-   이 뼈대가 「네발 공용」: 늑대 · 여우 · 멧돼지 · 말이 같은 이름 · 같은 위계를 쓰고 동작은 언리얼 IK 리타깃으로 나눠 쓴다.
-3. 맞추기: 뼈대 전체를 메시 경계 상자에 축마다 맞춘 뒤, 다리 넷은 메시 발 자리(바닥 8 % 높이 정점 무리 — 앞뒤 · 좌우로 넷)로
-   다리 사슬을 옮긴다. 손으로 고친 것이 아니라 자동이라 어깨 · 엉덩이 자리는 대략이다(어색하면 고친다 — 사용자 Q253).
-4. 자동 가중치(뼈 열 — 실패하면 엔벨로프)로 묶고 내보낸다(애니메이션 없음 — 언리얼에서 리타깃).
-메시는 머리가 -Y(blender_cleanup.py 결과)라 늑대 메타리그(머리 -Y)와 같은 방향이다.
+1. 메시를 합치고 면을 줄인 뒤 같은 자리 정점을 붙인다(Tripo 는 UV 이음마다 정점이 갈라져 뼈 열이 빈다).
+2. 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨뼈/허벅지 · 정강이 · 발 · 발가락)만 남기고 맨 위에 root.
+   이름 · 위계는 네발 공용 계약 — 바꾸지 않는다(언리얼 리타깃 · RigBody 가 기댄다).
+3. **맞추기(2026-12-02 다시 씀)**: 예전에는 메타리그를 메시 경계 상자에 축마다 늘여 관절이 메시 관절과 다리 반지름 2 ~ 3 배
+   어긋났다(불씨여우 — 달리면 다리가 늘어나 보임). 이제는
+   - 발 넷(바닥 정점 무리)에서 **다리 기둥 중심선**을 위로 따라 올라가며(높이 조각마다 단면 가운데) 몸통에 닿을 때까지 찾고,
+   - 관절 높이는 발 종류별 해부 비율(늑대 메타리그 = 발가락 걷기, 발바닥 · 굽은 그 위에서 고친 값 — 표 RATIO)로,
+   - 관절의 앞뒤 · 좌우 자리는 그 높이의 **기둥 단면 가운데**(몸통 안이면 비율 표의 앞뒤 옮김)로 둔다.
+   - 굽는 쪽이 보이게 쉰 자세에서 무릎 · 팔꿈치 · 발목을 해부 방향으로 조금 굽힌다(IK 가 굽힐 쪽을 안다).
+   - 척추는 위 윤곽선 아래(몸 두께 35 %), 목 · 머리는 앞쪽 머리 덩어리, 꼬리는 꼬리 정점의 거리 사분위 가운데.
+   - 뼈 굴림: 다리 · 척추 뼈의 로컬 X = 몸 옆(+X) — 굽힘 축이 모든 뼈에서 같다.
+4. 가중치는 art/tools/blender_rig_weights.py --mode heat --region all 로 따로 칠한다(이 스크립트는 뼈 열로 대략만).
 """
+import math
 import sys
 
 import addon_utils
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, DST = argv[0], argv[1]
-FACES = int(argv[2]) if len(argv) > 2 else 25000
+FACES = int(argv[2]) if len(argv) > 2 and not argv[2].startswith("--") else 25000
 
+
+def opt(name, default):
+    return argv[argv.index(name) + 1] if name in argv else default
+
+
+FOOT = opt("--foot", "digi")
+DEBUG = opt("--debug", "")
 KEEP_PREFIX = ("spine", "shoulder.", "front_thigh.", "front_shin.", "front_foot.", "front_toe.", "thigh.", "shin.", "foot.", "toe.")
-LEGS = {  # 사슬 이름 → (앞?, 왼쪽?)
-    ("shoulder", "front_thigh", "front_shin", "front_foot", "front_toe"): True,
-    ("thigh", "shin", "foot", "toe"): False,
-}
+
+# 관절 높이 비율(앞다리 = 어깨 관절 높이, 뒷다리 = 엉덩이 관절 높이에 대한 비) · 앞뒤 옮김(같은 높이 단위, + = 뒤)
+# digi: 늑대 메타리그에서 잰 값(어깨 관절 0.69 · 팔꿈치 0.442 · 앞발목 0.17 · 발 볼 0.041 / 엉덩이 0.738 · 무릎 0.473 · 뒷발목 0.247)
+# plant(곰 · 오초): 발목 · 뒷발목이 땅 가까이, ungu(사슴 · 말 · 멧돼지 · 켈피): 대롱뼈가 길어 앞발목 · 뒷발목이 높다 — 해부 그림에서 어림
+RATIO = {
+    "digi": dict(front=dict(elbow=0.64, carpus=0.246, ball=0.06, scap=1.29, scap_dy=0.08, elbow_dy=0.13, carpus_dy=0.15, ball_dy=0.10),
+                 hind=dict(stifle=0.64, hock=0.335, ball=0.056, stifle_dy=-0.10, hock_dy=0.18, ball_dy=0.10)),
+    "plant": dict(front=dict(elbow=0.58, carpus=0.12, ball=0.05, scap=1.25, scap_dy=0.08, elbow_dy=0.10, carpus_dy=0.10, ball_dy=0.02),
+                  hind=dict(stifle=0.58, hock=0.14, ball=0.05, stifle_dy=-0.10, hock_dy=0.12, ball_dy=-0.12)),
+    "ungu": dict(front=dict(elbow=0.66, carpus=0.36, ball=0.12, scap=1.30, scap_dy=0.10, elbow_dy=0.14, carpus_dy=0.14, ball_dy=0.12),
+                 hind=dict(stifle=0.68, hock=0.42, ball=0.12, stifle_dy=-0.12, hock_dy=0.20, ball_dy=0.14)),
+}[FOOT]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 addon_utils.enable("rigify", default_set=True)
@@ -48,8 +70,6 @@ if before > FACES:
     dec = mesh.modifiers.new("dec", "DECIMATE")
     dec.ratio = FACES / before
     bpy.ops.object.modifier_apply(modifier=dec.name)
-# 뼈 열 가중치는 닫힌 메시에서만 풀린다 — Tripo 메시는 UV 이음마다 정점이 갈라져 있어 「열 풀이 실패」로 전부 비었다(12-01 불씨여우).
-# 같은 자리 정점을 붙인다(UV 는 면 모서리마다라 그대로).
 bm = bmesh.new()
 bm.from_mesh(mesh.data)
 nv = len(bm.verts)
@@ -58,21 +78,195 @@ bm.to_mesh(mesh.data)
 bm.free()
 print(f"[rigify] 메시 {mesh.name}: 면 {before} → {len(mesh.data.polygons)}, 정점 붙임 {nv} → {len(mesh.data.vertices)}")
 
-vs = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
-mn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
-mx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
-size = mx - mn
-# 발 자리: 바닥 8 % 높이 정점을 앞뒤(가운데 y 기준) · 좌우(x 부호)로 넷
-low = [v for v in vs if v.z < mn.z + size.z * 0.08]
-cy = (mn.y + mx.y) / 2
+V = np.array([v.co[:] for v in mesh.data.vertices])  # 변환 적용됨 = 월드
+z0 = V[:, 2].min()
+HM = float(np.ptp(V[:, 2]))
+cx = float((V[:, 0].min() + V[:, 0].max()) / 2)
+
+# ── 발 넷 ──────────────────────────────────────────────────────────
+low = V[V[:, 2] < z0 + 0.05 * HM]
+ys = np.sort(low[:, 1])
+gap = np.argmax(np.diff(ys))                     # 앞발 무리와 뒷발 무리 사이 가장 큰 틈
+ycut = (ys[gap] + ys[gap + 1]) / 2
 feet = {}
 for front in (True, False):
     for left in (True, False):
-        g = [v for v in low if ((v.y < cy) == front) and ((v.x > 0) == left)]
-        if g:
-            feet[(front, left)] = sum(g, Vector()) / len(g)
-print(f"[rigify] 경계 {tuple(round(c, 3) for c in mn)} ~ {tuple(round(c, 3) for c in mx)}, 발 {[(k, tuple(round(c, 3) for c in v)) for k, v in feet.items()]}")
+        g = low[((low[:, 1] < ycut) == front) & ((low[:, 0] > cx) == left)]
+        feet[(front, left)] = g.mean(0) if len(g) else None
+print(f"[rigify] 키 {HM:.3f} m · 앞뒤 발 나눔 y {ycut:.3f} · 발 {[(k, None if v is None else np.round(v, 3)) for k, v in feet.items()]}")
 
+
+mid = V[np.abs(V[:, 0] - cx) < 0.25 * (V[:, 0].max() - V[:, 0].min())]
+
+
+def top_z(y, w=0.03):
+    s = mid[np.abs(mid[:, 1] - y) < w * HM]
+    return float(s[:, 2].max()) if len(s) else z0 + 0.7 * HM
+
+
+LEGX = min(abs(f[0] - cx) for f in feet.values())
+between = V[(np.abs(V[:, 0] - cx) < 0.6 * LEGX) & (V[:, 2] > z0 + 0.12 * HM)]  # 좌우 다리 사이 · 발 위 — 배 · 가슴 아래
+
+
+def belly_z(y, w=0.04):
+    s = between[np.abs(between[:, 1] - y) < w * HM]
+    return float(s[:, 2].min()) if len(s) else z0 + 0.4 * HM
+
+
+# ── 다리 기둥 중심선(발에서 위로) ─────────────────────────────────────
+def trace(foot, left):
+    dz = 0.025 * HM
+    c = foot[:2].copy()
+    pts, rads = [], []
+    z = z0 + 0.01 * HM
+    miss = 0
+    while z < z0 + 0.85 * HM:
+        sl = V[(V[:, 2] >= z) & (V[:, 2] < z + dz) & ((V[:, 0] > cx) == left)]
+        if len(sl) == 0:
+            break
+        r_track = max(2.5 * (np.median(rads) if rads else 0.04 * HM), 0.04 * HM)
+        d = np.linalg.norm(sl[:, :2] - c, axis=1)
+        s = sl[d < r_track]
+        if len(s) < 3:  # 면을 줄인 메시는 얇은 조각에 점이 없을 때가 있다 — 셋 잇달아 비면 끝
+            miss += 1
+            if miss >= 3:
+                print(f"[rigify]   기둥 끝 z {z:.3f}: 조각 점 {len(s)} (따라가는 반지름 {r_track * 1000:.0f} mm)")
+                break
+            z += dz
+            continue
+        miss = 0
+        rr = float(np.median(np.linalg.norm(s[:, :2] - s[:, :2].mean(0), axis=1)))
+        # 몸통에 닿음: 배 높이(좌우 다리 사이 몸 아래)에 닿거나, 단면 반지름이 발 위 다리 반지름의 2.5 배를 넘으면 멈춤
+        lim = max(belly_z(float(c[1])), z0 + 0.30 * (top_z(float(c[1])) - z0))  # 다리 사이로 늘어진 털(여우 가슴 털)은 배가 아니다
+        if z > lim + 0.01 * HM:
+            print(f"[rigify]   기둥 끝 z {z:.3f}: 배 높이 {lim:.3f}")
+            break
+        if len(rads) > 8 and rr > 2.5 * np.median(rads[3:]):
+            print(f"[rigify]   기둥 끝 z {z:.3f}: 단면 반지름 {rr * 1000:.0f} mm")
+            break
+        c = s[:, :2].mean(0)
+        pts.append((z + dz / 2, c[0], c[1]))
+        rads.append(rr)
+        z += dz
+    return np.array(pts), np.array(rads)
+
+
+cols = {}
+for (front, left), f in feet.items():
+    if f is None:
+        raise SystemExit(f"[rigify] 발을 못 찾음 {front, left}")
+    p, r = trace(f, left)
+    cols[(front, left)] = (p, r)
+    print(f"[rigify] {'앞' if front else '뒤'}{'왼' if left else '오'} 기둥: {z0:.3f} → {p[-1, 0]:.3f} m · 반지름 가운데 {np.median(r) * 1000:.0f} mm · 조각 {len(p)}")
+
+
+def at(col, z):
+    """기둥 중심선의 높이 z 자리(x, y) — 기둥 위면 None."""
+    p, _ = col
+    if z > p[-1, 0] or z < p[0, 0]:
+        return None
+    i = int(np.searchsorted(p[:, 0], z))
+    i = min(max(i, 1), len(p) - 1)
+    t = (z - p[i - 1, 0]) / max(p[i, 0] - p[i - 1, 0], 1e-9)
+    return p[i - 1, 1:] * (1 - t) + p[i, 1:] * t
+
+
+# ── 몸 위 윤곽선 · 척추 높이 ────────────────────────────────────────────
+
+
+
+
+
+
+yF = float(np.mean([cols[(True, l)][0][-1, 2] for l in (True, False)]))   # 앞다리 기둥 꼭대기 y
+yH = float(np.mean([cols[(False, l)][0][-1, 2] for l in (True, False)]))  # 뒷다리
+backF, backH = top_z(yF), top_z(yH)
+bellyF, bellyH = belly_z(yF), belly_z(yH)
+# 엉덩이 · 어깨 관절 높이: 몸통(배 ↔ 등) 가운데보다 조금 위
+hipZ = bellyH + 0.55 * (backH - bellyH)
+shZ = bellyF + 0.45 * (backF - bellyF)
+print(f"[rigify] 앞 y {yF:.3f} 등 {backF:.3f} 배 {bellyF:.3f} · 뒤 y {yH:.3f} 등 {backH:.3f} 배 {bellyH:.3f} → 어깨 관절 {shZ:.3f} · 엉덩이 {hipZ:.3f}")
+
+J = {}  # (앞?, 왼?) → 관절 이름 → Vector
+for (front, left), col in cols.items():
+    R = RATIO["front" if front else "hind"]
+    side = 1 if left else -1
+    top = shZ if front else hipZ
+    h = top - z0
+    p, rads = col
+    xs = abs(p[:, 1] - cx).mean()
+    names = ["shoulder", "elbow", "carpus", "ball"] if front else ["hip", "stifle", "hock", "ball"]
+    zz = {names[0]: top, names[1]: z0 + R["elbow" if front else "stifle"] * h, names[2]: z0 + R["carpus" if front else "hock"] * h,
+          names[3]: z0 + R["ball"] * h}
+    pos = {}
+    # 아래(발 볼)부터: 기둥 안이면 그 높이 단면 가운데, 위면 비율 표 앞뒤 옮김으로
+    order = names[::-1]
+    dy = {names[3]: 0.0, names[2]: R["carpus_dy" if front else "hock_dy"] - R["ball_dy"],
+          names[1]: R["elbow_dy" if front else "stifle_dy"] - R["carpus_dy" if front else "hock_dy"], names[0]: -R["elbow_dy" if front else "stifle_dy"]}
+    prev = None
+    for n in order:
+        xy = at(col, zz[n])
+        if xy is None:
+            base = prev if prev is not None else Vector((p[-1, 1], p[-1, 2], zz[n]))
+            xy = np.array([cx + (base.x - cx) * (0.85 if n in ("shoulder", "hip") else 1.0), base.y + dy[n] * h])
+        pos[n] = Vector((float(xy[0]), float(xy[1]), float(zz[n])))
+        prev = pos[n]
+    # 굽는 쪽이 보이게: 무릎 · 팔꿈치 · 발목이 위 · 아래 관절을 이은 선에서 해부 방향으로 다리 높이의 4 % 넘게
+    def bend(a, b, c, apex):  # apex +1 = 앞(-Y)으로 꼭지
+        mid_y = a.y + (c.y - a.y) * (b.z - a.z) / ((c.z - a.z) or 1e-9)
+        want = mid_y - apex * 0.04 * h
+        if (b.y - want) * apex > 0:  # 아직 덜 굽음
+            b.y = want
+    if front:
+        bend(pos["shoulder"], pos["elbow"], pos["carpus"], -1)
+        bend(pos["elbow"], pos["carpus"], pos["ball"], +1)
+    else:
+        bend(pos["hip"], pos["stifle"], pos["hock"], +1)
+        bend(pos["stifle"], pos["hock"], pos["ball"], -1)
+    pos["tip"] = Vector((pos["ball"].x, pos["ball"].y - 0.10 * h, z0 + 0.005 * HM))
+    if front:
+        pos["scap"] = Vector((cx + (pos["shoulder"].x - cx) * 0.55, pos["shoulder"].y + R["scap_dy"] * h, z0 + R["scap"] * h))
+        pos["scap"].z = min(pos["scap"].z, backF - 0.02 * HM)
+    J[(front, left)] = pos
+    print(f"[rigify] {'앞' if front else '뒤'}{'왼' if left else '오'} 관절: " + " · ".join(f"{k} ({v.x:.3f}, {v.y:.3f}, {v.z:.3f})" for k, v in pos.items()))
+
+# ── 척추 · 목 · 머리 · 꼬리 ──────────────────────────────────────────
+hip_y = float(np.mean([J[(False, l)]["hip"].y for l in (True, False)]))
+sh_y = float(np.mean([J[(True, l)]["shoulder"].y for l in (True, False)]))
+body = abs(hip_y - sh_y)
+
+
+def spine_pt(y):
+    t, b = top_z(y), belly_z(y)
+    return Vector((cx, y, b + 0.68 * (t - b)))
+
+
+P0 = spine_pt(hip_y + 0.22 * body)   # 꼬리 밑동(골반 뒤)
+P1 = spine_pt(hip_y - 0.05 * body)   # 허리 뒤
+W = spine_pt(sh_y - 0.02 * body)     # 어깨 위
+spine_heads = [P1.lerp(W, k / 3) for k in range(4)]  # spine.005 · .006 · .007 · .008 머리
+# 목 · 머리: 어깨 앞쪽 몸 덩어리
+headv = V[V[:, 1] < sh_y - 0.15 * body]
+if len(headv) < 20:
+    raise SystemExit("[rigify] 머리를 못 찾음")
+nose = Vector(headv[np.argmin(headv[:, 1])])
+far = headv[np.linalg.norm(headv - np.array(nose), axis=1) < 0.30 * body]
+skull = Vector(far.mean(0))
+N = spine_pt(sh_y - 0.22 * body)
+N.z = max(N.z, W.z)
+B = N.lerp(skull, 0.55)
+nose_end = skull.lerp(nose, 0.75)
+# 꼬리: 골반 뒤 정점을 P0 에서의 거리 사분위로
+tailv = V[V[:, 1] > P0.y + 0.02 * body]
+if len(tailv) > 40:
+    d = np.linalg.norm(tailv - np.array(P0), axis=1)
+    qs = np.quantile(d, [0.25, 0.5, 0.75, 0.97])
+    T = [Vector(tailv[np.abs(d - q) < 0.06 * body].mean(0)) if (np.abs(d - q) < 0.06 * body).sum() else P0 + Vector((0, q, 0)) for q in qs]
+else:
+    T = [P0 + Vector((0, 0.1 * body * (k + 1), -0.03 * body * (k + 1))) for k in range(4)]
+print(f"[rigify] 척추 꼬리 밑동 {tuple(round(c, 3) for c in P0)} · 어깨 위 {tuple(round(c, 3) for c in W)} · 목 {tuple(round(c, 3) for c in N)} · 코 {tuple(round(c, 3) for c in nose)} · 꼬리 끝 {tuple(round(c, 3) for c in T[-1])}")
+
+# ── 메타리그에 놓기 ───────────────────────────────────────────────
 bpy.ops.object.armature_wolf_metarig_add()
 arm = bpy.context.object
 bpy.ops.object.mode_set(mode="EDIT")
@@ -80,38 +274,47 @@ eb = arm.data.edit_bones
 for b in list(eb):
     if not b.name.startswith(KEEP_PREFIX):
         eb.remove(b)
-# 메타리그 경계 → 메시 경계(축마다)
-pts = [b.head for b in eb] + [b.tail for b in eb]
-amn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-amx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-k = Vector(((size.x * 0.8) / max(amx.x - amn.x, 1e-6), size.y / max(amx.y - amn.y, 1e-6), size.z / max(amx.z - amn.z, 1e-6)))
-acx = (amn.x + amx.x) / 2
-mcx = (mn.x + mx.x) / 2
 
 
-def fit(p):
-    return Vector((mcx + (p.x - acx) * k.x, mn.y + (p.y - amn.y) * k.y, mn.z + (p.z - amn.z) * k.z))
+def place(name, head, tail):
+    b = eb[name]
+    b.use_connect = False
+    b.head, b.tail = head.copy(), tail.copy()
 
 
+place("spine.004", P0, spine_heads[0])
+for i, n in enumerate(("spine.005", "spine.006", "spine.007")):
+    place(n, spine_heads[i], spine_heads[i + 1])
+place("spine.008", spine_heads[3], N)
+place("spine.009", N, B)
+place("spine.010", B, skull)
+place("spine.011", skull, nose_end)
+place("spine.003", P0, T[0])
+place("spine.002", T[0], T[1])
+place("spine.001", T[1], T[2])
+place("spine", T[2], T[3])
+for (front, left), pos in J.items():
+    s = ".L" if left else ".R"
+    if front:
+        place("shoulder" + s, pos["scap"], pos["shoulder"])
+        place("front_thigh" + s, pos["shoulder"], pos["elbow"])
+        place("front_shin" + s, pos["elbow"], pos["carpus"])
+        place("front_foot" + s, pos["carpus"], pos["ball"])
+        place("front_toe" + s, pos["ball"], pos["tip"])
+    else:
+        place("thigh" + s, pos["hip"], pos["stifle"])
+        place("shin" + s, pos["stifle"], pos["hock"])
+        place("foot" + s, pos["hock"], pos["ball"])
+        place("toe" + s, pos["ball"], pos["tip"])
+# 굴림: 로컬 X = 몸 옆(+X) — 굽힘 축이 모든 다리 · 척추 뼈에서 같게
 for b in eb:
-    b.head, b.tail = fit(b.head.copy()), fit(b.tail.copy())
-# 다리 사슬을 발 자리로
-for chain, front in LEGS.items():
-    for side, left in ((".L", True), (".R", False)):
-        target = feet.get((front, left))
-        toe = eb.get(chain[-1] + side)
-        if target is None or toe is None:
-            continue
-        d = Vector((target.x - toe.head.x, target.y - toe.head.y, 0.0))
-        for n in chain[1:] if chain[0] == "shoulder" else chain:  # 어깨뼈는 몸에 붙여 두고 앞다리부터
-            b = eb.get(n + side)
-            if b:
-                b.head += d
-                b.tail += d
-        print(f"[rigify] {chain[-1]}{side} → 발 자리로 {tuple(round(c, 3) for c in d)}")
+    y = (b.tail - b.head).normalized()
+    z = Vector((1, 0, 0)).cross(y)
+    if z.length > 1e-3:
+        b.align_roll(z.normalized())
 root = eb.new("root")
-root.head = Vector((mcx, (mn.y + mx.y) / 2, mn.z))
-root.tail = root.head + Vector((0, -0.1 * size.y, 0))
+root.head = Vector((cx, (P0.y + N.y) / 2, z0))
+root.tail = root.head + Vector((0, -0.1 * HM, 0))
 for b in eb:
     if b.parent is None and b != root:
         b.parent = root
@@ -119,7 +322,7 @@ for b in eb:
     b.use_deform = b.name != "root"
 names = sorted(b.name for b in eb)
 bpy.ops.object.mode_set(mode="OBJECT")
-print(f"[rigify] 뼈 {len(names)}: {names}")
+print(f"[rigify] 뼈 {len(names)}")
 
 bpy.ops.object.select_all(action="DESELECT")
 mesh.select_set(True)
@@ -127,13 +330,45 @@ arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.parent_set(type="ARMATURE_AUTO")
 empty = sum(1 for v in mesh.data.vertices if not v.groups)
-if empty > len(mesh.data.vertices) * 0.05:
-    print(f"[rigify] 뼈 열 가중치가 정점 {empty} 개를 비움 → 엔벨로프로")
-    for g in list(mesh.vertex_groups):
-        mesh.vertex_groups.remove(g)
-    bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
-    empty = sum(1 for v in mesh.data.vertices if not v.groups)
-print(f"[rigify] 가중치 그룹 {len(mesh.vertex_groups)} · 빈 정점 {empty}/{len(mesh.data.vertices)}")
+print(f"[rigify] 뼈 열(대략 — blender_rig_weights.py 로 다시 칠함) 그룹 {len(mesh.vertex_groups)} · 빈 정점 {empty}/{len(mesh.data.vertices)}")
+if empty > 0:  # 빈 정점은 가장 가까운 뼈 100 % — 가중치 도구가 다시 칠할 때 무게 없는 정점이 없게
+    heads = {b.name: (b.head_local + b.tail_local) / 2 for b in arm.data.bones if b.use_deform}
+    for v in mesh.data.vertices:
+        if not v.groups:
+            n = min(heads, key=lambda k: (heads[k] - v.co).length)
+            g = mesh.vertex_groups.get(n) or mesh.vertex_groups.new(name=n)
+            g.add([v.index], 1.0, "REPLACE")
 arm.name = "Armature"
+if DEBUG:  # 옆 · 앞에서 뼈 자리를 메시 위에 그린 그림(점검용)
+    import os
+    from mathutils import Euler
+    sc = bpy.context.scene
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = max(np.ptp(V[:, 1]), HM) * 1.15
+    sc.camera = cam
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.display.shading.color_type = "OBJECT"
+    sc.display.shading.show_xray = True
+    sc.display.shading.xray_alpha = 0.55
+    mesh.color = (0.75, 0.75, 0.78, 1)
+    for b in arm.data.bones:  # 뼈마다 가는 관(빨강) + 머리 공(노랑)
+        h, t = b.head_local, b.tail_local
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.006 * HM, depth=(t - h).length, location=(h + t) / 2)
+        cyl = bpy.context.object
+        cyl.rotation_mode = "QUATERNION"
+        cyl.rotation_quaternion = (t - h).to_track_quat("Z", "Y")
+        cyl.color = (0.9, 0.1, 0.1, 1)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.012 * HM, location=h)
+        bpy.context.object.color = (1.0, 0.85, 0.1, 1)
+    sc.render.resolution_x, sc.render.resolution_y = 700, 500
+    ctr = Vector(((V.min(0) + V.max(0)) / 2).tolist())
+    for tag, loc, rot in (("side", ctr + Vector((5, 0, 0)), Euler((math.radians(90), 0, math.radians(90)))),
+                          ("front", ctr + Vector((0, -5, 0)), Euler((math.radians(90), 0, 0)))):
+        cam.location, cam.rotation_euler = loc, rot
+        sc.render.filepath = DEBUG.replace(".png", f"_{tag}.png")
+        bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam, do_unlink=True)
 bpy.ops.export_scene.gltf(filepath=DST, export_format="GLB", export_animations=False)
 print(f"[rigify] 저장 {DST}")

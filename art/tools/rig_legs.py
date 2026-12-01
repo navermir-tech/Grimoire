@@ -1,0 +1,352 @@
+"""공용 다리 모듈 — 해부 굽힘 · 늘이기 없는 IK · 발 고정 · 땅 맞춤(docs/art/rigging-guide.md 「뼈 · IK · 가중치 규칙」 · 「동작 규칙」).
+
+블렌더 스크립트(-P)에서 `sys.path.insert(0, <art/tools>)` 뒤 `import rig_legs` 로 쓴다.
+쓰는 곳: blender_quadruped_actions.py(공용 동작) · blender_hop_cycle.py · art/mascot/blender_gemew_actions.py · rig_check.py(관절 표).
+
+- profile(arm): 뼈 이름으로 뼈대 종류(rigify · gemew · tripo4 · tripo5)를 알아내 다리 사슬 · 관절 해부 표를 준다.
+  관절 = 옆에서 볼 때 꼭지 방향(+1 앞 = 머리 쪽 / -1 뒤). 굽힘 = 꼭지가 더 뾰족해지는 쪽.
+- Legs(arm): 쉰 자세 길이를 재 두고, 프레임마다 ① 몸(뿌리 · 척추)을 먼저 자세 잡은 뒤 ② plant(다리, 발끝 자리, 발 각)로
+  두 뼈 해석 IK(위 · 아랫다리)를 풀어 발목을 맞춘다. 늘이지 않는다 — 닿지 않으면 발 뼈를 엉덩이 쪽으로 세워 닿게 하고, 그래도 멀면 편 채로 멈춘다.
+  무릎 · 팔꿈치가 향하는 쪽은 해부 표의 꼭지 방향(폴 대신).
+- 돌림은 모두 「월드에서 원하는 방향으로 뼈를 향하게」(aim)라 뼈 굴림 · 축이 종마다 달라도 같은 뜻이다. 뼈 길이 · 크기는 건드리지 않는다.
+"""
+import math
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Quaternion, Vector
+
+# ── 뼈대 종류 · 다리 사슬 ─────────────────────────────────────────────
+# 다리 = dict(chain=[뼈…], up=i, low=i, foot=i, toe=i, front=bool, mid=꼭지(위 ↔ 아랫다리 관절), ank=꼭지(아랫다리 ↔ 발 관절))
+#   앞다리: 위 = 위팔, 아래 = 아래팔, 발 = 앞발(손허리) — 팔꿈치 꼭지 뒤(-1) · 앞발목(손목) 꼭지 앞(+1)
+#   뒷다리: 위 = 허벅지, 아래 = 정강이, 발 = 뒷발(발허리) — 무릎 꼭지 앞(+1) · 뒷발목(hock) 꼭지 뒤(-1)
+# 반대로 넘어가도 되는 각(rig_check.py): 팔꿈치 · 무릎 · 뒷발목 10°, 앞발목 25°(디딜 때 젖혀짐), 어깨 10°.
+TOL = {"어깨": 10, "팔꿈치": 10, "앞발목": 25, "무릎": 10, "뒷발목": 10}
+
+
+def profile(arm):
+    names = {b.name for b in arm.data.bones}
+    legs = {}
+    if "front_thigh.L" in names:
+        kind = "gemew" if "wing1.L" in names else "rigify"
+        for s in ("L", "R"):
+            legs["F" + s] = dict(chain=[f"shoulder.{s}", f"front_thigh.{s}", f"front_shin.{s}", f"front_foot.{s}", f"front_toe.{s}"],
+                                 up=1, low=2, foot=3, toe=4, front=True, base=0)
+            legs["B" + s] = dict(chain=[f"thigh.{s}", f"shin.{s}", f"foot.{s}", f"toe.{s}"], up=0, low=1, foot=2, toe=3, front=False, base=None)
+        root = "root"
+        spine = ["spine.005", "spine.006", "spine.007", "spine.008"]
+        head = ["spine.009", "spine.010", "spine.011"]
+        tail = [n for n in ("spine.003", "spine.002", "spine.001", "spine") if n in names]
+    else:
+        five = any(n.endswith("_Limb_4") for n in names)
+        kind = "tripo5" if five else "tripo4"
+        k = 5 if five else 4
+        for side, s in (("Left", "L"), ("Right", "R")):
+            f = [f"tripo::0_{side}_Limb_{i}" for i in range(k)]
+            b = [f"tripo::1_{side}_Limb_{i}" for i in range(k)]
+            if five:  # 재칼로프: 앞 0 = 어깨뼈 · 1 = 위팔 · 2 = 아래팔 · 3 = 앞발 · 4 = 발가락 / 뒤 0 허벅지 · 1 정강이 · 2 발허리 · 3 · 4 발가락
+                legs["F" + s] = dict(chain=f, up=1, low=2, foot=3, toe=4, front=True, base=0)
+            else:     # 검은 개: 앞 0 = 위팔 · 1 = 아래팔 · 2 = 앞발 · 3 = 발가락
+                legs["F" + s] = dict(chain=f, up=0, low=1, foot=2, toe=3, front=True, base=None)
+            legs["B" + s] = dict(chain=b, up=0, low=1, foot=2, toe=3, front=False, base=None)
+        root = "tripo::Root"
+        spine = [n for n in ("tripo::Spine_0", "tripo::Spine_1", "tripo::Spine_2") if n in names]
+        head = [n for n in ("tripo::Head_0", "tripo::Head_1") if n in names]
+        tail = [n for n in ("tripo::Tail_0", "tripo::Tail_1", "tripo::Tail_2", "tripo::Tail_3") if n in names]
+    for L in legs.values():
+        L["mid"] = -1 if L["front"] else +1
+        L["ank"] = +1 if L["front"] else -1
+    return dict(kind=kind, legs=legs, root=root, spine=spine, head=head, tail=tail)
+
+
+def joints(prof):
+    """rig_check.py 관절 표: (부모 뼈, 자식 뼈, 이름, 꼭지, 허용각)."""
+    out = []
+    for name, L in prof["legs"].items():
+        s = name[1]
+        c = L["chain"]
+        if L["front"]:
+            if L["base"] is not None:
+                out.append((c[L["base"]], c[L["up"]], f"어깨.{s}", +1, TOL["어깨"]))
+            out.append((c[L["up"]], c[L["low"]], f"팔꿈치.{s}", -1, TOL["팔꿈치"]))
+            out.append((c[L["low"]], c[L["foot"]], f"앞발목.{s}", +1, TOL["앞발목"]))
+        else:
+            out.append((c[L["up"]], c[L["low"]], f"무릎.{s}", +1, TOL["무릎"]))
+            out.append((c[L["low"]], c[L["foot"]], f"뒷발목.{s}", -1, TOL["뒷발목"]))
+    return out
+
+
+# ── 자세 도우미 ─────────────────────────────────────────────────────
+class Legs:
+    base_follow = 0.5  # 어깨뼈가 따라 도는 비율
+
+    def __init__(self, arm, prof=None):
+        self.arm = arm
+        self.pb = arm.pose.bones
+        self.prof = prof or profile(arm)
+        self.legs = self.prof["legs"]
+        self.reset()
+        W = arm.matrix_world
+        self.rest = {b.name: (W @ b.head_local).copy() for b in arm.data.bones}
+        self.rest_tail = {b.name: (W @ b.tail_local).copy() for b in arm.data.bones}
+        for L in self.legs.values():
+            c = L["chain"]
+            P = [self.rest[n] for n in c] + [self.rest_tail[c[-1]]]
+            L["l1"] = (P[L["low"]] - P[L["up"]]).length
+            L["l2"] = (P[L["foot"]] - P[L["low"]]).length
+            L["lf"] = (P[L["toe"]] - P[L["foot"]]).length
+            L["toe0"] = P[L["toe"]].copy()                  # 발 볼(발가락 뿌리) — 디딤 자리
+            L["foot_dir0"] = (P[L["toe"]] - P[L["foot"]]).normalized()
+            L["toe_dirs0"] = [(P[i + 1] - P[i]).normalized() for i in range(L["toe"], len(c))]
+            L["hip0"] = P[L["up"]].copy()
+        self.ground = min(L["toe0"].z for L in self.legs.values())
+
+    # 뼈 행렬
+    def world_head(self, n):
+        return self.arm.matrix_world @ self.pb[n].head
+
+    def end_of(self, n):
+        """뼈 n 의 「끝」: 사슬 다음 뼈 머리(없으면 꼬리). 뼈 꼬리는 glTF 가져오기가 어림해 붙이므로 다음 관절을 쓴다."""
+        for L in self.legs.values():
+            c = L["chain"]
+            if n in c and c.index(n) + 1 < len(c):
+                return self.world_head(c[c.index(n) + 1])
+        return self.arm.matrix_world @ self.pb[n].tail
+
+    def reset(self, names=None):
+        for b in (self.pb[n] for n in names) if names else self.pb:
+            b.rotation_mode = "QUATERNION"
+            b.rotation_quaternion = Quaternion()
+            b.location = Vector()
+            b.scale = Vector((1, 1, 1))
+
+    def update(self):
+        bpy.context.view_layer.update()
+
+    def body_axes(self):
+        """뿌리 뼈 기준 몸 앞(머리 -Y) · 옆(+X) · 위(+Z) — 몸이 굴러도 따라 돈다."""
+        R = (self.arm.matrix_world @ self.pb[self.prof["root"]].matrix).to_3x3().normalized()
+        R0 = (self.arm.matrix_world @ self.arm.data.bones[self.prof["root"]].matrix_local).to_3x3().normalized()
+        Q = R @ R0.inverted()
+        return (Q @ Vector((0, -1, 0))).normalized(), (Q @ Vector((1, 0, 0))).normalized(), (Q @ Vector((0, 0, 1))).normalized()
+
+    def aim(self, n, target, end=None):
+        """뼈 n 을 「머리 → 끝」이 target 점을 향하게(지금 자세에서 가장 작은 돌림)."""
+        self.update()
+        b = self.pb[n]
+        h = self.world_head(n)
+        e = end if end is not None else self.end_of(n)
+        cur = (e - h)
+        want = (target - h)
+        if cur.length < 1e-9 or want.length < 1e-9:
+            return
+        qw = cur.normalized().rotation_difference(want.normalized())
+        Mq = (self.arm.matrix_world @ b.matrix).to_quaternion()
+        b.rotation_quaternion = b.rotation_quaternion @ (Mq.inverted() @ qw @ Mq)
+
+    def turn(self, n, axis, deg):
+        """뼈 n 을 월드 축 둘레로 deg 돌린다(부모를 따른 지금 자세 위에)."""
+        self.update()
+        b = self.pb[n]
+        Mq = (self.arm.matrix_world @ b.matrix).to_quaternion()
+        qw = Quaternion(axis.normalized(), math.radians(deg))
+        b.rotation_quaternion = b.rotation_quaternion @ (Mq.inverted() @ qw @ Mq)
+
+    def flex(self, leg, joint, deg):
+        """해부 굽힘(FK): joint = "mid"(팔꿈치 · 무릎) · "ank"(앞발목 · 뒷발목) · "toe". deg > 0 = 굽힘, < 0 = 폄."""
+        L = self.legs[leg]
+        _, side, _ = self.body_axes()
+        c = L["chain"]
+        if joint == "mid":
+            n, apex = c[L["low"]], L["mid"]
+        elif joint == "ank":
+            n, apex = c[L["foot"]], L["ank"]
+        elif joint == "up":
+            n, apex = c[L["up"]], +1  # 어깨 · 엉덩이 돌림: + = 다리를 뒤로
+        else:
+            n, apex = c[L["toe"]], +1
+        # 굽힘(꼭지가 더 뾰족해짐) = 자식이 옆축(+X) 둘레로 꼭지 부호만큼 — 꼭지 앞(+1)이면 + 돌림이 자식 끝을 뒤로 보낸다
+        self.turn(n, side, apex * deg)
+
+    # ── IK ──
+    def plant(self, leg, toe, foot_pitch=0.0, toe_pitch=0.0, reach=0.985):
+        """leg 의 발 볼을 월드 점 toe 에 두고, 발 뼈 방향 = 쉰 자세 방향을 옆축 둘레 foot_pitch(도, + = 발끝이 뒤로 / 발등이 앞으로 눕음)
+        만큼, 발가락 = 쉰 자세 월드 방향에서 toe_pitch. 위 · 아랫다리는 해석 IK(늘이지 않음)."""
+        L = self.legs[leg]
+        c = L["chain"]
+        fwd, side, up = self.body_axes()
+        if L["base"] is not None:
+            # 어깨뼈는 위팔을 따라 반쯤 돈다(어깨뼈가 가만히 있으면 위팔이 뒤로 갈 때 어깨 관절이 반대로 꺾인다)
+            self.update()
+            Hs = self.world_head(c[L["base"]])
+            d0 = (L["toe0"] - L["hip0"])
+            d1 = (toe - Hs)
+            a0 = math.atan2(-d0.dot(fwd), -d0.dot(up))
+            a1 = math.atan2(-d1.dot(fwd), -d1.dot(up))
+            self.turn(c[L["base"]], side, math.degrees(a1 - a0) * self.base_follow)
+        self.update()
+        H = self.world_head(c[L["up"]])
+        l1, l2, lf = L["l1"], L["l2"], L["lf"]
+        dir0 = Quaternion(side, math.radians(foot_pitch)) @ L["foot_dir0"]
+        A = toe - dir0 * lf
+        far = (l1 + l2) * reach
+        if (A - H).length > far:  # 닿지 않음 → 발 뼈를 엉덩이 쪽으로 세운다(뒤꿈치 듦) — 늘이지 않는다
+            lo, hi = 0.0, 1.0
+            aim_dir = (toe - H).normalized()
+            mix = lambda m: (dir0 * (1 - m) + aim_dir * m).normalized()
+            for _ in range(24):
+                m = (lo + hi) / 2
+                if (toe - mix(m) * lf - H).length > far:
+                    lo = m
+                else:
+                    hi = m
+            dir0 = mix(hi)
+            A = toe - dir0 * lf
+        u = A - H
+        d = u.length
+        d = min(max(d, abs(l1 - l2) + 1e-4), (l1 + l2) * 0.9999)
+        u = u.normalized()
+        # 꼭지 방향: 몸 앞(fwd)을 다리 평면(옆축에 수직)에서 u 에 수직으로
+        w = fwd - u * fwd.dot(u)
+        w = w - side * w.dot(side)
+        w = w.normalized() if w.length > 1e-6 else up.cross(u).normalized()
+        ca = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
+        sa = math.sqrt(max(0.0, 1 - ca * ca))
+        K = H + u * (l1 * ca) + w * (l1 * sa * L["mid"])
+        self.aim(c[L["up"]], K)
+        self.aim(c[L["low"]], H + u * d)
+        self.aim(c[L["foot"]], toe)
+        # 발가락: 쉰 자세 월드 방향(땅에 누움)을 toe_pitch 만큼
+        for i, n in enumerate(c[L["toe"]:]):
+            td = Quaternion(side, math.radians(toe_pitch)) @ L["toe_dirs0"][i]
+            self.update()
+            self.aim(n, self.world_head(n) + td)
+
+    def lowest(self, leg):
+        """발(발 뼈 · 발가락) 점들의 지금 높이 − 쉰 자세 높이 중 가장 작은 값(발바닥이 쉰 자세보다 얼마나 내려갔나)."""
+        L = self.legs[leg]
+        c = L["chain"]
+        self.update()
+        pts = [(self.world_head(n), self.rest[n]) for n in c[L["toe"]:]]
+        pts.append((self.arm.matrix_world @ self.pb[c[-1]].tail, self.rest_tail[c[-1]]))
+        return min(p.z - r.z for p, r in pts)
+
+    def toe_rest(self, leg):
+        return self.legs[leg]["toe0"].copy()
+
+
+# ── 걸음(제자리 이동) ─────────────────────────────────────────────────
+# 이름: 디딤 비율 β · 다리 위상 · 보폭(엉덩이 높이 비) · 발 들기(엉덩이 높이 비) · 기본 속도 cm/s(키 1 m 기준) · 몸 낮춤(엉덩이 높이 비)
+GAITS = {
+    "walk": dict(beta=0.62, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}, stride=0.55, lift=0.10, v=70.0, drop=0.03),
+    "run": dict(beta=0.28, phase={"BL": 0.0, "BR": 0.10, "FR": 0.42, "FL": 0.52}, stride=0.80, lift=0.22, v=450.0, drop=0.05),
+    "hop": dict(beta=0.30, phase={"BL": 0.0, "BR": 0.04, "FL": 0.45, "FR": 0.52}, stride=0.55, lift=0.20, v=90.0, drop=0.05),
+}
+
+
+def plan_gait(LG, name, v, fps, hip, frames=None):
+    """보폭 = min(걸음 보폭, 다리가 닿는 범위) — 늘이지 않는 다리가 디딤 처음 · 끝에서 발 볼에 닿게. 다리마다 디딤 가운데를 닿는 범위 안으로.
+    v: 땅 속도 m/s. frames 를 주면 주기를 그 프레임 수로 두고 보폭을 v 에서 정한다(닿는 범위를 넘으면 v 를 줄여 알린다)."""
+    g = dict(GAITS[name])
+    fwd = Vector((0, -1, 0))
+    spans = {}
+    for leg, L in LG.legs.items():
+        rmax = (L["l1"] + L["l2"]) * 0.97 + L["lf"]
+        dz = (L["hip0"].z - g["drop"] * hip) - L["toe0"].z
+        R = math.sqrt(max(rmax * rmax - dz * dz, 0.0)) * 0.95
+        b0 = (L["toe0"] - L["hip0"]).dot(fwd)
+        spans[leg] = (-R - b0, R - b0)
+    width = min(hi - lo for lo, hi in spans.values())
+    if frames is None:
+        stance = min(g["stride"] * hip, width)
+        frames = max(6, int(math.floor(stance / (v * g["beta"]) * fps)))  # 내림 — 올리면 보폭이 닿는 폭을 넘어 속도를 줄여야 했다
+    stance = v * g["beta"] * frames / fps
+    if stance > width:  # 정한 프레임 수로는 닿지 않음 → 속도를 줄인다
+        stance = width
+        v = stance / (g["beta"] * frames / fps)
+    center = {}
+    for leg, (lo, hi) in spans.items():
+        center[leg] = min(max(0.0, lo + stance / 2), hi - stance / 2) if hi - lo >= stance else (lo + hi) / 2
+    g.update(v=v, stance=stance, frames=frames, center=center, width=width, want=g["stride"] * hip)
+    return g
+
+
+def gait_targets(LG, g, t, hip, height):
+    """걸음 g 의 시각 t(0 ~ 1)에서 다리마다 (발 볼 목표, 발 각, 발가락 각, 휘두름?, 들어 올린 높이)."""
+    fwd = Vector((0, -1, 0))
+    out = {}
+    for leg, L in LG.legs.items():
+        p = (t - g["phase"][leg]) % 1.0
+        if p < g["beta"]:
+            s = p / g["beta"]
+            x, z, fp, tp, sw = g["stance"] / 2 - g["stance"] * s, 0.0, 0.0, 0.0, False
+        else:
+            s = (p - g["beta"]) / (1 - g["beta"])
+            x = -g["stance"] / 2 + g["stance"] * smoothstep(s)
+            z = max(g["lift"] * hip, 0.07 * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
+            fold = math.sin(math.pi * min(1.0, s * 1.3))
+            fp = (45.0 if L["front"] else 30.0) * fold  # 앞발목 굽힘(발이 뒤로 접힘) · 뒷발도 끌리듯 뒤로
+            tp = 25.0 * fold
+            sw = True
+        out[leg] = (L["toe0"] + fwd * (x + g["center"][leg]) + Vector((0, 0, z)), fp, tp, sw, z)
+    return out
+
+
+def plant_clear(LG, leg, target, fp, tp, z, mesh, footv, low0):
+    """휘두르는 발: 발 메시(발바닥 털 · 발톱 포함) 가장 낮은 점이 들어 올린 높이 z 의 0.7 배는 뜨게 목표를 올린다."""
+    LG.plant(leg, target, foot_pitch=fp, toe_pitch=tp)
+    for _ in range(2):
+        low = float(mesh_points(mesh, footv)[:, 2].min()) - low0
+        need = 0.7 * z - low
+        if need <= 1e-4:
+            break
+        target = target + Vector((0, 0, need))
+        LG.reset(LG.legs[leg]["chain"])
+        LG.plant(leg, target, foot_pitch=fp, toe_pitch=tp)
+
+
+def foot_vertices(mesh, LG):
+    """다리마다 발(발허리 · 발가락 무게 > 0.5) 정점과 쉰 자세 가장 낮은 높이."""
+    gi = {g.index: g.name for g in mesh.vertex_groups}
+    rest = mesh_points(mesh)
+    fv, low0 = {}, {}
+    for leg, L in LG.legs.items():
+        pc = set(L["chain"][L["foot"]:])
+        idx = [v.index for v in mesh.data.vertices if sum(e.weight for e in v.groups if gi.get(e.group) in pc) > 0.5]
+        fv[leg] = np.array(idx, np.int64)
+        low0[leg] = float(rest[fv[leg], 2].min()) if idx else float(rest[:, 2].min())
+    return fv, low0
+
+
+# ── 메시 땅 맞춤 ─────────────────────────────────────────────────────
+def mesh_points(mesh, idx=None):
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = mesh.evaluated_get(dg)
+    m = ev.to_mesh()
+    co = np.empty(len(m.vertices) * 3, np.float32)
+    m.vertices.foreach_get("co", co)
+    ev.to_mesh_clear()
+    co = co.reshape(-1, 3).astype(np.float64)
+    M = np.array(mesh.matrix_world)
+    co = co @ M[:3, :3].T + M[:3, 3]
+    return co if idx is None else co[idx]
+
+
+def body_vertices(mesh, exclude_prefixes):
+    """땅 맞춤에 쓸 정점: 가장 큰 무게 뼈가 exclude_prefixes(꼬리 · 날개 막 등)로 시작하지 않는 정점."""
+    g = {v.index: v.name for v in mesh.vertex_groups}
+    keep = []
+    for v in mesh.data.vertices:
+        best, bw = None, 0.0
+        for e in v.groups:
+            if e.weight > bw:
+                best, bw = g.get(e.group), e.weight
+        if best is None or not best.startswith(tuple(exclude_prefixes)):
+            keep.append(v.index)
+    return np.array(keep, np.int64)
+
+
+def smoothstep(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
