@@ -336,6 +336,10 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 <a :href="withBase('/art/rigging/known-fox-trot.jpg')" target="_blank"><img src="/art/rigging/known-fox-trot.jpg" alt="불씨여우 트롯 — 게임 거리 · 근접"></a>
 
+**라이쥬 달리기(2026-12-02 닫음 — QA-RIG-039)**: 다리 늘음 p99.9 **2.16**(기준 2.0, 찢어짐 0). 4 판 공용 다리 모듈로 다시 구우면 2.23, 앞다리 디딤 옮김(`--front-fwd`)도 효과가 없었다. 확인 맵 `RaijuRun` 자리를 게임 거리(위 줄)와 근접(아래 줄)으로 한 주기 찍었다. 게임 거리에선 몸이 작아 다리 모양이 안 보이고, 근접에서도 앞다리를 뻗은 프레임에 늘어남 · 벌어짐이 보이지 않는다. 그래서 「알고 둔 남은 것」으로 둔다.
+
+<a :href="withBase('/art/rigging/known-raiju-run.jpg')" target="_blank"><img src="/art/rigging/known-raiju-run.jpg" alt="라이쥬 달리기 — 게임 거리(위) · 근접(아래)"></a>
+
 같은 각도 전(1 판 뒤) · 후 — 동작마다 가장 나빴던 프레임, 옆 · 3/4, 빨강 = 늘어남:
 
 <a :href="withBase('/art/rigging/ba2-fox.jpg')" target="_blank"><img src="/art/rigging/ba2-fox.jpg" alt="불씨여우 가죽 늘음 2 판 전 · 후"></a>
