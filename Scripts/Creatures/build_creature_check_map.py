@@ -31,6 +31,22 @@ STATIONS = [
     ("EmberThief", f"{ROOT}/EmberThief/SM_EmberThief/StaticMeshes/SM_EmberThief", 0),
     ("GeodeWalker", f"{ROOT}/GeodeWalker/SM_GeodeWalker/StaticMeshes/SM_GeodeWalker", 0),
     ("MirrorPond", f"{ROOT}/MirrorPond/SM_MirrorPond/StaticMeshes/SM_MirrorPond", 0),
+    # 2026-12-02 남은 16종(정적 메시 — docs 「남은 16종」)
+    ("Baku", f"{ROOT}/Baku/SM_Baku/StaticMeshes/SM_Baku", 0),
+    ("DryadStag", f"{ROOT}/DryadStag/SM_DryadStag/StaticMeshes/SM_DryadStag", 0),
+    ("KudaFox", f"{ROOT}/KudaFox/SM_KudaFox/StaticMeshes/SM_KudaFox", 0),
+    ("KikimoraHeron", f"{ROOT}/KikimoraHeron/SM_KikimoraHeron/StaticMeshes/SM_KikimoraHeron", 0),
+    ("HiisiTortoise", f"{ROOT}/HiisiTortoise/SM_HiisiTortoise/StaticMeshes/SM_HiisiTortoise", 0),
+    ("LouCarcolh", f"{ROOT}/LouCarcolh/SM_LouCarcolh/StaticMeshes/SM_LouCarcolh", 0),
+    ("Halcyon", f"{ROOT}/Halcyon/SM_Halcyon/StaticMeshes/SM_Halcyon", 0),
+    ("Siren", f"{ROOT}/Siren/SM_Siren/StaticMeshes/SM_Siren", 30),
+    ("ThunderHawk", f"{ROOT}/ThunderHawk/SM_ThunderHawk/StaticMeshes/SM_ThunderHawk", 0),
+    ("Thunderbird", f"{ROOT}/Thunderbird/SM_Thunderbird/StaticMeshes/SM_Thunderbird", 0),
+    ("Karkinos", f"{ROOT}/Karkinos/SM_Karkinos/StaticMeshes/SM_Karkinos", 0),
+    ("Otso", f"{ROOT}/Otso/SM_Otso/StaticMeshes/SM_Otso", 0),
+    ("Afanc", f"{ROOT}/Afanc/SM_Afanc/StaticMeshes/SM_Afanc", 0),
+    ("Raiju", f"{ROOT}/Raiju/SM_Raiju/StaticMeshes/SM_Raiju", 0),
+    ("Peryton", f"{ROOT}/Peryton/SM_Peryton/StaticMeshes/SM_Peryton", 0),
 ]
 # 리깅 세 길 견줌(Q253) — <종>/Rig 의 스켈레탈 메시 + 애님(이름에 이 글이 든 것, 없으면 첫 애님)
 #  검은 개 = Tripo 리깅 + Tripo 걷기 · 재칼로프 = Tripo 리깅 + 블렌더 키 hop(②) · 불씨여우 = Rigify 공용 뼈대 + 개 걷기 리타깃(③)

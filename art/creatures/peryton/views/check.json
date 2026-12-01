@@ -1,61 +1,61 @@
 {
   "sheet": "peryton-sheet.png",
   "background": [
-    179,
-    178,
-    178
+    183,
+    183,
+    183
   ],
   "cell_fallback_rows": [],
   "views": {
     "front": {
-      "raw_h": 401,
+      "raw_h": 418,
       "scale": 1.0,
-      "w": 489,
-      "h": 401,
-      "bottom": 434
+      "w": 481,
+      "h": 418,
+      "bottom": 444
     },
     "left": {
-      "raw_h": 401,
-      "scale": 1.0,
-      "w": 448,
-      "h": 401,
-      "bottom": 434
+      "raw_h": 417,
+      "scale": 1.002,
+      "w": 470,
+      "h": 418,
+      "bottom": 442
     },
     "back": {
-      "raw_h": 401,
-      "scale": 1.0,
-      "w": 488,
-      "h": 401,
-      "bottom": 434
+      "raw_h": 415,
+      "scale": 1.007,
+      "w": 497,
+      "h": 418,
+      "bottom": 441
     },
     "right": {
-      "raw_h": 403,
-      "scale": 0.995,
-      "w": 447,
-      "h": 401,
-      "bottom": 430
+      "raw_h": 422,
+      "scale": 0.991,
+      "w": 455,
+      "h": 418,
+      "bottom": 441
     },
     "q-front": {
-      "raw_h": 408,
-      "scale": 0.983,
-      "w": 461,
-      "h": 401,
-      "bottom": 429
+      "raw_h": 426,
+      "scale": 0.981,
+      "w": 460,
+      "h": 418,
+      "bottom": 442
     },
     "q-back": {
-      "raw_h": 409,
-      "scale": 0.98,
-      "w": 411,
-      "h": 401,
-      "bottom": 430
+      "raw_h": 422,
+      "scale": 0.991,
+      "w": 474,
+      "h": 418,
+      "bottom": 440
     }
   },
   "check": {
-    "height_spread": 0.005,
-    "front_back_width": 0.002,
-    "side_width": 0.002,
-    "ground_spread_px": 4,
-    "left_right_iou": 0.857,
+    "height_spread": 0.017,
+    "front_back_width": -0.032,
+    "side_width": 0.033,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.798,
     "cell_fallback_rows": []
   }
 }
