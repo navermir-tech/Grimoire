@@ -13,12 +13,18 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = os.path.abspath(argv[0]), os.path.abspath(argv[1])
+WITH = argv[argv.index("--with") + 1].split(",") if "--with" in argv else []   # 같은 원점의 따로 만든 부위(리본 카드 등)도 함께
+if "--with" in argv:
+    i = argv.index("--with")
+    argv = argv[:i] + argv[i + 2:]
 SIZE = int(argv[2]) if len(argv) > 2 else 640
 NAME = os.path.splitext(os.path.basename(SRC))[0]
 os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
+for extra in WITH:
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(extra))
 meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
 lo = Vector((min(min((o.matrix_world @ Vector(c)).x for c in o.bound_box) for o in meshes),
              min(min((o.matrix_world @ Vector(c)).y for c in o.bound_box) for o in meshes),

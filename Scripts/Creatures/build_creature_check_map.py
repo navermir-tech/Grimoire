@@ -47,7 +47,12 @@ STATIONS = [
     ("Afanc", f"{ROOT}/Afanc/SM_Afanc/StaticMeshes/SM_Afanc", 0),
     ("Raiju", f"{ROOT}/Raiju/SM_Raiju/StaticMeshes/SM_Raiju", 0),
     ("Peryton", f"{ROOT}/Peryton/SM_Peryton/StaticMeshes/SM_Peryton", 0),
+    ("StormJelly", f"{ROOT}/StormJelly/SM_StormJelly/StaticMeshes/SM_StormJelly", 40),   # 떠다님 — 촉수 끝이 땅에서 40 cm
 ]
+# 몸과 같은 원점 · 같은 변환으로 함께 세우는 따로 만든 부위(마법 층 — 대롱여우 바람 리본 카드)
+PARTS = {
+    "KudaFox": [f"{ROOT}/KudaFox/SM_KudaFoxRibbon/StaticMeshes/SM_KudaFoxRibbon"],
+}
 # 리깅 세 길 견줌(Q253) — <종>/Rig 의 스켈레탈 메시 + 애님(이름에 이 글이 든 것, 없으면 첫 애님)
 #  검은 개 = Tripo 리깅 + Tripo 걷기 · 재칼로프 = Tripo 리깅 + 블렌더 키 hop(②) · 불씨여우 = Rigify 공용 뼈대 + 개 걷기 리타깃(③)
 # 이름 → (폴더, 애님 이름에 든 글, 멈춤 프레임 초 — None 이면 되풀이 재생)
@@ -126,8 +131,11 @@ def main():
         # 자리 간격은 SPACING_Y 이상, 큰 종(거울못 지름 8 m)은 앞 자리 오른쪽 끝 + 이 자리 왼쪽 끝 + 10 m
         yc = 0.0 if not out else max(prev_yc + SPACING_Y, prev_right + 2.0 * k + 1000.0)
         prev_yc = yc
+        parts = [unreal.load_asset(pp) for pp in PARTS.get(sp, []) if unreal.EditorAssetLibrary.does_asset_exist(pp)]
         for j, yaw in enumerate((0, 90, 180, 270)):
             spawn_mesh(mesh, (0, yc + (j - 1.5) * k, lift - box.min.z), yaw, f"{sp}_{yaw}", f"Stations/{sp}")
+            for pi, part in enumerate(parts):
+                spawn_mesh(part, (0, yc + (j - 1.5) * k, lift - box.min.z), yaw, f"{sp}_{yaw}_part{pi}", f"Stations/{sp}")
         my = yc + 2.5 * k + 40
         prev_right = my + 100
         m = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, my, 0), unreal.Rotator(0, 0, 180))

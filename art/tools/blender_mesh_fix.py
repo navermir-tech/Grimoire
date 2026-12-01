@@ -10,6 +10,11 @@
   카르키노스 오른쪽 큰 집게가 콘셉트보다 작았다(정면 너비 1.6 배 → 콘셉트 2 배 남짓).
 - --soften "x0,x1,y0,y1,z0,z1,n,inflate": 상자 안(경계 상자 비율 0~1) 정점을 이웃 평균으로 n 번 부드럽게 + 법선 방향으로 inflate(m) 부풀림 —
   얇은 칼날 · 날카로운 모서리를 두껍고 둥글게(라이쥬 꼬리 끝 금빛 쐐기).
+- --grow 는 ; 로 여럿(아팡크 좌우 어깨 · 앞다리).
+- --stretch "bx,by,bz,sx,sy,sz,ymin,zmin,blend": y > ymin 이고 z > zmin 인 곳(경계에서 blend m 동안 부드럽게)을 밑동 (bx,by,bz) 에서 축마다 sx · sy · sz 배 —
+  라이쥬 꼬리가 Tripo 에서 몸길이의 절반으로 줄었다(시트는 몸길이 이상) → 길이 · 높이를 늘리고 굵기는 조금만.
+- --squeeze-x "zmax,blend,xkeep,xblend,k": 높이 zmax 아래(위로 blend m 동안 풀림), |x| > xkeep 인 곳(xblend m 동안 부드럽게)의 옆 퍼짐을 k 배로 —
+  천둥새 아래 깃이 다리 둘레 치마처럼 좌우로 퍼졌다 → 몸 뒤 폭풍 구름 꼬리처럼 모이게(다리는 |x| < xkeep 이라 그대로).
 - 결과는 같은 이름 GLB 에 덮어쓰고(텍스처 그대로), .blend 도 다시 저장한다.
 """
 import os
@@ -33,6 +38,8 @@ AXIS = opt("--flatten-axis", "y", str)
 KEEP = opt("--flatten-keep", 0.12)
 GROW = opt("--grow", None, str)
 SOFT = opt("--soften", None, str)
+STRETCH = opt("--stretch", None, str)
+SQUEEZE = opt("--squeeze-x", None, str)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -98,19 +105,51 @@ if FLAT:
         v.co[ax] = c + (v.co[ax] - c) * s
     print(f"[fix] 아래 {FLAT:.0%} 를 {AXIS} 축으로 {KEEP} 배까지 납작하게(정점 {len(band)})")
 
+def smooth01(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
 if GROW:
     from mathutils import Vector
-    bx, by, bz, cx, cy, cz, r, f = (float(v) for v in GROW.split(","))
-    base, cen = Vector((bx, by, bz)), Vector((cx, cy, cz))
+    for one in GROW.split(";"):
+        bx, by, bz, cx, cy, cz, r, f = (float(v) for v in one.split(","))
+        base, cen = Vector((bx, by, bz)), Vector((cx, cy, cz))
+        n = 0
+        moved = []
+        for v in bm.verts:
+            d = (v.co - cen).length
+            if d < r:
+                w = smooth01(1.0 - d / r)                   # 부드러운 계단
+                moved.append((v, v.co + (v.co - base) * (f - 1.0) * w))
+                n += 1
+        for v, c in moved:
+            v.co = c
+        print(f"[fix] 키움: 정점 {n} · {f} 배(가운데 {cen[:]} 반지름 {r} m)")
+
+if STRETCH:
+    bx, by, bz, sx, sy, sz, ymin, zmin, bl = (float(v) for v in STRETCH.split(","))
     n = 0
     for v in bm.verts:
-        d = (v.co - cen).length
-        if d < r:
-            t = 1.0 - d / r
-            w = t * t * (3 - 2 * t)                         # 부드러운 계단
-            v.co = v.co + (v.co - base) * (f - 1.0) * w
+        w = smooth01((v.co.y - ymin) / bl) * smooth01((v.co.z - zmin) / bl)
+        if w > 0:
+            d = (v.co.x - bx, v.co.y - by, v.co.z - bz)
+            v.co.x = bx + d[0] * (1 + (sx - 1) * w)
+            v.co.y = by + d[1] * (1 + (sy - 1) * w)
+            v.co.z = bz + d[2] * (1 + (sz - 1) * w)
             n += 1
-    print(f"[fix] 키움: 정점 {n} · {f} 배(가운데 {cen[:]} 반지름 {r} m)")
+    print(f"[fix] 늘림: 정점 {n} · 축마다 {sx} · {sy} · {sz} 배")
+
+if SQUEEZE:
+    zmax, bl, xkeep, xbl, k = (float(v) for v in SQUEEZE.split(","))
+    n = 0
+    for v in bm.verts:
+        w = smooth01((zmax - v.co.z) / bl) * smooth01((abs(v.co.x) - xkeep) / xbl)
+        if w > 0:
+            ax = abs(v.co.x)
+            v.co.x = (1 if v.co.x > 0 else -1) * (xkeep + (ax - xkeep) * (1 - (1 - k) * w))
+            n += 1
+    print(f"[fix] 옆 모음: 정점 {n} · 높이 {zmax} m 아래 · |x| > {xkeep} m 를 {k} 배")
 
 if SOFT:
     x0, x1, y0, y1, z0, z1, it, inf = (float(v) for v in SOFT.split(","))
