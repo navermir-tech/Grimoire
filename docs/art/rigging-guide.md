@@ -523,7 +523,7 @@ Rigify 에도 Tripo 에도 다리 여덟 · 집게 둘인 게 뼈대가 없다. 
 결과 **4/4**(가만히 1.43 · 옆걸음 1.91 · 82 cm/s · 미끄러짐 2.1 cm · 공격 1.77 · 죽기 1.91, 찢어짐 0). 다리는 왼 4 · 오 4, 집게 2 다(생물 3D 가 바로잡은 걷는 다리 8 과 같음). 결과물: `art/creatures/karkinos/rig/SK_Karkinos_rig.glb`(뼈 · 무게) · `SK_Karkinos_set.glb`(동작 넷).
 
 ```powershell
-$B = "C:\Program Files\Blender Foundation\Blender 5.2lender.exe"
+$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $B -b --factory-startup -P art/tools/blender_rig_crab.py -- art/creatures/karkinos/SM_Karkinos.glb <rig.glb> --hints art/creatures/karkinos/rig/fit_hints.json
 & $B -b --factory-startup -P art/tools/blender_crab_actions.py -- <rig.glb> <set.glb>
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <set.glb> <SK_Karkinos_set.glb> --rounds 6
