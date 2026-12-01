@@ -66,15 +66,18 @@
 | 칸 | 뜻 |
 |---|---|
 | `RigBody`(`FGrimCreatureRigBody`, 묶음 Body) | `Mesh`(스켈레탈) · `WalkAnim` · `IdleAnim`(없으면 걷기 첫 프레임에 선다) · `WalkAnimSpeed`(걷기 1배속에서 발이 안 미끄러지는 속도, 크기 1) · `MinPlayRate` 0.6 · `MaxPlayRate` 2.5 · `IdleSpeed` 15 cm/s · `Location` · `Rotation`(머리 +Y 메시 → Yaw −90) · `Scale`. `Mesh` 가 있으면 `BodyParts` 를 만들지 않는다 |
+| `RigBody` 공용 동작(Q340) · 암컷 몸(Q342) | `RunAnim` · `RunAnimSpeed`(달리기 1배속 속도) · `RunMinSpeed`(이 속도부터 달리기, 기본 450) · `DeathAnim`(한 번 재생 · 끝 프레임에 멈춤 — 있으면 몸을 따로 눕히지 않는다) · `FemaleMesh`(암컷 몸 — 같은 · 호환 스켈레톤이라 애님을 같이 씀) |
 | `MeshVariation`(`FGrimCreatureMeshVariation`, 묶음 Variation) | `BodyTintRegion` · `MaskHueRegion`(색 영역 번호, −1 = 안 씀) · `TintStrength` · `TintMin` 0.4 · `TintMax` 2.5 · `MaleSexPuff` · `FemaleSexPuff`(cm) |
 
 - **만들기**(`AGrimCreature::BuildBodyParts` → `BuildRigBody`, 각 기기 · 데디케이티드 서버 제외): 메시 · 애님을 비동기로 싣고(-nullrhi 에선 안 실음 — 몸은 충돌 없는 그림), `USkeletalMeshComponent` 하나를 `BodyRoot` 아래에. 충돌 없음 · 단일 노드 애님 · `OnlyTickPoseWhenRendered` · URO · `bComponentUseFixedSkelBounds`(가져온 경계 — 물리 애셋 몸체 경계는 발 아래가 넉넉해 땅 붙이기가 몸을 띄웠다).
+- **걸음**(Q340): `GrimCreatureMath::CalcRigGait`(멈춤 · 걷기 · 달리기 — 달리기 애님이 있고 `RunMinSpeed` 이상) → 걷기 · 달리기는 각자 1배속 속도로 재생 속도를 맞춘다. 죽으면 `DeathAnim`.
 - **걷기**(`TickRigAnimation` — 리깅 몸이 있으면 각 기기 틱을 켠다): 재생 속도 = `GrimCreatureMath::CalcWalkPlayRate`(수평 속도 ÷ (`WalkAnimSpeed` × 개체 크기), 멈춤 속도 아래 0, [하한, 상한]). 0 이면 `IdleAnim`, 없으면 걷기 첫 프레임에 멈춤. 죽음 · 잠 · 묻힘은 멈춤(`RefreshPose` 도 부른다). 그림자 걸음 중엔 몸 전체를 숨긴다(정적 몸처럼 불씨 눈만 남기지 못함).
 - **땅 붙이기 · 묻힘 깊이**: `GetBodyBounds`(정적 부위 + 리깅 몸) — 메시 몸과 같은 규칙.
 - **개체 색 · 성별**(`ApplyMeshVariation`, 진짜 메시 부위 · 리깅 몸): **커스텀 프리미티브 데이터** — 0~2 털 색조 곱 − 1(`CalcMeshBodyTint` = 개체 색 ÷ 그 영역 기본 팔레트 첫 색, 채널마다, 세기로 1 쪽으로, [하한, 상한]) · 3 마스크 안 색상 돌림(`CalcMeshHueShift`, −0.5 ~ 0.5 바퀴) · 4 성별 부풀림 cm × 개체 크기. 재질 `M_GrimCreature` 가 이 칸을 읽는다(안 넣으면 0 = 종 그대로). 개체마다 MID 를 만들지 않는 까닭: 나나이트 재질 묶음이 개체 수만큼 갈라진다.
 - **성별 부풀림 재질**: 정적 스위치 `UseSexPuff` 가 켜진 MI(리깅 몸 `MI_<종>_Rig`)만 WPO = 정점 색 R × SexPuff × 법선. 정점 색 R 은 블렌더가 칠한 마스크(`blender_rig_cleanup.py --mask-bones`) — 마스크 없는 스켈레탈 메시는 정점 색이 흰색이라 부풀림을 0 으로 둔다.
-- **콘솔**: `Grim.Creature.MeshVariation 0/1` — 끄면 종 그대로, 바꾸면 그 프로세스의 모든 생물에 다시 넣는다(`RefreshMeshVariation` — 같은 개체 전후 촬영).
-- **테스트**: `Grimoire.Creatures.MeshLook`(색조 곱 · 색상 돌림 · 재생 속도), `Grimoire.Creatures.SpeciesAssets`(검은 개 리깅 메시 · 걷기 실림, 수컷 부풀림 > 암컷).
+- **콘솔**: `Grim.Creature.MeshVariation 0/1` — 끄면 종 그대로, 바꾸면 그 프로세스의 모든 생물에 다시 넣는다(`RefreshMeshVariation` — 같은 개체 전후 촬영). `Grim.Creature.MeshSexOverride 0/1/2` — 겉모습 성별만 바꿔 보기(성별 부풀림 · 암컷 몸, 개체 기록은 그대로).
+- **암컷 몸(Q342)**: `GetRigMeshForLook` — 암컷(겉모습)이고 `FemaleMesh` 가 있으면 그 메시. 런타임 모프 타깃은 깊이 · 속도 패스가 모프 전 모양으로 그려 버렸다([암컷 뿔](../art/creature-3d#female-antler)).
+- **테스트**: `Grimoire.Creatures.MeshLook`(색조 곱 · 색상 돌림 · 재생 속도 · 걸음 고르기), `Grimoire.Creatures.SpeciesAssets`(검은 개 리깅 메시 · 걷기 · 달리기 · 죽기 실림, 달리기 속도 > 걷기, 수컷 부풀림 > 암컷, 재칼로프 암컷 몸이 호환 스켈레톤 · 더 낮음).
 - **종 데이터**(`make_creature_species.py` 의 `RIG_BODY` · `MESH_VARIATION`): 검은 개(Tripo 걷기 73 cm/s · 상한 3 · 색조 세기 0.35 · 수컷 8 cm), 재칼로프(블렌더 hop 85 cm/s · 상한 3 · 색조 세기 1).
 
 ### M3 생물 3종 (`make_creature_species.py`)

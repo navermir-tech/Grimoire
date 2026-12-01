@@ -467,15 +467,25 @@ def mesh_part(path, half_height):
 # walk_anim_speed = art/tools/blender_walk_speed.py 로 잰 「땅에 닿은 발이 뒤로 가는 속도」(검은 개 걷기 73 cm/s).
 # 재칼로프(Q253 ②): Tripo 네발 걷기는 개처럼 걸어 어색 → art/tools/blender_hop_cycle.py 로 만든 「hop」(0.67 s)을 걷기 자리에.
 #   한 번 뛰면 몸길이쯤(약 56 cm) 나아간다고 보고 85 cm/s — 뛰는 사이 발이 땅에 없어 미끄러짐을 잴 수 없다(어색하면 고친다).
+D = "/Game/Grimoire/Creatures"
+# 공용 동작(Q340 — art/tools/blender_quadruped_actions.py): run · idle · death 를 더한 세트(SK_<종>_set). run_anim_speed 도 blender_walk_speed.py 로 잼
 RIG_BODY = {
     "Jackalope": dict(
-        mesh="/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_hop/SkeletalMeshes/SK_Jackalope_hop",
-        walk="/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_hop/SkeletalMeshes/SK_Jackalope_hophop",
+        mesh=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set",
+        # 암컷 뿔 절반(Q342 — blender_morph_shrink.py 가 구운 같은 뼈대 메시)
+        female_mesh=f"{D}/Jackalope/Rig/SK_Jackalope_setF/SkeletalMeshes/SK_Jackalope_setF",
+        walk=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_sethop",
+        idle=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_setidle",
+        death=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_setdeath",
         walk_anim_speed=85.0, max_play_rate=3.0),
     "BlackDog": dict(
-        mesh="/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk",
-        walk="/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim",
-        walk_anim_speed=73.0, max_play_rate=3.0),
+        mesh=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set",
+        walk=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setpreset_quadruped_walk",
+        run=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setrun",
+        idle=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setidle",
+        death=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setdeath",
+        # 걷기 73 cm/s · 달리기(갤럽) 530 cm/s — 달리기 800 cm/s 에서 1.5 배(예전엔 걷기를 3 배 상한으로 돌려도 미끄러짐)
+        walk_anim_speed=73.0, run_anim_speed=530.0, run_min_speed=450.0, max_play_rate=3.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
@@ -495,6 +505,12 @@ def apply_mesh_look(species, values):
         body.set_editor_property("walk_anim", unreal.load_asset(rig["walk"]))
         body.set_editor_property("walk_anim_speed", rig["walk_anim_speed"])
         body.set_editor_property("max_play_rate", rig.get("max_play_rate", 2.5))
+        for key, prop in (("run", "run_anim"), ("idle", "idle_anim"), ("death", "death_anim"), ("female_mesh", "female_mesh")):
+            if rig.get(key):
+                body.set_editor_property(prop, unreal.load_asset(rig[key]))
+        for key in ("run_anim_speed", "run_min_speed"):
+            if key in rig:
+                body.set_editor_property(key, rig[key])
         body.set_editor_property("location", unreal.Vector(0, 0, -values["capsule_half_height"]))
         body.set_editor_property("rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))  # 머리 +Y → 액터 +X(정적 메시 부위 rot=(0, -90, 0) 과 같음)
         unreal.log("[make_creature_species] %s — 리깅 몸 %s" % (values["asset"], rig["mesh"]))

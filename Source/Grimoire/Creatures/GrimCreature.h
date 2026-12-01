@@ -253,6 +253,9 @@ private:
 	void RefreshPose();
 	/** 리깅 몸(Q253) 만들기 — 메시 · 애님이 실린 뒤 */
 	void BuildRigBody();
+	/** 겉모습 성별(Grim.Creature.MeshSexOverride 반영)의 리깅 메시 — 암컷 몸이 있으면 그것(Q342) */
+	USkeletalMesh* GetRigMeshForLook() const;
+	bool IsMaleLook() const;
 	/** 진짜 메시 몸에 개체 색 · 성별 부풀림(Q254 — 커스텀 프리미티브 데이터) */
 	void ApplyMeshVariation(UPrimitiveComponent* BodyMesh) const;
 	/** 몸(기본 도형 · 메시 부위 · 리깅 몸) 경계 — 땅 붙이기 · 묻힘 깊이 */

@@ -1,7 +1,7 @@
 ﻿# 게임 안 리깅 몸(Q253) · 개체 색 · 성별(Q254) 촬영 — docs/art/creature-3d.md 「게임 안 리깅 몸」 · 「개체 색 · 성별」, docs/qa/creatures.md.
-# 확인 맵 L_CreatureCheck(빛 고정)에서 진짜 생물(AGrimCreature)을 불러내 한 번 실행으로 열세 장:
+# 확인 맵 L_CreatureCheck(빛 고정)에서 진짜 생물(AGrimCreature)을 불러내 한 번 실행으로 열다섯 장:
 #   검은 개 하나씩 셋 — 개체 색 · 성별 끔(Grim.Creature.MeshVariation 0) → 같은 개체에 켬(1) → 다섯이 제멋대로 걷기 → 다가오며 달리기
-#   → 죽은 자세 → 재칼로프 넷 개체 색 끔 → 켬 → 재칼로프 셋(낮) — 겁먹고 달아나며 뛰기(hop)
+#   → 죽은 자세(죽기 애님 — Q340) → 재칼로프 넷 개체 색 끔 → 켬 → 재칼로프 하나 수컷 · 암컷 뿔(Q342) → 재칼로프 셋(낮) — 겁먹고 달아나며 뛰기(hop)
 # 그림은 docs/public/art/creatures-3d/rig-<장면>.jpg, 로그(성별 · 색)는 Saved/QA/shoot-creature-rig.log 의 「생물 나타남」 줄.
 #
 #   powershell -File Scripts\Creatures\shoot_creature_rig.ps1
@@ -60,15 +60,14 @@ $Cmds += "Grim.At $T slomo 1"
 $Cmds += "Grim.At $($T + 0.2) Grim.Creature.Spawn BlackDog 5 0 $D"
 $Cmds += "Grim.At $($T + 0.5) Grim.Cam $($PX + $D - 200) $($PY - 900) 80 -5 70 70"
 Add-Shot "rig-blackdog-wander" 6
-# 8. 플레이어에게 다가오게(화나게) — 달리기 속도에서 걷기 애님을 빨리(상한 3배)
-$Cmds += "Grim.At $T Grim.Creature.Damage 1 0 BlackDog"
-$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 350) $($PY - 650) 60 -4 90 60"
-Add-Shot "rig-blackdog-move" 2.4
-# 9. 죽은 자세 — 옆으로 누움, 걷기 첫 프레임에서 굳음(걸음 중간에 굳지 않게). 첫 번째 하나(26 m)의 몸을 같은 자리에서
-$Cmds += "Grim.At $T slomo 0.01"
-$Cmds += "Grim.At $($T + 0.2) Grim.Creature.Kill 0 BlackDog"
-$Cmds += "Grim.At $($T + 0.5) Grim.Cam $($PX + $D) $($PY - 650) 120 -10 90 40"
-Add-Shot "rig-blackdog-dead" 4
+# 8. 달리기(갤럽 — Q340 공용 동작, 800 cm/s 에서 1.5 배). 화나게 하면 곧 그림자 걸음으로 숨어 안 보여서, 크게 다치게 해(체력 15 % 아래)
+#    플레이어 반대쪽으로 달아나게 한다 — 무리가 있던 자리 뒤쪽(26 ~ 40 m)을 옆에서
+$Cmds += "Grim.At $T Grim.Creature.Damage 62 0 BlackDog"
+$Cmds += "Grim.At $($T + 0.1) Grim.Cam $($PX + $D + 600) $($PY - 1500) 90 -4 90 70"
+Add-Shot "rig-blackdog-move" 1.0
+# 9. 죽기(Q340 — 다리가 꺾여 주저앉고 옆으로 쓰러짐, 1 초 뒤 마지막 프레임에 멈춤) — 같은 카메라에서
+$Cmds += "Grim.At $T Grim.Creature.Kill 0 BlackDog"
+Add-Shot "rig-blackdog-dead" 2.5
 $Cmds += "Grim.At $T slomo 1"
 $T += 2
 
@@ -86,7 +85,25 @@ $Cmds += "Grim.At $($T + 0.3) Grim.Creature.Kill 0 Jackalope"
 $Cmds += "Grim.At $($T + 0.6) slomo 1"
 $T += 2
 
-# 12 · 13. 재칼로프 셋(낮) — 겁이 많아 플레이어를 보면 달아난다 → 블렌더 키 「hop」(Q253 ②)이 걷기 자리에서 돈다
+# 12 · 13. 재칼로프 하나(낮, 26 m) — 같은 개체를 수컷 · 암컷 겉모습으로(Grim.Creature.MeshSexOverride 1 · 2 — 암컷 뿔 절반 모프, Q342). 머리 가까이
+# 성별 겉모습은 불러내기 전에 정한다 — 그려진 뒤 모프를 바꾸면 깊이 패스가 옛 모양(큰 뿔)으로 남아 작은 뿔이 검고 큰 뿔 자국이 보였다(12-01).
+# 게임에선 성별이 나타날 때 정해지므로 같은 경우. 같은 씨앗을 두 번 불러낼 수 없어 암컷 · 수컷은 같은 자리에 차례로(다른 개체 — 뿔 모양 · 크기 차이만 볼 것)
+$Cmds += "Grim.At $T slomo 0.01"
+$Cmds += "Grim.At $($T + 0.1) Grim.Creature.MeshSexOverride 2"
+$Cmds += "Grim.At $($T + 0.2) Grim.Creature.Spawn Jackalope 1 0 $D"
+$Cmds += "Grim.At $($T + 0.6) Grim.Cam $($PX + $D) $($PY - 170) 50 -4 90 32"
+Add-Shot "rig-jackalope-antler-female" 5
+$Cmds += "Grim.At $T Grim.Creature.Kill 0 Jackalope"
+$Cmds += "Grim.At $($T + 0.2) Grim.Creature.MeshSexOverride 1"
+$Cmds += "Grim.At $($T + 0.4) Grim.Creature.Spawn Jackalope 1 0 $($D + 400)"
+$Cmds += "Grim.At $($T + 0.7) Grim.Cam $($PX + $D + 400) $($PY - 170) 50 -4 90 32"
+Add-Shot "rig-jackalope-antler-male" 5
+$Cmds += "Grim.At $T Grim.Creature.MeshSexOverride 0"
+$Cmds += "Grim.At $($T + 0.3) Grim.Creature.Kill 0 Jackalope"
+$Cmds += "Grim.At $($T + 0.6) slomo 1"
+$T += 2
+
+# 14 · 15. 재칼로프 셋(낮) — 겁이 많아 플레이어를 보면 달아난다 → 블렌더 키 「hop」(Q253 ②)이 걷기 자리에서 돈다
 # 달아나 화면 밖으로 나가지 않게 불러낸 바로 뒤 시간을 늦추고(0.15), 넓게 비스듬히 위에서 두 장(0.6 · 1.4 초 실제 — 게임 0.1 · 0.2 초)
 $Cmds += "Grim.At $T Grim.Creature.Time 0.45"
 $Cmds += "Grim.At $($T + 1) Grim.Creature.Spawn Jackalope 3 0 500"

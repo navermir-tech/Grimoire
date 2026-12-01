@@ -8,6 +8,8 @@ aside: false
 >
 > **새 종 다섯**(2026-11-30, Q221 에서 사용자가 고름 — 산산이 · 방울코 · 정동걸음이 · 거울못 · 불씨도둑): 1단계 시트 · 마법 층 · 산산이 구현 판단 · 크기 확인까지 — [새 종 다섯](#new5). 2026-12-01 사용자 승인(Q310 넣음 · Q311 제안대로) → **Tripo 다섯 + 남은 셋 + 리깅 시범**([2단계 둘째](#tripo-2)) — 블렌더 정리 · 언리얼 가져오기 · 확인 맵까지.
 >
+> **공용 동작 · 종별 길 · 암컷 뿔**(2026-12-01, Q340 ~ Q342): 블렌더 스크립트 달리기 · 가만히 · 죽기(Tripo · Rigify 뼈대 같은 스크립트), 종별 리깅 길 표와 「날개 달린 네발」 답, 재칼로프 암컷 뿔 절반(암컷 몸) — [공용 동작](#q340).
+>
 > **Q307 견줌**(2026-12-01): 리토폴로지 + LOD · 나나이트 스켈레탈 · Tripo 처음부터 저면을 검은 개로 견줬다 — [Q307 견줌](#q307). **확정**(사용자 「307은 추천대로 ㄱㄱ」): 새 종은 Tripo 저면(C), 무리 종만 나나이트 스켈레탈(B) 시범 — [종 제작 순서](#q307).
 >
 > **리깅 · 개체 색**(2026-12-01, 사용자 Q253 「1~3번길을 모두 사용하면서 어색하면 계속 수정」 · Q254 「제안대로」): 게임 안 생물이 **스켈레탈 몸으로 걷는다**(검은 개 · 재칼로프), 세 길(Tripo 리깅 · 블렌더로 고침 · Rigify 공용 뼈대 + 리타깃)을 한 종씩 견줬고, 진짜 메시 몸에 개체 색 · 수컷 목털을 입혔다 — [게임 안 리깅 몸](#rig-ingame).
@@ -34,6 +36,10 @@ const rigShots = [
   ['rig-jackalope-hop', '재칼로프 — 달아나며 뛰기(블렌더 hop)'], ['rig-jackalope-hop2', '재칼로프 — 뛰기 다음 순간'],
   ['check-BlackDogRig-close', '확인 맵 — 검은 개(Tripo 걷기)'], ['check-JackalopeRig-close', '확인 맵 — 재칼로프(hop)'],
   ['check-FoxfireFoxRig-close', '확인 맵 — 불씨여우(Rigify + 개 걷기 리타깃)'],
+]
+const q340Shots = [
+  ['rig-blackdog-move', '게임 안 — 검은 개 무리(가만히 · 걷기)'], ['rig-blackdog-dead', '게임 안 — 죽기 애님 끝(옆으로 누움)'],
+  ['check-BlackDogRig-close', '확인 맵 — 검은 개 달리기(갤럽) 되풀이'], ['check-FoxfireFoxSetRig-close', '확인 맵 — 불씨여우 Rigify 공용 세트 달리기'],
 ]
 const checks2 = [
   ['Shatterling', '산산이'], ['Shatterling-close', '산산이 — 가까이'],
@@ -718,6 +724,74 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 6. **무리 종**(한 화면 10 마리 넘게 — 예: 재칼로프 무리)만 B 시범: 같은 메시를 고면으로 둘 때는 `blender_rig_transfer.py` + `GRIM_RIG_NANITE=1` · `GRIM_RIG_PUFF=0`, `measure_rig.ps1` 로 C 와 견준 뒤 넣는다. 나나이트에서 성별 부풀림(WPO)은 쓰지 않는다.
 7. 문서 · QA(`docs/qa/creatures.md`) · 크레딧 기록(`art/creatures/<종>/rig/task.json`).
 
+## 공용 동작 · 종별 리깅 길 · 암컷 뿔 (Q340 · Q341 · Q342) {#q340}
+
+2026-12-01. 사용자: 「340 제안대로 / 341 일단 제안대로. 그럼 이럴 경우 네발 짐승인데 날개 달린거면 어떻게함? / 342 ㅇㅇ암컷뿔 작게해」.
+
+### 공용 동작 — 달리기 · 가만히 · 죽기(Q340) {#shared-actions}
+
+- **스크립트 키, 크레딧 0**: `art/tools/blender_quadruped_actions.py` 가 뼈 이름 표만 바꿔 **Tripo 뼈대**(`--rig tripo`)와 **Rigify 네발 공용 뼈대**(`--rig rigify`)에 같은 동작을 넣는다. 다리는 뼈마다 축이 달라도 같은 뜻이 되게 월드 옆축 둘레로 돌린다.
+  - **달리기**: 회전 갤럽(뒷왼 → 뒷오 → 앞왼 → 앞오, 한 번 뜸), 12 프레임 0.5 s. 검은 개 **530 cm/s** 에서 1배속(`blender_walk_speed.py ... run`) — 달리기 800 cm/s 에서 **1.5 배**(예전엔 걷기 73 cm/s 를 3 배 상한으로 돌려도 발이 미끄러졌다 — 11 배가 필요했다).
+  - **가만히**: 숨(척추 ±1.5°) · 한 번 옆을 보고 돌아옴 · 꼬리 흔들기, 48 프레임 2 s.
+  - **죽기**: 다리가 꺾여 주저앉고(0 ~ 0.35) 옆으로 굴러 눕는다(0.35 ~ 0.8), 24 프레임 1 s — 마지막 프레임에 멈춘다. 처음 판은 굴러 누운 몸이 땅에 묻혀 쓰러지는 동안 뿌리를 옆구리 두께만큼 올렸다.
+- **Rigify 공용 뼈대 세트**: 불씨여우(`SK_FoxfireFox_set` — run · idle · death)가 그 한 벌이다. Rigify 뼈대를 쓰는 종이 늘면 이 세트를 `retarget_creature_anim.py` 로 옮겨 쓴다(지금 Rigify 종은 여우 하나).
+- **Tripo 뼈대 종**은 같은 스크립트를 그 뼈 이름으로 돌린다: 검은 개(run · idle · death), 재칼로프(idle · death — 달리기 자리는 hop).
+- **게임**: 종 정의 `RigBody.RunAnim` · `RunAnimSpeed` · `RunMinSpeed`(이 속도부터 달리기 — 검은 개 450) · `DeathAnim`(죽기 애님이 있으면 몸을 따로 눕히지 않는다). 걸음 고르기 = `GrimCreatureMath::CalcRigGait`([진짜 메시 몸](../systems/creatures#mesh-body)).
+
+<a :href="withBase('/art/creatures-3d/q340-actions-board.jpg')" target="_blank"><img src="/art/creatures-3d/q340-actions-board.jpg" alt="공용 동작 — 검은 개(Tripo) 달리기 · 죽기 · 가만히, 불씨여우(Rigify) 달리기 · 죽기"></a>
+
+게임 안: 검은 개 무리가 서 있다가(왼쪽) 죽으면 옆으로 쓰러져 눕는다(오른쪽 — 죽기 애님 끝 프레임). 달리기는 확인 맵 「BlackDogRig」 이 되풀이한다 — 게임 안 검은 개는 화나면 곧 그림자 걸음으로 숨고, 많이 다치면 서서 경계해 달리는 장면을 잡기 어려웠다.
+
+<div class="sheet-grid">
+<figure v-for="s in q340Shots" :key="s[0]">
+<a :href="withBase('/art/creatures-3d/' + s[0] + '.jpg')" target="_blank"><img :src="withBase('/art/creatures-3d/' + s[0] + '.jpg')" :alt="s[1]" loading="lazy"></a>
+<figcaption>{{ s[1] }}</figcaption>
+</figure>
+</div>
+
+### 종마다 리깅 길(Q341 — 일단 제안대로) {#species-paths}
+
+길: **① Tripo**(저면 2 ~ 3만 → 바로 자동 리깅 — [Q307](#q307) C), **② 블렌더 키로 고침**(걸음새가 다른 종), **③ Rigify 네발 공용 뼈대 + 리타깃**(같은 네발끼리 동작 한 벌). 공용 동작(달리기 · 가만히 · 죽기)은 ① · ③ 모두 같은 스크립트.
+
+| 몸 | 종(오픈 베타 31) | 길 | 동작 |
+|---|---|---|---|
+| 개 · 여우 · 족제비 네발 | 불씨여우 · 대롱여우 · 라이쥬 번개족제비 · 불씨도둑 · 아팡크(짧은 다리) | ③ | 공용 세트 리타깃 |
+| 검은 개 | 검은 개 | ① (✅ 이미 Tripo 리깅) | 스크립트 Tripo 이름 — ✅ 걷기 · 달리기 · 가만히 · 죽기 |
+| 발굽 · 큰 네발 | 켈피 · 바로메츠 양 · 드라이아드 사슴 · 구릉 멧돼지 · 꿈먹이 맥 · 오초(곰) · 방울코(가는 다리) | ③ (말 메타리그 쪽이 맞으면 Rigify 「말」로 공용 둘째 벌) | 공용 세트 리타깃, 사슴뿔 · 갈기는 붙은 채 |
+| 뛰는 작은 네발 | 재칼로프 · 산산이(Q310 — 재칼로프 뼈대 나눠 씀) | ① + ② | ✅ 블렌더 hop · 가만히 · 죽기 |
+| **날개 달린 네발** | **볼퍼팅어**(비막 활공) · 페리톤(사슴 머리 + 새 몸 — 아래 「새」 쪽에 가깝다) | ③ + **날개 모듈** | 아래 [날개 달린 네발](#winged) |
+| 두 발 새 | 흙닭 · 키키모라 늪새 | ① + ② | 두 발 걸음 · 쪼기 스크립트 한 벌(새 공용) |
+| 나는 새 | 할시온 물총새 · 번개매 · 천둥새(전설) · 페리톤 | Rigify 「새」 메타리그 공용 + 날개 세트 | 날갯짓 · 활공 · 앉기 |
+| 사람형 두 발 | 맨드레이크 | ① Tripo 「인간형」 리깅 | 사람형은 Tripo 프리셋 · 글 AI 동작이 붙는다(네발은 안 붙음 — [세 길](#rig-paths)) |
+| 몸 구조가 아예 다름 | 세이렌(꼬리 어인) · 히시 그루터기거북 · 루 카르콜 달팽이 · 카르키노스 게(다리 여덟) · 정동걸음이(바위 + 수정 다리) · 거울못(원반 몸) | ① Tripo | 종마다 걸음 스크립트(② 식) — 게 · 거미 다리는 다리 쌍마다 위상만 다른 같은 함수 |
+| 리깅 없음 | 위스프 나방(날갯짓 WPO — 이미) · 폭풍 해파리(촉수 사슬 뼈 몇 개 블렌더) | 블렌더 직접 | 재질 WPO · 절차 |
+
+### 날개 달린 네발은? {#winged}
+
+메인 제안(검토함 — 한 곳만 다르다):
+
+1. **뼈대**: 공용 네발 뼈대에 **날개 뼈 묶음**을 선택 모듈로 더한다 — 어깨 · 위팔 · 아래팔 · 손가락 뼈 2 ~ 3 마디, 막이면 막 가장자리 뼈. 날개가 없는 종은 묶음이 없을 뿐 나머지 뼈 이름 · 위계는 같아서 **다리 동작(걷기 · 달리기 · 가만히 · 죽기)을 그대로 리타깃**한다.
+2. **날개 동작 한 벌**(접기 · 펴기 · 날갯짓 · 활공)을 공용 「날개 세트」로 만든다(같은 스크립트 방식). 날개 크기 · 모양이 크게 다른 종(볼퍼팅어 비막 · 젬냥 날개 여섯)은 날개 뼈 수만 다르게 하고 세트는 같이 쓴다(손가락 마디가 적으면 남는 키는 버린다).
+3. **다른 곳 — 섞는 때**: 메인 안은 날개 세트를 다리 동작 위에 **레이어 블렌드**로 얹는 것인데, 지금 게임은 애님 블루프린트 없이 **단일 노드**(애님 하나)다. 그래서 단계를 나눈다:
+   - **지금(날지 않는 동안)**: 날개 접힘 자세를 스크립트가 다리 동작 각각에 **함께 굽는다**(걷기 + 접힘, 달리기 + 접힘 …). 코드 · 비용 그대로.
+   - **날기 · 활공이 들어갈 때**: C++ 애님 인스턴스 하나(`Layered blend per bone` — 날개 뼈부터 위는 날개 세트, 나머지는 다리 동작)를 둔다. 그때 단일 노드에서 넘어간다. 볼퍼팅어 활공(나무에서 뛰어 미끄러짐)이 첫 대상.
+4. 몸 구조가 아예 다른 종은 ① Tripo(위 표).
+
+### 암컷 뿔 작게(Q342) {#female-antler}
+
+- **암컷 몸 = 뿔 절반으로 구운 같은 뼈대 메시**(`art/tools/blender_morph_shrink.py`): 재칼로프 뿔은 뼈가 따로 없이 머리 · 귀 뼈(Head_1 · Head_2 · bone_6 · bone_8)에 섞여 묶여 있다(Tripo 자동 리깅 — 뿔 끝이 귀 뼈를 따름). 그래서 마스크 = **그 뼈들 가중치 + 밝은 연두 텍스처**, 뿔 줄기(밑동 3 cm)에 이어진 정점만(귀 안 잎맥 빼기 — UV 이음에서 갈라진 같은 자리 정점도 이웃). 좌우 뿔마다 밑동 쪽으로 **0.5 배**(0 까지는 안 줄임).
+- **게임**: 종 정의 `RigBody.FemaleMesh` — 암컷은 이 몸. 두 스켈레톤을 서로 「호환 스켈레톤」으로 묶어 **수컷 애님을 같이 쓴다**(`import_creature_rig.py` `GRIM_RIG_SHARE_SKELETON`). 콘솔 `Grim.Creature.MeshSexOverride 1 · 2` 로 같은 개체를 수 · 암 겉모습으로 본다(그림 확인용).
+- **런타임 모프 타깃은 버렸다**: 처음엔 셰이프 키 → 모프 타깃(`SetMorphTarget`)으로 했으나, 게임 안에서 작은 뿔이 검게 · 큰 뿔 자국이 하늘에 남았다 — 깊이 · 속도 패스가 모프 전 모양으로 그린다(암컷으로 나타나게 해도 같음). 메시 하나를 더 두는 쪽이 확실하다(텍스처가 따로 한 벌 — 7 MB, 다음에 수컷 MI 를 같이 쓰게 줄일 것).
+
+<a :href="withBase('/art/creatures-3d/q342-antler-ingame.jpg')" target="_blank"><img src="/art/creatures-3d/q342-antler-ingame.jpg" alt="재칼로프 수컷 몸 · 암컷 몸(뿔 절반) — 게임 안"></a>
+
+<a :href="withBase('/art/creatures-3d/q342-antler-blender.jpg')" target="_blank"><img src="/art/creatures-3d/q342-antler-blender.jpg" alt="재칼로프 뿔 원래 · 절반 — 앞 · 옆(블렌더)"></a>
+
+### 고친 것 {#q340-fixes}
+
+- **가져오기 둘째 판이 엉뚱한 메시를 고침**: 한 `Rig` 폴더에 메시가 여럿(걷기 · 세트 · 암컷)이 되자 둘째 판이 첫 메시(옛 걷기)를 잡아, 게임이 쓰는 검은 개 세트가 가져오기 기본 재질 · LOD 하나로 남았다 → GLB 이름 하위 폴더만 보게 고치고 다시 돌림(옛 걷기 메시 MI 이름도 되돌림).
+- 뿔 마스크가 텍스처 색만이면 뿔 끝이 빠져 줄일 때 찢어졌다 → 귀 뼈까지 + 밝기 + 줄기에 이어진 것만.
+
 ## 리깅 · 애니메이션 길 {#rigging}
 
 조사(2026-11-30):
@@ -762,6 +836,12 @@ python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <�
 # 리깅 가져오기는 두 번: ① $env:GRIM_RIG_GLB · GRIM_RIG_DEST · GRIM_RIG_SPECIES 로 import_creature_rig.py ② $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더(LOD · MI_<종>_Rig)
 # Rigify 종 리타깃: $env:GRIM_RT_TARGET="FoxfireFox" 로 Scripts\Creatures\retarget_creature_anim.py
 # 게임 안 리깅 몸 · 개체 색 전후 촬영 → docs/public/art/creatures-3d/rig-*.jpg
+# 공용 동작(Q340) · 암컷 몸(Q342)
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb art/creatures/black-dog/rig/SK_BlackDog_set.glb --rig tripo
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- art/creatures/foxfire-fox/rig/SK_FoxfireFox_rigify.glb art/creatures/foxfire-fox/rig/SK_FoxfireFox_set.glb --rig rigify
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- art/creatures/jackalope/rig/SK_Jackalope_hop.glb art/creatures/jackalope/rig/SK_Jackalope_set.glb --rig tripo --actions idle,death
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_morph_shrink.py -- art/creatures/jackalope/rig/SK_Jackalope_set.glb art/creatures/jackalope/rig/SK_Jackalope_setF.glb --scale 0.5 --bones Head_1,Head_2,bone_6,bone_8
+#   가져오기: GRIM_RIG_MI=MI_<종>_Set(세트), 암컷 몸은 GRIM_RIG_MI=MI_Jackalope_SetF · 둘째 판에 GRIM_RIG_SHARE_SKELETON=<수컷 스켈레톤>
 # Q307 견줌: 고면에 뼈대 옮기기(B) · 렌더 측정(A · B · B0 · C × 1 · 10 · 30)
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rig_transfer.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb art/creatures/black-dog/SM_BlackDog.glb art/creatures/black-dog/q307/SK_BlackDog_high.glb
 #   가져오기: GRIM_RIG_MI=MI_BlackDog_Q307High · GRIM_RIG_NANITE=1 · GRIM_RIG_PUFF=0 (C 는 MI_BlackDog_Q307Tripo)

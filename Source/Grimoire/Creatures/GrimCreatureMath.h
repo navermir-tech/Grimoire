@@ -77,6 +77,9 @@ namespace GrimCreatureMath
 	/** 리깅 몸 걷기 재생 속도(Q253) — 멈춤(IdleSpeed 아래)이면 0, 아니면 속도 ÷ (WalkAnimSpeed × 크기)를 [MinRate, MaxRate] 로 */
 	GRIMOIRE_API float CalcWalkPlayRate(float Speed, float WalkAnimSpeed, float SizeScale, float IdleSpeed, float MinRate, float MaxRate);
 
+	/** 리깅 몸 걸음(Q340) — 0 멈춤 · 1 걷기 · 2 달리기(달리기 애님이 있고 RunMinSpeed 이상) */
+	GRIMOIRE_API int32 CalcRigGait(float Speed, float IdleSpeed, float RunMinSpeed, bool bHasRunAnim);
+
 	/** 성별에 맞는 팔레트(덮어쓰기가 비면 기본) */
 	GRIMOIRE_API const TArray<FLinearColor>& GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex);
 

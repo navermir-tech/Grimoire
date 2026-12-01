@@ -5,6 +5,7 @@
 #    정적 스위치 UseSexPuff 를 켜고(성별 부위 정점 마스크 — Q254) MI_<종>_Rig 로 이름을 바꾼다.
 #   $env:GRIM_RIG_GLB="C:\...\SK_BlackDog_walk.glb"; $env:GRIM_RIG_DEST="BlackDog/Rig"; $env:GRIM_RIG_SPECIES="BlackDog"
 #   (그다음 $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더 — LOD · 재질)
+#   암컷 몸(Q342): GRIM_RIG_SHARE_SKELETON=<수컷 스켈레톤 경로> — 둘째 판에서 두 스켈레톤을 호환으로 묶고 제 애님을 지움(수컷 애님을 같이 씀)
 #   견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
 #   나나이트에서 WPO 는 느린 프로그래머블 래스터로 간다)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
@@ -39,7 +40,10 @@ if not SKIP_IMPORT:
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     paths = list(task.get_editor_property("imported_object_paths"))
 else:
-    paths = list(eal.list_assets(dest, recursive=True))
+    # 한 Rig 폴더에 메시가 여럿(걷기 · 세트 · 암컷)이면 첫 것을 잡아 엉뚱한 메시를 고쳤다(12-01) — GLB 이름과 같은 하위 폴더만
+    stem = os.path.splitext(os.path.basename(os.environ.get("GRIM_RIG_GLB", "")))[0]
+    sub = f"{dest}/{stem}" if stem and eal.does_directory_exist(f"{dest}/{stem}") else dest
+    paths = list(eal.list_assets(sub, recursive=True))
 mesh = None
 for p in paths:
     a = unreal.load_asset(p)
@@ -55,6 +59,24 @@ for p in paths:
 if mesh and not SKIP_IMPORT:
     log("가져옴 — LOD · 재질은 GRIM_RIG_SKIP_IMPORT=1 로 한 번 더")
     mesh = None
+# 같은 뼈대 몸(암컷 몸 — Q342): 메시의 스켈레톤은 파이썬에서 못 바꾼다(읽기 전용) → 두 스켈레톤을 서로 「호환 스켈레톤」으로 묶어
+# 수컷 애님을 암컷 몸에서 그대로 돌린다. 가져오기가 만든 암컷 애님은 지운다(같은 동작이 둘이 되지 않게)
+SHARE = os.environ.get("GRIM_RIG_SHARE_SKELETON", "")
+if mesh and SKIP_IMPORT and SHARE:
+    male = eal.load_asset(SHARE)
+    own = mesh.get_editor_property("skeleton")
+    for a_, b_ in ((own, male), (male, own)):
+        lst = list(a_.get_editor_property("compatible_skeletons"))
+        if not any(x.get_path_name() == b_.get_path_name() for x in lst if x):
+            lst.append(b_)
+        a_.set_editor_property("compatible_skeletons", lst)
+        eal.save_loaded_asset(a_, False)
+    mesh_dir = mesh.get_path_name().split("/SkeletalMeshes/")[0]
+    gone = [p.split(".")[0] for p in eal.list_assets(mesh_dir, recursive=True) if isinstance(eal.load_asset(p), unreal.AnimSequence)]
+    for p in gone:
+        eal.delete_asset(p)
+    log(f"호환 스켈레톤 {own.get_name()} ↔ {male.get_name()} · 지운 애님 {len(gone)}")
+
 if mesh and NANITE:
     ns = mesh.get_editor_property("nanite_settings")
     ns.set_editor_property("enabled", True)
@@ -69,7 +91,8 @@ elif mesh:
 
 if mesh and species:
     texs = {}
-    for p in eal.list_assets(dest, recursive=True):
+    mesh_dir = mesh.get_path_name().split("/SkeletalMeshes/")[0]
+    for p in eal.list_assets(mesh_dir, recursive=True):
         a = eal.load_asset(p)
         if isinstance(a, unreal.Texture2D):
             n = a.get_name().lower()  # Interchange 이름: <파일>_basecolor · _normal · _rm
