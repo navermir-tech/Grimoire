@@ -1,5 +1,5 @@
 ﻿# 마탑 근처 사과나무 2인 확인(Q282 — docs/qa/meadow.md QA-MDW-074): L_OpenBeta 에 리슨 서버 + 클라이언트(-nullrhi)로 들어가
-# 맵에 놓인 D33 사과나무(attach_apple_trees.py 가 바꾼 반응 소품 — 그 자리 N1, PropId D33_AppleTree)를 호스트가 10 m 밖에서 바람으로 친다.
+# 맵에 놓인 D33 사과나무(attach_apple_trees.py 가 바꾼 반응 소품 여덟 — 기본은 N1 이 든 D33_AppleTree, -PropId 로 종류를 바꿈)를 호스트가 10 m 밖에서 바람으로 친다(그 종류 모두).
 # 사과가 땅에 떨어지고(공격 채집) · 친 호스트가 10초 먼저(클라이언트는 나무 곁에 있어도 그동안 못 줍는다) · 그 뒤 클라이언트가 저절로 줍고 ·
 # 게임 3일 뒤 열매가 다시 달리고 · 안 주운 것은 게임 하루 뒤 양쪽에서 사라지는지 본다. 시간표는 두 플레이어가 모인 때부터(Grim.Taming.AfterJoin).
 #
@@ -12,6 +12,9 @@
 #   27  서버: 호스트 앞 20 m 에 사과 하나(아무도 안 줍는다) → 29 게임 하루 뒤 사라짐 검사 → 31 클라이언트 마지막 덤프에 사과 · 나무 픽업 0
 param(
 	[int]$Port = 17797,
+	# 칠 나무 종류(표 행) — D33_AppleTree(N1 · F2 · SF1) · D33_AppleTree2(S1 · F1 · SF2) · D33_AppleTree3(N2 · F3). 맵 순서로 첫째 나무
+	[string]$PropId = "D33_AppleTree",
+	[int]$Nth = 0,
 	[int]$RunSeconds = 110,
 	[string]$Map = "/Game/Grimoire/Maps/L_OpenBeta"
 )
@@ -34,13 +37,13 @@ function Join-Schedule([string[]]$Items) {
 }
 
 $ServerCmds = (Join-Schedule @(
-	"3 Grim.Meadow Go D33_AppleTree 0 1000 Host",
-	"4 Grim.Meadow Go D33_AppleTree 0 120 Client",
+	"3 Grim.Meadow Go $PropId $Nth 1000 Host",
+	"4 Grim.Meadow Go $PropId $Nth 120 Client",
 	"5 Grim.Meadow Dump",
-	"6 Grim.Meadow Hit Element.Wind 0.6 0 D33_AppleTree",
+	"6 Grim.Meadow Hit Element.Wind 0.6 0 $PropId",
 	"8 Grim.Items.Dump",
-	"18 Grim.Meadow Go D33_AppleTree 0 -120 Client",
-	"20 Grim.Meadow Go D33_AppleTree 0 250 Client",
+	"18 Grim.Meadow Go $PropId $Nth -120 Client",
+	"20 Grim.Meadow Go $PropId $Nth 250 Client",
 	"24 Grim.Meadow Respawn 3.01",
 	"25 Grim.Meadow Dump",
 	"27 Grim.Items.SpawnOwned Apple 1 Far Host",
@@ -78,14 +81,14 @@ function Get-LogTime([string]$Line) {
 function Get-Frame([string]$Line) { if ($Line -match '^\[[^\]]*\]\[\s*(\d+)\]') { return $Matches[1] }; return $null }
 
 $Checks = @(
-	@($ServerLog, "Grim.Meadow Hit Element.Wind 0.60 → [1-9]", "서버: 맵의 사과나무(D33_AppleTree)에 바람이 닿았다"),
-	@($ServerLog, "D33_AppleTree.*보상 Apple", "서버: 사과가 땅에 떨어졌다(공격 채집)"),
-	@($ServerLog, "D33_AppleTree.*보상 .*먼저", "서버: 친 호스트가 먼저(우선권 키)"),
-	@($ClientLog, "\[Client\] MeadowDump prop .*D33_AppleTree .*alt=1", "클라이언트: 열매 빠진 나무(복제)"),
+	@($ServerLog, "Grim.Meadow Hit Element.Wind 0.60 → [1-9]", "서버: 맵의 사과나무($PropId)에 바람이 닿았다"),
+	@($ServerLog, "\($PropId\): 보상 Apple", "서버: 사과가 땅에 떨어졌다(공격 채집)"),
+	@($ServerLog, "\($PropId\): 보상 .*먼저", "서버: 친 호스트가 먼저(우선권 키)"),
+	@($ClientLog, "\[Client\] MeadowDump prop .* $PropId .*alt=1", "클라이언트: 열매 빠진 나무(복제)"),
 	@($ClientLog, "\[ItemsDump Client\] pickup .* Apple×", "클라이언트: 땅의 사과가 보인다"),
 	@($ServerLog, "저절로 줍기: .* ← (Apple|Wood)", "서버: 우선권 뒤 클라이언트가 떨어진 것을 저절로 주웠다"),
 	@($ClientLog, "\[ItemsDump Client\].*items=\[.*(Apple|Wood)×", "클라이언트: 가방에 사과 또는 나뭇가지"),
-	@($ServerLog, "D33_AppleTree\): 게임 .* 일 — 다시 났다", "서버: 게임 3일 뒤 열매가 다시(Q153)"),
+	@($ServerLog, "\($PropId\): 게임 .* 일 — 다시 났다", "서버: 게임 3일 뒤 열매가 다시(Q153)"),
 	@($ServerLog, "Apple × \d+\): 게임 .* 일 — 아무도 안 주워 사라졌다", "서버: 안 주운 사과가 게임 하루 뒤 사라졌다(Q284)")
 )
 $Fail = 0
@@ -101,17 +104,18 @@ foreach ($C in $Checks) {
 }
 
 # 우선권 10초: 떨어진 때(보상 로그) → 클라이언트가 처음 주운 때
-$DropLine = Select-String -Path $ServerLog -Pattern "D33_AppleTree.*보상 " | Select-Object -First 1
+$DropLine = Select-String -Path $ServerLog -Pattern "\($PropId\): 보상 " | Select-Object -First 1
 $PickLine = Select-String -Path $ServerLog -Pattern "저절로 줍기: .* ← (Apple|Wood)" | Select-Object -First 1
 $Gap = if ($DropLine -and $PickLine) { ((Get-LogTime $PickLine.Line) - (Get-LogTime $DropLine.Line)).TotalSeconds } else { -1 }
 if ($Gap -ge 9.5) { "PASS  서버: 곁의 클라이언트도 호스트 우선 10초가 지나서야 주웠다($([math]::Round($Gap, 1))초)" } else { "FAIL  서버: 우선권 10초 전에 주웠거나 못 주웠다($Gap 초)"; $Fail++ }
 
 # 다시 나기 복제: 덤프는 처음 상태가 아닌 소품만 적는다 — 클라이언트 마지막 MeadowDump(같은 프레임 줄들)에 D33_AppleTree 줄이 없으면 열매 달린 처음 모습
 $MSum = Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump 합계" | Select-Object -Last 1
-$Spent = if ($MSum) { $Frame = Get-Frame $MSum.Line; @(Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump prop .* D33_AppleTree " | Where-Object { (Get-Frame $_.Line) -eq $Frame }).Count } else { -1 }
-if ($Spent -eq 0 -and (Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump prop .* D33_AppleTree .*alt=1" -Quiet)) { "PASS  클라이언트: 3일 뒤 열매 달린 처음 모습(마지막 덤프에 빈 나무 없음)" } else { "FAIL  클라이언트: 3일 뒤에도 빈 나무($Spent)"; $Fail++ }
+$Spent = if ($MSum) { $Frame = Get-Frame $MSum.Line; @(Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump prop .* $PropId " | Where-Object { (Get-Frame $_.Line) -eq $Frame }).Count } else { -1 }
+if ($Spent -eq 0 -and (Select-String -Path $ClientLog -Pattern "\[Client\] MeadowDump prop .* $PropId .*alt=1" -Quiet)) { "PASS  클라이언트: 3일 뒤 열매 달린 처음 모습(마지막 덤프에 빈 나무 없음)" } else { "FAIL  클라이언트: 3일 뒤에도 빈 나무($Spent)"; $Fail++ }
 # 사라짐 복제: 클라이언트 마지막 덤프(같은 프레임 줄들)에 사과 · 나무 픽업이 없다
 $Sum = Select-String -Path $ClientLog -Pattern "\[ItemsDump Client\] 땅의 픽업 합계" | Select-Object -Last 1
 $Left = if ($Sum) { $Frame = Get-Frame $Sum.Line; @(Select-String -Path $ClientLog -Pattern "\[ItemsDump Client\] pickup .* (Apple|Wood)×" | Where-Object { (Get-Frame $_.Line) -eq $Frame }).Count } else { -1 }
 if ($Left -eq 0) { "PASS  클라이언트: 마지막 덤프에 사과 · 나무 픽업 0(사라짐 복제)" } else { "FAIL  클라이언트: 마지막 덤프의 사과 · 나무 픽업 $Left"; $Fail++ }
+"$PropId $Nth 번째 — 맵의 사과나무 수: " + ((Select-String -Path $ServerLog -Pattern "MeadowDump 합계" | Select-Object -First 1).Line -replace ".*(D33_AppleTree[^)]*).*", '$1')
 "NETCHECK_RESULT fail=$Fail"

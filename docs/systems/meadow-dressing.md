@@ -94,15 +94,20 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 - 안내 글은 없다 — `GetInteractionOffer` 는 도감 줄(`JournalId`)이 있는 소품(책장)만 F 를 띄우고, 사과나무는 마법에만 반응한다(Q281 「안내 없이」).
 - 예전 몸(StyleHex 활엽수 · 블렌더 `SM_Meadow_AppleCluster` · `MI_Meadow_Apple`)은 표에서 빠졌다(에셋은 남음 — `make_apple_assets.py`).
 
-**어디에**(Q282): **마탑 근처 셋** — `L_OpenBeta` 탑 동쪽 앞마당, 튜토리얼 동선 양옆(N1 · N2 · S1). 자리 · 겉은 마법탑 갈래의 `Scripts/Environment/apple_trees.py`(자리 표 `apple_trees.json` — 탑 시야 · 튜토리얼 자리 · 길 7 m · 액터 상자 겹침을 검사, 둘레 4 m 참나무 폴리지를 걷는다)가 정적 액터(몸 · 열매)로 세우고, **`Scripts/Dressing/attach_apple_trees.py` 가 그 자리를 반응 소품으로 바꾼다** — 태그 「GrimAppleTree」 · 「D33Pos」 액터를 이름(`AppleTree_<자리>_Body|Fruit`)으로 묶어, 몸의 자리 · 돌림 · 크기 그대로 `AGrimReactiveProp`(몸 메시 번호 → `D33_AppleTree<n>`, 이름 `AppleTree_<자리>`, 태그에 `D33Prop` 더함)를 놓고 정적 둘을 지운다. 여러 번 돌려도 같다(이미 소품이면 PropId 만 맞춘다). 순서: `apple_trees.py`(다시 돌리면 태그 액터를 모두 걷고 정적으로 다시 세운다) → `attach_apple_trees.py`. 결과 `Saved/AppleTrees/attach.json`.
+**어디에**(Q282): **여덟 그루** — 마탑 근처 셋(`L_OpenBeta` 탑 동쪽 앞마당, 튜토리얼 동선 양옆 — N1 · N2 · S1) + 농가 터 다섯(12-01 — 풍차 농가 F1 ~ F3 · 작은 농가 SF1 · SF2, 좌표는 채집 갈래가 정하고 마법탑 갈래가 세움). 자리 · 겉은 마법탑 갈래의 `Scripts/Environment/apple_trees.py`(자리 표 `apple_trees.json` — 탑 시야 · 튜토리얼 자리 · 길 7 m · 액터 상자 겹침을 검사, 둘레 4 m 참나무 폴리지를 걷는다)가 정적 액터(몸 · 열매)로 세우고, **`Scripts/Dressing/attach_apple_trees.py` 가 그 자리를 반응 소품으로 바꾼다** — 태그 「GrimAppleTree」 · 「D33Pos」 액터를 이름(`AppleTree_<자리>_Body|Fruit`)으로 묶어, 몸의 자리 · 돌림 · 크기 그대로 `AGrimReactiveProp`(몸 메시 번호 → `D33_AppleTree<n>`, 이름 `AppleTree_<자리>`, 태그에 `D33Prop` 더함)를 놓고 정적 둘을 지운다. 여러 번 돌려도 같다(이미 소품이면 PropId 만 맞춘다). 순서: `apple_trees.py`(다시 돌리면 태그 액터를 모두 걷고 정적으로 다시 세운다) → `attach_apple_trees.py`. 결과 `Saved/AppleTrees/attach.json`.
 
 | 자리 | 행 | 자리(탑 원점 cm) · 돌림 · 크기 |
 |---|---|---|
 | N1 | `D33_AppleTree` | (4072, 3344, 4468) · 25° · 1.00 |
 | N2 | `D33_AppleTree3` | (5686, 3551, 4308) · 140° · 0.95 |
 | S1 | `D33_AppleTree2` | (4700, −2400, 4471) · 300° · 1.05 |
+| F1 — 풍차 농가 밀밭 서쪽 가장자리 | `D33_AppleTree2` | (34800, 30500) · 70° · 1.00 |
+| F2 — 풍차 방아 앞 | `D33_AppleTree` | (40200, 44800) · 200° · 0.95 |
+| F3 — 무너진 방앗간 오두막 뒤 | `D33_AppleTree3` | (39106, 53930) · 310° · 1.05(나선 찾기로 4 m 옮김) |
+| SF1 — 작은 농가 터 북서 | `D33_AppleTree` | (20569, 16612) · 15° · 1.00(7.5 m 옮김) |
+| SF2 — 작은 농가 양 우리 동쪽 | `D33_AppleTree2` | (18411, 23775) · 160° · 0.90(3.5 m 옮김) |
 
-- 농가 터 · 떠난 집 둘레(3~5 그루)는 제안만 — 아래 「남은 것」.
+- 자리 좌표는 탑 원점 cm(월드 X = 북, Y = 동 — `openbeta_layout.json` 의 (동, 북) m 를 `build_openbeta.py` 의 `map_to_world` 로 바꾼 값). 농가 자리는 layout 의 작은 농가 평지 · 양 우리 · 밀밭 담 · 방아 평지 · 방앗간 오두막 곁.
 - `meadow_place.py` 는 탑 둘레 260 m 를 비우고 `MeadowDress` 태그 액터만 걷는다 — 사과나무는 그 태그를 쓰지 않는다(다시 돌려도 지워지지 않는다).
 - 맵의 반응 소품이라 원소 사물처럼 처음 휴면(`DORM_Initial`, 성능 규칙 18)으로 시작한다.
 
@@ -162,7 +167,7 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 - 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
 - 2인: `Scripts/Dressing/net_check_meadow.ps1`(리슨 + 클라이언트 — 상태 복제 · 클라이언트 F 채집 · 사람별 책장 · 클라이언트 앞 픽업 저절로 줍기 · 남이 친 열매는 10초 못 줍기 · 아침엔 그대로 · 게임 3일 뒤 재생 · 안 주운 것은 게임 하루 뒤 양쪽에서 사라짐).
 - 사과나무 그림: `Scripts/Dressing/shoot_apple.ps1`(실제 벤투스 시전 → 떨어짐 → 걸어가 줍기 → 3일 뒤 — 콘솔로 스폰한 나무).
-- 맵에 놓인 사과나무 2인: `Scripts/Dressing/net_check_apple.ps1`(`L_OpenBeta` N1 — 호스트 10 m 밖 바람 → 땅에 사과 · 곁의 클라이언트는 10초 못 줍고 그 뒤 저절로 · 3일 뒤 열매 · 안 주운 사과는 게임 하루 뒤 양쪽에서 사라짐).
+- 맵에 놓인 사과나무 2인: `Scripts/Dressing/net_check_apple.ps1 [-PropId <행>] [-Nth <째>]`(`L_OpenBeta` — 그 종류 나무를 모두 바람으로 치고 n 째 곁에 클라이언트, 기본 `D33_AppleTree` 0 째 = N1 · 호스트 10 m 밖 바람 → 땅에 사과 · 곁의 클라이언트는 10초 못 줍고 그 뒤 저절로 · 3일 뒤 열매 · 안 주운 사과는 게임 하루 뒤 양쪽에서 사라짐).
 - QA 항목: [QA — 초원 꾸밈](../qa/meadow).
 
 ## 결과
@@ -171,5 +176,5 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 
 ## 남은 것 · 함정
 
-- 남은 것: 등잔을 켜 두면 검은 개가 피하는 것(D04 의 밤 의미 — 생물 쪽), 2차 묶음(D11 · D12 · D13 · D15 · D17~D19 · D22~D24 · D32)과 장면 S1 · S2 · S5 조립, 나무 · 바위 벌목 · 채광(Q281 — 위 「벌목 · 채광」 설계대로, 마탑 참나무가 `main` 에 들어온 뒤), 사과나무 농가 터 배치(Q282 — 제안: 풍차 농가 3 · 작은 농가 2, 같은 사과 메시, 자리는 `apple_trees.json` 에 더하고 `attach_apple_trees.py` 를 다시 — 맵 담당과 순서를 맞춘다).
+- 남은 것: 등잔을 켜 두면 검은 개가 피하는 것(D04 의 밤 의미 — 생물 쪽), 2차 묶음(D11 · D12 · D13 · D15 · D17~D19 · D22~D24 · D32)과 장면 S1 · S2 · S5 조립, 나무 · 바위 벌목 · 채광(Q281 — 위 「벌목 · 채광」 설계대로, 마탑 참나무가 `main` 에 들어온 뒤), 비탈의 돌집 터 · 다른 떠난 집에도 사과나무를 둘지(지금 여덟 그루).
 - 함정: 팩 풀 · 꽃 메시는 충돌이 없다 — 소품은 보이는 메시에 충돌을 두지 않고 `HitBox`(WorldDynamic, 폰은 겹치기)로 마법 · 비 · 불 번짐을 받는다. 레벨에 놓인 액터는 게임에서 `OnConstruction` 이 다시 돌지 않는다 — 표 값은 `PostInitializeComponents` 에서도 입힌다. `UMaterialEditingLibrary.set_material_instance_*_parameter_value` 가 돌려주는 값은 5.8 에서 믿을 수 없다(늘 False) — 이름이 부모에 있는지로 본다.
