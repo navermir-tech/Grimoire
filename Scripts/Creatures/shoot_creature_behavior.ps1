@@ -26,7 +26,8 @@ Remove-Item $Log -ErrorAction SilentlyContinue
 
 # 플레이어는 확인 맵의 (-15000, -6000) 에서 +X 를 본다(shoot_creature_check.ps1 과 같다)
 $PX = -15000; $PY = -6000
-$Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.PoolSize 3000", "GrimSuperCheat 0")
+# 움직이는 플레이어(혼란 비틀거림)가 번지지 않게 모션 블러를 끈다
+$Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.PoolSize 3000", "r.MotionBlurQuality 0", "GrimSuperCheat 0", "EnableCheats")
 $Shots = @()
 $T = $Start
 
@@ -51,29 +52,38 @@ $Cmds += "Grim.At $T slomo 1"
 $Cmds += "Grim.At $($T + 2) Grim.Creature.Kill 0 Mandrake"
 $T += 4
 
-# 3. 세이렌 — 공중 유영(낮게 옆에서: 땅과 몸 사이 틈)
-$Cmds += "Grim.At $T Grim.Creature.Spawn Siren 1 0 700"
+# 3. 세이렌 — 공중 유영(낮게 옆에서: 땅과 몸 사이 틈). 플레이어를 처음 자리 · +X 로 되돌린 뒤 5 m 앞에(경계 종이라 멀리 두면 노래 반경 10 m 밖으로 물러난다)
+# BugItGo 는 유령(날기) 모드로 바꾼다 — 바로 Walk 로 되돌려 땅에 선다
+$Cmds += "Grim.At $($T - 0.6) BugItGo $PX $PY 120 0 0 0"
+$Cmds += "Grim.At $($T - 0.5) Walk"
+$Cmds += "Grim.At $T Grim.Creature.Spawn Siren 1 0 500"
 $Cmds += "Grim.At $($T + 1) Grim.Cam $($PX + 650) $($PY - 900) 70 0 90 55"
 Add-Shot "behavior-siren-hover" 6
 # 4. 홀림 노래 — 첫 고리
 $Cmds += "Grim.At $T Grim.Creature.Act Sing Siren"
 $Cmds += "Grim.At $($T + 0.1) Grim.Cam $($PX + 450) $($PY - 1500) 700 -28 85 70"
 Add-Shot "behavior-siren-song" 1
-# 5. 노래가 끝나면(노래 시작 + 3초) 10 m 안 플레이어가 혼란 — 앞 오른쪽에서 가까이(몸 숙임 · 머리 위 점)
-$Cmds += "Grim.At $T Grim.Cam $($PX + 300) $($PY - 260) 150 -12 140 50"
-Add-Shot "behavior-siren-confused" 1
+# 5. 노래가 끝나면(노래 시작 + 3초) 10 m 안 플레이어가 혼란 — 비스듬히 위에서(몸 숙임 · 머리 위 점: 비틀거림이 몸을 돌려도 숙임이 보이게).
+#    걸린 뒤 0.8초에 찍는다(Grim.At 시각이 게임 시각과 조금 어긋나 너무 이르면 노래가 아직 안 끝났다)
+$Cmds += "Grim.At $T Grim.Cam $($PX + 360) $($PY - 360) 280 -20 135 45"
+$Cmds += "Grim.At $($T + 0.8) shot"
+$Shots += "behavior-siren-confused"
+$T += 2.45
 $Cmds += "Grim.At $T Grim.Creature.Dump"
 $Cmds += "Grim.At $($T + 2) Grim.Creature.Kill 0 Siren"
 $T += 4
 
 # 6. 거점 방범(Q304) — 플레이어 앞 3 m 에 거점 핵, 6 m 에 세이렌(길들여 기다리기), 23 m 에 검은 개(세이렌에서 17 m — 방범 반경 15 m 밖이지만 거점 반경 안)
+#    혼란 비틀거림이 플레이어 방향을 돌려 두었으니 먼저 처음 자리 · +X 로 되돌린다. 위에서 내려다본다.
+$Cmds += "Grim.At $($T - 0.7) BugItGo $PX $PY 120 0 0 0"
+$Cmds += "Grim.At $($T - 0.6) Walk"
 $Cmds += "Grim.At $T Grim.Items.Give Wood 50"
 $Cmds += "Grim.At $($T + 0.2) Grim.Items.Give Stone 40"
 $Cmds += "Grim.At $($T + 0.5) Grim.Base.Core 300"
 $Cmds += "Grim.At $($T + 1) Grim.Creature.Spawn Siren 1 0 600"
 $Cmds += "Grim.At $($T + 3) Grim.Creature.Act Tame Siren"
 $Cmds += "Grim.At $($T + 4) Grim.Creature.Spawn BlackDog 1 0 2300"
-$Cmds += "Grim.At $($T + 4.2) Grim.Cam $($PX + 1200) $($PY - 2300) 1500 -40 90 75"
+$Cmds += "Grim.At $($T + 4.2) Grim.Cam $($PX + 1300) $($PY - 1700) 2300 -55 90 60"
 Add-Shot "behavior-siren-guard" 6
 $Cmds += "Grim.At $T Grim.Creature.Dump"
 $Cmds += "Grim.At $($T + 1) Grim.Creature.Kill 0 Siren"

@@ -457,6 +457,8 @@
 - **어디에**: `Source/Grimoire/Creatures/GrimCreatureStatusFX.*`(새) · `GrimCreatureEffects.*` · `GrimCreatureBehavior.cpp` · `GrimCreatureAIController.cpp`(`ThinkGuard` · `FindNearestThreatDistance`) · `GrimTamerComponent.*`(`GetRecentAttacker`) · `GrimCreatureMath.*`, 데이터 `make_creature_species.py`(`GRIM_CREATURE_ONLY` 로 두 종만 다시 저장) · `make_creature_sounds.py`(있는 소리는 건너뜀) · ini `Behavior.Confuse*`, 문서 [생물 행동](../spec/creature-behaviors) · [생물 설계 「혼란」](../systems/creatures) · [QA — 생물](../qa/creatures) QA-CRE-060 ~ 063 · [결정 기록](../spec/decisions) Q300 ~ Q312.
 - **함정 — SetByCaller 는 복제되지 않는다**: 처음에 비틀거림 씨드 · 세기를 효과의 SetByCaller 에 실었더니 클라이언트가 0 을 읽었다(`FGameplayEffectSpec` 의 SetByCaller 는 `TMap` — 속성 복제가 안 된다). 길이 · 걸음 배율처럼 서버가 계산해 결과(길이 · 속성)로 복제되는 값만 SetByCaller 에 두고, 클라이언트가 직접 읽어야 하는 씨드는 효과 **레벨**(복제되는 float)에, 세기 · 주기는 공통 ini 로 옮겼다.
 - **함정 — 셸 히어독의 역슬래시**: 이 머신의 Bash 도구는 따옴표 친 히어독 안의 `\\` 도 `\` 로 바꾼다 — 경로 · 정규식이 든 파이썬 패치는 Write 도구로 파일을 만들어 돌린다.
+- **함정 — 촬영**: `BugItGo`(플레이어 자리 · 방향 되돌리기)는 유령(날기) 모드로 바꾼다 — 바로 `Walk`. `Grim.At` 시각은 게임 시각과 조금 어긋나 「노래 시작 + 3.3초」에 찍으면 혼란이 아직 없을 수 있다(0.8초 여유). 경계 종 세이렌은 7 m 밖에 두면 물러나 노래 반경 10 m 를 벗어난다(5 m 에 놓는다). 비틀거림은 몸을 500°/s 로 돌려 찍을 때 방향을 정할 수 없다 — 비스듬히 위에서 찍는다.
+- **확인**(12-01): 빌드 성공. 자동화 235/235(새 `Confuse` · `GuardBase`). 2인 `net_check_behavior.ps1` `NETCHECK_RESULT fail=0`(같은 씨드 · 서버 끝 자리 = 클라이언트 예측 1 cm · 보정 0). 확인 맵 그림 여덟 장(새 [혼란](/qa/behavior-siren-confused.jpg) · [방범](/qa/behavior-siren-guard.jpg)). 새 복제 값이 없어 네트워크 측정은 하지 않았다.
 
 ## 길들이기 2인 점검 흔들림 — 탄 채 시전 표적 (2026-12-01)
 

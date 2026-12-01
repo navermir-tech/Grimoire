@@ -146,7 +146,7 @@
 | `WorkTags` (`Creature.Work.*`) | 둘 다 | `Creature.Work.Handiwork.Farming` / `Creature.Work.Guard` — 생물 메뉴 「일: 손재주(농사)」 · 「일: 방범」(작업 보드는 M5) |
 | `DryCapScale` | 맨드레이크 | 0.34 — 비 오지 않을 때 구역 상한 × 이 값(비 온 뒤 많이) |
 
-공통 수치는 `[/Script/Grimoire.GrimCreatureSettings] Behavior` — 귀 막음 태그 `State.EarsCovered` · 젖음 `State.Wet` · 빛 가장자리 여유 200cm · 비 문턱 0.2 · 비 온 뒤 1200초 · 비 온 뒤 돋음 ×4 · 소리 고리 점 20 · 0.7초 · 소리 넷(비명 · 노래 · 울음 · 혼란 웅웅거림) · 혼란 비틀거림 입력 0.55 · 주기 1.2초 · 혼란 먹먹함 900 Hz · 음량 ×0.75 · 몸 숙임 12° · 흔들림 7° · 머리 위 점 3.
+공통 수치는 `[/Script/Grimoire.GrimCreatureSettings] Behavior` — 귀 막음 태그 `State.EarsCovered` · 젖음 `State.Wet` · 빛 가장자리 여유 200cm · 비 문턱 0.2 · 비 온 뒤 1200초 · 비 온 뒤 돋음 ×4 · 소리 고리 점 20 · 0.7초 · 소리 넷(비명 · 노래 · 울음 · 혼란 웅웅거림) · 혼란 비틀거림 입력 0.55 · 주기 1.2초 · 혼란 먹먹함 900 Hz · 음량 ×0.75 · 몸 숙임 18° · 흔들림 7° · 머리 위 점 3.
 
 ### AI 상태(뒤에 더함 — 번호는 그대로)
 
@@ -173,7 +173,7 @@
 - **서버**: 혼란 GE 스펙에 SetByCaller 로 시간 · 걸음 배율, **효과 레벨에 씨드**(1 ~ 2^20, 서버 난수)를 싣는다 — SetByCaller 는 `TMap` 이라 클라이언트로 복제되지 않는다(처음엔 씨드를 SetByCaller 에 실었다가 클라이언트가 0 을 읽었다). 레벨은 이 효과의 다른 값에 쓰지 않는다. 비틀거림 세기 0.55 · 주기 1.2초는 공통 ini(`Behavior.ConfuseStaggerInput` · `ConfuseStaggerPeriod`). 로그 「소리 GrimCreatureConfuseEffect → <폰> 3.0초 씨드=N」. 시전은 막지 않는다(`CastBlockingTags` 에 없음 — 기절과 다름).
 - **복제**: 플레이어 ASC 는 Mixed — 효과(스펙의 레벨 · 길이 · `StartServerWorldTime`)는 걸린 본인에게, 태그 `Status.Confused` 는 모두에게. **새 복제 값 없음.**
 - **각 기기**(`UGrimCreatureStatusFXSubsystem` 틱): 게임 상태의 플레이어마다 태그를 보고
-  - 걸린 모든 플레이어: 캐릭터 메시를 부모 공간에서 앞으로 12° 숙이고 좌우 ±7° 흔든다 + 머리 위로 청록 점 셋이 돈다 — **임시 머리 감싸기**(애니메이션 몽타주가 생기면 바꾼다). 풀리면 원래 회전으로.
+  - 걸린 모든 플레이어: 캐릭터 메시를 부모 공간에서 앞으로 18° 숙이고 좌우 ±7° 흔든다 + 청록 점 셋이 **머리 뼈(`head`) 위 30 cm** 를 반지름 30 cm 로 돈다(숙이면 같이 내려온다 — 캡슐 꼭대기 기준이면 숙인 머리에서 떨어져 보였고, 반지름이 작으면 큰 모자에 가렸다) — **임시 머리 감싸기**(애니메이션 몽타주가 생기면 바꾼다). 풀리면 원래 회전으로.
   - 걸린 본인(로컬 조종 폰): ① `GetConfusion` — 가장 늦게 끝나는 혼란 효과의 씨드(레벨) · 경과(서버 월드 초 − 효과 시작 시각) → `GrimCreatureMath::CalcStaggerInput(씨드, 경과, 주기)`(크기 0.35~1 의 휘청이는 2D 방향, 같은 씨드 · 같은 초면 어느 기기나 같다) × 세기 0.55 를 `AddMovementInput` — **소유 기기가 더하는 입력**이라 이동 예측이 서버로 보내 같은 결과(서버가 밀지 않으니 보정으로 끊기지 않는다). ② 먹먹함: 런타임 `USoundMix`(Master · 기본 사운드 클래스와 그 아래 모두, 저역 통과 900 Hz · 음량 ×0.75, 들어감 0.25초 · 빠짐 0.6초)를 push, ③ 웅웅거림 `S_Creature_ConfuseHum`(2초 되풀이 합성음 — **임시**)을 2D 로. 풀리면 pop · 멈춤. 로그 「혼란 시작 <폰> 씨드=N」 · 「혼란 끝」.
 - **경고 울음**(야생): `Wary` 이면 6초마다 `Cry()`(울음 수 +1 → 각 기기 울음 소리 · 하늘색 고리), 경고 거리의 0.7 안이면 물러선다.
 - **방범**(길들임, Q304): `ThinkTamed` 앞에서 `ThinkGuard` — 명령이 기다리기 · 풀어놓음(`Roam`)일 때 집(상자 → 집 자리 → 기다린 자리)을 기준으로 **지키는 곳**을 정한다: 집이 거점 안이면(`UGrimBaseSubsystem::FindBaseAt`) 그 거점 영역(`AGrimBaseCore::IsInside` — `BaseRadius`), 아니면 집 둘레 `GuardRadius` 1500cm. 노리는 순서

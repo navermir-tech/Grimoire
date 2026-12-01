@@ -244,7 +244,7 @@ struct GRIMOIRE_API FGrimCreatureBehaviorTuning
 
 	/** 머리 감싸기(임시 — 애니메이션이 생기기 전): 몸 앞으로 숙임 · 좌우 흔들림 각도 · 머리 위 도는 점 수 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", Units = "deg"))
-	float ConfuseBowDegrees = 12.f;
+	float ConfuseBowDegrees = 18.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", Units = "deg"))
 	float ConfuseSwayDegrees = 7.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "8"))

@@ -12,6 +12,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkinnedMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -241,10 +242,13 @@ void UGrimCreatureStatusFXSubsystem::StartFX(APawn* Pawn, FConfusedFX& FX)
 		}
 		FX.Dots.Add(Dot);
 	}
+	UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 혼란 겉모습 시작 %s 점 %d 몸 %s"), GrimCreatureStatusFXLocal::Role(GetWorld()), *Pawn->GetName(), FX.Dots.Num(),
+		FX.Body.IsValid() ? *FX.Body->GetName() : TEXT("-"));
 }
 
 void UGrimCreatureStatusFXSubsystem::StopFX(FConfusedFX& FX)
 {
+	UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 혼란 겉모습 끝 %s"), GrimCreatureStatusFXLocal::Role(GetWorld()), FX.Pawn.IsValid() ? *FX.Pawn->GetName() : TEXT("-"));
 	if (USceneComponent* Body = FX.Body.Get())
 	{
 		Body->SetRelativeRotation(FX.BodyBaseRotation);
@@ -274,14 +278,24 @@ void UGrimCreatureStatusFXSubsystem::TickFX(FConfusedFX& FX, double Now)
 	}
 	const APawn* Pawn = FX.Pawn.Get();
 	const UCapsuleComponent* Capsule = Pawn ? Cast<UCapsuleComponent>(Pawn->GetRootComponent()) : nullptr;
-	const float HeadZ = (Capsule ? Capsule->GetUnscaledCapsuleHalfHeight() : 90.f) + 25.f;
+	// 점은 머리 뼈 위를 돈다(몸을 숙이면 같이 내려온다). 머리 뼈가 없으면 캡슐 꼭대기 위.
+	FVector Center = Pawn ? Pawn->GetActorLocation() + FVector(0.f, 0.f, (Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 90.f) + 12.f) : FVector::ZeroVector;
+	if (const USkinnedMeshComponent* Skinned = Cast<USkinnedMeshComponent>(FX.Body.Get()))
+	{
+		static const FName HeadBone(TEXT("head"));
+		if (Skinned->GetBoneIndex(HeadBone) != INDEX_NONE)
+		{
+			Center = Skinned->GetBoneLocation(HeadBone) + FVector(0.f, 0.f, 30.f);
+		}
+	}
 	const int32 Count = FX.Dots.Num();
 	for (int32 i = 0; i < Count; ++i)
 	{
 		if (UStaticMeshComponent* Dot = FX.Dots[i].Get())
 		{
 			const float Angle = Elapsed * 4.f + UE_TWO_PI * i / FMath::Max(1, Count) + Phase;
-			Dot->SetRelativeLocation(FVector(FMath::Cos(Angle) * 28.f, FMath::Sin(Angle) * 28.f, HeadZ + 4.f * FMath::Sin(Angle * 2.f)));
+			// 머리(모자)보다 넓게 돈다 — 안쪽이면 머리에 가려 보이지 않는다
+			Dot->SetWorldLocation(Center + FVector(FMath::Cos(Angle) * 30.f, FMath::Sin(Angle) * 30.f, 3.f * FMath::Sin(Angle * 2.f)));
 		}
 	}
 }
