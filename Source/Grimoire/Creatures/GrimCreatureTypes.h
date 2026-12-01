@@ -336,7 +336,8 @@ struct GRIMOIRE_API FGrimCreatureBodyPart
 
 /**
  * 리깅 몸(Q253 — docs/art/creature-3d 「게임 안 리깅 몸」). Mesh 가 있으면 BodyParts 를 만들지 않고 이 스켈레탈 메시 하나가 몸이다.
- * 애님은 단일 노드(애님 블루프린트 없음): 움직이면 걷기를 이동 속도에 맞춘 재생 속도로, 멈추면 IdleAnim(없으면 걷기 첫 프레임에 선다).
+ * 애님은 단일 노드(애님 블루프린트 없음): 움직이면 걷기를 이동 속도에 맞춘 재생 속도로, RunMinSpeed 이상이면 달리기(Q340), 멈추면 IdleAnim
+ * (없으면 걷기 첫 프레임에 선다), 죽으면 DeathAnim 을 한 번(없으면 걷기 첫 프레임 + 몸을 옆으로 눕힘).
  */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimCreatureRigBody
@@ -345,6 +346,13 @@ struct GRIMOIRE_API FGrimCreatureRigBody
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
 	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	/**
+	 * 암컷 몸(같은 뼈대 — 스켈레톤을 수컷 것과 호환으로 묶어 같은 애님을 씀. 블렌더 blender_morph_shrink.py 가 성별 부위를 줄여 구운 메시). 예: 재칼로프 암컷 뿔 절반(Q342).
+	 * 런타임 모프 타깃은 깊이 · 속도 패스가 모프 전 모양으로 그려 작은 뿔이 검고 큰 뿔 자국이 남았다(12-01) — 메시를 따로 둔다
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	TSoftObjectPtr<USkeletalMesh> FemaleMesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
 	TSoftObjectPtr<UAnimSequence> WalkAnim;
@@ -367,6 +375,22 @@ struct GRIMOIRE_API FGrimCreatureRigBody
 	/** 이 수평 속도 아래는 멈춘 것으로 본다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "0", Units = "cm/s"))
 	float IdleSpeed = 15.f;
+
+	/** 달리기(Q340 — 블렌더 스크립트 공용 동작). 없으면 걷기를 빨리 돌린다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	TSoftObjectPtr<UAnimSequence> RunAnim;
+
+	/** 달리기 1배속에서 발이 안 미끄러지는 속도(크기 1) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "1", Units = "cm/s"))
+	float RunAnimSpeed = 500.f;
+
+	/** 이 수평 속도부터 달리기 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "0", Units = "cm/s"))
+	float RunMinSpeed = 450.f;
+
+	/** 죽기 — 한 번 재생하고 마지막 프레임에 멈춘다(쓰러져 눕는 동작이 들어 있어 몸을 따로 눕히지 않는다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	TSoftObjectPtr<UAnimSequence> DeathAnim;
 
 	/** 캡슐 가운데 기준 자리(크기 1, cm) — 발은 RefreshPose 가 땅에 붙인다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")

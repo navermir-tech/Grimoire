@@ -119,6 +119,10 @@
   - 자리 검사(로그 · json): 땅, 갓 반지름 + 0.5 m 안 액터 상자, 튜토리얼 자리, 길 7 m, 탑 시야. 겹치면 나선으로 최대 22 m 밀어 빈 자리를 찾는다.
   - 첫 판은 액터 가운데만 봐서 북쪽 나무 갓이 쉼터 지붕을 뚫었다 → 상자 겹침 검사. 갓 70 % 로도 지붕에 닿아 갓 전체로 했다.
   - 몸 · 열매 정적 액터 둘씩, 태그 GrimAppleTree · D33Pos(폴더 `Grimoire/AppleTrees`). 몸은 줄기 캡슐 충돌, 열매는 충돌 없음. 되돌리기 `GRIM_APPLE_REVERT=1`.
+- **농가 터 다섯**(2026-12-01 — 채집 갈래 좌표, Q282 「제안대로」): 풍차 농가 셋(밀밭 서쪽 가장자리 F1 · 풍차 방아 앞 F2 · 무너진 방앗간 오두막 뒤 F3) · 작은 농가 둘(북서 SF1 · 양 우리 동쪽 SF2). 같은 `apple_trees.json` 표에 더했고, 나선 찾기로 0~7.5 m 옮겨졌다.
+  - 탑에서 먼 자리를 위해 액터 상자는 자리마다 60 m 안을 보고, 폴리지 나무 · 덤불 · 큰 바위(StyleHex 등)와 갓이 겹치면(반지름 60 % 씩) 피한다.
+  - 세운 뒤 `attach_apple_trees.py`(채집 갈래)로 여덟 그루 모두 반응 소품 D33_AppleTree*. 다시 돌리는 순서 함정은 [마법탑 실내 「다시 돌리기」](./tower-interior)에 적었다.
+  - 그림 `Saved/Gallery/tower-1201-farmapple/farm-apples.jpg`(커밋 안 함).
 - **게임 동작은 아직 없다**: 메인이 D33 반응 소품(`D33_AppleTree` — 지금 몸은 StyleHex 활엽수)을 이 자리 · 메시로 바꿔 붙인다. 표의 `Mesh` = `SM_GrimApple<n>`, `AccentMesh` = `SM_GrimApple<n>_Fruit`, `AccentMaterial` 은 비움(메시 슬롯 재질 `M_GrimApple`).
 - **확인**: 정문 · 북쪽 근접 · 남쪽 근접 · 길 · 콘셉트 구도 전후 `Saved/Gallery/tower-1201-apple/apple-compare5.jpg`(커밋 안 함). 시야 검사 PASS(29), L_OpenBeta 튜토리얼 18/18.
 

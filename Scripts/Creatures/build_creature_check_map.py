@@ -37,9 +37,10 @@ STATIONS = [
 # 이름 → (폴더, 애님 이름에 든 글, 멈춤 프레임 초 — None 이면 되풀이 재생)
 #  Q307A · B · C = 면 수 견줌(docs 「Q307 견줌」) — 같은 걸음 프레임에 세워 같은 각도로 견준다
 RIGS = {
-    "BlackDog": ("BlackDog/Rig", "walk_Anim", None), "Jackalope": ("Jackalope/Rig", "hophop", None),
-    "FoxfireFox": ("FoxfireFox/Rig", "FoxfireFox_SK_BlackDog_walk", None),
-    "Q307A": ("BlackDog/Rig", "walk_Anim", 0.6), "Q307B": ("BlackDog/Q307High", "_Anim", 0.6), "Q307C": ("BlackDog/Q307Tripo", "_Anim", 0.6),
+    "BlackDog": ("BlackDog/Rig/SK_BlackDog_set", "setrun", None), "Jackalope": ("Jackalope/Rig/SK_Jackalope_set", "sethop", None),
+    "FoxfireFox": ("FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk", None),
+    "FoxfireFoxSet": ("FoxfireFox/Rig/SK_FoxfireFox_set", "setrun", None),  # Rigify 공용 뼈대 공용 동작 세트(Q340)
+    "Q307A": ("BlackDog/Rig/SK_BlackDog_walk", "walk_Anim", 0.6), "Q307B": ("BlackDog/Q307High", "_Anim", 0.6), "Q307C": ("BlackDog/Q307Tripo", "_Anim", 0.6),
 }
 SPACING_Y = 4000.0
 FOV = 50.0

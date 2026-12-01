@@ -62,6 +62,9 @@ powershell -File Scripts\Perf\measure.ps1 -Label meadow-after
 | QA-MDW-073 | R16 | 사람 눈 — 마탑 근처 사과나무(마법탑 세션이 놓은 뒤): 처음 걷는 길에서 보이고, 바람 한 번에 열매가 떨어지고, 줄기에 부딪혀 지나가지 못한다 | ⏸ 사람 — 게임에서 직접 | 안내 글 없이도 「쏘면 떨어진다」를 알아챈다 | ⏸ | — |
 | QA-MDW-074 | — | Q201 블록아웃 꽃밭 빼기 | ② `remove_blockout_flowers.py`(`GRIM_FLOWER_APPLY=1`) · `plot_q201.py` | 블록아웃 꽃밭만 빠지고 돌담 밑 꽃 · D27 띠는 남는다 | ✅ 12-01 — 무리 27(꽃 596, 무리 크기 14~30 = flower_patch 범위) 지움, 돌담 밑 84 · 한두 포기 112 남김. 드로 콜 자리마다 ±8(측정 자리에서 꽃이 거의 컬링 거리 밖) | `docs/public/qa/q201-flowers-map.png` · `Saved/Perf/q201/summary.md` |
 | QA-MDW-075 | — | Q204 나비 3종 · 솜(GPT 그림) | ③ `shoot_meadow.ps1 -Only "D01\|D16" -DistScale 0.5 -Suffix -q204` | 귤빛 · 노랑 · 푸른 나비가 날갯짓, 솜 송이 텍스처 | ✅ 나비 12-01(`meadow-D16-q204-before.jpg` — 세 종이 보이고 접었다 편다) · ⏸ 솜 흩날림은 게임 그림에 못 잡음(솜이 위로 날아 화면 밖 — 텍스처만 확인 `art/meadow/textures/T_Meadow_CottonSeed.png`) | `docs/public/qa/meadow-D16-q204-*.jpg` |
+| QA-MDW-074 | R16 · R13 | 맵에 놓인 마탑 근처 사과나무(N1 — `D33_AppleTree`) 2인: 호스트가 10 m 밖에서 바람(0.6) → 사과가 땅에(공격 채집) · 친 호스트 우선 10초 동안 곁의 클라이언트도 못 줍고 그 뒤 저절로 · 게임 3일 뒤 열매 · 안 주운 사과는 게임 하루 뒤 양쪽에서 사라짐 | ② `Scripts/Dressing/net_check_apple.ps1`(`L_OpenBeta`) | `NETCHECK_RESULT fail=0` | ✅ 12-01 | `Saved/NetCheckApple/*.log` |
+| QA-MDW-075 | — | 사과나무를 바꾼 맵에서 튜토리얼이 그대로(탑 동쪽 앞마당 동선) | ② `Scripts/Tutorial/check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta`(130 초) | 18/18 · PASS | ✅ 12-01 | `Saved/NetCheck/tutorial.log` |
+| QA-MDW-076 | R16 · R13 | 농가 터 다섯을 더한 여덟 그루가 모두 반응한다 — 종류마다 바람에 그 종류 나무가 모두 사과를 떨구고(호스트 우선 10초 · 3일 뒤 열매 · 하루 뒤 사라짐), 튜토리얼 그대로 | ② `net_check_apple.ps1 -PropId` `D33_AppleTree` · `D33_AppleTree2` · `D33_AppleTree3` · `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta` | 세 판 모두 `fail=0`, 보상 낸 나무 3 · 3 · 2, 튜토리얼 18/18 | ✅ 12-01 | `Saved/NetCheckApple/*.log` |
 | QA-MDW-050 | R16 | 실제 마법으로 쏘아 보기(손맛) · F 안내 글 | ⏸ 사람 — 게임에서 벤투스 · 플라미스 · 아쿠엘 · 기본 공격을 소품에 | 소프트 락온이 잡히고 반응이 위 그림대로, F 안내 「줍기 — 곁가지」 · 「줍기 — 낡은 책장」 | ⏸ | — |
 
 ## 결과
@@ -165,6 +168,25 @@ Q151 · Q153 · Q154 확정 반영([초원 꾸밈 구현 — 채집 · 줍기 ·
 - 성능: 측정은 돌리지 않았다 — 더한 것은 서버 5초 타이머 하나(등록된 픽업 수만큼 날짜 비교)와 소품마다 꺼진 상자 컴포넌트 하나(사과나무만 켜짐). 사라짐은 복제 객체를 줄이는 쪽이다(11-30 여유 10 의 대책).
 - 그림: 없음(겉모습이 바뀐 것은 줄기 상자 — 보이지 않는다). 마탑 근처 사과나무가 놓이면 QA-MDW-073 으로 사람 눈.
 - main `24906f7a` 를 합친 뒤 다시(12-01): 빌드 통과 · 자동화 전체 `Grimoire` **237/237** · 2인 **21/21**(우선권 10.2초).
+
+### 마탑 근처 사과나무 연결 (2026-12-01, main `6600d68d` 위)
+
+마법탑 갈래가 세운 사과나무 셋(정적 몸 · 열매)을 `attach_apple_trees.py` 로 반응 소품 D33 셋으로 바꿨다([구현 — 사과나무](../systems/meadow-dressing#사과나무-d33-—-공격-채집-예)).
+
+- 맵 파일: `L_OpenBeta` 외부 액터 — 정적 6 개 지움(N1 · N2 · S1 의 몸 · 열매) · 반응 소품 3 개 새로(`AppleTree_N1` · `_N2` · `_S1`). 다른 맵 액터는 안 바뀜(커밋에서 확인).
+- 표: `D33_AppleTree` 몸 · 열매를 `SM_GrimApple1` · `_Fruit` 로, 변형 `D33_AppleTree2` · `D33_AppleTree3` 더함. 맞는 상자 · 줄기 상자는 메시 경계 · 줄기 캡슐을 에디터에서 재어 정했다.
+- 자동화 전체 `Grimoire` **244/244**(main 의 새 시험 포함, `Dressing.AppleTree` · `.Tables` 그대로 통과).
+- 2인(`net_check_apple.ps1`, QA-MDW-074) **12/12**: 호스트 바람 → 「보상 Apple … 먼저」 · 클라이언트 덤프에 빈 나무(alt=1) · 땅의 사과 셋 → 곁의 클라이언트가 떨어진 뒤 **10.2초**에 처음 저절로 줍기 · 가방에 사과/나뭇가지 → `Respawn 3.01` 에 「다시 났다」 · 클라이언트 마지막 덤프에 빈 나무 없음 → `ExpireNow 1.01` 에 남은 사과 넷 「사라졌다」 · 클라이언트 마지막 덤프에 사과 · 나무 픽업 0. 첫 실행의 1 실패는 판정 쪽(덤프는 처음 상태로 돌아간 소품을 적지 않는다 — 「마지막 덤프에 그 나무 줄이 없음」으로 고침).
+- 튜토리얼 `L_OpenBeta`(130 초, QA-MDW-075) **18/18 PASS**.
+
+### 농가 터 사과나무 다섯 (2026-12-01, main `64642675` 위)
+
+채집 갈래가 좌표를 정하고(풍차 농가 F1 ~ F3 · 작은 농가 SF1 · SF2) 마법탑 갈래가 `apple_trees.py` 로 세운 뒤 `attach_apple_trees.py` 로 반응 소품이 됐다(맵의 사과나무 여덟 — `D33_AppleTree` 셋 · `D33_AppleTree2` 셋 · `D33_AppleTree3` 둘).
+
+- 2인(`net_check_apple.ps1`, QA-MDW-076) 종류별 세 판 **12/12 · 12/12 · 12/12** — 바람이 그 종류 나무 모두에 닿아 보상을 낸 나무 3 · 3 · 2(여덟 모두), 곁의 클라이언트는 10.0 ~ 10.2 초 뒤에야 저절로 줍기, 3일 뒤 열매 · 하루 뒤 사라짐 복제. `D33_AppleTree2` 첫 판은 다른 워크트리의 빌드(UBT)가 도는 중이라 게임이 시작에서 멈춰 전부 실패 — 빌드가 끝난 뒤 다시 12/12(알려진 함정).
+- 농가 쪽 한 그루 곁 확인: `-PropId D33_AppleTree2`(0 째)의 클라이언트 자리가 **SF2(작은 농가 양 우리 동쪽, (18411, 23775))** — 서버 로그 「Grim.Meadow Go D33_AppleTree2 0 → V(X=18410.74, Y=23774.93)」, 그 판 12/12(우선권 10.0 초 뒤 줍기 · 3일 뒤 열매 · 하루 뒤 사라짐).
+- 튜토리얼 `L_OpenBeta`(130 초) **18/18 PASS**.
+- 스크립트는 `-PropId` · `-Nth` 를 받게 했다(기본 `D33_AppleTree` 0 째 — 전과 같음).
 
 ### 탑 시범 브랜치와 합친 뒤 (2026-11-18)
 

@@ -326,7 +326,8 @@ void AGrimCreature::BuildBodyParts()
 	if (bRigBody)
 	{
 		const FGrimCreatureRigBody& Rig = Species->RigBody;
-		for (const FSoftObjectPath& Path : { Rig.Mesh.ToSoftObjectPath(), Rig.WalkAnim.ToSoftObjectPath(), Rig.IdleAnim.ToSoftObjectPath() })
+		for (const FSoftObjectPath& Path : { Rig.Mesh.ToSoftObjectPath(), Rig.FemaleMesh.ToSoftObjectPath(), Rig.WalkAnim.ToSoftObjectPath(),
+			Rig.IdleAnim.ToSoftObjectPath(), Rig.RunAnim.ToSoftObjectPath(), Rig.DeathAnim.ToSoftObjectPath() })
 		{
 			if (Path.IsValid() && !Path.ResolveObject())
 			{
@@ -440,7 +441,7 @@ void AGrimCreature::BuildBodyParts()
 void AGrimCreature::BuildRigBody()
 {
 	const FGrimCreatureRigBody& Rig = Species->RigBody;
-	USkeletalMesh* RigMesh = Rig.Mesh.Get();
+	USkeletalMesh* RigMesh = GetRigMeshForLook();
 	if (!RigMesh)
 	{
 		UE_LOG(LogGrimCreatures, Warning, TEXT("[%s] 리깅 몸을 못 실음 %s"), *GetName(), *Rig.Mesh.ToString());
@@ -471,10 +472,8 @@ namespace GrimCreatureLocal
 {
 	// 전후 비교(QA-CRE — docs/art/creature-3d 「개체 색 · 성별」): 0 이면 진짜 메시 몸이 종 그대로(개체 색 · 성별 부풀림 없음).
 	// 바꾸면 그 프로세스의 모든 생물에 다시 넣어 같은 개체를 전후로 찍을 수 있다.
-	static TAutoConsoleVariable<int32> CVarMeshVariation(TEXT("Grim.Creature.MeshVariation"), 1,
-		TEXT("진짜 메시 몸 개체 색 · 성별 부풀림(Q254) 1 켬 / 0 끔(전후 비교)"),
-		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*)
-		{
+	void RefreshAllMeshVariation()
+	{
 			if (!GEngine)
 			{
 				return;
@@ -489,11 +488,49 @@ namespace GrimCreatureLocal
 					}
 				}
 			}
-		}));
+	}
+
+	static TAutoConsoleVariable<int32> CVarMeshVariation(TEXT("Grim.Creature.MeshVariation"), 1,
+		TEXT("진짜 메시 몸 개체 색 · 성별 부풀림 · 암컷 몸(Q254 · Q342) 1 켬 / 0 끔(전후 비교)"),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { RefreshAllMeshVariation(); }));
+
+	// 그림 확인용: 같은 개체를 수컷 · 암컷 겉모습으로(성별 부풀림 · 암컷 몸만 — 개체 기록 · 게임 규칙은 그대로). 0 개체 그대로 · 1 수 · 2 암
+	static TAutoConsoleVariable<int32> CVarMeshSexOverride(TEXT("Grim.Creature.MeshSexOverride"), 0,
+		TEXT("진짜 메시 몸 성별 겉모습만 바꿔 보기(Q342 전후) 0 그대로 · 1 수컷 · 2 암컷"),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { RefreshAllMeshVariation(); }));
+}
+
+bool AGrimCreature::IsMaleLook() const
+{
+	const int32 SexOverride = GrimCreatureLocal::CVarMeshSexOverride.GetValueOnGameThread();
+	return SexOverride == 1 || (SexOverride != 2 && Instance.Sex == EGrimCreatureSex::Male);
+}
+
+USkeletalMesh* AGrimCreature::GetRigMeshForLook() const
+{
+	if (!Species)
+	{
+		return nullptr;
+	}
+	const FGrimCreatureRigBody& Rig = Species->RigBody;
+	const bool bOn = GrimCreatureLocal::CVarMeshVariation.GetValueOnGameThread() != 0;
+	USkeletalMesh* Female = Rig.FemaleMesh.Get();
+	return (bOn && Female && !IsMaleLook()) ? Female : Rig.Mesh.Get();
 }
 
 void AGrimCreature::RefreshMeshVariation()
 {
+	// 겉모습 성별이 바뀌면(콘솔) 리깅 몸 메시를 바꾸고 애님을 다시 건다
+	if (RigBodyMesh)
+	{
+		USkeletalMesh* Want = GetRigMeshForLook();
+		if (Want && RigBodyMesh->GetSkeletalMeshAsset() != Want)
+		{
+			RigBodyMesh->SetSkeletalMeshAsset(Want);
+			RigAnimMode = -1;
+			TickRigAnimation();
+		}
+	}
 	// 진짜 메시 부위(CustomMesh)는 색 MID 가 없다(BodyPartMaterials 의 같은 자리가 nullptr) — 기본 도형 부위는 건너뛴다
 	for (int32 i = 0; i < BodyPartMeshes.Num(); ++i)
 	{
@@ -511,7 +548,9 @@ void AGrimCreature::ApplyMeshVariation(UPrimitiveComponent* BodyMesh) const
 	{
 		return;
 	}
-	if (GrimCreatureLocal::CVarMeshVariation.GetValueOnGameThread() == 0)
+	const bool bOn = GrimCreatureLocal::CVarMeshVariation.GetValueOnGameThread() != 0;
+	const bool bMale = IsMaleLook();
+	if (!bOn)
 	{
 		BodyMesh->SetCustomPrimitiveDataVector3(0, FVector::ZeroVector);
 		BodyMesh->SetCustomPrimitiveDataFloat(3, 0.f);
@@ -544,7 +583,7 @@ void AGrimCreature::ApplyMeshVariation(UPrimitiveComponent* BodyMesh) const
 	{
 		HueShift = GrimCreatureMath::CalcMeshHueShift(Color, Reference);
 	}
-	const float Puff = (Instance.Sex == EGrimCreatureSex::Male ? Variation.MaleSexPuff : Variation.FemaleSexPuff) * FMath::Max(0.1f, Instance.SizeScale);
+	const float Puff = (bMale ? Variation.MaleSexPuff : Variation.FemaleSexPuff) * FMath::Max(0.1f, Instance.SizeScale);
 	BodyMesh->SetCustomPrimitiveDataVector3(0, TintDelta);
 	BodyMesh->SetCustomPrimitiveDataFloat(3, HueShift);
 	BodyMesh->SetCustomPrimitiveDataFloat(4, Puff);
@@ -576,18 +615,29 @@ void AGrimCreature::TickRigAnimation()
 	const FGrimCreatureRigBody& Rig = Species->RigBody;
 	UAnimSequence* Walk = Rig.WalkAnim.Get();
 	UAnimSequence* Idle = Rig.IdleAnim.Get();
-	const bool bStill = Death.bDead || AIState == EGrimCreatureAIState::Sleep || AIState == EGrimCreatureAIState::Buried;
-	const float Rate = bStill ? 0.f : GrimCreatureMath::CalcWalkPlayRate(GetVelocity().Size2D(), Rig.WalkAnimSpeed,
-		Instance.IsValid() ? Instance.SizeScale : 1.f, Rig.IdleSpeed, Rig.MinPlayRate, Rig.MaxPlayRate);
-	const int8 Mode = Rate > 0.f ? 1 : 0;
+	UAnimSequence* Run = Rig.RunAnim.Get();
+	UAnimSequence* DeathClip = Rig.DeathAnim.Get();
+	const float Size = Instance.IsValid() ? Instance.SizeScale : 1.f;
+	const float Speed = GetVelocity().Size2D();
+	const bool bStill = AIState == EGrimCreatureAIState::Sleep || AIState == EGrimCreatureAIState::Buried;
+	// 3 죽음 · 2 달리기 · 1 걷기 · 0 멈춤(Q340)
+	const int8 Mode = Death.bDead ? 3 : (bStill ? 0 : static_cast<int8>(GrimCreatureMath::CalcRigGait(Speed, Rig.IdleSpeed, Rig.RunMinSpeed, Run != nullptr)));
 	if (Mode != RigAnimMode)
 	{
 		RigAnimMode = Mode;
-		if (Mode == 1 && Walk)
+		if (Mode == 3 && DeathClip)
+		{
+			RigBodyMesh->PlayAnimation(DeathClip, false);  // 끝 프레임에 멈춘다
+		}
+		else if (Mode == 2)
+		{
+			RigBodyMesh->PlayAnimation(Run, true);
+		}
+		else if (Mode == 1 && Walk)
 		{
 			RigBodyMesh->PlayAnimation(Walk, true);
 		}
-		else if (Idle && !Death.bDead)
+		else if (Idle && Mode != 3)
 		{
 			RigBodyMesh->PlayAnimation(Idle, true);
 		}
@@ -601,7 +651,11 @@ void AGrimCreature::TickRigAnimation()
 	}
 	if (Mode == 1)
 	{
-		RigBodyMesh->SetPlayRate(Rate);
+		RigBodyMesh->SetPlayRate(GrimCreatureMath::CalcWalkPlayRate(Speed, Rig.WalkAnimSpeed, Size, Rig.IdleSpeed, Rig.MinPlayRate, Rig.MaxPlayRate));
+	}
+	else if (Mode == 2)
+	{
+		RigBodyMesh->SetPlayRate(GrimCreatureMath::CalcWalkPlayRate(Speed, Rig.RunAnimSpeed, Size, 0.f, Rig.MinPlayRate, Rig.MaxPlayRate));
 	}
 }
 
@@ -641,7 +695,9 @@ void AGrimCreature::RefreshPose()
 	const bool bMeshBody = RigBodyMesh || (Species && Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); }));
 	TickRigAnimation();
 	BodyRoot->SetRelativeLocation(FVector::ZeroVector);
-	if (Death.bDead)
+	// 리깅 몸에 죽기 애님(Q340 — 쓰러져 눕는 동작)이 있으면 몸을 따로 눕히거나 내리지 않는다
+	const bool bDeathClip = RigBodyMesh && Species && !Species->RigBody.DeathAnim.IsNull();
+	if (Death.bDead && !bDeathClip)
 	{
 		// 옆으로 눕는다.
 		BodyRoot->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
@@ -672,7 +728,7 @@ void AGrimCreature::RefreshPose()
 				Ground -= Move->CurrentFloor.FloorDist;
 			}
 			// 누운 몸: 경계 상자가 실제 옆구리보다 넓어 상자 바닥을 땅에 붙이면 뜬다 — 상자 높이의 일부만큼 더 내린다(설정 DeadMeshSinkRatio)
-			const float Sink = Death.bDead ? (Box.Max.Z - Box.Min.Z) * UGrimCreatureSettings::Get()->DeadMeshSinkRatio : 0.f;
+			const float Sink = (Death.bDead && !bDeathClip) ? (Box.Max.Z - Box.Min.Z) * UGrimCreatureSettings::Get()->DeadMeshSinkRatio : 0.f;
 			BodyRoot->AddWorldOffset(FVector(0.f, 0.f, Ground - Box.Min.Z - Sink));
 		}
 	}

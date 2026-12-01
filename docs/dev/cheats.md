@@ -194,7 +194,7 @@
 | `Grim.Meadow RespawnDays <일>` | (서버) 자원 재생 게임 일수(Q153 — 기본 3, ini `ResourceRespawnGameDays`). 이번 실행만 · 이미 적힌 재생 시각은 그대로 |
 | `Grim.Meadow Respawn [더할 일]` | (서버) 「지금 게임 일 + 더할 일」로 재생 검사 — 예: `Grim.Meadow Respawn 3.01` 이면 지금 거둔 자원이 다시 난다 |
 | `Grim.Meadow Interact` | F 와 같다(가장 가까운 소품 · 채집점 — 클라이언트면 서버 RPC) |
-| `Grim.Meadow Go <PropId\|Cell> [번째] [거리 cm]` | (서버) 그 소품 · 셀 첫 점을 바라보는 자리로 순간 이동(스크린숏) |
+| `Grim.Meadow Go <PropId\|Cell> [번째] [거리 cm] [Host\|Client\|All]` | (서버) 그 소품 · 셀 첫 점을 바라보는 자리로 순간 이동(스크린숏). 다섯째 인자로 클라이언트만 · 모두(2인 점검 — 12-01 `Client` 더함) |
 | `Grim.Meadow Reload` | 표 셋 다시 읽기(놓인 소품에 다시 입힌다) |
 | `Grim.Journal` | 내 도감(임시 목록) |
 

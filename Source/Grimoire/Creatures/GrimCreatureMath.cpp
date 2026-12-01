@@ -92,6 +92,15 @@ float GrimCreatureMath::CalcWalkPlayRate(float Speed, float WalkAnimSpeed, float
 	return FMath::Clamp(Speed / Stride, Lo, FMath::Max(Lo, MaxRate));
 }
 
+int32 GrimCreatureMath::CalcRigGait(float Speed, float IdleSpeed, float RunMinSpeed, bool bHasRunAnim)
+{
+	if (Speed < FMath::Max(0.f, IdleSpeed))
+	{
+		return 0;
+	}
+	return (bHasRunAnim && Speed >= FMath::Max(IdleSpeed, RunMinSpeed)) ? 2 : 1;
+}
+
 const TArray<FLinearColor>& GrimCreatureMath::GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex)
 {
 	if (Sex == EGrimCreatureSex::Male && !Region.MalePalette.IsEmpty())

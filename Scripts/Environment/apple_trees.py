@@ -101,7 +101,7 @@ for a in actors:
         o, e = a.get_actor_bounds(False)
     except Exception:  # noqa: BLE001
         continue
-    if e.x <= 1 or e.y <= 1 or max(e.x, e.y) > 5000 or math.hypot(o.x, o.y) > 20000:
+    if e.x <= 1 or e.y <= 1 or max(e.x, e.y) > 5000 or all(math.hypot(o.x - s_[1], o.y - s_[2]) > 6000 for s_ in SPOTS):   # 자리마다 60 m 안(농가 터처럼 탑에서 먼 자리도)
         continue
     boxes.append((a.get_actor_label(), o, e))
 
@@ -115,6 +115,31 @@ def overlaps(x, y, r):
         if math.hypot(dx, dy) < r:
             out.append(lab)
     return out
+
+
+# 폴리지 나무 · 큰 바위(농가 터 — StyleHex 나무 · 바위 폴리지가 그대로인 곳). 자리마다 40 m 안, 반지름 50 cm 넘는 것만(꽃 · 풀 · 자갈 빼고)
+fol = []
+for a in actors:
+    if a.get_class().get_name() != "InstancedFoliageActor":
+        continue
+    for c in a.get_components_by_class(unreal.InstancedStaticMeshComponent):
+        m = c.get_editor_property("static_mesh")
+        if m is None or "SM_GrimOak_" in m.get_name() or not any(k in m.get_name() for k in ("Tree", "Rock", "Boulder", "Stump", "Bush", "Stone_Large", "Cliff")):
+            continue
+        b = m.get_bounding_box()
+        r0 = max(b.max.x - b.min.x, b.max.y - b.min.y) * 0.5
+        for i in range(c.get_instance_count()):
+            t = c.get_instance_transform(i, True)
+            p_ = t.translation
+            if any(math.hypot(p_.x - s_[1], p_.y - s_[2]) < 4000 for s_ in SPOTS):
+                r = r0 * t.scale3d.x
+                if r > 50:
+                    fol.append((m.get_name(), p_.x, p_.y, r))
+
+
+def fol_hits(x, y, crown):
+    """갓(반지름의 60 %)과 폴리지 나무 · 바위(반지름의 60 %)가 겹치면 그 이름들 — 갓 끝끼리 조금 닿는 것은 숲처럼 괜찮다"""
+    return [n for n, fx, fy, r in fol if math.hypot(x - fx, y - fy) < crown * 0.6 + r * 0.6]
 
 
 def path_dist(x, y):
@@ -168,14 +193,14 @@ for name, x0, y0, yaw, scale, n in SPOTS:
         rr = 200.0 * math.sqrt(k)
         cx, cy = x0 + math.cos(ang) * rr, y0 + math.sin(ang) * rr
         cz = ground(cx, cy)
-        if cz is None or overlaps(cx, cy, crown + 50) or path_dist(cx, cy) < 700 + crown * 0.5 or blocks_view(cx, cy, h):
+        if cz is None or overlaps(cx, cy, crown + 50) or fol_hits(cx, cy, crown) or path_dist(cx, cy) < 700 + crown * 0.5 or blocks_view(cx, cy, h):
             continue
         if any(lab in markers and math.hypot(cx - markers[lab].x, cy - markers[lab].y) < rad for lab, rad in KEEP.items()):
             continue
         x, y, z = cx, cy, cz
         break
     if x is None:
-        log(f"경고: {name} 빈 자리 없음 ({x0}, {y0}) — 표를 고친다. 표 자리 땅 {ground(x0, y0)} · 겹친 상자 {overlaps(x0, y0, crown + 50)[:6]} · 길 {path_dist(x0, y0) / 100:.0f} m · 시야 {blocks_view(x0, y0, h)}")
+        log(f"경고: {name} 빈 자리 없음 ({x0}, {y0}) — 표를 고친다. 표 자리 땅 {ground(x0, y0)} · 겹친 상자 {overlaps(x0, y0, crown + 50)[:6]} · 폴리지 {sorted(set(fol_hits(x0, y0, crown)))[:4]} · 길 {path_dist(x0, y0) / 100:.0f} m · 시야 {blocks_view(x0, y0, h)}")
         continue
     view = blocks_view(x, y, h)
     near = [lab for lab, rad in KEEP.items() if lab in markers and math.hypot(x - markers[lab].x, y - markers[lab].y) < rad]

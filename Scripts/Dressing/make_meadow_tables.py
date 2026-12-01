@@ -14,6 +14,7 @@ SHF = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Forest_Sample"
 SHR = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Rocks_and_Stones"
 D = "/Game/Grimoire/Dressing"
 EPR = "/Game/EnchantedPotionRoom/Meshes/Props"
+TREES = "/Game/Grimoire/Environment/Trees"
 
 
 def a(p):
@@ -84,11 +85,25 @@ PROPS = [
         Note="떠 있는 돌멩이(D29): 땅 위 30~80 cm 에서 천천히 돈다(WPO — 틱 없음). 충격(기본 공격)에 튕겼다 돌아온다. 부유석 언덕에 가까울수록 많다",
         DisplayName="떠 있는 돌", Mesh=a(f"{SHR}/Meshes/SM_Stone_Small_1"), MeshMaterial=a(f"{D}/Materials/M_Meadow_FloatStone"), MeshScale=v(0.3, 0.3, 0.28),
         HitExtent=v(16, 16, 16), HitOffset=v(0, 0, 0), Materials="(Material.Floating)", KickState="State.Struck", KickHeight=70, KickSeconds=1.2)),
+    # 사과나무(D33) 셋 — 몸 · 열매는 마법탑 갈래의 참나무 생성기 사과 종(SM_GrimApple<n> · _Fruit, 같은 원점 — Scripts/Environment/apple_trees.py).
+    # 맞는 상자 = 몸 경계의 가로 80 % · 땅부터 꼭대기(갓이 한쪽으로 치우쳐 가운데를 옮김), 줄기 상자 = 몸의 줄기 캡슐(반지름 18) + 4 cm. 2026-12-01 에 잰 값
     ("D33_AppleTree", dict(
-        Note="사과나무(D33): 바람 마법 · 기본 공격으로 치면 사과 2~3 · 나뭇가지(나무) 1~2 가 나무 둘레 3 m 바닥에 흩어진다(공격 채집 — Q151). 가까이 가면 저절로 줍는다. 열매가 빠진 나무는 게임 3일 뒤 다시 열린다(Q153). 맞는 상자는 갓까지 크게(멀리서 쏜 마법이 닿게) 폰은 지나가고, 줄기만 작은 상자로 막는다(Q282)",
-        DisplayName="사과나무", Mesh=a(f"{SHF}/Meshes/Trees/SM_Tree_Broadleaf_2"), MeshScale=v(0.6, 0.6, 0.6), CullDistance=20000,
-        HitExtent=v(240, 240, 325), HitOffset=v(0, 0, 385), BlockExtent=v(28, 28, 110), BlockOffset=v(0, 0, 110), Materials="(Material.FruitTree)", AltState="State.Spent",
-        AccentMesh=a(f"{D}/Meshes/SM_Meadow_AppleCluster"), AccentMaterial=a(f"{D}/Materials/MI_Meadow_Apple"), AccentShow="Default",
+        Note="사과나무(D33): 바람 마법 · 기본 공격으로 치면 사과 2~3 · 나뭇가지(나무) 1~2 가 나무 둘레 3 m 바닥에 흩어진다(공격 채집 — Q151). 가까이 가면 저절로 줍는다. 열매가 빠진 나무는 게임 3일 뒤 다시 열린다(Q153). 맞는 상자는 갓까지 크게(멀리서 쏜 마법이 닿게) 폰은 지나가고, 줄기만 작은 상자로 막는다(Q282). 몸 · 열매 = 참나무 생성기 사과 1",
+        DisplayName="사과나무", Mesh=a(f"{TREES}/SM_GrimApple1/StaticMeshes/SM_GrimApple1"), CullDistance=20000,
+        HitExtent=v(316, 383, 420), HitOffset=v(-58, -38, 420), BlockExtent=v(22, 22, 82), BlockOffset=v(0, 0, 74), Materials="(Material.FruitTree)", AltState="State.Spent",
+        AccentMesh=a(f"{TREES}/SM_GrimApple1_Fruit/StaticMeshes/SM_GrimApple1_Fruit"), AccentShow="Default",
+        RewardState="State.Spent", BonusRewards="Apple:2-3|Wood:1-2", RewardOffset=v(0, 0, 250), RewardScatter=300, ResetRule="Respawn")),
+    ("D33_AppleTree2", dict(
+        Note="사과나무(D33) 변형 2 — 참나무 생성기 사과 2(낮고 넓은 갓). 반응 · 보상 · 다시 나기는 D33_AppleTree 와 같다",
+        DisplayName="사과나무", Mesh=a(f"{TREES}/SM_GrimApple2/StaticMeshes/SM_GrimApple2"), CullDistance=20000,
+        HitExtent=v(289, 351, 329), HitOffset=v(-135, -61, 329), BlockExtent=v(22, 22, 70), BlockOffset=v(0, 0, 61), Materials="(Material.FruitTree)", AltState="State.Spent",
+        AccentMesh=a(f"{TREES}/SM_GrimApple2_Fruit/StaticMeshes/SM_GrimApple2_Fruit"), AccentShow="Default",
+        RewardState="State.Spent", BonusRewards="Apple:2-3|Wood:1-2", RewardOffset=v(0, 0, 250), RewardScatter=300, ResetRule="Respawn")),
+    ("D33_AppleTree3", dict(
+        Note="사과나무(D33) 변형 3 — 참나무 생성기 사과 3(키 큰 갓). 반응 · 보상 · 다시 나기는 D33_AppleTree 와 같다",
+        DisplayName="사과나무", Mesh=a(f"{TREES}/SM_GrimApple3/StaticMeshes/SM_GrimApple3"), CullDistance=20000,
+        HitExtent=v(304, 436, 417), HitOffset=v(88, -105, 417), BlockExtent=v(22, 22, 91), BlockOffset=v(0, 0, 83), Materials="(Material.FruitTree)", AltState="State.Spent",
+        AccentMesh=a(f"{TREES}/SM_GrimApple3_Fruit/StaticMeshes/SM_GrimApple3_Fruit"), AccentShow="Default",
         RewardState="State.Spent", BonusRewards="Apple:2-3|Wood:1-2", RewardOffset=v(0, 0, 250), RewardScatter=300, ResetRule="Respawn")),
 ]
 

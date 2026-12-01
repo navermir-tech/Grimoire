@@ -1,3 +1,5 @@
+#include "Engine/SkeletalMesh.h"
+#include "Animation/Skeleton.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -328,6 +330,12 @@ bool FGrimCreatureMeshLookTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("큰 개체는 보폭이 길어 느리게"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(150.f, 150.f, 1.5f, 15.f, 0.6f, 2.5f), 1.f / 1.5f));
 	TestTrue(TEXT("천천히 걸어도 하한"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(30.f, 150.f, 1.f, 15.f, 0.6f, 2.5f), 0.6f));
 	TestTrue(TEXT("달려도 상한"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(800.f, 150.f, 1.f, 15.f, 0.6f, 2.5f), 2.5f));
+
+	// 걸음 고르기(Q340): 멈춤 · 걷기 · 달리기 — 달리기 애님이 없으면 빨라도 걷기
+	TestEqual(TEXT("멈춤"), GrimCreatureMath::CalcRigGait(5.f, 15.f, 450.f, true), 0);
+	TestEqual(TEXT("걷기"), GrimCreatureMath::CalcRigGait(300.f, 15.f, 450.f, true), 1);
+	TestEqual(TEXT("달리기"), GrimCreatureMath::CalcRigGait(800.f, 15.f, 450.f, true), 2);
+	TestEqual(TEXT("달리기 애님 없으면 걷기"), GrimCreatureMath::CalcRigGait(800.f, 15.f, 450.f, false), 1);
 	return true;
 }
 
@@ -512,6 +520,22 @@ bool FGrimCreatureSpeciesAssetsTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("검은 개 걷기 1배속 속도 > 0"), BlackDog->RigBody.WalkAnimSpeed > 0.f);
 		TestTrue(TEXT("검은 개 털 색조 곱 = 털 영역"), BlackDog->ColorRegions.IsValidIndex(BlackDog->MeshVariation.BodyTintRegion));
 		TestTrue(TEXT("검은 개 수컷 목털이 더 부푼다"), BlackDog->MeshVariation.MaleSexPuff > BlackDog->MeshVariation.FemaleSexPuff);
+		// 공용 동작(Q340): 달리기 · 죽기 실림, 달리기 속도가 걷기보다 빠르다
+		TestNotNull(TEXT("검은 개 달리기 애님"), BlackDog->RigBody.RunAnim.LoadSynchronous());
+		TestNotNull(TEXT("검은 개 죽기 애님"), BlackDog->RigBody.DeathAnim.LoadSynchronous());
+		TestTrue(TEXT("검은 개 달리기 1배속 속도 > 걷기"), BlackDog->RigBody.RunAnimSpeed > BlackDog->RigBody.WalkAnimSpeed);
+		// 재칼로프 암컷 뿔 절반(Q342) — 암컷 몸이 수컷 몸과 같은 뼈대(같은 애님)를 쓰고, 경계가 더 낮다(뿔이 작아)
+		const USkeletalMesh* JackMale = Jackalope->RigBody.Mesh.LoadSynchronous();
+		const USkeletalMesh* JackFemale = Jackalope->RigBody.FemaleMesh.LoadSynchronous();
+		if (TestNotNull(TEXT("재칼로프 암컷 몸(Q342)"), JackFemale) && TestNotNull(TEXT("재칼로프 수컷 몸"), JackMale))
+		{
+			const USkeleton* FemaleSkeleton = JackFemale->GetSkeleton();
+			const USkeleton* MaleSkeleton = JackMale->GetSkeleton();
+			const bool bShared = FemaleSkeleton == MaleSkeleton || (FemaleSkeleton && FemaleSkeleton->GetCompatibleSkeletons().ContainsByPredicate(
+				[MaleSkeleton](const TSoftObjectPtr<USkeleton>& Other) { return Other.Get() == MaleSkeleton; }));
+			TestTrue(TEXT("암컷 몸은 수컷 애님을 같이 쓴다(같은 · 호환 스켈레톤)"), bShared);
+			TestTrue(TEXT("암컷 몸 키가 더 낮다(뿔 절반)"), JackFemale->GetImportedBounds().GetBox().Max.Z < JackMale->GetImportedBounds().GetBox().Max.Z - 1.f);
+		}
 	}
 	else
 	{

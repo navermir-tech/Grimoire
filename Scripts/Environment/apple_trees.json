@@ -23,6 +23,46 @@
    300,
    1.05,
    "Apple2"
+  ],
+  [
+   "F1",
+   34800,
+   30500,
+   70,
+   1.0,
+   "Apple2"
+  ],
+  [
+   "F2",
+   40200,
+   44800,
+   200,
+   0.95,
+   "Apple1"
+  ],
+  [
+   "F3",
+   39500,
+   54000,
+   310,
+   1.05,
+   "Apple3"
+  ],
+  [
+   "SF1",
+   21000,
+   16000,
+   15,
+   1.0,
+   "Apple1"
+  ],
+  [
+   "SF2",
+   18200,
+   23500,
+   160,
+   0.9,
+   "Apple2"
   ]
  ],
  "placed": [
@@ -66,6 +106,76 @@
    "blocks_view": null,
    "tut_marker_overlap": [],
    "path_cm": 3764,
+   "actors_within_3m": []
+  },
+  {
+   "name": "F1",
+   "variant": "Apple2",
+   "x": 34800,
+   "y": 30500,
+   "z": 4107.1,
+   "yaw": 70,
+   "scale": 1.0,
+   "height_m": 6.21,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 8408,
+   "actors_within_3m": []
+  },
+  {
+   "name": "F2",
+   "variant": "Apple1",
+   "x": 40200,
+   "y": 44800,
+   "z": 5302.4,
+   "yaw": 200,
+   "scale": 0.95,
+   "height_m": 7.64,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 9213,
+   "actors_within_3m": []
+  },
+  {
+   "name": "F3",
+   "variant": "Apple3",
+   "x": 39106,
+   "y": 53930,
+   "z": 2907.3,
+   "yaw": 310,
+   "scale": 1.05,
+   "height_m": 8.05,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 3242,
+   "actors_within_3m": []
+  },
+  {
+   "name": "SF1",
+   "variant": "Apple1",
+   "x": 20569,
+   "y": 16612,
+   "z": 4126.6,
+   "yaw": 15,
+   "scale": 1.0,
+   "height_m": 8.04,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 13252,
+   "actors_within_3m": []
+  },
+  {
+   "name": "SF2",
+   "variant": "Apple2",
+   "x": 18411,
+   "y": 23775,
+   "z": 5424.3,
+   "yaw": 160,
+   "scale": 0.9,
+   "height_m": 5.59,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 18996,
    "actors_within_3m": []
   }
  ]

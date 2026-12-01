@@ -1,6 +1,6 @@
 """리깅 GLB 의 제자리 걷기에서 「발이 미끄러지지 않는 이동 속도」를 잰다 — 종 정의 RigBody.WalkAnimSpeed(Q253).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_walk_speed.py -- <리깅.glb> [발뼈 접미 _Limb_3]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_walk_speed.py -- <리깅.glb> [발뼈 접미 _Limb_3] [동작 이름 — 여럿이면(run 등)]
 
 발 뼈(이름 끝이 접미와 같은 것)마다 프레임별 월드 위치를 보고, 땅에 닿은 프레임(가장 낮은 높이 + 2 cm 안)에서 발이 몸 앞뒤 축으로
 뒤로 미는 속도의 가운데 값을 낸다. 제자리 걷기에서 땅에 닿은 발이 뒤로 가는 속도 = 몸이 앞으로 가야 하는 속도.
@@ -18,6 +18,11 @@ bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
 arm = next(o for o in scene.objects if o.type == "ARMATURE")
 action = arm.animation_data.action if arm.animation_data else bpy.data.actions[0]
+if len(argv) > 2:  # 동작 고르기(걷기 · run …) — NLA 트랙은 지워 그 동작만
+    action = next(a for a in bpy.data.actions if a.name == argv[2] or a.name.endswith(argv[2]))
+    arm.animation_data.action = action
+    for tr in list(arm.animation_data.nla_tracks):
+        arm.animation_data.nla_tracks.remove(tr)
 f0, f1 = int(action.frame_range[0]), int(action.frame_range[1])
 fps = scene.render.fps / scene.render.fps_base
 feet = [b for b in arm.pose.bones if b.name.endswith(SUFFIX)]
