@@ -6,7 +6,7 @@
 #   $env:GRIM_RIG_GLB="C:\...\SK_BlackDog_walk.glb"; $env:GRIM_RIG_DEST="BlackDog/Rig"; $env:GRIM_RIG_SPECIES="BlackDog"
 #   (그다음 $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더 — LOD · 재질)
 #   암컷 몸(Q342): GRIM_RIG_SHARE_SKELETON=<수컷 스켈레톤 경로> — 둘째 판에서 두 스켈레톤을 호환으로 묶고 제 애님을 지움(수컷 애님을 같이 씀)
-#   견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
+#   GRIM_RIG_SPECIES_MI=1: 슬롯 MI = MI_<종> 의 자식(덮어쓴 값 없음 — 같은 GLB · 같은 UV, 리깅 품질 몸). 견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
 #   나나이트에서 WPO 는 느린 프로그래머블 래스터로 간다)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
 import os
@@ -89,7 +89,43 @@ elif mesh:
     verts = [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]
     log(f"LOD 다시 만듦 {ok} — 정점 {verts}")
 
-if mesh and species:
+# GRIM_RIG_SPECIES_MI=1(리깅 품질 4 판 — 메인 2026-12-02): 리깅 GLB 가 생물 3D 의 SM_<종>.glb 에서 와 UV 가 같으면 MI_<종>(마법 층 포함)을 그대로 쓴다.
+# 슬롯을 MI_<종> 으로 바꾸는 것은 파이썬에서 저장되지 않아(다시 열면 빈 슬롯 — 12-01, 12-02 다시 봄) 슬롯의 가져오기 MI 를 MI_<종> 의 자식으로 바꾸고
+# 덮어쓴 값을 모두 지워(텍스처 · 마법 층 값 · 스위치 모두 MI_<종> 것을 물려받음) MI_<종>_Set 으로 이름을 바꾼다. 가져오기 텍스처(Tripo 원본 색)는
+# 아무도 안 가리키면 지운다 — 예전 Set MI 는 그 원본 텍스처를 써서 생물 3D 가 고친 색(T_<종>_BC)과 달랐다
+USE_SPECIES_MI = os.environ.get("GRIM_RIG_SPECIES_MI") == "1"
+if mesh and species and USE_SPECIES_MI:
+    base_mi = eal.load_asset(f"{ROOT}/{species}/MI_{species}")
+    mi_path = f"{ROOT}/{species}/MI_{species}_Set"
+    slot_mi = next((m.get_editor_property("material_interface") for m in mesh.get_editor_property("materials")
+                    if isinstance(m.get_editor_property("material_interface"), unreal.MaterialInstanceConstant)), None)
+    if slot_mi is None:
+        raise RuntimeError(f"슬롯에 MI 가 없음: {[m.get_editor_property('material_interface') for m in mesh.get_editor_property('materials')]}")
+    mel.set_material_instance_parent(slot_mi, base_mi)
+    mel.clear_all_material_instance_parameters(slot_mi)
+    mel.update_material_instance(slot_mi)
+    eal.save_loaded_asset(slot_mi, False)
+    old_path = slot_mi.get_path_name().split(".")[0]
+    if old_path != mi_path:
+        if eal.does_asset_exist(mi_path):
+            eal.delete_asset(mi_path)
+        if not eal.rename_asset(old_path, mi_path):
+            raise RuntimeError(f"이름 바꾸기 실패 {old_path} → {mi_path}")
+    eal.save_loaded_asset(mesh, False)
+    mesh_dir = mesh.get_path_name().split("/SkeletalMeshes/")[0]
+    gone = []
+    for sub_dir in ("Materials", "Textures"):
+        d = f"{mesh_dir}/{sub_dir}"
+        if not eal.does_directory_exist(d):
+            continue
+        for p in eal.list_assets(d, recursive=True):
+            pp = p.split(".")[0]
+            if not eal.find_package_referencers_for_asset(pp, False):
+                eal.delete_asset(pp)
+                gone.append(pp.split("/")[-1])
+    mats = mesh.get_editor_property("materials")
+    log(f"재질 {mi_path} = MI_{species} 자식(덮어쓴 값 없음) · 슬롯 {[m.get_editor_property('material_interface').get_name() if m.get_editor_property('material_interface') else None for m in mats]} · 지운 가져오기 {gone}")
+if mesh and species and not USE_SPECIES_MI:
     texs = {}
     mesh_dir = mesh.get_path_name().split("/SkeletalMeshes/")[0]
     for p in eal.list_assets(mesh_dir, recursive=True):

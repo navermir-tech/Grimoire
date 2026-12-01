@@ -13,6 +13,7 @@ $Busy = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '
 if ($Busy.Count) { Write-Output "[import_rig_bodies] 성능 측정이 돈다 — 멈춤"; exit 2 }
 
 $C = "/Game/Grimoire/Creatures"
+# SpeciesMI = 1: 리깅 GLB 가 생물 3D 의 SM_<종>.glb 에서 와 UV 가 같다 → 슬롯 MI_<종>_Set = MI_<종>(마법 층 포함)의 자식 · 덮어쓴 값 없음(메인 2026-12-02 — 슬롯 바꾸기는 파이썬에서 저장 안 됨)
 $Bodies = @(
 	@{ Name = "BlackDog"; Glb = "art\creatures\black-dog\rig\SK_BlackDog_set.glb"; Dest = "BlackDog/Rig"; Species = "BlackDog"; MI = "MI_BlackDog_Set" },
 	@{ Name = "Jackalope"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_set.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_Set" },
@@ -21,12 +22,20 @@ $Bodies = @(
 	@{ Name = "FoxRigify"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_rigify.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Rig" },
 	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
 	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
-	@{ Name = "Peryton"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; MI = "MI_Peryton_Set"; Puff = "0" },
+	@{ Name = "Peryton"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },
 	# 남은 16종 네발(생물 3D 2026-12-02 — rigging-guide #new-species) — 성별 정점 마스크 없음, 종 데이터 아직 없음. 라이쥬 꼬리 슬롯은 rig_extra_slots.py
 	@{ Name = "Baku"; Glb = "art\creatures\baku\rig\SK_Baku_set.glb"; Dest = "Baku/Rig"; Species = "Baku"; MI = "MI_Baku_Set"; Puff = "0" },
 	@{ Name = "DryadStag"; Glb = "art\creatures\dryad-stag\rig\SK_DryadStag_set.glb"; Dest = "DryadStag/Rig"; Species = "DryadStag"; MI = "MI_DryadStag_Set"; Puff = "0" },
 	@{ Name = "KudaFox"; Glb = "art\creatures\kuda-fox\rig\SK_KudaFox_set.glb"; Dest = "KudaFox/Rig"; Species = "KudaFox"; MI = "MI_KudaFox_Set"; Puff = "0" },
-	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; MI = "MI_Raiju_Set"; Puff = "0" }
+	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; MI = "MI_Raiju_Set"; Puff = "0" },
+	# 리깅 품질 4 판 — 천둥새 · 할시온(새, 종 데이터 없음) · 카르키노스(게) — RigBody 에 걸지 않음
+	@{ Name = "Thunderbird"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Halcyon"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Karkinos"; Glb = "art\creatures\karkinos\rig\SK_Karkinos_set.glb"; Dest = "Karkinos/Rig"; Species = "Karkinos"; Puff = "0"; SpeciesMI = "1" },
+	# 다리 없는 몸 셋(blender_rig_body.py) — 유리 겉껍질(SM_LouCarcolhShell · SM_StormJellyBell)은 shell · bell 뼈 소켓에 붙인다(종 BP 몫)
+	@{ Name = "Siren"; Glb = "art\creatures\siren\rig\SK_Siren_set.glb"; Dest = "Siren/Rig"; Species = "Siren"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "LouCarcolh"; Glb = "art\creatures\lou-carcolh\rig\SK_LouCarcolh_set.glb"; Dest = "LouCarcolh/Rig"; Species = "LouCarcolh"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "StormJelly"; Glb = "art\creatures\storm-jelly\rig\SK_StormJelly_set.glb"; Dest = "StormJelly/Rig"; Species = "StormJelly"; Puff = "0"; SpeciesMI = "1" }
 )
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
@@ -41,9 +50,10 @@ if ($Clean) {
 foreach ($B in $Bodies) {
 	if ($Only -and -not ($Only.Split(",") -contains $B.Name)) { continue }
 	Write-Output "[import_rig_bodies] $($B.Name)"
-	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF", "GRIM_RIG_SPECIES_MI") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 	$env:GRIM_RIG_GLB = Join-Path $Root $B.Glb; $env:GRIM_RIG_DEST = $B.Dest; $env:GRIM_RIG_SPECIES = $B.Species; $env:GRIM_RIG_MI = $B.MI
 	if ($B.Puff) { $env:GRIM_RIG_PUFF = $B.Puff }
+	if ($B.SpeciesMI) { $env:GRIM_RIG_SPECIES_MI = "1" }  # 슬롯 MI = MI_<종> 의 자식(같은 SM_<종>.glb · 같은 UV — 리깅 품질 몸)
 	Invoke-Py "import_creature_rig.py"
 	$env:GRIM_RIG_SKIP_IMPORT = "1"
 	if ($B.Share) { $env:GRIM_RIG_SHARE_SKELETON = $B.Share }
