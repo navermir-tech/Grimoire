@@ -46,7 +46,7 @@
 - `Content/Grimoire/Data/BuildPieces.csv`: `Category(Core · Foundation · Wall · Door · Roof · Stair · Pillar · Station) · Material(Wood · Stone · None) · Cost("Wood:4|Stone:1") · MaxHealth · RepairItem · Extent · Color · StationClass(시설이면 스폰할 클래스) · bFlammable`.
 - `Content/Grimoire/Data/Crops.csv`: `SeedItem · HarvestItem · HarvestCount · SeedReturn · GrowSeconds · Stages · DryGrowthScale · NightGrowthScale · MaxColdGrade · MaxHeatGrade · MoistureSeconds · AshBonus · Color`.
 - `Content/Grimoire/Data/Equipment.csv`: `Slot(Wand · Head · Body · Cloak · Hands · Feet · Ring · Necklace) · MaxDurability · RepairItem · WearPerUse · ColdResist · HeatResist`.
-- `Items.csv` 에 재료(`Wood` · `Stone`) · 씨앗(`GrainSeed` · `ManagrassSeed`) · 수확물(`Managrass`, 곡물은 기존 `Grain`) · 장비(`Wand_Basic` 기본 완드(Q71 — 시작 장비 · 마법탑 10 솔) · `Wand_Oak` · `FurHood` · `HideRobe`) · `Skillbook_Repair` 행, 종류에 `Equipment` · `Seed` 를 더한다. `Recipes.csv` 에 작업대 레시피 3개.
+- `Items.csv` 에 재료(`Wood` · `Stone`) · 씨앗(`GrainSeed` · `ManagrassSeed`) · 수확물(`Managrass`, 곡물은 기존 `Grain`) · 장비(`Wand_Basic` 기본 완드(Q71 — 시작 장비 · 마법탑 10 솔) · `Wand_Oak` · `FurHood` · `HideRobe`) · `Skillbook_Restituo` 행, 종류에 `Equipment` · `Seed` 를 더한다. `Recipes.csv` 에 작업대 레시피 3개.
 - 「레스티투오」 마법 `DA_Spell_Repair`(무속성 2서클 볼트, 마나 15 — Q121 로 1서클 「수리」에서 바뀜) — `Scripts/Base/make_repair_spell.py`(헤드리스). 노말 스킬 책 `Skillbook_Restituo_Maxima`(`Skill:RestituoMaxima`).
 
 ## 격자 · 지지 (Q33)

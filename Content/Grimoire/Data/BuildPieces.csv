@@ -18,3 +18,4 @@ StorageChest,"저장고","24칸 상자. F 로 열어 가방과 옮긴다. 거점
 Workbench,"작업대","장비 · 도구를 만든다. 「수리」 마법을 걸면 닳은 장비를 고친다.",Station,Wood,"Wood:10|Stone:2",150,Wood,"(X=80,Y=40,Z=45)","(R=0.55,G=0.38,B=0.2,A=1.0)",/Script/Grimoire.GrimWorkbench,33
 CropPlot,"밭","2 m × 2 m 두둑. 씨앗을 심고 비 · 물 마법으로 적신다.",Station,None,"Wood:2|Stone:2",80,Wood,"(X=100,Y=100,Z=10)","(R=0.25,G=0.16,B=0.08,A=1.0)",/Script/Grimoire.GrimFarmPlot,34
 CreatureBox,"생물 상자","길들인 생물을 맡기는 상자(60칸 · 모두 함께). F 로 관리 — 옮기기 · 풀어놓기 · 거두기. 부서지면 생물은 다른 상자나 주인의 보관함으로 간다.",Station,Wood,"Wood:10|Stone:4",200,Wood,"(X=60,Y=45,Z=35)","(R=0.36,G=0.22,B=0.12,A=1.0)",/Script/Grimoire.GrimBaseCreatureBox,35
+SleepingBag,"침낭","눕기 F. 솜씨앗을 채운 현장용 잠자리 — 침대처럼 밤을 건너뛰고 부활 지점이 된다. 침대보다 싸고 약하다.",Station,Wood,"WindCotton:8|JackalopeFur:1",50,WindCotton,"(X=90,Y=40,Z=10)","(R=0.55,G=0.6,B=0.4,A=1.0)",/Script/Grimoire.GrimBaseBed,36

@@ -2,6 +2,8 @@
 
 #include "World/GrimZoneSettings.h"
 #include "Save/GrimSaveSubsystem.h"
+#include "Progression/GrimLevelComponent.h"
+#include "Progression/GrimProgressionTags.h"
 #include "UI/GrimZoneBannerWidget.h"
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
@@ -86,6 +88,15 @@ void UGrimZoneDiscoveryComponent::ServerPoll(const FGrimZoneDatabase& Database, 
 	{
 		UE_LOG(LogGrimZone, Log, TEXT("[Server] %s 가 %s 에 들어섬(%s)"), *GetNameSafe(PlayerState), *Entry.Zone.ToString(), Entry.bFirstVisit ? TEXT("처음") : TEXT("다시"));
 		Client_ZoneEntered(Entry.Zone, Entry.bFirstVisit);
+		// 큰 구역 첫 진입 경험치(Q195) — 소구역은 배너 · 지도만. 「처음」은 레벨 컴포넌트의 발견 기록이 한 번만 준다(세이브).
+		const FGrimZoneDef* Zone = Entry.bFirstVisit ? Database.Find(Entry.Zone) : nullptr;
+		if (Zone && Zone->Tier == EGrimZoneTier::Region)
+		{
+			if (UGrimLevelComponent* Level = PlayerState->FindComponentByClass<UGrimLevelComponent>())
+			{
+				Level->AwardDiscovery(GrimProgressionTags::XPSource_ZoneDiscovery, Entry.Zone);
+			}
+		}
 	}
 }
 

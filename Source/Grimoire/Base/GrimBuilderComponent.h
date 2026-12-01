@@ -56,6 +56,8 @@ enum class EGrimBaseNotice : uint8
 	NoMana,
 	BaseRepaired,
 	Planted,
+	/** 심으면서 가방의 재를 거름으로 뿌렸다(Q202) */
+	PlantedWithAsh,
 	NoSeed,
 	Harvested,
 	StillGrowing,

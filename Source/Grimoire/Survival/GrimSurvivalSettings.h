@@ -42,6 +42,10 @@ struct GRIMOIRE_API FGrimSurvivalTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Health", meta = (ClampMin = "0"))
 	float HealthRegenPerSecond = 0.5f;
 
+	/** HP 자연 회복 보너스(어트리뷰트 HealthRegenBonus)의 상한 — 0.5 = +50 %(인챈트 「생기」 상한과 같다, 장신구도 이 안에서 함께 센다 — Q163). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Health", meta = (ClampMin = "0"))
+	float HealthRegenBonusCap = 0.5f;
+
 	/** 배고픔 0(Status.Starving)일 때 초당 HP 감소. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Health", meta = (ClampMin = "0"))
 	float StarvingDamagePerSecond = 0.5f;
@@ -194,7 +198,7 @@ struct GRIMOIRE_API FGrimFatigueTuning
 	float SleepRecoveryPerSecond = 5.f;
 };
 
-/** 질병 (R03 · R29) — 배탈 · 감기 · 열병. 빛(신성) 치료 · 약초는 나중, 지금은 시간으로 낫는다. */
+/** 질병 (R03 · R29) — 배탈 · 감기 · 열병. 배탈은 시간, 감기 · 열병은 정상 체온에서 시간(Q190). 약 · 신성 치료는 바로 낫게 한다. */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimDiseaseTuning
 {
@@ -224,21 +228,20 @@ struct GRIMOIRE_API FGrimDiseaseTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Exposure", meta = (ClampMin = "0", ClampMax = "1"))
 	float ExposureSicknessChance = 1.f;
 
-	// 감기 Status.Sick.Cold — 오래 추움
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cold", meta = (ClampMin = "0"))
-	float ColdDurationSeconds = 300.f;
+	// 감기 · 열병(Q190): 정상 체온(추위 · 더위 모자람 둘 다 0)인 동안만 낫는 시간이 흐른다 — 그 밖에서는 멈춘다(되돌리지 않음).
+	// 약(아이템 표 bCuresDisease)과 신성 치료(UGrimCureDiseaseEffect)는 바로 낫게 하고, SicknessRemedies 는 남은 시간을 줄인다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Exposure", meta = (ClampMin = "0", Units = "s"))
+	float ExposureRecoverySeconds = 300.f;
 
+	// 감기 Status.Sick.Cold — 오래 추움
 	/** 감기 중 초당 마나 회복 감소(회복이 도는 동안만 — 배고프면 회복이 이미 멈춰 있다). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cold", meta = (ClampMin = "0"))
 	float ColdManaRegenPenaltyPerSecond = 1.f;
 
-	// 열병 Status.Sick.Fever — 오래 더움(감기와 대칭 제안: 같은 시간으로 낫고, 「열 = 체온 ↑」 + 몸이 빨리 지친다)
+	// 열병 Status.Sick.Fever — 오래 더움(Q190: 마나 회복 느려짐 + 피곤함 빨리)
+	/** 열병 중 초당 마나 회복 감소(감기와 같은 방식 — 둘 다 앓으면 더한다) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fever", meta = (ClampMin = "0"))
-	float FeverDurationSeconds = 300.f;
-
-	/** 열병 중 목표 체온에 더한다(℃) — 게이지가 올라 보인다(판정은 등급이라 패널티 단계는 그대로) */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fever", meta = (ClampMin = "0"))
-	float FeverBodyTemperatureRise = 1.5f;
+	float FeverManaRegenPenaltyPerSecond = 1.f;
 
 	/** 열병 중 피곤함이 쌓이는 배율 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fever", meta = (ClampMin = "1"))
@@ -358,6 +361,20 @@ struct GRIMOIRE_API FGrimFatigueDrink
 	int32 DailyLimit = 0;
 };
 
+/** 감기 · 열병을 빨리 낫게 하는 먹을거리(Q190 · Q202 — 들꽃차) — 먹으면 앓는 감기 · 열병의 남은 낫는 시간을 줄인다. */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimSicknessRemedy
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Remedy")
+	FName ItemId;
+
+	/** 남은 낫는 시간을 이만큼 줄인다(0 이 되면 낫는다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Remedy", meta = (ClampMin = "0", Units = "s"))
+	float RecoverySeconds = 0.f;
+};
+
 /** 생존 설정. 정본은 Config/DefaultGame.ini 의 [/Script/Grimoire.GrimSurvivalSettings] — 묶음마다 한 줄. */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Grimoire Survival"))
 class GRIMOIRE_API UGrimSurvivalSettings : public UDeveloperSettings
@@ -396,4 +413,10 @@ public:
 
 	/** 아이템 ID 로 음료를 찾는다(없으면 nullptr — 보통 음식). */
 	const FGrimFatigueDrink* FindFatigueDrink(FName ItemId) const;
+
+	/** 감기 · 열병 약(Q190) — ini 에 +SicknessRemedies=(ItemId=…,RecoverySeconds=…) 한 줄씩 */
+	UPROPERTY(Config, EditAnywhere, Category = "Disease")
+	TArray<FGrimSicknessRemedy> SicknessRemedies;
+
+	const FGrimSicknessRemedy* FindSicknessRemedy(FName ItemId) const;
 };

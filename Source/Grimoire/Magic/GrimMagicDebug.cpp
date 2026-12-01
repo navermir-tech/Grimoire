@@ -293,7 +293,7 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 	 * Grim.FX.Bolt <마법 정의 이름> <X> <Y> <Z> <요> [피치] [터질 거리cm] [당김초] — 시전 없이 그 자리에서 볼트 연출만 날린다(판정 없는 가짜
 	 * 투사체 + 완드 끝 섬광, 거리를 주면 거기서 적중 연출). 당김초 > 0 이면 원격 시전자의 지연 당김처럼 그만큼 앞에서 나타나고 그 틈에
 	 * 발사 빛줄기를 긋는다(Q110). 볼트는 75~90 m/s 라 좁은 방의 실제 시전은 비행이 몇 프레임뿐이다 — 이펙트를 찍을 때 쓴다(Scripts/MagicFX/capture_bolt.ps1).
-	 * 예: Grim.FX.Bolt DA_Spell_Ember 30 -1000 150 0 0 1500 0.15
+	 * 예: Grim.FX.Bolt DA_Spell_Ember 30 -1000 150 0 0 1500 0.15 · Grim.FX.Bolt DA_Spell_Pactum@Element.Light …(정의를 복사해 속성만 바꿈)
 	 */
 	void FxBoltCommand(const TArray<FString>& Args, UWorld* World)
 	{
@@ -302,11 +302,32 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 			UE_LOG(LogGrimMagicDebug, Warning, TEXT("사용: Grim.FX.Bolt <마법 정의 이름> <X> <Y> <Z> <요> [피치] [터질 거리cm] [당김초]"));
 			return;
 		}
-		const UGrimSpellDefinition* Definition = LoadObject<UGrimSpellDefinition>(nullptr, *FString::Printf(TEXT("/Game/Grimoire/Magic/Spells/%s.%s"), *Args[0], *Args[0]));
+		// 「정의@속성 태그」면 정의를 복사해 속성만 바꾼다(그 속성 마법이 아직 없을 때 볼트 연출 묶음을 보려고 — Q192 빛 볼트).
+		FString DefinitionName = Args[0];
+		FString ElementOverride;
+		Args[0].Split(TEXT("@"), &DefinitionName, &ElementOverride);
+		if (DefinitionName.IsEmpty())
+		{
+			DefinitionName = Args[0];
+		}
+		const UGrimSpellDefinition* Definition = LoadObject<UGrimSpellDefinition>(nullptr, *FString::Printf(TEXT("/Game/Grimoire/Magic/Spells/%s.%s"), *DefinitionName, *DefinitionName));
 		if (!Definition)
 		{
-			UE_LOG(LogGrimMagicDebug, Warning, TEXT("[Grim.FX.Bolt] 마법 정의 없음 %s"), *Args[0]);
+			UE_LOG(LogGrimMagicDebug, Warning, TEXT("[Grim.FX.Bolt] 마법 정의 없음 %s"), *DefinitionName);
 			return;
+		}
+		if (!ElementOverride.IsEmpty())
+		{
+			const FGameplayTag Element = FGameplayTag::RequestGameplayTag(FName(*ElementOverride), false);
+			if (!Element.IsValid())
+			{
+				UE_LOG(LogGrimMagicDebug, Warning, TEXT("[Grim.FX.Bolt] 속성 태그 없음 %s"), *ElementOverride);
+				return;
+			}
+			UGrimSpellDefinition* Copy = DuplicateObject<UGrimSpellDefinition>(Definition, GetTransientPackage());
+			Copy->Element = Element;
+			Copy->VisualSet = nullptr;
+			Definition = Copy;
 		}
 		const FVector Start(FCString::Atod(*Args[1]), FCString::Atod(*Args[2]), FCString::Atod(*Args[3]));
 		const FRotator Rotation(Args.Num() >= 6 ? FCString::Atod(*Args[5]) : 0.0, FCString::Atod(*Args[4]), 0.0);

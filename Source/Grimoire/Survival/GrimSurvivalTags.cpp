@@ -18,8 +18,9 @@ namespace GrimSurvivalTags
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Downed, "Status.Downed", "HP 0 — 쓰러짐. 동료가 일으키지 않으면 사망 후 부활");
 
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick, "Status.Sick", "질병(하위 태그가 종류). 빛 마법 정화가 이 태그를 지운다(나중)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick, "Status.Sick", "질병(하위 태그가 종류). 치료 GE(Effect.Cure.Disease)가 이 태그를 주는 GE 를 지운다");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick_Stomach, "Status.Sick.Stomach", "배탈 — 날것 섭취. 배고픔이 빨리 준다");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick_Cold, "Status.Sick.Cold", "감기 — 추위 모자람 3 이상이 5분(R29 · Q115). 마나 회복 감소");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick_Fever, "Status.Sick.Fever", "열병 — 더위 모자람 3 이상이 5분(R29 · Q115). 체온 게이지 오름, 피곤함이 빨리 쌓임");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick_Fever, "Status.Sick.Fever", "열병 — 더위 모자람 3 이상이 5분(R29 · Q115). 마나 회복 감소 + 피곤함이 빨리 쌓임(Q190)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_Cure_Disease, "Effect.Cure.Disease", "질병을 모두 낫게 하는 GE(UGrimCureDiseaseEffect) — 해독 물약 · 신성 치료 마법(Q190)");
 }

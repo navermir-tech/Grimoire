@@ -111,6 +111,9 @@
 | `VS_Arcane` 무속성(파크툼 · 모를 때) | `#D9C68C` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 빛 · 펄스 · 자국 없음 |
 | `VS_Earth` 땅(파크툼 테라 · 풀) | `#A0773F` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Dust`**(떨어지는 돌가루 불티) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 흙 자국 |
 | `VS_Dark` 어둠(파크툼 움브라 · 흑마법) | `#6B4FA0` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Smoke`**(뒤로 풀리는 연기 가닥) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 자국 없음 |
+| `VS_Water` 물 볼트(파크툼 아쿠아) — Q192(2026-11-30) | `#3A7BD5` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Droplet`**(뒤로 떨어지는 물방울 꼬리 — 중력, 작은 구슬) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 젖은 자국 |
+| `VS_Wind` 바람 볼트(파크툼 벤투스) — Q192(2026-11-30) | `#7CC9A6` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Haze`**(흐린 줄무늬 — 길게 늘인 옅은 띠가 비켜 흐름) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 자국 없음 |
+| `VS_Light` 빛 볼트 — Q192(2026-11-30) | `#F2D06B` | `NS_Bolt_Cast`(0.9배) | `NS_Bolt_Trail` + **덧그림 `NS_Bolt_Needle`**(밝은 바늘 — 짧고 흰 심이 센 가는 빛줄기가 앞으로 튐) + `NS_Bolt_Launch` | `NS_Bolt_Impact`(0.9배) | 자국 없음 |
 | `VS_WaterJet` 물줄기 | `#3A7BD5` | `NS_Bolt_Cast`(0.7배) | `NS_Stream_Trail`(이어진 바늘 빛줄기 · 물방울 불티 · 끝 물보라) | `NS_Stream_Impact` | 펄스 · 구슬 끔, 젖은 자국 |
 | `VS_Breeze` 미풍 | `#7CC9A6` | `NS_Bolt_Cast`(0.7배) | `NS_Cone_Trail`(부채꼴 깃털 빛줄기) | `NS_Cone_Impact` | 원뿔 껍질 · 펄스 끔, 자국 없음 |
 
@@ -118,7 +121,7 @@
 
 #### 볼트 이펙트 — 사용자 참고 그림대로 (2026-11-06)
 
-불씨 · 기본 공격(튕기기)은 사용자가 준 참고 그림(`art/fx/refs/`) 방향으로 다시 만들었다: **가늘고 뾰족한 바늘 빛줄기**(흰 심 → 속성색, 깃털 같은 꼬리) + 길 위 불티, 완드 끝의 작은 방사형 튐, 표적의 방사형 불티 · 퍼지는 고리 · 번쩍임 · 빛살. 어두운 배경에 가산 발광. 속성별 시안(GPT)은 `art/fx/concepts/`, 시안 대 게임 비교는 `art/fx/compare/`. 다른 속성(물 · 바람 · 흙 · 빛 · 어둠) 볼트도 **이 시안을 그대로 방향으로 삼는다**(Q87 확정, 2026-11-18) — 같은 볼트 이펙트에 속성색만 바꾸고, 어둠은 연기 가닥 · 흙은 돌가루 불티 정도만 속성별로 더한다. 무속성 · 땅 · 어둠 묶음(`VS_Arcane` · `VS_Earth` · `VS_Dark`)을 먼저 만들었다(2026-11-18) — 덧그림은 연출 묶음 칸 `TrailAccent`(투사체에 꼬리와 함께 붙는다), 사양 `art/fx/specs/spell/bolt_accent.json`(`NS_Bolt_Smoke` 연기 가닥 · `NS_Bolt_Dust` 돌가루, 가산 발광 `MI_Bolt_Wisp` · `MI_Bolt_Spark`).
+불씨 · 기본 공격(튕기기)은 사용자가 준 참고 그림(`art/fx/refs/`) 방향으로 다시 만들었다: **가늘고 뾰족한 바늘 빛줄기**(흰 심 → 속성색, 깃털 같은 꼬리) + 길 위 불티, 완드 끝의 작은 방사형 튐, 표적의 방사형 불티 · 퍼지는 고리 · 번쩍임 · 빛살. 어두운 배경에 가산 발광. 속성별 시안(GPT)은 `art/fx/concepts/`, 시안 대 게임 비교는 `art/fx/compare/`. 다른 속성(물 · 바람 · 흙 · 빛 · 어둠) 볼트도 **이 시안을 그대로 방향으로 삼는다**(Q87 확정, 2026-11-18) — 같은 볼트 이펙트에 속성색만 바꾸고, 어둠은 연기 가닥 · 흙은 돌가루 불티 정도만 속성별로 더한다. 물 · 바람 · 빛 묶음(`VS_Water` · `VS_Wind` · `VS_Light` — 덧그림 `NS_Bolt_Droplet` 물방울 꼬리 · `NS_Bolt_Haze` 흐린 줄무늬 · `NS_Bolt_Needle` 밝은 바늘)도 같은 방식으로 더했다(Q192 「일단 제안대로 해봐」, 2026-11-30) — 파크툼 아쿠아 · 벤투스가 더는 단색 구로 날지 않는다. 화면 [QA-MAG-068](../qa/magic). 무속성 · 땅 · 어둠 묶음(`VS_Arcane` · `VS_Earth` · `VS_Dark`)을 먼저 만들었다(2026-11-18) — 덧그림은 연출 묶음 칸 `TrailAccent`(투사체에 꼬리와 함께 붙는다), 사양 `art/fx/specs/spell/bolt_accent.json`(`NS_Bolt_Smoke` 연기 가닥 · `NS_Bolt_Dust` 돌가루, 가산 발광 `MI_Bolt_Wisp` · `MI_Bolt_Spark`).
 
 | 에셋(`/Game/Grimoire/MagicFX/Bolt/` — `Textures/` · 머티리얼 · `Systems/`) | 내용 |
 |---|---|

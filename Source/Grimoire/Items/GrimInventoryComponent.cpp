@@ -419,6 +419,16 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 			Survival->CureAllDiseases();
 		}
 	}
+	// 감기 · 열병 약(Q190 — 들꽃차): 앓고 있으면 남은 낫는 시간을 줄인다. 앓지 않으면 그냥 먹는다.
+	bool bRemedied = false;
+	const FGrimSicknessRemedy* Remedy = GetDefault<UGrimSurvivalSettings>()->FindSicknessRemedy(Def.Id);
+	if (Remedy)
+	{
+		if (UGrimSurvivalComponent* Survival = PlayerState->GetSurvival())
+		{
+			bRemedied = Survival->ReduceSicknessRecovery(Remedy->RecoverySeconds);
+		}
+	}
 
 	// 날것이면 배탈 확률(저항 반영) — 생존 쪽 ApplyDisease(이미 걸렸거나 슈퍼치트면 그대로).
 	bool bSick = false;
@@ -443,6 +453,10 @@ EGrimItemUseResult UGrimInventoryComponent::EatFood(int32 SlotIndex, const FGrim
 	if (Drink)
 	{
 		SendNotice(EGrimItemNotice::Drank, Def.Id, DrinkCountToday);
+	}
+	else if (bRemedied && !bSick)
+	{
+		SendNotice(EGrimItemNotice::Remedied, Def.Id, FMath::RoundToInt(Remedy->RecoverySeconds));
 	}
 	else
 	{

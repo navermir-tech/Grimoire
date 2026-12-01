@@ -46,8 +46,8 @@ $ServerCmds = "Grim.Taming.ForceRoll 0,Grim.Creature.Time 0.5 0," + (Join-Schedu
 	"9 Grim.Creature.Spawn Jackalope 1 0 600",
 	"9.1 Grim.Taming.Hold Jackalope 4 0 Host",
 	"11 Grim.Taming.Cast DA_Spell_Pactum Jackalope 0",
-	"15 Grim.Items.Give Skillbook_CreatureStorage 1",
-	"17 Grim.Items.Eat Skillbook_CreatureStorage",
+	"15 Grim.Items.Give Skillbook_Custodia 1",
+	"17 Grim.Items.Eat Skillbook_Custodia",
 	"20 Grim.Taming.Storage Party Storage Jackalope",
 	"23 Grim.Taming.StorageDump 0 Remote",
 	"23.5 Grim.Taming.StorageDump 0 Local",
@@ -69,8 +69,8 @@ $ServerCmds = "Grim.Taming.ForceRoll 0,Grim.Creature.Time 0.5 0," + (Join-Schedu
 ))
 $ClientCmds = Join-Schedule @(
 	"6.5 Grim.Taming.Cast DA_Spell_Pactum Jackalope 0",
-	"15 Grim.Items.Give Skillbook_CreatureStorage 1",
-	"17 Grim.Items.Eat Skillbook_CreatureStorage",
+	"15 Grim.Items.Give Skillbook_Custodia 1",
+	"17 Grim.Items.Eat Skillbook_Custodia",
 	"20 Grim.Taming.Storage Party Storage Jackalope",
 	"23 Grim.Taming.StorageDump 0 Local",
 	"25 Grim.Taming.Storage Storage Party Jackalope",

@@ -29,6 +29,9 @@ public:
 	/** Content 기준 경로의 파일을 읽는다 */
 	static bool LoadContentFile(const FString& RelativePath, FString& OutText);
 
+	/** 옛 아이템 ID → 지금 ID(ItemIdRedirects). 없으면 그대로 — 세이브 읽기(FGrimItemInstance::Serialize)가 부른다 */
+	static FName ResolveItemId(FName ItemId);
+
 	// ───── 표 (Content 폴더 기준) ─────
 
 	UPROPERTY(Config, EditAnywhere, Category = "Tables")
@@ -36,6 +39,13 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Tables")
 	FString RecipesCSV = TEXT("Grimoire/Data/Recipes.csv");
+
+	/**
+	 * 이름을 바꾼 아이템의 옛 ID → 새 ID. 세이브(가방 · 장비 · 상자 · 냄비 · 바닥 아이템)를 읽을 때 바꿔 끼운다.
+	 * 예: 스킬북 아이템을 스킬북 목록 이름으로 맞춤(2026-12-01) — Skillbook_CreatureStorage → Skillbook_Custodia.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Tables")
+	TMap<FName, FName> ItemIdRedirects;
 
 	// ───── 가방 ─────
 

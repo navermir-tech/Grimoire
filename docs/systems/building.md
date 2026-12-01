@@ -87,11 +87,12 @@
 ## 내구도 · 수리 · 인챈트 (R18 · R19)
 
 - 구현(M4): 장비 8칸 · 닳기 · 부러진 완드 · 저항은 `Source/Grimoire/Base/GrimEquipmentComponent.h` 의 `UGrimEquipmentComponent`(표 `Content/Grimoire/Data/Equipment.csv` — `Tier` = 재료 등급: 서클 표 `EquipTier` 보다 높으면 `EquipFromBag` 이 거절하고 실패 알림 `EquipTierTooLow`, Q122. 지금 장비는 모두 1등급), 건축 · 시설 내구도 · 노후 · 불 피해 · 잔해는 `Source/Grimoire/Base/GrimStructureComponent.h` 의 `UGrimStructureComponent`, 계산 `FGrimDurabilityMath`, 수치 `UGrimBaseSettings`([M4 — 내구도 · 수리 수치](./m4-plan#내구도-·-수리-수치-ugrimbasesettings-ini)), 「수리」 볼트 `Source/Grimoire/Base/GrimRepairProjectile.h` 의 `AGrimRepairProjectile`(`DA_Spell_Repair`). 아이템 인스턴스는 `FGrimItemInstance { ItemId, Count, Durability, Enchantments, RepairCount }` — 최대 내구도는 표의 `MaxDurability` × 수리 감소.
+- **장비 보정 GE**: 입은 장비(내구도 > 0)의 `ColdResist` · `HeatResist` · `HealthRegenBonus` 합을 무한 GE `UGrimEquipmentResistEffect` 하나로 건다(장비가 바뀌면 떼고 다시). 장신구 첫 행 **들풀 반지** `WildgrassRing`(반지 칸, `HealthRegenBonus` 0.1 = HP 자연 회복 +10 % — Q163 · Q287 확정 2026-11-30, 작업대 허브 4 · 들꽃잎 2, 수리 재료 허브)는 어트리뷰트 `HealthRegenBonus` 에 더해지고 생존 틱이 회복에 곱한다(상한 `Tuning.HealthRegenBonusCap` 0.5 = 인챈트 「생기」 상한 — [생존 설계](./survival)). 확인 `Grimoire.Answers2.Ring` · [QA-SUR-053](../qa/survival).
 - **완드 칸 · 기본 완드(Q71 답 2026-11-07)**: 완드 칸이 비면 주먹질이다(복제 루스 태그 `Status.WandMissing` — 부러짐 `Status.WandBroken` 과 같은 길, [마법 — 완드](./magic#완드-agrimwand)). 처음 들어온 플레이어는 `UGrimBaseSettings::StartingEquipment`(`Wand_Basic` 「기본 완드」 — 내구도 200 · 시전마다 1 · 수리 재료 나무)를 입고 시작한다(컴포넌트 `BeginPlay`, 세이브가 있으면 세이브가 이긴다). 마법탑이 10 솔에 늘 판다.
 - **장비 내구도**: 장비는 아이템 인스턴스 데이터(내구도 · 수리 횟수 · 인챈트)를 가진다(인벤토리 슬롯에 같이 복제 · 저장). 서버만 깎는다 — 완드는 `UGrimSpellAbility` 의 시전 확정 때 `DurabilityCostPerCast`, 방어구는 피해 실행(`UGrimDamageExecution`) 뒤 피해량 비례. 0 → 장비 해제 + 잔해 아이템으로 교체(완드는 `bBroken` 표시만 — Q22).
 - **건축 내구도**: 조각의 `Health`(세이브에 이미 있음)를 쓰고, 피해는 GAS 가 아닌 조각 전용 `ApplyStructureDamage` 하나로 받는다(습격 · 불 · 노후 모두). 불은 속성 상태 컴포넌트가 `State.Burning` 세기 × 초당 피해로 넘긴다 — 조각도 `UGrimElementalStateComponent` 를 가진다(재료 태그 `Material.Flammable` 은 나무만).
 - **수리 — 배워서 해금(Q121 답 2026-11-07 · Q123 확정 2026-11-18)**: 구현 `UGrimBuilderComponent::PerformRepair` · 탭 `UGrimRepairTab`(`Source/Grimoire/Base/GrimBaseTabs.h`) · 볼트 `AGrimRepairProjectile`.
-  - **레스티투오**(무속성 2서클 수리 마법 `DA_Spell_Repair`, 스킬북 아이템 `Skillbook_Repair`): 배우면 작업대 옆 **「수리」 탭**이 열린다 — 입은 장비를 가방의 재료로 모두 고친다(재료 1개 = 최대 내구도 25%, 고칠 때마다 최대치 −10%, 레스티투오 마나). 볼트를 겨누면 맞은 조각 · 시설 **하나**를 가방 재료로 고친다(작업대 · 거점 핵도 자기 몸만). 배우지 않았으면 탭 · 조각 수리가 잠겨 있고, 누르면 서버가 까닭을 HUD 에 알린다(`RepairLocked` — [마법 실패 알림](./magic#마법-실패-알림-q64) 방식, 피식 연출 없음). 확인: `Grimoire.Base.Repair.Unlock` · `Grimoire.Base.Repair.Piece`(배우기 전 잠김 · 배운 뒤 40 % → 재료 3개로 가득, 2026-11-18).
+  - **레스티투오**(무속성 2서클 수리 마법 `DA_Spell_Repair`, 스킬북 아이템 `Skillbook_Restituo`): 배우면 작업대 옆 **「수리」 탭**이 열린다 — 입은 장비를 가방의 재료로 모두 고친다(재료 1개 = 최대 내구도 25%, 고칠 때마다 최대치 −10%, 레스티투오 마나). 볼트를 겨누면 맞은 조각 · 시설 **하나**를 가방 재료로 고친다(작업대 · 거점 핵도 자기 몸만). 배우지 않았으면 탭 · 조각 수리가 잠겨 있고, 누르면 서버가 까닭을 HUD 에 알린다(`RepairLocked` — [마법 실패 알림](./magic#마법-실패-알림-q64) 방식, 피식 연출 없음). 확인: `Grimoire.Base.Repair.Unlock` · `Grimoire.Base.Repair.Piece`(배우기 전 잠김 · 배운 뒤 40 % → 재료 3개로 가득, 2026-11-18).
   - **마법탑 대리 수리**(레스티투오 전): 스승 마렌 서비스 `Repair` → `GrimTowerShop::TryRepair` — 입은 장비의 닳은 만큼(재료 몫 × `RepairPricePerMaterial` 5 솔, `[/Script/Grimoire.GrimShopSettings]`)을 받고 재료 없이 고친다(수리 횟수 · 최대치 −10% 는 같다). 대사 맥락 `Repair` · `Repair.NoMoney` · `Repair.Nothing`.
   - **레스티투오 막시마**(노말 스킬 `RestituoMaxima`, 스킬북 `Skillbook_Restituo_Maxima` — `Skill:RestituoMaxima`, 4서클): 배우면 거점 핵 「전체 수리」가 열린다 — 반경 안 닳은 조각 · 시설을 저장고 재료로 모두(마나 `BaseRepairManaCost` 40). 배운 노말 스킬은 `UGrimBuilderComponent::LearnedSkills`(소유자 복제, 세이브 Player `Base.Skills` v1). 잠겼으면 `BaseRepairLocked` 알림.
   - 수치 `UGrimBaseSettings`(ini): 재료당 회복 25%, 수리마다 최대치 −10%, 하한 50%, `BaseRepairSkillId` · `BaseRepairRequiredCircle`(4), `bRequireRepairSpell`(끄면 모두 열림).
@@ -161,7 +162,7 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 
 - **약초**: 다가가 F(냄비와 같은 `InteractWithPot` · 거리 `PotInteractRadius`) — 레시피는 `Recipes.csv` 의 `Station=Cauldron`(회복 · 체온 · 해독 물약).
 - **물**: 솥에 물 마법(아쿠엘 — 물 자극)을 맞히면 솥의 속성 상태(`UGrimElementalStateComponent`, 재질 태그 없음 — 불은 안 붙는다)에 `State.Wet` 이 생기고(규칙표 `Water_Soak`), 세기가 `CauldronFillMinWet`(1) 이상이면 물이 찬다 = 달이기 `CauldronBrewsPerFill`(1)번 몫. 물을 따로 길어 오지 않는다 — 속성 상태 한 시스템으로 채운다. 물이 없으면 레시피가 맞고 불이 있어도 끓지 않고(진행 남음) 안내가 「물이 없다 — 아쿠엘(물 마법)로 솥을 채우자」.
-- **불 세기**: 냄비와 같다 — 솥 아래 반경 `PotHeatRadius`(150) 안 `State.Burning` 세기(모닥불 · 아궁이), 바람으로 키운 불(세기 3)은 두 배 빠르다(`ExtraCookRatePerIntensity`).
+- **불 세기**: 냄비와 같다 — 솥 아래 반경 `PotHeatRadius`(150) 안 `State.Burning` 세기(모닥불 · 아궁이), 바람으로 키운 불(세기 3)은 두 배 빠르다(`ExtraCookRatePerIntensity`). **오픈 베타는 속도만**(Q241 확정 2026-12-01) — 레시피의 「최소 불 세기」(`MinHeat` 열, 그보다 약한 불이면 끓지 않고 「더 센 불이 필요하다」)는 두 번째 물약 묶음 때 `FGrimRecipeRow` 에 더한다(지금 열 없음).
 - **완성**: 재료 · 물 한 번 몫이 사라지고(물을 다 쓰면 젖음도 지운다 — 다음 물 마법이 다시 「채움」으로 잡히게) 물약이 솥 앞(`OutputOffset` 90 cm)에 픽업으로 놓인다 → 넣은 사람들에게 `Alchemy.Completed`(넣을 때 `Alchemy.IngredientsAdded` — 튜토리얼의 `Cooking.*` 과 섞이지 않는다).
 - **콜리전**: 냄비와 달리 몸통이 막는다(`BlockAllDynamic`, 카메라만 통과) — 투사체 · 물줄기가 솥에 닿아야 젖는다. 그래서 아래 모닥불은 옆(낮은 각도)에서 불 마법으로 붙인다.
 - 연출(아트 전 임시): 지름 70 cm · 높이 45 cm 원통, 물만 차면 파랑, 약초가 들면 초록, 달이는 중 보라.
@@ -179,6 +180,8 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 ### 설정 `UGrimItemSettings` — `[/Script/Grimoire.GrimItemSettings]`
 
 `ItemsCSV · RecipesCSV · PlayerSlotCount(24) · BagKey(L) · InteractKey(F) · PickupRadius(220) · ServerReachSlack(150) · bAutoPickup(True) · AutoPickupRadius(200) · AutoPickupDelay(0.6) · AutoPickupInterval(0.25) · OwnerPriorityWindow(10) · DropAutoPickupDelay(3) · DropDistance(120) · CookHeatRadius(170) · CookCheckInterval(0.5) · ExtraCookRatePerIntensity(0.5) · DirectFireHeatSeconds(4) · DirectFireMinIntensity(0.3) · PotInteractRadius(260) · PotHeatRadius(150) · CauldronFillMinWet(1) · CauldronBrewsPerFill(1) · SlotDoubleClickSeconds(0.5) · NoticeSeconds(3) · GroupDisplayNames`.
+
+- **이름을 바꾼 아이템**: `ItemIdRedirects`(옛 ID → 새 ID). 세이브의 아이템 칸을 읽는 곳 하나(`FGrimItemInstance::Serialize` — 가방 · 장비 · 상자 · 냄비 · 바닥 아이템)가 `UGrimItemSettings::ResolveItemId` 로 바꿔 끼우므로 세이브 판(version)을 올리지 않는다. 지금: `Skillbook_CreatureStorage` → `Skillbook_Custodia`, `Skillbook_Repair` → `Skillbook_Restituo`(2026-12-01 — 스킬북 아이템을 스킬북 목록 `Skillbooks.csv` 이름으로). 표 · 상점 · 퀘스트의 참조는 새 ID 로 고쳐야 한다(리디렉트는 세이브만). 시험 `Grimoire.Items.IdRedirect`.
 
 ### 콘솔 (개발 빌드, 친 플레이어의 가방 → 서버)
 

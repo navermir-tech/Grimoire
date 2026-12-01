@@ -51,3 +51,16 @@ int32 FGrimSpawnMath::ChooseTowerRoom(const TArray<FGrimTowerRoomStart>& Rooms, 
 	}
 	return Best;
 }
+
+int32 FGrimSpawnMath::ChooseRespawnRoom(const TArray<FGrimTowerRoomStart>& Rooms, const TArray<int32>& AllowedNumbers, FRandomStream& Random)
+{
+	TArray<int32, TInlineAllocator<16>> Candidates;
+	for (int32 Index = 0; Index < Rooms.Num(); ++Index)
+	{
+		if (AllowedNumbers.Num() == 0 || AllowedNumbers.Contains(Rooms[Index].Number))
+		{
+			Candidates.Add(Index);
+		}
+	}
+	return Candidates.Num() > 0 ? Candidates[Random.RandHelper(Candidates.Num())] : INDEX_NONE;
+}

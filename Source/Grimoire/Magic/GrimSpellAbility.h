@@ -89,7 +89,7 @@ public:
 
 	/**
 	 * 시전자의 시전 속도(1 = 그대로, 클수록 빠름) = 완드 CastSpeed × 어트리뷰트 CastSpeedScale(추위 「시전 느려짐」 · 성장 트리
-	 * 「완드 다루기 · 빠른 손」, 나중에 인챈트 「빠른 영창」). 시전 시간에만 걸리고 쿨다운엔 걸리지 않는다(Q166).
+	 * 「빠른 손 · 영창 다루기」(5서클 — Q288), 나중에 인챈트 「빠른 영창」). 시전 시간에만 걸리고 쿨다운엔 걸리지 않는다(Q166).
 	 */
 	static float GetCasterCastSpeed(const UAbilitySystemComponent* ASC);
 

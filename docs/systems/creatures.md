@@ -337,7 +337,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 
 - 보관함 자체는 처음부터 있다(기본 10칸, Q42). 쿠스토디아는 칸을 늘리는 노말 스킬이다. 생물 메뉴(F) 「보관함에 넣기」 · 가방 「생물」 탭은 배우지 않아도 쓴다 — 안 배웠으면 「스킬북: 쿠스토디아를 읽으면 보관함 칸이 늘어난다」 안내 한 줄.
 - 마법이 아닌 「배우면 쓸 수 있는 능력」. 스킬북 아이템의 `TeachesSpell` 에 `Skill:<ID>` 를 쓰면 노말 스킬 책이다(`GrimCreatureStorageMath::ParseNormalSkill`) — 열 추가 없이 아이템 표를 그대로 쓰려고. 가방 「사용」(`UGrimInventoryComponent::ReadSkillbook`) → `UGrimCreatureStorageComponent::LearnNormalSkill` → `StorageSkillId`(`CreatureStorage`)면 `LearnStorageSkill`(서클 `StorageRequiredCircle` 확인 · 이미 배움이면 못 씀 = 책 남음). 앞으로 「수리」 · 「지우기」가 노말 스킬이면 같은 갈래(`LearnNormalSkill`)에 ID 를 더한다.
-- 아이템 `Skillbook_CreatureStorage`(「스킬북: 쿠스토디아」, `Skill:CreatureStorage`) · 화폐 아이템 `Solidus`(솔, Q38 — 화폐는 아직 가방 아이템).
+- 아이템 `Skillbook_Custodia`(「스킬북: 쿠스토디아」, `Skill:CreatureStorage`) · 화폐 아이템 `Solidus`(솔, Q38 — 화폐는 아직 가방 아이템).
 - **상점**: 마법탑 NPC 서비스 `Buy:<아이템 ID>`(`TowerNpcs.csv` — 마렌 「스킬북: 쿠스토디아 사기 (120 솔)」 — Q42 는 탑 · 분탑 서고에서 판다고 했다: 서고 NPC 가 생기면 이 서비스 한 줄을 그 NPC 로 옮긴다). 값은 `[/Script/Grimoire.GrimShopSettings] Prices`, 화폐 `CurrencyItem`. `GrimTowerShop::TryBuy` 가 솔 확인 → 가방 자리 → 솔 빼기 → 아이템 넣기, 대사 맥락 `Buy` · `Buy.NoMoney` · `Buy.BagFull`(`TowerDialogue.csv`, 상점이 있는 NPC 면 표 검사가 요구).
 
 ### 거점 생물 상자 `AGrimCreatureBox`
@@ -369,7 +369,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 | `BoxRoamRadius` · `BoxMaxReleased` · `RoamWanderRadius` · `RoamLeashScale` | 2000cm · 10 · 600cm · 1.5 |
 | `bSendOverflowToBox` · `LimitRefreshSeconds` | True · 1초 |
 
-`[/Script/Grimoire.GrimShopSettings]`: `CurrencyItem=Solidus`, `Prices=(Skillbook_CreatureStorage, 120)` · `(Wand_Basic, 10)`(기본 완드 — [완드](./magic#완드-agrimwand), Q71).
+`[/Script/Grimoire.GrimShopSettings]`: `CurrencyItem=Solidus`, `Prices=(Skillbook_Custodia, 120)` · `(Wand_Basic, 10)`(기본 완드 — [완드](./magic#완드-agrimwand), Q71).
 
 ### 콘솔 · 확인
 

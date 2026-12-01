@@ -101,7 +101,7 @@ bool FGrimCastSpeedTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("저체온: 즉발 시전 대기 그대로"), UGrimSpellAbility::GetCastTime(Instant, ASC), 0.1f, 1e-4f);
 	TestEqual(TEXT("저체온: 즉발 쿨다운 그대로"), Cooldown(Instant), 0.6f, 1e-4f);
 
-	// 성장 트리 「완드 다루기 · 빠른 손」(×1.03 · ×1.03): 시전 시간만 짧아진다
+	// 성장 트리 「빠른 손 · 영창 다루기」(5서클 노드 — Q288, ×1.03 · ×1.03): 시전 시간만 짧아진다
 	SetScale(1.03f * 1.03f);
 	TestEqual(TEXT("성장 트리: 시전 시간 짧아짐"), UGrimSpellAbility::GetCastTime(Charged, ASC), 1.5f / (1.03f * 1.03f), 1e-4f);
 	TestEqual(TEXT("성장 트리: 쿨다운 그대로 — 쿨다운을 줄이는 것은 숙련도뿐"), Cooldown(Charged), 10.f, 1e-4f);

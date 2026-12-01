@@ -268,8 +268,8 @@ bool FGrimCreatureStorageRulesTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("마법 ID 는 노말 스킬이 아니다"), GrimCreatureStorageMath::ParseNormalSkill(TEXT("Pactum"), Skill));
 	TestFalse(TEXT("빈 ID"), GrimCreatureStorageMath::ParseNormalSkill(TEXT("Skill:"), Skill));
 	FName Item;
-	TestTrue(TEXT("Buy:<아이템>"), GrimTowerServices::ParseBuy(TEXT("Buy:Skillbook_CreatureStorage"), Item) && Item == FName(TEXT("Skillbook_CreatureStorage")));
-	TestTrue(TEXT("상점 서비스는 아는 서비스"), GrimTowerServices::IsKnown(TEXT("Buy:Skillbook_CreatureStorage")));
+	TestTrue(TEXT("Buy:<아이템>"), GrimTowerServices::ParseBuy(TEXT("Buy:Skillbook_Custodia"), Item) && Item == FName(TEXT("Skillbook_Custodia")));
+	TestTrue(TEXT("상점 서비스는 아는 서비스"), GrimTowerServices::IsKnown(TEXT("Buy:Skillbook_Custodia")));
 	EGrimCreaturePlace Place;
 	TestTrue(TEXT("콘솔 자리 이름"), GrimCreatureStorageMath::ParsePlace(TEXT("released"), Place) && Place == EP::Released);
 
@@ -355,7 +355,7 @@ bool FGrimCreatureStorageActorTest::RunTest(const FString& Parameters)
 	// ── 스킬북으로 배운다(노말 스킬) ──
 	TestFalse(TEXT("처음엔 쿠스토디아를 모름"), Storage->IsStorageLearned());
 	TestEqual(TEXT("안 배워도 보관함 10칸(Q42)"), Storage->GetStorageCapacity(), 10);
-	const FName Book(TEXT("Skillbook_CreatureStorage"));
+	const FName Book(TEXT("Skillbook_Custodia"));
 	TestEqual(TEXT("스킬북을 가방에"), Inventory->AddItem(FGrimItemInstance(Book, 2), false), 2);
 	const int32 BookSlot = Inventory->GetSlots().IndexOfByPredicate([Book](const FGrimItemInstance& Slot) { return Slot.ItemId == Book; });
 	TestEqual(TEXT("읽으면 배운다"), Inventory->UseItem(BookSlot), EGrimItemUseResult::Learned);
@@ -557,7 +557,7 @@ bool FGrimCreatureStorageShopTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	const UGrimShopSettings* Shop = UGrimShopSettings::Get();
-	const FName Book(TEXT("Skillbook_CreatureStorage"));
+	const FName Book(TEXT("Skillbook_Custodia"));
 	const int32 Price = Shop->FindPrice(Book);
 	TestEqual(TEXT("ini: 쿠스토디아 스킬북 120 솔(제안 — Q42)"), Price, 120);
 	TestEqual(TEXT("ini: 화폐 = 솔리두스"), Shop->CurrencyItem, FName(TEXT("Solidus")));

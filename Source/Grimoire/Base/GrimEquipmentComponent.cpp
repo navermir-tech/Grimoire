@@ -10,6 +10,7 @@
 #include "Magic/GrimSpellAbility.h"
 #include "Magic/GrimCastFailure.h"
 #include "Magic/GrimProficiencySettings.h"
+#include "Progression/GrimSkillTreeComponent.h"
 #include "Survival/GrimSurvivalTickEffect.h"
 #include "Survival/GrimVitalAttributeSet.h"
 #include "AbilitySystemComponent.h"
@@ -193,6 +194,12 @@ void UGrimEquipmentComponent::BindASC()
 	RefreshEffects();
 }
 
+namespace GrimEquipmentLocal
+{
+	/** 성장 트리 효과 키(SkillTreeNodes.csv 의 Effects) */
+	const FName WandDurabilityEffectKey(TEXT("Wand.Durability"));
+}
+
 void UGrimEquipmentComponent::HandleAbilityCommitted(UGameplayAbility* Ability)
 {
 	// 완드는 시전할 때 닳는다(기본 공격 포함 — 마법 어빌리티면).
@@ -203,7 +210,10 @@ void UGrimEquipmentComponent::HandleAbilityCommitted(UGameplayAbility* Ability)
 	const FGrimItemInstance& Wand = GetSlot(EGrimEquipSlot::Wand);
 	if (const FGrimEquipmentDefinition* Def = UGrimBaseSettings::GetDatabase().FindEquipment(Wand.ItemId))
 	{
-		Wear(EGrimEquipSlot::Wand, Def->Row.WearPerUse);
+		// 성장 트리 「완드 다루기」 · 「완드 손질」(Wand.Durability −5 · −10 %)이 덜 닳게 한다(Q288)
+		const UGrimSkillTreeComponent* SkillTree = UGrimSkillTreeComponent::FindFor(GetOwner());
+		const float DurabilityPercent = SkillTree ? SkillTree->GetEffectValue(GrimEquipmentLocal::WandDurabilityEffectKey) : 0.f;
+		Wear(EGrimEquipSlot::Wand, FGrimDurabilityMath::GetWandWear(Def->Row.WearPerUse, DurabilityPercent));
 	}
 }
 
@@ -310,6 +320,7 @@ void UGrimEquipmentComponent::RefreshEffects()
 	}
 	float Cold = 0.f;
 	float Heat = 0.f;
+	float RegenBonus = 0.f;
 	for (const FGrimItemInstance& Item : Slots)
 	{
 		const FGrimEquipmentDefinition* Def = UGrimBaseSettings::GetDatabase().FindEquipment(Item.ItemId);
@@ -317,6 +328,7 @@ void UGrimEquipmentComponent::RefreshEffects()
 		{
 			Cold += Def->Row.ColdResist;
 			Heat += Def->Row.HeatResist;
+			RegenBonus += Def->Row.HealthRegenBonus;
 		}
 	}
 	if (ResistHandle.IsValid())
@@ -324,13 +336,14 @@ void UGrimEquipmentComponent::RefreshEffects()
 		ASC->RemoveActiveGameplayEffect(ResistHandle);
 		ResistHandle.Invalidate();
 	}
-	if (!FMath::IsNearlyZero(Cold) || !FMath::IsNearlyZero(Heat))
+	if (!FMath::IsNearlyZero(Cold) || !FMath::IsNearlyZero(Heat) || !FMath::IsNearlyZero(RegenBonus))
 	{
 		const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UGrimEquipmentResistEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
 		if (Spec.IsValid())
 		{
 			Spec.Data->SetSetByCallerMagnitude(UGrimEquipmentResistEffect::ColdResistMagnitudeName, Cold);
 			Spec.Data->SetSetByCallerMagnitude(UGrimEquipmentResistEffect::HeatResistMagnitudeName, Heat);
+			Spec.Data->SetSetByCallerMagnitude(UGrimEquipmentResistEffect::HealthRegenBonusMagnitudeName, RegenBonus);
 			ResistHandle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 		}
 	}

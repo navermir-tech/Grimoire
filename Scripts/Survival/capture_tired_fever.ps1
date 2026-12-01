@@ -1,7 +1,7 @@
 ﻿# 지침 「MISS」(Q132) · 열병(Q115) 화면 찍기 — 게임 창(L_OpenBeta, 단독 = 리슨 서버)에서:
 #   1) 재칼로프 셋을 8 m 앞에 부르고 피곤함을 79(지침 — 빗나감 약 30 %)로, 불씨를 여러 번 쏘며 쏠 때마다 찍는다.
 #      빗나간 발은 로그 「빗나감(지침)」과 맞은 자리 위의 「MISS」 글로 보인다.
-#   2) 열병을 걸고(grim.Survival.Sick 2) 생존 디버그 글(grim.Survival.ShowDebug 1)을 켜 「Fever」 · 체온이 오르는 것을 찍는다.
+#   2) 열병을 걸고(grim.Survival.Sick 2) 생존 디버그 글(grim.Survival.ShowDebug 1)을 켜 「Fever」 · 피곤함이 빨리 쌓이는 것을 찍는다(체온 게이지 오름은 Q190 으로 뺐다).
 #
 #   powershell -File Scripts\Survival\capture_tired_fever.ps1
 #   → Saved\TiredCapture\shot_###.png, 로그 Saved\TiredCapture\game.log 의 「빗나감(지침)」 줄 수
@@ -33,7 +33,7 @@ for ($i = 0; $i -lt $Casts; $i++) {
 	$cmds += "Grim.At $([math]::Round($t + 0.85, 2)) HighResShot 1280x720"
 	$t += $CastInterval
 }
-# 열병: 걸고 디버그 글을 켜 두 번(바로 · 20초 뒤 — 체온이 오른다)
+# 열병: 걸고 디버그 글을 켜 두 번(바로 · 20초 뒤 — 피곤함이 1.5배로 쌓인다)
 $cmds += "Grim.At $([math]::Round($t, 2)) grim.Survival.Fatigue 0"
 $cmds += "Grim.At $([math]::Round($t + 0.5, 2)) grim.Survival.Sick 2"
 $cmds += "Grim.At $([math]::Round($t + 1, 2)) grim.Survival.ShowDebug 1"
