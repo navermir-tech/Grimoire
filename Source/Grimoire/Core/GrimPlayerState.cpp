@@ -9,6 +9,7 @@
 #include "Progression/GrimSkillTreeComponent.h"
 #include "Appearance/GrimPlayerAppearanceComponent.h"
 #include "Core/GrimCombatStateComponent.h"
+#include "Factions/GrimShopComponent.h"
 
 AGrimPlayerState::AGrimPlayerState()
 {
@@ -27,6 +28,7 @@ AGrimPlayerState::AGrimPlayerState()
 	SkillTree = CreateDefaultSubobject<UGrimSkillTreeComponent>(TEXT("SkillTree"));
 	Appearance = CreateDefaultSubobject<UGrimPlayerAppearanceComponent>(TEXT("Appearance"));
 	CombatState = CreateDefaultSubobject<UGrimCombatStateComponent>(TEXT("CombatState"));
+	ShopLedger = CreateDefaultSubobject<UGrimShopComponent>(TEXT("ShopLedger"));
 
 	// ASC 를 가진 PlayerState 는 기본값(1Hz)보다 자주 갱신해야 시전 · 수치가 늦지 않다.
 	SetNetUpdateFrequency(100.f);

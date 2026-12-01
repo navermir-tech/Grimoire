@@ -95,7 +95,21 @@
 | `Trial` | 지금 서클 + 1 의 시험을 시작 | `Trial.Started` · `Trial.Busy` · `Trial.Locked` · `Trial.NotReady` · `Trial.None` |
 | `Purify:<트리>` | 정화 의식 — `UGrimSkillTreeComponent::ResetTree(트리)`, 트리마다 메뉴 하나(Q31). 비용은 아직 무료(TODO 재화) | `Purify` · `Purify.Empty` |
 | `Repair` · `Erase` | 대리 수리 · 지우기 — 내구도 · 인챈트(M4) 전이라 「아직 할 수 없다」 대사만 | `Repair` · `Erase` |
-| `Buy:<아이템>` | 상점 — 가방의 솔리두스(`Solidus`)로 아이템 하나(`GrimTowerShop::TryBuy`, 값 `[/Script/Grimoire.GrimShopSettings] Prices`). 마렌: `Buy:Skillbook_Custodia`(쿠스토디아) 120 솔(R38 — [생물 보관함](./creatures#데리고-다니기-·-보관함-·-거점-상자-r38)) · `Buy:Wand_Basic`(기본 완드) 10 솔 — 늘 판다(Q71 — [완드](./magic#완드-agrimwand)). 상점이 있는 NPC 는 표 검사가 아래 세 맥락을 요구 | `Buy` · `Buy.NoMoney` · `Buy.BagFull` |
+| `Shop` | 상점 창을 연다(Q317 — 서고지기) — 서버는 그 사람의 장부(오늘 판 수)를 먼저 보내고 첫 한 줄 맥락을 돌려준다. 창은 클라이언트가 그린다(`UGrimDialogueWidget` 의 상점 단계) | `Shop` |
+| `Buy:<아이템>` | 하나 사기 — 가방의 솔리두스(`Solidus`)로(`GrimTowerShop::TryBuy`, 값 `GrimTowerShop::FindPrice`). 서비스 목록에 적거나, `Shop` 이 있는 NPC 면 목록(`GetCatalog`)에 있는 물건을 받는다 | `Buy` · `Buy.NoMoney` · `Buy.BagFull` · `Refused` |
+| `Sell:<아이템>` | 하나 팔기(Q318 — `Shop` 이 있는 NPC 만) — 아이템 표 `SellSol`, 오늘 판 수로 값이 내려간다(`UGrimShopComponent::SellOne` → `GrimTowerShop::TrySell`), 솔을 가방에 넣는다(물건을 먼저 빼고 솔이 다 안 들어가면 되돌림) | `Sell` · `Sell.Refused`(안 사는 물건) · `Sell.None`(가방에 없음) · `Sell.BagFull` |
+
+### 마렌 · 서고지기 (Q317 · Q318 · Q319 확정 2026-12-01)
+
+- `TowerNpcs.csv`: **마렌**(`Master`) = `Trial` · `Purify:<트리>` × 4 · `Repair` · `Erase`(일곱 줄), **서고지기 「베다」**(`Librarian`) = `Shop` 한 줄. 외형은 `NpcAppearance.csv` 의 `Librarian` → 규칙 `Tower_Librarian`. 대사 `TowerDialogue.csv` 의 `Librarian_*`(Talk · Menu · Refused · Shop · Buy · Sell 의 결과들).
+- 대사 표 검사(`FGrimDialogueDatabase::Build`)는 NPC 가 가진 서비스의 결과 맥락만 요구한다(`GrimDialogueContexts::RequiredForServices(서비스)` — 서고지기는 시험 대사가 없다).
+- **상점 목록**(`GrimTowerShop::GetCatalog`, 처음 한 번 읽어 둠): `[/Script/Grimoire.GrimShopSettings]` `SkillbookListCSV`(스킬북 목록)에서 `Sources` 에 `ShopSourceTag`(`TowerShop`)가 든 행의 `Name` · `PriceSol` + `Prices`(책이 아닌 물건 — 기본 완드 10, 같은 ID 면 `Prices` 가 이김). 아이템 표에 없는 책(아직 안 만든 것)은 뺀다(로그 한 줄). 싼 것부터.
+- **팔기 장부** `UGrimShopComponent`(PlayerState 의 기본 컴포넌트, 복제하지 않음): 서버가 `FGrimSalesLedger`(게임 날짜 · 아이템별 판 수)를 들고 세이브(Player 「Shop.Sales」 v1)에 남긴다. 소유 클라이언트에는 창을 열 때 · 팔 때 퀘스트 컴포넌트의 `Client_SalesLedger` RPC 로 보낸다(NPC 답보다 먼저 — 창이 맞는 값을 보인다). 값 `FGrimShopMath::GetSellPrice(SellSol, 오늘 판 수, SellFullPriceCount 10, SellDeclinePerItem 0.1, SellMinFactor 0.25)`.
+- 아이템 표 `FGrimItemRow::SellSol`(Q335 — 살 값의 1/4 안팎, 생물 재료 · 채집물만. 값은 채집 세션).
+- `AGrimTowerNPC::NpcId` 는 처음 한 번 복제한다(`COND_InitialOnly`) — 맵에 놓인 NPC 는 맵에서 읽으니 기본값과 같으면 보내지 않고, 런타임에 둔 NPC(콘솔 `Grim.Quest.Run SpawnNpc Librarian`)만 클라이언트가 누구인지 안다.
+- **자리**: L_OpenBeta 탑 1층 서고(문 쪽 214° · 읽기 탁자를 비켜 대홀 쪽을 봄) — `Scripts/Tutorial/tower2_plan.py` 의 `GAMEPLAY["Npc_Librarian"]` 를 `Scripts/Factions/place_librarian.py` 가 읽어 놓는다(없으면 만들고 있으면 옮김, World Partition 외부 액터 파일 하나만 저장 — 라벨 · 태그 `Npc_Librarian`, `tower2_apply.py` 의 게임 액터 루프도 다음 판에 같이 옮긴다). 마법탑 리디자인 뒤 대홀 중이층 상점 자리(Q349)로 그 줄만 바꿔 다시 돌린다([마법탑 실내 — 구현 결과](../art/tower-interior#구현-결과-2026-11-30)의 순서). **L_Tower 에는 놓지 않는다**(빠른 시험 맵 · 단일 .umap — 바이너리 충돌) — 거기서는 콘솔 `Grim.Quest.Run SpawnNpc Librarian`. 마렌은 1층 대홀 고정(Q319 — 일과 없음).
+- 콘솔: `Grim.Quest.Run SpawnNpc <NPC> [거리]`(맵에 없는 NPC 를 첫 플레이어 앞에), `Grim.Shop.SetSellSol <아이템> <솔>`(이 프로세스의 팔 값 — 시험용), `Grim.Shop.Dump`(솔 · 가방 · 오늘 판 수 · 목록).
+- 확인: 자동화 `Grimoire.Shop.Math` · `.Data` · `.Trade`, 2인 `Scripts/Factions/net_check_shop.ps1`.
 
 ## 맵 L_Tower
 

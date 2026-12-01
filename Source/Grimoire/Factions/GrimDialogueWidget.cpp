@@ -1,12 +1,17 @@
 #include "Factions/GrimDialogueWidget.h"
 #include "Factions/GrimFactionTypes.h"
 #include "Factions/GrimTowerNPC.h"
+#include "Factions/GrimShopComponent.h"
+#include "Factions/GrimShopSettings.h"
+#include "Items/GrimInventoryComponent.h"
+#include "Items/GrimItemSettings.h"
 #include "Quest/GrimQuestComponent.h"
 #include "UI/GrimUIData.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -23,6 +28,10 @@ namespace GrimDialogueWidgetLocal
 	const FLinearColor TextColor(0.95f, 0.95f, 0.95f);
 	const FLinearColor FaintColor(0.7f, 0.7f, 0.75f);
 	const FLinearColor ButtonColor(0.2f, 0.22f, 0.35f);
+	const FLinearColor SellColor(0.22f, 0.32f, 0.22f);
+	const FLinearColor DisabledColor(0.16f, 0.16f, 0.18f);
+	const FLinearColor CoinColor(1.f, 0.82f, 0.35f);
+	constexpr float ShopMaxHeight = 340.f;
 	constexpr float PanelWidth = 760.f;
 }
 
@@ -78,6 +87,15 @@ void UGrimDialogueWidget::BuildTree()
 	Column->AddChildToVerticalBox(LineText)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
 	MenuBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Column->AddChildToVerticalBox(MenuBox);
+	// 상점 창(Q317): 목록이 길면 굴린다
+	ShopBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	ShopScroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass());
+	ShopScroll->AddChild(ShopBox);
+	USizeBox* ShopSize = GrimUIData::MakeSizeBox(WidgetTree, ShopScroll, PanelWidth - 40.f, 0.f);
+	ShopSize->ClearHeightOverride();
+	ShopSize->SetMaxDesiredHeight(ShopMaxHeight);
+	Column->AddChildToVerticalBox(ShopSize);
+	ShopScroll->SetVisibility(ESlateVisibility::Collapsed);
 	HintText = GrimUIData::MakeText(WidgetTree, FText::GetEmpty(), 11, FaintColor);
 	Column->AddChildToVerticalBox(HintText)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 }
@@ -88,6 +106,7 @@ void UGrimDialogueWidget::NativeDestruct()
 	{
 		Quest->OnNpcResponse.Remove(ResponseHandle);
 	}
+	UnbindShopSources();
 	Super::NativeDestruct();
 }
 
@@ -168,9 +187,16 @@ void UGrimDialogueWidget::CloseConversation()
 	Phase = EPhase::Closed;
 	PendingLines.Reset();
 	MenuServices.Reset();
+	ShopEntries.Reset();
+	bShopBusy = false;
+	UnbindShopSources();
 	if (MenuBox)
 	{
 		MenuBox->ClearChildren();
+	}
+	if (ShopScroll)
+	{
+		ShopScroll->SetVisibility(ESlateVisibility::Collapsed);
 	}
 	if (Panel)
 	{
@@ -209,6 +235,12 @@ void UGrimDialogueWidget::Advance()
 	if (Phase == EPhase::Menu)
 	{
 		CloseConversation();
+		return;
+	}
+	if (Phase == EPhase::Shop)
+	{
+		// 상점 창에서 F = 메뉴로 돌아간다
+		ShowMenu();
 		return;
 	}
 	if (Phase != EPhase::Lines)
@@ -261,6 +293,9 @@ void UGrimDialogueWidget::ShowMenu()
 		return;
 	}
 	Phase = EPhase::Menu;
+	bShopBusy = false;
+	UnbindShopSources();
+	ShopScroll->SetVisibility(ESlateVisibility::Collapsed);
 	TArray<FString> Header;
 	TowerNpc->BuildLines(GrimDialogueContexts::Menu, Quest->GetLog(), Header);
 	LineText->SetText(FText::FromString(Header.Num() > 0 ? Header[0] : FString()));
@@ -312,9 +347,179 @@ void UGrimDialogueWidget::HandleNpcResponse(UGrimQuestComponent* Quest, AActor* 
 	}
 	TArray<FString> Lines;
 	TowerNpc->BuildLines(Context, Quest->GetLog(), Lines);
+	// 상점 창을 연다 · 상점 창에서 사고판 답은 창 안에 한 줄로(창을 닫지 않는다)
+	if (Context == GrimDialogueContexts::ShopOpen)
+	{
+		OpenShop(Lines.Num() > 0 ? Lines[0] : FString());
+		return;
+	}
+	if (Phase == EPhase::Shop)
+	{
+		bShopBusy = false;
+		LineText->SetText(FText::FromString(FString::Join(Lines, TEXT(" "))));
+		RefreshShop();
+		return;
+	}
 	// 시험이 시작되면 메뉴로 돌아가지 않고 닫는다(시험의 방으로 간다).
 	ShowLines(Lines, Context == GrimDialogueContexts::TrialStarted ? EAfterLines::Close : EAfterLines::BackToMenu);
 }
+
+// ───────────────────────── 상점 창(Q317 · Q318) ─────────────────────────
+
+void UGrimDialogueWidget::BindShopSources()
+{
+	APlayerController* PlayerController = GetOwningPlayer();
+	UGrimInventoryComponent* Inventory = PlayerController ? UGrimInventoryComponent::FindForActor(PlayerController) : nullptr;
+	UGrimShopComponent* ShopLedger = PlayerController ? UGrimShopComponent::FindForActor(PlayerController) : nullptr;
+	if (Inventory && BoundInventory.Get() != Inventory)
+	{
+		if (UGrimInventoryComponent* Old = BoundInventory.Get())
+		{
+			Old->OnInventoryChanged.Remove(InventoryHandle);
+		}
+		BoundInventory = Inventory;
+		InventoryHandle = Inventory->OnInventoryChanged.AddUObject(this, &UGrimDialogueWidget::HandleInventoryChanged);
+	}
+	if (ShopLedger && BoundShop.Get() != ShopLedger)
+	{
+		if (UGrimShopComponent* Old = BoundShop.Get())
+		{
+			Old->OnLedgerChanged.Remove(LedgerHandle);
+		}
+		BoundShop = ShopLedger;
+		LedgerHandle = ShopLedger->OnLedgerChanged.AddUObject(this, &UGrimDialogueWidget::HandleLedgerChanged);
+	}
+}
+
+void UGrimDialogueWidget::UnbindShopSources()
+{
+	if (UGrimInventoryComponent* Inventory = BoundInventory.Get())
+	{
+		Inventory->OnInventoryChanged.Remove(InventoryHandle);
+	}
+	if (UGrimShopComponent* ShopLedger = BoundShop.Get())
+	{
+		ShopLedger->OnLedgerChanged.Remove(LedgerHandle);
+	}
+	BoundInventory.Reset();
+	BoundShop.Reset();
+}
+
+void UGrimDialogueWidget::HandleInventoryChanged(UGrimInventoryComponent* Inventory)
+{
+	HandleShopDataChanged();
+}
+
+void UGrimDialogueWidget::HandleLedgerChanged(UGrimShopComponent* ShopLedger)
+{
+	HandleShopDataChanged();
+}
+
+void UGrimDialogueWidget::HandleShopDataChanged()
+{
+	if (Phase == EPhase::Shop)
+	{
+		RefreshShop();
+	}
+}
+
+void UGrimDialogueWidget::OpenShop(const FString& Header)
+{
+	Phase = EPhase::Shop;
+	bShopBusy = false;
+	MenuBox->ClearChildren();
+	LineText->SetText(FText::FromString(Header));
+	HintText->SetText(LOCTEXT("HintShop", "[클릭 · 1~9] 사기 · 팔기 하나    [F] 메뉴로    [Esc] 닫기"));
+	ShopScroll->SetVisibility(ESlateVisibility::Visible);
+	BindShopSources();
+	RefreshShop();
+	SetFocusToSelf();
+}
+
+void UGrimDialogueWidget::RefreshShop()
+{
+	using namespace GrimDialogueWidgetLocal;
+	ShopBox->ClearChildren();
+	ShopEntries.Reset();
+	const FGrimItemDatabase& Database = UGrimItemSettings::GetDatabase();
+	const UGrimShopSettings* Shop = UGrimShopSettings::Get();
+	const UGrimInventoryComponent* Inventory = BoundInventory.Get();
+	const UGrimShopComponent* ShopLedger = BoundShop.Get();
+	const int32 Coins = Inventory ? Inventory->CountOf(Shop->CurrencyItem) : 0;
+	auto NameOf = [&Database](FName ItemId)
+	{
+		const FGrimItemDefinition* Def = Database.Find(ItemId);
+		return Def ? Def->Row.DisplayName : ItemId.ToString();
+	};
+	auto AddRow = [this](const FString& Text, const FLinearColor& Color, bool bEnabled)
+	{
+		const int32 Index = ShopEntries.Num() - 1;
+		UGrimIdButton* Button = WidgetTree->ConstructWidget<UGrimIdButton>(UGrimIdButton::StaticClass());
+		Button->Id = Index;
+		Button->Bind();
+		Button->OnIdClicked.BindUObject(this, &UGrimDialogueWidget::ChooseShopEntry);
+		Button->SetBackgroundColor(bEnabled ? Color : DisabledColor);
+		Button->SetIsEnabled(bEnabled && !bShopBusy);
+		const FString Numbered = Index < 9 ? FString::Printf(TEXT("%d. %s"), Index + 1, *Text) : FString::Printf(TEXT("    %s"), *Text);
+		Button->SetContent(GrimUIData::MakeText(WidgetTree, FText::FromString(Numbered), 14, TextColor));
+		ShopBox->AddChildToVerticalBox(Button)->SetPadding(FMargin(0.f, 1.f));
+	};
+	auto AddHeader = [this](const FText& Text, const FLinearColor& Color)
+	{
+		ShopBox->AddChildToVerticalBox(GrimUIData::MakeText(WidgetTree, Text, 13, Color, true))->SetPadding(FMargin(0.f, 6.f, 0.f, 2.f));
+	};
+
+	AddHeader(FText::Format(LOCTEXT("Wallet", "가진 솔: {0}"), Coins), CoinColor);
+
+	// 사기 — 서고지기 목록(스킬북 목록 TowerShop + ini Prices)
+	AddHeader(LOCTEXT("BuyHeader", "사기"), NameColor);
+	for (const FGrimShopPrice& Entry : GrimTowerShop::GetCatalog())
+	{
+		ShopEntries.Add({ false, Entry.ItemId });
+		AddRow(FString::Printf(TEXT("%s — %d 솔"), *NameOf(Entry.ItemId), Entry.Price), ButtonColor, Coins >= Entry.Price);
+	}
+
+	// 팔기 — 가방에서 SellSol 이 있는 물건(같은 것은 한 줄)
+	AddHeader(LOCTEXT("SellHeader", "팔기 (같은 물건을 하루에 많이 팔면 값이 내려간다)"), NameColor);
+	TArray<FName> Seen;
+	if (Inventory)
+	{
+		for (const FGrimItemInstance& BagSlot : Inventory->GetSlots())
+		{
+			const FGrimItemDefinition* Def = BagSlot.IsEmpty() ? nullptr : Database.Find(BagSlot.ItemId);
+			if (!Def || Def->Row.SellSol <= 0 || BagSlot.ItemId == Shop->CurrencyItem || Seen.Contains(BagSlot.ItemId))
+			{
+				continue;
+			}
+			Seen.Add(BagSlot.ItemId);
+			const int32 Price = ShopLedger ? ShopLedger->GetSellPriceNow(BagSlot.ItemId) : Def->Row.SellSol;
+			const FString Fall = Price < Def->Row.SellSol ? FString::Printf(TEXT(" (제값 %d)"), Def->Row.SellSol) : FString();
+			ShopEntries.Add({ true, BagSlot.ItemId });
+			AddRow(FString::Printf(TEXT("%s ×%d — %d 솔%s"), *NameOf(BagSlot.ItemId), Inventory->CountOf(BagSlot.ItemId), Price, *Fall), SellColor, true);
+		}
+	}
+	if (Seen.Num() == 0)
+	{
+		ShopBox->AddChildToVerticalBox(GrimUIData::MakeText(WidgetTree, LOCTEXT("NothingToSell", "가방에 팔 만한 것이 없다 — 채집물 · 생물 재료 · 물약을 가져오너라"), 13, FaintColor));
+	}
+}
+
+void UGrimDialogueWidget::ChooseShopEntry(int32 Index)
+{
+	AGrimTowerNPC* TowerNpc = Npc.Get();
+	UGrimQuestComponent* Quest = GetQuest();
+	if (Phase != EPhase::Shop || bShopBusy || !ShopEntries.IsValidIndex(Index) || !TowerNpc || !Quest)
+	{
+		return;
+	}
+	const FShopEntry Entry = ShopEntries[Index];
+	bShopBusy = true;
+	LineText->SetText(FText::FromString(TEXT("...")));
+	RefreshShop();
+	// 서버 판정(값 · 솔 · 가방 · 하루 판 수) — 답은 HandleNpcResponse 로
+	Quest->RequestNpc(TowerNpc, FName(*FString::Printf(TEXT("%s:%s"), Entry.bSell ? TEXT("Sell") : TEXT("Buy"), *Entry.ItemId.ToString())));
+}
+
 
 FReply UGrimDialogueWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
@@ -333,14 +538,21 @@ FReply UGrimDialogueWidget::NativeOnKeyDown(const FGeometry& InGeometry, const F
 		Advance();
 		return FReply::Handled();
 	}
-	if (Phase == EPhase::Menu)
+	if (Phase == EPhase::Menu || Phase == EPhase::Shop)
 	{
 		static const FKey NumberKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 		for (int32 Index = 0; Index < UE_ARRAY_COUNT(NumberKeys); ++Index)
 		{
 			if (Key == NumberKeys[Index])
 			{
-				ChooseService(Index);
+				if (Phase == EPhase::Menu)
+				{
+					ChooseService(Index);
+				}
+				else
+				{
+					ChooseShopEntry(Index);
+				}
 				return FReply::Handled();
 			}
 		}
