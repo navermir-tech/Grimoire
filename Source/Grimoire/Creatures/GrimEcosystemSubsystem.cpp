@@ -5,6 +5,9 @@
 #include "Creatures/GrimCreatureSpecies.h"
 #include "Creatures/GrimHabitatVolume.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
+#include "Environment/GrimWeatherSubsystem.h"
+#include "Components/BoxComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/DataTable.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -31,7 +34,122 @@ void UGrimEcosystemSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		LastUpdateTime = InWorld.GetTimeSeconds();
 		const float Interval = FMath::Max(0.1f, UGrimCreatureSettings::Get()->Ecosystem.UpdateInterval);
 		InWorld.GetTimerManager().SetTimer(UpdateTimer, this, &UGrimEcosystemSubsystem::HandleTimer, Interval, true);
+		// 맵 파일을 고치지 않고 놓는 서식 구역(맨드레이크 · 세이렌 — docs/systems/creatures 「런타임 서식 구역」)
+		SpawnRuntimeHabitats(UGameplayStatics::GetCurrentLevelName(&InWorld, true));
 	}
+}
+
+bool UGrimEcosystemSubsystem::LoadHabitatsFromCSV(const FString& FilePath, TArray<FName>& OutNames, TArray<FGrimCreatureHabitatRow>& OutRows, TArray<FString>& OutProblems)
+{
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *FilePath))
+	{
+		OutProblems.Add(FString::Printf(TEXT("파일을 열 수 없다: %s"), *FilePath));
+		return false;
+	}
+	UDataTable* Table = NewObject<UDataTable>(GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), UDataTable::StaticClass(), TEXT("DT_CreatureHabitats")));
+	Table->RowStruct = FGrimCreatureHabitatRow::StaticStruct();
+	OutProblems.Append(Table->CreateTableFromCSVString(Text));
+	const int32 Before = OutRows.Num();
+	for (const TPair<FName, uint8*>& Pair : Table->GetRowMap())
+	{
+		if (const FGrimCreatureHabitatRow* Row = reinterpret_cast<const FGrimCreatureHabitatRow*>(Pair.Value))
+		{
+			OutNames.Add(Pair.Key);
+			OutRows.Add(*Row);
+		}
+	}
+	Table->MarkAsGarbage();
+	return OutRows.Num() > Before;
+}
+
+int32 UGrimEcosystemSubsystem::SpawnRuntimeHabitats(const FString& MapName)
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsServer() || MapName.IsEmpty())
+	{
+		return 0;
+	}
+	const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
+	const FString FilePath = FPaths::ProjectContentDir() / Settings->HabitatsCSV;
+	TArray<FName> Names;
+	TArray<FGrimCreatureHabitatRow> Rows;
+	TArray<FString> Problems;
+	if (!FPaths::FileExists(FilePath))
+	{
+		return 0;
+	}
+	LoadHabitatsFromCSV(FilePath, Names, Rows, Problems);
+	for (const FString& Problem : Problems)
+	{
+		UE_LOG(LogGrimCreatures, Warning, TEXT("런타임 서식 구역 표 %s: %s"), *FilePath, *Problem);
+	}
+	int32 Placed = 0;
+	for (int32 i = 0; i < Rows.Num(); ++i)
+	{
+		const FGrimCreatureHabitatRow& Row = Rows[i];
+		if (!Row.Map.Equals(MapName, ESearchCase::IgnoreCase) || Row.MaxCount <= 0)
+		{
+			continue;
+		}
+		UGrimCreatureSpecies* Species = Settings->FindSpecies(Row.Species);
+		if (!Species)
+		{
+			UE_LOG(LogGrimCreatures, Warning, TEXT("런타임 서식 구역 %s: 종 %s 이 설정 Species 에 없다"), *Names[i].ToString(), *Row.Species.ToString());
+			continue;
+		}
+		const FTransform Transform(FRotator::ZeroRotator, Row.Center);
+		AGrimHabitatVolume* Volume = World->SpawnActorDeferred<AGrimHabitatVolume>(AGrimHabitatVolume::StaticClass(), Transform);
+		if (!Volume)
+		{
+			continue;
+		}
+		FGrimHabitatSpeciesEntry& Entry = Volume->Species.AddDefaulted_GetRef();
+		Entry.Species = Species;
+		Entry.MaxCount = Row.MaxCount;
+		TArray<FString> TagNames;
+		Row.Tags.ParseIntoArray(TagNames, TEXT(";"), true);
+		for (const FString& TagName : TagNames)
+		{
+			const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(FName(*TagName.TrimStartAndEnd()), false);
+			if (Tag.IsValid())
+			{
+				Volume->HabitatTags.AddTag(Tag);
+			}
+		}
+		Volume->RandomSeed = Row.Seed;
+		Volume->GetBounds()->SetBoxExtent(Row.Extent);
+		Volume->FinishSpawning(Transform);
+		++Placed;
+		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 런타임 서식 구역 %s — %s 상한 %d (%.0f, %.0f)"), *Names[i].ToString(), *Row.Species.ToString(), Row.MaxCount, Row.Center.X, Row.Center.Y);
+	}
+	return Placed;
+}
+
+bool UGrimEcosystemSubsystem::UpdateRain(FGrimHabitatRuntime& Runtime)
+{
+	UWorld* World = GetWorld();
+	const AGrimHabitatVolume* Volume = Runtime.Volume.Get();
+	if (!World || !Volume)
+	{
+		return false;
+	}
+	if (DebugAfterRain >= 0)
+	{
+		return DebugAfterRain > 0;
+	}
+	const FGrimCreatureBehaviorTuning& Behavior = UGrimCreatureSettings::Get()->Behavior;
+	const double Now = World->GetTimeSeconds();
+	float Rain = 0.f;
+	if (const UGrimWeatherSubsystem* Weather = World->GetSubsystem<UGrimWeatherSubsystem>())
+	{
+		Rain = Weather->GetRainAmountAt(Volume->GetActorLocation());
+	}
+	if (Rain > 0.f && Rain >= Behavior.RainMinAmount)
+	{
+		Runtime.LastRainTime = Now;
+	}
+	return GrimCreatureMath::IsAfterRain(Rain, Behavior.RainMinAmount, Now, Runtime.LastRainTime, Behavior.AfterRainSeconds);
 }
 
 void UGrimEcosystemSubsystem::Deinitialize()
@@ -197,9 +315,11 @@ void UGrimEcosystemSubsystem::RegisterHabitat(AGrimHabitatVolume* Volume)
 		Population.Cap = Entry.MaxCount;
 		Population.Activity = Entry.bOverrideActivity ? Entry.Activity : Entry.Species->Activity;
 		Population.RegrowSeconds = Entry.RegrowSeconds > 0.f ? Entry.RegrowSeconds : UGrimCreatureSettings::Get()->Ecosystem.RegrowSeconds;
+		Population.bAfterRain = UpdateRain(Runtime);
+		Population.EffectiveCap = GrimCreatureMath::CalcEffectiveCap(Population.Cap, Entry.Species->DryCapScale, Population.bAfterRain);
 		if (Volume->bStartFull)
 		{
-			FillPopulation(Runtime, Population, Population.Cap);
+			FillPopulation(Runtime, Population, Population.EffectiveCap);
 		}
 	}
 	UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 서식 구역 %s 등록 — 종 %d"), *Volume->GetName(), Runtime.Populations.Num());
@@ -397,6 +517,8 @@ void UGrimEcosystemSubsystem::UpdateNow(float DeltaSeconds)
 		{
 			continue;
 		}
+		const bool bHasRainSpecies = Runtime.Populations.ContainsByPredicate([](const FGrimHabitatPopulation& P) { return P.Species && P.Species->DryCapScale < 1.f; });
+		const bool bAfterRain = bHasRainSpecies ? UpdateRain(Runtime) : true;
 		for (FGrimHabitatPopulation& Population : Runtime.Populations)
 		{
 			if (!Population.Species)
@@ -405,8 +527,28 @@ void UGrimEcosystemSubsystem::UpdateNow(float DeltaSeconds)
 			}
 			Population.Active.RemoveAll([](const TWeakObjectPtr<AGrimCreature>& Weak) { return !Weak.IsValid() || Weak->IsDead(); });
 
+			// 0. 비에 따른 상한(맨드레이크 — 비 온 뒤 많이). 비 온 뒤엔 빨리 돋고, 마른 날엔 넘친 접힌 기록을 회복 시간마다 하나씩 줄인다.
+			Population.bAfterRain = bAfterRain;
+			Population.EffectiveCap = GrimCreatureMath::CalcEffectiveCap(Population.Cap, Population.Species->DryCapScale, bAfterRain);
+			const bool bRainBoost = bHasRainSpecies && bAfterRain && Population.Species->DryCapScale < 1.f;
+			const float RegrowSeconds = Population.RegrowSeconds / (bRainBoost ? FMath::Max(1.f, UGrimCreatureSettings::Get()->Behavior.AfterRainRegrowScale) : 1.f);
+			if (Population.GetCurrent() > Population.EffectiveCap && !Population.Folded.IsEmpty())
+			{
+				Population.DryTimer += DeltaSeconds;
+				if (Population.DryTimer >= Population.RegrowSeconds)
+				{
+					Population.DryTimer = 0.f;
+					Population.Folded.RemoveAt(Population.Folded.Num() - 1);
+					UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 개체군 %s 마른 날 줄어듦 → %d/%d"), *Population.Species->SpeciesId.ToString(), Population.GetCurrent(), Population.EffectiveCap);
+				}
+			}
+			else
+			{
+				Population.DryTimer = 0.f;
+			}
+
 			// 1. 회복 — 줄어든 만큼 RegrowSeconds 마다 하나(멸종 없음). 새 개체는 남은 무리 곁(없으면 구역 아무 데).
-			const int32 Added = GrimCreatureMath::StepRegrow(Population.GetCurrent(), Population.Cap, Population.RegrowTimer, DeltaSeconds, Population.RegrowSeconds);
+			const int32 Added = GrimCreatureMath::StepRegrow(Population.GetCurrent(), Population.EffectiveCap, Population.RegrowTimer, DeltaSeconds, RegrowSeconds);
 			for (int32 i = 0; i < Added; ++i)
 			{
 				const FVector Around = !Population.Folded.IsEmpty() ? Population.Folded[Runtime.Rng.RandRange(0, Population.Folded.Num() - 1)].Location : Volume->GetRandomPoint(Runtime.Rng);

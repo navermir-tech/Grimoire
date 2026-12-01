@@ -72,6 +72,21 @@
 | QA-CRE-051 | R23 | 죽은 생물 둘레 「검은 상자」의 정체 | ① 로그(`Saved\QA\shoot-creature-check.log` 「픽업 GrimItemPickup_n: JackalopeMeat …」) · ③ 살아 있을 때 그림 | 상자는 전리품 줍기 아이템이고 몸 부위가 아니다 — 살아 있는 메시 몸 옆엔 없다 | ✅ 11-30 — 아이템 자리표시 모양(아이템 갈래 일) | `check-live-*-dead.jpg` |
 
 
+## 종 행동 — 맨드레이크 · 세이렌 · 검은 개 (Q203 · Q210 · Q211)
+
+스펙 [생물 행동](../spec/creature-behaviors), 설계 [생물 시스템 — 종 행동](../systems/creatures#종-행동-—-맨드레이크-·-세이렌-·-검은-개). 2026-11-30 브랜치 `claude/creature-behavior-67535d`.
+
+| ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-CRE-052 | R14 | 판단 우선순위(기절 · 묻힘 · 노래 먼저, 빛 안 상대 → 서성임, 경계 종 경고) · 불빛 가장자리 · 노래 · 소리 · 다시 묻힘 · 비 온 뒤 상한 · 유영 높이 · 꼬리 물결 · 일 적성 글 | ① `Grimoire.Creatures.Behavior.Math` | 통과 | ✅ 11-30 | 자동화 233/233(전체) |
+| QA-CRE-053 | R35 | 두 새 종 데이터가 사용자 답 값(비명 4 m · 2초, 손재주 · 약재, 말 없음 · 유영 · 노래 · 방범)과 같고 아이템 · 소리 · 런타임 서식 구역 표 · 기절이 시전을 막음 | ① `Grimoire.Creatures.Behavior.Assets` · `.SpeciesAssets` | 통과 | ✅ 11-30 | 자동화 233/233(전체) |
+| QA-CRE-054 | R14 | 맨드레이크: 묻힌 채 나타남 → 맞으면 튀어나오며 비명 — 4 m 안 생물만 2초 기절 → 다 나옴 → 다시 묻힘 → 또 비명 | ① `Grimoire.Creatures.Behavior.Mandrake` + ③ `shoot_creature_behavior.ps1` 그림 둘 | 통과 · 잎 다발만 보이다가 몸이 올라오며 연둣빛 고리 | ✅ 12-01 | 자동화 233/233 · 그림 [묻힘](/qa/behavior-mandrake-buried.jpg) 잎 다발만 · [비명](/qa/behavior-mandrake-scream.jpg) 몸이 올라오고 연둣빛 점 고리 4 m, 로그 `비명 Mandrake … 반경 400cm 기절 2.0초` |
+| QA-CRE-055 | R14 | 세이렌: 물 밖 Flying 으로 바닥 위 뜨는 높이를 지킴 · 방범 노래 끝에 적대 생물만 붙잡힘 · 맞으면 노래가 끊김 · 울음 수 | ① `Grimoire.Creatures.Behavior.Siren` + ③ 그림 둘(유영 · 노래 고리) | 통과 · 몸과 땅 사이 틈, 꼬리가 옆으로 물결 | ✅ 12-01 | 자동화 233/233 · 그림 [유영](/qa/behavior-siren-hover.jpg) 몸 아래 그림자가 떨어져 있음(뜸) · [노래](/qa/behavior-siren-song.jpg) 꼬리 물결 + 청록 점 고리. 첫 촬영은 몸 · 고리가 회색 → `BasicShapeMaterial` 로 고친 뒤 다시 찍음 |
+| QA-CRE-059 | R02 | 세이렌 방범: 길들여 기다리기 → 겁 많은 생물만 있으면 가만, 검은 개(적대)가 15 m 안에 오면 울음 알림 · 방범 노래로 붙잡음 | ① `Grimoire.Creatures.Behavior.Guard` | 통과 | ✅ 11-30 | 자동화 233/233(전체) |
+| QA-CRE-056 | R14 | 검은 개(Q203): 켜진 돌 등잔 빛 안의 상대에게 들어가지 않고 가장자리에서 서성임 → 등잔이 꺼지면 덤빔 | ① `Grimoire.Creatures.Behavior.LampAvoid` + ③ 그림 둘(켜짐 · 꺼짐) | 통과 · 켜짐 그림에서 개가 빛 밖, 꺼짐 그림에서 가까이 | ✅ 12-01 | 자동화 233/233 · 그림 [켜짐](/qa/behavior-blackdog-lamp.jpg) 개가 등잔에서 약 11 m(빛 반경 9 m + 여유) 밖 `state=Wary` · [꺼짐](/qa/behavior-blackdog-unlit.jpg) 아침 처리로 끈 뒤 플레이어에게 붙어 `state=Fight`(그림자 물기). 첫 촬영은 개가 빛 너머 가장자리를 골라(빛을 가로지름) · 화남 기억이 지나 그대로 → 내 쪽 가장자리 · 다시 화나게 해 다시 찍음 |
+| QA-CRE-057 | R16 | 2인: 비명 기절 · 노래 이끌림이 클라이언트 플레이어에게도 걸리고(태그 · 걸음) 끌려가는 이동이 끊기지 않음 · 클라이언트가 생물 상태 · 울음을 받음 | ② `Scripts/Creatures/net_check_behavior.ps1` | 양쪽 로그에 같은 상태 · `NETCHECK_RESULT fail=0` | ✅ 11-30 | `net_check_behavior.ps1` `NETCHECK_RESULT fail=0` — 비명이 호스트 기절 · 둘레 생물 기절, 노래 끝에 두 플레이어 이끌림, 클라이언트 자기 이끌림 태그 · 끌림(서버가 본 클라이언트 위치 (0,-300) → (0,-135)), 울음 받음 |
+| QA-CRE-058 | — | 성능: 생물 행동을 더해도 렌더 · 복제 예산 안(측정 자리에서 새 생물이 펼쳐지지 않음) | ② `Scripts/Perf/measure.ps1 -Only Render` | 모든 자리 예산 안 | ✅ 12-01 | `Saved\Perf\creature-behavior-r1\summary.md` — GPU 4.61 ~ 5.69 ms · 게임 3.03 ~ 3.56 · 렌더 5.87 ~ 7.04 · p95 7.0 ~ 8.4 · 끊김 0(최대 26.1 ms) · 드로 콜 579 ~ 1,793 · 메모리 3.51 GB, 통합 `integ-1130` 과 오차 안. 런타임 서식 구역 셋(맨드레이크 2 · 세이렌 1)이 맵 시작에 섰고 측정 자리에는 새 종이 펼쳐지지 않음. 측정 직전 · 중 · 직후 다른 언리얼 · UBT · dotnet 없음 |
+
 ## 그림
 
 ![QA-CRE-025 — 거점 생물 상자 관리 화면(Grim.Taming.Box Open)](/qa/qa-creature-box.jpg)

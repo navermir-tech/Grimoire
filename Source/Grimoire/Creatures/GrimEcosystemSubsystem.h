@@ -40,6 +40,10 @@ struct GRIMOIRE_API FGrimHabitatPopulation
 	int32 NextHerdId = 1;
 	int32 Killed = 0;
 	int32 Regrown = 0;
+	/** 비에 따른 상한(맨드레이크 「비 온 뒤 많이」 — 종 DryCapScale) · 마른 날 넘친 기록을 줄이는 타이머 */
+	int32 EffectiveCap = 0;
+	float DryTimer = 0.f;
+	bool bAfterRain = false;
 
 	int32 GetCurrent() const { return Folded.Num() + Active.Num(); }
 };
@@ -56,6 +60,8 @@ struct GRIMOIRE_API FGrimHabitatRuntime
 	TArray<FGrimHabitatPopulation> Populations;
 
 	FRandomStream Rng;
+	/** 이 구역에 비가 마지막으로 온 서버 시각(음수 = 아직) */
+	double LastRainTime = -1.0;
 };
 
 /**
@@ -113,6 +119,15 @@ public:
 	/** 먹이 관계 표를 읽는다(테스트도 쓴다) */
 	static bool LoadEcologyFromCSV(const FString& FilePath, TArray<FGrimCreatureEcologyRow>& OutRows, TArray<FString>& OutProblems);
 
+	/** 런타임 서식 구역 표를 읽는다(테스트도 쓴다). OutNames = 행 이름 */
+	static bool LoadHabitatsFromCSV(const FString& FilePath, TArray<FName>& OutNames, TArray<FGrimCreatureHabitatRow>& OutRows, TArray<FString>& OutProblems);
+
+	/** 서버: 이 맵 이름의 런타임 서식 구역을 스폰한다(시작할 때 한 번 — 시험 · 콘솔도). 놓은 수 */
+	int32 SpawnRuntimeHabitats(const FString& MapName);
+
+	/** 서버: 비 온 뒤를 시험으로 정한다(음수 = 해제 — 날씨를 따름) */
+	void SetDebugAfterRain(int32 Value) { DebugAfterRain = Value; }
+
 	/** 바닥 찾기: 위 · 아래 트레이스. 못 찾으면 false */
 	static bool FindGround(UWorld* World, const FVector& Location, FVector& OutGround);
 
@@ -137,4 +152,7 @@ private:
 	TArray<FVector> PlayerLocations;
 	FTimerHandle UpdateTimer;
 	double LastUpdateTime = 0.0;
+	int32 DebugAfterRain = -1;
+	bool bRuntimeHabitatsSpawned = false;
+	bool UpdateRain(FGrimHabitatRuntime& Runtime);
 };

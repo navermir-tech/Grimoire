@@ -9,6 +9,8 @@
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimMountComponent.h"
 #include "Creatures/GrimTamingMath.h"
+#include "Creatures/GrimCreatureMath.h"
+#include "Creatures/GrimTamerComponent.h"
 #include "Creatures/GrimTamingSettings.h"
 #include "Core/GrimElementalTypes.h"
 #include "Core/GrimGameplayTags.h"
@@ -200,6 +202,212 @@ void AGrimCreatureAIController::GatherSenses(AGrimCreature* Creature, FGrimCreat
 	OutSenses.bProvoked = Provoker != nullptr;
 	OutSenses.bPreyNear = BestPrey.IsValid();
 	OutSenses.bLightNear = bLightSeen;
+
+	// 종 행동(docs/spec/creature-behaviors)
+	OutSenses.bBuried = Creature->IsBuried();
+	OutSenses.bStunned = Creature->IsStunnedServer();
+	OutSenses.bSinging = Creature->IsSingingServer();
+	OutSenses.bWarnNear = Species->Watch.WarnRadius > 0.f && NearestPlayerDistance <= Species->Watch.WarnRadius;
+	FightTargetLight = nullptr;
+	PreyLight = nullptr;
+	if (Species->bAvoidsLight)
+	{
+		// 불빛 안의 상대에게는 들어가지 않는다(Q203 — 켜진 등잔 · 모닥불). 덤빌 거리 · 맞음일 때만 찾는다.
+		AActor* FightTarget = Provoker ? Provoker : (OutSenses.bHostileInAggroRange ? NearestPlayer.Get() : nullptr);
+		if (FightTarget)
+		{
+			FightTargetLight = FindLitLightNear(FightTarget->GetActorLocation(), Creature, FightTarget);
+		}
+		if (BestPrey.IsValid())
+		{
+			PreyLight = FindLitLightNear(BestPrey->GetActorLocation(), Creature, BestPrey.Get());
+		}
+	}
+	OutSenses.bFightTargetInLight = FightTargetLight.IsValid();
+	OutSenses.bPreyInLight = PreyLight.IsValid();
+}
+
+AActor* AGrimCreatureAIController::FindLitLightNear(const FVector& Point, const AActor* IgnoreA, const AActor* IgnoreB) const
+{
+	UWorld* World = GetWorld();
+	const float Radius = UGrimCreatureSettings::Get()->AI.LightAvoidRadius;
+	if (!World || Radius <= 0.f)
+	{
+		return nullptr;
+	}
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimCreatureLightAtTarget), false);
+	TArray<FOverlapResult> Overlaps;
+	World->OverlapMultiByObjectType(Overlaps, Point, FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllObjects), FCollisionShape::MakeSphere(Radius), Params);
+	AActor* Best = nullptr;
+	float BestDistance = TNumericLimits<float>::Max();
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		AActor* Actor = Overlap.GetActor();
+		if (!Actor || Actor == IgnoreA || Actor == IgnoreB || UGrimElementalStatics::GetStateIntensity(Actor, GrimTags::State_Burning) <= 0.f)
+		{
+			continue;
+		}
+		const float Distance = FVector::Dist2D(Point, Actor->GetActorLocation());
+		if (Distance <= Radius && Distance < BestDistance)
+		{
+			BestDistance = Distance;
+			Best = Actor;
+		}
+	}
+	return Best;
+}
+
+bool AGrimCreatureAIController::ThinkBehavior(AGrimCreature* Creature, EGrimCreatureAIState& InOutState)
+{
+	UWorld* World = GetWorld();
+	const UGrimCreatureSpecies* Species = Creature->GetSpecies();
+	const FGrimCreatureAITuning& AI = UGrimCreatureSettings::Get()->AI;
+	const FVector Me = Creature->GetActorLocation();
+	const double Now = World->GetTimeSeconds();
+	switch (InOutState)
+	{
+	case EGrimCreatureAIState::Stunned:
+	case EGrimCreatureAIState::Buried:
+	case EGrimCreatureAIState::Sing:
+	case EGrimCreatureAIState::Emerging:
+		StopMoving();
+		CalmUntil = 0.0;
+		return true;
+	case EGrimCreatureAIState::Wary:
+	{
+		Creature->SetRunning(false);
+		CalmUntil = 0.0;
+		// (가) 빛 피하는 종: 불빛 안의 상대 — 빛 가장자리(반경 + 여유)에서 서성인다(Q203).
+		AActor* Light = FightTargetLight.IsValid() ? FightTargetLight.Get() : PreyLight.Get();
+		if (Light)
+		{
+			AActor* Target = FightTargetLight.IsValid() ? (Creature->GetProvoker() ? Creature->GetProvoker() : NearestPlayer.Get()) : BestPrey.Get();
+			const FVector Edge = GrimCreatureMath::CalcLightEdgePoint(Light->GetActorLocation(), Target ? Target->GetActorLocation() : Me, Me,
+				AI.LightAvoidRadius, UGrimCreatureSettings::Get()->Behavior.LightEdgeMargin);
+			MoveTowards(Edge, 80.f);
+			return true;
+		}
+		// (나) 경계 종(세이렌): 가까이 온 플레이어에게 울음으로 경고하고 물러선다.
+		if (Species->Watch.WarnRadius > 0.f && NearestPlayer.IsValid())
+		{
+			if (Now >= NextWarnCryTime)
+			{
+				NextWarnCryTime = Now + Species->Watch.WarnCryInterval;
+				Creature->Cry();
+			}
+			const FVector Away = (Me - NearestPlayer->GetActorLocation()).GetSafeNormal2D();
+			if (NearestPlayerDistance < Species->Watch.WarnRadius * 0.7f && !Away.IsNearlyZero())
+			{
+				MoveTowards(Me + Away * AI.MoveStepDistance * 0.5f, 60.f);
+			}
+			else
+			{
+				StopMoving();
+			}
+			return true;
+		}
+		StopMoving();
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
+{
+	const UGrimCreatureSpecies* Species = Creature->GetSpecies();
+	const UGrimCreatureTamingComponent* Taming = Creature->GetTaming();
+	UWorld* World = GetWorld();
+	const UGrimEcosystemSubsystem* Ecosystem = World ? World->GetSubsystem<UGrimEcosystemSubsystem>() : nullptr;
+	if (!Species || !Taming || !Ecosystem || Species->Watch.GuardRadius <= 0.f)
+	{
+		return false;
+	}
+	const EGrimTamedCommand Command = Taming->GetCommand();
+	if (Command != EGrimTamedCommand::Wait)
+	{
+		bGuardAnchorSet = false;
+	}
+	if (Command != EGrimTamedCommand::Wait && Command != EGrimTamedCommand::Roam)
+	{
+		return false;
+	}
+	const FVector Me = Creature->GetActorLocation();
+	const AGrimCreatureBox* Box = Taming->GetHomeBox();
+	// 기다리기: 명령을 받은 자리를 기억해 그 둘레를 지킨다(싸우다 끌려가지 않게).
+	if (Command == EGrimTamedCommand::Wait && !bGuardAnchorSet)
+	{
+		GuardAnchor = Me;
+		bGuardAnchorSet = true;
+	}
+	const FVector Anchor = Box ? Box->GetActorLocation() : (Command == EGrimTamedCommand::Roam ? Creature->GetHomeLocation() : GuardAnchor);
+	// 침입자 = 집 둘레의 야생 적대 생물(공격적 종 · 화난 생물 — Q304), 가장 가까운 것.
+	AGrimCreature* Intruder = nullptr;
+	float IntruderDistance = TNumericLimits<float>::Max();
+	for (const TWeakObjectPtr<AGrimCreature>& Weak : Ecosystem->GetCreatures())
+	{
+		AGrimCreature* Other = Weak.Get();
+		if (!Other || Other == Creature || Other->IsDead() || Other->GetInstance().IsTamed() || !Other->GetSpecies() || Other->IsShadowHidden())
+		{
+			continue;
+		}
+		const UGrimCreatureTamingComponent* OtherTaming = Other->GetTaming();
+		const bool bHostile = Other->GetSpecies()->Temperament == EGrimCreatureTemperament::Aggressive || (OtherTaming && OtherTaming->IsEnraged());
+		if (!bHostile || FVector::Dist2D(Anchor, Other->GetActorLocation()) > Species->Watch.GuardRadius)
+		{
+			continue;
+		}
+		const float Distance = FVector::Dist(Me, Other->GetActorLocation());
+		if (Distance < IntruderDistance)
+		{
+			IntruderDistance = Distance;
+			Intruder = Other;
+		}
+	}
+	if (!Intruder)
+	{
+		return false;
+	}
+	const double Now = World->GetTimeSeconds();
+	// 1. 울음으로 알린다 — 주인에게 한 줄(접속해 있으면, 가까이 없어도).
+	if (Now >= NextGuardAlertTime)
+	{
+		NextGuardAlertTime = Now + Species->Watch.GuardAlertCooldown;
+		Creature->Cry();
+		if (UGrimTamerComponent* Tamer = UGrimTamerComponent::FindForActor(Taming->GetOwnerPawn()))
+		{
+			const FString Name = Creature->GetInstance().Nickname.IsEmpty() ? Species->DisplayName.ToString() : Creature->GetInstance().Nickname;
+			Tamer->SendNotice(FString::Printf(TEXT("%s 이(가) 침입자(%s)를 알린다"), *Name, *Intruder->GetSpecies()->DisplayName.ToString()));
+		}
+		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 방범 %s seed=%d 침입자 %s seed=%d 거리 %.0fcm"), *Creature->GetInstance().SpeciesId.ToString(),
+			Creature->GetInstance().Seed, *Intruder->GetInstance().SpeciesId.ToString(), Intruder->GetInstance().Seed, IntruderDistance);
+	}
+	// 2. 노래로 붙잡는다.
+	if (Creature->IsSingingServer())
+	{
+		StopMoving();
+		Creature->SetAIState(EGrimCreatureAIState::Sing);
+		return true;
+	}
+	if (Creature->IsSongReady() && IntruderDistance <= Species->Song.Radius * 0.9f && Creature->StartSong(true))
+	{
+		StopMoving();
+		return true;
+	}
+	// 3. 싸운다.
+	Creature->SetRunning(true);
+	if (Creature->GetSurfaceDistanceTo(Intruder) <= Creature->GetReadyAttackRange() * 0.9f)
+	{
+		StopMoving();
+		Creature->TryAttack(Intruder);
+	}
+	else
+	{
+		MoveTowards(Intruder->GetActorLocation(), 10.f);
+	}
+	Creature->SetAIState(EGrimCreatureAIState::Fight);
+	return true;
 }
 
 void AGrimCreatureAIController::Think()
@@ -228,9 +436,54 @@ void AGrimCreatureAIController::Think()
 	}
 	LastSenses.bEnraged = Creature->GetTaming() && Creature->GetTaming()->IsEnraged();
 	const FGrimCreatureTemperamentInfo Info = Creature->GetTemperamentInfo();
-	EGrimCreatureAIState State = GrimCreatureMath::Decide(LastSenses, Info);
 	const FVector Me = Creature->GetActorLocation();
 	const double Now = World->GetTimeSeconds();
+	// 튀어나오는 중(맨드레이크)은 끝날 때까지 그대로.
+	if (Creature->IsEmergingServer())
+	{
+		StopMoving();
+		return;
+	}
+	EGrimCreatureAIState State = GrimCreatureMath::Decide(LastSenses, Info);
+
+	// 다시 묻힘(Q301): 위협 없이 조용한 시간이 이어지면.
+	const bool bCalm = !LastSenses.bThreatNear && !LastSenses.bProvoked && (State == EGrimCreatureAIState::Idle || State == EGrimCreatureAIState::Sleep);
+	if (bCalm && Creature->GetSpecies()->Burrow.bEnabled)
+	{
+		if (CalmSince < 0.0)
+		{
+			CalmSince = Now;
+		}
+		else if (GrimCreatureMath::ShouldRebury(true, Creature->GetInstance().IsTamed(), static_cast<float>(Now - CalmSince), Creature->GetSpecies()->Burrow.ReburyCalmSeconds))
+		{
+			CalmSince = -1.0;
+			StopMoving();
+			Creature->Rebury();
+			return;
+		}
+	}
+	else
+	{
+		CalmSince = -1.0;
+	}
+
+	// 홀림 노래(세이렌): 싸울 상대가 가까우면 먼저 노래한다.
+	if (State == EGrimCreatureAIState::Fight)
+	{
+		const AActor* SongTarget = Creature->GetProvoker() ? Creature->GetProvoker() : NearestPlayer.Get();
+		const float TargetDistance = SongTarget ? static_cast<float>(FVector::Dist(Me, SongTarget->GetActorLocation())) : -1.f;
+		if (GrimCreatureMath::ShouldStartSong(Creature->GetSpecies()->Song.bEnabled, Creature->IsSongReady(), State, TargetDistance, Creature->GetSpecies()->Song.TriggerRange)
+			&& Creature->StartSong(false))
+		{
+			StopMoving();
+			return;
+		}
+	}
+	if (ThinkBehavior(Creature, State))
+	{
+		Creature->SetAIState(State);
+		return;
+	}
 
 	switch (State)
 	{
@@ -330,9 +583,15 @@ void AGrimCreatureAIController::Think()
 		{
 			CalmState = GrimCreatureMath::PickCalmActivity(FMath::FRand(), Info.Diet, AI.CalmWeights);
 			CalmUntil = Now + FMath::FRandRange(AI.CalmActivitySeconds.X, FMath::Max(AI.CalmActivitySeconds.X, AI.CalmActivitySeconds.Y));
+			const FVector WanderGoal = Creature->GetHomeLocation() + GrimCreatureAILocal::RandomOffset2D(AI.WanderRadius);
+			if (CalmState == EGrimCreatureAIState::Wander && Info.bAvoidsLight && FindLitLightNear(WanderGoal, Creature, nullptr))
+			{
+				// 켜진 불빛 안으로는 배회하지 않는다(Q203).
+				CalmState = EGrimCreatureAIState::Idle;
+			}
 			if (CalmState == EGrimCreatureAIState::Wander)
 			{
-				MoveTowards(Creature->GetHomeLocation() + GrimCreatureAILocal::RandomOffset2D(AI.WanderRadius), 60.f);
+				MoveTowards(WanderGoal, 60.f);
 			}
 			else
 			{
@@ -354,6 +613,18 @@ void AGrimCreatureAIController::Think()
 
 void AGrimCreatureAIController::ThinkTamed(AGrimCreature* Creature)
 {
+	// 종 행동: 기절 · 노래 중이면 제자리, 방범(세이렌)이면 침입자부터.
+	if (Creature->IsStunnedServer() || Creature->IsSingingServer())
+	{
+		StopMoving();
+		Creature->SetAIState(Creature->IsStunnedServer() ? EGrimCreatureAIState::Stunned : EGrimCreatureAIState::Sing);
+		return;
+	}
+	const bool bRiddenOrOut = (Creature->GetMount() && Creature->GetMount()->IsRidden()) || (Creature->GetTaming() && Creature->GetTaming()->IsKnockedOut());
+	if (!bRiddenOrOut && !LastSenses.bBurning && ThinkGuard(Creature))
+	{
+		return;
+	}
 	UWorld* World = GetWorld();
 	const UGrimCreatureTamingComponent* Taming = Creature->GetTaming();
 	const UGrimMountComponent* Mount = Creature->GetMount();

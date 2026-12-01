@@ -35,6 +35,7 @@
 | 11-07 | 서클 세 축 Q122 (코드) | 서클 표 `Circles.csv` — 격 차이 위력 · 마나, 슬롯 세트 · 장비 등급 해금, 숙련도 승급 자격, 봉인된 책, 그리모어 「서클」 탭 | 브랜치 `claude/zen-goldwasser-c0e153` |
 | 11-08 | 사용자 답 Q102 · Q116~Q120 (코드) | 생성 화면 정면 카메라(얼굴 · 전신 · 끌어서 돌림), 탈진 = 마법만 차단 · 지친 걸음 · 기절 삭제, 길들이기 서클 문턱 → 팰월드식 9제곱 확률 곡선(`CalcCircleScale`) · 파크툼 벤투스 1서클, 기본 공격 연타 창 = 마지막 발부터 1초 · 슬롯 마법이 끊지 않음 | 브랜치 `claude/answers-q116-032c8c`(메인이 합침) |
 | 11-09 | 물 재질 Q126 | Water Materials 팩(CC BY) `M_River` 인스턴스로 개울 · 연못 물 표면 교체, 크레딧 문서, 호 길이 UV 연속화 | [물 재질 Q126](#물-재질-q126-2026-11-09) |
+| 11-30 | 생물 행동 — 맨드레이크 · 세이렌 · 검은 개 (Q203 · Q210 · Q211) | 맨드레이크 묻힘 → 공격하면 비명 기절 → 도망 → 다시 묻힘, 어인 세이렌 공중 유영 · 홀림 노래 · 경고 울음 · 방범(말 없음), 검은 개 켜진 등잔 빛 안으로 안 들어감. 팰월드 수상 팰 웹 조사, 소리 셋 코드 합성, 맵 대신 런타임 서식 구역 표 | [생물 행동](../spec/creature-behaviors) · [생물 시스템 — 종 행동](../systems/creatures#종-행동-—-맨드레이크-·-세이렌-·-검은-개) · 브랜치 `claude/creature-behavior-67535d` |
 | 11-30 | 사용자 답 Q163 · Q190 · Q192 · Q195~Q213 일부 (문서) | 들풀 반지 = HP 자연 회복(Q163 · Q287), 열병 = 마나 회복 ↓ · 피곤함 ↑ · 감기와 같은 낫는 법(Q190), 탑 둘레 가장 빽빽하게(Q200), 맨드레이크 · 세이렌 행동(Q210 · Q211) 등 14 답 기록, 구역 문구 · 경계 검토 자료(Q197 — 그림 둘 · 표) | [사용자 답 Q163 · Q190 …](#사용자-답-q163-·-q190-·-q192-·-q195-q213-일부-2026-11-30) · 브랜치 `claude/answers-q151-q169-4f4754` |
 | 11-30 | 통합 — 마법탑 3판 · 생존 조정 · 채집 규칙 · 미니맵 · 생물 3D | 다섯 갈래를 한 갈래에 합쳐 빌드 · 자동화 227/227 · 게임 점검 21 + 7 · 전체 성능 측정(모두 예산 안, 복제 객체 여유 7) | [통합 11-30](#통합-—-마법탑-3판-·-생존-조정-·-채집-규칙-·-미니맵-·-생물-3d-2026-11-30) · 브랜치 `claude/answers-q151-q169-4f4754` |
 | 11-30 | 사용자 답 Q50 · Q151~Q169 · Q180 뒤 미결 정리 (문서) | Q50 30종 구성 확인 · 줍기(Q151) · 도감 사다리(Q152) · 재생 3일(Q153) · 크기별 마법 비율과 흥미지점 다시 나누기(Q156) · 1번 지역 이야기 초안(Q157) · 전설 길들이기 · 재등장(Q160 · Q161) · 음료 잔 수(Q164) · 시전 속도(Q166) · 미니맵 아이콘(Q169), 생물 크기 조사(팰월드 · 호그와트 레거시), Q180~Q229 정리, 새 미결 Q270~Q273 | [사용자 답 Q50 · Q151~Q169](#사용자-답-q50-·-q151-q169-·-q180-뒤-미결-정리-2026-11-30) · 브랜치 `claude/answers-q151-q169-4f4754` |
@@ -415,3 +416,23 @@
 - **확인**: 자동화 `Grimoire.World.Map.*` 7 · `Grimoire.UI.Map.Shapes`, 2인 `Scripts/QA/net_check_map.ps1`, 화면 `Scripts/QA/shoot_qa.ps1 -Set Map` — [QA — 지도 · 미니맵](../qa/map). 새 미결 Q290 ~ Q294.
 - **함정**:
   - 탑 평면(`tower2_plan.py`)의 「+X = 동쪽(정문)」은 평면 안의 이름이고, 배치는 평면 (x, y) 를 월드 (X, Y) 그대로 쓴다 — 월드 X 는 지도의 **북**이다. 층 그림은 위 = 평면 +x 로 그려야 미니맵과 맞는다(문서용 평면도 `tower2_draw_plans.py` 는 +x 를 오른쪽으로 그린다).
+
+## 생물 행동 — 맨드레이크 · 세이렌 · 검은 개 (Q203 · Q210 · Q211, 2026-11-30)
+
+- **무엇을**: 사용자 답대로 세 종의 고유 행동 — 맨드레이크(축축한 흙에 잎 다발만 내놓고 묻힘 → 공격받으면 튀어나와 비명 4 m · 2초 기절 → 도망 → 30초 조용하면 다시 묻힘, 비 온 뒤 많이, 손재주 적성 · 약재), 어인 세이렌(말 없음 — 노래 · 울음만, 물 밖에서 0.8 m 떠서 꼬리를 물결치며 공중 유영, 홀림 노래 → 이끌림, 경고 울음, 길들이면 어느 거점에서나 방범), 검은 개(켜진 돌 등잔 9 m 안의 상대에게 들어가지 않고 빛 가장자리에서 서성임). 문서 [생물 행동](../spec/creature-behaviors) · [팰월드 수상 팰 조사](../spec/palworld-water-pals).
+- **어떻게**:
+  - 순서: 문서 · 조사 · 설계를 먼저 하고, 통합 갈래가 main 에 오른 뒤(생물 메시 · `CustomMesh` · 자동 줍기) `git merge main` 하고 코드를 시작했다.
+  - 팰월드 조사는 하위 에이전트가 위키 · 스팀 토론 · 공략을 직접 열어 출처를 모았다 — 위키에는 「땅 위 이동」이 거의 없어 공중 유영은 플레이어 증언이 근거다. 노래 군중 제어는 팰월드에 없다(우리 고유).
+  - 새 행동은 **종 정의의 묶음 필드**(`Burrow` · `Hover` · `Song` · `Watch` · `WorkTags` · `DryCapScale`)와 **AI 상태 다섯**(`Buried` · `Emerging` · `Stunned` · `Sing` · `Wary`)으로. 판단은 여전히 순수 함수 `GrimCreatureMath::Decide` — 자동화 테스트로 우선순위를 본다.
+  - 복제를 늘리지 않으려고 겉모습(묻힌 깊이 · 튀어나옴 · 떠오르내림 · 꼬리 물결 · 소리 고리 · 소리)은 이미 복제되는 AI 상태가 바뀔 때 각 기기가 낸다. 새 복제 값은 울음 수(uint8) 하나.
+  - 이끌림의 「끌려감」은 서버가 밀지 않고 **소유 기기가 이동 입력을 더한다**(이동 예측 그대로 — 서버 보정으로 끊기지 않게). 효과 원인(소스 오브젝트) = 노래한 세이렌.
+  - 맵(`L_OpenBeta`)은 마법탑 세션 몫이라 고치지 않고, **런타임 서식 구역 표**(`CreatureHabitats.csv`)를 서버가 맵 시작에 읽어 서식 구역을 스폰한다. 자리는 성능 측정 자리에서 110 m 넘게.
+  - 소리는 파이썬 `wave` 로 합성(`make_creature_sounds.py`) — 저장소에 소리 에셋이 하나도 없던 상태.
+- **어디에**: `Source/Grimoire/Creatures/GrimCreatureBehavior.cpp` · `GrimCreatureEffects.*` · `GrimCreatureSoundRing.*` · `GrimCreatureAIController.cpp`(`ThinkBehavior` · `ThinkGuard`) · `GrimEcosystemSubsystem.cpp`(런타임 서식 구역 · 비 온 뒤), 데이터 `Scripts/Creatures/make_creature_species.py`(맨드레이크 · 세이렌) · `Content/Grimoire/Data/CreatureHabitats.csv` · `Items.csv`, 확인 `Scripts/Creatures/shoot_creature_behavior.ps1`, 테스트 `Grimoire.Creatures.Behavior.*`.
+- **함정**: `AGrimCreature` 는 틱이 꺼져 있었다(`bCanEverTick = false`) — `SetActorTickEnabled` 가 아무 일도 안 한다. 틱을 쓸 수 있게 하되 시작은 꺼 두고 필요한 종만 켠다. `UGameplayEffect::GEComponents` 는 protected 라 GE 생성자 안에서만 더한다(밖의 도우미 함수 불가). 길들인 명령은 `Wait`(「Stay」 아님).
+- **함정 — 기본 도형 색**: 이 엔진 빌드에서 `/Engine/BasicShapes/*` 메시의 슬롯 재질이 `DefaultMaterial`(색 파라미터 없음)로 풀려, 기본 도형 몸(세이렌) · 소리 고리가 회색으로 나왔다 — 다이내믹 재질을 `BasicShapeMaterial` 에서 직접 만든다.
+- **함정 — 테스트에서 여러 번 틱**: `FTimerManager` 는 엔진 프레임(`GFrameCounter`)마다 한 번만 돈다. 테스트가 한 프레임 안에서 `World->Tick` 을 여러 번 부르면 AI 판단 · 노래 타이머가 멈춘다 → 틱마다 `++GFrameCounter`. 런타임에 스폰한 `AStaticMeshActor` 는 Static 이라 메시를 못 바꾼다(바닥 판) → `SetMobility(Movable)` 먼저.
+- **함정 — 2인 점검 시계**: 클라이언트의 `Grim.At` 은 접속 시점에 따라 서버와 몇 초씩 어긋난다(12초 늦게 띄워도 같은 숫자에 맞지 않음) — 짧은 상태(기절 2초 · 이끌림 3초)는 클라이언트가 1초마다 덤프해 잡는다.
+- **함정 — 촬영 장면**: 화남 기억은 12초(`ProvokedMemorySeconds`)라 한 번 화나게 한 개는 다음 장면에서 가만히 선다 — 장면마다 다시 화나게 한다. 등잔 끄기는 테스트와 같은 아침 처리(`Grim.Meadow Dawn`)로.
+- **확인**(12-01): 빌드 성공. 자동화 233/233. 2인 `net_check_behavior.ps1` `NETCHECK_RESULT fail=0`. 확인 맵 그림 6장 ([QA — 생물](../qa/creatures) QA-CRE-054 ~ 056). 렌더 측정 `creature-behavior-r1` — 7자리 모두 예산 안, `integ-1130` 과 오차 안([QA — 성능](../qa/perf)).
+

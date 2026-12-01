@@ -7,6 +7,10 @@
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
 #include "Creatures/GrimEcosystemSubsystem.h"
+#include "Creatures/GrimCreatureTags.h"
+#include "AbilitySystemGlobals.h"
+#include "AbilitySystemComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Creatures/GrimHabitatVolume.h"
 #include "Core/GrimGameplayTags.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
@@ -270,6 +274,74 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 		});
 	}
 
+	/**
+	 * Grim.Creature.Act <Wake|Sing|Guard|Cry|Rebury|Stun|AfterRain> [종 id|*] [지연초] [값] — 서버: 종 행동(docs/spec/creature-behaviors).
+	 * Wake = 묻힌 것을 깨움(첫 플레이어가 깨운 것으로) · Sing = 이끌림 노래 · Guard = 방범 노래 · Cry = 울음 · Rebury = 다시 묻힘 · Stun = 값 초 기절 ·
+	 * AfterRain = 비 온 뒤를 값(1 · 0, -1 = 날씨대로)으로
+	 */
+	void ActCommand(const TArray<FString>& Args)
+	{
+		const FString Action = Args.IsValidIndex(0) ? Args[0] : FString();
+		const FString Filter = Args.IsValidIndex(1) ? Args[1] : FString();
+		const float Value = ArgFloat(Args, 3, 2.f);
+		RunInGameWorlds(ArgFloat(Args, 2, 0.f), [Action, Filter, Value](UWorld* World)
+		{
+			if (World->GetNetMode() == NM_Client)
+			{
+				return;
+			}
+			if (Action.Equals(TEXT("AfterRain"), ESearchCase::IgnoreCase))
+			{
+				if (UGrimEcosystemSubsystem* Ecosystem = World->GetSubsystem<UGrimEcosystemSubsystem>())
+				{
+					Ecosystem->SetDebugAfterRain(FMath::RoundToInt(Value));
+					UE_LOG(LogGrimCreatures, Display, TEXT("[%s] Act AfterRain %d"), NetModeName(World), FMath::RoundToInt(Value));
+				}
+				return;
+			}
+			APawn* Player = FirstPlayerPawn(World);
+			int32 Count = 0;
+			for (TActorIterator<AGrimCreature> It(World); It; ++It)
+			{
+				if (It->IsDead() || !MatchesSpecies(*It, Filter))
+				{
+					continue;
+				}
+				if (Action.Equals(TEXT("Wake"), ESearchCase::IgnoreCase))
+				{
+					It->WakeFromBurrow(Player);
+				}
+				else if (Action.Equals(TEXT("Sing"), ESearchCase::IgnoreCase))
+				{
+					It->StartSong(false);
+				}
+				else if (Action.Equals(TEXT("Guard"), ESearchCase::IgnoreCase))
+				{
+					It->StartSong(true);
+				}
+				else if (Action.Equals(TEXT("Cry"), ESearchCase::IgnoreCase))
+				{
+					It->Cry();
+				}
+				else if (Action.Equals(TEXT("Rebury"), ESearchCase::IgnoreCase))
+				{
+					It->Rebury();
+				}
+				else if (Action.Equals(TEXT("Stun"), ESearchCase::IgnoreCase))
+				{
+					It->StunCreature(Value);
+				}
+				else
+				{
+					UE_LOG(LogGrimCreatures, Warning, TEXT("사용: Grim.Creature.Act <Wake|Sing|Guard|Cry|Rebury|Stun|AfterRain> [종 id|*] [지연초] [값]"));
+					return;
+				}
+				++Count;
+			}
+			UE_LOG(LogGrimCreatures, Display, TEXT("[%s] Act %s -> %d마리"), NetModeName(World), *Action, Count);
+		});
+	}
+
 	/** Grim.Creature.Time <0~1> [지연초] — 서버: 시각(0 = 자정, 0.5 = 정오) */
 	void TimeCommand(const TArray<FString>& Args)
 	{
@@ -323,6 +395,19 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 				// AI 상태는 판단 주기 차이로 순간 다를 수 있어 따로 찍는다(비교에서 뺀다).
 				UE_LOG(LogGrimCreatures, Display, TEXT("[%s] ai seed=%d state=%s seeds=%d"), NetModeName(World), Instance.Seed,
 					StateEnum ? *StateEnum->GetNameStringByValue(static_cast<int64>(Creature->GetAIState())) : TEXT("?"), Creature->GetSeedSpreadCount());
+			}
+			// 이 프로세스가 아는 플레이어의 생물 소리 상태(기절 · 이끌림 — docs/spec/creature-behaviors) · 위치
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				const APawn* PlayerPawn = It->Get() ? It->Get()->GetPawn() : nullptr;
+				const UAbilitySystemComponent* ASC = PlayerPawn ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerPawn) : nullptr;
+				if (!ASC)
+				{
+					continue;
+				}
+				UE_LOG(LogGrimCreatures, Display, TEXT("[%s] player %s local=%d stunned=%d lured=%d pos=(%.0f,%.0f)"), NetModeName(World), *PlayerPawn->GetName(),
+					It->Get()->IsLocalController() ? 1 : 0, ASC->GetTagCount(GrimCreatureTags::Status_Stunned), ASC->GetTagCount(GrimCreatureTags::Status_Lured),
+					PlayerPawn->GetActorLocation().X, PlayerPawn->GetActorLocation().Y);
 			}
 		});
 	}
@@ -509,6 +594,7 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 	FAutoConsoleCommand GDamageCommand(TEXT("Grim.Creature.Damage"), TEXT("서버: 첫 플레이어가 쏜 마법 피해. <양> [지연초] [종 id|*] [Element.*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&DamageCommand));
 	FAutoConsoleCommand GStimulusCommand(TEXT("Grim.Creature.Stimulus"), TEXT("서버: 생물에 속성 자극. <Element.*> <세기> [지연초] [종 id|*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&StimulusCommand));
 	FAutoConsoleCommand GKillCommand(TEXT("Grim.Creature.Kill"), TEXT("서버: 첫 플레이어가 죽인 것으로. [지연초] [종 id|*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&KillCommand));
+	FAutoConsoleCommand GActCommand(TEXT("Grim.Creature.Act"), TEXT("서버: 종 행동. <Wake|Sing|Guard|Cry|Rebury|Stun|AfterRain> [종 id|*] [지연초] [값]"), FConsoleCommandWithArgsDelegate::CreateStatic(&ActCommand));
 	FAutoConsoleCommand GTimeCommand(TEXT("Grim.Creature.Time"), TEXT("서버: 시각 0~1(0 자정 · 0.5 정오). [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&TimeCommand));
 	FAutoConsoleCommand GDumpCommand(TEXT("Grim.Creature.Dump"), TEXT("이 프로세스에서 본 생물. [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&DumpCommand));
 	FAutoConsoleCommand GEcoCommand(TEXT("Grim.Creature.Eco"), TEXT("서버: 서식 구역 개체군. [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&EcoCommand));

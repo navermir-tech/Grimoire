@@ -1,6 +1,6 @@
 # 생물 행동 — 맨드레이크 · 세이렌 · 검은 개
 
-> 관련 요구사항: R02(일꾼 · 동료), R14(생태계), R35(도감 확장 룰). 사용자 답 Q203 · Q210 · Q211(2026-11-30). 상태: **설계** — 구현이 끝나면 절마다 「구현:」 줄을 단다. 기술 설계는 [생물 시스템](../systems/creatures), 세이렌 이동 · 방범의 참고 조사는 [팰월드 수상 팰 조사](./palworld-water-pals).
+> 관련 요구사항: R02(일꾼 · 동료), R14(생태계), R35(도감 확장 룰). 사용자 답 Q203 · Q210 · Q211(2026-11-30). 상태: **구현**(2026-11-30) — 절마다 「구현:」 줄이 지금 코드다. 기술 설계는 [생물 시스템](../systems/creatures), 세이렌 이동 · 방범의 참고 조사는 [팰월드 수상 팰 조사](./palworld-water-pals).
 
 세 생물에게 **그 종만의 행동**을 하나씩 준다. 공통 규칙(개체 차이 · 길들이기 · 충성도 · 보관)은 [마법 생물](./creatures) 그대로다.
 
@@ -37,6 +37,7 @@
 | 비 온 뒤로 치는 시간 · 평소 상한 비율 · 비 온 뒤 돋는 빠르기 | 20분 · 1/3 · ×4 |
 | 귀 막음 표지 | `State.EarsCovered`(스킬이 붙일 태그 — 지금은 콘솔로만) |
 
+- 구현: 종 `Mandrake`(`DA_Creature_Mandrake` — 몸은 3D 세션의 `SM_Mandrake`, 값의 정본 `Scripts/Creatures/make_creature_species.py`). 종 정의 `Burrow`(위 표) · `WorkTags`(`Creature.Work.Handiwork.Farming`) · `DryCapScale` 0.34. 묻힘 · 튀어나옴 · 비명은 `Source/Grimoire/Creatures/GrimCreatureBehavior.cpp`, 플레이어 기절은 GE `UGrimCreatureStunEffect`(`Status.Stunned` — 시전 · 주먹질 막음, 걸음 멈춤). 비 온 뒤 상한은 생태계(`UGrimEcosystemSubsystem`)가 날씨의 비 양으로 정한다. 아이템 `MandrakeRoot` · `MandrakeLeaf`(`Items.csv` — 물약 레시피는 아직 없다). 소리 `S_Creature_MandrakeScream`(코드로 합성). 설계 [생물 시스템 — 종 행동](../systems/creatures#종-행동-—-맨드레이크-·-세이렌-·-검은-개).
 ## 어인 세이렌 (Q211)
 
 > 사용자: 「어인 세이렌은 말 안해. 노래랑 울음만 하고 물 밖에서는 공중에서 유영하듯 움직이면 좋겠어. 팰월드에 수상 팰들이 어떻게 움직이고 어떻게 하는지 조사해서 참고하자.」
@@ -80,6 +81,7 @@
 - 플레이어(다른 사람)는 침입자로 치지 않는다(PvP 없음). 사냥꾼 NPC 가 생기면 그때 침입자에 넣는다(Q304).
 - 계약 · 교배 규칙은 다른 생물과 같다.
 
+- 구현: 종 `Siren`(`DA_Creature_Siren` — 메시가 아직 없어 기본 도형 몸: 앞으로 기운 상체 · 지느러미 귀 · 볏(수컷 큰 볏) · 팔 · 꼬리 다섯 마디 · 등 · 꼬리 지느러미). 종 정의 `Hover` · `Song` · `Watch` · `WorkTags`(`Creature.Work.Guard`). 공중 유영은 서버가 `Flying` 으로 높이만 지키고 꼬리 물결 · 떠오르내림은 각 기기 겉모습, 이끌림은 GE `UGrimCreatureLureEffect`(`Status.Lured`) + 소유 기기가 끌려가는 입력을 더한다. 소리 `S_Creature_SirenSong` · `S_Creature_SirenCry`(코드로 합성), 소리 고리 FX. 방범은 길들인 AI(`ThinkGuard`). 오픈 베타 자리는 런타임 서식 구역 표 `Content/Grimoire/Data/CreatureHabitats.csv`(탑 곶 남서 바닷가 — Q303).
 ## 검은 개 — 돌 등잔을 피한다 (Q203)
 
 > 제안대로(사용자): 검은 개 AI 에 「켜진 돌 등잔(`State.Burning`, 재질 Flammable) 반경 n m 를 피한다」.
@@ -88,7 +90,7 @@
 - 빛 안의 플레이어 · 먹이를 노리면 들어오지 않고 **빛 가장자리(9 m + 2 m)에서 서성인다** — 빛 밖으로 나오면 그때 덮친다. 빛 안에서 공격받으면(멀리서 쏨) 빛 밖으로 물러난 뒤 가장자리에서 노린다.
 - 등잔이 꺼지면(돌풍 · 물 · 비 · 아침) 바로 다시 들어온다.
 - 모닥불 · 불붙은 풀 · 불붙은 생물도 같다(이미 있던 「불빛을 피한다」의 거리와 같은 규칙).
-
+- 구현: AI 상태 `Wary`(불빛 가장자리에서 서성임) — 감각이 상대 · 먹이 둘레 9 m(`LightAvoidRadius`)에서 `State.Burning` 인 것을 찾는다. 등잔 쪽 코드는 그대로다.
 ## 미결
 
 - Q300 맨드레이크 비명이 **야생 생물**도 기절시키나(사냥에 이용) · Q301 다시 묻히나 · Q302 세이렌 노래의 효과(이끌림인가 잠인가) · Q303 오픈 베타 배치(남쪽 곶) · Q304 방범의 「침입자」 범위 — [결정 기록](./decisions).
