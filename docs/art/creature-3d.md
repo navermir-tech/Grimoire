@@ -1119,6 +1119,17 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 - **언리얼**: `/Game/Grimoire/Creatures/<종>/Rig/SK_<종>_set`(+ `MI_<종>_Set`, 라이쥬 꼬리 `MI_Raiju_Tail_Set`) — 정적 메시 · MI 는 그대로. `import_rig_bodies.ps1 -Only Baku,DryadStag,KudaFox,Raiju`(몸 표에 넷 · 부풀림 끔) → **`Scripts/Creatures/rig_extra_slots.py`**(새 — 공용 가져오기는 첫 슬롯만 다루고 텍스처를 이름 · sRGB 로 골라 라이쥬 몸 MI 에 꼬리 텍스처가 들어갈 수 있다 → 몸 텍스처를 바로잡고 꼬리 슬롯 MI 를 `M_GrimCreature` 자식 · `MI_Raiju_Tail` 값으로) → 리깅 확인 맵 자리 여덟(걷기 · 달리기) → GIF 낮 · 밤.
 - 대롱여우 바람 리본(정적 부위)은 리깅 몸에 아직 안 붙었다 — 꼬리 끝 뼈 소켓에 붙이는 일은 다음.
 
+**새 넷(2026-12-02 — 리깅 품질 4 판 f2162fcb 위, rigging-guide #bird-rig 그대로 · 무게 `--joint-cap 0.3` · 편 날개 `--rest-fold 0.25` · 뼈 열이 비면 smooth)**:
+
+| 종 | 결과 | 원인 |
+|---|---|---|
+| 키키모라 늪새 | 맞춤 실패 | 접은 날개에서 손목 자리가 NaN → glTF 내보내기 실패. 다리 둘이 붙어 메시 셈 「다리 1」 |
+| 할시온 물총새 | 맞춤 실패 | 다리가 짧아(기둥 꼭대기 6 cm) 첫 관절 자리가 안 잡혀 대체 자리가 빈 값을 읽음(`blender_rig_bird.py` 147 줄) |
+| 번개매 | 2/4(가만히 · 걷기 ✅, 날갯짓 · 활공 찢어짐 10 ~ 12) | 다리 맞춤은 맞음(메시 셈은 「다리 1」로 틀림), 걷기 발목 파고듦 18 mm(키의 1 % 안) |
+| 천둥새 | 1/4(가만히만) | 들어 올린 꼬리깃이 다리 · 날개로 세어져(다리 6 · 날개 4) 뒷발가락 뼈가 꼬리까지 늘어짐 → 걷기 파고듦 121 mm · 날갯짓 찢어짐 49 |
+
+- 넷 모두 **공용 새 맞춤(`blender_rig_bird.py`)을 고쳐야** 하는 자리라(종별 덮어쓰기는 만들지 않는다 — 메인 12-02) 리깅 품질 세션에 넘김: `art/creatures/<종>/rig/handoff/`(맞춤 · 가장 나은 판 · 관절 그림 · `sweep.md` 숫자). 메시 다리 수는 [16 종 표](#limb-count)대로 넷 모두 다리 2 · 날개 2.
+
 **관절 점**(맞춤 그림 — 옆 · 앞, 일곱 종):
 
 <a :href="withBase('/art/rigging/r16-quad-joints.jpg')" target="_blank"><img src="/art/rigging/r16-quad-joints.jpg" alt="네발 일곱 관절 점 — 옆 · 앞"></a>
