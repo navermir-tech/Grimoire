@@ -505,6 +505,33 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $B -b --factory-startup -P art/tools/rig_check.py -- <SK_종_set.glb> <결과 폴더> --name <종> --speed walk=<cm/s>
 ```
 
+## 게(갑각류) 공용 뼈대 · 카르키노스 {#crab}
+
+Rigify 에도 Tripo 에도 다리 여덟 · 집게 둘인 게 뼈대가 없다. 그래서 공용 게 뼈대를 만들었다: `art/tools/blender_rig_crab.py`(맞춤 · 무게) · `blender_crab_actions.py`(동작) · `rig_legs.profile` kind `crab`.
+
+- **뼈 · 위계**: `root → body`(등딱지 — 굽지 않는 한 뼈) → `leg<n>.<L|R> → leg<n>_mid → leg<n>_tip`(n = 1 앞 ~ 4 뒤), `body → claw_arm → claw_fore → claw_hand → claw_finger`(움직이는 손가락). 게 다리는 몸 옆으로 뻗으므로 다리마다 **제 세로 평면**에서 굽는다. 무릎은 위로 솟고 발목은 아래로 굽는다.
+- **맞춤**: Tripo 등딱지의 돌 · 산호 장식과 조각난 면(메시 이음 54 조각) 때문에 자동 찾기가 흔들렸다. 그래서 위에서 본 그림을 보고 힌트를 적는다(`art/creatures/<종>/rig/fit_hints.json` — 다리 끝 x y, 집게 꺾은 선). 다리는 힌트에서 몸 가운데 쪽으로 다리 단면 가운데를 따라가 맞춘다: 밑마디 = 등딱지 가장자리, 무릎 = 가장 높은 점, 발목 = 무릎 ↔ 발끝 55 %.
+- **무게**: 등딱지 = body 100 %. 다리 · 집게는 제 마디 선분까지 거리로 칠한다(가우스, 이웃 마디만 섞고 다리끼리는 안 섞음). 그 뒤 동작을 굽고 거리 완화(`blender_rig_relax.py`)를 한다.
+- **동작**: 가만히 · 옆걸음(대각 넷씩 두 무리, `-X` 로 — `rig_check.py --move-axis x`) · 공격(집게 들어 벌림 → 닫으며 내리침) · 죽기(몸 내려앉음 → 다리 끝 늘어뜨림).
+
+**4 판 고침(2026-12-02 — QA-RIG-040)**: 첫 판은 가만히만 통과(1/4)했다 — 옆걸음 미끄러짐 29 cm · 공격 찢어짐 17 · 죽기 늘음 2.05.
+- ① **IK 버그**: `plant` 가 다음 마디 끝 자리를 앞 마디를 돌리기 **전에** 읽어 넘겼다. 그래서 가운데 · 끝 마디가 옛 자리로 겨눠 쉰 자세에서 멀어질수록 발끝이 0.38 m 빗나갔다(디딘 발이 0.94 m 를 감). 마디마다 자세를 갱신한 뒤 읽게 고쳐 빗나감 0 mm, 옆걸음 미끄러짐 29.1 → 2.1 cm.
+- ② **공격 집게 드는 각 35 → 20°**(`--claw-raise`): 큰 집게 밑동 가죽이 몸과 이어져 많이 들수록 `body · body` 가 3.8 배 찢어졌다(17 → 0).
+- ③ **내리칠 때 몸 올림**: 앞이 숙어 집게 · 입이 땅을 34 mm 팠다. 다리를 딛기 전에 `ground_fit` 으로 몸을 올린다.
+- ④ **죽기 내려앉음 0.22 → 0.12 배**(`--death-drop`): 늘음 2.05 → 1.91.
+
+결과 **4/4**(가만히 1.43 · 옆걸음 1.91 · 82 cm/s · 미끄러짐 2.1 cm · 공격 1.77 · 죽기 1.91, 찢어짐 0). 다리는 왼 4 · 오 4, 집게 2 다(생물 3D 가 바로잡은 걷는 다리 8 과 같음). 결과물: `art/creatures/karkinos/rig/SK_Karkinos_rig.glb`(뼈 · 무게) · `SK_Karkinos_set.glb`(동작 넷).
+
+```powershell
+$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+& $B -b --factory-startup -P art/tools/blender_rig_crab.py -- art/creatures/karkinos/SM_Karkinos.glb <rig.glb> --hints art/creatures/karkinos/rig/fit_hints.json
+& $B -b --factory-startup -P art/tools/blender_crab_actions.py -- <rig.glb> <set.glb>
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <set.glb> <SK_Karkinos_set.glb> --rounds 6
+& $B -b --factory-startup -P art/tools/rig_check.py -- <SK_Karkinos_set.glb> <결과 폴더> --name karkinos --speed walk=82 --move-axis x
+```
+
+<a :href="withBase('/art/rigging/ba4-karkinos.jpg')" target="_blank"><img src="/art/rigging/ba4-karkinos.jpg" alt="카르키노스 — 동작마다 가장 나쁜 프레임(4 판, 4/4)"></a>
+
 ## 다시 재기 {#reproduce}
 
 ```powershell
