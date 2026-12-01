@@ -237,11 +237,18 @@ class Legs:
 
 # ── 걸음(제자리 이동) ─────────────────────────────────────────────────
 # 이름: 디딤 비율 β · 다리 위상 · 보폭(엉덩이 높이 비) · 발 들기(엉덩이 높이 비) · 기본 속도 cm/s(키 1 m 기준) · 몸 낮춤(엉덩이 높이 비)
+# beta_min: 빠른 속도에서 디딤 비율을 여기까지 줄인다(실제 네발도 빠를수록 발이 땅에 있는 비율이 준다 — 갤럽 0.2 안팎).
+# 게임은 생물을 종 데이터 걷기 · 달리기 속도 그대로 움직이므로(GrimCreature MaxWalkSpeed) 애님 땅 속도를 그 속도에 맞춰야
+# 재생 배율이 1 ± 0.2 안에 든다(Lyra 블로그 — docs/art/rigging-guide.md 「땅 속도」).
 GAITS = {
-    "walk": dict(beta=0.62, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}, stride=0.55, lift=0.10, v=70.0, drop=0.03),
-    "run": dict(beta=0.28, phase={"BL": 0.0, "BR": 0.10, "FR": 0.42, "FL": 0.52}, stride=0.80, lift=0.22, v=450.0, drop=0.05),
-    "hop": dict(beta=0.30, phase={"BL": 0.0, "BR": 0.04, "FL": 0.45, "FR": 0.52}, stride=0.55, lift=0.20, v=90.0, drop=0.05),
+    "walk": dict(beta=0.62, beta_min=0.55, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}, stride=0.55, lift=0.10, v=70.0, drop=0.03),
+    # 빠른 걸음(트롯): 대각선 다리가 함께(뒷왼 · 앞오 / 뒷오 · 앞왼) — 개 · 여우가 걷기와 달리기 사이 속도에서 쓰는 걸음
+    "trot": dict(beta=0.45, beta_min=0.35, phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}, stride=0.75, lift=0.14, v=250.0, drop=0.07),
+    "run": dict(beta=0.28, beta_min=0.18, phase={"BL": 0.0, "BR": 0.10, "FR": 0.42, "FL": 0.52}, stride=0.80, lift=0.22, v=450.0, drop=0.07),
+    "hop": dict(beta=0.30, beta_min=0.22, phase={"BL": 0.0, "BR": 0.04, "FL": 0.45, "FR": 0.52}, stride=0.55, lift=0.20, v=90.0, drop=0.05),
+    "hopfast": dict(beta=0.25, beta_min=0.10, phase={"BL": 0.0, "BR": 0.03, "FL": 0.40, "FR": 0.46}, stride=0.70, lift=0.28, v=400.0, drop=0.07),
 }
+MIN_FRAMES = 6
 
 
 def plan_gait(LG, name, v, fps, hip, frames=None):
@@ -259,7 +266,11 @@ def plan_gait(LG, name, v, fps, hip, frames=None):
     width = min(hi - lo for lo, hi in spans.values())
     if frames is None:
         stance = min(g["stride"] * hip, width)
-        frames = max(6, int(math.floor(stance / (v * g["beta"]) * fps)))  # 내림 — 올리면 보폭이 닿는 폭을 넘어 속도를 줄여야 했다
+        # 빠르면 주기가 MIN_FRAMES 아래로 짧아진다 → 디딤 비율을 beta_min 까지 줄여 주기를 늘린다(보폭은 그대로)
+        need = stance / (v * MIN_FRAMES / fps)
+        if need < g["beta"]:
+            g["beta"] = max(g["beta_min"], need)
+        frames = max(MIN_FRAMES, int(math.floor(stance / (v * g["beta"]) * fps)))  # 내림 — 올리면 보폭이 닿는 폭을 넘어 속도를 줄여야 했다
     stance = v * g["beta"] * frames / fps
     if stance > width:  # 정한 프레임 수로는 닿지 않음 → 속도를 줄인다
         stance = width

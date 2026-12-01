@@ -474,20 +474,22 @@ RIG_BODY = {
         mesh=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set",
         # 암컷 뿔 절반(Q342 — blender_morph_shrink.py 가 구운 같은 뼈대 메시)
         female_mesh=f"{D}/Jackalope/Rig/SK_Jackalope_setF/SkeletalMeshes/SK_Jackalope_setF",
+        # 게임은 걷기 220 · 달리기 650 cm/s 로 움직인다 — 애님 땅 속도를 같게 해 재생 배율 1(리깅 품질 2026-12-02): 뛰기 220 · 빠른 뛰기 650
         walk=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_sethop",
+        run=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_sethopfast",
         idle=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_setidle",
         death=f"{D}/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_setdeath",
-        walk_anim_speed=85.0, max_play_rate=3.0),
+        walk_anim_speed=220.0, run_anim_speed=650.0, run_min_speed=400.0, max_play_rate=3.0),
     "BlackDog": dict(
         mesh=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set",
-        # 걷기 = 공용 동작 IK 걷기(리깅 품질 2026-12-02 — Tripo 걷기 프리셋은 발이 8 ~ 11 cm 미끄러지고 뒷발가락이 찢어졌다, docs/art/rigging-guide.md)
-        walk=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setwalk",
+        # 걷기 = 공용 동작 트롯(리깅 품질 2026-12-02 — Tripo 걷기 프리셋은 발이 8 ~ 11 cm 미끄러지고 뒷발가락이 찢어졌다, docs/art/rigging-guide.md).
+        # 게임은 걷기 300 · 달리기 800 cm/s 로 움직인다 → 애님 땅 속도를 같게(재생 배율 1): 트롯 300 · 갤럽 800
+        walk=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_settrot",
         run=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setrun",
         idle=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setidle",
         death=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setdeath",
-        # 땅 속도(blender_quadruped_actions.py 로그 「땅 속도」 — 디딘 발이 미끄러지지 않는 속도): 걷기 73 · 달리기(갤럽) 478 cm/s.
-        # 달리기는 늘이지 않는 다리가 닿는 보폭(33 cm)이라 예전 530 에서 478 로 — 달리기 800 cm/s 에서 1.67 배
-        walk_anim_speed=73.0, run_anim_speed=478.0, run_min_speed=450.0, max_play_rate=3.0),
+        # 땅 속도(blender_quadruped_actions.py 로그 「땅 속도」 — 디딘 발이 미끄러지지 않는 속도) = 게임 이동 속도
+        walk_anim_speed=300.0, run_anim_speed=800.0, run_min_speed=450.0, max_play_rate=3.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)

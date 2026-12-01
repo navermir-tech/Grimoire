@@ -188,7 +188,7 @@ def gait_frames(name):
 def gait_pose(name, t, g, stance):
     # 몸: 걷기 = 디딤마다 살짝 내려앉음, 달리기 · 뛰기 = 모음(등 굽힘) ↔ 폄 · 뜸
     drop = g["drop"]
-    if name == "walk":
+    if name in ("walk", "trot"):
         root_world_offset(Vector((0, 0, -0.012 * HIP * (1 + math.cos(4 * math.pi * t)) / 2 - (drop - 0.006) * HIP)))
         head_turn(pitch=2.0 * math.sin(4 * math.pi * t))
         tail_wave(t, sway=6.0)

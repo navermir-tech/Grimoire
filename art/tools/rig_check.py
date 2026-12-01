@@ -57,7 +57,7 @@ CONTACT_H = 0.02         # 땅 위 키의 2 % 안 = 닿음
 SLIDE_CM = 2.0           # 디딤 한 번 미끄러짐 한도(cm) — 키의 3 % 와 견줘 큰 쪽
 SLIDE_H = 0.03
 SINK_H = 0.01            # 땅 파고듦 한도(키의 1 %)
-LOCO = ("walk", "run", "hop", "trot", "gallop", "carry")  # 제자리 이동 동작(이름에 들어 있으면)
+LOCO = ("walk", "run", "hop", "trot", "gallop", "carry", "hopfast")  # 제자리 이동 동작(이름에 들어 있으면)
 
 # ── 프로필: 뼈 이름 → 다리 사슬 · 관절 해부 — art/tools/rig_legs.py(공용 동작 스크립트와 같은 표) ──────────
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -309,9 +309,11 @@ def is_loco(name):
 
 def speed_for(name):
     n = name.lower().replace("gemew_", "")
-    for k, v in SPEED.items():
+    if n in SPEED:
+        return SPEED[n] / 100.0
+    for k in sorted(SPEED, key=len, reverse=True):  # 긴 이름부터(hopfast 가 hop 에 걸리지 않게)
         if k in n:
-            return v / 100.0
+            return SPEED[k] / 100.0
     return None
 
 
