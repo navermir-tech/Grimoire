@@ -249,9 +249,30 @@ bool GrimCreatureMath::IsInsideLight(const FVector& Point, const FVector& LightC
 	return FVector::DistSquared2D(Point, LightCenter) <= FMath::Square(FMath::Max(0.f, LightRadius));
 }
 
-float GrimCreatureMath::CalcLureSeconds(float BaseSeconds, bool bWet, float WetScale)
+float GrimCreatureMath::CalcSoundSeconds(float BaseSeconds, bool bWet, float WetScale)
 {
 	return FMath::Max(0.f, BaseSeconds) * (bWet ? FMath::Max(1.f, WetScale) : 1.f);
+}
+
+FVector2D GrimCreatureMath::CalcStaggerInput(int32 Seed, float Elapsed, float Period)
+{
+	// 씨드에서 위상 셋(무리수 곱의 소수부 — 씨드가 이웃해도 퍼진다)
+	const double U = static_cast<double>(static_cast<uint32>(Seed));
+	const float P0 = static_cast<float>(FMath::Frac(U * 0.6180339887)) * UE_TWO_PI;
+	const float P1 = static_cast<float>(FMath::Frac(U * 0.7548776662)) * UE_TWO_PI;
+	const float P2 = static_cast<float>(FMath::Frac(U * 0.5698402910)) * UE_TWO_PI;
+	const float Safe = FMath::Max(0.1f, Period);
+	const float T = FMath::Max(0.f, Elapsed);
+	const float Angle = P0 + UE_TWO_PI * T / Safe + 0.9f * FMath::Sin(UE_TWO_PI * T / (Safe * 1.7f) + P1);
+	const float Strength = 0.35f + 0.65f * FMath::Abs(FMath::Sin(UE_PI * T / (Safe * 0.8f) + P2));
+	return FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Strength;
+}
+
+bool GrimCreatureMath::IsCombatOver(float SecondsSinceCombat, float QuietSeconds, float NearestThreatDistance, float ClearRadius)
+{
+	const bool bQuiet = SecondsSinceCombat < 0.f || SecondsSinceCombat >= QuietSeconds;
+	const bool bClear = NearestThreatDistance < 0.f || NearestThreatDistance > ClearRadius;
+	return bQuiet && bClear;
 }
 
 bool GrimCreatureMath::ShouldStartSong(bool bSongEnabled, bool bCooldownReady, EGrimCreatureAIState Decided, float TargetDistance, float TriggerRange)

@@ -1,4 +1,5 @@
-// 종 행동 — 맨드레이크(묻힘 · 비명) · 세이렌(공중 유영 · 홀림 노래 · 울음). 스펙 docs/spec/creature-behaviors, 설계 docs/systems/creatures 「종 행동」.
+// 종 행동 — 맨드레이크(묻힘 · 비명) · 세이렌(공중 유영 · 홀림 노래 → 혼란 · 울음). 스펙 docs/spec/creature-behaviors, 설계 docs/systems/creatures 「종 행동」.
+// 혼란에 걸린 플레이어의 겉모습 · 소리 · 비틀거림은 GrimCreatureStatusFX.cpp(각 기기).
 // AGrimCreature 의 멤버 구현을 GrimCreature.cpp 에서 떼어 둔 파일이다.
 
 #include "Creatures/GrimCreature.h"
@@ -117,7 +118,6 @@ void AGrimCreature::Tick(float DeltaSeconds)
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		TickBehaviorVisual(DeltaSeconds);
-		TickLurePull();
 	}
 }
 
@@ -214,7 +214,7 @@ bool AGrimCreature::IsStunnedServer() const
 	return GetWorld() && StunnedUntil > GetWorld()->GetTimeSeconds();
 }
 
-int32 AGrimCreature::ApplySoundToPlayers(TSubclassOf<UGameplayEffect> EffectClass, float Radius, float Seconds, float WetScale, float MoveScale)
+int32 AGrimCreature::ApplySoundToPlayers(TSubclassOf<UGameplayEffect> EffectClass, float Radius, float Seconds, float WetScale, float MoveScale, bool bWithSeed)
 {
 	UWorld* World = GetWorld();
 	if (!World || !AbilitySystem || !EffectClass || Radius <= 0.f || Seconds <= 0.f)
@@ -239,11 +239,13 @@ int32 AGrimCreature::ApplySoundToPlayers(TSubclassOf<UGameplayEffect> EffectClas
 			continue;
 		}
 		const bool bWet = Behavior.WetStateTag.IsValid() && UGrimElementalStatics::GetStateIntensity(PlayerPawn, Behavior.WetStateTag) > 0.f;
-		const float Duration = GrimCreatureMath::CalcLureSeconds(Seconds, bWet, WetScale);
+		const float Duration = GrimCreatureMath::CalcSoundSeconds(Seconds, bWet, WetScale);
 		FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
 		Context.AddInstigator(this, this);
 		Context.AddSourceObject(this);
-		const FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(EffectClass, 1.f, Context);
+		// 혼란 비틀거림 씨드 — 서버가 정해 효과 레벨에 싣는다(복제됨 — 소유 클라이언트가 같은 값을 받는다).
+		const int32 Seed = bWithSeed ? FMath::RandRange(1, GrimCreatureEffects::MaxSeed) : 0;
+		const FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(EffectClass, bWithSeed ? static_cast<float>(Seed) : 1.f, Context);
 		if (!Spec.IsValid())
 		{
 			continue;
@@ -252,8 +254,8 @@ int32 AGrimCreature::ApplySoundToPlayers(TSubclassOf<UGameplayEffect> EffectClas
 		Spec.Data->SetSetByCallerMagnitude(GrimCreatureEffects::MoveScaleName, MoveScale);
 		AbilitySystem->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
 		++Count;
-		UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 소리 %s → %s %.1f초%s"), GrimCreatureBehaviorLocal::Role(this), *EffectClass->GetName(),
-			*PlayerPawn->GetName(), Duration, bWet ? TEXT(" (젖음)") : TEXT(""));
+		UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 소리 %s → %s %.1f초%s 씨드=%d"), GrimCreatureBehaviorLocal::Role(this), *EffectClass->GetName(),
+			*PlayerPawn->GetName(), Duration, bWet ? TEXT(" (젖음)") : TEXT(""), Seed);
 	}
 	return Count;
 }
@@ -315,7 +317,7 @@ bool AGrimCreature::StartSong(bool bGuard)
 	SetAIState(EGrimCreatureAIState::Sing);
 	GetWorldTimerManager().SetTimer(SongTimer, this, &AGrimCreature::FinishSong, Song.SingSeconds, false);
 	UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 노래 시작 %s seed=%d %s %.1f초"), GrimCreatureBehaviorLocal::Role(this),
-		*Instance.SpeciesId.ToString(), Instance.Seed, bGuard ? TEXT("방범") : TEXT("이끌림"), Song.SingSeconds);
+		*Instance.SpeciesId.ToString(), Instance.Seed, bGuard ? TEXT("방범") : TEXT("혼란"), Song.SingSeconds);
 	return true;
 }
 
@@ -333,10 +335,10 @@ void AGrimCreature::FinishSong()
 	}
 	else
 	{
-		LastSoundHits = ApplySoundToPlayers(UGrimCreatureLureEffect::StaticClass(), Song.Radius, Song.LureSeconds, Song.WetLureScale, Song.LureMoveScale);
+		LastSoundHits = ApplySoundToPlayers(UGrimCreatureConfuseEffect::StaticClass(), Song.Radius, Song.ConfuseSeconds, Song.WetConfuseScale, Song.ConfuseMoveScale, true);
 	}
 	UE_LOG(LogGrimCreatures, Display, TEXT("[%s] 노래 끝 %s seed=%d %s — 걸림 %d"), GrimCreatureBehaviorLocal::Role(this),
-		*Instance.SpeciesId.ToString(), Instance.Seed, bSongGuard ? TEXT("붙잡힘(생물)") : TEXT("이끌림(플레이어)"), LastSoundHits);
+		*Instance.SpeciesId.ToString(), Instance.Seed, bSongGuard ? TEXT("붙잡힘(생물)") : TEXT("혼란(플레이어)"), LastSoundHits);
 	if (AIState == EGrimCreatureAIState::Sing)
 	{
 		SetAIState(EGrimCreatureAIState::Idle);
@@ -478,47 +480,6 @@ void AGrimCreature::TickBehaviorVisual(float DeltaSeconds)
 		const bool bFirst = NextSongRingTime <= 0.0;
 		NextSongRingTime = Now + 0.9;
 		PlaySoundFX(GrimCreatureBehaviorLocal::Song, bFirst);
-	}
-}
-
-void AGrimCreature::TickLurePull()
-{
-	if (!Species || !Species->Song.bEnabled)
-	{
-		return;
-	}
-	UWorld* World = GetWorld();
-	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
-	{
-		APlayerController* PC = It->Get();
-		if (!PC || !PC->IsLocalController())
-		{
-			continue;
-		}
-		APawn* PlayerPawn = PC->GetPawn();
-		UAbilitySystemComponent* ASC = PlayerPawn ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerPawn) : nullptr;
-		if (!ASC || !ASC->HasMatchingGameplayTag(GrimCreatureTags::Status_Lured))
-		{
-			continue;
-		}
-		// 이 세이렌이 건 이끌림인가(효과 원인) — 소유 기기가 끌려가는 입력을 더한다(이동 예측 그대로라 끊기지 않는다).
-		FGameplayEffectQuery Query;
-		Query.EffectDefinition = UGrimCreatureLureEffect::StaticClass();
-		bool bMine = false;
-		for (const FActiveGameplayEffectHandle& Handle : ASC->GetActiveEffects(Query))
-		{
-			const FActiveGameplayEffect* Active = ASC->GetActiveGameplayEffect(Handle);
-			if (Active && Active->Spec.GetEffectContext().GetSourceObject() == this)
-			{
-				bMine = true;
-				break;
-			}
-		}
-		const FVector ToMe = (GetActorLocation() - PlayerPawn->GetActorLocation()) * FVector(1.f, 1.f, 0.f);
-		if (bMine && ToMe.SizeSquared() > FMath::Square(150.f))
-		{
-			PlayerPawn->AddMovementInput(ToMe.GetSafeNormal(), Species->Song.LurePullInput);
-		}
 	}
 }
 

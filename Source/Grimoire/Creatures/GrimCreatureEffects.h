@@ -19,18 +19,25 @@ public:
 	UGrimCreatureStunEffect();
 };
 
-/** 이끌림(세이렌 노래) — Status.Lured + 걸음 배율 SetByCaller MoveScale. 끌려가는 입력은 노래한 세이렌이 소유 클라이언트에서 더한다(효과 원인 = 세이렌) */
+/**
+ * 혼란(세이렌 노래 — Q302) — Status.Confused + 걸음 배율 SetByCaller MoveScale.
+ * 비틀거림 씨드 = **효과 레벨**(서버가 정함). SetByCaller 는 TMap 이라 클라이언트로 복제되지 않아 레벨(복제되는 float, 2^20 안은 정확)에 싣는다.
+ * 레벨은 이 효과의 다른 값에 쓰지 않는다(걸음 배율 · 시간은 SetByCaller — 서버에서 계산되어 속성 · 길이로 복제). 시작 = 효과의 서버 시작 시각.
+ * 소유 기기가 둘로 같은 흔들림 입력을 만들어 더한다(UGrimCreatureStatusFXSubsystem — 이동 예측 그대로).
+ */
 UCLASS()
-class GRIMOIRE_API UGrimCreatureLureEffect : public UGameplayEffect
+class GRIMOIRE_API UGrimCreatureConfuseEffect : public UGameplayEffect
 {
 	GENERATED_BODY()
 
 public:
-	UGrimCreatureLureEffect();
+	UGrimCreatureConfuseEffect();
 };
 
 namespace GrimCreatureEffects
 {
 	GRIMOIRE_API extern const FName DurationName;
 	GRIMOIRE_API extern const FName MoveScaleName;
+	/** 혼란 비틀거림 씨드의 범위(효과 레벨에 싣는다 — float 로 정확한 정수) */
+	constexpr int32 MaxSeed = (1 << 20) - 1;
 }

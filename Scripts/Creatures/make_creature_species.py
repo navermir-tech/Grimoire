@@ -313,7 +313,9 @@ MANDRAKE = dict(
         part("잎(큰)", Shape.CONE, (-3, 0, 30), (0.09, 0.09, 0.24), 1, rot=(-20, 0, 0), sex=Sex.MALE_ONLY),
     ],
     tameable=True, taming_circle=2, preferred_pact_element="Element.Earth", mountable=False,
-    burrow=dict(enabled=True, sink_ratio=0.78, emerge_seconds=0.6, scream_radius=400.0, stun_seconds=2.0, rebury_calm_seconds=30.0, stun_creatures=True),
+    # Q300: 비명은 생물 · 마법사 모두 기절. Q301 · Q305: 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없으면 전투 끝 → 30초 뒤 다시 묻힘
+    burrow=dict(enabled=True, sink_ratio=0.78, emerge_seconds=0.6, scream_radius=400.0, stun_seconds=2.0, rebury_calm_seconds=30.0,
+                combat_quiet_seconds=10.0, combat_clear_radius=1200.0, stun_creatures=True),
     work_tags=["Creature.Work.Handiwork.Farming"],
     dry_cap_scale=0.34,
 )
@@ -378,9 +380,11 @@ SIREN = dict(
     ],
     tameable=True, taming_circle=4, preferred_pact_element="Element.Wind", mountable=False,
     hover=dict(enabled=True, height=80.0, correction_rate=4.0, bob_amplitude=8.0, bob_period=2.4, tail_wave_amplitude=14.0, tail_wave_period=1.3, tail_wave_length=140.0),
-    song=dict(enabled=True, radius=1000.0, sing_seconds=3.0, lure_seconds=3.0, wet_lure_scale=1.5, lure_move_scale=0.5, lure_pull_input=0.6,
+    # Q302: 노래 끝 = 혼란(3초 · 젖으면 1.5배 · 걸음 ×0.6 — 비틀거림 세기 · 주기는 공통 ini Behavior.ConfuseStagger*)
+    song=dict(enabled=True, radius=1000.0, sing_seconds=3.0, confuse_seconds=3.0, wet_confuse_scale=1.5, confuse_move_scale=0.6,
               hold_creature_seconds=3.0, cooldown=15.0, trigger_range=900.0),
-    watch=dict(warn_radius=700.0, warn_cry_interval=6.0, guard_radius=1500.0, guard_alert_cooldown=30.0),
+    # Q304: 거점 안이면 거점 영역, 아니면 집 둘레 15 m. 주인이 그 안에서 맞으면 10초 동안 때린 상대를 노린다
+    watch=dict(warn_radius=700.0, warn_cry_interval=6.0, guard_radius=1500.0, guard_alert_cooldown=30.0, owner_hurt_memory_seconds=10.0),
     work_tags=["Creature.Work.Guard"],
 )
 
@@ -472,7 +476,11 @@ def use_real_meshes():
 def main():
     unreal.EditorAssetLibrary.make_directory(SPECIES_DIR)
     use_real_meshes()
+    # GRIM_CREATURE_ONLY="Mandrake,Siren" — 그 종만 다시 저장(다른 종 에셋 바이너리를 건드리지 않게)
+    only = {s.strip() for s in os.environ.get("GRIM_CREATURE_ONLY", "").split(",") if s.strip()}
     for values in SPECIES:
+        if only and values["species_id"] not in only:
+            continue
         species = make_or_load(values["asset"])
         if species is None:
             raise RuntimeError("에셋을 만들지 못함: " + values["asset"])

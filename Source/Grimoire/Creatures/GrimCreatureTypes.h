@@ -156,11 +156,19 @@ struct GRIMOIRE_API FGrimCreatureBurrowTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
 	float StunSeconds = 2.f;
 
-	/** 위협 없이 이만큼 조용하면 다시 묻힌다(0 = 다시 묻히지 않음, Q301) */
+	/** 전투가 끝났다고 본 뒤 이만큼 지나면 다시 묻힌다(0 = 다시 묻히지 않음, Q301) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
 	float ReburyCalmSeconds = 30.f;
 
-	/** 비명이 야생 생물도 기절시키나(Q300) */
+	/** 전투 끝 조건 ①: 이만큼 맞지도 때리지도 않았다(Q301 · Q305) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
+	float CombatQuietSeconds = 10.f;
+
+	/** 전투 끝 조건 ②: 이 반경 안에 나를 노린 상대(화나게 한 이) · 플레이어 · 적대 생물이 없다(Q301 · Q305) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "cm"))
+	float CombatClearRadius = 1200.f;
+
+	/** 비명이 생물도 기절시키나(Q300 — 생물 · 마법사 모두. 플레이어는 늘 기절) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow")
 	bool bStunCreatures = true;
 };
@@ -197,7 +205,7 @@ struct GRIMOIRE_API FGrimCreatureHoverTuning
 	float TailWaveLength = 140.f;
 };
 
-/** 홀림 노래(세이렌 — Q211 · Q302). 노래가 끝나는 순간 반경 안 플레이어 = 이끌림, 생물(방범 대상) = 붙잡힘. */
+/** 홀림 노래(세이렌 — Q211 · Q302). 노래가 끝나는 순간 반경 안 플레이어 = 혼란(머리 감싸기 · 먹먹한 소리 · 비틀거림), 생물(방범 대상) = 붙잡힘. */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimCreatureSongTuning
 {
@@ -213,17 +221,16 @@ struct GRIMOIRE_API FGrimCreatureSongTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0.1", Units = "s"))
 	float SingSeconds = 3.f;
 
-	/** 플레이어 이끌림 시간 · 젖었으면 배율 */
+	/** 플레이어 혼란 시간 · 젖었으면 배율(Q302 — 이끌림의 「젖으면 1.5배」를 그대로 옮김) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "s"))
-	float LureSeconds = 3.f;
+	float ConfuseSeconds = 3.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "1"))
-	float WetLureScale = 1.5f;
+	float WetConfuseScale = 1.5f;
 
-	/** 이끌림 중 걸음 속도 배율 · 끌려가는 입력 세기(0~1, 걸음 속도에 곱해진다) */
+	/** 혼란 중 걸음 속도 배율 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0.01", ClampMax = "1"))
-	float LureMoveScale = 0.5f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", ClampMax = "1"))
-	float LurePullInput = 0.6f;
+	float ConfuseMoveScale = 0.6f;
+
 
 	/** 생물(방범 침입자) 붙잡힘 시간 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "s"))
@@ -251,9 +258,13 @@ struct GRIMOIRE_API FGrimCreatureWatchTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0.5", Units = "s"))
 	float WarnCryInterval = 6.f;
 
-	/** 길들임: 풀어놓거나 기다리게 하면 집 둘레 이 반경을 지킨다(0 = 방범 없음) */
+	/** 길들임: 풀어놓거나 기다리게 하면 지키는 반경(0 = 방범 없음). 집이 거점 안이면 거점 영역(BaseRadius)을 쓰고, 아니면 집 둘레 이 반경(Q304) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "cm"))
 	float GuardRadius = 0.f;
+
+	/** 주인이 지키는 곳 안에서 맞으면 때린 상대를 이만큼 노린다(Q304 (b)) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "s"))
+	float OwnerHurtMemorySeconds = 10.f;
 
 	/** 주인에게 「침입자」 알림 간격 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "s"))

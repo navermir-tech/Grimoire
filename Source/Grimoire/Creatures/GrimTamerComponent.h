@@ -77,6 +77,15 @@ public:
 	/** 서버: 화면 한 줄(소유 클라이언트 · 리슨 호스트) */
 	void SendNotice(const FString& Text);
 
+	/**
+	 * 서버: 주인(이 플레이어)을 때린 상대 — WithinSeconds 안에 맞았으면 상대와 맞은 자리를 준다(방범 Q304 (b)).
+	 * 플레이어가 때린 것은 적지 않는다(PvP 없음 · 친구 오발). 없거나 지났거나 사라졌으면 nullptr.
+	 */
+	AActor* GetRecentAttacker(float WithinSeconds, FVector& OutWhere) const;
+
+	/** 서버: 주인이 맞았다고 적는다(체력 변화가 부른다 — 시험도 쓴다) */
+	void NoteOwnerHurtBy(AActor* By, const FVector& Where);
+
 	// ───── RPC ─────
 
 	UFUNCTION(Server, Reliable)
@@ -128,6 +137,13 @@ private:
 	/** 가방에서 이 생물이 먹을 아이템(좋아하는 것 먼저). 없으면 None */
 	FName FindFoodFor(const AGrimCreature* Creature, bool& bOutFavorite) const;
 	void TrySummonLater();
+	void HandleOwnerHealthChanged(const struct FOnAttributeChangeData& Data);
+
+	// 서버: 주인을 때린 상대(방범)
+	TWeakObjectPtr<AActor> LastHurtBy;
+	double LastHurtTime = -1.0;
+	FVector LastHurtWhere = FVector::ZeroVector;
+	FDelegateHandle OwnerHealthHandle;
 
 	// 로컬
 	void TickLocal(APlayerController* PC);

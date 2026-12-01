@@ -2,7 +2,9 @@
 #   S_Creature_MandrakeScream — 맨드레이크 비명(0.9초, 거칠게 내려가는 높은 소리 + 잡음)
 #   S_Creature_SirenSong      — 세이렌 홀림 노래(3초, 가사 없는 낮은 허밍 선율 · 떨림)
 #   S_Creature_SirenCry       — 세이렌 울음(0.7초, 고래 · 물새 같은 올라갔다 내려오는 소리)
-# 파일 경로는 Config/DefaultGame.ini [/Script/Grimoire.GrimCreatureSettings] Behavior 의 ScreamSound · SongSound · CrySound.
+#   S_Creature_ConfuseHum     — 혼란 웅웅거림(2초 되풀이 — 맞물린 낮은 두 음의 맥놀이, 걸린 사람에게만 · Q302 임시)
+# 이미 있는 에셋은 건너뛴다(다시 만들려면 지우고 돌린다) — 합성은 매번 같지만 다시 가져오면 바이너리가 바뀐다.
+# 파일 경로는 Config/DefaultGame.ini [/Script/Grimoire.GrimCreatureSettings] Behavior 의 ScreamSound · SongSound · CrySound · ConfuseHumSound.
 # 실행(에디터를 닫고, 저장소 루트에서):
 #   & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" -run=pythonscript -script="$PWD\Scripts\Creatures\make_creature_sounds.py" -unattended -nop4 -nosplash -nullrhi
 
@@ -86,6 +88,21 @@ def cry():
     return out
 
 
+def confuse_hum():
+    # 되풀이가 이어지게 모든 주파수가 2초에 정수 번 돈다(110 · 113.5 · 220.5 Hz, 떨림 1.5 Hz)
+    length = 2.0
+    out = []
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        beat = math.sin(2 * math.pi * 110.0 * t) + 0.9 * math.sin(2 * math.pi * 113.5 * t) + 0.25 * math.sin(2 * math.pi * 220.5 * t)
+        wobble = 0.65 + 0.35 * math.sin(2 * math.pi * 1.5 * t)
+        out.append(beat * wobble)
+    return out
+
+
+LOOPING = {"S_Creature_ConfuseHum"}
+
+
 def import_wav(path, name):
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", path)
@@ -98,6 +115,10 @@ def import_wav(path, name):
     asset_path = DEST + "/" + name
     if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         raise RuntimeError("가져오기 실패: " + asset_path)
+    if name in LOOPING:
+        sound = unreal.load_asset(asset_path)
+        sound.set_editor_property("looping", True)
+        unreal.EditorAssetLibrary.save_asset(asset_path)
     unreal.log("[make_creature_sounds] %s" % asset_path)
 
 
@@ -105,7 +126,10 @@ def main():
     temp_dir = os.path.join(unreal.Paths.project_saved_dir(), "CreatureSounds")
     os.makedirs(temp_dir, exist_ok=True)
     unreal.EditorAssetLibrary.make_directory(DEST)
-    for name, maker in (("S_Creature_MandrakeScream", scream), ("S_Creature_SirenSong", song), ("S_Creature_SirenCry", cry)):
+    for name, maker in (("S_Creature_MandrakeScream", scream), ("S_Creature_SirenSong", song), ("S_Creature_SirenCry", cry), ("S_Creature_ConfuseHum", confuse_hum)):
+        if unreal.EditorAssetLibrary.does_asset_exist(DEST + "/" + name):
+            unreal.log("[make_creature_sounds] 있음 — 건너뜀 %s" % name)
+            continue
         path = os.path.join(temp_dir, name + ".wav")
         write_wav(path, maker())
         import_wav(path, name)
