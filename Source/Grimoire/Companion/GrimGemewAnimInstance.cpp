@@ -1,6 +1,7 @@
 #include "Companion/GrimGemewAnimInstance.h"
 #include "Companion/GrimGemew.h"
 #include "Companion/GrimCompanionSettings.h"
+#include "Companion/GrimGemewBody.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
 #include "Animation/AnimNodeBase.h"
@@ -58,16 +59,21 @@ const TCHAR* UGrimGemewAnimInstance::ClipName(EGrimGemewClip Clip)
 	return Index >= 0 && Index < UE_ARRAY_COUNT(GrimGemewAnimLocal::ClipNames) ? GrimGemewAnimLocal::ClipNames[Index] : TEXT("-");
 }
 
-TArray<FSoftObjectPath> UGrimGemewAnimInstance::GetClipPaths()
+TArray<FSoftObjectPath> UGrimGemewAnimInstance::GetClipPaths(const UGrimGemewBody* InBody)
 {
-	const UGrimCompanionSettings* Settings = UGrimCompanionSettings::Get();
+	// 동작 자리 차례대로(빠진 자리는 빈 경로) — 경로 · 이름은 몸 DataAsset 이 안다
 	TArray<FSoftObjectPath> Paths;
 	for (const TCHAR* Name : GrimGemewAnimLocal::ClipNames)
 	{
-		const FString Asset = Settings->AnimPrefix + Name;
-		Paths.Add(FSoftObjectPath(FString::Printf(TEXT("%s/%s.%s"), *Settings->AnimDirectory, *Asset, *Asset)));
+		const TSoftObjectPtr<UAnimSequence>* Found = InBody ? InBody->Anims.Find(FName(Name)) : nullptr;
+		Paths.Add(Found ? Found->ToSoftObjectPath() : FSoftObjectPath());
 	}
 	return Paths;
+}
+
+int32 UGrimGemewAnimInstance::GetClipCount()
+{
+	return static_cast<int32>(EGrimGemewClip::Count);
 }
 
 void UGrimGemewAnimInstance::LoadClips()
@@ -78,14 +84,15 @@ void UGrimGemewAnimInstance::LoadClips()
 	}
 	bClipsLoaded = true;
 	LoadedClips.Reset();
+	BodyAsset = UGrimCompanionSettings::LoadBody();
 	int32 Missing = 0;
-	for (const FSoftObjectPath& Path : GetClipPaths())
+	for (const FSoftObjectPath& Path : GetClipPaths(BodyAsset))
 	{
-		UAnimSequence* Clip = Cast<UAnimSequence>(Path.TryLoad());
+		UAnimSequence* Clip = Path.IsValid() ? Cast<UAnimSequence>(Path.TryLoad()) : nullptr;
 		Missing += Clip ? 0 : 1;
 		LoadedClips.Add(Clip);
 	}
-	UE_CLOG(Missing > 0, LogGrimCompanion, Warning, TEXT("젬냥 애님 %d 개를 못 실음(%s)"), Missing, *UGrimCompanionSettings::Get()->AnimDirectory);
+	UE_CLOG(Missing > 0, LogGrimCompanion, Warning, TEXT("젬냥 애님 %d 개를 못 실음(%s)"), Missing, *GetNameSafe(BodyAsset));
 }
 
 FAnimInstanceProxy* UGrimGemewAnimInstance::CreateAnimInstanceProxy()
@@ -189,9 +196,11 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			else if (bMoving)
 			{
 				const bool bCarry = !Gemew->GetCarriedItem().IsNone();
-				const bool bRun = !bCarry && Speed >= Settings->RunAnimMinSpeed;
+				const float WalkAnimSpeed = BodyAsset ? BodyAsset->WalkAnimSpeed : 110.f;
+				const float RunAnimSpeed = BodyAsset ? BodyAsset->RunAnimSpeed : 420.f;
+				const bool bRun = !bCarry && Speed >= (BodyAsset ? BodyAsset->RunAnimMinSpeed : 380.f);
 				Next.Body = bCarry ? EGrimGemewClip::FetchCarry : (bRun ? EGrimGemewClip::Run : EGrimGemewClip::Walk);
-				Next.BodyRate = bRun ? FMath::Clamp(Speed / Settings->RunAnimSpeed, 0.6f, 1.8f) : FMath::Clamp(Speed / Settings->WalkAnimSpeed, 0.6f, 2.5f);
+				Next.BodyRate = bRun ? FMath::Clamp(Speed / RunAnimSpeed, 0.6f, 1.8f) : FMath::Clamp(Speed / WalkAnimSpeed, 0.6f, 2.5f);
 			}
 			else if (Emote == EGrimGemewEmote::Purr || Now - IdleSince > 10.0)
 			{
@@ -255,7 +264,7 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (!bAsleep && Gemew->GetLookTarget(Target))
 	{
 		const FTransform& MeshTransform = Mesh->GetComponentTransform();
-		const FVector Head = Mesh->GetBoneLocation(TEXT("spine.011"));
+		const FVector Head = Mesh->GetBoneLocation(BodyAsset ? BodyAsset->HeadBone : FName(TEXT("spine.011")));
 		const FVector DirCS = MeshTransform.InverseTransformVectorNoScale(Target - Head).GetSafeNormal();
 		const FVector FwdCS = MeshTransform.InverseTransformVectorNoScale(Gemew->GetActorForwardVector()).GetSafeNormal();
 		const FVector UpCS = MeshTransform.InverseTransformVectorNoScale(FVector::UpVector).GetSafeNormal();
@@ -305,11 +314,11 @@ void FGrimGemewAnimProxy::BuildMasks(const USkeleton* InSkeleton)
 		Bits |= (bMouth || bLids || bEars || bWhisker) ? MaskBit(EGrimGemewMask::Face) : 0;
 		Bits |= Name.StartsWith(TEXT("wing")) ? MaskBit(EGrimGemewMask::Wings) : 0;
 		SkeletonMaskBits[i] = Bits;
-		if (Name == TEXT("spine.010"))
+		if (Ref.GetBoneName(i) == NeckBone)
 		{
 			NeckSkeletonIndex = i;
 		}
-		else if (Name == TEXT("spine.011"))
+		else if (Ref.GetBoneName(i) == HeadBone)
 		{
 			HeadSkeletonIndex = i;
 		}
@@ -331,6 +340,11 @@ void FGrimGemewAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSe
 		for (int32 i = 0; i < static_cast<int32>(EGrimGemewClip::Count); ++i)
 		{
 			Clips[i] = Loaded.IsValidIndex(i) ? Loaded[i].Get() : nullptr;
+		}
+		if (const UGrimGemewBody* BodyAsset = Instance->GetBody())
+		{
+			NeckBone = BodyAsset->NeckBone;
+			HeadBone = BodyAsset->HeadBone;
 		}
 		BuildMasks(InAnimInstance->CurrentSkeleton);
 	}

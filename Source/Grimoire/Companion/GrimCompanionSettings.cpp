@@ -1,5 +1,6 @@
 #include "Companion/GrimCompanionSettings.h"
 #include "Companion/GrimCompanionMath.h"
+#include "Companion/GrimGemewBody.h"
 #include "Dressing/GrimDressingTypes.h"
 #include "Items/GrimItemStatics.h"
 #include "Engine/DataTable.h"
@@ -56,6 +57,13 @@ FLinearColor UGrimCompanionSettings::GetCrystalColor(EGrimGemewMood InMood) cons
 		FLinearColor(1.0f, 0.45f, 0.7f)   // 애정 분홍
 	};
 	return Index >= 0 && Index < UE_ARRAY_COUNT(Defaults) ? Defaults[Index] : FLinearColor::White;
+}
+
+UGrimGemewBody* UGrimCompanionSettings::LoadBody()
+{
+	UGrimGemewBody* BodyAsset = Get()->Body.LoadSynchronous();
+	UE_CLOG(!BodyAsset, LogGrimCompanion, Warning, TEXT("젬냥 몸 DataAsset 을 못 실음 %s"), *Get()->Body.ToString());
+	return BodyAsset;
 }
 
 const UDataTable* UGrimCompanionSettings::GetLinesTable()

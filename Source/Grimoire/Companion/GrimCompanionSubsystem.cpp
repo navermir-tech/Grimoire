@@ -1,7 +1,7 @@
 #include "Companion/GrimCompanionSubsystem.h"
 #include "Companion/GrimCompanionComponent.h"
 #include "Companion/GrimCompanionSettings.h"
-#include "Companion/GrimGemewAnimInstance.h"
+#include "Companion/GrimGemewBody.h"
 #include "Engine/AssetManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -19,9 +19,17 @@ void UGrimCompanionSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// 그리는 기기: 메시 · 동작을 미리 싣는다
 	if (FApp::CanEverRender() && InWorld.GetNetMode() != NM_DedicatedServer)
 	{
-		TArray<FSoftObjectPath> Paths = UGrimGemewAnimInstance::GetClipPaths();
-		Paths.Add(UGrimCompanionSettings::Get()->Mesh.ToSoftObjectPath());
-		PreloadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths, FStreamableDelegate());
+		// 몸 DataAsset 을 실은 뒤 그것이 가리키는 메시 · 동작을
+		const FSoftObjectPath BodyPath = UGrimCompanionSettings::Get()->Body.ToSoftObjectPath();
+		TWeakObjectPtr<UGrimCompanionSubsystem> WeakThis(this);
+		PreloadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(BodyPath, FStreamableDelegate::CreateLambda([WeakThis, BodyPath]()
+		{
+			const UGrimGemewBody* BodyAsset = Cast<UGrimGemewBody>(BodyPath.ResolveObject());
+			if (WeakThis.IsValid() && BodyAsset)
+			{
+				WeakThis->BodyPreloadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(BodyAsset->GetAssetPaths(), FStreamableDelegate());
+			}
+		}));
 	}
 	if (InWorld.GetNetMode() == NM_Client)
 	{

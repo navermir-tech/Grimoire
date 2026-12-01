@@ -32,4 +32,5 @@ protected:
 private:
 	FDelegateHandle ActorSpawnedHandle;
 	TSharedPtr<FStreamableHandle> PreloadHandle;
+	TSharedPtr<FStreamableHandle> BodyPreloadHandle;
 };

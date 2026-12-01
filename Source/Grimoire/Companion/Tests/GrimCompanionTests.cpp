@@ -6,6 +6,7 @@
 #include "Companion/GrimCompanionSettings.h"
 #include "Companion/GrimCompanionTags.h"
 #include "Companion/GrimGemewAnimInstance.h"
+#include "Companion/GrimGemewBody.h"
 #include "Engine/DataTable.h"
 #include "Items/GrimItemStatics.h"
 
@@ -289,8 +290,20 @@ bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 	{
 		TestNotNull(*FString::Printf(TEXT("기분 사건 %s"), Event), Mood->FindRow<FGrimGemewMoodEventRow>(Event, TEXT("test"), false));
 	}
-	TestEqual(TEXT("동작 24"), UGrimGemewAnimInstance::GetClipPaths().Num(), 24);
-	TestEqual(TEXT("첫 동작 경로"), UGrimGemewAnimInstance::GetClipPaths()[0].ToString(), FString(TEXT("/Game/Grimoire/Creatures/Gemew/Rig/Anims/AS_Gemew_Idle.AS_Gemew_Idle")));
+	// 몸 DataAsset — 메시 · 동작 24 자리 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
+	const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
+	if (TestNotNull(TEXT("몸 DataAsset(설정 Body)"), Body))
+	{
+		TestNotNull(TEXT("메시"), Body->Mesh.LoadSynchronous());
+		const TArray<FSoftObjectPath> Paths = UGrimGemewAnimInstance::GetClipPaths(Body);
+		TestEqual(TEXT("동작 자리 24"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
+		for (int32 i = 0; i < Paths.Num(); ++i)
+		{
+			const TCHAR* Slot = UGrimGemewAnimInstance::ClipName(static_cast<EGrimGemewClip>(i));
+			TestTrue(*FString::Printf(TEXT("동작 %s 가 실린다"), Slot), Paths[i].IsValid() && Paths[i].TryLoad() != nullptr);
+		}
+		TestFalse(TEXT("입 소켓 이름"), Body->MouthSocket.IsNone());
+	}
 	for (const FName Food : UGrimCompanionSettings::Get()->FavoriteFoods)
 	{
 		TestTrue(*FString::Printf(TEXT("좋아하는 먹이 %s 는 아이템 표에"), *Food.ToString()), UGrimItemStatics::IsKnownItem(Food));

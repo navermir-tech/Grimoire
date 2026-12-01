@@ -133,17 +133,17 @@
 
 ## 애님 (C++ — #rig-plan 의 `ABP_Gemew` 자리)
 
-`UGrimGemewAnimInstance` + `FGrimGemewAnimProxy`: 그래프 없이 프록시의 `Evaluate` 가 동작을 직접 뽑아 섞는다. 애님 BP 에셋이 없어 에셋을 만드는 에디터 파이썬도 필요 없다(동작 경로는 설정 `AnimDirectory` · `AnimPrefix` + 코드의 동작 이름 24).
+`UGrimGemewAnimInstance` + `FGrimGemewAnimProxy`: 그래프 없이 프록시의 `Evaluate` 가 동작을 직접 뽑아 섞는다(애님 BP 에셋 없음). **메시 · 동작 · 소켓 · 메시 자리 · 동작 속도는 몸 DataAsset `DA_Gemew_Body`(`UGrimGemewBody` — `Source/Grimoire/Companion/GrimGemewBody.h`)** 가 가리킨다 — 코드는 에셋 경로 · 이름을 모르고 「동작 자리 이름(Idle · Walk · … 24) → 시퀀스」 표만 본다. 리깅 · 동작이 다시 들어와도(리깅 품질 세션 — 뼈 이름 · 위계는 그대로) 같은 이름이면 그대로 맞고, 이름 · 폴더가 바뀌면 `Scripts/Companion/make_gemew_body.py` 의 경로만 고쳐 다시 돌린다. 설정은 `Body` 한 줄.
 
 | 층 | 무엇 | 뼈 |
 |---|---|---|
-| 몸 | 상태 · 날기 단계 · 몸짓 · 속도 → 동작 하나(0.2 초 교차 섞기). 걷기 · 뛰기 · 나르기는 속도 ÷ `WalkAnimSpeed` · `RunAnimSpeed` 재생 속도 | 모두 |
+| 몸 | 상태 · 날기 단계 · 몸짓 · 속도 → 동작 하나(0.2 초 교차 섞기). 걷기 · 뛰기 · 나르기는 속도 ÷ 몸 DataAsset 의 `WalkAnimSpeed` · `RunAnimSpeed` 재생 속도 | 모두 |
 | 얼굴 — 감정 | 기쁨 · 애정 = `MouthSmile`, 호기심 · 경계 = `Alert` 귀 · 눈, 놀람 = `Startle`, 서운함 = `Sulk` 귀 · 눈(고정 시각), 졸림 · 애정 = 눈꺼풀 반 | 입 · 눈꺼풀 · 귀 |
 | 얼굴 — 깜빡임 · 말하기 | 2.5 ~ 6 초마다 `Blink`, 말하는 동안 `Talk`(턱 · 입꼬리 · 볼) | 눈꺼풀 · 입 |
 | 날개 | 펴기(경계 · 놀람 · 호기심 — `Alert` 1.4 초 자세) · 날갯짓 한 번(털 털기 · 반가움) | `wing*` |
 | 고개 | 알릴 때 그쪽으로(좌우 ±75° · 위아래 −25 ~ 35°, 목 40 % · 머리 60 %) | `spine.010` · `spine.011` |
 
-- 메시: 설정 `Mesh`(`SK_Gemew`), 돌림 `MeshRotation`(머리가 액터 +X), 캡슐 반지름 22 · 반높이 24. 동작 안에 날기 뿌리 높이가 있어 고정 경계를 1.8 배로.
+- 메시: 몸 DataAsset 의 `Mesh`(`SK_Gemew`) · `MeshRotation`(머리가 액터 +X) · 입 소켓 `MouthSocket` · 고개 뼈 `NeckBone` · `HeadBone`, 캡슐 반지름 22 · 반높이 24(설정). 동작 안에 날기 뿌리 높이가 있어 고정 경계를 1.8 배로.
 - 안 그려지면 뼈 계산을 안 하고(`OnlyTickPoseWhenRendered`) 멀면 듬성듬성(URO). 그리지 않는 프로세스(-nullrhi 점검 · 전용 서버)는 메시 · 애님을 싣지 않는다.
 - 꼬리 실시간 물리 · 꼬리 털 카드는 이번 범위 밖(사용자 확인 뒤).
 - 결정 빛: 재질에 `CrystalColorParameter`(`CrystalGlow`) 벡터 파라미터가 있는 슬롯만 칠한다 — 지금 판 S 재질에는 없어 **아직 색이 안 바뀐다**(Q355 — 마스코트 세션에 재질 파라미터 요청).
@@ -155,7 +155,8 @@
 | `Content/Grimoire/Data/GemewLines.csv` | 대사(위). 톤 견본 — Q330 |
 | `Content/Grimoire/Data/GemewGifts.csv` | 선물 표 — 드문 것(만드레이크 잎 · 들꽃잎 · 바람솜), 먹을 것(사과 · 꿀), 대신할 것(약초 · 돌 · 나무). 결정 부스러기 · 스킬북 조각 아이템이 생기면 더한다(Q353) |
 | `Content/Grimoire/Data/GemewMood.csv` | 기분 · 유대 사건 18 |
-| `[/Script/Grimoire.GrimCompanionSettings]` | 몸(메시 · 동작 경로 · 캡슐 · 동작 속도 · 소켓) · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값) · `Rest` · 쓰다듬기 · 첫 만남 · 말 |
+| `Content/Grimoire/Creatures/Gemew/DA_Gemew_Body` | 몸 — 메시 · 동작 24 · 소켓 · 메시 자리 · 고개 뼈 · 동작 속도(`Scripts/Companion/make_gemew_body.py`) |
+| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값) · `Rest` · 쓰다듬기 · 첫 만남 · 말 |
 
 세이브 `Companion.Gemew` v1(Player): 만남 · 따라옴 · 이름 · 기분 값 · 유대 · 함께 지낸 날 · 마지막으로 센 날 · 본 종 · 개체 씨앗.
 

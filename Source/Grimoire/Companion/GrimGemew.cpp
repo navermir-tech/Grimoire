@@ -3,6 +3,7 @@
 #include "Companion/GrimCompanionSettings.h"
 #include "Companion/GrimCompanionTags.h"
 #include "Companion/GrimGemewAnimInstance.h"
+#include "Companion/GrimGemewBody.h"
 #include "AbilitySystemComponent.h"
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
@@ -244,22 +245,23 @@ void AGrimGemew::ApplyBodyLocal()
 	{
 		return;
 	}
-	USkeletalMesh* MeshAsset = Settings->Mesh.LoadSynchronous();
+	const UGrimGemewBody* BodyAsset = UGrimCompanionSettings::LoadBody();
+	USkeletalMesh* MeshAsset = BodyAsset ? BodyAsset->Mesh.LoadSynchronous() : nullptr;
 	if (!MeshAsset)
 	{
-		UE_LOG(LogGrimCompanion, Warning, TEXT("젬냥 메시를 못 실음 %s"), *Settings->Mesh.ToString());
+		UE_LOG(LogGrimCompanion, Warning, TEXT("젬냥 메시를 못 실음 %s"), BodyAsset ? *BodyAsset->Mesh.ToString() : TEXT("(몸 DataAsset 없음)"));
 		return;
 	}
 	Body->SetSkeletalMeshAsset(MeshAsset);
-	Body->SetRelativeLocation(FVector(0.f, 0.f, -Settings->CapsuleHalfHeight) + Settings->MeshOffset);
-	Body->SetRelativeRotation(Settings->MeshRotation);
-	Body->SetRelativeScale3D(FVector(Settings->MeshScale));
+	Body->SetRelativeLocation(FVector(0.f, 0.f, -Settings->CapsuleHalfHeight) + BodyAsset->MeshOffset);
+	Body->SetRelativeRotation(BodyAsset->MeshRotation);
+	Body->SetRelativeScale3D(FVector(BodyAsset->MeshScale));
 	// 동작 안에 뿌리 높이(떠 있기 45 · 날기 60 cm)가 있어 쉰 자세 경계로는 날 때 잘린다 — 고정 경계를 넉넉히
 	Body->bComponentUseFixedSkelBounds = true;
 	Body->SetBoundsScale(1.8f);
 	Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 	Body->SetAnimInstanceClass(UGrimGemewAnimInstance::StaticClass());
-	CarryMesh->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Settings->MouthSocket);
+	CarryMesh->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, BodyAsset->MouthSocket);
 	RefreshCarryMesh();
 	RefreshNameTag();
 	RefreshCrystal();

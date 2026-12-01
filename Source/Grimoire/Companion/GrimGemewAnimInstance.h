@@ -7,6 +7,7 @@
 
 class UAnimSequence;
 class AGrimGemew;
+class UGrimGemewBody;
 
 /** 젬냥 동작 24(docs/art/mascot-3d #rig-actions — 에셋 AS_Gemew_<이름>) */
 enum class EGrimGemewClip : uint8
@@ -82,6 +83,8 @@ struct GRIMOIRE_API FGrimGemewAnimProxy : public FAnimInstanceProxy
 	UAnimSequence* Clips[static_cast<int32>(EGrimGemewClip::Count)] = {};
 	/** 스켈레톤 뼈 번호마다 묶음 표시(비트) */
 	TArray<uint8> SkeletonMaskBits;
+	FName NeckBone = TEXT("spine.010");
+	FName HeadBone = TEXT("spine.011");
 	int32 NeckSkeletonIndex = INDEX_NONE;
 	int32 HeadSkeletonIndex = INDEX_NONE;
 
@@ -144,8 +147,13 @@ public:
 
 	const TArray<TObjectPtr<UAnimSequence>>& GetLoadedClips() const { return LoadedClips; }
 
-	/** 동작 에셋을 싣는다(처음 한 번 — 컴포넌트가 미리 비동기로 실어 두면 바로 찾는다) */
-	static TArray<FSoftObjectPath> GetClipPaths();
+	/** 몸 DataAsset 의 동작 경로(동작 자리 차례 — 빠진 자리는 빈 경로) */
+	static TArray<FSoftObjectPath> GetClipPaths(const UGrimGemewBody* InBody);
+
+	/** 동작 자리 수(24) */
+	static int32 GetClipCount();
+
+	const UGrimGemewBody* GetBody() const { return BodyAsset; }
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
@@ -156,6 +164,9 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAnimSequence>> LoadedClips;
+
+	UPROPERTY(Transient)
+	TObjectPtr<const UGrimGemewBody> BodyAsset;
 
 	FGrimGemewAnimInput Input;
 	uint8 LastEmoteSerial = 0;

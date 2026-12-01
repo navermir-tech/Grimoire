@@ -8,6 +8,7 @@
 class USkeletalMesh;
 class UAnimSequence;
 class UDataTable;
+class UGrimGemewBody;
 
 /** 따라오기 · 날기(#rig-fly 「언제 나나」) */
 USTRUCT(BlueprintType)
@@ -274,46 +275,18 @@ public:
 
 	// ── 몸 ──
 
+	/** 리깅 메시 · 동작 24 · 소켓 · 메시 자리 · 동작 속도 — DataAsset(리깅 · 동작이 다시 들어와도 코드가 경로 · 이름을 모르게) */
 	UPROPERTY(Config, EditAnywhere, Category = "Body")
-	TSoftObjectPtr<USkeletalMesh> Mesh;
+	TSoftObjectPtr<UGrimGemewBody> Body;
 
-	/** 애님 폴더 · 이름 앞부분 — 동작 이름은 코드가 안다(Idle · Walk · … 24) */
-	UPROPERTY(Config, EditAnywhere, Category = "Body")
-	FString AnimDirectory = TEXT("/Game/Grimoire/Creatures/Gemew/Rig/Anims");
-
-	UPROPERTY(Config, EditAnywhere, Category = "Body")
-	FString AnimPrefix = TEXT("AS_Gemew_");
-
-	/** 메시 자리(캡슐 바닥 기준 cm) · 돌림(머리가 액터 +X) · 크기 */
-	UPROPERTY(Config, EditAnywhere, Category = "Body")
-	FVector MeshOffset = FVector::ZeroVector;
-
-	UPROPERTY(Config, EditAnywhere, Category = "Body")
-	FRotator MeshRotation = FRotator(0.f, -90.f, 0.f);
-
-	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "0.01"))
-	float MeshScale = 1.f;
+	/** Body 를 싣는다(동기 — 처음 한 번, 서브시스템이 미리 비동기로 실어 둔다). 없으면 nullptr */
+	static UGrimGemewBody* LoadBody();
 
 	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "5"))
 	float CapsuleRadius = 22.f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "5"))
 	float CapsuleHalfHeight = 24.f;
-
-	/** 걷기 · 뛰기 애님 1배속에서 발이 안 미끄러지는 속도(cm/s) */
-	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "1"))
-	float WalkAnimSpeed = 110.f;
-
-	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "1"))
-	float RunAnimSpeed = 420.f;
-
-	/** 이 속도부터 뛰기 애님 */
-	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "0"))
-	float RunAnimMinSpeed = 380.f;
-
-	/** 물건을 무는 소켓(뼈) */
-	UPROPERTY(Config, EditAnywhere, Category = "Body")
-	FName MouthSocket = TEXT("mouth_socket");
 
 	/** 결정 빛 — 결정 재질의 벡터 파라미터 이름 · 커스텀 프리미티브 데이터 자리(재질이 없으면 아무 일 없음) */
 	UPROPERTY(Config, EditAnywhere, Category = "Body")
