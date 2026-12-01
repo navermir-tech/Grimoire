@@ -51,6 +51,7 @@
 | `Source/Grimoire/Dressing/` | 초원 꾸밈 · 작은 흥미지점 — 반응 소품 공통 액터 · 채집 셀 관리자 · 도감 임시 목록 ([초원 꾸밈](./meadow-dressing)) |
 | `Source/Grimoire/Survival/` | 생존 어트리뷰트 · 주기 효과 · 체온 · 피곤함 · 질병 · 침대 · 잠 ([생존](./survival)) |
 | `Source/Grimoire/Environment/` | 시간 · 날씨 서브시스템, 기후 지역 볼륨, 하늘 컨트롤러 ([환경](./environment)) |
+| `Source/Grimoire/Companion/` | 젬냥 계약 전 동행 — 젬냥 캐릭터(서버 상태 기계) · 주인 컴포넌트(세이브 · 요청 · 자막) · 애님 인스턴스(C++) · 순수 판단 ([젬냥 동행](./companion)) |
 | `Source/Grimoire/Creatures/` | 생물 · 종 · AI · 생태계 스폰 · 서식 구역 · 길들이기 · 충성도 · 탑승 · 데리고 다니기 · 보관함 · 거점 생물 상자 ([생물](./creatures)). 번식 · 노동은 계획 |
 | `Source/Grimoire/Items/` | 아이템 · 가방 · 픽업 · 먹기 · 요리 냄비 |
 | `Source/Grimoire/Progression/` | 레벨 · 경험치 · 속성 성장 트리 ([레벨 · 성장 트리](./progression)) |
@@ -85,6 +86,7 @@
 | `UGrimElementalStateComponent` | 사물 · 생물의 속성 상태 + 반응 처리 | 상태 태그 · 세기(FastArray, 휴면) | 구현: `Source/Grimoire/Interaction/GrimElementalStateComponent.h` |
 | `UGrimTimeOfDaySubsystem` / `UGrimWeatherSubsystem` | 시간 · 지역 날씨(월드 서브시스템) | `AGrimTimeOfDayReplicator` · `AGrimWeatherReplicator` 로 | 구현: `Source/Grimoire/Environment/GrimTimeOfDaySubsystem.h` · `Source/Grimoire/Environment/GrimWeatherSubsystem.h` |
 | `AGrimCreature` | 생물 폰(ASC 자체 보유), 개체 굴림 · 길들임 | 모두에게 | 구현: `Source/Grimoire/Creatures/GrimCreature.h` |
+| `AGrimGemew` · `UGrimCompanionComponent` | 젬냥(플레이어마다 한 마리 — 세계 생물 상한과 따로) · 주인 몫(PlayerState — 세이브 · 요청 RPC · 자막) | 모두에게 · 젬냥 포인터는 소유자 | 구현: `Source/Grimoire/Companion/GrimGemew.h` · `Source/Grimoire/Companion/GrimCompanionComponent.h` |
 | `UGrimEcosystemSubsystem` | 서식 구역 개체군, 플레이어 근처만 펼침(활성 상한) | 서버 전용 | 구현: `Source/Grimoire/Creatures/GrimEcosystemSubsystem.h` |
 | `UGrimInventoryComponent` | 플레이어 가방 | 소유자(FastArray) | 구현: `Source/Grimoire/Items/GrimInventoryComponent.h` |
 | `UGrimSessionSubsystem` | 서버 열기 · 참가 · 끊김 메시지 · 슬롯 목록 | 로컬(게임 인스턴스) | 구현: `Source/Grimoire/Online/GrimSessionSubsystem.h` |
@@ -130,6 +132,7 @@
 - [생존](./survival) — 어트리뷰트, 주기 효과, 체온 모델
 - [환경 · 날씨](./environment) — 시간 · 날씨 · 기후 서브시스템, 렌더링 연동
 - [마법 생물 · 생태계](./creatures) — 종 · 개체 · 유전 · 스폰 · AI · 길들이기 · 탑승 · 노동
+- [젬냥 동행(계약 전)](./companion) — 따라오기 · 날기 · 선물 · 알리기(목소리) · 기분 · 곁잠 · 애님
 - [레벨 · 성장 트리](./progression) · [마법탑 튜토리얼](./tutorial) · [커스터마이징](./customization) · [지형](./terrain)
 - [초원 꾸밈 · 작은 흥미지점](./meadow-dressing) — 반응 소품 공통 액터 · 채집 셀 관리자 · 배치
 - [건축 · 농사 · 생산](./building) — 거점 · 조각 건축 · 작물 · 생산 대기열 · 인벤토리

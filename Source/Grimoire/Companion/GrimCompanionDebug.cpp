@@ -24,6 +24,7 @@
 #include "Interaction/GrimElementalObject.h"
 #include "Survival/GrimBed.h"
 
+
 #if !UE_BUILD_SHIPPING
 
 namespace GrimCompanionDebugLocal
@@ -344,7 +345,7 @@ namespace GrimCompanionDebugLocal
 				{
 					const FBox Box = It->GetComponentsBoundingBox();
 					const FVector Extent = Box.GetExtent();
-					if (It->bWaterVolume && Extent.X < 6000.f && Extent.Y < 6000.f)
+					if (It->bWaterVolume && Extent.X < 5000.f && Extent.Y < 5000.f) // 연못(바다 · 큰 호수 빼고)
 					{
 						Consider(FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Max.Z), FMath::Min(Extent.X, Extent.Y));
 					}
@@ -380,10 +381,11 @@ namespace GrimCompanionDebugLocal
 				return;
 			}
 			const FVector Dir = (From - Best).GetSafeNormal2D().IsNearlyZero() ? FVector::ForwardVector : (From - Best).GetSafeNormal2D();
-			FVector Spot = Best + Dir * (Radius + Distance);
-			// 땅 높이
+			// 물은 연못 안쪽(헤엄 — 젬냥이 물 위에 떠 있는 것을 보려고), 나머지는 그것 곁
+			FVector Spot = Kind.Equals(TEXT("Water"), ESearchCase::IgnoreCase) ? Best + Dir * (Radius * 0.35f) : Best + Dir * (Radius + Distance);
+			// 땅 높이 — 대상 높이 근처에서만 찾는다(탑 안 침대 위 지붕에 닿지 않게)
 			FHitResult Hit;
-			if (World->LineTraceSingleByChannel(Hit, Spot + FVector(0.f, 0.f, 5000.f), Spot - FVector(0.f, 0.f, 5000.f), ECC_WorldStatic))
+			if (World->LineTraceSingleByChannel(Hit, Spot + FVector(0.f, 0.f, 300.f), Spot - FVector(0.f, 0.f, 1500.f), ECC_WorldStatic))
 			{
 				Spot.Z = Hit.ImpactPoint.Z;
 			}
@@ -433,6 +435,52 @@ namespace GrimCompanionDebugLocal
 			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.Ledge %.0f cm 블록 위로 — %s"), Height, *Center.ToCompactString());
 		});
 	}
+
+	/** Grim.Gemew.Fire [앞cm=320] — 서버: 첫 플레이어 앞 땅에 불붙은 모닥불(초원에서 모닥불 장면을 찍으려고) */
+	void Fire(const TArray<FString>& Args)
+	{
+		const float Ahead = Args.IsValidIndex(0) ? FCString::Atof(*Args[0]) : 320.f;
+		ForGameWorlds([&](UWorld* World)
+		{
+			APlayerController* Controller = World->GetNetMode() == NM_Client ? nullptr : World->GetFirstPlayerController();
+			APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+			if (!Pawn)
+			{
+				return;
+			}
+			FVector Spot = Pawn->GetActorLocation() + Pawn->GetActorForwardVector().GetSafeNormal2D() * Ahead;
+			FHitResult Hit;
+			if (World->LineTraceSingleByChannel(Hit, Spot + FVector(0.f, 0.f, 300.f), Spot - FVector(0.f, 0.f, 1500.f), ECC_WorldStatic))
+			{
+				Spot = Hit.ImpactPoint;
+			}
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AGrimCampfire* Campfire = World->SpawnActor<AGrimCampfire>(Spot, FRotator::ZeroRotator, Params);
+			if (Campfire)
+			{
+				FGrimElementalStimulus Flame;
+				Flame.Element = GrimTags::Element_Fire;
+				Flame.Intensity = 1.f;
+				UGrimElementalStatics::ApplyStimulusToActor(Campfire, Flame, nullptr);
+				UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.Fire 모닥불 %s"), *Spot.ToCompactString());
+			}
+		});
+	}
+
+	FAutoConsoleCommand GFire(TEXT("Grim.Gemew.Fire"), TEXT("서버: 첫 플레이어 앞에 불붙은 모닥불 [앞cm=320]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Fire));
+	FAutoConsoleCommand GCinematic(TEXT("Grim.Gemew.Cinematic"), TEXT("로컬: 시네마틱 모드(컷신 자리) 켜고 끔 <1|0> — 그동안 젬냥이 이 기기에서 말하지 않는다"), FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		const bool bOn = !Args.IsValidIndex(0) || FCString::Atoi(*Args[0]) != 0;
+		ForGameWorlds([bOn](UWorld* World)
+		{
+			if (APlayerController* Controller = World->GetFirstPlayerController())
+			{
+				Controller->SetCinematicMode(bOn, false, false, true, true);
+				UE_LOG(LogGrimCompanion, Display, TEXT("[%s] Grim.Gemew.Cinematic %d"), RoleName(World), bOn ? 1 : 0);
+			}
+		});
+	}));
 
 	FAutoConsoleCommand GCam(TEXT("Grim.Gemew.Cam"), TEXT("내 젬냥 기준 카메라 <Front|Side|Back|Q34|Top|Off> [거리] [높이] [FOV] [Track 0|1]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
 	FAutoConsoleCommand GGoTo(TEXT("Grim.Gemew.GoTo"), TEXT("서버: 첫 플레이어를 가장 가까운 <Water|Campfire|Harvest|Bed> 곁에 [거리]"), FConsoleCommandWithArgsDelegate::CreateStatic(&GoTo));

@@ -131,6 +131,17 @@
 | QA-CRE-114 | Q263 | 꼬리 뒤따름 · 휠 때 부풀림 · 꼬리 언어(반가움 · 놀람) | 셸: 걷기 꼬리 전 · 후 GIF(옆) + 반가움 · 놀람 프레임 ③ 눈 | 걸을 때 꼬리가 출렁이고 끝이 늦게, 반가움 = 바짝 세우고 끝 갈고리, 놀람 = 병솔(굵게) | ✅ 12-01 Claude — 실시간 물리는 애님 BP 몫(남은 것), 털 모양 자체는 모델 몫(털 카드 제안). 메인 검수 ✅(2026-12-01 메인) | [꼬리](../art/mascot-3d#rig-tail) |
 | QA-CRE-115 | Q263 | 꼬리 12 마디로 뼈 위계가 바뀐 뒤에도 언리얼로 들어온다 | 셸: `gemew_rig_check.py` import(GRIM_GEMEW_RIG_CLEAN=1) → setup → map 낮 · 밤 → perf → `shoot_gemew_check.ps1 -Rig [-Night]` | 애님 24, 촬영 낮 · 밤 6 장씩 PASS | ✅ 12-01 — 비우지 않고 가져오면 「기존 스켈레톤과 본 트리를 병합할 수 없습니다」로 메시가 안 들어옴 → 비우고 새로 | [언리얼](../art/mascot-3d#rig-ue) |
 
+## 젬냥 계약 전 동행 (Q263 묶음 1)
+
+스펙 [젬냥 동행](../spec/companion#impl), 설계 [젬냥 동행 구현](../systems/companion). 2026-12-02 브랜치 `claude/gemew-companion-f9e553`. 그림은 L_OpenBeta 서쪽 해안 초원(채집점 곁 — 낮 · 밤 같은 자리)·연못, `Scripts/Companion/shoot_gemew_companion.ps1` → `make_gemew_board.py`.
+
+| ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-CRE-116 | Q263 | 순수 판단(따라오기 · 날기 · 말 규칙 · 대사 고르기 · 선물 · 기분 사건 · 쓰다듬기 · 이름 · 단계) · 표(대사 · 선물 · 기분 사건 — 코드가 부르는 갈래 · 사건 · 아이템) | ① `Grimoire.Companion.Math.Follow` · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data` + 전체 `Automation RunTests Grimoire` | 6/6 · 전체 통과 | ✅ 12-02 — Companion 6/6, 전체 259/259 | `auto_all.log`(스크래치) |
+| QA-CRE-117 | Q262 | 2인: 젬냥 둘이 각자 주인을 따라온다 · 클라이언트도 둘을 보고 자기 것을 안다 | ② `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, -nullrhi) | 서버 덤프 주인 둘, 클라이언트가 3 초 걸은 뒤 각자 7 m 안, 클라이언트 `count=2` · `mine=1` | ✅ 12-02 — 거리 163 · 274 cm | `Saved/NetCheckGemew/server.log` · `client.log`, `NETCHECK_RESULT fail=0`(17/17) |
+| QA-CRE-118 | Q262 | 2인: 주인만 돕는다 — 남이 F 로 쓰다듬으면 피하고 주인은 받아 줌, 선물은 호스트가 바로 곁에 서 있어도 주인만 줍는다 | ② 같은 점검(클라이언트 `Grim.Gemew.Act Interact` → 호스트 젬냥, `Pet` → 자기 젬냥, 클라이언트 젬냥 선물 · 호스트를 그 젬냥 70 cm 앞에 3 초마다) | 「남 — 피함」 · 「주인 — 좋아함」, `저절로 줍기: <클라이언트 폰> ← <선물>` 만 | ✅ 12-02 — 선물 Wood 를 클라이언트만 주움 | 같은 로그 |
+| QA-CRE-119 | Q262 · Q330 | 2인: 대사 · 자막은 주인 기기만, 남에게는 말 없는 소리만 | ② 같은 점검(`Grim.Gemew.Say Feed Client` · `Say Wet Host`) | 클라이언트 젬냥 말 → 클라이언트 자막 · 호스트엔 말 없는 소리 `Talk`, 호스트 젬냥 말은 그 반대 | ✅ 12-02 | 같은 로그 — 오브젝트 이름은 프로세스마다 다르다(클라이언트의 `GrimPlayerState_1` = 호스트) |
+
 ## 종 행동 — 맨드레이크 · 세이렌 · 검은 개 (Q203 · Q210 · Q211)
 
 스펙 [생물 행동](../spec/creature-behaviors), 설계 [생물 시스템 — 종 행동](../systems/creatures#종-행동-—-맨드레이크-·-세이렌-·-검은-개). 2026-11-30 브랜치 `claude/creature-behavior-67535d`.
