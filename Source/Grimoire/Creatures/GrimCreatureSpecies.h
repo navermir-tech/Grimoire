@@ -160,6 +160,32 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Taming")
 	bool bMountable = false;
 
+	// ── 종 행동(docs/spec/creature-behaviors — Q203 · Q210 · Q211) ──
+
+	/** 묻힘 · 비명(맨드레이크) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior")
+	FGrimCreatureBurrowTuning Burrow;
+
+	/** 물 밖 공중 유영(세이렌) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior")
+	FGrimCreatureHoverTuning Hover;
+
+	/** 홀림 노래(세이렌) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior")
+	FGrimCreatureSongTuning Song;
+
+	/** 경계 울음 · 방범(세이렌) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior")
+	FGrimCreatureWatchTuning Watch;
+
+	/** 일 적성(Creature.Work.*) — 생물 메뉴에 보인다. 작업 보드는 M5 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior", meta = (Categories = "Creature.Work"))
+	FGameplayTagContainer WorkTags;
+
+	/** 비가 오지 않을 때 서식 구역 상한에 곱하는 비율(1 = 비와 상관없음 — 맨드레이크 「비 온 뒤 많이」는 1/3) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior", meta = (ClampMin = "0", ClampMax = "1"))
+	float DryCapScale = 1.f;
+
 	/** 체력 비율 문턱(0 = 설정 WeakenedHealthRatio) */
 	float GetFleeHealthRatio(float Fallback) const { return FleeHealthRatio > 0.f ? FleeHealthRatio : Fallback; }
 

@@ -416,17 +416,20 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureSpeciesAssetsTest, "Grimoire.Creat
 bool FGrimCreatureSpeciesAssetsTest::RunTest(const FString& Parameters)
 {
 	const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
-	TestEqual(TEXT("설정에 종 3"), Settings->Species.Num(), 3);
+	TestEqual(TEXT("설정에 종 5(+ 맨드레이크 · 세이렌 — docs/spec/creature-behaviors)"), Settings->Species.Num(), 5);
 
 	const UGrimCreatureSpecies* Jackalope = Settings->FindSpecies(TEXT("Jackalope"));
 	const UGrimCreatureSpecies* Kelpie = Settings->FindSpecies(TEXT("Kelpie"));
 	const UGrimCreatureSpecies* BlackDog = Settings->FindSpecies(TEXT("BlackDog"));
-	if (!TestNotNull(TEXT("재칼로프"), Jackalope) || !TestNotNull(TEXT("켈피"), Kelpie) || !TestNotNull(TEXT("검은 개"), BlackDog))
+	const UGrimCreatureSpecies* Mandrake = Settings->FindSpecies(TEXT("Mandrake"));
+	const UGrimCreatureSpecies* Siren = Settings->FindSpecies(TEXT("Siren"));
+	if (!TestNotNull(TEXT("재칼로프"), Jackalope) || !TestNotNull(TEXT("켈피"), Kelpie) || !TestNotNull(TEXT("검은 개"), BlackDog)
+		|| !TestNotNull(TEXT("맨드레이크"), Mandrake) || !TestNotNull(TEXT("세이렌"), Siren))
 	{
 		return false;
 	}
 
-	for (const UGrimCreatureSpecies* Species : { Jackalope, Kelpie, BlackDog })
+	for (const UGrimCreatureSpecies* Species : { Jackalope, Kelpie, BlackDog, Mandrake, Siren })
 	{
 		const FString Name = Species->SpeciesId.ToString();
 		TestTrue(Name + TEXT(": 주속성(무속성 생물 없음)"), Species->PrimaryElement.IsValid());

@@ -155,6 +155,19 @@ bool GrimCreatureMath::IsActiveTime(EGrimCreatureActivity Activity, bool bNight,
 
 EGrimCreatureAIState GrimCreatureMath::Decide(const FGrimCreatureSenses& Senses, const FGrimCreatureTemperamentInfo& Info)
 {
+	// 0. 종 행동: 기절 · 붙잡힘 → 제자리 / 묻힘 → 그대로(깨우는 것은 피해 처리) / 노래 중 → 끝까지.
+	if (Senses.bStunned)
+	{
+		return EGrimCreatureAIState::Stunned;
+	}
+	if (Senses.bBuried)
+	{
+		return EGrimCreatureAIState::Buried;
+	}
+	if (Senses.bSinging)
+	{
+		return EGrimCreatureAIState::Sing;
+	}
 	// 1. 불붙으면 공황.
 	if (Senses.bBurning)
 	{
@@ -181,15 +194,26 @@ EGrimCreatureAIState GrimCreatureMath::Decide(const FGrimCreatureSenses& Senses,
 	{
 		return EGrimCreatureAIState::Flee;
 	}
+	// 빛을 피하는 종은 불빛 안의 상대에게 들어가지 않고 가장자리에서 서성인다(Q203).
+	const bool bFightBlockedByLight = Info.bAvoidsLight && Senses.bFightTargetInLight;
 	// 5. 맞으면 맞선다(공격이 없으면 도망).
 	if (Senses.bProvoked)
 	{
-		return Info.bCanAttack ? EGrimCreatureAIState::Fight : EGrimCreatureAIState::Flee;
+		if (!Info.bCanAttack)
+		{
+			return EGrimCreatureAIState::Flee;
+		}
+		return bFightBlockedByLight ? EGrimCreatureAIState::Wary : EGrimCreatureAIState::Fight;
 	}
 	// 6. 공격적 종은 먼저 덤빈다(활동 시간에만 — 잠든 개는 덤비지 않는다).
 	if (Info.Temperament == EGrimCreatureTemperament::Aggressive && Info.bCanAttack && Senses.bActiveTime && Senses.bHostileInAggroRange)
 	{
-		return EGrimCreatureAIState::Fight;
+		return bFightBlockedByLight ? EGrimCreatureAIState::Wary : EGrimCreatureAIState::Fight;
+	}
+	// 6-1. 경계 종(세이렌)은 가까이 온 플레이어에게 울음으로 경고하고 거리를 둔다(활동 시간에만).
+	if (Info.bWarns && Senses.bActiveTime && Senses.bWarnNear)
+	{
+		return EGrimCreatureAIState::Wary;
 	}
 	// 7. 활동 시간 밖이면 잔다.
 	if (!Senses.bActiveTime)
@@ -199,9 +223,86 @@ EGrimCreatureAIState GrimCreatureMath::Decide(const FGrimCreatureSenses& Senses,
 	// 8. 육식은 먹이를 쫓는다.
 	if (Info.Diet == EGrimCreatureDiet::Carnivore && Info.bCanAttack && Senses.bPreyNear)
 	{
-		return EGrimCreatureAIState::Hunt;
+		return Info.bAvoidsLight && Senses.bPreyInLight ? EGrimCreatureAIState::Wary : EGrimCreatureAIState::Hunt;
 	}
 	return EGrimCreatureAIState::Idle;
+}
+
+FVector GrimCreatureMath::CalcLightEdgePoint(const FVector& LightCenter, const FVector& Target, const FVector& Me, float LightRadius, float Margin)
+{
+	// 내 쪽 가장자리 — 표적 쪽으로 가면 빛을 가로지른다. 내가 빛 가운데면 표적 쪽.
+	FVector Dir = (Me - LightCenter) * FVector(1.f, 1.f, 0.f);
+	if (Dir.SizeSquared() < 1.f)
+	{
+		Dir = (Target - LightCenter) * FVector(1.f, 1.f, 0.f);
+	}
+	if (Dir.SizeSquared() < 1.f)
+	{
+		Dir = FVector::ForwardVector;
+	}
+	const FVector Edge = LightCenter + Dir.GetSafeNormal() * (FMath::Max(0.f, LightRadius) + FMath::Max(0.f, Margin));
+	return FVector(Edge.X, Edge.Y, Me.Z);
+}
+
+bool GrimCreatureMath::IsInsideLight(const FVector& Point, const FVector& LightCenter, float LightRadius)
+{
+	return FVector::DistSquared2D(Point, LightCenter) <= FMath::Square(FMath::Max(0.f, LightRadius));
+}
+
+float GrimCreatureMath::CalcLureSeconds(float BaseSeconds, bool bWet, float WetScale)
+{
+	return FMath::Max(0.f, BaseSeconds) * (bWet ? FMath::Max(1.f, WetScale) : 1.f);
+}
+
+bool GrimCreatureMath::ShouldStartSong(bool bSongEnabled, bool bCooldownReady, EGrimCreatureAIState Decided, float TargetDistance, float TriggerRange)
+{
+	return bSongEnabled && bCooldownReady && Decided == EGrimCreatureAIState::Fight && TargetDistance >= 0.f && TargetDistance <= TriggerRange;
+}
+
+bool GrimCreatureMath::IsAffectedBySound(float Distance, float Radius, bool bEarsCovered)
+{
+	return !bEarsCovered && Distance >= 0.f && Distance <= Radius;
+}
+
+bool GrimCreatureMath::ShouldRebury(bool bBurrowEnabled, bool bTamed, float CalmSeconds, float ReburyCalmSeconds)
+{
+	return bBurrowEnabled && !bTamed && ReburyCalmSeconds > 0.f && CalmSeconds >= ReburyCalmSeconds;
+}
+
+bool GrimCreatureMath::IsAfterRain(float RainAmount, float RainMinAmount, double Now, double LastRainTime, float AfterRainSeconds)
+{
+	if (RainAmount > 0.f && RainAmount >= RainMinAmount)
+	{
+		return true;
+	}
+	return LastRainTime >= 0.0 && Now - LastRainTime <= AfterRainSeconds;
+}
+
+int32 GrimCreatureMath::CalcEffectiveCap(int32 Cap, float DryCapScale, bool bAfterRain)
+{
+	if (Cap <= 0 || bAfterRain || DryCapScale >= 1.f)
+	{
+		return FMath::Max(0, Cap);
+	}
+	return FMath::Clamp(FMath::RoundToInt(Cap * FMath::Max(0.f, DryCapScale)), 1, Cap);
+}
+
+float GrimCreatureMath::CalcHoverVerticalSpeed(float CurrentZ, float GroundZ, float HoverHeight, float CapsuleHalfHeight, float CorrectionRate, float MaxSpeed)
+{
+	const float TargetZ = GroundZ + HoverHeight + CapsuleHalfHeight;
+	return FMath::Clamp((TargetZ - CurrentZ) * CorrectionRate, -MaxSpeed, MaxSpeed);
+}
+
+float GrimCreatureMath::CalcTailWaveOffset(float BackDistance, float TimeSeconds, float Amplitude, float Period, float WaveLength, float TailLength)
+{
+	if (BackDistance <= 0.f || TailLength <= 0.f)
+	{
+		return 0.f;
+	}
+	// 뒤로 갈수록 크게(꼬리 끝 = 진폭), 물결은 머리에서 꼬리로 흐른다.
+	const float Weight = FMath::Clamp(BackDistance / TailLength, 0.f, 1.f);
+	const float Phase = UE_TWO_PI * (TimeSeconds / FMath::Max(0.1f, Period) - BackDistance / FMath::Max(1.f, WaveLength));
+	return Amplitude * Weight * FMath::Sin(Phase);
 }
 
 EGrimCreatureAIState GrimCreatureMath::PickCalmActivity(float Roll, EGrimCreatureDiet Diet, const FVector& Weights)
@@ -279,4 +380,30 @@ int32 GrimCreatureMath::RollHerdSize(int32 Min, int32 Max, int32 Remaining, FRan
 	const int32 Lo = FMath::Max(1, FMath::Min(Min, Max));
 	const int32 Hi = FMath::Max(Lo, FMath::Max(Min, Max));
 	return FMath::Clamp(Rng.RandRange(Lo, Hi), 1, FMath::Max(1, Remaining));
+}
+
+FString GrimCreatureMath::DescribeWorkTags(const FGameplayTagContainer& WorkTags)
+{
+	TArray<FString> Names;
+	for (const FGameplayTag& Tag : WorkTags)
+	{
+		const FString Name = Tag.ToString();
+		if (Name == TEXT("Creature.Work.Handiwork.Farming"))
+		{
+			Names.Add(TEXT("손재주(농사)"));
+		}
+		else if (Name.StartsWith(TEXT("Creature.Work.Handiwork")))
+		{
+			Names.Add(TEXT("손재주"));
+		}
+		else if (Name == TEXT("Creature.Work.Guard"))
+		{
+			Names.Add(TEXT("방범"));
+		}
+		else
+		{
+			Names.Add(Name.RightChop(Name.Find(TEXT("."), ESearchCase::IgnoreCase, ESearchDir::FromEnd) + 1));
+		}
+	}
+	return FString::Join(Names, TEXT(" · "));
 }
