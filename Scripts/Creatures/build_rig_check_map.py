@@ -20,9 +20,15 @@ STATIONS = [
     ("JackalopeHop", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),
     ("FoxWalk", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk"), (f"{C}/FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk")]),
     ("FoxRun", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setrun")]),
+    ("FoxTrot", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "settrot")]),
     ("GemewWalk", [(f"{C}/Gemew/Rig", "AS_Gemew_Walk")]),
     ("GemewRun", [(f"{C}/Gemew/Rig", "AS_Gemew_Run")]),
     ("GemewGlide", [(f"{C}/Gemew/Rig", "AS_Gemew_Glide")]),
+    # 페리톤 두 발 새(리깅 품질 3 판) — 종 데이터에는 아직 안 걸음(걷기 다리 늘음이 기준 위)
+    ("PerytonIdle", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setidle")]),
+    ("PerytonWalk", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setwalk")]),
+    ("PerytonFlap", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setflap")]),
+    ("PerytonGlide", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setglide")]),
 ]
 SPACING_Y = 1500.0
 FOV = 30.0
@@ -66,7 +72,10 @@ def main():
     disk = os.path.join(os.path.abspath(unreal.Paths.project_content_dir()), MAP.replace("/Game/", "") + ".umap")
     if os.path.exists(disk):
         os.remove(disk)
-    les.new_level(MAP)
+    if not les.new_level(MAP):
+        # 옛 맵을 지운 같은 프로세스에서는 패키지가 메모리에 남아 new_level 이 실패한다(12-02 3 판 — 첫 실행은 지우기만) → 한 번 더 돌리면 만든다
+        log("옛 맵을 지웠다 — 이 스크립트를 한 번 더 돌린다")
+        return
     sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1000), unreal.Rotator(0, -38, -35))
     sun.light_component.set_editor_property("intensity", 0.25 if NIGHT else 6.0)
     if NIGHT:
@@ -120,10 +129,15 @@ def main():
         size = max(ext.y * 2, ext.z * 2 * 1.6)
         dist = size / (2 * math.tan(math.radians(FOV / 2))) * 1.25
         h = ext.z * 2
+        if name.endswith(("Flap", "Glide")) and name.startswith("Peryton"):  # 두 발 새 날기는 뿌리가 키의 0.3 만큼 떠 있다(blender_bird_actions.flap · glide)
+            dist *= 1.3
+            h *= 1.6
         cam = dict(x=-dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)
         q = dist * 0.75
         cam34 = dict(x=-q, y=y - q * 0.75, z=h * 0.6 + q * 0.15, pitch=-8.0, yaw=37.0, fov=FOV)
-        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34))
+        # 게임 거리: 3 인칭 기본 붐 270 cm(GrimPlayerCharacter) 뒤 + 생물까지 3 m — 사람 눈높이 170 cm 위 카메라, FOV 90
+        game = dict(x=-(570.0 + ext.x), y=y - 120.0, z=170.0 + 60.0, pitch=-6.0, yaw=12.0, fov=90.0)
+        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game))
         log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")

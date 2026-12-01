@@ -177,8 +177,16 @@ def key_all(frame):
 PLANS = {}
 
 
+# 빠른 걸음 손질(3 판): --hind-fwd run=0.15,hopfast=0.15 = 그 걸음의 뒷다리 디딤을 디딤 거리의 그만큼 앞으로
+HIND_FWD = {k: float(v) for k, v in (kv.split("=") for kv in opt("--hind-fwd", "").split(",") if kv)}
+# 죽기 접힘 배율(3 판): 주저앉는 깊이 · 누운 뒤 다리 접힘 각에 곱한다(1 = 예전)
+DEATH_FOLD = float(opt("--death-fold", "1.0"))
+# 빠른 걸음 등 굽힘(모음 ↔ 폄) 배율(3 판): 1 = 예전 10° · 8°
+GATHER = float(opt("--gather", "1.0"))
+
+
 def gait_frames(name):
-    g = rig_legs.plan_gait(LG, name, speed(name, rig_legs.GAITS[name]["v"] * H), FPS, HIP)
+    g = rig_legs.plan_gait(LG, name, speed(name, rig_legs.GAITS[name]["v"] * H), FPS, HIP, hind_fwd=HIND_FWD.get(name, 0.0))
     PLANS[name] = g
     print(f"[actions] {name}: 바라는 디딤 {g['want'] * 100:.1f} cm · 닿는 폭 {g['width'] * 100:.1f} cm · 가운데 옮김 "
           f"{ {k: round(v * 100, 1) for k, v in g['center'].items()} } cm")
@@ -194,7 +202,7 @@ def gait_pose(name, t, g, stance):
         tail_wave(t, sway=6.0)
     else:
         gather = math.cos(2 * math.pi * (t - 0.9))  # 뒷발이 앞으로 오기 직전(0.9) 가장 굽음
-        spine_pitch(-(10.0 if name == "run" else 8.0) * gather)  # - = 등을 위로 굽힘(척추 앞이 아래로)
+        spine_pitch(-(10.0 if name == "run" else 8.0) * GATHER * gather)  # - = 등을 위로 굽힘(척추 앞이 아래로)
         air = 0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.75))  # 앞발을 떼고 뒷발이 닿기 전(0.75) 가장 높음
         root_world_offset(Vector((0, 0, (0.05 * air - 0.025 - drop) * HIP)))
         head_turn(pitch=4.0 * gather)
@@ -224,7 +232,7 @@ def death_pose(t):
     buckle = e(t / 0.4)
     fall = e((t - 0.4) / 0.45)
     # 주저앉음: 발 고정 IK 로 몸을 내린다(다리가 해부 방향으로 접힌다)
-    root_world_offset(Vector((0, 0, -0.30 * HIP * buckle)))
+    root_world_offset(Vector((0, 0, -0.30 * DEATH_FOLD * HIP * buckle)))
     head_turn(pitch=10.0 * buckle + 20.0 * fall)
     for n in TAIL:
         LG.turn(n, Vector((1, 0, 0)), -8.0 * buckle / max(1, len(TAIL)))
@@ -238,9 +246,9 @@ def death_pose(t):
     if w_fk > 0:
         for leg, L in LEGS.items():
             LG.reset(L["chain"])
-            LG.flex(leg, "up", -15.0 if L["front"] else 10.0)
-            LG.flex(leg, "mid", 35.0)
-            LG.flex(leg, "ank", 30.0)
+            LG.flex(leg, "up", (-15.0 if L["front"] else 10.0) * DEATH_FOLD)
+            LG.flex(leg, "mid", 35.0 * DEATH_FOLD)
+            LG.flex(leg, "ank", 30.0 * DEATH_FOLD)
         LG.update()
         fk_q = {n: pb[n].rotation_quaternion.copy() for L in LEGS.values() for n in L["chain"]}
     ik_q = {}

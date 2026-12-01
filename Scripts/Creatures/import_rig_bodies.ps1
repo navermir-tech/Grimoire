@@ -18,7 +18,9 @@ $Bodies = @(
 	@{ Name = "JackalopeF"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_setF.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_SetF";
 		Share = "$C/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set_Skeleton" },
 	@{ Name = "FoxRigify"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_rigify.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Rig" },
-	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" }
+	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
+	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
+	@{ Name = "Peryton"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; MI = "MI_Peryton_Set"; Puff = "0" }
 )
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
@@ -33,8 +35,9 @@ if ($Clean) {
 foreach ($B in $Bodies) {
 	if ($Only -and -not ($Only.Split(",") -contains $B.Name)) { continue }
 	Write-Output "[import_rig_bodies] $($B.Name)"
-	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 	$env:GRIM_RIG_GLB = Join-Path $Root $B.Glb; $env:GRIM_RIG_DEST = $B.Dest; $env:GRIM_RIG_SPECIES = $B.Species; $env:GRIM_RIG_MI = $B.MI
+	if ($B.Puff) { $env:GRIM_RIG_PUFF = $B.Puff }
 	Invoke-Py "import_creature_rig.py"
 	$env:GRIM_RIG_SKIP_IMPORT = "1"
 	if ($B.Share) { $env:GRIM_RIG_SHARE_SKELETON = $B.Share }
