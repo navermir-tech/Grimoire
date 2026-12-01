@@ -443,7 +443,7 @@ def gait_targets(LG, g, t, hip, height):
         else:
             s = (p - g["beta"]) / (1 - g["beta"])
             x = -g["stance"] / 2 + g["stance"] * smoothstep(s)
-            z = max(g["lift"] * hip, 0.07 * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
+            z = max(g["lift"] * hip, g.get("lift_min", 0.07) * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
             fold = math.sin(math.pi * min(1.0, s * 1.3))
             fp = (45.0 if L["front"] else 30.0) * fold  # 앞발목 굽힘(발이 뒤로 접힘) · 뒷발도 끌리듯 뒤로
             tp = 25.0 * fold

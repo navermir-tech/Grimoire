@@ -2,7 +2,7 @@
 기준 docs/art/rigging-guide.md, 크레딧 0).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <리깅.glb> <결과.glb>
-        [--actions walk,run,idle,death] [--walk-speed 73] [--run-speed 530] [--hop-speed 85] [--fps 24] [--keep-old 1]
+        [--actions walk,run,idle,death] [--stride 1] [--lift 1] [--walk-speed 73] [--run-speed 530] [--hop-speed 85] [--fps 24] [--keep-old 1]
 
 - 뼈대는 이름으로 알아낸다(art/tools/rig_legs.py profile — Tripo 4 · 5 마디 다리, Rigify 네발 공용, 젬냥). --rig 는 옛 인자(무시).
 - **기준(2026-12-02 rigging-guide)**: 뼈는 돌리기만(뿌리만 자리 이동 — 늘이기 없음), 다리는 늘이지 않는 IK 로 발을 땅에 고정하고
@@ -56,6 +56,11 @@ arm.animation_data.action = None
 for tr in list(arm.animation_data.nla_tracks):
     arm.animation_data.nla_tracks.remove(tr)
 
+# 보폭 · 발 들기 배수(기본 1) — 육중한 짐승(아팡크 · 오초)은 느리고 짧은 걸음: 웅크린 메시는 큰 보폭 · 높은 발 들기에 다리가 몸 · 땅을 판다
+for _g in rig_legs.GAITS.values():
+    _g["stride"] *= float(opt("--stride", "1.0"))
+    _g["lift"] *= float(opt("--lift", "1.0"))
+    _g["lift_min"] = 0.07 * float(opt("--lift", "1.0"))  # 작은 몸 발 들기 바닥(rig_legs.gait_targets)도 같이
 prof = rig_legs.profile(arm)
 LG = rig_legs.Legs(arm, prof)
 if opt("--foot", "") == "plant":  # 발바닥 보행 몸(거북 · 곰 · 아팡크 — blender_rigify_quadruped.py --foot plant 와 같게): 휘두르는 발을 덜 접고 보폭을 닿는 범위 0.9 로
