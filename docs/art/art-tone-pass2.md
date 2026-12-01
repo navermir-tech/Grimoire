@@ -206,4 +206,4 @@
   - 꽃송이는 24 개로 줄이고(0.7 ~ 0.95 배) 잎 위 14 ~ 26 cm 로 올려 ±14° 기울인다: 잎 사이에 핀 꽃.
   - 마나초 재질(`MI_Grim_FlowerMana`, `make_flower_material.py`)의 꽃잎 색을 누그러뜨리고(0.18 · 0.55 · 0.95 → 0.30 · 0.58 · 0.92) 빛을 0.7 → 0.4 로 — 낮에 형광 판이 아니고 밤에는 그래도 빛나는 꽃.
 - **다시 돌리기**: `tower_surround_place.py` 를 다시 돌리면 바로 뒤에 `tower_flower_beds.py`(되풀이해도 같은 결과 — 잎 바탕 폴리지 타입을 비우고 화단 안 꽃만 바꾼다).
-- **확인**: 화단 넷 근접 전후 `Saved/Gallery/tower-1201-blueflower/blue_before_after.jpg`, 대홀 전망 60 · 90 · 270 · 300° 다시 찍음 — QA-LVL-116.
+- **확인**: 화단 넷 근접 전후 `Saved/Gallery/tower-1201-blueflower/blue_before_after.jpg`, 대홀 전망 60 · 90 · 270 · 300° 다시 찍음 — QA-LVL-121.
