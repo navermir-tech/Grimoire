@@ -20,6 +20,7 @@ STATIONS = [
     ("JackalopeHop", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),
     ("FoxWalk", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk"), (f"{C}/FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk")]),
     ("FoxRun", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setrun")]),
+    ("FoxTrot", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "settrot")]),
     ("GemewWalk", [(f"{C}/Gemew/Rig", "AS_Gemew_Walk")]),
     ("GemewRun", [(f"{C}/Gemew/Rig", "AS_Gemew_Run")]),
     ("GemewGlide", [(f"{C}/Gemew/Rig", "AS_Gemew_Glide")]),
@@ -134,7 +135,9 @@ def main():
         cam = dict(x=-dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)
         q = dist * 0.75
         cam34 = dict(x=-q, y=y - q * 0.75, z=h * 0.6 + q * 0.15, pitch=-8.0, yaw=37.0, fov=FOV)
-        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34))
+        # 게임 거리: 3 인칭 기본 붐 270 cm(GrimPlayerCharacter) 뒤 + 생물까지 3 m — 사람 눈높이 170 cm 위 카메라, FOV 90
+        game = dict(x=-(570.0 + ext.x), y=y - 120.0, z=170.0 + 60.0, pitch=-6.0, yaw=12.0, fov=90.0)
+        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game))
         log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")
