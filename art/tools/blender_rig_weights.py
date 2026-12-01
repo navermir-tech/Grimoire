@@ -363,6 +363,32 @@ for k, L in prof["legs"].items():
 _xoff = [col[n] for n in bones if n not in LEG_ALL and not any(n in L.get("extra_toes", []) for L in prof["legs"].values())]
 
 
+# 새 부위 끊기(--region-cut, 새 뼈대는 기본 켬): 꽁지(tail*) 무게가 0.4 넘는 정점은 다리 · 날개 무게를, 날개(wing*) 무게가 0.4 넘는 정점은
+# 꽁지 · 다리 무게를 0 으로(남은 무게 비율대로 나눔). 맞춤 무게가 다리 옆에 늘어진 꽁지 깃에 정강이 · 부척골(번개매 0.5), 날개 뒤 깃에 꽁지 부채를
+# 칠해 날 때 다리를 접으면 꽁지 깃이 3 배 찢어졌다(4 판 새 메시 — 번개매 · 천둥새)
+CUT_MODE = opt("--region-cut", "legs")  # legs(기본) = 꽁지 · 날개에서 다리 무게만 떼기 · 1 = 꽁지 ↔ 날개도(날개 끝이 꽁지 위에 얹힌 메시는 날개 ↔ 꽁지를 딱 자르면 날갯짓에 갈라짐)
+CUT_REG = prof["kind"] == "bird" and CUT_MODE in ("1", "legs")
+_tail_c = [col[n] for n in bones if n.startswith("tail")]
+_wing_c = [col[n] for n in bones if n.startswith("wing")]
+_leg_c = [col[n] for n in bones if n in LEG_ALL or any(n in L.get("extra_toes", []) for L in prof["legs"].values())]
+
+
+def region_cut(W):
+    if not CUT_REG:
+        return
+    pairs = ((_tail_c, _wing_c + _leg_c), (_wing_c, _tail_c + _leg_c)) if CUT_MODE == "1" else ((_tail_c, _leg_c), (_wing_c, _leg_c))
+    for own, others in pairs:
+        if not own or not others:
+            continue
+        m = W[:, own].sum(1) >= 0.4
+        if not m.any():
+            continue
+        take = W[np.ix_(m, others)].sum(1)
+        W[np.ix_(m, others)] = 0
+        keep = W[m].sum(1)
+        W[m] = W[m] * ((keep + take) / np.maximum(keep, 1e-9))[:, None]
+
+
 def limit_reach(W):
     for j, ju, f in CAP:
         take = W[:, j] * (1 - f)
@@ -388,6 +414,7 @@ def limit_reach(W):
             near = np.argmin(dd, 1)
             for i, nb in zip(idx, near):
                 W[i, BODY_COLS[nb]] += gone[i]
+    region_cut(W)
     return gone
 
 

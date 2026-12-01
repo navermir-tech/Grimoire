@@ -34,6 +34,7 @@ FPS = int(opt("--fps", "24"))
 # 서 있을 때 날개 접기 정도(1 = 몸 옆에 다 접음). 편 날개로 만든 메시(Tripo)는 다 접으면 깃 판이 크게 늘어난다 — 페리톤 0.x(docs 「두 발 새」)
 REST_FOLD = float(opt("--rest-fold", "1.0"))
 TUCK = float(opt("--tuck", "1.0"))
+FLAP_UP = float(opt("--flap-up", "40"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
 # 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
 GROUND_FEET = opt("--ground", "") == "feet"
@@ -170,12 +171,19 @@ def neck(pitch=0.0, yaw=0.0):
             LG.turn(n, Z, yaw / len(prof["head"]))
 
 
+TAIL_KIDS = [b.name for b in arm.data.bones[prof["tail"][0]].children] if prof["tail"] else []
+
+
 def tail(pitch=0.0, yaw=0.0):
-    for n in prof["tail"]:
-        if pitch:
-            LG.turn(n, X, pitch / max(1, len(prof["tail"])))
-        if yaw:
-            LG.turn(n, Z, yaw / max(1, len(prof["tail"])))
+    """꽁지: 밑동에 절반, 밑동 자식(다음 마디 · 꽁지 부채)에 절반 — 다음 마디만 돌리면 같은 밑동에 붙은 꽁지 부채와 갈라져 찢어졌다
+    (번개매 · 천둥새 tail_fan 찢어짐, 4 판 새 메시)."""
+    if not prof["tail"]:
+        return
+    for axis, deg in ((X, pitch), (Z, yaw)):
+        if deg:
+            LG.turn(prof["tail"][0], axis, deg / 2)
+            for n in TAIL_KIDS:
+                LG.turn(n, axis, deg / 2)
 
 
 def idle(t):
@@ -249,7 +257,7 @@ def flap(t):
     down = ph < 0.45  # 내리침 45 % · 올림 55 %
     a = math.cos(math.pi * ph / 0.45) if down else -math.cos(math.pi * (ph - 0.45) / 0.55)  # 1 위 → -1 아래 → 1 위
     fold = 0.0 if down else 0.35 * math.sin(math.pi * (ph - 0.45) / 0.55)  # 올릴 때 반쯤 접어 끌어올림
-    wings(fold=fold, up=40.0 * a, lag=-12.0 * a)
+    wings(fold=fold, up=FLAP_UP * a, lag=-12.0 * a * FLAP_UP / 40.0)
     root_up(0.30 * H + 0.02 * H * math.sin(2 * math.pi * (t * beats - 0.15)))
     neck(pitch=-6.0)
     tail(pitch=4.0 * a)
