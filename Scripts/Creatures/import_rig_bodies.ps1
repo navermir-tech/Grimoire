@@ -1,5 +1,5 @@
 ﻿# 리깅 몸을 모두 다시 가져온다(리깅 품질 — docs/art/rigging-guide.md 「언리얼 전 · 후」). import_creature_rig.py 를 몸마다 두 번(① 가져오기 ② LOD · 재질),
-# 젬냥은 gemew_rig_check.py import · setup. 다른 세션의 언리얼 · UBT · measure.ps1 이 돌면 시작하지 않는다.
+# 젬냥은 gemew_rig_check.py import · setup. 성능 측정(measure.ps1)이 돌면 시작하지 않는다.
 #
 #   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew] [-Clean FoxRigify,FoxSet]
 #   -Clean: 그 몸의 가져오기 폴더를 먼저 지운다(뼈 위계가 달라져 스켈레톤 병합이 안 될 때 — delete_rig_folder.py)
@@ -8,8 +8,9 @@ param([string]$Only = "", [string]$Clean = "")
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Project = Join-Path $Root "Grimoire.uproject"
-$Busy = @(Get-Process | Where-Object { $_.ProcessName -match 'Unreal(Editor|BuildTool)|dotnet' }) + @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'measure' -and $_.Name -match 'powershell|pwsh' -and $_.ProcessId -ne $PID })
-if ($Busy.Count) { Write-Output "[import_rig_bodies] 다른 언리얼 · 측정이 돈다 — 멈춤"; exit 2 }
+# 성능 측정(measure.ps1)이 돌면 시작하지 않는다. 다른 세션의 언리얼과는 같이 떠도 된다(메인 2026-12-02 — 측정만 아니면)
+$Busy = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'measure' -and $_.Name -match 'powershell|pwsh' -and $_.ProcessId -ne $PID })
+if ($Busy.Count) { Write-Output "[import_rig_bodies] 성능 측정이 돈다 — 멈춤"; exit 2 }
 
 $C = "/Game/Grimoire/Creatures"
 $Bodies = @(
