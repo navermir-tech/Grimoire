@@ -327,6 +327,14 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 빠른 걸음은 이미 주기 6 프레임(0.25 s) · 디딤 약 1 프레임이라 같은 땅 속도에서 보폭을 더 줄일 수 없고(디딤이 한 프레임보다 짧아짐), 디딤 자리를 앞 · 뒤로 옮기면 허벅지 앞쪽이나 엉덩이 위가 대신 늘었다 — **허벅지를 뒤로 덜 뻗는 손질은 늘음을 줄이지 못했다**. 죽기만 `--death-fold 0.8` 로 바꿨다(검은 개 죽기 +114 → **+98 %**, 주저앉아 옆으로 눕는 모양 그대로 — 보드는 QA-RIG-029). 검은 개 **4/5**. 여우 트롯은 `--hind-fwd trot=0.15` 로 **찢어짐 1 → 0**(늘음 1.97 → 2.04 — 눈에 보이는 벌어짐이 4 % 넘는 늘음보다 나빠 바꿈). 이제 **모든 몸 찢어짐 0**, 남은 것은 늘음 +104 ~ +115 % 셋(검은 개 갤럽 · 재칼로프 빠른 뛰기 · 여우 트롯).
 
+**알고 둔 남은 것(2026-12-02 닫음 — QA-RIG-031)**: 기준(+100 %)을 조금 넘는 셋 — 검은 개 갤럽 **+115 %**, 재칼로프 빠른 뛰기 **+104 %**, 불씨여우 트롯 **+104 %**(모두 찢어짐 0). 무게(2 판) · 동작(3 판)으로 더 줄지 않았고, 언리얼 리깅 확인 맵에서 **게임 거리**(3 인칭 붐 270 cm + 생물까지 3 m · FOV 90)와 근접으로 한 주기를 찍어 보니 어느 쪽에서도 늘어남 · 벌어짐이 보이지 않아 교정 모프 없이 둔다. 새 메시 · 새 동작으로 이 숫자가 오르면 다시 연다.
+
+<a :href="withBase('/art/rigging/known-blackdog-run.jpg')" target="_blank"><img src="/art/rigging/known-blackdog-run.jpg" alt="검은 개 갤럽 — 게임 거리 · 근접"></a>
+
+<a :href="withBase('/art/rigging/known-jackalope-run.jpg')" target="_blank"><img src="/art/rigging/known-jackalope-run.jpg" alt="재칼로프 빠른 뛰기 — 게임 거리 · 근접"></a>
+
+<a :href="withBase('/art/rigging/known-fox-trot.jpg')" target="_blank"><img src="/art/rigging/known-fox-trot.jpg" alt="불씨여우 트롯 — 게임 거리 · 근접"></a>
+
 같은 각도 전(1 판 뒤) · 후 — 동작마다 가장 나빴던 프레임, 옆 · 3/4, 빨강 = 늘어남:
 
 <a :href="withBase('/art/rigging/ba2-fox.jpg')" target="_blank"><img src="/art/rigging/ba2-fox.jpg" alt="불씨여우 가죽 늘음 2 판 전 · 후"></a>
@@ -378,6 +386,8 @@ python -X utf8 art/tools/rig_check_sheet.py <결과 폴더>
 
 - 뛰는 작은 네발(재칼로프 · 산산이)은 `--actions walk,hop,idle,death`, 날개 · 두 발 새 · 어인 · 껍데기는 이 문서 [관절 지도](#joint-map) 대로 뼈 모듈을 더하고 같은 검사를 돌린다(그 걸음 스크립트는 아직 없음 — 계획).
 - 걸음새를 바꿀 때는 `rig_legs.GAITS`(디딤 비율 · 위상 · 보폭 · 발 들기)만 고친다 — 걷기 · 뛰기 · 젬냥이 같이 쓴다.
+- 동작 손질 인자(3 판): `--death-fold 0.8`(죽기 접힘 — 검은 개), `--hind-fwd <걸음>=0.15`(그 걸음 뒷다리 디딤을 앞으로 — 여우 트롯 찢어짐을 없앰), `--gather`(빠른 걸음 등 굽힘 배율). 기본은 모두 예전 값 — 검사에서 늘음 · 찢어짐이 남는 종만 쓴다.
+- 언리얼: `Scripts/Creatures/import_rig_bodies.ps1` 의 몸 표에 한 줄(성별 정점 마스크가 없으면 `Puff = "0"`), 확인 맵 `build_rig_check_map.py` STATIONS 에 자리(옛 맵이 있으면 두 번 돌린다), `shoot_rig_gif.ps1 -View game` 이 게임 거리 카메라.
 
 ## 두 발 새 공용 뼈대 · 날개 세트 · 페리톤 {#bird-rig}
 
