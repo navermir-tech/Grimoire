@@ -28,6 +28,15 @@ SPECIES = {
     "FoxfireFox": dict(MaskHueCenter=0.04, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.45, GlowStrength=0.9, GlowTint=(1.0, 0.55, 0.25),
                        RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.42, 1.0)),
     "Mandrake": dict(GlowStrength=0.0),
+    # 2026-12-01 새 다섯 · 남은 셋(docs/art/creature-3d.md 「2단계 둘째」). 무지갯빛(방울코 · 산산이) · 거울(거울못)은 이 마스터가 아니라 다음 재질 일
+    "Shatterling": dict(MaskHueCenter=0.10, MaskHueWidth=0.05, MaskMinSat=0.50, MaskMinVal=0.60, GlowStrength=0.15, GlowTint=(1.0, 0.8, 0.5)),  # 호박 심장 · 금빛 모서리(0.3 은 밤에 모서리가 번쩍 — 12-01 확인 맵)
+    "BubbleSnout": dict(GlowStrength=0.0),
+    "GeodeWalker": dict(MaskHueCenter=0.80, MaskHueWidth=0.08, MaskMinSat=0.40, MaskMinVal=0.40, GlowStrength=0.35, GlowTint=(0.85, 0.55, 1.0)),  # 보라 정동 · 수정 다리(1.0 은 밤에 바닥까지 보라 — 12-01 확인 맵)
+    "MirrorPond": dict(GlowStrength=0.0),
+    "EmberThief": dict(MaskHueCenter=0.07, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.50, GlowStrength=1.2, GlowTint=(1.0, 0.6, 0.3)),  # 목주머니 불씨
+    "Wolpertinger": dict(MaskHueCenter=0.20, MaskHueWidth=0.06, MaskMinSat=0.30, MaskMinVal=0.45, GlowStrength=0.15, GlowTint=(0.8, 1.0, 0.6)),  # 비막 혈맥
+    "Erdhenne": dict(GlowStrength=0.0),
+    "Barometz": dict(GlowStrength=0.0),
 }
 
 

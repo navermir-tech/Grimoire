@@ -1,0 +1,61 @@
+{
+  "sheet": "geode-walker-sheet.png",
+  "background": [
+    184,
+    183,
+    183
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 470,
+      "scale": 1.0,
+      "w": 440,
+      "h": 470,
+      "bottom": 487
+    },
+    "left": {
+      "raw_h": 468,
+      "scale": 1.004,
+      "w": 441,
+      "h": 470,
+      "bottom": 487
+    },
+    "back": {
+      "raw_h": 470,
+      "scale": 1.0,
+      "w": 441,
+      "h": 470,
+      "bottom": 487
+    },
+    "right": {
+      "raw_h": 473,
+      "scale": 0.994,
+      "w": 436,
+      "h": 470,
+      "bottom": 488
+    },
+    "q-front": {
+      "raw_h": 481,
+      "scale": 0.977,
+      "w": 472,
+      "h": 470,
+      "bottom": 495
+    },
+    "q-back": {
+      "raw_h": 480,
+      "scale": 0.979,
+      "w": 468,
+      "h": 470,
+      "bottom": 495
+    }
+  },
+  "check": {
+    "height_spread": 0.011,
+    "front_back_width": -0.002,
+    "side_width": 0.011,
+    "ground_spread_px": 1,
+    "left_right_iou": 0.87,
+    "cell_fallback_rows": []
+  }
+}
