@@ -1,0 +1,61 @@
+{
+  "sheet": "lou-carcolh-sheet.png",
+  "background": [
+    178,
+    177,
+    177
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 400,
+      "scale": 0.877,
+      "w": 287,
+      "h": 351,
+      "bottom": 440
+    },
+    "left": {
+      "raw_h": 302,
+      "scale": 1.162,
+      "w": 579,
+      "h": 351,
+      "bottom": 402
+    },
+    "back": {
+      "raw_h": 402,
+      "scale": 0.873,
+      "w": 291,
+      "h": 351,
+      "bottom": 445
+    },
+    "right": {
+      "raw_h": 283,
+      "scale": 1.24,
+      "w": 564,
+      "h": 351,
+      "bottom": 378
+    },
+    "q-front": {
+      "raw_h": 357,
+      "scale": 0.983,
+      "w": 442,
+      "h": 351,
+      "bottom": 416
+    },
+    "q-back": {
+      "raw_h": 342,
+      "scale": 1.026,
+      "w": 444,
+      "h": 351,
+      "bottom": 409
+    }
+  },
+  "check": {
+    "height_spread": 0.42,
+    "front_back_width": -0.014,
+    "side_width": 0.027,
+    "ground_spread_px": 67,
+    "left_right_iou": 0.904,
+    "cell_fallback_rows": []
+  }
+}

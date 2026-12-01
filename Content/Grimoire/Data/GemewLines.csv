@@ -1,0 +1,41 @@
+Name,Branch,Kind,Variant,Mood,Text,Voice,CooldownSeconds
+Meet_0,Meet,Talk,0,,"…뭘 봐. 아침이야.",,0
+Morning_0,Morning,Talk,0,,"일어났어? 늦었어.",,600
+Morning_1,Morning,Talk,1,,"…뭘 봐. 아침이야.",,600
+Morning_2,Morning,Talk,2,Sulky,"…흥. 코 골더라.",,600
+Return_0,Return,Talk,0,,"…늦었잖아.",,120
+Return_1,Return,Talk,1,,"기다린 거 아니야.",,120
+Return_2,Return,Talk,2,Joy,"왔네. …왔으면 됐어.",,120
+FoundHarvest_0,FoundHarvest,Discovery,0,,"저기. 냄새 나.",,90
+FoundHarvest_1,FoundHarvest,Discovery,1,,"저쪽 풀. 먹을 수 있는 거야.",,90
+FoundHarvest_2,FoundHarvest,Discovery,2,,"…안 주울 거야?",,90
+FoundHidden_0,FoundHidden,Discovery,0,,"저기 뭔가 있어.",,120
+FoundHidden_1,FoundHidden,Discovery,1,,"…반짝였어. 저쪽.",,120
+FoundCreature_0,FoundCreature,Discovery,0,,"…저거 처음 보는 녀석이야.",,60
+FoundCreature_1,FoundCreature,Discovery,1,,"저건 뭐야. 냄새가 낯설어.",,60
+DangerCreature_0,DangerCreature,Danger,0,,"쉿. 온다.",,25
+DangerCreature_1,DangerCreature,Danger,1,,"뒤. 큰 게 와.",,25
+DangerCreature_2,DangerCreature,Danger,2,,"…싫은 냄새. 저쪽.",,25
+DangerWeather_0,DangerWeather,Danger,0,,"하늘 색이 이상해. 비 와.",,240
+DangerWeather_1,DangerWeather,Danger,1,,"바람 냄새가 바뀌었어. 들어가.",,240
+Gift_0,Gift,Talk,0,,"옛다.",,40
+Gift_1,Gift,Talk,1,,"…딱히 너 주려던 건 아니야.",,40
+Gift_2,Gift,Talk,2,Joy,"이거. 잘 찾았지?",,40
+Gift_3,Gift,Talk,3,Sulky,"(등 돌린 채) …거기 둔다.",,40
+Pet_0,Pet,Talk,0,,"…조금만이야.",,20
+Pet_1,Pet,Talk,1,,"거기. 아니 거기 말고.",,20
+Pet_2,Pet,Talk,2,Affection,"…따뜻하네. 손.",,20
+PetTooMuch_0,PetTooMuch,Talk,0,,"그만. 털 망가져.",,30
+PetTooMuch_1,PetTooMuch,Talk,1,,"오늘은 끝이야.",,30
+Feed_0,Feed,Talk,0,,"…이 정도면 봐줄게.",,30
+Feed_1,Feed,Talk,1,Joy,"이거! …아니 뭐 그냥 그래.",,30
+Wet_0,Wet,Talk,0,,"으 축축해. 네 탓이야.",,90
+Wet_1,Wet,Talk,1,,"털 다 젖었잖아.",,90
+SleepTogether_0,SleepTogether,Talk,0,,"…따뜻하네.",,300
+SleepTogether_1,SleepTogether,Talk,1,,"움직이지 마. 자리 잡았어.",,300
+Wake_0,Wake,Talk,0,,"흐아암. …더 자도 되는데.",,300
+Campfire_0,Campfire,Talk,0,,"…불 좋다.",,300
+Named_0,Named,Talk,0,,"…그 이름. 나쁘지 않네.",,0
+Named_1,Named,Talk,1,,"멋대로 부르든가.",,0
+Wait_0,Wait,Talk,0,,"…여기 있을게. 빨리 와.",,30
+Follow_0,Follow,Talk,0,,"따라가는 거 아니야. 가는 길이 같을 뿐.",,30

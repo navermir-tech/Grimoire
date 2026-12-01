@@ -1,0 +1,61 @@
+{
+  "sheet": "raiju-sheet.png",
+  "background": [
+    179,
+    178,
+    178
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 263,
+      "scale": 1.038,
+      "w": 142,
+      "h": 273,
+      "bottom": 409
+    },
+    "left": {
+      "raw_h": 305,
+      "scale": 0.895,
+      "w": 460,
+      "h": 273,
+      "bottom": 409
+    },
+    "back": {
+      "raw_h": 263,
+      "scale": 1.038,
+      "w": 141,
+      "h": 273,
+      "bottom": 409
+    },
+    "right": {
+      "raw_h": 283,
+      "scale": 0.965,
+      "w": 456,
+      "h": 273,
+      "bottom": 393
+    },
+    "q-front": {
+      "raw_h": 287,
+      "scale": 0.951,
+      "w": 370,
+      "h": 273,
+      "bottom": 395
+    },
+    "q-back": {
+      "raw_h": 285,
+      "scale": 0.958,
+      "w": 381,
+      "h": 273,
+      "bottom": 395
+    }
+  },
+  "check": {
+    "height_spread": 0.16,
+    "front_back_width": 0.007,
+    "side_width": 0.009,
+    "ground_spread_px": 16,
+    "left_right_iou": 0.879,
+    "cell_fallback_rows": []
+  }
+}

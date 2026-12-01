@@ -1,0 +1,67 @@
+{
+  "sheet": "karkinos-sheet.png",
+  "background": [
+    181,
+    180,
+    179
+  ],
+  "cell_fallback_rows": [
+    1,
+    2
+  ],
+  "views": {
+    "front": {
+      "raw_h": 292,
+      "scale": 1.0,
+      "w": 497,
+      "h": 292,
+      "bottom": 401
+    },
+    "left": {
+      "raw_h": 295,
+      "scale": 0.99,
+      "w": 475,
+      "h": 292,
+      "bottom": 399
+    },
+    "back": {
+      "raw_h": 282,
+      "scale": 1.035,
+      "w": 513,
+      "h": 292,
+      "bottom": 395
+    },
+    "right": {
+      "raw_h": 292,
+      "scale": 1.0,
+      "w": 502,
+      "h": 292,
+      "bottom": 399
+    },
+    "q-front": {
+      "raw_h": 294,
+      "scale": 0.993,
+      "w": 484,
+      "h": 292,
+      "bottom": 405
+    },
+    "q-back": {
+      "raw_h": 293,
+      "scale": 0.997,
+      "w": 487,
+      "h": 292,
+      "bottom": 406
+    }
+  },
+  "check": {
+    "height_spread": 0.046,
+    "front_back_width": -0.031,
+    "side_width": -0.054,
+    "ground_spread_px": 6,
+    "left_right_iou": 0.679,
+    "cell_fallback_rows": [
+      1,
+      2
+    ]
+  }
+}

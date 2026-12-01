@@ -71,6 +71,7 @@ export default defineConfig({
             { text: '전투 상태', link: '/systems/combat-state' },
             { text: '환경 · 날씨', link: '/systems/environment' },
             { text: '마법 생물 · 생태계', link: '/systems/creatures' },
+            { text: '젬냥 동행(계약 전)', link: '/systems/companion' },
             { text: '건축 · 농사 · 생산', link: '/systems/building' },
             { text: '월드 · 멀티플레이 · 세이브', link: '/systems/world-multiplayer' },
             { text: '로드맵 · 리스크', link: '/systems/roadmap' },

@@ -1,0 +1,61 @@
+{
+  "sheet": "thunder-hawk-sheet.png",
+  "background": [
+    182,
+    182,
+    182
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 337,
+      "scale": 1.003,
+      "w": 480,
+      "h": 338,
+      "bottom": 419
+    },
+    "left": {
+      "raw_h": 338,
+      "scale": 1.0,
+      "w": 390,
+      "h": 338,
+      "bottom": 417
+    },
+    "back": {
+      "raw_h": 336,
+      "scale": 1.006,
+      "w": 483,
+      "h": 338,
+      "bottom": 416
+    },
+    "right": {
+      "raw_h": 341,
+      "scale": 0.991,
+      "w": 400,
+      "h": 338,
+      "bottom": 417
+    },
+    "q-front": {
+      "raw_h": 345,
+      "scale": 0.98,
+      "w": 440,
+      "h": 338,
+      "bottom": 418
+    },
+    "q-back": {
+      "raw_h": 340,
+      "scale": 0.994,
+      "w": 458,
+      "h": 338,
+      "bottom": 414
+    }
+  },
+  "check": {
+    "height_spread": 0.015,
+    "front_back_width": -0.006,
+    "side_width": -0.025,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.915,
+    "cell_fallback_rows": []
+  }
+}
