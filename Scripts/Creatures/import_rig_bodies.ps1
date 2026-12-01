@@ -1,8 +1,9 @@
 ﻿# 리깅 몸을 모두 다시 가져온다(리깅 품질 — docs/art/rigging-guide.md 「언리얼 전 · 후」). import_creature_rig.py 를 몸마다 두 번(① 가져오기 ② LOD · 재질),
 # 젬냥은 gemew_rig_check.py import · setup. 다른 세션의 언리얼 · UBT · measure.ps1 이 돌면 시작하지 않는다.
 #
-#   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew]
-param([string]$Only = "")
+#   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew] [-Clean FoxRigify,FoxSet]
+#   -Clean: 그 몸의 가져오기 폴더를 먼저 지운다(뼈 위계가 달라져 스켈레톤 병합이 안 될 때 — delete_rig_folder.py)
+param([string]$Only = "", [string]$Clean = "")
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -22,6 +23,12 @@ $Bodies = @(
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
 		Select-String "import_creature_rig:|gemew_rig_check:|Error.*\.py|Traceback" | Select-Object -Last 6 | ForEach-Object { "  $_" }
+}
+if ($Clean) {
+	$Del = @($Bodies | Where-Object { $Clean.Split(",") -contains $_.Name } | ForEach-Object { "$C/$($_.Dest)/" + [IO.Path]::GetFileNameWithoutExtension($_.Glb) })
+	$env:GRIM_RIG_DELETE = $Del -join ";"
+	Write-Output "[import_rig_bodies] 지움 $($env:GRIM_RIG_DELETE)"
+	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\delete_rig_folder.py" -unattended -nop4 -nosplash -nullrhi 2>&1 | Select-String "delete_rig_folder:" | ForEach-Object { "  $_" }
 }
 foreach ($B in $Bodies) {
 	if ($Only -and -not ($Only.Split(",") -contains $B.Name)) { continue }

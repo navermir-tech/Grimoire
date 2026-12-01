@@ -325,14 +325,34 @@ for k, L in prof["legs"].items():
 pawmask = np.any(np.stack([m for m, _ in paw.values()], 1), 1)
 
 # 7. 매끄럽게(부위 + 경계만) · 한도 · 합 1
-act = np.where(ring)[0]
+# 붙인 위상에서 매끄럽게: 같은 자리 정점 무리(UV 이음에서 갈라진 정점)를 한 점으로 — 무리 이웃 = 구성원 이웃의 합집합, 값은 무리 모두 같게.
+# (정점마다 따로 하면 이음 양쪽 무게가 갈라져 움직일 때 이음이 벌어진다 — 12-02 언리얼 털 흰 줄. 나중에 평균만 내면 이음 옆 모서리가 늘어났다)
+NG = int(inv.max()) + 1
+gnbr = [set() for _ in range(NG)]
+for i in range(NV):
+    gi = inv[i]
+    for j in nbr[i]:
+        if inv[j] != gi:
+            gnbr[gi].add(int(inv[j]))
+gnbr = [np.array(sorted(x), np.int64) for x in gnbr]
+gcount = np.bincount(inv, minlength=NG)[:, None]
+gact = np.unique(inv[np.where(ring)[0]])
+
+
+def to_groups(W):
+    G = np.zeros((NG, W.shape[1]))
+    np.add.at(G, inv, W)
+    return G / np.maximum(gcount, 1)
+
+
 for _ in range(SMOOTH):
-    Wn = W.copy()
-    for i in act:
-        nb = nbr[i]
-        if nb:
-            Wn[i] = 0.5 * W[i] + 0.5 * W[nb].mean(0)
-    W = Wn
+    G = to_groups(W)
+    Gn = G.copy()
+    for gi in gact:
+        nb = gnbr[gi]
+        if len(nb):
+            Gn[gi] = 0.5 * G[gi] + 0.5 * G[nb].mean(0)
+    W = Gn[inv]
     limit_reach(W)
     for m, pc in paw.values():  # 발바닥은 발 뼈끼리만 섞인다(정강이 몫은 다시 0 · 합은 그대로)
         sub = W[np.ix_(m, pc)]
@@ -352,6 +372,20 @@ np.put_along_axis(mask, order[:, :MAXW], True, 1)
 W = np.where(mask & (W >= 0.01), W, 0)
 s = W.sum(1, keepdims=True)
 W = np.where(s > 0, W / np.maximum(s, 1e-9), W_old)
+# 같은 자리 정점(UV 이음에서 갈라진 정점)은 무게를 하나로 — 다르면 움직일 때 이음이 벌어져 뒤가 비친다(12-02 언리얼에서 털에 흰 줄)
+seam = 0
+for g in groups.values():
+    if len(g) > 1:
+        m = W[g].mean(0)
+        if np.abs(W[g] - m).max() > 1e-6:
+            seam += 1
+        W[g] = m
+order2 = np.argsort(-W, 1)
+mask2 = np.zeros_like(W, bool)
+np.put_along_axis(mask2, order2[:, :MAXW], True, 1)
+W = np.where(mask2, W, 0)
+W = W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+print(f"[weights] 이음 정점 무게 맞춤 {seam} 무리")
 # 원래 메시에 쓰기
 for g in list(mesh.vertex_groups):
     mesh.vertex_groups.remove(g)

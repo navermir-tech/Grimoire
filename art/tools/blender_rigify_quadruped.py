@@ -370,5 +370,8 @@ if DEBUG:  # 옆 · 앞에서 뼈 자리를 메시 위에 그린 그림(점검�
         sc.render.filepath = DEBUG.replace(".png", f"_{tag}.png")
         bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam, do_unlink=True)
+    for o in list(bpy.context.scene.objects):  # 점검 그림용 관 · 공은 내보내지 않는다(12-02 — 언리얼에 정적 메시로 들어갔다)
+        if o.type == "MESH" and o != mesh:
+            bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.export_scene.gltf(filepath=DST, export_format="GLB", export_animations=False)
 print(f"[rigify] 저장 {DST}")

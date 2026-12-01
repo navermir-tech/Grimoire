@@ -6,6 +6,8 @@
 `python art/tools/rig_check_sheet.py <결과 폴더>` 가 시트로 잇고 문제 프레임에 빨간 테를 두른다).
 
 잰 것(동작마다 모든 프레임 — --step 1):
+0. 이음 벌어짐: 쉰 자세에서 같은 자리인 정점(UV 이음 · 재질 경계에서 갈라진 정점)이 0.5 mm 넘게 떨어지면 실패 — 무게가 서로 다르면
+   움직일 때 이음이 열려 뒤가 비친다(2026-12-02 언리얼 털에 흰 줄 — 모서리 검사로는 못 잡았다).
 1. 뼈 길이 · 크기: 부모 머리 ↔ 자식 머리 거리(마디 길이)와 뼈 크기가 쉰 자세에서 1 % 넘게 달라지면 실패.
    일부러 늘이는 뼈는 프로필의 STRETCH_OK(이름 앞부분)에만 — 젬냥 얼굴 눈꺼풀 · 입 · 꼬리 부피.
 2. 메시 모서리: 늘음 비(지금 ÷ 쉰 자세) — 「찢어짐」 = 비 2.5 넘고 키의 1 % 넘게 늘어난 모서리, 「늘어남」 = 다리 · 몸 모서리 99.9 백분위 비.
@@ -124,6 +126,16 @@ NV = len(REST)
 H = float(REST[:, 2].max() - REST[:, 2].min())
 GROUND = float(REST[:, 2].min())
 me = mesh.data
+# 같은 자리 정점(UV 이음 · 재질 경계에서 갈라진 정점) 무리 — 움직일 때 서로 떨어지면 이음이 벌어져 뒤가 비친다
+_mat = np.zeros(NV, np.int64)  # 같은 재질끼리만(젬냥 날개 막 · 몸처럼 재질이 다른 겉면이 맞닿은 자리는 이음이 아니다)
+for _p in me.polygons:
+    _mat[list(_p.vertices)] = _p.material_index
+_key = np.concatenate([np.round(REST / 1e-5).astype(np.int64), _mat[:, None]], 1)
+_, _inv, _cnt = np.unique(_key, axis=0, return_inverse=True, return_counts=True)
+_inv = _inv.ravel()
+SEAMV = np.where(_cnt[_inv] > 1)[0]
+SEAMG = _inv[SEAMV]
+SEAM_TOL = 0.0005  # 0.5 mm
 ed = np.empty(len(me.edges) * 2, np.int64)
 me.edges.foreach_get("vertices", ed)
 ed = ed.reshape(-1, 2)
@@ -315,7 +327,7 @@ for act in actions:
     frames = sorted(set(range(f0, f1 + 1, STEP)) | {f1})
     r = dict(action=act.name, frames=len(frames), seconds=(f1 - f0) / FPS, keyed_loc=keyed_loc, keyed_scale=keyed_scale,
              seg_max=0.0, seg_where="", scale_max=0.0, scale_where="", tear=0, tear_where="", p999=0.0, leg_p999=0.0, memb_p999=0.0,
-             reverse=[], bend_range={}, sink_mm=0.0, sink_frame=None, float_mm=None, slide_cm=0.0, slide_where="", ground_speed=None)
+             reverse=[], bend_range={}, sink_mm=0.0, sink_frame=None, float_mm=None, slide_cm=0.0, slide_where="", ground_speed=None, seam_mm=0.0)
     bad = {}
     foot_track = {leg: [] for leg in LEGS}
     minz_frames = []
@@ -339,6 +351,18 @@ for act in actions:
                 r["scale_max"], r["scale_where"] = d, f"f{f} {b.name}"
             if d > BONE_TOL:
                 bad.setdefault(f, set()).add("뼈 크기")
+        # 1b. 이음 벌어짐: 같은 자리 무리마다 무리 가운데에서 가장 먼 정점 거리
+        if len(SEAMV):
+            pts = co[SEAMV]
+            cen = np.zeros((SEAMG.max() + 1, 3))
+            np.add.at(cen, SEAMG, pts)
+            cnt = np.bincount(SEAMG, minlength=len(cen))[:, None]
+            cen = cen / np.maximum(cnt, 1)
+            gap = float(np.linalg.norm(pts - cen[SEAMG], axis=1).max()) * 2
+            if gap > r["seam_mm"] / 1000:
+                r["seam_mm"] = gap * 1000
+            if gap > SEAM_TOL:
+                bad.setdefault(f, set()).add("이음 벌어짐")
         # 2. 모서리
         L = np.linalg.norm(co[ed[:, 0]] - co[ed[:, 1]], axis=1)
         rr = L / L0
@@ -422,7 +446,7 @@ for act in actions:
     if loco:
         r["float_mm"] = float(min(minz_frames) - GROUND) * 1000
     r["bend_range"] = {k: [round(a, 1), round(b, 1)] for k, (a, b) in bend_seen.items()}
-    for k_ in ("seg_max", "scale_max", "p999", "leg_p999", "memb_p999", "sink_mm", "slide_cm", "ground_speed"):
+    for k_ in ("seg_max", "scale_max", "p999", "leg_p999", "memb_p999", "sink_mm", "slide_cm", "ground_speed", "seam_mm"):
         r[k_] = float(r[k_])
     r["slide_limit_cm"] = lim
     r["reverse"] = r["reverse"][:12]
@@ -430,7 +454,7 @@ for act in actions:
     r["fail"] = sorted({x for s in bad.values() for x in s})
     frame_bad[act.name] = {f: sorted(s) for f, s in bad.items()}
     results.append(r)
-    print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
+    print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 이음 {r['seam_mm']:.1f} mm · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
           f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm → {', '.join(r['fail']) or '통과'}")
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
@@ -453,9 +477,9 @@ for p in pivots:
     ro = rom.get(p["joint"], dict(p99=0, max_mm=0, tear=0, bad=False))
     md.append(f"| {p['joint']} | {p['radius_mm']:.0f} | {p['pivot_off_mm']:.0f} ({p['pivot_off']:.2f}) | {p['seam_off_mm']:.0f} ({p['seam_off']:.2f}) | "
               f"{REST_BEND.get(p['joint'], 0):+.0f} | {ro['p99']:.2f} · {ro['max_mm']:.0f} · {ro['tear']} | {'❌' if (p['bad'] or ro['bad']) else '✅'} |")
-md += ["", "| 동작 | 프레임 | 뼈 길이 % | 뼈 크기 % | 찢어짐 | 다리 늘음 p99.9 | 반대 꺾임 | 파고듦 mm | 미끄러짐 cm (한도) | 판정 |", "|---|---|---|---|---|---|---|---|---|---|"]
+md += ["", "| 동작 | 프레임 | 뼈 길이 % | 뼈 크기 % | 이음 벌어짐 mm | 찢어짐 | 다리 늘음 p99.9 | 반대 꺾임 | 파고듦 mm | 미끄러짐 cm (한도) | 판정 |", "|---|---|---|---|---|---|---|---|---|---|---|"]
 for r in results:
-    md.append(f"| {r['action']} | {r['frames']} | {r['seg_max'] * 100:.2f} | {r['scale_max'] * 100:.2f} | {r['tear']} | {r['leg_p999']:.2f} | {len(r['reverse'])} | "
+    md.append(f"| {r['action']} | {r['frames']} | {r['seg_max'] * 100:.2f} | {r['scale_max'] * 100:.2f} | {r['seam_mm']:.1f} | {r['tear']} | {r['leg_p999']:.2f} | {len(r['reverse'])} | "
               f"{r['sink_mm']:.0f} | {r['slide_cm']:.1f} ({r['slide_limit_cm']:.1f}) | {'❌ ' + ' · '.join(r['fail']) if r['fail'] else '✅'} |")
 md += ["", "자리:", ""]
 for r in results:
