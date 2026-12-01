@@ -136,7 +136,7 @@ JOBS = [
 # ─── 1묶음 고침(r2, 메인 검수 2026-12-01): 1판 그림(raw/int-<층>.png)을 구도 참고로 넣고 한 가지씩만 고친다 ───
 FIXES = {
     "int-hall": (
-        "**고칠 것 하나 — 서쪽 창 풍경**: 함께 준 두 번째 참고 그림(이 대홀의 지난 판)과 같은 방 · 같은 구도 · 같은 빛으로 다시 그리되, "
+        "**고칠 것 하나 — 서쪽 창 풍경**: 함께 준 첫 번째 참고 그림(이 대홀의 지난 판 — 정문 안 계단 · 마법진 · 원판 · 창 셋 · 오른쪽 대홀 계단)과 같은 방 · 같은 구도 · 같은 빛으로 다시 그리되, "
         "오른쪽(서남서) 큰 창 너머의 **높고 뾰족한 산을 없앤다**. 대신 실제 게임 화면처럼 **낮고 둥근 초록 구릉 · 나무가 흩어진 언덕**이 완만하게 겹치고, "
         "멀리 지평선 위에 낮은 바위 언덕 줄기가 옅게 보이는 정도다(눈 덮인 봉우리 · 알프스 같은 산 없음). "
         "마법진 가운데 바로 위에 떠 있는 원판은 그대로 둔다(원판이 쉬는 자리)."
@@ -156,17 +156,25 @@ FIXES = {
 }
 
 
+# r2 대홀은 2판 대홀(raw/hall-a2.png)을 첫 참고로 넣었더니 2판 그림(폭포 · 절벽 창 넷)을 그대로 다시 그렸다 →
+# 대홀은 r3: 2판 그림을 빼고 지난 판(raw/int-hall.png)을 첫 참고로.
+FIX_ROUND = {"int-hall": "r3"}
+
+
 def write_fixes():
     pdir = HERE / "prompts"
     by = {j["job"]: j for j in JOBS}
     for job, fix in FIXES.items():
+        rnd = FIX_ROUND.get(job, "r2")
         j = by[job]
+        name = f"{job}-{rnd}"
         text = ("$imagegen\n마법탑 리디자인 4판 층별 실내 콘셉트 아트(고침) — " + fix + "\n\n[원래 이 층 설명]\n" + j["body"] + "\n- " + KEEP6 + j["keep"] + ".\n\n"
-                + TOWER + "\n" + SITE + "\n- " + STRUCTURE + "\n\n" + COMMON.format(job=job + "-r2"))
-        (pdir / f"{job}-r2.txt").write_text(text, encoding="utf-8")
-        refs = [str(HALL2), str(HERE / "raw" / f"{job}.png")] + [str(r) for r in j["refs"]] + [str(COSTUME)]
-        (pdir / f"{job}-r2.refs").write_text(",".join(refs), encoding="utf-8")
-        print(job + "-r2", len(refs))
+                + TOWER + "\n" + SITE + "\n- " + STRUCTURE + "\n\n" + COMMON.format(job=name))
+        (pdir / f"{name}.txt").write_text(text, encoding="utf-8")
+        first = [] if rnd != "r2" else [str(HALL2)]          # r3 는 2판 대홀을 넣지 않는다
+        refs = first + [str(HERE / "raw" / f"{job}.png")] + [str(r) for r in j["refs"]] + [str(COSTUME)]
+        (pdir / f"{name}.refs").write_text(",".join(refs), encoding="utf-8")
+        print(name, len(refs))
 
 
 def write(jobs=None):
