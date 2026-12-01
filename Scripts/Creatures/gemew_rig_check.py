@@ -1,7 +1,7 @@
 # 젬냥 리깅 몸(art/mascot/gemew/rig/SK_Gemew.glb — blender_gemew_rig.py · blender_gemew_actions.py)을 언리얼로 가져와 확인 맵을 만든다
 # — docs/art/mascot-3d.md 「리깅」.
 #   세 번 돌린다(Interchange 가 스크립트 뒤에 마무리해 한 번에 고치면 사라진다 — import_creature_rig.py 와 같은 까닭):
-#   $env:GRIM_GEMEW_RIG_PHASE="import"  → /Game/Grimoire/Creatures/Gemew/Rig/ 에 스켈레탈 메시 · 스켈레톤 · 애님 17
+#   $env:GRIM_GEMEW_RIG_PHASE="import"  → /Game/Grimoire/Creatures/Gemew/Rig/ 에 스켈레탈 메시 · 스켈레톤 · 애님(뼈 위계가 바뀌었으면 GRIM_GEMEW_RIG_CLEAN=1)
 #   $env:GRIM_GEMEW_RIG_PHASE="setup"   → 슬롯 MI 를 판 S 재질(M_Gemew_Body_S · Membrane_S · Whisker_S) 자식으로 바꿔 MI_Gemew_<부위>_Rig,
 #                                         가져온 텍스처 지움(판 S 텍스처를 같이 씀), LOD 3 단 더, 애님 이름 AS_Gemew_<동작>
 #   $env:GRIM_GEMEW_RIG_PHASE="map"     → L_GemewRigCheck(낮) · GRIM_CHECK_NIGHT=1 이면 _Night: 동작 열 개를 한 줄로 + 1.8 m 마네킹,
@@ -26,11 +26,12 @@ MAP = "/Game/Grimoire/Maps/L_GemewRigCheck" + ("_Night" if NIGHT else "")
 LOD_COUNT = 4  # LOD0 + 자동 3 단
 PARENT = {"Body": f"{ROOT}/M_Gemew_Body_S", "Membrane": f"{ROOT}/M_Gemew_Membrane_S", "Whisker": f"{ROOT}/M_Gemew_Whisker_S"}
 # 확인 맵 줄(왼쪽부터): 동작 · 이름표
-ROW = ["Idle", "Walk", "Sit", "SleepBelly", "SleepCurl", "Alert", "FetchCarry", "Talk", "Sulk", "WingFlap"]
+ROW = ["Idle", "Walk", "Sit", "SleepBelly", "SleepCurl", "Alert", "FetchCarry", "Talk", "Sulk", "WingFlap",
+       "Hover", "FlyForward", "Glide", "Greet", "Startle"]  # 셋째 다섯: 날기 · 꼬리 언어(12-01)
 FRONT_YAW = float(os.environ.get("GRIM_GEMEW_FRONT_YAW", "90"))  # 머리가 -X(카메라 쪽)를 보게
 TURN = float(os.environ.get("GRIM_GEMEW_TURN", "35"))  # 얼굴과 옆모습이 같이 보이게 조금 돌림
 # 한 번(one-shot) 동작은 그 동작다운 순간에 멈춰 둔다(되풀이하면 찍는 때에 따라 가만히와 같아 보였다) — 초
-FREEZE = {"Alert": 1.4, "Sulk": 1.9, "WingFlap": 0.42}
+FREEZE = {"Alert": 1.4, "Sulk": 1.9, "WingFlap": 0.42, "Greet": 1.3, "Startle": 0.9}
 HEAD_FWD, HEAD_Z = 42.0, 54.0  # 뿌리에서 얼굴까지(cm — 블렌더 코 y -0.46 · 눈 z 0.54)
 FOV = 40.0
 
@@ -53,6 +54,10 @@ def find(cls):
 
 
 if PHASE == "import":
+    # 뼈 위계가 바뀌면(꼬리 7 → 12 마디, 12-01) 「기존 스켈레톤과 본 트리를 병합할 수 없습니다」로 메시가 안 들어온다 → 폴더를 비우고 새로
+    if os.environ.get("GRIM_GEMEW_RIG_CLEAN") == "1" and eal.does_directory_exist(DEST):
+        eal.delete_directory(DEST)
+        log(f"비움 {DEST}")
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", GLB)
     task.set_editor_property("destination_path", DEST)
@@ -174,6 +179,7 @@ elif PHASE == "map":
         "all": cam(at(0) - k / 2, (len(ROW) / 2 + 0.8) * k, 90),
         "row1": cam(at(0) - k / 2, at(4) + k / 2, h * 0.45),
         "row2": cam(at(5) - k / 2, at(9) + k / 2, h * 0.45),
+        "row3": cam(at(10) - k / 2, at(14) + k / 2, h * 0.75),
         "sleep": cam(at(3) - k / 2, at(4) + k / 2, 18.0, pitch=-14.0),
         "face": dict(x=-(HEAD_FWD + 150.0), y=face_y, z=HEAD_Z - 4.0, pitch=0.0, yaw=0.0, fov=18.0),
     }

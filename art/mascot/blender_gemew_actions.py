@@ -27,7 +27,8 @@ scene.render.fps, scene.render.fps_base = FPS, 1
 arm = next(o for o in scene.objects if o.type == "ARMATURE")
 mesh = next(o for o in scene.objects if o.type == "MESH")
 pb = arm.pose.bones
-TAIL = ["spine.003", "spine.002", "spine.001", "spine", "tail_tip", "tail_tip.001", "tail_tip.002"]
+TAIL = ["spine.003", "spine.002", "spine.001", "spine", "tail_tip"] + [f"tail_tip.{k:03d}" for k in range(1, 8)]  # 12 마디(리깅 TAIL_BONES)
+TK = 7.0 / len(TAIL)  # 처음 7 마디로 잡은 꼬리 각을 마디 수에 맞게 나눔
 BACK = ["spine.005", "spine.006", "spine.007"]
 NECK = ["spine.009", "spine.010"]
 HEAD = "spine.011"
@@ -153,14 +154,51 @@ def mouth(jaw=0.0, smile=0.0, rnd=0.0):
         rot(f"whisker.{s}", roll=sg * (6 * smile - 4 * rnd))
 
 
-def tail(t, curl=0.0, sway=6.0, up=0.0, wrap=0.0, k=1.0):
-    """curl: 끝을 위로 말기(도/마디), up: 뿌리를 들기, wrap: 옆으로 감기(도/마디), sway: 흔들기(도) · k: 빠르기.
-    꼬리 뼈는 뒤(+Y)를 향해 월드 옆축 둘레 + 각이 위로 든다(머리 · 다리와 반대)."""
+def tail(t, curl=0.0, sway=6.0, up=0.0, wrap=0.0, k=1.0, bounce=0.0, kb=2.0, phb=0.0, ramp=None, lag=0.035, puff=0.0, tip=0.0):
+    """고양이 꼬리(12 마디). 꼬리 뼈는 뒤(+Y)를 향해 월드 옆축 둘레 + 각이 위로 든다(머리 · 다리와 반대).
+    curl: 끝을 위로 말기(꼬리 전체 합 ≈ 3 × curl 도, 끝으로 갈수록 더), up: 뿌리를 들기, wrap: 옆으로 감기(합 ≈ 7 × wrap 도),
+    sway: 흔들기(도, 뿌리 → 끝으로 늦게 퍼지는 물결) · k: 빠르기,
+    bounce: 몸 오르내림을 마디마다 늦게 따라 출렁(도) · kb 빠르기 · phb 위상 — 걸을 때 출렁 · 멈추면 늦게 따라옴(뒤따름),
+    ramp: 0 → 1 함수(t) — curl · up · wrap 이 마디마다 lag 만큼 늦게 따라온다(한 번 동작의 뒤따름),
+    puff: 꼬리 굵기 더(0.4 = 40 % — 놀람), tip: 끝 세 마디 살랑(도).
+    휘는 마디는 굵기를 조금 키운다(안쪽 털이 눌려 줄어 보이지 않게 — 털찐 꼬리)."""
+    n = len(TAIL)
     for i, nm in enumerate(TAIL):
-        w = sway * wave(t, k, -0.08 * i) * (0.4 + 0.15 * i)
-        rot(nm, pitch=(up if i == 0 else 0) + curl * (i / len(TAIL)), yaw=w + wrap)
+        x = i * TK
+        r = ramp(t - lag * x) if ramp else 1.0
+        w = sway * wave(t, k, -0.08 * x) * (0.4 + 0.15 * x) * TK
+        bo = bounce * wave(t, kb, phb - 0.06 * x) * (0.3 + 0.12 * x) * TK
+        tp = tip * wave(t, 2 * k, -0.12 * x) * 2.0 * TK if i >= n - 3 else 0.0
+        pitch = (up * r if i == 0 else 0.0) + curl * r * i * 6.0 / (n * (n - 1)) + bo
+        rot(nm, pitch=pitch, yaw=w + wrap * r * TK + tp)
+    tail_volume(puff)
     for s, sg in SIDES:
         rot(f"tail_fin.{s}", yaw=sg * 6 * wave(t, k, -0.6), roll=-sg * 4 * wave(t, k, -0.7))
+
+
+def tail_volume(puff=0.0):
+    """마디 굵기(뼈 X · Z 크기): 1 + puff + 휜 각에 비례(40° 에서 +12 %). 자식이 부모 크기를 물려받아 곱해지므로
+    마디마다 「바라는 굵기 ÷ 부모 굵기」로 넣는다. 끝 마디는 1(지느러미가 그 자식이라 같이 부풀지 않게)."""
+    n = len(TAIL)
+    prev = 1.0
+    for i, nm in enumerate(TAIL):
+        b = pb[nm]
+        bend = math.degrees(b.rotation_quaternion.angle) if i > 0 else 0.0
+        want = 1.0 if i == n - 1 else 1.0 + puff * (0.6 + 0.4 * math.sin(math.pi * i / (n - 1))) + 0.003 * min(bend, 40.0)
+        f = want / prev
+        b.scale = Vector((f, 1.0, f))
+        prev = want
+
+
+def tail_on_ground(side=1.0, a=1.0):
+    """앉기 꼬리: 엉덩이에서 땅으로 내려와 몸 옆을 돌아 앞발 앞까지 감는다(고양이 앉기). side 1 = 왼쪽(+X)."""
+    n = len(TAIL)
+    for i, nm in enumerate(TAIL):  # 방향을 마디마다 조금씩(꺾이면 털이 찢어졌다 — 처음 판 90° 꺾임에서 406 모서리)
+        u = i / (n - 1)
+        vz = -1.0 + 0.94 * ease(u / 0.35)
+        th = math.radians(185 * ease((u - 0.05) / 0.95))
+        h = math.sqrt(max(0.0, 1 - vz * vz))
+        aim(nm, (side * math.sin(th) * h, math.cos(th) * h + 0.3 * (1 - ease(u / 0.35)), vz), a)
 
 
 def whisk(t, amt=3.0):
@@ -296,7 +334,7 @@ def Idle(t):
     look(yaw=10 * math.sin(math.pi * t) * wave(t, 0.5) , pitch=-2 * wave(t, 1, 0.1))
     tw = seg(t, 0.30, 0.34) - seg(t, 0.36, 0.42)  # 왼귀 까딱
     ears(perk=0.1, turn_l=-18 * tw)
-    tail(t, curl=12, sway=7, up=4)
+    tail(t, curl=12, sway=7, up=4, tip=6)
     blink = seg(t, 0.70, 0.73) - seg(t, 0.75, 0.79)
     eyes(blink)
     whisk(t, 2)
@@ -323,7 +361,7 @@ def Walk(t):
     walk_core(t)
     look(yaw=-2.5 * wave(t, 1, 0.1), pitch=-3 + 1.5 * wave(t, 2, 0.2))
     ears(perk=0.2)
-    tail(t, curl=22, sway=5, up=14)
+    tail(t, curl=22, sway=5, up=14, bounce=5, kb=2, phb=0.15)
     wings_sweep(1.0, lift=3 * wave(t, 2, 0.3))
     whisk(t, 1.5)
 
@@ -339,7 +377,7 @@ def Run(t):
         rot(nm, pitch=3.0 * flex)
     look(pitch=-5.0 * flex - 4)
     ears(back=0.35)
-    tail(t, curl=-6, sway=3, up=-4, k=1)
+    tail(t, curl=-6, sway=3, up=-4, k=1, bounce=8, kb=1, phb=0.7)
     for i, nm in enumerate(TAIL):
         rot(nm, pitch=6.0 * flex)
     wings(fold=1.0, lift=4 * flex)
@@ -358,6 +396,7 @@ def sit_pose(t, a=1.0):
         rot(nm, pitch=-2 * a)
     legs_sit(a)
     look(pitch=(SIT_TILT + 2) * a)
+    tail_on_ground(1.0, a)  # 꼬리가 엉덩이 밑으로 말려 몸을 받치면 「꼬리 때문에 몸이 뜸」(사용자 12-01) — 땅에 눕혀 옆으로 감는다
 
 
 def Sit(t):
@@ -365,7 +404,10 @@ def Sit(t):
     breathe(t, 1.0, 2)
     look(yaw=8 * wave(t, 0.5), pitch=-1.5 * wave(t, 1))
     ears(perk=0.1)
-    tail(t, curl=0, sway=3, up=-16, wrap=16)
+    tail_on_ground(1.0)
+    for i, nm in enumerate(TAIL[-3:]):  # 끝만 살랑
+        rot(nm, yaw=3.0 * wave(t, 1, -0.15 * i))
+    tail_volume(0.0)
     wings_sweep(1.0, lift=2 * wave(t, 1))
     eyes(seg(t, 0.55, 0.58) - seg(t, 0.60, 0.64))
     whisk(t, 1.5)
@@ -452,7 +494,7 @@ def FetchPick(t):
 def FetchCarry(t):
     walk_core(t)
     carry_head(1.0)
-    tail(t, curl=26, sway=5, up=16)
+    tail(t, curl=26, sway=5, up=16, bounce=5, kb=2, phb=0.15)
     wings_sweep(1.0, lift=3 * wave(t, 2, 0.3))
 
 
@@ -475,7 +517,7 @@ def Alert(t):
     rot("spine.008", pitch=-5 * a)
     for nm in BACK:
         rot(nm, yaw=4 * seg(t, 0.1, 0.4))
-    tail(t, curl=30 * a, sway=2, up=18 * a, k=2)
+    tail(t, curl=30, sway=2, up=18, k=2, ramp=lambda x: seg(x, 0.0, 0.25))
     wings_sweep(1.0 - 0.8 * a, lift=10 * a)
     eyes(-0.25 * a)  # 눈 크게
     whisk(t, 1)
@@ -542,6 +584,171 @@ def WingFlap(t):
     breathe(t, 1.0, 2)
 
 
+def Greet(t):
+    """반가움 — 꼬리를 바짝 세우고 끝을 갈고리처럼, 끝이 떨림(고양이 꼬리 언어). 귀 쫑긋 · 웃는 입."""
+    a = seg(t, 0.0, 0.3)
+    n = len(TAIL)
+    for i, nm in enumerate(TAIL):  # 바짝 세우고(마디마다 늦게) 끝 세 마디는 뒤로 갈고리
+        ai = seg(t - 0.03 * i * TK, 0.0, 0.3)
+        hook = max(0, i - (n - 4)) / 3.0
+        aim(nm, (0.0, 0.35 + 0.7 * hook, 1.0 - 0.6 * hook), ai)  # 약 70° — 밑동부터 수직이면 엉덩이 털이 끌려 찢어졌다
+    for i, nm in enumerate(TAIL[-3:]):  # 끝 떨림
+        rot(nm, yaw=a * 5 * wave(t, 6, -0.1 * i))
+    tail_volume(0.0)
+    ears(perk=0.8 * a)
+    mouth(smile=0.7 * a)
+    look(pitch=-6 * a, tilt=6 * a * wave(t, 1))
+    wings_sweep(1.0, lift=4 * a)
+    breathe(t, 1.0, 2)
+
+
+def Startle(t):
+    """놀람 — 꼬리를 크게 부풀리고(굵기 +45 %) 등을 조금 둥글게, 귀 뒤로 · 날개 펴짐 · 눈 크게."""
+    a = seg(t, 0.0, 0.15)
+    n = len(TAIL)
+    for i, nm in enumerate(TAIL):  # 위로 둥글게 휜 「병솔」 꼬리
+        u = i / (n - 1)
+        aim(nm, (0.0, 0.85 - 1.3 * u, 0.55 + 0.6 * math.sin(math.pi * min(u * 1.2, 1.0))), seg(t - 0.02 * i * TK, 0.0, 0.2))
+    tail_volume(0.6 * a)
+    for nm in BACK:
+        rot(nm, pitch=-5 * a)
+    rot("spine.004", pitch=4 * a)
+    ears(back=0.7 * a)
+    eyes(-0.3 * a)
+    wings_sweep(1.0 - 0.9 * a, lift=18 * a)
+    root(dz=0.01 * a)
+
+
+# ── 날기 ────────────────────────────────────────
+# 날개 박자: 위 · 가운데 · 아래 날개가 1/3 박씩 늦게 내리친다(앞에서 뒤로 흐르는 물결 — 잠자리처럼 셋이 엇갈려 떠 있기가 흔들리지 않음).
+# 몸은 위 날개가 내리칠 때 조금 오른다. 날개 각은 wings_sweep 의 lift(+ 위로).
+FLAP_PHASE = (0.0, 1.0 / 3.0, 2.0 / 3.0)
+
+
+def flap(t, beats, amp, open_=0.1, bias=8.0):
+    """t(0 ~ 1) 동안 beats 번 날갯짓. 내리치기가 빠르고(앞 40 %) 올리기가 느리게."""
+    def lf(kk):
+        p = (t * beats - FLAP_PHASE[kk - 1]) % 1.0
+        down = p < 0.4
+        v = math.cos(math.pi * p / 0.4) if down else -math.cos(math.pi * (p - 0.4) / 0.6)
+        return bias + amp * v
+    wings_sweep(open_, delay=lf)
+    for s, sg in SIDES:  # 귀 막이 바람에
+        rot(f"ear_membrane.{s}", yaw=sg * 5 * wave(t, beats, 0.2))
+
+
+def body_air(t, beats, height, bob=0.012):
+    root(dz=height + bob * math.sin(2 * math.pi * (t * beats - 0.1)))
+
+
+def legs_hang(a=1.0):
+    """떠 있을 때 다리: 앞다리는 조금 앞으로 늘어뜨리고 발목을 굽힘, 뒷다리는 뒤로 늘어뜨리고 발끝이 아래."""
+    for s, sg in SIDES:
+        rot(f"front_thigh.{s}", pitch=-12 * a)
+        rot(f"front_shin.{s}", pitch=28 * a)
+        rot(f"front_foot.{s}", pitch=45 * a)
+        rot(f"thigh.{s}", pitch=22 * a)
+        rot(f"shin.{s}", pitch=-12 * a)
+        rot(f"foot.{s}", pitch=40 * a)
+
+
+def legs_tuck_fly(a=1.0):
+    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다."""
+    for s, sg in SIDES:
+        aim(f"front_thigh.{s}", (0, 0.45, -1), a)
+        aim(f"front_shin.{s}", (0, 0.8, -0.6), a)
+        aim(f"front_foot.{s}", (0, 1, 0.1), a)
+        aim(f"thigh.{s}", (0, 1, -0.45), a)
+        aim(f"shin.{s}", (0, 1, -0.1), a)
+        aim(f"foot.{s}", (0, 1, 0.15), a)
+
+
+def Hover(t):
+    """떠 있기(1 s 되풀이): 날개 여섯이 1/3 박씩 엇갈려 초당 4 번, 몸이 박자마다 조금 오르내림, 다리 늘어뜨림, 꼬리로 균형."""
+    beats = 4
+    body_air(t, beats, 0.45)
+    rot("spine.004", pitch=-10)
+    look(pitch=8, yaw=6 * wave(t, 1))
+    legs_hang()
+    flap(t, beats, 34)
+    tail(t, curl=26, sway=8, up=-22, k=1, bounce=4, kb=beats, phb=0.3)
+    ears(perk=0.3)
+    whisk(t, 2)
+
+
+def FlyForward(t):
+    """앞으로 날기(1 s 되풀이): 몸을 앞으로 숙이고 다리를 접고 뻗음, 날갯짓이 크게(초당 4 번), 꼬리는 뒤로 흐르며 물결."""
+    beats = 4
+    body_air(t, beats, 0.6, bob=0.018)
+    rot("spine.004", pitch=14)
+    look(pitch=-16)
+    legs_tuck_fly()
+    flap(t, beats, 36, open_=0.25, bias=0)  # 44 · bias 4 는 올려칠 때 위 날개가 머리 위에서 엇갈렸다
+    tail(t, curl=-8, sway=5, up=18, k=1, bounce=6, kb=beats, phb=0.4)
+    ears(back=0.4)
+
+
+def Glide(t):
+    """활공(2 s 되풀이): 날개를 활짝 펴고 조금 위로(이면각), 아주 느린 흔들림 · 몸이 좌우로 살짝 기울음, 꼬리는 뒤로 곧게."""
+    body_air(t, 1, 0.6, bob=0.01)
+    rot("spine.004", pitch=8)
+    look(pitch=-10, tilt=-4 * wave(t, 1))
+    rot("root", roll=6 * wave(t, 1))
+    legs_tuck_fly()
+    wings_sweep(0.0, lift=10 + 3 * wave(t, 2))
+    for s, sg in SIDES:
+        rot(f"ear_membrane.{s}", yaw=sg * 3 * wave(t, 3, 0.1))
+    tail(t, curl=-4, sway=3, up=14, k=1)
+    ears(back=0.5)
+
+
+def TakeOff(t):
+    """뛰어오르기(1 s 한 번): 웅크려 힘 모으기(0 ~ 0.25) → 뛰며 날개를 크게 내리침 → 떠 있기 높이(끝 = Hover 첫 자세)."""
+    crouch = seg(t, 0.0, 0.22) * (1 - seg(t, 0.22, 0.35))
+    up = seg(t, 0.25, 1.0)
+    for s, sg in SIDES:
+        rot(f"front_thigh.{s}", pitch=20 * crouch)
+        rot(f"front_shin.{s}", pitch=-30 * crouch)
+        rot(f"thigh.{s}", pitch=-25 * crouch)
+        rot(f"shin.{s}", pitch=35 * crouch)
+        rot(f"foot.{s}", pitch=-12 * crouch)
+    rot("spine.004", pitch=-10 * up)
+    look(pitch=8 * up - 6 * crouch)
+    legs_hang(up)
+    root(dz=-0.04 * crouch + 0.45 * ease(up))
+    if t < 0.25:
+        wings_sweep(1.0 - 0.9 * seg(t, 0.0, 0.25), lift=20 * seg(t, 0.1, 0.25))
+    else:
+        flap(t, 3, 44 - 10 * up)
+    tail(t, curl=26, sway=4, up=-22 * up + 10 * crouch, ramp=lambda x: seg(x, 0.1, 0.6), lag=0.05)
+    ears(perk=0.5)
+
+
+def Land(t):
+    """내려앉기(1.5 s 한 번): 떠 있기(끝 = Hover 첫 자세가 아니라 시작이 Hover) → 날갯짓으로 속도를 줄이며 내려와(0 ~ 0.7) 앞다리를 내밀고
+    닿을 때 살짝 눌렸다가(0.7 ~ 0.85) 날개를 쉬는 자세로 접는다(끝 = 가만히 첫 자세 근처)."""
+    down = ease(seg(t, 0.05, 0.72))
+    squash = seg(t, 0.7, 0.78) * (1 - seg(t, 0.78, 0.95))
+    air = 1 - seg(t, 0.66, 0.74)
+    root(dz=0.45 * (1 - down) + 0.012 * air * math.sin(2 * math.pi * (t * 6 - 0.1)) - 0.03 * squash)
+    rot("spine.004", pitch=-10 * air - 4 * squash)
+    look(pitch=8 * air + 6 * squash)
+    legs_hang(air * (1 - seg(t, 0.4, 0.68)))
+    for s, sg in SIDES:  # 닿기 전 앞다리를 아래 · 앞으로 뻗음
+        reach = seg(t, 0.4, 0.68) * air
+        rot(f"front_thigh.{s}", pitch=-14 * reach)
+        rot(f"front_shin.{s}", pitch=6 * reach)
+        rot(f"front_shin.{s}", pitch=-22 * squash)
+        rot(f"thigh.{s}", pitch=-18 * squash)
+        rot(f"shin.{s}", pitch=26 * squash)
+    if t < 0.74:
+        flap(t, 6, 30 + 14 * seg(t, 0.35, 0.65), open_=0.1)
+    else:
+        wings_sweep(seg(t, 0.74, 1.0), lift=8 * (1 - seg(t, 0.74, 1.0)))
+    tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=5, up=-22 * air + 4 * (1 - air), k=1, bounce=3 * air, kb=6)
+    ears(perk=0.3)
+
+
 def Blink(t):
     eyes(seg(t, 0.0, 0.4) - seg(t, 0.55, 1.0))
     base_idle(0)
@@ -555,6 +762,9 @@ ACTIONS = {
     "Alert": (36, Alert, False), "Talk": (48, Talk, True),
     "MouthOpen": (1, MouthOpen, False), "MouthO": (1, MouthO, False), "MouthSmile": (1, MouthSmile, False),
     "Sulk": (48, Sulk, False), "WingFlap": (24, WingFlap, False), "Blink": (6, Blink, False),
+    "Greet": (36, Greet, False), "Startle": (24, Startle, False),
+    "Hover": (24, Hover, True), "FlyForward": (24, FlyForward, True), "Glide": (48, Glide, True),
+    "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}
 
@@ -585,6 +795,7 @@ for name, (frames, fn, loop) in ACTIONS.items():
         for b in pb:
             b.keyframe_insert("rotation_quaternion", frame=f)
             b.keyframe_insert("location", frame=f)
+            b.keyframe_insert("scale", frame=f)
     made.append(act)
     print(f"[act] {act.name}: {last} 프레임 = {last / FPS:.2f} s{' 되풀이' if loop else ''}")
 arm.animation_data.action = None
