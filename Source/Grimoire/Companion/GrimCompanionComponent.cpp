@@ -255,8 +255,13 @@ void UGrimCompanionComponent::ServerMeet(bool bFollowNow)
 		Record.Bond = 0.f;
 		UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥 만남 — %s(%s)"), *GetNameSafe(GetOwner()), bFollowNow ? TEXT("바로 따라옴") : TEXT("첫 밤 모닥불"));
 	}
+	const bool bStartFollowing = bFollowNow && !Record.bFollowing;
+	if (bStartFollowing && !Gemew)
+	{
+		Record.bFollowing = true; // 첫 밤을 건너뛴다 — 모닥불이 아니라 주인 곁에 나타난다
+	}
 	ServerEnsureGemew();
-	if (bFollowNow && !Record.bFollowing)
+	if (bStartFollowing)
 	{
 		Record.bFollowing = true;
 		if (Gemew)

@@ -351,7 +351,7 @@ void AGrimGemew::RefreshCrystal()
 
 void AGrimGemew::PlayNonVerbal(FName Kind)
 {
-	if (Kind.IsNone() || !FApp::CanEverRender())
+	if (Kind.IsNone())
 	{
 		return;
 	}
@@ -363,7 +363,8 @@ void AGrimGemew::PlayNonVerbal(FName Kind)
 	LastNonVerbalTime = Now;
 	const UGrimCompanionSettings* Settings = UGrimCompanionSettings::Get();
 	const FSoftObjectPath* Path = Settings->NonVerbalSounds.Find(Kind);
-	USoundBase* Sound = Path ? Cast<USoundBase>(Path->TryLoad()) : nullptr;
+	// 그리지 않는 프로세스(-nullrhi 2인 점검)는 소리를 싣지 않고 로그만 — 「남에게는 말 없는 소리만」 확인
+	USoundBase* Sound = Path && FApp::CanEverRender() ? Cast<USoundBase>(Path->TryLoad()) : nullptr;
 	if (Sound)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation());
@@ -444,8 +445,8 @@ FString AGrimGemew::DescribeServer() const
 {
 	const APawn* OwnerPawn = OwnerPlayerState ? OwnerPlayerState->GetPawn() : nullptr;
 	const float Distance = OwnerPawn ? FVector::Dist2D(GetActorLocation(), OwnerPawn->GetActorLocation()) : -1.f;
-	return FString::Printf(TEXT("gemew owner=%s state=%s fly=%s move=%s mood=%s(%.0f) bond=%.1f carry=%s name=%s dist=%.0f gifts=%d callouts=%d mode=%d"),
-		*GetNameSafe(OwnerPlayerState), GrimCompanionMath::StateName(State), GrimCompanionMath::FlyName(Fly), GrimCompanionMath::MoveName(LastMove),
+	return FString::Printf(TEXT("gemew owner=%s pawn=%s state=%s fly=%s move=%s mood=%s(%.0f) bond=%.1f carry=%s name=%s dist=%.0f gifts=%d callouts=%d mode=%d"),
+		*GetNameSafe(OwnerPlayerState), *GetNameSafe(OwnerPawn), GrimCompanionMath::StateName(State), GrimCompanionMath::FlyName(Fly), GrimCompanionMath::MoveName(LastMove),
 		*GrimCompanionMath::MoodName(Mood).ToString(), MoodState.Mood, MoodState.Bond, CarriedItem.IsNone() ? TEXT("-") : *CarriedItem.ToString(),
 		PetName.IsEmpty() ? TEXT("-") : *PetName, Distance, GiftCount, CalloutCount, GetCharacterMovement() ? static_cast<int32>(GetCharacterMovement()->MovementMode.GetValue()) : -1);
 }

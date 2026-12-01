@@ -15,6 +15,14 @@
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
 #include "Items/GrimInventoryComponent.h"
+#include "Containers/Ticker.h"
+#include "Dressing/GrimHarvestCell.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/PhysicsVolume.h"
+#include "Interaction/GrimElementalObject.h"
+#include "Survival/GrimBed.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -197,6 +205,238 @@ namespace GrimCompanionDebugLocal
 			}
 		});
 	}
+
+	// ── 촬영 · 시험 도우미 ──
+
+	/** 이 기기의 내 젬냥(없으면 아무 젬냥) */
+	AGrimGemew* FindLocalGemew(UWorld* World)
+	{
+		APlayerController* Controller = World->GetFirstPlayerController();
+		AGrimGemew* Any = nullptr;
+		for (TActorIterator<AGrimGemew> It(World); It; ++It)
+		{
+			if (Controller && It->GetOwnerPlayerState() == Controller->PlayerState)
+			{
+				return *It;
+			}
+			Any = Any ? Any : *It;
+		}
+		return Any;
+	}
+
+	struct FCamTrack
+	{
+		TWeakObjectPtr<UWorld> World;
+		FVector Offset = FVector::ZeroVector;
+		float Yaw = 0.f;
+		float Pitch = 0.f;
+		float Fov = 50.f;
+		FVector Smoothed = FVector::ZeroVector;
+		bool bFirst = true;
+		FTSTicker::FDelegateHandle Handle;
+	};
+	FCamTrack GTrack;
+
+	void ApplyCam(UWorld* World, const FVector& Location, float Pitch, float Yaw, float Fov)
+	{
+		GEngine->Exec(World, *FString::Printf(TEXT("Grim.Cam %.0f %.0f %.0f %.1f %.1f %.0f"), Location.X, Location.Y, Location.Z, Pitch, Yaw, Fov));
+	}
+
+	/**
+	 * Grim.Gemew.Cam <Front|Side|Back|Top|Off> [거리=260] [높이=55] [FOV=40] [Track 0|1]
+	 * 내 젬냥 기준 고정 카메라(젬냥이 보는 쪽 기준). Track 1 이면 매 프레임 젬냥을 따라가며 같은 방향에서 본다(GIF).
+	 */
+	void Cam(const TArray<FString>& Args)
+	{
+		const FString Kind = ArgOr(Args, 0, TEXT("Front"));
+		const float Distance = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 260.f;
+		const float Height = Args.IsValidIndex(2) ? FCString::Atof(*Args[2]) : 55.f;
+		const float Fov = Args.IsValidIndex(3) ? FCString::Atof(*Args[3]) : 40.f;
+		const bool bTrack = Args.IsValidIndex(4) && FCString::Atoi(*Args[4]) != 0;
+		if (GTrack.Handle.IsValid())
+		{
+			FTSTicker::GetCoreTicker().RemoveTicker(GTrack.Handle);
+			GTrack.Handle.Reset();
+		}
+		ForGameWorlds([&](UWorld* World)
+		{
+			if (Kind.Equals(TEXT("Off"), ESearchCase::IgnoreCase))
+			{
+				GEngine->Exec(World, TEXT("Grim.Cam"));
+				return;
+			}
+			AGrimGemew* Gemew = FindLocalGemew(World);
+			if (!Gemew)
+			{
+				return;
+			}
+			const float Facing = Gemew->GetActorRotation().Yaw;
+			const float Around = Kind.Equals(TEXT("Side"), ESearchCase::IgnoreCase) ? 90.f : Kind.Equals(TEXT("Back"), ESearchCase::IgnoreCase) ? 180.f
+				: Kind.Equals(TEXT("Q34"), ESearchCase::IgnoreCase) ? 40.f : 0.f;
+			const bool bTop = Kind.Equals(TEXT("Top"), ESearchCase::IgnoreCase);
+			const FVector Dir = FRotator(0.f, Facing + Around, 0.f).Vector();
+			const FVector Offset = bTop ? FVector(Dir.X * Distance * 0.35f, Dir.Y * Distance * 0.35f, Distance) : Dir * Distance + FVector(0.f, 0.f, Height);
+			const FVector Look = -Offset;
+			const float Pitch = Look.Rotation().Pitch;
+			const float Yaw = Look.Rotation().Yaw;
+			const FVector Target = Gemew->GetActorLocation() + FVector(0.f, 0.f, 10.f);
+			ApplyCam(World, Target + Offset, Pitch, Yaw, Fov);
+			if (bTrack)
+			{
+				GTrack.World = World;
+				GTrack.Offset = Offset;
+				GTrack.Yaw = Yaw;
+				GTrack.Pitch = Pitch;
+				GTrack.Fov = Fov;
+				GTrack.bFirst = true;
+				GTrack.Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float DeltaSeconds)
+				{
+					UWorld* TrackWorld = GTrack.World.Get();
+					AGrimGemew* Tracked = TrackWorld ? FindLocalGemew(TrackWorld) : nullptr;
+					if (!Tracked)
+					{
+						return false;
+					}
+					const FVector Want = Tracked->GetActorLocation() + FVector(0.f, 0.f, 10.f);
+					GTrack.Smoothed = GTrack.bFirst ? Want : FMath::VInterpTo(GTrack.Smoothed, Want, DeltaSeconds, 6.f);
+					GTrack.bFirst = false;
+					ApplyCam(TrackWorld, GTrack.Smoothed + GTrack.Offset, GTrack.Pitch, GTrack.Yaw, GTrack.Fov);
+					return true;
+				}));
+			}
+		});
+	}
+
+	/** Grim.Gemew.GoTo <Water|Campfire|Harvest|Bed> [거리=250] — 서버: 첫 플레이어를 가장 가까운 그것 곁에(시험 · 촬영) */
+	void GoTo(const TArray<FString>& Args)
+	{
+		const FString Kind = ArgOr(Args, 0, TEXT("Water"));
+		const float Distance = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 250.f;
+		ForGameWorlds([&](UWorld* World)
+		{
+			if (World->GetNetMode() == NM_Client)
+			{
+				return;
+			}
+			APlayerController* Controller = World->GetFirstPlayerController();
+			APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+			if (!Pawn)
+			{
+				return;
+			}
+			const FVector From = Pawn->GetActorLocation();
+			FVector Best = FVector::ZeroVector;
+			float BestDistSq = TNumericLimits<float>::Max();
+			float Radius = 0.f;
+			auto Consider = [&](const FVector& Location, float InRadius)
+			{
+				const float DistSq = FVector::DistSquared2D(Location, From);
+				if (DistSq < BestDistSq)
+				{
+					BestDistSq = DistSq;
+					Best = Location;
+					Radius = InRadius;
+				}
+			};
+			if (Kind.Equals(TEXT("Water"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<APhysicsVolume> It(World); It; ++It)
+				{
+					const FBox Box = It->GetComponentsBoundingBox();
+					const FVector Extent = Box.GetExtent();
+					if (It->bWaterVolume && Extent.X < 6000.f && Extent.Y < 6000.f)
+					{
+						Consider(FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Max.Z), FMath::Min(Extent.X, Extent.Y));
+					}
+				}
+			}
+			else if (Kind.Equals(TEXT("Campfire"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<AGrimCampfire> It(World); It; ++It)
+				{
+					Consider(It->GetActorLocation(), 0.f);
+				}
+			}
+			else if (Kind.Equals(TEXT("Harvest"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<AGrimHarvestCell> It(World); It; ++It)
+				{
+					for (const FGrimHarvestPoint& Point : It->GetPoints())
+					{
+						Consider(Point.Transform.GetLocation(), 0.f);
+					}
+				}
+			}
+			else if (Kind.Equals(TEXT("Bed"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<AGrimBed> It(World); It; ++It)
+				{
+					Consider(It->GetActorLocation(), 0.f);
+				}
+			}
+			if (BestDistSq == TNumericLimits<float>::Max())
+			{
+				UE_LOG(LogGrimCompanion, Warning, TEXT("[Server] Grim.Gemew.GoTo %s: 없음"), *Kind);
+				return;
+			}
+			const FVector Dir = (From - Best).GetSafeNormal2D().IsNearlyZero() ? FVector::ForwardVector : (From - Best).GetSafeNormal2D();
+			FVector Spot = Best + Dir * (Radius + Distance);
+			// 땅 높이
+			FHitResult Hit;
+			if (World->LineTraceSingleByChannel(Hit, Spot + FVector(0.f, 0.f, 5000.f), Spot - FVector(0.f, 0.f, 5000.f), ECC_WorldStatic))
+			{
+				Spot.Z = Hit.ImpactPoint.Z;
+			}
+			Pawn->TeleportTo(Spot + FVector(0.f, 0.f, 100.f), FRotator(0.f, (-Dir).Rotation().Yaw, 0.f), false, true);
+			Controller->SetControlRotation(FRotator(-10.f, (-Dir).Rotation().Yaw, 0.f));
+			if (UGrimCompanionComponent* Companion = UGrimCompanionComponent::FindForActor(Controller))
+			{
+				if (AGrimGemew* Gemew = Companion->GetGemew())
+				{
+					Gemew->ServerTeleportToOwner();
+				}
+			}
+			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.GoTo %s → %s(대상 %s, 반지름 %.0f)"), *Kind, *Spot.ToCompactString(), *Best.ToCompactString(), Radius);
+		});
+	}
+
+	/** Grim.Gemew.Ledge <높이cm=200> [앞cm=300] — 서버: 첫 플레이어 앞에 블록(4 × 4 m)을 놓고 그 위에 올린다(턱 · 절벽 날기 · 활공 시험) */
+	void Ledge(const TArray<FString>& Args)
+	{
+		const float Height = Args.IsValidIndex(0) ? FCString::Atof(*Args[0]) : 200.f;
+		const float Ahead = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 300.f;
+		ForGameWorlds([&](UWorld* World)
+		{
+			APlayerController* Controller = World->GetNetMode() == NM_Client ? nullptr : World->GetFirstPlayerController();
+			APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			if (!Pawn || !Cube)
+			{
+				return;
+			}
+			const FVector Feet = Pawn->GetActorLocation() - FVector(0.f, 0.f, Pawn->GetSimpleCollisionHalfHeight());
+			const FVector Forward = Pawn->GetActorForwardVector().GetSafeNormal2D();
+			const FVector Center = Feet + Forward * (Ahead + 200.f) + FVector(0.f, 0.f, Height * 0.5f);
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AStaticMeshActor* Block = World->SpawnActor<AStaticMeshActor>(Center, Forward.Rotation(), Params);
+			if (!Block)
+			{
+				return;
+			}
+			Block->SetReplicates(true);
+			Block->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+			Block->GetStaticMeshComponent()->SetStaticMesh(Cube);
+			Block->SetActorScale3D(FVector(4.f, 4.f, Height / 100.f));
+			Block->Tags.Add(TEXT("GemewLedge"));
+			Pawn->TeleportTo(Center + FVector(0.f, 0.f, Height * 0.5f + 100.f), Pawn->GetActorRotation(), false, true);
+			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.Ledge %.0f cm 블록 위로 — %s"), Height, *Center.ToCompactString());
+		});
+	}
+
+	FAutoConsoleCommand GCam(TEXT("Grim.Gemew.Cam"), TEXT("내 젬냥 기준 카메라 <Front|Side|Back|Q34|Top|Off> [거리] [높이] [FOV] [Track 0|1]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
+	FAutoConsoleCommand GGoTo(TEXT("Grim.Gemew.GoTo"), TEXT("서버: 첫 플레이어를 가장 가까운 <Water|Campfire|Harvest|Bed> 곁에 [거리]"), FConsoleCommandWithArgsDelegate::CreateStatic(&GoTo));
+	FAutoConsoleCommand GLedge(TEXT("Grim.Gemew.Ledge"), TEXT("서버: 첫 플레이어 앞에 블록을 놓고 그 위로 <높이cm=200> [앞cm=300]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Ledge));
 
 	FAutoConsoleCommand GMeet(TEXT("Grim.Gemew.Meet"), TEXT("서버: 젬냥을 만난다. [Follow(기본)|Night] [All|Host|Client]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Meet));
 	FAutoConsoleCommand GAct(TEXT("Grim.Gemew.Act"), TEXT("로컬 플레이어 요청: Wait · Follow · Pet · Interact(F 와 같은 길) · Feed <아이템> · Name <이름>"), FConsoleCommandWithArgsDelegate::CreateStatic(&Act));

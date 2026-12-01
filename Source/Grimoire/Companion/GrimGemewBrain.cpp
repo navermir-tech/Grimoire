@@ -90,7 +90,15 @@ bool AGrimGemew::IsWaterBelow(const FVector& Location, float& OutSurfaceZ) const
 		}
 		if (Volume->EncompassesPoint(Location) || Volume->EncompassesPoint(Location - FVector(0.f, 0.f, Probe)))
 		{
-			OutSurfaceZ = Volume->GetComponentsBoundingBox().Max.Z;
+			const float SurfaceZ = Volume->GetComponentsBoundingBox().Max.Z;
+			// 땅이 수면보다 위면 물이 아니다 — 바다 볼륨은 맵 전체 아래까지 넓어 해변 땅 밑에도 있다
+			FHitResult Hit;
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimGemewWater), false, this);
+			if (GetWorld()->LineTraceSingleByChannel(Hit, Location, Location - FVector(0.f, 0.f, Probe + 60.f), ECC_WorldStatic, Params) && Hit.ImpactPoint.Z > SurfaceZ + 5.f)
+			{
+				continue;
+			}
+			OutSurfaceZ = SurfaceZ;
 			return true;
 		}
 	}
@@ -816,7 +824,7 @@ void AGrimGemew::DropGift(APawn* OwnerPawn)
 	LastGiftExpire = GetWorld()->GetTimeSeconds() + Tuning.OwnerOnlySeconds;
 	++GiftCount;
 	ServerSpeak(TEXT("Gift"));
-	UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 선물 내려놓음 %s ×%d — 주인만 %.0f 초"), *GetNameSafe(OwnerPlayerState), *PendingGiftItem.ToString(), PendingGiftCount, Tuning.OwnerOnlySeconds);
+	UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 선물 내려놓음 %s ×%d — 주인 %s 만 %.0f 초"), *GetNameSafe(OwnerPlayerState), *PendingGiftItem.ToString(), PendingGiftCount, *GetNameSafe(OwnerPawn), Tuning.OwnerOnlySeconds);
 }
 
 // ───────────────────────── 알리기 ─────────────────────────
