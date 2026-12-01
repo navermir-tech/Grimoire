@@ -597,8 +597,9 @@
 
 - **무엇을**: 사용자 「제안대로」 — 오픈 베타 NPC 둘(Q317 B), 솔 버는 길 ① 팔기(Q318), 마렌 1층 대홀 고정(Q319), 상점 목록 = 스킬북 목록(Q335). [오픈 베타 NPC](../spec/openbeta-npcs) · [튜토리얼 설계 — 마렌 · 서고지기](../systems/tutorial#마렌-·-서고지기-q317-·-q318-·-q319-확정-2026-12-01).
 - **어떻게**: 새 서비스 `Shop`(상점 창)과 `Sell:<아이템>` 을 기존 NPC 요청 길(`Server_NpcRequest` → `ExecuteService` → 대사 맥락)에 얹었다 — `Shop` 이 있는 NPC 는 목록의 `Buy:<아이템>` · 아무 `Sell:<아이템>` 을 받는다. 목록은 `GrimTowerShop::GetCatalog`(스킬북 목록 CSV 를 `FCsvParser` 로 읽어 출처 `TowerShop` · 값 `PriceSol` + ini `Prices`). 팔 값은 아이템 표 `SellSol`(`DataTableImportOptional` — 열과 값은 채집 세션 몫), 하루 판 수는 `UGrimShopComponent`(PlayerState, 복제 안 함 · 세이브)에 두고 클라이언트엔 퀘스트 컴포넌트 RPC 로 보낸다. 창은 대화 위젯의 새 단계(`EPhase::Shop`). 대사 표 검사는 NPC 가 가진 서비스의 결과 맥락만 요구하게 바꿨다.
-- **복제**: `AGrimTowerNPC::NpcId` 를 처음 한 번 복제(`COND_InitialOnly`) — 런타임에 둔 NPC(2인 점검의 서고지기)를 클라이언트가 알아보게. 넷 측정은 (아래 「확인」).
-- **확인**: 빌드 성공 · 자동화 250/250(새 `Grimoire.Shop.Math` · `.Data` · `.Trade`), 2인 `Scripts/Factions/net_check_shop.ps1` PASS 9 — [QA — 튜토리얼](../qa/tutorial) QA-TUT-036 · 037.
+- **복제**: `AGrimTowerNPC::NpcId` 를 처음 한 번 복제(`COND_InitialOnly`) — 런타임에 둔 NPC(2인 점검의 서고지기)를 클라이언트가 알아보게. 조용한 PC(다른 언리얼 · UBT · dotnet 0 — 직전 · 표본 도중)에서 `measure.ps1 -Only Net`(`shop-net-1201`): 복제 객체 80 ~ 95 · 연결 채널 48 ~ 63 · 서버 보냄 ≤ 5.43 kB/s · 서버 월드 틱 1.17 ~ 1.53 ms — 예산 안.
+- **배치**: L_OpenBeta 는 `Scripts/Factions/place_librarian.py` 가 `tower2_plan.py` 의 `GAMEPLAY["Npc_Librarian"]` 자리에 놓았다(외부 액터 파일 하나만 저장 · 커밋). L_Tower 는 맵을 고치지 않고 콘솔 `SpawnNpc` 로 시험한다(단일 .umap — 바이너리 충돌).
+- **확인**: 빌드 성공 · 자동화 250/250(새 `Grimoire.Shop.Math` · `.Data` · `.Trade`), 2인 `Scripts/Factions/net_check_shop.ps1` PASS 9, L_OpenBeta 혼자 하는 게임에서 놓인 서고지기에게 사기 — [QA — 튜토리얼](../qa/tutorial) QA-TUT-036 ~ 038.
 - **함정 — 표에 없는 열**: 행 구조체에 칸을 더하면 CSV 에 그 열이 없을 때 `CreateTableFromCSVString` 이 「Expected column … not found」 문제를 내 표 검사가 깨진다. 다른 세션이 열을 채울 칸은 `meta = (DataTableImportOptional)` 로 둔다(에디터 빌드에서만 조용 — 패키지 빌드는 경고 한 줄).
 - **함정 — 런타임에 둔 복제 액터의 편집 속성**: 맵에 놓인 액터는 클라이언트도 맵에서 속성을 읽지만, 서버가 런타임에 둔 액터는 복제하지 않은 속성(`NpcId`)이 클라이언트에서 기본값(「Master」)이 되어 클라이언트가 「Librarian」 을 못 찾는다 — 처음 한 번 복제로 막았다(2인 점검이 이를 본다).
 

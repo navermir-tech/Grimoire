@@ -107,7 +107,7 @@
 - **팔기 장부** `UGrimShopComponent`(PlayerState 의 기본 컴포넌트, 복제하지 않음): 서버가 `FGrimSalesLedger`(게임 날짜 · 아이템별 판 수)를 들고 세이브(Player 「Shop.Sales」 v1)에 남긴다. 소유 클라이언트에는 창을 열 때 · 팔 때 퀘스트 컴포넌트의 `Client_SalesLedger` RPC 로 보낸다(NPC 답보다 먼저 — 창이 맞는 값을 보인다). 값 `FGrimShopMath::GetSellPrice(SellSol, 오늘 판 수, SellFullPriceCount 10, SellDeclinePerItem 0.1, SellMinFactor 0.25)`.
 - 아이템 표 `FGrimItemRow::SellSol`(`DataTableImportOptional` — 열이 없어도 읽는다, 값은 채집 세션이 채운다).
 - `AGrimTowerNPC::NpcId` 는 처음 한 번 복제한다(`COND_InitialOnly`) — 맵에 놓인 NPC 는 맵에서 읽으니 기본값과 같으면 보내지 않고, 런타임에 둔 NPC(콘솔 `Grim.Quest.Run SpawnNpc Librarian`)만 클라이언트가 누구인지 안다.
-- **자리**: 탑 1층 서고 — 맵(L_OpenBeta · L_Tower)에 놓는 일은 탑 리디자인과 겹쳐 메인 세션과 정하는 중이다(그 전엔 콘솔 `Grim.Quest.Run SpawnNpc Librarian`). 마법탑 리디자인 뒤 대홀 중이층 상점 자리(Q349)로 옮긴다. 마렌은 1층 대홀 고정(Q319 — 일과 없음).
+- **자리**: L_OpenBeta 탑 1층 서고(문 쪽 214° · 읽기 탁자를 비켜 대홀 쪽을 봄) — `Scripts/Tutorial/tower2_plan.py` 의 `GAMEPLAY["Npc_Librarian"]` 를 `Scripts/Factions/place_librarian.py` 가 읽어 놓는다(없으면 만들고 있으면 옮김, World Partition 외부 액터 파일 하나만 저장 — 라벨 · 태그 `Npc_Librarian`, `tower2_apply.py` 의 게임 액터 루프도 다음 판에 같이 옮긴다). 마법탑 리디자인 뒤 대홀 중이층 상점 자리(Q349)로 그 줄만 바꿔 다시 돌린다([마법탑 실내 — 구현 결과](../art/tower-interior#구현-결과-2026-11-30)의 순서). **L_Tower 에는 놓지 않는다**(빠른 시험 맵 · 단일 .umap — 바이너리 충돌) — 거기서는 콘솔 `Grim.Quest.Run SpawnNpc Librarian`. 마렌은 1층 대홀 고정(Q319 — 일과 없음).
 - 콘솔: `Grim.Quest.Run SpawnNpc <NPC> [거리]`(맵에 없는 NPC 를 첫 플레이어 앞에), `Grim.Shop.SetSellSol <아이템> <솔>`(이 프로세스의 팔 값 — 시험용), `Grim.Shop.Dump`(솔 · 가방 · 오늘 판 수 · 목록).
 - 확인: 자동화 `Grimoire.Shop.Math` · `.Data` · `.Trade`, 2인 `Scripts/Factions/net_check_shop.ps1`.
 

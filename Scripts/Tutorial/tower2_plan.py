@@ -192,6 +192,7 @@ GAMEPLAY = {
     "Tut_Stove": (*at("F1", 14.6, 40), 50, 40 + 180),
     "Tut_CookingPot": (*at("F1", 14.6, 40), 105, 40 + 180),
     "Npc_Master": (294, -176, 92, 160),
+    "Npc_Librarian": (*at("F1", 9.6, 214), 92, 214 + 180),     # 서고지기(Q317) — 1층 서고 문 쪽, 읽기 탁자(±10°)를 비켜 · 대홀 쪽을 본다. 놓기 Scripts/Factions/place_librarian.py(리디자인 뒤 중이층 상점 자리 Q349 로 이 줄만 바꿔 다시)
     "QuestBoard": (*at("F1", 7.9, 22), 100, 22 + 180),
     "Tut_Crop_0": (*at("F1", 3.6, 60), 30, 0),
     "Tut_Crop_1": (*at("F1", 3.6, 80), 30, 0),
