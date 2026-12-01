@@ -29,6 +29,15 @@ STATIONS = [
     ("PerytonWalk", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setwalk")]),
     ("PerytonFlap", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setflap")]),
     ("PerytonGlide", [(f"{C}/Peryton/Rig/SK_Peryton_set", "setglide")]),
+    # 남은 16종 네발(생물 3D 2026-12-02) — 걷기 · 달리기
+    ("BakuWalk", [(f"{C}/Baku/Rig/SK_Baku_set", "setwalk")]),
+    ("BakuRun", [(f"{C}/Baku/Rig/SK_Baku_set", "setrun")]),
+    ("DryadStagWalk", [(f"{C}/DryadStag/Rig/SK_DryadStag_set", "setwalk")]),
+    ("DryadStagRun", [(f"{C}/DryadStag/Rig/SK_DryadStag_set", "setrun")]),
+    ("KudaFoxWalk", [(f"{C}/KudaFox/Rig/SK_KudaFox_set", "setwalk")]),
+    ("KudaFoxRun", [(f"{C}/KudaFox/Rig/SK_KudaFox_set", "setrun")]),
+    ("RaijuWalk", [(f"{C}/Raiju/Rig/SK_Raiju_set", "setwalk")]),
+    ("RaijuRun", [(f"{C}/Raiju/Rig/SK_Raiju_set", "setrun")]),
 ]
 SPACING_Y = 1500.0
 FOV = 30.0

@@ -387,6 +387,7 @@ python -X utf8 art/tools/rig_check_sheet.py <결과 폴더>
 - 뛰는 작은 네발(재칼로프 · 산산이)은 `--actions walk,hop,idle,death`, 날개 · 두 발 새 · 어인 · 껍데기는 이 문서 [관절 지도](#joint-map) 대로 뼈 모듈을 더하고 같은 검사를 돌린다(그 걸음 스크립트는 아직 없음 — 계획).
 - 걸음새를 바꿀 때는 `rig_legs.GAITS`(디딤 비율 · 위상 · 보폭 · 발 들기)만 고친다 — 걷기 · 뛰기 · 젬냥이 같이 쓴다.
 - 동작 손질 인자(3 판): `--death-fold 0.8`(죽기 접힘 — 검은 개), `--hind-fwd <걸음>=0.15`(그 걸음 뒷다리 디딤을 앞으로 — 여우 트롯 찢어짐을 없앰), `--gather`(빠른 걸음 등 굽힘 배율). 기본은 모두 예전 값 — 검사에서 늘음 · 찢어짐이 남는 종만 쓴다.
+- **생물 3D 가 더한 도구(2026-12-02, 네발 일곱 — [결과](./creature-3d#r16-rig-quad))**: `art/tools/blender_rig_tail_path.py`(꺾인 꼬리 — 꼬리 뼈 넷을 꺾은선 마디 위에 놓고 꼬리 슬롯 정점을 마디대로 다시 칠함, 무게 다음 · 동작 앞), `art/tools/blender_rig_split_lr.py --midline 0.7`(좁은 가슴 — 가운데 줄 정점의 왼 · 오 위팔 무게를 가슴 뼈로, 찢어짐 「front_thigh.R · front_thigh.L」), `Scripts/Creatures/rig_extra_slots.py`(둘째 재질 슬롯 — 가져오기 다음). 공용 스크립트는 고치지 않았다. 발바닥 큰 몸(거북 · 아팡크 · 오초)은 공용 맞춤 · 동작으로 기준을 못 넘었다(가만히 땅 파고듦 18 ~ 70 mm).
 - 언리얼: `Scripts/Creatures/import_rig_bodies.ps1` 의 몸 표에 한 줄(성별 정점 마스크가 없으면 `Puff = "0"`), 확인 맵 `build_rig_check_map.py` STATIONS 에 자리(옛 맵이 있으면 두 번 돌린다), `shoot_rig_gif.ps1 -View game` 이 게임 거리 카메라.
 
 ## 두 발 새 공용 뼈대 · 날개 세트 · 페리톤 {#bird-rig}

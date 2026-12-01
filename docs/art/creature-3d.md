@@ -1098,6 +1098,50 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 
 <a :href="withBase('/art/creatures-3d/snail-glass-r5.jpg')" target="_blank"><img src="/art/creatures-3d/snail-glass-r5.jpg" alt="루 카르콜 — 콘셉트 · 낮 · 밤 전후"></a>
 
+### 남은 16종 리깅 — 네발 일곱(2026-12-02) {#r16-rig-quad}
+
+메인: 리깅 품질 3 판(main 5f284580)의 공용 스크립트로 네발 일곱부터 — [리깅 기준 「새 종에 쓰는 법」](./rigging-guide#new-species) 차례 그대로(맞춤 → 무게 → 동작 → `blender_rig_relax.py` → `rig_check.py`). 새 넷(새) · 카르키노스 · 세이렌 · 달팽이 · 해파리 · 페리톤은 리깅 품질 세션 몫이거나 그 뒤.
+
+| 종 | 발 | 땅 속도 걷기 · 달리기(cm/s) | 동작 통과 | 가장 나쁜 값 | 한 것 |
+|---|---|---|---|---|---|
+| 꿈먹이 맥 | 발가락 | 140 · 420 | **4/4** | 달리기 다리 늘음 1.73 · 찢어짐 0 | 기본 차례 그대로(뼈 열 무게) |
+| 드라이아드 사슴 | 굽 | 250 · 850 | **4/4** | 달리기 1.96 · 0 | `--gather 0.6 --death-fold 0.8 --hind-fwd walk=0.15,run=0.2`(기본은 달리기 2.06 로 넘음) |
+| 대롱여우 | 발가락 | 60 · 220 | **4/4** | 걷기 1.69 · 0 | 매끄러운 무게 + **가슴 가운데 줄 무게를 가슴 뼈로**(`blender_rig_split_lr.py --midline 0.7` — 앞다리 둘 사이 가죽이 왼 · 오 위팔에 따로 묶여 걸을 때 4 배 늘어 찢어짐 3) |
+| 라이쥬 | 발가락 | 120 · 450 | **3/4** | 달리기 다리 늘음 **2.16**(+116 %) · 찢어짐 0 | **꼬리 마디 뼈 넷을 꺾은선 위에**(`blender_rig_tail_path.py` — 마디 19 · 15 · 32 · 21 cm, 꼬리 슬롯 정점을 마디대로 다시 칠함) + 가운데 줄 무게. 뼈 열 무게가 비어 매끄러운 무게 |
+| 히시 그루터기거북 | 발바닥 | 70 · 140 | 0/4 | 가만히 땅 파고듦 34 mm · 달리기 2.55 · 찢어짐 8 | 열려 있음 — 메인 결정 대기 |
+| 아팡크 | 발바닥 | 200 · 600 | 0/4 | 가만히 파고듦 70 mm · 달리기 2.19 · 찢어짐 5 | 열려 있음 — 메인 결정 대기 |
+| 오초 | 발바닥 | 220 · 700 | 1/4 | 달리기 2.94 · 찢어짐 22 · 파고듦 169 mm | 열려 있음 — 메인 결정 대기 |
+
+- **땅 속도(제안)**: 새 16 종은 아직 종 데이터(`make_creature_species.py`)가 없어 게임 이동 속도가 없다 — 몸 크기 · 성격으로 제안해 애님 땅 속도를 같게 했다(재생 배율 1). 다리가 짧은 대롱여우 · 라이쥬는 공용 동작이 닿는 보폭으로 줄여(대롱여우 200 → 60 · 라이쥬 260 → 120 걷기) 미끄러짐이 없게 했다. 종 데이터를 만들 때 이 값을 쓰고, **RigBody 연결은 종 데이터가 생긴 뒤**(지금은 걸 곳이 없음).
+- **변형 돌리기**: 종마다 무게(뼈 열 · 매끄럽게) × 속도 둘 × 동작 손질(기본 · `--gather 0.8 --death-fold 0.8 --hind-fwd 0.15`) = 8 판을 돌려 통과 수 → 기준 넘은 양으로 골랐다. 사슴 · 대롱여우 · 라이쥬는 그 뒤 한두 판 더(위 표).
+- **발바닥 큰 셋(거북 · 아팡크 · 오초)**: 공용 맞춤이 털 치마 · 등딱지 속 다리 기둥을 잘못 잡고(관절 그림에서 뒷발 뼈가 몸 밖 · 땅 밑), 배 털 · 등딱지가 땅 가까이라 가만히 숨쉬기만 해도 땅에 묻힌다. 공용 스크립트(맞춤 plant · 가만히 몸 높이)를 손봐야 해 리깅 품질 세션 영역 — 메인에 「① 넘길지 ② 종별 관절 덮어쓰기 · 높이 보정을 따로 만들지」 물음.
+- **언리얼**: `/Game/Grimoire/Creatures/<종>/Rig/SK_<종>_set`(+ `MI_<종>_Set`, 라이쥬 꼬리 `MI_Raiju_Tail_Set`) — 정적 메시 · MI 는 그대로. `import_rig_bodies.ps1 -Only Baku,DryadStag,KudaFox,Raiju`(몸 표에 넷 · 부풀림 끔) → **`Scripts/Creatures/rig_extra_slots.py`**(새 — 공용 가져오기는 첫 슬롯만 다루고 텍스처를 이름 · sRGB 로 골라 라이쥬 몸 MI 에 꼬리 텍스처가 들어갈 수 있다 → 몸 텍스처를 바로잡고 꼬리 슬롯 MI 를 `M_GrimCreature` 자식 · `MI_Raiju_Tail` 값으로) → 리깅 확인 맵 자리 여덟(걷기 · 달리기) → GIF 낮 · 밤.
+- 대롱여우 바람 리본(정적 부위)은 리깅 몸에 아직 안 붙었다 — 꼬리 끝 뼈 소켓에 붙이는 일은 다음.
+
+**관절 점**(맞춤 그림 — 옆 · 앞, 일곱 종):
+
+<a :href="withBase('/art/rigging/r16-quad-joints.jpg')" target="_blank"><img src="/art/rigging/r16-quad-joints.jpg" alt="네발 일곱 관절 점 — 옆 · 앞"></a>
+
+**동작마다 가장 나쁜 프레임**(옆 · 앞 · 3/4 같은 각도 — 맥 · 사슴 · 대롱여우 · 라이쥬):
+
+<a :href="withBase('/art/rigging/r16-quad-check.jpg')" target="_blank"><img src="/art/rigging/r16-quad-check.jpg" alt="네발 넷 rig_check — 동작마다 가장 나쁜 프레임"></a>
+
+**언리얼 리깅 확인 맵**(낮 · 밤): 맥 <a :href="withBase('/art/rigging/ue-BakuWalk.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue-BakuRun.gif')" target="_blank">달리기</a>(<a :href="withBase('/art/rigging/ue-BakuWalk-night.gif')" target="_blank">밤 걷기</a> · <a :href="withBase('/art/rigging/ue-BakuRun-night.gif')" target="_blank">밤 달리기</a>) · 사슴 <a :href="withBase('/art/rigging/ue-DryadStagWalk.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue-DryadStagRun.gif')" target="_blank">달리기</a>(<a :href="withBase('/art/rigging/ue-DryadStagWalk-night.gif')" target="_blank">밤</a> · <a :href="withBase('/art/rigging/ue-DryadStagRun-night.gif')" target="_blank">밤</a>) · 대롱여우 <a :href="withBase('/art/rigging/ue-KudaFoxWalk.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue-KudaFoxRun.gif')" target="_blank">달리기</a>(<a :href="withBase('/art/rigging/ue-KudaFoxWalk-night.gif')" target="_blank">밤</a> · <a :href="withBase('/art/rigging/ue-KudaFoxRun-night.gif')" target="_blank">밤</a>) · 라이쥬 <a :href="withBase('/art/rigging/ue-RaijuWalk.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue-RaijuRun.gif')" target="_blank">달리기</a>(<a :href="withBase('/art/rigging/ue-RaijuWalk-night.gif')" target="_blank">밤</a> · <a :href="withBase('/art/rigging/ue-RaijuRun-night.gif')" target="_blank">밤</a>)
+
+<img :src="withBase('/art/rigging/ue-RaijuRun-night.gif')" alt="라이쥬 달리기 밤 — 꼬리 마디 뼈 · 금빛 가장자리">
+
+**시점별 다리 수**(리깅 몸 = 정적 메시와 같은 메시 · 뼈 다리 넷 — [16 종 표](#limb-count)): 맥 · 사슴 · 대롱여우 · 라이쥬 · 거북 · 아팡크 · 오초 모두 다리 4(앞 · 뒤에서 2 + 겹 2 · 옆 · 사선 4 · 위 가림), 날개 · 팔 없음. 라이쥬 꼬리 1(뼈 넷).
+
+**여덟 키워드 점수 — 리깅 뒤**(움직임 포함, 시네마틱 · 환경 · 대기 원근은 —):
+
+| 종 | 고품질 모델링 | 형태 과장 | 회화적 색감 | 사실적 PBR | 판타지 미감 | 움직임 · 남은 것 |
+|---|---|---|---|---|---|---|
+| 꿈먹이 맥 | ✓ | ✓ | ✓ | △ | ✓ | 걷기 · 달리기 · 가만히 · 죽기 기준 안. 별 · 은하가 걸음에 따라 움직임 ✓ |
+| 드라이아드 사슴 | ✓ | ✓ | ✓ | ✓ | ✓ | 굽 걸음 기준 안 · 뿔 꽃은 머리와 함께(흔들림 없음) |
+| 대롱여우 | ✓ | △ | ✓ | △ | △ | 기준 안 · 바람 리본이 아직 리깅 몸에 없음(△) |
+| 라이쥬 | ✓ | ✓ | ✓ | △ | ✓ | 번개 꼬리 마디 넷이 꺾인 채 흔들림 ✓ · 달리기 앞다리 가죽 +116 %(기준 +100 % — 검은 개 갤럽 +115 % 와 같은 결) |
+| 히시 · 아팡크 · 오초 | — | — | — | — | — | 리깅 기준 밖 — 열려 있음 |
+
 ## 리깅 · 애니메이션 길 {#rigging}
 
 > **리깅 정본(2026-12-02)**: 관절 자리 · 가중치 · 꺾임 · 발 고정 · 자동 검사 기준값은 [리깅 품질 기준](./rigging-guide)이 정본이다. 새 종은 [새 종에 쓰는 법](./rigging-guide#new-species), 두 발 새 · 페리톤 · 날개 세트는 [두 발 새 공용 뼈대](./rigging-guide#bird-rig)를 따른다. 아래 조사는 그 전 기록이다.
