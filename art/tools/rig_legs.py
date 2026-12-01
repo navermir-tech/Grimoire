@@ -27,6 +27,17 @@ TOL = {"어깨": 10, "팔꿈치": 10, "앞발목": 25, "무릎": 10, "뒷발목"
 def profile(arm):
     names = {b.name for b in arm.data.bones}
     legs = {}
+    if "tarsus.L" in names:
+        # 두 발 새 공용 뼈대(art/tools/blender_rig_bird.py): 허벅지(몸 속) · 정강이 · 부척골(페리톤 = 대롱뼈) · 발가락(페리톤 = 발굽 위 마디 → 굽)
+        #   무릎 꼭지 앞(+1, 깃털 · 털 속) · 발목 = 「거꾸로 무릎」 꼭지 뒤(-1)
+        kind = "bird"
+        for s in ("L", "R"):
+            legs["B" + s] = dict(chain=[f"thigh.{s}", f"shin.{s}", f"tarsus.{s}", f"toe.{s}"], up=0, low=1, foot=2, toe=3, front=False, base=None)
+        for L in legs.values():
+            L["mid"], L["ank"] = +1, -1
+        return dict(kind=kind, legs=legs, root="root", spine=["spine.001", "spine.002", "chest"], flex=["spine.001", "spine.002", "chest"],
+                    head=["neck.001", "neck.002", "neck.003", "head"], tail=[n for n in ("tail.001", "tail.002") if n in names],
+                    wings={s: [f"wing_upper.{s}", f"wing_fore.{s}", f"wing_hand.{s}"] for s in ("L", "R") if f"wing_upper.{s}" in names})
     if "front_thigh.L" in names:
         kind = "gemew" if "wing1.L" in names else "rigify"
         for s in ("L", "R"):
@@ -56,7 +67,7 @@ def profile(arm):
     for L in legs.values():
         L["mid"] = -1 if L["front"] else +1
         L["ank"] = +1 if L["front"] else -1
-    return dict(kind=kind, legs=legs, root=root, spine=spine, head=head, tail=tail)
+    return dict(kind=kind, legs=legs, root=root, spine=spine, flex=spine, head=head, tail=tail, wings={})
 
 
 def joints(prof):
@@ -246,6 +257,9 @@ GAITS = {
     "trot": dict(beta=0.45, beta_min=0.35, phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}, stride=0.75, lift=0.14, v=250.0, drop=0.07),
     "run": dict(beta=0.28, beta_min=0.18, phase={"BL": 0.0, "BR": 0.10, "FR": 0.42, "FL": 0.52}, stride=0.80, lift=0.22, v=450.0, drop=0.07),
     "hop": dict(beta=0.30, beta_min=0.22, phase={"BL": 0.0, "BR": 0.04, "FL": 0.45, "FR": 0.52}, stride=0.55, lift=0.20, v=90.0, drop=0.05),
+    # 두 발(새 · 페리톤): 한 발씩 — 두 발 디딤 ↔ 한 발 디딤
+    "walk2": dict(beta=0.62, beta_min=0.5, phase={"BL": 0.0, "BR": 0.5}, stride=0.55, lift=0.14, v=60.0, drop=0.04),
+    "run2": dict(beta=0.40, beta_min=0.25, phase={"BL": 0.0, "BR": 0.5}, stride=0.80, lift=0.22, v=250.0, drop=0.06),
     "hopfast": dict(beta=0.25, beta_min=0.10, phase={"BL": 0.0, "BR": 0.03, "FL": 0.40, "FR": 0.46}, stride=0.70, lift=0.28, v=400.0, drop=0.07),
 }
 MIN_FRAMES = 6

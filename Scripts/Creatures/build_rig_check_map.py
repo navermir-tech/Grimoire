@@ -14,7 +14,8 @@ NIGHT = bool(os.environ.get("GRIM_CHECK_NIGHT"))
 MAP = "/Game/Grimoire/Maps/L_RigCheck" + ("_Night" if NIGHT else "")
 C = "/Game/Grimoire/Creatures"
 STATIONS = [
-    ("BlackDogWalk", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setwalk"), (f"{C}/BlackDog/Rig/SK_BlackDog_set", "setpreset_quadruped_walk")]),
+    ("BlackDogWalk", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "settrot"), (f"{C}/BlackDog/Rig/SK_BlackDog_set", "setpreset_quadruped_walk")]),  # 게임 걷기(전 = Tripo 걷기 프리셋, 후 = 트롯 300 cm/s)
+    ("JackalopeRun", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethopfast"), (f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),  # 게임 달리기(전 = 같은 뛰기를 3 배로)
     ("BlackDogRun", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setrun")]),
     ("JackalopeHop", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),
     ("FoxWalk", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk"), (f"{C}/FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk")]),
@@ -61,6 +62,10 @@ def find(folder, want):
 def main():
     if eal.does_asset_exist(MAP):
         eal.delete_asset(MAP)
+    # 커맨드렛 delete_asset 이 디스크 .umap 을 못 지우면 new_level 이 「이미 있음」으로 실패하고 옛 맵이 남는다(12-02 — 옛 맵에 새 자리 표로 찍혀 어긋남)
+    disk = os.path.join(os.path.abspath(unreal.Paths.project_content_dir()), MAP.replace("/Game/", "") + ".umap")
+    if os.path.exists(disk):
+        os.remove(disk)
     les.new_level(MAP)
     sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1000), unreal.Rotator(0, -38, -35))
     sun.light_component.set_editor_property("intensity", 0.25 if NIGHT else 6.0)

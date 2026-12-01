@@ -52,8 +52,18 @@
  {
   "anim": "/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setrun",
   "frames": 7,
-  "len_max": 1.2260804272967718e-06,
-  "len_at": "f0 tripo__Tail_1",
+  "len_max": 9.908018376858507e-07,
+  "len_at": "f0 tripo__0_Right_Limb_0",
+  "scale_max": 4.887580871582031e-06,
+  "scale_at": "f0 tripo__1_Right_Limb_0",
+  "bad_frames": 0,
+  "ok": true
+ },
+ {
+  "anim": "/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_settrot",
+  "frames": 8,
+  "len_max": 1.2460344958054037e-06,
+  "len_at": "f0 tripo__Tail_2",
   "scale_max": 4.887580871582031e-06,
   "scale_at": "f0 tripo__1_Right_Limb_0",
   "bad_frames": 0,
@@ -102,10 +112,20 @@
  {
   "anim": "/Game/Grimoire/Creatures/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setrun",
   "frames": 7,
-  "len_max": 3.0410004054903794e-06,
+  "len_max": 2.090997531345451e-06,
   "len_at": "f0 spine_009",
   "scale_max": 3.0994415283203125e-06,
   "scale_at": "f0 spine_003",
+  "bad_frames": 0,
+  "ok": true
+ },
+ {
+  "anim": "/Game/Grimoire/Creatures/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_settrot",
+  "frames": 8,
+  "len_max": 2.0179204257564365e-06,
+  "len_at": "f1 spine_009",
+  "scale_max": 3.0994415283203125e-06,
+  "scale_at": "f1 spine_003",
   "bad_frames": 0,
   "ok": true
  },
@@ -391,8 +411,18 @@
  },
  {
   "anim": "/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_sethop",
-  "frames": 16,
-  "len_max": 4.381990180712947e-06,
+  "frames": 7,
+  "len_max": 3.981478009729145e-06,
+  "len_at": "f0 tripo__1_Right_Limb_2",
+  "scale_max": 1.3649463653564453e-05,
+  "scale_at": "f0 bone_42",
+  "bad_frames": 0,
+  "ok": true
+ },
+ {
+  "anim": "/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_sethopfast",
+  "frames": 7,
+  "len_max": 3.981477987968773e-06,
   "len_at": "f0 tripo__1_Right_Limb_2",
   "scale_max": 1.3649463653564453e-05,
   "scale_at": "f0 bone_42",
