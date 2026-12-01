@@ -99,6 +99,7 @@ export default defineConfig({
             { text: '마스코트 후보', link: '/art/mascot-concepts' },
             { text: '마법탑 구역 아트 시범', link: '/art/tower-art' },
             { text: '마법탑 실내 레벨 디자인', link: '/art/tower-interior' },
+            { text: '마법탑 건축 — 조사 · 다시 세우기 계획', link: '/art/tower-architecture' },
             { text: 'Fab 무료 에셋 후보', link: '/art/fab-free-assets' },
             { text: '크레딧 — 출처 표기', link: '/art/credits' },
           ],
