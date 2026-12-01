@@ -1,0 +1,40 @@
+﻿# 리깅 몸을 모두 다시 가져온다(리깅 품질 — docs/art/rigging-guide.md 「언리얼 전 · 후」). import_creature_rig.py 를 몸마다 두 번(① 가져오기 ② LOD · 재질),
+# 젬냥은 gemew_rig_check.py import · setup. 다른 세션의 언리얼 · UBT · measure.ps1 이 돌면 시작하지 않는다.
+#
+#   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew]
+param([string]$Only = "")
+
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+$Project = Join-Path $Root "Grimoire.uproject"
+$Busy = @(Get-Process | Where-Object { $_.ProcessName -match 'Unreal(Editor|BuildTool)|dotnet' }) + @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'measure' -and $_.Name -match 'powershell|pwsh' -and $_.ProcessId -ne $PID })
+if ($Busy.Count) { Write-Output "[import_rig_bodies] 다른 언리얼 · 측정이 돈다 — 멈춤"; exit 2 }
+
+$C = "/Game/Grimoire/Creatures"
+$Bodies = @(
+	@{ Name = "BlackDog"; Glb = "art\creatures\black-dog\rig\SK_BlackDog_set.glb"; Dest = "BlackDog/Rig"; Species = "BlackDog"; MI = "MI_BlackDog_Set" },
+	@{ Name = "Jackalope"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_set.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_Set" },
+	@{ Name = "JackalopeF"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_setF.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_SetF";
+		Share = "$C/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set_Skeleton" },
+	@{ Name = "FoxRigify"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_rigify.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Rig" },
+	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" }
+)
+function Invoke-Py([string]$Script) {
+	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
+		Select-String "import_creature_rig:|gemew_rig_check:|Error.*\.py|Traceback" | Select-Object -Last 6 | ForEach-Object { "  $_" }
+}
+foreach ($B in $Bodies) {
+	if ($Only -and -not ($Only.Split(",") -contains $B.Name)) { continue }
+	Write-Output "[import_rig_bodies] $($B.Name)"
+	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+	$env:GRIM_RIG_GLB = Join-Path $Root $B.Glb; $env:GRIM_RIG_DEST = $B.Dest; $env:GRIM_RIG_SPECIES = $B.Species; $env:GRIM_RIG_MI = $B.MI
+	Invoke-Py "import_creature_rig.py"
+	$env:GRIM_RIG_SKIP_IMPORT = "1"
+	if ($B.Share) { $env:GRIM_RIG_SHARE_SKELETON = $B.Share }
+	Invoke-Py "import_creature_rig.py"
+}
+if (-not $Only -or ($Only.Split(",") -contains "Gemew")) {
+	Write-Output "[import_rig_bodies] Gemew"
+	foreach ($ph in "import", "setup") { $env:GRIM_GEMEW_RIG_PHASE = $ph; Invoke-Py "gemew_rig_check.py" }
+}
+Write-Output "[import_rig_bodies] 끝"

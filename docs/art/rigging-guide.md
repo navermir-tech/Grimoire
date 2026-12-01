@@ -266,4 +266,22 @@ python -X utf8 art/tools/rig_check_sheet.py <결과 폴더>     # sheets/<이름
 # 언리얼(가져온 · 리타깃한 애님 뼈 길이) — 결과 Saved/RigCheck/ue_<라벨>.md
 $env:GRIM_RIGCHECK_LABEL = "before"
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" -run=pythonscript -script="$PWD\Scripts\Creatures\rig_check_ue.py" -unattended -nop4 -nosplash -nullrhi
+# 고친 몸 다시 만들기(블렌더) — 검은 개 · 재칼로프 · 불씨여우
+& $B -b --factory-startup -P art/tools/blender_rig_weights.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb <tmp>/bd_w.glb --mode smooth --smooth 20
+& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <tmp>/bd_w.glb art/creatures/black-dog/rig/SK_BlackDog_set.glb --actions walk,run,idle,death --walk-speed 73 --run-speed 530 --keep-old 0
+& $B -b --factory-startup -P art/tools/blender_rig_weights.py -- art/creatures/jackalope/rig/SK_Jackalope_walk.glb <tmp>/jk_w.glb --mode heat --smooth 20
+& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <tmp>/jk_w.glb art/creatures/jackalope/rig/SK_Jackalope_set.glb --actions walk,hop,idle,death --walk-speed 32 --hop-speed 85 --keep-old 0
+& $B -b --factory-startup -P art/tools/blender_morph_shrink.py -- art/creatures/jackalope/rig/SK_Jackalope_set.glb art/creatures/jackalope/rig/SK_Jackalope_setF.glb --scale 0.5 --bones Head_1,Head_2,bone_6,bone_8
+& $B -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- art/creatures/foxfire-fox/SM_FoxfireFox.glb <tmp>/fox_rig.glb 25000 --debug <tmp>/fox_dbg.png
+& $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <tmp>/fox_rig.glb art/creatures/foxfire-fox/rig/SK_FoxfireFox_rigify.glb --mode heat --region all --smooth 20
+& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- art/creatures/foxfire-fox/rig/SK_FoxfireFox_rigify.glb art/creatures/foxfire-fox/rig/SK_FoxfireFox_set.glb --actions walk,run,idle,death --keep-old 0
+# 젬냥: 리깅(중간물) → 동작 24
+& $B -b art\mascot\gemew\SM_Gemew_S.blend -P art\mascot\blender_gemew_rig.py -- x <tmp>
+& $B -b <tmp>\SK_Gemew_rig.blend -P art\mascot\blender_gemew_actions.py -- art\mascot\gemew\rig
+# 언리얼: 다시 가져오기(몸마다 두 번 · 젬냥 import · setup) → 종 데이터 → 리깅 확인 맵(낮 · 밤) → 전 · 후 프레임 → GIF
+powershell -File Scripts\Creatures\import_rig_bodies.ps1
+#   종 데이터: Scripts\Creatures\make_creature_species.py(같은 커맨드렛) — RIG_BODY 의 걷기 애님 · 땅 속도
+#   맵: $env:GRIM_CHECK_NIGHT = ""(낮) · "1"(밤) 로 Scripts\Creatures\build_rig_check_map.py(같은 커맨드렛)
+powershell -File Scripts\Creatures\shoot_rig_gif.ps1 -Tag after         # -Night 로 밤 판. 「전」은 다시 가져오기 전에 -Tag before
+python -X utf8 Scripts/Creatures/make_rig_gif.py                       # --night 로 밤 판 → docs/public/art/rigging/ue-<자리>[-night].gif
 ```

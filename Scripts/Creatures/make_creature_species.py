@@ -480,12 +480,14 @@ RIG_BODY = {
         walk_anim_speed=85.0, max_play_rate=3.0),
     "BlackDog": dict(
         mesh=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set",
-        walk=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setpreset_quadruped_walk",
+        # 걷기 = 공용 동작 IK 걷기(리깅 품질 2026-12-02 — Tripo 걷기 프리셋은 발이 8 ~ 11 cm 미끄러지고 뒷발가락이 찢어졌다, docs/art/rigging-guide.md)
+        walk=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setwalk",
         run=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setrun",
         idle=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setidle",
         death=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setdeath",
-        # 걷기 73 cm/s · 달리기(갤럽) 530 cm/s — 달리기 800 cm/s 에서 1.5 배(예전엔 걷기를 3 배 상한으로 돌려도 미끄러짐)
-        walk_anim_speed=73.0, run_anim_speed=530.0, run_min_speed=450.0, max_play_rate=3.0),
+        # 땅 속도(blender_quadruped_actions.py 로그 「땅 속도」 — 디딘 발이 미끄러지지 않는 속도): 걷기 73 · 달리기(갤럽) 478 cm/s.
+        # 달리기는 늘이지 않는 다리가 닿는 보폭(33 cm)이라 예전 530 에서 478 로 — 달리기 800 cm/s 에서 1.67 배
+        walk_anim_speed=73.0, run_anim_speed=478.0, run_min_speed=450.0, max_play_rate=3.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
