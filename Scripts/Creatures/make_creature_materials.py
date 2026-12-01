@@ -45,8 +45,11 @@ SPECIES = {
     "Erdhenne": dict(GlowStrength=0.0),
     "Barometz": dict(GlowStrength=0.0),
     # 2026-12-02 남은 16종 마법 층(메인 「② 마법 층 재질」): 낮엔 색 · 밤에 은은하게. UE 는 머리가 +Y(꼬리가 Y 0 쪽)
-    "Baku": dict(MaskHueCenter=0.7, MaskHueWidth=0.5, MaskMinSat=0.0, MaskMaxSat=0.22, MaskMinVal=0.80, RegionMin=(0.0, 0.40, 0.25), RegionMax=(1.0, 1.0, 1.0),
-                 GlowStrength=2.5, GlowTint=(0.85, 0.85, 1.0), GlowPulse=0.3, GlowPulseSpeed=1.3),  # 남보라 앞몸의 흰 별 점(엉덩이 회백 안장은 영역 밖) · 반짝
+    # 맥(12-02 메인 「별 점이 너무 작다 · 은하 · 별 발광을 키우고 코 끝 보라 빛」): 텍스처 별 점 대신 절차 별(보라 털 안 — 3D 칸 10 cm 마다 하나, 반지름 ~2.5 cm) +
+    # 은하 발광(보라 털이 밝은 곳일수록 — 소용돌이 띠가 떠오른다), 코 끝(앞 8 % · 아래 절반) 보라 빛은 마스크로
+    "Baku": dict(MaskHueCenter=0.75, MaskHueWidth=0.5, MaskMinSat=0.0, MaskMinVal=0.0, RegionMin=(0.0, 0.92, 0.15), RegionMax=(1.0, 1.0, 0.65),
+                 GlowStrength=3.0, GlowTint=(0.8, 0.5, 1.0), GlowPulse=0.3, GlowPulseSpeed=1.0,
+                 StarStrength=4.0, StarScale=0.1, StarSize=0.22, StarTint=(0.85, 0.85, 1.0), GalaxyStrength=0.12, StarHue=0.74, StarHueWidth=0.13),
     "DryadStag": dict(MaskHueCenter=0.08, MaskHueWidth=0.05, MaskMinSat=0.55, MaskMinVal=0.55, GlowStrength=1.0, GlowTint=(1.0, 0.7, 0.3), GlowPulse=0.2, GlowPulseSpeed=1.0),  # 가슴 · 다리 껍질 틈 호박 수액
     "KudaFox": dict(GlowStrength=0.0),  # 바람 리본은 따로 메시(SM_KudaFoxRibbon · M_GrimWindRibbon)
     "KikimoraHeron": dict(GlowStrength=0.0),
@@ -63,18 +66,19 @@ SPECIES = {
                   GlowStrength=0.15, GlowTint=(0.8, 0.85, 1.0)),  # 은빛 비늘 · 오팔 시선각 색, 꼬리지느러미 은은한 빛
     "ThunderHawk": dict(MaskHueCenter=0.12, MaskHueWidth=0.05, MaskMinSat=0.50, MaskMinVal=0.50, GlowStrength=1.0, GlowTint=(1.0, 0.85, 0.4), GlowPulse=0.35, GlowPulseSpeed=2.2,
                         RegionMin=(0.0, 0.0, 0.30), RegionMax=(1.0, 1.0, 1.0)),  # 날개 금빛 번개 줄(노란 발은 아래 30 % 라 빼고) · 번쩍임
-    "Thunderbird": dict(MaskHueCenter=0.11, MaskHueWidth=0.05, MaskMinSat=0.40, MaskMinVal=0.45, GlowStrength=0.9, GlowTint=(1.0, 0.85, 0.45), GlowPulse=0.35, GlowPulseSpeed=1.6,
-                        RegionMin=(0.0, 0.0, 0.25), RegionMax=(1.0, 1.0, 1.0),
+    # 천둥새(12-02 메인 「밤에 눈만 빛나고 날개 금빛 번개 줄은 안 빛남」): 날개 금빛의 채도 중앙값이 0.44 라 앞 문턱(0.40 · 부드러운 계단)에 반쯤 걸렸다 → 0.22 · 밝기 0.35, 위 60 %(다리 빼고)
+    "Thunderbird": dict(MaskHueCenter=0.11, MaskHueWidth=0.06, MaskMinSat=0.22, MaskMinVal=0.35, GlowStrength=2.2, GlowTint=(1.0, 0.85, 0.45), GlowPulse=0.35, GlowPulseSpeed=1.6,
+                        RegionMin=(0.0, 0.0, 0.4), RegionMax=(1.0, 1.0, 1.0),
                         IridStrength=1.8, IridRange=0.15, IridOffset=0.42),  # 금빛 깃맥 + 콘셉트의 청록 · 녹색 무지갯빛 깃
-    "Karkinos": dict(MaskHueCenter=0.47, MaskHueWidth=0.09, MaskMinSat=0.15, MaskMinVal=0.20, GlowStrength=1.5, GlowTint=(0.45, 1.0, 0.9), GlowPulse=0.25, GlowPulseSpeed=0.9,
-                     PatternStrength=0.22, PatternScale=0.02, PatternWidth=0.05, PatternTint=(0.3, 1.0, 0.9), PatternRegionMin=(0.0, 0.0, 0.35), PatternRegionMax=(1.0, 1.0, 0.9)),  # 껍데기 틈 청록 빛줄
+    "Karkinos": dict(GlowStrength=0.0, PatternStrength=0.5, PatternScale=0.03, PatternWidth=0.05, PatternTint=(0.3, 1.0, 0.9), GlowPulse=0.3, GlowPulseSpeed=0.9,
+                     PatternRegionMin=(0.1, 0.66, 0.0), PatternRegionMax=(0.5, 1.0, 0.5), PatternRegion2Min=(0.0, 0.0, 0.5), PatternRegion2Max=(1.0, 1.0, 0.62)),
     "Otso": dict(PatternStrength=0.08, PatternScale=0.035, PatternWidth=0.035, PatternTint=(1.0, 0.72, 0.28), PatternRegionMin=(0.0, 0.0, 0.05), PatternRegionMax=(1.0, 1.0, 0.62),
                  GlowPulse=0.2, GlowPulseSpeed=0.7,
                  MaskHueCenter=0.80, MaskHueWidth=0.10, MaskMinSat=0.15, MaskMinVal=0.6, RegionMin=(0.0, 0.0, 0.62), RegionMax=(1.0, 1.0, 1.0),
                  GlowStrength=0.4, GlowTint=(0.75, 0.8, 1.0)),  # 털 속 금빛 덩굴 선(절차 무늬 — 등 숲 아래 몸) · 등 버섯 연보라 발광
     "Afanc": dict(MaskHueCenter=0.62, MaskHueWidth=0.06, MaskMinSat=0.50, MaskMinVal=0.40, GlowStrength=1.4, GlowTint=(0.45, 0.7, 1.0), GlowPulse=0.25, GlowPulseSpeed=1.1),  # 골판 틈 파란 물빛
     "Raiju": dict(MaskHueCenter=0.12, MaskHueWidth=0.05, MaskMinSat=0.55, MaskMinVal=0.55, GlowStrength=1.6, GlowTint=(1.0, 0.85, 0.35), GlowPulse=0.4, GlowPulseSpeed=3.0,
-                  GlowGradAxis=(0.0, -1.0, 0.6), GlowGradPow=1.2),  # 금빛 꼬리(뿌리 → 끝 · 위로 짙어짐) · 등 지그재그 · 번쩍임
+                  ),  # 등 금빛 지그재그 · 번쩍임(꼬리는 12-02 블렌더 직접 — 슬롯 「RaijuTail」 은 아래 SLOTS)
     "Peryton": dict(MaskHueCenter=0.38, MaskHueWidth=0.15, MaskMinSat=0.08, MaskMinVal=0.35, GlowStrength=1.2, GlowTint=(0.6, 1.0, 0.75),
                     RegionMin=(0.0, 0.0, 0.78), RegionMax=(1.0, 1.0, 1.0), GlowPulse=0.2, GlowPulseSpeed=1.0),  # 뿔 끝 연녹(위 22 %)
     # 폭풍 해파리(블렌더 직접 — art/tools/blender_storm_jelly.py): 우산 안 · 리본의 노란 번개 무늬 맥박 발광 + 막의 프레넬 무지갯빛(반투명 대신 — 나나이트 불투명)
@@ -189,7 +193,30 @@ float a = Local.x * PatS, b = Local.y * PatS, cz = Local.z * PatS;
 float v = sin(a * 1.3 + sin(cz * 0.7) * 2.2 + sin(b * 0.5) * 1.5);
 float w = sin(b * 1.1 + sin(a * 0.8) * 2.0 + cz * 0.4);
 float ln = saturate(1.0 - abs(v) / PatW) + 0.7 * saturate(1.0 - abs(w) / PatW);   // 「line」은 HLSL 예약어(지오메트리 셰이더) — 쓰면 마스터 전체가 컴파일 실패로 기본 재질이 된다
-e += PatTint * PatStr * saturate(ln) * inside.x * inside.y * inside.z * pulse;
+float3 inside2 = step(PR2Min, r) * step(r, PR2Max);      // 둘째 무늬 영역(카르키노스 큰 집게 + 등딱지 가장자리) — 기본 0 크기 = 없음
+float reg = saturate(inside.x * inside.y * inside.z + inside2.x * inside2.y * inside2.z);
+e += PatTint * PatStr * saturate(ln) * reg * pulse;
+if (StarStr + GalaxyStr > 0.0)
+{
+    // 맥 — 보라 털(기본색 색상이 StarHue 근처) 안에만 은하 발광 · 3D 칸마다 별 하나(크기 · 반짝임 제각각)
+    float4 SK = float4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+    float4 sp4 = lerp(float4(Base.bg, SK.wz), float4(Base.gb, SK.xy), step(Base.b, Base.g));
+    float4 sq4 = lerp(float4(sp4.xyw, Base.r), float4(Base.r, sp4.yzx), step(sp4.x, Base.r));
+    float sdd = sq4.x - min(sq4.w, sq4.y);
+    float3 bh = float3(abs(sq4.z + (sq4.w - sq4.y) / (6.0 * sdd + 1e-10)), sdd / (sq4.x + 1e-10), sq4.x);
+    float ph = abs(frac(bh.x - StarHue + 0.5) - 0.5);
+    float pm = saturate((StarHueW - ph) / max(StarHueW * 0.35, 1e-4)) * saturate((bh.y - 0.35) * 6.0);   // 짙은 보라 털만(연보라 안장은 빼고)
+    e += Base * pm * GalaxyStr * (0.4 + 2.0 * bh.z * bh.z) * pulse;
+    float3 cs = Local * StarScale;
+    float3 cc = floor(cs);
+    float3 cf = frac(cs);
+    float hh = frac(sin(dot(cc, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float3 co = float3(frac(hh * 7.13), frac(hh * 13.71), frac(hh * 3.37)) * 0.6 + 0.2;
+    float sz = StarSize * (0.6 + 0.8 * frac(hh * 91.7));
+    float st = pow(saturate(1.0 - length(cf - co) / sz), 2.0) * step(0.45, frac(hh * 29.3));
+    float tw = 0.75 + 0.25 * sin(Time * (1.5 + 3.0 * hh) + hh * 40.0);
+    e += StarTint * StarStr * st * pm * tw;
+}
 return e;
 """
 
@@ -293,7 +320,8 @@ def make_master(any_tex):
     # 발광 = 마스크 × 세기 × 색 × 맥박 + 절차 무늬(오초 털 속 금빛 덩굴 선 — 영역 안만)
     t = _expr(m, unreal.MaterialExpressionTime, -600, 300)
     emis = _custom(m, MAGIC_EMIS_CODE, ["Base", "M", "GlowStr", "GlowTint", "Time", "Pulse", "PulseSpeed",
-                                        "Local", "BMin", "BMax", "PatS", "PatW", "PatStr", "PatTint", "PRMin", "PRMax"],
+                                        "Local", "BMin", "BMax", "PatS", "PatW", "PatStr", "PatTint", "PRMin", "PRMax", "PR2Min", "PR2Max",
+                                        "StarStr", "StarScale", "StarSize", "StarTint", "GalaxyStr", "StarHue", "StarHueW"],
                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, -100, 300, "GrimMagicEmissive")
     _connect(tinted, "", emis, "Base")
     _connect(mask, "", emis, "M")
@@ -311,6 +339,15 @@ def make_master(any_tex):
     _connect(_vector(m, "PatternTint", (1.0, 0.75, 0.3), -400, 860), "RGB", emis, "PatTint")
     _connect(_vector(m, "PatternRegionMin", (0, 0, 0), -400, 940), "RGB", emis, "PRMin")
     _connect(_vector(m, "PatternRegionMax", (1, 1, 1), -400, 1020), "RGB", emis, "PRMax")
+    _connect(_vector(m, "PatternRegion2Min", (0, 0, 0), -400, 1100), "RGB", emis, "PR2Min")
+    _connect(_vector(m, "PatternRegion2Max", (0, 0, 0), -400, 1180), "RGB", emis, "PR2Max")
+    _connect(_scalar(m, "StarStrength", 0.0, -400, 1260), "", emis, "StarStr")
+    _connect(_scalar(m, "StarScale", 0.1, -400, 1320), "", emis, "StarScale")
+    _connect(_scalar(m, "StarSize", 0.25, -400, 1380), "", emis, "StarSize")
+    _connect(_vector(m, "StarTint", (0.9, 0.9, 1.0), -400, 1440), "RGB", emis, "StarTint")
+    _connect(_scalar(m, "GalaxyStrength", 0.0, -400, 1520), "", emis, "GalaxyStr")
+    _connect(_scalar(m, "StarHue", 0.75, -400, 1580), "", emis, "StarHue")
+    _connect(_scalar(m, "StarHueWidth", 0.12, -400, 1640), "", emis, "StarHueW")
     mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     eal.save_loaded_asset(m, False)
@@ -398,6 +435,137 @@ def apply_ribbons(only):
         log(f"{sp}: 리본 {mesh_path} ← {mi_path}")
 
 
+# 한 메시의 둘째 재질 슬롯(블렌더로 직접 만든 부위 — 자기 텍스처 T_<종>_<부위>_BC · _N · _RM) — 종 → {부위: MI 값}.
+#  슬롯은 이름에 부위가 든 것(라이쥬 「RaijuTail」), MI 는 MI_<종>_<부위>(마스터 M_GrimCreature).
+SLOTS = {
+    # 라이쥬 꼬리(art/tools/blender_tail_rebuild.py): 회색 털 + 옆 윤곽 · 결의 금빛 — 금빛만 골라 맥박 발광, 끝으로 짙게(UE 꼬리 끝은 Y 0 · 위)
+    "Raiju": {"Tail": dict(MaskHueCenter=0.12, MaskHueWidth=0.06, MaskMinSat=0.45, MaskMinVal=0.5, GlowStrength=2.0, GlowTint=(1.0, 0.85, 0.35),
+                           GlowPulse=0.45, GlowPulseSpeed=3.0, GlowGradAxis=(0.0, -1.0, 0.5), GlowGradPow=0.8)},
+}
+
+# 반투명 유리 부위(따로 메시 — 반투명은 나나이트가 못 그린다): 종 → (메시 이름, MI 값). 몸 텍스처 T_<종>_BC 를 옅게 쓴다.
+#  메인 12-02 「달팽이 껍데기 · 해파리 우산을 유리처럼 — 안으로 소용돌이 · 구름이 비쳐야」. 메시는 blender_glass_split.py · blender_storm_jelly.py.
+GLASS = {
+    "LouCarcolh": ("SM_LouCarcolhShell", dict(GlassTint=(0.55, 0.95, 0.9), TexMix=0.35, OpacityCenter=0.12, OpacityRim=0.75, GlassRoughness=0.06, RimGlow=0.25)),
+    "StormJelly": ("SM_StormJellyBell", dict(GlassTint=(0.8, 0.88, 1.0), TexMix=0.15, OpacityCenter=0.08, OpacityRim=0.6, GlassRoughness=0.05, RimGlow=0.35)),
+}
+GLASS_MASTER = f"{ROOT}/Shared/M_GrimGlass"
+
+# Fres = 프레넬 노드(지수 1 · 정면 0 → 시선각 1). 정면은 거의 비치고 가장자리만 진하게 · 살짝 빛나게
+GLASS_CODE = """
+float f = pow(saturate(Fres), 3.0);
+float3 c = lerp(Tint, Tex * Tint * 1.6, TexMix);
+Opacity = lerp(OpC, OpR, f);
+Emis = Tint * RimGlow * f;
+return c;
+"""
+
+
+def make_glass():
+    """유리 겉껍질 — 반투명 · 표면 포워드 셰이딩(반사 하이라이트), 가운데는 거의 비치고 시선각(프레넬)으로 진해진다."""
+    if eal.does_asset_exist(GLASS_MASTER):
+        m = eal.load_asset(GLASS_MASTER)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = tools.create_asset("M_GrimGlass", f"{ROOT}/Shared", unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    tex = _tex(m, "BaseColor", -1000, 0, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    fres = _expr(m, unreal.MaterialExpressionFresnel, -1000, 300)
+    fres.set_editor_property("exponent", 1.0)
+    fres.set_editor_property("base_reflect_fraction", 0.0)
+    g = _custom(m, GLASS_CODE, ["Tex", "Fres", "Tint", "TexMix", "OpC", "OpR", "RimGlow"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -400, 0, "GrimGlass")
+    outs = []
+    for nm in ("Opacity", "Emis"):
+        o = unreal.CustomOutput()
+        o.set_editor_property("output_name", nm)
+        o.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1 if nm == "Opacity" else unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        outs.append(o)
+    g.set_editor_property("additional_outputs", outs)
+    _connect(tex, "RGB", g, "Tex")
+    _connect(fres, "", g, "Fres")
+    _connect(_vector(m, "GlassTint", (0.7, 0.9, 1.0), -1000, 400), "RGB", g, "Tint")
+    _connect(_scalar(m, "TexMix", 0.3, -1000, 480), "", g, "TexMix")
+    _connect(_scalar(m, "OpacityCenter", 0.1, -1000, 540), "", g, "OpC")
+    _connect(_scalar(m, "OpacityRim", 0.7, -1000, 600), "", g, "OpR")
+    _connect(_scalar(m, "RimGlow", 0.2, -1000, 660), "", g, "RimGlow")
+    mel.connect_material_property(g, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(g, "Opacity", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(g, "Emis", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(_scalar(m, "GlassRoughness", 0.06, -400, 300), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(_scalar(m, "GlassSpecular", 0.9, -400, 360), "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    return m
+
+
+def _set_values(mi, values):
+    for k, v in values.items():
+        if isinstance(v, tuple):
+            mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(v[0], v[1], v[2], 1.0))
+        else:
+            mel.set_material_instance_scalar_parameter_value(mi, k, float(v))
+
+
+def apply_glass(only):
+    master = make_glass()
+    for sp, (mesh_name, values) in GLASS.items():
+        if only and sp not in only:
+            continue
+        mesh_path = f"{ROOT}/{sp}/{mesh_name}/StaticMeshes/{mesh_name}"
+        tex_path = f"{ROOT}/{sp}/SM_{sp}/Textures/T_{sp}_BC"
+        if not eal.does_asset_exist(mesh_path) or not eal.does_asset_exist(tex_path):
+            log(f"{sp}: 유리 메시 · 텍스처 없음 {mesh_path} — 건너뜀")
+            continue
+        mi_path = f"{ROOT}/{sp}/MI_{sp}_Glass"
+        mi = eal.load_asset(mi_path) if eal.does_asset_exist(mi_path) else tools.create_asset(f"MI_{sp}_Glass", f"{ROOT}/{sp}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, master)
+        mel.set_material_instance_texture_parameter_value(mi, "BaseColor", eal.load_asset(tex_path))
+        _set_values(mi, values)
+        eal.save_loaded_asset(mi, False)
+        mesh = eal.load_asset(mesh_path)
+        mesh.set_material(0, mi)
+        eal.save_loaded_asset(mesh, False)
+        log(f"{sp}: 유리 {mesh_path} ← {mi_path}")
+
+
+def apply_slots(sp, mesh, master):
+    """둘째 재질 슬롯 — 슬롯 이름에 부위가 든 것을 찾아 MI_<종>_<부위>(자기 텍스처)."""
+    for part, values in SLOTS.get(sp, {}).items():
+        idx = next((i for i, sm in enumerate(mesh.static_materials) if part.lower() in str(sm.material_slot_name).lower()), None)
+        if idx is None:
+            log(f"{sp}: 슬롯 「{part}」 없음 — 건너뜀")
+            continue
+        base = f"{ROOT}/{sp}/SM_{sp}/Textures"
+        tex = {}
+        for path in eal.list_assets(base, recursive=False):
+            a = eal.load_asset(path)
+            n = a.get_name().lower() if a else ""
+            if isinstance(a, unreal.Texture2D) and f"_{part.lower()}_" in n:
+                tex["BC" if n.endswith("_bc") else "N" if n.endswith("_n") else "RM" if n.endswith("_rm") else "?"] = a
+        if not all(k in tex for k in ("BC", "N", "RM")):
+            log(f"{sp}: 「{part}」 텍스처 모자람 {list(tex)} — 건너뜀")
+            continue
+        tex["N"].set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+        tex["N"].set_editor_property("srgb", False)
+        tex["RM"].set_editor_property("srgb", False)
+        for t in tex.values():
+            eal.save_loaded_asset(t, False)
+        mi_path = f"{ROOT}/{sp}/MI_{sp}_{part}"
+        mi = eal.load_asset(mi_path) if eal.does_asset_exist(mi_path) else tools.create_asset(f"MI_{sp}_{part}", f"{ROOT}/{sp}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, master)
+        mel.set_material_instance_texture_parameter_value(mi, "BaseColor", tex["BC"])
+        mel.set_material_instance_texture_parameter_value(mi, "Normal", tex["N"])
+        mel.set_material_instance_texture_parameter_value(mi, "RM", tex["RM"])
+        _set_values(mi, values)
+        eal.save_loaded_asset(mi, False)
+        old = mesh.get_material(idx)
+        mesh.set_material(idx, mi)
+        if old and old.get_path_name().split(".")[0].startswith(f"{ROOT}/{sp}/SM_{sp}/Materials/"):
+            eal.delete_asset(old.get_path_name().split(".")[0])
+        log(f"{sp}: 슬롯 {idx} 「{part}」 ← {mi_path}")
+
+
 def species_textures(sp):
     base = f"{ROOT}/{sp}/SM_{sp}"
     found = {}
@@ -406,6 +574,8 @@ def species_textures(sp):
         if not isinstance(a, unreal.Texture2D):
             continue
         n = a.get_name().lower()
+        if any(f"_{part.lower()}_" in n for part in SLOTS.get(sp, {})):   # 둘째 슬롯 부위 텍스처(T_Raiju_Tail_BC)는 몸 것이 아니다
+            continue
         key = "BC" if n.endswith("basecolor") or n.endswith("_bc") else "N" if n.endswith("normal") or n.endswith("_n") else "RM" if n.endswith("_rm") else None
         if not key:
             continue
@@ -441,12 +611,14 @@ def main():
         eal.save_loaded_asset(mi, False)
         old = mesh.get_material(0)
         mesh.set_material(0, mi)
+        apply_slots(sp, mesh, master)
         eal.save_loaded_asset(mesh, False)
         if old and old.get_path_name().split(".")[0].startswith(f"{ROOT}/{sp}/SM_{sp}/Materials/"):
             eal.delete_asset(old.get_path_name().split(".")[0])
         box = mesh.get_bounding_box()
         log(f"{sp}: MI {mi.get_path_name()} · 경계 {box.min} ~ {box.max}")
     apply_ribbons(only)
+    apply_glass(only)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 
 

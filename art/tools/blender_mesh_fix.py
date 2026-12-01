@@ -15,6 +15,12 @@
   라이쥬 꼬리가 Tripo 에서 몸길이의 절반으로 줄었다(시트는 몸길이 이상) → 길이 · 높이를 늘리고 굵기는 조금만.
 - --squeeze-x "zmax,blend,xkeep,xblend,k": 높이 zmax 아래(위로 blend m 동안 풀림), |x| > xkeep 인 곳(xblend m 동안 부드럽게)의 옆 퍼짐을 k 배로 —
   천둥새 아래 깃이 다리 둘레 치마처럼 좌우로 퍼졌다 → 몸 뒤 폭풍 구름 꼬리처럼 모이게(다리는 |x| < xkeep 이라 그대로).
+- --hump "y0,y1,y2,y3,zlo,zhi,kz,kx": 앞뒤 사다리꼴(y0 → y1 오르고 y2 → y3 내림) × 높이 zlo → zhi 무게로 땅 기준 높이 kz 배 · 옆 kx 배 —
+  아팡크가 길고 낮은 도마뱀 실루엣 → 콘셉트의 어깨가 솟은 육중한 짐승(메인 12-02 「어깨 · 가슴 1.4 배 넘게」). 발은 zlo 아래라 그대로, 머리는 y0 앞이라 낮게 남는다.
+- --legs "y0,y1,zmax,blend,k": y0 ~ y1 의 높이 zmax 아래 다리를 좌우 다리 가운데 축에서 k 배 굵게(아팡크 앞다리).
+- --tail-shorten "ystart,k": y > ystart 를 k 배로 당김(아팡크 꼬리 2.25 m → 1.2 m 남짓).
+- --rotate-x "yp,zp,y0,y1,deg,zmax,zbl": 뒤쪽(y0 → y1 동안 0 → deg 도) · 높이 zmax 아래 정점을 (yp, zp) 둘레로 들어 올림 —
+  천둥새 꼬리깃이 땅까지 처져 정면에서 다리 둘레 치마로 보였다 → 뒤로 흐르는 폭풍 구름 꼬리처럼. 날개(zmax 위)는 그대로.
 - 결과는 같은 이름 GLB 에 덮어쓰고(텍스처 그대로), .blend 도 다시 저장한다.
 """
 import os
@@ -40,6 +46,10 @@ GROW = opt("--grow", None, str)
 SOFT = opt("--soften", None, str)
 STRETCH = opt("--stretch", None, str)
 SQUEEZE = opt("--squeeze-x", None, str)
+HUMP = opt("--hump", None, str)
+LEGS = opt("--legs", None, str)
+TAILK = opt("--tail-shorten", None, str)
+ROTX = opt("--rotate-x", None, str)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -150,6 +160,65 @@ if SQUEEZE:
             v.co.x = (1 if v.co.x > 0 else -1) * (xkeep + (ax - xkeep) * (1 - (1 - k) * w))
             n += 1
     print(f"[fix] 옆 모음: 정점 {n} · 높이 {zmax} m 아래 · |x| > {xkeep} m 를 {k} 배")
+
+if HUMP:
+    # 어깨 · 가슴 솟음: 앞뒤(y) 사다리꼴 무게 × 높이(z) 부드러운 무게로, 땅(z = 0) 기준 높이 kz 배 · 옆 kx 배 — 발은 그대로
+    y0, y1, y2, y3, zlo, zhi, kz, kx = (float(v) for v in HUMP.split(","))
+    n = 0
+    for v in bm.verts:
+        y = v.co.y
+        wy = smooth01((y - y0) / max(y1 - y0, 1e-6)) * (1 - smooth01((y - y2) / max(y3 - y2, 1e-6)))
+        w = wy * smooth01((v.co.z - zlo) / max(zhi - zlo, 1e-6))
+        if w > 0:
+            v.co.z *= 1 + (kz - 1) * w
+            v.co.x *= 1 + (kx - 1) * w
+            n += 1
+    print(f"[fix] 솟음: 정점 {n} · 높이 {kz} 배 · 옆 {kx} 배(y {y1} ~ {y2})")
+
+if LEGS:
+    # 다리 굵게: y0 ~ y1(0.2 m 동안 부드럽게) · 높이 zmax 아래(blend 동안 풀림)를 좌우 다리마다 그 다리 가운데 축에서 k 배(앞뒤 · 옆)
+    y0, y1, zmax, bl, k = (float(v) for v in LEGS.split(","))
+    for sgn in (1, -1):
+        foot = [v for v in bm.verts if y0 <= v.co.y <= y1 and v.co.z < zmax * 0.4 and v.co.x * sgn > 0]
+        if not foot:
+            continue
+        cx = sum(v.co.x for v in foot) / len(foot)
+        cy = sum(v.co.y for v in foot) / len(foot)
+        n = 0
+        for v in bm.verts:
+            if v.co.x * sgn <= 0:
+                continue
+            w = smooth01((v.co.y - y0 + 0.2) / 0.2) * smooth01((y1 + 0.2 - v.co.y) / 0.2) * smooth01((zmax - v.co.z) / bl)
+            if w > 0:
+                v.co.x = cx + (v.co.x - cx) * (1 + (k - 1) * w)
+                v.co.y = cy + (v.co.y - cy) * (1 + (k - 1) * w)
+                n += 1
+        print(f"[fix] 다리 굵게({'왼' if sgn > 0 else '오른'}): 가운데 ({cx:.2f}, {cy:.2f}) · 정점 {n} · {k} 배")
+
+if TAILK:
+    # 꼬리 줄이기: y > ystart 를 ystart 쪽으로 k 배(꼬리는 +Y — 블렌더 glTF 에서 머리는 -Y)
+    ys, k = (float(v) for v in TAILK.split(","))
+    n = 0
+    for v in bm.verts:
+        if v.co.y > ys:
+            v.co.y = ys + (v.co.y - ys) * k
+            n += 1
+    print(f"[fix] 꼬리 줄임: 정점 {n} · y > {ys} 를 {k} 배")
+
+if ROTX:
+    # 뒤쪽 아래 깃을 X 축으로 들어 올림: 중심 (yp, zp), y0 → y1 동안 0 → deg 도, 높이 zmax 위(zbl 동안)는 그대로 — 날개는 안 움직인다
+    import math
+    yp, zp, y0, y1, deg, zmax, zbl = (float(v) for v in ROTX.split(","))
+    n = 0
+    for v in bm.verts:
+        w = smooth01((v.co.y - y0) / max(y1 - y0, 1e-6)) * smooth01((zmax - v.co.z) / zbl)
+        if w > 0:
+            th = math.radians(deg) * w
+            dy, dz = v.co.y - yp, v.co.z - zp
+            v.co.y = yp + dy * math.cos(th) - dz * math.sin(th)
+            v.co.z = zp + dy * math.sin(th) + dz * math.cos(th)
+            n += 1
+    print(f"[fix] 뒤 깃 들어 올림: 정점 {n} · 끝에서 {deg}°")
 
 if SOFT:
     x0, x1, y0, y1, z0, z1, it, inf = (float(v) for v in SOFT.split(","))
