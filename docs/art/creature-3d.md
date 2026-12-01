@@ -610,6 +610,7 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 
 ### 게임 안 리깅 몸 {#rig-body}
 
+- **땅 속도 = 게임 이동 속도(2026-12-02)**: 검은 개 · 재칼로프는 걷기 · 달리기 애님을 게임 이동 속도에 맞게 새로 만들어 재생 배율 1 로 돈다(걸음 길이를 늘이지 않음) — [땅 속도](./rigging-guide#speeds) · [「후」 검사](./rigging-guide#after).
 - **종 정의 칸**: `UGrimCreatureSpecies::RigBody`(`FGrimCreatureRigBody` — 스켈레탈 메시 · 걷기 애님 · 멈춤 애님(없으면 걷기 첫 프레임) · `WalkAnimSpeed` · 재생 속도 하한 · 상한 · 멈춤 속도 · 자리 · 돌림 · 배율). 있으면 `BodyParts` 대신 이 몸 하나 — `BodyParts` 의 정적 메시는 그리지 않는 프로세스 대비로 남는다. 설계는 [마법 생물 — 진짜 메시 몸](../systems/creatures#mesh-body).
 - **걷기 = 이동 속도**: 애님 블루프린트 없이 단일 노드. 재생 속도 = 수평 속도 ÷ (`WalkAnimSpeed` × 개체 크기), [하한, 상한]. `WalkAnimSpeed` 는 `art/tools/blender_walk_speed.py` 로 잰 「땅에 닿은 발이 뒤로 가는 속도」 — 검은 개 걷기 **73 cm/s**, 재칼로프 Tripo 걷기 32 cm/s. 죽음 · 잠 · 묻힘은 멈춤 자세(걸음 중간에 굳지 않게 첫 프레임).
 - **성능(Q307 제안대로)**: 리토폴로지 2만 면(Tripo) · 2.5만 면(블렌더 줄임) + 자동 LOD 3 단(정점 검은 개 25,174 → 8,206 → 4,516 → 2,429). 안 그려지면 뼈 계산 안 함(`OnlyTickPoseWhenRendered`) · 멀면 듬성듬성(URO) · 경계는 가져온 경계 고정(`bComponentUseFixedSkelBounds`).
@@ -994,6 +995,8 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 <a :href="withBase('/art/creatures-3d/storm-jelly-3d.jpg')" target="_blank"><img src="/art/creatures-3d/storm-jelly-3d.jpg" alt="폭풍 해파리 — 콘셉트 · 시트 · 블렌더 · UE 낮 · 밤"></a>
 
 ## 리깅 · 애니메이션 길 {#rigging}
+
+> **리깅 정본(2026-12-02)**: 관절 자리 · 가중치 · 꺾임 · 발 고정 · 자동 검사 기준값은 [리깅 품질 기준](./rigging-guide)이 정본이다. 새 종은 [새 종에 쓰는 법](./rigging-guide#new-species), 두 발 새 · 페리톤 · 날개 세트는 [두 발 새 공용 뼈대](./rigging-guide#bird-rig)를 따른다. 아래 조사는 그 전 기록이다.
 
 조사(2026-11-30):
 
