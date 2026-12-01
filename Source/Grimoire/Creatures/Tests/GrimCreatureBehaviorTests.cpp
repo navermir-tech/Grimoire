@@ -32,6 +32,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
 #include "GameFramework/WorldSettings.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -83,6 +84,24 @@ namespace GrimCreatureBehaviorTest // 유니티 빌드 이름 충돌 방지
 			}
 			const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, Seed, UGrimCreatureSettings::Get()->Roll);
 			return AGrimCreature::SpawnCreature(World, Species, Instance, Foot, 0.f);
+		}
+
+		/**
+		 * 대상 생물의 AI 를 떼어 제자리에 둔다 — 비명 · 노래 · 방범이 「누구를」 노리는지만 볼 때.
+		 * AI 가 살아 있으면 배회(무작위 목표)로 몇 초 안에 반경 밖으로 나가 시험이 가끔 흔들린다(통합 검증 1회째 Siren 「걸림 0」 —
+		 * 노래한 세이렌 자신이 배회해 개에서 멀어졌다).
+		 */
+		static void Freeze(AGrimCreature* Creature)
+		{
+			if (!Creature)
+			{
+				return;
+			}
+			if (AController* Controller = Creature->GetController())
+			{
+				Controller->UnPossess();
+			}
+			Creature->GetCharacterMovement()->StopMovementImmediately();
 		}
 
 		void Advance(float Seconds, float Step = 0.05f)
@@ -363,6 +382,8 @@ bool FGrimCreatureBehaviorMandrakeTest::RunTest(const FString& Parameters)
 	AGrimCreature* Mandrake = TestWorld.Spawn(TEXT("Mandrake"), 101, FVector(0.f, 0.f, 0.f));
 	AGrimCreature* Near = TestWorld.Spawn(TEXT("Jackalope"), 102, FVector(250.f, 0.f, 0.f));
 	AGrimCreature* Far = TestWorld.Spawn(TEXT("Jackalope"), 103, FVector(900.f, 0.f, 0.f));
+	FBehaviorWorld::Freeze(Near);
+	FBehaviorWorld::Freeze(Far);
 	if (!TestNotNull(TEXT("맨드레이크"), Mandrake) || !TestNotNull(TEXT("가까운 재칼로프"), Near) || !TestNotNull(TEXT("먼 재칼로프"), Far))
 	{
 		return false;
@@ -451,6 +472,11 @@ bool FGrimCreatureBehaviorSirenTest::RunTest(const FString& Parameters)
 	AGrimCreature* Siren = TestWorld.Spawn(TEXT("Siren"), 201, FVector(0.f, 0.f, 0.f));
 	AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 202, FVector(500.f, 0.f, 0.f));
 	AGrimCreature* Hare = TestWorld.Spawn(TEXT("Jackalope"), 203, FVector(-400.f, 0.f, 0.f));
+	// 세이렌도 — 야생 세이렌 AI 가 뜨는 높이를 기다리는 3초 동안 배회해 검은 개에서 10 m 넘게 벗어나면 노래가 아무도 못 잡는다.
+	// 뜨는 높이(액터 틱) · 노래(StartSong 직접)는 AI 없이 돈다.
+	FBehaviorWorld::Freeze(Siren);
+	FBehaviorWorld::Freeze(Dog);
+	FBehaviorWorld::Freeze(Hare);
 	if (!TestNotNull(TEXT("세이렌"), Siren) || !TestNotNull(TEXT("검은 개"), Dog) || !TestNotNull(TEXT("재칼로프"), Hare))
 	{
 		return false;
@@ -469,7 +495,8 @@ bool FGrimCreatureBehaviorSirenTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("쿨다운 — 두 번 못 부름"), Siren->StartSong(true));
 	TestWorld.Advance(Species->Song.SingSeconds + 0.2f);
 	TestFalse(TEXT("노래 끝"), Siren->IsSingingServer());
-	TestEqual(TEXT("적대 생물 하나 붙잡힘"), Siren->GetLastSoundHits(), 1);
+	TestEqual(FString::Printf(TEXT("적대 생물 하나 붙잡힘(세이렌 – 검은 개 %.0f cm, 노래 반경 %.0f cm)"),
+		static_cast<float>(FVector::Dist(Siren->GetActorLocation(), Dog->GetActorLocation())), Species->Song.Radius), Siren->GetLastSoundHits(), 1);
 	TestTrue(TEXT("검은 개 붙잡힘"), Dog->IsStunnedServer());
 	TestFalse(TEXT("재칼로프는 침입자가 아니다"), Hare->IsStunnedServer());
 
@@ -563,11 +590,13 @@ bool FGrimCreatureBehaviorGuardTest::RunTest(const FString& Parameters)
 	Siren->GetTaming()->SetCommand(EGrimTamedCommand::Wait);
 	TestTrue(TEXT("길들임"), Siren->GetInstance().IsTamed());
 	AGrimCreature* Hare = TestWorld.Spawn(TEXT("Jackalope"), 402, FVector(600.f, 300.f, 0.f));
+	FBehaviorWorld::Freeze(Hare);
 	TestWorld.Advance(1.f);
 	TestFalse(TEXT("겁 많은 생물만 있으면 노래하지 않는다"), Siren->IsSingingServer());
 	const int32 CryBefore = Siren->GetCryCount();
 
 	AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 403, FVector(800.f, 0.f, 0.f));
+	FBehaviorWorld::Freeze(Dog);
 	if (!TestNotNull(TEXT("검은 개"), Dog) || !TestNotNull(TEXT("재칼로프"), Hare))
 	{
 		return false;
@@ -613,6 +642,7 @@ bool FGrimCreatureBehaviorGuardBaseTest::RunTest(const FString& Parameters)
 		TestWorld.Advance(0.5f);
 		const int32 CryBefore = Siren->GetCryCount();
 		AGrimCreature* Dog = TestWorld.Spawn(TEXT("BlackDog"), 602, FVector(DogAt, 0.f, 0.f));
+		FBehaviorWorld::Freeze(Dog);
 		bool bReacted = false;
 		for (int32 i = 0; i < 20 && !bReacted; ++i)
 		{
