@@ -16,14 +16,16 @@ $Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4"
 function Run([string]$Name, [string[]]$Cmds, [int]$Seconds) {
 	$Log = Join-Path $OutDir "$Name.log"
 	Remove-Item $Log -ErrorAction SilentlyContinue
-	$P = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", $Map, "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ",")`"") + $Common)
+	$P = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?SaveSlot=GemewMeetCheck", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ",")`"") + $Common)
 	$Deadline = (Get-Date).AddSeconds($Seconds + 180)
 	while (-not $P.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
 	if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force }
 	return (Get-Content -Encoding UTF8 -Raw $Log)
 }
 
-$Cmds1 = @("Grim.At 6 Grim.Save.Delete")
+# 시험 슬롯을 비우고 시작(다시 돌려도 처음 만남부터)
+Remove-Item -Recurse -Force (Join-Path $Root "Saved\SaveGames\Grimoire\GemewMeetCheck") -ErrorAction SilentlyContinue
+$Cmds1 = @()
 $T = 8.0
 for ($i = 0; $i -lt 20; $i++) { $Cmds1 += ("Grim.At {0:F1} Grim.Quest.Run Skip Tutorial" -f $T); $T += 0.6 }
 $Cmds1 += ("Grim.At {0:F1} Grim.Gemew.Dump" -f ($T + 1))

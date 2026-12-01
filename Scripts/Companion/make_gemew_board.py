@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SHOTS = os.path.join(ROOT, "Saved", "GemewCompanionShots")
 OUT = os.path.join(ROOT, "docs", "public", "qa")
-CONCEPT = os.path.join(ROOT, "docs", "public", "art", "mascot", "mascot-c-cut.jpg")
+CONCEPTS = [os.path.join(ROOT, "docs", "public", "art", "mascot", n) for n in ("mc_face.jpg", "mc_sheet3d_soft.jpg")]  # 확정 콘셉트 — 얼굴 · 표정 시트(여덟 감정) · 4면 시트
 # 장면 → (보드에 쓸 프레임 번호, 이름)
 SCENES = [
     ("follow", 7, "따라오기"),
@@ -108,18 +108,26 @@ def board():
             fs = frames(tag, scene)
             if len(fs) < 3:
                 continue
+            if scene == "gift":
+                fs = fs[::2]  # 11 초를 0.8 초 간격으로
             ims = []
             for p in fs:
                 im = Image.open(p).convert("RGB")
-                im.thumbnail((480, 270))
-                ims.append(im.convert("P", palette=Image.ADAPTIVE, colors=96))
-            step = 400 if scene == "gift" else 200
+                im.thumbnail((400, 225))
+                ims.append(im.convert("P", palette=Image.ADAPTIVE, colors=64))
+            step = 500 if scene == "gift" else 200
             ims[0].save(os.path.join(OUT, f"gemew-{scene}-{tag}.gif"), save_all=True, append_images=ims[1:], duration=step, loop=0, optimize=True)
     # 보드: 왼쪽 콘셉트, 오른쪽 낮 · 밤 두 줄 × 장면
     cw, ch = 320, 180
     label_h = 26
-    concept = Image.open(CONCEPT).convert("RGB")
-    concept.thumbnail((360, 2 * (ch + label_h) + 40))
+    parts = [Image.open(p).convert("RGB") for p in CONCEPTS if os.path.exists(p)]
+    for im in parts:
+        im.thumbnail((420, 2 * (ch + label_h)))
+    concept = Image.new("RGB", (max(im.width for im in parts), sum(im.height for im in parts) + 4 * (len(parts) - 1)), (24, 22, 30))
+    y = 0
+    for im in parts:
+        concept.paste(im, (0, y))
+        y += im.height + 4
     width = concept.width + 20 + len(SCENES) * (cw + 6)
     height = max(concept.height, 2 * (ch + label_h)) + 50
     canvas = Image.new("RGB", (width, height), (24, 22, 30))

@@ -482,6 +482,18 @@ namespace GrimCompanionDebugLocal
 		});
 	}));
 
+	FAutoConsoleCommand GHide(TEXT("Grim.Gemew.Hide"), TEXT("이 기기에서 젬냥을 숨김 <1|0> — 같은 카메라에서 젬냥만 빼고 비용을 견줄 때(판단 · 복제는 그대로)"), FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		const bool bHide = !Args.IsValidIndex(0) || FCString::Atoi(*Args[0]) != 0;
+		ForGameWorlds([bHide](UWorld* World)
+		{
+			for (TActorIterator<AGrimGemew> It(World); It; ++It)
+			{
+				It->SetActorHiddenInGame(bHide);
+			}
+		});
+	}));
+
 	FAutoConsoleCommand GCam(TEXT("Grim.Gemew.Cam"), TEXT("내 젬냥 기준 카메라 <Front|Side|Back|Q34|Top|Off> [거리] [높이] [FOV] [Track 0|1]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
 	FAutoConsoleCommand GGoTo(TEXT("Grim.Gemew.GoTo"), TEXT("서버: 첫 플레이어를 가장 가까운 <Water|Campfire|Harvest|Bed> 곁에 [거리]"), FConsoleCommandWithArgsDelegate::CreateStatic(&GoTo));
 	FAutoConsoleCommand GLedge(TEXT("Grim.Gemew.Ledge"), TEXT("서버: 첫 플레이어 앞에 블록을 놓고 그 위로 <높이cm=200> [앞cm=300]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Ledge));

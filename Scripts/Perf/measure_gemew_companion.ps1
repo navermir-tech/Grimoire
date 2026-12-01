@@ -3,6 +3,7 @@
 #   base            젬냥 없음(빈 바닥 · 플레이어만)
 #   companion-near  만난 뒤 — 주인 곁에 선 젬냥을 3 m 에서(LOD0 · 애님 인스턴스 · 판단 타이머 · 둘레 훑기)
 #   companion-play  같은 젬냥을 플레이 카메라 거리(뒤 8.7 m · 1.8 m 위)에서
+#   near-hidden · play-hidden  같은 카메라에서 젬냥만 숨김(Grim.Gemew.Hide — 판단 · 복제는 그대로) — 이것과의 차이가 젬냥 렌더 · 애님 몫
 #   powershell -File Scripts\Perf\measure_gemew_companion.ps1 -Label gemew-companion
 param(
 	[string]$Label = "gemew-companion-" + (Get-Date -Format "yyyyMMdd-HHmm"),
@@ -27,7 +28,7 @@ if ($Others) { Write-Output "[경고] 다른 언리얼 프로세스 $($Others.Co
 $Log = Join-Path $OutDir "render.log"
 Remove-Item $Log, (Join-Path $OutDir "csv-*.csv") -ErrorAction SilentlyContinue
 $Cmds = @("t.MaxFPS 0", "r.VSync 0", "r.GPUCsvStatsEnabled 1", "GrimSuperCheat 1", "Grim.At 4 Grim.Cam -300 0 60 -8 0 60")
-$Cases = @("base", "companion-near", "companion-play")
+$Cases = @("base", "companion-near", "near-hidden", "companion-play", "play-hidden")
 $T = 25
 function Sample([string]$Name) {
 	$S = $script:T + $Settle
@@ -41,8 +42,14 @@ $Cmds += "Grim.At $T Grim.Gemew.Meet Follow"
 $T += 6
 $Cmds += "Grim.At $T Grim.Gemew.Cam Q34 300 60 60"
 Sample "companion-near"
+$Cmds += "Grim.At $T Grim.Gemew.Hide 1"
+Sample "near-hidden"
+$Cmds += "Grim.At $T Grim.Gemew.Hide 0"
 $Cmds += "Grim.At $T Grim.Gemew.Cam Back 870 180 70"
 Sample "companion-play"
+$Cmds += "Grim.At $T Grim.Gemew.Hide 1"
+Sample "play-hidden"
+$Cmds += "Grim.At $T Grim.Gemew.Hide 0"
 $Cmds += "Grim.At $T Grim.Gemew.Dump"
 $Cmds += "Grim.At $($T + 0.5) Grim.Perf.Sample done 0.5"
 $StartTime = Get-Date

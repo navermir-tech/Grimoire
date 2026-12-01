@@ -167,12 +167,28 @@
 | `Grim.Gemew.Act <Wait\|Follow\|Pet\|Interact\|Feed <아이템>\|Name <이름>>` | 로컬 플레이어 요청(클라이언트에서도 같은 RPC 길). `Interact` = F 와 같은 길(가장 가까운 F 대상 → `Server_Interact`) |
 | `Grim.Gemew.Gift` · `Grim.Gemew.Say <갈래>` · `Grim.Gemew.Mood <사건>` · `Grim.Gemew.Emote <몸짓>` · `Grim.Gemew.Wet` · `Grim.Gemew.Teleport` | 서버 시험(뒤에 `[All\|Host\|Client]`) |
 | `Grim.Gemew.MovePlayer <Host\|Client> <HostGemew\|ClientGemew> [거리]` | 서버: 플레이어를 어느 젬냥 앞에(2인 점검 — 남이 쓰다듬기) |
+| `Grim.Gemew.Cam <Front\|Side\|Back\|Q34\|Top\|Off> [거리] [높이] [FOV] [Track]` · `Grim.Gemew.GoTo <Water\|Campfire\|Harvest\|Bed>` · `Grim.Gemew.Ledge <높이>` · `Grim.Gemew.Fire` | 촬영 · 시험: 젬냥 기준 카메라(Track 1 = 따라감), 플레이어를 연못 · 모닥불 · 채집점 · 침대 곁에, 턱 블록, 불붙은 모닥불 |
+| `Grim.Gemew.Cinematic <1\|0>` · `Grim.Gemew.Hide <1\|0>` | 시네마틱 모드(컷신 자리 — 말 막기 시험) · 이 기기에서 젬냥 숨김(비용 견줌) |
 | `Grim.Gemew.Dump` | 서버 = 상태 · 날기 · 이동 판단 · 기분 · 유대 · 문 것 · 선물 수 · 알린 수, 클라이언트 = 복제된 값 · 지금 몸 동작, 이 기기 자막 수 |
 | `Grim.Gemew.Reload` | 표 다시 읽기 + 검사 |
 
 - 자동화: `Grimoire.Companion.Math.Follow` · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 24 경로).
-- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스).
-- 그림: `Scripts/Companion/shoot_gemew_companion.ps1`(낮 · 밤 같은 자리).
+- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 17 항목.
+- 첫 만남 · 이름 · 컷신 중 말 막기 · 세이브 왕복: `Scripts/Companion/check_gemew_meet.ps1`(헤드리스 L_Tower 두 번, 슬롯 `?SaveSlot=GemewMeetCheck` — 무인 실행은 슬롯이 없으면 세이브가 꺼진다).
+- 그림: `Scripts/Companion/shoot_gemew_companion.ps1 [-Night]`(L_OpenBeta 서쪽 해안 초원 · 연못, 낮 · 밤 같은 자리) → `Scripts/Companion/make_gemew_board.py --board`(장면 JPG · GIF · 콘셉트 나란히 보드 `docs/public/qa/gemew-companion-board.jpg`).
+- 비용: `Scripts/Perf/measure_gemew_companion.ps1`(아래 「성능」).
+
+## 성능
+
+`L_GemewPerf` 리슨 서버, 같은 카메라에서 젬냥만 숨겨(`Grim.Gemew.Hide`) 견줌 — 12-02, RX 9070 · 1080p, 다른 언리얼 0([측정 기록](../qa/perf)).
+
+| 경우 | 프레임 ms | GPU ms | 게임 ms | 드로 콜 |
+|---|---|---|---|---|
+| 3 m(동행 거리 — LOD0) 젬냥 · 숨김 | 4.63 · 4.54 | 3.57 · 3.56 | 2.52 · 2.01 | 127 · 118 |
+| 8.7 m(플레이 카메라) 젬냥 · 숨김 | 4.97 · 4.92 | 3.90 · 3.83 | 2.02 · 2.50 | 157 · 149 |
+
+- 한 마리: 프레임 +0.05 ~ 0.09 ms · GPU ≤ +0.07 ms · 드로 콜 +8 ~ 9. 게임 스레드는 가까이서 +0.5 ms(LOD0 동작 평가 · 섞기 층 최대 여섯) — 플레이 거리에서는 잡음(±0.5) 안. 서버 판단은 0.25 초 타이머 · 훑기 1 초(생물 ≤ 40 · 채집 셀 · 반응 소품 거리 비교).
+- 그리지 않으면 뼈 계산을 안 하고(`OnlyTickPoseWhenRendered`) 멀면 듬성듬성(URO). 4명이면 넷 — 거점에 모일 때는 LOD 거리를 당겨 본다.
 
 ## 함정
 

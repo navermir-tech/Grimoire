@@ -92,6 +92,9 @@
 | `Grim.Gemew.Say <갈래>` · `Grim.Gemew.Mood <사건>` · `Grim.Gemew.Emote <Greet\|Startle\|Alert\|Sulk\|Shake\|Purr>` · `Grim.Gemew.Wet` | (서버) 대사 한 줄(쉬는 시간 무시) · 기분 사건 · 몸짓 · 물 자극 |
 | `Grim.Gemew.Teleport` · `Grim.Gemew.MovePlayer <Host\|Client> <HostGemew\|ClientGemew> [거리]` | (서버) 젬냥을 주인 곁으로 · 플레이어를 어느 젬냥 앞에 |
 | `Grim.Gemew.Dump` · `Grim.Gemew.Reload` | 젬냥 상태 · 자막 수 · 표 다시 읽기 |
+| `Grim.Gemew.Cam <Front\|Side\|Back\|Q34\|Top\|Off> [거리] [높이] [FOV] [Track 0\|1]` | (로컬) 내 젬냥 기준 고정 카메라 — Track 1 이면 따라감(촬영) |
+| `Grim.Gemew.GoTo <Water\|Campfire\|Harvest\|Bed> [거리]` · `Grim.Gemew.Ledge <높이cm> [앞cm]` · `Grim.Gemew.Fire [앞cm]` | (서버) 첫 플레이어를 연못 안 · 모닥불 · 채집점 · 침대 곁에 · 앞에 블록을 놓고 그 위로 · 앞에 불붙은 모닥불 |
+| `Grim.Gemew.Cinematic <1\|0>` · `Grim.Gemew.Hide <1\|0>` | (로컬) 시네마틱 모드(컷신 자리 — 젬냥이 말하지 않음) · 이 기기에서 젬냥 숨김(비용 견줌) |
 
 ## 생물 · 생태계 (서버)
 
