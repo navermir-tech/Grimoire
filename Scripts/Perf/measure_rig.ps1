@@ -1,0 +1,72 @@
+﻿# 생물 스켈레탈 몸 면 수 견줌(Q307) 렌더 측정 — docs/art/creature-3d.md 「Q307 견줌」.
+# 확인 맵 L_CreatureCheck(평평한 바닥 · 고정 해)에서 플레이어 앞에 걷는 검은 개 무리(Grim.Perf.Crowd)를 1 · 10 · 30 마리씩 세우고
+# 자리마다 measure.ps1 과 같은 방식(안정 대기 → CsvProfile + Grim.Perf.Sample)으로 잰다.
+#   A  리토폴로지 1.9만 면 + LOD 3 단(Tripo 리토폴로지 → 자동 리깅)
+#   B  고면 15만 면 나나이트 스켈레탈(블렌더 뼈 열 가중치)
+#   B0 같은 15만 면, 나나이트 끔(bDisallowNanite — 「나나이트 없이 고면 스켈레탈」 기준)
+#   C  Tripo 에서 처음부터 2.5만 면으로 뽑아 바로 리깅 + LOD 3 단
+# 결과: Saved\Perf\<Label>\render.log · csv-<경우>.csv → powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\<Label>
+#   powershell -File Scripts\Perf\measure_rig.ps1 -Label q307
+param(
+	[string]$Label = "q307-" + (Get-Date -Format "yyyyMMdd-HHmm"),
+	[int]$ResX = 1920,
+	[int]$ResY = 1080,
+	[int]$Settle = 8,
+	[int]$SampleSeconds = 8,
+	[int]$StartDelay = 30,
+	[int[]]$Counts = @(1, 10, 30)
+)
+
+$UE = "C:\Program Files\Epic Games\UE_5.8"
+$Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$Project = Join-Path $Root "Grimoire.uproject"
+$OutDir = Join-Path $Root "Saved\Perf\$Label"
+$CsvDir = Join-Path $Root "Saved\Profiling\CSV"
+New-Item -ItemType Directory -Force $OutDir | Out-Null
+$Map = "/Game/Grimoire/Maps/L_CreatureCheck"
+$C = "/Game/Grimoire/Creatures/BlackDog"
+# 이름, 메시, 애님, 나나이트 허용
+$Variants = @(
+	@("A", "$C/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk.SK_BlackDog_walk", "$C/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim.SK_BlackDog_walk_Anim", 1),
+	@("B", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high.SK_BlackDog_high", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high_Anim.SK_BlackDog_high_Anim", 1),
+	@("B0", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high.SK_BlackDog_high", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high_Anim.SK_BlackDog_high_Anim", 0),
+	@("C", "$C/Q307Tripo/SK_BlackDog_tripo25k/SkeletalMeshes/SK_BlackDog_tripo25k.SK_BlackDog_tripo25k", "$C/Q307Tripo/SK_BlackDog_tripo25k/SkeletalMeshes/SK_BlackDog_tripo25k_Anim.SK_BlackDog_tripo25k_Anim", 1)
+)
+
+$Others = Get-Process UnrealEditor, UnrealEditor-Cmd -ErrorAction SilentlyContinue
+if ($Others) { Write-Output "[경고] 다른 언리얼 프로세스 $($Others.Count)개가 돌고 있다 — 숫자가 흔들린다" }
+
+$Log = Join-Path $OutDir "render.log"
+Remove-Item $Log, (Join-Path $OutDir "csv-*.csv") -ErrorAction SilentlyContinue
+$Cmds = @("t.MaxFPS 0", "r.VSync 0", "r.GPUCsvStatsEnabled 1", "GrimSuperCheat 1", "Grim.Perf.Goto -15000 -6000 0 -8 4")
+# 예열: 경우마다 한 마리씩 세워 셰이더 · 나나이트 스트리밍을 한 번 거친다
+$T = 8
+foreach ($V in $Variants) { $Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) 3 $T $($V[3])"; $T += 4 }
+$T = [Math]::Max($T, $StartDelay)
+$Cases = @(,@("base-0", $Variants[0], 0))
+foreach ($V in $Variants) { foreach ($N in $Counts) { $Cases += ,@("$($V[0])-$N", $V, $N) } }
+foreach ($Case in $Cases) {
+	$V = $Case[1]
+	$Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) $($Case[2]) $T $($V[3])"
+	$S = $T + $Settle
+	$Cmds += "Grim.At $S CsvProfile Start"
+	$Cmds += "Grim.Perf.Sample $($Case[0]) $SampleSeconds $S"
+	$Cmds += "Grim.At $($S + $SampleSeconds + 0.5) CsvProfile Stop"
+	$T = $S + $SampleSeconds + 2
+}
+$Cmds += "Grim.At $T Grim.Perf.Sample done 0.5"
+$StartTime = Get-Date
+Write-Output "[Q307 측정] $($Cases.Count) 경우, 약 $($T + 30) 초 + 시작"
+$Game = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden -ArgumentList @("`"$Project`"", $Map, "-game", "-RenderOffscreen", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush",
+	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ",")`"")
+$Deadline = (Get-Date).AddSeconds($T + 480)
+while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) {
+	if ((Test-Path $Log) -and (Select-String -Path $Log -Pattern "GrimPerf|name=done" -SimpleMatch -Quiet)) { Start-Sleep -Seconds 3; break }
+	Start-Sleep -Seconds 2
+}
+if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
+$Csvs = @(Get-ChildItem $CsvDir -Filter *.csv -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $StartTime } | Sort-Object LastWriteTime)
+for ($i = 0; $i -lt $Cases.Count -and $i -lt $Csvs.Count; $i++) { Copy-Item $Csvs[$i].FullName (Join-Path $OutDir "csv-$($Cases[$i][0]).csv") }
+Select-String -Path $Log -Pattern "\[Crowd\]|GrimPerf\|name=" -Encoding UTF8 | ForEach-Object { $_.Line -replace "^.*?(\[Crowd\]|GrimPerf\|)", '$1' }
+Write-Output "결과 $OutDir (CSV $($Csvs.Count)/$($Cases.Count))"

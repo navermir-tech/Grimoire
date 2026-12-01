@@ -5,6 +5,8 @@
 #    정적 스위치 UseSexPuff 를 켜고(성별 부위 정점 마스크 — Q254) MI_<종>_Rig 로 이름을 바꾼다.
 #   $env:GRIM_RIG_GLB="C:\...\SK_BlackDog_walk.glb"; $env:GRIM_RIG_DEST="BlackDog/Rig"; $env:GRIM_RIG_SPECIES="BlackDog"
 #   (그다음 $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더 — LOD · 재질)
+#   견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
+#   나나이트에서 WPO 는 느린 프로그래머블 래스터로 간다)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
 import os
 
@@ -25,6 +27,8 @@ species = os.environ.get("GRIM_RIG_SPECIES", "")
 # 두 번 돌린다: ① 가져오기만 ② GRIM_RIG_SKIP_IMPORT=1 로 LOD · 재질. 한 번에 하면 Interchange 가 스크립트 뒤에 마무리하며
 # 자기 재질을 슬롯에 다시 넣어(지운 재질 → 빈 슬롯 → 게임에서 회색, 12-01) 고친 것이 사라졌다.
 SKIP_IMPORT = bool(os.environ.get("GRIM_RIG_SKIP_IMPORT"))
+NANITE = os.environ.get("GRIM_RIG_NANITE") == "1"
+PUFF = os.environ.get("GRIM_RIG_PUFF", "1") != "0"
 if not SKIP_IMPORT:
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", os.environ["GRIM_RIG_GLB"])
@@ -51,7 +55,13 @@ for p in paths:
 if mesh and not SKIP_IMPORT:
     log("가져옴 — LOD · 재질은 GRIM_RIG_SKIP_IMPORT=1 로 한 번 더")
     mesh = None
-if mesh:
+if mesh and NANITE:
+    ns = mesh.get_editor_property("nanite_settings")
+    ns.set_editor_property("enabled", True)
+    mesh.set_editor_property("nanite_settings", ns)
+    eal.save_loaded_asset(mesh, False)
+    log(f"나나이트 켬 — {mesh.get_editor_property('nanite_settings').get_editor_property('enabled')}")
+elif mesh:
     sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     ok = sub.regenerate_lod(mesh, LOD_COUNT, True, False)
     verts = [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]
@@ -69,7 +79,7 @@ if mesh and species:
             texs.setdefault(key, a)
     log(f"텍스처 {[(k, v.get_name()) for k, v in texs.items()]}")
     base_mi = eal.load_asset(f"{ROOT}/{species}/MI_{species}")
-    mi_path = f"{ROOT}/{species}/MI_{species}_Rig"
+    mi_path = f"{ROOT}/{species}/{os.environ.get('GRIM_RIG_MI', f'MI_{species}_Rig')}"
     # 슬롯은 건드리지 않는다 — 스켈레탈 메시 슬롯을 파이썬으로 바꾸면 메모리에선 바뀌어도 다시 열면 비어 있었다(12-01, 두 번 돌려도 같음 →
     # 게임에서 회색 기본 재질). 대신 슬롯이 가리키는 가져오기 재질(MI)을 M_GrimCreature 자식으로 바꿔 값을 넣고 MI_<종>_Rig 로 이름을 바꾼다
     # (이름 바꾸기는 참조를 따라 고친다).
@@ -86,7 +96,7 @@ if mesh and species:
         mel.set_material_instance_scalar_parameter_value(mi, name, mel.get_material_instance_scalar_parameter_value(base_mi, name))
     for name in mel.get_vector_parameter_names(base_mi):
         mel.set_material_instance_vector_parameter_value(mi, name, mel.get_material_instance_vector_parameter_value(base_mi, name))
-    mel.set_material_instance_static_switch_parameter_value(mi, "UseSexPuff", True)
+    mel.set_material_instance_static_switch_parameter_value(mi, "UseSexPuff", PUFF)
     mel.update_material_instance(mi)
     eal.save_loaded_asset(mi, False)
     old_path = mi.get_path_name().split(".")[0]
