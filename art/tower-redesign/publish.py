@@ -63,6 +63,12 @@ def main():
              2, OUT / f"board-{o['id']}.jpg")
     if have:
         grid([cell(RAW / f"ext-{o['id']}.png", o["ko"]) for o in have], 2, OUT / "board-all.jpg")
+    # 2판(A 고름): 1판 A 외관 | 2판 같은 구도 / 2판 땅 쪽 해 질 녘 | 2판 대홀
+    v2 = [RAW / f"{j}.png" for j in ("ext-a", "ext-a2", "ext-a2-land", "hall-a2")]
+    if all(p.exists() for p in v2):
+        grid([cell(v2[0], "1판 A — 외관"), cell(v2[1], "2판 A — 외관(같은 구도, 벽 닫음)"),
+              cell(v2[2], "2판 A — 땅 쪽에서 · 해 질 녘"), cell(v2[3], "2판 A — 1층 대홀(바다 + 육지 창)")],
+             2, OUT / "board-a2.jpg")
 
 
 if __name__ == "__main__":
