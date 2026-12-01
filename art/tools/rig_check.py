@@ -1,6 +1,6 @@
 """리깅 자동 검사 — 모든 몸 × 모든 동작 × 모든 프레임(docs/art/rigging-guide.md 「자동 검사 기준값」).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/rig_check.py -- <리깅.glb|.blend> <결과 폴더> [--name 이름] [--actions a,b] [--step 1] [--speed walk=73,run=530] [--shots 6]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/rig_check.py -- <리깅.glb|.blend> <결과 폴더> [--name 이름] [--actions a,b] [--step 1] [--speed walk=73,run=530] [--move-axis y|x] [--shots 6]
 
 결과: <결과 폴더>/<이름>.json(숫자 전부) · <이름>.md(표) · shots/<이름>_<동작>_f<n>_<side|front|q34>.png(접촉 시트 재료 —
 `python art/tools/rig_check_sheet.py <결과 폴더>` 가 시트로 잇고 문제 프레임에 빨간 테를 두른다).
@@ -41,6 +41,7 @@ NAME = opt("--name", os.path.splitext(os.path.basename(SRC))[0])
 ONLY = [a for a in opt("--actions", "").split(",") if a]
 STEP = int(opt("--step", "1"))
 SPEED = {kv.split("=")[0]: float(kv.split("=")[1]) for kv in opt("--speed", "").split(",") if "=" in kv}
+AX = 0 if opt("--move-axis", "y") == "x" else 1  # 디딘 발이 땅 속도로 가는 축 — 게처럼 옆으로 걷는 몸은 x(blender_crab_actions.py: 오른쪽 -X 로 걸어 발은 +X 로)
 SHOTS = int(opt("--shots", "6"))
 os.makedirs(os.path.join(OUT, "shots"), exist_ok=True)
 
@@ -416,7 +417,7 @@ for act in actions:
         for (fa, ca), (fb, cb) in zip(tr, tr[1:]):
             if on(ca) and on(cb):
                 low = np.argsort(ca[:, 2])[:max(3, len(ca) // 50)]
-                vs.append(float((cb[low, 1].mean() - ca[low, 1].mean()) / ((fb - fa) / FPS)))
+                vs.append(float((cb[low, AX].mean() - ca[low, AX].mean()) / ((fb - fa) / FPS)))
     v = speed_for(act.name)
     if v is None:
         v = float(np.median(vs)) if (loco and vs) else 0.0
@@ -435,7 +436,7 @@ for act in actions:
             while kk < len(tr) and on(tr[kk][1]):
                 fb, cb = tr[kk]
                 if cb[low, 2].min() - GROUND < CONTACT_H * H:  # 고른 정점이 아직 땅에 닿아 있을 때만(발을 굴려 떼는 동안은 미끄러짐이 아님)
-                    d = cb[low, :2].mean(0) - p0 - np.array([0.0, v * (fb - fa) / FPS])
+                    d = cb[low, :2].mean(0) - p0 - (np.array([v * (fb - fa) / FPS, 0.0]) if AX == 0 else np.array([0.0, v * (fb - fa) / FPS]))
                     worst = max(worst, float(np.linalg.norm(d)))
                 kk += 1
             fe = tr[kk - 1][0]

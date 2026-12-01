@@ -122,7 +122,8 @@ heads = {b.name: np.array(arm.matrix_world @ b.head_local) for b in arm.data.bon
 for L in prof["legs"].values():
     c = L["chain"]
     pc = [col[n] for n in c[L["foot"]:] if n in col]
-    zb, za = heads[c[L["toe"]]][2], heads[c[L["foot"]]][2]
+    toe_p = heads[c[L["toe"]]] if L["toe"] < len(c) else np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)  # 게: 발끝 = 끝 마디 꼬리
+    zb, za = toe_p[2], heads[c[L["foot"]]][2]
     paw.append((pc, zb + 0.35 * (za - zb)))
 leg_bones = [col[n] for L in prof["legs"].values() for n in L["chain"] if n in col]
 

@@ -27,6 +27,17 @@ TOL = {"어깨": 10, "팔꿈치": 10, "앞발목": 25, "무릎": 10, "뒷발목"
 def profile(arm):
     names = {b.name for b in arm.data.bones}
     legs = {}
+    if "leg1.L" in names and "body" in names:
+        # 게 공용 뼈대(art/tools/blender_rig_crab.py): 다리 n = leg<n>(밑마디 → 무릎) · leg<n>_mid(→ 발목) · leg<n>_tip(→ 발끝).
+        # 다리가 몸 옆으로 뻗어 다리마다 세로 평면에서 굽는다 — 몸 옆축(앞뒤 평면) 기준 관절 표 · 반대 꺾임은 맞지 않아 joints() 는 비운다.
+        for s in ("L", "R"):
+            i = 1
+            while f"leg{i}.{s}" in names:
+                legs[f"{i}{s}"] = dict(chain=[f"leg{i}.{s}", f"leg{i}_mid.{s}", f"leg{i}_tip.{s}"], up=0, low=1, foot=2, toe=3, front=i <= 2, base=None)
+                legs[f"{i}{s}"]["mid"], legs[f"{i}{s}"]["ank"] = +1, -1
+                i += 1
+        return dict(kind="crab", legs=legs, root="root", spine=["body"], flex=["body"], head=[], tail=[], wings={},
+                    claws={s: [f"claw_arm.{s}", f"claw_fore.{s}", f"claw_hand.{s}", f"claw_finger.{s}"] for s in ("L", "R") if f"claw_arm.{s}" in names})
     if "tarsus.L" in names:
         # 두 발 새 공용 뼈대(art/tools/blender_rig_bird.py): 허벅지(몸 속) · 정강이 · 부척골(페리톤 = 대롱뼈) · 발가락(페리톤 = 발굽 위 마디 → 굽)
         #   무릎 꼭지 앞(+1, 깃털 · 털 속) · 발목 = 「거꾸로 무릎」 꼭지 뒤(-1)
@@ -75,6 +86,8 @@ def profile(arm):
 def joints(prof):
     """rig_check.py 관절 표: (부모 뼈, 자식 뼈, 이름, 꼭지, 허용각)."""
     out = []
+    if prof["kind"] == "crab":
+        return out
     for name, L in prof["legs"].items():
         s = name[1]
         c = L["chain"]
