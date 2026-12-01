@@ -198,6 +198,7 @@
 
 - 남은 (a) 하나는 Mid2 의 갈래 57°(기준 55°)다. 눈으로는 꺾임이 아니다.
 - **면 수는 1.4 ~ 2.2 배**다(잔가지 그물 — 큰 나무 7 ~ 11 천 면). LOD 는 예전처럼 50 · 25 % 자동 줄임이다(아래 「언리얼」).
+- **렌더 비용**(같은 바이너리 · 같은 조용한 시간에 옛 메시 → 새 메시, `measure.ps1 -Only Render -Tower` — [성능 측정 기록](../qa/perf)): 언덕 GPU 6.50 → 6.75 ms(그림자 깊이 +0.12 · 베이스 +0.07), 다른 자리는 ±0.3 ms 흔들림 안, 드로 콜 ±6. 모두 예산(GPU 7 ms) 안이지만 언덕 여유가 0.25 ms 로 줄었다.
 - 덤불은 아랫잎이 가지 쪽으로 당겨져 「막대 위 공」 꼴이 조금 짙어졌다. 예전 덤불도 같은 꼴이라 이번엔 두었다.
 
 ![고치기 전 · 뒤 — 앞 · 가지만 · 첫 갈래(큰 · 중간 · 작은)](/art/trees/tree-check-pair1.jpg)
@@ -244,7 +245,7 @@
 ```bash
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup -P art/tools/blender_oak.py -- Big1 Big2 Big3 Mid1 Mid2 Mid3 Small1 Small2 Bush1 Bush2 Bush3 Apple1 Apple2 Apple3
-python art/tools/oak_check.py                                # 흠 개수 표(art/trees/check/report.json)
+python art/tools/oak_check.py                                # 흠 개수 표(보고서는 커밋 안 하는 art/trees/check/ 에)
 "$B" -b --factory-startup -P art/tools/blender_oak_board.py -- <그림 폴더> [--gen <고치기 전 생성기.py>]
 python art/tools/oak_board.py <그림 폴더> <보드.jpg>            # --pair <전> <후> <보드.jpg> 로 전후
 ```
