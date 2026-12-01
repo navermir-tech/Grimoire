@@ -51,3 +51,5 @@
 ![QA-TUT-008 — 탑 주방(Grim.Go Tut_): 카메라가 등에 붙고 바닥에 풀](/qa/qa-tower-room.jpg)
 
 > 2026-12-01(Q237): `run_all.ps1` 에 `tutorial_openbeta`(`check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta`)를 더했다. 마탑 아트는 L_OpenBeta 에서만 고치므로 같은 동선을 원래 레벨에서도 확인한다. L_Tower 검사(`tutorial`)는 그대로다.
+>
+> 2026-12-01: `check_tutorial.ps1` 기본 실행 시간 95 → 130 초. 게임은 실제 시간으로 꺼지는데 단계는 게임 시간(맵 로드 뒤)으로 진행돼, L_OpenBeta 로드가 늦은 판에서 뒤쪽(3서클 시험 · 사냥꾼 · 정화)이 잘려 FAIL 했다(16/18 · 14/18) — 130 초로 18/18.

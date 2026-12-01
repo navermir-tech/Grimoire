@@ -70,6 +70,7 @@ powershell -File Scripts\QA\shoot_qa.ps1
 - **새 워크트리는 에셋이 LFS 포인터다** — 맵을 열면 `Invalid value for PACKAGE_FILE_TAG` · `The summary for the package ... is invalid` 로 빈 월드가 뜨고 모든 시나리오가 실패한다. 처음에 한 번 `git lfs checkout`(공용 `.git/lfs/objects` 에서 채움, 내려받기 없음 · 1분 안쪽).
 - 언리얼 프로세스는 **자기가 띄운 PID 로만** 끈다(`Start-Process -PassThru` → `Stop-Process -Id`). 이름으로 끄면(`Stop-Process -Name` · `taskkill /IM`) 다른 세션의 측정 · 점검이 같이 죽는다.
 - 튜토리얼 동선은 두 맵에서 돈다: `tutorial`(L_Tower — 시험 맵, 그대로 둔다) · `tutorial_openbeta`(L_OpenBeta — 마탑 아트를 고치는 원래 레벨, Q237 · 2026-12-01).
+- `check_tutorial.ps1` 기본 실행 시간은 130 초다(2026-12-01, 95 → 130). 실제 시간으로 게임을 끄므로 로드가 늦으면 뒤쪽 단계가 잘린다 — 「사냥꾼 첫 등장」 · 「정화 의식 응답」만 FAIL 이면 먼저 로그 끝 시각을 본다.
 - 점검 스크립트 포트는 스크립트마다 다르다(17777~17799). 여러 세션이 같이 돌리면 `-Port` 를 바꾼다 — `run_all.ps1` 은 18700 부터 쓴다.
 - 기계가 바쁘면(다른 에디터 · 빌드) 접속 · 맵 로드가 늦어 시간표가 어긋난다 → 스크립트의 `-Start` · `-Shift` · `-RunSeconds` 를 늘려 한 번 더. 두 번 실패하면 ❌.
 - 새 `.ps1` 은 **UTF-8 BOM** 으로 저장한다. Windows PowerShell 5.1 은 BOM 없는 파일을 CP949 로 읽어 한글 문자열이 깨지고 구문 오류가 난다(Write 도구는 BOM 을 안 붙인다 — 만든 뒤 `[IO.File]::WriteAllText(경로, 내용, (New-Object Text.UTF8Encoding($true)))`).
