@@ -251,7 +251,9 @@ def build():
     out["MI_Meadow_Wilted"] = make_mi("MI_Meadow_Wilted", master, None, {"Wilt": 1.0, "UseZoneMap": 1.0})
     out["MI_Meadow_Bloom"] = make_mi("MI_Meadow_Bloom", master, None, {"UseZoneMap": 1.0})
     out["MI_Grim_FlowerZone"] = make_mi("MI_Grim_FlowerZone", master, None, {"UseZoneMap": 1.0})
-    out["MI_Grim_FlowerMana"] = make_mi("MI_Grim_FlowerMana", master, {"PetalColor": (0.18, 0.55, 0.95)}, {"EmissiveStrength": 0.7})   # 낮에 하얗게 날리지 않게(첫 판 1.6 은 흰 솜처럼 보였다)   # 마나초(빛나는 꽃)
+    # 마나초(빛나는 꽃): 낮에 하얗게 날리지 않게(첫 판 1.6 은 흰 솜처럼 보였다). 12-01 대홀 전망에서 0.7 · 짙은 하늘색이 화단을 「형광 하늘색 판」으로
+    # 만들어(art-tone-pass2 「화단」) 색을 조금 누그러뜨리고 빛을 0.4 로 — 밤에는 그래도 빛나는 꽃으로 읽힌다
+    out["MI_Grim_FlowerMana"] = make_mi("MI_Grim_FlowerMana", master, {"PetalColor": (0.30, 0.58, 0.92)}, {"EmissiveStrength": 0.4})
     log(f"인스턴스 {len(out)}")
     return out
 
