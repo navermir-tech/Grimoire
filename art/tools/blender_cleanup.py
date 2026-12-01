@@ -1,10 +1,11 @@
 """Tripo 결과(GLB)를 게임용으로 정리한다 — 블렌더를 화면 없이 돌린다.
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cleanup.py -- <입력.glb> <결과 폴더> <이름> <높이cm> [--sink 0.08] [--faces 200000]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cleanup.py -- <입력.glb> <결과 폴더> <이름> <높이cm> [--sink 0.08] [--faces 200000] [--span]
 
 한 일:
 - 메시를 하나로 합치고 변환을 적용한다(언리얼에서 회전 · 크기 0 기준).
 - 실제 크기: 가장 높은 쪽이 <높이cm> 가 되게 같은 비율로 키운다(Tripo 결과는 크기가 제멋대로다).
+- --span: <높이cm> 를 높이 대신 가로 · 세로 중 긴 쪽에 맞춘다(거울못처럼 납작하고 넓은 몸 — 정본 크기가 지름).
 - --faces N: 면이 N 보다 많으면 줄인다(Decimate 접기 — UV · 텍스처 유지). Tripo H3.5 는 소품 하나가 480만 면이라 저장소 · 가져오기가 무겁다.
 - 기준점: 바닥 가운데. --sink 는 높이의 그 비율만큼 땅에 묻는다(바위가 땅 위에 떠 보이지 않게).
 - 결과: <이름>.glb(언리얼 가져오기용, 텍스처 포함) · <이름>.blend(사람이 다듬을 원본) · <이름>_preview.png(3/4 미리보기).
@@ -22,6 +23,7 @@ if len(argv) < 4:
 SRC, OUT_DIR, NAME, HEIGHT_CM = os.path.abspath(argv[0]), os.path.abspath(argv[1]), argv[2], float(argv[3])  # 블렌더는 상대 경로를 .blend 기준으로 읽는다
 SINK = float(argv[argv.index("--sink") + 1]) if "--sink" in argv else 0.0
 FACES = int(argv[argv.index("--faces") + 1]) if "--faces" in argv else 0
+SPAN = "--span" in argv
 os.makedirs(OUT_DIR, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -57,7 +59,7 @@ if FACES and len(obj.data.polygons) > FACES:
 # 실제 크기 — 블렌더 단위는 m(glTF 와 같다), 언리얼은 가져올 때 cm 로 바꾼다.
 corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
 size = Vector((max(c[i] for c in corners) - min(c[i] for c in corners) for i in range(3)))
-scale = (HEIGHT_CM / 100.0) / max(size.z, 1e-6)
+scale = (HEIGHT_CM / 100.0) / max(max(size.x, size.y) if SPAN else size.z, 1e-6)
 obj.scale = (scale, scale, scale)
 bpy.ops.object.transform_apply(scale=True)
 

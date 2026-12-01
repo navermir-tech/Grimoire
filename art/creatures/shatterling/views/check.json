@@ -1,0 +1,61 @@
+{
+  "sheet": "shatterling-sheet.png",
+  "background": [
+    181,
+    180,
+    180
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 464,
+      "scale": 0.998,
+      "w": 177,
+      "h": 463,
+      "bottom": 477
+    },
+    "left": {
+      "raw_h": 463,
+      "scale": 1.0,
+      "w": 317,
+      "h": 463,
+      "bottom": 477
+    },
+    "back": {
+      "raw_h": 463,
+      "scale": 1.0,
+      "w": 180,
+      "h": 463,
+      "bottom": 477
+    },
+    "right": {
+      "raw_h": 461,
+      "scale": 1.004,
+      "w": 317,
+      "h": 463,
+      "bottom": 474
+    },
+    "q-front": {
+      "raw_h": 470,
+      "scale": 0.985,
+      "w": 261,
+      "h": 463,
+      "bottom": 479
+    },
+    "q-back": {
+      "raw_h": 463,
+      "scale": 1.0,
+      "w": 246,
+      "h": 463,
+      "bottom": 477
+    }
+  },
+  "check": {
+    "height_spread": 0.007,
+    "front_back_width": -0.017,
+    "side_width": 0.0,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.649,
+    "cell_fallback_rows": []
+  }
+}
