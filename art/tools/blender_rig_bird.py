@@ -18,6 +18,7 @@ Rigify 에는 새 메타리그가 없다(가이드 조사) — 그래서 우리 
   어깨(몸에 가장 가까운 띠) → 끝(가장 먼 점) 선 위 35 % · 60 % 에 팔꿈치 · 손목(앞 가장자리 쪽). 접은 날개 메시는 관절을 손으로 고친다.
 - 가중치는 art/tools/blender_rig_weights.py --mode heat --region all 로.
 """
+import json
 import math
 import sys
 
@@ -72,7 +73,52 @@ cx = float((V[:, 0].min() + V[:, 0].max()) / 2)
 
 # ── 발 둘 · 다리 기둥 ─────────────────────────────────────────────────
 low = V[V[:, 2] < z0 + 0.04 * HM]
-feet = {left: low[(low[:, 0] > cx) == left].mean(0) for left in (True, False)}
+
+
+def _comps(P, cell):
+    keys = {}
+    for i, k in enumerate(map(tuple, np.floor(P / cell).astype(np.int64))):
+        keys.setdefault(k, []).append(i)
+    seen, out = set(), []
+    for k in keys:
+        if k in seen:
+            continue
+        stack, idx = [k], []
+        seen.add(k)
+        while stack:
+            q = stack.pop()
+            idx += keys[q]
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    for e in (-1, 0, 1):
+                        nb = (q[0] + a, q[1] + b, q[2] + e)
+                        if nb in keys and nb not in seen:
+                            seen.add(nb)
+                            stack.append(nb)
+        out.append(np.array(idx))
+    return out
+
+
+# 발 = 쪽마다 땅 닿는 정점 덩어리 중 큰 것들 가운데 가장 앞 — 쪽 평균만 내면 땅에 끌리는 꽁지깃이 발로 들어갔다(천둥새: 다리 6 · 뒤발가락이 꼬리 끝).
+# 앉은 새(할시온 — 꽁지가 발보다 아래로 늘어짐)는 발이 땅에 없다 → --hints <json> 의 "feet": {"L": [x, y, z], "R": [...]} 로 준다
+HINTS = json.load(open(opt("--hints", ""), encoding="utf-8")) if opt("--hints", "") else {}
+feet = {}
+FOOTPTS = {}  # 쪽마다 고른 발 덩어리 정점(발가락 끝 · 뒤발가락을 이 안에서만 — 발이 붙은 늪새는 반경으로 찾으면 남의 발가락을 집었다)
+for left in (True, False):
+    # 쪽마다 따로 덩어리를 묶는다 — 두 발이 맞닿으면(늪새) 한 덩어리가 되어 한쪽 발이 가운데로 잡혔다
+    side_low = np.where((low[:, 0] > cx) == left)[0]
+    side_c = [side_low[c] for c in _comps(low[side_low], 0.015 * HM) if len(c) >= 3]
+    big = max((len(c) for c in side_c), default=0)
+    side_c = [c for c in side_c if len(c) >= 0.25 * big]
+    if side_c:
+        best = min(side_c, key=lambda c: low[c, 1].mean())  # 가장 앞(머리 -Y) — 발은 몸 밑, 꽁지는 뒤(천둥새 꽁지가 땅에 끌림)
+        feet[left] = low[best].mean(0)
+        FOOTPTS[left] = low[best]
+    else:
+        feet[left] = low[(low[:, 0] > cx) == left].mean(0)
+    if "feet" in HINTS:
+        feet[left] = np.array(HINTS["feet"]["L" if left else "R"], float)
+        FOOTPTS.pop(left, None)
 LEGX = min(abs(f[0] - cx) for f in feet.values())
 between = V[(np.abs(V[:, 0] - cx) < 0.6 * LEGX) & (V[:, 2] > z0 + 0.12 * HM)]
 
@@ -86,7 +132,7 @@ def trace(foot, left):
     dz = 0.02 * HM
     c = foot[:2].copy()
     pts, rads, miss = [], [], 0
-    z = z0 + 0.01 * HM
+    z = max(z0 + 0.01 * HM, float(foot[2]) - 0.01 * HM)  # 앉은 새는 발 높이에서 시작
     while z < z0 + 0.85 * HM:
         sl = V[(V[:, 2] >= z) & (V[:, 2] < z + dz) & ((V[:, 0] > cx) == left)]
         r_track = max(2.5 * (np.median(rads) if rads else 0.03 * HM), 0.03 * HM)
@@ -129,19 +175,24 @@ def top_z(y, w=0.04):
 
 bz, tz = belly_z(legy), top_z(legy)
 hipZ = bz + 0.45 * (tz - bz)
-h = hipZ - z0
+FZ = min(float(f[2]) for f in feet.values()) if "feet" in HINTS else z0  # 발 높이(앉은 새는 땅이 아니라 발)
+h = hipZ - FZ
 J = {}
 for left, col in cols.items():
     side = 1 if left else -1
     pos = {}
     xs = float(np.mean(col[:, 1])) if len(col) else feet[left][0]
     for n in ("ball", "ankle", "knee"):
-        z = z0 + RATIO[n] * h
+        z = FZ + RATIO[n] * h
         xy = at(col, z)
         if xy is None and len(col) >= 4 and z > col[-1, 0] and z - col[-1, 0] < 0.25 * h:
             # 기둥 꼭대기 조금 위(몸 속으로 들어간 다리): 기둥 끝 네 조각의 기울기로 연장
             k = (col[-1, 1:] - col[-4, 1:]) / max(col[-1, 0] - col[-4, 0], 1e-6)
             xy = col[-1, 1:] + k * (z - col[-1, 0])
+        if xy is None and len(col) and z < col[0, 0]:  # 기둥 맨 아래보다 낮은 관절(짧은 다리 — 할시온 발 볼)은 맨 아래 조각 자리
+            xy = col[0, 1:].copy()
+        if xy is None and not pos:
+            xy = np.array(feet[left][:2])
         if xy is None:
             base = pos.get("ankle", pos.get("ball"))
             xy = np.array([cx + (xs - cx) * 0.95, base.y + (RATIO[n + "_dy"] - RATIO["ankle_dy" if n == "knee" else "ball_dy"]) * h])
@@ -154,12 +205,17 @@ for left, col in cols.items():
         want = mid_y - apex * 0.04 * h
         if (Bp.y - want) * apex > 0:
             Bp.y = want
-    front = low[((low[:, 0] > cx) == left)]
+    lowf = V[(V[:, 2] < FZ + 0.04 * HM) & (V[:, 2] > FZ - 0.02 * HM)]  # 발 높이 띠(앉은 새는 땅이 아니라 발 높이)
+    front = lowf[((lowf[:, 0] > cx) == left) & (np.linalg.norm(lowf[:, :2] - feet[left][:2], axis=1) < 0.12 * HM)]  # 발 둘레만(꽁지깃 빼고)
+    if left in FOOTPTS and len(FOOTPTS[left]) >= 3:
+        front = FOOTPTS[left]
+    if len(front) == 0:
+        front = low[((low[:, 0] > cx) == left)]
     tipf = front[np.argmin(front[:, 1])]
-    pos["tip"] = Vector((float(tipf[0]), float(tipf[1]), z0 + 0.005 * HM))
+    pos["tip"] = Vector((float(tipf[0]), float(tipf[1]), FZ + 0.005 * HM))
     if LEGS_KIND == "bird":
         back = front[np.argmax(front[:, 1])]
-        pos["back"] = Vector((float(back[0]), float(back[1]), z0 + 0.005 * HM))
+        pos["back"] = Vector((float(back[0]), float(back[1]), FZ + 0.005 * HM))
     J[left] = pos
     print(f"[bird] {'왼' if left else '오'} 다리: " + " · ".join(f"{k} ({v.x:.3f}, {v.y:.3f}, {v.z:.3f})" for k, v in pos.items()))
 
@@ -209,6 +265,8 @@ for left in (True, False):
     pts = {}
     for name, f in (("elbow", 0.35), ("wrist", 0.60)):
         band = w[np.abs(t - f * t.max()) < 0.04 * t.max()]
+        if len(band) < 3:  # 접은 날개(늪새)는 띠가 비어 손목이 NaN 이었다 — 어깨 ↔ 끝 선 위 그 비율 자리
+            band = (root + (tip - root) * f)[None, :]
         lead = band[np.argsort(band[:, 1])[: max(3, len(band) // 4)]].mean(0)  # 앞 가장자리 쪽 띠(뼈는 앞 가장자리를 따라)
         cen = band.mean(0)
         pts[name] = Vector((cen * 0.4 + lead * 0.6).tolist())
@@ -263,16 +321,25 @@ def cluster_centers(P, cell):
     return out
 
 
-foot_pts = V[V[:, 2] < z0 + 0.06 * HM]
-cents = cluster_centers(foot_pts, 0.03 * HM)
-# 몸 가운데 줄 위 덩어리(땅에 끌리는 꼬리 · 꽁지깃 끝)는 발이 아니다
-maxx = max(abs(c[0] - cx) for c in cents) if cents else 1.0
-FEET = [c for c in cents if abs(c[0] - cx) > 0.3 * maxx]
+# 쪽마다 따로 땅 닿는 덩어리를 세고(맞닿은 두 발이 하나로 세이지 않게 — 늪새 · 번개매), 고른 발보다 키 0.3 배 넘게 뒤의 덩어리(끌리는 꽁지)는 뺀다.
+# 앉은 새(--hints feet)는 발이 땅에 없어 힌트 발 둘을 센다.
+FEET = []
+for left in (True, False):
+    if "feet" in HINTS:
+        FEET.append(feet[left])
+        continue
+    side_low = low[(low[:, 0] > cx) == left]
+    cs = [c for c in _comps(side_low, 0.04 * HM) if len(c) >= 3]  # 세기는 굵은 격자 — 가는 격자는 발가락 하나하나를 발로 셌다(번개매 5 · 천둥새 10)
+    big = max((len(c) for c in cs), default=0)
+    for c in cs:
+        m = side_low[c].mean(0)
+        if len(c) >= 0.25 * big and m[1] - feet[left][1] < 0.3 * HM:
+            FEET.append(m)
 N_LEGS = len(FEET)
 # 왼 · 오를 따로 센다 — 짝이 안 맞으면(카르키노스 한쪽 5 · 다른 쪽 4 로 나온 일) 메시를 먼저 고친다
 N_L = sum(1 for c in FEET if c[0] > cx)
 N_R = N_LEGS - N_L
-print(f"[bird] 땅에 닿는 덩어리 {len(cents)} → 발 {N_LEGS}(왼 {N_L} · 오 {N_R}): " + ", ".join(f"({c[0]:.2f}, {c[1]:.2f})" for c in FEET))
+print(f"[bird] 발 {N_LEGS}(왼 {N_L} · 오 {N_R}): " + ", ".join(f"({c[0]:.2f}, {c[1]:.2f})" for c in FEET))
 if N_L != N_R:
     print(f"[bird] ⚠ 왼 · 오 발 수가 다르다(왼 {N_L} · 오 {N_R}) — 시트 · Tripo 메시를 먼저 고친다")
 N_WINGS = len(clusters(wingv, 0.04 * HM)) if len(wingv) else 0
