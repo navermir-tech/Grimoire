@@ -9,6 +9,7 @@
   UV 는 위에서 내려다본 정사영 — 텍스처 우산 칸이 시트 ② 위 칸을 그대로 잘라 붙인 것이라 구름 · 번개 가지가 제자리에 앉는다.
 - 촉수 = 넓고 납작한 리본 열(폭 13 cm → 끝 4 cm, 길이 1.8 ~ 2.3 m — 시트 ① 리본 폭이 우산 지름의 1/8, 두께 0.8 cm), 아래로 늘어지며 완만히 물결 · 비틀림.
 - 가운데 입 팔 넷(폭 14 cm 주름 막, 길이 0.55 ~ 0.7 m). 우산 가장자리 기포 여덟(시트 ② 위 칸과 같은 45° 간격) + 촉수 위 기포 여섯.
+- 반투명: 우산 겉껍질(한 겹) · 기포는 <이름>Bell.glb(유리), 몸 GLB 에는 우산 안 구름 심(0.86 배 · 뭉게뭉게 · 아래 막음)이 남는다.
 - 원점 = 우산 가장자리 높이의 가운데(떠다니는 생물 — 확인 맵은 경계 상자 바닥으로 세운다). 리깅 없음 — 흔들림은 재질 WPO(뒤에).
 """
 import math
@@ -56,17 +57,23 @@ def bell_uv(p):
 
 
 # ---------- 우산 ----------
-def make_bell():
-    SEG, RINGS, SKIRT = 72, 26, 6
+def make_bell(name="Bell", sr=1.0, sh=1.0, puff=0.0, skirt=6, solid=True, cap=False):
+    """우산 돔. 유리 겉껍질 = 두께 없는 한 겹(반투명 겹침을 줄인다), 구름 심 = 작게(sr · sh) · 뭉게뭉게(puff) · 아래를 막음(cap)."""
+    SEG, RINGS, SKIRT = 72, 26, skirt
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
     rows = []
-    apex = bm.verts.new((0, 0, H))
+    apex = bm.verts.new((0, 0, H * sh + puff * 0.5))
     for i in range(1, RINGS + 1):
         a = (i / RINGS) * (math.pi / 2)
-        r = R * math.sin(a)
-        z = H * math.cos(a) ** 0.9                            # 조금 납작한 돔(시트 ① · ④)
-        rows.append([bm.verts.new((r * math.cos(2 * math.pi * k / SEG), r * math.sin(2 * math.pi * k / SEG), z)) for k in range(SEG)])
+        row = []
+        for k in range(SEG):
+            th = 2 * math.pi * k / SEG
+            bump = puff * max(0.0, math.sin(5 * th + 7 * a) * math.sin(9 * a + 2 * th) + 0.35 * math.sin(13 * th - 11 * a))   # 구름 뭉치
+            r = R * sr * math.sin(a) + bump * math.sin(a)
+            z = H * sh * math.cos(a) ** 0.9 + bump * math.cos(a)   # 조금 납작한 돔(시트 ① · ④)
+            row.append(bm.verts.new((r * math.cos(th), r * math.sin(th), z)))
+        rows.append(row)
     for j in range(1, SKIRT + 1):                             # 가장자리 물결 치마 — 안으로 조금 말리며 내려온다
         s = j / SKIRT
         row = []
@@ -83,14 +90,20 @@ def make_bell():
         for k in range(SEG):
             k2 = (k + 1) % SEG
             bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][k2], rows[i][k2]))
+    if cap:                                                      # 구름 심의 아래 — 우산 안을 올려다볼 때 구름 밑면
+        bot = bm.verts.new((0, 0, 0.04))
+        for k in range(SEG):
+            bm.faces.new((rows[-1][(k + 1) % SEG], rows[-1][k], bot))
+    bm.normal_update()
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    if sum((f.normal.dot(f.calc_center_median())) for f in bm.faces) < 0:   # 바깥을 보게
+    if sum((f.normal.dot(f.calc_center_median() - Vector((0, 0, 0.1)))) for f in bm.faces) < 0:   # 바깥을 보게
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
     for f in bm.faces:
         for lp in f.loops:
             lp[uv].uv = bell_uv(lp.vert.co)
-    ob = new_obj("Bell", bm)
-    solidify(ob, 0.025, -1.0)                                   # 안쪽으로 두께
+    ob = new_obj(name, bm)
+    if solid:
+        solidify(ob, 0.025, -1.0)                               # 안쪽으로 두께
     return ob
 
 
@@ -148,7 +161,10 @@ def make_sphere(name, c, r):
     return new_obj(name, bm)
 
 
-parts = [make_bell()]
+# 반투명(2026-12-02 메인 — 「유리 같은 우산 안으로 구름이 비쳐야」): 우산 겉껍질 · 기포는 유리 GLB(<이름>Bell — 언리얼 반투명 MI · 나나이트 끔),
+# 몸 GLB 에는 그 안의 구름 심(0.86 배 · 뭉게뭉게 · 번개 무늬 발광)이 남는다.
+glass = [make_bell("BellGlass", solid=False)]
+parts = [make_bell("CloudCore", sr=0.86, sh=0.82, puff=0.035, skirt=0, solid=False, cap=True)]
 tips = []
 NT = 10
 for k in range(NT):
@@ -167,11 +183,11 @@ for k in range(4):
     parts.append(ob)
 for k in range(8):                                                  # 가장자리 기포 — 시트 ② 위 칸처럼 45° 간격
     th = math.pi / 2 + k * math.pi / 4
-    parts.append(make_sphere(f"RimBubble{k}", Vector((math.cos(th) * (R + 0.015), math.sin(th) * (R + 0.015), -0.045)), rnd.uniform(0.028, 0.04)))
+    glass.append(make_sphere(f"RimBubble{k}", Vector((math.cos(th) * (R + 0.015), math.sin(th) * (R + 0.015), -0.045)), rnd.uniform(0.028, 0.04)))
 for k, i in enumerate(rnd.sample(range(NT), 6)):                    # 촉수 위 기포(콘셉트)
     cs = tips[i]
     c = cs[int(len(cs) * rnd.uniform(0.25, 0.7))]
-    parts.append(make_sphere(f"TentBubble{k}", c + Vector((0, 0, 0)), rnd.uniform(0.02, 0.032)))
+    glass.append(make_sphere(f"TentBubble{k}", c + Vector((0, 0, 0)), rnd.uniform(0.02, 0.032)))
 
 # ---------- 재질 ----------
 mat = bpy.data.materials.new("StormJelly")
@@ -218,6 +234,23 @@ body.data.name = body.name
 os.makedirs(os.path.dirname(DST), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=DST, export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.splitext(DST)[0] + ".blend")
+# 유리 — 같은 원점 · 같은 UV(우산 칸), 재질은 언리얼 M_GrimGlass 가 몸 텍스처를 옅게 쓴다
+gmat = bpy.data.materials.new("Glass")
+for ob in glass:
+    ob.data.materials.clear()
+    ob.data.materials.append(gmat)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+bpy.ops.object.select_all(action="DESELECT")
+for ob in glass:
+    ob.select_set(True)
+bpy.context.view_layer.objects.active = glass[0]
+bpy.ops.object.join()
+gob = bpy.context.view_layer.objects.active
+GDST = os.path.splitext(DST)[0] + "Bell.glb"
+gob.name = os.path.splitext(os.path.basename(GDST))[0]
+bpy.ops.export_scene.gltf(filepath=GDST, export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True, export_materials="PLACEHOLDER")
+print(f"[jelly] 유리 {len(gob.data.polygons)} 면 → {GDST}")
 vs = [body.matrix_world @ v.co for v in body.data.vertices]
 lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
 hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))

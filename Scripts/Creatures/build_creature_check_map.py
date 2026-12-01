@@ -52,6 +52,8 @@ STATIONS = [
 # 몸과 같은 원점 · 같은 변환으로 함께 세우는 따로 만든 부위(마법 층 — 대롱여우 바람 리본 카드)
 PARTS = {
     "KudaFox": [f"{ROOT}/KudaFox/SM_KudaFoxRibbon/StaticMeshes/SM_KudaFoxRibbon"],
+    "LouCarcolh": [f"{ROOT}/LouCarcolh/SM_LouCarcolhShell/StaticMeshes/SM_LouCarcolhShell"],   # 유리 껍데기(12-02 반투명)
+    "StormJelly": [f"{ROOT}/StormJelly/SM_StormJellyBell/StaticMeshes/SM_StormJellyBell"],     # 유리 우산 · 기포
 }
 # 리깅 세 길 견줌(Q253) — <종>/Rig 의 스켈레탈 메시 + 애님(이름에 이 글이 든 것, 없으면 첫 애님)
 #  검은 개 = Tripo 리깅 + Tripo 걷기 · 재칼로프 = Tripo 리깅 + 블렌더 키 hop(②) · 불씨여우 = Rigify 공용 뼈대 + 개 걷기 리타깃(③)
