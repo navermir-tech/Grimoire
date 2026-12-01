@@ -29,13 +29,13 @@ def r(p, yw, rl):
 
 
 PROP_COLS = ["Name", "Note", "DisplayName", "Mesh", "MeshMaterial", "MeshScale", "MeshOffset", "MeshRotation", "CullDistance", "bBlocksPawn", "bTargetable",
-             "HitExtent", "HitOffset", "Materials", "InitialState", "InitialIntensity", "AltState", "AltMesh", "AltMaterial", "AltScale", "AltRotation",
+             "HitExtent", "HitOffset", "BlockExtent", "BlockOffset", "Materials", "InitialState", "InitialIntensity", "AltState", "AltMesh", "AltMaterial", "AltScale", "AltRotation",
              "bAltUsesRotation", "bAltHidesBody", "AccentMesh", "AccentMaterial", "AccentScale", "AccentOffset", "AccentShow", "LoopFX", "LoopFXOffset",
              "LoopFXWhen", "LoopFXHideState", "BurstFX", "BurstState", "FlameOffset", "FlameScale", "LightCandela", "LightRadius", "LightMaxDrawDistance",
              "RewardState", "Rewards", "NothingWeight", "BonusRewards", "RewardOffset", "RewardScatter", "ResetRule", "ResetSeconds", "DriftState", "DriftDistance", "KickState", "KickHeight",
              "KickSeconds", "JournalId"]
 BASE = dict(Note="", DisplayName="", Mesh="", MeshMaterial="", MeshScale=v(1, 1, 1), MeshOffset=v(0, 0, 0), MeshRotation=r(0, 0, 0), CullDistance=12000,
-            bBlocksPawn=False, bTargetable=True, HitExtent=v(30, 30, 30), HitOffset=v(0, 0, 30), Materials="()", InitialState="None", InitialIntensity=1,
+            bBlocksPawn=False, bTargetable=True, HitExtent=v(30, 30, 30), HitOffset=v(0, 0, 30), BlockExtent=v(0, 0, 0), BlockOffset=v(0, 0, 0), Materials="()", InitialState="None", InitialIntensity=1,
             AltState="None", AltMesh="", AltMaterial="", AltScale=v(0, 0, 0), AltRotation=r(0, 0, 0), bAltUsesRotation=False, bAltHidesBody=False,
             AccentMesh="", AccentMaterial="", AccentScale=v(1, 1, 1), AccentOffset=v(0, 0, 0), AccentShow="Always", LoopFX="", LoopFXOffset=v(0, 0, 0),
             LoopFXWhen="Always", LoopFXHideState="None", BurstFX="", BurstState="None", FlameOffset=v(0, 0, 30), FlameScale=v(0.05, 0.05, 0.1),
@@ -85,9 +85,9 @@ PROPS = [
         DisplayName="떠 있는 돌", Mesh=a(f"{SHR}/Meshes/SM_Stone_Small_1"), MeshMaterial=a(f"{D}/Materials/M_Meadow_FloatStone"), MeshScale=v(0.3, 0.3, 0.28),
         HitExtent=v(16, 16, 16), HitOffset=v(0, 0, 0), Materials="(Material.Floating)", KickState="State.Struck", KickHeight=70, KickSeconds=1.2)),
     ("D33_AppleTree", dict(
-        Note="사과나무(D33): 바람 마법 · 기본 공격으로 치면 사과 2~3 · 나뭇가지(나무) 1~2 가 나무 둘레 3 m 바닥에 흩어진다(공격 채집 — Q151). 가까이 가면 저절로 줍는다. 열매가 빠진 나무는 게임 3일 뒤 다시 열린다(Q153). 맞는 상자는 갓까지 크게(멀리서 쏜 마법이 닿게), 폰은 지나간다(Q282)",
+        Note="사과나무(D33): 바람 마법 · 기본 공격으로 치면 사과 2~3 · 나뭇가지(나무) 1~2 가 나무 둘레 3 m 바닥에 흩어진다(공격 채집 — Q151). 가까이 가면 저절로 줍는다. 열매가 빠진 나무는 게임 3일 뒤 다시 열린다(Q153). 맞는 상자는 갓까지 크게(멀리서 쏜 마법이 닿게) 폰은 지나가고, 줄기만 작은 상자로 막는다(Q282)",
         DisplayName="사과나무", Mesh=a(f"{SHF}/Meshes/Trees/SM_Tree_Broadleaf_2"), MeshScale=v(0.6, 0.6, 0.6), CullDistance=20000,
-        HitExtent=v(240, 240, 325), HitOffset=v(0, 0, 385), Materials="(Material.FruitTree)", AltState="State.Spent",
+        HitExtent=v(240, 240, 325), HitOffset=v(0, 0, 385), BlockExtent=v(28, 28, 110), BlockOffset=v(0, 0, 110), Materials="(Material.FruitTree)", AltState="State.Spent",
         AccentMesh=a(f"{D}/Meshes/SM_Meadow_AppleCluster"), AccentMaterial=a(f"{D}/Materials/MI_Meadow_Apple"), AccentShow="Default",
         RewardState="State.Spent", BonusRewards="Apple:2-3|Wood:1-2", RewardOffset=v(0, 0, 250), RewardScatter=300, ResetRule="Respawn")),
 ]
