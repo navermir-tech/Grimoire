@@ -43,6 +43,7 @@ export default defineConfig({
             { text: '인챈트 목록 · 밸런스', link: '/spec/enchants' },
             { text: '캐릭터 커스터마이징', link: '/spec/customization' },
             { text: '생존', link: '/spec/survival' },
+            { text: '채집물 · 획득물 — 얻는 곳과 쓰임', link: '/spec/items-sources' },
             { text: '마법 생물', link: '/spec/creatures' },
             { text: '지역별 생물 명단', link: '/spec/creature-roster' },
             { text: '젬냥 동행(마스코트)', link: '/spec/companion' },
