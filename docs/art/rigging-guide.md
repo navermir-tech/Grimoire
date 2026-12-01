@@ -401,6 +401,12 @@ Rigify 에는 새 메타리그가 없다([조사](#research)). 종별 길(Q341)�
 
 <a :href="withBase('/art/rigging/peryton-fit.jpg')" target="_blank"><img src="/art/rigging/peryton-fit.jpg" alt="페리톤 두 발 새 뼈대 — 옆 · 앞 · 위, 다리 2 · 날개 2"></a>
 
+**언리얼(QA-RIG-030)**: `/Game/Grimoire/Creatures/Peryton/Rig/SK_Peryton_set`(+ `MI_Peryton_Set`) — 정적 메시 `SM_Peryton` · `MI_Peryton` 은 그대로, **종 데이터(RigBody)에는 아직 걸지 않음**(걷기 다리 늘음이 기준 위 — 기준 안에 들면 메인에 묻는다). 성별 정점 마스크가 없어 가져오기 부풀림 끔(`import_rig_bodies.ps1` `Puff = "0"`). 리깅 확인 맵 자리 넷(날기 둘은 뿌리가 떠 카메라를 올림):
+<a :href="withBase('/art/rigging/ue-PerytonIdle.gif')" target="_blank">가만히</a> · <a :href="withBase('/art/rigging/ue-PerytonWalk.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue-PerytonFlap.gif')" target="_blank">날갯짓</a> · <a :href="withBase('/art/rigging/ue-PerytonGlide.gif')" target="_blank">활공</a>(밤: <a :href="withBase('/art/rigging/ue-PerytonIdle-night.gif')" target="_blank">가만히</a> · <a :href="withBase('/art/rigging/ue-PerytonWalk-night.gif')" target="_blank">걷기</a> · <a :href="withBase('/art/rigging/ue-PerytonFlap-night.gif')" target="_blank">날갯짓</a> · <a :href="withBase('/art/rigging/ue-PerytonGlide-night.gif')" target="_blank">활공</a>)
+
+<img :src="withBase('/art/rigging/ue-PerytonFlap.gif')" alt="페리톤 날갯짓 — 언리얼 리깅 확인 맵">
+
+
 - **새 15 종 다리 · 날개 셈(2026-12-02, 읽기 전용 — QA-RIG-026)**: main `art/creatures/*/SM_*.glb` 를 앞 · 옆 · 위 · 밑 직교 렌더로 눈으로 셈(자동 셈은 붙은 발 · 접은 날개를 놓쳐 참고만). 눈 셈은 14 종 맞음 · **페리톤 다리 4** 였으나, 카르키노스는 눈 셈이 놓쳤다(실제 9). 두 메시 모두 생물 3D 가 고침(main 2caa2ac5).
 
 | 종 | 다리 | 날개 | 기대 | 판정 |
