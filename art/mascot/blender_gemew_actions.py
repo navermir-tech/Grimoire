@@ -105,6 +105,24 @@ def wings(fold=0.0, lift=0.0, spread=0.0, delay=None):
             rot(f"wing{k}_fan.{s}", yaw=sg * (40 * f - 10 * spread))
 
 
+SWEEP_YAW = (52, 44, 36)    # 위 · 가운데 · 아래 날개를 뒤로 젖히는 각
+SWEEP_ROLL = (-4, 6, 14)    # 높이를 벌려 옆에서 부채처럼(콘셉트 옆모습 — 위 날개가 가장 높고 아래가 낮다)
+
+
+def wings_sweep(amt=1.0, lift=0.0, delay=None):
+    """쉬는 날개(가만히 · 걷기 · 앉기 · 말하기): 접어 눕히지 않고 뒤로 젖혀 셋을 높이별로 벌린다 — 콘셉트 옆모습과 같게
+    (메인 12-01 「가만히 동작에서 날개를 접어 뒤로 쓸리게」). 납작하게 접기는 wings(fold=1) — 뛰기 · 삐침 · 잠."""
+    for s, sg in SIDES:
+        for k in (1, 2, 3):
+            lf = delay(k) if delay else lift
+            rot(f"wing{k}.{s}", roll=-sg * (lf - SWEEP_ROLL[k - 1] * amt))
+            rot(f"wing{k}.{s}", yaw=sg * SWEEP_YAW[k - 1] * amt)
+            rot(f"wing{k}.{s}.001", roll=-sg * 0.35 * lf)
+            rot(f"wing{k}.{s}.001", yaw=sg * 10 * amt)
+            rot(f"wing{k}_fan.{s}", roll=-sg * (0.8 * lf - SWEEP_ROLL[k - 1] * amt))
+            rot(f"wing{k}_fan.{s}", yaw=sg * (SWEEP_YAW[k - 1] - 6) * amt)
+
+
 def ears(perk=0.0, back=0.0, droop=0.0, turn_l=0.0, turn_r=0.0):
     """perk 1 = 쫑긋(앞 · 안으로), back 1 = 뒤로 납작(삐침 · 겁), droop 1 = 처짐(잠)."""
     for s, sg in SIDES:
@@ -269,8 +287,8 @@ def grounded(fn, t_probe=0.0, torso=False, center=False):
 
 
 # ── 동작 ────────────────────────────────────────
-def base_idle(t, wf=0.6):
-    wings(fold=wf, lift=2 * wave(t, 1, 0.2))
+def base_idle(t, wf=1.0):
+    wings_sweep(wf, lift=2 * wave(t, 1, 0.2))
 
 
 def Idle(t):
@@ -306,7 +324,7 @@ def Walk(t):
     look(yaw=-2.5 * wave(t, 1, 0.1), pitch=-3 + 1.5 * wave(t, 2, 0.2))
     ears(perk=0.2)
     tail(t, curl=22, sway=5, up=14)
-    wings(fold=0.85, lift=3 * wave(t, 2, 0.3))
+    wings_sweep(1.0, lift=3 * wave(t, 2, 0.3))
     whisk(t, 1.5)
 
 
@@ -348,7 +366,7 @@ def Sit(t):
     look(yaw=8 * wave(t, 0.5), pitch=-1.5 * wave(t, 1))
     ears(perk=0.1)
     tail(t, curl=0, sway=3, up=-16, wrap=16)
-    wings(fold=0.9, lift=2 * wave(t, 1))
+    wings_sweep(1.0, lift=2 * wave(t, 1))
     eyes(seg(t, 0.55, 0.58) - seg(t, 0.60, 0.64))
     whisk(t, 1.5)
     root(dz=SIT_DZ or 0.0)
@@ -428,14 +446,14 @@ def FetchPick(t):
     look(pitch=-8 * up)
     ears(perk=0.3 + 0.2 * down)
     tail(t, curl=12, sway=4, up=6)
-    base_idle(t, 0.7)
+    base_idle(t)
 
 
 def FetchCarry(t):
     walk_core(t)
     carry_head(1.0)
     tail(t, curl=26, sway=5, up=16)
-    wings(fold=0.85, lift=3 * wave(t, 2, 0.3))
+    wings_sweep(1.0, lift=3 * wave(t, 2, 0.3))
 
 
 def FetchDrop(t):
@@ -447,7 +465,7 @@ def FetchDrop(t):
     mouth(jaw=jaw, smile=0.6 * seg(t, 0.8, 1.0))
     ears(perk=0.3 + 0.4 * seg(t, 0.8, 1.0))
     tail(t, curl=12 + 14 * seg(t, 0.7, 1.0), sway=4, up=6 + 10 * seg(t, 0.7, 1.0))
-    base_idle(t, 0.7)
+    base_idle(t)
 
 
 def Alert(t):
@@ -458,7 +476,7 @@ def Alert(t):
     for nm in BACK:
         rot(nm, yaw=4 * seg(t, 0.1, 0.4))
     tail(t, curl=30 * a, sway=2, up=18 * a, k=2)
-    wings(fold=0.6 - 0.5 * a, lift=10 * a, spread=a)
+    wings_sweep(1.0 - 0.8 * a, lift=10 * a)
     eyes(-0.25 * a)  # 눈 크게
     whisk(t, 1)
     breathe(t, 0.6, 2)
@@ -505,7 +523,8 @@ def Sulk(t):
     mouth(jaw=0, smile=-0.6 * a)
     flick = seg(t, 0.3, 0.45) - seg(t, 0.45, 0.6)
     tail(t, curl=-10 * a, sway=0, up=-8 * a, wrap=-12 * a + 14 * flick)
-    wings(fold=0.6 + 0.4 * a)
+    wings_sweep(1.0 - a)
+    wings(fold=a)
     breathe(t, 1.0, 2)
 
 
@@ -516,7 +535,7 @@ def WingFlap(t):
     def lf(k):
         tt = t - 0.06 * (k - 1) / (DUR["WingFlap"] / FPS)  # 초 → 동작 길이 비율
         return env * 38 * wave(tt * 3 / 0.7)
-    wings(fold=0.6 * (1 - env), spread=env, delay=lambda k: lf(k))
+    wings_sweep(1.0 - env, delay=lambda k: lf(k))
     ears(perk=0.4 * env)
     tail(t, curl=20 * env, sway=4, up=10 * env, k=2)
     root(dz=0.006 * env * max(0.0, wave(t * 3 / 0.7)))

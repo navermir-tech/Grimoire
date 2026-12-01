@@ -6,6 +6,8 @@
 #                                         가져온 텍스처 지움(판 S 텍스처를 같이 씀), LOD 3 단 더, 애님 이름 AS_Gemew_<동작>
 #   $env:GRIM_GEMEW_RIG_PHASE="map"     → L_GemewRigCheck(낮) · GRIM_CHECK_NIGHT=1 이면 _Night: 동작 열 개를 한 줄로 + 1.8 m 마네킹,
 #                                         카메라는 Saved/GemewRigCheck/stations.json(shoot_gemew_check.ps1 -Rig)
+#   $env:GRIM_GEMEW_RIG_PHASE="perf"    → L_GemewPerf: 서로 80 m 떨어진 세 자리(빈 곳 · 걷는 젬냥 하나 · 걷는 검은 개 하나 — 안 그려지면 뼈 계산 안 함)
+#                                         — Scripts/Perf/measure_gemew.ps1 이 자리마다 카메라를 세워 잰다
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\gemew_rig_check.py" -unattended -nop4 -nosplash -nullrhi
 import importlib.util
 import json
@@ -184,3 +186,28 @@ elif PHASE == "map":
     with open(os.path.join(saved, "stations.json"), "w", encoding="utf-8") as f:
         json.dump([out], f, ensure_ascii=False, indent=2)
     log(f"저장 {MAP} — 동작 {len(ROW)} · 간격 {k:.0f} cm · 키 {h:.0f} cm")
+
+elif PHASE == "perf":
+    os.environ["GRIM_GEMEW_LIB"] = "1"
+    spec = importlib.util.spec_from_file_location("gemew_check", os.path.join(PROJ, "Scripts", "Creatures", "gemew_check.py"))
+    gc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gc)
+    gc.open_env("/Game/Grimoire/Maps/L_GemewPerf", False)
+    sk = find(unreal.SkeletalMesh)[0]
+    walk = next(a for a in find(unreal.AnimSequence) if a.get_name() == "AS_Gemew_Walk")
+    dog = eal.load_asset("/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk")
+    dog_walk = eal.load_asset("/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim")
+    for label, mesh, anim, y in (("Gemew", sk, walk, 8000.0), ("BlackDog", dog, dog_walk, -8000.0)):
+        a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, y, 0), unreal.Rotator(0, 0, FRONT_YAW))
+        c = a.skeletal_mesh_component
+        c.set_editor_property("skeletal_mesh_asset", mesh)
+        c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
+        c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        pd = unreal.SingleAnimationPlayData()
+        pd.set_editor_property("anim_to_play", anim)
+        pd.set_editor_property("saved_looping", True)
+        pd.set_editor_property("saved_playing", True)
+        c.set_editor_property("animation_data", pd)
+        a.set_actor_label(f"Perf_{label}")
+    les.save_current_level()
+    log("저장 /Game/Grimoire/Maps/L_GemewPerf — 빈 곳 y 0 · 젬냥 y 8000 · 검은 개 y -8000")

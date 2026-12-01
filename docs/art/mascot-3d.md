@@ -2,13 +2,20 @@
 aside: false
 ---
 
-# 젬냥 3D — 고퀄 모델 · 리깅 계획
+# 젬냥 3D — 고퀄 모델 · 리깅
 
 <script setup>
 import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)가 저절로 붙지 않는다 — img src 는 붙는다
 </script>
 
-> 상태: **얼굴 C 확정 · 부드러운 털 판 S 끝 — 메인 검수 대기** · 2026-12-01. 1 ~ 4단계 · 부드러운 털 시트는 메인이 승인했다. 사용자가 고른 얼굴 C · 부드러운 털로 Tripo 를 다시 뽑아 [판 S](#soft-result)로 정리했다(검은 털 줄 원인 = 얇은 털 지느러미의 제 그림자 — 고침). 리깅 실제 작업은 메인과 다시 정한다.
+<style>
+.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 12px 0 24px; }
+.sheet-grid figure { margin: 0; border: 1px solid var(--vp-c-divider); border-radius: 8px; overflow: hidden; background: var(--vp-c-bg-soft); }
+.sheet-grid img { display: block; width: 100%; height: auto; }
+.sheet-grid figcaption { padding: 6px 10px; font-size: 13px; }
+</style>
+
+> 상태: **판 S 리깅 · 기본 동작 17 · 언리얼 확인 끝 — 메인 보고** · 2026-12-01. 1 ~ 4단계 · 부드러운 털 판 S 는 메인이 승인했다. 판 S 의 등 가운데 세로 막 · 셋째 지느러미(Tripo 옆모습 겹침)를 지우고, 네발 공용 뼈대 + 날개 묶음으로 [리깅](#rig)했다(뼈 86 · 동작 17 · 찢어짐 고침). 게임 쪽 동행 동작 코드는 사용자 확인 뒤 따로.
 >
 > 대상: 마스코트 [젬냥 Gemew](../spec/companion)(카벙클 시안 C 를 다듬은 우리 고유 종, 날개 여섯) — 겉모습 정본은 [마스코트 — 확정](./mascot-concepts#final). 사용자(2026-12-01, Q263 답) 「마스코트는 매우 중요해서 퀄리티 높게 뽑아줘야해. 트라이포에서도 고퀄로 뽑아줘.」
 >
@@ -140,7 +147,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 > 2026-12-01 메인이 Tripo 1판을 승인(「시트와 거의 그대로 겹치고, 날개 여섯 · 결정 고리 · 얼굴이 가까이서도 무너지지 않았습니다」)한 뒤 했다. 얼굴은 메인 요청대로 **A(지금 얼굴) · B(아주 살짝 귀엽게)** 둘을 만들었다 — 사용자가 고른다([Q333](../spec/decisions#q333)).
 
-정본 `art/mascot/blender_gemew.py`(블렌더를 화면 없이 — 수치는 파일 위쪽 상수). 결과 `art/mascot/gemew/SM_Gemew_A|B.glb` · `.blend`(텍스처를 안에 묶음). 한 판에 약 2 분.
+정본 `art/mascot/blender_gemew.py`(블렌더를 화면 없이 — 수치는 파일 위쪽 상수). 결과 `art/mascot/gemew/SM_Gemew_<판>.glb` · `.blend`(판 A · B · C · S)(텍스처를 안에 묶음). 한 판에 약 2 분.
 
 | 단계 | 한 일 | 값 |
 |---|---|---|
@@ -347,9 +354,126 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 |---|---|---|---|---|---|
 | A · B · C | 15만 | 6만 | 1,000 | 약 21만 삼각형 | 37 MB(색 4K jpg · ORM 4K jpg · 노멀 4K png) |
 
+## 리깅 · 기본 동작 — 판 S (2026-12-01) {#rig}
+
+> 메인 「판 S 를 승인합니다 … S 를 리깅 정본으로 하고 바로 리깅을 시작하세요」 · 「귀 둘레 먹빛 털 줄과 볼 아래 몇 줄은 리깅하면서 같이 손봐 주세요」. 블렌더 스크립트로 뼈 · 가중치 · 동작을 만들고(크레딧 0) 언리얼로 가져와 확인 맵을 찍었다. 게임 쪽 동행 동작 코드(따라오기 · 선물 · 목소리 알리기 · 배 위 잠)는 사용자 확인 뒤 따로 맡긴다. 계획은 아래 [리깅 계획](#rig-plan).
+
+### 판 S 흠 — 등 가운데 「날개」 · 셋째 지느러미 {#sails}
+
+사용자: 「젬냥이 날개가 등에 하나 더생겼는데? 그리고 꼬리 지느러미 같은게 3갈래야. 모델링 똑바로확인해.」
+
+<a :href="withBase('/art/mascot/gemew-s-sail-fix.jpg')" target="_blank"><img src="/art/mascot/gemew-s-sail-fix.jpg" alt="콘셉트 시트 · 판 S(자홍 = 가운데 세로 막) · 블렌더로 지운 뒤 — 옆 · 뒤 · 앞 · 뒤 사선 · 위"></a>
+
+- **무엇**: 날개는 정본대로 여섯(한쪽 셋)이다. 「등의 날개」는 등 한가운데에 **세로로 선 막 둘**(3,092 · 2,023 면)이고, 「셋째 지느러미」는 꼬리 위 **세로 막**(2,098 면)이다. 옆에서는 날개 · 지느러미로 보이고 앞 · 위에서는 선 하나다.
+- **까닭**: 시트 옆모습에서 뒤로 겹친 날개 셋과 두 지느러미의 겹침을 Tripo 가 몸 한가운데 판으로 만들었다. 시트 앞 · 뒤 모습에는 가운데 막이 없다. 첫 판(C)에도 등 가운데 막이 하나(2,686 면) 있었는데 그때 검수는 정면 위주라 놓쳤다.
+- **고침**: 블렌더에서 지운다(`blender_gemew_rig.py` 1단계 — 가운데 |x| 2 cm 안 · 폭 3 cm 아래 막 덩어리와 그 밑동의 몸 재질 띠). 막은 몸과 떨어진 덩어리라 텍스처 이음이 없다. 지운 뒤 앞 · 뒤 · 위가 콘셉트와 같다.
+- **Tripo 무료 수정은 못 씀**: 부분 수정 「Segment」는 40 크레딧, 무료는 「Free Retry ×3」뿐인데 같은 시트로 모델 전체를 다시 뽑아 얼굴이 바뀌고 같은 흠이 다시 날 수 있다 — 메인이 블렌더 지우기로 확정(크레딧 5600 → 5600).
+- **검수에 더함**: Tripo 결과는 위에서 본 그림 · 뒤 사선도 찍는다([생물 3D 종 제작 순서](./creature-3d#q307) 2번).
+
+### 뼈대 — 네발 공용 + 날개 묶음 + 젬냥 덧뼈 (86, 변형 84) {#rig-bones}
+
+| 부위 | 뼈 | 메모 |
+|---|---|---|
+| 네발 공용(31) | `root` · 등 `spine.004 ~ 008` · 목 `spine.009 · 010` · 머리 `spine.011` · 꼬리 `spine.003 ~ spine` · 앞다리 `shoulder · front_thigh · front_shin · front_foot · front_toe` · 뒷다리 `thigh · shin · foot · toe` (`.L/.R`) | 생물 3D [Rigify 네발 공용 뼈대](./creature-3d#species-paths)와 **같은 이름**(31 모두 있음 — 불씨여우 공용 뼈대와 견줌), 위계는 허벅지 부모만 `spine.004`(엉덩이 — 늑대 메타리그는 `spine.005`) — 공용 동작 스크립트 · 언리얼 리타깃(이름 · 사슬)이 붙는다 |
+| 꼬리 끝(3) | `tail_tip` · `.001` · `.002` | 공용 꼬리 넷 뒤 — 젬냥 꼬리는 일곱 마디 |
+| 날개 묶음(24) | `wing<1·2·3>.<L·R>` · `.001` · `.002`(뿌리 → 끝 앞 가장자리) + `wing<n>_fan.<L·R>`(뒤 가장자리 펼침) | [날개 달린 네발](./creature-3d#winged)의 날개 모듈 이름 — 번호는 위에서 아래로, 한 쌍인 종(볼퍼팅어)은 `wing1` 만 |
+| 귀(8) | `ear.<L·R>` · `.001` · `.002` + `ear_membrane.<L·R>` | 막은 귀 사슬 + 막 뼈 섞음 |
+| 지느러미(4) | `tail_fin.<L·R>` · `.001` | 뿌리는 꼬리 끝 뼈만(좌우가 맞닿아 찢어졌다) |
+| 얼굴(13) | `jaw` · `lips.<L·R>`(입꼬리) · `cheek.<L·R>` · `lid.T/B.<L·R>` · `eye.<L·R>` · `mouth_socket`(변형 없음 — 물어 오기 물건 자리) | 눈꺼풀 형상이 따로 없는 메시라 **눈 감기 = 눈알(eye)을 안으로 밀고 둘레 털(lid)을 가운데로 모아 덮기** |
+| 수염(4) | `whisker.<L·R>` · `brow_whisker.<L·R>` | 블렌더 곡선 수염 통째로 |
+
+- **자리**: 털 단면 가운데로 재면 가슴 갈기 · 결정 고리 때문에 어깨 · 목이 앞 · 위로 끌려 목 사슬이 뒤로 꺾였다(첫 판) → 발 · 눈 자리에서 고양이 비율로 둔다(엉덩이 = 뒷발 + 8.5 cm, 가슴 = 앞발 + 8.5 cm, 팔꿈치 뒤 · 무릎 앞 · 발뒤꿈치 뒤).
+- **가중치**: 몸 = 6 mm 복셀로 닫은 대리 메시(4만 면)에 뼈 열 → 가까운 면 보간으로 옮김 → 대리 메시가 못 닿은 빈 정점은 곧바로 가까운 몸 정점 무게 → 아랫다리 뼈는 위에서 본 다리 기둥 안 · 귀 · 어깨는 제 둘레 안 → 겉면을 따라 매끄럽게(묶은 이웃 12 번 + 실제 모서리 4 번) → 정점마다 8 뼈(glTF 모든 영향). 막 · 얼굴 · 수염은 모양에서 바로(날개 = 뿌리→끝 사슬 모자 함수 × 앞↔뒤 가장자리 각도).
+
+### 귀 둘레 · 볼 아래 검은 털 줄 {#rig-fur-lines}
+
+<a :href="withBase('/art/mascot/gemew-rig-fin-fix.jpg')" target="_blank"><img src="/art/mascot/gemew-rig-fin-fix.jpg" alt="형상만(흰 재질) · 노멀 · 색 — 앞 · 35° — 왼쪽 판 S, 오른쪽 리깅 판" style="max-width: 420px"></a>
+
+- 형상만 그린 진단(흰 재질 · 형상 노멀)에도 귀 밑동 · 볼 아래에 검은 가시가 보여 **색이 아니라 얇은 털 지느러미**다(제 그림자 · 뒷면). 정리 단계에서 어두운 털(귀 둘레)은 누름에서 빠지고(KEEP_DARK), 2 mm 보다 조금 두꺼운 지느러미는 대역 누름보다 커서 남았다 — 정리 단계에 머리 둘레 누름을 넓혀 본 판은 거의 안 바뀌어 되돌렸다.
+- **리깅 판에서 폄**: 머리 가운데 13 cm 안, 두께 4 mm 아래이거나 몸 표면에서 2 mm 넘게 솟은 자리(+ 한 고리)를 이웃 평균으로 40 번(눈 · 코는 뺌), 편 자리의 노멀은 매끄럽게 한 복사본에서 새로. 위 그림 오른쪽 맨 위 · 넷째 줄 — 실루엣 가시와 검은 지느러미가 줄었다. 언리얼 얼굴 근접(아래 [언리얼](#rig-ue))에서 볼 아래 줄이 없어지고 귀 둘레는 털 색(회갈색 귀 뒤)만 남는다.
+
+### 기본 동작 17 (스크립트 키, 24 fps) {#rig-actions}
+
+| 동작 | 길이 | 내용 |
+|---|---|---|
+| `Idle` 가만히 | 3 s 되풀이 | 숨 · 고개 살짝 · 왼귀 까딱 · 꼬리 살랑 · 눈 깜빡 · 날개 쉼(아래) |
+| `Walk` 걷기 · `Run` 뛰기 | 1 s · 0.5 s 되풀이 | 고양이 옆 순서 걸음(디딤 60 %) · 회전 갤럽(공용 동작과 같은 식), 뛸 때 날개 납작 · 귀 뒤로 |
+| `Sit` 앉기 | 3 s 되풀이 | 엉덩이를 26° 기울여 앉고 앞다리 곧게, 꼬리를 발 앞으로 |
+| `SleepCurl` 웅크려 자기 | 4 s 되풀이 | 몸을 둥글게(등 다섯 마디 −22°씩) · 머리를 꼬리 쪽으로 · 꼬리로 감기 · 옆으로 조금 누움 |
+| `SleepBelly` 배 위에서 자기 | 4 s 되풀이 | 식빵 · 스핑크스 자세(접은 다리는 월드 방향으로 맞춤) · 턱을 앞발 위로 · 날개 납작 — 플레이어 가슴 소켓에 붙일 자세 |
+| `FetchPick` 물기 · `FetchCarry` 나르기 · `FetchDrop` 내려놓기 | 1.5 · 1 · 1.5 s | 고개를 뻗어 입이 땅 6 cm 까지 → 입 벌려 물고 들어 올림 → 문 채 걷기 → 숙여 놓고 뿌듯(입꼬리) |
+| `Alert` 알리기 | 1.5 s 한 번 | 귀 쫑긋 · 앞을 돌아봄 · 꼬리 들기 · 날개 반쯤 폄 · 눈 크게 |
+| `Talk` 말하기 + `MouthOpen` · `MouthO` · `MouthSmile` | 2 s 되풀이 + 한 프레임 셋 | 턱 · 입꼬리 · 볼 — 말하기 표정 덧칠 층 재료(입 안 형상은 없다 — 턱이 턱 털을 내리는 정도) |
+| `Sulk` 삐침 | 2 s 한 번 | 고개를 돌려 위로 · 귀 뒤로 납작 · 눈 반쯤 · 꼬리 한 번 탁 · 날개 접음 |
+| `WingFlap` 날갯짓 | 1 s 한 번 | 세 번, 날개마다 위상 지연 0 · 0.06 · 0.12 s |
+| `Blink` 눈 깜빡 | 0.25 s | 눈꺼풀 덧칠용 |
+
+- **쉬는 날개**: 날개를 등 위로 납작하게 접으면 옆에서 하나로 겹쳐 콘셉트 옆모습(세 날개가 뒤로 부채처럼)과 달랐다 → 가만히 · 걷기 · 앉기 · 말하기는 **뒤로 젖혀 높이를 벌린 자세**(위 날개가 가장 높고 아래가 낮게), 뛰기 · 삐침 · 잠은 납작 접기(메인 「가만히 동작에서 날개를 접어 뒤로 쓸리게」).
+
+<a :href="withBase('/art/mascot/gemew-rig-idle-side.jpg')" target="_blank"><img src="/art/mascot/gemew-rig-idle-side.jpg" alt="콘셉트 옆 · 뒤(위) — 가만히 옆 · 뒤, 앉기 옆 · 뒤(블렌더)" style="max-width: 520px"></a>
+
+<a :href="withBase('/art/mascot/gemew-rig-blender.jpg')" target="_blank"><img src="/art/mascot/gemew-rig-blender.jpg" alt="동작 프레임 — 가만히 · 걷기 · 뛰기 · 앉기 · 물기 · 나르기 · 알리기 · 삐침 · 날갯짓 · 배 위 잠(블렌더)"></a>
+
+<a :href="withBase('/art/mascot/gemew-rig-face-blender.jpg')" target="_blank"><img src="/art/mascot/gemew-rig-face-blender.jpg" alt="얼굴 — 가만히 · 입 벌림 · 둥근 입 · 웃는 입 · 눈 감음 · 삐침(블렌더)"></a>
+
+<a :href="withBase('/art/mascot/gemew-rig-sleep-blender.jpg')" target="_blank"><img src="/art/mascot/gemew-rig-sleep-blender.jpg" alt="배 위 잠 · 웅크려 잠 — 옆 · 위 · 앞 사선 · 뒤 사선(블렌더)"></a>
+
+### 찢어짐 {#rig-stretch}
+
+`art/mascot/gemew_rig_stretch.py` — 동작마다 2 프레임 간격으로 모든 모서리(31.8만)가 쉰 자세보다 얼마나 늘었는지. 「벌어짐」 = 3 배 넘고 15 mm 넘게 늘어난 모서리(눈에 보이는 틈), 얼굴 뼈 모서리(눈꺼풀 · 입 — 일부러 모은다)는 따로 센다.
+
+| 동작 | 가장 크게 늘어난 길이 | 벌어짐(몸) | 메모 |
+|---|---|---|---|
+| 가만히 · 걷기 · 뛰기 · 알리기 · 말하기 · 날갯짓 · 나르기 · 삐침 | 6 ~ 19 mm | **0** | 가만히 15 · 깜빡 7 은 눈꺼풀 모서리 |
+| 앉기 | 20 mm | 15 | 꼬리 밑동 털 |
+| 물기 · 놓기 | 23 mm | 11 | 고개를 뻗을 때 목 털 |
+| 배 위 잠 · 웅크려 잠 | 32 mm | 59 · 106 | 납작 접은 날개 막(앞 가장자리와 펼침 사이)과 크게 굽힌 목 — 막은 원래 늘어나는 것이라 그대로 둔다 |
+
+고친 차례(웅크려 잠 기준 가장 크게 늘어난 길이): 첫 판 160 mm(배 털이 네 다리 정강이 무게를 나눠 가져 걷기에서도 5 cm 넘게 벌어짐 · 목 뒤 털 볏이 귀 · 양 어깨 무게) → 다리 기둥 · 귀 · 어깨 둘레 · 8 뼈 → 117 mm(날개 뿌리 곁 몸 조각이 막 무게를 받음) → 빈 정점 메움 · 합 1 뒤 자르기 → **32 mm**. 다리 둘레 원통(3D 거리)으로 자르는 시도는 다리 털을 끊어 더 나빴다(205 mm).
+
+### 언리얼 {#rig-ue}
+
+- **에셋**(`/Game/Grimoire/Creatures/Gemew/Rig/`): `SK_Gemew` · `SK_Gemew_Skeleton` · `SK_Gemew_PhysicsAsset`(자동 — 아직 손보지 않음) · `Anims/AS_Gemew_<동작>` 17 · 재질 `MI_Gemew_Body_Rig` · `MI_Gemew_Membrane_Rig` · `MI_Gemew_Whisker_Rig`(판 S 재질 `M_Gemew_*_S` 자식 — 텍스처를 같이 씀, 부모 재질에 스켈레탈 사용 표시).
+- **LOD**: 정점 19.9만 → 5.8만 → 3.2만 → 1.8만(자동 3 단). 막이 반투명이라 나나이트는 끔.
+- **확인 맵** `L_GemewRigCheck` · `_Night`: 동작 열을 한 줄로(한 번 동작 알리기 · 삐침 · 날갯짓은 그 순간에 멈춤) + 1.8 m 마네킹 + 얼굴 장면(말하기).
+
+<div class="sheet-grid">
+<figure v-for="s in [['gemew-rig-row1','가만히 · 걷기 · 앉기 · 배 위 잠 · 웅크려 잠'],['gemew-rig-row2','알리기 · 나르기 · 말하기 · 삐침 · 날갯짓'],['gemew-rig-sleep','배 위 잠 · 웅크려 잠'],['gemew-rig-face','얼굴(말하기)'],['gemew-rig-row1-night','밤 — 첫 줄'],['gemew-rig-face-night','밤 — 얼굴']]" :key="s[0]">
+<a :href="withBase('/art/mascot/' + s[0] + '.jpg')" target="_blank"><img :src="withBase('/art/mascot/' + s[0] + '.jpg')" :alt="s[1]" loading="lazy"></a>
+<figcaption>{{ s[1] }}</figcaption>
+</figure>
+</div>
+
+### 성능 — 동행 한 마리 {#rig-perf}
+
+측정 대기 — 다른 세션의 언리얼이 꺼진 조용한 때 `Scripts/Perf/measure_gemew.ps1` 로 잰다(QA-CRE-109).
+
+### 다시 만들기 {#rig-howto}
+
+```powershell
+$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+& $B -b art\mascot\gemew\SM_Gemew_S.blend -P art\mascot\blender_gemew_rig.py -- x art\mascot\gemew\rig          # 뼈 · 가중치 · 털 줄 → SK_Gemew_rig.blend
+& $B -b art\mascot\gemew\rig\SK_Gemew_rig.blend -P art\mascot\blender_gemew_actions.py -- art\mascot\gemew\rig  # 동작 17 → SK_Gemew.blend · .glb
+& $B -b art\mascot\gemew\rig\SK_Gemew.blend -P art\mascot\gemew_rig_stretch.py -- --step 2                      # 찢어짐 표
+& $B -b art\mascot\gemew\rig\SK_Gemew.blend -P art\mascot\gemew_rig_check.py -- <결과.jpg> "action:Idle:0;Walk:6" --views q34,side
+python art\mascot\contact_sheet.py <결과>_tmp
+# 언리얼: $env:GRIM_GEMEW_RIG_PHASE = import → setup → map(GRIM_CHECK_NIGHT=1 로 밤) → perf, Scripts\Creatures\gemew_rig_check.py
+powershell -File Scripts\Creatures\shoot_gemew_check.ps1 -Rig [-Night]
+powershell -File Scripts\Perf\measure_gemew.ps1 -Label gemew-rig
+```
+
+`SK_Gemew_rig.blend` 는 중간물이라 저장소에 두지 않는다(동작 스크립트 입력).
+
+### 남은 것 {#rig-todo}
+
+- **게임 쪽**(사용자 확인 뒤 따로): 동행 동작 코드 — 따라오기 · 선물 · 목소리 알리기 · 배 위 잠, 애님 BP(몸 상태 기계 + 얼굴 덧칠 층 + 날개 섞기 — [리깅 계획 · 언리얼에서](#rig-plan)), 입 소켓(`mouth_socket`)에 물건 붙이기.
+- 웅크려 자기는 1판 — 옆으로 누우며 접은 앞발이 땅에 몇 cm 묻힌다(지형이 가림). 물리 에셋은 자동 그대로.
+- 입 안 형상이 없어 「입 벌림」은 턱 털이 내려가는 정도 — 크게 벌리는 표정이 필요하면 입 안 막을 블렌더로 더한다.
+- 오른눈 홍채 위쪽의 작은 검은 자국은 판 S 텍스처에 원래 있던 것(리깅과 무관) — 텍스처 손질 거리.
+
 ## 리깅 계획 {#rig-plan}
 
-> 실제 작업은 시트 · 모델 확인 뒤 메인과 다시 정한다. 기획 쪽 요구는 [젬냥 동행 — 3D · 리깅](../spec/companion#rigging).
+> 2026-12-01 이 계획대로 리깅했다 — 결과는 위 [리깅 · 기본 동작](#rig). 기획 쪽 요구는 [젬냥 동행 — 3D · 리깅](../spec/companion#rigging).
 
 ### 뼈대
 
