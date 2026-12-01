@@ -111,6 +111,23 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 - `meadow_place.py` 는 탑 둘레 260 m 를 비우고 `MeadowDress` 태그 액터만 걷는다 — 사과나무는 그 태그를 쓰지 않는다(다시 돌려도 지워지지 않는다).
 - 맵의 반응 소품이라 원소 사물처럼 처음 휴면(`DORM_Initial`, 성능 규칙 18)으로 시작한다.
 
+### 첫 얻는 곳 (Q335 · Q336) — 항아리 · 둥지 · 채집 풀
+
+사용자 답(12-01): Q335 · Q336 제안대로 — 솔 · 꿀 · 깨움콩 씨앗 · 소금 · 들판 풀 넷이 세계에 난다. 목록 · 수는 [채집물 · 획득물](../spec/items-sources).
+
+| 행 | 종류 | 반응 · 보상 | 몸(지금) |
+|---|---|---|---|
+| `D07_CrackedPot` 금 간 항아리 | 반응 소품 | 재질 `Material.Fragile` — 무속성 충격 0.3 이상(기본 공격 · 주먹)에 `State.Broken`(규칙 `Fragile_Break`, 바람 · 불은 안 깬다). `Rewards=Solidus:1-5:1` · `NothingWeight=2` → **셋 중 하나에 솔 1~5 한 무더기**(공격 채집 — 친 사람 10초 먼저). 깨지면 납작한 모습(`AltScale`), 게임 3일 뒤 다시 | `EnchantedPotionRoom` 항아리 × 0.7(무릎 높이), 줄기처럼 폰만 막는 상자 |
+| `D14_BeeNest` 들벌 둥지 | 반응 소품 | 사과나무와 같은 `Material.FruitTree`(바람 0.5 · 충격 0.3) → `State.Spent`, 덤 `Honey:1-2` 를 밑 1.2 m 안에 | 임시 — 엔진 구 + `MI_Meadow_BeeNest`(Tripo 대기) |
+| `D12_Herb` · `D12_Managrass` · `D12_Waterweed` · `D12_Grain` | 채집 셀 점(손) | F → 허브 1~2 · 마나초 1 · 수초 1~2 · 곡물 1~2 | StyleHex 풀 · 덤불(마나초 `MI_Meadow_Managrass` 푸른 풀, 수초 `MI_Meadow_Waterweed`, 밀 `MI_Meadow_DryGrass`) |
+| `D34_WakeBeanBush` 야생 깨움콩 덤불 | 채집 셀 점(손) | F → 깨움콩 씨앗 1~2 | StyleHex 덤불 |
+| `D35_SaltRock` 소금 바위 | 채집 셀 점(손) | F → 소금 1~2 | StyleHex 작은 바위 + `MI_Meadow_Salt`(흰 결정) |
+
+- 모두 세계 공유 · 게임 3일(Q153). 셀 점은 곁가지 · 돌멩이와 같은 `AGrimHarvestCell`(256 m 셀 · ISM · 거둔 것만 FastArray).
+- 점검용 콘솔 변수 `Grim.Dressing.ForceRewardRoll`(개발 · 치트, 기본 −1): 0~1 이면 「하나 고르기」 굴림을 그 값으로 — 0 = 표의 첫 보상(항아리의 솔). 2인 점검이 셋 중 하나를 고정한다.
+- 「벌에 쏘임」(곁 4 m 짧은 피해) · 마른 풀 연기를 바람으로 보내 벌을 쫓는 조합(스펙 D14)은 벌 연출이 생길 때 — 지금은 흔들면 바로 꿀.
+- **배치**(`Scripts/Dressing/gather_place.py` — 태그 `GatherDress`, `meadow_place.py` 와 따로): 항아리 12(짐수레 3 · 길가 사당 2 · 부유석 폐허 2 · 방앗간 오두막 3 · 봉화 상자 2) · 둥지 3(벌 POI 둘레 큰 나무 줄기 0.7 m · 높이 1.8 m) · 허브 18(탑 연못 동쪽 허브 터 6 + 나무 그늘 12) · 마나초 8(탑 서쪽 연못 둘레 · 탑 개울 물가 2~10 m) · 수초 12(갈대 POI · 같은 연못 · 탑 개울 가장자리 0~2.5 m) · 밀 6(풍차 밀밭 · 작은 농가) · 덤불 6(작은 농가 · 방앗간 오두막 · 밀밭 가) · 소금 바위 6(탑 곶 남서 바닷가 땅 0.4~4.5 m). 탑 둘레 240 m 는 비운다(사과나무 셋만). `GRIM_GATHER_DRY=1` 이면 자리만 골라 `Saved/GatherPlace/report.json` — 맵 담당(마법탑 갈래)에 넘기는 좌표.
+
 ### 벌목 · 채광 (Q281 — 설계)
 
 사용자 답(12-01): 화면에 「공격으로 친다」 같은 안내를 띄우지 않는다 — 플레이어가 나무 · 바위에 그냥 마법을 쏘면 반응한다. 설계는 제안대로, 실제 연결은 마탑 둘레 새 참나무(마법탑 갈래 `tower_trees.py` — 폴리지 `FT_GrimOak_*`)가 `main` 에 들어온 뒤.
@@ -127,8 +144,8 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 
 | 표 · 에셋 | 내용 | 만드는 것 |
 |---|---|---|
-| `Content/Grimoire/Data/ReactiveProps.csv` | 반응 소품 11 행(D33 사과나무 — 11-30, 변형 셋 — 12-01)(행 = PropId) — 몸 · 상자 · 재질 태그 · 처음 상태 · 바뀐 모습 · 덧붙은 메시 · 이펙트 · 불 · 보상 · 되돌리기 · 움직임 · 도감 | `Scripts/Dressing/make_meadow_tables.py`(값의 정본, CSV 를 손으로 고쳐도 된다) |
-| `Content/Grimoire/Data/HarvestNodes.csv` | 채집점 종류(곁가지 셋 · 돌멩이 둘) — 메시 · 아이템 · 개수 · 친 횟수 · 소유 · 재생 · 닿는 거리 | 같은 스크립트 |
+| `Content/Grimoire/Data/ReactiveProps.csv` | 반응 소품 13 행(D33 사과나무 — 11-30, 변형 셋 · D07 금 간 항아리 · D14 들벌 둥지 — 12-01)(행 = PropId) — 몸 · 상자 · 재질 태그 · 처음 상태 · 바뀐 모습 · 덧붙은 메시 · 이펙트 · 불 · 보상 · 되돌리기 · 움직임 · 도감 | `Scripts/Dressing/make_meadow_tables.py`(값의 정본, CSV 를 손으로 고쳐도 된다) |
+| `Content/Grimoire/Data/HarvestNodes.csv` | 채집점 종류(곁가지 셋 · 돌멩이 둘 · 12-01 허브 · 마나초 · 수초 · 밀 · 깨움콩 덤불 · 소금 바위) — 메시 · 아이템 · 개수 · 친 횟수 · 소유 · 재생 · 닿는 거리 | 같은 스크립트 |
 | `Content/Grimoire/Data/Journal.csv` | 도감 줄(책장 20 쪽 「들판 일지」 — 잠정, Q157) | 같은 스크립트 |
 | `Content/Grimoire/Data/Items.csv` | 새 재료 `WindCotton`(솜씨앗) · `WildPetal`(들꽃잎) · `Ash`(재), 음식 `Apple`(사과 — 11-30) | 손 |
 | `Content/Grimoire/Dressing/` | 메시 `SM_Meadow_*` 8(블렌더) · 재질 `M_Meadow_Painted` · `M_Meadow_FloatStone`(WPO — 떠서 돈다) · `M_Meadow_Butterfly`(날갯짓 스프라이트) · `M_Meadow_Puff` · 색만 바꾼 `MI_Meadow_*` · `NS_Meadow_Butterflies` · `NS_Meadow_CottonBurst` · 폴리지 타입 `FT_Meadow_Blossom*`(3) · `FT_Meadow_Flower*`(8) | `art/tools/blender_meadow_kit.py` → `art/tools/make_meadow_textures.py` → `Scripts/Dressing/make_meadow_assets.py` **꽃 색(Q205, 2026-12-01)**: 꽃밭(D27) · 시든 들꽃(D03 — 시든 `MI_Meadow_Wilted` · 핀 `MI_Meadow_Bloom`)은 팩 꽃 재질 대신 자체 `M_GrimFlower` — 아틀라스 위 줄(꽃잎)만 색, 색은 고정(`PetalColor`) 또는 위치 색 지도(`T_GrimFlower_ZoneMap`, `Scripts/Dressing/make_flower_zone_map.py`), `Wilt` 로 마른 색. 값의 정본 `Scripts/Dressing/make_flower_material.py`(`make_meadow_assets.py` 가 부른다) |
@@ -164,8 +181,9 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 ## 콘솔 · 확인
 
 - 콘솔(개발 빌드): `Grim.Meadow Dump` · `Grim.Meadow Spawn <PropId> [앞 cm] [Host|Client|All]` · `Grim.Meadow SpawnCell <Kind> …` · `Grim.Meadow Hit <Element> <세기> [반경] [PropId]` · `Grim.Meadow Dawn` · `Grim.Meadow Interact` · `Grim.Meadow Go <PropId|Cell> [번째] [거리]` · `Grim.Meadow Reload` · `Grim.Journal` — [테스트 치트](../dev/cheats).
-- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
+- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `.FirstSources`(Q335 · Q336 — 채집점 여섯 행 · 항아리는 바람에 안 깨지고 기본 공격에 깨져 솔 한 무더기 · 빈 항아리 · 3일 뒤 · 둥지 꿀 1~2) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
 - 2인: `Scripts/Dressing/net_check_meadow.ps1`(리슨 + 클라이언트 — 상태 복제 · 클라이언트 F 채집 · 사람별 책장 · 클라이언트 앞 픽업 저절로 줍기 · 남이 친 열매는 10초 못 줍기 · 아침엔 그대로 · 게임 3일 뒤 재생 · 안 주운 것은 게임 하루 뒤 양쪽에서 사라짐).
+- 첫 얻는 곳 2인: `Scripts/Dressing/net_check_gather.ps1`(`L_M1_Sandbox` — 호스트가 기본 공격으로 깬 항아리의 솔은 곁의 클라이언트가 10초 뒤에야 · 호스트가 바람으로 흔든 둥지의 꿀 · 클라이언트가 F 로 허브 · 깨움콩 씨앗 · 소금을 바로 가방에 · 3일 뒤 깨진 항아리가 다시).
 - 사과나무 그림: `Scripts/Dressing/shoot_apple.ps1`(실제 벤투스 시전 → 떨어짐 → 걸어가 줍기 → 3일 뒤 — 콘솔로 스폰한 나무).
 - 맵에 놓인 사과나무 2인: `Scripts/Dressing/net_check_apple.ps1 [-PropId <행>] [-Nth <째>]`(`L_OpenBeta` — 그 종류 나무를 모두 바람으로 치고 n 째 곁에 클라이언트, 기본 `D33_AppleTree` 0 째 = N1 · 호스트 10 m 밖 바람 → 땅에 사과 · 곁의 클라이언트는 10초 못 줍고 그 뒤 저절로 · 3일 뒤 열매 · 안 주운 사과는 게임 하루 뒤 양쪽에서 사라짐).
 - QA 항목: [QA — 초원 꾸밈](../qa/meadow).
@@ -176,5 +194,5 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 
 ## 남은 것 · 함정
 
-- 남은 것: 등잔을 켜 두면 검은 개가 피하는 것(D04 의 밤 의미 — 생물 쪽), 2차 묶음(D11 · D12 · D13 · D15 · D17~D19 · D22~D24 · D32)과 장면 S1 · S2 · S5 조립, 나무 · 바위 벌목 · 채광(Q281 — 위 「벌목 · 채광」 설계대로, 마탑 참나무가 `main` 에 들어온 뒤), 비탈의 돌집 터 · 다른 떠난 집에도 사과나무를 둘지(지금 여덟 그루).
+- 남은 것: 등잔을 켜 두면 검은 개가 피하는 것(D04 의 밤 의미 — 생물 쪽), 2차 묶음(D11 · D13 · D15 · D17~D19 · D22~D24 · D32 — D12 는 12-01 표 · 배치 스크립트)과 장면 S1 · S2 · S5 조립, 나무 · 바위 벌목 · 채광(Q281 — 위 「벌목 · 채광」 설계대로, 마탑 참나무가 `main` 에 들어온 뒤), 비탈의 돌집 터 · 다른 떠난 집에도 사과나무를 둘지(지금 여덟 그루).
 - 함정: 팩 풀 · 꽃 메시는 충돌이 없다 — 소품은 보이는 메시에 충돌을 두지 않고 `HitBox`(WorldDynamic, 폰은 겹치기)로 마법 · 비 · 불 번짐을 받는다. 레벨에 놓인 액터는 게임에서 `OnConstruction` 이 다시 돌지 않는다 — 표 값은 `PostInitializeComponents` 에서도 입힌다. `UMaterialEditingLibrary.set_material_instance_*_parameter_value` 가 돌려주는 값은 5.8 에서 믿을 수 없다(늘 False) — 이름이 부모에 있는지로 본다.

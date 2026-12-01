@@ -105,6 +105,19 @@ PROPS = [
         HitExtent=v(304, 436, 417), HitOffset=v(88, -105, 417), BlockExtent=v(22, 22, 91), BlockOffset=v(0, 0, 83), Materials="(Material.FruitTree)", AltState="State.Spent",
         AccentMesh=a(f"{TREES}/SM_GrimApple3_Fruit/StaticMeshes/SM_GrimApple3_Fruit"), AccentShow="Default",
         RewardState="State.Spent", BonusRewards="Apple:2-3|Wood:1-2", RewardOffset=v(0, 0, 250), RewardScatter=300, ResetRule="Respawn")),
+    # 솔이 들어오는 길(Q335 ①, 12-01): 금 간 항아리 — 몸 = EnchantedPotionRoom 항아리(88 × 62 cm → 0.7 배 무릎 높이). 깨지면 납작하게(조각 메시는 뒤)
+    ("D07_CrackedPot", dict(
+        Note="금 간 항아리(D07): 기본 공격 · 주먹(충격 0.3 이상)에 깨진다. 셋 중 하나에 솔 1~5 가 바닥에(공격 채집 — 친 사람 10초 먼저). 짐수레 · 사당 · 폐허 둘레. 게임 3일 뒤 다시 놓인다(Q153 · Q335)",
+        DisplayName="금 간 항아리", Mesh=a(f"{EPR}/SM_Pot"), MeshScale=v(0.7, 0.7, 0.7), bBlocksPawn=True, HitExtent=v(32, 32, 24), HitOffset=v(0, 0, 22),
+        BlockExtent=v(26, 26, 22), BlockOffset=v(0, 0, 22), Materials="(Material.Fragile)", AltState="State.Broken", AltScale=v(0.8, 0.8, 0.18),
+        AltRotation=r(0, 0, 9), bAltUsesRotation=True, RewardState="State.Broken", Rewards="Solidus:1-5:1", NothingWeight=2, RewardOffset=v(45, 0, 15),
+        ResetRule="Respawn")),
+    # 꿀의 첫 얻는 곳(Q336 ①): 들벌 둥지 — 몸은 임시(구 + 밀랍 빛 재질, Tripo 대기). 사과나무와 같은 「흔들면 떨어짐」 반응(바람 0.5 · 충격 0.3)
+    ("D14_BeeNest", dict(
+        Note="들벌 둥지(D14): 큰 둥치 · 고목에 매달린 벌집. 바람 마법 · 기본 공격으로 흔들면 꿀 1~2 가 밑에 떨어진다(공격 채집). 게임 3일 뒤 다시 찬다(Q153 · Q336). 「벌에 쏘임」 · 연기로 벌 쫓기는 벌 연출과 함께(뒤)",
+        DisplayName="들벌 둥지", Mesh=a("/Engine/BasicShapes/Sphere"), MeshMaterial=a(f"{D}/Materials/MI_Meadow_BeeNest"), MeshScale=v(0.45, 0.45, 0.6),
+        HitExtent=v(40, 40, 40), HitOffset=v(0, 0, 0), Materials="(Material.FruitTree)", AltState="State.Spent", AltScale=v(0.38, 0.38, 0.45),
+        RewardState="State.Spent", BonusRewards="Honey:1-2", RewardOffset=v(60, 0, -60), RewardScatter=120, ResetRule="Respawn")),
 ]
 
 HARVEST_COLS = ["Name", "Note", "DisplayName", "Mesh", "MeshMaterial", "CullDistance", "Item", "CountMin", "CountMax", "HitsToHarvest", "Ownership", "ResetRule",
@@ -113,7 +126,21 @@ HARVEST = [(f"D10_Branch{i}", dict(
     Note="떨어진 곁가지(D10): 큰 나무 밑. F 로 줍는다 → 바로 가방에 나무(손 채집). 세계 공유 · 게임 3일 뒤 다시 떨어진다(Q151 · Q153)", DisplayName="곁가지",
     Mesh=a(f"{D}/Meshes/SM_Meadow_Twig{i}"), Item="Wood")) for i in (1, 2, 3)] + [(f"D10_Pebble{i}", dict(
         Note="돌멩이(D10): 바위 옆. F 로 줍는다 → 바로 가방에 돌(손 채집). 세계 공유 · 게임 3일 뒤 다시(Q151 · Q153)", DisplayName="돌멩이",
-        Mesh=a(f"{SHR}/Meshes/{mesh}"), Item="Stone")) for i, mesh in ((1, "SM_Stone_Pebble_1"), (2, "SM_Stone_Pebble_2"))]
+        Mesh=a(f"{SHR}/Meshes/{mesh}"), Item="Stone")) for i, mesh in ((1, "SM_Stone_Pebble_1"), (2, "SM_Stone_Pebble_2"))] + [
+    # 첫 얻는 곳(Q336, 12-01) — 모두 손 채집(F → 바로 가방) · 세계 공유 · 게임 3일(Q153). 자리로 구분(스펙 D12 「그늘 · 물가 · 밭 귀퉁이」)
+    ("D12_Herb", dict(Note="허브(D12): 나무 그늘 · 숲 가장자리의 향 좋은 들풀. F 로 뽑는다 → 허브 1~2(Q336)", DisplayName="허브",
+                      Mesh=a(f"{SHG}/Meshes/SM_Fol_Plant_9"), Item="Herb", CountMax=2)),
+    ("D12_Managrass", dict(Note="마나초(D12): 물가 · 연못 둘레의 푸른 풀. F 로 뽑는다 → 마나초 1(Q336)", DisplayName="마나초",
+                           Mesh=a(f"{SHG}/Meshes/SM_Fol_Grass_Clump_1"), MeshMaterial=a(f"{D}/Materials/MI_Meadow_Managrass"), Item="Managrass")),
+    ("D12_Waterweed", dict(Note="수초(D12): 개울 · 연못 가장자리. F 로 뽑는다 → 수초 1~2(Q336)", DisplayName="수초",
+                           Mesh=a(f"{SHG}/Meshes/SM_Fol_Grass_Clump_3"), MeshMaterial=a(f"{D}/Materials/MI_Meadow_Waterweed"), Item="Waterweed", CountMax=2)),
+    ("D12_Grain", dict(Note="제멋대로 자란 밀(D12): 떠난 농가의 밭 귀퉁이. F 로 뽑는다 → 곡물 1~2(Q336)", DisplayName="제멋대로 자란 밀",
+                       Mesh=a(f"{SHG}/Meshes/SM_Fol_Grass_Clump_2"), MeshMaterial=a(f"{D}/Materials/MI_Meadow_DryGrass"), Item="Grain", CountMax=2)),
+    ("D34_WakeBeanBush", dict(Note="야생 깨움콩 덤불(D34): 농가 터 · 떠난 집 · 밭 가장자리. F 로 딴다 → 깨움콩 씨앗 1~2(Q336 — 첫 씨앗)", DisplayName="야생 깨움콩 덤불",
+                              Mesh=a(f"{SHG}/Meshes/SM_Fol_Plant_6"), Item="WakeBeanSeed", CountMax=2)),
+    ("D35_SaltRock", dict(Note="소금 바위(D35): 탑 곶 남서 바닷가 갯바위의 흰 결정. F 로 긁어낸다 → 소금 1~2(Q336)", DisplayName="소금 바위",
+                          Mesh=a(f"{SHR}/Meshes/SM_Stone_Small_1"), MeshMaterial=a(f"{D}/Materials/MI_Meadow_Salt"), Item="Salt", CountMax=2)),
+]
 HARVEST_BASE = dict(MeshMaterial="", CullDistance=6000, CountMin=1, CountMax=1, HitsToHarvest=1, Ownership="Shared", ResetRule="Respawn", ResetSeconds=0, InteractRadius=220)
 
 # 책장 20 쪽 — 잠정(Q157 「이 들판에 누가 살았나」: 탑을 드나들던 길손과 떠난 농가 + 사냥꾼의 옅은 복선). 톤은 밝게

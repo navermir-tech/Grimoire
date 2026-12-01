@@ -31,6 +31,7 @@
 #include "GameFramework/WorldSettings.h"
 #include "Materials/MaterialInterface.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "NiagaraSystem.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
@@ -525,6 +526,75 @@ bool FGrimDressingAppleTreeTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("세이브: 재생 일이 그대로"), FMath::IsNearlyEqual(Loaded->GetRespawnDay(), SavedDay, 1e-6));
 	TestTrue(TEXT("세이브: 3일 뒤 다시 열린다"), Loaded->RespawnIfDue(SavedDay + 0.01));
+	FGrimDressingData::Reset();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDressingFirstSourcesTest, "Grimoire.Dressing.FirstSources", GrimDressingTest::Flags)
+bool FGrimDressingFirstSourcesTest::RunTest(const FString& Parameters)
+{
+	// Q335 ① 금 간 항아리(솔) · Q336 들벌 둥지(꿀) · 손 채집점 넷+둘(허브 · 마나초 · 수초 · 밀 · 깨움콩 덤불 · 소금 바위)
+	FGrimDressingData::Reset();
+	for (const TPair<const TCHAR*, const TCHAR*>& Node : TArray<TPair<const TCHAR*, const TCHAR*>>{ { TEXT("D12_Herb"), TEXT("Herb") }, { TEXT("D12_Managrass"), TEXT("Managrass") },
+		{ TEXT("D12_Waterweed"), TEXT("Waterweed") }, { TEXT("D12_Grain"), TEXT("Grain") }, { TEXT("D34_WakeBeanBush"), TEXT("WakeBeanSeed") }, { TEXT("D35_SaltRock"), TEXT("Salt") } })
+	{
+		const FGrimHarvestNodeRow* Row = FGrimDressingData::FindHarvestNode(FName(Node.Key));
+		TestTrue(FString::Printf(TEXT("채집점 %s → %s(손 · 세계 공유 · 3일)"), Node.Key, Node.Value), Row && Row->Item == FName(Node.Value)
+			&& Row->HitsToHarvest == 1 && Row->Ownership == EGrimHarvestOwnership::Shared && Row->ResetRule == EGrimPropReset::Respawn);
+	}
+
+	GrimDressingTest::FScopedGameWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	AGameStateBase* GameState = World->SpawnActor<AGameStateBase>();
+	World->SetGameState(GameState);
+	AGrimPlayerState* PlayerState = World->SpawnActor<AGrimPlayerState>();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADefaultPawn* Caster = World->SpawnActor<ADefaultPawn>(FVector(300.f, 0.f, 100.f), FRotator(0.f, 180.f, 0.f), Params);
+	if (!TestNotNull(TEXT("플레이어"), PlayerState) || !TestNotNull(TEXT("폰"), Caster))
+	{
+		return false;
+	}
+	Caster->SetPlayerState(PlayerState);
+
+	IConsoleVariable* ForceRoll = IConsoleManager::Get().FindConsoleVariable(TEXT("Grim.Dressing.ForceRewardRoll"));
+	if (!TestNotNull(TEXT("점검용 굴림 고정 변수"), ForceRoll))
+	{
+		return false;
+	}
+	const float SavedRoll = ForceRoll->GetFloat();
+
+	// 금 간 항아리: 바람에는 안 깨지고, 기본 공격(무속성 충격)에 깨진다. 굴림 0 = 표의 첫 보상(솔 1~5) — 한 무더기
+	AGrimReactiveProp* Pot = TestWorld.SpawnProp(TEXT("D07_CrackedPot"), FVector::ZeroVector);
+	UGrimElementalStatics::ApplyStimulusToActor(Pot, GrimDressingTest::Stim(GrimTags::Element_Wind, 1.f), Caster);
+	TestFalse(TEXT("항아리는 바람에 안 깨진다"), Pot->GetElementalState()->HasState(GrimDressingTags::State_Broken));
+	ForceRoll->Set(0.f, ECVF_SetByCode);
+	UGrimElementalStatics::ApplyStimulusToActor(Pot, GrimDressingTest::Stim(GrimMagicTags::Element_None, 0.5f), Caster);
+	TestTrue(TEXT("기본 공격 → 깨졌다(State.Broken)"), Pot->GetElementalState()->HasState(GrimDressingTags::State_Broken));
+	TestTrue(TEXT("깨진 모습"), Pot->IsShowingAlt());
+	int32 Sol = 0;
+	for (TActorIterator<AGrimItemPickup> It(World); It; ++It)
+	{
+		Sol += It->GetItem().ItemId == FName(TEXT("Solidus")) ? It->GetItem().Count : 0;
+	}
+	TestTrue(FString::Printf(TEXT("솔 1~5 가 땅에(%d)"), Sol), Sol >= 1 && Sol <= 5);
+	TestEqual(TEXT("솔은 한 무더기"), TestWorld.CountPickups(TEXT("Solidus")), 1);
+	// 굴림 0.9 = 빈손(셋 중 둘)
+	AGrimReactiveProp* Empty = TestWorld.SpawnProp(TEXT("D07_CrackedPot"), FVector(3000.f, 0.f, 0.f));
+	ForceRoll->Set(0.9f, ECVF_SetByCode);
+	UGrimElementalStatics::ApplyStimulusToActor(Empty, GrimDressingTest::Stim(GrimMagicTags::Element_None, 0.5f), Caster);
+	TestTrue(TEXT("둘째 항아리도 깨졌다"), Empty->GetElementalState()->HasState(GrimDressingTags::State_Broken));
+	TestEqual(TEXT("빈 항아리 — 솔이 더 없다"), TestWorld.CountPickups(TEXT("Solidus")), 1);
+	ForceRoll->Set(SavedRoll, ECVF_SetByCode);
+	TestTrue(TEXT("항아리는 게임 3일 뒤 다시 놓인다"), Pot->RespawnIfDue(Pot->GetRespawnDay() + 0.01) && !Pot->IsShowingAlt());
+
+	// 들벌 둥지: 바람(0.6)에 흔들려 꿀 1~2 가 땅에(공격 채집), 다시 쳐도 더 안 나온다
+	AGrimReactiveProp* Nest = TestWorld.SpawnProp(TEXT("D14_BeeNest"), FVector(-3000.f, 0.f, 150.f));
+	UGrimElementalStatics::ApplyStimulusToActor(Nest, GrimDressingTest::Stim(GrimTags::Element_Wind, 0.6f), Caster);
+	const int32 Honey = TestWorld.CountPickups(TEXT("Honey"));
+	TestTrue(FString::Printf(TEXT("꿀 1~2 가 땅에(%d)"), Honey), Honey >= 1 && Honey <= 2);
+	UGrimElementalStatics::ApplyStimulusToActor(Nest, GrimDressingTest::Stim(GrimMagicTags::Element_None, 1.f), Caster);
+	TestEqual(TEXT("빈 둥지는 더 안 나온다"), TestWorld.CountPickups(TEXT("Honey")), Honey);
 	FGrimDressingData::Reset();
 	return true;
 }

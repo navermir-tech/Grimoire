@@ -302,6 +302,14 @@ bool FGrimItemDatabase::BuildFromCSV(const FString& ItemsCSV, const FString& Rec
 		{
 			OutProblems.Add(FString::Printf(TEXT("아이템 %s: Size 가 0 이하"), *Id));
 		}
+		if (Def.Row.SellSol < 0)
+		{
+			OutProblems.Add(FString::Printf(TEXT("아이템 %s: SellSol 이 음수(0 = 안 산다)"), *Id));
+		}
+		if (Def.Row.SellSol > 0 && (Def.Row.Kind == EGrimItemKind::Skillbook || Def.Row.Kind == EGrimItemKind::Equipment))
+		{
+			OutProblems.Add(FString::Printf(TEXT("아이템 %s: 책 · 장비는 팔지 않는다(Q335 — SellSol 0)"), *Id));
+		}
 	}
 
 	// 레시피

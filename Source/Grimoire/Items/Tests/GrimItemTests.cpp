@@ -47,17 +47,17 @@ namespace GrimItemTestsLocal
 	constexpr EAutomationTestFlags PureFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 	constexpr EAutomationTestFlags WorldFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
-	const TCHAR* ItemsHeader = TEXT("Name,DisplayName,Description,Kind,MaxStack,Weight,Groups,HungerRestore,bRaw,DiseaseChance,BuffSeconds,BuffColdResist,BuffHeatResist,BuffDiseaseResist,HealthRestore,bCuresDisease,CookResult,CookSeconds,TeachesSpell,Shape,Size,Color\n");
+	const TCHAR* ItemsHeader = TEXT("Name,DisplayName,Description,Kind,MaxStack,Weight,Groups,HungerRestore,bRaw,DiseaseChance,BuffSeconds,BuffColdResist,BuffHeatResist,BuffDiseaseResist,HealthRestore,bCuresDisease,CookResult,CookSeconds,TeachesSpell,Shape,Size,Color,SellSol\n");
 
 	/** 시험용 작은 표: 날고기(10 쌓임, 익으면 구운 고기) · 구운 고기 · 허브 · 소금 · 칼(쌓이지 않음) */
 	FGrimItemDatabase MakeTestDatabase(FAutomationTestBase& Test)
 	{
 		const FString Items = FString(ItemsHeader)
-			+ TEXT("Raw,날고기,,Food,10,0,\"Meat|Raw\",8,True,-1,0,0,0,0,0,False,Cooked,10,,Cube,20,\"(R=1,G=0,B=0,A=1)\"\n")
-			+ TEXT("Cooked,구운 고기,,Food,10,0,\"Meat|Cooked\",30,False,0,0,0,0,0,0,False,,0,,Cube,20,\"(R=1,G=0,B=0,A=1)\"\n")
-			+ TEXT("Herb,허브,,Material,20,0,Ingredient,0,False,0,0,0,0,0,0,False,,0,,Sphere,10,\"(R=0,G=1,B=0,A=1)\"\n")
-			+ TEXT("Salt,소금,,Material,20,0,Ingredient,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
-			+ TEXT("Knife,칼,,Tool,1,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n");
+			+ TEXT("Raw,날고기,,Food,10,0,\"Meat|Raw\",8,True,-1,0,0,0,0,0,False,Cooked,10,,Cube,20,\"(R=1,G=0,B=0,A=1)\",0\n")
+			+ TEXT("Cooked,구운 고기,,Food,10,0,\"Meat|Cooked\",30,False,0,0,0,0,0,0,False,,0,,Cube,20,\"(R=1,G=0,B=0,A=1)\",0\n")
+			+ TEXT("Herb,허브,,Material,20,0,Ingredient,0,False,0,0,0,0,0,0,False,,0,,Sphere,10,\"(R=0,G=1,B=0,A=1)\",0\n")
+			+ TEXT("Salt,소금,,Material,20,0,Ingredient,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\",0\n")
+			+ TEXT("Knife,칼,,Tool,1,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\",0\n");
 		const FString Recipes = TEXT("Name,DisplayName,Station,Inputs,Output,OutputCount,CookSeconds\n")
 			TEXT("Soup,수프,CookingPot,\"#Meat:1|Herb:2|Salt:1\",Cooked,1,5\n");
 		FGrimItemDatabase Database;
@@ -252,9 +252,9 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 
 	// 잘못된 표는 문제를 낸다.
 	const FString BadItems = FString(ItemsHeader)
-		+ TEXT("A,가,,Food,0,0,,0,True,2,0,0,0,0,0,False,Nope,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
-		+ TEXT("B,나,,Skillbook,1,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n")
-		+ TEXT("C,다,,Potion,5,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\"\n");
+		+ TEXT("A,가,,Food,0,0,,0,True,2,0,0,0,0,0,False,Nope,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\",0\n")
+		+ TEXT("B,나,,Skillbook,1,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\",3\n")
+		+ TEXT("C,다,,Potion,5,0,,0,False,0,0,0,0,0,0,False,,0,,Cube,10,\"(R=1,G=1,B=1,A=1)\",0\n");
 	const FString BadRecipes = TEXT("Name,DisplayName,Station,Inputs,Output,OutputCount,CookSeconds\n")
 		TEXT("R1,,CookingPot,\"#Nothing:1|Ghost:2|A:x\",Missing,0,0\n");
 	FGrimItemDatabase Bad;
@@ -275,6 +275,7 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 	Expect(TEXT("개수를 못 읽음"), TEXT("A:x"));
 	Expect(TEXT("모르는 결과"), TEXT("Missing"));
 	Expect(TEXT("OutputCount 0"), TEXT("OutputCount"));
+	Expect(TEXT("책은 팔지 않는다(SellSol — Q335)"), TEXT("SellSol"));
 	return true;
 }
 

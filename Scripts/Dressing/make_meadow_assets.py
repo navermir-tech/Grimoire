@@ -333,10 +333,18 @@ def make_materials():
     out["MI_Meadow_Ash"] = mi("MI_Meadow_Ash", painted, {"Color": (0.045, 0.04, 0.035)}, {"Roughness": 1.0})
     out["MI_Meadow_Char"] = mi("MI_Meadow_Char", painted, {"Color": (0.09, 0.055, 0.03)}, {"Roughness": 0.95})
     out["MI_Meadow_Apple"] = mi("MI_Meadow_Apple", painted, {"Color": (0.62, 0.05, 0.03)}, {"Roughness": 0.55})
+    # 첫 얻는 곳(Q336, 12-01): 소금 바위(D35 — 흰 결정) · 들벌 둥지(D14 — 임시 몸, Tripo 대기)
+    out["MI_Meadow_Salt"] = mi("MI_Meadow_Salt", painted, {"Color": (0.86, 0.85, 0.80)}, {"Roughness": 0.45, "EmissiveStrength": 0.03})
+    out["MI_Meadow_BeeNest"] = mi("MI_Meadow_BeeNest", painted, {"Color": (0.42, 0.27, 0.08)}, {"Roughness": 0.9})
     out["MI_Meadow_LampStone"] = mi("MI_Meadow_LampStone", load(f"{SH_ROCKS}/Materials/Mat_Stones/MI_Stone_Small_1"))
     out["MI_Meadow_Wood"] = mi("MI_Meadow_Wood", load(f"{SH_FOREST}/Materials/Mat_Trees/MI_Tree_Broadleaf_Trunk"))
     out["MI_Meadow_DryGrass"] = mi("MI_Meadow_DryGrass", load(f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Grass_AlphaCut"),
                                    {"Top Color": (0.66, 0.50, 0.17), "Base Color": (0.30, 0.20, 0.07)})
+    # 채집 풀(D12, Q336): 마나초(푸른 풀) · 수초(짙은 물풀) — 같은 풀 재질의 색만
+    out["MI_Meadow_Managrass"] = mi("MI_Meadow_Managrass", load(f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Grass_AlphaCut"),
+                                    {"Top Color": (0.30, 0.50, 1.00), "Base Color": (0.06, 0.12, 0.40)})
+    out["MI_Meadow_Waterweed"] = mi("MI_Meadow_Waterweed", load(f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Grass_AlphaCut"),
+                                    {"Top Color": (0.16, 0.42, 0.30), "Base Color": (0.04, 0.14, 0.10)})
     # 꽃밭(D27) · 시든 · 핀 들꽃(D03): 자체 꽃 재질 M_GrimFlower(Q205 — 팩 꽃 재질의 Custom Color 는 꽃잎을 물들이지 못했다). 값의 정본은 make_flower_material.py
     import make_flower_material  # noqa: E402
     out.update(make_flower_material.build())

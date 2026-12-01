@@ -130,6 +130,12 @@ struct GRIMOIRE_API FGrimItemRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pickup")
 	FLinearColor Color = FLinearColor(0.6f, 0.6f, 0.6f);
+
+	// ── 팔기(Q335) ──
+
+	/** 마법탑(서고지기 — Q317)에 팔 때 받는 솔. 살 값의 1/4 안팎, 0 = 안 산다(책 · 장비 · 화폐 · 만든 음식). 생물 재료 · 채집물만 값이 있다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0"))
+	int32 SellSol = 0;
 };
 
 /** 요리 표(Content/Grimoire/Data/Recipes.csv) 한 행. 행 이름 = 레시피 ID. */
