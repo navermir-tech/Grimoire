@@ -1,0 +1,131 @@
+# 리깅 확인 맵 L_RigCheck(+ _Night) — docs/art/rigging-guide.md 「언리얼 전 · 후」. 리깅 몸 × 동작을 옆에서 본 자리마다 하나씩 되풀이 재생한다.
+#  - 자리 = (이름, [(스켈레탈 메시 폴더, 애님 이름에 든 글), …]) — 앞에서부터 있는 것을 쓴다(전: 옛 애님 · 후: 새 애님 이름이 다르다).
+#  - 빛 · 바닥 · 노출은 L_CreatureCheck 와 같은 식(고른 해 + 하늘빛, 노출 고정). 밤 판은 달빛 · 노출 +3.
+#  - 자리 좌표 · 카메라(옆 · 3/4)는 Saved/RigCheck/stations.json — Scripts/Creatures/shoot_rig_gif.ps1 이 읽는다.
+#   $env:GRIM_CHECK_NIGHT = "1"(밤 판)
+#   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\build_rig_check_map.py" -unattended -nop4 -nosplash -nullrhi
+import json
+import math
+import os
+
+import unreal
+
+NIGHT = bool(os.environ.get("GRIM_CHECK_NIGHT"))
+MAP = "/Game/Grimoire/Maps/L_RigCheck" + ("_Night" if NIGHT else "")
+C = "/Game/Grimoire/Creatures"
+STATIONS = [
+    ("BlackDogWalk", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setwalk"), (f"{C}/BlackDog/Rig/SK_BlackDog_set", "setpreset_quadruped_walk")]),
+    ("BlackDogRun", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setrun")]),
+    ("JackalopeHop", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),
+    ("FoxWalk", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk"), (f"{C}/FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk")]),
+    ("FoxRun", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setrun")]),
+    ("GemewWalk", [(f"{C}/Gemew/Rig", "AS_Gemew_Walk")]),
+    ("GemewRun", [(f"{C}/Gemew/Rig", "AS_Gemew_Run")]),
+    ("GemewGlide", [(f"{C}/Gemew/Rig", "AS_Gemew_Glide")]),
+]
+SPACING_Y = 1500.0
+FOV = 30.0
+
+eal = unreal.EditorAssetLibrary
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+
+def log(msg):
+    unreal.log(f"build_rig_check_map: {msg}")
+
+
+def find(folder, want):
+    if not eal.does_directory_exist(folder):
+        return None, None
+    skm, anim = None, None
+    for p in eal.list_assets(folder, recursive=True):
+        n = p.split(".")[-1]
+        if want in n and anim is None:
+            a = eal.load_asset(p)
+            if isinstance(a, unreal.AnimSequence):
+                anim = a
+        if skm is None and str(eal.find_asset_data(p).asset_class_path.asset_name) == "SkeletalMesh":
+            skm = eal.load_asset(p)
+    if anim is not None:  # 애님의 스켈레톤을 쓰는 메시(폴더에 메시가 여럿이면)
+        sk = anim.get_editor_property("skeleton")
+        for p in eal.list_assets(folder, recursive=True):
+            if str(eal.find_asset_data(p).asset_class_path.asset_name) == "SkeletalMesh":
+                m = eal.load_asset(p)
+                if m.get_editor_property("skeleton") == sk:
+                    skm = m
+                    break
+    return skm, anim
+
+
+def main():
+    if eal.does_asset_exist(MAP):
+        eal.delete_asset(MAP)
+    les.new_level(MAP)
+    sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1000), unreal.Rotator(0, -38, -35))
+    sun.light_component.set_editor_property("intensity", 0.25 if NIGHT else 6.0)
+    if NIGHT:
+        sun.light_component.set_editor_property("light_color", unreal.Color(r=150, g=175, b=255, a=255))
+    sun.light_component.set_editor_property("atmosphere_sun_light", True)
+    sky = eas.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 500), unreal.Rotator(0, 0, 0))
+    sky.light_component.set_editor_property("real_time_capture", True)
+    sky.light_component.set_editor_property("intensity", 0.12 if NIGHT else 1.2)
+    eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    floor = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, SPACING_Y * len(STATIONS) / 2, 0), unreal.Rotator(0, 0, 0))
+    floor.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Plane"))
+    floor.set_actor_scale3d(unreal.Vector(200, (SPACING_Y * len(STATIONS) + 20000) / 100, 1))
+    floor.static_mesh_component.set_material(0, unreal.load_asset("/Engine/BasicShapes/BasicShapeMaterial"))
+    ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    ppv.set_editor_property("unbound", True)
+    s = ppv.get_editor_property("settings")
+    s.set_editor_property("override_auto_exposure_method", True)
+    s.set_editor_property("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL)
+    s.set_editor_property("override_auto_exposure_apply_physical_camera_exposure", True)
+    s.set_editor_property("auto_exposure_apply_physical_camera_exposure", False)
+    s.set_editor_property("override_auto_exposure_bias", True)
+    s.set_editor_property("auto_exposure_bias", 3.0 if NIGHT else 0.0)
+    s.set_editor_property("override_motion_blur_amount", True)
+    s.set_editor_property("motion_blur_amount", 0.0)
+    ppv.set_editor_property("settings", s)
+    eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-8000, -3000, 100), unreal.Rotator(0, 0, 0))
+    out = []
+    for i, (name, cands) in enumerate(STATIONS):
+        skm = anim = None
+        for folder, want in cands:
+            skm, anim = find(folder, want)
+            if skm and anim:
+                break
+        if not (skm and anim):
+            log(f"{name}: 메시 · 애님 없음 {cands}")
+            continue
+        b = skm.get_bounds()
+        ext = b.box_extent
+        y = i * SPACING_Y
+        # 머리 +Y(가져온 그대로) → 옆에서 보려면 카메라를 -X 에 두고 메시를 그대로(머리가 화면 오른쪽 +Y)
+        a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
+        c = a.skeletal_mesh_component
+        c.set_editor_property("skeletal_mesh_asset", skm)
+        c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        d = unreal.SingleAnimationPlayData()
+        d.set_editor_property("anim_to_play", anim)
+        d.set_editor_property("saved_looping", True)
+        d.set_editor_property("saved_playing", True)
+        c.set_editor_property("animation_data", d)
+        a.set_actor_label(f"Rig_{name}")
+        size = max(ext.y * 2, ext.z * 2 * 1.6)
+        dist = size / (2 * math.tan(math.radians(FOV / 2))) * 1.25
+        h = ext.z * 2
+        cam = dict(x=-dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)
+        q = dist * 0.75
+        cam34 = dict(x=-q, y=y - q * 0.75, z=h * 0.6 + q * 0.15, pitch=-8.0, yaw=37.0, fov=FOV)
+        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34))
+        log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
+    les.save_current_level()
+    saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")
+    os.makedirs(saved, exist_ok=True)
+    with open(os.path.join(saved, "stations.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
+    log(f"저장 {MAP} · 자리 {len(out)}")
+
+
+main()

@@ -63,7 +63,7 @@ for fn in sorted(os.listdir(DIR)):
         W, Hh = TW * 3, (THH + CAP) * len(rows) + 30
         sheet = Image.new("RGB", (W, Hh), (255, 255, 255))
         r = next(a for a in res["actions"] if a["action"] == act)
-        ImageDraw.Draw(sheet).text((6, 5), f"{name} · {act} — {'❌ ' + ' · '.join(r['fail']) if r['fail'] else '통과'}", fill=(0, 0, 0), font=FB)
+        ImageDraw.Draw(sheet).text((6, 5), f"{name} · {act} — {'실패: ' + ' · '.join(r['fail']) if r['fail'] else '통과'}", fill=(0, 0, 0), font=FB)
         for i, row in enumerate(rows):
             for j, c in enumerate(row):
                 sheet.paste(c, (j * TW, 30 + i * (THH + CAP)))
