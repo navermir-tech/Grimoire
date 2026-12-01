@@ -269,7 +269,12 @@ cents = cluster_centers(foot_pts, 0.03 * HM)
 maxx = max(abs(c[0] - cx) for c in cents) if cents else 1.0
 FEET = [c for c in cents if abs(c[0] - cx) > 0.3 * maxx]
 N_LEGS = len(FEET)
-print(f"[bird] 땅에 닿는 덩어리 {len(cents)} → 발 {N_LEGS}: " + ", ".join(f"({c[0]:.2f}, {c[1]:.2f})" for c in FEET))
+# 왼 · 오를 따로 센다 — 짝이 안 맞으면(카르키노스 한쪽 5 · 다른 쪽 4 로 나온 일) 메시를 먼저 고친다
+N_L = sum(1 for c in FEET if c[0] > cx)
+N_R = N_LEGS - N_L
+print(f"[bird] 땅에 닿는 덩어리 {len(cents)} → 발 {N_LEGS}(왼 {N_L} · 오 {N_R}): " + ", ".join(f"({c[0]:.2f}, {c[1]:.2f})" for c in FEET))
+if N_L != N_R:
+    print(f"[bird] ⚠ 왼 · 오 발 수가 다르다(왼 {N_L} · 오 {N_R}) — 시트 · Tripo 메시를 먼저 고친다")
 N_WINGS = len(clusters(wingv, 0.04 * HM)) if len(wingv) else 0
 print(f"[bird] 메시에서 센 다리 {N_LEGS} · 날개 {N_WINGS}(몸통 폭 밖 덩어리) — 기대 다리 2 · 날개 2")
 if N_LEGS != 2:
