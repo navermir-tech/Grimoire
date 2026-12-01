@@ -1,0 +1,72 @@
+{
+ "spots": [
+  [
+   "N1",
+   4300,
+   2100,
+   25,
+   1.0,
+   "Apple1"
+  ],
+  [
+   "N2",
+   5200,
+   2700,
+   140,
+   0.95,
+   "Apple3"
+  ],
+  [
+   "S1",
+   4700,
+   -2400,
+   300,
+   1.05,
+   "Apple2"
+  ]
+ ],
+ "placed": [
+  {
+   "name": "N1",
+   "variant": "Apple1",
+   "x": 4072,
+   "y": 3344,
+   "z": 4468.0,
+   "yaw": 25,
+   "scale": 1.0,
+   "height_m": 7.08,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 4043,
+   "actors_within_3m": []
+  },
+  {
+   "name": "N2",
+   "variant": "Apple3",
+   "x": 5686,
+   "y": 3551,
+   "z": 4308.1,
+   "yaw": 140,
+   "scale": 0.95,
+   "height_m": 6.39,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 4572,
+   "actors_within_3m": []
+  },
+  {
+   "name": "S1",
+   "variant": "Apple2",
+   "x": 4700,
+   "y": -2400,
+   "z": 4471.2,
+   "yaw": 300,
+   "scale": 1.05,
+   "height_m": 5.62,
+   "blocks_view": null,
+   "tut_marker_overlap": [],
+   "path_cm": 3764,
+   "actors_within_3m": []
+  }
+ ]
+}

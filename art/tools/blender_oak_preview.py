@@ -58,8 +58,27 @@ def material(name, tex, alpha=False, normal=None):
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["A"]
 for nm in argv:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(TREES, f"SM_GrimOak_{nm}.glb"))
+    stem = f"SM_Grim{nm}" if nm.startswith("Apple") else f"SM_GrimOak_{nm}"
+    bpy.ops.import_scene.gltf(filepath=os.path.join(TREES, f"{stem}.glb"))
     obj = [o for o in bpy.context.scene.objects if o.type == "MESH"][0]
+    fruit = os.path.join(TREES, f"{stem}_Fruit.glb")
+    if os.path.exists(fruit):                                  # 사과 — 정점 색 R(붉은 정도)로 연두 ↔ 빨강
+        bpy.ops.import_scene.gltf(filepath=fruit)
+        fo = [o for o in bpy.context.scene.objects if o.type == "MESH" and o != obj][0]
+        am = bpy.data.materials.new("AppleP")
+        am.use_nodes = True
+        nt = am.node_tree
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(vc.outputs["Color"], sep.inputs["Color"])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color = (0.42, 0.5, 0.1, 1)
+        ramp.color_ramp.elements[1].color = (0.45, 0.04, 0.03, 1)
+        nt.links.new(sep.outputs["Red"], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+        nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.42
+        fo.data.materials.clear()
+        fo.data.materials.append(am)
     bark = material("BarkP", "T_GrimOak_Bark.png", normal="T_GrimOak_Bark_N.png")
     leaf = material("LeafP", "T_GrimOak_Leaves.png", alpha=True)
     for i, slot in enumerate(obj.material_slots):
@@ -86,7 +105,7 @@ for nm in argv:
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     cam.data.lens = 35
     sc.collection.objects.link(cam)
-    cam.location = (0, -30, 5.5)
+    cam.location = (0, -16, 3.0) if nm.startswith("Apple") else (0, -30, 5.5)
     cam.rotation_euler = (math.radians(89), 0, 0)
     cam.data.lens = 30
     sc.camera = cam

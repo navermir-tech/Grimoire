@@ -24,6 +24,9 @@ OUT = os.path.abspath(os.path.join(HERE, "..", "trees"))
 _BIG = dict(height=11.0, spread=1.8, limbs=4, split=0.30, limb_angle=(50, 70), droop=0.0, gnarl=0.6, trunk_r=0.62, lean=0.05, masses=5, cards=330, roots=7, mass_scale=1.1, mass_flat=(0.7, 0.9))
 _MID = dict(height=8.5, spread=1.9, limbs=3, split=0.36, limb_angle=(48, 70), droop=0.0, gnarl=0.75, trunk_r=0.45, lean=0.08, masses=4, cards=250, roots=6, mass_scale=1.0, mass_flat=(0.65, 0.85))
 _SMALL = dict(height=6.0, spread=2.1, limbs=3, split=0.42, limb_angle=(45, 68), droop=0.0, gnarl=0.9, trunk_r=0.3, lean=0.12, masses=3, cards=180, roots=5, mass_scale=0.85, mass_flat=(0.6, 0.8))
+# 사과나무(Q282 — 마탑 근처 2~3 그루, 공격 채집 D33 의 몸): 낮게 갈라진 둥근 갓, 잎이 작고, 열매(fruit)는 따로 메시 — D33 의 「덧붙은 메시」(열매가 빠지면 숨는다)
+_APPLE = dict(height=5.0, spread=2.0, limbs=4, split=0.3, limb_angle=(48, 70), droop=0.25, gnarl=0.85, trunk_r=0.2, lean=0.1, masses=4, cards=210, roots=3, mass_scale=0.95, mass_flat=(0.75, 0.95),
+              leaf=0.75, tip_out=2.6, fruit=42, fruit_r=(0.11, 0.14))
 _BUSH = dict(height=2.6, spread=1.4, limbs=5, split=0.05, limb_angle=(30, 60), droop=0.0, gnarl=0.5, trunk_r=0.12, lean=0.0, masses=3, cards=170, roots=0, mass_scale=1.0, mass_flat=(0.6, 0.8))
 # 종 넷 × 변형(시드 · 키 · 덩이 수를 흔든다 — 이웃에 같은 나무가 서지 않게 배치 스크립트가 고른다). 「A · B · C」는 첫 표본(호환)
 SPECIES = {
@@ -31,6 +34,7 @@ SPECIES = {
     "Big1": dict(_BIG, seed=11), "Big2": dict(_BIG, seed=113, height=12.0, limbs=5, masses=6, lean=0.08), "Big3": dict(_BIG, seed=157, height=10.0, spread=2.1, masses=4, gnarl=0.8),
     "Mid1": dict(_MID, seed=23), "Mid2": dict(_MID, seed=211, height=9.0, masses=5, lean=0.12), "Mid3": dict(_MID, seed=307, spread=2.2, limbs=4),
     "Small1": dict(_SMALL, seed=41), "Small2": dict(_SMALL, seed=401, height=5.2, masses=2, lean=0.18),
+    "Apple1": dict(_APPLE, seed=811), "Apple2": dict(_APPLE, seed=877, height=4.4, limbs=3, masses=3, lean=0.16), "Apple3": dict(_APPLE, seed=919, height=5.6, spread=1.8, masses=5, fruit=50),
     "Bush1": dict(_BUSH, seed=73), "Bush2": dict(_BUSH, seed=503, height=1.9, masses=2, cards=120), "Bush3": dict(_BUSH, seed=601, height=3.2, spread=1.7, masses=4, cards=210),
 }
 class Mesh:
@@ -128,7 +132,7 @@ def build(name, sp):
     for k in range(sp["roots"]):                         # 뿌리 판 — 밑동에서 벌어져 곧 땅으로 파고든다(막대처럼 뻗지 않게)
         a = 2 * math.pi * k / max(sp["roots"], 1) + rng.uniform(-0.3, 0.3)
         d = Vector((math.cos(a), math.sin(a), -0.75))
-        root = bend_path(Vector((math.cos(a) * r0 * 0.5, math.sin(a) * r0 * 0.5, 0.7)), d, rng.uniform(0.9, 1.3), 4, rng, 0.0, 0.0, 0.15)
+        root = bend_path(Vector((math.cos(a) * r0 * 0.5, math.sin(a) * r0 * 0.5, 0.7)), d, rng.uniform(0.9, 1.3) * min(1.0, r0 / 0.3), 4, rng, 0.0, 0.0, 0.15)   # 가는 줄기(사과나무)는 뿌리도 짧게 — 말뚝처럼 삐져나왔다
         tube(mesh, root, [r0 * 0.8 * (1 - i / 4.5) ** 1.5 + 0.03 for i in range(len(root))], 8)
 
     fork = trunk[-1]
@@ -214,7 +218,7 @@ def build(name, sp):
                     break
             depth = rng.uniform(0.6, 1.0) ** 0.5 * (1.0 + 0.28 * noise.noise(u * 1.8 + c * 0.37))   # 울퉁불퉁한 덩이(매끈한 공이 아니게)
             q0 = Vector((c.x + u.x * r.x * depth, c.y + u.y * r.y * depth, c.z + u.z * r.z * depth))
-            s_ = rng.uniform(0.9, 1.5) * (0.75 if sp["height"] < 4 else 1.0)
+            s_ = rng.uniform(0.9, 1.5) * (0.75 if sp["height"] < 4 else 1.0) * sp.get("leaf", 1.0)
             fwd = (u + Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), rng.gauss(0, 0.3)))).normalized()
             upv = (Vector((0, 0, 1)) + Vector((rng.gauss(0, 0.5), rng.gauss(0, 0.5), 0))).normalized()
             right = upv.cross(fwd)
@@ -241,8 +245,8 @@ def build(name, sp):
             mesh.card(corners, uvs, nrms, cols, 1)
     # 덩이 밖으로 뻗은 가지 끝에도 작은 잎 무리(맨 가지가 막대처럼 삐져나오지 않게)
     for p, d, level in tips:
-        inside = any(((p.x - c.x) / r.x) ** 2 + ((p.y - c.y) / r.y) ** 2 + ((p.z - c.z) / r.z) ** 2 < 1.2 for c, r, _ in masses)
-        if inside or p.z < fork.z + 0.5:                               # 첫 갈래 아래로 처진 가지 끝엔 잎을 달지 않는다(땅에 닿는 잎 무리)
+        dist = min(((p.x - c.x) / r.x) ** 2 + ((p.y - c.y) / r.y) ** 2 + ((p.z - c.z) / r.z) ** 2 for c, r, _ in masses)
+        if dist < 1.2 or dist > sp.get("tip_out", 99.0) or p.z < fork.z + 0.5:     # tip_out: 덩이에서 멀리 뜬 잎 무리 막기(사과나무 — 갓이 둥글게)                               # 첫 갈래 아래로 처진 가지 끝엔 잎을 달지 않는다(땅에 닿는 잎 무리)
             continue
         for _ in range(rng.randint(3, 6)):
             q0 = p + Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), rng.gauss(0.15, 0.25)))
@@ -256,15 +260,53 @@ def build(name, sp):
             corners = [q0 - right * hw - upv * hw * 0.6, q0 + right * hw - upv * hw * 0.6, q0 + right * hw + upv * hw * 1.4, q0 - right * hw + upv * hw * 1.4]
             u0, v0 = rng.choice(cells)
             mesh.card(corners, [(u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5)], [fwd] * 4, [(0.7, 0.5, 0.35, 1.0)] * 4, 1)
+    mesh.fruit = build_fruit(sp, masses, rng) if sp.get("fruit") else None
     mesh.info = dict(fork_z=round(fork.z, 3), trunk_r=round(r0, 3), height=round(zhi, 3), crown_r=round(max(max(r.x, r.y) + math.hypot(c.x, c.y) for c, r, _ in masses), 3))   # 충돌 캡슐 · 배치용
     return mesh, len(tips)
 
 
-def to_object(name, m):
+def build_fruit(sp, masses, rng):
+    """사과 — 덩이 겉(깊이 0.85~1)에 조금 눌린 공. 옆 · 아래쪽에 많이(잎 밑에 매달린다), 큰 덩이에 많이.
+    크기는 조금 과장(반지름 11~14 cm — 30~60 m 에서도 붉은 점으로 읽히게, 아트 방향 「형태는 조금 과장」).
+    정점 색 R = 붉은 정도(몇은 노란 연두 — 덜 익음), G = 해 받는 위쪽 밝음"""
+    m = Mesh()
+    total = sum(n for _, _, n in masses)
+    for c, r, n in masses:
+        for _ in range(max(2, round(sp["fruit"] * n / total))):
+            while True:
+                u = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+                if -0.75 < u.z < 0.55:
+                    break
+            d = rng.uniform(0.85, 1.0)                                          # 1.06 은 갓 가장자리에서 잎 없이 뜬 사과가 보였다
+            q = Vector((c.x + u.x * r.x * d, c.y + u.y * r.y * d, c.z + u.z * r.z * d))
+            rad = rng.uniform(*sp["fruit_r"])
+            red = rng.uniform(0.75, 1.0) if rng.random() < 0.82 else rng.uniform(0.15, 0.4)
+            seg, rings = 10, 7
+            base = len(m.v)
+            for i in range(rings + 1):
+                th = math.pi * i / rings
+                for k in range(seg):
+                    ph = 2 * math.pi * k / seg
+                    nrm = Vector((math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)))
+                    dip = 1.0 - 0.18 * (max(0.0, nrm.z) ** 6) - 0.1 * (max(0.0, -nrm.z) ** 6)   # 꼭지 · 밑 오목
+                    m.v.append(q + Vector((nrm.x * rad, nrm.y * rad, nrm.z * rad * 0.9)) * dip)
+                    m.nrm.append(nrm)
+            for i in range(rings):
+                for k in range(seg):
+                    a = base + i * seg + k
+                    b = base + i * seg + (k + 1) % seg
+                    m.f.append((a, a + seg, b + seg, b))                     # 바깥에서 반시계 — 바깥 법선
+                    m.uv.append([(0, 0)] * 4)
+                    m.col.append([(red, min(1.0, max(0.0, 0.3 + 0.5 * m.nrm[a].z + 0.25 * u.z)), 0, 1)] * 4)
+                    m.mat.append(0)
+    return m
+
+
+def to_object(name, m, mat_names=("Bark", "LeafCard")):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in m.v], [], m.f)
     me.update()
-    for nm in ("Bark", "LeafCard"):
+    for nm in mat_names:
         mat = bpy.data.materials.get(nm) or bpy.data.materials.new(nm)
         me.materials.append(mat)
     uv = me.uv_layers.new(name="UVMap")
@@ -294,12 +336,18 @@ if __name__ == "__main__":
     names = argv or list(SPECIES)
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    import json
     for nm in names:
         mesh, n_tips = build(nm, SPECIES[nm])
-        obj = to_object(f"SM_GrimOak_{nm}", mesh)
+        stem = f"SM_Grim{nm}" if nm.startswith("Apple") else f"SM_GrimOak_{nm}"     # 사과나무: SM_GrimApple1 (+ _Fruit)
+        obj = to_object(stem, mesh)
         cards = sum(1 for x in mesh.mat if x == 1)
         print(f"[oak] {nm}: 꼭짓점 {len(mesh.v)}, 면 {len(mesh.f)}, 잎 카드 {cards}, 끝 {n_tips}")
-        export(obj, os.path.join(OUT, f"SM_GrimOak_{nm}.glb"))
-        import json
-        json.dump(mesh.info, open(os.path.join(OUT, f"SM_GrimOak_{nm}.json"), "w"), indent=1)
+        export(obj, os.path.join(OUT, f"{stem}.glb"))
+        json.dump(mesh.info, open(os.path.join(OUT, f"{stem}.json"), "w"), indent=1)
         bpy.data.objects.remove(obj)
+        if mesh.fruit:                                                       # 같은 원점 · 크기의 열매 메시(D33 덧붙은 메시)
+            fobj = to_object(f"{stem}_Fruit", mesh.fruit, ("Apple",))
+            print(f"[oak] {nm}: 사과 {len(mesh.fruit.f) // 70}, 면 {len(mesh.fruit.f)}")
+            export(fobj, os.path.join(OUT, f"{stem}_Fruit.glb"))
+            bpy.data.objects.remove(fobj)

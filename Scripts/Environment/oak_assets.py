@@ -134,7 +134,24 @@ def make_bark(tex, ntex):
     return m
 
 
-def import_tree(name, bark, leaf):
+def make_apple():
+    """사과(사과나무 열매 메시 — Q282): 정점 색 R = 붉은 정도(덜 익은 노란 연두 ↔ 빨강), G = 해 받는 위쪽 밝음. 바람은 잎과 같은 값(같은 자리 · 같은 원점이라 잎과 함께 흔들린다)"""
+    m = new_material("M_GrimApple")
+    X = -1400
+    vc = F._expr(m, unreal.MaterialExpressionVertexColor, X, 200)
+    col = F._lerp(m, F._vector(m, "UnripeColor", (0.36, 0.42, 0.08), X + 250, 0), F._vector(m, "RipeColor", (0.42, 0.035, 0.025), X + 250, 100), F._mask(m, vc, "r", X + 250, 200), X + 500, 50)
+    lit = F._lerp(m, F._scalar(m, "AppleShade", 0.7, X + 500, 250), F._scalar(m, "AppleSun", 1.15, X + 500, 330), F._mask(m, vc, "g", X + 500, 400), X + 700, 250)
+    base = F._bin(m, unreal.MaterialExpressionMultiply, col, lit, X + 900, 100)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(F._scalar(m, "Roughness", 0.42, X + 900, 300), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(F._scalar(m, "Specular", 0.5, X + 900, 380), "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.connect_material_property(wind(m, X, 9.0, 900.0, 1.1), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    return m
+
+
+def import_tree(name, bark, leaf, apple=None):
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", os.path.join(TREES, f"{name}.glb"))
     task.set_editor_property("destination_path", DIR)
@@ -150,7 +167,7 @@ def import_tree(name, bark, leaf):
     mats = mesh.get_editor_property("static_materials")
     for i, sm in enumerate(mats):
         slot = str(sm.get_editor_property("material_slot_name"))
-        sm.set_editor_property("material_interface", leaf if "Leaf" in slot else bark)
+        sm.set_editor_property("material_interface", apple if ("Apple" in slot and apple) else leaf if "Leaf" in slot else bark)
         mats[i] = sm
     mesh.set_editor_property("static_materials", mats)
     nanite = mesh.get_editor_property("nanite_settings")
@@ -160,7 +177,7 @@ def import_tree(name, bark, leaf):
     eal.save_loaded_asset(mesh, False)
     for p in paths:                                   # 가져오기가 만든 빈 재질 · 텍스처는 지운다
         a = unreal.load_asset(p)
-        if isinstance(a, (unreal.MaterialInterface, unreal.Texture)) and "/Trees/" in p and not p.split(".")[0].endswith(("M_GrimBark", "M_GrimLeafCard", "T_GrimOak_Leaves", "T_GrimOak_Bark", "T_GrimOak_Bark_N")):
+        if isinstance(a, (unreal.MaterialInterface, unreal.Texture)) and "/Trees/" in p and not p.split(".")[0].endswith(("M_GrimBark", "M_GrimLeafCard", "M_GrimApple", "T_GrimOak_Leaves", "T_GrimOak_Bark", "T_GrimOak_Bark_N")):
             eal.delete_asset(p.split(".")[0])
     box = mesh.get_bounding_box()
     log(f"{name}: {box.max.x - box.min.x:.0f}×{box.max.y - box.min.y:.0f}×{box.max.z - box.min.z:.0f} cm, 슬롯 {[str(s.get_editor_property('material_slot_name')) for s in mats]}")
