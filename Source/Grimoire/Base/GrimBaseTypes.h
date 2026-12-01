@@ -350,6 +350,9 @@ struct GRIMOIRE_API FGrimDurabilityMath
 	/** 방어구가 피해를 받아 닳는 양 */
 	static float GetArmorWear(float Damage, float WearPerUse, float DamageUnit);
 
+	/** 완드가 시전 한 번에 닳는 양: 표의 WearPerUse × (1 + 성장 트리 「Wand.Durability」 % / 100) — 예 −15 → ×0.85, 0 아래로는 안 간다(Q288) */
+	static float GetWandWear(float WearPerUse, float DurabilityPercent);
+
 	/** 부서지거나 철거하면 돌려주는 개수(비용 × 비율, 내림) */
 	static int32 GetRefundCount(int32 Cost, float Fraction);
 };
