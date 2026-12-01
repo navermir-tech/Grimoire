@@ -266,7 +266,8 @@ private:
 	void HandleHealthChanged(const FOnAttributeChangeData& Data);
 	void HandleElementalStateChanged(UGrimElementalStateComponent* Component, FGameplayTag StateTag, float OldIntensity, float NewIntensity);
 	void Die(AActor* Killer, AActor* KillerPawn);
-	void SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops);
+	/** PriorityPlayerKey: 마지막 일격 · (길들인 생물이 잡았으면) 그 주인 — OwnerPriorityWindow 동안 먼저 줍는다(Q280). 빈 키 = 우선권 없음 */
+	void SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops, const FString& PriorityPlayerKey = FString());
 	void NotifyQuestEvent(AActor* PlayerActor, const FString& Prefix) const;
 	void NoteAttacker(AActor* InstigatorActor, AActor* CauserActor);
 

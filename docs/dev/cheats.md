@@ -166,6 +166,8 @@
 | 명령 | 효과 |
 |---|---|
 | `Grim.Items.Give <id> [수]` · `Grim.Items.Spawn <id> [수]` | 가방에 넣기 · 폰 앞 1.5m 에 픽업 |
+| `Grim.Items.SpawnOwned <id> <수> <Host\|Client\|Far> <우선 Host\|Client\|키> [초]` | (서버) 그 사람 앞 1.5 m(Far = 호스트 앞 20 m)에 우선권 붙은 픽업(Q280 — 기본 10초). 2인 점검용 |
+| `Grim.Items.ExpireNow [더할 일]` | (서버) 안 주운 픽업 사라짐을 「지금 게임 일 + 더할 일」로 한 번 본다(Q284 — 예: `1.01` 이면 지금 땅에 있는 것이 사라진다). 덤프(`Grim.Items.Dump`)에 `prio=` · `expire=` · 땅의 픽업 합계 |
 | `Grim.Items.PickUp` · `Grim.Items.Use <칸>` · `Grim.Items.Eat <id>` | 가장 가까운 픽업 줍기(F) · 칸 쓰기(먹기 · 읽기) · 그 아이템 첫 칸 쓰기 |
 | `Grim.Items.Drop <칸> [수]` · `Grim.Items.DropId <id> [수]` · `Grim.Items.Move <칸> <칸>` · `Grim.Items.Clear` | 버리기 · 옮기기(합치기 · 바꾸기) · 비우기 |
 | `Grim.Items.SpawnFire` · `Grim.Items.SpawnPot` · `Grim.Items.Pot` · `Grim.Items.Fire [세기]` | 모닥불 · 냄비 놓기, 곁 냄비에 재료 넣기(F), 가장 가까운 픽업에 불 자극(요리) |

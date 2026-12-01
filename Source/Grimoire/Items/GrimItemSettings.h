@@ -84,13 +84,21 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0.05", Units = "s"))
 	float AutoPickupInterval = 0.25f;
 
-	/** 공격 채집으로 떨어진 것은 친 사람이 이 시간 동안 먼저 줍는다(멀티 — Q280). 0 = 우선권 없음 */
+	/** 공격 채집으로 떨어진 것은 친 사람이, 생물 전리품은 마지막 일격(길들인 생물이면 그 주인)이 이 시간 동안 먼저 줍는다(멀티 — Q280). 0 = 우선권 없음 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "s"))
 	float OwnerPriorityWindow = 10.f;
 
 	/** 버린 사람이 이 시간 동안은 저절로 줍지 않는다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "s"))
 	float DropAutoPickupDelay = 3.f;
+
+	/** 게임 중 땅에 생긴 픽업(전리품 · 공격 채집 · 버린 것 · 요리 결과)은 아무도 안 주우면 이 게임 일수 뒤 사라진다(Q284 — 1 = 48분). 맵에 놓은 픽업은 그대로. 0 = 사라지지 않음 */
+	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0"))
+	float PickupLifetimeGameDays = 1.f;
+
+	/** 사라질 때가 된 픽업을 서버가 보는 간격(초) — 픽업 수만큼 날짜 비교 한 번 */
+	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0.5", Units = "s"))
+	float PickupExpireCheckInterval = 5.f;
 
 	/** 버리면 폰 앞 이 거리에 떨어진다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pickup", meta = (ClampMin = "0", Units = "cm"))

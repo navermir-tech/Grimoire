@@ -110,6 +110,13 @@ struct GRIMOIRE_API FGrimReactivePropRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	FVector HitOffset = FVector(0.f, 0.f, 30.f);
 
+	/** 폰만 막는 작은 상자(반 크기 cm — 사과나무 줄기, Q282). 맞는 상자가 커서 폰을 막지 않을 때 몸통만 막는다. 0 = 없음 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	FVector BlockExtent = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	FVector BlockOffset = FVector::ZeroVector;
+
 	// ── 속성 ──
 	/** 반응 규칙의 재질 조건(예: (Material.Seedhead)) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Elemental", meta = (Categories = "Material"))

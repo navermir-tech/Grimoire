@@ -1,5 +1,8 @@
 #include "Creatures/GrimCreature.h"
 #include "Items/GrimItemStatics.h"
+#include "Items/GrimItemPickup.h"
+#include "Items/GrimItemSettings.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Creatures/GrimCreatureAIController.h"
 #include "Creatures/GrimCreatureAttackAbility.h"
 #include "Creatures/GrimCreatureSettings.h"
@@ -1287,7 +1290,17 @@ void AGrimCreature::Die(AActor* Killer, AActor* KillerPawn)
 
 	OnCreatureDiedNative.Broadcast(this, Killer);
 	OnCreatureDied.Broadcast(this, Killer);
-	SpawnLootPickups(Death.Drops);
+	// 전리품 우선권(Q280): 마지막 일격을 한 플레이어, 길들인 생물이 잡았으면 그 주인.
+	const APlayerState* LootOwner = KillerPlayer;
+	if (!LootOwner)
+	{
+		if (const AGrimCreature* KillerCreature = Cast<AGrimCreature>(Killer ? Killer : KillerPawn))
+		{
+			const UGrimCreatureTamingComponent* KillerTaming = KillerCreature->GetTaming();
+			LootOwner = KillerTaming && KillerTaming->IsTamed() ? KillerTaming->GetOwnerPlayerState() : nullptr;
+		}
+	}
+	SpawnLootPickups(Death.Drops, LootOwner ? FGrimPlayerIdentity::ResolveServerSide(LootOwner) : FString());
 
 	if (KillerPlayer)
 	{
@@ -1305,16 +1318,21 @@ void AGrimCreature::Die(AActor* Killer, AActor* KillerPawn)
 	SetLifeSpan(FMath::Max(0.5f, Settings->Ecosystem.CorpseSeconds));
 }
 
-void AGrimCreature::SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops)
+void AGrimCreature::SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops, const FString& PriorityPlayerKey)
 {
 	const FVector Location = GetActorLocation();
+	const float PriorityWindow = UGrimItemSettings::Get()->OwnerPriorityWindow;
 	for (int32 Index = 0; Index < Drops.Num(); ++Index)
 	{
 		const FGrimCreatureLootDrop& Drop = Drops[Index];
 		// 전리품을 몸 둘레에 조금씩 흩어 놓는다(겹쳐 하나로 보이지 않게).
 		const FVector Offset = FRotator(0.f, 360.f * Index / FMath::Max(1, Drops.Num()), 0.f).Vector() * 40.f;
-		UGrimItemStatics::SpawnPickup(GetWorld(), Drop.ItemId, Drop.Count, Location + Offset);
-		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 전리품 %s x%d (%s seed=%d)"), *Drop.ItemId.ToString(), Drop.Count, *Instance.SpeciesId.ToString(), Instance.Seed);
+		if (AGrimItemPickup* Pickup = UGrimItemStatics::SpawnPickup(GetWorld(), Drop.ItemId, Drop.Count, Location + Offset))
+		{
+			Pickup->SetOwnerPriority(PriorityPlayerKey, PriorityWindow);
+		}
+		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 전리품 %s x%d (%s seed=%d)%s"), *Drop.ItemId.ToString(), Drop.Count, *Instance.SpeciesId.ToString(), Instance.Seed,
+			PriorityPlayerKey.IsEmpty() ? TEXT("") : TEXT(" — 잡은 이 먼저"));
 		OnLootDroppedNative.Broadcast(this, Drop.ItemId, Drop.Count, Location);
 		OnLootDropped.Broadcast(this, Drop.ItemId, Drop.Count, Location);
 	}

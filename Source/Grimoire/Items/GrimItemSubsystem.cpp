@@ -54,6 +54,32 @@ void UGrimItemSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			RunAutoPickup();
 		}), FMath::Max(0.05f, Settings->AutoPickupInterval), true);
 	}
+	if (Settings->PickupLifetimeGameDays > 0.f)
+	{
+		InWorld.GetTimerManager().SetTimer(ExpireTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			ExpireDuePickups(AGrimItemPickup::GetGameDayNow(GetWorld()));
+		}), FMath::Max(0.5f, Settings->PickupExpireCheckInterval), true);
+	}
+}
+
+int32 UGrimItemSubsystem::ExpireDuePickups(double NowDay)
+{
+	if (!IsServer())
+	{
+		return 0;
+	}
+	int32 Expired = 0;
+	// 없애는 동안 EndPlay → Unregister 로 배열이 바뀌므로 복사본을 돈다
+	const TArray<TWeakObjectPtr<AGrimItemPickup>> Snapshot = Pickups;
+	for (const TWeakObjectPtr<AGrimItemPickup>& Weak : Snapshot)
+	{
+		if (AGrimItemPickup* Pickup = Weak.Get(); Pickup && Pickup->ExpireIfDue(NowDay))
+		{
+			++Expired;
+		}
+	}
+	return Expired;
 }
 
 void UGrimItemSubsystem::Deinitialize()
@@ -62,6 +88,7 @@ void UGrimItemSubsystem::Deinitialize()
 	{
 		World->RemoveOnActorSpawnedHandler(ActorSpawnedHandle);
 		World->GetTimerManager().ClearTimer(AutoPickupTimer);
+		World->GetTimerManager().ClearTimer(ExpireTimer);
 	}
 	Pickups.Reset();
 	Super::Deinitialize();

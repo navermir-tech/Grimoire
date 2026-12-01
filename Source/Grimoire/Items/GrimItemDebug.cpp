@@ -3,8 +3,12 @@
 #include "Items/GrimInventoryComponent.h"
 #include "Items/GrimInventoryWidget.h"
 #include "Items/GrimItemPickup.h"
+#include "Items/GrimItemSettings.h"
+#include "Items/GrimItemStatics.h"
+#include "Items/GrimItemSubsystem.h"
 #include "Items/GrimItemTags.h"
 #include "Core/GrimPlayerState.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Survival/GrimVitalAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Containers/Ticker.h"
@@ -146,12 +150,20 @@ namespace GrimItemConsolePrivate
 					ASC ? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetColdResistAttribute()) : -1.f, *Tags);
 			}
 		}
+		int32 PickupCount = 0;
 		for (TActorIterator<AGrimItemPickup> It(World); It; ++It)
 		{
-			UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] pickup %s %s×%d cook=%.1f/%.1f heated=%d cooked=%d pos=%s"), Side, *It->GetName(),
+			if (It->IsActorBeingDestroyed())
+			{
+				continue;
+			}
+			++PickupCount;
+			// 우선권 · 사라질 날은 서버만 안다(클라이언트는 -)
+			UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] pickup %s %s×%d cook=%.1f/%.1f heated=%d cooked=%d prio=%s expire=%.2f pos=%s"), Side, *It->GetName(),
 				*It->GetItem().ItemId.ToString(), It->GetItem().Count, It->GetCookProgress(), It->GetCookSeconds(), It->IsHeated() ? 1 : 0, It->WasCooked() ? 1 : 0,
-				*It->GetActorLocation().ToCompactString());
+				It->GetPriorityPlayerKey().IsEmpty() ? TEXT("-") : *It->GetPriorityPlayerKey(), It->GetExpireDay(), *It->GetActorLocation().ToCompactString());
 		}
+		UE_LOG(LogGrimItems, Display, TEXT("[ItemsDump %s] 땅의 픽업 합계 = %d"), Side, PickupCount);
 		for (TActorIterator<AGrimCookingPot> It(World); It; ++It)
 		{
 			FString Contents;
@@ -202,6 +214,77 @@ namespace GrimItemConsolePrivate
 		}), Delay);
 	}
 }
+
+namespace GrimItemConsolePrivate
+{
+	/** 서버: Host = 로컬 플레이어, Client = 첫 원격 플레이어 */
+	APlayerState* FindPlayer(UWorld* World, const FString& Who)
+	{
+		if (!Who.Equals(TEXT("Host"), ESearchCase::IgnoreCase) && !Who.Equals(TEXT("Client"), ESearchCase::IgnoreCase))
+		{
+			return nullptr; // 그 밖의 말은 키 그대로(SpawnOwned)
+		}
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			const APlayerController* PlayerController = It->Get();
+			if (PlayerController && PlayerController->PlayerState && PlayerController->IsLocalController() == Who.Equals(TEXT("Host"), ESearchCase::IgnoreCase))
+			{
+				return PlayerController->PlayerState;
+			}
+		}
+		return nullptr;
+	}
+
+	/** Grim.Items.SpawnOwned <아이템> <개수> <Host|Client|Far> <우선 Host|Client|아무 키> [초] — 서버: 그 사람 앞 1.5 m(Far = 호스트 앞 20 m)에 우선권 붙은 픽업 */
+	void SpawnOwned(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client || Args.Num() < 4)
+		{
+			UE_LOG(LogGrimItems, Warning, TEXT("Grim.Items.SpawnOwned: 서버에서 <아이템> <개수> <Host|Client|Far> <우선 Host|Client|키> [초]"));
+			return;
+		}
+		const bool bFar = Args[2].Equals(TEXT("Far"), ESearchCase::IgnoreCase);
+		const APlayerState* At = FindPlayer(World, bFar ? FString(TEXT("Host")) : Args[2]);
+		const APawn* AtPawn = At ? At->GetPawn() : nullptr;
+		if (!AtPawn)
+		{
+			UE_LOG(LogGrimItems, Warning, TEXT("Grim.Items.SpawnOwned: %s 폰이 없다"), *Args[2]);
+			return;
+		}
+		const APlayerState* Owner = FindPlayer(World, Args[3]);
+		const bool bPlayerWord = Args[3].Equals(TEXT("Host"), ESearchCase::IgnoreCase) || Args[3].Equals(TEXT("Client"), ESearchCase::IgnoreCase);
+		const FString Key = Owner ? FGrimPlayerIdentity::ResolveServerSide(Owner) : (bPlayerWord ? FString() : Args[3]);
+		const float Seconds = Args.IsValidIndex(4) ? FCString::Atof(*Args[4]) : UGrimItemSettings::Get()->OwnerPriorityWindow;
+		const FVector Location = AtPawn->GetActorLocation() + AtPawn->GetActorForwardVector() * (bFar ? 2000.f : 150.f);
+		if (AGrimItemPickup* Pickup = UGrimItemStatics::SpawnPickup(World, FName(*Args[0]), FMath::Max(1, FCString::Atoi(*Args[1])), Location))
+		{
+			Pickup->SetOwnerPriority(Key, Seconds);
+			UE_LOG(LogGrimItems, Display, TEXT("[Server] SpawnOwned %s×%d → %s 앞, 우선 %s %.0f초 · 사라질 날 %.2f"), *Args[0], Pickup->GetItem().Count, *Args[2],
+				Key.IsEmpty() ? TEXT("-") : *Key, Seconds, Pickup->GetExpireDay());
+		}
+	}
+
+	/** Grim.Items.ExpireNow [더할 일] — 서버: 지금(+ 더할 일) 게임 날로 사라짐을 한 번 본다 */
+	void ExpireNow(const TArray<FString>& Args, UWorld* World)
+	{
+		UGrimItemSubsystem* Items = World && World->GetNetMode() != NM_Client ? World->GetSubsystem<UGrimItemSubsystem>() : nullptr;
+		if (!Items)
+		{
+			UE_LOG(LogGrimItems, Warning, TEXT("Grim.Items.ExpireNow: 서버에서"));
+			return;
+		}
+		const double Now = AGrimItemPickup::GetGameDayNow(World) + (Args.IsValidIndex(0) ? FCString::Atod(*Args[0]) : 0.0);
+		const int32 Expired = Items->ExpireDuePickups(Now);
+		UE_LOG(LogGrimItems, Display, TEXT("[Server] Grim.Items.ExpireNow 게임 %.2f 일 — 픽업 %d 개 사라짐"), Now, Expired);
+	}
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GGrimItemsSpawnOwnedCommand(TEXT("Grim.Items.SpawnOwned"),
+	TEXT("서버: 우선권 붙은 픽업. <아이템> <개수> <Host|Client|Far> <우선 Host|Client|키> [초]. 예: Grim.Items.SpawnOwned Salt 1 Client Nobody"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GrimItemConsolePrivate::SpawnOwned));
+static FAutoConsoleCommandWithWorldAndArgs GGrimItemsExpireNowCommand(TEXT("Grim.Items.ExpireNow"),
+	TEXT("서버: 안 주운 픽업 사라짐을 지금(+ 더할 게임 일) 본다(Q284). 예: Grim.Items.ExpireNow 1.01"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GrimItemConsolePrivate::ExpireNow));
 
 static FAutoConsoleCommand GGrimItemsAtCommand(
 	TEXT("Grim.Items.At"),

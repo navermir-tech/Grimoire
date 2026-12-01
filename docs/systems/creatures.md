@@ -113,7 +113,7 @@
 - **불붙음**: `State.Burning` 이면 초당 `BurnDamagePerSecond × 세기` 불 피해(마지막으로 때린 이의 ASC 로 — 타 죽어도 사냥한 플레이어 몫), `BurnSelfExtinguishSeconds`(5초) 뒤 흙에 뒹굴어 끈다(`Element.Earth` 자극 → 반응 규칙 `Earth_Smother`). AI 는 공황(도망).
 - **조준**: `IGrimTargetable` — 종류 Creature(공격적 종이면 Enemy), 조준점 = 캡슐 가운데 위 30%, 죽음 · 그림자 걸음 중엔 조준 안 됨.
 - **피해 · 죽음**(서버): Health 변화 델리게이트 → 때린 이 기억(`ProvokedMemorySeconds`) → 체력 ≤ `WeakenedHealthRatio`(30%) 처음이면 `Creature.State.Weakened` + 튜토리얼 이벤트 → 0 이면 죽음: 전리품 굴림 → `Death` 복제 → `OnCreatureDied` · `OnLootDropped`(아이템 id · 개수 · 위치) → 튜토리얼 이벤트 → 생태계에 알림 → `CorpseSeconds`(6초) 뒤 사라짐. 클라이언트는 `OnRep_Death` 로 눕히고 같은 전리품을 안다.
-- **전리품 → 줍기 아이템**: `SpawnLootPickups` 에 `UGrimItemStatics::SpawnPickup(World, ItemId, Count, Location)` 을 부를 자리(TODO 갈래 I). 지금은 이벤트 + 로그.
+- **전리품 → 줍기 아이템**: `SpawnLootPickups(Drops, PriorityPlayerKey)` 가 몸 둘레 40 cm 에 `UGrimItemStatics::SpawnPickup` 으로 떨군다(+ 이벤트 · 로그). 마지막 일격의 플레이어(길들인 생물이 잡았으면 그 주인)가 `OwnerPriorityWindow`(10초) 먼저 줍고, 그 뒤엔 가까이 간 누구나 저절로 줍는다. 아무도 안 주우면 게임 하루 뒤 사라진다(Q280 · Q284 — [초원 꾸밈 — 저절로 줍기](./meadow-dressing#저절로-줍기-ugrimitemsubsystem-·-agrimitempickup)).
 
 ### 튜토리얼 이벤트
 
