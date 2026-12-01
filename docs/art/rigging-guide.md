@@ -373,6 +373,19 @@ Rigify 에는 새 메타리그가 없다([조사](#research)). 종별 길(Q341)�
 - **진짜 페리톤 메시(2026-12-02, main `art/creatures/peryton/SM_Peryton.glb`)는 다리가 넷**이다 — 맞춤이 땅에 닿는 덩어리 5(꽁지깃 끝 1 포함) → 발 4(앞 둘 y −0.71 · 뒤 둘 y −0.22) · 날개 2 를 세고 경고했다. 두 발 뼈대를 맞추지 않고 생물 3D 세션에 다리 둘 시트 · Tripo 를 다시 맡겼다(뼈로 고칠 일이 아님). 보드:
 
 <a :href="withBase('/art/rigging/peryton-count.jpg')" target="_blank"><img src="/art/rigging/peryton-count.jpg" alt="진짜 페리톤 메시 — 미리보기와 옆 · 앞 · 위에서 센 다리 4 · 날개 2"></a>
+- **새 15 종 다리 · 날개 셈(2026-12-02, 읽기 전용 — QA-RIG-026)**: main `art/creatures/*/SM_*.glb` 를 앞 · 옆 · 위 · 밑 직교 렌더로 눈으로 셈(자동 셈은 붙은 발 · 접은 날개를 놓쳐 참고만). 14 종이 기대와 같고 **페리톤만 다리 4**.
+
+| 종 | 다리 | 날개 | 기대 | 판정 |
+|---|---|---|---|---|
+| 맥 · 사슴 · 대롱여우 · 그루터기거북 · 아팡크 · 오초 · 라이쥬 | 4 | 0 | 4 | 맞음(라이쥬 꼬리는 날개꼴 — 날개 아님) |
+| 키키모라 늪새(날개 접음) · 할시온 · 번개매 · 천둥새 | 2 | 2 | 2 · 2 | 맞음 |
+| 페리톤 | **4** | 2 | 2 · 2 | **다름** — 생물 3D 가 고치는 중 |
+| 카르키노스 | 걷는 다리 8 + 집게 2 | 0 | 8 + 2 | 맞음(밑에서 왼 4 · 오 4) |
+| 세이렌 · 달팽이 | 0 | 0 | 0 | 맞음 |
+
+<a :href="withBase('/art/rigging/limb-count-1.jpg')" target="_blank"><img src="/art/rigging/limb-count-1.jpg" alt="새 종 다리 · 날개 셈 1 — 맥 · 사슴 · 대롱여우 · 거북 · 아팡크 · 오초 · 라이쥬 · 늪새(앞 · 옆 · 위 · 밑)"></a>
+
+<a :href="withBase('/art/rigging/limb-count-2.jpg')" target="_blank"><img src="/art/rigging/limb-count-2.jpg" alt="새 종 다리 · 날개 셈 2 — 할시온 · 번개매 · 천둥새 · 페리톤 · 카르키노스 · 세이렌 · 달팽이(앞 · 옆 · 위 · 밑)"></a>
 - **날개 세트는 공용**: 이름 `wing_upper` · `wing_fore` · `wing_hand` · `wing_sec` · `wing_prim`(.L/.R)과 접기 · 날갯짓 함수(`blender_bird_actions.wings` — 팔꿈치 · 손목 한 값 접기)를 천둥새 · 번개매 · 할시온 · 페리톤이 같이 쓴다. 날개 달린 네발(볼퍼팅어 비막)은 같은 이름을 네발 공용 뼈대의 가슴(`spine.008`)에 붙이는 모듈로 쓴다(계획 — 볼퍼팅어 리깅 때).
 
 **시험**(진짜 새 · 페리톤 Tripo 메시가 아직 없어 도형 메시 `art/tools/blender_bird_testmesh.py --kind bird|peryton` 로 — `art/rigcheck/bird/`):
