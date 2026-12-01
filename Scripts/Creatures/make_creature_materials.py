@@ -55,9 +55,12 @@ SPECIES = {
     "KikimoraHeron": dict(GlowStrength=0.0),
     "HiisiTortoise": dict(MaskHueCenter=0.11, MaskHueWidth=0.04, MaskMinSat=0.55, MaskMinVal=0.70, GlowStrength=0.3, GlowTint=(1.0, 0.75, 0.35), GlowPulse=0.15, GlowPulseSpeed=0.8,
                           RegionMin=(0.0, 0.0, 0.70), RegionMax=(1.0, 1.0, 1.0)),  # 그루터기 나이테 · 버섯(위 30 %)
-    "LouCarcolh": dict(MaskHueCenter=0.48, MaskHueWidth=0.08, MaskMinSat=0.30, MaskMinVal=0.30, GlowStrength=1.0, GlowTint=(0.45, 1.0, 0.9), GlowPulse=0.2, GlowPulseSpeed=0.9,
+    # 12-02 메인 「낮에도 밝은 청록 유리 소용돌이가 비치게」: 안쪽 심(껍데기 청록)을 밝게 · 청록으로(색 바꿈), 빛은 1.5(2.5 는 밤에 바닥까지 비춤) · 무지갯빛은 줄여 얼룩 대신 맑게
+    #  마스크는 선형 색으로 잰다 — 껍데기 청록 밝기 sRGB 0.39 ≈ 선형 0.13 이라 MinVal 0.30 에 거의 안 걸렸다(그래서 빛 · 색 바꿈이 안 보였다) → 0.05
+    "LouCarcolh": dict(MaskHueCenter=0.48, MaskHueWidth=0.08, MaskMinSat=0.30, MaskMinVal=0.05, GlowStrength=1.5, GlowTint=(0.3, 1.0, 1.0), GlowPulse=0.2, GlowPulseSpeed=0.9,
                        RegionMin=(0.0, 0.0, 0.25), RegionMax=(1.0, 1.0, 1.0),
-                       IridStrength=1.5, IridMaskMix=1.0, IridRange=1.6, IridOffset=0.40, RoughnessScale=0.45,
+                       IridStrength=0.8, IridMaskMix=1.0, IridRange=1.0, IridOffset=0.45, RoughnessScale=0.45,
+                       VariantHueShift=0.05, MaskValueScale=1.9, MaskDesaturate=-0.2,   # 껍데기 청록(색상 0.46 · 밝기 0.39 로 어두움)을 맑은 청록(≈ 0.5) · 밝게 · 짙게 — 낮에 빛보다 이게 보인다
                        UnmaskedTint=(0.95, 1.12, 0.72)),  # 껍데기 속 물빛 · 시선각 무지갯빛 · 매끈, 몸은 연두 · 호박 쪽(불투명 재질의 근사 — 진짜 반투명은 따로 재질 일)
     "Halcyon": dict(MaskHueCenter=0.50, MaskHueWidth=0.06, MaskMinSat=0.25, MaskMaxSat=0.6, MaskMinVal=0.75, RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.45, 0.45),
                     GlowStrength=0.4, GlowTint=(0.6, 1.0, 1.0), GlowPulse=0.3, GlowPulseSpeed=1.2),  # 꼬리깃 끝 물결 무늬(꼬리 쪽 · 아래)
@@ -446,7 +449,8 @@ SLOTS = {
 # 반투명 유리 부위(따로 메시 — 반투명은 나나이트가 못 그린다): 종 → (메시 이름, MI 값). 몸 텍스처 T_<종>_BC 를 옅게 쓴다.
 #  메인 12-02 「달팽이 껍데기 · 해파리 우산을 유리처럼 — 안으로 소용돌이 · 구름이 비쳐야」. 메시는 blender_glass_split.py · blender_storm_jelly.py.
 GLASS = {
-    "LouCarcolh": ("SM_LouCarcolhShell", dict(GlassTint=(0.55, 0.95, 0.9), TexMix=0.35, OpacityCenter=0.12, OpacityRim=0.75, GlassRoughness=0.06, RimGlow=0.25)),
+    # 달팽이(12-02 둘째): 처음 값(연초록 · 가장자리 불투명 0.75)은 낮에 불투명한 초록 껍데기로 보였다 → 맑은 청록 · 정면 0.05 · 가장자리 0.45 · 가장자리 빛 0.8
+    "LouCarcolh": ("SM_LouCarcolhShell", dict(GlassTint=(0.4, 0.95, 1.0), TexMix=0.15, OpacityCenter=0.05, OpacityRim=0.45, GlassRoughness=0.03, RimGlow=0.8)),
     "StormJelly": ("SM_StormJellyBell", dict(GlassTint=(0.8, 0.88, 1.0), TexMix=0.15, OpacityCenter=0.08, OpacityRim=0.6, GlassRoughness=0.05, RimGlow=0.35)),
 }
 GLASS_MASTER = f"{ROOT}/Shared/M_GrimGlass"
