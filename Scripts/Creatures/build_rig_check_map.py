@@ -38,6 +38,15 @@ STATIONS = [
     ("KudaFoxRun", [(f"{C}/KudaFox/Rig/SK_KudaFox_set", "setrun")]),
     ("RaijuWalk", [(f"{C}/Raiju/Rig/SK_Raiju_set", "setwalk")]),
     ("RaijuRun", [(f"{C}/Raiju/Rig/SK_Raiju_set", "setrun")]),
+    # 리깅 품질 4 판 — 새 둘(천둥새 · 할시온, 종 데이터 없음) · 게(카르키노스). 할시온은 앉아 쉬는 새라 걷기 대신 깡충
+    ("ThunderbirdWalk", [(f"{C}/Thunderbird/Rig/SK_Thunderbird_set", "setwalk")]),
+    ("ThunderbirdFlap", [(f"{C}/Thunderbird/Rig/SK_Thunderbird_set", "setflap")]),
+    ("ThunderbirdGlide", [(f"{C}/Thunderbird/Rig/SK_Thunderbird_set", "setglide")]),
+    ("HalcyonIdle", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "setidle")]),
+    ("HalcyonHop", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "sethop")]),
+    ("HalcyonFlap", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "setflap")]),
+    ("KarkinosWalk", [(f"{C}/Karkinos/Rig/SK_Karkinos_set", "setwalk")]),
+    ("KarkinosAttack", [(f"{C}/Karkinos/Rig/SK_Karkinos_set", "setattack")]),
 ]
 SPACING_Y = 1500.0
 FOV = 30.0
@@ -138,7 +147,7 @@ def main():
         size = max(ext.y * 2, ext.z * 2 * 1.6)
         dist = size / (2 * math.tan(math.radians(FOV / 2))) * 1.25
         h = ext.z * 2
-        if name.endswith(("Flap", "Glide")) and name.startswith("Peryton"):  # 두 발 새 날기는 뿌리가 키의 0.3 만큼 떠 있다(blender_bird_actions.flap · glide)
+        if name.endswith(("Flap", "Glide")):  # 두 발 새 날기는 뿌리가 키의 0.3 만큼 떠 있다(blender_bird_actions.flap · glide)
             dist *= 1.3
             h *= 1.6
         cam = dict(x=-dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)

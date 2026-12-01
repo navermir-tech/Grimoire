@@ -1,7 +1,7 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide] [--walk-speed 60] [--fps 24]
+        [--actions idle,walk,flap,glide|hop] [--walk-speed 60] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -33,7 +33,12 @@ ACTIONS = opt("--actions", "idle,walk,flap,glide").split(",")
 FPS = int(opt("--fps", "24"))
 # 서 있을 때 날개 접기 정도(1 = 몸 옆에 다 접음). 편 날개로 만든 메시(Tripo)는 다 접으면 깃 판이 크게 늘어난다 — 페리톤 0.x(docs 「두 발 새」)
 REST_FOLD = float(opt("--rest-fold", "1.0"))
-TUCK = float(opt("--tuck", "1.0"))  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
+TUCK = float(opt("--tuck", "1.0"))
+# 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
+# 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
+GROUND_FEET = opt("--ground", "") == "feet"
+TAIL_LIFT = float(opt("--tail-lift", "0"))
+LEAN = float(opt("--lean", "0"))  # 발 기준 땅: 몸을 앞으로 숙이는 각(도) — 꽁지를 밑동에서만 들면 엉덩이가 찢어져(할시온 30° 찢어짐 4) 몸 숙임과 나눈다  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
 FOLD_MODE = opt("--fold", "turn")  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -65,7 +70,10 @@ HIP = float(np.mean([L["hip0"].z for L in LG.legs.values()]) - REST[:, 2].min())
 FOOTV, FOOT_LOW0 = rig_legs.foot_vertices(mesh, LG)
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 SIDES = (("L", 1), ("R", -1))
-print(f"[bird_actions] 키 {H:.2f} m · 엉덩이 {HIP:.2f} m · 날개 {list(prof['wings'])}")
+DROP = (min(L["toe0"].z for L in LG.legs.values()) - float(REST[:, 2].min())) if GROUND_FEET else 0.0
+if GROUND_FEET:
+    HIP -= DROP
+print(f"[bird_actions] 키 {H:.2f} m · 엉덩이 {HIP:.2f} m · 날개 {list(prof['wings'])}" + (f" · 발 기준 땅(몸 {DROP * 100:.1f} cm 내림 · 꽁지 {TAIL_LIFT:.0f}° 듦)" if GROUND_FEET else ""))
 
 
 def root_up(dz):
@@ -122,9 +130,23 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0):
             LG.turn(hand, Y, sg * lag)
 
 
+def toe0(L):
+    return L["toe0"] - Vector((0, 0, DROP))
+
+
+def base_pose():
+    """발 기준 땅: 몸을 DROP 만큼 내리고 꽁지를 든다(모든 동작 처음에)."""
+    if DROP:
+        root_up(-DROP)
+    if LEAN:
+        LG.turn(prof["root"], X, LEAN)
+    if TAIL_LIFT and prof["tail"]:
+        LG.turn(prof["tail"][0], X, TAIL_LIFT)  # 꽁지 밑동에서 한 번에 — 꽁지 부채(tail_fan)는 밑동 자식이라 나눠 돌리면 반만 들렸다
+
+
 def legs_planted():
     for leg, L in LG.legs.items():
-        LG.plant(leg, L["toe0"])
+        LG.plant(leg, toe0(L))
 
 
 def legs_tucked(a=1.0):
@@ -152,6 +174,7 @@ def tail(pitch=0.0, yaw=0.0):
 
 
 def idle(t):
+    base_pose()
     s = math.sin(2 * math.pi * t)
     for n in prof["spine"]:
         LG.turn(n, X, 0.8 * s / len(prof["spine"]))
@@ -166,6 +189,7 @@ PLAN = {}
 
 
 def walk(t):
+    base_pose()
     g = PLAN["walk2"]
     root_up(-0.012 * HIP * (1 + math.cos(4 * math.pi * t)) / 2 - (g["drop"] - 0.006) * HIP)
     # 머리 까딱: 디딤마다 앞으로 내밀었다(0 ~ 0.3) 제자리에 멈춤 — 목 뼈를 숙여 내밀기(돌림만)
@@ -175,13 +199,46 @@ def walk(t):
     tail(yaw=4.0 * math.sin(2 * math.pi * t))
     wings(fold=REST_FOLD)
     for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, g, t, HIP, H).items():
+        target = target - Vector((0, 0, DROP))
         if sw:
             rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
         else:
             LG.plant(leg, target, foot_pitch=fp, toe_pitch=tp)
 
 
+HOP = {}
+
+
+def hop(t):
+    """두 발 깡충(앉아 쉬는 새의 땅 이동): 디딤 0 ~ 0.45(웅크렸다 밂) · 공중 0.45 ~ 0.9(몸 포물선 · 발 앞으로 · 조금 접음) · 내려앉음.
+    디딘 발은 땅 속도로 곧게 뒤로(제자리 이동) — 한 깡충 = 땅 속도 × 주기."""
+    base_pose()
+    g = HOP
+    st = g["stance"]
+    c0, c1 = 0.45, 0.9
+    if t < c0:
+        s_ = t / c0
+        dy = -st / 2 + st * s_  # 디딘 발 +Y(뒤)로
+        lift = 0.0
+        crouch = math.sin(math.pi * s_)
+    elif t < c1:
+        s_ = (t - c0) / (c1 - c0)
+        dy = st / 2 - st * rig_legs.smoothstep(s_)
+        lift = g["lift"] * math.sin(math.pi * s_)
+        crouch = 0.0
+    else:
+        dy, lift, crouch = -st / 2, 0.0, 0.0
+    air = math.sin(math.pi * (t - c0) / (c1 - c0)) if c0 <= t < c1 else 0.0
+    root_up(-0.10 * HIP * crouch + g["height"] * air)
+    neck(pitch=-5.0 * crouch + 3.0 * air)
+    tail(pitch=6.0 * air)
+    wings(fold=REST_FOLD * (1 - 0.3 * air), up=6.0 * air)
+    for leg, L in LG.legs.items():
+        LG.plant(leg, toe0(L) + Vector((0, dy, lift)))
+
+
 def flap(t):
+    base_pose()
     beats = 2
     ph = (t * beats) % 1.0
     down = ph < 0.45  # 내리침 45 % · 올림 55 %
@@ -195,6 +252,7 @@ def flap(t):
 
 
 def glide(t):
+    base_pose()
     s = math.sin(2 * math.pi * t)
     wings(fold=0.0, up=8.0 + 2.0 * s, sweep=-4.0)
     root_up(0.30 * H + 0.01 * H * s)
@@ -232,6 +290,12 @@ for a in ACTIONS:
         PLAN["walk2"] = g
         made.append(make("walk", g["frames"], walk))
         print(f"[bird_actions] walk: 땅 속도 {g['v'] * 100:.0f} cm/s · 디딤 {g['stance'] * 100:.1f} cm(닿는 폭 {g['width'] * 100:.1f}) — 종 데이터 이 속도에서 1 배")
+    elif a == "hop":
+        v = float(opt("--hop-speed", "25")) / 100.0
+        frames = int(opt("--hop-frames", "12"))
+        HOP.update(stance=v * (0.45 * frames / FPS), lift=0.07 * H, height=0.09 * H, frames=frames, v=v)  # 키 기준 — 엉덩이 기준(0.11 m)은 발이 6 mm 만 떠 검사가 공중도 디딤으로 셌다
+        made.append(make("hop", frames, hop))
+        print(f"[bird_actions] hop: 땅 속도 {v * 100:.0f} cm/s · 한 깡충 {v * frames / FPS * 100:.1f} cm · 주기 {frames / FPS:.2f} s — rig_check --speed hop={v * 100:.0f}")
     elif a == "idle":
         made.append(make("idle", 48, idle))
     elif a == "flap":

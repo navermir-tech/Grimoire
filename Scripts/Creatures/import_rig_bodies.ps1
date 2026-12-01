@@ -26,7 +26,11 @@ $Bodies = @(
 	@{ Name = "Baku"; Glb = "art\creatures\baku\rig\SK_Baku_set.glb"; Dest = "Baku/Rig"; Species = "Baku"; MI = "MI_Baku_Set"; Puff = "0" },
 	@{ Name = "DryadStag"; Glb = "art\creatures\dryad-stag\rig\SK_DryadStag_set.glb"; Dest = "DryadStag/Rig"; Species = "DryadStag"; MI = "MI_DryadStag_Set"; Puff = "0" },
 	@{ Name = "KudaFox"; Glb = "art\creatures\kuda-fox\rig\SK_KudaFox_set.glb"; Dest = "KudaFox/Rig"; Species = "KudaFox"; MI = "MI_KudaFox_Set"; Puff = "0" },
-	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; MI = "MI_Raiju_Set"; Puff = "0" }
+	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; MI = "MI_Raiju_Set"; Puff = "0" },
+	# 리깅 품질 4 판 — 천둥새 · 할시온(새, 종 데이터 없음) · 카르키노스(게) — RigBody 에 걸지 않음
+	@{ Name = "Thunderbird"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; MI = "MI_Thunderbird_Set"; Puff = "0" },
+	@{ Name = "Halcyon"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; MI = "MI_Halcyon_Set"; Puff = "0" },
+	@{ Name = "Karkinos"; Glb = "art\creatures\karkinos\rig\SK_Karkinos_set.glb"; Dest = "Karkinos/Rig"; Species = "Karkinos"; MI = "MI_Karkinos_Set"; Puff = "0" }
 )
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
