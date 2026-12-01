@@ -81,10 +81,6 @@ $ClientCmds = Join-Schedule @(
 while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
 "[길들이기 2인] 포트 $Port"
 
-# 다른 세션이 같은 점검을 같은 포트로 돌리면 클라이언트가 그쪽 서버(다른 바이너리)에 붙어 NetChecksumMismatch 로 끊긴다 — 빈 포트로 옮긴다
-while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
-"[길들이기 2인] 포트 $Port"
-
 $Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
 Start-Sleep -Seconds 12
 $Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
