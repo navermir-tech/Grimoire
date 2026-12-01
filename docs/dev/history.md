@@ -601,7 +601,8 @@
 - **복제**: `AGrimTowerNPC::NpcId` 를 처음 한 번 복제(`COND_InitialOnly`) — 런타임에 둔 NPC(2인 점검의 서고지기)를 클라이언트가 알아보게. 조용한 PC(다른 언리얼 · UBT · dotnet 0 — 직전 · 표본 도중)에서 `measure.ps1 -Only Net`(`shop-net-1201`): 복제 객체 80 ~ 95 · 연결 채널 48 ~ 63 · 서버 보냄 ≤ 5.43 kB/s · 서버 월드 틱 1.17 ~ 1.53 ms — 예산 안.
 - **배치**: L_OpenBeta 는 `Scripts/Factions/place_librarian.py` 가 `tower2_plan.py` 의 `GAMEPLAY["Npc_Librarian"]` 자리에 놓았다(외부 액터 파일 하나만 저장 · 커밋). L_Tower 는 맵을 고치지 않고 콘솔 `SpawnNpc` 로 시험한다(단일 .umap — 바이너리 충돌).
 - **확인**: 빌드 성공 · 자동화 250/250(새 `Grimoire.Shop.Math` · `.Data` · `.Trade`), 2인 `Scripts/Factions/net_check_shop.ps1` PASS 9, L_OpenBeta 혼자 하는 게임에서 놓인 서고지기에게 사기 — [QA — 튜토리얼](../qa/tutorial) QA-TUT-036 ~ 038.
-- **함정 — 표에 없는 열**: 행 구조체에 칸을 더하면 CSV 에 그 열이 없을 때 `CreateTableFromCSVString` 이 「Expected column … not found」 문제를 내 표 검사가 깨진다. 다른 세션이 열을 채울 칸은 `meta = (DataTableImportOptional)` 로 둔다(에디터 빌드에서만 조용 — 패키지 빌드는 경고 한 줄).
+- **함정 — 표에 없는 열**: 행 구조체에 칸을 더하면 CSV 에 그 열이 없을 때 `CreateTableFromCSVString` 이 「Expected column … not found」 문제를 내 표 검사가 깨진다. 다른 세션이 열을 채울 칸은 그동안 `meta = (DataTableImportOptional)` 로 둔다(에디터 빌드에서만 조용). 이번엔 채집 세션이 같은 칸(`SellSol`)을 같은 이름으로 더해 합칠 때 하나로 묶었다(열이 생겨 Optional 은 뺐다).
+- **합치기**: main `acbbb1da`(채집 — `SellSol` 값 · 참나무 완드 상점 60 · 퀘스트 보상 솔)와 `GrimItemTypes.h`(같은 칸) · `DefaultGame.ini`(상점 절) 충돌을 풀고, L_OpenBeta 지도 시험의 「탑 NPC」 수를 둘로(서고지기를 놓았으니). 자동화 253/253, 상점 2인 다시 PASS 9.
 - **함정 — 런타임에 둔 복제 액터의 편집 속성**: 맵에 놓인 액터는 클라이언트도 맵에서 속성을 읽지만, 서버가 런타임에 둔 액터는 복제하지 않은 속성(`NpcId`)이 클라이언트에서 기본값(「Master」)이 되어 클라이언트가 「Librarian」 을 못 찾는다 — 처음 한 번 복제로 막았다(2인 점검이 이를 본다).
 
 ## 미니맵 · 큰 지도 Q167 ~ Q169 (2026-11-30)

@@ -1154,7 +1154,7 @@ bool FGrimTerrainOpenBetaMapTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("시작 자리 여덟(마법탑 4층 방 TowerRoom1~8 — Q230, 2026-11-30 전엔 하나)"), CountOf(TEXT("PlayerStart")), 8);
 	TestEqual(TEXT("기후 볼륨 하나(Meadow)"), CountOf(TEXT("GrimClimateRegionVolume")), 1);
 	TestEqual(TEXT("하늘 하나"), CountOf(TEXT("GrimSkyController")), 1);
-	TestEqual(TEXT("탑 스승 하나"), CountOf(TEXT("GrimTowerNPC")), 1);
+	TestEqual(TEXT("탑 NPC 둘 — 스승 마렌 · 서고지기(Q317, 2026-12-01 전엔 하나)"), CountOf(TEXT("GrimTowerNPC")), 2);
 	TestTrue(TEXT("표식 여러 개"), CountOf(TEXT("GrimTerrainMarker")) >= 8);
 	// 개발 표시 글씨(랜드마크 · 마탑 구간 POI · 공사 중) — docs/dev/level-design.md 「7」
 	AddInfo(FString::Printf(TEXT("개발 표시 글씨 %d"), CountOf(TEXT("GrimDevLabel"))));

@@ -4,7 +4,7 @@
 #
 #   powershell -File Scripts\Factions\net_check_shop.ps1      # 끝 줄 SHOPCHECK_RESULT fail=0
 #
-# 약초 팔 값은 채집 세션이 Items.csv SellSol 을 채우기 전이라 시험용 콘솔(Grim.Shop.SetSellSol Herb 4)로 두 프로세스에 둔다.
+# 약초 팔 값(표 SellSol 1)은 하루 값 내림이 잘 보이게 시험용 콘솔(Grim.Shop.SetSellSol Herb 4)로 두 프로세스에 둔다.
 # 시간표(초)는 두 플레이어가 모인 때(Grim.Taming.AfterJoin 2 …)부터 — 판정은 같은 차례 비교가 아니라 서버 판정 줄 · 마지막 덤프로 한다.
 #   서버: 2 서고지기 · 3 둘 다 곁으로 · 4 호스트 솔 100 · 약초 14 · 6 상점 창 · 8 파크툼 벤투스(60) 사기 · 9 또 사기(솔 모자람) · 10 ~ 13.3 약초 12번 팔기 · 20 덤프
 #   클라이언트: 4 솔 100 · 약초 5 · 6 상점 창 · 8 같은 책 사기 · 10 ~ 11.2 약초 5번 팔기 · 12 그 책 팔기(안 삼) · 20 · 22 덤프
