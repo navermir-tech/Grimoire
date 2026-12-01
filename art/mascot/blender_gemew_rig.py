@@ -33,7 +33,7 @@ os.makedirs(OUT, exist_ok=True)
 PROXY_VOXEL = 0.006      # 몸 대리 메시 복셀(m)
 PROXY_FACES = 40000
 SAIL_X = 0.02            # 가운데 세로 막: 가운데 |x| 아래 · x 폭 아래
-TAIL_BONES = 7
+TAIL_BONES = 12  # 공용 꼬리 넷 + tail_tip 여덟 — 털찐 고양이 꼬리처럼 둥글게 휘게(사용자 12-01 「꼬리가 완전 덩어리 진 느낌」, 처음 7)
 # 머리 둘레 털 지느러미 펴기(메인 「귀 둘레 먹빛 털 줄과 볼 아래 몇 줄은 리깅하면서 같이 손봐 주세요」, 2026-12-01):
 # 형상만 그린 진단에서도 보이는 줄 = 귀 밑동 · 볼 아래의 얇은 털 지느러미(정리 단계 대역 누름보다 커서 남음 — 정리 단계 HEAD_FIN 시도는 거의 안 바뀜).
 # 머리 가운데에서 FIN_R 안, 두께 FIN_T 아래이거나 몸 표면에서 FIN_SPIKE 넘게 솟은 자리(+ 한 고리)를 이웃 평균으로 FIN_ITERS 번 편다. 눈 · 코 · 수염은 뺀다.
@@ -294,7 +294,7 @@ tp = np.array(tail_pts)
 seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(tp, axis=0), axis=1))]
 at = np.linspace(0, seg[-1], TAIL_BONES + 1)
 tq = np.stack([np.interp(at, seg, tp[:, k]) for k in range(3)], 1)
-TAIL = ["spine.003", "spine.002", "spine.001", "spine", "tail_tip", "tail_tip.001", "tail_tip.002"]
+TAIL = ["spine.003", "spine.002", "spine.001", "spine", "tail_tip"] + [f"tail_tip.{k:03d}" for k in range(1, TAIL_BONES - 4)]
 for i, nm in enumerate(TAIL):
     add(nm, tq[i], tq[i + 1], "spine.004" if i == 0 else TAIL[i - 1])
 log("꼬리 길이", round(seg[-1], 3), "m · 끝", tq[-1].round(3))
@@ -592,6 +592,26 @@ for _ in range(WEIGHT_SMOOTH):
     Ww = 0.5 * Ww + 0.5 * acc / np.maximum(deg, 1)[:, None]
 WT[body] = Ww[wid[body]]
 log("몸 무게 겉면 매끄럽게", WEIGHT_SMOOTH, "번")
+
+# 꼬리 무게: 뼈 열이 준 꼬리 몫(합)은 그대로 두고, 꼬리 안에서는 꼬리 중심선을 따라 잰 거리(호 길이)로 마디마다 고르게 나눈다 —
+# 이웃 마디 둘 ~ 셋이 겹쳐 꺾이는 곳 없이 둥글게 휜다(뼈 열만으로는 마디 사이에서 꺾였다).
+TAIL_SPREAD = 1.35   # 마디 길이의 몇 배까지 이웃 마디와 겹치나
+tcols = [col_of[nm] for nm in TAIL]
+tsum = WT[:, tcols].sum(1)
+ti = np.where(body & (tsum > 1e-3))[0]
+# 꼬리 위 자리 = 뼈 열 무게의 평균 마디 번호(겉면을 따라 매끄럽다). 중심선에 가장 가까운 마디로 재면 위로 말린 꼬리 끝 곁에서
+# 먼 마디로 뛰어(마디 둘 ~ 셋 건너뜀) 세운 꼬리 · 앉기에서 6 cm 넘게 찢어졌다(12-01).
+idx_f = (WT[np.ix_(ti, tcols)] * np.arange(len(TAIL))[None]).sum(1) / tsum[ti]
+acc_len = float(np.sum(np.linalg.norm(np.diff(tq, axis=0), axis=1)))
+best_s = (idx_f + 0.5) * acc_len / len(TAIL)
+seg_len = acc_len / len(TAIL)
+centers = (np.arange(len(TAIL)) + 0.5) * seg_len
+hat = np.maximum(0.0, 1.0 - np.abs(best_s[:, None] - centers[None]) / (TAIL_SPREAD * seg_len))
+hat[:, 0] = np.where(best_s < centers[0], 1.0, hat[:, 0])
+hat[:, -1] = np.where(best_s > centers[-1], 1.0, hat[:, -1])
+hat /= np.maximum(hat.sum(1, keepdims=True), 1e-9)
+WT[np.ix_(ti, tcols)] = tsum[ti, None] * hat
+log("꼬리 무게 고르게", len(ti), "정점 · 마디", len(TAIL), "· 마디 길이", round(seg_len * 100, 1), "cm")
 
 
 # 얼굴(몸 정점, 머리 앞)

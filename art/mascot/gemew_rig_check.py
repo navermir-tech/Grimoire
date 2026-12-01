@@ -1,6 +1,6 @@
 """젬냥 리깅 확인 — 시험 자세(또는 동작 프레임)를 여러 각도에서 찍어 접촉 시트로(찢어짐 · 가중치 확인).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b <SK_Gemew_rig.blend> -P art/mascot/gemew_rig_check.py -- <결과.jpg> [poses|action:<이름>:<프레임,…>] [--views side,q34,front,back,top] [--zoom face|low]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b <SK_Gemew_rig.blend> -P art/mascot/gemew_rig_check.py -- <결과.jpg> [poses|action:<이름>:<프레임,…>] [--views side,q34,front,back,top] [--zoom face|low|air]
 
 - poses: 쉼 · 다리 앞뒤 + 고개 돌림 + 꼬리 말기 · 날개 접기 · 날개 올림 · 얼굴(턱 열기 · 눈 감기 · 귀 젖힘 · 입꼬리 올림).
 - action:<이름>:<프레임들>: 그 동작의 프레임들(동작 스크립트 결과 확인).
@@ -123,6 +123,8 @@ if ZOOM == "face":
     C, SC = Vector((0, -0.42, 0.56)), 0.30
 elif ZOOM == "low":  # 누운 자세
     C, SC = Vector((0, -0.08, 0.2)), 0.95
+elif ZOOM == "air":  # 떠 있기 · 날기
+    C, SC = Vector((0, -0.02, 0.78)), 1.3
 VIEWDIR = {"side": (90, 0), "q34": (-50, 10), "front": (0, 0), "back": (180, 0), "top": (0, 80), "q34b": (140, 15)}
 
 
