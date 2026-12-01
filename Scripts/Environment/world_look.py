@@ -50,6 +50,7 @@ CHANGES = [   # 첫 시도(안개 산란 밝기 0.4 · 볼륨 안개)는 앞마�
     (fog, "start_distance", 3000.0 if PASS2 else 2000.0),
     (fog, "enable_volumetric_fog", False),
     (atmo, "aerial_pespective_view_distance_scale", 3.5 if PASS2 else 2.0),
+    (sky, "sunset_sky_light_boost", 4.0 if PASS2 else 1.0),          # 노을 그늘 채움(하늘 컨트롤러 — 2.2 기본으로는 풀밭이 아직 검었다)
     (sun, "enable_light_shaft_bloom", True),
     (sun, "bloom_scale", 0.12),
     (sun, "bloom_threshold", 4.0),

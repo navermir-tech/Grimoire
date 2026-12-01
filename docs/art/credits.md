@@ -22,15 +22,15 @@
 
 | 저작자 | 에셋 | 라이선스 | 어디에 쓰나 | 고친 점 | 확인 |
 |---|---|---|---|---|---|
-| tharlevfx | [Water Materials](https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861) (Fab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 마탑 구간 개울 2 줄(`Creek_TowerBrook` · `Creek_Pasture`)과 합류 연못의 물 표면 — 재질 `M_River` 와 그것이 쓰는 텍스처 · 재질 함수 | 원본 파일은 그대로 두고, 파생 인스턴스 `MI_Dress_Water`(`Content/Grimoire/Terrain/Dress/`)에서 물 색(회색 → 숲 개울 청록) · 물결 크기와 속도와 세기 · 물가 투명도를 바꾸고, 파도(정점 이동)를 끄고, 양면으로 그린다. 값은 `Scripts/Terrain/dress_assets.py` 의 `WATER_SCALARS` · `WATER_COLORS` | 2026-11-09 — Fab 목록에서 저작자 tharlevfx · 라이선스 「Creative Commons Attribution(CC BY 4.0)」 확인 |
+| tharlevfx | [Water Materials](https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861) (Fab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 마탑 구간 개울 2 줄(`Creek_TowerBrook` · `Creek_Pasture`)과 합류 연못의 물 표면 — 재질 `M_River` 와 그것이 쓰는 텍스처 · 재질 함수. 바다(2026-12-01) — 재질 `M_Ocean` 과 그 재질 함수 · 텍스처 | 원본 파일은 그대로 두고, 파생 인스턴스 `MI_Dress_Water`(`Content/Grimoire/Terrain/Dress/`)에서 물 색(회색 → 숲 개울 청록) · 물결 크기와 속도와 세기 · 물가 투명도를 바꾸고, 파도(정점 이동)를 끄고, 양면으로 그린다. 값은 `Scripts/Terrain/dress_assets.py` 의 `WATER_SCALARS` · `WATER_COLORS`. 바다는 파생 인스턴스 `MI_Grim_Sea`(`Content/Grimoire/Environment/Sea/`)에서 색(얕은 청록 · 깊은 남청) · 발광 · 불투명도 · 반짝임 세기를 바꾸고 격자 평면 `SM_Grim_SeaGrid` 에 입힌다(`Scripts/Environment/sea_material.py`) | 2026-11-09 — Fab 목록에서 저작자 tharlevfx · 라이선스 「Creative Commons Attribution(CC BY 4.0)」 확인 |
 
 ## 표기 문구
 
 게임 안 크레딧 탭 · 출시본 `CREDITS.txt` 에 그대로 들어가는 문구:
 
-> Water Materials by tharlevfx (https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Colors, wave scale, speed and strength and opacity were modified; vertex waves were disabled.
+> Water Materials by tharlevfx (https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Colors, wave scale, speed and strength and opacity were modified; vertex waves were disabled. The sea uses M_Ocean with modified colors, emissive, opacity and specular strength.
 >
-> tharlevfx 의 Water Materials — CC BY 4.0. 색 · 물결 크기와 속도와 세기 · 투명도를 고치고 정점 파도를 껐다.
+> tharlevfx 의 Water Materials — CC BY 4.0. 색 · 물결 크기와 속도와 세기 · 투명도를 고치고 정점 파도를 껐다. 바다는 M_Ocean 의 색 · 발광 · 불투명도 · 반짝임 세기를 고쳤다.
 
 ## 엔진 표기
 

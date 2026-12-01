@@ -193,6 +193,7 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	{
 		AppliedSunset = Sunset;
 		HeightFog->SetDirectionalInscatteringColor(FMath::Lerp(BaseDirectionalInscattering, SunsetInscatteringColor, Sunset));
+		SkyLight->SetLightColor(FMath::Lerp(FLinearColor::White, SunsetSkyLightColor, Sunset));
 	}
 
 	Sun->SetIntensity(SunIntensity * SunAlpha * WeatherSunScale);
@@ -206,7 +207,8 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	const float Flash = FlashRemaining > 0.f
 		? WeatherSettings->LightningFlashSkyLight * FlashRemaining / FMath::Max(WeatherSettings->LightningFlashSeconds, KINDA_SMALL_NUMBER)
 		: 0.f;
-	SkyLight->SetIntensity(FMath::Lerp(NightSkyLightIntensity, DaySkyLightIntensity, SunAlpha) * WeatherSkyLightScale + Flash);
+	const float SunsetFill = FMath::Lerp(1.f, SunsetSkyLightBoost, Sunset);      // 노을 그늘 채움
+	SkyLight->SetIntensity(FMath::Lerp(NightSkyLightIntensity, DaySkyLightIntensity, SunAlpha) * SunsetFill * WeatherSkyLightScale + Flash);
 }
 
 void AGrimSkyController::ApplyNightLook(float NightBlend)

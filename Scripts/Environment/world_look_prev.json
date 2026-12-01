@@ -24,5 +24,6 @@
  "Sun.bloom_scale": 0.20000000298023224,
  "Sun.bloom_threshold": 0.0,
  "Sun.volumetric_scattering_intensity": 1.0,
- "HeightFog.enable_volumetric_fog": false
+ "HeightFog.enable_volumetric_fog": false,
+ "GrimSkyController_UAID_10FFE069D8455F1303_1579188246.sunset_sky_light_boost": 2.200000047683716
 }

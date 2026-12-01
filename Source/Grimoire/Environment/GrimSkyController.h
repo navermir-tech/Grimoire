@@ -97,6 +97,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky|Sunset")
 	FLinearColor SunsetInscatteringColor = FLinearColor(1.1f, 0.5f, 0.18f);
 
+	/** 노을 그늘 채움: 해가 낮을수록(노을 섞임) 하늘빛 세기에 곱한다 — 실시간 캡처 하늘이 어두워져 그늘 풀밭이 까맣게 꺼지지 않게(콘셉트 그늘은 푸른 녹색) */
+	UPROPERTY(EditAnywhere, Category = "Sky|Sunset", meta = (ClampMin = "1", ClampMax = "4"))
+	float SunsetSkyLightBoost = 2.2f;
+
+	/** 노을 때 하늘빛 색 — 그늘을 푸른 녹색 쪽으로 */
+	UPROPERTY(EditAnywhere, Category = "Sky|Sunset")
+	FLinearColor SunsetSkyLightColor = FLinearColor(0.78f, 0.95f, 1.0f);
+
 private:
 	UFUNCTION()
 	void HandleLightningStrike(FVector Location);
