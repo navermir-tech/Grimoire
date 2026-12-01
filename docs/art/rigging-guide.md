@@ -325,7 +325,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 | 등 굽힘 줄임 `--gather 0.6` · `0.3` | 2.22 · 2.24 | — | — | — |
 | **죽기 접힘 줄임 `--death-fold 0.8`**(주저앉는 깊이 · 누운 뒤 다리 접힘 각 × 0.8) | — | — | — | **1.98 ✅** · 0.65 는 1.84 |
 
-빠른 걸음은 이미 주기 6 프레임(0.25 s) · 디딤 약 1 프레임이라 같은 땅 속도에서 보폭을 더 줄일 수 없고(디딤이 한 프레임보다 짧아짐), 디딤 자리를 앞 · 뒤로 옮기면 허벅지 앞쪽이나 엉덩이 위가 대신 늘었다 — **허벅지를 뒤로 덜 뻗는 손질은 늘음을 줄이지 못했다**. 죽기만 `--death-fold 0.8` 로 바꿨다(검은 개 죽기 +114 → **+98 %**, 주저앉아 옆으로 눕는 모양 그대로 — 보드는 QA-RIG-029). 검은 개 **4/5**.
+빠른 걸음은 이미 주기 6 프레임(0.25 s) · 디딤 약 1 프레임이라 같은 땅 속도에서 보폭을 더 줄일 수 없고(디딤이 한 프레임보다 짧아짐), 디딤 자리를 앞 · 뒤로 옮기면 허벅지 앞쪽이나 엉덩이 위가 대신 늘었다 — **허벅지를 뒤로 덜 뻗는 손질은 늘음을 줄이지 못했다**. 죽기만 `--death-fold 0.8` 로 바꿨다(검은 개 죽기 +114 → **+98 %**, 주저앉아 옆으로 눕는 모양 그대로 — 보드는 QA-RIG-029). 검은 개 **4/5**. 여우 트롯은 `--hind-fwd trot=0.15` 로 **찢어짐 1 → 0**(늘음 1.97 → 2.04 — 눈에 보이는 벌어짐이 4 % 넘는 늘음보다 나빠 바꿈). 이제 **모든 몸 찢어짐 0**, 남은 것은 늘음 +104 ~ +115 % 셋(검은 개 갤럽 · 재칼로프 빠른 뛰기 · 여우 트롯).
 
 같은 각도 전(1 판 뒤) · 후 — 동작마다 가장 나빴던 프레임, 옆 · 3/4, 빨강 = 늘어남:
 
@@ -347,7 +347,8 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 ```powershell
 # 실제로 구운 차례(같은 결과를 내려면 이 인자 그대로 — 판마다 결과가 조금씩 다르다)
-& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_FoxfireFox_set.glb> <결과> --kernel 0.06,0.04,0.03,0.025,0.02,0.03,0.02 --rounds 8
+& $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_FoxfireFox_set.glb> <tmp> --kernel 0.06,0.04,0.03,0.025,0.02,0.03,0.02 --rounds 8
+& $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <tmp> <결과> --actions walk,trot,run,idle,death --keep-old 0 --hind-fwd trot=0.15   # 3 판 트롯
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_Jackalope_set.glb> <tmp> --tear-kernel 0.06 --rounds 6
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <tmp> <결과> --kernel 0.08,0.05,0.035,0.025 --ratio 1.6 --rounds 6
 & $B -b --factory-startup -P art/tools/blender_rig_relax.py -- <1판 SK_BlackDog_set.glb> <tmp> --tear-kernel 0.06 --rounds 6
