@@ -60,6 +60,9 @@ public:
 	/** 대화 창이 닫힌 직후 같은 키로 다시 열리지 않게 */
 	void BlockReopenFor(float Seconds);
 
+	/** 이 기기의 대화 창이 열려 있나(젬냥 동행이 대화 중엔 말하지 않는다 — docs/systems/companion) */
+	bool IsConversationOpen() const;
+
 protected:
 	/** TowerNpcs.csv 의 행 이름. 처음 한 번만 복제한다(맵에 놓인 것은 기본값과 같으면 보내지 않는다 — 런타임에 둔 서고지기 같은 것만) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "NPC")

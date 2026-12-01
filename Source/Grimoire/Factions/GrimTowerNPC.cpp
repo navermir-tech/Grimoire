@@ -233,6 +233,11 @@ AGrimTowerNPC* AGrimTowerNPC::FindById(const UWorld* World, FName InNpcId)
 	return nullptr;
 }
 
+bool AGrimTowerNPC::IsConversationOpen() const
+{
+	return Dialogue && Dialogue->IsConversationOpen();
+}
+
 void AGrimTowerNPC::BlockReopenFor(float Seconds)
 {
 	ReopenBlockedUntil = FPlatformTime::Seconds() + Seconds;
