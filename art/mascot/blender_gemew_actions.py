@@ -109,8 +109,9 @@ def ears(perk=0.0, back=0.0, droop=0.0, turn_l=0.0, turn_r=0.0):
     """perk 1 = 쫑긋(앞 · 안으로), back 1 = 뒤로 납작(삐침 · 겁), droop 1 = 처짐(잠)."""
     for s, sg in SIDES:
         turn = turn_l if s == "L" else turn_r
-        rot(f"ear.{s}", pitch=-12 * perk + 35 * back + 10 * droop, roll=sg * (-8 * perk + 30 * back + 28 * droop), yaw=sg * turn)
-        rot(f"ear.{s}.001", pitch=8 * back + 10 * droop, roll=sg * (8 * back + 10 * droop))
+        # 처짐은 귀 밑동보다 귀 끝 마디에 더 — 밑동을 크게 돌리면 귀 뒤 머리 털이 3 cm 늘어났다(gemew_rig_stretch.py)
+        rot(f"ear.{s}", pitch=-12 * perk + 35 * back + 6 * droop, roll=sg * (-8 * perk + 30 * back + 16 * droop), yaw=sg * turn)
+        rot(f"ear.{s}.001", pitch=8 * back + 12 * droop, roll=sg * (8 * back + 16 * droop))
         rot(f"ear.{s}.002", roll=sg * 6 * droop)
         rot(f"ear_membrane.{s}", yaw=sg * (12 * back + 10 * droop - 8 * perk))
 
@@ -579,5 +580,5 @@ scene.frame_start, scene.frame_end = 0, max(int(a.frame_range[1]) for a in made)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "SK_Gemew.blend"))
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "SK_Gemew.glb"), export_format="GLB", export_animations=True,
-                          export_animation_mode="ACTIONS", export_image_format="AUTO")
+                          export_animation_mode="ACTIONS", export_image_format="AUTO", export_all_influences=True)  # 정점마다 8 뼈(리깅 스크립트 MAX_INFL)
 print(f"[act] 저장 {OUT} — 동작 {len(made)}")

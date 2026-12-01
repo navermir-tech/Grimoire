@@ -104,6 +104,7 @@ main_body = set()
 _bi = islands(bm, BODY)
 for v in {v for f in _bi[0] for v in f.verts}:
     main_body.add(v.index)
+stray_islands = [sorted({v.index for f in c for v in f.verts}) for c in _bi[1:]]
 log("몸 덩어리", [len(c) for c in _bi])
 bm.to_mesh(me)
 bm.free()
@@ -532,7 +533,19 @@ for i in bi:
     l0 = 1 - l1 - l2
     WT[i] = np.clip(l0, 0, 1) * PW[ptri[fi][0]] + np.clip(l1, 0, 1) * PW[ptri[fi][1]] + np.clip(l2, 0, 1) * PW[ptri[fi][2]]
 bpy.data.objects.remove(proxy, do_unlink=True)
-log("몸 가중치 옮김", len(bi), "정점")
+# 대리 메시에서 떨어진 덩어리(날개 뿌리 곁 혹 등)는 뼈 열이 닿지 않아 0 으로 옮겨진다 — 곧바로 가장 가까운 무게 있는 몸 정점으로 메운다
+# (안 메우면 매끄럽게 한 뒤 아주 작은 합이 정규화로 한 뼈 100 % 가 되어 이웃과 11 cm 벌어졌다, 12-01)
+emp = bi[WT[bi].sum(1) < 1e-6]
+if len(emp):
+    src = bi[WT[bi].sum(1) >= 1e-6]
+    kd = KDTree(len(src))
+    for i, v in enumerate(src):
+        kd.insert(V(co[v]), i)
+    kd.balance()
+    for v in emp:
+        _, j, _ = kd.find(V(co[v]))
+        WT[v] = WT[src[j]]
+log("몸 가중치 옮김", len(bi), "정점 · 빈 정점 메움", len(emp))
 
 
 def put(mask_idx, bone, f):
@@ -540,6 +553,45 @@ def put(mask_idx, bone, f):
     j = col_of[bone]
     WT[mask_idx] *= (1 - f)[:, None]
     WT[mask_idx, j] += f
+
+
+# 몸 무게를 겉면을 따라 매끄럽게(묶은 이웃 평균 WEIGHT_SMOOTH 번) — 털 지느러미 · 배 털이 밑동과 다른 뼈를 따라 벌어졌다
+# (복셀 대리 메시에서 배 털과 다리가 붙어 뼈 열이 털에 다리 무게를 흘림 — 걷기 · 앉기에서 3 배 · 15 mm 넘게 벌어진 모서리 수백,
+# gemew_rig_stretch.py 12-01). 다리 둘레 원통으로 자르는 시도는 다리 털을 끊어 더 나빴다.
+WEIGHT_SMOOTH = 12
+# 아랫다리 뼈 무게는 그 다리 기둥(위에서 본 거리) 안에서만: 배 밑 털이 네 다리 정강이 무게를 나눠 갖고(뼈 열이 늘어진 털을 타고 흘러),
+# 정점마다 4 개로 자르면 이웃끼리 다른 다리를 가져 걷기에서 배가 5 cm 넘게 찢어졌다(12-01). 위에서 본 거리라 다리 털 두께는 남는다.
+COLUMN_R = {"thigh": 0.09, "front_thigh": 0.09, "shin": 0.065, "front_shin": 0.065, "foot": 0.06, "front_foot": 0.06, "toe": 0.06, "front_toe": 0.06}
+for s_ in "LR":
+    for k_, r_ in COLUMN_R.items():
+        nm_ = f"{k_}.{s_}"
+        j_ = col_of[nm_]
+        idx_ = np.where(WT[:, j_] > 0)[0]
+        h_, t_ = np.array(B[nm_][0]), np.array(B[nm_][1])
+        h_[2] = t_[2] = 0.0
+        p_ = co[idx_].copy()
+        p_[:, 2] = 0.0
+        WT[idx_, j_] *= smoothstep(r_ * 1.5, r_, dist_line(p_, h_, t_))
+# 귀 · 어깨뼈 무게도 제 둘레 안에서만(3D 거리) — 목 뒤 등 털 볏이 귀 · 양 어깨 무게를 나눠 가져 고개를 숙이면 6 cm 넘게 찢어졌다
+NEAR_R = {"ear": 0.05, "ear.%s.001": 0.04, "ear.%s.002": 0.035, "shoulder": 0.085}
+for s_ in "LR":
+    for k_, r_ in NEAR_R.items():
+        nm_ = (k_ % s_) if "%s" in k_ else f"{k_}.{s_}"
+        j_ = col_of[nm_]
+        idx_ = np.where(WT[:, j_] > 0)[0]
+        WT[idx_, j_] *= smoothstep(r_ * 1.5, r_, dist_line(co[idx_], np.array(B[nm_][0]), np.array(B[nm_][1])))
+cnt_w = np.bincount(wid[body], minlength=nw)
+Ww = np.zeros((nw, WT.shape[1]))
+for j in range(WT.shape[1]):
+    Ww[:, j] = np.bincount(wid[body], weights=WT[body, j], minlength=nw)
+Ww /= np.maximum(cnt_w, 1)[:, None]
+for _ in range(WEIGHT_SMOOTH):
+    acc = np.zeros_like(Ww)
+    np.add.at(acc, ed[:, 0], Ww[ed[:, 1]])
+    np.add.at(acc, ed[:, 1], Ww[ed[:, 0]])
+    Ww = 0.5 * Ww + 0.5 * acc / np.maximum(deg, 1)[:, None]
+WT[body] = Ww[wid[body]]
+log("몸 무게 겉면 매끄럽게", WEIGHT_SMOOTH, "번")
 
 
 # 얼굴(몸 정점, 머리 앞)
@@ -614,20 +666,26 @@ for s, vi in FINS.items():
     P = co[vi]
     t = np.clip(((P - np.array(h0)) @ np.array(h1 - h0)) / ((h1 - h0).length ** 2), 0, 1)
     WT[vi] = 0
-    WT[vi, col_of[f"tail_fin.{s}"]] = smoothstep(0.75, 0.3, t) * 0.85
-    WT[vi, col_of[f"tail_fin.{s}.001"]] = smoothstep(0.3, 0.75, t)
-    WT[vi, col_of[TAIL[-1]]] = 0.15 * smoothstep(0.3, 0.0, t)
-# 작은 막 조각: 가장 가까운 큰 막 정점의 무게
-if small:
-    bigv = np.concatenate(big)
-    kd = KDTree(len(bigv))
-    for i, v in enumerate(bigv):
-        kd.insert(V(co[v]), i)
-    kd.balance()
-    for vi in small:
-        for v in vi:
-            _, j, _ = kd.find(V(co[v]))
-            WT[v] = WT[bigv[j]]
+    # 뿌리(t < 0.15)는 꼬리 끝 뼈만 — 좌우 지느러미 뿌리가 꼬리 한가운데에서 맞닿아 서로 반대로 움직이면 사이가 15 배 늘었다
+    root_w = smoothstep(0.18, 0.04, t)
+    WT[vi, col_of[f"tail_fin.{s}"]] = smoothstep(0.75, 0.3, t) * (1 - root_w)
+    WT[vi, col_of[f"tail_fin.{s}.001"]] = smoothstep(0.3, 0.75, t) * (1 - root_w)
+    WT[vi, col_of[TAIL[-1]]] = root_w
+# 작은 막 조각: 가장 가까운 큰 막 · 몸 정점의 무게
+if small:  # 꼬리 끝 한가운데(|x| < 2 cm) 조각은 몸도 후보에 — 좌우 지느러미 사이 조각이 양쪽으로 찢어졌다. 날개 곁 조각은 막만(몸을 따르면 날개 뿌리가 찢어짐)
+    for cand in (big, big + [np.where(body)[0]]):
+        bigv = np.concatenate(cand)
+        kd = KDTree(len(bigv))
+        for i, v in enumerate(bigv):
+            kd.insert(V(co[v]), i)
+        kd.balance()
+        for vi in small:
+            mid = abs(co[vi][:, 0].mean()) < 0.02
+            if mid != (len(cand) > len(big)):
+                continue
+            for v in vi:
+                _, j, _ = kd.find(V(co[v]))
+                WT[v] = WT[bigv[j]]
 
 # 몸 재질의 작은 조각(날개 위 · 등 위 몇 면)은 가장 가까운 본몸 · 막 정점의 무게를 따른다
 mainb = np.zeros(n, bool)
@@ -639,29 +697,73 @@ if len(stray):
     for i, v in enumerate(src):
         kd.insert(V(co[v]), i)
     kd.balance()
-    for v in stray:
-        _, j, _ = kd.find(V(co[v]))
-        WT[v] = WT[src[j]]
-    log("몸 재질 조각 정점", len(stray), "→ 가까운 정점 무게")
+    # 날개 위로 멀리 나간 조각은 한 덩어리로(가운데에서 가장 가까운 정점 하나의 무게) — 정점마다 고르면 목 · 날개로 갈라져 찢어졌다
+    # 본몸에서 1.5 cm 안 조각은 본몸을, 날개 위로 멀리 나간 조각은 막을 따른다(날개 뿌리 곁 조각이 막 무게를 받아 목과 갈라졌다)
+    srcb = np.where(mainb)[0]
+    kdb = KDTree(len(srcb))
+    for i, v in enumerate(srcb):
+        kdb.insert(V(co[v]), i)
+    kdb.balance()
+    for isl in stray_islands:
+        isl = np.array(isl)
+        c_ = V(co[isl].mean(0))
+        _, jb, db = kdb.find(c_)
+        if db < 0.015:  # 본몸 곁: 정점마다 가장 가까운 본몸 정점(본몸과 모서리로 맞닿아 있어 한 덩어리로 주면 이음에서 갈라졌다)
+            for v in isl:
+                _, jv, _ = kdb.find(V(co[v]))
+                WT[v] = WT[srcb[jv]]
+        else:
+            _, j, _ = kd.find(c_)
+            WT[isl] = WT[src[j]]
+    log("몸 재질 조각", len(stray_islands), "개(정점", len(stray), ") → 조각마다 가장 가까운 정점 하나의 무게")
 
-# 정리: 작은 값 버림 · 정점마다 4 개까지 · 합 1
+# 마지막 이음 고르기: 실제 모서리로 이어진 몸 정점끼리 FINAL_SMOOTH 번 평균(얼굴 뼈 무게가 있는 정점은 그대로) — 본몸 곁 조각 ·
+# 빈 정점 메움처럼 따로 무게를 받은 정점이 이웃과 달라 날개 뿌리 곁에서 11 cm 벌어졌다(12-01)
+FINAL_SMOOTH = 4
+me_ed = np.empty(len(me.edges) * 2, np.int64)
+me.edges.foreach_get("vertices", me_ed)
+me_ed = me_ed.reshape(-1, 2)
+me_ed = me_ed[body[me_ed[:, 0]] & body[me_ed[:, 1]]]
+face_cols = [col_of[nm] for nm in names if nm.startswith(("lid.", "eye.", "jaw", "lips.", "cheek."))]
+free = body & (WT[:, face_cols].sum(1) < 1e-4)
+deg_e = np.bincount(me_ed[:, 0], minlength=n) + np.bincount(me_ed[:, 1], minlength=n)
+for _ in range(FINAL_SMOOTH):
+    acc = np.zeros_like(WT)
+    np.add.at(acc, me_ed[:, 0], WT[me_ed[:, 1]])
+    np.add.at(acc, me_ed[:, 1], WT[me_ed[:, 0]])
+    avg = acc / np.maximum(deg_e, 1)[:, None]
+    m_ = free & (deg_e > 0)
+    WT[m_] = 0.5 * WT[m_] + 0.5 * avg[m_]
+
+# 정리: 작은 값 버림 · 정점마다 MAX_INFL 개까지 · 합 1 — 4 개로 자르면 이웃끼리 넷째 뼈가 달라 찢어졌다(언리얼은 8 개까지 받는다)
+MAX_INFL = 8
+WT = WT / np.maximum(WT.sum(1, keepdims=True), 1e-12)  # 자르기 전에 합 1(아주 작은 합의 정점이 잘려 한 뼈만 남지 않게)
 WT[WT < 0.01] = 0
 if True:
-    keep = np.argsort(-WT, axis=1)[:, :4]
+    keep = np.argsort(-WT, axis=1)[:, :MAX_INFL]
     mask = np.zeros_like(WT, bool)
     np.put_along_axis(mask, keep, True, axis=1)
     WT[~mask] = 0
 s_ = WT.sum(1, keepdims=True)
 zero = np.where(s_[:, 0] < 1e-6)[0]
-if len(zero):  # 남은 빈 정점: 가장 가까운 무게 있는 정점
-    src = np.where(s_[:, 0] >= 1e-6)[0]
-    kd = KDTree(len(src))
-    for i, v in enumerate(src):
-        kd.insert(V(co[v]), i)
-    kd.balance()
-    for v in zero:
-        _, j, _ = kd.find(V(co[v]))
-        WT[v] = WT[src[j]]
+if len(zero):  # 남은 빈 정점: 가장 가까운 무게 있는 같은 재질 정점(몸 정점이 막 무게를 받으면 날개 뿌리에서 목과 갈라졌다)
+    for same in (True, False):
+        zero = np.where(WT.sum(1) < 1e-6)[0]
+        if not len(zero):
+            break
+        for mat_ in np.unique(vmat[zero]):
+            zz = zero[vmat[zero] == mat_]
+            src = np.where((WT.sum(1) >= 1e-6) & ((vmat == mat_) if same else True))[0]
+            if not len(src):
+                continue
+            kd = KDTree(len(src))
+            for i, v in enumerate(src):
+                kd.insert(V(co[v]), i)
+            kd.balance()
+            for v in zz:
+                _, j, _ = kd.find(V(co[v]))
+                WT[v] = WT[src[j]]
+    zero = np.where(s_[:, 0] < 1e-6)[0]
     s_ = WT.sum(1, keepdims=True)
 log("가중치 없던 정점", len(zero), "→ 가까운 정점 무게")
 WT = WT / np.maximum(s_, 1e-9)
