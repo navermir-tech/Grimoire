@@ -93,7 +93,7 @@
 | Q | 지금 넣은 값 | 어디 |
 |---|---|---|
 | Q151 줍기와 R16 | ✅ 확정 11-30 — 손(F: 곁가지 · 돌멩이 · 책장)은 바로 가방, 공격(마법 · 기본 공격: 솜 · 꽃잎 · 사과 · 마른 풀 밑 돌)은 땅에 떨어지고 2 m 안에 가면 저절로 줍기 | `HarvestNodes.csv` · `ReactiveProps.csv` 의 `Rewards` · `BonusRewards` · `UGrimItemSettings` `AutoPickup*` |
-| Q152 모으면 무엇을 | 새 화폐 없이 책장 5 쪽마다 마나초 씨앗 2(제안 확정 2026-11-30 — 가방 칸 보상은 Q273 · 가방 칸 늘리기 기능 뒤) | `UGrimDressingSettings` `PageMilestone*` |
+| Q152 모으면 무엇을 | 새 화폐 없이 책장 5 쪽마다 마나초 씨앗 2(제안 확정 2026-11-30 — 잠정. 가방 칸을 주된 보상으로 하는 것은 Q273 ✅ 2026-12-01 확정, 가방 칸 늘리기 기능이 생길 때 바꾼다) | `UGrimDressingSettings` `PageMilestone*` |
 | Q153 다시 나기 · 멀티 소유 | ✅ 확정 11-30 — 자원은 게임 3일 뒤(서버 설정) 세계 공유로 다시(`ResetRule=Respawn`), 등잔만 아침에 꺼짐, 책장은 사람별 한 번 | `ResetRule` · `Ownership` · `CollectedBy` · `ResourceRespawnGameDays` |
 | Q154 불 번짐 | ✅ 확정 11-30(제안대로) — 마른 풀 8초 · 2.5 m 안 불붙는 것만, 땅 풀밭은 안 탄다. 지금 규칙 그대로(바꾼 것 없음) | `ElementalReactions.csv` `Grass_Ignite` |
 | Q155 에셋 | 팩(StyleHex · EnchantedPotionRoom) 먼저, 나머지는 블렌더(확정 2026-11-30 — 별로면 재검토) | 위 표 |

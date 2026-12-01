@@ -52,9 +52,15 @@ def state(row):
     return "M7" if row["Milestone"] == "M7" else row["Milestone"].replace("Later", "뒤")
 
 
+def cast(row):
+    # 시전 시간(초, Q285) — 0 이면 즉발
+    t = float(row.get("CastTime") or 0)
+    return f"{t:g}초" if t else "즉발"
+
+
 def table(rows):
     lines = [
-        "| 주문 | 이름 · 별칭 | 서클 | 방식 | 효과 | 마나 · 쿨 | 출처(값) | 상태 |",
+        "| 주문 | 이름 · 별칭 | 서클 | 방식 | 효과 | 마나 · 쿨 · 시전 | 출처(값) | 상태 |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for r in sorted(rows, key=lambda r: int(r["Circle"])):
@@ -66,7 +72,7 @@ def table(rows):
         incantation = f"`{r['Incantation']}`" if r["Incantation"] else "(무언)"
         lines.append(
             f"| {incantation} | **{r['DisplayName']}** · {r['Epithet']} | {r['Circle']} | "
-            f"{DELIVERY[r['Delivery']]} | {r['Effect']} | {MANA[r['ManaClass']]} · {COOLDOWN[r['CooldownClass']]} | "
+            f"{DELIVERY[r['Delivery']]} | {r['Effect']} | {MANA[r['ManaClass']]} · {COOLDOWN[r['CooldownClass']]} · {cast(r)} | "
             f"{sources} | {state(r)} |"
         )
     return "\n".join(lines)

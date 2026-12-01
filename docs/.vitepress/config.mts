@@ -48,6 +48,7 @@ export default defineConfig({
             { text: '젬냥 동행(마스코트)', link: '/spec/companion' },
             { text: '생물 행동 — 맨드레이크 · 세이렌 · 검은 개', link: '/spec/creature-behaviors' },
             { text: '팰월드 수상 팰 조사', link: '/spec/palworld-water-pals' },
+            { text: '오픈 베타 NPC', link: '/spec/openbeta-npcs' },
             { text: '하우징 · 거점', link: '/spec/housing' },
             { text: '세력 · 서사', link: '/spec/factions' },
             { text: '멀티플레이', link: '/spec/multiplayer' },
