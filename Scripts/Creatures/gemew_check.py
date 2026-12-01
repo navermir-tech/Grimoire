@@ -264,7 +264,10 @@ def setup_variant(v):
     return sm
 
 
-def build_map(meshes):
+def open_env(map_path=None, night=None):
+    """확인 맵을 열어 비우고(없으면 새로) 빛 · 하늘 · 바닥 · 노출 고정을 놓는다 — 리깅 확인 맵(gemew_rig_check.py)도 같은 빛."""
+    MAP = map_path or globals()["MAP"]
+    NIGHT = globals()["NIGHT"] if night is None else night
     if eal.does_asset_exist(MAP):
         # 지우고 새로 만들기는 맵이 메모리에 남아 막힐 때가 있다(밤 판) — 열어서 액터를 비우고 다시 채운다
         unreal.EditorLoadingAndSavingUtils.load_map(MAP)
@@ -296,6 +299,10 @@ def build_map(meshes):
     s.set_editor_property("auto_exposure_bias", 3.0 if NIGHT else 0.0)
     ppv.set_editor_property("settings", s)
     eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-9000, -6000, 100), unreal.Rotator(0, 0, 0))
+
+
+def build_map(meshes):
+    open_env()
     manny = unreal.load_asset(MANNY)
     out = []
     for i, (v, sm) in enumerate(meshes):
@@ -334,11 +341,13 @@ def build_map(meshes):
 # 블렌더 좌표(-Y 가 머리) → glTF → 언리얼: 머리가 -X 를 보게 돌리는 각도(확인 그림을 보고 맞춤)
 FRONT_YAW = float(os.environ.get("GRIM_GEMEW_FRONT_YAW", "90"))
 
-if DO_IMPORT:
-    meshes = [(v, setup_variant(v)) for v in VARIANTS]
-else:
-    meshes = []
-    for v in VARIANTS:
-        found = [unreal.load_asset(p) for p in eal.list_assets(f"{ROOT}/SM_Gemew_{v}", recursive=True)]
-        meshes.append((v, next(a for a in found if isinstance(a, unreal.StaticMesh))))
-build_map(meshes)
+# GRIM_GEMEW_LIB=1: 재질 · 맵 함수만 빌려 쓴다(리깅 확인 gemew_rig_check.py)
+if not os.environ.get("GRIM_GEMEW_LIB"):
+    if DO_IMPORT:
+        meshes = [(v, setup_variant(v)) for v in VARIANTS]
+    else:
+        meshes = []
+        for v in VARIANTS:
+            found = [unreal.load_asset(p) for p in eal.list_assets(f"{ROOT}/SM_Gemew_{v}", recursive=True)]
+            meshes.append((v, next(a for a in found if isinstance(a, unreal.StaticMesh))))
+    build_map(meshes)
