@@ -98,7 +98,9 @@ namespace GrimCreatureLocal // 유니티 빌드에서 다른 파일의 도우미
 AGrimCreature::AGrimCreature(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	PrimaryActorTick.bCanEverTick = false;
+	// 틱은 종 행동이 필요한 종만 켠다(공중 유영 · 노래 · 튀어나오는 겉모습 — UpdateBehaviorTick).
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	bReplicates = true;
 	SetReplicatingMovement(true);
 
@@ -220,6 +222,7 @@ void AGrimCreature::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(AGrimCreature, AIState);
 	DOREPLIFETIME(AGrimCreature, bShadowHidden);
 	DOREPLIFETIME(AGrimCreature, Death);
+	DOREPLIFETIME(AGrimCreature, CryCount);
 }
 
 UAbilitySystemComponent* AGrimCreature::GetAbilitySystemComponent() const
@@ -372,7 +375,9 @@ void AGrimCreature::BuildBodyParts()
 		PartMesh->SetCanEverAffectNavigation(false);
 		PartMesh->RegisterComponent();
 
-		UMaterialInstanceDynamic* Material = bCustomMesh ? nullptr : UMaterialInstanceDynamic::Create(PartMesh->GetMaterial(0), this);
+		// 기본 도형의 슬롯 재질은 엔진에 따라 DefaultMaterial(색 파라미터 없음)로 풀린다 — 색을 받는 BasicShapeMaterial 로 직접 만든다(2026-11-30)
+		UMaterialInterface* ShapeMaterial = bCustomMesh ? nullptr : LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		UMaterialInstanceDynamic* Material = bCustomMesh ? nullptr : UMaterialInstanceDynamic::Create(ShapeMaterial ? ShapeMaterial : PartMesh->GetMaterial(0), this);
 		if (Material)
 		{
 			const FLinearColor Color = Instance.Colors.IsValidIndex(Part.ColorRegion) ? Instance.Colors[Part.ColorRegion].Color : FLinearColor(0.5f, 0.5f, 0.5f);
@@ -385,6 +390,16 @@ void AGrimCreature::BuildBodyParts()
 	}
 	BuiltForSpecies = Species->GetFName();
 	BuiltForSeed = Instance.Seed;
+	// 꼬리 물결(공중 유영 종) 기준 — 부위의 처음 자리와 몸 뒤쪽 길이
+	BodyPartBaseLocations.Reset();
+	TailLength = 0.f;
+	for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
+	{
+		const FVector Base = PartMesh ? PartMesh->GetRelativeLocation() : FVector::ZeroVector;
+		BodyPartBaseLocations.Add(Base);
+		TailLength = FMath::Max(TailLength, -Base.X);
+	}
+	UpdateBehaviorTick();
 }
 
 void AGrimCreature::RefreshBodyVisibility()
@@ -459,6 +474,26 @@ void AGrimCreature::RefreshPose()
 			BodyRoot->AddWorldOffset(FVector(0.f, 0.f, Ground - Box.Min.Z - Sink));
 		}
 	}
+	// 묻힘(맨드레이크 — docs/spec/creature-behaviors): 몸 높이의 SinkRatio 만큼 땅속으로, 잎 다발만 보인다.
+	PoseRelativeLocation = BodyRoot->GetRelativeLocation();
+	BuriedSinkDepth = 0.f;
+	if (Species && Species->Burrow.bEnabled)
+	{
+		FBox Box(ForceInit);
+		for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
+		{
+			if (PartMesh)
+			{
+				Box += PartMesh->Bounds.GetBox();
+			}
+		}
+		const float BodyHeight = Box.IsValid ? Box.Max.Z - Box.Min.Z : GetCapsuleComponent()->GetScaledCapsuleHalfHeight() * 2.f;
+		BuriedSinkDepth = BodyHeight * Species->Burrow.SinkRatio;
+		if (AIState == EGrimCreatureAIState::Buried && !Death.bDead)
+		{
+			BodyRoot->SetRelativeLocation(PoseRelativeLocation - FVector(0.f, 0.f, BuriedSinkDepth));
+		}
+	}
 }
 
 void AGrimCreature::ApplySpeciesServer()
@@ -494,6 +529,7 @@ void AGrimCreature::ApplySpeciesServer()
 	}
 
 	SetRunning(false);
+	InitBehaviorServer();
 
 	if (Species->AbilityTags.HasTagExact(GrimCreatureTags::Creature_Ability_SeedSpread))
 	{
@@ -530,6 +566,7 @@ FGrimCreatureTemperamentInfo AGrimCreature::GetTemperamentInfo() const
 		Info.FleeHealthRatio = Species->GetFleeHealthRatio(UGrimCreatureSettings::Get()->AI.FleeHealthRatio);
 		Info.bAvoidsLight = Species->bAvoidsLight;
 		Info.bCanAttack = !Species->Attacks.IsEmpty();
+		Info.bWarns = Species->Watch.WarnRadius > 0.f;
 	}
 	return Info;
 }
@@ -636,6 +673,7 @@ void AGrimCreature::SetAIState(EGrimCreatureAIState NewState)
 	}
 	AIState = NewState;
 	RefreshPose();
+	HandleLocalStateFX(LastFXState, AIState);
 }
 
 void AGrimCreature::SetRunning(bool bRun)
@@ -647,6 +685,8 @@ void AGrimCreature::SetRunning(bool bRun)
 	if (UCharacterMovementComponent* Move = GetCharacterMovement())
 	{
 		Move->MaxWalkSpeed = bRun ? Species->RunSpeed : Species->WalkSpeed;
+		// 공중 유영(세이렌)은 Flying 모드라 같은 값을 쓴다.
+		Move->MaxFlySpeed = Move->MaxWalkSpeed;
 	}
 }
 
@@ -698,6 +738,10 @@ bool AGrimCreature::TryAttack(AActor* Target)
 	PendingAttackTarget = Target;
 	const bool bActivated = AbilitySystem->TryActivateAbility(AttackHandles[Chosen->Element]);
 	PendingAttackTarget = nullptr;
+	if (bActivated)
+	{
+		LastCombatTime = Now; // 때림 — 전투 중(Q301)
+	}
 	return bActivated;
 }
 
@@ -905,9 +949,19 @@ void AGrimCreature::HandleHealthChanged(const FOnAttributeChangeData& Data)
 	}
 	if (Data.NewValue < Data.OldValue)
 	{
+		LastCombatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : LastCombatTime; // 맞음 — 전투 중(Q301)
 		NoteAttacker(InstigatorActor, CauserActor);
 		// 맞으면 그림자에서 드러난다.
 		EndShadowStep(true);
+		// 종 행동: 묻힌 맨드레이크는 튀어나와 비명, 노래하던 세이렌은 노래가 끊긴다.
+		if (IsBuried())
+		{
+			WakeFromBurrow(LastAttacker.Get());
+		}
+		if (IsSingingServer())
+		{
+			CancelSong();
+		}
 	}
 
 	const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
@@ -1101,6 +1155,7 @@ void AGrimCreature::OnRep_Instance()
 void AGrimCreature::OnRep_AIState()
 {
 	RefreshPose();
+	HandleLocalStateFX(LastFXState, AIState);
 }
 
 void AGrimCreature::OnRep_ShadowHidden()

@@ -49,3 +49,6 @@ WakeTea,"깨움차","볶은 깨움콩을 달인 쌉쌀한 차. 마시면 피곤�
 WakeTonic,"각성 강장제","깨움차에 마나초와 꿀을 더해 졸인 진한 강장제. 마시면 피곤함이 많이 풀린다 — 하루 한 잔까지.",Food,5,0.25,"Drink|Cooked",5,False,0,0,0,0,0,0,False,,0,,Cylinder,18,"(R=0.3,G=0.45,B=0.85,A=1.0)"
 Honey,"꿀","달고 끈적한 꿀. 각성 강장제에 넣는다.",Material,20,0.1,"Ingredient",0,False,0,0,0,0,0,0,False,,0,,Sphere,12,"(R=0.95,G=0.7,B=0.15,A=1.0)"
 Apple,"사과","나무에서 떨어진 붉은 사과. 날로 먹어도 탈이 없다.",Food,20,0.15,"Plant|Fruit",6,False,0,0,0,0,0,0,False,,0,,Sphere,12,"(R=0.8,G=0.12,B=0.1,A=1.0)"
+MandrakeRoot,"맨드레이크 뿌리","사람 모양 뿌리. 귀가 먹먹해지는 비명을 지르던 그것 — 물약 · 약재 재료.",Material,20,0.15,"Ingredient|Plant",0,False,0,0,0,0,0,0,False,,0,,Cylinder,16,"(R=0.78,G=0.64,B=0.42,A=1.0)"
+MandrakeLeaf,"맨드레이크 잎","땅 위로 내놓던 잎 다발. 약초처럼 쓴다.",Material,20,0.03,"Ingredient|Plant",0,False,0,0,0,0,0,0,False,,0,,Sphere,12,"(R=0.35,G=0.62,B=0.28,A=1.0)"
+SirenScale,"세이렌 비늘","빛을 받으면 물결무늬로 반짝이는 비늘. 바람 · 물 속성 재료(M4).",Material,20,0.05,"Hide|Water",0,False,0,0,0,0,0,0,False,,0,,Cube,14,"(R=0.35,G=0.7,B=0.72,A=1.0)"

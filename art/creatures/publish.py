@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 from make_prompts import CREATURES, FUNCTIONS, MAGIC, NEW_GROUP, NEW_SPECIES, REGIONS  # noqa: E402
-from ideas import CARBUNCLE_DRAFTS, CRITERIA, CUT_IDEAS, IDEA_GROUP, IDEAS  # noqa: E402
+from ideas import CARBUNCLE_DRAFTS, CRITERIA, CUT_IDEAS, IDEA_GROUP, IDEAS, PICK_NOTE, PICKS  # noqa: E402
 
 OUT_IMG = os.path.join(ROOT, "docs", "public", "art", "creatures")
 OUT_MD = os.path.join(ROOT, "docs", "art", "creature-concepts.md")
@@ -160,7 +160,7 @@ def ideas_section():
              "2026-11-20 사용자 피드백 — 1차 새 종 5종(2026-11-19, 참고 그림 5장의 보석 · 유리 느낌) 중 **카벙클은 「귀엽다, 다듬자」**, "
              "나머지 넷은 **「너무 뻔하다」**(유리 도마뱀 · 날개 뱀 · 새 같은 용 · 머리 여럿 뱀 — 이미 본 판타지 원형에 보석 재질만 입혔다). "
              "그래서 이번에는 시트부터 그리지 않고, 글로 후보 27개를 쓰고 아래 기준으로 쳐낸 뒤 남은 7개를 큰 그림 한 장씩(마법 쓰는 순간) 그렸다. "
-             "**고르는 건 사용자다** — 카벙클 시안은 [Q220](../spec/decisions#미결-질문)(2026-11-30 **C 로 확정 → 마스코트**), 새 후보는 Q221. 고른 뒤에 4면 시트를 그린다. "
+             "**고르는 건 사용자다** — 카벙클 시안은 [Q220](../spec/decisions#미결-질문)(2026-11-30 **C 로 확정 → 마스코트**), 새 후보는 [Q221](../spec/decisions#q221)(2026-11-30 **다섯을 고름** — 아래 「새 후보 7」). 고른 종만 4면 시트를 그린다. "
              "정본은 `art/creatures/ideas.py`.", "",
              "**「뻔하지 않다」 기준** — 그리기 전에 글로 통과시켰다:", ""]
     lines += [f"{i}. {esc(c)}" for i, c in enumerate(CRITERIA, 1)]
@@ -184,12 +184,13 @@ def ideas_section():
         lines.append(text)
     lines += ["</div>", ""]
     # 새 후보
-    lines += [f"### 새 후보 {len(IDEAS)} — 고른다(Q221) {{#ideas}}", ""]
+    picked = sum(1 for v in PICKS.values() if v.startswith("**고름"))
+    lines += [f"### 새 후보 {len(IDEAS)} — {picked}종 고름(Q221) {{#ideas}}", "", PICK_NOTE, ""]
     if board([d["id"] for d in IDEAS], [f"{i}. {d['name']}" for i, d in enumerate(IDEAS, 1)], "ideas-board", 3):
         lines += ['<div class="creature-card" style="margin:12px 0">' + shot("ideas-board", "새 후보 모아 보기") + "</div>", ""]
-    lines += ["| # | 이름 | 고리 한 줄 | 대비 | 닿는 시스템 | 제안 지역 · 크기 |", "|---|---|---|---|---|---|"]
+    lines += ["| # | 이름 | Q221 | 고리 한 줄 | 대비 | 닿는 시스템 | 제안 지역 · 크기 |", "|---|---|---|---|---|---|---|"]
     for i, d in enumerate(IDEAS, 1):
-        lines.append(f"| {i} | **{d['name']}** `{d['id']}` | 「{d['hook']}」 | {d['contrast']} | {d['system']} | {d['region']}. {REGIONS[d['region']][0]} · {d['height']} |")
+        lines.append(f"| {i} | **{d['name']}** `{d['id']}` | {PICKS.get(d['id'], '—')} | 「{d['hook']}」 | {d['contrast']} | {d['system']} | {d['region']}. {REGIONS[d['region']][0]} · {d['height']} |")
     lines += ["", '<div class="creature-grid">']
     for d in IDEAS:
         rows = [f"속성 {d['main']} · {d['sub']} · {d['size']}({d['height']}) · {d['temper']}", f"원전 {d['src']}",
@@ -229,7 +230,7 @@ def main():
         ">",
         "> 아트 방향은 [Painterly High-Fidelity Stylized Realism](../spec/art-direction), 생물 톤 규칙은 [지역별 생물 명단 — 톤 · 겉모습 규칙](../spec/creature-roster#톤-·-겉모습-규칙).",
         ">",
-        "> **쓰임**: 오픈 베타 30종(Q50)을 그림을 보고 고른다. 1번 지역 10종은 다 들어가고, 2 · 3번 지역 16종에서 골라 채운다 — **셋을 다 넣어도 26종**이라 30종에는 4종이 모자란다(4번 지역부터 당겨 오거나 종 수를 줄이는 것은 정할 일).",
+        "> **쓰임**: 오픈 베타 30종(Q50)을 그림을 보고 고른다. 1번 지역 10종은 다 들어가고, 2 · 3번 지역 16종에서 골라 채운다 — **셋을 다 넣어도 26종**이라 모자란 자리는 새 종으로 채운다 — 2026-11-30 새 후보 다섯을 골랐다([Q221](../spec/decisions#q221) · [Q212](../spec/decisions#q212), 아래 「새 후보 7」). 26 + 5 = **31종**(30종 안팎), 조건부인 산산이가 빠지면 30종.",
         ">",
         "> **전설(☆)도 잡고 교배할 수 있다**(Q48 답 — [지역별 생물 명단 「전설」](../spec/creature-roster#전설-—-잡고-·-자랑하고-·-교배한다-q48)). 전설 카드에는 도감 그림과 「길들인 뒤 동행 장면」 시안 B 를 함께 둔다.",
         "",
@@ -251,7 +252,7 @@ def main():
         legend = " · ".join(c[2] for c in rs if c[13] == "전설") or "—"
         boss = " · ".join(c[2] for c in rs if "보스" in c[10]) or "—"
         lines.append(f"| [{reg}. {REGIONS[reg][0]}](#region-{reg}) | {len(rs)} | {legend} | {boss} | {'전부' if reg == 1 else '고른다'} |")
-    lines.append(f"| [{IDEA_GROUP}](#new-species) | 카벙클 시안 {len(CARBUNCLE_DRAFTS)} + 후보 {len(IDEAS)} | — | — | 카벙클 C → 마스코트(Q220 확정) · 후보는 고른다(Q221) |")
+    lines.append(f"| [{IDEA_GROUP}](#new-species) | 카벙클 시안 {len(CARBUNCLE_DRAFTS)} + 후보 {len(IDEAS)} | — | — | 카벙클 C → 마스코트(Q220 확정) · 후보 다섯 고름(Q221 — 산산이 조건부) |")
     lines.append("")
     done = 0
     for reg in regions:

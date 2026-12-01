@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 800" width="1260" height="800" font-family="'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect width="100%" height="100%" fill="#fbf8f1"/>
+<text x="630.0" y="34.0" font-size="19" text-anchor="middle" fill="#2f2a25" font-weight="bold" >실루엣 · 비례 — 같은 배율(1 m = 6.6 px)</text>
+<line x1="40.0" y1="690.0" x2="1230.0" y2="690.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="694.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >0</text>
+<line x1="40.0" y1="624.0" x2="1230.0" y2="624.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="628.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >10</text>
+<line x1="40.0" y1="558.0" x2="1230.0" y2="558.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="562.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >20</text>
+<line x1="40.0" y1="492.0" x2="1230.0" y2="492.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="496.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >30</text>
+<line x1="40.0" y1="426.0" x2="1230.0" y2="426.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="430.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >40</text>
+<line x1="40.0" y1="360.0" x2="1230.0" y2="360.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="364.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >50</text>
+<line x1="40.0" y1="294.0" x2="1230.0" y2="294.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="298.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >60</text>
+<line x1="40.0" y1="228.0" x2="1230.0" y2="228.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="232.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >70</text>
+<line x1="40.0" y1="162.0" x2="1230.0" y2="162.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="166.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >80</text>
+<line x1="40.0" y1="96.0" x2="1230.0" y2="96.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="100.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >90</text>
+<line x1="40.0" y1="30.0" x2="1230.0" y2="30.0" stroke="#e3dccd" stroke-width="1" stroke-linecap="round" />
+<text x="34.0" y="34.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >100</text>
+<text x="34.0" y="23.4" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >m</text>
+<line x1="40.0" y1="115.8" x2="1230.0" y2="115.8" stroke="#3b6ea8" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="7 5"/>
+<text x="1226.0" y="110.8" font-size="12" text-anchor="end" fill="#3b6ea8" font-weight="normal" >토레 델 만자(시에나) 87 m — 피뢰침 빼고</text>
+<line x1="40.0" y1="48.5" x2="1230.0" y2="48.5" stroke="#3b6ea8" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="7 5"/>
+<text x="1226.0" y="43.5" font-size="12" text-anchor="end" fill="#3b6ea8" font-weight="normal" >아시넬리 탑(볼로냐) 97.2 m</text>
+<line x1="40.0" y1="690.0" x2="1230.0" y2="690.0" stroke="#2f2a25" stroke-width="1.5" stroke-linecap="round" />
+<line x1="58.0" y1="690.0" x2="58.0" y2="678.1" stroke="#2f2a25" stroke-width="2" stroke-linecap="round" />
+<circle cx="58.0" cy="676.1" r="2.0" fill="#2f2a25" stroke="none" stroke-width="1" />
+<text x="58.0" y="712.0" font-size="12" text-anchor="middle" fill="#2f2a25" font-weight="normal" >사람</text>
+<polygon points="153.8,690.0 152.8,485.4 154.1,485.4 135.0,460.3 135.0,460.3 115.9,485.4 117.2,485.4 116.2,690.0" fill="#dfd0ae" stroke="#2f2a25" stroke-width="1.2" stroke-linejoin="round" />
+<text x="135.0" y="712.0" font-size="13" text-anchor="middle" fill="#2f2a25" font-weight="bold" >킬마크두아 원형탑</text>
+<text x="135.0" y="730.0" font-size="12" text-anchor="middle" fill="#6b6258" font-weight="normal" >34.8 m · 지름 5.7 m</text>
+<polygon points="292.2,690.0 287.4,670.2 281.7,643.8 275.9,610.8 270.7,571.2 266.9,525.0 265.4,485.4 265.2,459.0 267.2,459.0 267.2,435.9 252.6,422.7 247.4,422.7 232.8,435.9 232.8,459.0 234.8,459.0 234.6,485.4 233.1,525.0 229.3,571.2 224.1,610.8 218.3,643.8 212.6,670.2 207.8,690.0" fill="#eadfc6" stroke="#2f2a25" stroke-width="1.2" stroke-linejoin="round" />
+<text x="250.0" y="752.0" font-size="13" text-anchor="middle" fill="#2f2a25" font-weight="bold" >벨록 등대</text>
+<text x="250.0" y="770.0" font-size="12" text-anchor="middle" fill="#6b6258" font-weight="normal" >35 m · 지름 12.8 → 4.6 m</text>
+<polygon points="331.1,690.0 344.3,690.0 346.2,637.2" fill="#d2c09b" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<polygon points="395.7,690.0 391.8,558.0 390.5,531.6 396.4,531.6 396.4,518.4 388.5,518.4 371.3,498.6 368.7,498.6 351.5,518.4 343.6,518.4 343.6,531.6 349.5,531.6 348.2,558.0 344.3,690.0" fill="#eadfc6" stroke="#2f2a25" stroke-width="1.2" stroke-linejoin="round" />
+<circle cx="370.0" cy="490.7" r="9.2" fill="none" stroke="#b8892f" stroke-width="2" />
+<text x="370.0" y="712.0" font-size="13" text-anchor="middle" fill="#2f2a25" font-weight="bold" >콘셉트(추정)</text>
+<text x="370.0" y="730.0" font-size="12" text-anchor="middle" fill="#6b6258" font-weight="normal" >약 27 m · 지름 6~8 m</text>
+<text x="370.0" y="748.0" font-size="12" text-anchor="middle" fill="#2e7d4f" font-weight="normal" >높이 : 지름 ≈ 4</text>
+<polygon points="775.4,690.0 775.4,597.6 768.8,597.6 768.8,531.6 762.2,531.6 762.2,465.6 719.3,465.6 719.3,307.2 730.5,307.2 730.5,299.3 709.4,299.3 709.4,267.6 699.5,254.4 679.7,241.2 653.3,234.6 646.7,234.6 620.3,241.2 600.5,254.4 590.6,267.6 590.6,299.3 569.5,299.3 569.5,307.2 580.7,307.2 580.7,465.6 537.8,465.6 537.8,531.6 531.2,531.6 531.2,597.6 524.6,597.6 524.6,690.0" fill="#dfd0ae" stroke="#2f2a25" stroke-width="1.2" stroke-linejoin="round" />
+<line x1="524.6" y1="597.6" x2="775.4" y2="597.6" stroke="#43527a" stroke-width="3" stroke-linecap="round" />
+<line x1="531.2" y1="531.6" x2="768.8" y2="531.6" stroke="#43527a" stroke-width="3" stroke-linecap="round" />
+<line x1="537.8" y1="465.6" x2="762.2" y2="465.6" stroke="#43527a" stroke-width="3" stroke-linecap="round" />
+<polygon points="524.6,690.0 499.5,690.0 524.6,614.1" fill="#d2c09b" stroke="#c0392b" stroke-width="1.5" stroke-linejoin="round" />
+<polygon points="775.4,690.0 800.5,690.0 775.4,614.1" fill="#d2c09b" stroke="#c0392b" stroke-width="1.5" stroke-linejoin="round" />
+<circle cx="650.0" cy="221.4" r="26.4" fill="none" stroke="#b8892f" stroke-width="2" />
+<text x="650.0" y="712.0" font-size="13" text-anchor="middle" fill="#c0392b" font-weight="bold" >지금 3판</text>
+<text x="650.0" y="730.0" font-size="12" text-anchor="middle" fill="#6b6258" font-weight="normal" >처마 64 m · 꼭대기 약 75 m · 지름 38 m</text>
+<text x="650.0" y="748.0" font-size="12" text-anchor="middle" fill="#c0392b" font-weight="normal" >높이 : 지름 ≈ 2 — 「사일로」 · 층층 케이크</text>
+<polygon points="891.4,690.0 1168.6,690.0 1155.4,670.2 904.6,670.2" fill="#cdbb95" stroke="#2f2a25" stroke-width="1.2" stroke-linejoin="round" />
+<rect x="904.6" y="597.6" width="250.8" height="72.6" fill="#dfd0ae" stroke="#2f2a25" stroke-width="1.2" />
+<rect x="902.6" y="589.7" width="254.8" height="7.9" fill="#eadfc6" stroke="#2f2a25" stroke-width="1" />
+<polygon points="904.6,670.2 878.2,690.0 891.4,690.0 904.6,637.2" fill="#cdbb95" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<polygon points="1155.4,670.2 1181.8,690.0 1168.6,690.0 1155.4,637.2" fill="#cdbb95" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<polygon points="1113.2,589.7 1106.6,577.8 1103.3,558.0 1102.6,531.6 1099.3,241.2 1115.8,241.2 1115.8,224.7 1076.2,224.7 1076.2,181.8 1080.2,175.2 1034.0,142.2 1026.0,142.2 979.8,175.2 983.8,181.8 983.8,224.7 944.2,224.7 944.2,241.2 960.7,241.2 957.4,531.6 956.7,558.0 953.4,577.8 946.8,589.7" fill="#eadfc6" stroke="#2f2a25" stroke-width="1.2" stroke-linejoin="round" />
+<rect x="944.2" y="224.7" width="171.6" height="4.0" fill="#5e564c" stroke="none" stroke-width="1" />
+<rect x="983.8" y="181.8" width="92.4" height="42.9" fill="#a9cde0" stroke="#2f2a25" stroke-width="1" />
+<polygon points="979.8,178.5 1080.2,178.5 1030.0,135.6" fill="#43527a" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<circle cx="1030.0" cy="115.8" r="19.8" fill="none" stroke="#b8892f" stroke-width="2.2" />
+<line x1="1030.0" y1="96.0" x2="1030.0" y2="23.4" stroke="#5ab0ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 3"/>
+<polygon points="948.2,294.0 933.6,270.9 933.6,234.6 954.8,234.6 954.8,294.0" fill="#eadfc6" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<polygon points="931.7,234.6 956.7,234.6 944.2,195.0" fill="#43527a" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<text x="1030.0" y="712.0" font-size="13" text-anchor="middle" fill="#2e7d4f" font-weight="bold" >제안 A — 기단 + 가는 몸</text>
+<text x="1030.0" y="730.0" font-size="12" text-anchor="middle" fill="#6b6258" font-weight="normal" >기단 지름 38 m · 14 m / 몸 지름 22 m · 꼭대기 약 90 m</text>
+<text x="1030.0" y="748.0" font-size="12" text-anchor="middle" fill="#2e7d4f" font-weight="normal" >기단 위 76 m : 몸 지름 22 m ≈ 3.5 — 멀리서 콘셉트 비례로 읽힌다</text>
+</svg>

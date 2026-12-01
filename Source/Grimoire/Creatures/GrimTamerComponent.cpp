@@ -15,6 +15,10 @@
 #include "Items/GrimInventoryComponent.h"
 #include "Items/GrimItemPickup.h"
 #include "Items/GrimItemSettings.h"
+#include "Survival/GrimVitalAttributeSet.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "GameplayEffectExtension.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -91,6 +95,62 @@ bool UGrimTamerComponent::OwnsCreature(const AGrimCreature* Creature) const
 void UGrimTamerComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	// 서버: 주인이 맞으면 때린 상대를 적어 둔다 — 거점 방범 생물이 노린다(Q304 (b)). ASC 는 PlayerState 의 것.
+	if (HasAuthority())
+	{
+		if (UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwner()))
+		{
+			OwnerHealthHandle = ASC->GetGameplayAttributeValueChangeDelegate(UGrimVitalAttributeSet::GetHealthAttribute()).AddUObject(this, &UGrimTamerComponent::HandleOwnerHealthChanged);
+		}
+	}
+}
+
+void UGrimTamerComponent::HandleOwnerHealthChanged(const FOnAttributeChangeData& Data)
+{
+	if (Data.NewValue >= Data.OldValue || !Data.GEModData)
+	{
+		return;
+	}
+	const FGameplayEffectContextHandle& Context = Data.GEModData->EffectSpec.GetEffectContext();
+	AActor* By = Context.GetOriginalInstigator();
+	if (!By)
+	{
+		By = Context.GetEffectCauser();
+	}
+	const APawn* OwnerPawn = GetPawn();
+	NoteOwnerHurtBy(By, OwnerPawn ? OwnerPawn->GetActorLocation() : FVector::ZeroVector);
+}
+
+void UGrimTamerComponent::NoteOwnerHurtBy(AActor* By, const FVector& Where)
+{
+	if (!By || !GetWorld())
+	{
+		return;
+	}
+	// 플레이어(자기 · 친구)가 때린 것은 적지 않는다 — 폰이든 플레이어 스테이트든
+	const APawn* ByPawn = Cast<APawn>(By);
+	if (Cast<APlayerState>(By) || (ByPawn && ByPawn->GetPlayerState()) || By == GetOwner())
+	{
+		return;
+	}
+	LastHurtBy = By;
+	LastHurtTime = GetWorld()->GetTimeSeconds();
+	LastHurtWhere = Where;
+}
+
+AActor* UGrimTamerComponent::GetRecentAttacker(float WithinSeconds, FVector& OutWhere) const
+{
+	AActor* By = LastHurtBy.Get();
+	if (!By || !GetWorld() || LastHurtTime < 0.0 || GetWorld()->GetTimeSeconds() - LastHurtTime > WithinSeconds)
+	{
+		return nullptr;
+	}
+	if (const AGrimCreature* Creature = Cast<AGrimCreature>(By); Creature && Creature->IsDead())
+	{
+		return nullptr;
+	}
+	OutWhere = LastHurtWhere;
+	return By;
 }
 
 void UGrimTamerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)

@@ -117,7 +117,158 @@ enum class EGrimCreatureAIState : uint8
 	/** 기다리기 명령 — 제자리 */
 	Stay,
 	/** 누군가 타고 있다(탄 사람 입력으로 움직임) */
-	Ridden
+	Ridden,
+	// ── 종 행동(docs/spec/creature-behaviors) ──
+	/** 땅에 묻혀 잎 다발만 보인다(맨드레이크) — 맞으면 Emerging */
+	Buried,
+	/** 땅 밖으로 튀어나오는 중(비명) */
+	Emerging,
+	/** 비명 · 노래에 기절 · 붙잡힘 — 제자리 */
+	Stunned,
+	/** 노래하는 중(세이렌 홀림 노래) — 제자리, 맞으면 끊김 */
+	Sing,
+	/** 다가가지 않고 거리를 두고 지켜본다 — 불빛 가장자리에서 서성임(검은 개) · 경고 울음(세이렌) */
+	Wary
+};
+
+/** 묻힘 · 비명(맨드레이크 — docs/spec/creature-behaviors). bEnabled 종은 야생일 때 묻힌 채 나타난다. */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureBurrowTuning
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow")
+	bool bEnabled = false;
+
+	/** 묻혔을 때 몸 높이의 몇 할을 땅속에 넣나(나머지 = 잎 다발이 보인다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", ClampMax = "1"))
+	float SinkRatio = 0.78f;
+
+	/** 맞은 뒤 땅 밖으로 나오는 시간 — 나오는 순간 비명 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
+	float EmergeSeconds = 0.6f;
+
+	/** 비명 반경(Q210 — 4 m) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "cm"))
+	float ScreamRadius = 400.f;
+
+	/** 비명 기절 시간(Q210 — 2초) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
+	float StunSeconds = 2.f;
+
+	/** 전투가 끝났다고 본 뒤 이만큼 지나면 다시 묻힌다(0 = 다시 묻히지 않음, Q301) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
+	float ReburyCalmSeconds = 30.f;
+
+	/** 전투 끝 조건 ①: 이만큼 맞지도 때리지도 않았다(Q301 · Q312) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
+	float CombatQuietSeconds = 10.f;
+
+	/** 전투 끝 조건 ②: 이 반경 안에 나를 노린 상대(화나게 한 이) · 플레이어 · 적대 생물이 없다(Q301 · Q312) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "cm"))
+	float CombatClearRadius = 1200.f;
+
+	/** 비명이 생물도 기절시키나(Q300 — 생물 · 마법사 모두. 플레이어는 늘 기절) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow")
+	bool bStunCreatures = true;
+};
+
+/** 물 밖에서 공중을 헤엄치듯 뜨는 이동(세이렌 — Q211). 서버는 높이만 지키고, 꼬리 물결 · 떠오르내림은 각 기기의 겉모습이다. */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureHoverTuning
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover")
+	bool bEnabled = false;
+
+	/** 땅에서 몸 아래까지 뜨는 높이 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "0", Units = "cm"))
+	float Height = 80.f;
+
+	/** 높이를 맞추는 빠르기(1/초 — 차이 × 이 값 = 위아래 속도) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "0.1"))
+	float CorrectionRate = 4.f;
+
+	/** 떠오르내림(겉모습) 진폭 · 주기 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "0", Units = "cm"))
+	float BobAmplitude = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "0.1", Units = "s"))
+	float BobPeriod = 2.4f;
+
+	/** 꼬리 물결(겉모습): 몸 뒤쪽 부위가 옆으로 흔들리는 진폭(꼬리 끝 기준) · 주기 · 물결 길이 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "0", Units = "cm"))
+	float TailWaveAmplitude = 14.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "0.1", Units = "s"))
+	float TailWavePeriod = 1.3f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hover", meta = (ClampMin = "1", Units = "cm"))
+	float TailWaveLength = 140.f;
+};
+
+/** 홀림 노래(세이렌 — Q211 · Q302). 노래가 끝나는 순간 반경 안 플레이어 = 혼란(머리 감싸기 · 먹먹한 소리 · 비틀거림), 생물(방범 대상) = 붙잡힘. */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureSongTuning
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song")
+	bool bEnabled = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "cm"))
+	float Radius = 1000.f;
+
+	/** 노래하는 시간(예고) — 맞으면 끊긴다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0.1", Units = "s"))
+	float SingSeconds = 3.f;
+
+	/** 플레이어 혼란 시간 · 젖었으면 배율(Q302 — 이끌림의 「젖으면 1.5배」를 그대로 옮김) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "s"))
+	float ConfuseSeconds = 3.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "1"))
+	float WetConfuseScale = 1.5f;
+
+	/** 혼란 중 걸음 속도 배율 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float ConfuseMoveScale = 0.6f;
+
+
+	/** 생물(방범 침입자) 붙잡힘 시간 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "s"))
+	float HoldCreatureSeconds = 3.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "s"))
+	float Cooldown = 15.f;
+
+	/** 싸움 상대가 이 안이면 노래를 시작한다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song", meta = (ClampMin = "0", Units = "cm"))
+	float TriggerRange = 900.f;
+};
+
+/** 경계 · 방범(세이렌 — Q211 · Q304) */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureWatchTuning
+{
+	GENERATED_BODY()
+
+	/** 야생: 플레이어가 이 안이면 울음으로 경고하고 이만큼 거리를 둔다(0 = 안 함 — 경계 종만) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "cm"))
+	float WarnRadius = 0.f;
+
+	/** 경고 울음 간격 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0.5", Units = "s"))
+	float WarnCryInterval = 6.f;
+
+	/** 길들임: 풀어놓거나 기다리게 하면 지키는 반경(0 = 방범 없음). 집이 거점 안이면 거점 영역(BaseRadius)을 쓰고, 아니면 집 둘레 이 반경(Q304) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "cm"))
+	float GuardRadius = 0.f;
+
+	/** 주인이 지키는 곳 안에서 맞으면 때린 상대를 이만큼 노린다(Q304 (b)) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "s"))
+	float OwnerHurtMemorySeconds = 10.f;
+
+	/** 주인에게 「침입자」 알림 간격 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Watch", meta = (ClampMin = "0", Units = "s"))
+	float GuardAlertCooldown = 30.f;
 };
 
 /** 색 영역 하나(등 · 배 · 무늬 · 뿔 · 눈 …). 팔레트에서 색 하나가 정해진다. */
@@ -391,4 +542,44 @@ struct GRIMOIRE_API FGrimCreatureEcologyRow : public FTableRowBase
 	/** 클수록 먼저 고른다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ecology")
 	int32 Priority = 0;
+};
+
+/**
+ * 런타임 서식 구역 표의 한 줄(Content/Grimoire/Data/CreatureHabitats.csv) — 맵 파일을 고치지 않고 생물을 놓는다.
+ * 서버가 그 맵을 시작할 때 이 줄마다 서식 구역(AGrimHabitatVolume)을 하나 스폰한다. 행 이름 = 구역 이름.
+ */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureHabitatRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	FString Note;
+
+	/** 맵 이름(경로 없이 — 예: L_OpenBeta) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	FString Map;
+
+	/** 종 id(설정 Species 에서 찾는다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	FName Species;
+
+	/** 구역 가운데(월드 cm) — 높이는 바닥 찾기에 쓰는 기준이라 대략이면 된다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	FVector Center = FVector::ZeroVector;
+
+	/** 구역 반크기(cm) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	FVector Extent = FVector(1500.f, 1500.f, 1500.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	int32 MaxCount = 2;
+
+	/** 서식지 태그(; 로 나눔 — 예: Habitat.MoistSoil;Habitat.Field) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	FString Tags;
+
+	/** 0 = 아무렇게 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitat")
+	int32 Seed = 0;
 };

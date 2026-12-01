@@ -91,6 +91,7 @@
 | `Grim.Creature.Damage <양> [지연초] [종 id\|*] [Element.*]` | 첫 플레이어가 쏜 마법 피해 |
 | `Grim.Creature.Stimulus <Element.*> <세기> [지연초] [종 id\|*]` | 생물에 속성 자극 |
 | `Grim.Creature.Kill [지연초] [종 id\|*]` | 첫 플레이어가 죽인 것으로(전리품 · 퀘스트 이벤트) |
+| `Grim.Creature.Act <Wake\|Sing\|Guard\|Cry\|Rebury\|Stun\|Tame\|AfterRain> [종 id\|*] [지연초] [값]` | (서버) 종 행동([생물 행동](../spec/creature-behaviors)): 묻힌 것 깨움(비명) · 혼란 노래 · 방범 노래 · 울음 · 다시 묻힘 · 값 초 기절 · 첫 플레이어의 생물로 하고 기다리기(방범 장면) · 비 온 뒤(값 1 · 0, -1 = 날씨대로) |
 | `Grim.Creature.Dump [지연초]` · `Grim.Creature.Eco [지연초]` | 본 생물 · 서식 구역 개체군을 로그로 |
 
 ## 마법 · 조작
