@@ -84,6 +84,19 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky", meta = (ClampMin = "0", ClampMax = "5"))
 	float SunRotationStepDegrees = 0.1f;
 
+	/** 노을 늘이기(아트 톤 2차, 화면 전용): 낮 동안 해 높이를 지평선 가까이에서 이만큼 느리게 움직인다. 0 = 시간에 고르게(예전),
+	 *  0.6 = 지평선 가까이 속도 40 % · 한낮은 빠르게. 해돋이 · 해넘이 시각(Dawn · Dusk)과 밤 판정은 그대로 — 노을 빛 시간만 길어진다 */
+	UPROPERTY(EditAnywhere, Category = "Sky|Sunset", meta = (ClampMin = "0", ClampMax = "0.9"))
+	float HorizonLinger = 0.6f;
+
+	/** 해가 이 높이(도)보다 낮으면 높이 안개의 해 쪽 산란을 노을빛으로 섞기 시작한다(지평선에서 가장 세다) */
+	UPROPERTY(EditAnywhere, Category = "Sky|Sunset", meta = (ClampMin = "1", ClampMax = "45"))
+	float SunsetElevationDegrees = 12.f;
+
+	/** 해가 지평선에 닿을 때 높이 안개 해 쪽 산란 색(맵 값에서 이 색으로 섞는다) — 해 둘레 하늘 · 먼 안개가 주황으로 빛난다 */
+	UPROPERTY(EditAnywhere, Category = "Sky|Sunset")
+	FLinearColor SunsetInscatteringColor = FLinearColor(1.1f, 0.5f, 0.18f);
+
 private:
 	UFUNCTION()
 	void HandleLightningStrike(FVector Location);
@@ -102,6 +115,10 @@ private:
 	float WeatherSkyLightScale = 1.f;
 	float WeatherFogAdd = 0.f;
 	float BaseFogDensity = 0.02f;
+	/** 맵에 둔 높이 안개 해 쪽 산란 색(BeginPlay) — 노을이 여기서 SunsetInscatteringColor 로 섞는다 */
+	FLinearColor BaseDirectionalInscattering = FLinearColor::Black;
+	/** 마지막으로 안개에 준 노을 섞임(-1 = 아직) */
+	float AppliedSunset = -1.f;
 	float FlashRemaining = 0.f;
 	/** 실내 정도(0 = 바깥, 1 = 실내) — 밤 화면을 이만큼 뺀다 */
 	float IndoorAlpha = 0.f;

@@ -98,6 +98,7 @@ export default defineConfig({
             { text: '마법탑 구역 아트 시범', link: '/art/tower-art' },
             { text: '마법탑 실내 레벨 디자인', link: '/art/tower-interior' },
             { text: '마법탑 둘레 꾸밈 계획', link: '/art/tower-surroundings' },
+            { text: '아트 톤 2차 개선', link: '/art/art-tone-pass2' },
             { text: 'Fab 무료 에셋 후보', link: '/art/fab-free-assets' },
             { text: '크레딧 — 출처 표기', link: '/art/credits' },
           ],
