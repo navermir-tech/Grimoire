@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 760" width="1240" height="760" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+<rect width="1240" height="760" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#24313d">바다 크기 — 같은 축척(1 km = 36 px)</text>
+<text x="40" y="66" font-size="15" font-weight="700" fill="#24313d">그리모리 출시 세계 10 × 10 km(땅 예산 100 km²)</text>
+<rect x="40" y="440" width="414.0" height="54.0" fill="#bcd9ea" opacity="0.55" stroke="#3c5a73" stroke-dasharray="5 4"/>
+<rect x="400" y="80" width="54.0" height="360" fill="#bcd9ea" opacity="0.55" stroke="#3c5a73" stroke-dasharray="5 4"/>
+<ellipse cx="112.0" cy="467.0" rx="43.199999999999996" ry="18.0" fill="none" stroke="#b5522b" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text x="160.6" y="472.0" font-size="12" fill="#b5522b">A 땅 바깥 먼 바다 테(1.5 km) 안의 바닷길</text>
+<rect x="40" y="80" width="360" height="360" fill="#e9e2c9" stroke="#3c5a73" stroke-width="1.5"/>
+<rect x="40" y="427.40000000000003" width="360" height="12.6" fill="#8fc0de"/>
+<rect x="387.40000000000003" y="80" width="12.6" height="360" fill="#8fc0de"/>
+<rect x="275.79999999999995" y="378.8" width="111.60000000000001" height="61.199999999999996" rx="22" fill="#8fc0de" stroke="#3c5a73"/>
+<ellipse cx="331.59999999999997" cy="409.40000000000003" rx="43.199999999999996" ry="18.0" fill="none" stroke="#b5522b" stroke-width="2.5"/>
+<rect x="371.79999999999995" y="407.40000000000003" width="5.3999999999999995" height="3.6" fill="#5a3d22"/>
+<text x="275.79999999999995" y="370.8" font-size="12" fill="#b5522b">B 정해진 만 3.1 × 1.7 km — 바닷길 5.6 km(2 m/s 로 게임 하루)</text>
+<rect x="184" y="296" width="72" height="144" fill="#d6e7b8" stroke="#3c5a73"/>
+<text x="190" y="314" font-size="12" fill="#24313d">1 마법탑 ·</text>
+<text x="190" y="329" font-size="12" fill="#24313d">온난 지대</text>
+<text x="190" y="344" font-size="12" fill="#24313d">오픈 베타</text>
+<text x="190" y="359" font-size="12" fill="#24313d">2 × 4 km</text>
+<rect x="184" y="431.71999999999997" width="72" height="8.280000000000001" fill="#8fc0de" stroke="#3c5a73" stroke-width="0.6"/>
+<text x="306.40000000000003" y="216.79999999999998" font-size="12" fill="#24313d">3 폭풍 해안(동)</text>
+<rect x="40" y="560" width="26" height="16" fill="#8fc0de" stroke="#3c5a73" stroke-width="0.8"/>
+<text x="74" y="573" font-size="13" fill="#24313d">8번 「바다 · 큰 강」 예산 8 km² — 남 · 동 가장자리에 고루 펴면 폭 약 0.35 km</text>
+<rect x="40" y="584" width="26" height="16" fill="#bcd9ea" stroke="#3c5a73" stroke-width="0.8" stroke-dasharray="5 4"/>
+<text x="74" y="597" font-size="13" fill="#24313d">A 안 — 땅 바깥 먼 바다 테(땅 예산 밖 · 물 판 + 낮은 해상도 바닥)</text>
+<line x1="40" y1="616" x2="66" y2="616" stroke="#b5522b" stroke-width="2.5"/>
+<text x="74" y="621" font-size="13" fill="#24313d">아스피도켈론 바닷길(빨간 선) — 몸 150 m 는 그림에서 갈색 점 하나(0.15 km)</text>
+<text x="40" y="646" font-size="12" fill="#5b6770">오픈 베타 지도(2 032 × 4 064 m)의 바다는 남쪽 곶 앞 약 230 m 띠(깊이 25 m, 비탈 180 m)뿐 — 150 m 섬이 돌 자리는 없다.</text>
+<text x="40" y="666" font-size="12" fill="#5b6770">지역 자리는 「세계」 문서 표의 방위대로 그린 도식이다(경계 모양은 지형을 만들 때 정한다).</text>
+<text x="680" y="66" font-size="15" font-weight="700" fill="#24313d">팰월드 지도 사각형 약 14.5 × 14.5 km(≈ 210 km²)</text>
+<rect x="680" y="80" width="521.28" height="521.28" fill="#bcd9ea" stroke="#3c5a73" stroke-dasharray="6 4"/>
+<rect x="868.64" y="268.64" width="144.0" height="144.0" fill="#e9e2c9" stroke="#3c5a73"/>
+<text x="874.64" y="288.64" font-size="12" fill="#24313d">땅 약 16 km²</text>
+<text x="874.64" y="304.64" font-size="12" fill="#24313d">(출시 때 · 넓이만</text>
+<text x="874.64" y="320.64" font-size="12" fill="#24313d">같게 그린 네모)</text>
+<text x="680" y="623.28" font-size="12" fill="#5b6770">섬 사이 · 둘레가 바다 — 사각형의 대부분. 나중에 섬(Feybreak 등)이 늘었다. 수치는 위키 · 팬 자료(공식 아님).</text>
+</svg>

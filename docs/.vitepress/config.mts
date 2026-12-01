@@ -49,6 +49,7 @@ export default defineConfig({
             { text: '생물 행동 — 맨드레이크 · 세이렌 · 검은 개', link: '/spec/creature-behaviors' },
             { text: '팰월드 수상 팰 조사', link: '/spec/palworld-water-pals' },
             { text: '오픈 베타 NPC', link: '/spec/openbeta-npcs' },
+            { text: '바다 크기 — 아스피도켈론', link: '/spec/sea-size' },
             { text: '하우징 · 거점', link: '/spec/housing' },
             { text: '세력 · 서사', link: '/spec/factions' },
             { text: '멀티플레이', link: '/spec/multiplayer' },
