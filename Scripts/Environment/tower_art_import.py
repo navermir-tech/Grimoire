@@ -404,7 +404,7 @@ def kit_sources():
     return srcs
 
 
-SOLID_PREFIXES = ("SM_Tower2_Well", "SM_Tower2_StandingStone", "SM_Tower2_Woodpile", "SM_Camp_Tent", "SM_Camp_Crate", "SM_Camp_DryingRack")   # 사냥꾼 야영지(아트 톤 2차 5단계) — 그레이박스 원뿔 · 상자도 막았다
+SOLID_PREFIXES = ("SM_Tower2_Well", "SM_Tower2_StandingStone", "SM_Tower2_Woodpile", "SM_Camp_Tent", "SM_Camp_Crate", "SM_Camp_DryingRack", "SM_Tut_")   # 사냥꾼 야영지(아트 톤 2차 5단계) — 그레이박스 원뿔 · 상자도 막았다
 
 
 def import_mesh(name, src, mis):

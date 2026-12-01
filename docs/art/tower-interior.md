@@ -172,6 +172,11 @@ UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/to
 python Scripts/Dressing/make_flower_zone_map.py; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/make_flower_material.py -unattended -nullrhi   # 꽃 재질(Q205)
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_surround_place.py -unattended -nullrhi  # 탑 둘레 꾸밈(Q200 — 둘레 꾸밈 계획)
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/QA/check_tower_sightlines.py -unattended -nullrhi      # 탑이 늘 보이나
+# 아트 톤 2차 덮어쓰기(docs/art/art-tone-pass2.md) — tower2_apply · 그레이박스 · ld3_dress 를 다시 돌리면 같이 다시
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_light_tune.py -unattended -nullrhi        # 실내 빛 값(내 방 · 연금실)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tutorial_props_dress.py -unattended -nullrhi    # 게임 소품 겉(마른 풀 · 작물 · 솥 · 거점 터)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/hunter_camp_dress.py -unattended -nullrhi       # 사냥꾼 야영지
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_block_override.py -unattended -nullrhi    # 탑 600 m 안 블록아웃 폴리지
 # 끝에서 둘째: 실내 팩 소품(EnchantedPotionRoom)을 나나이트 사본으로 바꿔 끼운다(Tower2/PackNanite — 앞마당 자리 드로 콜, 2026-12-01 최적화)
 $env:GRIM_PACK_NANITE_SWAP = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/nanite_pack_props.py -unattended -nullrhi; $env:GRIM_PACK_NANITE_SWAP = $null
 # 마지막에 그림 거리(성능 규칙 27 — 실내 소품 80 m). 방을 다시 놓으면 값이 사라지므로 늘 맨 끝에

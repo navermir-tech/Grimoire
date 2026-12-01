@@ -190,10 +190,18 @@ def build_float_rune():
     """떠 있는 작은 룬 돌(높이 0.9 m) — 탑 둘레 · 길목 하늘에 떠 있다(정지, 나나이트)"""
     kit = Kit("SM_Tower2_FloatRune")
     rng = kit.rng
-    kit.add(stone_block(0.55, 0.42, 0.9, rng, bevel=0.08), T(0, 0, 0), "StoneDark")
-    kit.add(prism([(-0.3, 0.0), (0.3, 0.0), (0.0, -0.35)], -0.2, 0.2), T(0, 0, -0.45) @ R(0, 90) @ R(90), "StoneDark")
-    for z in (-0.2, 0.05, 0.3):
-        kit.add(box(0.04, rng.uniform(0.15, 0.3), 0.04), T(0.3, 0, z), "RuneBlue")
+    kit.add(stone_block(0.55, 0.42, 0.9, rng, bevel=0.08), T(0, 0, 0), "Stone")
+    kit.add(prism([(-0.3, 0.0), (0.3, 0.0), (0.0, -0.35)], -0.2, 0.2), T(0, 0, -0.45) @ R(0, 90) @ R(90), "Stone")
+    # 룬: 네 면을 감는 굵은 빛 띠(아트 톤 2차 — 4 cm 막대 셋은 멀리서 안 보여 회색 덩이였다) + 면마다 룬 글자 획
+    for z in (-0.3, 0.32):
+        for face in range(4):
+            w = 0.42 if face % 2 == 0 else 0.55
+            d = 0.28 if face % 2 == 0 else 0.215
+            kit.add(box(0.03, w * 0.92, 0.07), R(90 * face) @ T(d, 0, z), "RuneBlue")
+    for face in range(4):
+        d = 0.28 if face % 2 == 0 else 0.215
+        for k in range(3):
+            kit.add(box(0.03, 0.06, rng.uniform(0.18, 0.32)), R(90 * face) @ T(d, rng.uniform(-0.14, 0.14), rng.uniform(-0.12, 0.14)) @ R(0, rng.uniform(-35, 35)), "RuneBlue")
     return kit.build()
 
 
