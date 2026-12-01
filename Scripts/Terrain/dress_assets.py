@@ -43,7 +43,7 @@ PROPS = {
 
 # 색 보정(선형) — 텍스처 × 색. 회화풍 팔레트(docs/spec/art-direction.md)에 맞춰 채도를 조금 낮추고 따뜻하게
 TINT = {
-    "Grass": (0.95, 1.0, 0.82),
+    "Grass": (0.76, 0.84, 0.5),      # 아트 톤 2차(2026-12-01): 밝은 연두 → 올리브(콘셉트 들판). 앞 값 (0.95, 1.0, 0.82)
     "Dirt": (1.0, 0.92, 0.80),
     "Path": (1.05, 0.95, 0.80),
     "Rock": (0.85, 0.85, 0.88),
@@ -343,6 +343,12 @@ def _tex(m, path, uv, x, y):
     return node
 
 
+def _expr_sat(m, src, x, y):
+    node = _expr(m, unreal.MaterialExpressionSaturate, x, y)
+    _connect(src, "", node, "")
+    return node
+
+
 def _layer(m, name, x, y):
     node = _expr(m, unreal.MaterialExpressionLandscapeLayerSample, x, y)
     node.set_editor_property("parameter_name", name)
@@ -358,11 +364,39 @@ def _painted(m, tex_node, tint_name, tint, desat, x, y):
     return _bin(m, unreal.MaterialExpressionMultiply, d, _vec(m, tint_name, tint, x, y + 120), x + 250, y)
 
 
+# 풀 메시 색(아트 톤 2차, 2026-12-01 — 넓은 밝은 연두 잔디가 「캐주얼 게임」 인상의 가장 큰 원인): 팩 재질 인스턴스를 부모로 올리브 · 황록 · 마른 풀 금빛.
+# 이름: (부모, {벡터 매개 변수: 색})
+GRASS_MATERIALS = {
+    "MI_Dress_Grass_Olive": (f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Grass_AlphaCut", {"Top Color": (0.2, 0.26, 0.08), "Base Color": (0.055, 0.09, 0.035)}),
+    "MI_Dress_Grass_OliveAtlas": (f"{SH_FOREST}/Materials/Mat_Foliage/MI_Fol_Grass_Atlas", {"Top Color": (0.23, 0.29, 0.07), "Base Color": (0.065, 0.11, 0.045)}),
+    "MI_Dress_Grass_Dry": (f"{SH_FOREST}/Materials/Mat_Foliage/MI_Fol_Grass_Atlas", {"Top Color": (0.4, 0.33, 0.11), "Base Color": (0.13, 0.11, 0.04)}),
+    "MI_Dress_Plant_Olive": (f"{SH_GRASS}/Materials/Mat_Foliage/MI_Fol_Foliage_Atlas", {"Custom Color": (0.12, 0.27, 0.07)}),
+}
+# 풀 종류(GRASS_VARIETIES 의 순서 번호) → 덮어쓸 재질. 숲 팩 풀 둘 가운데 하나는 마른 풀 금빛(풀밭 속 얼룩)
+GRASS_OVERRIDE = {0: "MI_Dress_Grass_Olive", 1: "MI_Dress_Grass_Olive", 2: "MI_Dress_Grass_OliveAtlas", 3: "MI_Dress_Grass_Dry",
+                  4: "MI_Dress_Plant_Olive", 5: "MI_Dress_Plant_Olive", 8: "MI_Dress_Plant_Olive", 9: "MI_Dress_Plant_Olive", 10: "MI_Dress_Plant_Olive"}
+
+
+def make_grass_materials():
+    out = {}
+    for name, (parent, vectors) in GRASS_MATERIALS.items():
+        mi = _existing_or_new(name, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, _load(parent))
+        mel.clear_all_material_instance_parameters(mi)
+        for k, (r, g, b) in vectors.items():
+            mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(r, g, b, 1.0))
+        mel.update_material_instance(mi)
+        eal.save_loaded_asset(mi)
+        out[name] = mi
+    return out
+
+
 def make_grass_type(name="GT_Dress_Meadow"):
     factory = getattr(unreal, "LandscapeGrassTypeFactory", None)
     grass = _existing_or_new(name, unreal.LandscapeGrassType, factory() if factory else None)
     varieties = []
-    for mesh_path, density, cull_start, cull_end, (smin, smax) in GRASS_VARIETIES:
+    gmats = make_grass_materials()
+    for idx, (mesh_path, density, cull_start, cull_end, (smin, smax)) in enumerate(GRASS_VARIETIES):
         v = unreal.GrassVariety()
         v.set_editor_property("grass_mesh", _load(mesh_path))
         d = unreal.PerPlatformFloat()
@@ -378,6 +412,10 @@ def make_grass_type(name="GT_Dress_Meadow"):
         v.set_editor_property("start_cull_distance", s)
         v.set_editor_property("end_cull_distance", e)
         v.set_editor_property("scaling", unreal.GrassScaling.UNIFORM)
+        v.set_editor_property("scale_x", unreal.FloatInterval(smin, smax))
+        if idx in GRASS_OVERRIDE:
+            v.set_editor_property("override_materials", [gmats[GRASS_OVERRIDE[idx]]])
+        smin, smax = smin * 0.8, smax * 1.15                  # 아트 톤 2차: 풀 크기 변화를 넓힌다(고른 잔디 → 키가 다른 포기)
         v.set_editor_property("scale_x", unreal.FloatInterval(smin, smax))
         v.set_editor_property("random_rotation", True)
         v.set_editor_property("align_to_surface", True)
@@ -412,7 +450,7 @@ def make_landscape_material(grass_type, name="M_Terrain_Dress"):
     one.set_editor_property("r", 1.0)
     macro_mul = _lerp(m, one, _bin(m, unreal.MaterialExpressionAdd, macro, _scalar(m, "MacroLift", 0.75, -1900, 1100), -1800, 900), macro_strength, -1600, 900)
 
-    desat = _scalar(m, "Desaturate", 0.12, -2300, 1300)
+    desat = _scalar(m, "Desaturate", 0.22, -2300, 1300)      # 0.12 → 0.22(아트 톤 2차)
     # 풀: 5 m · 17 m 두 배율을 얼룩으로 섞는다
     g1 = _tex(m, TEX["Grass"], _coords(m, 5, -2600, 1400), -2300, 1400)
     g2 = _tex(m, TEX["Grass"], _coords(m, 17, -2600, 1600), -2300, 1600)
@@ -422,6 +460,24 @@ def make_landscape_material(grass_type, name="M_Terrain_Dress"):
     _connect(grass, "", grass_d, "")
     _connect(desat, "", grass_d, "Fraction")
 
+    # 아트 톤 2차(2026-12-01, docs/art/art-tone-pass2.md 「지면 색 변화」): 넓은 풀밭에 얼룩 — 마른 풀 금빛(큰 얼룩 · 완만한 비탈 · 등성이),
+    # 낮은 땅 짙은 풀, 아래에서 길 가장자리 맨흙 · 바위 둘레 이끼. 모두 매개 변수(머티리얼 인스턴스 · 이 표에서 고친다)
+    noise = _expr(m, unreal.MaterialExpressionNoise, -2300, 1150)          # 월드 좌표 절차 노이즈(약 50 m 얼룩) — 텍스처 채널 값 범위를 몰라 얼룩이 거의 안 나왔다(첫 판)
+    noise.set_editor_property("scale", 0.00022)
+    noise.set_editor_property("levels", 3)
+    noise.set_editor_property("output_min", 0.0)
+    noise.set_editor_property("output_max", 1.0)
+    noise.set_editor_property("quality", 1)
+    # 위치 입력을 비우면 노이즈가 월드 좌표를 쓴다
+    dry_patch = _ramp(m, noise, "DryPatchStart", 0.52, "DryPatchWidth", 0.22, -1900, 1150)
+    dry_slope = _ramp(m, slope, "DrySlopeStart", 0.035, "DrySlopeWidth", 0.06, -2600, -400)
+    dry_ridge = _ramp(m, world_z, "DryHighStart", 6000.0, "DryHighWidth", 3000.0, -2600, 600)
+    dry_mask = _bin(m, unreal.MaterialExpressionMultiply,
+                    _bin(m, unreal.MaterialExpressionMax, _bin(m, unreal.MaterialExpressionMax, dry_patch, _bin(m, unreal.MaterialExpressionMultiply, dry_slope, _scalar(m, "DrySlopeAmount", 0.7, -1700, -300), -1550, -350), -1400, -300),
+                         _bin(m, unreal.MaterialExpressionMultiply, dry_ridge, _scalar(m, "DryHighAmount", 0.6, -1700, 600), -1550, 600), -1300, 0),
+                    _scalar(m, "DryAmount", 0.85, -1300, 100), -1150, 0)
+    lush_low = _expr(m, unreal.MaterialExpressionOneMinus, -1700, 700)
+    _connect(_ramp(m, world_z, "LushBelow", 2800.0, "LushWidth", 1600.0, -2000, 700), "", lush_low, "")
     dirt_c = _painted(m, _tex(m, TEX["Dirt"], _coords(m, 4, -2600, 1900), -2300, 1900), "DirtTint", TINT["Dirt"], desat, -2000, 1900)
     path_c = _painted(m, _tex(m, TEX["Dirt2"], _coords(m, 3, -2600, 2200), -2300, 2200), "PathTint", TINT["Path"], desat, -2000, 2200)
     rock_c = _painted(m, _tex(m, TEX["Rock"], _coords(m, 7, -2600, 2500), -2300, 2500), "RockTint", TINT["Rock"], desat, -2000, 2500)
@@ -430,14 +486,23 @@ def make_landscape_material(grass_type, name="M_Terrain_Dress"):
 
     high_half = _bin(m, unreal.MaterialExpressionMultiply, high, _scalar(m, "HighDirtAmount", 0.6, -1800, 450), -1550, 420)
     dirt_mask = _bin(m, unreal.MaterialExpressionMax, dirt, high_half, -1400, 300)
-    c1 = _lerp(m, grass_d, dirt_c, dirt_mask, -1200, 1500)
+    dry_c = _bin(m, unreal.MaterialExpressionMultiply, grass_d, _vec(m, "DryGrassTint", (1.32, 1.0, 0.56), -1500, 1250), -1350, 1250)
+    lush_c = _bin(m, unreal.MaterialExpressionMultiply, grass_d, _vec(m, "LushTint", (0.7, 0.84, 0.58), -1500, 1350), -1350, 1350)
+    g_lush = _lerp(m, grass_d, lush_c, _bin(m, unreal.MaterialExpressionMultiply, lush_low, _scalar(m, "LushAmount", 0.6, -1500, 800), -1350, 800), -1250, 1400)
+    g_var = _lerp(m, g_lush, dry_c, dry_mask, -1250, 1500)
+    c1 = _lerp(m, g_var, dirt_c, dirt_mask, -1200, 1500)
     forest_layer = _layer(m, "Forest", -1400, 3200)
     c2 = _lerp(m, c1, forest_c, forest_layer, -1000, 1600)
-    c3 = _lerp(m, c2, rock_c, rock, -800, 1700)
+    moss_edge = _bin(m, unreal.MaterialExpressionSubtract, _ramp(m, slope, "MossStart", 0.17, "MossWidth", 0.05, -2600, -600), rock, -1000, -600)
+    moss_c = _bin(m, unreal.MaterialExpressionMultiply, grass_d, _vec(m, "MossTint", (0.48, 0.6, 0.38), -1100, 1650), -950, 1650)
+    c2b = _lerp(m, c2, moss_c, _expr_sat(m, _bin(m, unreal.MaterialExpressionMultiply, moss_edge, _scalar(m, "MossAmount", 0.8, -1000, -500), -900, -550), -850, -550), -850, 1650)
+    c3 = _lerp(m, c2b, rock_c, rock, -800, 1700)
     shore_layer = _layer(m, "Shore", -1000, 3400)
     c4 = _lerp(m, c3, sand_c, shore_layer, -600, 1800)
     path_layer = _layer(m, "Path", -800, 3600)
-    c5 = _lerp(m, c4, path_c, path_layer, -400, 1900)
+    path_edge = _expr_sat(m, _bin(m, unreal.MaterialExpressionMultiply, path_layer, _scalar(m, "PathEdgeWiden", 2.5, -700, 3700), -600, 3650), -500, 3650)
+    c4b = _lerp(m, c4, dirt_c, _bin(m, unreal.MaterialExpressionMultiply, path_edge, _scalar(m, "PathEdgeAmount", 0.7, -600, 3750), -450, 3700), -450, 1850)
+    c5 = _lerp(m, c4b, path_c, path_layer, -400, 1900)
     final = _bin(m, unreal.MaterialExpressionMultiply, c5, macro_mul, -200, 1900)
     mel.connect_material_property(final, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(_scalar(m, "Roughness", 0.95, -200, 2100), "", unreal.MaterialProperty.MP_ROUGHNESS)

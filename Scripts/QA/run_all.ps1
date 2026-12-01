@@ -33,6 +33,7 @@ $Steps = @(
 	@("weather", "Environment\net_check_weather.ps1", "-Port {P}", "", ""),
 	@("survival", "Survival\net_check_survival.ps1", "-Port {P}", "", ""),
 	@("tutorial", "Tutorial\check_tutorial.ps1", "", "^PASS", "^FAIL"),
+	@("tutorial_openbeta", "Tutorial\check_tutorial.ps1", "-Map /Game/Grimoire/Maps/L_OpenBeta", "^PASS", "^FAIL"),   # Q237: 마탑 아트는 L_OpenBeta 에서만 고친다 — 같은 동선을 원래 레벨에서도
 	@("save", "Save\check_save.ps1", "-Port {P}", "FAIL\s*0|^PASS", "^FAIL|FAIL [1-9]"),
 	@("join", "Online\check_join.ps1", "-Port {P} -BadPort 18799", "FAIL\s*0|^PASS", "^FAIL|FAIL [1-9]"),
 	@("items", "Items\net_check_items.ps1", "-Port {P}", "", ""),

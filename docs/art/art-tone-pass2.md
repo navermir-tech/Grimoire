@@ -70,6 +70,22 @@
   - 미리 보기 `art/tools/blender_oak_preview.py` → `art/trees/preview_<종>.png`. 블렌더에서 손으로 고친 `.glb` 를 같은 이름으로 두면 `tower_trees.py` 가 그대로 가져온다.
   - 텍스처: 잎 덩이 아틀라스 · 껍질 — GPT(codex) 그림 `art/trees/raw/` → `art/tools/make_tree_textures.py` → `art/trees/textures/T_GrimOak_Leaves.png`(2 × 2 칸, 알파) · `T_GrimOak_Bark.png` · `_N.png`. 프롬프트 `art/trees/prompts/`. 칸을 다시 그리면 모든 나무가 바뀐다.
   - 재질 값(언리얼 `M_GrimLeafCard` · `M_GrimBark`): `Scripts/Environment/oak_assets.py`.
+- **먼 LOD 그림자**: 덤불 · 작은 · 중간 나무는 LOD1 · LOD2 에서 그림자를 끈다(`enable_section_cast_shadow` — 큰 나무만 멀리서도 그림자). 같은 구도에서 차이가 안 보였다. 언덕 그림자 깊이(2.15 ms)는 다음 측정에서 다시 본다.
+
+### 잎 색 · 지면 색 변화 (2026-12-01 — 메인 「잎 채도 · 밝기 낮추고 위아래 대비」, 2단계 나머지)
+
+- **잎**(메인 지적 — 콘셉트보다 밝은 라임/노랑):
+  - 재질 `LeafDesaturate` 0.35, `LeafTint` (0.58, 0.72, 0.46), `SunTint` (0.92, 0.92, 0.62), `ShadeTint` (0.3, 0.38, 0.26), `SubsurfaceTint` (0.45, 0.58, 0.22) — `oak_assets.py`.
+  - 위아래 대비: 생성기 그늘(정점 색 R) `0.12 + 0.88 · 바깥^1.8 · (0.3 + 0.7 · 위^1.3)` — 덩이 밑 · 속이 더 어둡다(`blender_oak.py`). 나무 1,246 을 같은 자리에 다시 놓았다.
+- **지면**(`Scripts/Environment/terrain_tone.py` → `Scripts/Terrain/dress_assets.py`, 랜드스케이프 · 풀 자리는 그대로):
+  - 지형 재질 `M_Terrain_Dress`: 풀 색 `TINT["Grass"]` (0.95, 1.0, 0.82) → (0.76, 0.84, 0.5), `Desaturate` 0.12 → 0.22.
+  - 얼룩 층(모두 재질 매개 변수): 마른 풀 금빛 — 월드 좌표 노이즈 큰 얼룩(약 50 m, `DryPatchStart` 0.52 · `DryPatchWidth` 0.22) · 완만한 비탈 · 등성이(`DrySlope*` · `DryHigh*`), 색 `DryGrassTint` (1.32, 1.0, 0.56) · `DryAmount` 0.85. 낮은 땅 짙은 풀(`LushTint` · `LushBelow`). 바위 둘레 이끼(`MossTint`). 길 가장자리 맨흙(`PathEdgeWiden` 2.5 · `PathEdgeAmount` 0.7).
+  - 첫 판은 매크로 텍스처 채널로 얼룩을 만들었는데 값 범위가 좁아 거의 안 보였다 → 절차 노이즈. 둘째 판은 마른 얼룩이 노란 라임빛에 가장자리가 딱딱했다 → 색을 금갈색 쪽, 폭을 넓혔다.
+  - 풀 메시: 팩 재질을 부모로 한 인스턴스 넷 — `MI_Dress_Grass_Olive` · `_OliveAtlas` · `_Dry`(마른 풀 금빛) · `MI_Dress_Plant_Olive`. 풀 종류마다 `override_materials`(`GRASS_OVERRIDE`). 크기 범위를 × 0.8 ~ × 1.15 로 넓혀 키가 다른 포기가 섞인다.
+- **비교 그림**: `Saved/Gallery/ground-report.jpg`(콘셉트 · 전 · 후 — 300 m 초원 · 콘셉트 구도 · 다가가는 길 · 정원 · 콘셉트 구도 노을, 커밋 안 함). 촬영 원본 `Saved/Gallery/tower-1201-ground/after3/`.
+  - 밝은 연두 잔디 한 장 → 올리브 바탕에 금빛 마른 얼룩 · 짙은 낮은 땅. 콘셉트 구도에서 들판이 「캐주얼 게임 잔디」로 덜 읽힌다. 나무는 짙은 올리브 녹색, 덩이 밑이 어둡다.
+  - 모자란 것: 카메라 바로 앞 풀 포기(300 m 초원)는 아직 밝은 황록이다. 정원 가까운 나무의 해 받는 쪽이 조금 밝다. 노을에서는 잎 위쪽이 노랗게 뜬다. 콘셉트의 바위 · 낙엽 · 덤불 겹 · 개울 같은 바닥 잔손은 아직 없다.
+- **점수**: 원경 ✓3 △4 ✗1 → **✓3 △5**(Detailed Environment Art ✗ → △ — 빈 단색 잔디가 아니다, 아직 겹이 모자람). 중경 ✓3 △5 → **✓4 △4**(Painterly Color Grading ✓ — 올리브 · 금빛 들판). 원경 · 중경 모두 ✗ 는 없어졌고 ✓ 다섯 통과선에는 하나 · 둘 모자란다.
 
 - 로컬 팩: 손그림 풍 나무는 StyleHex(지금 쓰는 동그란 「막대사탕」 나무)뿐이다. Megaplants 참나무는 사실풍이고 나나이트 잎(무겁다)이다. PN 풀은 사실풍이다.
 - 그래서 우리 블렌더 앞마당 나무 생성기(`kit_tower2.build_yard_tree` — 굵고 휜 줄기 · 덩이 수관 · 잎 카드)를 늘려 종을 몇 더 만들고, 탑 600 m 안의 StyleHex 나무를 바꾸는 쪽을 먼저 본다.

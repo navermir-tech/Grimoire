@@ -99,8 +99,11 @@ def make_leaf(tex):
     F._connect(F._bin(m, unreal.MaterialExpressionMultiply, F._bin(m, unreal.MaterialExpressionAdd, F._mask(m, opos, "r", X + 100, 1600), F._mask(m, opos, "g", X + 100, 1700), X + 200, 1650), F._const(m, 0.0137, X + 200, 1750), X + 250, 1650), "", sn, "")
     F._connect(F._bin(m, unreal.MaterialExpressionMultiply, sn, F._const(m, 43758.5, X + 300, 1700), X + 350, 1650), "", hsh, "")
     var = F._lerp(m, F._vector(m, "TintA", (1.0, 0.97, 0.88), X + 500, 1500), F._vector(m, "TintB", (0.9, 1.0, 0.92), X + 500, 1600), hsh, X + 700, 1550)
-    tint = F._bin(m, unreal.MaterialExpressionMultiply, F._bin(m, unreal.MaterialExpressionMultiply, sun, var, X + 850, 900), F._vector(m, "LeafTint", (0.6, 0.8, 0.52), X + 700, 150), X + 900, 200)
-    base = F._bin(m, unreal.MaterialExpressionMultiply, F._bin(m, unreal.MaterialExpressionMultiply, F._mask(m, t, "rgb", X + 500, 0), tint, X + 1000, 50), ao, X + 1100, 150)
+    tint = F._bin(m, unreal.MaterialExpressionMultiply, F._bin(m, unreal.MaterialExpressionMultiply, sun, var, X + 850, 900), F._vector(m, "LeafTint", (0.58, 0.72, 0.46), X + 700, 150), X + 900, 200)
+    leaf_rgb = F._expr(m, unreal.MaterialExpressionDesaturation, X + 450, -120)          # 잎 그림 채도 낮춤(브로콜리 연두 → 올리브, 메인 지적)
+    F._connect(t, "RGB", leaf_rgb, "")
+    F._connect(F._scalar(m, "LeafDesaturate", 0.35, X + 300, -200), "", leaf_rgb, "Fraction")
+    base = F._bin(m, unreal.MaterialExpressionMultiply, F._bin(m, unreal.MaterialExpressionMultiply, leaf_rgb, tint, X + 1000, 50), ao, X + 1100, 150)
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
     sss = F._bin(m, unreal.MaterialExpressionMultiply, base, F._vector(m, "SubsurfaceTint", (0.45, 0.58, 0.22), X + 1100, 300), X + 1300, 250)
     mel.connect_material_property(sss, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
@@ -187,6 +190,20 @@ def finish_tree(mesh, name):
         unreal.EditorStaticMeshLibrary.set_lods(mesh, opts)
     except Exception as e:  # noqa: BLE001
         log(f"경고: {name} LOD 실패 {e}")
+    # 작은 · 중간 나무 · 덤불의 먼 LOD(LOD2 — 화면 15 % 아래)는 그림자를 던지지 않는다(언덕 그림자 깊이 여유, 메인 지적 — 멀리선 그림자 차이가 거의 없다)
+    if any(k in name for k in ("Small", "Mid", "Bush")):
+        lib = getattr(unreal, "StaticMeshEditorSubsystem", None)
+        tool = unreal.get_editor_subsystem(lib) if lib else None
+        fn = getattr(tool, "enable_section_cast_shadow", None) if tool else None
+        fn = fn or getattr(unreal.EditorStaticMeshLibrary, "enable_section_cast_shadow", None)
+        if fn:
+            try:
+                for sec in range(mesh.get_num_sections(2)):
+                    fn(mesh, False, 2, sec)
+            except Exception as e:  # noqa: BLE001
+                log(f"경고: {name} 먼 LOD 그림자 끄기 실패 {e}")
+        else:
+            log(f"경고: {name} 섹션 그림자 함수 없음")
     info = tree_info(name)
     body = mesh.get_editor_property("body_setup")
     if info and body:

@@ -235,7 +235,7 @@ def build(name, sp):
                 d_out = min(1.0, e.length)
                 top = max(0.0, min(1.0, e.z * 0.5 + 0.5))                         # 덩이 안 높이(0 밑 ~ 1 위)
                 h_all = (q.z - zlo) / max(zhi - zlo, 0.1)                           # 나무 전체 높이
-                ao = 0.25 + 0.75 * (d_out ** 1.6) * (0.55 + 0.45 * top)           # R: 속 · 밑 그늘
+                ao = 0.12 + 0.88 * (d_out ** 1.8) * (0.3 + 0.7 * top ** 1.3)       # R: 속 · 밑 그늘(덩이 아래쪽을 확실히 어둡게 — 메인 지적)
                 sun = max(0.0, min(1.0, top * 0.7 + h_all * 0.5 - 0.2)) * d_out    # B: 해 받는 위쪽(황금 연두)
                 cols.append((ao, hue, sun, 1.0))
             mesh.card(corners, uvs, nrms, cols, 1)
