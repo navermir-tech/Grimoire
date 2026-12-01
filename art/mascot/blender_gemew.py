@@ -66,6 +66,9 @@ SHELL_TRIS, SHELL_STEP = 50000, 0.003
 # 얼굴 둘레(머리 가운데 HEAD_C 에서 FACE_R 안)는 더 세게 누른다(FACE_CLAMP) — 얼굴 털 가시 · Tripo 형상 수염(가는 가닥)이 몸 표면으로 들어간다.
 # 수염은 아래 WHISKERS 곡선으로 따로 만든다(사용자 2026-12-01 「수염 같은건 그냥 블랜더에서 뽑을 수는 없는거야? 지금 수염이랑 털 떡진 느낌이랑 구분이 잘 안가서」).
 FACE_R, FACE_CLAMP = 0.090, 0.0008
+# 얇은 털 지느러미(두께 FIN_T 아래 — 안쪽으로 쏜 광선이 곧 반대 면에 닿음)는 거의 다 누른다(FIN_CLAMP). 매끄러운 노멀로 그늘은 고쳐도
+# 언리얼 그림자는 실제 면으로 재서, 해 반대쪽을 향한 지느러미 면이 제 그림자에 덮여 검은 줄이 됐다(부드러운 털 판 근접, 2026-12-01).
+FIN_T, FIN_CLAMP = 0.002, 0.0003
 # 털끝이 검게 그을린 듯 보인 까닭: 가는 털 가시 · 가닥이 빛 반대쪽을 향해 어둡게 그늘지고(색 텍스처는 깨끗 — 진단 2026-12-01),
 # 새로 구운 노멀이 그 위에 잔 얼룩을 더했다. → 몸의 노멀을 크게 매끄럽게 한 대리 메시에서 옮겨(SMOOTH_NORMALS) 털 덩어리가
 # 한 덩어리처럼 부드럽게 그늘지게 한다. 언리얼은 몸 재질에서 노멀 지도 세기를 낮춘다(NormalStrength).
@@ -261,6 +264,24 @@ if FUR_SMOOTH:
     # 얼굴 둘레는 더 세게(FACE_CLAMP) — 얼굴 털 가시 · 형상 수염이 몸 표면으로
     fw = smooth(np.linalg.norm(cw - (np.array(HEAD_C) - [0, 0, drop]), axis=1), FACE_R)
     clampv = FUR_CLAMP * (1 - fw) + FACE_CLAMP * fw
+    if FIN_T:  # 얇은 지느러미 — 안쪽으로 쏜 광선이 FIN_T 안에서 반대 면에 닿는 꼭짓점
+        from mathutils import Vector as _V
+        from mathutils.bvhtree import BVHTree as _B
+        _bvh = _B.FromPolygons([tuple(map(float, v)) for v in co], tri.tolist())
+        _nor = np.zeros_like(co)
+        _fn = np.cross(co[tri[:, 1]] - co[tri[:, 0]], co[tri[:, 2]] - co[tri[:, 0]])
+        for _k in range(3):
+            np.add.at(_nor, tri[:, _k], _fn)
+        _nor /= np.maximum(np.linalg.norm(_nor, axis=1), 1e-12)[:, None]
+        thin = np.zeros(n, bool)
+        for _i in np.where(body_v)[0]:
+            _p = co[_i]; _d = _nor[_i]
+            _h = _bvh.ray_cast(_V((_p[0] - _d[0] * 1e-5, _p[1] - _d[1] * 1e-5, _p[2] - _d[2] * 1e-5)), _V((-_d[0], -_d[1], -_d[2])), FIN_T)
+            if _h[0] is not None:
+                thin[_i] = True
+        thin_w = np.bincount(wid, weights=thin.astype(float), minlength=nw) > 0
+        clampv = np.where(thin_w, FIN_CLAMP, clampv)
+        log("얇은 털 지느러미", int(thin_w.sum()), "자리")
     f = np.where(L > 1e-9, clampv * np.tanh(L / clampv) / np.maximum(L, 1e-9), 1.0)
     co = co - (w * (hi * (1 - f)[:, None]))[wid]
     log("털 끝 둥글게", FUR_SMOOTH, "번 · 누름", FUR_CLAMP, "· 움직인 꼭짓점", int((w[:, 0] > 0.01).sum()), "· 가장 긴 가시(mm)", round(float(L[w[:, 0] > 0.5].max() * 1000), 1), "· 95 % 가시(mm)", round(float(np.percentile(L[w[:, 0] > 0.5], 95) * 1000), 1))
