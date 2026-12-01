@@ -32,7 +32,9 @@ def profile(arm):
         #   무릎 꼭지 앞(+1, 깃털 · 털 속) · 발목 = 「거꾸로 무릎」 꼭지 뒤(-1)
         kind = "bird"
         for s in ("L", "R"):
-            legs["B" + s] = dict(chain=[f"thigh.{s}", f"shin.{s}", f"tarsus.{s}", f"toe.{s}"], up=0, low=1, foot=2, toe=3, front=False, base=None)
+            legs["B" + s] = dict(chain=[f"thigh.{s}", f"shin.{s}", f"tarsus.{s}", f"toe.{s}"], up=0, low=1, foot=2, toe=3, front=False, base=None,
+                                 thigh_follow=0.35,  # 허벅지는 IK 돌림의 35 % 만 — 정강이 · 부척골이 걷는다(Legs.plant)
+                                 extra_toes=[n for n in (f"toe_back.{s}",) if n in names])  # 뒤 발가락도 땅에 누운 쉰 방향으로(부척골을 따라 돌면 땅을 판다)
         for L in legs.values():
             L["mid"], L["ank"] = +1, -1
         return dict(kind=kind, legs=legs, root="root", spine=["spine.001", "spine.002", "chest"], flex=["spine.001", "spine.002", "chest"],
@@ -110,6 +112,8 @@ class Legs:
             L["foot_dir0"] = (P[L["toe"]] - P[L["foot"]]).normalized()
             L["toe_dirs0"] = [(P[i + 1] - P[i]).normalized() for i in range(L["toe"], len(c))]
             L["hip0"] = P[L["up"]].copy()
+            L["thigh_dir0"] = (P[L["low"]] - P[L["up"]]).normalized()
+            L["extra_dirs0"] = [(self.rest_tail[n] - self.rest[n]).normalized() for n in L.get("extra_toes", [])]
         self.ground = min(L["toe0"].z for L in self.legs.values())
 
     # 뼈 행렬
@@ -224,14 +228,48 @@ class Legs:
         ca = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
         sa = math.sqrt(max(0.0, 1 - ca * ca))
         K = H + u * (l1 * ca) + w * (l1 * sa * L["mid"])
+        At = H + u * d
+        tf = L.get("thigh_follow")
+        if tf is not None:
+            # 두 발 새: 허벅지(몸 속)는 IK 돌림의 tf 만큼만 따르고, 정강이 · 부척골이 두 뼈 IK 로 발을 디딘다(발목 꼭지 뒤) —
+            # 허벅지가 다 돌면 배 · 엉덩이 가죽이 끌려 늘어났다(2026-12-02 페리톤 걷기). 부척골이 쉰 각도에서 tarsus_tilt 도 넘게 기울면
+            # (발 볼 둘레로 돌아 뒤꿈치가 땅을 팜 — 시험 새) tf 를 올려 허벅지가 더 따르게 한다. 닿지 않으면 위의 해(허벅지 다 돎).
+            R = (self.arm.matrix_world @ self.pb[self.prof["root"]].matrix).to_3x3().normalized()
+            R0 = (self.arm.matrix_world @ self.arm.data.bones[self.prof["root"]].matrix_local).to_3x3().normalized()
+            Qb = R @ R0.inverted()
+            rest_dir = Qb @ L["thigh_dir0"]
+            foot_rest = Qb @ L["foot_dir0"]
+            tilt_max = math.radians(L.get("tarsus_tilt", 25.0))
+            for k in range(8):
+                f = tf + (1.0 - tf) * k / 7
+                kd = (rest_dir * (1 - f) + (K - H).normalized() * f).normalized()
+                Kp = H + kd * l1
+                v = toe - Kp
+                dd = v.length
+                if not (abs(l2 - lf) + 1e-4 < dd < (l2 + lf) * 0.9999):
+                    continue
+                uu = v.normalized()
+                w2 = fwd - uu * fwd.dot(uu)
+                w2 = w2 - side * w2.dot(side)
+                w2 = w2.normalized() if w2.length > 1e-6 else up.cross(uu).normalized()
+                ca2 = max(-1.0, min(1.0, (l2 * l2 + dd * dd - lf * lf) / (2 * l2 * dd)))
+                sa2 = math.sqrt(max(0.0, 1 - ca2 * ca2))
+                Ap = Kp + uu * (l2 * ca2) + w2 * (l2 * sa2 * L["ank"])
+                if (toe - Ap).normalized().angle(foot_rest) <= tilt_max or k == 7:
+                    K, At = Kp, Ap
+                    break
         self.aim(c[L["up"]], K)
-        self.aim(c[L["low"]], H + u * d)
+        self.aim(c[L["low"]], At)
         self.aim(c[L["foot"]], toe)
         # 발가락: 쉰 자세 월드 방향(땅에 누움)을 toe_pitch 만큼
         for i, n in enumerate(c[L["toe"]:]):
             td = Quaternion(side, math.radians(toe_pitch)) @ L["toe_dirs0"][i]
             self.update()
             self.aim(n, self.world_head(n) + td)
+        for n, d0 in zip(L.get("extra_toes", []), L.get("extra_dirs0", [])):
+            td = Quaternion(side, math.radians(toe_pitch)) @ d0
+            self.update()
+            self.aim(n, self.world_head(n) + td, end=self.arm.matrix_world @ self.pb[n].tail)
 
     def lowest(self, leg):
         """발(발 뼈 · 발가락) 점들의 지금 높이 − 쉰 자세 높이 중 가장 작은 값(발바닥이 쉰 자세보다 얼마나 내려갔나)."""
