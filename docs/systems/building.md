@@ -44,6 +44,7 @@
 ## 꾸미기
 
 - 가구 · 장식 = `Category.Furniture` 조각(기능 없음) 또는 기능 조각(침대 = 수면, 조명 = `GrimElementalState` 사물).
+- **구현(2026-12-01 — Q337 「하우징용 꾸밈요소」)**: 꾸밈은 시설(`Station`) 조각 `AGrimBaseDecor`(`Source/Grimoire/Base/GrimBaseCrafted.h`) — 모양은 표의 `Extent` 상자 · `Color`(회색 상자 단계, 메시는 뒤), F 로 열 것이 없다(`CanInteract` false), 세이브는 구조(`Structure.<이름>`)만 — 스폰 액터로 다시 스폰. 행: `AntlerCandle` 뿔 촛대(재칼로프 뿔 2 · 나무) · `KelpieRug` 켈피 갈기 깔개(켈피 갈기 4 · 솜씨앗 2) · `ScaleChime` 비늘 풍경(세이렌 비늘 4 · 나무 2).
 - 쾌적도(제안): 거점 반경 내 장식 점수 합 → `GE_Comfort`(피로 회복 ↑, 일꾼 사기).
 
 ## 농사
@@ -80,9 +81,13 @@
 
 `RecipeId, StationTag, Inputs[], Output, Seconds, RequiredCircle, RequiredSpell(각인용)`
 
+### 제작 범주 (Q337 확정 2026-12-01)
+
+레시피 · 건축으로 만드는 것은 **음식 · 간식 · 물약 · 옷(장비) · 장신구 · 하우징 꾸밈 · 거점 기능 도구**뿐이다 — [생존 — 만들기](../spec/survival#만들기-—-제작-범주-확정-2026-12-01-—-q337). **완드는 만들지 않는다**: `Wand_Oak` 레시피를 뺐고(아이템 · 장비 행은 남는다 — 옛 세이브 · 상점 · 보상), 테스트 `Grimoire.Answers3.Data` 가 「완드 묶음(`Wand`)을 내는 레시피가 없다」를 본다.
+
 ### 완드 공방
 
-- 입력: 재료(나무 · 결정 · 생물 소재) + **각인**: 해당 속성 마법을 시설에 시전해야 완성(자극 요구 행). 결과 완드 정의는 재료 조합표에서.
+- 완드 **제작은 없다**(Q337 — 상점 · 퀘스트 보상으로 얻는다). 공방이 생기면 개조 · 수리 · 각인만 — 재료(결정 · 생물 소재) + 해당 속성 마법을 시설에 시전(자극 요구 행).
 
 ## 내구도 · 수리 · 인챈트 (R18 · R19)
 
@@ -113,7 +118,8 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 - 아이템 행(행 이름 = 아이템 ID, `FGrimItemRow`): `DisplayName · Description · Kind(Material · Food · Skillbook · Tool · Equipment · Seed · Potion) · MaxStack · Weight(자리만) · Groups(묶음, `|`)` · 음식 `HungerRestore · bRaw · DiseaseChance(음수 = 생존 기본) · BuffSeconds · BuffColdResist · BuffHeatResist · BuffDiseaseResist` · 물약(Q231 — 음식에도 쓸 수 있다) `HealthRestore`(HP +, 최대 HP 를 넘지 않음) · `bCuresDisease`(배탈 · 감기 · 열병을 모두 낫게 함) · 요리 `CookResult · CookSeconds` · 스킬북 `TeachesSpell(DA_Spell_<ID>)` · 바닥 모양 `Shape · Size · Color`(엔진 기본 도형 — 아트 전).
 - 묶음(Groups): 레시피 재료 `#Meat` 와 퀘스트 이벤트 `Item.Obtained.<묶음>` 에 쓴다. 고기 계열은 `Meat`(튜토리얼 `Item.Obtained.Meat`).
 - 레시피 행(`FGrimRecipeRow`): `DisplayName · Station(시설 ID — 냄비 `CookingPot` · 연금 솥 `Cauldron` · 작업대 `Workbench`) · Inputs("#Meat:1|Herb:1|Salt:1|Grain:1") · Output · OutputCount · CookSeconds`. 재료는 ID 재료를 먼저, 묶음 재료를 나중에 채운다. 내용물이 **정확히** 맞아야(남는 것 없음) 끓는다. 한 시설에 레시피가 여럿이면 F 는 **가방의 것으로 다 채워지는 레시피를 먼저** 고르고, 없으면 표 순서로 일부라도 넣는다(2026-11-30 — 그 전엔 늘 표 순서).
-- 검사(`Grimoire.Items.Table`): 물약(`Potion`)인데 효과(`HealthRestore` · `BuffSeconds` · `bCuresDisease`)가 하나도 없으면 · `HealthRestore` 가 음수면 문제.
+- 검사(`Grimoire.Items.Table`): 물약(`Potion`)인데 효과(`HealthRestore` · `BuffSeconds` · `bCuresDisease`)가 하나도 없으면 · `HealthRestore` 가 음수면 · `SellSol` 이 음수거나 책 · 장비에 값이 있으면 문제.
+- **팔기 값 `SellSol`**(Q335 ③ — 2026-12-01): 마법탑에 팔 때 받는 솔(살 값의 1/4 안팎, 0 = 안 산다). 생물 재료 · 채집물만 값이 있고 책 · 장비 · 화폐 · 만든 음식 · 물약은 0. 팔기 창 · NPC 는 서고지기(Q317 — 생존 갈래)가 이 값을 읽는다. 값 표는 [채집물 · 획득물 — 팔기 값](../spec/items-sources#팔기-값-q335-③-—-items-csv-의-sellsol).
 
 | 아이템 ID | 이름 | 종류 | 메모 |
 |---|---|---|---|
@@ -153,6 +159,8 @@ M3 기초(갈래 I)가 들어갔다 — 플레이어 가방(칸 수 고정) · �
 ### 조리 시설 `AGrimCookingPot`
 
 아궁이(불붙는 사물 — 튜토리얼은 `AGrimCampfire` 「Tut_Stove」) 위의 냄비. 튜토리얼 맵 `L_Tower` 에 `Tut_CookingPot`(`build_tower_map.py`). 다가가 F = 가방에서 레시피 재료를 넣기(넣을 게 없고 끓기 전이면 도로 꺼내기). 끓기 · 완성은 [생존 — 먹기 · 요리](./survival#먹기-·-요리). 콜리전이 없다(불 마법이 아래 아궁이에 닿게). 세이브: World `CookingPot.<이름>` v1(내용물 · 진행).
+
+**지은 냄비 · 솥**(2026-12-01 — Q337 「거점 기능 도구 — 아궁이 등」): 건축 조각 `CookingPot`(돌 4 · 나무 2) · `Cauldron`(돌 6 · 나무 2 · 마나초) → `AGrimBaseCookingPot` · `AGrimBaseCauldron`(`Base/GrimBaseCrafted.h` — 튜토리얼 냄비 · 솥에 구조 컴포넌트를 붙였다, 내구도 · 철거 · 수리). 모닥불 곁(`PotHeatRadius` 1.5 m 안)에 놓으면 그 불로 끓는다. 세이브는 냄비 · 솥 그대로(`CookingPot.<이름>` · `Cauldron.<이름>`) + 구조, 스폰 액터라 다시 스폰된다.
 
 하위 클래스가 바꾸는 자리(가상 함수): `CanBrew`(레시피 · 불 말고 더 필요한 조건) · `OnBrewCompleted` · `GetStationName`(안내 「[F] <이름>에 재료 넣기」) · `GetBrewBlocker`(못 끓는 까닭 한 줄) · `GetIngredientsAddedEvent` · `GetCompletedEvent` · `RefreshVisuals`. 색(`PotColor` · `BrothColor` · `BoilingColor`)은 속성.
 

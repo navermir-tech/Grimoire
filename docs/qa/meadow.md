@@ -65,6 +65,10 @@ powershell -File Scripts\Perf\measure.ps1 -Label meadow-after
 | QA-MDW-074 | R16 · R13 | 맵에 놓인 마탑 근처 사과나무(N1 — `D33_AppleTree`) 2인: 호스트가 10 m 밖에서 바람(0.6) → 사과가 땅에(공격 채집) · 친 호스트 우선 10초 동안 곁의 클라이언트도 못 줍고 그 뒤 저절로 · 게임 3일 뒤 열매 · 안 주운 사과는 게임 하루 뒤 양쪽에서 사라짐 | ② `Scripts/Dressing/net_check_apple.ps1`(`L_OpenBeta`) | `NETCHECK_RESULT fail=0` | ✅ 12-01 | `Saved/NetCheckApple/*.log` |
 | QA-MDW-075 | — | 사과나무를 바꾼 맵에서 튜토리얼이 그대로(탑 동쪽 앞마당 동선) | ② `Scripts/Tutorial/check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta`(130 초) | 18/18 · PASS | ✅ 12-01 | `Saved/NetCheck/tutorial.log` |
 | QA-MDW-076 | R16 · R13 | 농가 터 다섯을 더한 여덟 그루가 모두 반응한다 — 종류마다 바람에 그 종류 나무가 모두 사과를 떨구고(호스트 우선 10초 · 3일 뒤 열매 · 하루 뒤 사라짐), 튜토리얼 그대로 | ② `net_check_apple.ps1 -PropId` `D33_AppleTree` · `D33_AppleTree2` · `D33_AppleTree3` · `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta` | 세 판 모두 `fail=0`, 보상 낸 나무 3 · 3 · 2, 튜토리얼 18/18 | ✅ 12-01 | `Saved/NetCheckApple/*.log` |
+| QA-MDW-077 | R13 · R16 | 첫 얻는 곳 2인(Q335 · Q336) — 호스트가 기본 공격으로 깬 금 간 항아리의 솔은 곁의 클라이언트가 10초 뒤에야 저절로 줍고, 흔든 들벌 둥지의 꿀이 양쪽에 보이고, 클라이언트 F 로 허브 · 깨움콩 씨앗 · 소금이 바로 가방에, 게임 3일 뒤 항아리가 다시 | ② `Scripts/Dressing/net_check_gather.ps1`(`L_M1_Sandbox`) | `NETCHECK_RESULT fail=0`(17 항목, 우선권 간격 ≥ 9.5 초) | ✅ 12-01 | `Saved/NetCheckGather/*.log` |
+| QA-MDW-078 | R16 · R03 | 표 · 규칙(Q335 ~ Q337): 채집점 여섯 행 · 항아리는 바람에 안 깨지고 기본 공격에 깨져 솔 한 무더기 · 빈 항아리 · 둥지 꿀, 팔기 값(책 · 장비 · 화폐 0, 상점 값의 1/4 이하), 완드를 내는 레시피 없음 · 쓰임 없던 재료가 모두 쓰임, 참나무 완드 = 시험 보상 · 상점, 퀘스트 솔 · 아이템 보상 문법, 지은 냄비 · 솥 · 꾸밈(구조 · 표 상자) | ① `Grimoire.Dressing.FirstSources` · `Grimoire.Answers3.Data` · `.Stations` · `Grimoire.Items.Table` · `Grimoire.Quest.TableProblems` | 모두 통과 | ✅ 12-01 | 자동화 로그 |
+| QA-MDW-079 | R13 | 튜토리얼이 그대로 끝나고 끝 보상 솔 30 이 가방에(Q335 ②) | ② `Scripts/Tutorial/check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta` | **PASS**(튜토리얼 · 시험 둘 · 사냥꾼 첫 등장 · 정화 의식 모두 OK) · 서버 로그 「퀘스트 Tutorial 보상 Solidus ×30」 | ✅ 12-01 | `Saved/NetCheck/tutorial.log` — 퀘스트 보상 로그 넷(튜토리얼 30 · 2서클 50 + 참나무 완드 · 3서클 80 · 사냥꾼 40) |
+| QA-MDW-080 | R16 | 사람 눈 — 맵에 놓인 항아리 · 둥지 · 채집 풀 · 소금 바위(마법탑 갈래가 `gather_place.py` 로 세운 뒤): 자리가 자연스럽고 길에서 보이는가, 둥지 임시 몸(구)이 너무 튀지 않는가 | ⏸ 사람 — 배치 뒤 | — | ⏸ | — |
 | QA-MDW-050 | R16 | 실제 마법으로 쏘아 보기(손맛) · F 안내 글 | ⏸ 사람 — 게임에서 벤투스 · 플라미스 · 아쿠엘 · 기본 공격을 소품에 | 소프트 락온이 잡히고 반응이 위 그림대로, F 안내 「줍기 — 곁가지」 · 「줍기 — 낡은 책장」 | ⏸ | — |
 
 ## 결과
@@ -178,6 +182,15 @@ Q151 · Q153 · Q154 확정 반영([초원 꾸밈 구현 — 채집 · 줍기 ·
 - 자동화 전체 `Grimoire` **244/244**(main 의 새 시험 포함, `Dressing.AppleTree` · `.Tables` 그대로 통과).
 - 2인(`net_check_apple.ps1`, QA-MDW-074) **12/12**: 호스트 바람 → 「보상 Apple … 먼저」 · 클라이언트 덤프에 빈 나무(alt=1) · 땅의 사과 셋 → 곁의 클라이언트가 떨어진 뒤 **10.2초**에 처음 저절로 줍기 · 가방에 사과/나뭇가지 → `Respawn 3.01` 에 「다시 났다」 · 클라이언트 마지막 덤프에 빈 나무 없음 → `ExpireNow 1.01` 에 남은 사과 넷 「사라졌다」 · 클라이언트 마지막 덤프에 사과 · 나무 픽업 0. 첫 실행의 1 실패는 판정 쪽(덤프는 처음 상태로 돌아간 소품을 적지 않는다 — 「마지막 덤프에 그 나무 줄이 없음」으로 고침).
 - 튜토리얼 `L_OpenBeta`(130 초, QA-MDW-075) **18/18 PASS**.
+
+### 첫 얻는 곳 · 솔 · 제작 범주 (2026-12-01 — Q335 ~ Q337, main `c500f77b` 위)
+
+[채집물 · 획득물](../spec/items-sources) · [구현 — 첫 얻는 곳](../systems/meadow-dressing#첫-얻는-곳-q335-·-q336-—-항아리-·-둥지-·-채집-풀).
+
+- 자동화: 전체 `Grimoire` **250/250**(새 `Grimoire.Dressing.FirstSources` · `Grimoire.Answers3.Data` · `.Stations`, 고친 `Items.Table`(SellSol) · `Quest.TableProblems`(보상 칸)).
+- 2인(`net_check_gather.ps1`, QA-MDW-077) **17/17** — 솔 우선권 10.2 초. 첫 판은 항아리를 클라이언트 **뒤**에 세워 솔이 항아리 너머(클라이언트에서 2.2 m — 줍기 반경 2 m 밖)에 떨어져 실패 → 소품은 플레이어를 보고 서므로 앞에 세우게 스크립트를 고침(게임 규칙 문제 아님). 소금 바위 2 m 점도 손이 안 닿아 1.6 m 로.
+- 튜토리얼 `L_OpenBeta`(QA-MDW-079) **PASS**(튜토리얼 · 시험 둘 · 사냥꾼 첫 등장 · 정화 의식 모두 OK).
+- 배치 좌표: `gather_place.py` 자리만(`GRIM_GATHER_DRY=1`) — 항아리 12 · 둥지 3 · 허브 18 · 마나초 8 · 수초 12 · 밀 6 · 덤불 6 · 소금 바위 6 모두 채움(소금 바위 땅 0.4 ~ 2.4 m). 맵에 놓기는 마법탑 갈래(좌표를 넘김) — 놓인 뒤 QA-MDW-080.
 
 ### 농가 터 사과나무 다섯 (2026-12-01, main `64642675` 위)
 

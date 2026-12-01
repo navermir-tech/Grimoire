@@ -20,6 +20,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "NiagaraComponent.h"
@@ -31,6 +32,10 @@
 
 namespace GrimReactivePropLocal
 {
+	/** 점검(2인 net_check_gather.ps1)용: 0~1 이면 「하나 고르기」 굴림을 이 값으로 고정한다(금 간 항아리 셋 중 하나). -1 = 꺼짐 */
+	TAutoConsoleVariable<float> CVarForceRewardRoll(TEXT("Grim.Dressing.ForceRewardRoll"), -1.f,
+		TEXT("개발 · 점검: 0~1 이면 꾸밈 소품의 보상 고르기 굴림을 이 값으로(0 = 표의 첫 보상). -1 = 꺼짐"), ECVF_Cheat);
+
 	/** 그 폰의 PlayerId — 클라이언트는 자기 것(로그인 옵션과 같은 값), 서버는 ResolveServerSide */
 	FString KeyForPawn(const APawn* Pawn)
 	{
@@ -490,7 +495,9 @@ void AGrimReactiveProp::SpawnReward()
 	if (!Row->Rewards.IsEmpty())
 	{
 		const TArray<FGrimRewardEntry> Entries = FGrimDressingData::ParseRewards(Row->Rewards);
-		const FGrimRewardEntry Picked = FGrimDressingData::PickReward(Entries, Row->NothingWeight, RewardStream.FRand());
+		const float Forced = GrimReactivePropLocal::CVarForceRewardRoll.GetValueOnGameThread();
+		const float Roll = Forced >= 0.f ? FMath::Min(Forced, 0.999f) : RewardStream.FRand();
+		const FGrimRewardEntry Picked = FGrimDressingData::PickReward(Entries, Row->NothingWeight, Roll);
 		if (Picked.Item.IsNone())
 		{
 			UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s(%s): 빈손"), *GetName(), *PropId.ToString());
