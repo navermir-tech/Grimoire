@@ -486,6 +486,8 @@ M3 기존 종. 무섭지 않게 — 보통 늑대보다 큰 검은 늑대, 불�
 
 ### 새 후보 7 — 고른다(Q221) {#ideas}
 
+> **고른 다섯(2026-12-01)**: 산산이 · 방울코 · 정동걸음이 · 거울못 · 불씨도둑(사용자 Q221 · 산산이는 [Q310](../spec/decisions#미결-질문) 구현 판단 뒤 넣음 → 오픈 베타 **31종**). 거울못은 앉는 자리 4 ~ 6 개 · 불러 타기([Q311](../spec/decisions#미결-질문)). 번개뿌리 · 무지개그늘은 이번에 빠진다. 4면 시트 · 3D 는 [마법 생물 3D — 새 종 다섯](./creature-3d#new5).
+
 <div class="creature-card" style="margin:12px 0"><a class="shot" :href="withBase('/art/creatures/ideas-board.jpg')" target="_blank"><img src="/art/creatures/ideas-board.jpg" alt="새 후보 모아 보기" loading="lazy"></a></div>
 
 | # | 이름 | 고리 한 줄 | 대비 | 닿는 시스템 | 제안 지역 · 크기 |
