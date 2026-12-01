@@ -1,0 +1,384 @@
+{
+ "name": "bird",
+ "source": "C:\\Users\\hej29\\AppData\\Local\\Temp\\claude\\b27672b96a672b49\\134980de-709a-4d57-903b-35e7d6df52e3\\scratchpad\\bird\\set_bird.glb",
+ "profile": "bird",
+ "height_m": 0.7184536475979257,
+ "ground_z": -0.00037527273525483906,
+ "weights": {
+  "vertices": 36901,
+  "empty": 0,
+  "unnormalized": 0,
+  "max_influences": 4,
+  "over4": 0,
+  "over8": 0,
+  "leg_bleed": 0
+ },
+ "pivots": [
+  {
+   "joint": "무릎.L",
+   "radius_mm": 86.43989413945663,
+   "pivot_off_mm": 39.85978757048802,
+   "pivot_off": 0.4611272140868286,
+   "seam_off_mm": 4.487454226884593,
+   "seam_off": 0.035343192517757416,
+   "bad": false
+  },
+  {
+   "joint": "뒷발목.L",
+   "radius_mm": 26.21498274312693,
+   "pivot_off_mm": 5.201381010583698,
+   "pivot_off": 0.1984125284975593,
+   "seam_off_mm": 0.5014844926505388,
+   "seam_off": 0.003019175259396434,
+   "bad": false
+  },
+  {
+   "joint": "무릎.R",
+   "radius_mm": 88.46584476889521,
+   "pivot_off_mm": 40.62782437077557,
+   "pivot_off": 0.459248701879354,
+   "seam_off_mm": 8.623073490146341,
+   "seam_off": 0.06792038679122925,
+   "bad": false
+  },
+  {
+   "joint": "뒷발목.R",
+   "radius_mm": 26.45006593658868,
+   "pivot_off_mm": 6.533809151254511,
+   "pivot_off": 0.24702430485121088,
+   "seam_off_mm": 1.0694540424697465,
+   "seam_off": 0.0064386348240077496,
+   "bad": false
+  }
+ ],
+ "rom": {
+  "무릎.L": {
+   "p99": 1.176504895554991,
+   "max_mm": 12.896801813476099,
+   "tear": 0,
+   "bad": false
+  },
+  "뒷발목.L": {
+   "p99": 1.0264808400735663,
+   "max_mm": 0.6809650562326839,
+   "tear": 0,
+   "bad": false
+  },
+  "무릎.R": {
+   "p99": 1.2072538875242944,
+   "max_mm": 13.050123795331565,
+   "tear": 0,
+   "bad": false
+  },
+  "뒷발목.R": {
+   "p99": 1.0301045409581073,
+   "max_mm": 0.6532083487169777,
+   "tear": 0,
+   "bad": false
+  }
+ },
+ "rest_bend": {
+  "무릎.L": 73.4,
+  "뒷발목.L": -59.9,
+  "무릎.R": 70.1,
+  "뒷발목.R": -56.5
+ },
+ "limits": {
+  "bone": 0.01,
+  "tear_ratio": 3.0,
+  "tear_h": 0.02,
+  "leg_p999": 2.0,
+  "pivot": 1.0,
+  "seam": 0.35,
+  "contact_h": 0.02,
+  "slide_cm": 2.0,
+  "slide_h": 0.03,
+  "sink_h": 0.01
+ },
+ "actions": [
+  {
+   "action": "flap",
+   "frames": 25,
+   "seconds": 1.0,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 1.1298007249749276e-06,
+   "seg_where": "f0 neck.001 → neck.002",
+   "scale_max": 5.364418029785156e-07,
+   "scale_where": "f1 wing_sec.L",
+   "tear": 6,
+   "tear_where": "f0 tail.001 · tail.001 (3.9 배 · 20 mm)",
+   "p999": 1.8880794056862942,
+   "leg_p999": 2.0493206098100094,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     113.4,
+     113.4
+    ],
+    "뒷발목.L": [
+     -149.9,
+     -149.9
+    ],
+    "무릎.R": [
+     110.1,
+     110.1
+    ],
+    "뒷발목.R": [
+     -146.5,
+     -146.5
+    ]
+   },
+   "sink_mm": 0.0,
+   "sink_frame": null,
+   "float_mm": null,
+   "slide_cm": 0.0,
+   "slide_where": "",
+   "ground_speed": 0.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 2.155360942793777,
+   "bad_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "fail": [
+    "다리 늘어남",
+    "찢어짐"
+   ]
+  },
+  {
+   "action": "glide",
+   "frames": 49,
+   "seconds": 2.0,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 2.651225579741734e-06,
+   "seg_where": "f33 neck.003 → head",
+   "scale_max": 5.960464477539062e-07,
+   "scale_where": "f0 wing_prim.L",
+   "tear": 3,
+   "tear_where": "f0 tail.001 · tail.001 (3.7 배 · 19 mm)",
+   "p999": 1.8730207528574605,
+   "leg_p999": 2.0467687623973525,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     113.4,
+     113.4
+    ],
+    "뒷발목.L": [
+     -149.9,
+     -149.9
+    ],
+    "무릎.R": [
+     110.1,
+     110.1
+    ],
+    "뒷발목.R": [
+     -146.5,
+     -146.5
+    ]
+   },
+   "sink_mm": 0.0,
+   "sink_frame": null,
+   "float_mm": null,
+   "slide_cm": 0.0,
+   "slide_where": "",
+   "ground_speed": 0.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 2.155360942793777,
+   "bad_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ],
+   "fail": [
+    "다리 늘어남",
+    "찢어짐"
+   ]
+  },
+  {
+   "action": "idle",
+   "frames": 49,
+   "seconds": 2.0,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 1.52624698235293e-06,
+   "seg_where": "f2 neck.002 → neck.003",
+   "scale_max": 1.1920928955078125e-06,
+   "scale_where": "f29 wing_hand.L",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 2.1037517639206373,
+   "leg_p999": 1.4376603220487119,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     72.3,
+     74.8
+    ],
+    "뒷발목.L": [
+     -59.9,
+     -59.0
+    ],
+    "무릎.R": [
+     68.9,
+     71.6
+    ],
+    "뒷발목.R": [
+     -56.6,
+     -55.5
+    ]
+   },
+   "sink_mm": 0.0,
+   "sink_frame": null,
+   "float_mm": null,
+   "slide_cm": 0.0011090873741478895,
+   "slide_where": "BR f0–48",
+   "ground_speed": 0.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 2.155360942793777,
+   "bad_frames": [],
+   "fail": []
+  },
+  {
+   "action": "walk",
+   "frames": 20,
+   "seconds": 0.7916666666666666,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 1.3946916262996822e-06,
+   "seg_where": "f10 neck.001 → neck.002",
+   "scale_max": 4.76837158203125e-07,
+   "scale_where": "f0 wing_prim.R",
+   "tear": 26,
+   "tear_where": "f6 tail.001 · tail.001 (5.0 배 · 28 mm)",
+   "p999": 2.3966572458850526,
+   "leg_p999": 2.5142409266906687,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     68.7,
+     118.0
+    ],
+    "뒷발목.L": [
+     -83.6,
+     -20.4
+    ],
+    "무릎.R": [
+     64.8,
+     114.9
+    ],
+    "뒷발목.R": [
+     -80.7,
+     -15.7
+    ]
+   },
+   "sink_mm": 0.0,
+   "sink_frame": null,
+   "float_mm": 0.10130710423691204,
+   "slide_cm": 0.3090071293011816,
+   "slide_where": "BL f0–12",
+   "ground_speed": 43.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 2.155360942793777,
+   "bad_frames": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "fail": [
+    "다리 늘어남",
+    "찢어짐"
+   ]
+  }
+ ]
+}
