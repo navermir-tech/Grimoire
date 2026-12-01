@@ -206,6 +206,7 @@ PLANS = {}
 
 # 빠른 걸음 손질(3 판): --hind-fwd run=0.15,hopfast=0.15 = 그 걸음의 뒷다리 디딤을 디딤 거리의 그만큼 앞으로
 HIND_FWD = {k: float(v) for k, v in (kv.split("=") for kv in opt("--hind-fwd", "").split(",") if kv)}
+FRONT_FWD = {k: float(v) for k, v in (kv.split("=") for kv in opt("--front-fwd", "").split(",") if kv)}  # 앞다리 디딤 옮김(- = 뒤로)
 # 죽기 접힘 배율(3 판): 주저앉는 깊이 · 누운 뒤 다리 접힘 각에 곱한다(1 = 예전)
 DEATH_FOLD = float(opt("--death-fold", "1.0"))
 # 빠른 걸음 등 굽힘(모음 ↔ 폄) 배율(3 판): 1 = 예전 10° · 8°
@@ -213,7 +214,8 @@ GATHER = float(opt("--gather", "1.0"))
 
 
 def gait_frames(name):
-    g = rig_legs.plan_gait(LG, name, speed(name, rig_legs.GAITS[name]["v"] * H), FPS, HIP, hind_fwd=HIND_FWD.get(name, 0.0))
+    g = rig_legs.plan_gait(LG, name, speed(name, rig_legs.GAITS[name]["v"] * H), FPS, HIP, hind_fwd=HIND_FWD.get(name, 0.0),
+                           front_fwd=FRONT_FWD.get(name, 0.0))
     PLANS[name] = g
     print(f"[actions] {name}: 바라는 디딤 {g['want'] * 100:.1f} cm · 닿는 폭 {g['width'] * 100:.1f} cm · 가운데 옮김 "
           f"{ {k: round(v * 100, 1) for k, v in g['center'].items()} } cm")
