@@ -35,7 +35,12 @@ $Bodies = @(
 	# 다리 없는 몸 셋(blender_rig_body.py) — 유리 겉껍질(SM_LouCarcolhShell · SM_StormJellyBell)은 shell · bell 뼈 소켓에 붙인다(종 BP 몫)
 	@{ Name = "Siren"; Glb = "art\creatures\siren\rig\SK_Siren_set.glb"; Dest = "Siren/Rig"; Species = "Siren"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "LouCarcolh"; Glb = "art\creatures\lou-carcolh\rig\SK_LouCarcolh_set.glb"; Dest = "LouCarcolh/Rig"; Species = "LouCarcolh"; Puff = "0"; SpeciesMI = "1" },
-	@{ Name = "StormJelly"; Glb = "art\creatures\storm-jelly\rig\SK_StormJelly_set.glb"; Dest = "StormJelly/Rig"; Species = "StormJelly"; Puff = "0"; SpeciesMI = "1" }
+	@{ Name = "StormJelly"; Glb = "art\creatures\storm-jelly\rig\SK_StormJelly_set.glb"; Dest = "StormJelly/Rig"; Species = "StormJelly"; Puff = "0"; SpeciesMI = "1" },
+	# 생물 3D 새 메시(0eb4b426 — 늪새 발가락 · 번개매 정강이 사이 떼기, 아팡크 · 오초 선 자세 3 판) 위에 다시 맞춤
+	@{ Name = "KikimoraHeron"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "ThunderHawk"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" }
 )
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |

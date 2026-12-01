@@ -54,6 +54,14 @@ STATIONS = [
     ("LouCarcolhAttack", [(f"{C}/LouCarcolh/Rig/SK_LouCarcolh_set", "setattack")]),
     ("StormJellySwim", [(f"{C}/StormJelly/Rig/SK_StormJelly_set", "setswim")]),
     ("StormJellyAttack", [(f"{C}/StormJelly/Rig/SK_StormJelly_set", "setattack")]),
+    # 생물 3D 새 메시 위 다시 맞춤(늪새 · 번개매 — 새, 아팡크 · 오초 — 선 자세 3 판)
+    ("KikimoraHeronWalk", [(f"{C}/KikimoraHeron/Rig/SK_KikimoraHeron_set", "setwalk")]),
+    ("ThunderHawkWalk", [(f"{C}/ThunderHawk/Rig/SK_ThunderHawk_set", "setwalk")]),
+    ("ThunderHawkFlap", [(f"{C}/ThunderHawk/Rig/SK_ThunderHawk_set", "setflap")]),
+    ("AfancWalk", [(f"{C}/Afanc/Rig/SK_Afanc_set", "setwalk")]),
+    ("AfancRun", [(f"{C}/Afanc/Rig/SK_Afanc_set", "setrun")]),
+    ("OtsoWalk", [(f"{C}/Otso/Rig/SK_Otso_set", "setwalk")]),
+    ("OtsoRun", [(f"{C}/Otso/Rig/SK_Otso_set", "setrun")]),
 ]
 SPACING_Y = 1500.0
 FOV = 30.0
