@@ -160,11 +160,11 @@ struct GRIMOIRE_API FGrimCreatureBurrowTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
 	float ReburyCalmSeconds = 30.f;
 
-	/** 전투 끝 조건 ①: 이만큼 맞지도 때리지도 않았다(Q301 · Q305) */
+	/** 전투 끝 조건 ①: 이만큼 맞지도 때리지도 않았다(Q301 · Q312) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "s"))
 	float CombatQuietSeconds = 10.f;
 
-	/** 전투 끝 조건 ②: 이 반경 안에 나를 노린 상대(화나게 한 이) · 플레이어 · 적대 생물이 없다(Q301 · Q305) */
+	/** 전투 끝 조건 ②: 이 반경 안에 나를 노린 상대(화나게 한 이) · 플레이어 · 적대 생물이 없다(Q301 · Q312) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0", Units = "cm"))
 	float CombatClearRadius = 1200.f;
 

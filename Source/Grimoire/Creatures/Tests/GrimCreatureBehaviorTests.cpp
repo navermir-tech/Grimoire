@@ -215,7 +215,7 @@ bool FGrimCreatureBehaviorMathTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("비명 4 m 밖"), IsAffectedBySound(410.f, 400.f, false));
 	TestFalse(TEXT("귀 막음이면 안 걸림"), IsAffectedBySound(100.f, 400.f, true));
 
-	// 전투 끝(Q301 · Q305 제안): 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없다
+	// 전투 끝(Q301 · Q312 제안): 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없다
 	TestTrue(TEXT("싸운 적 없고 아무도 없음 → 끝"), IsCombatOver(-1.f, 10.f, -1.f, 1200.f));
 	TestFalse(TEXT("맞은 지 5초 → 아직 전투"), IsCombatOver(5.f, 10.f, -1.f, 1200.f));
 	TestTrue(TEXT("10초 지나고 위협 멀리(15 m) → 끝"), IsCombatOver(10.f, 10.f, 1500.f, 1200.f));
@@ -279,7 +279,7 @@ bool FGrimCreatureBehaviorAssetsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("비명 반경 4 m(Q210)"), Mandrake->Burrow.ScreamRadius, 400.f);
 	TestEqual(TEXT("기절 2초(Q210)"), Mandrake->Burrow.StunSeconds, 2.f);
 	TestTrue(TEXT("다시 묻힘 30초"), FMath::IsNearlyEqual(Mandrake->Burrow.ReburyCalmSeconds, 30.f));
-	TestTrue(TEXT("전투 끝 = 10초 조용 · 12 m 비움(Q305)"), FMath::IsNearlyEqual(Mandrake->Burrow.CombatQuietSeconds, 10.f) && FMath::IsNearlyEqual(Mandrake->Burrow.CombatClearRadius, 1200.f));
+	TestTrue(TEXT("전투 끝 = 10초 조용 · 12 m 비움(Q312)"), FMath::IsNearlyEqual(Mandrake->Burrow.CombatQuietSeconds, 10.f) && FMath::IsNearlyEqual(Mandrake->Burrow.CombatClearRadius, 1200.f));
 	TestTrue(TEXT("비명은 생물도 기절(Q300)"), Mandrake->Burrow.bStunCreatures);
 	TestEqual(TEXT("겁 많음 — 비명 뒤 도망"), Mandrake->Temperament, EGrimCreatureTemperament::Timid);
 	TestTrue(TEXT("길들이면 손재주(농사)"), Mandrake->WorkTags.HasTagExact(GrimCreatureTags::Creature_Work_Handiwork_Farming));
@@ -391,7 +391,7 @@ bool FGrimCreatureBehaviorMandrakeTest::RunTest(const FString& Parameters)
 	Mandrake->ApplyDebugDamage(1.f, GrimTags::Element_Fire, nullptr);
 	TestEqual(TEXT("또 맞으면 또 비명"), Mandrake->GetAIState(), EGrimCreatureAIState::Emerging);
 
-	// 전투 끝(10초 조용 · 둘레에 위협 없음 — 재칼로프는 겁 많아 위협이 아니다) → 30초 뒤 다시 묻힘(Q301 · Q305)
+	// 전투 끝(10초 조용 · 둘레에 위협 없음 — 재칼로프는 겁 많아 위협이 아니다) → 30초 뒤 다시 묻힘(Q301 · Q312)
 	const double HitAt = TestWorld.World->GetTimeSeconds();
 	TestWorld.Advance(38.f, 0.1f);
 	TestFalse(FString::Printf(TEXT("38초 — 아직(10 + 30초 전) 상태 %d"), static_cast<int32>(Mandrake->GetAIState())), Mandrake->IsBuried());

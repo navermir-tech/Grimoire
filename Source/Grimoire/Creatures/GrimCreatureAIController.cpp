@@ -543,7 +543,7 @@ void AGrimCreatureAIController::Think()
 	}
 	EGrimCreatureAIState State = GrimCreatureMath::Decide(LastSenses, Info);
 
-	// 다시 묻힘(Q301 · Q305): 전투가 끝났다고 본 뒤(맞거나 때린 지 CombatQuietSeconds + 둘레 CombatClearRadius 에 위협 없음) ReburyCalmSeconds 가 지나면.
+	// 다시 묻힘(Q301 · Q312): 전투가 끝났다고 본 뒤(맞거나 때린 지 CombatQuietSeconds + 둘레 CombatClearRadius 에 위협 없음) ReburyCalmSeconds 가 지나면.
 	const FGrimCreatureBurrowTuning& Burrow = Creature->GetSpecies()->Burrow;
 	if (Burrow.bEnabled && !Creature->IsBuried())
 	{

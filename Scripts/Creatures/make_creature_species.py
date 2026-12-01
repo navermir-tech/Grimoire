@@ -313,7 +313,7 @@ MANDRAKE = dict(
         part("잎(큰)", Shape.CONE, (-3, 0, 30), (0.09, 0.09, 0.24), 1, rot=(-20, 0, 0), sex=Sex.MALE_ONLY),
     ],
     tameable=True, taming_circle=2, preferred_pact_element="Element.Earth", mountable=False,
-    # Q300: 비명은 생물 · 마법사 모두 기절. Q301 · Q305: 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없으면 전투 끝 → 30초 뒤 다시 묻힘
+    # Q300: 비명은 생물 · 마법사 모두 기절. Q301 · Q312: 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없으면 전투 끝 → 30초 뒤 다시 묻힘
     burrow=dict(enabled=True, sink_ratio=0.78, emerge_seconds=0.6, scream_radius=400.0, stun_seconds=2.0, rebury_calm_seconds=30.0,
                 combat_quiet_seconds=10.0, combat_clear_radius=1200.0, stun_creatures=True),
     work_tags=["Creature.Work.Handiwork.Farming"],

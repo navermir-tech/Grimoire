@@ -100,7 +100,7 @@ namespace GrimCreatureMath
 	GRIMOIRE_API FVector2D CalcStaggerInput(int32 Seed, float Elapsed, float Period);
 
 	/**
-	 * 전투가 끝났나(Q301 · Q305 제안): 맞거나 때린 지 QuietSeconds 이상 지났고, ClearRadius 안에 나를 노린 상대 · 플레이어 · 적대 생물이 없다.
+	 * 전투가 끝났나(Q301 · Q312 제안): 맞거나 때린 지 QuietSeconds 이상 지났고, ClearRadius 안에 나를 노린 상대 · 플레이어 · 적대 생물이 없다.
 	 * SecondsSinceCombat < 0 = 싸운 적 없음. NearestThreatDistance < 0 = 둘레에 아무도 없음.
 	 */
 	GRIMOIRE_API bool IsCombatOver(float SecondsSinceCombat, float QuietSeconds, float NearestThreatDistance, float ClearRadius);
