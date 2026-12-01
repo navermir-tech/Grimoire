@@ -217,6 +217,37 @@ for left in (True, False):
     W[left] = dict(shoulder=sh, elbow=pts["elbow"], wrist=pts["wrist"], tip=Vector(tip.tolist()))
     print(f"[bird] {'왼' if left else '오'} 날개: " + " · ".join(f"{k} ({v.x:.3f}, {v.y:.3f}, {v.z:.3f})" for k, v in W[left].items()))
 
+# ── 다리 · 날개 수 세기(시트 · Tripo 가 다리를 넷으로 만들거나 날개를 하나 더 만드는 일이 있었다 — 페리톤 시트 · 젬냥 판 S) ──
+def clusters(P, cell):
+    """점들을 격자(cell) 이웃으로 이은 덩어리 수 · 덩어리마다 점 수."""
+    keys = {}
+    for i, k in enumerate(map(tuple, np.floor(P / cell).astype(np.int64))):
+        keys.setdefault(k, []).append(i)
+    seen, out = set(), []
+    for k in keys:
+        if k in seen:
+            continue
+        stack, n = [k], 0
+        seen.add(k)
+        while stack:
+            c = stack.pop()
+            n += len(keys[c])
+            for d in [(a, b, e) for a in (-1, 0, 1) for b in (-1, 0, 1) for e in (-1, 0, 1)]:
+                nb = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                if nb in keys and nb not in seen:
+                    seen.add(nb)
+                    stack.append(nb)
+        out.append(n)
+    return [n for n in out if n >= 0.05 * max(out)]
+
+
+foot_pts = V[V[:, 2] < z0 + 0.06 * HM]
+N_LEGS = len(clusters(foot_pts, 0.03 * HM))  # 땅에 닿는 발 덩어리(발가락은 한 발로 이어진다)
+N_WINGS = len(clusters(wingv, 0.04 * HM)) if len(wingv) else 0
+print(f"[bird] 메시에서 센 다리 {N_LEGS} · 날개 {N_WINGS}(몸통 폭 밖 덩어리) — 기대 다리 2 · 날개 2")
+if N_LEGS != 2:
+    print("[bird] ⚠ 다리 수가 2 가 아니다 — 시트 · Tripo 메시를 먼저 고친다(뼈대로 고칠 일이 아니다)")
+
 # ── 뼈대 ────────────────────────────────────────────────────────
 arm_data = bpy.data.armatures.new("Armature")
 arm = bpy.data.objects.new("Armature", arm_data)
