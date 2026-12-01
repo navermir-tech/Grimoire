@@ -31,7 +31,7 @@
 
 namespace GrimCreatureBehaviorTest // 유니티 빌드 이름 충돌 방지
 {
-	constexpr EAutomationTestFlags Flags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+	constexpr EAutomationTestFlags BehaviorTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter; // 이름이 Flags 면 아래 using namespace 가 유니티 빌드의 다음 파일까지 새어 엔진 헤더의 매개변수 Flags 를 가린다(C4459)
 
 	/** 자동화 테스트용 게임 월드(BeginPlay 까지) + 바닥 판 */
 	struct FBehaviorWorld
@@ -92,7 +92,7 @@ namespace GrimCreatureBehaviorTest // 유니티 빌드 이름 충돌 방지
 using namespace GrimCreatureBehaviorTest;
 
 // 순수 계산: 판단 우선순위 · 불빛 가장자리 · 노래 · 소리 · 다시 묻힘 · 비 온 뒤 · 공중 유영 높이 · 꼬리 물결 · 일 적성 글
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorMathTest, "Grimoire.Creatures.Behavior.Math", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorMathTest, "Grimoire.Creatures.Behavior.Math", BehaviorTestFlags)
 bool FGrimCreatureBehaviorMathTest::RunTest(const FString& Parameters)
 {
 	using namespace GrimCreatureMath;
@@ -223,7 +223,7 @@ bool FGrimCreatureBehaviorMathTest::RunTest(const FString& Parameters)
 }
 
 // 데이터: 두 새 종 · 사용자 답 값 · 아이템 · 소리 · 런타임 서식 구역 표 · 기절이 시전을 막음
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorAssetsTest, "Grimoire.Creatures.Behavior.Assets", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorAssetsTest, "Grimoire.Creatures.Behavior.Assets", BehaviorTestFlags)
 bool FGrimCreatureBehaviorAssetsTest::RunTest(const FString& Parameters)
 {
 	const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
@@ -306,7 +306,7 @@ bool FGrimCreatureBehaviorAssetsTest::RunTest(const FString& Parameters)
 }
 
 // 맨드레이크: 묻힌 채 나타남 → 맞으면 튀어나와 비명(둘레 생물 기절) → 끝나면 일어남 → 다시 묻힘
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorMandrakeTest, "Grimoire.Creatures.Behavior.Mandrake", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorMandrakeTest, "Grimoire.Creatures.Behavior.Mandrake", BehaviorTestFlags)
 bool FGrimCreatureBehaviorMandrakeTest::RunTest(const FString& Parameters)
 {
 	FBehaviorWorld TestWorld;
@@ -345,7 +345,7 @@ bool FGrimCreatureBehaviorMandrakeTest::RunTest(const FString& Parameters)
 }
 
 // 세이렌: 물 밖에서 떠서(Flying) 뜨는 높이를 지킴 · 노래(방범) 끝에 둘레 적대 생물 붙잡힘 · 맞으면 노래가 끊김 · 울음 수
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorSirenTest, "Grimoire.Creatures.Behavior.Siren", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorSirenTest, "Grimoire.Creatures.Behavior.Siren", BehaviorTestFlags)
 bool FGrimCreatureBehaviorSirenTest::RunTest(const FString& Parameters)
 {
 	FBehaviorWorld TestWorld;
@@ -392,7 +392,7 @@ bool FGrimCreatureBehaviorSirenTest::RunTest(const FString& Parameters)
 }
 
 // 검은 개(Q203): 켜진 돌 등잔 빛 안의 상대에게 들어가지 않고 가장자리에서 서성인다 · 등잔이 꺼지면 다가간다
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorLampTest, "Grimoire.Creatures.Behavior.LampAvoid", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorLampTest, "Grimoire.Creatures.Behavior.LampAvoid", BehaviorTestFlags)
 bool FGrimCreatureBehaviorLampTest::RunTest(const FString& Parameters)
 {
 	FBehaviorWorld TestWorld;
@@ -451,7 +451,7 @@ bool FGrimCreatureBehaviorLampTest::RunTest(const FString& Parameters)
 }
 
 // 세이렌 방범(Q211 · Q304): 길들여 「기다리기」로 세우면 둘레 15 m 의 야생 적대 생물을 울음으로 알리고 노래로 붙잡는다 — 겁 많은 생물은 침입자가 아니다
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorGuardTest, "Grimoire.Creatures.Behavior.Guard", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureBehaviorGuardTest, "Grimoire.Creatures.Behavior.Guard", BehaviorTestFlags)
 bool FGrimCreatureBehaviorGuardTest::RunTest(const FString& Parameters)
 {
 	FBehaviorWorld TestWorld;
