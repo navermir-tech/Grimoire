@@ -406,6 +406,8 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 **선 자세 3 판 위(2026-12-02 — QA-RIG-035)**: 메인 판단대로 생물 3D 가 네 다리로 선 자세로 Tripo 를 다시 뽑았다(0eb4b426 — 다리가 몸에서 떨어진 높이 아팡크 1.05 m · 오초 몸 높이 30 ~ 35 %). 같은 인자(`--foot plant` · `--stride 0.5 --lift 0.5`)로 다시 맞추니 파고듦이 두 종 모두 0. **오초 4/4**(뼈 열 무게, 걷기 130 · **달리기 300** cm/s — 400 은 앞발이 21 cm 미끄러짐, 큰 곰 몸집에 맞게 낮춤): 걷기 1.53 · 달리기 1.69 · 죽기 1.74, 찢어짐 0. **아팡크**(뼈 열 무게 + `--distal-reach 0.18,0.35` — 턱 · 가슴 정점에 앞발가락 · 앞정강이 무게가 번지던 것을 척추로, 걷기 130 · 달리기 300): 파고듦 0 · 미끄러짐 3.9 · 6.0 cm(한도 10.6) · 늘음 1.91 · 1.99 · 죽기 2.16 이고, 앞다리 ↔ 가슴(`front_thigh`/`front_shin` · `spine.008`)에 찢어짐 1 ~ 4 가 남는다 — 어깨 · 가슴을 1.4 배 키운 앞몸에 앞다리 위쪽이 붙어 있는 자리.
 
+**그루터기거북 한 판 더(2026-12-02 — QA-RIG-035)**: 걸음을 몸집대로 느리고 짧게(걷기 30 · 달리기 60, `--stride 0.5 --lift 0.5`) 했지만 지금 공용 맞춤(새 판)에서는 무게 방식 모두 더 나빴다(뼈 열은 이 메시에서 실패). 가장 나은 것은 **생물 3D 무게 + 다리만 다시 칠함(`--mode smooth --region legs --foot plant`) + 보폭 1**: 가만히 · 걷기 1.64 통과, 죽기 늘음 2.27 → 1.95(찢어짐 3 — 등딱지 `spine.005`), 달리기 찢어짐 3 · 파고듦 29 mm(오른 앞발 뒤꿈치 — 발 뼈 0.27 m 뒤). 원인: 등딱지 치마 속에 앞다리 기둥이 숨어 맞춤이 오른 앞다리를 왼쪽보다 0.27 m 앞에 잡음(메시 쪽). 메인 제안대로 오른 앞다리를 왼 앞다리의 좌우 대칭 자리로 옮겨 보니(`art/tools/blender_rig_mirror_leg.py --leg front --from L` — 새 도구, 좌우 대칭 몸에서 한쪽 다리 맞춤이 틀릴 때) 달리기 파고듦은 11 mm(한도 안)로 풀렸으나 달리기 찢어짐이 3 → 7(왼 앞발 ↔ 앞정강이)로 늘고 죽기 3 은 그대로라 지금 판을 넣었다. 언리얼 게임 거리 · 근접(`known-tortoise.jpg`)에서 안 보여 「알고 둔 남은 것」.
+
 ## 새 종에 쓰는 법(공용 스크립트) {#new-species}
 
 2 · 3번 지역 새 종(creature-3d 세션)은 아래 차례 그대로 — 기준이 스크립트 기본값에 들어 있다(늘이기 끔 · 발 고정 IK · 해부 굽힘 · 다리가 닿는 보폭 · 관절 자리 맞춤 · 가중치 손질).
@@ -593,11 +595,11 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 
 | 종 | 몸 · 뼈대 | 동작(통과) | 남은 것 | 언리얼 | 종 데이터 |
 |---|---|---|---|---|---|
-| 꿈먹이 맥 | 네발 Rigify(발가락) | 걷기 · 달리기 · 가만히 · 죽기 **4/4** | — | `Baku/Rig`(생물 3D) | 없음 |
-| 드라이아드 사슴 | 네발 Rigify(굽) | **4/4** | — | `DryadStag/Rig`(생물 3D) | 없음 |
-| 대롱여우 | 네발 Rigify(발가락) | **4/4** | 바람 리본 소켓 붙이기(생물 3D) | `KudaFox/Rig`(생물 3D) | 없음 |
-| 라이쥬 | 네발 Rigify + 꼬리 마디 | 3/4 | 달리기 늘음 2.16 — 알고 둔 남은 것(QA-RIG-039) | `Raiju/Rig`(생물 3D) | 없음 |
-| 히시 그루터기거북 | 네발 Rigify(발바닥) | 2/4(가만히 · 걷기) | 달리기 1.94 · 찢어짐 1 · 파고듦 26 mm, 죽기 2.27 — 등딱지 속 다리 기둥(메시) | 아직 안 넣음 | 없음 |
+| 꿈먹이 맥 | 네발 Rigify(발가락) | 걷기 · 달리기 · 가만히 · 죽기 **4/4** | — | `Baku/Rig`(생물 3D 맞춤 · 재질 SpeciesMI) | 없음 |
+| 드라이아드 사슴 | 네발 Rigify(굽) | **4/4** | — | `DryadStag/Rig`(생물 3D 맞춤 · 재질 SpeciesMI) | 없음 |
+| 대롱여우 | 네발 Rigify(발가락) | **4/4** | 바람 리본 소켓 붙이기(생물 3D) | `KudaFox/Rig`(생물 3D 맞춤 · 재질 SpeciesMI) | 없음 |
+| 라이쥬 | 네발 Rigify + 꼬리 마디 | 3/4 | 달리기 늘음 2.16 — 알고 둔 남은 것(QA-RIG-039) | `Raiju/Rig`(생물 3D 맞춤 · 재질 SpeciesMI) | 없음 |
+| 히시 그루터기거북 | 네발 Rigify(발바닥) | 2/4(가만히 · 걷기 1.64) | 달리기 찢어짐 3 · 파고듦 29 mm, 죽기 찢어짐 3(늘음 2.27 → 1.95) — 게임 거리 · 근접에서 안 보여 알고 둔 남은 것. 원인: 등딱지 치마 속에 다리 기둥이 숨어 맞춤이 오른 앞다리를 0.27 m 앞에 잡음(메시 쪽) | `HiisiTortoise/Rig` | 없음 |
 | 아팡크 | 네발 Rigify(발바닥) · 선 자세 3 판 | 1/4(가만히) | 걷기 1 · 달리기 2 · 죽기 4 찢어짐(앞다리 ↔ 가슴) — 근접에서 안 보여 알고 둔 남은 것 | `Afanc/Rig` | 없음 |
 | 오초 | 네발 Rigify(발바닥) · 선 자세 3 판 | **4/4**(걷기 130 · 달리기 300) | — | `Otso/Rig` | 없음 |
 | 키키모라 늪새 | 두 발 새(날개 접음) | 3/4(가만히 · 걷기 · 활공) | **날갯짓 — 편 날개 메시 필요**(접은 날개 메시라 리깅으로 못 풂, 메인 판단: 게임은 활공 · 걷기 · 가만히만, 날 종이면 종 데이터 만들 때 생물 3D 에 편 날개 변형 메시) | `KikimoraHeron/Rig` | 없음 |
@@ -610,12 +612,16 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 | 루 카르콜 달팽이 | 껍데기(다리 없음) | **4/4**(가만히 · 기기 · 공격 · 죽기) | 유리 겉껍질은 `shell` 소켓(종 BP) | `LouCarcolh/Rig` | 없음 |
 | 폭풍 해파리 | 우산 + 촉수 14 | **4/4**(가만히 · 헤엄 · 공격 · 죽기) | 유리 우산은 `bell` 소켓(종 BP) | `StormJelly/Rig` | 없음 |
 
-- 네발 넷(맥 · 사슴 · 대롱여우 · 라이쥬)은 생물 3D 가 공용 스크립트로 맞추고 넣었다([creature-3d 「네발 일곱」](./creature-3d#r16-rig-quad)). 그 넷의 SK 재질은 가져오기 MI 그대로(Tripo 원본 텍스처)다 — 정적 메시와 색이 같아 보이지만 같은 규칙(`SpeciesMI`)으로 맞출지는 생물 3D · 메인 판단.
-- 확인 맵 `L_RigCheck`(+ `_Night`) 자리 43, 낮 · 밤 GIF `ue4-<자리>.gif`, 색 견줌 보드 `color-rig-vs-static.jpg` · `color-rig-vs-static-2.jpg`(새 메시 다섯).
+- 네발 넷(맥 · 사슴 · 대롱여우 · 라이쥬)은 생물 3D 가 공용 스크립트로 맞추고 넣었고([creature-3d 「네발 일곱」](./creature-3d#r16-rig-quad)), 재질은 리깅 품질 세션이 같은 규칙(`SpeciesMI`)으로 다시 넣었다(메인 12-02). `SpeciesMI` 는 **슬롯마다** 같은 이름 슬롯의 정적 메시 MI 를 부모로 둔다 — 라이쥬 꼬리 슬롯(RaijuTail)은 `MI_Raiju_Tail_Set` = `MI_Raiju_Tail` 자식. 그래서 둘째 슬롯 손보기 `rig_extra_slots.py` 는 이제 쓰지 않는다. 색 견줌 `color-rig-vs-static-3.jpg`(네발 다섯 — 모두 같음).
+- 확인 맵 `L_RigCheck`(+ `_Night`) 자리 46, 낮 · 밤 GIF `ue4-<자리>.gif`, 색 견줌 보드 `color-rig-vs-static.jpg` · `color-rig-vs-static-2.jpg`(새 메시 다섯).
 
 <a :href="withBase('/art/rigging/color-rig-vs-static-2.jpg')" target="_blank"><img src="/art/rigging/color-rig-vs-static-2.jpg" alt="새 메시 다섯 — 정적 메시 확인 그림 · 리깅 SK 세트 색 견줌"></a>
 
 <a :href="withBase('/art/rigging/known-r7.jpg')" target="_blank"><img src="/art/rigging/known-r7.jpg" alt="천둥새 · 번개매 · 아팡크 — 게임 거리 · 근접"></a>
+
+<a :href="withBase('/art/rigging/color-rig-vs-static-3.jpg')" target="_blank"><img src="/art/rigging/color-rig-vs-static-3.jpg" alt="네발 다섯 — 정적 메시 확인 그림 · 리깅 SK 세트 색 견줌"></a>
+
+<a :href="withBase('/art/rigging/known-tortoise.jpg')" target="_blank"><img src="/art/rigging/known-tortoise.jpg" alt="그루터기거북 달리기 · 죽기 — 게임 거리 · 근접"></a>
 
 <img :src="withBase('/art/rigging/ue4-OtsoRun.gif')" alt="오초 달리기 — 낮 · 밤">
 <img :src="withBase('/art/rigging/ue4-AfancWalk.gif')" alt="아팡크 걷기 — 낮 · 밤">

@@ -96,21 +96,36 @@ elif mesh:
 USE_SPECIES_MI = os.environ.get("GRIM_RIG_SPECIES_MI") == "1"
 if mesh and species and USE_SPECIES_MI:
     base_mi = eal.load_asset(f"{ROOT}/{species}/MI_{species}")
-    mi_path = f"{ROOT}/{species}/MI_{species}_Set"
-    slot_mi = next((m.get_editor_property("material_interface") for m in mesh.get_editor_property("materials")
-                    if isinstance(m.get_editor_property("material_interface"), unreal.MaterialInstanceConstant)), None)
-    if slot_mi is None:
+    # 슬롯마다: 같은 이름 슬롯의 정적 메시 MI 를 부모로(라이쥬 꼬리 슬롯 RaijuTail → MI_Raiju_Tail), 없으면 MI_<종>
+    sm_map = {}
+    for p in eal.list_assets(f"{ROOT}/{species}/SM_{species}", recursive=True):
+        a = eal.load_asset(p)
+        if isinstance(a, unreal.StaticMesh):
+            for sm_slot in a.get_editor_property("static_materials"):
+                sm_map[str(sm_slot.get_editor_property("material_slot_name")).lower()] = sm_slot.get_editor_property("material_interface")
+    done = []
+    for sk_slot in mesh.get_editor_property("materials"):
+        slot_mi = sk_slot.get_editor_property("material_interface")
+        if not isinstance(slot_mi, unreal.MaterialInstanceConstant):
+            continue
+        sname = str(sk_slot.get_editor_property("material_slot_name")).lower()
+        parent = sm_map.get(sname) or next((v for k, v in sm_map.items() if k and (k in sname or sname in k) and v), None)
+        if parent is None or not parent.get_name().startswith(f"MI_{species}"):
+            parent = base_mi
+        mi_path = f"{ROOT}/{species}/{parent.get_name()}_Set"
+        mel.set_material_instance_parent(slot_mi, parent)
+        mel.clear_all_material_instance_parameters(slot_mi)
+        mel.update_material_instance(slot_mi)
+        eal.save_loaded_asset(slot_mi, False)
+        old_path = slot_mi.get_path_name().split(".")[0]
+        if old_path != mi_path:
+            if eal.does_asset_exist(mi_path):
+                eal.delete_asset(mi_path)
+            if not eal.rename_asset(old_path, mi_path):
+                raise RuntimeError(f"이름 바꾸기 실패 {old_path} → {mi_path}")
+        done.append(f"{sname} → {parent.get_name()}")
+    if not done:
         raise RuntimeError(f"슬롯에 MI 가 없음: {[m.get_editor_property('material_interface') for m in mesh.get_editor_property('materials')]}")
-    mel.set_material_instance_parent(slot_mi, base_mi)
-    mel.clear_all_material_instance_parameters(slot_mi)
-    mel.update_material_instance(slot_mi)
-    eal.save_loaded_asset(slot_mi, False)
-    old_path = slot_mi.get_path_name().split(".")[0]
-    if old_path != mi_path:
-        if eal.does_asset_exist(mi_path):
-            eal.delete_asset(mi_path)
-        if not eal.rename_asset(old_path, mi_path):
-            raise RuntimeError(f"이름 바꾸기 실패 {old_path} → {mi_path}")
     eal.save_loaded_asset(mesh, False)
     mesh_dir = mesh.get_path_name().split("/SkeletalMeshes/")[0]
     gone = []
@@ -124,7 +139,7 @@ if mesh and species and USE_SPECIES_MI:
                 eal.delete_asset(pp)
                 gone.append(pp.split("/")[-1])
     mats = mesh.get_editor_property("materials")
-    log(f"재질 {mi_path} = MI_{species} 자식(덮어쓴 값 없음) · 슬롯 {[m.get_editor_property('material_interface').get_name() if m.get_editor_property('material_interface') else None for m in mats]} · 지운 가져오기 {gone}")
+    log(f"재질(덮어쓴 값 없는 자식) {done} · 슬롯 {[m.get_editor_property('material_interface').get_name() if m.get_editor_property('material_interface') else None for m in mats]} · 지운 가져오기 {gone}")
 if mesh and species and not USE_SPECIES_MI:
     texs = {}
     mesh_dir = mesh.get_path_name().split("/SkeletalMeshes/")[0]

@@ -23,11 +23,11 @@ $Bodies = @(
 	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
 	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
 	@{ Name = "Peryton"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },
-	# 남은 16종 네발(생물 3D 2026-12-02 — rigging-guide #new-species) — 성별 정점 마스크 없음, 종 데이터 아직 없음. 라이쥬 꼬리 슬롯은 rig_extra_slots.py
-	@{ Name = "Baku"; Glb = "art\creatures\baku\rig\SK_Baku_set.glb"; Dest = "Baku/Rig"; Species = "Baku"; MI = "MI_Baku_Set"; Puff = "0" },
-	@{ Name = "DryadStag"; Glb = "art\creatures\dryad-stag\rig\SK_DryadStag_set.glb"; Dest = "DryadStag/Rig"; Species = "DryadStag"; MI = "MI_DryadStag_Set"; Puff = "0" },
-	@{ Name = "KudaFox"; Glb = "art\creatures\kuda-fox\rig\SK_KudaFox_set.glb"; Dest = "KudaFox/Rig"; Species = "KudaFox"; MI = "MI_KudaFox_Set"; Puff = "0" },
-	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; MI = "MI_Raiju_Set"; Puff = "0" },
+	# 남은 16종 네발(생물 3D 2026-12-02 — rigging-guide #new-species) — 성별 정점 마스크 없음, 종 데이터 아직 없음. SpeciesMI 가 슬롯마다 같은 이름의 정적 메시 MI 를 부모로(라이쥬 꼬리 = MI_Raiju_Tail — rig_extra_slots.py 는 이제 안 씀, 리깅 품질 4 판)
+	@{ Name = "Baku"; Glb = "art\creatures\baku\rig\SK_Baku_set.glb"; Dest = "Baku/Rig"; Species = "Baku"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "DryadStag"; Glb = "art\creatures\dryad-stag\rig\SK_DryadStag_set.glb"; Dest = "DryadStag/Rig"; Species = "DryadStag"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "KudaFox"; Glb = "art\creatures\kuda-fox\rig\SK_KudaFox_set.glb"; Dest = "KudaFox/Rig"; Species = "KudaFox"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; Puff = "0"; SpeciesMI = "1" },
 	# 리깅 품질 4 판 — 천둥새 · 할시온(새, 종 데이터 없음) · 카르키노스(게) — RigBody 에 걸지 않음
 	@{ Name = "Thunderbird"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Halcyon"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; Puff = "0"; SpeciesMI = "1" },
@@ -40,7 +40,8 @@ $Bodies = @(
 	@{ Name = "KikimoraHeron"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "ThunderHawk"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
-	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" }
+	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "HiisiTortoise"; Glb = "art\creatures\hiisi-tortoise\rig\SK_HiisiTortoise_set.glb"; Dest = "HiisiTortoise/Rig"; Species = "HiisiTortoise"; Puff = "0"; SpeciesMI = "1" }
 )
 function Invoke-Py([string]$Script) {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
