@@ -129,7 +129,7 @@ for L in prof["legs"].values():
     if PLANT or (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행: 발바닥 전체(blender_rig_weights.py 와 같은 규칙)
         top = zb + 0.6 * (za - zb)  # 뒤꿈치 아래까지만(blender_rig_weights.py 와 같음)
     paw.append((pc, top))
-leg_bones = [col[n] for L in prof["legs"].values() for n in L["chain"] if n in col]
+leg_bones = [col[n] for L in prof["legs"].values() for n in L["chain"] if n in col] + [col[n] for c in prof.get("chains", []) for n in c if n in col]
 
 
 def measure(W):
