@@ -3,14 +3,15 @@
 #
 #   powershell -File Scripts\Creatures\net_check_creatures.ps1        # 결과: Saved\NetCheckCreatures\server.log · client.log 의 요약 + 덤프 비교
 #
-# 시간표(서버 시작 기준 초, 클라이언트는 12초 뒤 시작 → 클라이언트 지연 = 서버 시각 − 12):
-#   18 정오 → 20 재칼로프 3 · 21 켈피 1 · 22 재칼로프 서식 구역(상한 4) → 30 덤프 ① → 34 재칼로프 피해 22(약해짐) → 37 덤프 ② →
-#   40 재칼로프 모두 죽임(전리품 · 퀘스트 이벤트) → 43 덤프 ③ · 44 개체군 → 50 자정 → 52 검은 개 1 · 재칼로프 2(사냥) → 75 덤프 ④ →
-#   80 검은 개 죽임 → 83 덤프 ⑤ · 84 개체군.
+# 시간표(초)는 두 플레이어가 모인 때(Grim.Taming.AfterJoin 2 …)부터 센다 — 예전에는 프로세스 시작부터 세어 「클라이언트 = 서버 − 12초」로 맞췄는데,
+# 클라이언트가 그보다 빨리 들어오면 클라이언트 덤프가 서버 피해보다 먼저 찍혀 덤프②가 달랐다(2026-12-01 조용한 PC, BUG-007 계열):
+#   3 정오 → 5 재칼로프 3 · 6 켈피 1 · 7 재칼로프 서식 구역(상한 4) → 15 덤프 ① → 19 재칼로프 피해 22(약해짐) → 22 덤프 ② →
+#   25 재칼로프 모두 죽임(전리품 · 퀘스트 이벤트) → 28 덤프 ③ · 29 개체군 → 35 자정 → 37 검은 개 1 · 재칼로프 2(사냥) → 60 덤프 ④ →
+#   65 검은 개 죽임 → 68 덤프 ⑤ · 69 개체군. 클라이언트 덤프는 서버보다 0.5초 뒤(복제가 닿을 틈).
 # 덤프 줄(seed · 종 · 성별 · 크기 · 색 · 체력 · 죽음 · 숨음 · 죽인 이 · 전리품)이 같은 차례끼리 서버 · 클라이언트에서 같아야 한다. AI 상태 줄은 판단 주기 차이로 다를 수 있어 비교에서 뺀다.
 param(
 	[int]$Port = 17781,
-	[int]$RunSeconds = 100,
+	[int]$RunSeconds = 110,
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
 	[string]$LogCmds = ""
 )
@@ -28,33 +29,40 @@ Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 $Common = @()
 if ($LogCmds) { $Common += "-LogCmds=`"$LogCmds`"" }
 $Common += @("-game", "-GrimStartingSpells", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=320", "-ResY=240")
+# 기계가 바쁘면 클라이언트 접속 · 첫 맵 로드가 기본 접속 시간 제한을 넘는다 — 넉넉히(net_check_storage.ps1 과 같다).
+$Common += "-ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnectTimeout=240,[/Script/OnlineSubsystemUtils.IpNetDriver]:ConnectionTimeout=240"
 
-$ServerCmds = @(
-	"Grim.Creature.Time 0.5 18",
-	"Grim.Creature.Spawn Jackalope 3 20 2000",
-	"Grim.Creature.Spawn Kelpie 1 21 1800",
-	"Grim.Creature.Habitat Jackalope 4 22 3500 600",
-	"Grim.Creature.Dump 30",
-	"Grim.Creature.Damage 22 34 Jackalope",
-	"Grim.Creature.Dump 37",
-	"Grim.Creature.Kill 40 Jackalope",
-	"Grim.Creature.Dump 43",
-	"Grim.Creature.Eco 44",
-	"Grim.Creature.Time 0.0 50",
-	"Grim.Creature.Spawn BlackDog 1 52 1500",
-	"Grim.Creature.Spawn Jackalope 2 52 1900",
-	"Grim.Creature.Dump 75",
-	"Grim.Creature.Kill 80 BlackDog",
-	"Grim.Creature.Dump 83",
-	"Grim.Creature.Eco 84"
-) -join ","
-$ClientCmds = @(
-	"Grim.Creature.Dump 18",
-	"Grim.Creature.Dump 25",
-	"Grim.Creature.Dump 31",
-	"Grim.Creature.Dump 63",
-	"Grim.Creature.Dump 71"
-) -join ","
+# 「t 명령」 → 두 플레이어가 모이고 t 초 뒤(명령 안의 지연 인자는 0 으로 둔다)
+function Join-Schedule([string[]]$Items) {
+	($Items | ForEach-Object { $Parts = $_ -split ' ', 2; "Grim.Taming.AfterJoin 2 $($Parts[0]) $($Parts[1])" }) -join ","
+}
+
+$ServerCmds = Join-Schedule @(
+	"3 Grim.Creature.Time 0.5 0",
+	"5 Grim.Creature.Spawn Jackalope 3 0 2000",
+	"6 Grim.Creature.Spawn Kelpie 1 0 1800",
+	"7 Grim.Creature.Habitat Jackalope 4 0 3500 600",
+	"15 Grim.Creature.Dump",
+	"19 Grim.Creature.Damage 22 0 Jackalope",
+	"22 Grim.Creature.Dump",
+	"25 Grim.Creature.Kill 0 Jackalope",
+	"28 Grim.Creature.Dump",
+	"29 Grim.Creature.Eco",
+	"35 Grim.Creature.Time 0.0 0",
+	"37 Grim.Creature.Spawn BlackDog 1 0 1500",
+	"37 Grim.Creature.Spawn Jackalope 2 0 1900",
+	"60 Grim.Creature.Dump",
+	"65 Grim.Creature.Kill 0 BlackDog",
+	"68 Grim.Creature.Dump",
+	"69 Grim.Creature.Eco"
+)
+$ClientCmds = Join-Schedule @(
+	"15.5 Grim.Creature.Dump",
+	"22.5 Grim.Creature.Dump",
+	"28.5 Grim.Creature.Dump",
+	"60.5 Grim.Creature.Dump",
+	"68.5 Grim.Creature.Dump"
+)
 
 $Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
 Start-Sleep -Seconds 12

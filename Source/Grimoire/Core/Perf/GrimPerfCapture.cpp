@@ -187,7 +187,45 @@ namespace GrimPerfLocal
 		int32 Connections = 0;
 		int32 MaxObjects = 0;
 		int32 MaxActive = 0;
+		// 연결 하나가 연 액터 채널(= 그 사람 근처에서 휴면이 아닌 복제 액터) 최대 — 예산 「근처 300개」 가 보는 값
+		int32 MaxChannels = 0;
 	};
+
+	// 서버 복제 목록을 클래스별로 센다(전체 · 활성) — 무엇이 300 예산을 채우는지 보려고. 많은 순 12 줄.
+	void LogNetObjectClasses(const FString& Name)
+	{
+		const UWorld* World = FindGameWorld();
+		const UNetDriver* Driver = World ? World->GetNetDriver() : nullptr;
+		if (!Driver || World->GetNetMode() == NM_Client)
+		{
+			return;
+		}
+		TMap<FString, FIntPoint> ByClass;
+		for (const TSharedPtr<FNetworkObjectInfo>& Info : Driver->GetNetworkObjectList().GetAllObjects())
+		{
+			if (const AActor* Actor = Info.IsValid() ? Info->Actor : nullptr)
+			{
+				++ByClass.FindOrAdd(Actor->GetClass()->GetName()).X;
+			}
+		}
+		for (const TSharedPtr<FNetworkObjectInfo>& Info : Driver->GetNetworkObjectList().GetActiveObjects())
+		{
+			if (const AActor* Actor = Info.IsValid() ? Info->Actor : nullptr)
+			{
+				++ByClass.FindOrAdd(Actor->GetClass()->GetName()).Y;
+			}
+		}
+		ByClass.ValueSort([](const FIntPoint& A, const FIntPoint& B) { return A.X > B.X; });
+		int32 Shown = 0;
+		for (const TPair<FString, FIntPoint>& Pair : ByClass)
+		{
+			if (Shown++ >= 12)
+			{
+				break;
+			}
+			UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetClass|name=%s|class=%s|all=%d|active=%d"), *Name, *Pair.Key, Pair.Value.X, Pair.Value.Y);
+		}
+	}
 
 	void SampleNet(FNetCapture& Capture)
 	{
@@ -210,6 +248,7 @@ namespace GrimPerfLocal
 			Capture.OutBytes += Connection->OutBytesPerSecond;
 			Capture.InPackets += Connection->InPacketsPerSecond;
 			Capture.OutPackets += Connection->OutPacketsPerSecond;
+			Capture.MaxChannels = FMath::Max(Capture.MaxChannels, Connection->ActorChannelsNum());
 		}
 		Capture.MaxObjects = FMath::Max(Capture.MaxObjects, Driver->GetNetworkObjectList().GetAllObjects().Num());
 		Capture.MaxActive = FMath::Max(Capture.MaxActive, Driver->GetNetworkObjectList().GetActiveObjects().Num());
@@ -242,11 +281,12 @@ namespace GrimPerfLocal
 				// 연결 수로 나눠 「한 사람당」 값을 낸다
 				const int32 PerConnection = FMath::Max(1, Capture->Connections);
 				UE_LOG(LogGrimPerf, Display,
-					TEXT("GrimPerfNet|name=%s|role=%s|connections=%d|in_kBps=%.2f|out_kBps=%.2f|in_pps=%.1f|out_pps=%.1f|net_objects=%d|net_active=%d"),
+					TEXT("GrimPerfNet|name=%s|role=%s|connections=%d|in_kBps=%.2f|out_kBps=%.2f|in_pps=%.1f|out_pps=%.1f|net_objects=%d|net_active=%d|net_channels=%d"),
 					*Capture->Name, Role, Capture->Connections,
 					Capture->InBytes / double(Samples) / PerConnection / 1024.0, Capture->OutBytes / double(Samples) / PerConnection / 1024.0,
 					Capture->InPackets / double(Samples) / PerConnection, Capture->OutPackets / double(Samples) / PerConnection,
-					Capture->MaxObjects, Capture->MaxActive);
+					Capture->MaxObjects, Capture->MaxActive, Capture->MaxChannels);
+				LogNetObjectClasses(Capture->Name);
 				return false;
 			}));
 		});

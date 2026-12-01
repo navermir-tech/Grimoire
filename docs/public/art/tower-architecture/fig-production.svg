@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect width="100%" height="100%" fill="#fbf8f1"/>
+<text x="600.0" y="34.0" font-size="19" text-anchor="middle" fill="#2f2a25" font-weight="bold" >다시 만드는 방식 — 벽은 이어진 껍데기, 돌은 그 위의 겉켜</text>
+<rect x="120.0" y="581.4" width="90.0" height="18.6" fill="#cdbb95" stroke="#2f2a25" stroke-width="1" />
+<line x1="210.0" y1="590.7" x2="240.0" y2="606.7" stroke="#6b6258" stroke-width="0.8" stroke-linecap="round" />
+<text x="246.0" y="604.7" font-size="13" text-anchor="start" fill="#2f2a25" font-weight="bold" >밑동 0~3 m</text>
+<text x="246.0" y="621.7" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >돌 메시(큰 거친 돌) — 손 닿는 곳</text>
+<rect x="120.0" y="525.6" width="90.0" height="55.8" fill="#dfd0ae" stroke="#2f2a25" stroke-width="1" />
+<line x1="210.0" y1="553.5" x2="240.0" y2="541.5" stroke="#6b6258" stroke-width="0.8" stroke-linecap="round" />
+<text x="246.0" y="539.5" font-size="13" text-anchor="start" fill="#2f2a25" font-weight="bold" >눈높이 띠 3~12 m</text>
+<text x="246.0" y="556.5" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >돌 메시(곡면 마름돌) · 줄눈 1 cm 들어감</text>
+<rect x="120.0" y="178.4" width="90.0" height="347.2" fill="#eadfc6" stroke="#2f2a25" stroke-width="1" />
+<line x1="210.0" y1="352.0" x2="240.0" y2="352.0" stroke="#6b6258" stroke-width="0.8" stroke-linecap="round" />
+<text x="246.0" y="350.0" font-size="13" text-anchor="start" fill="#2f2a25" font-weight="bold" >몸 12~68 m</text>
+<text x="246.0" y="367.0" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >타일 마름돌 재질 + 변위(높이 맵)</text>
+<rect x="120.0" y="42.0" width="90.0" height="136.4" fill="#a9cde0" stroke="#2f2a25" stroke-width="1" />
+<line x1="210.0" y1="110.2" x2="240.0" y2="110.2" stroke="#6b6258" stroke-width="0.8" stroke-linecap="round" />
+<text x="246.0" y="108.2" font-size="13" text-anchor="start" fill="#2f2a25" font-weight="bold" >꼭대기 68~90 m</text>
+<text x="246.0" y="125.2" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >키트 조각(까치발 · 회랑 · 유리등실 · 지붕)</text>
+<text x="112.0" y="604.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >0</text>
+<text x="112.0" y="542.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >10</text>
+<text x="112.0" y="480.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >20</text>
+<text x="112.0" y="418.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >30</text>
+<text x="112.0" y="356.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >40</text>
+<text x="112.0" y="294.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >50</text>
+<text x="112.0" y="232.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >60</text>
+<text x="112.0" y="170.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >70</text>
+<text x="112.0" y="108.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >80</text>
+<text x="112.0" y="46.0" font-size="11" text-anchor="end" fill="#6b6258" font-weight="normal" >90</text>
+<text x="165.0" y="624.0" font-size="13" text-anchor="middle" fill="#2f2a25" font-weight="bold" >높이별로 다른 방법</text>
+<polygon points="640.0,160.0 710.0,130.0 790.0,130.0 720.0,160.0" fill="#b3a68f" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<text x="810.0" y="142.0" font-size="14" text-anchor="start" fill="#2e7d4f" font-weight="bold" >① 이어진 껍데기(셸)</text>
+<text x="810.0" y="162.0" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >속이 꽉 찬 벽 한 덩이 · 창 벌어짐 · 문지방까지. 줄눈 색. 틈이 생길 수 없다</text>
+<polygon points="640.0,242.0 710.0,212.0 790.0,212.0 720.0,242.0" fill="#dfd0ae" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<text x="810.0" y="224.0" font-size="14" text-anchor="start" fill="#2e7d4f" font-weight="bold" >② 겉켜 돌</text>
+<text x="810.0" y="244.0" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >아래: 곡면 마름돌 메시를 껍데기에 박음 / 위: 높이 맵 변위</text>
+<polygon points="640.0,324.0 710.0,294.0 790.0,294.0 720.0,324.0" fill="#eadfc6" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<text x="810.0" y="306.0" font-size="14" text-anchor="start" fill="#2e7d4f" font-weight="bold" >③ 테돌 · 띠 키트</text>
+<text x="810.0" y="326.0" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >쐐기돌 · 문설주 · 문지방 · 층 띠 · 까치발 — 손질한 조각 몇 개를 되풀어 씀</text>
+<polygon points="640.0,406.0 710.0,376.0 790.0,376.0 720.0,406.0" fill="#7d8b5a" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<text x="810.0" y="388.0" font-size="14" text-anchor="start" fill="#2e7d4f" font-weight="bold" >④ 풍화 마스크</text>
+<text x="810.0" y="408.0" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >블렌더가 구움: 위 면 · 돌출 아래 물길 · 땅 높이 · 바다 방향 → 정점 색 · 마스크</text>
+<polygon points="640.0,488.0 710.0,458.0 790.0,458.0 720.0,488.0" fill="#9aa0a6" stroke="#2f2a25" stroke-width="1" stroke-linejoin="round" />
+<text x="810.0" y="470.0" font-size="14" text-anchor="start" fill="#2e7d4f" font-weight="bold" >⑤ 스캔 표면</text>
+<text x="810.0" y="490.0" font-size="12" text-anchor="start" fill="#6b6258" font-weight="normal" >Fab 무료 스캔 돌(허용됨) — 돌 속 잔결만. 모양 · 색 묶기는 우리 것</text>
+<text x="640.0" y="560.0" font-size="12.5" text-anchor="start" fill="#c0392b" font-weight="normal" >버림: 상자 돌 수천 개 · 뒤 막이 띠 · 평면 귀퉁이 깨기 · 버팀벽 통돌 · 64 개 등간격 받침돌</text>
+<text x="640.0" y="582.0" font-size="12.5" text-anchor="start" fill="#2e7d4f" font-weight="normal" >살림: 방 자료 → 창 · 문 자리, 충돌 전용 메시, 현관 · 깃발 · 혼천의 · 유리, 마스터 재질 손잡이</text>
+</svg>

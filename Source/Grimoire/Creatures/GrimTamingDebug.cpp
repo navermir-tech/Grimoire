@@ -36,6 +36,10 @@
 
 namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 {
+	TAutoConsoleVariable<float> CVarCastAimSeconds(
+		TEXT("Grim.Taming.CastAimSeconds"), 0.6f,
+		TEXT("Grim.Taming.Cast 가 대상을 겨눈 뒤 누르기까지 초(기본 0.6). 0 = 돌자마자 쏜다 — 「홱 돌아 바로 쏘기」 조준 검증 재현용"));
+
 	const TCHAR* NetModeName(const UWorld* World)
 	{
 		switch (World->GetNetMode())
@@ -231,8 +235,9 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 					}
 				});
 			};
-			// 0.6초 동안 매 프레임 대상(도망치는 생물)을 보도록 돌려 서버가 새 시선을 받게 한 뒤 누른다.
-			const double CastTime = FPlatformTime::Seconds() + 0.6;
+			// 겨누는 시간(기본 0.6초) 동안 매 프레임 대상(도망치는 생물)을 보도록 돌린 뒤 누른다. 0 이면 돌자마자 쏜다 —
+			// 「제자리에서 홱 돌아 바로 쏘기」 재현용(시선은 시전이 Server_SyncAimView 로 먼저 보낸다).
+			const double CastTime = FPlatformTime::Seconds() + FMath::Max(0.f, CVarCastAimSeconds.GetValueOnGameThread());
 			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakPC, WeakTarget, CastTime, DoCast](float)
 			{
 				if (WeakPC.IsValid() && WeakTarget.IsValid() && WeakPC->GetPawn())
@@ -290,7 +295,54 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 		});
 	}
 
-	/** 서버: 원격 클라이언트 폰 앞(시선 방향) 거리에 그 종을 놓는다(탄 채 시전 표적) */
+	/**
+	 * Grim.Taming.Hold <종 id|*> [초=3] [지연초] [Client|Host] — 서버: 원격 클라이언트(Host 면 호스트)에게 가장 가까운 야생 생물을 몇 초 제자리에 묶는다
+	 * (이동만 끔 — AI 판단은 그대로). 2인 점검에서 달아나는 생물이 시전(접속 시각 차 + 겨눔 + 비행) 사이에 사거리를 벗어나 빗나가던 경주를 없앤다 — 게임 규칙은 그대로.
+	 */
+	void HoldCommand(const TArray<FString>& Args)
+	{
+		const FString Filter = Args.IsValidIndex(0) ? Args[0] : FString();
+		const float Seconds = FMath::Max(0.1f, ArgFloat(Args, 1, 3.f));
+		const bool bHost = Args.IsValidIndex(3) && Args[3].Equals(TEXT("Host"), ESearchCase::IgnoreCase);
+		RunInGameWorlds(ArgFloat(Args, 2, 0.f), [Filter, Seconds, bHost](UWorld* World)
+		{
+			if (World->GetNetMode() == NM_Client)
+			{
+				return;
+			}
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				APlayerController* PC = It->Get();
+				APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+				if (!Pawn || PC->IsLocalController() != bHost)
+				{
+					continue;
+				}
+				AGrimCreature* Target = FindNearest(World, Pawn, Filter, 0);
+				UCharacterMovementComponent* Movement = Target ? Target->GetCharacterMovement() : nullptr;
+				if (!Movement)
+				{
+					UE_LOG(LogGrimTaming, Warning, TEXT("[%s] Taming.Hold: 대상 %s 없음"), NetModeName(World), *Filter);
+					return;
+				}
+				Movement->StopMovementImmediately();
+				Movement->DisableMovement();
+				TWeakObjectPtr<UCharacterMovementComponent> WeakMovement = Movement;
+				RunLater(Seconds, [WeakMovement]()
+				{
+					if (UCharacterMovementComponent* Restore = WeakMovement.Get())
+					{
+						Restore->SetDefaultMovementMode();
+					}
+				});
+				UE_LOG(LogGrimTaming, Display, TEXT("[%s] Taming.Hold %s seed=%d %.1f초 · 거리 %.0fcm"), NetModeName(World), *Target->GetInstance().SpeciesId.ToString(), Target->GetInstance().Seed,
+					Seconds, FVector::Dist(Pawn->GetActorLocation(), Target->GetActorLocation()));
+				return; // 첫 플레이어 몫만
+			}
+		});
+	}
+
+	/** 서버: 원격 클라이언트 폰 앞(시선 방향) 거리에 그 종을 놓는다(탄 채 시전 표적). 앞이 맵 밖이면 다른 방향 · 가까운 거리로 다시 찾는다 */
 	void SpawnNearClientCommand(const TArray<FString>& Args)
 	{
 		const FName SpeciesId(Args.IsValidIndex(0) ? *Args[0] : TEXT("Jackalope"));
@@ -310,17 +362,60 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 				{
 					continue;
 				}
-				const FVector Forward = FRotator(0.f, PC->GetControlRotation().Yaw, 0.f).Vector();
-				const FVector Point = Pawn->GetActorLocation() + Forward * Distance;
-				FVector Ground = Point;
-				if (!UGrimEcosystemSubsystem::FindGround(World, Point, Ground))
+				// 시선 방향이 맵 가장자리를 향할 수 있다(탄 채 달린 끝 등) — 앞부터 좌우로 돌려 가며, 거리도 줄여 가며
+				// 바닥이 있고 폰에서 보이는(가리는 것 없는) 첫 자리를 쓴다. 보이는 자리가 없으면 바닥만 있는 첫 자리.
+				static const float YawOffsets[] = { 0.f, 45.f, -45.f, 90.f, -90.f, 135.f, -135.f, 180.f };
+				static const float DistanceScales[] = { 1.f, 0.6f };
+				const FVector From = Pawn->GetPawnViewLocation();
+				FCollisionQueryParams SightParams(SCENE_QUERY_STAT(GrimTamingSpawnNear), false, Pawn);
+				if (AActor* Mount = Pawn->GetAttachParentActor())
 				{
-					UE_LOG(LogGrimTaming, Warning, TEXT("[%s] Taming.SpawnNearClient: 바닥 없음(맵 밖) — 놓지 않는다"), NetModeName(World));
+					SightParams.AddIgnoredActor(Mount);
+				}
+				bool bFound = false;
+				bool bVisible = false;
+				FVector Ground = FVector::ZeroVector;
+				float UsedYaw = 0.f;
+				float UsedDistance = Distance;
+				for (const float Scale : DistanceScales)
+				{
+					for (const float YawOffset : YawOffsets)
+					{
+						const FVector Dir = FRotator(0.f, PC->GetControlRotation().Yaw + YawOffset, 0.f).Vector();
+						FVector Candidate;
+						if (!UGrimEcosystemSubsystem::FindGround(World, Pawn->GetActorLocation() + Dir * Distance * Scale, Candidate))
+						{
+							continue;
+						}
+						FHitResult Hit;
+						const bool bClear = !World->LineTraceSingleByChannel(Hit, From, Candidate + FVector(0.f, 0.f, 50.f), ECC_Visibility, SightParams);
+						if (!bFound || (bClear && !bVisible))
+						{
+							bFound = true;
+							bVisible = bClear;
+							Ground = Candidate;
+							UsedYaw = YawOffset;
+							UsedDistance = Distance * Scale;
+						}
+						if (bVisible)
+						{
+							break;
+						}
+					}
+					if (bVisible)
+					{
+						break;
+					}
+				}
+				if (!bFound)
+				{
+					UE_LOG(LogGrimTaming, Warning, TEXT("[%s] Taming.SpawnNearClient: 둘레 어디에도 바닥 없음(맵 밖) — 놓지 않는다"), NetModeName(World));
 					continue;
 				}
 				const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, FMath::Rand() + 1, UGrimCreatureSettings::Get()->Roll);
 				AGrimCreature::SpawnCreature(World, Species, Instance, Ground, 0.f);
-				UE_LOG(LogGrimTaming, Display, TEXT("[%s] Taming.SpawnNearClient %s 앞 %.0fcm"), NetModeName(World), *SpeciesId.ToString(), Distance);
+				UE_LOG(LogGrimTaming, Display, TEXT("[%s] Taming.SpawnNearClient %s 앞 %.0fcm (시선 %+.0f° · 보임 %d) pos=(%.0f,%.0f)"),
+					NetModeName(World), *SpeciesId.ToString(), UsedDistance, UsedYaw, bVisible ? 1 : 0, Ground.X, Ground.Y);
 			}
 		});
 	}
@@ -518,6 +613,7 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 	FAutoConsoleCommand GActCommand(TEXT("Grim.Taming.Act"), TEXT("로컬 플레이어: 내 생물에게 행동. <Follow|Wait|Mount|Feed|Release|Dismount|Name> [종 id|*] [이름] [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&ActCommand));
 	FAutoConsoleCommand GMoveCommand(TEXT("Grim.Taming.Move"), TEXT("로컬 플레이어 이동 입력. <앞> <옆> <초> [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&MoveCommand));
 	FAutoConsoleCommand GLoyaltyCommand(TEXT("Grim.Taming.Loyalty"), TEXT("서버: 길들인 생물 충성도 사건 · 값. <사건|Set> [값] [종 id|*] [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&LoyaltyCommand));
+	FAutoConsoleCommand GHoldCommand(TEXT("Grim.Taming.Hold"), TEXT("서버: 원격 클라이언트(Host 면 호스트)에게 가장 가까운 야생 생물을 몇 초 제자리에(이동만 끔). <종 id|*> [초=3] [지연초] [Client|Host]"), FConsoleCommandWithArgsDelegate::CreateStatic(&HoldCommand));
 	FAutoConsoleCommand GPlaceCommand(TEXT("Grim.Taming.Place"), TEXT("서버: 원격 클라이언트를 그 종의 야생 생물 앞에. <종 id|*> [거리cm] [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&PlaceCommand));
 	FAutoConsoleCommand GSpawnNearCommand(TEXT("Grim.Taming.SpawnNearClient"), TEXT("서버: 원격 클라이언트 앞에 생물. <종 id> [거리cm] [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&SpawnNearClientCommand));
 	FAutoConsoleCommand GDumpCommand(TEXT("Grim.Taming.Dump"), TEXT("이 프로세스에서 본 생물의 길들이기 상태. [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&DumpCommand));

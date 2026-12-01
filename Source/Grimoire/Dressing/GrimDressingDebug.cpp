@@ -313,11 +313,17 @@ namespace GrimDressingDebugLocal
 				}
 				if (Target)
 				{
-					const FVector From = *Target + FVector(-Back, 0.f, 120.f);
-					Pawn->TeleportTo(From, FRotator::ZeroRotator);
-					if (AController* Controller = Pawn->GetController())
+					// 다섯째 인자 All 이면 모든 플레이어를(옆으로 1.5 m 씩) — 2인 점검에서 클라이언트도 데려간다
+					const bool bAll = Args.IsValidIndex(4) && Args[4].Equals(TEXT("All"), ESearchCase::IgnoreCase);
+					TArray<APawn*> Movers = bAll ? PickPawns(World, TEXT("All")) : TArray<APawn*>{ Pawn };
+					for (int32 i = 0; i < Movers.Num(); ++i)
 					{
-						Controller->SetControlRotation((*Target - From).Rotation());
+						const FVector From = *Target + FVector(-Back, 150.f * i, 120.f);
+						Movers[i]->TeleportTo(From, FRotator::ZeroRotator);
+						if (AController* Controller = Movers[i]->GetController())
+						{
+							Controller->SetControlRotation((*Target - From).Rotation());
+						}
 					}
 					UE_LOG(LogGrimDressing, Display, TEXT("[%s] Grim.Meadow Go %s %d → %s"), NetModeName(World), *Args[1], Nth, *Target->ToCompactString());
 				}
@@ -329,7 +335,7 @@ namespace GrimDressingDebugLocal
 		});
 	}
 
-	FAutoConsoleCommand MeadowCmd(TEXT("Grim.Meadow"), TEXT("초원 꾸밈: Dump · Spawn <PropId> · SpawnCell <Kind> · Hit <Element> <세기> [반경] [PropId] · Dawn · RespawnDays <일> · Respawn [더할 일] · Interact · Go <PropId|Cell> [번째] [거리] · GoNear <X> <Y> [거리] · Reload"),
+	FAutoConsoleCommand MeadowCmd(TEXT("Grim.Meadow"), TEXT("초원 꾸밈: Dump · Spawn <PropId> · SpawnCell <Kind> · Hit <Element> <세기> [반경] [PropId] · Dawn · RespawnDays <일> · Respawn [더할 일] · Interact · Go <PropId|Cell> [번째] [거리] [All] · GoNear <X> <Y> [거리] · Reload"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&MeadowCommand));
 
 	FAutoConsoleCommand JournalCmd(TEXT("Grim.Journal"), TEXT("내 도감(임시 목록)"), FConsoleCommandDelegate::CreateLambda([]()

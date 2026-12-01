@@ -118,7 +118,7 @@ UGrimZoneSubsystem(월드, 서버) ──0.5 초마다──▶ UGrimZoneDiscove
 
 ## 구역 문구 · 경계 검토 (Q197)
 
-2026-11-30 사용자 「제안대로하고 검토해볼게.」 — 코드 세션이 손으로 정한 **게임 문구 20줄**(`Subtitle`)과 **큰 구역 경계**를 사용자가 한 번 보고, 고칠 줄만 알려 준다([Q197](../spec/decisions#미결-질문)). 문구 말투는 [세계](../spec/world)의 지역 소개와 맞춘다. 고친 답은 레이아웃 `Sections` 에 쓰고 `python Scripts/Terrain/export_zones.py` 로 게임 표를 다시 만든다.
+**2026-12-01 검토 완료 — 고칠 줄 없음**(사용자 「197 검토완료」, [Q197](../spec/decisions#q197) ✅): 아래 문구 20줄과 경계를 그대로 확정한다. 처음 요청은 2026-11-30 사용자 「제안대로하고 검토해볼게.」 — 코드 세션이 손으로 정한 **게임 문구 20줄**(`Subtitle`)과 **큰 구역 경계**를 사용자가 한 번 보고, 고칠 줄만 알려 준다([Q197](../spec/decisions#미결-질문)). 문구 말투는 [세계](../spec/world)의 지역 소개와 맞춘다. 고친 답은 레이아웃 `Sections` 에 쓰고 `python Scripts/Terrain/export_zones.py` 로 게임 표를 다시 만든다.
 
 그림 · 표는 `python Scripts/Terrain/draw_zones_review.py` 가 레이아웃에서 만든다(바탕은 미니맵 종이 지도 `OpenBeta_Terrain.jpg`, 경계 판정은 위 「경계 규칙」 그대로). 레이아웃을 고치면 다시 돌린다.
 
