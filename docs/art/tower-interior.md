@@ -181,6 +181,7 @@ UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/apple_trees.py -unattended -nullrhi         # 사과나무(Q282 — 자리 표 apple_trees.json)
 # 함정: apple_trees.py 는 태그 GrimAppleTree 액터(반응 소품이 된 것까지)를 모두 걷고 정적 액터로 다시 세운다 — 바로 뒤에 attach_apple_trees.py 를 다시 돌려 반응 소품(D33)으로 되돌린다
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/attach_apple_trees.py -unattended -nullrhi      # 사과나무 → 반응 소품 D33_AppleTree*(채집 갈래)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/gather_place.py -unattended -AllowCommandletRendering   # 첫 얻는 곳 71(Q336 · 채집 갈래 — 태그 GatherDress 만 걷고 같은 자리에)
 # 마지막에 성능(규칙 1 · 27) — 방을 다시 놓으면 사라지므로 늘 맨 끝에, 이 순서로: 팩 소품 → 나나이트 복사본, 그다음 그림 거리(실내 80 m)
 $env:GRIM_PACK_NANITE_SWAP = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/nanite_pack_props.py -unattended -nullrhi; Remove-Item Env:GRIM_PACK_NANITE_SWAP
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_draw_distances.py -unattended -nullrhi
