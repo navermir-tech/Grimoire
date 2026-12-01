@@ -86,3 +86,5 @@ art/env/tower-yard-*/tripo/*_raw.glb
 
 # 생물 Tripo 원본(17 MB 안팎 — 블렌더로 줄인 SM_*.glb 만 올린다. 원본은 Tripo Studio 내 자산에서 다시 받는다, task.json 의 작업 번호)
 art/creatures/*/tripo/*_raw.glb
+# 마스코트 Tripo 원본(젬냥 155 MB — 블렌더로 정리한 것만 올린다. 원본은 Tripo Studio 내 자산, task.json 의 작업 번호)
+art/mascot/*/tripo/*_raw.glb
