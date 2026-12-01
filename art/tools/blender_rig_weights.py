@@ -295,7 +295,26 @@ for k, L in prof["legs"].items():
         REACH.append((col[c[i]], 1 - np.clip((dd - REACH_IN * ln) / ((REACH_OUT - REACH_IN) * ln), 0, 1)))
 
 
+# 관절 천장(--joint-cap k, 기본 끔): 아랫마디(정강이 · 아래팔) 무게는 윗관절(무릎 · 팔꿈치)에서 윗마디 쪽으로 윗마디 길이 × k 까지만 —
+# 넘는 몫은 윗마디로. 두 발 새는 허벅지가 몸 속에 숨어 맞춤 무게가 배 아래까지 정강이로 칠해졌다(2026-12-02 페리톤 걷기: 무릎 위 배 가죽 정강이 0.5 → 2 배 늘어남)
+JOINT_CAP = float(opt("--joint-cap", "0"))
+CAP = []
+if JOINT_CAP > 0:
+    for k, L in prof["legs"].items():
+        c = L["chain"]
+        knee, hip = heads[c[L["low"]]], heads[c[L["up"]]]
+        ln = float(np.linalg.norm(hip - knee))
+        u = (hip - knee) / max(ln, 1e-9)
+        s = (co - knee) @ u  # 무릎에서 엉덩이 쪽으로 간 거리
+        f = 1 - np.clip((s - 0.5 * JOINT_CAP * ln) / (0.5 * JOINT_CAP * ln), 0, 1)
+        CAP.append((col[c[L["low"]]], col[c[L["up"]]], f))
+
+
 def limit_reach(W):
+    for j, ju, f in CAP:
+        take = W[:, j] * (1 - f)
+        W[:, j] -= take
+        W[:, ju] += take
     gone = np.zeros(NV)
     for j, f in REACH:
         before = W[:, j].copy()

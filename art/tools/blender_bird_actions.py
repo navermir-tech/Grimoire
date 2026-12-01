@@ -52,6 +52,9 @@ prof = rig_legs.profile(arm)
 if prof["kind"] != "bird":
     raise SystemExit(f"두 발 새 뼈대가 아님({prof['kind']}) — art/tools/blender_rig_bird.py 로 만든 뼈대를 쓴다")
 LG = rig_legs.Legs(arm, prof)
+if "--thigh-follow" in argv:  # 허벅지가 IK 돌림을 따르는 몫(rig_legs 새 기본 0.35 · 1 = 예전 — 허벅지 다 돎, 부척골 쉰 각도)
+    for _L in LG.legs.values():
+        _L["thigh_follow"] = float(opt("--thigh-follow", "0.35"))
 pb = arm.pose.bones
 ROOT = pb[prof["root"]]
 ALL = [b.name for b in pb]
