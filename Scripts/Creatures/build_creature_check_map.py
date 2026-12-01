@@ -32,8 +32,9 @@ STATIONS = [
     ("GeodeWalker", f"{ROOT}/GeodeWalker/SM_GeodeWalker/StaticMeshes/SM_GeodeWalker", 0),
     ("MirrorPond", f"{ROOT}/MirrorPond/SM_MirrorPond/StaticMeshes/SM_MirrorPond", 0),
 ]
-# 리깅 시범 — <종>/Rig 의 스켈레탈 메시 + 걷기 애님
-RIGS = ["BlackDog"]
+# 리깅 세 길 견줌(Q253) — <종>/Rig 의 스켈레탈 메시 + 애님(이름에 이 글이 든 것, 없으면 첫 애님)
+#  검은 개 = Tripo 리깅 + Tripo 걷기 · 재칼로프 = Tripo 리깅 + 블렌더 키 hop(②) · 불씨여우 = Rigify 공용 뼈대 + 개 걷기 리타깃(③)
+RIGS = {"BlackDog": "walk_Anim", "Jackalope": "hophop", "FoxfireFox": "FoxfireFox_SK_BlackDog_walk"}
 SPACING_Y = 4000.0
 FOV = 50.0
 
@@ -128,7 +129,8 @@ def main():
         folder = f"{ROOT}/{sp}/Rig"
         assets = [unreal.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)]
         skm = next((a for a in assets if isinstance(a, unreal.SkeletalMesh)), None)
-        anim = next((a for a in assets if isinstance(a, unreal.AnimSequence)), None)
+        anims = [a for a in assets if isinstance(a, unreal.AnimSequence)]
+        anim = next((a for a in anims if RIGS[sp] in a.get_name()), anims[0] if anims else None)
         if not skm:
             log(f"리깅 메시 없음 {folder}")
             continue

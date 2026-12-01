@@ -56,6 +56,41 @@ bool GrimCreatureMath::IsPartForSex(EGrimCreatureSexFilter Filter, EGrimCreature
 	}
 }
 
+FLinearColor GrimCreatureMath::CalcMeshBodyTint(const FLinearColor& InstanceColor, const FLinearColor& Reference, float Strength, float Min, float Max)
+{
+	const float S = FMath::Clamp(Strength, 0.f, 1.f);
+	const float Lo = FMath::Max(0.f, Min);
+	const float Hi = FMath::Max(Lo, Max);
+	auto Channel = [&](float Value, float Ref)
+	{
+		// 기준색 채널이 0 가까우면(검은 개의 검정) 비율이 터진다 — 아주 작은 바닥값을 둔다
+		const float Ratio = FMath::Max(0.f, Value) / FMath::Max(Ref, 1e-3f);
+		return FMath::Clamp(FMath::Lerp(1.f, Ratio, S), Lo, Hi);
+	};
+	return FLinearColor(Channel(InstanceColor.R, Reference.R), Channel(InstanceColor.G, Reference.G), Channel(InstanceColor.B, Reference.B), 1.f);
+}
+
+float GrimCreatureMath::CalcMeshHueShift(const FLinearColor& InstanceColor, const FLinearColor& Reference)
+{
+	// 색상은 sRGB 쪽 HSV(재질 GrimVariantHue 가 텍스처 기본색 — sRGB 디코드 뒤 선형 — 에 돌리는 것과 같은 바퀴 단위, 0~1)
+	const float H = InstanceColor.LinearRGBToHSV().R / 360.f;
+	const float HRef = Reference.LinearRGBToHSV().R / 360.f;
+	float D = H - HRef;
+	D -= FMath::RoundToFloat(D);
+	return D;
+}
+
+float GrimCreatureMath::CalcWalkPlayRate(float Speed, float WalkAnimSpeed, float SizeScale, float IdleSpeed, float MinRate, float MaxRate)
+{
+	if (Speed < FMath::Max(0.f, IdleSpeed))
+	{
+		return 0.f;
+	}
+	const float Stride = FMath::Max(1.f, WalkAnimSpeed) * FMath::Max(0.1f, SizeScale);
+	const float Lo = FMath::Max(0.f, MinRate);
+	return FMath::Clamp(Speed / Stride, Lo, FMath::Max(Lo, MaxRate));
+}
+
 const TArray<FLinearColor>& GrimCreatureMath::GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex)
 {
 	if (Sex == EGrimCreatureSex::Male && !Region.MalePalette.IsEmpty())

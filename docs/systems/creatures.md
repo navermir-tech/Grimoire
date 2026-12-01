@@ -57,7 +57,25 @@
 | 길들이기 자리 | `bTameable`, `TamingCircle`, `PreferredPactElement`(잘 듣는 파크툼 속성), `bMountable` |
 
 - 에디터 검사(`IsDataValid`): 종 id, 주속성 있음(무속성 생물 없음), 부속성 ≠ 주속성, 색 영역 1~6, 부위의 색 영역 번호, 무리 최소 ≤ 최대, 공격마다 속성.
-- **진짜 메시(2026-11-30)**: 부위에 `CustomMesh`(정적 메시)가 있으면 기본 도형 대신 그 메시를 쓰고 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` — `M_GrimCreature` 의 색 마스크 발광). 재칼로프 · 켈피 · 검은 개는 `make_creature_species.py` 의 `REAL_MESH` 로 「몸(메시)」 부위 하나(캡슐 바닥 · Yaw −90). 메시 몸은 어느 자세든 가장 낮은 점을 캡슐 바닥(− 바닥 거리)에 붙이고, 잠든 자세에서 누르지 않으며, 죽어 누울 때는 눕힌 상자 높이 × `DeadMeshSinkRatio`(0.2)만큼 더 내린다. 메시는 비동기로 싣고 -nullrhi 에선 싣지 않는다. 리깅 뒤에는 스켈레탈 메시 + 개체 색 파라미터로 바꾼다 — 개체 기록은 그대로(Q253 · Q254, [마법 생물 3D](../art/creature-3d#in-game)).
+- **진짜 메시(2026-11-30)**: 부위에 `CustomMesh`(정적 메시)가 있으면 기본 도형 대신 그 메시를 쓰고 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` — `M_GrimCreature` 의 색 마스크 발광). 재칼로프 · 켈피 · 검은 개는 `make_creature_species.py` 의 `REAL_MESH` 로 「몸(메시)」 부위 하나(캡슐 바닥 · Yaw −90). 메시 몸은 어느 자세든 가장 낮은 점을 캡슐 바닥(− 바닥 거리)에 붙이고, 잠든 자세에서 누르지 않으며, 죽어 누울 때는 눕힌 상자 높이 × `DeadMeshSinkRatio`(0.2)만큼 더 내린다. 메시는 비동기로 싣고 -nullrhi 에선 싣지 않는다. 리깅 몸 · 개체 색은 아래 [진짜 메시 몸](#mesh-body).
+
+### 진짜 메시 몸 — 리깅 · 개체 색 (Q253 · Q254) {#mesh-body}
+
+2026-12-01. 아트 쪽 기록은 [마법 생물 3D — 게임 안 리깅 몸](../art/creature-3d#rig-ingame).
+
+| 칸 | 뜻 |
+|---|---|
+| `RigBody`(`FGrimCreatureRigBody`, 묶음 Body) | `Mesh`(스켈레탈) · `WalkAnim` · `IdleAnim`(없으면 걷기 첫 프레임에 선다) · `WalkAnimSpeed`(걷기 1배속에서 발이 안 미끄러지는 속도, 크기 1) · `MinPlayRate` 0.6 · `MaxPlayRate` 2.5 · `IdleSpeed` 15 cm/s · `Location` · `Rotation`(머리 +Y 메시 → Yaw −90) · `Scale`. `Mesh` 가 있으면 `BodyParts` 를 만들지 않는다 |
+| `MeshVariation`(`FGrimCreatureMeshVariation`, 묶음 Variation) | `BodyTintRegion` · `MaskHueRegion`(색 영역 번호, −1 = 안 씀) · `TintStrength` · `TintMin` 0.4 · `TintMax` 2.5 · `MaleSexPuff` · `FemaleSexPuff`(cm) |
+
+- **만들기**(`AGrimCreature::BuildBodyParts` → `BuildRigBody`, 각 기기 · 데디케이티드 서버 제외): 메시 · 애님을 비동기로 싣고(-nullrhi 에선 안 실음 — 몸은 충돌 없는 그림), `USkeletalMeshComponent` 하나를 `BodyRoot` 아래에. 충돌 없음 · 단일 노드 애님 · `OnlyTickPoseWhenRendered` · URO · `bComponentUseFixedSkelBounds`(가져온 경계 — 물리 애셋 몸체 경계는 발 아래가 넉넉해 땅 붙이기가 몸을 띄웠다).
+- **걷기**(`TickRigAnimation` — 리깅 몸이 있으면 각 기기 틱을 켠다): 재생 속도 = `GrimCreatureMath::CalcWalkPlayRate`(수평 속도 ÷ (`WalkAnimSpeed` × 개체 크기), 멈춤 속도 아래 0, [하한, 상한]). 0 이면 `IdleAnim`, 없으면 걷기 첫 프레임에 멈춤. 죽음 · 잠 · 묻힘은 멈춤(`RefreshPose` 도 부른다). 그림자 걸음 중엔 몸 전체를 숨긴다(정적 몸처럼 불씨 눈만 남기지 못함).
+- **땅 붙이기 · 묻힘 깊이**: `GetBodyBounds`(정적 부위 + 리깅 몸) — 메시 몸과 같은 규칙.
+- **개체 색 · 성별**(`ApplyMeshVariation`, 진짜 메시 부위 · 리깅 몸): **커스텀 프리미티브 데이터** — 0~2 털 색조 곱 − 1(`CalcMeshBodyTint` = 개체 색 ÷ 그 영역 기본 팔레트 첫 색, 채널마다, 세기로 1 쪽으로, [하한, 상한]) · 3 마스크 안 색상 돌림(`CalcMeshHueShift`, −0.5 ~ 0.5 바퀴) · 4 성별 부풀림 cm × 개체 크기. 재질 `M_GrimCreature` 가 이 칸을 읽는다(안 넣으면 0 = 종 그대로). 개체마다 MID 를 만들지 않는 까닭: 나나이트 재질 묶음이 개체 수만큼 갈라진다.
+- **성별 부풀림 재질**: 정적 스위치 `UseSexPuff` 가 켜진 MI(리깅 몸 `MI_<종>_Rig`)만 WPO = 정점 색 R × SexPuff × 법선. 정점 색 R 은 블렌더가 칠한 마스크(`blender_rig_cleanup.py --mask-bones`) — 마스크 없는 스켈레탈 메시는 정점 색이 흰색이라 부풀림을 0 으로 둔다.
+- **콘솔**: `Grim.Creature.MeshVariation 0/1` — 끄면 종 그대로, 바꾸면 그 프로세스의 모든 생물에 다시 넣는다(`RefreshMeshVariation` — 같은 개체 전후 촬영).
+- **테스트**: `Grimoire.Creatures.MeshLook`(색조 곱 · 색상 돌림 · 재생 속도), `Grimoire.Creatures.SpeciesAssets`(검은 개 리깅 메시 · 걷기 실림, 수컷 부풀림 > 암컷).
+- **종 데이터**(`make_creature_species.py` 의 `RIG_BODY` · `MESH_VARIATION`): 검은 개(Tripo 걷기 73 cm/s · 상한 3 · 색조 세기 0.35 · 수컷 8 cm), 재칼로프(블렌더 hop 85 cm/s · 상한 3 · 색조 세기 1).
 
 ### M3 생물 3종 (`make_creature_species.py`)
 

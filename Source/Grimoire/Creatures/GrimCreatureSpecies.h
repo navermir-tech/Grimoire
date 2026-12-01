@@ -8,7 +8,8 @@
 
 /**
  * 생물 종 정의(R35 도감 확장 룰 · R23 개체 차이). 에셋 DA_Creature_<종> — Scripts/Creatures/make_creature_species.py 가 만든다.
- * 모델은 아직 엔진 기본 도형 조합(BodyParts). 색 영역은 부위마다 다이내믹 머티리얼 Color 파라미터로 칠한다.
+ * 모델은 엔진 기본 도형 조합(BodyParts) · 진짜 메시 부위(CustomMesh) · 리깅 몸(RigBody — Q253). 기본 도형은 부위마다 다이내믹 머티리얼 Color,
+ * 진짜 메시는 커스텀 프리미티브 데이터(MeshVariation — Q254)로 개체 색을 칠한다.
  */
 UCLASS(BlueprintType)
 class GRIMOIRE_API UGrimCreatureSpecies : public UPrimaryDataAsset
@@ -143,6 +144,14 @@ public:
 	/** 몸 · 머리 · 다리 · 뿔 · 꼬리 … 성별 부위는 Sex 로 켜고 끈다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	TArray<FGrimCreatureBodyPart> BodyParts;
+
+	/** 리깅 몸(Q253) — 있으면 BodyParts 대신 이 스켈레탈 메시 하나 + 걷기 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	FGrimCreatureRigBody RigBody;
+
+	/** 진짜 메시 몸(CustomMesh · RigBody)의 개체 색 · 성별 부위(Q254) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variation")
+	FGrimCreatureMeshVariation MeshVariation;
 
 	// ── 길들이기 자리(다음 묶음 — 갈래 T) ──
 

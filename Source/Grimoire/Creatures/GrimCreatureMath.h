@@ -68,6 +68,15 @@ namespace GrimCreatureMath
 	/** 이 성별에 붙는 부위인가 */
 	GRIMOIRE_API bool IsPartForSex(EGrimCreatureSexFilter Filter, EGrimCreatureSex Sex);
 
+	/** 진짜 메시 몸 털 색조 곱(Q254) — 개체 색 ÷ 기준색(선형, 채널마다), 세기로 1 쪽으로 당기고 [Min, Max] 로 자른다 */
+	GRIMOIRE_API FLinearColor CalcMeshBodyTint(const FLinearColor& InstanceColor, const FLinearColor& Reference, float Strength, float Min, float Max);
+
+	/** 진짜 메시 몸 마스크 안 색상 돌림(Q254) — 개체 색 색상 − 기준색 색상, 바퀴(-0.5 ~ 0.5) */
+	GRIMOIRE_API float CalcMeshHueShift(const FLinearColor& InstanceColor, const FLinearColor& Reference);
+
+	/** 리깅 몸 걷기 재생 속도(Q253) — 멈춤(IdleSpeed 아래)이면 0, 아니면 속도 ÷ (WalkAnimSpeed × 크기)를 [MinRate, MaxRate] 로 */
+	GRIMOIRE_API float CalcWalkPlayRate(float Speed, float WalkAnimSpeed, float SizeScale, float IdleSpeed, float MinRate, float MaxRate);
+
 	/** 성별에 맞는 팔레트(덮어쓰기가 비면 기본) */
 	GRIMOIRE_API const TArray<FLinearColor>& GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex);
 

@@ -462,6 +462,49 @@ def mesh_part(path, half_height):
     return p
 
 
+# 리깅 몸(Q253 ① — docs/art/creature-3d 「게임 안 리깅 몸」): Tripo 리토폴로지 2만 면 + 자동 리깅 + 걷기 프리셋 → blender_rig_cleanup.py
+# → import_creature_rig.py. 있으면 게임은 BodyParts 대신 이 스켈레탈 메시를 쓴다(BodyParts 의 정적 메시 부위는 그리지 않는 프로세스 대비로 남김).
+# walk_anim_speed = art/tools/blender_walk_speed.py 로 잰 「땅에 닿은 발이 뒤로 가는 속도」(검은 개 걷기 73 cm/s).
+# 재칼로프(Q253 ②): Tripo 네발 걷기는 개처럼 걸어 어색 → art/tools/blender_hop_cycle.py 로 만든 「hop」(0.67 s)을 걷기 자리에.
+#   한 번 뛰면 몸길이쯤(약 56 cm) 나아간다고 보고 85 cm/s — 뛰는 사이 발이 땅에 없어 미끄러짐을 잴 수 없다(어색하면 고친다).
+RIG_BODY = {
+    "Jackalope": dict(
+        mesh="/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_hop/SkeletalMeshes/SK_Jackalope_hop",
+        walk="/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_hop/SkeletalMeshes/SK_Jackalope_hophop",
+        walk_anim_speed=85.0, max_play_rate=3.0),
+    "BlackDog": dict(
+        mesh="/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk",
+        walk="/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim",
+        walk_anim_speed=73.0, max_play_rate=3.0),
+}
+
+# 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
+# 성별 부풀림은 리깅 메시에 정점 마스크(blender_rig_cleanup.py --mask-bones)가 있을 때만 — 마스크 없는 스켈레탈 메시는 정점 색이 흰색이라 몸 전체가 부푼다.
+MESH_VARIATION = {
+    # 검은 개: 목털 4 cm 는 안 보였다(마스크 최대 0.7 → 2.8 cm) → 8. 털 팔레트가 거의 검정이라 선형 비율이 크다(#231F1D ÷ #141214 = 3.4 배 → 회갈색) → 세기 0.35
+    "BlackDog": dict(body_tint_region=0, mask_hue_region=1, tint_strength=0.35, male_sex_puff=8.0, female_sex_puff=0.0),
+    "Jackalope": dict(body_tint_region=0, mask_hue_region=2),  # 털 팔레트 폭이 넓어 색 차이가 잘 보인다(검은 개는 거의 검정)
+}
+
+
+def apply_mesh_look(species, values):
+    rig = RIG_BODY.get(values["species_id"]) if not os.environ.get("GRIM_CREATURE_PRIMITIVE") else None
+    body = unreal.GrimCreatureRigBody()
+    if rig and unreal.EditorAssetLibrary.does_asset_exist(rig["mesh"]):
+        body.set_editor_property("mesh", unreal.load_asset(rig["mesh"]))
+        body.set_editor_property("walk_anim", unreal.load_asset(rig["walk"]))
+        body.set_editor_property("walk_anim_speed", rig["walk_anim_speed"])
+        body.set_editor_property("max_play_rate", rig.get("max_play_rate", 2.5))
+        body.set_editor_property("location", unreal.Vector(0, 0, -values["capsule_half_height"]))
+        body.set_editor_property("rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))  # 머리 +Y → 액터 +X(정적 메시 부위 rot=(0, -90, 0) 과 같음)
+        unreal.log("[make_creature_species] %s — 리깅 몸 %s" % (values["asset"], rig["mesh"]))
+    species.set_editor_property("rig_body", body)
+    look = unreal.GrimCreatureMeshVariation()
+    for k, v in MESH_VARIATION.get(values["species_id"], {}).items():
+        look.set_editor_property(k, v)
+    species.set_editor_property("mesh_variation", look)
+
+
 def use_real_meshes():
     if os.environ.get("GRIM_CREATURE_PRIMITIVE"):  # 비교 시험용 — 기본 도형 몸으로
         unreal.log("[make_creature_species] GRIM_CREATURE_PRIMITIVE — 진짜 메시 안 씀")
@@ -485,6 +528,7 @@ def main():
         if species is None:
             raise RuntimeError("에셋을 만들지 못함: " + values["asset"])
         apply(species, values)
+        apply_mesh_look(species, values)
         if not unreal.EditorAssetLibrary.save_loaded_asset(species, only_if_is_dirty=False):
             raise RuntimeError("저장 실패: " + values["asset"])
         unreal.log("[make_creature_species] %s 저장 — 부위 %d · 색 영역 %d · 공격 %d · 전리품 %d" % (

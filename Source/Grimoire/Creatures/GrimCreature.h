@@ -16,6 +16,8 @@ class UGrimElementalStateComponent;
 class UGrimCreatureSpecies;
 class AGrimHabitatVolume;
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
+class UPrimitiveComponent;
 class UMaterialInstanceDynamic;
 class UGrimCreatureTamingComponent;
 class UGrimMountComponent;
@@ -199,6 +201,9 @@ public:
 	/** 물 밖 공중 유영 종(세이렌)인가 */
 	bool IsHoverSpecies() const;
 
+	/** 진짜 메시 몸에 개체 색 · 성별 부풀림을 다시 넣는다(Q254 — 콘솔 Grim.Creature.MeshVariation 을 바꾸면 모든 생물에) */
+	void RefreshMeshVariation();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -246,6 +251,14 @@ private:
 	void BuildBodyParts();
 	void RefreshBodyVisibility();
 	void RefreshPose();
+	/** 리깅 몸(Q253) 만들기 — 메시 · 애님이 실린 뒤 */
+	void BuildRigBody();
+	/** 진짜 메시 몸에 개체 색 · 성별 부풀림(Q254 — 커스텀 프리미티브 데이터) */
+	void ApplyMeshVariation(UPrimitiveComponent* BodyMesh) const;
+	/** 몸(기본 도형 · 메시 부위 · 리깅 몸) 경계 — 땅 붙이기 · 묻힘 깊이 */
+	FBox GetBodyBounds() const;
+	/** 리깅 몸 걷기 · 멈춤 · 재생 속도(각 기기 틱) */
+	void TickRigAnimation();
 
 	/** 서버: 능력치 · 공격 어빌리티 · 이동 */
 	void ApplySpeciesServer();
@@ -299,6 +312,12 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyPartMaterials;
+
+	/** 리깅 몸(Q253 — Species->RigBody). 있으면 BodyPartMeshes 는 비어 있다 */
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> RigBodyMesh;
+	/** 지금 애님(-1 없음 · 0 멈춤 · 1 걷기) */
+	int8 RigAnimMode = -1;
 
 	/** BodyPartMeshes 와 같은 순서의 종 부위 번호 */
 	TArray<int32> BodyPartIndices;

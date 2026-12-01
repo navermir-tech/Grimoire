@@ -7,6 +7,8 @@
 
 class APlayerState;
 class UStaticMesh;
+class USkeletalMesh;
+class UAnimSequence;
 
 GRIMOIRE_API DECLARE_LOG_CATEGORY_EXTERN(LogGrimCreatures, Log, All);
 
@@ -338,6 +340,90 @@ struct GRIMOIRE_API FGrimCreatureBodyPart
 	/** 그림자 걸음 중에도 보인다(불씨 같은 눈) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	bool bVisibleWhenHidden = false;
+};
+
+/**
+ * 리깅 몸(Q253 — docs/art/creature-3d 「게임 안 리깅 몸」). Mesh 가 있으면 BodyParts 를 만들지 않고 이 스켈레탈 메시 하나가 몸이다.
+ * 애님은 단일 노드(애님 블루프린트 없음): 움직이면 걷기를 이동 속도에 맞춘 재생 속도로, 멈추면 IdleAnim(없으면 걷기 첫 프레임에 선다).
+ */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureRigBody
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	TSoftObjectPtr<UAnimSequence> WalkAnim;
+
+	/** 멈춰 있을 때. 없으면 걷기 첫 프레임에 세운다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	TSoftObjectPtr<UAnimSequence> IdleAnim;
+
+	/** 걷기 애님 1배속일 때 발이 미끄러지지 않는 이동 속도(크기 1) — 재생 속도 = 이동 속도 ÷ (이 값 × 개체 크기) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "1", Units = "cm/s"))
+	float WalkAnimSpeed = 150.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "0"))
+	float MinPlayRate = 0.6f;
+
+	/** 달리기 애님이 없어 뛸 때도 걷기를 빨리 돌린다 — 너무 빠르면 다리가 떨려 보여 상한을 둔다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "0"))
+	float MaxPlayRate = 2.5f;
+
+	/** 이 수평 속도 아래는 멈춘 것으로 본다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "0", Units = "cm/s"))
+	float IdleSpeed = 15.f;
+
+	/** 캡슐 가운데 기준 자리(크기 1, cm) — 발은 RefreshPose 가 땅에 붙인다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	FVector Location = FVector::ZeroVector;
+
+	/** 메시 앞이 액터 +X 를 보게(Tripo → 블렌더 정리 메시는 머리가 +Y — Yaw -90) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
+	FRotator Rotation = FRotator::ZeroRotator;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig", meta = (ClampMin = "0.01"))
+	float Scale = 1.f;
+
+	bool IsSet() const { return !Mesh.IsNull(); }
+};
+
+/**
+ * 진짜 메시 몸(CustomMesh · 리깅 몸)의 개체 색 · 성별 부위(Q254 — docs/art/creature-3d 「개체 색 · 성별」).
+ * 재질 M_GrimCreature 의 커스텀 프리미티브 데이터로 넣는다 — 0~2 털 색조 곱 차이 · 3 마스크 안 색상 돌림 · 4 성별 부풀림(cm).
+ */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureMeshVariation
+{
+	GENERATED_BODY()
+
+	/** 털 전체(색 마스크 밖) 색조 곱 = 이 영역 개체 색 ÷ 그 영역 기본 팔레트 첫 색. -1 이면 칠하지 않는다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (ClampMin = "-1", ClampMax = "5"))
+	int32 BodyTintRegion = -1;
+
+	/** 색 마스크 안(뿔 · 갈기 · 눈) 색상 돌림 = 이 영역 개체 색의 색상 − 기본 팔레트 첫 색의 색상. -1 이면 돌리지 않는다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (ClampMin = "-1", ClampMax = "5"))
+	int32 MaskHueRegion = -1;
+
+	/** 색조 곱 세기(0 = 끔 · 1 = 비율 그대로) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (ClampMin = "0", ClampMax = "1"))
+	float TintStrength = 1.f;
+
+	/** 색조 곱 채널 하한 · 상한 — 팔레트 밖 돌연변이 색이 텍스처를 날리거나 까맣게 만들지 않게 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (ClampMin = "0"))
+	float TintMin = 0.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (ClampMin = "0"))
+	float TintMax = 2.5f;
+
+	/** 성별 부위 부풀림(cm) — 메시 정점 색 R(블렌더 --mask-bones 로 칠한 목털 · 갈기 자리)만큼 법선 방향. 재질 MI 의 UseSexPuff 가 켜진 몸만 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (Units = "cm"))
+	float MaleSexPuff = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MeshVariation", meta = (Units = "cm"))
+	float FemaleSexPuff = 0.f;
 };
 
 /** 전리품 한 줄 — 아이템 id(갈래 I 의 아이템 표) · 개수 · 확률 */
