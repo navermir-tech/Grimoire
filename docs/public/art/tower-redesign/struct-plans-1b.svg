@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1790 560" width="1790" height="560" font-family="Malgun Gothic, 'Apple SD Gothic Neo', sans-serif">
 <rect width="100%" height="100%" fill="#fbf8f1"/>
-<text x="24.0" y="30.0" font-size="15" text-anchor="start" fill="#2b2f3a" font-weight="bold">안 1-나 — 기숙사(중이층 기숙사 둘 × 침대 4) — 층별 평면(위가 북, 바다는 남 · 남서)</text>
+<text x="24.0" y="30.0" font-size="15" text-anchor="start" fill="#2b2f3a" font-weight="bold">안 1-나 — 기숙사(몸 19 m 기숙사 둘 × 침대 4) — 층별 평면(위가 북, 바다는 남 · 남서)</text>
 <circle cx="275.0" cy="285.0" r="117.8" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
 <circle cx="275.0" cy="285.0" r="130.2" fill="none" stroke="#8a7f63" stroke-width="0.8" opacity="1.0" stroke-dasharray="4 3"/>
 <circle cx="275.0" cy="285.0" r="108.5" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
 <circle cx="275.0" cy="285.0" r="108.5" fill="#f3dfa6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
 <path d="M 256.2 391.9 A 108.5 108.5 0 0 0 377.0 322.1 L 354.8 314.1 A 84.9 84.9 0 0 1 260.3 368.6 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
 <path d="M 377.0 247.9 A 108.5 108.5 0 0 0 325.9 189.2 L 314.9 210.0 A 84.9 84.9 0 0 1 354.8 255.9 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<path d="M 325.9 189.2 A 108.5 108.5 0 0 0 232.6 185.1 L 241.8 206.8 A 84.9 84.9 0 0 1 314.9 210.0 Z" fill="#f6a8c8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<path d="M 232.6 185.1 A 108.5 108.5 0 0 0 170.7 255.1 L 193.4 261.6 A 84.9 84.9 0 0 1 241.8 206.8 Z" fill="#f6a8c8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 325.9 189.2 A 108.5 108.5 0 0 0 232.6 185.1 L 241.8 206.8 A 84.9 84.9 0 0 1 314.9 210.0 Z" fill="#f2d49b" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 232.6 185.1 A 108.5 108.5 0 0 0 170.7 255.1 L 193.4 261.6 A 84.9 84.9 0 0 1 241.8 206.8 Z" fill="#c6e0b4" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
 <circle cx="275.0" cy="285.0" r="31.0" fill="#f6d48a" stroke="#c98a1c" stroke-width="1.2" opacity="1.0"/>
 <path d="M 273.0 256.5 A 28.5 28.5 0 0 0 251.4 269.1 L 263.7 277.4 A 13.6 13.6 0 0 1 274.0 271.4 Z" fill="#3A7BD5" stroke="none" stroke-width="0" opacity="1.0"/>
 <path d="M 249.4 272.5 A 28.5 28.5 0 0 0 249.4 297.5 L 262.7 291.0 A 13.6 13.6 0 0 1 262.7 279.0 Z" fill="#E0582B" stroke="none" stroke-width="0" opacity="1.0"/>
@@ -33,10 +33,10 @@
 <text x="221.7" y="250.4" font-size="9" text-anchor="middle" fill="#2b2f3a" font-weight="normal">계단</text>
 <text x="323.4" y="372.8" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">서고 회랑</text>
 <text x="348.0" y="225.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">촛불 공부방</text>
-<text x="279.2" y="186.9" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">기숙사 1</text>
-<text x="279.2" y="197.9" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(침대 4)</text>
-<text x="202.6" y="219.4" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">기숙사 2</text>
-<text x="202.6" y="230.4" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(침대 4)</text>
+<text x="279.2" y="186.9" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">상점 자리</text>
+<text x="279.2" y="197.9" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(물약 · 씨앗, Q239)</text>
+<text x="202.6" y="219.4" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">고치기 자리</text>
+<text x="202.6" y="230.4" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(수리 작업대)</text>
 <line x1="155.4" y1="282.2" x2="157.7" y2="308.5" stroke="#2bb3c0" stroke-width="4"/>
 <text x="136.0" y="301.2" font-size="9.5" text-anchor="end" fill="#2bb3c0" font-weight="bold">들판 · 연못 · 구릉</text>
 <line x1="170.0" y1="342.4" x2="185.1" y2="364.0" stroke="#2bb3c0" stroke-width="4"/>
@@ -50,202 +50,290 @@
 <text x="405.2" y="167.2" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
 <rect x="157.2" y="417.7" width="31.0" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
 <text x="192.2" y="421.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
-<text x="275.0" y="139.1" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">1층 대홀(0 ~ 14 m, 높이 14) + 대홀 중이층(7 m) — 기숙사 둘</text>
-<path d="M 903.9 386.8 A 328.8 328.8 0 0 0 560.6 371.8 L 574.6 397.0 A 300.0 300.0 0 0 1 887.8 410.7 Z" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<path d="M 917.2 288.6 A 420.0 420.0 0 0 0 555.9 272.8 L 591.5 356.7 A 328.8 328.8 0 0 1 874.4 369.1 Z" fill="#fbe3ee" stroke="#2b2f3a" stroke-width="1.2" opacity="1.0"/>
-<path d="M 975.0 281.4 A 456.0 456.0 0 0 0 498.9 260.6 L 516.4 292.1 A 420.0 420.0 0 0 1 954.9 311.2 Z" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.2" opacity="1.0"/>
-<polygon points="885.2,275.9 862.5,266.8 846.1,312.0 866.2,320.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
-<polygon points="882.1,275.9 864.7,268.9 860.9,279.1 877.9,285.8" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
-<polygon points="848.8,292.6 836.1,288.3 831.1,304.4 843.2,308.4" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<polygon points="902.8,282.6 889.7,276.5 885.8,285.3 898.6,291.2" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<line x1="905.0" y1="262.4" x2="857.3" y2="243.5" stroke="#2bb3c0" stroke-width="4"/>
-<path d="M 885.7 339.8 A 360.0 360.0 0 0 0 818.3 313.1" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
-<text x="865.1" y="297.5" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">4</text>
-<line x1="814.7" y1="312.1" x2="830.5" y2="254.2" stroke="#7a6f58" stroke-width="2.2"/>
-<polygon points="796.5,248.9 772.3,245.1 766.3,292.7 787.7,296.1" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
-<polygon points="793.5,249.5 774.9,246.6 773.5,257.3 791.6,260.2" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
-<polygon points="764.7,273.2 751.4,271.9 750.0,288.6 762.7,289.9" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<polygon points="815.1,251.5 801.0,248.5 799.2,257.9 812.9,260.9" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<line x1="812.8" y1="231.3" x2="762.1" y2="223.4" stroke="#2bb3c0" stroke-width="4"/>
-<path d="M 811.0 311.1 A 360.0 360.0 0 0 0 739.5 299.9" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
-<text x="780.7" y="274.5" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">3</text>
-<line x1="735.7" y1="299.7" x2="738.3" y2="239.8" stroke="#7a6f58" stroke-width="2.2"/>
-<polygon points="704.0,242.1 679.6,243.8 684.2,291.5 705.8,290.1" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
-<polygon points="701.2,243.4 682.5,244.7 683.5,255.4 701.7,254.2" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
-<polygon points="678.3,272.8 665.1,274.5 667.4,291.1 680.1,289.5" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<polygon points="722.7,240.6 708.3,240.8 708.6,250.4 722.7,250.2" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<line x1="716.1" y1="221.4" x2="664.8" y2="224.9" stroke="#2bb3c0" stroke-width="4"/>
-<path d="M 731.9 299.6 A 360.0 360.0 0 0 0 659.7 304.5" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
-<text x="693.4" y="270.7" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">2</text>
-<line x1="655.9" y1="305.1" x2="645.3" y2="246.1" stroke="#7a6f58" stroke-width="2.2"/>
-<polygon points="612.3,255.9 588.8,262.9 603.9,308.5 624.7,302.3" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
-<polygon points="609.9,257.8 591.9,263.2 595.2,273.5 612.7,268.2" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
-<polygon points="594.0,291.6 581.5,296.1 587.4,311.8 599.5,307.5" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<polygon points="630.2,250.3 616.2,253.7 618.6,263.0 632.3,259.7" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<line x1="619.5" y1="233.1" x2="570.3" y2="247.8" stroke="#2bb3c0" stroke-width="4"/>
-<path d="M 652.2 305.8 A 360.0 360.0 0 0 0 582.8 326.6" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
-<text x="607.4" y="286.3" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">1</text>
-<line x1="751.5" y1="332.1" x2="717.1" y2="330.6" stroke="#fbf8f1" stroke-width="5"/>
-<text x="733.8" y="346.9" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">문</text>
-<text x="881.9" y="403.9" font-size="9.5" text-anchor="middle" fill="#6d5f45" font-weight="normal">회랑 길(대홀을 내려다봄)</text>
-<text x="735.0" y="319.3" font-size="9.5" text-anchor="middle" fill="#6d5f45" font-weight="normal">가운데 통로</text>
-<text x="741.0" y="177.5" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">기숙사 1 확대 — 침대 4 · 약 53 m²</text>
-<rect x="550.0" y="405.0" width="14.0" height="12.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="569.0" y="416.0" font-size="10" text-anchor="start" fill="#2b2f3a" font-weight="normal">침대 2.0 × 0.95</text>
-<rect x="668.0" y="405.0" width="14.0" height="12.0" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="687.0" y="416.0" font-size="10" text-anchor="start" fill="#2b2f3a" font-weight="normal">개인 상자</text>
-<rect x="786.0" y="405.0" width="14.0" height="12.0" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="805.0" y="416.0" font-size="10" text-anchor="start" fill="#2b2f3a" font-weight="normal">창가 선반</text>
-<rect x="550.0" y="425.0" width="14.0" height="12.0" fill="#7a6f58" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="569.0" y="436.0" font-size="10" text-anchor="start" fill="#2b2f3a" font-weight="normal">낮은 칸막이</text>
-<rect x="668.0" y="425.0" width="14.0" height="12.0" fill="#8d4f9e" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="687.0" y="436.0" font-size="10" text-anchor="start" fill="#2b2f3a" font-weight="normal">커튼(점선)</text>
-<rect x="786.0" y="425.0" width="14.0" height="12.0" fill="#2bb3c0" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="805.0" y="436.0" font-size="10" text-anchor="start" fill="#2b2f3a" font-weight="normal">창</text>
-<text x="550.0" y="457.0" font-size="10" text-anchor="start" fill="#b0306e" font-weight="normal">번호 = 첫 스폰 · 부활 침대(태그 TowerDorm1 ~ 8)</text>
-<circle cx="1120.0" cy="285.0" r="115.5" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
-<circle cx="1120.0" cy="285.0" r="105.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
-<circle cx="1120.0" cy="285.0" r="105.0" fill="#e9c9a0" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1120.0" cy="285.0" r="63.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1120.0" cy="285.0" r="63.0" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1120.0" cy="285.0" r="47.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<line x1="1167.2" y1="285.0" x2="1183.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1166.2" y1="275.2" x2="1181.6" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1163.2" y1="265.8" x2="1177.6" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1158.2" y1="257.2" x2="1171.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1151.6" y1="249.9" x2="1162.2" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1143.6" y1="244.1" x2="1151.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1134.6" y1="240.1" x2="1139.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1124.9" y1="238.0" x2="1126.6" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1115.1" y1="238.0" x2="1113.4" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1105.4" y1="240.1" x2="1100.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1096.4" y1="244.1" x2="1088.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1088.4" y1="249.9" x2="1077.8" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1081.8" y1="257.2" x2="1069.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1076.8" y1="265.8" x2="1062.4" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1073.8" y1="275.2" x2="1058.4" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1072.8" y1="285.0" x2="1057.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1073.8" y1="294.8" x2="1058.4" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1076.8" y1="304.2" x2="1062.4" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1081.8" y1="312.8" x2="1069.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1088.4" y1="320.1" x2="1077.8" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1096.4" y1="325.9" x2="1088.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1105.4" y1="329.9" x2="1100.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1115.1" y1="332.0" x2="1113.4" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1124.9" y1="332.0" x2="1126.6" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1134.6" y1="329.9" x2="1139.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1143.6" y1="325.9" x2="1151.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1151.6" y1="320.1" x2="1162.2" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1158.2" y1="312.8" x2="1171.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1163.2" y1="304.2" x2="1177.6" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1166.2" y1="294.8" x2="1181.6" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<circle cx="1120.0" cy="285.0" r="47.2" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
-<circle cx="1120.0" cy="285.0" r="5.2" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
-<text x="1120.0" y="270.3" font-size="9.5" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
-<text x="1120.0" y="312.3" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="normal">빛기둥</text>
-<text x="1120.0" y="199.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">견습생 거실 · 공용 보관함</text>
-<text x="1120.0" y="210.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(벽난로)</text>
-<line x1="1256.5" y1="193.5" x2="1256.5" y2="175.5" stroke="#2b2f3a" stroke-width="1.2"/>
-<polygon points="1252.5,181.5 1260.5,181.5 1256.5,173.5" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
-<text x="1256.5" y="169.5" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
-<rect x="1004.5" y="425.7" width="52.5" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
-<text x="1061.0" y="429.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
-<text x="1120.0" y="138.2" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 34 m</text>
-<circle cx="1385.0" cy="285.0" r="115.5" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
-<circle cx="1385.0" cy="285.0" r="105.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
-<circle cx="1385.0" cy="285.0" r="105.0" fill="#eeeeee" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1385.0" cy="285.0" r="63.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1385.0" cy="285.0" r="63.0" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1385.0" cy="285.0" r="47.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<line x1="1432.2" y1="285.0" x2="1448.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1431.2" y1="275.2" x2="1446.6" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1428.2" y1="265.8" x2="1442.6" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1423.2" y1="257.2" x2="1436.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1416.6" y1="249.9" x2="1427.2" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1408.6" y1="244.1" x2="1416.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1399.6" y1="240.1" x2="1404.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1389.9" y1="238.0" x2="1391.6" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1380.1" y1="238.0" x2="1378.4" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1370.4" y1="240.1" x2="1365.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1361.4" y1="244.1" x2="1353.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1353.4" y1="249.9" x2="1342.8" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1346.8" y1="257.2" x2="1334.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1341.8" y1="265.8" x2="1327.4" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1338.8" y1="275.2" x2="1323.4" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1337.8" y1="285.0" x2="1322.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1338.8" y1="294.8" x2="1323.4" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1341.8" y1="304.2" x2="1327.4" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1346.8" y1="312.8" x2="1334.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1353.4" y1="320.1" x2="1342.8" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1361.4" y1="325.9" x2="1353.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1370.4" y1="329.9" x2="1365.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1380.1" y1="332.0" x2="1378.4" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1389.9" y1="332.0" x2="1391.6" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1399.6" y1="329.9" x2="1404.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1408.6" y1="325.9" x2="1416.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1416.6" y1="320.1" x2="1427.2" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1423.2" y1="312.8" x2="1436.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1428.2" y1="304.2" x2="1442.6" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1431.2" y1="294.8" x2="1446.6" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<circle cx="1385.0" cy="285.0" r="47.2" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
-<circle cx="1385.0" cy="285.0" r="5.2" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
-<text x="1385.0" y="270.3" font-size="9.5" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
-<text x="1385.0" y="312.3" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="normal">빛기둥</text>
-<text x="1385.0" y="199.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">빈 층</text>
-<text x="1385.0" y="210.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(나중 스승 연구실, Q235)</text>
-<line x1="1521.5" y1="193.5" x2="1521.5" y2="175.5" stroke="#2b2f3a" stroke-width="1.2"/>
-<polygon points="1517.5,181.5 1525.5,181.5 1521.5,173.5" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
-<text x="1521.5" y="169.5" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
-<rect x="1269.5" y="425.7" width="52.5" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
-<text x="1326.0" y="429.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
-<text x="1385.0" y="138.2" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 39 m</text>
-<circle cx="1640.0" cy="285.0" r="115.5" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
-<circle cx="1640.0" cy="285.0" r="105.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
-<circle cx="1640.0" cy="285.0" r="105.0" fill="#cdbfe3" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1640.0" cy="285.0" r="63.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1640.0" cy="285.0" r="63.0" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<circle cx="1640.0" cy="285.0" r="47.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
-<line x1="1687.2" y1="285.0" x2="1703.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1686.2" y1="275.2" x2="1701.6" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1683.2" y1="265.8" x2="1697.6" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1678.2" y1="257.2" x2="1691.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1671.6" y1="249.9" x2="1682.2" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1663.6" y1="244.1" x2="1671.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1654.6" y1="240.1" x2="1659.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1644.9" y1="238.0" x2="1646.6" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1635.1" y1="238.0" x2="1633.4" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1625.4" y1="240.1" x2="1620.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1616.4" y1="244.1" x2="1608.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1608.4" y1="249.9" x2="1597.8" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1601.8" y1="257.2" x2="1589.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1596.8" y1="265.8" x2="1582.4" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1593.8" y1="275.2" x2="1578.4" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1592.8" y1="285.0" x2="1577.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1593.8" y1="294.8" x2="1578.4" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1596.8" y1="304.2" x2="1582.4" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1601.8" y1="312.8" x2="1589.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1608.4" y1="320.1" x2="1597.8" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1616.4" y1="325.9" x2="1608.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1625.4" y1="329.9" x2="1620.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1635.1" y1="332.0" x2="1633.4" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1644.9" y1="332.0" x2="1646.6" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1654.6" y1="329.9" x2="1659.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1663.6" y1="325.9" x2="1671.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1671.6" y1="320.1" x2="1682.2" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1678.2" y1="312.8" x2="1691.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1683.2" y1="304.2" x2="1697.6" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
-<line x1="1686.2" y1="294.8" x2="1701.6" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
-<circle cx="1640.0" cy="285.0" r="47.2" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
-<circle cx="1640.0" cy="285.0" r="5.2" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
-<text x="1640.0" y="270.3" font-size="9.5" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
-<text x="1640.0" y="312.3" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="normal">빛기둥</text>
-<text x="1640.0" y="205.0" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">옛 스승들의 방</text>
-<line x1="1776.5" y1="193.5" x2="1776.5" y2="175.5" stroke="#2b2f3a" stroke-width="1.2"/>
-<polygon points="1772.5,181.5 1780.5,181.5 1776.5,173.5" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
-<text x="1776.5" y="169.5" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
-<rect x="1524.5" y="425.7" width="52.5" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
-<text x="1581.0" y="429.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
-<text x="1640.0" y="138.2" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 44 m</text>
+<text x="275.0" y="139.1" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">1층 대홀(0 ~ 14 m, 높이 14) + 대홀 중이층(7 m) — 침실 없음</text>
+<circle cx="610.0" cy="285.0" r="117.8" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.2" opacity="1.0"/>
+<circle cx="610.0" cy="285.0" r="114.7" fill="#e3ecd2" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="610.0" y="183.3" font-size="9.5" text-anchor="middle" fill="#4f6b3a" font-weight="bold">기단 지붕 테라스(난간 Ø38)</text>
+<circle cx="610.0" cy="285.0" r="77.5" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
+<rect x="672.0" y="254.8" width="11.2" height="11.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<rect x="579.8" y="211.8" width="11.2" height="11.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<rect x="536.8" y="304.0" width="11.2" height="11.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<rect x="629.0" y="347.0" width="11.2" height="11.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="689.8" y="255.9" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">문 넷</text>
+<circle cx="610.0" cy="285.0" r="66.3" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<circle cx="610.0" cy="285.0" r="62.0" fill="#e9c9a0" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="610.0" cy="285.0" r="37.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="610.0" cy="285.0" r="37.2" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="610.0" cy="285.0" r="27.9" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<line x1="637.9" y1="285.0" x2="647.2" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="637.3" y1="279.2" x2="646.4" y2="277.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="635.5" y1="273.7" x2="644.0" y2="269.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="632.6" y1="268.6" x2="640.1" y2="263.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="628.7" y1="264.3" x2="634.9" y2="257.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="624.0" y1="260.8" x2="628.6" y2="252.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="618.6" y1="258.5" x2="621.5" y2="249.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="612.9" y1="257.3" x2="613.9" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="607.1" y1="257.3" x2="606.1" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="601.4" y1="258.5" x2="598.5" y2="249.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="596.0" y1="260.8" x2="591.4" y2="252.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="591.3" y1="264.3" x2="585.1" y2="257.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="587.4" y1="268.6" x2="579.9" y2="263.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="584.5" y1="273.7" x2="576.0" y2="269.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="582.7" y1="279.2" x2="573.6" y2="277.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="582.1" y1="285.0" x2="572.8" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="582.7" y1="290.8" x2="573.6" y2="292.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="584.5" y1="296.3" x2="576.0" y2="300.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="587.4" y1="301.4" x2="579.9" y2="306.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="591.3" y1="305.7" x2="585.1" y2="312.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="596.0" y1="309.2" x2="591.4" y2="317.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="601.4" y1="311.5" x2="598.5" y2="320.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="607.1" y1="312.7" x2="606.1" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="612.9" y1="312.7" x2="613.9" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="618.6" y1="311.5" x2="621.5" y2="320.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="624.0" y1="309.2" x2="628.6" y2="317.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="628.7" y1="305.7" x2="634.9" y2="312.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="632.6" y1="301.4" x2="640.1" y2="306.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="635.5" y1="296.3" x2="644.0" y2="300.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="637.3" y1="290.8" x2="646.4" y2="292.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<circle cx="610.0" cy="285.0" r="27.9" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
+<circle cx="610.0" cy="285.0" r="3.1" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
+<text x="610.0" y="276.3" font-size="9.5" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
+<text x="610.0" y="301.1" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="normal">빛기둥</text>
+<text x="610.0" y="233.9" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">견습생 거실 · 전망 휴게실</text>
+<text x="610.0" y="244.9" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(벽난로 · 공용 보관함)</text>
+<line x1="740.2" y1="191.2" x2="740.2" y2="173.2" stroke="#2b2f3a" stroke-width="1.2"/>
+<polygon points="736.2,179.2 744.2,179.2 740.2,171.2" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
+<text x="740.2" y="167.2" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
+<rect x="492.2" y="417.7" width="31.0" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
+<text x="527.2" y="421.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
+<text x="610.0" y="147.1" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 14 m — 테라스층</text>
+<circle cx="980.0" cy="275.0" r="187.0" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
+<circle cx="980.0" cy="275.0" r="170.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<path d="M 1139.7 216.9 A 170.0 170.0 0 0 0 820.3 216.9 L 884.2 240.1 A 102.0 102.0 0 0 1 1075.8 240.1 Z" fill="#fbe3ee" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<path d="M 820.3 333.1 A 170.0 170.0 0 0 0 1139.7 333.1 L 1075.8 309.9 A 102.0 102.0 0 0 1 884.2 309.9 Z" fill="#fbe3ee" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<path d="M 820.3 216.9 A 170.0 170.0 0 0 0 820.3 333.1 L 884.2 309.9 A 102.0 102.0 0 0 1 884.2 240.1 Z" fill="#e9c9a0" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<path d="M 1139.7 333.1 A 170.0 170.0 0 0 0 1139.7 216.9 L 1075.8 240.1 A 102.0 102.0 0 0 1 1075.8 309.9 Z" fill="#d8d2c4" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<circle cx="980.0" cy="275.0" r="102.0" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="980.0" cy="275.0" r="76.5" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<line x1="1056.5" y1="275.0" x2="1082.0" y2="275.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1055.3" y1="261.7" x2="1080.5" y2="257.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1051.9" y1="248.8" x2="1075.8" y2="240.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1046.3" y1="236.8" x2="1068.3" y2="224.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1038.6" y1="225.8" x2="1058.1" y2="209.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1029.2" y1="216.4" x2="1045.6" y2="196.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1018.2" y1="208.7" x2="1031.0" y2="186.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1006.2" y1="203.1" x2="1014.9" y2="179.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="993.3" y1="199.7" x2="997.7" y2="174.5" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="980.0" y1="198.5" x2="980.0" y2="173.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="966.7" y1="199.7" x2="962.3" y2="174.5" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="953.8" y1="203.1" x2="945.1" y2="179.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="941.8" y1="208.7" x2="929.0" y2="186.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="930.8" y1="216.4" x2="914.4" y2="196.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="921.4" y1="225.8" x2="901.9" y2="209.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="913.7" y1="236.8" x2="891.7" y2="224.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="908.1" y1="248.8" x2="884.2" y2="240.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="904.7" y1="261.7" x2="879.5" y2="257.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="903.5" y1="275.0" x2="878.0" y2="275.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="904.7" y1="288.3" x2="879.5" y2="292.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="908.1" y1="301.2" x2="884.2" y2="309.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="913.7" y1="313.2" x2="891.7" y2="326.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="921.4" y1="324.2" x2="901.9" y2="340.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="930.8" y1="333.6" x2="914.4" y2="353.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="941.8" y1="341.3" x2="929.0" y2="363.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="953.8" y1="346.9" x2="945.1" y2="370.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="966.7" y1="350.3" x2="962.3" y2="375.5" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="980.0" y1="351.5" x2="980.0" y2="377.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="993.3" y1="350.3" x2="997.7" y2="375.5" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1006.2" y1="346.9" x2="1014.9" y2="370.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1018.2" y1="341.3" x2="1031.0" y2="363.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1029.2" y1="333.6" x2="1045.6" y2="353.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1038.6" y1="324.2" x2="1058.1" y2="340.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1046.3" y1="313.3" x2="1068.3" y2="326.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1051.9" y1="301.2" x2="1075.8" y2="309.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1055.3" y1="288.3" x2="1080.5" y2="292.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<circle cx="980.0" cy="275.0" r="76.5" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
+<circle cx="980.0" cy="275.0" r="8.5" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
+<text x="980.0" y="247.8" font-size="11" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
+<text x="980.0" y="298.8" font-size="10" text-anchor="middle" fill="#8a6d12" font-weight="bold">떠오르는 원판</text>
+<text x="980.0" y="315.8" font-size="10" text-anchor="middle" fill="#1d7f89" font-weight="normal">· 빛기둥</text>
+<polygon points="1118.7,179.7 1107.9,165.6 1082.1,187.7 1090.7,199.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="1116.9,178.5 1108.6,167.8 1102.7,172.7 1110.6,182.9" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="1087.4,175.8 1081.1,169.4 1072.9,178.0 1078.6,183.8" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="1128.3,193.6 1123.1,184.7 1117.3,188.4 1122.3,196.9" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="1132.3" y1="181.9" x2="1109.4" y2="152.0" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 1101.8 227.0 A 130.9 130.9 0 0 0 1057.9 169.8" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="1100.0" y="186.9" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">1</text>
+<line x1="1055.1" y1="167.8" x2="1077.5" y2="135.7" stroke="#7a6f58" stroke-width="2.2"/>
+<polygon points="1039.0,117.4 1022.1,112.0 1013.6,145.0 1027.1,149.2" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="1036.8,117.5 1023.8,113.4 1021.8,120.8 1034.2,124.7" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="1011.0,132.1 1002.2,130.5 1000.4,142.3 1008.5,143.8" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="1054.8,123.3 1045.4,119.0 1042.8,125.3 1051.8,129.4" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="1051.3" y1="111.4" x2="1015.4" y2="100.1" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 1052.2 165.8 A 130.9 130.9 0 0 0 983.4 144.1" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="1025.5" y="134.7" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">2</text>
+<line x1="980.0" y1="144.1" x2="980.0" y2="105.0" stroke="#7a6f58" stroke-width="2.2"/>
+<polygon points="937.9,112.0 921.0,117.4 932.9,149.2 946.4,145.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="936.2,113.4 923.2,117.5 925.8,124.7 938.2,120.8" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="923.5,140.2 915.3,143.9 920.6,154.6 928.1,151.2" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="954.3,107.8 944.1,109.7 945.6,116.3 955.3,114.5" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="944.6" y1="100.1" x2="908.7" y2="111.4" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 976.6 144.1 A 130.9 130.9 0 0 0 907.8 165.8" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="934.5" y="134.7" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">3</text>
+<line x1="904.9" y1="167.8" x2="882.5" y2="135.7" stroke="#7a6f58" stroke-width="2.2"/>
+<polygon points="852.1,165.6 841.3,179.7 869.3,199.0 877.9,187.7" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="851.4,167.8 843.1,178.5 849.4,182.9 857.3,172.7" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="856.4,197.0 851.8,204.7 862.3,210.4 866.4,203.3" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="863.0,152.8 855.8,160.2 860.8,164.8 867.7,157.7" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="850.6" y1="152.0" x2="827.7" y2="181.9" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 902.1 169.8 A 130.9 130.9 0 0 0 858.2 227.0" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="860.0" y="186.9" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">4</text>
+<line x1="987.1" y1="173.2" x2="972.9" y2="173.2" stroke="#fbf8f1" stroke-width="5"/>
+<text x="980.0" y="162.6" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">기숙사 1 · 문</text>
+<polygon points="841.3,370.3 852.1,384.4 877.9,362.3 869.3,351.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="843.1,371.5 851.4,382.2 857.3,377.3 849.4,367.1" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="872.6,374.2 878.9,380.6 887.1,372.0 881.4,366.2" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="831.7,356.4 836.9,365.3 842.7,361.6 837.7,353.1" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="827.7" y1="368.1" x2="850.6" y2="398.0" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 858.2 323.0 A 130.9 130.9 0 0 0 902.1 380.2" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="860.0" y="371.1" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">5</text>
+<line x1="904.9" y1="382.2" x2="882.5" y2="414.3" stroke="#7a6f58" stroke-width="2.2"/>
+<polygon points="921.0,432.6 937.9,438.0 946.4,405.0 932.9,400.8" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="923.2,432.5 936.2,436.6 938.2,429.2 925.8,425.3" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="949.0,417.9 957.8,419.5 959.6,407.7 951.5,406.2" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="905.2,426.7 914.6,431.0 917.2,424.7 908.2,420.6" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="908.7" y1="438.6" x2="944.6" y2="449.9" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 907.8 384.2 A 130.9 130.9 0 0 0 976.6 405.9" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="934.5" y="423.3" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">6</text>
+<line x1="980.0" y1="405.9" x2="980.0" y2="445.0" stroke="#7a6f58" stroke-width="2.2"/>
+<polygon points="1022.1,438.0 1039.0,432.6 1027.1,400.8 1013.6,405.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="1023.8,436.6 1036.8,432.5 1034.2,425.3 1021.8,429.2" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="1036.5,409.8 1044.7,406.1 1039.4,395.4 1031.9,398.8" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="1005.7,442.2 1015.9,440.3 1014.4,433.7 1004.7,435.5" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="1015.4" y1="449.9" x2="1051.3" y2="438.6" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 983.4 405.9 A 130.9 130.9 0 0 0 1052.2 384.2" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="1025.5" y="423.3" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">7</text>
+<line x1="1055.1" y1="382.2" x2="1077.5" y2="414.3" stroke="#7a6f58" stroke-width="2.2"/>
+<polygon points="1107.9,384.4 1118.7,370.3 1090.7,351.0 1082.1,362.3" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.9" opacity="1.0"/>
+<polygon points="1108.6,382.2 1116.9,371.5 1110.6,367.1 1102.7,377.3" fill="#e9e1cf" stroke="#2b2f3a" stroke-width="0.5" opacity="1.0"/>
+<polygon points="1103.6,353.0 1108.2,345.3 1097.7,339.6 1093.6,346.7" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<polygon points="1097.0,397.2 1104.2,389.8 1099.2,385.2 1092.3,392.3" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<line x1="1109.4" y1="398.0" x2="1132.3" y2="368.1" stroke="#2bb3c0" stroke-width="4"/>
+<path d="M 1057.9 380.2 A 130.9 130.9 0 0 0 1101.8 323.0" fill="none" stroke="#8d4f9e" stroke-width="2.0" opacity="1.0" stroke-dasharray="5 3"/>
+<text x="1100.0" y="371.1" font-size="11" text-anchor="middle" fill="#b0306e" font-weight="bold">8</text>
+<line x1="972.9" y1="376.8" x2="987.1" y2="376.8" stroke="#fbf8f1" stroke-width="5"/>
+<text x="980.0" y="395.4" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">기숙사 2 · 문</text>
+<text x="844.0" y="279.0" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="normal">씻는 곳</text>
+<text x="1116.0" y="279.0" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="normal">보관 · 층참</text>
+<text x="980.0" y="60.8" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 19 m 기숙사 층 확대 — 기숙사 둘 × 침대 4(각 약 78 m²)</text>
+<rect x="730.0" y="479.0" width="12.0" height="11.0" fill="#ffffff" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="745.0" y="489.0" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">침대 2.0 × 0.95</text>
+<rect x="814.0" y="479.0" width="12.0" height="11.0" fill="#c9a46a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="829.0" y="489.0" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">개인 상자</text>
+<rect x="898.0" y="479.0" width="12.0" height="11.0" fill="#a07a4a" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="913.0" y="489.0" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">창가 선반</text>
+<rect x="982.0" y="479.0" width="12.0" height="11.0" fill="#7a6f58" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="997.0" y="489.0" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">낮은 칸막이</text>
+<rect x="1066.0" y="479.0" width="12.0" height="11.0" fill="#8d4f9e" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="1081.0" y="489.0" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">커튼(점선)</text>
+<rect x="1150.0" y="479.0" width="12.0" height="11.0" fill="#2bb3c0" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="1165.0" y="489.0" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">창</text>
+<text x="980.0" y="505.0" font-size="10" text-anchor="middle" fill="#b0306e" font-weight="normal">번호 = 첫 스폰 · 부활 침대(태그 TowerDorm1 ~ 8)</text>
+<circle cx="1350.0" cy="285.0" r="115.5" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
+<circle cx="1350.0" cy="285.0" r="105.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<path d="M 1455.0 285.0 A 105.0 105.0 0 0 0 1245.0 285.0 L 1287.0 285.0 A 63.0 63.0 0 0 1 1413.0 285.0 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<path d="M 1245.0 285.0 A 105.0 105.0 0 0 0 1455.0 285.0 L 1413.0 285.0 A 63.0 63.0 0 0 1 1287.0 285.0 Z" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="1350.0" cy="285.0" r="63.0" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="1350.0" cy="285.0" r="47.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<line x1="1397.2" y1="285.0" x2="1413.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1396.2" y1="275.2" x2="1411.6" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1393.2" y1="265.8" x2="1407.6" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1388.2" y1="257.2" x2="1401.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1381.6" y1="249.9" x2="1392.2" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1373.6" y1="244.1" x2="1381.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1364.6" y1="240.1" x2="1369.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1354.9" y1="238.0" x2="1356.6" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1345.1" y1="238.0" x2="1343.4" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1335.4" y1="240.1" x2="1330.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1326.4" y1="244.1" x2="1318.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1318.4" y1="249.9" x2="1307.8" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1311.8" y1="257.2" x2="1299.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1306.8" y1="265.8" x2="1292.4" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1303.8" y1="275.2" x2="1288.4" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1302.8" y1="285.0" x2="1287.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1303.8" y1="294.8" x2="1288.4" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1306.8" y1="304.2" x2="1292.4" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1311.8" y1="312.8" x2="1299.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1318.4" y1="320.1" x2="1307.8" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1326.4" y1="325.9" x2="1318.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1335.4" y1="329.9" x2="1330.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1345.1" y1="332.0" x2="1343.4" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1354.9" y1="332.0" x2="1356.6" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1364.6" y1="329.9" x2="1369.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1373.6" y1="325.9" x2="1381.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1381.6" y1="320.1" x2="1392.2" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1388.2" y1="312.8" x2="1401.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1393.2" y1="304.2" x2="1407.6" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1396.2" y1="294.8" x2="1411.6" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<circle cx="1350.0" cy="285.0" r="47.2" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
+<circle cx="1350.0" cy="285.0" r="5.2" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
+<text x="1350.0" y="270.3" font-size="9.5" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
+<text x="1350.0" y="312.3" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="normal">빛기둥</text>
+<text x="1350.0" y="205.0" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">공부방</text>
+<text x="1350.0" y="373.0" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">기록실</text>
+<line x1="1486.5" y1="193.5" x2="1486.5" y2="175.5" stroke="#2b2f3a" stroke-width="1.2"/>
+<polygon points="1482.5,181.5 1490.5,181.5 1486.5,173.5" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
+<text x="1486.5" y="169.5" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
+<rect x="1234.5" y="425.7" width="52.5" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
+<text x="1291.0" y="429.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
+<text x="1350.0" y="138.2" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 34 m</text>
+<circle cx="1610.0" cy="285.0" r="115.5" fill="#d9cdb4" stroke="#2b2f3a" stroke-width="1.4" opacity="1.0"/>
+<circle cx="1610.0" cy="285.0" r="105.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="1.0" opacity="1.0"/>
+<circle cx="1610.0" cy="285.0" r="105.0" fill="#eeeeee" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="1610.0" cy="285.0" r="63.0" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="1610.0" cy="285.0" r="63.0" fill="#efe7d6" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<circle cx="1610.0" cy="285.0" r="47.2" fill="#fbf8f1" stroke="#2b2f3a" stroke-width="0.8" opacity="1.0"/>
+<line x1="1657.2" y1="285.0" x2="1673.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1656.2" y1="275.2" x2="1671.6" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1653.2" y1="265.8" x2="1667.6" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1648.2" y1="257.2" x2="1661.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1641.6" y1="249.9" x2="1652.2" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1633.6" y1="244.1" x2="1641.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1624.6" y1="240.1" x2="1629.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1614.9" y1="238.0" x2="1616.6" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1605.1" y1="238.0" x2="1603.4" y2="222.3" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1595.4" y1="240.1" x2="1590.5" y2="225.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1586.4" y1="244.1" x2="1578.5" y2="230.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1578.4" y1="249.9" x2="1567.8" y2="238.2" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1571.8" y1="257.2" x2="1559.0" y2="248.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1566.8" y1="265.8" x2="1552.4" y2="259.4" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1563.8" y1="275.2" x2="1548.4" y2="271.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1562.8" y1="285.0" x2="1547.0" y2="285.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1563.8" y1="294.8" x2="1548.4" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1566.8" y1="304.2" x2="1552.4" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1571.8" y1="312.8" x2="1559.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1578.4" y1="320.1" x2="1567.8" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1586.4" y1="325.9" x2="1578.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1595.4" y1="329.9" x2="1590.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1605.1" y1="332.0" x2="1603.4" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1614.9" y1="332.0" x2="1616.6" y2="347.7" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1624.6" y1="329.9" x2="1629.5" y2="344.9" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1633.6" y1="325.9" x2="1641.5" y2="339.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1641.6" y1="320.1" x2="1652.2" y2="331.8" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1648.2" y1="312.8" x2="1661.0" y2="322.0" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1653.2" y1="304.2" x2="1667.6" y2="310.6" stroke="#8a7a5a" stroke-width="0.5"/>
+<line x1="1656.2" y1="294.8" x2="1671.6" y2="298.1" stroke="#8a7a5a" stroke-width="0.5"/>
+<circle cx="1610.0" cy="285.0" r="47.2" fill="#dff4f6" stroke="#2bb3c0" stroke-width="1.2" opacity="1.0" stroke-dasharray="4 2"/>
+<circle cx="1610.0" cy="285.0" r="5.2" fill="#2bb3c0" stroke="#2bb3c0" stroke-width="1" opacity="1.0"/>
+<text x="1610.0" y="270.3" font-size="9.5" text-anchor="middle" fill="#1d7f89" font-weight="bold">우물 Ø9</text>
+<text x="1610.0" y="312.3" font-size="9" text-anchor="middle" fill="#1d7f89" font-weight="normal">빛기둥</text>
+<text x="1610.0" y="199.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">빈 층</text>
+<text x="1610.0" y="210.5" font-size="9.5" text-anchor="middle" fill="#2b2f3a" font-weight="normal">(나중 스승 연구실, Q235)</text>
+<line x1="1746.5" y1="193.5" x2="1746.5" y2="175.5" stroke="#2b2f3a" stroke-width="1.2"/>
+<polygon points="1742.5,181.5 1750.5,181.5 1746.5,173.5" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
+<text x="1746.5" y="169.5" font-size="10" text-anchor="middle" fill="#2b2f3a" font-weight="bold">N</text>
+<rect x="1494.5" y="425.7" width="52.5" height="3.0" fill="#2b2f3a" stroke="none" stroke-width="1.0" opacity="1.0"/>
+<text x="1551.0" y="429.7" font-size="9" text-anchor="start" fill="#2b2f3a" font-weight="normal">5 m</text>
+<text x="1610.0" y="138.2" font-size="12" text-anchor="middle" fill="#2b2f3a" font-weight="bold">몸 39 m</text>
 <rect x="24.0" y="520.0" width="14.0" height="14.0" fill="#e9c9a0" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
 <text x="44.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">생활</text>
 <rect x="152.0" y="520.0" width="14.0" height="14.0" fill="#d8d2c4" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
@@ -258,15 +346,17 @@
 <text x="556.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">대홀</text>
 <rect x="664.0" y="520.0" width="14.0" height="14.0" fill="#b9cde8" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
 <text x="684.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">배움</text>
-<rect x="792.0" y="520.0" width="14.0" height="14.0" fill="#f6a8c8" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="812.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">기숙사</text>
+<rect x="792.0" y="520.0" width="14.0" height="14.0" fill="#f2d49b" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="812.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">상점 · 응접</text>
 <rect x="920.0" y="520.0" width="14.0" height="14.0" fill="#c6e0b4" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
 <text x="940.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">만들기 · 기르기</text>
-<rect x="1048.0" y="520.0" width="14.0" height="14.0" fill="#eeeeee" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="1068.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">빈 방</text>
-<rect x="1176.0" y="520.0" width="14.0" height="14.0" fill="#cdbfe3" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="1196.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">이야기 · 꾸밈</text>
-<rect x="1304.0" y="520.0" width="14.0" height="14.0" fill="#a9c7c3" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
-<text x="1324.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">스승 · 관측</text>
+<rect x="1048.0" y="520.0" width="14.0" height="14.0" fill="#f6a8c8" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="1068.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">기숙사</text>
+<rect x="1176.0" y="520.0" width="14.0" height="14.0" fill="#eeeeee" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="1196.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">빈 방</text>
+<rect x="1304.0" y="520.0" width="14.0" height="14.0" fill="#cdbfe3" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="1324.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">이야기 · 꾸밈</text>
+<rect x="1432.0" y="520.0" width="14.0" height="14.0" fill="#a9c7c3" stroke="#2b2f3a" stroke-width="0.6" opacity="1.0"/>
+<text x="1452.0" y="532.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">스승 · 관측</text>
 <text x="24.0" y="552.0" font-size="11" text-anchor="start" fill="#2b2f3a" font-weight="normal">청록 점선 = 위로 뚫린 우물 · 빛 관, 빗금 고리 = 나선 계단, 청록 굵은 선 = 큰 아치 창(보는 풍경). 몸 평면은 확대(축척 막대 참고).</text>
 </svg>

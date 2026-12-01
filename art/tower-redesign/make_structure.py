@@ -44,10 +44,10 @@ OPT1 = dict(
         ("F1", 0.0, "1층 대홀(0 ~ 14 m, 높이 14)", [
             (0.0, 17.5, 0, 360, "대홀", "hall"),
         ]),
-        ("M1", 7.0, "대홀 중이층 회랑(7 m)", [
-            (MEZ_R0, 17.5, 260, 340, "서고 회랑", "learn"),
-            (MEZ_R0, 17.5, 20, 70, "서고 회랑", "learn"), (MEZ_R0, 17.5, 70, 115, "촛불 공부방", "learn"),
-            (MEZ_R0, 17.5, 115, 170, "견습생 침실", "life"),
+        ("M1", 7.0, "대홀 중이층(7 m) — 침실 없음", [
+            (MEZ_R0, 17.5, 260, 340, "서고 회랑", "learn"), (MEZ_R0, 17.5, 20, 62, "촛불 공부방", "learn"),
+            (MEZ_R0, 17.5, 62, 113, "상점 자리(물약 · 씨앗, Q239)", "shop"),
+            (MEZ_R0, 17.5, 113, 164, "고치기 자리(수리 작업대)", "make"),
         ]),
         ("S0", 14.0, "몸 14 m — 테라스층", [(6.0, 10.0, 0, 360, "전망 휴게실 · 테라스 문 넷", "life")]),
         ("S1", 19.0, "몸 19 m", [(6.0, 10.0, 0, 180, "공부방", "learn"), (6.0, 10.0, 180, 360, "기록실", "learn")]),
@@ -98,36 +98,39 @@ OPT2 = dict(
 )
 
 DORM_BEDS = 4          # 기숙사 하나의 침대 — 둘 × 4 = 8 = 최대 동시 접속(Q11)
-DORMS = [(62.0, 113.0, "기숙사 1"), (113.0, 164.0, "기숙사 2")]   # 중이층 북쪽 — 대홀 바로 위, 계단 층참(≈147°) 곁
+DORM_Z = 19.0          # 기숙사 층 — 대홀 층(지하 · 1층 · 중이층)에는 잠자리를 두지 않는다(사용자 12-01)
+DORMS = [(20.0, 160.0, "기숙사 1", 1), (200.0, 340.0, "기숙사 2", 5)]   # (각, 이름, 첫 침대 번호)
 
 
 def _opt1b():
     import copy
     o = copy.deepcopy(OPT1)
     o["key"] = "1b"
-    o["title"] = "안 1-나 — 기숙사(중이층 기숙사 둘 × 침대 4)"
+    o["title"] = "안 1-나 — 기숙사(몸 19 m 기숙사 둘 × 침대 4)"
     lv = []
     for lid, z, name, rooms in o["levels"]:
-        if lid == "M1":
-            rooms = [(MEZ_R0, 17.5, 260, 340, "서고 회랑", "learn"), (MEZ_R0, 17.5, 20, 62, "촛불 공부방", "learn")]
-            rooms += [(MEZ_R0, 17.5, a0, a1, f"{n}(침대 {DORM_BEDS})", "dorm") for a0, a1, n in DORMS]
-            name = "대홀 중이층(7 m) — 기숙사 둘"
+        if lid == "S0":
+            rooms = [(6.0, 10.0, 0, 360, "견습생 거실 · 전망 휴게실(벽난로 · 공용 보관함)", "life")]
+        elif lid == "S1":
+            rooms = [(6.0, 10.0, a0, a1, f"{n}(침대 {DORM_BEDS})", "dorm") for a0, a1, n, _ in DORMS]
+            rooms += [(6.0, 10.0, 160, 200, "씻는 곳", "life"), (6.0, 10.0, -20, 20, "보관 · 층참", "store")]
+            name = "몸 19 m — 기숙사 층"
         elif lid == "S4":
-            rooms, name = [(6.0, 10.0, 0, 360, "견습생 거실 · 공용 보관함(벽난로)", "life")], "몸 34 m"
+            rooms, name = [(6.0, 10.0, 0, 180, "공부방", "learn"), (6.0, 10.0, 180, 360, "기록실", "learn")], "몸 34 m"
         elif lid == "S5":
             rooms, name = [(6.0, 10.0, 0, 360, "빈 층(나중 스승 연구실, Q235)", "spare")], "몸 39 m"
         elif lid == "S6":
             rooms = [(6.0, 10.0, 0, 360, "옛 스승들의 방", "story")]
         lv.append((lid, z, name, rooms))
     o["levels"] = lv
-    o["plans"] = ["F1+M1", "DORM", "S4", "S5", "S6"]
+    o["plans"] = ["F1+M1", "S0", "DORM", "S4", "S5"]
     return o
 
 
 COLORS = dict(hall="#f3dfa6", life="#e9c9a0", learn="#b9cde8", make="#c6e0b4", mine="#f2b8b0",
-              store="#d8d2c4", combat="#e8a98f", story="#cdbfe3", master="#a9c7c3", magic="#9fe3df", spare="#eeeeee", dorm="#f6a8c8")
+              store="#d8d2c4", combat="#e8a98f", story="#cdbfe3", master="#a9c7c3", magic="#9fe3df", spare="#eeeeee", dorm="#f6a8c8", shop="#f2d49b")
 KIND_KO = dict(hall="대홀", life="생활", learn="배움", make="만들기 · 기르기", mine="견습생 방", store="보관",
-               combat="수련(전투)", story="이야기 · 꾸밈", master="스승 · 관측", magic="마법 장치", spare="빈 방", dorm="기숙사")
+               combat="수련(전투)", story="이야기 · 꾸밈", master="스승 · 관측", magic="마법 장치", spare="빈 방", dorm="기숙사", shop="상점 · 응접")
 INK, STONE, GOLD, MANA, GLASS = "#2b2f3a", "#d9cdb4", "#c9a227", "#2bb3c0", "#bfe6ee"
 
 
@@ -358,7 +361,7 @@ def draw_section_dorm():
     o1 = dict(OPT1, title="안 1-가 — 개인 방 여덟(몸 34 · 39 m)")
     section(svg, 250, o1)
     section(svg, 1090, OPT1B)
-    svg.text(24, 990, "Q346 — 같은 안 1(끝까지 뚫린 우물 · 지하 1층 · 중이층)에서 견습생 방만 다르다. 왼쪽 개인 방 여덟, 오른쪽 중이층 기숙사 둘 × 침대 4. 우물 안 떠오르는 원판(Q347)은 두 쪽 같다.", 12)
+    svg.text(24, 990, "Q346 — 같은 안 1(끝까지 뚫린 우물 · 지하 1층 · 중이층)에서 견습생 방만 다르다. 왼쪽 개인 방 여덟(몸 34 · 39 m), 오른쪽 몸 19 m 기숙사 둘 × 침대 4. 대홀 층(지하 · 1층 · 중이층)에는 두 쪽 모두 침실이 없다. 우물 안 떠오르는 원판(Q347)은 두 쪽 같다.", 12)
     svg.save(OUT / "struct-section-dorm.svg")
 
 
@@ -534,63 +537,73 @@ def plan(svg, cx, cy, s, opt, lids, caption):
     svg.text(cx, cy - (r_frame + 2.6) * s - (12 if base else 4), caption, 12, "middle", INK, "bold")
 
 
-def dorm_detail(svg, cx, cy, s):
-    """기숙사 1 하나를 크게 — 원의 중심(cx, cy)은 그림 아래 멀리, 방은 북쪽(위)에 둥근 띠로 선다."""
-    a0, a1, name = DORMS[0]
-    r_in, r_out, r_cur = MEZ_R0, 17.5, 15.0
-    sector(svg, cx, cy, s, 12.5, MEZ_R0, a0 - 6, a1 + 6, "#efe7d6", INK, 0.6)
-    sector(svg, cx, cy, s, r_in, r_out, a0, a1, "#fbe3ee", INK, 1.2)
-    sector(svg, cx, cy, s, r_out, r_out + 1.5, a0 - 6, a1 + 6, STONE, INK, 1.2)
-    step = (a1 - a0) / DORM_BEDS
-    for k in range(DORM_BEDS):
-        b0, b1 = a0 + k * step, a0 + (k + 1) * step
-        am = (b0 + b1) / 2
-        if k:
-            x0, y0 = P(cx, cy, s, r_cur, b0)
-            x1, y1 = P(cx, cy, s, r_out, b0)
-            svg.line(x0, y0, x1, y1, "#7a6f58", 2.2)          # 낮은 나무 칸막이
-        # 침대: 바깥벽에 머리, 반지름 방향 2.0 × 0.95 m
-        bw = math.degrees(0.95 / 16.2)
-        pts = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.1, am - bw / 2), (r_out - 0.1, am + bw / 2), (r_out - 2.1, am + bw / 2), (r_out - 2.1, am - bw / 2))]
-        svg.poly(pts, "#ffffff", INK, 0.9)
-        pil = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.15, am - bw / 2.6), (r_out - 0.15, am + bw / 2.6), (r_out - 0.6, am + bw / 2.6), (r_out - 0.6, am - bw / 2.6))]
-        svg.poly(pil, "#e9e1cf", INK, 0.5)
-        # 상자(침대 발치 옆) · 선반(창가)
-        cw = math.degrees(0.55 / 16.0)
-        off = bw / 2 + cw / 2 + 0.6
-        box = [P(cx, cy, s, r, a) for r, a in ((r_out - 1.3, am + off - cw / 2), (r_out - 1.3, am + off + cw / 2), (r_out - 2.0, am + off + cw / 2), (r_out - 2.0, am + off - cw / 2))]
-        svg.poly(box, "#c9a46a", INK, 0.8)
-        sh = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.05, am - off - cw / 2), (r_out - 0.05, am - off + cw / 2), (r_out - 0.45, am - off + cw / 2), (r_out - 0.45, am - off - cw / 2))]
-        svg.poly(sh, "#a07a4a", INK, 0.6)
-        # 창(바깥벽) · 커튼(자리 앞)
-        x0, y0 = P(cx, cy, s, r_out + 0.75, am - bw)
-        x1, y1 = P(cx, cy, s, r_out + 0.75, am + bw)
-        svg.line(x0, y0, x1, y1, MANA, 4)
-        svg.path(f"M {P(cx, cy, s, r_cur, b0 + 0.6)[0]:.1f} {P(cx, cy, s, r_cur, b0 + 0.6)[1]:.1f} "
-                 f"A {r_cur * s:.1f} {r_cur * s:.1f} 0 0 0 {P(cx, cy, s, r_cur, b1 - 0.6)[0]:.1f} {P(cx, cy, s, r_cur, b1 - 0.6)[1]:.1f}",
-                 stroke="#8d4f9e", sw=2.0, dash="5 3")
-        xs_, ys_ = P(cx, cy, s, r_out - 1.1, am)
-        svg.text(xs_, ys_ + 4, f"{DORM_BEDS - k}", 11, "middle", "#b0306e", "bold")   # 화면 왼쪽부터 1 — 각이 커질수록 왼쪽
-    # 문 · 회랑 길
-    x0, y0 = P(cx, cy, s, r_in, (a0 + a1) / 2 - 3)
-    x1, y1 = P(cx, cy, s, r_in, (a0 + a1) / 2 + 3)
-    svg.line(x0, y0, x1, y1, "#fbf8f1", 5)
-    xd, yd = P(cx, cy, s, r_in - 0.5, (a0 + a1) / 2)
-    svg.text(xd, yd + 4, "문", 10, "middle", INK, "bold")
-    xg, yg = P(cx, cy, s, 13.1, a0 - 3)
-    svg.text(xg, yg + 14, "회랑 길(대홀을 내려다봄)", 9.5, "middle", "#6d5f45")
-    xa, ya = P(cx, cy, s, 14.35, (a0 + a1) / 2)
-    svg.text(xa, ya + 4, "가운데 통로", 9.5, "middle", "#6d5f45")
-    xt, yt = P(cx, cy, s, r_out + 2.6, (a0 + a1) / 2)
-    svg.text(xt, yt, f"{name} 확대 — 침대 {DORM_BEDS} · 약 {area(r_in, r_out, a0, a1):.0f} m²", 12, "middle", INK, "bold")
-    ly = cy - 10.6 * s
+def dorm_floor(svg, cx, cy, s):
+    """몸 19 m 기숙사 층 전체를 크게 — 우물 · 계단 고리 · 기숙사 둘(침대 칸) · 씻는 곳 · 층참."""
+    r_well, r_st, r_in, r_out = 4.5, 6.0, 6.0, 10.0
+    r_cur = 7.7
+    svg.circle(cx, cy, SHAFT_R * s, STONE, INK, 1.4)
+    svg.circle(cx, cy, r_out * s, "#fbf8f1", INK, 1.0)
+    for a0, a1, name, first in DORMS:
+        sector(svg, cx, cy, s, r_in, r_out, a0, a1, "#fbe3ee", INK, 1.0)
+    sector(svg, cx, cy, s, r_in, r_out, 160, 200, COLORS["life"], INK, 1.0)
+    sector(svg, cx, cy, s, r_in, r_out, -20, 20, COLORS["store"], INK, 1.0)
+    sector(svg, cx, cy, s, 4.5, 6.0, 0, 360, "#efe7d6", INK, 0.8)
+    for a in range(0, 360, 10):
+        x0, y0 = P(cx, cy, s, r_well, a)
+        x1, y1 = P(cx, cy, s, r_st, a)
+        svg.line(x0, y0, x1, y1, "#8a7a5a", 0.5)
+    svg.circle(cx, cy, r_well * s, "#dff4f6", MANA, 1.2, "4 2")
+    svg.circle(cx, cy, 0.5 * s, MANA, MANA, 1)
+    for a, r in ((15, 0.8), (195, 0.8)):
+        pass
+    svg.text(cx, cy - 1.6 * s, "우물 Ø9", 11, "middle", "#1d7f89", "bold")
+    svg.text(cx, cy + 1.4 * s, "떠오르는 원판", 10, "middle", "#8a6d12", "bold")
+    svg.text(cx, cy + 2.4 * s, "· 빛기둥", 10, "middle", "#1d7f89")
+    for a0, a1, name, first in DORMS:
+        step = (a1 - a0) / DORM_BEDS
+        for k in range(DORM_BEDS):
+            b0, b1 = a0 + k * step, a0 + (k + 1) * step
+            am = (b0 + b1) / 2
+            if k:
+                x0, y0 = P(cx, cy, s, r_cur, b0)
+                x1, y1 = P(cx, cy, s, r_out, b0)
+                svg.line(x0, y0, x1, y1, "#7a6f58", 2.2)          # 낮은 나무 칸막이
+            rr = r_out - 1.0
+            bw = math.degrees(0.95 / rr)
+            pts = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.1, am - bw / 2), (r_out - 0.1, am + bw / 2), (r_out - 2.1, am + bw / 2), (r_out - 2.1, am - bw / 2))]
+            svg.poly(pts, "#ffffff", INK, 0.9)
+            pil = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.15, am - bw / 2.6), (r_out - 0.15, am + bw / 2.6), (r_out - 0.6, am + bw / 2.6), (r_out - 0.6, am - bw / 2.6))]
+            svg.poly(pil, "#e9e1cf", INK, 0.5)
+            cw = math.degrees(0.55 / rr)
+            off = bw / 2 + cw / 2 + math.degrees(0.35 / rr)
+            box = [P(cx, cy, s, r, a) for r, a in ((r_out - 1.4, am + off - cw / 2), (r_out - 1.4, am + off + cw / 2), (r_out - 2.1, am + off + cw / 2), (r_out - 2.1, am + off - cw / 2))]
+            svg.poly(box, "#c9a46a", INK, 0.8)
+            sh = [P(cx, cy, s, r, a) for r, a in ((r_out - 0.05, am - off - cw / 2), (r_out - 0.05, am - off + cw / 2), (r_out - 0.45, am - off + cw / 2), (r_out - 0.45, am - off - cw / 2))]
+            svg.poly(sh, "#a07a4a", INK, 0.6)
+            x0, y0 = P(cx, cy, s, SHAFT_R - 0.5, am - bw)
+            x1, y1 = P(cx, cy, s, SHAFT_R - 0.5, am + bw)
+            svg.line(x0, y0, x1, y1, MANA, 4)
+            c0, c1 = P(cx, cy, s, r_cur, b0 + 1.5), P(cx, cy, s, r_cur, b1 - 1.5)
+            svg.path(f"M {c0[0]:.1f} {c0[1]:.1f} A {r_cur * s:.1f} {r_cur * s:.1f} 0 0 0 {c1[0]:.1f} {c1[1]:.1f}", stroke="#8d4f9e", sw=2.0, dash="5 3")
+            xs_, ys_ = P(cx, cy, s, r_out - 1.1, am)
+            svg.text(xs_, ys_ + 4, f"{first + k}", 11, "middle", "#b0306e", "bold")
+        # 문(계단 고리 쪽)
+        x0, y0 = P(cx, cy, s, r_in, (a0 + a1) / 2 - 4)
+        x1, y1 = P(cx, cy, s, r_in, (a0 + a1) / 2 + 4)
+        svg.line(x0, y0, x1, y1, "#fbf8f1", 5)
+        xn, yn = P(cx, cy, s, 6.85, (a0 + a1) / 2)
+        svg.text(xn, yn + 4, f"{name} · 문", 10, "middle", INK, "bold")
+    for a, t in ((180, "씻는 곳"), (0, "보관 · 층참")):
+        x, y = P(cx, cy, s, 8.0, a)
+        svg.text(x, y + 4, t, 10, "middle", INK)
+    svg.text(cx, cy - (SHAFT_R + 1.6) * s, f"몸 19 m 기숙사 층 확대 — 기숙사 둘 × 침대 {DORM_BEDS}(각 약 {area(r_in, r_out, 20, 160):.0f} m²)", 12, "middle", INK, "bold")
+    ly = cy + (SHAFT_R + 1.0) * s
     items = [("#ffffff", "침대 2.0 × 0.95"), ("#c9a46a", "개인 상자"), ("#a07a4a", "창가 선반"), ("#7a6f58", "낮은 칸막이"), ("#8d4f9e", "커튼(점선)"), (MANA, "창")]
     for k, (c, t) in enumerate(items):
-        x = cx - 170 + (k % 3) * 118
-        y = ly + (k // 3) * 20
-        svg.rect(x, y, 14, 12, c, INK, 0.6)
-        svg.text(x + 19, y + 11, t, 10)
-    svg.text(cx - 170, ly + 52, "번호 = 첫 스폰 · 부활 침대(태그 TowerDorm1 ~ 8)", 10, "start", "#b0306e")
+        x = cx - 250 + k * 84
+        svg.rect(x, ly, 12, 11, c, INK, 0.6)
+        svg.text(x + 15, ly + 10, t, 9)
+    svg.text(cx, ly + 26, "번호 = 첫 스폰 · 부활 침대(태그 TowerDorm1 ~ 8)", 10, "middle", "#b0306e")
 
 
 def draw_plans(opt):
@@ -598,10 +611,10 @@ def draw_plans(opt):
     wide = opt["key"] == "2"
     svg = Svg(1700 if wide else (1790 if opt["key"] == "1b" else 1640), 560)
     svg.text(24, 30, opt["title"] + " — 층별 평면(위가 북, 바다는 남 · 남서)", 15, "start", INK, "bold")
-    xs = [265, 620, 930, 1235, 1530] if wide else ([275, 700, 1120, 1385, 1640] if opt["key"] == "1b" else [150, 530, 880, 1190, 1480])
+    xs = [265, 620, 930, 1235, 1530] if wide else ([275, 610, 980, 1350, 1610] if opt["key"] == "1b" else [150, 530, 880, 1190, 1480])
     for x, lids in zip(xs, opt["plans"]):
         if lids == "DORM":
-            dorm_detail(svg, x + 20, 285 + 15.6 * 24, 24)
+            dorm_floor(svg, x, 275, 17)
             continue
         first = lids.split("+")[0]
         base = first in ("B1", "F1", "F2", "S0")
