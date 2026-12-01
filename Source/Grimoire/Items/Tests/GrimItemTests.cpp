@@ -13,6 +13,12 @@
 #include "Core/GrimPlayerState.h"
 #include "Core/GrimGameplayTags.h"
 #include "Creatures/GrimCreatureStorageMath.h"
+#include "Creatures/GrimCreature.h"
+#include "Creatures/GrimCreatureMath.h"
+#include "Creatures/GrimCreatureSettings.h"
+#include "Creatures/GrimCreatureSpecies.h"
+#include "Creatures/GrimCreatureTamingComponent.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Base/GrimEquipmentComponent.h"
 #include "Interaction/GrimElementalObject.h"
 #include "Magic/GrimMagicAttributeSet.h"
@@ -28,6 +34,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/DefaultPawn.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
@@ -1083,6 +1090,186 @@ bool FGrimItemsAutoPickupTest::RunTest(const FString& Parameters)
 	BagA->OnNotice.Remove(NoticeHandle);
 	BagA->RemoveItem(TEXT("FurHood"), 1);
 	TestEqual(TEXT("자리가 나면 다시 다가간 것으로 줍는다"), Items->RunAutoPickup(), 1);
+	return true;
+}
+
+// ───── 안 주운 것은 게임 하루 뒤 사라짐 (Q284) ─────
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimItemsPickupExpireTest, "Grimoire.Items.PickupExpire", WorldFlags)
+bool FGrimItemsPickupExpireTest::RunTest(const FString& Parameters)
+{
+	const UGrimItemSettings* Settings = UGrimItemSettings::Get();
+	TestEqual(TEXT("게임 하루(ini)"), Settings->PickupLifetimeGameDays, 1.f);
+	TestEqual(TEXT("5초마다 본다(ini)"), Settings->PickupExpireCheckInterval, 5.f);
+	TestEqual(TEXT("세이브 v2(사라질 날)"), GetDefault<AGrimItemPickup>()->GetSaveVersion(), 2);
+
+	FItemTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	UGrimItemSubsystem* Items = World->GetSubsystem<UGrimItemSubsystem>();
+	if (!TestNotNull(TEXT("서브시스템"), Items))
+	{
+		return false;
+	}
+	const double Today = AGrimItemPickup::GetGameDayNow(World);
+	AGrimItemPickup* Herb = UGrimItemStatics::SpawnPickup(World, TEXT("Herb"), 2, FVector(100.f, 0.f, 0.f));
+	if (!TestNotNull(TEXT("허브 픽업"), Herb))
+	{
+		return false;
+	}
+	TestEqual(TEXT("사라질 날 = 오늘 + 1"), Herb->GetExpireDay(), Today + 1.0, 0.001);
+
+	// 세이브: v2 는 사라질 날 그대로(서버를 다시 켜도 이어진다)
+	TArray<uint8> Bytes;
+	{
+		FMemoryWriter Writer(Bytes);
+		Herb->WriteSaveData(Writer);
+	}
+	AGrimItemPickup* Restored = UGrimItemStatics::SpawnPickup(World, TEXT("Salt"), 1, FVector(300.f, 0.f, 0.f));
+	{
+		FMemoryReader Reader(Bytes);
+		Restored->ReadSaveData(Reader, 2);
+	}
+	TestEqual(TEXT("v2 를 읽으면 아이템"), Restored->GetItem().ItemId, FName(TEXT("Herb")));
+	TestEqual(TEXT("v2 를 읽으면 사라질 날 그대로"), Restored->GetExpireDay(), Herb->GetExpireDay(), 0.001);
+
+	// 저장한 날이 다른 기록(나흘 남음)
+	TArray<uint8> Later;
+	{
+		FMemoryWriter Writer(Later);
+		FGrimItemInstance Item(TEXT("Salt"), 3);
+		Item.Serialize(Writer);
+		float Progress = 0.f;
+		Writer << Progress;
+		double Day = Today + 5.0;
+		Writer << Day;
+	}
+	AGrimItemPickup* Long = UGrimItemStatics::SpawnPickup(World, TEXT("Salt"), 1, FVector(500.f, 0.f, 0.f));
+	{
+		FMemoryReader Reader(Later);
+		Long->ReadSaveData(Reader, 2);
+	}
+	TestEqual(TEXT("저장한 사라질 날"), Long->GetExpireDay(), Today + 5.0, 0.001);
+
+	// v1(사라질 날 없음)은 지금부터 하루
+	TArray<uint8> Old;
+	{
+		FMemoryWriter Writer(Old);
+		FGrimItemInstance Item(TEXT("Wood"), 1);
+		Item.Serialize(Writer);
+		float Progress = 0.f;
+		Writer << Progress;
+	}
+	AGrimItemPickup* FromV1 = UGrimItemStatics::SpawnPickup(World, TEXT("Salt"), 1, FVector(700.f, 0.f, 0.f));
+	{
+		FMemoryReader Reader(Old);
+		FromV1->ReadSaveData(Reader, 1);
+	}
+	TestEqual(TEXT("v1 을 읽으면 지금부터 하루"), FromV1->GetExpireDay(), Today + 1.0, 0.01);
+
+	TestEqual(TEXT("반나절엔 그대로"), Items->ExpireDuePickups(Today + 0.5), 0);
+	TestEqual(TEXT("반나절엔 땅에 허브"), TestWorld.CountPickups(TEXT("Herb")), 4);
+	TestEqual(TEXT("하루가 지나면 셋이 사라진다(허브 · 되읽은 허브 · v1)"), Items->ExpireDuePickups(Today + 1.01), 3);
+	TestEqual(TEXT("허브 없음"), TestWorld.CountPickups(TEXT("Herb")), 0);
+	TestEqual(TEXT("나흘 남은 소금은 남는다"), TestWorld.CountPickups(TEXT("Salt")), 3);
+	TestEqual(TEXT("닷새 뒤 사라진다"), Items->ExpireDuePickups(Today + 5.01), 1);
+	TestEqual(TEXT("땅이 비었다"), TestWorld.CountPickups(TEXT("Salt")), 0);
+	return true;
+}
+
+// ───── 생물 전리품 우선권 (Q280) ─────
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimItemsLootPriorityTest, "Grimoire.Items.LootPriority", WorldFlags)
+bool FGrimItemsLootPriorityTest::RunTest(const FString& Parameters)
+{
+	UGrimCreatureSpecies* Species = UGrimCreatureSettings::Get()->FindSpecies(TEXT("Jackalope"));
+	if (!TestNotNull(TEXT("재칼로프 에셋"), Species))
+	{
+		return false;
+	}
+	FItemTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	AGameStateBase* GameState = World->SpawnActor<AGameStateBase>();
+	World->SetGameState(GameState);
+	AGrimPlayerState* Hunter = World->SpawnActor<AGrimPlayerState>();
+	ADefaultPawn* HunterPawn = TestWorld.Spawn<ADefaultPawn>(FVector(3000.f, 0.f, 0.f));
+	if (!TestNotNull(TEXT("사냥꾼"), Hunter) || !TestNotNull(TEXT("사냥꾼 폰"), HunterPawn))
+	{
+		return false;
+	}
+	HunterPawn->SetPlayerState(Hunter);
+	// 키(PlayerId)는 컨트롤러가 있어야 정해진다 — 로컬 플레이어 · 연결이 없는 시험 컨트롤러는 이름으로(「Name-Hunter」)
+	Hunter->SetPlayerName(TEXT("Hunter"));
+	APlayerController* HunterController = World->SpawnActor<APlayerController>();
+	if (!TestNotNull(TEXT("사냥꾼 컨트롤러"), HunterController))
+	{
+		return false;
+	}
+	HunterController->PlayerState = Hunter;
+	Hunter->SetOwner(HunterController);
+	const FString HunterKey = FGrimPlayerIdentity::ResolveServerSide(Hunter);
+	TestFalse(TEXT("사냥꾼 키"), HunterKey.IsEmpty());
+
+	// 전리품이 나올 때까지(확률) 몇 마리 — 죽인 이가 플레이어 폰
+	auto KillAndCollectKeys = [&](AActor* Killer, const FVector& Where, TArray<FString>& OutKeys) -> bool
+	{
+		for (int32 Seed = 1; Seed <= 8; ++Seed)
+		{
+			const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, 4200 + Seed, UGrimCreatureSettings::Get()->Roll);
+			AGrimCreature* Prey = AGrimCreature::SpawnCreature(World, Species, Instance, Where + FVector(0.f, Seed * 400.f, 0.f), 0.f);
+			if (!Prey)
+			{
+				continue;
+			}
+			TArray<AGrimItemPickup*> Before;
+			for (TActorIterator<AGrimItemPickup> It(World); It; ++It)
+			{
+				Before.Add(*It);
+			}
+			Prey->DebugKill(Killer);
+			for (TActorIterator<AGrimItemPickup> It(World); It; ++It)
+			{
+				if (!Before.Contains(*It))
+				{
+					OutKeys.Add(It->GetPriorityPlayerKey());
+				}
+			}
+			if (OutKeys.Num() > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
+	TArray<FString> Keys;
+	if (!TestTrue(TEXT("재칼로프가 전리품을 떨궜다"), KillAndCollectKeys(HunterPawn, FVector(0.f, 0.f, 0.f), Keys)))
+	{
+		return false;
+	}
+	TestTrue(TEXT("마지막 일격 플레이어가 먼저"), Keys.ContainsByPredicate([&](const FString& Key) { return Key == HunterKey; }) && !Keys.ContainsByPredicate([&](const FString& Key) { return Key != HunterKey; }));
+
+	// 길들인 생물이 잡으면 그 주인이 먼저
+	const FGrimCreatureInstance PalInstance = GrimCreatureMath::RollInstance(*Species, 99, UGrimCreatureSettings::Get()->Roll);
+	AGrimCreature* Pal = AGrimCreature::SpawnCreature(World, Species, PalInstance, FVector(-3000.f, 0.f, 0.f), 0.f);
+	if (!TestNotNull(TEXT("길들인 생물"), Pal) || !TestNotNull(TEXT("길들이기 컴포넌트"), Pal->GetTaming()))
+	{
+		return false;
+	}
+	Pal->GetTaming()->Claim(Hunter, HunterKey);
+	TestTrue(TEXT("길들여짐"), Pal->GetTaming()->IsTamed());
+	TArray<FString> PalKeys;
+	if (TestTrue(TEXT("길들인 생물이 잡은 것도 떨궜다"), KillAndCollectKeys(Pal, FVector(0.f, 8000.f, 0.f), PalKeys)))
+	{
+		TestTrue(TEXT("길들인 생물의 주인이 먼저"), !PalKeys.ContainsByPredicate([&](const FString& Key) { return Key != HunterKey; }));
+	}
+
+	// 야생끼리(죽인 이가 사람도 길들인 것도 아님) — 우선권 없음
+	TArray<FString> WildKeys;
+	if (TestTrue(TEXT("환경에 죽어도 떨군다"), KillAndCollectKeys(nullptr, FVector(0.f, -8000.f, 0.f), WildKeys)))
+	{
+		TestTrue(TEXT("우선권 없음"), !WildKeys.ContainsByPredicate([](const FString& Key) { return !Key.IsEmpty(); }));
+	}
+	TestEqual(TEXT("우선권 = OwnerPriorityWindow(10초)"), UGrimItemSettings::Get()->OwnerPriorityWindow, 10.f);
 	return true;
 }
 

@@ -8,6 +8,10 @@ aside: false
 >
 > **새 종 다섯**(2026-11-30, Q221 에서 사용자가 고름 — 산산이 · 방울코 · 정동걸음이 · 거울못 · 불씨도둑): 1단계 시트 · 마법 층 · 산산이 구현 판단 · 크기 확인까지 — [새 종 다섯](#new5). 2026-12-01 사용자 승인(Q310 넣음 · Q311 제안대로) → **Tripo 다섯 + 남은 셋 + 리깅 시범**([2단계 둘째](#tripo-2)) — 블렌더 정리 · 언리얼 가져오기 · 확인 맵까지.
 >
+> **Q307 견줌**(2026-12-01): 리토폴로지 + LOD · 나나이트 스켈레탈 · Tripo 처음부터 저면을 검은 개로 견줬다 — [Q307 견줌](#q307). **확정**(사용자 「307은 추천대로 ㄱㄱ」): 새 종은 Tripo 저면(C), 무리 종만 나나이트 스켈레탈(B) 시범 — [종 제작 순서](#q307).
+>
+> **리깅 · 개체 색**(2026-12-01, 사용자 Q253 「1~3번길을 모두 사용하면서 어색하면 계속 수정」 · Q254 「제안대로」): 게임 안 생물이 **스켈레탈 몸으로 걷는다**(검은 개 · 재칼로프), 세 길(Tripo 리깅 · 블렌더로 고침 · Rigify 공용 뼈대 + 리타깃)을 한 종씩 견줬고, 진짜 메시 몸에 개체 색 · 수컷 목털을 입혔다 — [게임 안 리깅 몸](#rig-ingame).
+>
 > 대상: [마법 생물 콘셉트 「1. 마법탑 · 온난 지대」](./creature-concepts#region-1) 10종. 카벙클은 마스코트 세션이 다루므로 뺐다(1번 지역 명단에 원래 없다 — 새 종 후보).
 >
 > 만드는 길은 [1번 지역 — 필요한 3D 모델 「읽는 법」](./region1-assets#읽는-법)의 **Tripo**(GPT 시트 → Tripo 멀티뷰 → 블렌더 정리 → 언리얼)다. 프롬프트는 `art/creatures/sheets3d.py`(조건 `SHEET_RULES` · 종별 메모 `SHEET_3D`)가 쓰고, `art/creatures/make_prompts.py` 가 `prompts/<id>-sheet.txt` 로 낸다.
@@ -24,6 +28,12 @@ const checks = [
   ['Kelpie', '켈피'], ['Kelpie-close', '켈피 — 가까이'], ['HillBoar', '구릉 멧돼지'], ['HillBoar-close', '구릉 멧돼지 — 가까이'],
   ['Mandrake', '맨드레이크'], ['Mandrake-close', '맨드레이크 — 가까이'], ['FoxfireFox', '불씨여우'], ['FoxfireFox-close', '불씨여우 — 가까이'],
   ['WispMoth', '위스프 나방'], ['WispMoth-close', '위스프 나방 — 가까이(날갯짓 WPO)'],
+]
+const rigShots = [
+  ['rig-blackdog-move', '검은 개 — 다가오며 달리기(걷기 3배)'], ['rig-blackdog-dead', '검은 개 — 죽은 자세(걷기 첫 프레임)'],
+  ['rig-jackalope-hop', '재칼로프 — 달아나며 뛰기(블렌더 hop)'], ['rig-jackalope-hop2', '재칼로프 — 뛰기 다음 순간'],
+  ['check-BlackDogRig-close', '확인 맵 — 검은 개(Tripo 걷기)'], ['check-JackalopeRig-close', '확인 맵 — 재칼로프(hop)'],
+  ['check-FoxfireFoxRig-close', '확인 맵 — 불씨여우(Rigify + 개 걷기 리타깃)'],
 ]
 const checks2 = [
   ['Shatterling', '산산이'], ['Shatterling-close', '산산이 — 가까이'],
@@ -588,6 +598,126 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 - **흠**: ① 프리셋이 「걷기」 하나뿐(뛰기 · 가만히 · 죽기는 AI 애니메이션 — 글로 설명, 20 크레딧/개, 시험 안 함) ② 보조 뼈 셋 이름이 없고, 뼈 그림에서 뒷다리 하나가 배 가운데로 비스듬히 그려진다(걷기 모습에선 티 안 남 — 언리얼에서 가중치를 다시 볼 것) ③ 파일에 2 m 짜리 `Icosphere`(80 면, 정점 그룹 없음)가 함께 들어 있다 — 가져올 때 뺀다 ④ 종마다 뼈 이름 · 수가 달라질 수 있어(Tripo 가 몸을 보고 정함) 애님 BP 를 종마다 둘지, 같은 네발끼리 리타깃할지는 언리얼에서 둘을 해 보고 정한다.
 - **언리얼**: 스켈레탈 메시 · 걷기로 가져와 확인 맵에서 걷는 것까지 봤다([언리얼](#tripo-2-unreal)). 게임 안 생물에 붙이는 C++ 는 Q253 을 ② 로 정한 뒤.
 
+## 게임 안 리깅 몸 · 세 길 견줌 · 개체 색 (Q253 · Q254) {#rig-ingame}
+
+2026-12-01. 사용자: Q253 「253 1~3번길을 모두 사용하면서 어색하면 계속 수정하면서 함」, Q254 「254 제안대로」.
+
+### 게임 안 리깅 몸 {#rig-body}
+
+- **종 정의 칸**: `UGrimCreatureSpecies::RigBody`(`FGrimCreatureRigBody` — 스켈레탈 메시 · 걷기 애님 · 멈춤 애님(없으면 걷기 첫 프레임) · `WalkAnimSpeed` · 재생 속도 하한 · 상한 · 멈춤 속도 · 자리 · 돌림 · 배율). 있으면 `BodyParts` 대신 이 몸 하나 — `BodyParts` 의 정적 메시는 그리지 않는 프로세스 대비로 남는다. 설계는 [마법 생물 — 진짜 메시 몸](../systems/creatures#mesh-body).
+- **걷기 = 이동 속도**: 애님 블루프린트 없이 단일 노드. 재생 속도 = 수평 속도 ÷ (`WalkAnimSpeed` × 개체 크기), [하한, 상한]. `WalkAnimSpeed` 는 `art/tools/blender_walk_speed.py` 로 잰 「땅에 닿은 발이 뒤로 가는 속도」 — 검은 개 걷기 **73 cm/s**, 재칼로프 Tripo 걷기 32 cm/s. 죽음 · 잠 · 묻힘은 멈춤 자세(걸음 중간에 굳지 않게 첫 프레임).
+- **성능(Q307 제안대로)**: 리토폴로지 2만 면(Tripo) · 2.5만 면(블렌더 줄임) + 자동 LOD 3 단(정점 검은 개 25,174 → 8,206 → 4,516 → 2,429). 안 그려지면 뼈 계산 안 함(`OnlyTickPoseWhenRendered`) · 멀면 듬성듬성(URO) · 경계는 가져온 경계 고정(`bComponentUseFixedSkelBounds`).
+
+<a :href="withBase('/art/creatures-3d/rig-blackdog-wander.jpg')" target="_blank"><img src="/art/creatures-3d/rig-blackdog-wander.jpg" alt="게임 안 검은 개 다섯 — 리깅 몸으로 걷는다"></a>
+
+게임 안(`AGrimCreature`, 확인 맵) — 검은 개 다섯이 26 m 앞에서 제멋대로 걷는다. 다가오며 달리기 · 죽은 자세 · 재칼로프 뛰기:
+
+<div class="sheet-grid">
+<figure v-for="s in rigShots" :key="s[0]">
+<a :href="withBase('/art/creatures-3d/' + s[0] + '.jpg')" target="_blank"><img :src="withBase('/art/creatures-3d/' + s[0] + '.jpg')" :alt="s[1]" loading="lazy"></a>
+<figcaption>{{ s[1] }}</figcaption>
+</figure>
+</div>
+
+### 세 길 견줌 — 한 종씩 {#rig-paths}
+
+<a :href="withBase('/art/creatures-3d/rig-paths-board.jpg')" target="_blank"><img src="/art/creatures-3d/rig-paths-board.jpg" alt="리깅 세 길 — Tripo 검은 개 · 재칼로프 걷기와 블렌더 hop · Rigify 여우와 리타깃"></a>
+
+| 길 | 종 | 한 것 | 결과 | 크레딧 · 손 |
+|---|---|---|---|---|
+| ① Tripo 리토폴로지 + 자동 리깅 + 프리셋 | 검은 개 | [리깅 시범](#rig-trial) 그대로 → 게임 안 몸 | ✅ 네발 걷기가 자연스럽다. 달리기(800 cm/s)는 걷기를 3 배로 돌려도 발이 미끄러진다 — 달리기 애님이 따로 필요([Q340](../spec/decisions#미결-질문)) | 55 · 없음 |
+| ② 같은 길이 어색한 종 → 고침 | 재칼로프 | 리토폴로지 2만(18,575 면) · 리깅 「기타」(뼈 43 — 귀 · 뿔 보조 뼈 포함) · 걷기 프리셋 | △ **개처럼 걷는다**(산토끼는 뛴다). Tripo 네발 프리셋은 걷기 하나뿐이고, 글로 만드는 AI 동작(「hare hops…」 20 크레딧)은 **사람형 뼈대에만** 붙어 「기타」 리깅에는 내보내기 목록에 없었다 — 20 크레딧을 썼지만 못 씀 | 75 · — |
+| | | → **블렌더 키 「hop」**(`art/tools/blender_hop_cycle.py` — 뒷다리 둘이 함께 밂 · 몸 뜸 · 앞발 먼저 닿음 · 뒷발이 앞발 자리를 지남, 16 프레임 0.67 s) | ✅ 바운드로 읽힌다 — 게임 안 재칼로프가 달아나며 뛴다. 뛰는 동안 발이 땅에 없어 `WalkAnimSpeed` 를 잴 수 없어 몸길이로 어림(85 cm/s) | 0 · 스크립트 |
+| ③ 블렌더 Rigify 네발 공용 뼈대 + IK 리타깃 | 불씨여우 | 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷)만 남기고 메시 경계 · 발 자리에 자동 맞춤(`blender_rigify_quadruped.py`) → 뼈 열 가중치 → 언리얼 IK 릭 둘 · 리타깃터(`retarget_creature_anim.py`)로 **검은 개 Tripo 걷기를 여우에** | ✅ 여우가 개 걸음으로 자연스럽게 걷는다(확인 맵). 여우는 아직 게임 종 데이터가 없어 게임 안에는 안 넣음 | 0 · 스크립트 |
+
+- **고른 길(제안 — [Q341](../spec/decisions#미결-질문))**: 몸이 저마다 다른 종(검은 개 · 켈피 · 정동걸음이 · 거울못)은 ① Tripo, 동작이 어색하면 ② 블렌더 키로 고친다. 늑대 · 여우 · 멧돼지 · 말처럼 같은 네발은 ③ 공용 뼈대 하나에 동작을 모아(걷기 · 달리기 · 가만히) 리타깃 — 동작 하나를 만들면 여럿이 쓴다.
+- **블렌더 함정(③)**: Tripo 메시는 UV 이음마다 정점이 갈라져 **뼈 열 가중치가 전부 비었다**(23,260 정점 모두) → 같은 자리 정점을 붙이면(23,260 → 17,099) 빈 정점 21 개로 풀린다. 자동 맞춤이라 엉덩이 · 어깨 자리는 대략 — 시험 자세에서 뒷다리 하나가 조금 늘어난다(어색하면 메타리그를 손으로 맞춘다).
+
+### 개체 색 · 성별 (Q254) {#mesh-variation}
+
+- **색**: 재질 `M_GrimCreature` 의 색 마스크 밖(털 전체) = 기본색 × (1 + 털 색조 곱 차이), 마스크 안(뿔 · 갈기 · 불씨) 색상 = `VariantHueShift` + 개체 돌림. 개체 값은 **커스텀 프리미티브 데이터**(0~2 · 3 · 4)로 넣는다 — 개체마다 MID 를 만들면 나나이트 재질 묶음이 개체 수만큼 갈라진다. 값 = 개체 색 ÷ 그 영역 기본 팔레트 첫 색(채널마다, 세기 `TintStrength` · [0.4, 2.5]).
+- **성별 부위 = 정점 마스크**: `blender_rig_cleanup.py --mask-bones Head_0,Head_1` 이 목 뼈 가중치를 정점 색 R 로 칠하고, 재질 정적 스위치 `UseSexPuff`(리깅 몸 MI 만 — 나나이트 정적 몸은 WPO 없음)가 R × `SexPuff` cm 만큼 법선 방향으로 민다. 검은 개 수컷 **8 cm**(4 cm 는 안 보였다 — 마스크 최대 0.7 이라 실제 2.8 cm) · 암컷 0.
+- **전후**: 콘솔 `Grim.Creature.MeshVariation 0/1` 로 같은 개체를 끄고 켜 찍는다(`Scripts/Creatures/shoot_creature_rig.ps1`).
+
+<a :href="withBase('/art/creatures-3d/q254-blackdog-board.jpg')" target="_blank"><img src="/art/creatures-3d/q254-blackdog-board.jpg" alt="검은 개 셋 — 개체 색 · 수컷 목털 끔/켬"></a>
+
+검은 개는 털 팔레트가 거의 검정(#0C0B0D ~ #231F1D)이라 선형 비율이 크다 — 세기 1 이면 #231F1D 개가 회갈색이 되어(3.4 배 → 상한 2.5) **세기 0.35** 로 낮췄다. 수컷 목털(①③)이 앞 · 옆 실루엣을 두껍게 한다.
+
+<a :href="withBase('/art/creatures-3d/q254-jackalope-board.jpg')" target="_blank"><img src="/art/creatures-3d/q254-jackalope-board.jpg" alt="재칼로프 넷 — 털 색조 곱 끔/켬"></a>
+
+재칼로프는 털 팔레트 폭이 넓어(#5B4636 ~ #B59B7A) 세기 1 로 개체 차이가 잘 보인다. 성별 부풀림은 아직 없다(마스크 안 칠함 — 칠하지 않은 스켈레탈 메시는 정점 색이 흰색이라 SexPuff 를 주면 몸 전체가 부푼다. 암컷 작은 뿔은 [Q342](../spec/decisions#미결-질문)).
+
+<a :href="withBase('/art/creatures-3d/q254-blackdog-puff.jpg')" target="_blank"><img src="/art/creatures-3d/q254-blackdog-puff.jpg" alt="검은 개 목털 부풀림 0 · 4 · 8 cm — 앞 · 옆"></a>
+
+블렌더에서 같은 식(정점 색 R × cm × 법선)으로 민 0 · 4 · 8 cm — 앞(위) · 옆(아래, 흰 것은 미리 보기에서 재질을 끈 것).
+
+### 고친 것 · 함정 {#rig-pitfalls}
+
+- **크기가 두 번 곱해짐**: 리깅 GLB 를 뼈대 **물체 배율**로 키우면 언리얼(Interchange)이 노드 배율과 스킨을 겹쳐 검은 개가 1.15 → **1.63 m**, 재칼로프 0.55 → 0.31 m 가 됐다 → `blender_rig_cleanup.py` 가 메시 정점 · 뼈 · 동작 위치 키에 비율을 굽는다(물체 배율 1).
+- **회색 몸**: 스켈레탈 메시 재질 슬롯을 파이썬으로 바꾸고 가져오기 재질을 지우면 다시 열었을 때 슬롯이 비어 게임에서 기본 재질(회색)로 그려졌다 → 슬롯은 그대로 두고 **가져오기가 만든 MI 를 `M_GrimCreature` 자식으로 바꿔 이름을 `MI_<종>_Rig` 로**. 가져오기는 두 번(① 가져오기 ② `GRIM_RIG_SKIP_IMPORT=1` 로 LOD · 재질 — Interchange 가 스크립트 뒤에 마무리한다).
+- **뜬 몸**: 스켈레탈 경계를 물리 애셋 몸체로 재면 발 아래가 넉넉해 땅 붙이기가 몸을 띄웠다 → `bComponentUseFixedSkelBounds`.
+- **뼈 이름**: 언리얼이 `tripo::Spine_0` → `tripo__Spine_0`, `spine.004` → `spine_004` 로 바꾼다 — 리타깃 스크립트가 스켈레톤에서 실제 이름을 찾아 맞춘다.
+- **새 재질 순열**: 처음 게임 실행은 셰이더를 굽는 동안 회색 — 두 번째부터 캐시.
+- **Tripo 잔액**: 이번 75(재칼로프 리토폴로지 35 · 리깅 20 · AI 동작 20). 잔액 5905 → **5710** — 그 사이 같은 계정에서 120 이 더 줄었다(이 세션 몫 아님).
+
+### Q307 견줌 — 리토폴로지 · 나나이트 스켈레탈 · Tripo 저면 {#q307}
+
+2026-12-01. 사용자(Q307): 「제안대로 하는게 좋으려나? 아니면 나나이트 스켈레탈을 시범으로 써볼까? 둘다해서 어떤게 효율적인지 알려줘. 그리고 제안대로 한다면 2~3만면으로 애초에 트라이포에서부터 제한해서 뽑는게 낫지 않나?」 — 검은 개 하나로 셋(+ 하나)을 견줬다.
+
+| | 만드는 길 | 면 · 정점 | 크레딧 · 시간 |
+|---|---|---|---|
+| **A** | 고면 Tripo(48.6만) → Tripo 리토폴로지 2만(텍스처 · 노멀 다시 구움) → 자동 리깅 → 언리얼 자동 LOD 3 단 | 18,677 면 · LOD 정점 25,174 → 8,206 → 4,516 → 2,429 | 생성 30 + 리토폴로지 35 + 리깅 20 = **85** · Tripo 두 단계 |
+| **B** | 고면(블렌더 15만) + A 의 뼈대 · 동작, **블렌더 뼈 열 가중치**(`blender_rig_transfer.py` — 저면 가중치를 가까운 면으로 옮기면 뒷다리가 찢어졌다) → 언리얼 나나이트 켬 | 149,999 면 · 정점 75,687(이음 붙인 뒤) | A 와 같은 **85**(뼈대 · 동작을 얻으려면 저면 리깅이 어차피 필요) + 블렌더 약 4 분 |
+| **B0** | B 와 같은 메시, 나나이트 끔(`bDisallowNanite`) — 「나나이트가 꺼지는 기기」에서 그려지는 것 | 15만 면 그대로 | — |
+| **C** | 같은 시트로 Tripo 를 **처음부터 2.5만 면**(H3.0 · 2K · 삼각형 25,000)으로 뽑아 바로 자동 리깅(리토폴로지 없음) → LOD 3 단 | 24,534 면 · 정점 16,022 · LOD 16,022 → 5,502 → 3,243 → 1,916 | 생성 30 + 리깅 20 = **50** · Tripo 한 단계(리깅이 대기열에서 약 10 분) |
+
+**렌더 비용**(`Scripts/Perf/measure_rig.ps1` — 확인 맵에서 `Grim.Perf.Crowd` 로 걷는 개 1 · 10 · 30 마리, 6 ~ 18 m 앞. 조용한 시간 12-01 16:43 ~ 16:48, 다른 워크트리 언리얼 · UBT · dotnet 직전 · 도중(3 초마다) · 직후 0. RX 9070 · 1080p · 에디터 바이너리 `-game`. 기준 0 마리: 프레임 4.93 · GPU 3.72 · 렌더 스레드 4.92 · 그림자 깊이 0.45 ms):
+
+| 마리 | | 프레임 ms | 게임 ms | 렌더 스레드 ms | GPU ms | 그림자 깊이 ms | 드로 콜 | 프리미티브 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | A | 4.97 | 2.75 | 4.96 | 3.68 | 0.45 | 189 | 26만 |
+| | B | 4.99 | 2.65 | 4.99 | 3.83 | 0.50 | 185 | 25만 |
+| | B0 | 5.51 | 2.98 | 5.51 | 3.62 | 0.48 | 189 | 55만 |
+| | C | 6.46 ⚠ | 3.74 | 6.46 | 3.55 | 0.49 | 188 | 26만 |
+| 10 | A | 5.24 | 3.24 | 5.23 | 3.77 | 0.47 | 226 | 30만 |
+| | B | 5.01 | 3.02 | 5.00 | 3.94 | 0.55 | 184 | 25만 |
+| | B0 | 6.16 | 4.21 | 6.14 | 4.09 | 1.04 | 225 | 325만 |
+| | C | 5.94 | 3.81 | 5.94 | 3.63 | 0.47 | 224 | 32만 |
+| 30 | A | 6.61 | 5.60 | 6.35 | 3.58 | 0.50 | 304 | 37만 |
+| | **B** | **5.11** | **3.98** | **5.10** | 4.00 | 0.59 | **185** | 25만 |
+| | B0 | 7.87 | 7.11 | 7.75 | 4.95 | **1.96** | 304 | **925만** |
+| | C | 6.56 | 5.40 | 6.53 | 3.63 | 0.56 | 304 | 40만 |
+
+- **이 PC 에선 CPU(렌더 스레드)가 먼저 찬다**: A · C 는 마리마다 드로 콜이 늘어(30 마리 +120) 렌더 스레드가 6.4 ~ 6.5 ms, B 는 나나이트가 한 번에 그려 드로 콜이 그대로(185)라 **5.1 ms**. GPU 는 셋이 0.4 ms 안(B 가 나나이트 비주얼 버퍼 · 그림자로 조금 더 — 4.00 대 3.6). C 1 마리 6.46 ms 는 튐(10 마리보다 큼 — 텍스처 스트리밍 추정, 다시 잴 것).
+- **메모리**(에셋 크기 — 프로세스 메모리는 2.52 ~ 2.55 GB 로 경우 사이 차이가 잡음 안): 스켈레탈 메시 A 7.6 MB · **B 22.0 MB** · C 5.4 MB, 텍스처 셋 다 2K 세 장(7 ~ 8 MB).
+- **B0 위험**: 나나이트가 꺼지면(나나이트 안 되는 기기 · 컴포넌트 끔) 15만 면이 그대로 그려져 30 마리에 프리미티브 925만 · 그림자 깊이 1.96 ms(4 배) · 프레임 7.87 ms — 가장 나쁘다.
+
+**모습 · 리깅 품질**:
+
+<a :href="withBase('/art/creatures-3d/q307-board.jpg')" target="_blank"><img src="/art/creatures-3d/q307-board.jpg" alt="A · B · C 같은 걸음 프레임 근접 · 목털 두 배"></a>
+
+<a :href="withBase('/art/creatures-3d/q307-rig-board.jpg')" target="_blank"><img src="/art/creatures-3d/q307-rig-board.jpg" alt="A · B · C 걷기 네 프레임(블렌더)"></a>
+
+| | 근접 · 중경 모습 | 관절 변형 | 위험 |
+|---|---|---|---|
+| A | 기준 — 털 다발 · 숯 균열 · 실루엣 유지 | ✅ 찢어짐 없음(Tripo 가중치) | 표준 스켈레탈 경로 |
+| B | 털 다발 끝 · 실루엣이 **조금 더 날카롭다**(가까이에서만 — 중경은 같음) | ✅ 블렌더 뼈 열(첫 시도 가까운 면 옮기기는 뒷다리 찢어짐) | UE 5.8 은 `r.Nanite.AllowSkinnedMeshes` 기본 1 · 실험 표지 없음, 이번 게임 실행 7 번 크래시 없음. 나나이트에서 WPO(성별 부풀림)는 프로그래머블 래스터로 비싸 B 는 끔. 나나이트 꺼지면 B0. 에셋 3 배 |
+| C | A 와 같은 수준(새로 뽑아 숯 균열 무늬가 다름 — 같은 성격) | △ 뒷발 뒤 가는 가시 하나(털 조각이 늘어남 — 가중치 손질 몇 분) | 표준 스켈레탈 경로. Tripo 리깅 대기열이 길 때가 있다 |
+
+**추천**: 새 종은 **C**(Tripo 에서 처음부터 2 ~ 3만 면 → 바로 리깅 — 50 크레딧 · 리토폴로지 없음 · 모습 A 와 같음). 같은 화면에 10 마리 넘게 모이는 무리 종만 **B**(나나이트 스켈레탈 — 30 마리에서 렌더 스레드 6.5 → 5.1 ms)로 시범하되, 에셋 3 배와 나나이트가 꺼질 때의 비용(B0)을 받아들일 때. 결정은 [Q307](../spec/decisions#미결-질문).
+
+**✅ 확정**(2026-12-01, 사용자 「307은 추천대로 ㄱㄱ」): 새 종은 **C**, 무리 종만 **B** 시범. 결정 칸은 [Q307](../spec/decisions#미결-질문).
+
+**앞으로의 종 제작 순서**(C — 리깅 길은 [Q341](../spec/decisions#미결-질문) 제안대로 종마다):
+
+1. **4면 시트**(GPT 이미지 — [좋은 Tripo 입력 시트](#sheet-rules)) → 시트 검수 · 사용자 확인.
+2. **Tripo 생성**: 멀티뷰(정면 · 왼쪽 · 오른쪽(거울) · 뒤), H3.0 · 2K · 조명 제거 · PBR · **삼각형 2 ~ 3만 면**(검은 개 25,000) — 30 크레딧. 생성 전 버튼 크레딧이 30 인지 본다(다른 작업에서 돌아오면 H3.5 · 4K · 200만 면으로 바뀌어 있었다).
+3. **바로 자동 리깅** 「기타」(20) → 프리셋 「걷기」(무료) → GLB 2K · 스켈레톤 · 애니메이션 1 · 제자리로 내보내기. 리토폴로지는 하지 않는다. 걸음새가 다른 종(뜀 · 두 발)은 블렌더 키로 고친다([세 길 견줌](#rig-paths)).
+4. **블렌더**: `blender_rig_cleanup.py <raw> <SK_…glb> <높이cm> [--mask-bones …]`(실제 크기를 데이터에 굽기 · 성별 마스크) → `blender_walk_speed.py`(걷기 속도) → `blender_rig_pose_check.py`(찢어짐 · 가시 확인 — 있으면 가중치 손질).
+5. **언리얼**: `import_creature_rig.py` 두 번(① 가져오기 ② `GRIM_RIG_SKIP_IMPORT=1` — LOD 3 단 · `MI_<종>_Rig`) → `make_creature_species.py` 의 `RIG_BODY` · `MESH_VARIATION` → 확인 맵 · `shoot_creature_rig.ps1` 로 게임 안 확인.
+6. **무리 종**(한 화면 10 마리 넘게 — 예: 재칼로프 무리)만 B 시범: 같은 메시를 고면으로 둘 때는 `blender_rig_transfer.py` + `GRIM_RIG_NANITE=1` · `GRIM_RIG_PUFF=0`, `measure_rig.ps1` 로 C 와 견준 뒤 넣는다. 나나이트에서 성별 부풀림(WPO)은 쓰지 않는다.
+7. 문서 · QA(`docs/qa/creatures.md`) · 크레딧 기록(`art/creatures/<종>/rig/task.json`).
+
 ## 리깅 · 애니메이션 길 {#rigging}
 
 조사(2026-11-30):
@@ -601,10 +731,10 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 **길 세 가지**(제안 순):
 
 1. ✅ **정적 메시로 먼저 바꾼다**(2026-11-30 재칼로프 · 켈피 · 검은 개 — [게임 안 메시 교체](#in-game)): `FGrimCreatureBodyPart` 에 `CustomMesh`(정적 메시 소프트 참조)를 더해, 있으면 기본 도형 대신 그 메시를 부위로 쓴다(헤더 한 칸 — 에디터 닫고 빌드). 종 데이터 `make_creature_species.py` 에서 메시가 생긴 종은 부위를 메시 하나로 바꾼다. 지금 기본 도형 몸도 다리를 움직이지 않으므로 「미끄러져 가는 몸」은 같다 — 생김새만 먼저 바뀐다.
-2. **Tripo 자동 리깅 + 기본 동작** — **시범 함(2026-12-01 검은 개, [리깅 시범](#rig-trial))**: 리토폴로지 2만 면(35) → 자동 리깅 「기타」(20) → 걷기 프리셋(무료), 종당 55 크레딧. 뼈 33 · 걷기 62 프레임 · 찢어짐 없음. 프리셋은 걷기 하나뿐이라 뛰기 · 가만히는 AI 애니메이션(20/개). 뼈대가 종마다 달라질 수 있어 애님 BP 를 종마다 만들지 리타깃할지는 언리얼에서 본다.
-3. **블렌더 Rigify 네발 메타리그**(말 · 늑대 · 고양이 · 새) + 자동 가중치 → 걷기 · 뛰기를 손으로(또는 절차적으로) — 크레딧 0, 손이 많이 든다. 늑대 · 여우 · 멧돼지 · 말은 하나의 「네발 뼈대」를 함께 쓰고 IK 리타깃으로 몸 비율만 맞추면 애니메이션을 나눠 쓸 수 있다.
+2. ✅ **Tripo 자동 리깅 + 기본 동작** — 게임 안 검은 개 · 재칼로프(2026-12-01, [게임 안 리깅 몸](#rig-ingame)). 시범(검은 개, [리깅 시범](#rig-trial)): 리토폴로지 2만 면(35) → 자동 리깅 「기타」(20) → 걷기 프리셋(무료), 종당 55 크레딧. 뼈 33 · 걷기 62 프레임 · 찢어짐 없음. 프리셋은 걷기 하나뿐이라 뛰기 · 가만히는 AI 애니메이션(20/개). 뼈대가 종마다 달라질 수 있어 애님 BP 를 종마다 만들지 리타깃할지는 언리얼에서 본다.
+3. ✅ **블렌더 Rigify 네발 메타리그**(말 · 늑대 · 고양이 · 새) + 자동 가중치 → 걷기 · 뛰기를 손으로(또는 절차적으로) — 크레딧 0, 손이 많이 든다. 불씨여우로 시험(2026-12-01 — [세 길 견줌](#rig-paths)): 늑대 메타리그 자동 맞춤 + 개 걷기 IK 리타깃. 늑대 · 여우 · 멧돼지 · 말은 하나의 「네발 뼈대」를 함께 쓰고 IK 리타깃으로 몸 비율만 맞추면 애니메이션을 나눠 쓸 수 있다.
 
-종마다 고르는 일은 Q253.
+종마다 고르는 일은 Q253 — 사용자 「1~3번길을 모두 사용하면서 어색하면 계속 수정」(2026-12-01). 어느 종을 어느 길로 할지 제안은 [Q341](../spec/decisions#미결-질문).
 
 ## 다시 만들기 {#reproduce}
 
@@ -622,7 +752,21 @@ python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <�
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_cleanup.py -- art/creatures/kelpie/tripo/kelpie_raw.glb art/creatures/kelpie SM_Kelpie 210 --faces 150000
 # 거울못처럼 정본 크기가 지름이면 --span(가로 · 세로 중 긴 쪽에 맞춤)
 # 리깅 GLB(Tripo 리깅 · 애니메이션 내보내기): 섞여 온 메시를 지우고 실제 높이로 → Scripts\Creatures\import_creature_rig.py($env:GRIM_RIG_GLB · GRIM_RIG_DEST)
-& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rig_cleanup.py -- art/creatures/black-dog/rig/black-dog_rig_tripo.glb art/creatures/black-dog/rig/SK_BlackDog_walk.glb 115
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rig_cleanup.py -- art/creatures/black-dog/rig/black-dog_rig_tripo.glb art/creatures/black-dog/rig/SK_BlackDog_walk.glb 115 --mask-bones Head_0,Head_1
+#   걷기 속도(WalkAnimSpeed) 재기 · 움직여 본 그림 · 재칼로프 hop · Rigify 공용 뼈대 · 목털 부풀림 미리 보기
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_walk_speed.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rig_pose_check.py -- <리깅.glb> <결과.png> 0,15,31,46 [동작]
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_hop_cycle.py -- art/creatures/jackalope/rig/SK_Jackalope_walk.glb art/creatures/jackalope/rig/SK_Jackalope_hop.glb
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- art/creatures/foxfire-fox/SM_FoxfireFox.glb art/creatures/foxfire-fox/rig/SK_FoxfireFox_rigify.glb 25000
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_puff_preview.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb <결과.png> 0,4,8
+# 리깅 가져오기는 두 번: ① $env:GRIM_RIG_GLB · GRIM_RIG_DEST · GRIM_RIG_SPECIES 로 import_creature_rig.py ② $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더(LOD · MI_<종>_Rig)
+# Rigify 종 리타깃: $env:GRIM_RT_TARGET="FoxfireFox" 로 Scripts\Creatures\retarget_creature_anim.py
+# 게임 안 리깅 몸 · 개체 색 전후 촬영 → docs/public/art/creatures-3d/rig-*.jpg
+# Q307 견줌: 고면에 뼈대 옮기기(B) · 렌더 측정(A · B · B0 · C × 1 · 10 · 30)
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rig_transfer.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb art/creatures/black-dog/SM_BlackDog.glb art/creatures/black-dog/q307/SK_BlackDog_high.glb
+#   가져오기: GRIM_RIG_MI=MI_BlackDog_Q307High · GRIM_RIG_NANITE=1 · GRIM_RIG_PUFF=0 (C 는 MI_BlackDog_Q307Tripo)
+powershell -File Scripts\Perf\measure_rig.ps1 -Label q307-quiet
+powershell -File Scripts\Creatures\shoot_creature_rig.ps1
 # 확인 맵을 다시 만들 땐 먼저 Content\Grimoire\Maps\L_CreatureCheck(_Night).umap 파일을 지운다(커맨드렛 delete_asset 이 디스크 파일을 못 지우면 new_level 이 실패)
 # 시트와 같은 네 각도 렌더(비교 보드용) — 결과 폴더에 front · left · back · right.png
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_views.py -- art/creatures/kelpie/SM_Kelpie.glb <폴더> --size 400

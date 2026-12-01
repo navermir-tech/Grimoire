@@ -324,3 +324,7 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -Towe
 | QA-LVL-082 | — | 동시 뽑기 섞임 · 금지 항목 | ③ 8장을 프롬프트와 대조(hall-b 는 스크립트가 「세션 그림으로 바꿈」) · 생물 · 글자 · 비행선 없음 | 안마다 제 그림, 금지 항목 없음 | ✅ 12-01 — 8장 모두 제 안(hall-b 창밖 공중 섬 = B), 생물 · 읽히는 글자 없음 | 같은 폴더 |
 | QA-LVL-083 | 아트 방향 | 아트 톤 점수표 | ③ 기존 콘셉트와 나란히(보드) 여덟 기준 | 장마다 ✗ 없음 · ✓ 다섯 이상 | ✅ 12-01 — 8장 통과(△ 는 실내 대기 원근 · 고른 조명) | [점수표](../art/tower-redesign#art-tone) |
 | QA-LVL-084 | — | 문서 사이트 | ② `npm run docs:build` · 사이드바 「마법탑 리디자인 원화」 | 빌드 성공, 깨진 링크 없음 | ✅ 12-01 | 빌드 로그 |
+| QA-LVL-085 | Q343 · Q345 | 2판 A: 외형 유지 · 벽 닫힘 · 돌 틈 빛 없음 | ③ `board-a2.jpg` — 1판 A 와 나란히, 해 질 녘 `ext-a2-land` 줄눈 | 외형 같다, 몸 앞면이 닫혔고 빛은 유리창 · 등실로만 보인다 | ✅ 12-01 — 외형 유지 · 줄눈 빛 없음(`ext-a2` 에 띠처럼 감긴 고리 하나 남음 → 구현은 닫힌 고리) | `docs/public/art/tower-redesign/board-a2.jpg` |
+| QA-LVL-086 | 사용자 12-01 | 대홀 창이 바다만 보지 않는다 | ③ `hall-a2.jpg` | 창마다 다른 풍경, 바다만 가득한 창은 하나 이하 | ✅ 12-01 — 왼쪽 초원 · 연못 · 폭포, 가운데 해안선, 오른쪽 곶 절벽 · 바다 | `docs/public/art/tower-redesign/hall-a2.jpg` |
+| QA-LVL-087 | Q344 | 구조도 두 안이 외형 · 방 목록과 맞다 | ① `make_structure.py` 면적 표 · ③ 단면 · 평면 SVG 를 브라우저로 | 외형 치수가 두 안 같다, `ROOMS` 의 방이 모두 어딘가에 있다, 몸 벽 아래 받침(기둥 고리 · 대홀 벽)이 보인다 | ✅ 12-01 — `ROOMS` 29 + 관측실 모두 자리 있음(현관 · 대홀 창가는 안 1 에서 대홀에 합침), 안 2 는 빈 층 하나 | `docs/public/art/tower-redesign/struct-*.svg` |
+| QA-LVL-088 | — | 문서 사이트(2판) | ② `npm run docs:build` · `npm run docs:check` | 빌드 성공, 오류 0 | ✅ 12-01 | 빌드 로그 |

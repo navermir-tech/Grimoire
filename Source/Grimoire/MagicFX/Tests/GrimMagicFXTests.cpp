@@ -304,15 +304,18 @@ bool FGrimVisualSetResolveTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("땅 볼트(파크툼 테라) = 땅"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Earth, true)), FString(TEXT("VS_Earth")));
 	TestEqual(TEXT("풀 볼트 → 부모 땅"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(Plant, true)), FString(TEXT("VS_Earth")));
 	TestEqual(TEXT("그림자 볼트(파크툼 움브라) → 부모 어둠"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(Shadow, true)), FString(TEXT("VS_Dark")));
-	TestEqual(TEXT("물 볼트는 볼트 묶음이 없어 물 기본"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Water, true)), FString(TEXT("VS_WaterJet")));
+	TestEqual(TEXT("물 볼트(파크툼 아쿠아) = 물 볼트 묶음(Q192)"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Water, true)), FString(TEXT("VS_Water")));
+	TestEqual(TEXT("바람 볼트(파크툼 벤투스) = 바람 볼트 묶음(Q192)"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Wind, true)), FString(TEXT("VS_Wind")));
+	TestEqual(TEXT("미풍(볼트 아님) = 바람"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Wind, false)), FString(TEXT("VS_Breeze")));
 	TestEqual(TEXT("물줄기(볼트 아님) = 물"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Water, false)), FString(TEXT("VS_WaterJet")));
-	TestEqual(TEXT("빛(아직 묶음 없음) → 무속성, 불이 아님"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Light, true)), FString(TEXT("VS_Arcane")));
+	TestEqual(TEXT("빛 볼트 = 빛 묶음(Q192)"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Light, true)), FString(TEXT("VS_Light")));
 	TestEqual(TEXT("속성 모름 → 무속성"), Name(UGrimMagicFXStatics::FindDefaultVisualSet(FGameplayTag(), true)), FString(TEXT("VS_Arcane")));
-	TestNull(TEXT("기본값 없이 찾기(투사체 꼬리)"), UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Light, true, false));
+	TestNull(TEXT("기본값 없이 찾기(투사체 꼬리) — 속성 모름"), UGrimMagicFXStatics::FindDefaultVisualSet(FGameplayTag(), true, false));
 
 	// 정의에 묶음이 없는 파크툼 정의로 큐가 고르는 묶음
 	for (const TPair<const TCHAR*, const TCHAR*>& Case : { TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum"), TEXT("VS_Arcane")),
-		TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum_Terra"), TEXT("VS_Earth")), TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum_Umbra"), TEXT("VS_Dark")) })
+		TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum_Terra"), TEXT("VS_Earth")), TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum_Umbra"), TEXT("VS_Dark")),
+		TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum_Aqua"), TEXT("VS_Water")), TPair<const TCHAR*, const TCHAR*>(TEXT("DA_Spell_Pactum_Ventus"), TEXT("VS_Wind")) })
 	{
 		const UGrimSpellDefinition* Definition = LoadObject<UGrimSpellDefinition>(nullptr, *FString::Printf(TEXT("/Game/Grimoire/Magic/Spells/%s.%s"), Case.Key, Case.Key));
 		if (!TestNotNull(Case.Key, Definition))
@@ -355,7 +358,8 @@ bool FGrimMagicFXAssetsTest::RunTest(const FString& Parameters)
 		}
 	}
 	// 연출 묶음의 Niagara 는 모두 마법 Effect Type 을 단다(성능 규칙 24 · BUG-006). 볼트 묶음은 발사 빛줄기(Q85)가 있다.
-	for (const TCHAR* Name : { TEXT("VS_Ember"), TEXT("VS_WaterJet"), TEXT("VS_Breeze"), TEXT("VS_BasicAttack"), TEXT("VS_Arcane"), TEXT("VS_Earth"), TEXT("VS_Dark") })
+	for (const TCHAR* Name : { TEXT("VS_Ember"), TEXT("VS_WaterJet"), TEXT("VS_Breeze"), TEXT("VS_BasicAttack"), TEXT("VS_Arcane"), TEXT("VS_Earth"), TEXT("VS_Dark"),
+		TEXT("VS_Water"), TEXT("VS_Wind"), TEXT("VS_Light") })
 	{
 		const UGrimMagicFXVisualSet* VisualSet = LoadObject<UGrimMagicFXVisualSet>(nullptr, *FString::Printf(TEXT("/Game/Grimoire/MagicFX/VisualSets/%s.%s"), Name, Name));
 		if (!TestNotNull(Name, VisualSet))
@@ -389,6 +393,19 @@ bool FGrimMagicFXAssetsTest::RunTest(const FString& Parameters)
 		TestNull(TEXT("무속성은 덧그림 없음"), Arcane->TrailAccent.Get());
 		for (const UGrimSpellVisualSet* Set : { Earth, Dark, Arcane })
 		{
+			const FLinearColor D = Set->ElementColor - Ember->ElementColor;
+			TestTrue(*FString::Printf(TEXT("%s 는 불과 다른 색"), *Set->GetName()), FVector(D.R, D.G, D.B).Size() > 0.15f);
+		}
+	}
+	// Q192: 물 = 물방울 꼬리, 바람 = 흐린 줄무늬, 빛 = 밝은 바늘
+	for (const TPair<FGameplayTag, const TCHAR*>& Case : { TPair<FGameplayTag, const TCHAR*>(GrimTags::Element_Water, TEXT("NS_Bolt_Droplet")),
+		TPair<FGameplayTag, const TCHAR*>(GrimTags::Element_Wind, TEXT("NS_Bolt_Haze")), TPair<FGameplayTag, const TCHAR*>(GrimTags::Element_Light, TEXT("NS_Bolt_Needle")) })
+	{
+		const UGrimSpellVisualSet* Set = UGrimMagicFXStatics::FindDefaultVisualSet(Case.Key, true);
+		if (TestNotNull(*FString::Printf(TEXT("%s 볼트 묶음"), *Case.Key.ToString()), Set) && Ember)
+		{
+			TestEqual(*FString::Printf(TEXT("%s 덧그림"), *Case.Key.ToString()), GetNameSafe(Set->TrailAccent), FString(Case.Value));
+			TestTrue(*FString::Printf(TEXT("%s 볼트 꼬리(단색 구 아님)"), *Case.Key.ToString()), Set->Trail != nullptr && Set->bHideProjectileMesh);
 			const FLinearColor D = Set->ElementColor - Ember->ElementColor;
 			TestTrue(*FString::Printf(TEXT("%s 는 불과 다른 색"), *Set->GetName()), FVector(D.R, D.G, D.B).Size() > 0.15f);
 		}

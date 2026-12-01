@@ -114,12 +114,25 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Grimoire|Survival")
 	void NotifyFoodEaten(bool bRaw);
 
-	/** 질병을 건다(이미 있으면 그대로). 확률 굴림은 부르는 쪽. */
+	/** 질병을 건다(이미 있으면 그대로 — 감기 · 열병의 낫는 시간도 그대로). 확률 굴림은 부르는 쪽. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Grimoire|Survival")
 	void ApplyDisease(EGrimDisease Disease);
 
+	/** 질병을 모두 낫게 한다 — UGrimCureDiseaseEffect 를 건다(해독 물약 · 신성 치료와 같은 길, Q190). */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Grimoire|Survival")
 	void CureAllDiseases();
+
+	/**
+	 * 감기 · 열병의 남은 낫는 시간을 Seconds 만큼 줄인다(들꽃차 — SicknessRemedies, Q190). 0 이 되면 낫는다.
+	 * 감기 · 열병을 앓고 있었으면 true.
+	 */
+	bool ReduceSicknessRecovery(float Seconds);
+
+	/** 감기 · 열병의 남은 낫는 시간(서버 — 앓지 않으면 0). 정상 체온일 때만 줄어든다. */
+	float GetSicknessRecoveryLeft(EGrimDisease Disease) const;
+
+	/** 서버 틱(SurvivalTick · 테스트): 정상 체온이면 감기 · 열병 낫는 시간을 줄이고 다 되면 그 GE 를 지운다(Q190). */
+	void TickSicknessRecovery(UAbilitySystemComponent* ASC, float DeltaSeconds, const FGrimClimateExposure& Deficit);
 
 	/** 시험용 저항 버프(장비 M4 전). 둘 다 0 이면 뗀다. */
 	void SetTestClimateResist(float Heat, float Cold);
@@ -241,6 +254,11 @@ private:
 	/** 체온 질병 시계(R29 · Q115): 추위 · 더위 모자람 3 이상이 이어진 시간 — 다 차면 감기 · 열병. */
 	float ColdExposureSeconds = 0.f;
 	float HeatExposureSeconds = 0.f;
+
+	/** 감기 · 열병 남은 낫는 시간(Q190) — 걸 때 ExposureRecoverySeconds, 정상 체온일 때만 준다. 세이브의 「남은 초」 칸. */
+	float ColdRecoveryLeft = 0.f;
+	float FeverRecoveryLeft = 0.f;
+
 
 	FGrimSurvivalStatus LastStatus;
 	FActiveGameplayEffectHandle PenaltyHandle;

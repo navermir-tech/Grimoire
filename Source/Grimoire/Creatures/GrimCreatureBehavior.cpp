@@ -99,7 +99,8 @@ void AGrimCreature::UpdateBehaviorTick()
 	const bool bLocalVisual = GetNetMode() != NM_DedicatedServer;
 	const bool bNeed = Species->Hover.bEnabled
 		|| (Species->Song.bEnabled && bLocalVisual)
-		|| (bLocalVisual && EmergeVisualStart >= 0.0);
+		|| (bLocalVisual && EmergeVisualStart >= 0.0)
+		|| (bLocalVisual && RigBodyMesh != nullptr);
 	SetActorTickEnabled(bNeed && !Death.bDead);
 }
 
@@ -441,6 +442,9 @@ void AGrimCreature::TickBehaviorVisual(float DeltaSeconds)
 		return;
 	}
 	const double Now = World->GetTimeSeconds();
+
+	// 리깅 몸(Q253): 이동 속도에 맞춘 걷기 재생 속도 · 멈춤
+	TickRigAnimation();
 
 	// 튀어나옴: 묻힌 깊이에서 원래 자리로.
 	if (EmergeVisualStart >= 0.0)

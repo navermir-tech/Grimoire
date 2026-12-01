@@ -1,0 +1,16 @@
+{
+  "species": "jackalope",
+  "tool": "Tripo Studio 웹(크롬) — 리토폴로지 → 3D 리깅(기타) → 애니메이션(프리셋 · AI)",
+  "task": "9b8619fc-b7a3-4efc-8117-bf685a9ef345",
+  "purpose": "Q253 ② — Tripo 자동 리깅이 어색한 종 시험(산토끼는 뛴다)",
+  "steps": [
+    {"step": "리토폴로지", "settings": {"topology": "삼각형", "smart_mesh": "P1.0", "faces": 20000}, "result": "18,575 면 · 21,042 정점", "credits": 35, "balance_after": 5870},
+    {"step": "자동 리깅", "settings": {"type": "기타(네발)"}, "result": "뼈 43(Root · Spine · Head · 다리 넷 · Tail + 귀 · 뿔 보조 뼈)", "credits": 20, "balance_after": 5730},
+    {"step": "애니메이션 프리셋 걷기(quadruped:walk)", "result": "62 프레임 — 개처럼 번갈아 걷는다(산토끼 바운드 아님)", "credits": 0},
+    {"step": "AI 애니메이션(글)", "prompt": "A hare hops forward in place, looping: crouch, push off with both hind legs together, front paws land first, hind legs land past them, repeat. Stays in place, no turning.", "result": "사람형 뼈대용으로 만들어져(사람 썸네일) 「기타」 리깅의 내보내기 목록에 없다 — 못 씀", "credits": 20, "balance_after": 5710}
+  ],
+  "note": "잔액이 5905 → 5750 일 때 이 세션 몫은 35 — 그 사이 120 은 같은 계정의 다른 쓰임",
+  "export": "GLB 2K · 스켈레톤 · 애니메이션 1(걷기) · 제자리(무료) → rig/jackalope_rig_tripo.glb",
+  "after": "blender_rig_cleanup.py(0.55 m) → SK_Jackalope_walk.glb, blender_hop_cycle.py → SK_Jackalope_hop.glb(걷기 + hop)",
+  "date": "2026-12-01"
+}

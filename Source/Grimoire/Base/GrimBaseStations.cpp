@@ -274,6 +274,17 @@ bool AGrimFarmPlot::Plant(FName InCropId)
 	return true;
 }
 
+bool AGrimFarmPlot::AddAsh()
+{
+	if (!HasAuthority() || bAsh)
+	{
+		return false;
+	}
+	bAsh = true;
+	RefreshPlant();
+	return true;
+}
+
 TArray<FGrimItemInstance> AGrimFarmPlot::Harvest()
 {
 	TArray<FGrimItemInstance> Result;

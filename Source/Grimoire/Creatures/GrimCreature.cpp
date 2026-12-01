@@ -1,5 +1,8 @@
 #include "Creatures/GrimCreature.h"
 #include "Items/GrimItemStatics.h"
+#include "Items/GrimItemPickup.h"
+#include "Items/GrimItemSettings.h"
+#include "Save/GrimPlayerIdentity.h"
 #include "Creatures/GrimCreatureAIController.h"
 #include "Creatures/GrimCreatureAttackAbility.h"
 #include "Creatures/GrimCreatureSettings.h"
@@ -28,7 +31,10 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimSequence.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerState.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -312,10 +318,23 @@ void AGrimCreature::BuildBodyParts()
 	// 그리지 않는 프로세스(-nullrhi 점검 · 헤드리스)에서는 진짜 메시를 싣지 않는다 — 몸 부위는 충돌 없는 그림일 뿐이라
 	// 무거운 메시 · 텍스처를 싣는 동안의 멈칫이 2인 점검의 시간표만 흔들었다
 	const bool bCanRender = FApp::CanEverRender();
+	// 리깅 몸(Q253 — 스켈레탈 메시 + 걷기)이 있으면 부위 대신 그것 하나. 그리지 않는 프로세스는 메시 부위처럼 싣지 않는다.
+	const bool bRigBody = bCanRender && Species->RigBody.IsSet();
 	TArray<FSoftObjectPath> Pending;
+	if (bRigBody)
+	{
+		const FGrimCreatureRigBody& Rig = Species->RigBody;
+		for (const FSoftObjectPath& Path : { Rig.Mesh.ToSoftObjectPath(), Rig.WalkAnim.ToSoftObjectPath(), Rig.IdleAnim.ToSoftObjectPath() })
+		{
+			if (Path.IsValid() && !Path.ResolveObject())
+			{
+				Pending.AddUnique(Path);
+			}
+		}
+	}
 	for (const FGrimCreatureBodyPart& Part : Species->BodyParts)
 	{
-		if (bCanRender && !Part.CustomMesh.IsNull() && !Part.CustomMesh.IsValid())
+		if (!bRigBody && bCanRender && !Part.CustomMesh.IsNull() && !Part.CustomMesh.IsValid())
 		{
 			Pending.AddUnique(Part.CustomMesh.ToSoftObjectPath());
 		}
@@ -344,8 +363,18 @@ void AGrimCreature::BuildBodyParts()
 	BodyPartMeshes.Reset();
 	BodyPartMaterials.Reset();
 	BodyPartIndices.Reset();
+	if (RigBodyMesh)
+	{
+		RigBodyMesh->DestroyComponent();
+		RigBodyMesh = nullptr;
+	}
+	RigAnimMode = -1;
 
-	for (int32 PartIndex = 0; PartIndex < Species->BodyParts.Num(); ++PartIndex)
+	if (bRigBody)
+	{
+		BuildRigBody();
+	}
+	for (int32 PartIndex = 0; PartIndex < Species->BodyParts.Num() && !bRigBody; ++PartIndex)
 	{
 		const FGrimCreatureBodyPart& Part = Species->BodyParts[PartIndex];
 		// 성별 부위(뿔 · 갈기)는 그 성별에만 만든다.
@@ -384,6 +413,10 @@ void AGrimCreature::BuildBodyParts()
 			Material->SetVectorParameterValue(GrimCreatureLocal::ColorParameter, Color);
 			PartMesh->SetMaterial(0, Material);
 		}
+		if (bCustomMesh)
+		{
+			ApplyMeshVariation(PartMesh);
+		}
 		BodyPartMeshes.Add(PartMesh);
 		BodyPartMaterials.Add(Material);
 		BodyPartIndices.Add(PartIndex);
@@ -402,6 +435,174 @@ void AGrimCreature::BuildBodyParts()
 	UpdateBehaviorTick();
 }
 
+void AGrimCreature::BuildRigBody()
+{
+	const FGrimCreatureRigBody& Rig = Species->RigBody;
+	USkeletalMesh* RigMesh = Rig.Mesh.Get();
+	if (!RigMesh)
+	{
+		UE_LOG(LogGrimCreatures, Warning, TEXT("[%s] 리깅 몸을 못 실음 %s"), *GetName(), *Rig.Mesh.ToString());
+		return;
+	}
+	RigBodyMesh = NewObject<USkeletalMeshComponent>(this, TEXT("RigBody"));
+	RigBodyMesh->SetupAttachment(BodyRoot);
+	RigBodyMesh->SetSkeletalMeshAsset(RigMesh);
+	RigBodyMesh->SetRelativeLocation(Rig.Location);
+	RigBodyMesh->SetRelativeRotation(Rig.Rotation);
+	RigBodyMesh->SetRelativeScale3D(FVector(Rig.Scale));
+	RigBodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RigBodyMesh->SetGenerateOverlapEvents(false);
+	RigBodyMesh->SetCanEverAffectNavigation(false);
+	// 안 그려지면(화면 밖 · 그림자 걸음) 뼈 계산을 건너뛰고, 멀면 갱신을 듬성듬성(URO) — 활성 40 마리(Q307)
+	RigBodyMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	RigBodyMesh->bEnableUpdateRateOptimizations = true;
+	// 경계는 메시의 가져온 경계(쉰 자세 — 꼭 맞음)를 쓴다. 물리 애셋 몸체로 매 프레임 재면 발 아래로 넉넉해 땅 붙이기(RefreshPose)가
+	// 그만큼 몸을 띄웠다(12-01 확인 맵 — 발과 그림자 사이 틈). 매 프레임 경계 계산도 빠진다.
+	RigBodyMesh->bComponentUseFixedSkelBounds = true;
+	RigBodyMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	RigBodyMesh->RegisterComponent();
+	ApplyMeshVariation(RigBodyMesh);
+	TickRigAnimation();
+}
+
+namespace GrimCreatureLocal
+{
+	// 전후 비교(QA-CRE — docs/art/creature-3d 「개체 색 · 성별」): 0 이면 진짜 메시 몸이 종 그대로(개체 색 · 성별 부풀림 없음).
+	// 바꾸면 그 프로세스의 모든 생물에 다시 넣어 같은 개체를 전후로 찍을 수 있다.
+	static TAutoConsoleVariable<int32> CVarMeshVariation(TEXT("Grim.Creature.MeshVariation"), 1,
+		TEXT("진짜 메시 몸 개체 색 · 성별 부풀림(Q254) 1 켬 / 0 끔(전후 비교)"),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*)
+		{
+			if (!GEngine)
+			{
+				return;
+			}
+			for (const FWorldContext& Context : GEngine->GetWorldContexts())
+			{
+				if (UWorld* World = Context.World())
+				{
+					for (TActorIterator<AGrimCreature> It(World); It; ++It)
+					{
+						It->RefreshMeshVariation();
+					}
+				}
+			}
+		}));
+}
+
+void AGrimCreature::RefreshMeshVariation()
+{
+	// 진짜 메시 부위(CustomMesh)는 색 MID 가 없다(BodyPartMaterials 의 같은 자리가 nullptr) — 기본 도형 부위는 건너뛴다
+	for (int32 i = 0; i < BodyPartMeshes.Num(); ++i)
+	{
+		if (BodyPartMeshes[i] && BodyPartMaterials.IsValidIndex(i) && !BodyPartMaterials[i])
+		{
+			ApplyMeshVariation(BodyPartMeshes[i]);
+		}
+	}
+	ApplyMeshVariation(RigBodyMesh);
+}
+
+void AGrimCreature::ApplyMeshVariation(UPrimitiveComponent* BodyMesh) const
+{
+	if (!BodyMesh || !Species)
+	{
+		return;
+	}
+	if (GrimCreatureLocal::CVarMeshVariation.GetValueOnGameThread() == 0)
+	{
+		BodyMesh->SetCustomPrimitiveDataVector3(0, FVector::ZeroVector);
+		BodyMesh->SetCustomPrimitiveDataFloat(3, 0.f);
+		BodyMesh->SetCustomPrimitiveDataFloat(4, 0.f);
+		return;
+	}
+	// 재질 M_GrimCreature 의 커스텀 프리미티브 데이터(Scripts/Creatures/make_creature_materials.py) — 개체마다 MID 를 만들지 않아
+	// 나나이트 재질 묶음이 갈라지지 않는다. 0~2 털 색조 곱 − 1 · 3 마스크 안 색상 돌림 · 4 성별 부풀림(cm)
+	const FGrimCreatureMeshVariation& Variation = Species->MeshVariation;
+	auto Pick = [this](int32 Region, FLinearColor& OutColor, FLinearColor& OutReference)
+	{
+		if (!Species->ColorRegions.IsValidIndex(Region) || !Instance.Colors.IsValidIndex(Region) || Species->ColorRegions[Region].BasePalette.IsEmpty())
+		{
+			return false;
+		}
+		OutColor = Instance.Colors[Region].Color;
+		OutReference = Species->ColorRegions[Region].BasePalette[0];
+		return true;
+	};
+	FVector TintDelta = FVector::ZeroVector;
+	float HueShift = 0.f;
+	FLinearColor Color;
+	FLinearColor Reference;
+	if (Pick(Variation.BodyTintRegion, Color, Reference))
+	{
+		const FLinearColor Tint = GrimCreatureMath::CalcMeshBodyTint(Color, Reference, Variation.TintStrength, Variation.TintMin, Variation.TintMax);
+		TintDelta = FVector(Tint.R - 1.f, Tint.G - 1.f, Tint.B - 1.f);
+	}
+	if (Pick(Variation.MaskHueRegion, Color, Reference))
+	{
+		HueShift = GrimCreatureMath::CalcMeshHueShift(Color, Reference);
+	}
+	const float Puff = (Instance.Sex == EGrimCreatureSex::Male ? Variation.MaleSexPuff : Variation.FemaleSexPuff) * FMath::Max(0.1f, Instance.SizeScale);
+	BodyMesh->SetCustomPrimitiveDataVector3(0, TintDelta);
+	BodyMesh->SetCustomPrimitiveDataFloat(3, HueShift);
+	BodyMesh->SetCustomPrimitiveDataFloat(4, Puff);
+}
+
+FBox AGrimCreature::GetBodyBounds() const
+{
+	FBox Box(ForceInit);
+	for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
+	{
+		if (PartMesh)
+		{
+			Box += PartMesh->Bounds.GetBox();
+		}
+	}
+	if (RigBodyMesh)
+	{
+		Box += RigBodyMesh->Bounds.GetBox();
+	}
+	return Box;
+}
+
+void AGrimCreature::TickRigAnimation()
+{
+	if (!RigBodyMesh || !Species)
+	{
+		return;
+	}
+	const FGrimCreatureRigBody& Rig = Species->RigBody;
+	UAnimSequence* Walk = Rig.WalkAnim.Get();
+	UAnimSequence* Idle = Rig.IdleAnim.Get();
+	const bool bStill = Death.bDead || AIState == EGrimCreatureAIState::Sleep || AIState == EGrimCreatureAIState::Buried;
+	const float Rate = bStill ? 0.f : GrimCreatureMath::CalcWalkPlayRate(GetVelocity().Size2D(), Rig.WalkAnimSpeed,
+		Instance.IsValid() ? Instance.SizeScale : 1.f, Rig.IdleSpeed, Rig.MinPlayRate, Rig.MaxPlayRate);
+	const int8 Mode = Rate > 0.f ? 1 : 0;
+	if (Mode != RigAnimMode)
+	{
+		RigAnimMode = Mode;
+		if (Mode == 1 && Walk)
+		{
+			RigBodyMesh->PlayAnimation(Walk, true);
+		}
+		else if (Idle && !Death.bDead)
+		{
+			RigBodyMesh->PlayAnimation(Idle, true);
+		}
+		else if (Walk)
+		{
+			// 멈춤 애님이 없으면 걷기 첫 프레임에 선다(죽어 누운 몸도 걸음 중간에서 굳지 않게)
+			RigBodyMesh->PlayAnimation(Walk, false);
+			RigBodyMesh->SetPosition(0.f, false);
+			RigBodyMesh->SetPlayRate(0.f);
+		}
+	}
+	if (Mode == 1)
+	{
+		RigBodyMesh->SetPlayRate(Rate);
+	}
+}
+
 void AGrimCreature::RefreshBodyVisibility()
 {
 	if (!Species)
@@ -409,6 +610,11 @@ void AGrimCreature::RefreshBodyVisibility()
 		return;
 	}
 	const bool bHide = bShadowHidden && !Death.bDead;
+	if (RigBodyMesh)
+	{
+		// 리깅 몸은 한 덩어리라 불씨 눈만 남기지 못한다(눈은 색 마스크 발광 — 숨으면 함께 사라짐)
+		RigBodyMesh->SetVisibility(!bHide);
+	}
 	for (int32 i = 0; i < BodyPartMeshes.Num(); ++i)
 	{
 		UStaticMeshComponent* PartMesh = BodyPartMeshes[i];
@@ -430,7 +636,8 @@ void AGrimCreature::RefreshPose()
 	}
 	const float Size = Instance.IsValid() ? FMath::Max(0.1f, Instance.SizeScale) : 1.f;
 	// 진짜 메시 몸(CustomMesh — docs/art/creature-3d 「게임 안 메시 교체」)은 기준점이 발이라 캡슐 가운데를 축으로 돌리거나 누르면 뜬다.
-	const bool bMeshBody = Species && Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); });
+	const bool bMeshBody = RigBodyMesh || (Species && Species->BodyParts.ContainsByPredicate([](const FGrimCreatureBodyPart& Part) { return !Part.CustomMesh.IsNull(); }));
+	TickRigAnimation();
 	BodyRoot->SetRelativeLocation(FVector::ZeroVector);
 	if (Death.bDead)
 	{
@@ -452,14 +659,7 @@ void AGrimCreature::RefreshPose()
 	if (bMeshBody)
 	{
 		// 어느 자세든 부위들의 가장 낮은 점을 캡슐 바닥(땅)에 붙인다 — 누운 몸이 떠 보이던 것(2026-11-30), 잠든 켈피 발굽이 뜨던 것(메인 검수)
-		FBox Box(ForceInit);
-		for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
-		{
-			if (PartMesh)
-			{
-				Box += PartMesh->Bounds.GetBox();
-			}
-		}
+		const FBox Box = GetBodyBounds();
 		if (Box.IsValid)
 		{
 			float Ground = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
@@ -479,14 +679,7 @@ void AGrimCreature::RefreshPose()
 	BuriedSinkDepth = 0.f;
 	if (Species && Species->Burrow.bEnabled)
 	{
-		FBox Box(ForceInit);
-		for (const UStaticMeshComponent* PartMesh : BodyPartMeshes)
-		{
-			if (PartMesh)
-			{
-				Box += PartMesh->Bounds.GetBox();
-			}
-		}
+		const FBox Box = GetBodyBounds();
 		const float BodyHeight = Box.IsValid ? Box.Max.Z - Box.Min.Z : GetCapsuleComponent()->GetScaledCapsuleHalfHeight() * 2.f;
 		BuriedSinkDepth = BodyHeight * Species->Burrow.SinkRatio;
 		if (AIState == EGrimCreatureAIState::Buried && !Death.bDead)
@@ -1097,7 +1290,17 @@ void AGrimCreature::Die(AActor* Killer, AActor* KillerPawn)
 
 	OnCreatureDiedNative.Broadcast(this, Killer);
 	OnCreatureDied.Broadcast(this, Killer);
-	SpawnLootPickups(Death.Drops);
+	// 전리품 우선권(Q280): 마지막 일격을 한 플레이어, 길들인 생물이 잡았으면 그 주인.
+	const APlayerState* LootOwner = KillerPlayer;
+	if (!LootOwner)
+	{
+		if (const AGrimCreature* KillerCreature = Cast<AGrimCreature>(Killer ? Killer : KillerPawn))
+		{
+			const UGrimCreatureTamingComponent* KillerTaming = KillerCreature->GetTaming();
+			LootOwner = KillerTaming && KillerTaming->IsTamed() ? KillerTaming->GetOwnerPlayerState() : nullptr;
+		}
+	}
+	SpawnLootPickups(Death.Drops, LootOwner ? FGrimPlayerIdentity::ResolveServerSide(LootOwner) : FString());
 
 	if (KillerPlayer)
 	{
@@ -1115,16 +1318,21 @@ void AGrimCreature::Die(AActor* Killer, AActor* KillerPawn)
 	SetLifeSpan(FMath::Max(0.5f, Settings->Ecosystem.CorpseSeconds));
 }
 
-void AGrimCreature::SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops)
+void AGrimCreature::SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops, const FString& PriorityPlayerKey)
 {
 	const FVector Location = GetActorLocation();
+	const float PriorityWindow = UGrimItemSettings::Get()->OwnerPriorityWindow;
 	for (int32 Index = 0; Index < Drops.Num(); ++Index)
 	{
 		const FGrimCreatureLootDrop& Drop = Drops[Index];
 		// 전리품을 몸 둘레에 조금씩 흩어 놓는다(겹쳐 하나로 보이지 않게).
 		const FVector Offset = FRotator(0.f, 360.f * Index / FMath::Max(1, Drops.Num()), 0.f).Vector() * 40.f;
-		UGrimItemStatics::SpawnPickup(GetWorld(), Drop.ItemId, Drop.Count, Location + Offset);
-		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 전리품 %s x%d (%s seed=%d)"), *Drop.ItemId.ToString(), Drop.Count, *Instance.SpeciesId.ToString(), Instance.Seed);
+		if (AGrimItemPickup* Pickup = UGrimItemStatics::SpawnPickup(GetWorld(), Drop.ItemId, Drop.Count, Location + Offset))
+		{
+			Pickup->SetOwnerPriority(PriorityPlayerKey, PriorityWindow);
+		}
+		UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 전리품 %s x%d (%s seed=%d)%s"), *Drop.ItemId.ToString(), Drop.Count, *Instance.SpeciesId.ToString(), Instance.Seed,
+			PriorityPlayerKey.IsEmpty() ? TEXT("") : TEXT(" — 잡은 이 먼저"));
 		OnLootDroppedNative.Broadcast(this, Drop.ItemId, Drop.Count, Location);
 		OnLootDropped.Broadcast(this, Drop.ItemId, Drop.Count, Location);
 	}

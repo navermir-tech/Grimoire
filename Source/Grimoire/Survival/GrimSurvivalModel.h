@@ -39,6 +39,8 @@ struct FGrimSurvivalInputs
 	bool bColdSick = false;
 	/** 열병(Q115) — 목표 체온이 오르고 피곤함이 빨리 쌓인다 */
 	bool bFeverSick = false;
+	/** HP 자연 회복 보너스(0.1 = +10 % — 들풀 반지, Q163). 상한은 Tuning.HealthRegenBonusCap */
+	float HealthRegenBonus = 0.f;
 };
 
 /** 한 틱 동안의 변화량(GE SetByCaller 로 베이스에 더한다). */
@@ -114,8 +116,8 @@ struct GRIMOIRE_API FGrimSurvivalModel
 	/** 모자람 = 등급 − 저항(소수 저항은 모자란 쪽으로 올림), 0 아래는 0. */
 	static FGrimClimateExposure ComputeDeficit(const FGrimClimateExposure& Exposure, float HeatResist, float ColdResist);
 
-	/** 목표 체온. 열병이면 FeverBodyTemperatureRise 만큼 더(R29 「열 = 체온 ↑」). */
-	static float ComputeTargetBodyTemperature(const FGrimClimateExposure& Deficit, const FGrimSurvivalRules& Rules, bool bFever = false);
+	/** 목표 체온 — 모자람만 본다(열병의 「체온 ↑」은 Q190 으로 뺐다 — 정상 체온이면 낫는 규칙과 게이지가 어긋나지 않게). */
+	static float ComputeTargetBodyTemperature(const FGrimClimateExposure& Deficit, const FGrimSurvivalRules& Rules);
 
 	/** DeltaSeconds 뒤의 체온. 틱 간격이 바뀌어도 같은 곡선을 따른다. */
 	static float StepBodyTemperature(float Current, float Target, float DeltaSeconds, const FGrimSurvivalTuning& Tuning);
@@ -149,6 +151,15 @@ struct GRIMOIRE_API FGrimSurvivalModel
 	 * 처음부터 다시 잰다. 조건이 풀리면(모자람이 3 아래로) 0 으로. 추위(감기) · 더위(열병) 따로 쓴다.
 	 */
 	static bool AccumulateExposureSickness(float& AccumulatedSeconds, float DeltaSeconds, int32 DeficitGrade, const FGrimSurvivalRules& Rules);
+
+	/** 체온이 정상인가(추위 · 더위 모자람 둘 다 0) — 감기 · 열병이 낫는 조건(Q190). */
+	static bool IsBodyTemperatureNormal(const FGrimClimateExposure& Deficit) { return Deficit.Cold <= 0 && Deficit.Heat <= 0; }
+
+	/**
+	 * 감기 · 열병 낫는 시간(Q190): 체온이 정상이면 RecoveryLeft 를 DeltaSeconds 만큼 줄이고, 아니면 그대로 둔다(되돌리지 않음).
+	 * 0 이 되면(또는 이미 0 이하면) true — 이제 낫는다.
+	 */
+	static bool TickSicknessRecovery(float& RecoveryLeft, float DeltaSeconds, const FGrimClimateExposure& Deficit);
 
 	// 잠
 	/** 잠든 수 / 접속자 수 ≥ Ratio 이고 밤이면 건너뛴다. 접속자 0 이면 false. */

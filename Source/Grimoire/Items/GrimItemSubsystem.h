@@ -16,6 +16,7 @@ class UGrimInventoryComponent;
  *
  * 저절로 줍기(Q151): 서버가 AutoPickupInterval 마다 플레이어 폰 × 등록된 픽업의 거리를 보고, 조건을 통과한 가장 가까운 사람 가방에 넣는다.
  * 틱 · 겹침 이벤트 없이 타이머 하나(플레이어 몇 × 픽업 수십 — 거리 비교만). 마스코트가 물어 오는 것도 CollectPickup 을 쓴다.
+ * 사라짐(Q284): PickupExpireCheckInterval 마다 등록된 픽업의 사라질 게임 날을 지금 게임 날과 비교 — 지난 것을 없앤다(복제 객체가 쌓이지 않게).
  */
 UCLASS()
 class GRIMOIRE_API UGrimItemSubsystem : public UWorldSubsystem
@@ -44,6 +45,9 @@ public:
 	/** 서버: 저절로 줍기 한 번(타이머 · 테스트). 옮긴 픽업 수 */
 	int32 RunAutoPickup();
 
+	/** 서버: NowDay(게임 날)에 사라질 때가 지난 픽업을 없앤다(Q284 — PickupExpireCheckInterval 타이머 · 테스트). 없앤 수 */
+	int32 ExpireDuePickups(double NowDay);
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
@@ -52,5 +56,6 @@ private:
 
 	FDelegateHandle ActorSpawnedHandle;
 	FTimerHandle AutoPickupTimer;
+	FTimerHandle ExpireTimer;
 	TArray<TWeakObjectPtr<AGrimItemPickup>> Pickups;
 };

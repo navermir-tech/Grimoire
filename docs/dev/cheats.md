@@ -42,7 +42,7 @@
 | `Grim.Creature.Time <0~1> [지연초]` | 시각(0 자정 · 0.5 정오). 검은 개는 밤에만 나온다 |
 | `Grim.At <초> <명령 …>` | 명령을 몇 초 뒤 실행 — 점검 스크립트가 `-ExecCmds` 로 맵이 뜬 뒤 · 시전 도중에 무엇을 할 때(`Grim.At 20 HighResShot 1280x720`) |
 | `Grim.Cam <X> <Y> <Z> <피치> <요> [FOV]` | 그 자리 고정 카메라로 본다(캐릭터는 계속 조종 · 시전). 인자 없으면 캐릭터 카메라로. 이펙트를 옆에서 찍을 때 |
-| `Grim.FX.Bolt <마법 정의> <X> <Y> <Z> <요> [피치] [터질 거리cm] [당김초]` | 시전 없이 볼트 연출만 날린다(판정 없음, 섬광 · 몸통 · 덧그림 · 터짐). 정의에 연출 묶음이 없으면(파크툼) 속성 기본 묶음(Q113). `당김초` > 0 이면 원격 시전자의 지연 당김처럼 그만큼 앞에서 나타나고 그 틈에 발사 빛줄기를 긋는다 — 0(기본)은 혼자 · 호스트처럼 긋지 않는다(Q110). 예: `Grim.FX.Bolt DA_Spell_Ember 30 -1000 150 0 0 1500 0.15` — `Scripts/MagicFX/capture_bolt.ps1` 가 `slomo` 와 함께 쓴다 |
+| `Grim.FX.Bolt <마법 정의> <X> <Y> <Z> <요> [피치] [터질 거리cm] [당김초]` | 시전 없이 볼트 연출만 날린다(판정 없음, 섬광 · 몸통 · 덧그림 · 터짐). 정의에 연출 묶음이 없으면(파크툼) 속성 기본 묶음(Q113). `당김초` > 0 이면 원격 시전자의 지연 당김처럼 그만큼 앞에서 나타나고 그 틈에 발사 빛줄기를 긋는다 — 0(기본)은 혼자 · 호스트처럼 긋지 않는다(Q110). 예: `Grim.FX.Bolt DA_Spell_Ember 30 -1000 150 0 0 1500 0.15` — `Scripts/MagicFX/capture_bolt.ps1` 가 `slomo` 와 함께 쓴다. 정의 이름 뒤에 `@속성 태그`(예: `DA_Spell_Pactum@Element.Light`)를 붙이면 정의를 복사해 속성만 바꾼다 — 그 속성 마법이 아직 없을 때(Q192). |
 | `Grim.FX.Spawn <마법 정의> <Muzzle\|Trail\|Impact\|Launch> <X> <Y> <Z> <요> [피치] [초] [이름=값 …]` | 시전 없이 연출 묶음의 Niagara 하나를 그 자리 · 방향(+Z)에 띄운다. 값은 사용자 변수(수 또는 `x,y,z`). 예: `Grim.FX.Spawn DA_Spell_Breeze Trail 30 -1000 120 0 0 0 ConeRange=1000 ConeHalfAngle=30` — 시전하면 조준 = 카메라라 `Grim.Cam` 옆 · 위 시점에서 쓸 수 없는 물줄기 · 미풍을 볼 때(`capture_bolt.ps1 -FxCmd`) |
 
 생물은 서식 구역(수백 m)에 무리로 기록만 되어 있다가 **플레이어 60m 안**에 들어오면 나온다(설정 `Ecosystem.SpawnRadius`). 구역 한가운데에 서도 무리가 멀면 아무것도 안 보인다 — `Grim.Creature.Mark 1` 의 노란 기둥을 따라가거나 `Grim.Go <종>` 을 쓴다.
@@ -53,7 +53,7 @@
 
 | 명령 | 효과 |
 |---|---|
-| `Grim.Taming.StorageLearn [1/0] [지연초]` | (서버) 모든 플레이어가 생물 보관함을 배운다 · 잊는다. 스킬북으로 배우려면 `Grim.Items.Give Skillbook_CreatureStorage 1` → 가방(L)에서 사용(또는 `Grim.Items.Eat Skillbook_CreatureStorage`) |
+| `Grim.Taming.StorageLearn [1/0] [지연초]` | (서버) 모든 플레이어가 생물 보관함을 배운다 · 잊는다. 스킬북으로 배우려면 `Grim.Items.Give Skillbook_Custodia 1` → 가방(L)에서 사용(또는 `Grim.Items.Eat Skillbook_Custodia`) |
 | `Grim.Items.Give Solidus 200` | 솔 200 — 마법탑 마렌 「스킬북: 쿠스토디아 사기 (120 솔)」 시험 |
 | `Grim.Taming.SpawnBox [거리cm] [지연초] [Host/Client]` | (서버) 그 플레이어 앞에 거점 생물 상자. 다가가 F 로 관리 화면 |
 | `Grim.Taming.Storage <From> <To> [종 id\|*] [지연초]` | (로컬) 생물 옮기기 — 자리 `Party`(데리고 다님) · `Storage`(보관함) · `Box`(상자 안) · `Released`(풀어놓음). 예: `Grim.Taming.Storage Party Storage Jackalope` |
@@ -136,7 +136,8 @@
 | 명령 | 효과 |
 |---|---|
 | `grim.Survival.Sleep` · `grim.Survival.Wake` | 눕기(반경 안 침대가 있으면 그 침대 = 부활 지점) · 일어나기 |
-| `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 PlayerStart)에서 부활 |
+| `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활 |
+| `grim.Survival.Health <값>` | HP 를 값으로(붕대 · 물약 확인, 2026-11-30) |
 | `grim.Survival.Fatigue <값>` · `grim.Survival.EatRaw` · `grim.Survival.Sick <0 배탈\|1 감기\|2 열병>` · `grim.Survival.Cure` | 피곤함 · 날것 먹기(배탈 굴림) · 질병 걸기 · 모두 낫기 |
 | `grim.Survival.SpawnBed [1 = 침낭]` | (서버) 앞 1.5m 에 침대 |
 | `grim.Survival.Resist <더위> <추위>` | 시험용 저항 버프(장비 M4 전). `0 0` 이면 뗀다 |
@@ -166,6 +167,8 @@
 | 명령 | 효과 |
 |---|---|
 | `Grim.Items.Give <id> [수]` · `Grim.Items.Spawn <id> [수]` | 가방에 넣기 · 폰 앞 1.5m 에 픽업 |
+| `Grim.Items.SpawnOwned <id> <수> <Host\|Client\|Far> <우선 Host\|Client\|키> [초]` | (서버) 그 사람 앞 1.5 m(Far = 호스트 앞 20 m)에 우선권 붙은 픽업(Q280 — 기본 10초). 2인 점검용 |
+| `Grim.Items.ExpireNow [더할 일]` | (서버) 안 주운 픽업 사라짐을 「지금 게임 일 + 더할 일」로 한 번 본다(Q284 — 예: `1.01` 이면 지금 땅에 있는 것이 사라진다). 덤프(`Grim.Items.Dump`)에 `prio=` · `expire=` · 땅의 픽업 합계 |
 | `Grim.Items.PickUp` · `Grim.Items.Use <칸>` · `Grim.Items.Eat <id>` | 가장 가까운 픽업 줍기(F) · 칸 쓰기(먹기 · 읽기) · 그 아이템 첫 칸 쓰기 |
 | `Grim.Items.Drop <칸> [수]` · `Grim.Items.DropId <id> [수]` · `Grim.Items.Move <칸> <칸>` · `Grim.Items.Clear` | 버리기 · 옮기기(합치기 · 바꾸기) · 비우기 |
 | `Grim.Items.SpawnFire` · `Grim.Items.SpawnPot` · `Grim.Items.Pot` · `Grim.Items.Fire [세기]` | 모닥불 · 냄비 놓기, 곁 냄비에 재료 넣기(F), 가장 가까운 픽업에 불 자극(요리) |

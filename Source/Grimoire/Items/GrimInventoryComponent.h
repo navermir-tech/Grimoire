@@ -38,6 +38,8 @@ enum class EGrimItemNotice : uint8
 	Drank,
 	/** 음료 하루 제한에 걸려 못 마셨다(Q164 — 아이템은 그대로) — Count = 하루 제한 */
 	DailyLimitReached,
+	/** 감기 · 열병 약(들꽃차 — Q190)을 먹어 남은 낫는 시간이 줄었다 — Count = 줄어든 초 */
+	Remedied,
 };
 
 UENUM(BlueprintType)

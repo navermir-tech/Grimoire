@@ -5,6 +5,9 @@
 #include "Items/GrimItemTags.h"
 #include "Core/GrimGameplayTags.h"
 #include "Interaction/GrimElementalObject.h"
+#include "Environment/GrimEnvironmentSettings.h"
+#include "Environment/GrimTimeOfDaySubsystem.h"
+#include "Save/GrimSaveSubsystem.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/OverlapResult.h"
@@ -80,6 +83,7 @@ void AGrimItemPickup::BeginPlay()
 			return;
 		}
 		SpawnedAt = GetWorldSeconds();
+		InitExpireDay();
 		if (UGrimItemSubsystem* Items = GetWorld()->GetSubsystem<UGrimItemSubsystem>())
 		{
 			Items->RegisterPickup(this);
@@ -113,6 +117,8 @@ void AGrimItemPickup::WriteSaveData(FArchive& Ar)
 	Saved.Serialize(Ar);
 	float SavedProgress = CookProgress;
 	Ar << SavedProgress;
+	double SavedExpireDay = ExpireDay;
+	Ar << SavedExpireDay;
 }
 
 void AGrimItemPickup::ReadSaveData(FArchive& Ar, int32 Version)
@@ -121,6 +127,11 @@ void AGrimItemPickup::ReadSaveData(FArchive& Ar, int32 Version)
 	Loaded.Serialize(Ar);
 	float LoadedProgress = 0.f;
 	Ar << LoadedProgress;
+	double LoadedExpireDay = -1.0;
+	if (Version >= 2)
+	{
+		Ar << LoadedExpireDay;
+	}
 	if (Ar.IsError() || !HasAuthority())
 	{
 		return;
@@ -128,11 +139,54 @@ void AGrimItemPickup::ReadSaveData(FArchive& Ar, int32 Version)
 	// 다시 스폰할 때는 FinishSpawning 전에 불린다 — 표에 없으면 BeginPlay 가 없앤다.
 	Item = Loaded;
 	CookProgress = FMath::Max(0.f, LoadedProgress);
+	// v2 는 저장한 날 그대로(서버를 다시 켜도 남은 시간이 이어진다), v1 은 BeginPlay · 아래에서 지금부터 하루.
+	bExpireDayLoaded = Version >= 2;
+	ExpireDay = bExpireDayLoaded ? LoadedExpireDay : -1.0;
 	if (HasActorBegunPlay())
 	{
 		SetItem(Loaded);
 		CookProgress = FMath::Max(0.f, LoadedProgress);
+		if (!bExpireDayLoaded)
+		{
+			InitExpireDay();
+		}
 	}
+}
+
+double AGrimItemPickup::GetGameDayNow(const UWorld* World)
+{
+	if (!World)
+	{
+		return 0.0;
+	}
+	if (const UGrimTimeOfDaySubsystem* Time = World->GetSubsystem<UGrimTimeOfDaySubsystem>())
+	{
+		return Time->GetTotalDays();
+	}
+	const double DaySeconds = FMath::Max(1.0, GetDefault<UGrimEnvironmentSettings>()->DayLengthMinutes * 60.0);
+	return World->GetTimeSeconds() / DaySeconds;
+}
+
+void AGrimItemPickup::InitExpireDay()
+{
+	if (bExpireDayLoaded)
+	{
+		return;
+	}
+	const float Lifetime = UGrimItemSettings::Get()->PickupLifetimeGameDays;
+	// 맵에 놓은 픽업은 레벨의 것 — 없애면 다시 불러올 때 되살아나 어긋나므로 그대로 둔다.
+	ExpireDay = (Lifetime > 0.f && !UGrimSaveSubsystem::IsPlacedActor(this)) ? GetGameDayNow(GetWorld()) + Lifetime : -1.0;
+}
+
+bool AGrimItemPickup::ExpireIfDue(double NowDay)
+{
+	if (!HasAuthority() || ExpireDay < 0.0 || NowDay < ExpireDay || IsActorBeingDestroyed())
+	{
+		return false;
+	}
+	UE_LOG(LogGrimItems, Display, TEXT("[Server] 픽업 %s(%s × %d): 게임 %.2f 일 — 아무도 안 주워 사라졌다"), *GetName(), *Item.ItemId.ToString(), Item.Count, NowDay);
+	Destroy();
+	return true;
 }
 
 void AGrimItemPickup::SetItem(const FGrimItemInstance& NewItem)

@@ -41,8 +41,8 @@ public:
 	// IGrimSaveParticipant
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::World; }
 	virtual FName GetSaveId() const override;
-	virtual int32 GetSaveVersion() const override { return 1; }
-	/** v1: FGrimItemInstance, float 요리 진행 */
+	virtual int32 GetSaveVersion() const override { return 2; }
+	/** v1: FGrimItemInstance, float 요리 진행 · v2: + double 사라질 게임 날(-1 = 안 사라짐 — v1 을 읽으면 지금 + PickupLifetimeGameDays) */
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 
@@ -82,6 +82,15 @@ public:
 
 	/** 서버: 생긴 뒤 지난 초(월드 시간) */
 	float GetAgeSeconds() const;
+
+	/** 서버: 아무도 안 주우면 사라질 게임 날(UGrimTimeOfDaySubsystem::GetTotalDays 기준 · Q284). -1 = 사라지지 않음(맵에 놓은 것 · 수치 0) */
+	double GetExpireDay() const { return ExpireDay; }
+
+	/** 서버: NowDay 가 사라질 날을 넘었으면 없애고 true(UGrimItemSubsystem 의 타이머 · 테스트가 부른다) */
+	bool ExpireIfDue(double NowDay);
+
+	/** 지금 게임 날(일 · 소수) — 시간 서브시스템, 없으면 월드 초 / 하루 길이 */
+	static double GetGameDayNow(const UWorld* World);
 
 	/** 테스트: 월드 시계를 돌리지 않고 Seconds 가 지난 것처럼(나이 · 버린 사람 막음 · 우선권을 앞당긴다) */
 	void AdvanceClockForTest(float Seconds)
@@ -146,4 +155,9 @@ private:
 	FString PriorityPlayerKey;
 	double PriorityUntil = 0.0;
 	TArray<FString> BagFullNotified;
+
+	/** 서버 전용: 사라질 게임 날(-1 = 아직 안 정함 · 안 사라짐) · 세이브에서 읽었나 */
+	double ExpireDay = -1.0;
+	bool bExpireDayLoaded = false;
+	void InitExpireDay();
 };

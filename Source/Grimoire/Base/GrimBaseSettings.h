@@ -182,6 +182,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Durability")
 	FName BaseRepairSkillId = TEXT("RestituoMaxima");
 
+	/** 밭 거름 아이템(Q202 — 재). 빈 밭에 씨앗을 심을 때 가방에 있으면 하나를 뿌린다(불에 탄 밭과 같은 생장 보너스). 비우면 끈다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Farming")
+	FName FertilizerItem = TEXT("Ash");
+
 	/** 레스티투오 막시마를 배우는 데 필요한 서클(제안 4 — 스킬북 목록) */
 	UPROPERTY(Config, EditAnywhere, Category = "Durability", meta = (ClampMin = "1"))
 	int32 BaseRepairRequiredCircle = 4;

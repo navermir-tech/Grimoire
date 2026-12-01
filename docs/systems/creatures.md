@@ -57,7 +57,25 @@
 | 길들이기 자리 | `bTameable`, `TamingCircle`, `PreferredPactElement`(잘 듣는 파크툼 속성), `bMountable` |
 
 - 에디터 검사(`IsDataValid`): 종 id, 주속성 있음(무속성 생물 없음), 부속성 ≠ 주속성, 색 영역 1~6, 부위의 색 영역 번호, 무리 최소 ≤ 최대, 공격마다 속성.
-- **진짜 메시(2026-11-30)**: 부위에 `CustomMesh`(정적 메시)가 있으면 기본 도형 대신 그 메시를 쓰고 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` — `M_GrimCreature` 의 색 마스크 발광). 재칼로프 · 켈피 · 검은 개는 `make_creature_species.py` 의 `REAL_MESH` 로 「몸(메시)」 부위 하나(캡슐 바닥 · Yaw −90). 메시 몸은 어느 자세든 가장 낮은 점을 캡슐 바닥(− 바닥 거리)에 붙이고, 잠든 자세에서 누르지 않으며, 죽어 누울 때는 눕힌 상자 높이 × `DeadMeshSinkRatio`(0.2)만큼 더 내린다. 메시는 비동기로 싣고 -nullrhi 에선 싣지 않는다. 리깅 뒤에는 스켈레탈 메시 + 개체 색 파라미터로 바꾼다 — 개체 기록은 그대로(Q253 · Q254, [마법 생물 3D](../art/creature-3d#in-game)).
+- **진짜 메시(2026-11-30)**: 부위에 `CustomMesh`(정적 메시)가 있으면 기본 도형 대신 그 메시를 쓰고 색 영역은 칠하지 않는다(메시 재질 `MI_<종>` — `M_GrimCreature` 의 색 마스크 발광). 재칼로프 · 켈피 · 검은 개는 `make_creature_species.py` 의 `REAL_MESH` 로 「몸(메시)」 부위 하나(캡슐 바닥 · Yaw −90). 메시 몸은 어느 자세든 가장 낮은 점을 캡슐 바닥(− 바닥 거리)에 붙이고, 잠든 자세에서 누르지 않으며, 죽어 누울 때는 눕힌 상자 높이 × `DeadMeshSinkRatio`(0.2)만큼 더 내린다. 메시는 비동기로 싣고 -nullrhi 에선 싣지 않는다. 리깅 몸 · 개체 색은 아래 [진짜 메시 몸](#mesh-body).
+
+### 진짜 메시 몸 — 리깅 · 개체 색 (Q253 · Q254) {#mesh-body}
+
+2026-12-01. 아트 쪽 기록은 [마법 생물 3D — 게임 안 리깅 몸](../art/creature-3d#rig-ingame).
+
+| 칸 | 뜻 |
+|---|---|
+| `RigBody`(`FGrimCreatureRigBody`, 묶음 Body) | `Mesh`(스켈레탈) · `WalkAnim` · `IdleAnim`(없으면 걷기 첫 프레임에 선다) · `WalkAnimSpeed`(걷기 1배속에서 발이 안 미끄러지는 속도, 크기 1) · `MinPlayRate` 0.6 · `MaxPlayRate` 2.5 · `IdleSpeed` 15 cm/s · `Location` · `Rotation`(머리 +Y 메시 → Yaw −90) · `Scale`. `Mesh` 가 있으면 `BodyParts` 를 만들지 않는다 |
+| `MeshVariation`(`FGrimCreatureMeshVariation`, 묶음 Variation) | `BodyTintRegion` · `MaskHueRegion`(색 영역 번호, −1 = 안 씀) · `TintStrength` · `TintMin` 0.4 · `TintMax` 2.5 · `MaleSexPuff` · `FemaleSexPuff`(cm) |
+
+- **만들기**(`AGrimCreature::BuildBodyParts` → `BuildRigBody`, 각 기기 · 데디케이티드 서버 제외): 메시 · 애님을 비동기로 싣고(-nullrhi 에선 안 실음 — 몸은 충돌 없는 그림), `USkeletalMeshComponent` 하나를 `BodyRoot` 아래에. 충돌 없음 · 단일 노드 애님 · `OnlyTickPoseWhenRendered` · URO · `bComponentUseFixedSkelBounds`(가져온 경계 — 물리 애셋 몸체 경계는 발 아래가 넉넉해 땅 붙이기가 몸을 띄웠다).
+- **걷기**(`TickRigAnimation` — 리깅 몸이 있으면 각 기기 틱을 켠다): 재생 속도 = `GrimCreatureMath::CalcWalkPlayRate`(수평 속도 ÷ (`WalkAnimSpeed` × 개체 크기), 멈춤 속도 아래 0, [하한, 상한]). 0 이면 `IdleAnim`, 없으면 걷기 첫 프레임에 멈춤. 죽음 · 잠 · 묻힘은 멈춤(`RefreshPose` 도 부른다). 그림자 걸음 중엔 몸 전체를 숨긴다(정적 몸처럼 불씨 눈만 남기지 못함).
+- **땅 붙이기 · 묻힘 깊이**: `GetBodyBounds`(정적 부위 + 리깅 몸) — 메시 몸과 같은 규칙.
+- **개체 색 · 성별**(`ApplyMeshVariation`, 진짜 메시 부위 · 리깅 몸): **커스텀 프리미티브 데이터** — 0~2 털 색조 곱 − 1(`CalcMeshBodyTint` = 개체 색 ÷ 그 영역 기본 팔레트 첫 색, 채널마다, 세기로 1 쪽으로, [하한, 상한]) · 3 마스크 안 색상 돌림(`CalcMeshHueShift`, −0.5 ~ 0.5 바퀴) · 4 성별 부풀림 cm × 개체 크기. 재질 `M_GrimCreature` 가 이 칸을 읽는다(안 넣으면 0 = 종 그대로). 개체마다 MID 를 만들지 않는 까닭: 나나이트 재질 묶음이 개체 수만큼 갈라진다.
+- **성별 부풀림 재질**: 정적 스위치 `UseSexPuff` 가 켜진 MI(리깅 몸 `MI_<종>_Rig`)만 WPO = 정점 색 R × SexPuff × 법선. 정점 색 R 은 블렌더가 칠한 마스크(`blender_rig_cleanup.py --mask-bones`) — 마스크 없는 스켈레탈 메시는 정점 색이 흰색이라 부풀림을 0 으로 둔다.
+- **콘솔**: `Grim.Creature.MeshVariation 0/1` — 끄면 종 그대로, 바꾸면 그 프로세스의 모든 생물에 다시 넣는다(`RefreshMeshVariation` — 같은 개체 전후 촬영).
+- **테스트**: `Grimoire.Creatures.MeshLook`(색조 곱 · 색상 돌림 · 재생 속도), `Grimoire.Creatures.SpeciesAssets`(검은 개 리깅 메시 · 걷기 실림, 수컷 부풀림 > 암컷).
+- **종 데이터**(`make_creature_species.py` 의 `RIG_BODY` · `MESH_VARIATION`): 검은 개(Tripo 걷기 73 cm/s · 상한 3 · 색조 세기 0.35 · 수컷 8 cm), 재칼로프(블렌더 hop 85 cm/s · 상한 3 · 색조 세기 1).
 
 ### M3 생물 3종 (`make_creature_species.py`)
 
@@ -95,7 +113,7 @@
 - **불붙음**: `State.Burning` 이면 초당 `BurnDamagePerSecond × 세기` 불 피해(마지막으로 때린 이의 ASC 로 — 타 죽어도 사냥한 플레이어 몫), `BurnSelfExtinguishSeconds`(5초) 뒤 흙에 뒹굴어 끈다(`Element.Earth` 자극 → 반응 규칙 `Earth_Smother`). AI 는 공황(도망).
 - **조준**: `IGrimTargetable` — 종류 Creature(공격적 종이면 Enemy), 조준점 = 캡슐 가운데 위 30%, 죽음 · 그림자 걸음 중엔 조준 안 됨.
 - **피해 · 죽음**(서버): Health 변화 델리게이트 → 때린 이 기억(`ProvokedMemorySeconds`) → 체력 ≤ `WeakenedHealthRatio`(30%) 처음이면 `Creature.State.Weakened` + 튜토리얼 이벤트 → 0 이면 죽음: 전리품 굴림 → `Death` 복제 → `OnCreatureDied` · `OnLootDropped`(아이템 id · 개수 · 위치) → 튜토리얼 이벤트 → 생태계에 알림 → `CorpseSeconds`(6초) 뒤 사라짐. 클라이언트는 `OnRep_Death` 로 눕히고 같은 전리품을 안다.
-- **전리품 → 줍기 아이템**: `SpawnLootPickups` 에 `UGrimItemStatics::SpawnPickup(World, ItemId, Count, Location)` 을 부를 자리(TODO 갈래 I). 지금은 이벤트 + 로그.
+- **전리품 → 줍기 아이템**: `SpawnLootPickups(Drops, PriorityPlayerKey)` 가 몸 둘레 40 cm 에 `UGrimItemStatics::SpawnPickup` 으로 떨군다(+ 이벤트 · 로그). 마지막 일격의 플레이어(길들인 생물이 잡았으면 그 주인)가 `OwnerPriorityWindow`(10초) 먼저 줍고, 그 뒤엔 가까이 간 누구나 저절로 줍는다. 아무도 안 주우면 게임 하루 뒤 사라진다(Q280 · Q284 — [초원 꾸밈 — 저절로 줍기](./meadow-dressing#저절로-줍기-ugrimitemsubsystem-·-agrimitempickup)).
 
 ### 튜토리얼 이벤트
 
@@ -319,7 +337,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 
 - 보관함 자체는 처음부터 있다(기본 10칸, Q42). 쿠스토디아는 칸을 늘리는 노말 스킬이다. 생물 메뉴(F) 「보관함에 넣기」 · 가방 「생물」 탭은 배우지 않아도 쓴다 — 안 배웠으면 「스킬북: 쿠스토디아를 읽으면 보관함 칸이 늘어난다」 안내 한 줄.
 - 마법이 아닌 「배우면 쓸 수 있는 능력」. 스킬북 아이템의 `TeachesSpell` 에 `Skill:<ID>` 를 쓰면 노말 스킬 책이다(`GrimCreatureStorageMath::ParseNormalSkill`) — 열 추가 없이 아이템 표를 그대로 쓰려고. 가방 「사용」(`UGrimInventoryComponent::ReadSkillbook`) → `UGrimCreatureStorageComponent::LearnNormalSkill` → `StorageSkillId`(`CreatureStorage`)면 `LearnStorageSkill`(서클 `StorageRequiredCircle` 확인 · 이미 배움이면 못 씀 = 책 남음). 앞으로 「수리」 · 「지우기」가 노말 스킬이면 같은 갈래(`LearnNormalSkill`)에 ID 를 더한다.
-- 아이템 `Skillbook_CreatureStorage`(「스킬북: 쿠스토디아」, `Skill:CreatureStorage`) · 화폐 아이템 `Solidus`(솔, Q38 — 화폐는 아직 가방 아이템).
+- 아이템 `Skillbook_Custodia`(「스킬북: 쿠스토디아」, `Skill:CreatureStorage`) · 화폐 아이템 `Solidus`(솔, Q38 — 화폐는 아직 가방 아이템).
 - **상점**: 마법탑 NPC 서비스 `Buy:<아이템 ID>`(`TowerNpcs.csv` — 마렌 「스킬북: 쿠스토디아 사기 (120 솔)」 — Q42 는 탑 · 분탑 서고에서 판다고 했다: 서고 NPC 가 생기면 이 서비스 한 줄을 그 NPC 로 옮긴다). 값은 `[/Script/Grimoire.GrimShopSettings] Prices`, 화폐 `CurrencyItem`. `GrimTowerShop::TryBuy` 가 솔 확인 → 가방 자리 → 솔 빼기 → 아이템 넣기, 대사 맥락 `Buy` · `Buy.NoMoney` · `Buy.BagFull`(`TowerDialogue.csv`, 상점이 있는 NPC 면 표 검사가 요구).
 
 ### 거점 생물 상자 `AGrimCreatureBox`
@@ -351,7 +369,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 | `BoxRoamRadius` · `BoxMaxReleased` · `RoamWanderRadius` · `RoamLeashScale` | 2000cm · 10 · 600cm · 1.5 |
 | `bSendOverflowToBox` · `LimitRefreshSeconds` | True · 1초 |
 
-`[/Script/Grimoire.GrimShopSettings]`: `CurrencyItem=Solidus`, `Prices=(Skillbook_CreatureStorage, 120)` · `(Wand_Basic, 10)`(기본 완드 — [완드](./magic#완드-agrimwand), Q71).
+`[/Script/Grimoire.GrimShopSettings]`: `CurrencyItem=Solidus`, `Prices=(Skillbook_Custodia, 120)` · `(Wand_Basic, 10)`(기본 완드 — [완드](./magic#완드-agrimwand), Q71).
 
 ### 콘솔 · 확인
 

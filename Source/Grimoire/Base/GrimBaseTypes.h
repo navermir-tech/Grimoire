@@ -179,6 +179,10 @@ struct GRIMOIRE_API FGrimEquipmentRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
 	float HeatResist = 0.f;
 
+	/** HP 자연 회복 보너스(0.1 = +10 %) — 장신구 「들풀 반지」(Q163). 어트리뷰트 HealthRegenBonus 에 더한다(상한 생존 설정) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (ClampMin = "0"))
+	float HealthRegenBonus = 0.f;
+
 	/** 재료 등급 1~5(장비 스펙 「재료 등급」). 서클 표(Circles.csv)의 EquipTier 이하여야 입는다(Q122) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (ClampMin = "1"))
 	int32 Tier = 1;
@@ -345,6 +349,9 @@ struct GRIMOIRE_API FGrimDurabilityMath
 
 	/** 방어구가 피해를 받아 닳는 양 */
 	static float GetArmorWear(float Damage, float WearPerUse, float DamageUnit);
+
+	/** 완드가 시전 한 번에 닳는 양: 표의 WearPerUse × (1 + 성장 트리 「Wand.Durability」 % / 100) — 예 −15 → ×0.85, 0 아래로는 안 간다(Q288) */
+	static float GetWandWear(float WearPerUse, float DurabilityPercent);
 
 	/** 부서지거나 철거하면 돌려주는 개수(비용 × 비율, 내림) */
 	static int32 GetRefundCount(int32 Cost, float Fraction);

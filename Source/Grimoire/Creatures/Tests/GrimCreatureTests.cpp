@@ -305,6 +305,32 @@ bool FGrimCreatureLootTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 진짜 메시 몸 개체 색(Q254) · 리깅 몸 걷기 재생 속도(Q253) — 순수 계산.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureMeshLookTest, "Grimoire.Creatures.MeshLook", CreatureTestFlags)
+bool FGrimCreatureMeshLookTest::RunTest(const FString& Parameters)
+{
+	const FLinearColor Ref(0.2f, 0.1f, 0.05f);
+	const FLinearColor Same = GrimCreatureMath::CalcMeshBodyTint(Ref, Ref, 1.f, 0.4f, 2.5f);
+	TestTrue(TEXT("팔레트 첫 색 그대로면 곱 1"), Same.Equals(FLinearColor(1.f, 1.f, 1.f), 1e-4f));
+	const FLinearColor Twice = GrimCreatureMath::CalcMeshBodyTint(FLinearColor(0.4f, 0.2f, 0.1f), Ref, 1.f, 0.4f, 2.5f);
+	TestTrue(TEXT("두 배 밝으면 곱 2"), Twice.Equals(FLinearColor(2.f, 2.f, 2.f), 1e-4f));
+	const FLinearColor Half = GrimCreatureMath::CalcMeshBodyTint(FLinearColor(0.4f, 0.2f, 0.1f), Ref, 0.5f, 0.4f, 2.5f);
+	TestTrue(TEXT("세기 0.5 면 1 과 2 의 가운데"), Half.Equals(FLinearColor(1.5f, 1.5f, 1.5f), 1e-4f));
+	const FLinearColor Mutant = GrimCreatureMath::CalcMeshBodyTint(FLinearColor(1.f, 0.f, 1.f), FLinearColor(0.f, 0.1f, 0.1f), 1.f, 0.4f, 2.5f);
+	TestTrue(TEXT("팔레트 밖 색은 [하한, 상한]으로 자른다(기준 0 채널도 터지지 않는다)"), FMath::IsNearlyEqual(Mutant.R, 2.5f) && FMath::IsNearlyEqual(Mutant.G, 0.4f) && FMath::IsNearlyEqual(Mutant.B, 2.5f));
+
+	TestTrue(TEXT("같은 색이면 색상 돌림 0"), FMath::IsNearlyZero(GrimCreatureMath::CalcMeshHueShift(FLinearColor(1.f, 0.f, 0.f), FLinearColor(1.f, 0.f, 0.f)), 1e-4f));
+	TestTrue(TEXT("빨강 → 초록은 1/3 바퀴"), FMath::IsNearlyEqual(GrimCreatureMath::CalcMeshHueShift(FLinearColor(0.f, 1.f, 0.f), FLinearColor(1.f, 0.f, 0.f)), 1.f / 3.f, 1e-3f));
+	TestTrue(TEXT("빨강 → 파랑은 짧은 쪽(-1/3 바퀴)"), FMath::IsNearlyEqual(GrimCreatureMath::CalcMeshHueShift(FLinearColor(0.f, 0.f, 1.f), FLinearColor(1.f, 0.f, 0.f)), -1.f / 3.f, 1e-3f));
+
+	TestEqual(TEXT("멈춤 속도 아래는 0(멈춤 자세)"), GrimCreatureMath::CalcWalkPlayRate(10.f, 150.f, 1.f, 15.f, 0.6f, 2.5f), 0.f);
+	TestTrue(TEXT("걷기 속도면 1배"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(150.f, 150.f, 1.f, 15.f, 0.6f, 2.5f), 1.f));
+	TestTrue(TEXT("큰 개체는 보폭이 길어 느리게"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(150.f, 150.f, 1.5f, 15.f, 0.6f, 2.5f), 1.f / 1.5f));
+	TestTrue(TEXT("천천히 걸어도 하한"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(30.f, 150.f, 1.f, 15.f, 0.6f, 2.5f), 0.6f));
+	TestTrue(TEXT("달려도 상한"), FMath::IsNearlyEqual(GrimCreatureMath::CalcWalkPlayRate(800.f, 150.f, 1.f, 15.f, 0.6f, 2.5f), 2.5f));
+	return true;
+}
+
 // 활동 시간 · AI 판단(순수).
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureAIDecideTest, "Grimoire.Creatures.AIDecide", CreatureTestFlags)
 bool FGrimCreatureAIDecideTest::RunTest(const FString& Parameters)
@@ -478,6 +504,19 @@ bool FGrimCreatureSpeciesAssetsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("검은 개 밤에만"), BlackDog->Activity == EGrimCreatureActivity::Nocturnal && BlackDog->bHideOutsideActiveTime);
 	TestTrue(TEXT("검은 개 빛을 피함"), BlackDog->bAvoidsLight);
 	TestTrue(TEXT("검은 개 그림자 걸음"), BlackDog->AbilityTags.HasTagExact(GrimCreatureTags::Creature_Ability_ShadowStep));
+	// 리깅 몸(Q253) · 개체 색 · 성별 부풀림(Q254) — 검은 개 시범
+	if (BlackDog->RigBody.IsSet())
+	{
+		TestNotNull(TEXT("검은 개 리깅 메시가 실린다"), BlackDog->RigBody.Mesh.LoadSynchronous());
+		TestNotNull(TEXT("검은 개 걷기 애님이 실린다"), BlackDog->RigBody.WalkAnim.LoadSynchronous());
+		TestTrue(TEXT("검은 개 걷기 1배속 속도 > 0"), BlackDog->RigBody.WalkAnimSpeed > 0.f);
+		TestTrue(TEXT("검은 개 털 색조 곱 = 털 영역"), BlackDog->ColorRegions.IsValidIndex(BlackDog->MeshVariation.BodyTintRegion));
+		TestTrue(TEXT("검은 개 수컷 목털이 더 부푼다"), BlackDog->MeshVariation.MaleSexPuff > BlackDog->MeshVariation.FemaleSexPuff);
+	}
+	else
+	{
+		AddWarning(TEXT("검은 개 리깅 몸이 없다(GRIM_CREATURE_PRIMITIVE 또는 리깅 에셋 없음)"));
+	}
 	TestEqual(TEXT("검은 개 공격적"), BlackDog->Temperament, EGrimCreatureTemperament::Aggressive);
 	TestEqual(TEXT("검은 개 육식"), BlackDog->Diet, EGrimCreatureDiet::Carnivore);
 

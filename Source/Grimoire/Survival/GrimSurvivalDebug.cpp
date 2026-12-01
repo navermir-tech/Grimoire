@@ -92,7 +92,7 @@ namespace GrimSurvivalConsolePrivate
 			const UCharacterMovementComponent* Movement = Character ? Character->GetCharacterMovement() : nullptr;
 			const FGrimClimateExposure Exposure = Survival->GetClimateExposure();
 			UE_LOG(LogGrimSurvival, Display,
-				TEXT("[SurvivalDump %s] %s time=%.3f day=%d HP=%.1f Hunger=%.1f Fatigue=%.1f Body=%.2f Cold=%d Heat=%d Move=%.2f Cast=%.2f ManaCost=%.2f Walk=%.0f pos=%s tags=%s"),
+				TEXT("[SurvivalDump %s] %s time=%.3f day=%d HP=%.1f Hunger=%.1f Fatigue=%.1f Body=%.2f Cold=%d Heat=%d Deficit=%d/%d Recover=%.0f/%.0f Regen=%.2f Move=%.2f Cast=%.2f ManaCost=%.2f Walk=%.0f pos=%s tags=%s"),
 				World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"),
 				*GrimPlayerState->GetPlayerName(),
 				TimeOfDay ? TimeOfDay->GetTimeOfDay() : -1.f, TimeOfDay ? TimeOfDay->GetDayIndex() : -1,
@@ -100,7 +100,9 @@ namespace GrimSurvivalConsolePrivate
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHungerAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetFatigueAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetBodyTemperatureAttribute()),
-				Exposure.Cold, Exposure.Heat,
+				Exposure.Cold, Exposure.Heat, Survival->GetClimateDeficit().Cold, Survival->GetClimateDeficit().Heat,
+				Survival->GetSicknessRecoveryLeft(EGrimDisease::Cold), Survival->GetSicknessRecoveryLeft(EGrimDisease::Fever),
+				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthRegenBonusAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMoveSpeedScaleAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetCastSpeedScaleAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetManaCostScaleAttribute()),
@@ -175,13 +177,18 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalReviveCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalDieCommand(
 	TEXT("grim.Survival.Die"),
-	TEXT("바로 사망 → 마지막 침대(없으면 PlayerStart)에서 부활."),
+	TEXT("바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활."),
 	GrimSurvivalConsolePrivate::Make(TEXT("Die")));
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalFatigueCommand(
 	TEXT("grim.Survival.Fatigue"),
 	TEXT("피곤함을 값으로. 예: grim.Survival.Fatigue 85"),
 	GrimSurvivalConsolePrivate::Make(TEXT("Fatigue")));
+
+static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalHealthCommand(
+	TEXT("grim.Survival.Health"),
+	TEXT("HP 를 값으로(시험용 — 붕대 · 물약 확인). 예: grim.Survival.Health 50"),
+	GrimSurvivalConsolePrivate::Make(TEXT("Health")));
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalEatRawCommand(
 	TEXT("grim.Survival.EatRaw"),
