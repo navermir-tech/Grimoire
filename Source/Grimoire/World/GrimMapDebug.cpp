@@ -99,7 +99,7 @@ namespace GrimMapDebugLocal
 		if (Sub.Equals(TEXT("Creatures"), ESearchCase::IgnoreCase))
 		{
 			MutableSettings->bShowWildCreatures = Args.Num() < 2 || FCString::Atoi(*Args[1]) != 0;
-			UE_LOG(LogGrimMap, Display, TEXT("마법 생물 표시 %s(시험 — Q169)"), MutableSettings->bShowWildCreatures ? TEXT("켬") : TEXT("끔"));
+			UE_LOG(LogGrimMap, Display, TEXT("마법 생물 표시 %s(Q290 — 기본 끔, 비교용)"), MutableSettings->bShowWildCreatures ? TEXT("켬") : TEXT("끔"));
 			return;
 		}
 		if (Sub.Equals(TEXT("Zoom"), ESearchCase::IgnoreCase) || Sub.Equals(TEXT("North"), ESearchCase::IgnoreCase))

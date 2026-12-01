@@ -225,6 +225,7 @@ bool FGrimMapIconStyleTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("미니맵 지름 = 화면 높이의 20 %(Q167)"), Settings->DiameterFraction, 0.2f, 0.001f);
 	TestEqual(TEXT("가 본 곳 반경 80 m(Q168)"), Settings->RevealRadiusMeters, 80.f, 0.01f);
 	TestTrue(TEXT("기본은 카메라를 따라 돈다(Q167)"), Settings->bRotateWithCamera);
+	TestFalse(TEXT("야생 마법 생물은 늘 띄우지 않는다(Q290 — 탐지 마법 · 길들인 생물 감각 때만)"), Settings->bShowWildCreatures);
 	return true;
 }
 
