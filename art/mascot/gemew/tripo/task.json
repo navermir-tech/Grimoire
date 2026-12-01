@@ -1,0 +1,17 @@
+{
+  "species": "gemew",
+  "tool": "Tripo Studio 웹(사용자 크롬 — 이 PC, 자기 탭) — 멀티 뷰 이미지 3D 변환",
+  "inputs": {"앞": "views/front.png", "왼쪽": "views/left.png", "오른쪽": "views/right-mirror.png", "뒷면": "views/back.png"},
+  "settings": {"model": "H3.5 프리뷰 – 참된 충실도", "ultra_mesh": true, "texture": "4K", "delight": true, "pbr": true, "topology": "삼각형", "faces_target": 5000000, "part_generation": false},
+  "runs": [
+    {"run": 1, "task": "dd0faeaf-144a-46d1-8b5d-244299a29181", "credits": 60, "balance_after": 5810, "faces": 4918048, "vertices": 2656316, "picked": true,
+     "export": {"file": "gemew-r1_raw.glb", "format": "GLB", "texture": "4K", "credits": 40, "balance_after": 5710, "bytes": 154796156,
+                "maps": ["basecolor 4K jpg", "roughness-metallic 4K jpg", "normal 4K png"], "meshes": 1, "materials": 1, "size_m": [0.97, 1.00, 0.82]}},
+    {"run": 2, "task": "6caeac4b-d912-4703-8798-d1025024b8eb", "credits": 60, "balance_after": 5750, "faces": 4776520, "vertices": 2579845, "picked": false,
+     "note": "털이 더 부스스하고 얼굴 · 눈이 흐림, 옆에서 결정 고리가 약함, 꼬리가 등 쪽으로 말림 — 내보내지 않음"}
+  ],
+  "balance_start": 5870,
+  "balance_end": 5710,
+  "credits_total": 160,
+  "date": "2026-12-01"
+}
