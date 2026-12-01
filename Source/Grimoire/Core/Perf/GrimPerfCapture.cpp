@@ -2,6 +2,8 @@
 //   Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]  로컬 폰을 그 XY 땅(또는 Z) 위로 옮기고 그 방향을 보게 한다(뷰는 폰 카메라 — 실제 플레이 화면)
 //   Grim.Perf.Sample <이름> <초> [지연초]          그동안의 프레임 · 게임 · 렌더 · RHI · GPU 시간, 드로 콜, 메모리를 한 줄(GrimPerf|)로 로그
 //   Grim.Perf.Net <이름> <초> [지연초]             그동안의 연결별 주고받은 바이트 · 패킷(초당), 복제 객체 수를 한 줄(GrimPerfNet|)로 로그
+//   Grim.Perf.Crowd <스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1]  로컬 폰 앞에 걷는 스켈레탈 액터 무리(앞 무리는 지움) —
+//     생물 몸 면 수 견줌(Q307 — docs/art/creature-3d.md 「Q307 견줌」, Scripts/Perf/measure_rig.ps1). 수 0 = 지우기만
 // 줄 형식은 「키=값」 을 | 로 이은 것 — 요약 스크립트(Scripts/Perf/summarize.ps1)가 그대로 표로 옮긴다.
 #include "Creatures/GrimCreature.h"
 #include "World/GrimDevLabel.h"
@@ -21,6 +23,10 @@
 #include "RenderTimer.h"
 #include "RHIStats.h"
 #include "DynamicRHI.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -187,7 +193,45 @@ namespace GrimPerfLocal
 		int32 Connections = 0;
 		int32 MaxObjects = 0;
 		int32 MaxActive = 0;
+		// 연결 하나가 연 액터 채널(= 그 사람 근처에서 휴면이 아닌 복제 액터) 최대 — 예산 「근처 300개」 가 보는 값
+		int32 MaxChannels = 0;
 	};
+
+	// 서버 복제 목록을 클래스별로 센다(전체 · 활성) — 무엇이 300 예산을 채우는지 보려고. 많은 순 12 줄.
+	void LogNetObjectClasses(const FString& Name)
+	{
+		const UWorld* World = FindGameWorld();
+		const UNetDriver* Driver = World ? World->GetNetDriver() : nullptr;
+		if (!Driver || World->GetNetMode() == NM_Client)
+		{
+			return;
+		}
+		TMap<FString, FIntPoint> ByClass;
+		for (const TSharedPtr<FNetworkObjectInfo>& Info : Driver->GetNetworkObjectList().GetAllObjects())
+		{
+			if (const AActor* Actor = Info.IsValid() ? Info->Actor : nullptr)
+			{
+				++ByClass.FindOrAdd(Actor->GetClass()->GetName()).X;
+			}
+		}
+		for (const TSharedPtr<FNetworkObjectInfo>& Info : Driver->GetNetworkObjectList().GetActiveObjects())
+		{
+			if (const AActor* Actor = Info.IsValid() ? Info->Actor : nullptr)
+			{
+				++ByClass.FindOrAdd(Actor->GetClass()->GetName()).Y;
+			}
+		}
+		ByClass.ValueSort([](const FIntPoint& A, const FIntPoint& B) { return A.X > B.X; });
+		int32 Shown = 0;
+		for (const TPair<FString, FIntPoint>& Pair : ByClass)
+		{
+			if (Shown++ >= 12)
+			{
+				break;
+			}
+			UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetClass|name=%s|class=%s|all=%d|active=%d"), *Name, *Pair.Key, Pair.Value.X, Pair.Value.Y);
+		}
+	}
 
 	void SampleNet(FNetCapture& Capture)
 	{
@@ -210,6 +254,7 @@ namespace GrimPerfLocal
 			Capture.OutBytes += Connection->OutBytesPerSecond;
 			Capture.InPackets += Connection->InPacketsPerSecond;
 			Capture.OutPackets += Connection->OutPacketsPerSecond;
+			Capture.MaxChannels = FMath::Max(Capture.MaxChannels, Connection->ActorChannelsNum());
 		}
 		Capture.MaxObjects = FMath::Max(Capture.MaxObjects, Driver->GetNetworkObjectList().GetAllObjects().Num());
 		Capture.MaxActive = FMath::Max(Capture.MaxActive, Driver->GetNetworkObjectList().GetActiveObjects().Num());
@@ -242,11 +287,12 @@ namespace GrimPerfLocal
 				// 연결 수로 나눠 「한 사람당」 값을 낸다
 				const int32 PerConnection = FMath::Max(1, Capture->Connections);
 				UE_LOG(LogGrimPerf, Display,
-					TEXT("GrimPerfNet|name=%s|role=%s|connections=%d|in_kBps=%.2f|out_kBps=%.2f|in_pps=%.1f|out_pps=%.1f|net_objects=%d|net_active=%d"),
+					TEXT("GrimPerfNet|name=%s|role=%s|connections=%d|in_kBps=%.2f|out_kBps=%.2f|in_pps=%.1f|out_pps=%.1f|net_objects=%d|net_active=%d|net_channels=%d"),
 					*Capture->Name, Role, Capture->Connections,
 					Capture->InBytes / double(Samples) / PerConnection / 1024.0, Capture->OutBytes / double(Samples) / PerConnection / 1024.0,
 					Capture->InPackets / double(Samples) / PerConnection, Capture->OutPackets / double(Samples) / PerConnection,
-					Capture->MaxObjects, Capture->MaxActive);
+					Capture->MaxObjects, Capture->MaxActive, Capture->MaxChannels);
+				LogNetObjectClasses(Capture->Name);
 				return false;
 			}));
 		});
@@ -297,6 +343,77 @@ namespace GrimPerfLocal
 			UE_LOG(LogGrimPerf, Display, TEXT("[Goto] (%.0f, %.0f, %.0f) yaw %.0f"), XY.X, XY.Y, GroundZ, Rotation.Yaw);
 		});
 	}
+
+	TArray<TWeakObjectPtr<AActor>> CrowdActors;
+
+	void CrowdCommand(const TArray<FString>& Args)
+	{
+		if (Args.Num() < 3)
+		{
+			UE_LOG(LogGrimPerf, Warning, TEXT("사용: Grim.Perf.Crowd <스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1]"));
+			return;
+		}
+		const FString MeshPath = Args[0];
+		const FString AnimPath = Args[1];
+		const int32 Count = FMath::Clamp(FCString::Atoi(*Args[2]), 0, 200);
+		const bool bAllowNanite = Args.Num() < 5 || FCString::Atoi(*Args[4]) != 0;
+		RunLater(ParseFloatArg(Args, 3, 0.f), [MeshPath, AnimPath, Count, bAllowNanite]()
+		{
+			for (const TWeakObjectPtr<AActor>& Old : CrowdActors)
+			{
+				if (Old.IsValid())
+				{
+					Old->Destroy();
+				}
+			}
+			CrowdActors.Reset();
+			UWorld* World = FindGameWorld();
+			APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+			APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
+			UAnimSequence* Anim = LoadObject<UAnimSequence>(nullptr, *AnimPath);
+			if (!Pawn || !Mesh || Count == 0)
+			{
+				UE_LOG(LogGrimPerf, Display, TEXT("[Crowd] 지움%s"), Count > 0 ? TEXT(" — 폰 · 메시 없음") : TEXT(""));
+				return;
+			}
+			// 폰 앞 6 m 부터 6 줄 × n 열, 2.5 m 간격 — 30 마리면 앞뒤 6 ~ 18.5 m · 좌우 ±6 m(화면 안)
+			const FVector Forward = FRotator(0.f, Pawn->GetActorRotation().Yaw, 0.f).Vector();
+			const FVector Right = FVector::CrossProduct(FVector::UpVector, Forward);
+			const FVector Base = Pawn->GetActorLocation() - FVector(0.f, 0.f, 120.f);
+			int32 Nanite = 0;
+			for (int32 i = 0; i < Count; ++i)
+			{
+				const int32 Row = i / 6;
+				const int32 Col = i % 6;
+				const FVector Location = Base + Forward * (600.f + Row * 250.f) + Right * ((Col - 2.5f) * 250.f);
+				ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(Location, FRotator(0.f, Pawn->GetActorRotation().Yaw + 90.f + i * 37.f, 0.f));
+				if (!Actor)
+				{
+					continue;
+				}
+				USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
+				// 나나이트 끔은 메시를 넣기 전에 — 등록된 뒤 바꾸면 렌더 상태가 그대로라 나나이트로 그려졌다(12-01 첫 시험)
+				Component->bDisallowNanite = !bAllowNanite;
+				Component->SetSkeletalMeshAsset(Mesh);
+				Component->MarkRenderStateDirty();
+				Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+				if (Anim)
+				{
+					Component->PlayAnimation(Anim, true);
+					Component->SetPosition(FMath::Frac(i * 0.37f) * Anim->GetPlayLength(), false);  // 걸음을 엇갈리게
+				}
+				Nanite += (bAllowNanite && Component->HasValidNaniteData()) ? 1 : 0;
+				CrowdActors.Add(Actor);
+			}
+			UE_LOG(LogGrimPerf, Display, TEXT("[Crowd] %s × %d (나나이트 데이터 %d · 허용 %d) 애님 %s"), *Mesh->GetName(), CrowdActors.Num(), Nanite, bAllowNanite ? 1 : 0, Anim ? *Anim->GetName() : TEXT("-"));
+		});
+	}
+
+	FAutoConsoleCommand GCrowdCommand(
+		TEXT("Grim.Perf.Crowd"),
+		TEXT("<스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1] — 폰 앞에 걷는 스켈레탈 액터 무리(면 수 견줌 Q307)"),
+		FConsoleCommandWithArgsDelegate::CreateStatic(&CrowdCommand));
 
 	FAutoConsoleCommand GSampleCommand(
 		TEXT("Grim.Perf.Sample"),

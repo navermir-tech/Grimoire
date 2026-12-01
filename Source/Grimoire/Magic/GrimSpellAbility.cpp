@@ -12,6 +12,7 @@
 #include "Magic/GrimProficiencySettings.h"
 #include "Magic/GrimWand.h"
 #include "Core/GrimPlayerState.h"
+#include "Core/GrimAbilitySystemComponent.h"
 #include "Core/GrimElementalTypes.h"
 #include "Core/GrimSpellFXTypes.h"
 #include "Core/GrimTargetingTypes.h"
@@ -27,6 +28,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "GameplayPrediction.h"
+#include "HAL/IConsoleManager.h"
 #include "TimerManager.h"
 
 namespace
@@ -204,6 +206,11 @@ float UGrimSpellAbility::GetCircleManaMultiplier(const UGrimSpellDefinition* Def
 
 namespace GrimSpellAbilityLocal // 유니티 빌드 이름 충돌 방지
 {
+	// 원격 클라이언트가 시전 직전 시선을 먼저 보낸다(UGrimAbilitySystemComponent::Server_SyncAimView). 0 = 예전 동작 — 같은 바이너리 전후 확인용
+	TAutoConsoleVariable<bool> CVarSyncAimView(
+		TEXT("Grim.Magic.SyncAimView"), true,
+		TEXT("원격 클라이언트가 마법 조준을 보내기 전에 지금 시선을 서버에 먼저 보낸다(낡은 서버 시선으로 조준 검증에 걸리지 않게). 0 = 예전 동작"));
+
 	bool HasAnyNamedTag(const UAbilitySystemComponent* ASC, const TArray<FName>& TagNames)
 	{
 		if (!ASC)
@@ -495,6 +502,16 @@ void UGrimSpellAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	{
 		// 원격 클라이언트의 시전자: 조준을 서버로 보내고, 내 화면에서는 바로 나간다.
 		const FGrimAimResult Aim = ComputeLocalAim(Definition);
+		// 조준보다 먼저 지금 시선을 보낸다(같은 채널 · 신뢰 — 순서가 지켜진다). 제자리에서 홱 돌아 바로 쏘면 캐릭터 이동 갱신이
+		// 아직 안 가 서버 시선이 옛 방향이라 조준 검증(각)에 걸렸다.
+		UGrimAbilitySystemComponent* GrimASC = GrimSpellAbilityLocal::CVarSyncAimView.GetValueOnGameThread() ? Cast<UGrimAbilitySystemComponent>(ASC) : nullptr;
+		if (GrimASC)
+		{
+			if (const APawn* CasterPawn = Cast<APawn>(ActorInfo->AvatarActor.Get()); CasterPawn && CasterPawn->GetController())
+			{
+				GrimASC->Server_SyncAimView(CasterPawn->GetController()->GetControlRotation());
+			}
+		}
 		ASC->CallServerSetReplicatedTargetData(Handle, ActivationInfo.GetActivationPredictionKey(), MakeAimTargetData(Aim), FGameplayTag(), ASC->ScopedPredictionKey);
 		CastAim = Aim;
 		bAimReady = true;
@@ -560,7 +577,19 @@ void UGrimSpellAbility::OnAimTargetDataReady(const FGameplayAbilityTargetDataHan
 
 	if (!bRead || !ValidateClientAim(Definition, Aim))
 	{
-		UE_LOG(LogGrimMagic, Warning, TEXT("[Server] %s 클라이언트 조준이 어긋나 서버 조준으로 바꾼다"), *Definition->GetName());
+		// 어느 검사에 걸렸는지 남긴다(시선 시작 오차 · 조준점 거리 · 서버 시선과의 각) — 2인 점검에서 「서버 시선이 낡음」과 「정말 어긋남」을 가르려고
+		const APawn* Pawn = Cast<APawn>(GetAvatarActorFromActorInfo());
+		const FVector PawnLocation = Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector;
+		const FVector ServerDir = Pawn ? Pawn->GetBaseAimRotation().Vector() : FVector::ForwardVector;
+		const FVector ClientDir = (Aim.AimPoint - Aim.ViewOrigin).GetSafeNormal();
+		const float AngleDeg = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(ClientDir, ServerDir), -1.f, 1.f)));
+		const UGrimAbilitySystemComponent* GrimASC = Cast<UGrimAbilitySystemComponent>(ASC);
+		FRotator SyncedView = FRotator::ZeroRotator;
+		double SyncedAge = -1.0;
+		const bool bSynced = GrimASC && GrimASC->GetRecentSyncedAimView(1.0e9, SyncedView, SyncedAge);
+		UE_LOG(LogGrimMagic, Warning, TEXT("[Server] %s 클라이언트 조준이 어긋나 서버 조준으로 바꾼다 (읽음=%d 시선시작오차=%.0fcm 조준점거리=%.0fcm 각=%.0f° 서버시선 yaw=%.0f 클라 yaw=%.0f 보낸시선 yaw=%s)"),
+			*Definition->GetName(), bRead ? 1 : 0, FVector::Dist(Aim.ViewOrigin, PawnLocation), FVector::Dist(Aim.AimPoint, PawnLocation), AngleDeg,
+			ServerDir.Rotation().Yaw, ClientDir.Rotation().Yaw, bSynced ? *FString::Printf(TEXT("%.0f(%.2f초 전)"), SyncedView.Yaw, SyncedAge) : TEXT("없음"));
 		Aim = ComputeViewAim(Definition);
 	}
 
@@ -849,7 +878,17 @@ bool UGrimSpellAbility::ValidateClientAim(const UGrimSpellDefinition* Definition
 	if (!GrimSpellDelivery::IsClientAimPlausible(InOutAim.ViewOrigin, InOutAim.AimPoint, PawnLocation, Pawn->GetBaseAimRotation().Vector(),
 		Settings->MaxAimOriginError, Settings->MaxAimAngleError, MaxDistance))
 	{
-		return false;
+		// 지금 서버 시선이 낡았을 수 있다 — 클라이언트가 이 조준 바로 앞에 보낸 시선(Server_SyncAimView, 1초 안)으로 한 번 더.
+		// 기준(시선 시작 · 거리 · 각)은 같다. 먼저 보낸 이동 갱신(비신뢰 · 폰 채널)이 늦게 와 컨트롤 회전을 되돌린 경우를 덮는다.
+		const UGrimAbilitySystemComponent* GrimASC = Cast<UGrimAbilitySystemComponent>(GetAbilitySystemComponentFromActorInfo());
+		FRotator SyncedView;
+		double SyncedAge = 0.0;
+		if (!GrimASC || !GrimASC->GetRecentSyncedAimView(1.0, SyncedView, SyncedAge)
+			|| !GrimSpellDelivery::IsClientAimPlausible(InOutAim.ViewOrigin, InOutAim.AimPoint, PawnLocation, SyncedView.Vector(),
+				Settings->MaxAimOriginError, Settings->MaxAimAngleError, MaxDistance))
+		{
+			return false;
+		}
 	}
 
 	if (const AActor* Target = InOutAim.Target.Get())

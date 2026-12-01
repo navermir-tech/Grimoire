@@ -212,7 +212,7 @@ void UGrimMapSubsystem::GatherIcons(const APlayerController* Viewer, TArray<FGri
 		Out.Add(MoveTemp(Icon));
 	}
 
-	// 마법 생물 — 선공(기질 Aggressive)이면 빨간 원, 아니면 하늘색 원(Q169, 시험 — bShowWildCreatures). 내 길들인 생물은 작은 점
+	// 마법 생물 — 선공(기질 Aggressive)이면 빨간 원, 아니면 하늘색 원(Q169 시험 → Q290 기본 끔 — bShowWildCreatures). 내 길들인 생물은 작은 점
 	for (TActorIterator<AGrimCreature> It(World); It; ++It)
 	{
 		const AGrimCreature* Creature = *It;

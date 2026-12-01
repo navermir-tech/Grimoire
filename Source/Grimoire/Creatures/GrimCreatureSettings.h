@@ -4,6 +4,8 @@
 #include "Engine/DeveloperSettings.h"
 #include "GameplayTagContainer.h"
 #include "Creatures/GrimCreatureTypes.h"
+class USoundBase;
+
 #include "GrimCreatureSettings.generated.h"
 
 class UGrimCreatureSpecies;
@@ -180,6 +182,75 @@ struct GRIMOIRE_API FGrimCreatureAbilityTuning
 	float BurnSelfExtinguishSeconds = 5.f;
 };
 
+/** 종 행동 공통 수치(docs/spec/creature-behaviors — 종마다 다른 값은 종 정의의 Burrow · Hover · Song · Watch) */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimCreatureBehaviorTuning
+{
+	GENERATED_BODY()
+
+	/** 이 태그가 있는 플레이어는 비명 · 노래에 걸리지 않는다 — 나중 스킬(귀 막음)이 붙인다(Q210) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound", meta = (Categories = "State"))
+	FGameplayTag EarsCoveredTag;
+
+	/** 이 속성 상태가 있으면 「젖음」 — 노래 이끌림이 길어진다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound", meta = (Categories = "State"))
+	FGameplayTag WetStateTag;
+
+	/** 불빛 가장자리에서 서성일 때 빛 반경 밖으로 더 두는 거리(Q203 — 검은 개) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Light", meta = (ClampMin = "0", Units = "cm"))
+	float LightEdgeMargin = 200.f;
+
+	/** 비가 이 양(0~1) 이상이면 「비 옴」 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rain", meta = (ClampMin = "0", ClampMax = "1"))
+	float RainMinAmount = 0.2f;
+
+	/** 비가 그친 뒤 이만큼은 「비 온 뒤」(맨드레이크 상한 · 빨리 돋음) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rain", meta = (ClampMin = "0", Units = "s"))
+	float AfterRainSeconds = 1200.f;
+
+	/** 비 온 뒤 돋는 빠르기 배율(회복 시간 ÷ 이 값) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rain", meta = (ClampMin = "1"))
+	float AfterRainRegrowScale = 4.f;
+
+	/** 소리 고리 FX(겉모습): 점 수 · 퍼지는 시간 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FX", meta = (ClampMin = "4"))
+	int32 SoundRingDots = 20;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FX", meta = (ClampMin = "0.1", Units = "s"))
+	float SoundRingSeconds = 0.7f;
+
+	/** 소리(없으면 FX 만) — Scripts/Creatures/make_creature_sounds.py 가 만든다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	TSoftObjectPtr<class USoundBase> ScreamSound;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	TSoftObjectPtr<class USoundBase> SongSound;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	TSoftObjectPtr<class USoundBase> CrySound;
+
+	/** 혼란(Q302) — 걸린 사람에게만 들리는 웅웅거림(되풀이, 임시 합성음) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse")
+	TSoftObjectPtr<class USoundBase> ConfuseHumSound;
+
+	/** 혼란 비틀거림: 걸린 본인의 기기가 더하는 흔들림 입력 세기(0~1) · 방향이 한 바퀴 남짓 도는 주기 — 어느 기기나 같은 값(ini) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "1"))
+	float ConfuseStaggerInput = 0.55f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0.1", Units = "s"))
+	float ConfuseStaggerPeriod = 1.2f;
+
+	/** 혼란 중 내 귀의 모든 소리: 저역 통과(먹먹함) 차단 주파수 · 음량 배율 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "100", ClampMax = "20000", Units = "Hz"))
+	float ConfuseLowPassHz = 900.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "1"))
+	float ConfuseVolumeScale = 0.75f;
+
+	/** 머리 감싸기(임시 — 애니메이션이 생기기 전): 몸 앞으로 숙임 · 좌우 흔들림 각도 · 머리 위 도는 점 수 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", Units = "deg"))
+	float ConfuseBowDegrees = 18.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", Units = "deg"))
+	float ConfuseSwayDegrees = 7.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Confuse", meta = (ClampMin = "0", ClampMax = "8"))
+	int32 ConfuseDots = 3;
+};
+
 /** 생태계 스폰 · 서버 성능 상한 */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimEcosystemTuning
@@ -262,6 +333,13 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Ecosystem")
 	FGrimEcosystemTuning Ecosystem;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Behavior")
+	FGrimCreatureBehaviorTuning Behavior;
+
+	/** 맵마다 런타임 서식 구역 표 CSV(Content 기준) — 맵 파일을 고치지 않고 생물을 놓는다(docs/systems/creatures 「런타임 서식 구역」) */
+	UPROPERTY(Config, EditAnywhere, Category = "Ecosystem")
+	FString HabitatsCSV = TEXT("Grimoire/Data/CreatureHabitats.csv");
 
 	/**
 	 * 진짜 메시 몸(부위 CustomMesh)이 죽어 옆으로 누울 때 더 내리는 비율 — 눕힌 경계 상자 높이 × 이 값.

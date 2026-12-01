@@ -112,6 +112,14 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UBoxComponent> HitBox;
 
+	/** 폰만 막는 작은 상자(행 BlockExtent — 사과나무 줄기). 마법 · 비는 HitBox 로 닿고 이 상자는 지나간다. 0 이면 충돌 꺼짐 */
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UBoxComponent> PawnBlocker;
+
+public:
+	UBoxComponent* GetPawnBlocker() const { return PawnBlocker; }
+
+protected:
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> AccentMesh;
 

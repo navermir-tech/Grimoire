@@ -96,14 +96,14 @@ $MenuCreditScenes = @(
 )
 if ($Set -eq "MenuCredits") { $Scenes = $MenuCreditScenes }
 # 지도 · 미니맵(Q167 ~ Q169 — docs/qa/map.md): 탑 1층 층 지도(미니맵 · 큰 지도) → 4층 층 지도 → 앞마당에서 미니맵(NPC · 적 · 마법 생물)
-# → 마법 생물 표시 끔 → 고목에 다녀온 뒤 큰 지도(가 본 곳 · 안 가 본 곳) → 가까이. 적(사냥꾼)은 아직 없어 시험 표식(Grim.Map Spawn)으로
+# (마법 생물 표시를 비교용으로 켬 — Q290 기본은 끔) → 기본(끔) → 고목에 다녀온 뒤 큰 지도(가 본 곳 · 안 가 본 곳) → 가까이. 적(사냥꾼)은 아직 없어 시험 표식(Grim.Map Spawn)으로
 $MapScenes = @(
 	@("qa-map-tower-minimap", "Grim.Weather.Set All Clear 0;Grim.Creature.Time 0.45;GrimSuperCheat 1;Grim.Map Where", 3),
 	@("qa-map-tower-big-f1", "Grim.UI.Map 1", 2),
 	@("qa-map-tower-big-f4", "Grim.Map Floor 0 3", 2),
-	@("qa-minimap-day", "Grim.UI.Map 0;Grim.Go Tut_Yard;Grim.Spawn Jack 3 22;Grim.Spawn BlackDog 2 40;Grim.Map Spawn Enemy 70 -35 사냥꾼;Grim.Map Spawn Enemy 88 25 사냥꾼;Grim.Map Spawn Npc 30 28 상인;Grim.Map Where", 4),
+	@("qa-minimap-day", "Grim.UI.Map 0;Grim.Map Creatures 1;Grim.Go Tut_Yard;Grim.Spawn Jack 3 22;Grim.Spawn BlackDog 2 40;Grim.Map Spawn Enemy 70 -35 사냥꾼;Grim.Map Spawn Enemy 88 25 사냥꾼;Grim.Map Spawn Npc 30 28 상인;Grim.Map Where", 4),
 	@("qa-minimap-creatures-off", "Grim.Map Creatures 0;Grim.Map Where", 2),
-	@("qa-minimap-north", "Grim.Map Creatures 1;Grim.Map North 1", 2),
+	@("qa-minimap-north", "Grim.Map North 1", 2),
 	@("qa-map-world", "Grim.Map North -1;Grim.Go GiantTree;Grim.At 4 Grim.Go Tut_Yard;Grim.At 7 Grim.Map Pin 1180 1500;Grim.At 8 Grim.UI.Map 1;Grim.At 9 Grim.Map Span 4300;Grim.At 10 Grim.Map Where", 13),
 	@("qa-map-world-near", "Grim.Map Span 900", 2)
 )

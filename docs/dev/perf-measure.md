@@ -13,7 +13,7 @@ powershell -File Scripts\Perf\measure.ps1 -Label after -Only Render     # 렌더
 powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\after -Compare Saved\Perf\before   # 전 → 후 표
 ```
 
-다른 인자(기본값): `-Only All|Render|Net`, `-ResX 1920 -ResY 1080`, `-Settle 12`(옮긴 뒤 기다림 초) · `-SampleSeconds 10` · `-StartDelay 30`(맵이 뜬 뒤 첫 자리까지), `-Port 17790`(네트워크 실행), `-ExtraCmds`(아래). 스크립트는 `Scripts/Perf/measure.ps1`, 표 만들기는 `Scripts/Perf/summarize.ps1`, 콘솔 명령은 `Source/Grimoire/Core/Perf/GrimPerfCapture.cpp`.
+다른 인자(기본값): `-Only All|Render|Net`, `-ResX 1920 -ResY 1080`, `-Settle 12`(옮긴 뒤 기다림 초) · `-SampleSeconds 10` · `-StartDelay 30`(맵이 뜬 뒤 첫 자리까지), `-Port 17790`(네트워크 실행), `-ExtraCmds`(아래), `-ExtraArgs`(렌더 · 네트워크 실행의 명령줄에 더함 — 맵을 읽기 전에 정해야 하는 콘솔 변수는 `-dpcvars=이름=값` 으로). 스크립트는 `Scripts/Perf/measure.ps1`, 표 만들기는 `Scripts/Perf/summarize.ps1`, 콘솔 명령은 `Source/Grimoire/Core/Perf/GrimPerfCapture.cpp`.
 
 결과는 `Saved\Perf\<Label>\` 에 남는다(커밋하지 않는다 — 숫자는 [성능 문서](../systems/performance#측정-기록)에 옮긴다).
 
@@ -50,7 +50,7 @@ powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\after -Compare Saved
 |---|---|
 | `Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]` | 로컬 폰을 그 XY 땅 위로 옮기고 그쪽을 보게 한다. 여섯째 인자(월드 cm)를 주면 땅 대신 그 높이에 세운다 — 마법탑 위층처럼 랜드스케이프가 아닌 바닥(`measure.ps1 -TowerOnly` 의 `t2hallbay` · `t2gallery` · `t2greenhouse` · `t2room` · `t2obs` — 3판 자리, 2026-11-30) |
 | `Grim.Perf.Sample <이름> <초> [지연초]` | 프레임 · 게임 · 렌더 · RHI · GPU ms, p95, 끊김(33 ms 초과) 수, 드로 콜, 메모리, 액터 · 생물 · 글씨 수를 `GrimPerf\|` 한 줄로 |
-| `Grim.Perf.Net <이름> <초> [지연초]` | 연결당 받음 · 보냄 kB/s, 패킷/s, 복제 객체 수를 `GrimPerfNet\|` 한 줄로 |
+| `Grim.Perf.Net <이름> <초> [지연초]` | 연결당 받음 · 보냄 kB/s, 패킷/s, 복제 객체 수를 `GrimPerfNet\|` 한 줄로. 「복제 객체」 는 서버 복제 목록 전체(맵 어디든 · 관련성 무관), 「활성」 은 그중 휴면이 아닌 것, 「연결 채널」(`net_channels`)은 연결 하나가 연 액터 채널 = 그 사람 근처에서 실제로 복제되는 것. 서버는 끝에 클래스별 많은 순 12 줄(`GrimPerfNetClass\|` — 요약 표 「클래스」)을 더 낸다 |
 
 더 깊이 볼 때: `stat unit` · `stat gpu` · `stat scenerendering` · `stat streaming` · `stat net`, Unreal Insights(`-trace=default,gpu`),
 `ProfileGPU`(한 프레임 패스 나무).
@@ -64,6 +64,12 @@ powershell -File Scripts\Perf\measure.ps1 -Label legacy -Only Render -ExtraCmds 
 powershell -File Scripts\Perf\measure.ps1 -Label after -Only Render
 powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\after -Compare Saved\Perf\legacy
 ```
+
+맵을 읽기 전에 정해지는 동작(예: 맵 사물의 처음 휴면 `Grim.Net.StartupDormancy`)은 `-ExtraCmds` 로는 늦다 — `-ExtraArgs "-dpcvars=Grim.Net.StartupDormancy=0"` 처럼 명령줄로 준다.
+
+## 드로 콜이 어디서 나나
+
+`Scripts/Perf/drawcall_audit.py`(헤드리스 에디터, 약 1분)가 L_OpenBeta 의 측정 자리(door · hilltop · path200 · toweryard)마다 나나이트 아닌 메시의 드로 콜을 어림해 메시 · 폴더별로 큰 순서로 적는다 → `Saved/Perf/drawcall-audit.md`. 어림은 컴포넌트 × 섹션 × (1 + 그림자), 시야 100° · 끝 컬 거리 안, 가림 무시 — 실제 RHI 수보다 크다. 순위를 보고 고칠 곳을 고르는 데 쓴다.
 
 ## 주의
 - 실행이 중간에 끊기면(다른 프로세스가 언리얼을 끄는 등) 렌더는 빠진 자리만, 네트워크는 처음부터 최대 2번 더 잰다(`render-retry*.log`). 다른 세션의 점검 스크립트는 자기 프로세스를 **Id 로** 끈다 — 이름으로 끄면 측정이 같이 죽는다.

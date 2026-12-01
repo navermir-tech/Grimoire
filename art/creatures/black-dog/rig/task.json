@@ -1,0 +1,39 @@
+{
+  "species": "black-dog",
+  "tool": "Tripo Studio 웹(크롬) — 리토폴로지 → 3D 리깅(기타) → 애니메이션 프리셋",
+  "task": "e6a695c2-eb89-4d11-abc2-6dedb29fa82f",
+  "steps": [
+    {
+      "step": "자동 리깅 시도",
+      "result": "폴리곤 한도 초과(48.6만 면) — 리토폴로지 먼저",
+      "credits": 0
+    },
+    {
+      "step": "리토폴로지",
+      "settings": {
+        "topology": "삼각형",
+        "smart_mesh": "P1.0",
+        "faces": 20000
+      },
+      "result": "18,677 면",
+      "credits": 35,
+      "balance_after": 5925
+    },
+    {
+      "step": "자동 리깅",
+      "settings": {
+        "type": "기타(네발)"
+      },
+      "result": "뼈 33(Root · Spine 0~3 · Head 0~4 · 다리 넷 × Limb 0~3 · Tail 0~3 · 이름 없는 보조 뼈 3)",
+      "credits": 20,
+      "balance_after": 5905
+    },
+    {
+      "step": "애니메이션 프리셋 걷기(quadruped:walk)",
+      "result": "62 프레임, 제자리(in-place)로 내보냄",
+      "credits": 0
+    }
+  ],
+  "export": "GLB 2K · 스켈레톤 · 애니메이션 1 · 제자리(무료) → rig/SK_BlackDog_walk.glb",
+  "date": "2026-12-01"
+}

@@ -24,6 +24,9 @@ param(
 	# 렌더 실행 맨 앞에 더할 콘솔 명령(쉼표로) — 같은 바이너리로 전후 비교할 때.
 	# 예: -ExtraCmds "Grim.Sky.SunRotationStep 0,Grim.DevLabels.MaxDistance 10000000"(2026-11-06 최적화 전 동작)
 	[string]$ExtraCmds = "",
+	# 렌더 · 네트워크 실행 모두에 더할 명령줄 인자(빈칸으로) — 맵을 읽기 전에 정해야 하는 콘솔 변수용.
+	# 예: -ExtraArgs "-dpcvars=Grim.Net.StartupDormancy=0"(2026-11-30 최적화 전 복제 휴면)
+	[string]$ExtraArgs = "",
 	# 마법탑 아트 시범(docs/art/tower-art.md): 탑 1층 홀 · 앞마당 자리를 더 잰다. -TowerOnly 면 문 앞 · 그 둘만
 	[switch]$Tower,
 	[switch]$TowerOnly
@@ -79,6 +82,8 @@ function Wait-Grim($Proc, [int]$Seconds, [string]$LogFile, [string]$DoneMarker) 
 	if (-not $Proc.HasExited) { Stop-Process -Id $Proc.Id -Force }
 }
 
+$Extra = @(if ($ExtraArgs) { $ExtraArgs.Split(" ", [System.StringSplitOptions]::RemoveEmptyEntries) })
+
 if ($Only -ne "Net") {
 	Remove-Item (Join-Path $OutDir "render*.log"), (Join-Path $OutDir "csv-*.csv"), (Join-Path $OutDir "memreport.txt") -ErrorAction SilentlyContinue
 	# 실행이 중간에 끊기면(다른 프로세스가 끄거나 멈춤) 빠진 자리만 다시 잰다 — 최대 2번 더
@@ -108,7 +113,7 @@ if ($Only -ne "Net") {
 		$StartTime = Get-Date
 		Write-Output "[렌더$(if ($Try) { " 다시 $Try" })] $($Pending.Count) 자리, 약 $($T + 20) 초"
 		$Game = Start-Grim @("`"$Project`"", $Map, "-game", "-RenderOffscreen", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush",
-			"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-abslog=`"$Log`"", "-ExecCmds=`"$CmdLine`"")
+			"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-abslog=`"$Log`"", "-ExecCmds=`"$CmdLine`"") + $Extra
 		# 시작(셰이더 · 에셋 레지스트리)이 몇 분 걸릴 수 있다 — 끝 표시를 기다리고, 시간 제한은 넉넉히
 		Wait-Grim $Game ($T + 480) $Log "GrimPerf|name=done"
 
@@ -135,7 +140,7 @@ if ($Only -ne "Render") {
 	$ClientLog = Join-Path $OutDir "net-client.log"
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	# -forcelogflush: 끝 표시를 보고 끄므로 로그가 버퍼에 남으면 안 된다
-	$Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush", "-windowed", "-ResX=320", "-ResY=240")
+	$Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush", "-windowed", "-ResX=320", "-ResY=240") + $Extra
 	# 서버 시각(초). 클라이언트는 15초 뒤에 띄우므로 클라이언트 지연 = 서버 시각 − 15.
 	$ClientStart = 15
 	$Phases = @(@("net-idle", 60, ""), @("net-creatures", 95, "Grim.Go Jackalope;Grim.Spawn Jackalope 12 15"), @("net-rain", 125, "Grim.Weather.Set All Rain 0"))

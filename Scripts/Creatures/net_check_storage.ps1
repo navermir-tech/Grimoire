@@ -6,7 +6,7 @@
 #   powershell -File Scripts\Creatures\net_check_storage.ps1        # 결과: Saved\NetCheckStorage\server.log · client.log 의 요약 + 덤프 비교, NETCHECK_RESULT fail=0
 #
 # 시간표(초)는 두 플레이어가 모인 때(Grim.Taming.AfterJoin 2 …)부터 센다 — 기계가 바빠 클라이언트가 늦게 붙어도 서버 · 클라이언트가 같은 차례로 움직인다:
-#   2 파크툼 배우기(1서클 — 데리고 다님 3 · 보관함 10, 쿠스토디아를 배우면 18) · 4 클라이언트 앞 재칼로프 · 5 클라이언트를 그 4m 앞으로(사이에 호스트가 서 있지 않게) → 6.5 클라이언트 파크툼 · 9 호스트 앞 재칼로프 → 11 호스트 파크툼 →
+#   2 파크툼 배우기(1서클 — 데리고 다님 3 · 보관함 10, 쿠스토디아를 배우면 18) · 4 클라이언트 앞 재칼로프 · 5 클라이언트를 그 4m 앞으로(사이에 호스트가 서 있지 않게) · 5.1 그 재칼로프를 4초 제자리에(`Grim.Taming.Hold` — 이동만 끔. 달아나는 재칼로프를 클라이언트 시전이 접속 시각 차 0.5 ~ 0.8초 + 겨눔 0.6초 + 비행 사이에 놓쳐 빗나가던 경주를 없앤다) → 6.5 클라이언트 파크툼 · 9 호스트 앞 재칼로프 · 9.1 그것도 4초 제자리에(호스트 파크툼도 같은 경주) → 11 호스트 파크툼 →
 #   15 스킬북 받기 → 17 읽기(배움) → 20 넣기(데리고 다님 → 보관함) → 23 덤프① → 25 꺼내기 → 28 덤프② → 30 상자 두 개(각자 앞 2.5m) →
 #   32 데리고 다님 → 상자 · 33 상자 화면 열기 → 35 덤프③ → 37 풀어놓기 → 40 덤프④ → 42 풀어놓은 것 → 데리고 다님 → 45 덤프⑤.
 param(
@@ -42,10 +42,12 @@ $ServerCmds = "Grim.Taming.ForceRoll 0,Grim.Creature.Time 0.5 0," + (Join-Schedu
 	"2 Grim.Taming.Grant 1",
 	"4 Grim.Taming.SpawnNearClient Jackalope 600",
 	"5 Grim.Taming.Place Jackalope 400",
+	"5.1 Grim.Taming.Hold Jackalope 4",
 	"9 Grim.Creature.Spawn Jackalope 1 0 600",
+	"9.1 Grim.Taming.Hold Jackalope 4 0 Host",
 	"11 Grim.Taming.Cast DA_Spell_Pactum Jackalope 0",
-	"15 Grim.Items.Give Skillbook_CreatureStorage 1",
-	"17 Grim.Items.Eat Skillbook_CreatureStorage",
+	"15 Grim.Items.Give Skillbook_Custodia 1",
+	"17 Grim.Items.Eat Skillbook_Custodia",
 	"20 Grim.Taming.Storage Party Storage Jackalope",
 	"23 Grim.Taming.StorageDump 0 Remote",
 	"23.5 Grim.Taming.StorageDump 0 Local",
@@ -67,8 +69,8 @@ $ServerCmds = "Grim.Taming.ForceRoll 0,Grim.Creature.Time 0.5 0," + (Join-Schedu
 ))
 $ClientCmds = Join-Schedule @(
 	"6.5 Grim.Taming.Cast DA_Spell_Pactum Jackalope 0",
-	"15 Grim.Items.Give Skillbook_CreatureStorage 1",
-	"17 Grim.Items.Eat Skillbook_CreatureStorage",
+	"15 Grim.Items.Give Skillbook_Custodia 1",
+	"17 Grim.Items.Eat Skillbook_Custodia",
 	"20 Grim.Taming.Storage Party Storage Jackalope",
 	"23 Grim.Taming.StorageDump 0 Local",
 	"25 Grim.Taming.Storage Storage Party Jackalope",

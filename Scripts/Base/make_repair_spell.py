@@ -1,7 +1,7 @@
 # 「레스티투오」(무속성 2서클 수리 마법, R18 · R28 · Q121 · Q123)의 DataAsset DA_Spell_Repair 를 만든다 / 고친다 (docs/systems/building 「내구도 · 수리」).
 # 배우면 작업대 「수리」 탭이 열리고(장비 — UGrimRepairTab), 볼트가 맞힌 조각 · 시설 하나를 가방의 재료로 고친다 — AGrimRepairProjectile.
 # 거점 전체 수리는 노말 스킬 「레스티투오 막시마」(스킬북 Skillbook_Restituo_Maxima)의 몫이다.
-# 스킬북 아이템 Skillbook_Repair(Items.csv)가 이 마법을 가르친다. 연출 묶음(VisualSet)은 연출 갈래 몫 — 있으면 그대로 둔다.
+# 스킬북 아이템 Skillbook_Restituo(Items.csv)가 이 마법을 가르친다. 연출 묶음(VisualSet)은 연출 갈래 몫 — 있으면 그대로 둔다.
 #
 # 실행(이 프로젝트의 에디터를 닫고, 저장소 루트에서):
 #   & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" `

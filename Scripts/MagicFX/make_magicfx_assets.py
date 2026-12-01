@@ -1,7 +1,7 @@
 # M1.5 갈래 C 「연출 · 동작」 에셋을 만든다 / 고친다. 값은 이 스크립트가 정본이다.
 #  - 머티리얼: M_GrimFX_Glow(색 펄스 · 줄기 구슬) · M_GrimFX_Book(그리모어) · M_GrimFX_Decal(그을음 · 젖음)
 #  - GameplayCue: GC_Spell_Cast · GC_Spell_Impact · GC_Spell_Channel (C++ 처리기의 블루프린트 자식)
-#  - 연출 묶음: VS_Ember · VS_WaterJet · VS_Breeze · VS_BasicAttack · VS_Arcane · VS_Earth · VS_Dark (UGrimMagicFXVisualSet) — 모두 볼트 빛 언어:
+#  - 연출 묶음: VS_Ember · VS_WaterJet · VS_Breeze · VS_BasicAttack · VS_Arcane · VS_Earth · VS_Dark · VS_Water · VS_Wind · VS_Light (UGrimMagicFXVisualSet) — 모두 볼트 빛 언어:
 #    볼트는 make_bolt_fx.py 의 NS_Bolt_*, 발사 빛줄기 · 물줄기 · 미풍 · 속성 덧그림은 make_spell_fx.py 의
 #    NS_Bolt_Launch · NS_Stream_* · NS_Cone_* · NS_Bolt_Smoke · NS_Bolt_Dust
 #    VS_Arcane · VS_Earth · VS_Dark 는 정의에 묶음이 없는 볼트(파크툼 등)의 속성 기본 묶음(Q87 · Q113 — DefaultBoltVisualSets).
@@ -48,6 +48,10 @@ FX_BOLT_LAUNCH = BOLT + "NS_Bolt_Launch.NS_Bolt_Launch"
 # 속성 덧그림(Q87 — art/fx/specs/spell/bolt_accent.json): 어둠 = 연기 가닥, 흙 = 돌가루 불티.
 FX_BOLT_SMOKE = BOLT + "NS_Bolt_Smoke.NS_Bolt_Smoke"
 FX_BOLT_DUST = BOLT + "NS_Bolt_Dust.NS_Bolt_Dust"
+# Q192: 물 = 물방울 꼬리, 바람 = 흐린 줄무늬, 빛 = 밝은 바늘(같은 사양 파일).
+FX_BOLT_DROPLET = BOLT + "NS_Bolt_Droplet.NS_Bolt_Droplet"
+FX_BOLT_HAZE = BOLT + "NS_Bolt_Haze.NS_Bolt_Haze"
+FX_BOLT_NEEDLE = BOLT + "NS_Bolt_Needle.NS_Bolt_Needle"
 FX_STREAM_TRAIL = "/Game/Grimoire/MagicFX/Stream/Systems/NS_Stream_Trail.NS_Stream_Trail"
 FX_STREAM_IMPACT = "/Game/Grimoire/MagicFX/Stream/Systems/NS_Stream_Impact.NS_Stream_Impact"
 FX_CONE_TRAIL = "/Game/Grimoire/MagicFX/Cone/Systems/NS_Cone_Trail.NS_Cone_Trail"
@@ -428,6 +432,14 @@ def make_visual_sets(decal_mat):
              impact_decal=decal(decal_mat, unreal.LinearColor(0.035, 0.025, 0.012, 1), 0.95, 0.6, 70.0, 10.0, 4.0), cast_pitch=0.9, impact_pitch=0.8)
     # 어둠(흑마법 · 그림자술) — 보랏빛 + 뒤로 풀리는 연기 가닥.
     bolt_set("VS_Dark", "#6B4FA0", accent=FX_BOLT_SMOKE, cast_pitch=0.7, impact_pitch=0.6)
+    # Q192(2026-11-30 — 「일단 제안대로 해봐」): 파크툼 아쿠아 · 벤투스가 단색 구로 날던 것을 볼트로, 빛도 무속성 대신 제 묶음.
+    # 물 — 물빛 + 뒤로 떨어지는 물방울 꼬리, 맞은 곳 젖은 자국(물줄기와 같은 색 · 더 작게).
+    bolt_set("VS_Water", "#3A7BD5", accent=FX_BOLT_DROPLET,
+             impact_decal=decal(decal_mat, unreal.LinearColor(0.01, 0.015, 0.03, 1), 0.1, 0.6, 60.0, 10.0, 4.0), cast_pitch=1.4, impact_pitch=1.2)
+    # 바람 — 연둣빛 + 볼트 길 둘레의 흐린 줄무늬.
+    bolt_set("VS_Wind", "#7CC9A6", accent=FX_BOLT_HAZE, cast_pitch=1.8, impact_pitch=1.7)
+    # 빛 — 금빛 + 밝은 바늘 · 반짝임.
+    bolt_set("VS_Light", "#F2D06B", accent=FX_BOLT_NEEDLE, cast_pitch=2.0, impact_pitch=1.9)
 
 # ---------------------------------------------------------------- 애님
 

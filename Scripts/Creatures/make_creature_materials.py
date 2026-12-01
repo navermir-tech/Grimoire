@@ -5,6 +5,11 @@
 #    발광 = 기본색 × 마스크 × GlowStrength × GlowTint, 색 변이 = 마스크 안의 색상을 VariantHueShift 만큼 돌림(재칼로프 뿔 색 변이),
 #    마스크 안 채도 · 밝기 낮춤 MaskDesaturate · MaskValueScale(켈피 갈기 — 형광 대신 젖은 물풀).
 #    손으로 마스크를 칠하지 않는다 — Tripo 텍스처가 바뀌어도 그대로 맞는다.
+#    개체 색(Q254): 마스크 밖 털 전체 = 기본색 × (1 + BodyTintDelta), 마스크 안 색상 = VariantHueShift + InstanceHueShift.
+#    개체 값은 MID 가 아니라 **커스텀 프리미티브 데이터**(CPD 0~2 BodyTintDelta · 3 InstanceHueShift · 4 SexPuff)로 게임이 넣는다
+#    (AGrimCreature::ApplyMeshVariation) — 개체마다 MID 를 만들면 나나이트 재질 묶음이 개체 수만큼 갈라진다. 안 넣으면 0 = 종 그대로.
+#    성별 부위(Q254 「정점 마스크」): 정적 스위치 UseSexPuff 가 켜진 MI(리깅 몸 MI_<종>_Rig)만 정점 색 R × SexPuff(cm) 만큼
+#    법선 방향으로 민다 — 꺼진 MI(나나이트 정적 몸)는 WPO 가 없다.
 #  - 종마다 MI_<종>(값은 아래 SPECIES), 텍스처 이름을 규칙대로(T_<종>_BC · _N · _RM), Interchange 가 만든 tripo_material 은 지운다.
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\make_creature_materials.py" -unattended -nop4 -nosplash -nullrhi
 import unreal
@@ -28,6 +33,15 @@ SPECIES = {
     "FoxfireFox": dict(MaskHueCenter=0.04, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.45, GlowStrength=0.9, GlowTint=(1.0, 0.55, 0.25),
                        RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.42, 1.0)),
     "Mandrake": dict(GlowStrength=0.0),
+    # 2026-12-01 새 다섯 · 남은 셋(docs/art/creature-3d.md 「2단계 둘째」). 무지갯빛(방울코 · 산산이) · 거울(거울못)은 이 마스터가 아니라 다음 재질 일
+    "Shatterling": dict(MaskHueCenter=0.10, MaskHueWidth=0.05, MaskMinSat=0.50, MaskMinVal=0.60, GlowStrength=0.15, GlowTint=(1.0, 0.8, 0.5)),  # 호박 심장 · 금빛 모서리(0.3 은 밤에 모서리가 번쩍 — 12-01 확인 맵)
+    "BubbleSnout": dict(GlowStrength=0.0),
+    "GeodeWalker": dict(MaskHueCenter=0.80, MaskHueWidth=0.08, MaskMinSat=0.40, MaskMinVal=0.40, GlowStrength=0.35, GlowTint=(0.85, 0.55, 1.0)),  # 보라 정동 · 수정 다리(1.0 은 밤에 바닥까지 보라 — 12-01 확인 맵)
+    "MirrorPond": dict(GlowStrength=0.0),
+    "EmberThief": dict(MaskHueCenter=0.07, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.50, GlowStrength=1.2, GlowTint=(1.0, 0.6, 0.3)),  # 목주머니 불씨
+    "Wolpertinger": dict(MaskHueCenter=0.20, MaskHueWidth=0.06, MaskMinSat=0.30, MaskMinVal=0.45, GlowStrength=0.15, GlowTint=(0.8, 1.0, 0.6)),  # 비막 혈맥
+    "Erdhenne": dict(GlowStrength=0.0),
+    "Barometz": dict(GlowStrength=0.0),
 }
 
 
@@ -58,6 +72,13 @@ def _vector(m, name, v, x, y):
     n.set_editor_property("default_value", unreal.LinearColor(v[0], v[1], v[2], 1.0))
     n.set_editor_property("group", "Grim Mask")
     return n
+
+
+def _cpd(node, index):
+    """커스텀 프리미티브 데이터 칸 — 개체 값(Q254). 컴포넌트가 안 넣으면 0."""
+    node.set_editor_property("use_custom_primitive_data", True)
+    node.set_editor_property("primitive_data_index", index)
+    return node
 
 
 def _tex(m, name, x, y, sampler):
@@ -118,6 +139,7 @@ def make_master(any_tex):
     # 게임(-game)에서 쓰는 곳 — 없으면 「missing usage flag Nanite! Default Material will be used」(2026-11-30 확인 맵)
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_static_lighting", True)
+    m.set_editor_property("used_with_skeletal_mesh", True)  # 리깅 몸(Q253) — MI_<종>_Rig
     bc = _tex(m, "BaseColor", -1400, -300, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     bc.set_editor_property("texture", any_tex["BC"])
     nrm = _tex(m, "Normal", -1400, 100, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
@@ -145,14 +167,48 @@ def make_master(any_tex):
 
     shifted = _custom(m, SHIFT_CODE, ["C", "Shift", "M", "Desat", "ValScale"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -600, -300, "GrimVariantHue")
     _connect(bc, "RGB", shifted, "C")
-    _connect(_scalar(m, "VariantHueShift", 0.0, -900, -200), "", shifted, "Shift")
+    hue_sum = _expr(m, unreal.MaterialExpressionAdd, -750, -200)
+    _connect(_scalar(m, "VariantHueShift", 0.0, -900, -230), "", hue_sum, "A")
+    _connect(_cpd(_scalar(m, "InstanceHueShift", 0.0, -900, -170), 3), "", hue_sum, "B")
+    _connect(hue_sum, "", shifted, "Shift")
     _connect(_scalar(m, "MaskDesaturate", 0.0, -900, -140), "", shifted, "Desat")
     _connect(_scalar(m, "MaskValueScale", 1.0, -900, -80), "", shifted, "ValScale")
     _connect(mask, "", shifted, "M")
-    mel.connect_material_property(shifted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # 털 전체 색조 곱(마스크 밖만) — 개체 색(Q254)
+    tint = _expr(m, unreal.MaterialExpressionLinearInterpolate, -400, -300)
+    one = _expr(m, unreal.MaterialExpressionConstant3Vector, -750, -60)
+    one.set_editor_property("constant", unreal.LinearColor(1, 1, 1, 1))
+    tint_mul = _expr(m, unreal.MaterialExpressionAdd, -550, -150)
+    _connect(_cpd(_vector(m, "BodyTintDelta", (0, 0, 0), -750, -150), 0), "RGB", tint_mul, "A")
+    _connect(one, "", tint_mul, "B")
+    _connect(tint_mul, "", tint, "A")
+    _connect(one, "", tint, "B")
+    _connect(mask, "", tint, "Alpha")
+    tinted = _expr(m, unreal.MaterialExpressionMultiply, -250, -300)
+    _connect(shifted, "", tinted, "A")
+    _connect(tint, "", tinted, "B")
+    mel.connect_material_property(tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    # 성별 부위 부풀림(Q254 정점 마스크) — 정적 스위치가 꺼진 MI 는 WPO 없음(나나이트 정적 몸 비용 그대로)
+    vc = _expr(m, unreal.MaterialExpressionVertexColor, -900, 1300)
+    nrm_ws = _expr(m, unreal.MaterialExpressionVertexNormalWS, -900, 1400)
+    puff = _expr(m, unreal.MaterialExpressionMultiply, -650, 1300)
+    _connect(vc, "R", puff, "A")
+    _connect(_cpd(_scalar(m, "SexPuff", 0.0, -900, 1500), 4), "", puff, "B")
+    puff_v = _expr(m, unreal.MaterialExpressionMultiply, -450, 1350)
+    _connect(puff, "", puff_v, "A")
+    _connect(nrm_ws, "", puff_v, "B")
+    sw = _expr(m, unreal.MaterialExpressionStaticSwitchParameter, -250, 1350)
+    sw.set_editor_property("parameter_name", "UseSexPuff")
+    sw.set_editor_property("default_value", False)
+    sw.set_editor_property("group", "Grim Mask")
+    zero = _expr(m, unreal.MaterialExpressionConstant3Vector, -450, 1450)
+    _connect(puff_v, "", sw, "True")
+    _connect(zero, "", sw, "False")
+    mel.connect_material_property(sw, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 
     glow = _expr(m, unreal.MaterialExpressionMultiply, -400, 300)
-    _connect(shifted, "", glow, "A")
+    _connect(tinted, "", glow, "A")
     _connect(mask, "", glow, "B")
     glow2 = _expr(m, unreal.MaterialExpressionMultiply, -250, 300)
     _connect(glow, "", glow2, "A")

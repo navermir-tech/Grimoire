@@ -71,7 +71,7 @@ UGrimZoneSubsystem(월드, 서버) ──0.5 초마다──▶ UGrimZoneDiscove
 | `World.Zones` | 플레이어 | `UGrimZoneDiscoveryComponent` | 본 구역 이름(`TArray<FString>`). 읽으면 지금 목록과 **합친다**(지우지 않음) |
 
 - 본 구역 목록은 소유 클라이언트에게만 복제(`COND_OwnerOnly`, `OnDiscoveredChanged`) — 나중 지도 · 미니맵의 「가 본 곳」.
-- 기후 지역 첫 방문 경험치(`UGrimLevelComponent`, `Progression.Level` 의 「발견한 지역」)와는 다른 것이다 — 기후 지역은 날씨 · 체온용 볼륨, 이것은 이름 붙은 장소. 구역 첫 진입에 경험치를 줄지는 미결(Q195).
+- 기후 지역 첫 방문 경험치(`UGrimLevelComponent`, `Progression.Level` 의 「발견한 지역」)와는 다른 것이다 — 기후 지역은 날씨 · 체온용 볼륨, 이것은 이름 붙은 장소. 구역 첫 진입 경험치(Q195 확정 · 구현 2026-11-30): `ServerPoll` 이 「처음」 들어선 구역이 `Tier=Region` 이면 `UGrimLevelComponent::AwardDiscovery(ZoneDiscovery, 구역 이름)` — **큰 구역(`Tier=Region`) 첫 진입만** 작게(출처 `Progression.XPSource.ZoneDiscovery` 100 — 기후 지역 첫 방문 250 보다 적게, 수치는 성장 표 `[/Script/Grimoire.GrimLevelSettings] +Sources`). 소구역은 배너 · 지도 표시만 — [성장 설계](./progression).
 
 ### 미니맵 · 큰 지도가 쓰는 조회 (`UGrimZoneSubsystem`, 블루프린트)
 
@@ -118,7 +118,7 @@ UGrimZoneSubsystem(월드, 서버) ──0.5 초마다──▶ UGrimZoneDiscove
 
 ## 구역 문구 · 경계 검토 (Q197)
 
-2026-11-30 사용자 「제안대로하고 검토해볼게.」 — 코드 세션이 손으로 정한 **게임 문구 20줄**(`Subtitle`)과 **큰 구역 경계**를 사용자가 한 번 보고, 고칠 줄만 알려 준다([Q197](../spec/decisions#미결-질문)). 문구 말투는 [세계](../spec/world)의 지역 소개와 맞춘다. 고친 답은 레이아웃 `Sections` 에 쓰고 `python Scripts/Terrain/export_zones.py` 로 게임 표를 다시 만든다.
+**2026-12-01 검토 완료 — 고칠 줄 없음**(사용자 「197 검토완료」, [Q197](../spec/decisions#q197) ✅): 아래 문구 20줄과 경계를 그대로 확정한다. 처음 요청은 2026-11-30 사용자 「제안대로하고 검토해볼게.」 — 코드 세션이 손으로 정한 **게임 문구 20줄**(`Subtitle`)과 **큰 구역 경계**를 사용자가 한 번 보고, 고칠 줄만 알려 준다([Q197](../spec/decisions#미결-질문)). 문구 말투는 [세계](../spec/world)의 지역 소개와 맞춘다. 고친 답은 레이아웃 `Sections` 에 쓰고 `python Scripts/Terrain/export_zones.py` 로 게임 표를 다시 만든다.
 
 그림 · 표는 `python Scripts/Terrain/draw_zones_review.py` 가 레이아웃에서 만든다(바탕은 미니맵 종이 지도 `OpenBeta_Terrain.jpg`, 경계 판정은 위 「경계 규칙」 그대로). 레이아웃을 고치면 다시 돌린다.
 

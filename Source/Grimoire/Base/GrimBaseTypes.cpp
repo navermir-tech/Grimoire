@@ -543,6 +543,11 @@ float FGrimDurabilityMath::GetArmorWear(float Damage, float WearPerUse, float Da
 	return DamageUnit > 0.f ? FMath::Max(0.f, Damage) / DamageUnit * FMath::Max(0.f, WearPerUse) : 0.f;
 }
 
+float FGrimDurabilityMath::GetWandWear(float WearPerUse, float DurabilityPercent)
+{
+	return FMath::Max(0.f, WearPerUse) * FMath::Max(0.f, 1.f + DurabilityPercent / 100.f);
+}
+
 int32 FGrimDurabilityMath::GetRefundCount(int32 Cost, float Fraction)
 {
 	return FMath::Max(0, FMath::FloorToInt(Cost * FMath::Clamp(Fraction, 0.f, 1.f) + KINDA_SMALL_NUMBER));

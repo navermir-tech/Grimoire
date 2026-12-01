@@ -1,6 +1,6 @@
 # QA — 마법 · 완드 · 속성 상호작용
 
-[QA 절차](../dev/qa) · 스펙 [마법](../spec/magic), 설계 [마법 · 상호작용](../systems/magic) · [투사체 · 시전 감각](../systems/spell-feel). 마지막 실행 **2026-11-30**(QA-MAG-064 · 065 — 브랜치 `claude/survival-tuning-3c9861`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(서클 Q122 — 브랜치 `claude/zen-goldwasser-c0e153`), 그 밖은 2026-11-06(main `a6da3f7` 기준).
+[QA 절차](../dev/qa) · 스펙 [마법](../spec/magic), 설계 [마법 · 상호작용](../systems/magic) · [투사체 · 시전 감각](../systems/spell-feel). 마지막 실행 **2026-12-01**(QA-MAG-066 — 브랜치 `claude/perf-pass-170094`), 그 전 **2026-11-30**(QA-MAG-064 · 065 — 브랜치 `claude/survival-tuning-3c9861`), 그 전 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(서클 Q122 — 브랜치 `claude/zen-goldwasser-c0e153`), 그 밖은 2026-11-06(main `a6da3f7` 기준).
 
 다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,net_check,delivery,controls,growth,weather`.
 
@@ -13,6 +13,10 @@
 | QA-MAG-003 | Q19 | 마나 · 쿨다운: Stream 만 초당, 나머지는 시전 한 번 | ① `Grimoire.Magic.Cost` · `.Effects` | 통과 | ✅ 11-06 | 같음 |
 | QA-MAG-064 | Q166 | 「시전 속도」는 시전 시간에만: 쿨다운 = 기본 × 숙련도(S 0.8)뿐 — 추위(저체온 0.75) · 성장 트리(×1.03²) · 지침(×1.3)이 시전 시간이 있는 마법(1.5초)의 시전 시간만 바꾸고 쿨다운 · 즉발(0.1초)은 그대로 | ① `Grimoire.Magic.CastSpeed.Split` · `.Cost` · `.Proficiency.Multipliers` · `Grimoire.Magic.Tired.Miss` | 통과 | ✅ 11-30 | 자동화 213/213 |
 | QA-MAG-065 | Q166 | 데이터 점검: 만든 마법(`DA_Spell_*`)의 서클 · 시전 시간 · 쿨다운 — 1~3서클은 모두 즉발(시전 시간은 높은 서클에) | ① `Grimoire.Magic.CastSpeed.Data`(목록은 테스트 정보 줄) | 통과 · 목록 | ✅ 11-30 | 12개 모두 즉발(시전 대기 0 ~ 0.15초 — 기본 공격 0 · 아쿠엘 0.05 · 불씨 · 벤투스 0.1 · 파크툼 · 레스티투오 0.12 · 이그니스 0.15), 시전 시간이 있는 것 0개 |
+| QA-MAG-066 | R17 · R13 | 2인: 원격 클라이언트가 제자리에서 홱 돌아(150 ~ 160°) 바로 쏴도 서버가 조준을 거부하지 않는다 — 시전 직전 시선을 먼저 보냄(`Server_SyncAimView`) · 방향 검사가 1초 안의 보낸 시선도 봄. 기준(800 cm · 60° · 사거리 + 300)은 그대로 | ④ `powershell -File Scripts\Creatures\net_check_taming.ps1 -ExtraArgs "-dpcvars=Grim.Taming.CastAimSeconds=0"`(돌자마자 쏘기) — 같은 바이너리로 `,Grim.Magic.SyncAimView=0`(예전 동작)과 번갈아 | 수정: `서버 조준 바꿈 0` · `NETCHECK_RESULT fail=0`. 예전 동작: 켈피 뒤로 돌아 쏜 파크툼 아쿠아가 `각=15x° … 보낸시선 yaw=없음` 으로 거부됨 | ✅ 12-01 — 예전 동작 2회: 거부 각 154° · 157°(fail=6), 수정 2회: 거부 0 · PASS(다른 세션 언리얼 2 ~ 4 가 돌던 때). 첫 수정(컨트롤 회전만 맞춤)은 먼저 보낸 이동 갱신이 늦게 와 되돌려 거부 126° 가 남았다 → 보낸 시선을 함께 봄 | 스크래치 `repro\` · `repro-v1\` |
+| QA-MAG-067 | Q192 | 물 · 바람 · 빛 볼트 묶음: `DefaultBoltVisualSets` 가 물 → `VS_Water`(덧그림 `NS_Bolt_Droplet`) · 바람 → `VS_Wind`(`NS_Bolt_Haze`) · 빛 → `VS_Light`(`NS_Bolt_Needle`)을 고르고, 볼트 꼬리 · 색 구 감춤 · 불과 다른 색 · Effect Type, 파크툼 아쿠아 · 벤투스 정의의 큐도 그 묶음, 볼트가 아닌 물줄기 · 미풍은 그대로 | ① `Grimoire.MagicFX.VisualSet.Resolve` · `Grimoire.MagicFX.Assets` | 통과 | ✅ 11-30 | 자동화 231/231 |
+| QA-MAG-068 | Q192 | 화면: L_Tower 훈련 방에서 아주 느린 시간으로 물 · 바람 · 빛 볼트가 날아가는 장면 — 색이 속성색이고 꼬리에 덧그림(물방울 · 줄무늬 · 바늘)이 붙는다, 단색 구가 아니다 | ③ `Scripts\MagicFX\capture_bolt.ps1 -Spell Pactum_Aqua` · `-Spell Pactum_Ventus` · `-Spell "Pactum@Element.Light"`(빛 마법이 아직 없어 정의를 복사해 속성만 바꿈) | 세 볼트가 구별된다 | ✅ 11-30 — 물(푸른 빛줄기 + 물방울 구슬) · 바람(연둣빛 + 옅은 줄) · 빛(금빛 + 흰 바늘). 밝은 벽 앞이라 덧그림이 옅고, 바람 줄무늬와 빛 바늘은 모양이 비슷해 색으로 갈린다 — 플레이로 다듬을 것 | `qa-mag-bolt-q192.jpg` |
+| QA-MAG-069 | Q288 | 낮은 서클의 완드 다루기 갈래: 시전 속도 노드(빠른 손 · 영창 다루기)는 모두 5서클 이상이고 설명에 「시전 시간이 있는 마법」, 뿌리 「완드 다루기」 = 완드가 덜 닳는다 −5 %, 「마력 다듬기」(2서클) = 마나 소모 ×0.98. 찍으면 완드 덜 닳기 합 −15 → 시전마다 ×0.85, 4서클에서 빠른 손 막힘 · 5서클에서 시전 속도 ×1.03² | ① `Grimoire.Progression.WandNodes` · `Grimoire.Progression.TreeBudget`(86 노드 · 100 비용 — 30 ~ 40 %) · `Grimoire.Magic.CastSpeed.Split` | 통과 | ✅ 12-01 | 자동화 240/240 — TreeBudget 「포인트 32 / 비용 100 = 32.0%, 노드 32 / 86 = 37.2%」 |
 | QA-MAG-004 | R07 · R22 | 상성 표 — 4원소 순환, 빛 ↔ 어둠 극성, 무속성 ×1.0 | ① `Grimoire.Magic.Affinity` | 통과 | ✅ 11-06 | 같음 |
 | QA-MAG-005 | R35 | 두 속성 대상의 상성 | ① `Grimoire.Creatures.DualAffinity` | 통과 | ✅ 11-06 | 같음 |
 | QA-MAG-006 | R13 | 시전자 즉시 반응(가짜 볼트) · 지연 보정 · TargetData 검증 | ① `Grimoire.Magic.Delivery.Network` + ④ `net_check_delivery.ps1` 클라이언트 `가짜 볼트 발사` | 클라이언트가 누른 순간 가짜 볼트, 서버 판정 뒤 양쪽 상태 같음 | ✅ 11-06 | `delivery.txt` |
@@ -93,3 +97,5 @@
 | QA-MAG-031 | R21 | 시전할 때마다 **상대 화면에서도** 내 책장이 넘어간다(M1.5 완료 기준 ⑤) | ③ 2인 화면 | 상대 화면에서 책장이 넘어감 | ⏸ 두 창을 동시에 찍는 시나리오가 아직 없다 — 넘김은 Cast 큐(복제)로 돌고 큐 복제는 ④ 로 확인됨 | — |
 | QA-MAG-032 | — | 볼트 이펙트(섬광 · 몸통 · 터짐) 모양 | ③ `Scripts\MagicFX\capture_bolt.ps1` | [QA-FX-004](./fx) | ✅ 11-06 | `qa-fx-ember-bolt.jpg` |
 | QA-MAG-033 | R21 | 시전 순간 완드 휘두름 · 책 빛남 | ③ `shoot_qa.ps1 -Set Pose` | [QA-CHR-024](./character#그림) | ✅ 11-06 | `qa-pose-cast.jpg` |
+
+![QA-MAG-068 — 물 · 바람 · 빛 볼트(Q192), 왼쪽부터 날아가는 순서](/qa/qa-mag-bolt-q192.jpg)

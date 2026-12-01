@@ -60,6 +60,11 @@ public:
 	FGameplayAttributeData DiseaseResist;
 	GRIM_ATTRIBUTE_ACCESSORS(UGrimVitalAttributeSet, DiseaseResist)
 
+	/** HP 자연 회복 보너스(0.1 = +10 %, 기본 0) — 장신구 「들풀 반지」(Q163) · 나중의 인챈트 「생기」가 더한다. 상한 Tuning.HealthRegenBonusCap. */
+	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_HealthRegenBonus)
+	FGameplayAttributeData HealthRegenBonus;
+	GRIM_ATTRIBUTE_ACCESSORS(UGrimVitalAttributeSet, HealthRegenBonus)
+
 	/** 이동 속도 배율(기본 1). 생존 패널티 GE 가 곱한다 — 생존 컴포넌트가 폰의 MaxWalkSpeed 에 반영. */
 	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_MoveSpeedScale)
 	FGameplayAttributeData MoveSpeedScale;
@@ -102,6 +107,9 @@ protected:
 
 	UFUNCTION()
 	void OnRep_DiseaseResist(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_HealthRegenBonus(const FGameplayAttributeData& OldValue);
 
 	UFUNCTION()
 	void OnRep_MoveSpeedScale(const FGameplayAttributeData& OldValue);

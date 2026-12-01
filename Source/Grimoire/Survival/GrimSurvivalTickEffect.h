@@ -78,7 +78,7 @@ public:
 	UGrimDiseaseStomachEffect();
 };
 
-/** GE_Disease_Cold — 감기(Status.Sick.Cold). */
+/** GE_Disease_Cold — 감기(Status.Sick.Cold). 무한 — 정상 체온에서 낫는 시간은 생존 컴포넌트가 센다(Q190). */
 UCLASS()
 class GRIMOIRE_API UGrimDiseaseColdEffect : public UGrimDiseaseEffect
 {
@@ -88,7 +88,7 @@ public:
 	UGrimDiseaseColdEffect();
 };
 
-/** GE_Disease_Fever — 열병(Status.Sick.Fever, Q115). */
+/** GE_Disease_Fever — 열병(Status.Sick.Fever, Q115). 무한 — 감기와 같은 규칙(Q190). */
 UCLASS()
 class GRIMOIRE_API UGrimDiseaseFeverEffect : public UGrimDiseaseEffect
 {
@@ -96,6 +96,19 @@ class GRIMOIRE_API UGrimDiseaseFeverEffect : public UGrimDiseaseEffect
 
 public:
 	UGrimDiseaseFeverEffect();
+};
+
+/**
+ * GE_CureDisease — 질병을 모두 낫게 한다(즉시, Q190). Status.Sick 을 주는 GE 를 지운다(URemoveOtherGameplayEffectComponent).
+ * 에셋 태그 Effect.Cure.Disease. 해독 물약 · 콘솔은 UGrimSurvivalComponent::CureAllDiseases 로, 신성 치료 마법은 대상 ASC 에 이 GE 를 걸면 된다.
+ */
+UCLASS()
+class GRIMOIRE_API UGrimCureDiseaseEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UGrimCureDiseaseEffect();
 };
 
 /**

@@ -41,6 +41,21 @@ public:
 
 	FGrimOnCastFailedNotice OnCastFailedNotice;
 
+	/**
+	 * 소유 클라이언트 → 서버: 시전 직전 지금 시선(컨트롤 회전). 마법 조준 TargetData 보다 먼저, 같은 채널(신뢰)로 가서
+	 * 서버의 조준 검증 · 서버 조준이 낡은 시선을 보지 않는다 — 제자리에서 홱 돌아 바로 쏘면 캐릭터 이동 갱신(ServerMove)이
+	 * 아직 안 와 「클라이언트 조준이 어긋나」로 거부되던 것(2026-12-01). 컨트롤 회전은 원래 클라이언트가 정하는 값(ServerMove 가 그대로
+	 * 싣는다)이라 새로 믿는 것은 없다 — 같은 값을 순서대로 먼저 보낼 뿐이고, 검증 기준(각 · 시선 시작 · 거리)은 그대로다.
+	 */
+	UFUNCTION(Server, Reliable)
+	void Server_SyncAimView(FRotator View);
+
+	/**
+	 * 서버: MaxAgeSeconds 안에 Server_SyncAimView 로 받은 시선이 있으면 true. 조준 검증이 「지금 서버 시선」과 함께 이것도 본다 —
+	 * 먼저 보낸 캐릭터 이동 갱신(비신뢰 · 폰 채널)이 이 RPC 보다 늦게 도착해 컨트롤 회전을 옛 값으로 되돌릴 수 있어서.
+	 */
+	bool GetRecentSyncedAimView(double MaxAgeSeconds, FRotator& OutView, double& OutAgeSeconds) const;
+
 	/** 서버: 같은 까닭이 간격 안에 다시 왔나(왔으면 true — 알리지 않는다). 아니면 기록한다 */
 	bool ShouldThrottleCastFailure(uint8 Reason, float IntervalSeconds);
 
@@ -48,6 +63,8 @@ public:
 	bool ConsumeClientCastFailureReport(float IntervalSeconds);
 
 private:
+	FRotator LastSyncedAimView = FRotator::ZeroRotator;
+	double LastSyncedAimViewTime = -1.0;
 	double LastCastFailureTime = -1.0;
 	uint8 LastCastFailureReason = 0;
 	double LastClientReportTime = -1.0;

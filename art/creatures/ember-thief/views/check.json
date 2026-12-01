@@ -1,0 +1,65 @@
+{
+  "sheet": "ember-thief-sheet.png",
+  "background": [
+    183,
+    183,
+    183
+  ],
+  "cell_fallback_rows": [
+    2
+  ],
+  "views": {
+    "front": {
+      "raw_h": 453,
+      "scale": 0.978,
+      "w": 262,
+      "h": 443,
+      "bottom": 476
+    },
+    "left": {
+      "raw_h": 434,
+      "scale": 1.021,
+      "w": 598,
+      "h": 443,
+      "bottom": 475
+    },
+    "back": {
+      "raw_h": 452,
+      "scale": 0.98,
+      "w": 198,
+      "h": 443,
+      "bottom": 475
+    },
+    "right": {
+      "raw_h": 403,
+      "scale": 1.099,
+      "w": 555,
+      "h": 443,
+      "bottom": 440
+    },
+    "q-front": {
+      "raw_h": 413,
+      "scale": 1.073,
+      "w": 549,
+      "h": 443,
+      "bottom": 442
+    },
+    "q-back": {
+      "raw_h": 413,
+      "scale": 1.073,
+      "w": 523,
+      "h": 443,
+      "bottom": 442
+    }
+  },
+  "check": {
+    "height_spread": 0.124,
+    "front_back_width": 0.323,
+    "side_width": 0.077,
+    "ground_spread_px": 36,
+    "left_right_iou": 0.888,
+    "cell_fallback_rows": [
+      2
+    ]
+  }
+}

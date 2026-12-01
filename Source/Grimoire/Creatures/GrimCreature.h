@@ -16,6 +16,8 @@ class UGrimElementalStateComponent;
 class UGrimCreatureSpecies;
 class AGrimHabitatVolume;
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
+class UPrimitiveComponent;
 class UMaterialInstanceDynamic;
 class UGrimCreatureTamingComponent;
 class UGrimMountComponent;
@@ -160,6 +162,48 @@ public:
 	/** 서버: 서식 구역에서 떼어 낸다(길들임 — 개체군에서 빠졌다) */
 	void DetachFromHabitat() { Habitat = nullptr; }
 
+	// ── 종 행동(docs/spec/creature-behaviors — 구현 GrimCreatureBehavior.cpp) ──
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	bool IsBuried() const { return AIState == EGrimCreatureAIState::Buried; }
+
+	/** 서버: 튀어나오는 중인가(시간) */
+	bool IsEmergingServer() const;
+
+	/** 서버: 묻힌 생물(맨드레이크)을 깨운다 — 튀어나오며 비명, 깨운 이에게서 달아난다. 묻혀 있지 않으면 아무 일 없음 */
+	void WakeFromBurrow(AActor* By);
+
+	/** 서버: 다시 묻힌다(야생 · 묻힘 종만) */
+	void Rebury();
+
+	/** 서버: 마지막으로 맞거나 때린 시각(월드 초, 싸운 적 없으면 < 0) — 전투 끝 판단(Q301) */
+	double GetLastCombatTime() const { return LastCombatTime; }
+
+	/** 서버: 기절 · 붙잡힘(비명 · 노래). 길게 걸린 쪽이 남는다 */
+	void StunCreature(float Seconds);
+	bool IsStunnedServer() const;
+
+	/** 서버: 노래하는 중 · 노래 쿨다운이 끝났나 */
+	bool IsSingingServer() const;
+	bool IsSongReady() const;
+
+	/** 서버: 홀림 노래 시작 — bGuard = 방범(둘레 적대 생물을 붙잡음), 아니면 둘레 플레이어 혼란(Q302). 노래 종 · 쿨다운이 아니면 false */
+	bool StartSong(bool bGuard);
+
+	/** 서버: 울음(소리 · 고리만 — 경고 · 알림) */
+	void Cry();
+
+	/** 시험 · 덤프: 마지막 비명 · 노래가 건 플레이어 · 생물 수, 울음 수 */
+	int32 GetLastSoundHits() const { return LastSoundHits; }
+	int32 GetCryCount() const { return CryCount; }
+
+	/** 물 밖 공중 유영 종(세이렌)인가 */
+	bool IsHoverSpecies() const;
+
+	/** 진짜 메시 몸에 개체 색 · 성별 부풀림을 다시 넣는다(Q254 — 콘솔 Grim.Creature.MeshVariation 을 바꾸면 모든 생물에) */
+	void RefreshMeshVariation();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -176,6 +220,9 @@ protected:
 
 	UFUNCTION()
 	void OnRep_Death();
+
+	UFUNCTION()
+	void OnRep_CryCount();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UGrimAbilitySystemComponent> AbilitySystem;
@@ -204,6 +251,14 @@ private:
 	void BuildBodyParts();
 	void RefreshBodyVisibility();
 	void RefreshPose();
+	/** 리깅 몸(Q253) 만들기 — 메시 · 애님이 실린 뒤 */
+	void BuildRigBody();
+	/** 진짜 메시 몸에 개체 색 · 성별 부풀림(Q254 — 커스텀 프리미티브 데이터) */
+	void ApplyMeshVariation(UPrimitiveComponent* BodyMesh) const;
+	/** 몸(기본 도형 · 메시 부위 · 리깅 몸) 경계 — 땅 붙이기 · 묻힘 깊이 */
+	FBox GetBodyBounds() const;
+	/** 리깅 몸 걷기 · 멈춤 · 재생 속도(각 기기 틱) */
+	void TickRigAnimation();
 
 	/** 서버: 능력치 · 공격 어빌리티 · 이동 */
 	void ApplySpeciesServer();
@@ -211,12 +266,28 @@ private:
 	void HandleHealthChanged(const FOnAttributeChangeData& Data);
 	void HandleElementalStateChanged(UGrimElementalStateComponent* Component, FGameplayTag StateTag, float OldIntensity, float NewIntensity);
 	void Die(AActor* Killer, AActor* KillerPawn);
-	void SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops);
+	/** PriorityPlayerKey: 마지막 일격 · (길들인 생물이 잡았으면) 그 주인 — OwnerPriorityWindow 동안 먼저 줍는다(Q280). 빈 키 = 우선권 없음 */
+	void SpawnLootPickups(const TArray<FGrimCreatureLootDrop>& Drops, const FString& PriorityPlayerKey = FString());
 	void NotifyQuestEvent(AActor* PlayerActor, const FString& Prefix) const;
 	void NoteAttacker(AActor* InstigatorActor, AActor* CauserActor);
 
 	void TickBurning();
 	void TickSeedSpread();
+
+	// 종 행동(GrimCreatureBehavior.cpp)
+	void InitBehaviorServer();
+	void InitBehaviorLocal();
+	void ScreamNow();
+	void FinishEmerge();
+	void FinishSong();
+	void CancelSong();
+	int32 ApplySoundToPlayers(TSubclassOf<class UGameplayEffect> EffectClass, float Radius, float Seconds, float WetScale, float MoveScale, bool bWithSeed = false);
+	int32 StunCreaturesAround(float Radius, float Seconds, bool bOnlyHostile);
+	void TickHoverServer(float DeltaSeconds);
+	void TickBehaviorVisual(float DeltaSeconds);
+	void HandleLocalStateFX(EGrimCreatureAIState OldState, EGrimCreatureAIState NewState);
+	void PlaySoundFX(int32 Kind, bool bWithSound = true) const;
+	void UpdateBehaviorTick();
 
 	UPROPERTY(ReplicatedUsing = OnRep_Instance)
 	TObjectPtr<UGrimCreatureSpecies> Species;
@@ -230,6 +301,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_ShadowHidden)
 	bool bShadowHidden = false;
 
+	/** 울음 수(복제 — 바뀌면 각 기기가 울음 소리 · 고리를 낸다) */
+	UPROPERTY(ReplicatedUsing = OnRep_CryCount)
+	uint8 CryCount = 0;
+
 	UPROPERTY(ReplicatedUsing = OnRep_Death)
 	FGrimCreatureDeath Death;
 
@@ -238,6 +313,12 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyPartMaterials;
+
+	/** 리깅 몸(Q253 — Species->RigBody). 있으면 BodyPartMeshes 는 비어 있다 */
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> RigBodyMesh;
+	/** 지금 애님(-1 없음 · 0 멈춤 · 1 걷기) */
+	int8 RigAnimMode = -1;
 
 	/** BodyPartMeshes 와 같은 순서의 종 부위 번호 */
 	TArray<int32> BodyPartIndices;
@@ -267,4 +348,25 @@ private:
 	FTimerHandle BurnTimer;
 	FTimerHandle SeedTimer;
 	FDelegateHandle HealthChangedHandle;
+
+	// 종 행동 — 서버
+	double EmergeEndTime = -1.0;
+	double StunnedUntil = -1.0;
+	double LastCombatTime = -1.0;
+	double SongEndTime = -1.0;
+	double SongCooldownUntil = 0.0;
+	bool bSongGuard = false;
+	int32 LastSoundHits = 0;
+	FTimerHandle EmergeTimer;
+	FTimerHandle SongTimer;
+
+	// 종 행동 — 겉모습(각 기기)
+	EGrimCreatureAIState LastFXState = EGrimCreatureAIState::Idle;
+	FVector PoseRelativeLocation = FVector::ZeroVector;
+	float BuriedSinkDepth = 0.f;
+	double EmergeVisualStart = -1.0;
+	double NextSongRingTime = 0.0;
+	TArray<FVector> BodyPartBaseLocations;
+	float TailLength = 0.f;
+	uint8 LastSeenCryCount = 0;
 };

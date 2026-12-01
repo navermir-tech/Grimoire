@@ -33,7 +33,7 @@
 |---|---|---|
 | `Tuning.TickIntervalSeconds` | 1 | 생존 틱 간격 |
 | `Tuning.HungerDrainPerMinute` · `HungryThreshold` | 1 · 20 | 가득 찬 배가 100분(약 이틀) 간다. 20 미만 = 배고픔 |
-| `Tuning.HealthRegenPerSecond` | 0.5 | 배고프지 않고 피해가 없을 때 |
+| `Tuning.HealthRegenPerSecond` · `HealthRegenBonusCap` | 0.5 · 0.5 | 배고프지 않고 피해가 없을 때. × (1 + 어트리뷰트 `HealthRegenBonus`, 상한 50 % — 들풀 반지 +10 %, Q163) |
 | `Tuning.StarvingDamagePerSecond` · `ExposureDamagePerSecond` | 0.5 · 0.2 | 굶주림 · 체온 3단계(`.Severe`) 때 HP 감소 |
 | `Tuning.NormalBodyTemperature` · `BodyTemperatureTimeConstantSeconds` | 37 · 120 | 게이지 목표 · 수렴(2분이면 차이가 37% 로) |
 | `Tuning.HypothermiaThreshold` · `HyperthermiaThreshold` | 35 · 39 | 게이지 안전 범위 표시(HUD 색)만 — 판정은 등급 |
@@ -52,8 +52,8 @@
 | `+FatigueDrinks=(ItemId,FatigueRestore,DailyLimit)` | 깨움차 25 · 2 / 각성 강장제 50 · 1 | 피곤함을 푸는 음료(Q164) — 마시면 피곤함 −, 같은 게임 날짜에 제한 잔 수까지(아래 「피곤함」) |
 | `Disease.RawFoodStomachChance` · `StomachDurationSeconds` · `StomachHungerDrainScale` | 0.3 · 180 · 2 | 배탈 |
 | `Disease.ExposureSicknessSeconds` · `ExposureSicknessChance` | 300 · 1 | 체온 질병(R29 · Q115): 모자람 3(`Climate.SevereDeficit`) 이상이 5분 이어지면 추위 감기 · 더위 열병(확률 × (1 − 질병 저항)) |
-| `Disease.ColdDurationSeconds` · `ColdManaRegenPenaltyPerSecond` | 300 · 1 | 감기 |
-| `Disease.FeverDurationSeconds` · `FeverBodyTemperatureRise` · `FeverFatigueRateScale` | 300 · 1.5 · 1.5 | 열병(감기와 대칭 제안) |
+| `Disease.ExposureRecoverySeconds` · `ColdManaRegenPenaltyPerSecond` | 300 · 1 | 감기 · 열병 낫는 시간(정상 체온일 때만 흐름 — Q190) · 감기 마나 회복 감소 |
+| `Disease.FeverManaRegenPenaltyPerSecond` · `FeverFatigueRateScale` | 1 · 1.5 | 열병(Q190 확정): 마나 회복 감소 + 피곤함 가속 |
 | `Sleep.SleepSkipRatio` | 1.0 | 서버 옵션 — 잠든 비율(1 = 전원). Q114(2026-11-18)로 남긴다 — 기본 1(`Grimoire.Survival.Sleep` 이 ini 값을 확인) |
 | `Sleep.SkipFadeSeconds` · `SkippedHungerScale` · `WakeAfterDawn` | 3 · 0.5 · 0.005 | 건너뛰기 페이드 · 배고픔 · 깨는 시각(해돋이 + 하루 비율) |
 | `Sleep.HostileBlockRadius` · `BedInteractRadius` · `BedInteractKey` | 1500 · 250 · F | 적 검사 · 침대 거리 · 눕기 키 |
@@ -128,17 +128,27 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 ## 질병
 
-- `UGrimDiseaseEffect`(지속형, 시간은 SetByCaller `Survival.Disease.Duration`) 하위 클래스 3종. 이미 걸린 병은 다시 걸지 않는다. 시간으로 낫는다.
+- `UGrimDiseaseEffect`(시간은 SetByCaller `Survival.Disease.Duration`) 하위 클래스 3종. 이미 걸린 병은 다시 걸지 않는다. 배탈은 지속형(시간으로 낫는다), 감기 · 열병은 **무한** — 정상 체온에서만 흐르는 낫는 시간을 생존 컴포넌트가 센다(Q190, 아래).
 
 | 질병 | 원인 | 효과 |
 |---|---|---|
 | 배탈 `UGrimDiseaseStomachEffect` → `Status.Sick.Stomach` | 날것 섭취(아이템 표 `DiseaseChance`, 기본 30% — 아래 「먹기」) | 배고픔 감소 ×2, 180초 |
-| 감기 `UGrimDiseaseColdEffect` → `Status.Sick.Cold` | **추위 모자람 3 이상이 5분**(R29 · Q115 — 젖음은 추위 등급 +1 로만 거든다) | 마나 회복 −1/초, 300초. 「시전 가끔 끊김」은 태그만 — 마법 쪽이 읽는다 |
-| 열병 `UGrimDiseaseFeverEffect` → `Status.Sick.Fever` | **더위 모자람 3 이상이 5분**(Q115 — 새로) | 감기와 대칭 제안: 300초, 목표 체온 +1.5 ℃(「열 = 체온 ↑」 — 게이지만, 판정은 등급), 피곤함 ×1.5 |
+| 감기 `UGrimDiseaseColdEffect` → `Status.Sick.Cold` | **추위 모자람 3 이상이 5분**(R29 · Q115 — 젖음은 추위 등급 +1 로만 거든다) | 마나 회복 −1/초. 정상 체온에서 300초면 낫는다(Q190). 「시전 가끔 끊김」은 태그만 — 마법 쪽이 읽는다 |
+| 열병 `UGrimDiseaseFeverEffect` → `Status.Sick.Fever` | **더위 모자람 3 이상이 5분**(Q115) | 마나 회복 −1/초 + 피곤함 ×1.5(Q190 확정 — 체온 게이지 오름은 뺐다). 감기와 같은 규칙으로 낫는다 |
 
 - 확률 × (1 − `DiseaseResist`/100). 원인 확률 · 지속은 `UGrimSurvivalSettings.Disease`.
 - 체온 질병 시계(`FGrimSurvivalModel::AccumulateExposureSickness`): 추위 · 더위 따로 모자람 3 이상인 틱마다 쌓고, 5분을 채우면 굴린 뒤 처음부터. 3 아래로 내려가면 0. 예전 「젖은 채 추위 모자람 1 이상 60초마다 35 %」 규칙은 지웠다(Q115 — R29 에 없는 규칙). 그늘 더위 −1 은 넣지 않는다(Q115 — 물속 −1 만). 확인: `Grimoire.Survival.Disease`, [QA-SUR-004](../qa/survival).
 - 치료: 약초 아이템(GE 제거), 빛 마법 정화(`Status.Sick` 으로 `RemoveActiveEffectsWithGrantedTags` — `CureAllDiseases()`)는 나중.
+
+### 감기 · 열병 — 정상 체온에서만 낫는다 (Q190 확정 · 구현 2026-11-30)
+
+- **효과**: 감기 = 마나 회복 −`ColdManaRegenPenaltyPerSecond`. 열병 = 마나 회복 −`FeverManaRegenPenaltyPerSecond`(1) + 피곤함 ×`FeverFatigueRateScale`(1.5) — 둘 다 앓으면 마나 감소를 더한다. 옛 `FeverBodyTemperatureRise`(게이지 +1.5 ℃)는 지웠다 — 「정상 체온이면 낫는다」와 게이지가 어긋나 보이므로.
+- **지속 → 낫는 시간**: 감기 · 열병 GE 는 **무한**으로 바꾸고, 낫는 시간은 `UGrimSurvivalComponent` 가 질병별로 센다(`ColdRecoveryLeft` · `FeverRecoveryLeft`, 읽기 `GetSicknessRecoveryLeft`). 서버 틱마다 `Deficit.Cold == 0 && Deficit.Heat == 0`(체온 정상)일 때만 `Dt` 만큼 줄이고, 0 이 되면 그 GE 를 지운다. 정상이 아니면 멈춘다(되돌리지 않음). 처음 값 = `Disease.ExposureRecoverySeconds`(300 — 예전 지속과 같다). 계산은 `FGrimSurvivalModel::TickSicknessRecovery` · `IsBodyTemperatureNormal`(순수 함수), 컴포넌트 `TickSicknessRecovery`(서버 틱 · 테스트), 다 나으면 로그 「… 이(가) 나았다 — 정상 체온에서 시간이 지났다」.
+- 이미 앓는 병은 다시 걸지 않는다(`ApplyDisease` 가 태그가 있으면 그대로 둔다 — 낫는 시간도 그대로).
+- **약**: 아이템 표 `bCuresDisease`(해독 물약 — 연금 솥)는 `CureAllDiseases()` 로 바로 낫는다. 들꽃차는 `[/Script/Grimoire.GrimSurvivalSettings] +SicknessRemedies=(ItemId="PetalTea",RecoverySeconds=150)` — 앓는 감기 · 열병의 남은 낫는 시간을 그만큼 줄인다(0 이 되면 낫는다, 앓지 않으면 먹기만) — `UGrimSurvivalComponent::ReduceSicknessRecovery`, 알림 `Remedied`(「감기 · 열병이 150초 빨리 낫는다」). 깨는 음료와 같은 길(먹기 → 생존 컴포넌트, 서버).
+- **신성 치료 마법 자리**: `UGrimCureDiseaseEffect`(즉시 GE — `URemoveOtherGameplayEffectComponent` 로 `Status.Sick` 을 주는 GE 를 지운다) + 태그 `Effect.Cure.Disease`. 치료 마법이 생기면 대상에게 이 GE 를 걸기만 하면 된다. `CureAllDiseases()` 도 이 GE 를 거는 것으로 바꿔 약 · 마법 · 콘솔이 한 길을 쓴다.
+- **세이브**: `Survival.Vitals` 의 감기 · 열병 「남은 초」 칸을 그대로 쓰되 뜻이 「남은 낫는 시간」으로 바뀐다(예전 세이브의 남은 지속을 그대로 남은 낫는 시간으로 읽는다 — 버전 그대로).
+- 확인: `Grimoire.Survival.Disease`(순수 — 열병 효과 · 낫는 시간 멈춤 · 되돌리지 않음), `Grimoire.Survival.Effects`(감기 무한 · 치료 GE), `Grimoire.Survival.Sickness.Recovery`(컴포넌트 — 추운 데 안 나음 · 세이브 · 들꽃차 · 해독 물약 · 치료 GE · 정상 체온 5분), [QA-SUR-052](../qa/survival).
 - 생물 공격 · 오염 지역 원인은 생물 · 지역 시스템이 `ApplyDisease` 를 부른다(나중).
 
 ## 먹기 · 요리
@@ -151,7 +161,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - 날것(`bRaw`)이면 배탈 굴림: 표의 `DiseaseChance`(음수면 `Disease.RawFoodStomachChance` 30%) × (1 − `DiseaseResist`/100) → `ApplyDisease(Stomach)`. 굴림은 아이템 쪽이 하고 생존 쪽은 `ApplyDisease` 만 부른다(아이템마다 확률이 달라서 — `NotifyFoodEaten(bRaw)` 은 콘솔 `EatRaw` 용으로 남는다).
 - 버프(`BuffSeconds` > 0): `UGrimFoodBuffEffect`(지속형, SetByCaller 시간 · 추위 · 더위 · 질병 저항, 태그 `Status.Buff.Food`). 새로 먹으면 전 버프를 떼고 다시 건다(겹치지 않음). 스튜 = 추위 저항 +1 · 5분.
 - 하나 소모 → 퀘스트 `Food.Eaten` → 소유 클라이언트에 알림(「배탈이 났다!」).
-- **물약**(Q231 — 종류 `Potion`, 연금 솥 `AGrimCauldron` 에서 달인다): 같은 길로 마신다(`DrinkPotion`). HP 회복은 같은 생존 틱 GE 의 SetByCaller `Survival.Health` = 표의 `HealthRestore`(최대 HP 로 자름), 버프는 음식 버프와 같은 GE(겹치지 않고 바꿔 건다 — 체온 물약을 마시면 스튜의 추위 저항이 빠진다), `bCuresDisease` 면 `CureAllDiseases`(배탈 · 감기 · 열병). 쓰러져 있으면 마시지 못한다(일으키기는 아래 「쓰러짐」). 퀘스트 `Potion.Drunk`.
+- **물약**(Q231 — 종류 `Potion`, 연금 솥 `AGrimCauldron` 에서 달인다): 같은 길로 마신다(`DrinkPotion`). HP 회복은 같은 생존 틱 GE 의 SetByCaller `Survival.Health` = 표의 `HealthRestore`(최대 HP 로 자름), 버프는 음식 버프와 같은 GE(겹치지 않고 바꿔 건다 — 체온 물약을 마시면 스튜의 추위 저항이 빠진다. **한 칸 그대로**가 Q240 확정 2026-12-01 — 먹고 마시는 것만으로 다 챙기지 못하게 해 치유 · 정화 마법의 쓸모가 커지도록), `bCuresDisease` 면 `CureAllDiseases`(배탈 · 감기 · 열병). 쓰러져 있으면 마시지 못한다(일으키기는 아래 「쓰러짐」). 퀘스트 `Potion.Drunk`.
 
 ### 요리 (R16 — 불 자극)
 
@@ -177,7 +187,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 - `Health ≤ 0`(어트리뷰트 변화 · 틱) → `Status.Downed` `DownedSeconds`(60초), 진행 중 능력 취소, 이동 ×0.25, HP 회복 · 피해 멈춤. 남은 시간은 `GetDownedSecondsRemaining()`(복제).
 - 그 안에 `Revive()` → MaxHealth × 0.3 으로 일어난다. 지금은 콘솔 `grim.Survival.Revive` — 동료의 빛 마법 치료가 생기면 그쪽이 부른다.
-- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 `GameMode->FindPlayerStart`(처음 났던 PlayerStart — L_OpenBeta 는 4층 탑 방, [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
+- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 **탑 4층 방 가운데 무작위**(Q242 확정 2026-12-01 — 서버 `AGrimGameMode::ChooseRespawnStart`: 태그 `TowerRoom<번호>` PlayerStart 가운데 `[/Script/Grimoire.GrimSpawnSettings] RespawnRoomNumbers`(비면 모두 — 지금 1 ~ 8 모두 4층 견습 방)에 든 것을 고르게 하나. 사람이 서 있는 방도 후보다 — 캡슐이 밀어낸다. `bRandomRespawnRoom=False` 면 처음 깬 방(엔진 StartSpot). 탑 방이 없는 맵(L_Tower · 샌드박스)은 `FindPlayerStart` — [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. 로그 `[Server] 부활 자리: <컨트롤러> → <PlayerStart>(탑 방 n 무작위, 후보 방 n) at=<위치>`. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
 - 거점 핵 · 마법탑 부활 지점 고르기는 거점 시스템 뒤.
 
 ## 세이브
@@ -218,3 +228,5 @@ PlayerState 의 소유 로컬 플레이어 화면 왼쪽 위에 시각 · HP · 
 `Source/Grimoire/Survival/Tests/` — `Grimoire.Survival.Climate.Exposure` · `.Climate.Status` · `.BodyTemperature.Converge` · `.BodyTemperature.Exposure` · `.Hunger` · `.Fatigue` · `.Penalty` · `.Disease` · `.Sleep` · `.AttributeClamp` · `.Effects`(빈 월드 ASC 로 GE 확인).
 
 2인 헤드리스 확인: `Scripts/Survival/net_check_survival.ps1`(리슨 서버 + 클라이언트) — 호스트 침대 눕기 → 클라이언트 눕기로 전원 충족 → 밤 건너뜀, 클라이언트 저항 · 쓰러짐 · 일으킴, 호스트 사망 → 침대 옆 부활, 피곤함 패널티를 양쪽 덤프로 본다.
+
+침대 없는 부활 2인(Q242): `Scripts/Survival/net_check_respawn.ps1` — L_OpenBeta 에서 호스트 · 클라이언트가 번갈아 다섯 번씩 죽고, 서버 「부활 자리」 로그(방 번호 · 위치)와 양쪽 생존 덤프 위치를 벽시계로 맞춰 본다(시간표 시계는 견주지 않는다 — 서버는 클라이언트 컨트롤러가 생기면 맵 로드 전에 둘로 센다). 고르기 자동화는 `Grimoire.Core.Spawn.TowerRoom` · `.GameMode`.

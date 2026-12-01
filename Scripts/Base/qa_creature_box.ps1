@@ -38,7 +38,7 @@ Run $Log1 @(
 	@(7, "Grim.Creature.Spawn Jackalope 1 0 400"),
 	@(8.5, "Grim.Taming.Cast DA_Spell_Pactum Jackalope 0"), @(10.5, "Grim.Taming.Cast DA_Spell_Pactum Jackalope 0"), @(12.5, "Grim.Taming.Cast DA_Spell_Pactum Jackalope 0"),
 	@(14, "Grim.Taming.Dump"),
-	@(14.5, "Grim.Items.Give Skillbook_CreatureStorage 1"), @(15, "Grim.Items.Eat Skillbook_CreatureStorage"),
+	@(14.5, "Grim.Items.Give Skillbook_Custodia 1"), @(15, "Grim.Items.Eat Skillbook_Custodia"),
 	@(16, "Grim.Items.Give Wood 30"), @(16.2, "Grim.Items.Give Stone 20"),
 	@(16.6, "BugItGo 0 0 200 0 0 0"), @(16.8, "Grim.Base.Core 1200"),
 	@(18, "Grim.Base.PlaceAt CreatureBox 1 -2 0 100 0"), @(18.5, "Grim.Items.Dump"), @(19, "Grim.Base.Teleport 1 -1 0"),

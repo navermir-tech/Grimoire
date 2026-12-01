@@ -68,8 +68,35 @@ bool FGrimSpawnTowerRoomTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("모든 방이 찼으면 가장 덜 붐비는 방 중 번호가 작은 것"), ChosenNumber(Rooms, Crowd, Radius), 2);
 	TestEqual(TEXT("방이 없으면 INDEX_NONE"), FGrimSpawnMath::ChooseTowerRoom({}, {}, Radius), static_cast<int32>(INDEX_NONE));
 
+	// 부활 방(Q242): 후보 방 가운데 고르게 무작위 — 같은 씨앗이면 같은 방, 여러 번이면 모든 방이 나온다
+	{
+		FRandomStream Random(1234);
+		TSet<int32> Seen;
+		for (int32 Try = 0; Try < 400; ++Try)
+		{
+			const int32 Index = FGrimSpawnMath::ChooseRespawnRoom(Rooms, {}, Random);
+			if (Index != INDEX_NONE)
+			{
+				Seen.Add(Rooms[Index].Number);
+			}
+		}
+		TestEqual(TEXT("부활: 400번이면 여덟 방이 다 나온다(첫 방에 몰리지 않는다)"), Seen.Num(), 8);
+		Seen.Reset();
+		for (int32 Try = 0; Try < 200; ++Try)
+		{
+			Seen.Add(Rooms[FGrimSpawnMath::ChooseRespawnRoom(Rooms, { 3, 5 }, Random)].Number);
+		}
+		TestTrue(TEXT("부활: 후보 번호(3 · 5)만"), Seen.Num() == 2 && Seen.Contains(3) && Seen.Contains(5));
+		TestEqual(TEXT("부활: 후보 번호가 맵에 없으면 INDEX_NONE"), FGrimSpawnMath::ChooseRespawnRoom(Rooms, { 42 }, Random), static_cast<int32>(INDEX_NONE));
+		TestEqual(TEXT("부활: 방이 없으면 INDEX_NONE"), FGrimSpawnMath::ChooseRespawnRoom({}, {}, Random), static_cast<int32>(INDEX_NONE));
+		FRandomStream A(77);
+		FRandomStream B(77);
+		TestEqual(TEXT("부활: 같은 씨앗이면 같은 방"), FGrimSpawnMath::ChooseRespawnRoom(Rooms, {}, A), FGrimSpawnMath::ChooseRespawnRoom(Rooms, {}, B));
+	}
+
 	// 설정 기본값
 	const UGrimSpawnSettings* Settings = UGrimSpawnSettings::Get();
+	TestTrue(TEXT("ini: 침대 없이 죽으면 무작위 방(Q242)"), Settings->bRandomRespawnRoom);
 	TestEqual(TEXT("태그 앞부분"), Settings->TowerRoomTagPrefix, FString(TEXT("TowerRoom")));
 	TestTrue(TEXT("차 있다고 보는 반경 > 0"), Settings->OccupiedRadius > 0.f);
 	return true;
@@ -105,6 +132,14 @@ bool FGrimSpawnGameModeTest::RunTest(const FString& Parameters)
 		Room2->PlayerStartTag = TEXT("TowerRoom2");
 		Room1->PlayerStartTag = TEXT("TowerRoom1");
 		TestTrue(TEXT("탑 방이 있으면 TowerRoom1"), GameMode->ChoosePlayerStart(nullptr) == Room1);
+
+		// 3) 부활(Q242): 탑 방 둘 가운데 무작위 — 이름 없는 PlayerStart 는 고르지 않고, 여러 번이면 두 방이 다 나온다
+		TSet<AActor*> Seen;
+		for (int32 Try = 0; Try < 64; ++Try)
+		{
+			Seen.Add(GameMode->ChooseRespawnStart(nullptr));
+		}
+		TestTrue(TEXT("부활: 탑 방 둘 다 나오고 이름 없는 것은 안 나온다"), Seen.Num() == 2 && Seen.Contains(Room1) && Seen.Contains(Room2));
 	}
 
 	World->EndPlay(EEndPlayReason::Quit);

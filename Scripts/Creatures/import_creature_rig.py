@@ -1,0 +1,114 @@
+# 마법 생물 리깅 메시(Tripo 자동 리깅 → art/tools/blender_rig_cleanup.py)를 언리얼 스켈레탈 메시 · 스켈레톤 · 애님으로 가져온다
+# — docs/art/creature-3d.md 「리깅 시범」 · 「게임 안 리깅 몸」.
+#  - LOD: 자동 LOD 3 단 더(Q307 — 리토폴로지 2 ~ 3만 면 + 50 % · 25 % · 12.5 %).
+#  - 재질: 리토폴로지 뒤 새 UV 라 정적 메시 텍스처를 못 쓴다 → 가져오기가 만든 MI 를 M_GrimCreature 자식으로 바꿔(마스크 값은 MI_<종> 것)
+#    정적 스위치 UseSexPuff 를 켜고(성별 부위 정점 마스크 — Q254) MI_<종>_Rig 로 이름을 바꾼다.
+#   $env:GRIM_RIG_GLB="C:\...\SK_BlackDog_walk.glb"; $env:GRIM_RIG_DEST="BlackDog/Rig"; $env:GRIM_RIG_SPECIES="BlackDog"
+#   (그다음 $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더 — LOD · 재질)
+#   견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
+#   나나이트에서 WPO 는 느린 프로그래머블 래스터로 간다)
+#   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
+import os
+
+import unreal
+
+ROOT = "/Game/Grimoire/Creatures"
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+LOD_COUNT = 4  # LOD0 + 자동 3 단
+
+
+def log(msg):
+    unreal.log(f"import_creature_rig: {msg}")
+
+
+dest = f"{ROOT}/{os.environ['GRIM_RIG_DEST']}"
+species = os.environ.get("GRIM_RIG_SPECIES", "")
+# 두 번 돌린다: ① 가져오기만 ② GRIM_RIG_SKIP_IMPORT=1 로 LOD · 재질. 한 번에 하면 Interchange 가 스크립트 뒤에 마무리하며
+# 자기 재질을 슬롯에 다시 넣어(지운 재질 → 빈 슬롯 → 게임에서 회색, 12-01) 고친 것이 사라졌다.
+SKIP_IMPORT = bool(os.environ.get("GRIM_RIG_SKIP_IMPORT"))
+NANITE = os.environ.get("GRIM_RIG_NANITE") == "1"
+PUFF = os.environ.get("GRIM_RIG_PUFF", "1") != "0"
+if not SKIP_IMPORT:
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", os.environ["GRIM_RIG_GLB"])
+    task.set_editor_property("destination_path", dest)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    paths = list(task.get_editor_property("imported_object_paths"))
+else:
+    paths = list(eal.list_assets(dest, recursive=True))
+mesh = None
+for p in paths:
+    a = unreal.load_asset(p)
+    extra = ""
+    if isinstance(a, unreal.SkeletalMesh):
+        mesh = a
+        b = a.get_bounds()
+        extra = f" 경계 반지름 {b.sphere_radius:.0f} · 상자 {b.box_extent}"
+    elif isinstance(a, unreal.AnimSequence):
+        extra = f" 길이 {a.get_play_length():.2f} s"
+    log(f"{type(a).__name__} {p}{extra}")
+
+if mesh and not SKIP_IMPORT:
+    log("가져옴 — LOD · 재질은 GRIM_RIG_SKIP_IMPORT=1 로 한 번 더")
+    mesh = None
+if mesh and NANITE:
+    ns = mesh.get_editor_property("nanite_settings")
+    ns.set_editor_property("enabled", True)
+    mesh.set_editor_property("nanite_settings", ns)
+    eal.save_loaded_asset(mesh, False)
+    log(f"나나이트 켬 — {mesh.get_editor_property('nanite_settings').get_editor_property('enabled')}")
+elif mesh:
+    sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    ok = sub.regenerate_lod(mesh, LOD_COUNT, True, False)
+    verts = [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]
+    log(f"LOD 다시 만듦 {ok} — 정점 {verts}")
+
+if mesh and species:
+    texs = {}
+    for p in eal.list_assets(dest, recursive=True):
+        a = eal.load_asset(p)
+        if isinstance(a, unreal.Texture2D):
+            n = a.get_name().lower()  # Interchange 이름: <파일>_basecolor · _normal · _rm
+            cs = a.get_editor_property("compression_settings")
+            key = ("BC" if n.endswith("basecolor") else "N" if n.endswith("normal") else "RM" if n.endswith("_rm") else
+                   "N" if cs == unreal.TextureCompressionSettings.TC_NORMALMAP else "BC" if a.get_editor_property("srgb") else "RM")
+            texs.setdefault(key, a)
+    log(f"텍스처 {[(k, v.get_name()) for k, v in texs.items()]}")
+    base_mi = eal.load_asset(f"{ROOT}/{species}/MI_{species}")
+    mi_path = f"{ROOT}/{species}/{os.environ.get('GRIM_RIG_MI', f'MI_{species}_Rig')}"
+    # 슬롯은 건드리지 않는다 — 스켈레탈 메시 슬롯을 파이썬으로 바꾸면 메모리에선 바뀌어도 다시 열면 비어 있었다(12-01, 두 번 돌려도 같음 →
+    # 게임에서 회색 기본 재질). 대신 슬롯이 가리키는 가져오기 재질(MI)을 M_GrimCreature 자식으로 바꿔 값을 넣고 MI_<종>_Rig 로 이름을 바꾼다
+    # (이름 바꾸기는 참조를 따라 고친다).
+    slot_mi = next((m.get_editor_property("material_interface") for m in mesh.get_editor_property("materials")
+                    if isinstance(m.get_editor_property("material_interface"), unreal.MaterialInstanceConstant)), None)
+    if slot_mi is None:
+        raise RuntimeError(f"슬롯에 MI 가 없음: {[m.get_editor_property('material_interface') for m in mesh.get_editor_property('materials')]}")
+    mi = slot_mi
+    mel.set_material_instance_parent(mi, base_mi.get_editor_property("parent"))
+    for k in ("BC", "N", "RM"):
+        if k in texs:
+            mel.set_material_instance_texture_parameter_value(mi, {"BC": "BaseColor", "N": "Normal", "RM": "RM"}[k], texs[k])
+    for name in mel.get_scalar_parameter_names(base_mi):
+        mel.set_material_instance_scalar_parameter_value(mi, name, mel.get_material_instance_scalar_parameter_value(base_mi, name))
+    for name in mel.get_vector_parameter_names(base_mi):
+        mel.set_material_instance_vector_parameter_value(mi, name, mel.get_material_instance_vector_parameter_value(base_mi, name))
+    mel.set_material_instance_static_switch_parameter_value(mi, "UseSexPuff", PUFF)
+    mel.update_material_instance(mi)
+    eal.save_loaded_asset(mi, False)
+    old_path = mi.get_path_name().split(".")[0]
+    if old_path != mi_path:
+        if eal.does_asset_exist(mi_path):
+            eal.delete_asset(mi_path)  # 지난번 따로 만든 MI(아무 슬롯도 안 가리킴)
+        if not eal.rename_asset(old_path, mi_path):
+            raise RuntimeError(f"이름 바꾸기 실패 {old_path} → {mi_path}")
+    eal.save_loaded_asset(mesh, False)
+    mats = mesh.get_editor_property("materials")
+    log(f"재질 {mi_path} (슬롯 {len(mats)} → {[m.get_editor_property('material_interface').get_name() for m in mats]})")
+
+for p in eal.list_assets(dest, recursive=True):
+    log(f"자산 {p}")
+unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

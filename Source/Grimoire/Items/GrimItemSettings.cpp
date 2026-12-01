@@ -61,3 +61,10 @@ void UGrimItemSettings::ReloadData()
 	GrimItemSettingsLocal::GItemDatabaseLoaded = false;
 	GetDatabase();
 }
+
+FName UGrimItemSettings::ResolveItemId(FName ItemId)
+{
+	const UGrimItemSettings* Settings = Get();
+	const FName* NewId = (Settings && !ItemId.IsNone()) ? Settings->ItemIdRedirects.Find(ItemId) : nullptr;
+	return NewId ? *NewId : ItemId;
+}

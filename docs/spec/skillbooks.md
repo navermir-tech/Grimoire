@@ -12,7 +12,7 @@
 | **노말 스킬**(무속성) | 12 | 기본 공격 · 방어 · 반격 · 염동 · 감지, 생활 스킬(수리 · 거점 수리 · 지우기 · 생물 보관) |
 | **계약**(파크툼) | 12 | 길들이기 — 기본 · 속성별 10 · 거대 개체용 |
 
-- 이미 코드에 있는 책은 12권이다: 기본 공격 · 플라미스 · 아쿠엘 · 벤투스 · 이그니스, 파크툼 · 파크툼 이그니스 · 아쿠아 · 벤투스 · 테라 · 움브라(`Content/Grimoire/Data/Items.csv` 의 `Skillbook_*` + 마법 정의 `DA_Spell_*`), 그리고 노말 스킬 **쿠스토디아**(`Items.csv` 의 `Skillbook_CreatureStorage` — `TeachesSpell = Skill:CreatureStorage`, 마법 정의 없이 노말 스킬로 배움, [생물](../systems/creatures)). 나머지는 행만 있다(`bImplemented=False`).
+- 이미 코드에 있는 책은 12권이다: 기본 공격 · 플라미스 · 아쿠엘 · 벤투스 · 이그니스, 파크툼 · 파크툼 이그니스 · 아쿠아 · 벤투스 · 테라 · 움브라(`Content/Grimoire/Data/Items.csv` 의 `Skillbook_*` + 마법 정의 `DA_Spell_*`), 그리고 노말 스킬 **쿠스토디아**(`Items.csv` 의 `Skillbook_Custodia` — `TeachesSpell = Skill:CreatureStorage`, 마법 정의 없이 노말 스킬로 배움, [생물](../systems/creatures)). 나머지는 행만 있다(`bImplemented=False`).
 - 코드와 다른 점(2026-11-07 결정): 코드는 쿠스토디아를 배워야 보관함이 열린다 — 스펙은 「배우지 않아도 10마리」(Q42).
 - 읽기: 가방의 스킬북을 「사용」 → `UGrimInventoryComponent::ReadSkillbook`(`Source/Grimoire/Items/GrimInventoryComponent.h`) → `UGrimSpellbookComponent::UseSkillbook`([마법 시스템 — 스킬북](../systems/magic#스킬북-·-배우기)).
 - 수직 슬라이스(M7)의 「마법 24 · 속성당 4」는 아래 [M7 슬라이스 24](#m7-슬라이스-24) 로 골랐다.

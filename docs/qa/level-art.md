@@ -334,3 +334,18 @@ powershell -File Scripts\Perf\measure.ps1 -Label tower2-after -Only Render -Towe
 | QA-LVL-099 | — | 바다 마무리 — 우리 재질 `M_Grim_Ocean`(거품 발광 × 해 높이 · 거리, 먼 노멀 평평) | ① `sea_material.py` ③ 노을 역광 해안 · 낮 해안 · 원경 · 밤 해안 · 관측층(`Saved/Gallery/tower-1201-sea/after18`, 비교 `sea-final.jpg`) | 노을 역광 · 밤에 해안 흰 줄과 수평선 띠가 없고, 낮 바다(청록 → 남청 · 물결 결)는 그대로 | ✅ 12-01 — 노을 흰 줄 · 밤 해안 줄 없음(노을은 해안 쪽 옅은 빛 결만), 낮 얕은 바다 색이 팩과 같다(가운데 띠 평균 44 · 130 · 161 → 42 · 130 · 162). 밤 줄은 세 번 헛짚었다 — 해 방향 노드가 밤에 기본값 | `docs/art/art-tone-pass2.md` 「4. 바다」 |
 | QA-LVL-100 | — | 사과나무 겉 · 자리(Q282) | ① `blender_oak.py -- Apple1 Apple2 Apple3` → `apple_trees.py` ② `check_tower_sightlines.py` · `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta` ③ 정문 · 근접 둘 · 길 · 콘셉트 구도 전후(`Saved/Gallery/tower-1201-apple/`) | 탑 동쪽 앞마당 양옆 셋, 붉은 사과가 근접 · 길에서 읽히고, 쉼터 · 거점 터 · 길과 겹치지 않으며 탑 시야 · 튜토리얼 동선은 그대로 | ✅ 12-01 — 셋 놓음(로그 「겹친 상자 없음」), 시야 PASS(29), 튜토리얼 18/18. 중간 한 판(남쪽 하나만 놓인 때)은 사냥꾼 거점 순간이동 뒤 로그가 끊겨 16/18 — 그 뒤 두 판 18/18(나무와 80 m 떨어진 자리 · 시간 흔들림으로 봄) | `docs/art/art-tone-pass2.md` 「사과나무」 |
 | QA-LVL-101 | — | 길 표지 기둥 · 사과나무 꼭대기 덩이(메인 지적) | ① 키트 `camp` → `tower_art_import.py`(GRIM_TOWER2=1 · GRIM_TOWER_ONLY=SM_Camp_Waystone) → `waystone_dress.py` · `apple_trees.py` ② 시야 검사 · `check_tutorial.ps1 -Map /Game/Grimoire/Maps/L_OpenBeta` ③ 길 · 표지 근접 · 사과나무 근접 전후(`apple-way-compare.jpg`) | 600 m 안에 회색 기둥 · 노란 공이 없고, 사과나무 갓 위가 둥글다 | ✅ 12-01 — 표지 8/10 바꿈(600 m 밖 둘은 그대로), 시야 PASS(29). 튜토리얼은 기본 95 초로 14/18(3서클 시험 도중 시간 끝 — 로드가 느린 판), `-RunSeconds 130` 로 18/18 | `docs/art/art-tone-pass2.md` 「5」 · 「사과나무」 |
+
+## 마법탑 리디자인 원화 1판 (2026-12-01)
+
+[마법탑 리디자인 원화](../art/tower-redesign) — 외관 네 안 · 안마다 1층 대홀(GPT 그림 8장). 게임 안 결과가 아니라 원화 검수다.
+
+| ID | 요구 | 무엇을 | 어떻게 | 기대 결과 | 결과 | 증거 |
+|---|---|---|---|---|---|---|
+| QA-LVL-102 | 사용자 12-01 | 여섯 가지(큰 아치 창 · 여섯 속성 마법진 · 뚫린 나선 계단 · 혼천의 · 빛기둥 · 테라스)가 외관 + 대홀 짝마다 있다 | ③ `board-<안>.jpg` 를 눈으로 | 네 안 모두 6/6 | ✅ 12-01 — 네 안 6/6(D 는 마법진이 탑 밖 테라스에 그려짐 → Q345 · 2판 때 고침) | `docs/public/art/tower-redesign/board-*.jpg` |
+| QA-LVL-103 | — | 동시 뽑기 섞임 · 금지 항목 | ③ 8장을 프롬프트와 대조(hall-b 는 스크립트가 「세션 그림으로 바꿈」) · 생물 · 글자 · 비행선 없음 | 안마다 제 그림, 금지 항목 없음 | ✅ 12-01 — 8장 모두 제 안(hall-b 창밖 공중 섬 = B), 생물 · 읽히는 글자 없음 | 같은 폴더 |
+| QA-LVL-104 | 아트 방향 | 아트 톤 점수표 | ③ 기존 콘셉트와 나란히(보드) 여덟 기준 | 장마다 ✗ 없음 · ✓ 다섯 이상 | ✅ 12-01 — 8장 통과(△ 는 실내 대기 원근 · 고른 조명) | [점수표](../art/tower-redesign#art-tone) |
+| QA-LVL-105 | — | 문서 사이트 | ② `npm run docs:build` · 사이드바 「마법탑 리디자인 원화」 | 빌드 성공, 깨진 링크 없음 | ✅ 12-01 | 빌드 로그 |
+| QA-LVL-106 | Q343 · Q345 | 2판 A: 외형 유지 · 벽 닫힘 · 돌 틈 빛 없음 | ③ `board-a2.jpg` — 1판 A 와 나란히, 해 질 녘 `ext-a2-land` 줄눈 | 외형 같다, 몸 앞면이 닫혔고 빛은 유리창 · 등실로만 보인다 | ✅ 12-01 — 외형 유지 · 줄눈 빛 없음(`ext-a2` 에 띠처럼 감긴 고리 하나 남음 → 구현은 닫힌 고리) | `docs/public/art/tower-redesign/board-a2.jpg` |
+| QA-LVL-107 | 사용자 12-01 | 대홀 창이 바다만 보지 않는다 | ③ `hall-a2.jpg` | 창마다 다른 풍경, 바다만 가득한 창은 하나 이하 | ✅ 12-01 — 왼쪽 초원 · 연못 · 폭포, 가운데 해안선, 오른쪽 곶 절벽 · 바다 | `docs/public/art/tower-redesign/hall-a2.jpg` |
+| QA-LVL-108 | Q344 | 구조도 두 안이 외형 · 방 목록과 맞다 | ① `make_structure.py` 면적 표 · ③ 단면 · 평면 SVG 를 브라우저로 | 외형 치수가 두 안 같다, `ROOMS` 의 방이 모두 어딘가에 있다, 몸 벽 아래 받침(기둥 고리 · 대홀 벽)이 보인다 | ✅ 12-01 — `ROOMS` 29 + 관측실 모두 자리 있음(현관 · 대홀 창가는 안 1 에서 대홀에 합침), 안 2 는 빈 층 하나 | `docs/public/art/tower-redesign/struct-*.svg` |
+| QA-LVL-109 | — | 문서 사이트(2판) | ② `npm run docs:build` · `npm run docs:check` | 빌드 성공, 오류 0 | ✅ 12-01 | 빌드 로그 |

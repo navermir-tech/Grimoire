@@ -262,7 +262,133 @@ BLACK_DOG = dict(
     tameable=True, taming_circle=3, preferred_pact_element="Element.Dark.Shadow", mountable=False,
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG]
+# ───────────────────────── 맨드레이크 ─────────────────────────
+# 식물성 마법 생물(Q210 — docs/spec/creature-behaviors). 소형 · 겁 많음. 주 풀(뽑으면 지르는 비명은 풀의 마력) · 부 땅(축축한 흙에 묻혀 산다).
+# 묻혀 있다가 맞으면 튀어나와 비명(4 m · 2초 기절) → 도망 → 30초 조용하면 다시 묻힘. 비 온 뒤 많이(마른 날 상한 1/3).
+# 길들이면 손재주(농사) 일꾼(작업 보드 M5), 쓰러뜨리면 약재. 몸은 3D 세션 메시(REAL_MESH — 없으면 아래 기본 도형). 키 0.4 m.
+MANDRAKE = dict(
+    asset="DA_Creature_Mandrake",
+    species_id="Mandrake",
+    display_name="맨드레이크",
+    origin="유럽 전승 — 사람 모양 뿌리, 뽑히면 비명을 지른다",
+    primary_element="Element.Earth.Plant",
+    secondary_element="Element.Earth",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=["Creature.Ability.Burrow"],
+    max_health=28.0, power=0.8, walk_speed=160.0, run_speed=520.0,
+    temperament=unreal.GrimCreatureTemperament.TIMID,
+    perception_radius=900.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[
+        attack("뿌리 할퀴기", "Element.Earth.Plant", 3.0, 70.0, 1.4, 150.0, 0.5, 1.0),
+        attack("흙 뿌리기", "Element.Earth", 2.0, 250.0, 3.0, 0.0, 0.5, 0.5),
+    ],
+    diet=unreal.GrimCreatureDiet.MANAVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=2,
+    habitat_tags=["Habitat.MoistSoil", "Habitat.Field", "Habitat.Waterside"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[loot("MandrakeRoot", 1, 2, 1.0), loot("MandrakeLeaf", 1, 1, 0.6)],
+    color_regions=[
+        region("뿌리 껍질", ["#C9A46A", "#B98F57", "#D4B07A", "#A97E4A"]),
+        region("잎", ["#4E8F3A", "#5FA84A", "#3F7A30", "#6FB050"], male=["#3F8A3A", "#2F7A2E"], female=["#6FB050", "#88C060"]),
+        region("눈 · 옹이", ["#3A2A1A", "#2A1E12", "#4A3420"]),
+    ],
+    mutant_palette=palette("#E8D8C0", "#8A3A6A", "#5AB8D0"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=14.0, capsule_half_height=20.0,
+    body_parts=[
+        part("몸(뿌리)", Shape.CYLINDER, (0, 0, -2), (0.18, 0.16, 0.26), 0),
+        part("머리", Shape.SPHERE, (0, 0, 14), (0.16, 0.15, 0.15), 0),
+        part("눈L", Shape.SPHERE, (7, -3, 15), (0.03, 0.03, 0.03), 2),
+        part("눈R", Shape.SPHERE, (7, 3, 15), (0.03, 0.03, 0.03), 2),
+        part("팔L", Shape.CYLINDER, (0, -10, 0), (0.04, 0.04, 0.16), 0, rot=(0, 0, 30)),
+        part("팔R", Shape.CYLINDER, (0, 10, 0), (0.04, 0.04, 0.16), 0, rot=(0, 0, -30)),
+        part("다리L", Shape.CYLINDER, (0, -4, -16), (0.05, 0.05, 0.12), 0),
+        part("다리R", Shape.CYLINDER, (0, 4, -16), (0.05, 0.05, 0.12), 0),
+        # 잎 다발(묻혔을 때 땅 위에 남는 것)
+        part("잎1", Shape.CONE, (0, 0, 28), (0.08, 0.08, 0.2), 1),
+        part("잎2", Shape.CONE, (2, -5, 26), (0.07, 0.07, 0.18), 1, rot=(0, 0, -25)),
+        part("잎3", Shape.CONE, (2, 5, 26), (0.07, 0.07, 0.18), 1, rot=(0, 0, 25)),
+        part("잎(큰)", Shape.CONE, (-3, 0, 30), (0.09, 0.09, 0.24), 1, rot=(-20, 0, 0), sex=Sex.MALE_ONLY),
+    ],
+    tameable=True, taming_circle=2, preferred_pact_element="Element.Earth", mountable=False,
+    # Q300: 비명은 생물 · 마법사 모두 기절. Q301 · Q312: 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없으면 전투 끝 → 30초 뒤 다시 묻힘
+    burrow=dict(enabled=True, sink_ratio=0.78, emerge_seconds=0.6, scream_radius=400.0, stun_seconds=2.0, rebury_calm_seconds=30.0,
+                combat_quiet_seconds=10.0, combat_clear_radius=1200.0, stun_creatures=True),
+    work_tags=["Creature.Work.Handiwork.Farming"],
+    dry_cap_scale=0.34,
+)
+
+# ───────────────────────── 어인 세이렌 ─────────────────────────
+# 3번 지역(폭풍 해안) 종 — 오픈 베타는 탑 곶 남서쪽 바닷가에 미리 옮겨 둔다(Q303). 중형 · 경계(Docile + 경고 울음).
+# 말하지 않는다 — 노래 · 울음만(Q211). 물 밖에서는 허리 높이에 떠서 꼬리를 물결치며 공중을 헤엄친다(팰월드 수상 팰 조사 — docs/spec/palworld-water-pals).
+# 주 바람(울음 파동 · 노래 — 소리는 공기의 마법) · 부 물(바닷가에 산다, 물 뿜기). 몸길이 2.4 m 중 꼬리 2/3. 메시 없음 — 기본 도형.
+SIREN = dict(
+    asset="DA_Creature_Siren",
+    species_id="Siren",
+    display_name="세이렌",
+    origin="그리스 신화 — 노래로 뱃사람을 홀리는 존재(사람 아닌 얼굴의 어인으로 각색)",
+    primary_element="Element.Wind",
+    secondary_element="Element.Water",
+    size_class=unreal.GrimCreatureSizeClass.MEDIUM,
+    ability_tags=["Creature.Ability.LureSong"],
+    max_health=85.0, power=1.2, walk_speed=230.0, run_speed=620.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=1400.0, aggro_radius=0.0, flee_health_ratio=0.2,
+    attacks=[
+        attack("울음 파동", "Element.Wind", 7.0, 400.0, 3.0, 600.0, 0.8, 1.0),
+        attack("물 뿜기", "Element.Water", 8.0, 600.0, 4.0, 300.0, 1.0, 1.0),
+    ],
+    diet=unreal.GrimCreatureDiet.CARNIVORE,
+    activity=unreal.GrimCreatureActivity.DAY_AND_DUSK,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=2,
+    habitat_tags=["Habitat.Coast", "Habitat.Waterside"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[loot("SirenScale", 1, 3, 0.8)],
+    color_regions=[
+        region("비늘", ["#2E6F8E", "#3A7BD5", "#2F8A8A", "#2C5C7A", "#357F9E"]),
+        region("피부", ["#D9E4E6", "#C7D8DC", "#E2E8E4", "#CFDCD8"]),
+        region("지느러미", ["#7CC9A6", "#5FB8C9", "#8ED1C2"], male=["#4FD8C0", "#6FE0E8", "#3FC4A0"], female=["#9CD8C8", "#B0E0D8"]),
+        region("눈", ["#E8F6FF", "#BFE8FF", "#F2E6A0"]),
+    ],
+    mutant_palette=palette("#E0B0D8", "#F0F0F0", "#203050", "#E8C060"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=35.0, capsule_half_height=55.0,
+    body_parts=[
+        # 상체 — 앞으로 조금 기울여 헤엄치는 자세
+        part("몸통", Shape.SPHERE, (18, 0, 18), (0.46, 0.38, 0.62), 0, rot=(-20, 0, 0)),
+        part("배", Shape.SPHERE, (28, 0, 10), (0.34, 0.3, 0.4), 1, rot=(-20, 0, 0)),
+        part("머리", Shape.SPHERE, (40, 0, 60), (0.3, 0.27, 0.33), 1),
+        part("눈L", Shape.SPHERE, (54, -8, 64), (0.06, 0.06, 0.07), 3),
+        part("눈R", Shape.SPHERE, (54, 8, 64), (0.06, 0.06, 0.07), 3),
+        part("지느러미 귀L", Shape.CONE, (38, -15, 66), (0.1, 0.03, 0.16), 2, rot=(0, 0, -60)),
+        part("지느러미 귀R", Shape.CONE, (38, 15, 66), (0.1, 0.03, 0.16), 2, rot=(0, 0, 60)),
+        part("볏(큰)", Shape.CONE, (28, 0, 88), (0.14, 0.04, 0.34), 2, rot=(-40, 0, 0), sex=Sex.MALE_ONLY),
+        part("볏(작은)", Shape.CONE, (30, 0, 84), (0.1, 0.03, 0.24), 2, rot=(-40, 0, 0), sex=Sex.FEMALE_ONLY),
+        part("팔L", Shape.CYLINDER, (32, -24, 26), (0.07, 0.07, 0.38), 1, rot=(35, 0, -10)),
+        part("팔R", Shape.CYLINDER, (32, 24, 26), (0.07, 0.07, 0.38), 1, rot=(35, 0, 10)),
+        # 꼬리 — 뒤로 갈수록 가늘다(몸 뒤쪽 부위는 꼬리 물결로 옆으로 흔들린다)
+        part("꼬리1", Shape.SPHERE, (-20, 0, -8), (0.5, 0.34, 0.36), 0),
+        part("꼬리2", Shape.SPHERE, (-60, 0, -16), (0.46, 0.3, 0.3), 0),
+        part("꼬리3", Shape.SPHERE, (-100, 0, -20), (0.42, 0.25, 0.25), 0),
+        part("꼬리4", Shape.SPHERE, (-140, 0, -20), (0.38, 0.2, 0.2), 0),
+        part("꼬리5", Shape.SPHERE, (-175, 0, -18), (0.32, 0.15, 0.15), 0),
+        part("등지느러미", Shape.CUBE, (-60, 0, 2), (0.6, 0.02, 0.16), 2),
+        part("꼬리지느러미", Shape.CONE, (-205, 0, -16), (0.1, 0.34, 0.45), 2, rot=(90, 0, 0)),
+    ],
+    tameable=True, taming_circle=4, preferred_pact_element="Element.Wind", mountable=False,
+    hover=dict(enabled=True, height=80.0, correction_rate=4.0, bob_amplitude=8.0, bob_period=2.4, tail_wave_amplitude=14.0, tail_wave_period=1.3, tail_wave_length=140.0),
+    # Q302: 노래 끝 = 혼란(3초 · 젖으면 1.5배 · 걸음 ×0.6 — 비틀거림 세기 · 주기는 공통 ini Behavior.ConfuseStagger*)
+    song=dict(enabled=True, radius=1000.0, sing_seconds=3.0, confuse_seconds=3.0, wet_confuse_scale=1.5, confuse_move_scale=0.6,
+              hold_creature_seconds=3.0, cooldown=15.0, trigger_range=900.0),
+    # Q304: 거점 안이면 거점 영역, 아니면 집 둘레 15 m. 주인이 그 안에서 맞으면 10초 동안 때린 상대를 노린다
+    watch=dict(warn_radius=700.0, warn_cry_interval=6.0, guard_radius=1500.0, guard_alert_cooldown=30.0, owner_hurt_memory_seconds=10.0),
+    work_tags=["Creature.Work.Guard"],
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -297,6 +423,26 @@ def apply(species, values):
         species.set_editor_property(key, float(values[key]))
     for key in INT_FIELDS:
         species.set_editor_property(key, int(values[key]))
+    apply_behavior(species, values)
+
+
+# 종 행동(docs/spec/creature-behaviors — Q203 · Q210 · Q211). 없는 키는 기본값(꺼짐)으로 되돌린다 — 다시 돌려도 같은 결과.
+BEHAVIOR_STRUCTS = (
+    ("burrow", unreal.GrimCreatureBurrowTuning),
+    ("hover", unreal.GrimCreatureHoverTuning),
+    ("song", unreal.GrimCreatureSongTuning),
+    ("watch", unreal.GrimCreatureWatchTuning),
+)
+
+
+def apply_behavior(species, values):
+    for key, struct_type in BEHAVIOR_STRUCTS:
+        tuning = struct_type()
+        for field, value in values.get(key, {}).items():
+            tuning.set_editor_property(field, value)
+        species.set_editor_property(key, tuning)
+    species.set_editor_property("work_tags", tags(*values.get("work_tags", [])))
+    species.set_editor_property("dry_cap_scale", float(values.get("dry_cap_scale", 1.0)))
 
 
 # 진짜 메시(Tripo — docs/art/creature-3d 「게임 안 메시 교체」)가 있는 종은 기본 도형 부위 대신 메시 부위 하나.
@@ -306,6 +452,7 @@ REAL_MESH = {
     "Jackalope": "/Game/Grimoire/Creatures/Jackalope/SM_Jackalope/StaticMeshes/SM_Jackalope",
     "Kelpie": "/Game/Grimoire/Creatures/Kelpie/SM_Kelpie/StaticMeshes/SM_Kelpie",
     "BlackDog": "/Game/Grimoire/Creatures/BlackDog/SM_BlackDog/StaticMeshes/SM_BlackDog",
+    "Mandrake": "/Game/Grimoire/Creatures/Mandrake/SM_Mandrake/StaticMeshes/SM_Mandrake",
 }
 
 
@@ -313,6 +460,49 @@ def mesh_part(path, half_height):
     p = part("몸(메시)", Shape.CUBE, (0, 0, -half_height), (1.0, 1.0, 1.0), 0, rot=(0, -90, 0))
     p.set_editor_property("custom_mesh", unreal.load_asset(path))
     return p
+
+
+# 리깅 몸(Q253 ① — docs/art/creature-3d 「게임 안 리깅 몸」): Tripo 리토폴로지 2만 면 + 자동 리깅 + 걷기 프리셋 → blender_rig_cleanup.py
+# → import_creature_rig.py. 있으면 게임은 BodyParts 대신 이 스켈레탈 메시를 쓴다(BodyParts 의 정적 메시 부위는 그리지 않는 프로세스 대비로 남김).
+# walk_anim_speed = art/tools/blender_walk_speed.py 로 잰 「땅에 닿은 발이 뒤로 가는 속도」(검은 개 걷기 73 cm/s).
+# 재칼로프(Q253 ②): Tripo 네발 걷기는 개처럼 걸어 어색 → art/tools/blender_hop_cycle.py 로 만든 「hop」(0.67 s)을 걷기 자리에.
+#   한 번 뛰면 몸길이쯤(약 56 cm) 나아간다고 보고 85 cm/s — 뛰는 사이 발이 땅에 없어 미끄러짐을 잴 수 없다(어색하면 고친다).
+RIG_BODY = {
+    "Jackalope": dict(
+        mesh="/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_hop/SkeletalMeshes/SK_Jackalope_hop",
+        walk="/Game/Grimoire/Creatures/Jackalope/Rig/SK_Jackalope_hop/SkeletalMeshes/SK_Jackalope_hophop",
+        walk_anim_speed=85.0, max_play_rate=3.0),
+    "BlackDog": dict(
+        mesh="/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk",
+        walk="/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim",
+        walk_anim_speed=73.0, max_play_rate=3.0),
+}
+
+# 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
+# 성별 부풀림은 리깅 메시에 정점 마스크(blender_rig_cleanup.py --mask-bones)가 있을 때만 — 마스크 없는 스켈레탈 메시는 정점 색이 흰색이라 몸 전체가 부푼다.
+MESH_VARIATION = {
+    # 검은 개: 목털 4 cm 는 안 보였다(마스크 최대 0.7 → 2.8 cm) → 8. 털 팔레트가 거의 검정이라 선형 비율이 크다(#231F1D ÷ #141214 = 3.4 배 → 회갈색) → 세기 0.35
+    "BlackDog": dict(body_tint_region=0, mask_hue_region=1, tint_strength=0.35, male_sex_puff=8.0, female_sex_puff=0.0),
+    "Jackalope": dict(body_tint_region=0, mask_hue_region=2),  # 털 팔레트 폭이 넓어 색 차이가 잘 보인다(검은 개는 거의 검정)
+}
+
+
+def apply_mesh_look(species, values):
+    rig = RIG_BODY.get(values["species_id"]) if not os.environ.get("GRIM_CREATURE_PRIMITIVE") else None
+    body = unreal.GrimCreatureRigBody()
+    if rig and unreal.EditorAssetLibrary.does_asset_exist(rig["mesh"]):
+        body.set_editor_property("mesh", unreal.load_asset(rig["mesh"]))
+        body.set_editor_property("walk_anim", unreal.load_asset(rig["walk"]))
+        body.set_editor_property("walk_anim_speed", rig["walk_anim_speed"])
+        body.set_editor_property("max_play_rate", rig.get("max_play_rate", 2.5))
+        body.set_editor_property("location", unreal.Vector(0, 0, -values["capsule_half_height"]))
+        body.set_editor_property("rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))  # 머리 +Y → 액터 +X(정적 메시 부위 rot=(0, -90, 0) 과 같음)
+        unreal.log("[make_creature_species] %s — 리깅 몸 %s" % (values["asset"], rig["mesh"]))
+    species.set_editor_property("rig_body", body)
+    look = unreal.GrimCreatureMeshVariation()
+    for k, v in MESH_VARIATION.get(values["species_id"], {}).items():
+        look.set_editor_property(k, v)
+    species.set_editor_property("mesh_variation", look)
 
 
 def use_real_meshes():
@@ -329,11 +519,16 @@ def use_real_meshes():
 def main():
     unreal.EditorAssetLibrary.make_directory(SPECIES_DIR)
     use_real_meshes()
+    # GRIM_CREATURE_ONLY="Mandrake,Siren" — 그 종만 다시 저장(다른 종 에셋 바이너리를 건드리지 않게)
+    only = {s.strip() for s in os.environ.get("GRIM_CREATURE_ONLY", "").split(",") if s.strip()}
     for values in SPECIES:
+        if only and values["species_id"] not in only:
+            continue
         species = make_or_load(values["asset"])
         if species is None:
             raise RuntimeError("에셋을 만들지 못함: " + values["asset"])
         apply(species, values)
+        apply_mesh_look(species, values)
         if not unreal.EditorAssetLibrary.save_loaded_asset(species, only_if_is_dirty=False):
             raise RuntimeError("저장 실패: " + values["asset"])
         unreal.log("[make_creature_species] %s 저장 — 부위 %d · 색 영역 %d · 공격 %d · 전리품 %d" % (

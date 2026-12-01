@@ -22,6 +22,7 @@ void UGrimVitalAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, HeatResist, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, ColdResist, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, DiseaseResist, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, HealthRegenBonus, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, MoveSpeedScale, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, CastSpeedScale, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGrimVitalAttributeSet, ManaCostScale, COND_None, REPNOTIFY_Always);
@@ -68,6 +69,11 @@ void UGrimVitalAttributeSet::ClampAttribute(const FGameplayAttribute& Attribute,
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, 100.f);
 	}
+	else if (Attribute == GetHealthRegenBonusAttribute())
+	{
+		// 장신구 · 인챈트를 다 더해도 상한(생기 인챈트 상한과 같은 50 %)을 넘지 않는다(Q163)
+		NewValue = FMath::Clamp(NewValue, 0.f, Tuning.HealthRegenBonusCap);
+	}
 	else if (Attribute == GetMoveSpeedScaleAttribute() || Attribute == GetCastSpeedScaleAttribute() || Attribute == GetManaCostScaleAttribute())
 	{
 		NewValue = FMath::Max(NewValue, 0.f);
@@ -112,6 +118,11 @@ void UGrimVitalAttributeSet::OnRep_ColdResist(const FGameplayAttributeData& OldV
 void UGrimVitalAttributeSet::OnRep_DiseaseResist(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UGrimVitalAttributeSet, DiseaseResist, OldValue);
+}
+
+void UGrimVitalAttributeSet::OnRep_HealthRegenBonus(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UGrimVitalAttributeSet, HealthRegenBonus, OldValue);
 }
 
 void UGrimVitalAttributeSet::OnRep_MoveSpeedScale(const FGameplayAttributeData& OldValue)
