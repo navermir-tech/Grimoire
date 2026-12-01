@@ -6,7 +6,7 @@ aside: false
 
 > 상태: **2단계 진행 중** · 2026-11-30 · 1단계 시트(GPT 이미지) → 2단계 Tripo 6종 · 블렌더 · 언리얼 · 게임 안 메시 교체 3종([2단계](#tripo)). 남은 Tripo 3종(볼퍼팅어 · 흙닭 · 바로메츠 — Q250 A)은 2026-12-01 충전 뒤 뽑았다([둘째](#tripo-2)). 메인 검수(같은 날)에서 「덩어리로 정리하다 대표 부위가 빠져 평범한 동물로 보인다」는 지적으로 켈피 · 재칼로프 · 구릉 멧돼지 시트를 다시 뽑고, 종마다 [마법 층](#layers) 표와 완성 예상 그림을 더했다. Tripo 크레딧은 아직 쓰지 않았다 — 시트를 사용자가 확인한 뒤 2단계(Tripo → 블렌더 → 언리얼)로 간다.
 >
-> **새 종 다섯**(2026-11-30, Q221 에서 사용자가 고름 — 산산이 · 방울코 · 정동걸음이 · 거울못 · 불씨도둑): 1단계 시트 · 마법 층 · 산산이 구현 판단 · 크기 확인까지 — [새 종 다섯](#new5). 2026-12-01 사용자 승인(Q310 넣음 · Q311 제안대로) → **Tripo 다섯 + 남은 셋 + 리깅 시범**([2단계 둘째](#tripo-2)) — 블렌더 정리까지, 언리얼은 메인 「재개」 뒤.
+> **새 종 다섯**(2026-11-30, Q221 에서 사용자가 고름 — 산산이 · 방울코 · 정동걸음이 · 거울못 · 불씨도둑): 1단계 시트 · 마법 층 · 산산이 구현 판단 · 크기 확인까지 — [새 종 다섯](#new5). 2026-12-01 사용자 승인(Q310 넣음 · Q311 제안대로) → **Tripo 다섯 + 남은 셋 + 리깅 시범**([2단계 둘째](#tripo-2)) — 블렌더 정리 · 언리얼 가져오기 · 확인 맵까지.
 >
 > 대상: [마법 생물 콘셉트 「1. 마법탑 · 온난 지대」](./creature-concepts#region-1) 10종. 카벙클은 마스코트 세션이 다루므로 뺐다(1번 지역 명단에 원래 없다 — 새 종 후보).
 >
@@ -24,6 +24,21 @@ const checks = [
   ['Kelpie', '켈피'], ['Kelpie-close', '켈피 — 가까이'], ['HillBoar', '구릉 멧돼지'], ['HillBoar-close', '구릉 멧돼지 — 가까이'],
   ['Mandrake', '맨드레이크'], ['Mandrake-close', '맨드레이크 — 가까이'], ['FoxfireFox', '불씨여우'], ['FoxfireFox-close', '불씨여우 — 가까이'],
   ['WispMoth', '위스프 나방'], ['WispMoth-close', '위스프 나방 — 가까이(날갯짓 WPO)'],
+]
+const checks2 = [
+  ['Shatterling', '산산이'], ['Shatterling-close', '산산이 — 가까이'],
+  ['BubbleSnout', '방울코'], ['BubbleSnout-close', '방울코 — 가까이'],
+  ['GeodeWalker', '정동걸음이'], ['GeodeWalker-close', '정동걸음이 — 가까이'],
+  ['MirrorPond', '거울못'], ['MirrorPond-close', '거울못 — 가까이'],
+  ['EmberThief', '불씨도둑'], ['EmberThief-close', '불씨도둑 — 가까이'],
+  ['Wolpertinger', '볼퍼팅어'], ['Wolpertinger-close', '볼퍼팅어 — 가까이'],
+  ['Erdhenne', '흙닭'], ['Erdhenne-close', '흙닭 — 가까이'],
+  ['Barometz', '바로메츠'], ['Barometz-close', '바로메츠 — 가까이'],
+  ['BlackDogRig', '검은 개 리깅 · 걷기'], ['BlackDogRig-close', '검은 개 리깅 · 걷기 — 가까이'],
+  ['Shatterling-close-night', '산산이 — 밤'],
+  ['GeodeWalker-close-night', '정동걸음이 — 밤'],
+  ['EmberThief-close-night', '불씨도둑 — 밤'],
+  ['Wolpertinger-close-night', '볼퍼팅어 — 밤'],
 ]
 const lives = [
   ['live-Jackalope-day', '재칼로프 — 낮(깨어 있음)'], ['live-Jackalope-day-dead', '재칼로프 — 낮, 죽어 누움'],
@@ -306,8 +321,8 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 | 맨드레이크 | ✅ | ⏸ 잔뿌리 카드(선택) | — | ⏸ 비명 음파 · 흙먼지 |
 | 불씨여우 | ✅ 숯 꼬리 | ⏸ 여우불 구슬 셋(작은 구 + 빛) | ✅ 꼬리 불씨 발광 | ⏸ 구슬 빛 · 불티 |
 | 위스프 나방 | (블렌더 ✅) | ✅ 날개 카드 · 더듬이 | ✅ 배 · 날개 맥 발광 · 날갯짓 WPO | ⏸ 떼 · 빛 자취 |
-| 볼퍼팅어 · 흙닭 · 바로메츠(A) | ✅ Tripo · 블렌더 정리(12-01) — 언리얼 대기 | ⏸ 활공 비막 · 떠 도는 돌 셋 · 등 꼬투리 | ⏸ | ⏸ |
-| 새 다섯 | ✅ Tripo · 블렌더 정리(12-01) — 언리얼 대기 | ⏸ [새 다섯 마법 층](#new5-layers) | ⏸ | ⏸ |
+| 볼퍼팅어 · 흙닭 · 바로메츠(A) | ✅ Tripo · 블렌더 · 언리얼 확인 맵(12-01) | ⏸ 활공 비막 · 떠 도는 돌 셋 · 등 꼬투리 | ✅ 볼퍼팅어 비막 발광(약하게) · 흙닭 · 바로메츠 없음 | ⏸ |
+| 새 다섯 | ✅ Tripo · 블렌더 · 언리얼 확인 맵(12-01) | ⏸ [새 다섯 마법 층](#new5-layers) | ✅ 산산이 · 정동걸음이 · 불씨도둑 발광 마스크(무지갯빛 · 거울은 아직) | ⏸ |
 
 ⏸ 은 다음 일이다 — FX 는 FX 세션, 켈피 가닥 · 여우불 구슬 · 흙닭 돌 셋은 블렌더 부위 세션이 이 표대로 만든다(Q254 와 함께 메인이 나눈다).
 
@@ -343,6 +358,7 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 | 11-30 | 메인 「크롬으로」 → 사용자 크롬(이 PC) 새 탭에서 Studio. 시범 검은 개(H3.0 · 2K = 30) 뒤 다섯 줄지어 생성 · 내보내기, 탭 닫음 | 180(잔액 89) |
 | 11-30 | 블렌더 정리(15만 면) · 언리얼 가져오기 · `M_GrimCreature` · 확인 맵 촬영 · 게임 안 메시 교체(재칼로프 · 켈피 · 검은 개) | 0 |
 | 12-01 | 충전 뒤 잔액 6200. 새 다섯 + 볼퍼팅어 · 흙닭 · 바로메츠 Tripo · 블렌더 정리 · 같은 각도 보드 · 리깅 시범(검은 개) — [둘째](#tripo-2) | 295(잔액 5905) |
+| 12-01 | 「재개」 뒤 여덟 언리얼 가져오기 · `MI_<종>` · 확인 맵 낮 · 밤 촬영 · 발광 낮춤(산산이 · 정동걸음이) · 리깅 개 스켈레탈 + 걷기 — [언리얼](#tripo-2-unreal) | 0 |
 
 ### 위스프 나방 — 블렌더 + 언리얼 {#wisp-moth}
 
@@ -476,7 +492,7 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 
 ## 2단계(둘째) — 새 다섯 · 남은 셋 Tripo · 리깅 시범 {#tripo-2}
 
-> 2026-12-01 · 사용자 「새 5종 시트 승인 · Q310 · Q311 제안대로 · 크레딧 충전됨」 → Tripo Studio 웹(사용자 크롬 — 이 PC, 새 탭 · 끝나고 닫음). 값은 [첫째](#tripo-setup)와 같다: 멀티 뷰(앞 · 왼쪽 · 오른쪽 = `right-mirror` · 뒷면), **H3.0 · 2K · 조명 제거 · PBR · 삼각형 50만 = 종당 30**, 내보내기 GLB 2K 무료. 결제 · 크레딧 구매 · 플랜 변경 없음, 커뮤니티 모델 안 씀. 언리얼은 쓰지 않았다(마법탑 세션 성능 측정 중 — 메인 「재개」 뒤 가져오기).
+> 2026-12-01 · 사용자 「새 5종 시트 승인 · Q310 · Q311 제안대로 · 크레딧 충전됨」 → Tripo Studio 웹(사용자 크롬 — 이 PC, 새 탭 · 끝나고 닫음). 같은 날 메인 「재개」 뒤 [언리얼 가져오기 · 확인 맵](#tripo-2-unreal)까지. 값은 [첫째](#tripo-setup)와 같다: 멀티 뷰(앞 · 왼쪽 · 오른쪽 = `right-mirror` · 뒷면), **H3.0 · 2K · 조명 제거 · PBR · 삼각형 50만 = 종당 30**, 내보내기 GLB 2K 무료. 결제 · 크레딧 구매 · 플랜 변경 없음, 커뮤니티 모델 안 씀. Tripo 하는 동안은 언리얼을 쓰지 않았다(다른 세션 성능 측정 중).
 
 **크레딧**: 시작 잔액 **6200**(충전 뒤) → 여덟 종 240 → 5960 → 리깅 시범 55(리토폴로지 35 + 자동 리깅 20, 걷기 프리셋 · 내보내기 무료) → **5905**. 마법탑 몫 60 은 넉넉히 남는다.
 
@@ -500,6 +516,37 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 <a :href="withBase('/art/creatures-3d/tripo-new5.jpg')" target="_blank"><img src="/art/creatures-3d/tripo-new5.jpg" alt="새 종 다섯 — 시트 · Tripo 같은 각도" style="max-width: 720px"></a>
 
 <a :href="withBase('/art/creatures-3d/tripo-r1-rest.jpg')" target="_blank"><img src="/art/creatures-3d/tripo-r1-rest.jpg" alt="볼퍼팅어 · 흙닭 · 바로메츠 — 시트 · Tripo 같은 각도" style="max-width: 720px"></a>
+
+### 언리얼 — 가져오기 · 재질 · 확인 맵 {#tripo-2-unreal}
+
+> 2026-12-01 메인 「재개」 뒤. 같은 스크립트로([첫째](#import)): `import_creature_mesh.py`(`GRIM_CREATURE_BATCH` 여덟) → `make_creature_materials.py`(`SPECIES` 에 여덟 더함) → `build_creature_check_map.py`(`STATIONS` 에 여덟 + 리깅 자리) → `shoot_creature_check.ps1 -Only …` 낮 · `-Night`.
+
+- **가져오기**: 여덟 다 `/Game/Grimoire/Creatures/<종>/SM_<종>/StaticMeshes/SM_<종>`(Nanite), 크기는 블렌더 정리 그대로(산산이 23.9 × 40.5 × 60 cm … 거울못 711.9 × 800 × 233.4 cm).
+- **재질 `MI_<종>`**(마스터 `M_GrimCreature` — 색으로 고르는 발광 마스크):
+
+| 종 | 마스크(색상 · 채도 · 밝기) | 발광 | 메모 |
+|---|---|---|---|
+| 산산이 | 호박 · 금(0.10 ± 0.05), 채도 ≥ 0.5 · 밝기 ≥ 0.6 | **0.15**(첫 값 0.3 — 밤에 모서리가 번쩍) | 심장 결정 · 조각 금빛 모서리. 시선각 무지갯빛 · 속빛(서브서피스 흉내)은 다음 재질 일 |
+| 정동걸음이 | 보라(0.80 ± 0.08), ≥ 0.4 · ≥ 0.4 | **0.35**(첫 값 1.0 — 밤에 바닥까지 보라) | 정동 이빨 · 수정 다리 |
+| 불씨도둑 | 주황(0.07 ± 0.05), ≥ 0.6 · ≥ 0.5 | 1.2 | 목주머니 불씨 — 밤에 주머니만 은은하게 |
+| 볼퍼팅어 | 연두(0.20 ± 0.06), ≥ 0.3 · ≥ 0.45 | 0.15 | 비막 — 밤에 거의 안 보임(혈맥 무늬는 마스크로 못 고름, 블렌더 비막 카드 때) |
+| 방울코 · 거울못 · 흙닭 · 바로메츠 | — | 0 | 방울코 무지갯빛 · 거울못 거울은 따로 재질(다음 일) |
+
+- **발광 전후**(첫 값 → 고친 값, 낮 · 밤 — 메인 11-30 「낮엔 색, 밤엔 은은하게」 기준):
+
+<a :href="withBase('/art/creatures-3d/glow-compare-new5.jpg')" target="_blank"><img src="/art/creatures-3d/glow-compare-new5.jpg" alt="산산이 · 정동걸음이 발광 전후 — 낮 · 밤"></a>
+
+- **확인 맵**: 자리 간격이 고정(40 m)이라 거울못(지름 8 m — 돌린 넷이 37 m)이 이웃과 겹칠 수 있어 「앞 자리 오른쪽 끝 + 이 자리 왼쪽 끝 + 10 m」 이상으로 벌리고, 바닥을 자리 수만큼 늘렸다(기존 일곱 자리 좌표는 그대로). 맵을 다시 만들 때 커맨드렛의 `delete_asset` 이 디스크의 `.umap` 을 못 지워 `new_level` 이 「이미 있음」으로 실패했다 — 실행 전에 `.umap` 파일을 지운다(아래 「다시 만들기」).
+
+<div class="sheet-grid">
+<figure v-for="s in checks2" :key="s[0]">
+<a :href="withBase('/art/creatures-3d/check-' + s[0] + '.jpg')" target="_blank"><img :src="withBase('/art/creatures-3d/check-' + s[0] + '.jpg')" :alt="s[1]" loading="lazy"></a>
+<figcaption>{{ s[1] }}</figcaption>
+</figure>
+</div>
+
+- **리깅 검은 개(언리얼)**: `art/tools/blender_rig_cleanup.py` 로 2 m `Icosphere` 를 지우고 높이 1.15 m 로 키운 `SK_BlackDog_walk.glb` 를 `Scripts/Creatures/import_creature_rig.py` 로 가져왔다 → `/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/`(스켈레탈 메시 · 스켈레톤 · 피직스 에셋 · 애님 `SK_BlackDog_walk_Anim` 2.58 s · 텍스처 셋 · 재질). 확인 맵 「BlackDogRig」 자리에서 걷기를 되풀이 재생 — 위 그림의 끝 두 장(걷는 중 한 프레임, 옆 · 앞 + 1.8 m 마네킹). 다리가 땅을 딛고, 정적 메시 검은 개와 같은 크기다.
+- **게임 안 생물에 붙이기는 아직**: `AGrimCreature` 는 캐릭터 스켈레탈 메시를 숨기고 정적 메시 부위로 몸을 만든다. 리깅 몸을 쓰려면 종 정의에 스켈레탈 메시 · 애님(이동 속도 → 걷기 재생 속도) 칸이 필요하다(C++ 헤더 — 에디터 닫고 빌드). Q253 을 ② 로 정한 뒤의 일이다.
 
 ### 아트 톤 평가 — 여덟 키워드 {#tripo-2-tone}
 
@@ -539,7 +586,7 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 
 - **쓸 만하다**: 네발 기본 걷기까지 종당 **55 크레딧**, 손 작업 없이 된다. 남은 크레딧이면 모든 종을 해도 된다.
 - **흠**: ① 프리셋이 「걷기」 하나뿐(뛰기 · 가만히 · 죽기는 AI 애니메이션 — 글로 설명, 20 크레딧/개, 시험 안 함) ② 보조 뼈 셋 이름이 없고, 뼈 그림에서 뒷다리 하나가 배 가운데로 비스듬히 그려진다(걷기 모습에선 티 안 남 — 언리얼에서 가중치를 다시 볼 것) ③ 파일에 2 m 짜리 `Icosphere`(80 면, 정점 그룹 없음)가 함께 들어 있다 — 가져올 때 뺀다 ④ 종마다 뼈 이름 · 수가 달라질 수 있어(Tripo 가 몸을 보고 정함) 애님 BP 를 종마다 둘지, 같은 네발끼리 리타깃할지는 언리얼에서 둘을 해 보고 정한다.
-- **다음**(언리얼 「재개」 뒤): `SK_BlackDog_walk.glb` 를 스켈레탈 메시로 가져와 `AGrimCreature` 가 숨겨 둔 캐릭터 메시 자리에 쓰고 이동 속도에 걷기를 붙여 본다 → Q253 을 ② 로 정할지 메인에 올린다.
+- **언리얼**: 스켈레탈 메시 · 걷기로 가져와 확인 맵에서 걷는 것까지 봤다([언리얼](#tripo-2-unreal)). 게임 안 생물에 붙이는 C++ 는 Q253 을 ② 로 정한 뒤.
 
 ## 리깅 · 애니메이션 길 {#rigging}
 
@@ -574,6 +621,9 @@ python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <�
 # 블렌더 정리(종마다) — 높이는 「블렌더 정리」 표
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_cleanup.py -- art/creatures/kelpie/tripo/kelpie_raw.glb art/creatures/kelpie SM_Kelpie 210 --faces 150000
 # 거울못처럼 정본 크기가 지름이면 --span(가로 · 세로 중 긴 쪽에 맞춤)
+# 리깅 GLB(Tripo 리깅 · 애니메이션 내보내기): 섞여 온 메시를 지우고 실제 높이로 → Scripts\Creatures\import_creature_rig.py($env:GRIM_RIG_GLB · GRIM_RIG_DEST)
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rig_cleanup.py -- art/creatures/black-dog/rig/black-dog_rig_tripo.glb art/creatures/black-dog/rig/SK_BlackDog_walk.glb 115
+# 확인 맵을 다시 만들 땐 먼저 Content\Grimoire\Maps\L_CreatureCheck(_Night).umap 파일을 지운다(커맨드렛 delete_asset 이 디스크 파일을 못 지우면 new_level 이 실패)
 # 시트와 같은 네 각도 렌더(비교 보드용) — 결과 폴더에 front · left · back · right.png
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_views.py -- art/creatures/kelpie/SM_Kelpie.glb <폴더> --size 400
 # 언리얼 가져오기 → 재질 → 종 데이터(진짜 메시) → 확인 맵 → 촬영
