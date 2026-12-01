@@ -436,3 +436,11 @@
 - **함정 — 촬영 장면**: 화남 기억은 12초(`ProvokedMemorySeconds`)라 한 번 화나게 한 개는 다음 장면에서 가만히 선다 — 장면마다 다시 화나게 한다. 등잔 끄기는 테스트와 같은 아침 처리(`Grim.Meadow Dawn`)로.
 - **확인**(12-01): 빌드 성공. 자동화 233/233. 2인 `net_check_behavior.ps1` `NETCHECK_RESULT fail=0`. 확인 맵 그림 6장 ([QA — 생물](../qa/creatures) QA-CRE-054 ~ 056). 렌더 측정 `creature-behavior-r1` — 7자리 모두 예산 안, `integ-1130` 과 오차 안([QA — 성능](../qa/perf)).
 
+## 길들이기 2인 점검 흔들림 — 탄 채 시전 표적 (2026-12-01)
+
+- **무엇을**: `net_check_taming.ps1` 이 켈피를 타고 간 끝이 맵 가장자리일 때(실행마다 켈피 자리가 다르다) 66초 단계의 표적 재칼로프를 못 놓아 「탄 채 플라미스」가 대상을 못 찾던 흔들림. 게임 규칙은 그대로, 점검 쪽만 고쳤다.
+- **어떻게**: 디버그 명령 `Grim.Taming.SpawnNearClient` 가 시선 앞 → 좌우 45° · 90° · 135° → 뒤, 그다음 거리 0.6배로 바닥이 있고 폰에서 보이는 첫 자리를 쓴다(보이는 자리가 없으면 바닥만 있는 첫 자리). 로그에 고른 각도 · 보임 · 자리를 남긴다. 스크립트는 포트가 쓰이고 있으면 빈 포트로 옮기고, 서버 로그에 `Join succeeded` 가 없으면 실패로 센다.
+- **어디에**: `Source/Grimoire/Creatures/GrimTamingDebug.cpp`(`SpawnNearClientCommand`) · `Scripts/Creatures/net_check_taming.ps1`, [QA — 생물](../qa/creatures) QA-CRE-011.
+- **함정 — 같은 포트**: 다른 세션이 같은 점검을 같은 기본 포트로 돌리면 내 클라이언트가 **그쪽 서버**(다른 워크트리 바이너리)에 붙어 `NetChecksumMismatch`(`Default__GrimCreature`)로 끊기고, 내 서버 로그에는 접속이 아예 없다.
+- **확인**: 세 번 모두 탄 채 시전 성공(두 번은 앞이 맵 밖이라 −90° 쪽). 세 번 연속 PASS 는 아직 — 남은 실패는 서버 파크툼 조준 바꿈(최적화 세션이 조사 중) · 덤프 순간 복제 늦음이다.
+

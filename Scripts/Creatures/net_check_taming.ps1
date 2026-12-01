@@ -67,6 +67,10 @@ $ClientCmds = @(
 	"Grim.Taming.Dump 73"
 ) -join ","
 
+# 다른 세션이 같은 점검을 같은 포트로 돌리면 클라이언트가 그쪽 서버(다른 바이너리)에 붙어 NetChecksumMismatch 로 끊긴다 — 빈 포트로 옮긴다
+while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
+"[길들이기 2인] 포트 $Port"
+
 $Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
 Start-Sleep -Seconds 12
 $Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
@@ -119,6 +123,7 @@ if ($ServerBlocks.Count -ne $ClientBlocks.Count) { $Fail++; "덤프 수가 다�
 
 # 꼭 있어야 하는 서버 줄
 $ServerText = Get-Content -Encoding UTF8 -Raw $ServerLog
+if ($ServerText -notmatch "Join succeeded") { $Fail++; "서버 로그에 없음: Join succeeded — 클라이언트가 이 서버에 들어오지 않았다(포트를 다른 실행이 쓰나?)" }
 foreach ($Want in @("길들임 Jackalope", "길들임 Kelpie", "퀘스트 이벤트 Creature.Tamed.Small", "탔다 Kelpie", "내렸다 Kelpie")) {
 	if ($ServerText -notmatch [regex]::Escape($Want)) { $Fail++; "서버 로그에 없음: $Want" }
 }
