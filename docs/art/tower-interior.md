@@ -168,6 +168,17 @@
 $env:GRIM_TOWER2 = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_art_import.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_art_dress.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower2_apply.py -unattended -nullrhi     # 되돌리기 GRIM_TOWER2_REVERT=1
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_yard_ground.py -unattended -nullrhi   # 앞마당 바닥 겹 · 나무(폴리지)
+python Scripts/Dressing/make_flower_zone_map.py; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/make_flower_material.py -unattended -nullrhi   # 꽃 재질(Q205)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_surround_place.py -unattended -nullrhi  # 탑 둘레 꾸밈(Q200 — 둘레 꾸밈 계획)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/QA/check_tower_sightlines.py -unattended -nullrhi      # 탑이 늘 보이나
+# 아트 톤 2차 덮어쓰기(docs/art/art-tone-pass2.md) — tower2_apply · 그레이박스 · ld3_dress 를 다시 돌리면 같이 다시
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_light_tune.py -unattended -nullrhi        # 실내 빛 값(내 방 · 연금실)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tutorial_props_dress.py -unattended -nullrhi    # 게임 소품 겉(마른 풀 · 작물 · 솥 · 거점 터)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/hunter_camp_dress.py -unattended -nullrhi       # 사냥꾼 야영지
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_block_override.py -unattended -nullrhi    # 탑 600 m 안 블록아웃 폴리지
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/waystone_dress.py -unattended -nullrhi        # 길 표지 기둥(그레이박스 → 키트)
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/apple_trees.py -unattended -nullrhi         # 사과나무(Q282 — 자리 표 apple_trees.json)
 # 마지막에 성능(규칙 1 · 27) — 방을 다시 놓으면 사라지므로 늘 맨 끝에, 이 순서로: 팩 소품 → 나나이트 복사본, 그다음 그림 거리(실내 80 m)
 $env:GRIM_PACK_NANITE_SWAP = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/nanite_pack_props.py -unattended -nullrhi; Remove-Item Env:GRIM_PACK_NANITE_SWAP
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_draw_distances.py -unattended -nullrhi
@@ -377,13 +388,37 @@ UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Perf/apply_
 | 고품질 모델링 | ✗ | △ | 돌이 둥글게 깎이고 깨지고 줄눈이 깊어졌지만, 멀리서는 고른 줄 쌓기로 읽힌다. 실내 돌은 덜 다듬음 |
 | 형태 과장 | △ | △ | 윗탑 · 첨탑 스무 · 망루 · 돔으로 실루엣이 높아졌지만 콘셉트의 가파른 뾰족 지붕 · 박공 층이 없다 |
 | 회화적 색감 | ✗ | △ | 밝은 곳 따뜻 · 그림자 푸름 색 보정, 실내 빛 웅덩이. 풀밭 초록이 평평 |
-| 사실적 PBR | ✗ | △ | 2K · 아래쪽 때 · 스캔 이끼. 돌 · 나무 · 슬레이트 바탕은 아직 절차 텍스처(스캔 표면 재질을 받으려면 사용자 허락 — 아래) |
+| 사실적 PBR | ✗ | △ | 2K · 아래쪽 때 · 스캔 이끼 · **스캔 표면**(돌 · 슬레이트 · 나무 결 · 노멀 · 거칠기 — 아래 「스캔 표면 재질」). 실내 바닥 · 벽 · 책장은 결이 읽히지만, 바깥 돌은 절차 텍스처의 점 무늬가 아직 앞선다 |
 | 영화 같은 조명 | ✗ | ✓ | 실내: 빛 웅덩이 · 어두운 구석 · 차가운 창빛 · 대홀 빛기둥 · 방별 색온도. 바깥 해 빛줄기는 약하다 |
 | 디테일한 환경 | ✗ | △ | 탑 밑동 · 앞마당 · 길 가장자리에 바닥 겹 · 나무 열. 앞마당 밖은 그대로 빈 잔디 |
 | 대기 원근 | ✗ | ✓ | 멀수록 옅고 푸르다(대기 거리 ×2), 탑 실루엣이 그 위로 선다 |
 | 판타지 미감 | △ | △ | 놋쇠 테 · 트레이서리 · 문장 · 마법진 · 빛 구. 가고일 · 조각 장식(Tripo)은 아직 |
 
-**3판: ✓ 2 · △ 6 · ✗ 0 — 통과선(✗ 없음 · ✓ 다섯 이상)에 못 미친다.** ✗ 는 모두 없앴다. 다음에 올릴 것: 스캔 표면 재질(돌 · 나무 · 슬레이트 — Fab 에서 받기는 사용자 허락이 필요), 뾰족 지붕 박공 층 · 가고일(Tripo, 남은 60 크레딧), 앞마당 밖 바닥 겹(PCG), 잎 카드 나무(지금은 덩이 몸이 둥근 상자처럼 읽힌다).
+**3판: ✓ 2 · △ 6 · ✗ 0 — 통과선(✗ 없음 · ✓ 다섯 이상)에 못 미친다.** ✗ 는 모두 없앴다. 스캔 표면을 얹은 뒤에도 점수는 그대로다(사실적 PBR 이 ✓ 에 가까워졌지만 바깥에서 모자람). 다음에 올릴 것: 바깥 돌의 절차 점 무늬를 줄이고 스캔 결을 앞세우기 · 슬레이트 줄 크기 가까이서 확인, 뾰족 지붕 박공 층 · 가고일(Tripo, 남은 60 크레딧), 앞마당 밖 바닥 겹(PCG), 잎 카드 나무(지금은 덩이 몸이 둥근 상자처럼 읽힌다).
+
+### 스캔 표면 재질 (2026-11-30, 사용자 허락 뒤)
+
+사용자가 이 세션에 「Fab 무료 스캔 재질 받아도 돼」라고 허락한 뒤, Fab 에서 무료(개인용 · 기업용 0원) · Fab Standard License 인 Quixel Megascans 표면 셋의 2K 텍스처 묶음을 받아 색 · 노멀 · 거칠기만 가져왔다(출처 · 다시 받는 법은 [크레딧 「스캔 재질」](./credits)).
+
+| 스캔 | 슬롯 | 한 장 크기 | 세기(`ScanContrast` · `ScanNormalStrength`) |
+|---|---|---|---|
+| Rough Rock(0.25 m 스캔) | 돌 넷(`Stone` · `StoneDark` · `StoneIn` · `Flagstone`) | 0.5 m(바닥 0.67 m) | 0.45 ~ 0.55 · 0.7 ~ 0.9 |
+| Slate Roof(2 m) | `Slate`(지붕 · 첨탑 고깔) | 4 m(줄 약 25 cm) | 1.6 · 1.6 |
+| Worn Wooden Planks(2 m) | `Wood` · `WoodInk` | 2 m | 1.0 ~ 1.3 · 0.6 ~ 0.8 |
+
+- **색은 우리 것 그대로**: 마스터 재질 `M_GrimEnv_Master` 의 새 스캔 층은 스캔 색을 밝기로만 바꿔 평균(`ScanMean`, 텍스처마다 잰 선형 휘도)으로 나눈 「결」(0.4 ~ 1.6)을 `Tint` 색에 곱한다. 노멀은 우리 노멀에 더해 정규화, 거칠기는 스캔 값. `ScanAmount` 0 인 슬롯(놋쇠 · 천 · 잎 …)은 그대로.
+- Megascans 원본 노멀은 OpenGL(높이 맵 기울기와 초록 채널이 같은 방향 — 세 장 모두 상관 +0.84 이상)이라 초록을 뒤집어 가져왔다.
+- 저장소에 올린 것: 텍스처 9 장 39.7 MB(`Content/Fab/Megascans/Surfaces` 아래, `git add -f`).
+
+| 같은 구도(3판 → 3판 + 스캔) | 그림 |
+|---|---|
+| 외관 · 대홀 · 앞마당(콘셉트와 함께) | `tower3scan-exterior.jpg` · `tower3scan-hall.jpg` · `tower3scan-yard.jpg` |
+| 옥상 테라스 · 서고 · 주방 | `tower3scan-terrace.jpg` · `tower3scan-library.jpg` · `tower3scan-kitchen.jpg` |
+
+![서고 — 3판 · 스캔 표면](/qa/tower3scan-library.jpg)
+
+- 보인 것: 실내 바닥에 바위 결, 책장 · 독서대에 나뭇결이 또렷해졌다. 바깥 벽은 차이가 작다(절차 텍스처 점 무늬가 앞선다). 서고는 전체가 조금 어두워졌다(스캔 거칠기가 더 거칠어 반사가 줄었다).
+- **아직 안 한 것**: 슬레이트 지붕 가까이 그림 · 세기 다듬기 · 성능 재기(`measure.ps1 -Only Render`) — 통합 세션이 조용한 PC 로 전체 성능을 재는 동안 언리얼 작업을 미뤘다(메인 세션 부탁). 텍스처 9 장(2K)이 늘어 GPU 메모리가 약 30 MB 늘 것으로 본다(추정, 안 잼).
 
 ### 성능 (3판)
 

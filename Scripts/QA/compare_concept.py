@@ -116,7 +116,7 @@ def review(before, after):
         print(f"[OK] {path}")
 
 
-def compose(name, panels, cols=None):
+def compose(name, panels, cols=None, prefix="tower3"):
     """panels = [(그림 경로, 제목)] — 있는 것만 한 줄(또는 cols 열 격자)로"""
     panels = [(p, t) for p, t in panels if os.path.exists(p)]
     if len(panels) < 2:
@@ -134,9 +134,33 @@ def compose(name, panels, cols=None):
             out.paste(im, (x, y + 40))
             d.text((x + 10, y + 8), title, fill=(235, 230, 220), font=font(22))
             x += im.width + 8
-    path = os.path.join(QA, f"tower3-{name}.jpg")
+    path = os.path.join(QA, f"{prefix}-{name}.jpg")
     out.save(path, quality=86)
     print(f"[OK] {path}")
+
+
+def scan(before, after):
+    """스캔 표면 재질(Fab Megascans 돌 · 슬레이트 · 나무) 전 · 후 — before = 3판 태그(v3), after = 스캔 뒤 태그 → tower3scan-*.jpg"""
+    q = lambda n: os.path.join(QA, n + ".jpg")  # noqa: E731
+    c = lambda n: os.path.join(CONCEPT, n + ".jpg")  # noqa: E731
+    for name, concept, shot in (("exterior", "tower-exterior", "exterior"), ("hall", "tower-in-hall", "hallbay"), ("yard", "tower-yard", "approach"),
+                                ("terrace", None, "terrace"), ("library", None, "library"), ("kitchen", None, "kitchen")):
+        panels = ([(c(concept), "콘셉트")] if concept else []) + [(q(f"t2-{shot}-{before}"), "3판"), (q(f"t2-{shot}-{after}"), "3판 + 스캔 표면")]
+        compose(name, panels, prefix="tower3scan")
+
+
+def surround(before, after):
+    """탑 둘레 꾸밈(Q200) 전 · 후 — before = 스캔 표면 뒤 태그(v3scan), after = 둘레 꾸밈 태그(sur) → towersur-*.jpg"""
+    q = lambda n: os.path.join(QA, n + ".jpg")  # noqa: E731
+    c = lambda n: os.path.join(CONCEPT, n + ".jpg")  # noqa: E731
+    compose("exterior", [(c("tower-exterior"), "콘셉트"), (q(f"t2-exterior-{before}"), "전"), (q(f"t2-exterior-{after}"), "탑 둘레 꾸밈")], prefix="towersur")
+    compose("yard", [(c("tower-yard"), "콘셉트"), (q(f"t2-approach-{before}"), "전"), (q("sur-yard-after"), "탑 둘레 꾸밈 — 같은 쪽(앞마당에서 현관)")], prefix="towersur")
+    compose("plaza", [(c("tower-yard"), "콘셉트"), (q("sur-plaza-after"), "광장 · 화로 제단 · 화단"), (q("sur-plaza-night"), "밤")], prefix="towersur")
+    compose("garden", [(q("sur-aerial-after"), "남동 높은 데서"), (q("sur-garden-after"), "정원과 길(110 m)"), (q("sur-float-after"), "떠 있는 돌 무리"), (q("sur-stones-after"), "선돌 원(180 m)")], cols=2, prefix="towersur")
+    far = []
+    for spot, title in (("yard", "앞마당 90 m"), ("road", "큰길 210 m"), ("300", "300 m"), ("600", "풍차 언덕 600 m")):
+        far += [(q(f"t2far-{spot}-v3"), f"{title} — 전"), (q(f"t2far-{spot}-{after}"), f"{title} — 둘레 꾸밈")]
+    compose("far", far, cols=2, prefix="towersur")
 
 
 def v3(before, after):
@@ -160,6 +184,10 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) > 3 and sys.argv[1] == "--v3":
         v3(sys.argv[2], sys.argv[3])         # python Scripts/QA/compare_concept.py --v3 c v3
+    elif len(sys.argv) > 3 and sys.argv[1] == "--surround":
+        surround(sys.argv[2], sys.argv[3])   # python Scripts/QA/compare_concept.py --surround v3scan sur
+    elif len(sys.argv) > 3 and sys.argv[1] == "--scan":
+        scan(sys.argv[2], sys.argv[3])       # python Scripts/QA/compare_concept.py --scan v3 v3scan
     elif len(sys.argv) > 3 and sys.argv[1] == "--review":
         review(sys.argv[2], sys.argv[3])     # python Scripts/QA/compare_concept.py --review b c
     elif len(sys.argv) > 2 and sys.argv[1] == "--tower2":

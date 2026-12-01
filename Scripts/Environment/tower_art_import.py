@@ -8,6 +8,8 @@
 #   Materials/MI_GrimEnv_<슬롯>                슬롯 이름(Stone · Slate · Brass …)마다 인스턴스 — 모든 탑 에셋 색이 여기서 묶인다
 #   Tower/<SM_이름>/StaticMeshes/SM_*          art/env/tower-kit/*.glb (art/tools/blender_tower_kit.py), Nanite, 충돌 없음(충돌은 레벨의 숨긴 상자)
 # 환경 변수 GRIM_TOWER_ONLY=<이름,이름> 이면 그 메시만 다시 가져온다. GRIM_TOWER_SKIP_MESH=1 이면 재질만.
+# GRIM_SCAN_SRC=<폴더> 이면 Fab 스캔 표면(SCANS — Quixel Megascans 2K 텍스처 묶음 zip 을 푼 폴더들)을 /Game/Fab/Megascans/Surfaces/ 로 가져온다.
+#   없으면 이미 가져온 것을 쓴다(팩은 로컬 — docs/dev/market-assets.md). 다시 받는 법은 docs/art/credits.md 「스캔 재질」.
 # GRIM_TOWER2=1 이면 마법탑 2판 키트(art/env/tower2-kit, docs/art/tower-interior.md)를 Tower2/ 로 — SM_Tower2_Collision_* 는 Nanite 없이
 #   복잡 충돌을 단순으로 쓰는 충돌 전용 메시(레벨에서 숨긴다), 나머지는 충돌 없음.
 import glob
@@ -63,6 +65,65 @@ def import_textures():
             eal.save_loaded_asset(tex, False)
             out[name] = tex
     log(f"텍스처 {len(out)}")
+    return out
+
+
+# ─────────────── 스캔 표면(Fab 무료 Megascans, 3판 아트 톤) ───────────────
+# 이름 → (파일 접두, 폴더 이름, 선형 밝기 평균). 밝기 평균은 BaseColor(sRGB→선형, 휘도 0.3/0.59/0.11)의 평균 —
+# 마스터 재질이 스캔 밝기를 평균으로 나눠 「무늬만」 곱하므로(색은 우리 Tint 그대로) 이 값이 맞아야 전체 밝기가 안 바뀐다.
+SCAN_ROOT = "/Game/Fab/Megascans/Surfaces"
+SCANS = {
+    "RoughRock": ("Rough_Rock_xbkgbjq_2K", "Rough_Rock_xbkgbjq", 0.0892),          # 0.25 m 스캔, 거친 바위 결
+    "SlateRoof": ("Slate_Roof_tejwdgos_2K", "Slate_Roof_tejwdgos", 0.0758),         # 2 m 스캔, 슬레이트 지붕 줄
+    "WornPlanks": ("Worn_Wooden_Planks_wcvieg3n_2K", "Worn_Wooden_Planks_wcvieg3n", 0.1943),   # 2 m 스캔, 낡은 나뭇결
+}
+SCAN_MAPS = ("BaseColor", "Normal", "Roughness")
+
+
+def import_scans():
+    src = os.environ.get("GRIM_SCAN_SRC", "")
+    out = {}
+    for key, (prefix, folder, _mean) in SCANS.items():
+        dest = f"{SCAN_ROOT}/{folder}/Textures"
+        if src:
+            files = []
+            for mp in SCAN_MAPS:
+                hits = glob.glob(os.path.join(src, "**", f"{prefix}_{mp}.jpg"), recursive=True)
+                if hits:
+                    files.append(hits[0])
+            tasks = []
+            for f in files:
+                t = unreal.AssetImportTask()
+                t.set_editor_property("filename", f)
+                t.set_editor_property("destination_path", dest)
+                t.set_editor_property("automated", True)
+                t.set_editor_property("replace_existing", True)
+                t.set_editor_property("save", False)
+                tasks.append(t)
+            asset_tools.import_asset_tasks(tasks)
+        maps = {}
+        for mp in SCAN_MAPS:
+            path = f"{dest}/{prefix}_{mp}"
+            if not eal.does_asset_exist(path):
+                continue
+            tex = eal.load_asset(path)
+            if src:
+                if mp == "Normal":
+                    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                    tex.set_editor_property("srgb", False)
+                    tex.set_editor_property("flip_green_channel", True)   # Megascans 원본 노멀은 OpenGL(+Y) — 높이 맵 기울기와 맞춰 봤다
+                elif mp == "Roughness":
+                    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+                    tex.set_editor_property("srgb", False)
+                tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD)
+                tex.set_editor_property("max_texture_size", 2048)
+                eal.save_loaded_asset(tex, False)
+            maps[mp] = tex
+        if len(maps) == len(SCAN_MAPS):
+            out[key] = maps
+        else:
+            log(f"경고: 스캔 {key} 없음(GRIM_SCAN_SRC 로 가져온다) — 그 슬롯은 스캔 없이")
+    log(f"스캔 표면 {len(out)}")
     return out
 
 
@@ -137,7 +198,7 @@ MOSS_TEX_PATH = "/Game/Fab/Megascans/Surfaces/Mossy_Forest_Floor_vfylbge/Medium/
 MOSS_TEX = None
 
 
-def make_master(tex):
+def make_master(tex, scans=None):
     global MOSS_TEX
     MOSS_TEX = unreal.load_asset(MOSS_TEX_PATH) or tex["T_GrimEnv_Leaf_BC"]
     path = MAT_DIR + "/M_GrimEnv_Master"
@@ -147,6 +208,7 @@ def make_master(tex):
     else:
         m = asset_tools.create_asset("M_GrimEnv_Master", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("two_sided", False)
+    m.set_editor_property("used_with_instanced_static_meshes", True)   # 앞마당 나무 · 마나 길 판석 · 떠 있는 룬 돌을 폴리지(HISM)로 — 없으면 게임에서 기본 재질(2026-12-01)
     X = -2400
     # UV(1 UV = 2 m 를 메시가 이미 준다) × UVScale
     tc = _expr(m, unreal.MaterialExpressionTextureCoordinate, X, 0)
@@ -160,6 +222,13 @@ def make_master(tex):
     muv = _bin(m, unreal.MaterialExpressionDivide, wxy, _scalar(m, "MacroScale", 1800.0, X + 200, 1220), X + 400, 1100)
     macro = _tex_param(m, "MacroTex", tex["T_GrimEnv_Macro_Mask"], unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, muv, X + 600, 1100)
     vc = _expr(m, unreal.MaterialExpressionVertexColor, X, -900)
+    # 스캔 표면(3판 아트 톤): 결(밝기 무늬) · 노멀 · 거칠기만 겹친다. 색은 Tint 그대로(M_GrimEnv_Master 색 묶음 유지). ScanAmount 0 이면 꺼진다.
+    sc0 = (scans or {}).get("RoughRock", {})
+    suv = _bin(m, unreal.MaterialExpressionMultiply, uv, _scalar(m, "ScanTiles", 4.0, X, -1500), X + 200, -1500)
+    s_bc = _tex_param(m, "ScanBaseTex", sc0.get("BaseColor", tex["T_GrimEnv_Stone_BC"]), unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, suv, X + 400, -1700)
+    s_n = _tex_param(m, "ScanNormalTex", sc0.get("Normal", tex["T_GrimEnv_Stone_N"]), unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, suv, X + 400, -1400)
+    s_r = _tex_param(m, "ScanRoughTex", sc0.get("Roughness", tex["T_GrimEnv_Stone_ORM"]), unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, suv, X + 400, -1100)
+    scan_amt = _scalar(m, "ScanAmount", 0.0, X + 600, -1250)
 
     # 바탕색: 채도 빼기 → 색조 → 조각 변이 → 큰 무늬 → AO 색(푸른 그늘)
     X2 = -1700
@@ -174,7 +243,21 @@ def make_master(tex):
     _connect(_const(m, 1.0, X2 - 200, -620), "", lum, "Fraction")
     direct = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, lum, vc_rgb, X2 + 200, -800), _const(m, 1.15, X2 + 200, -680), X2 + 400, -800)
     use_vc = _scalar(m, "UseVertexColor", 0.0, X2 + 400, -620)
-    base = _lerp(m, tinted, direct, use_vc, X2 + 600, -300)
+    base0 = _lerp(m, tinted, direct, use_vc, X2 + 600, -300)
+    # 스캔 결: 1 + (밝기 / ScanMean − 1) × ScanContrast, 0.4~1.6 로 묶고 ScanAmount 로 섞는다
+    s_lum = _expr(m, unreal.MaterialExpressionDesaturation, X2, -1700)
+    _connect(s_bc, "RGB", s_lum, "")
+    _connect(_const(m, 1.0, X2 - 200, -1600), "", s_lum, "Fraction")
+    s_rel = _bin(m, unreal.MaterialExpressionSubtract, _bin(m, unreal.MaterialExpressionDivide, _mask(m, s_lum, "r", X2 + 200, -1700), _scalar(m, "ScanMean", 0.09, X2 + 200, -1580), X2 + 400, -1700),
+                 _const(m, 1.0, X2 + 400, -1580), X2 + 600, -1700)
+    s_det0 = _bin(m, unreal.MaterialExpressionAdd, _const(m, 1.0, X2 + 800, -1580),
+                  _bin(m, unreal.MaterialExpressionMultiply, s_rel, _scalar(m, "ScanContrast", 0.6, X2 + 600, -1580), X2 + 800, -1700), X2 + 1000, -1700)
+    s_det = _expr(m, unreal.MaterialExpressionClamp, X2 + 1200, -1700)
+    s_det.set_editor_property("min_default", 0.4)
+    s_det.set_editor_property("max_default", 1.6)
+    _connect(s_det0, "", s_det, "")
+    s_mix = _lerp(m, _const(m, 1.0, X2 + 1200, -1550), s_det, scan_amt, X2 + 1400, -1600)
+    base = _bin(m, unreal.MaterialExpressionMultiply, base0, s_mix, X2 + 800, -300)
     # 조각 변이: 1 + (VC.R − 0.5) × 2 × VariationAmount   (정점 색 직접 칠하기면 끈다)
     var_amt = _bin(m, unreal.MaterialExpressionMultiply, _scalar(m, "VariationAmount", 0.12, X2, 100),
                    _bin(m, unreal.MaterialExpressionSubtract, _const(m, 1.0, X2, 200), use_vc, X2 + 200, 200), X2 + 400, 100)
@@ -214,7 +297,8 @@ def make_master(tex):
     final_col = _bin(m, unreal.MaterialExpressionMultiply, col_moss, ao_tint, X2 + 2000, -300)
     mel.connect_material_property(final_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
     # 거칠기 · 금속 · AO
-    rough = _bin(m, unreal.MaterialExpressionMultiply, orm, _scalar(m, "RoughnessScale", 1.0, X2 + 1600, 800), X2 + 1800, 800, a_out="G")
+    rough_s = _lerp(m, _mask(m, orm, "g", X2 + 1400, 760), _mask(m, s_r, "r", X2 + 1400, 860), scan_amt, X2 + 1600, 760)
+    rough = _bin(m, unreal.MaterialExpressionMultiply, rough_s, _scalar(m, "RoughnessScale", 1.0, X2 + 1600, 900), X2 + 1800, 800)
     rough_moss = _lerp(m, rough, _const(m, 0.95, X2 + 1800, 920), moss_sat, X2 + 2000, 800)
     rough_sat = _expr(m, unreal.MaterialExpressionSaturate, X2 + 2200, 800)
     _connect(rough_moss, "", rough_sat, "")
@@ -225,10 +309,16 @@ def make_master(tex):
     # 노멀 세기: (n.xy × NormalStrength, n.z)
     nxy = _bin(m, unreal.MaterialExpressionMultiply, _mask(m, nrm, "rg", X2, 600), _scalar(m, "NormalStrength", 1.0, X2, 720), X2 + 200, 600)
     nz = _mask(m, nrm, "b", X2, 820)
+    # 스캔 노멀 더하기(화이트아웃 근사: xy 더하고 정규화) — ScanNormalStrength × ScanAmount
+    s_nxy = _bin(m, unreal.MaterialExpressionMultiply, _mask(m, s_n, "rg", X2, 400),
+                 _bin(m, unreal.MaterialExpressionMultiply, _scalar(m, "ScanNormalStrength", 1.0, X2, 500), scan_amt, X2 + 200, 500), X2 + 200, 400)
+    nxy2 = _bin(m, unreal.MaterialExpressionAdd, nxy, s_nxy, X2 + 400, 500)
     nn = _expr(m, unreal.MaterialExpressionAppendVector, X2 + 400, 650)
-    _connect(nxy, "", nn, "A")
+    _connect(nxy2, "", nn, "A")
     _connect(nz, "", nn, "B")
-    mel.connect_material_property(nn, "", unreal.MaterialProperty.MP_NORMAL)
+    nnn = _expr(m, unreal.MaterialExpressionNormalize, X2 + 600, 650)
+    _connect(nn, "", nnn, "")
+    mel.connect_material_property(nnn, "", unreal.MaterialProperty.MP_NORMAL)
     # 발광(창 · 유리 구): EmissiveColor × EmissiveStrength
     em = _bin(m, unreal.MaterialExpressionMultiply, _vector(m, "EmissiveColor", (1.0, 0.62, 0.3), X2 + 1600, 1200), _scalar(m, "EmissiveStrength", 0.0, X2 + 1600, 1320), X2 + 1800, 1200)
     mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
@@ -260,7 +350,20 @@ MATERIALS = {
 }
 
 
-def make_instances(master, tex):
+# 슬롯 → (스캔, 파라미터). UV 1 = 2 m(키트). ScanTiles = 그 2 m 에 스캔을 몇 번 깔지.
+#   바위 결 0.25 m 스캔 → 0.5 m 에 한 장(4) · 슬레이트 2 m 스캔 → 4 m 에 한 장(0.5, 줄 약 25 cm — 멀리서도 줄이 읽히게 키웠다) · 나뭇결 2 m → 2 m(1)
+SCAN_SLOTS = {
+    "Stone": ("RoughRock", dict(ScanAmount=1.0, ScanTiles=4.0, ScanContrast=0.55, ScanNormalStrength=0.9)),
+    "StoneDark": ("RoughRock", dict(ScanAmount=1.0, ScanTiles=4.0, ScanContrast=0.55, ScanNormalStrength=0.9)),
+    "StoneIn": ("RoughRock", dict(ScanAmount=1.0, ScanTiles=4.0, ScanContrast=0.45, ScanNormalStrength=0.7)),
+    "Flagstone": ("RoughRock", dict(ScanAmount=1.0, ScanTiles=3.0, ScanContrast=0.5, ScanNormalStrength=0.8)),
+    "Slate": ("SlateRoof", dict(ScanAmount=1.0, ScanTiles=0.5, ScanContrast=1.6, ScanNormalStrength=1.6)),
+    "Wood": ("WornPlanks", dict(ScanAmount=1.0, ScanTiles=1.0, ScanContrast=1.3, ScanNormalStrength=0.8)),
+    "WoodInk": ("WornPlanks", dict(ScanAmount=1.0, ScanTiles=1.0, ScanContrast=1.0, ScanNormalStrength=0.6)),
+}
+
+
+def make_instances(master, tex, scans=None):
     out = {}
     for slot, (tset, params) in MATERIALS.items():
         name = f"MI_GrimEnv_{slot}"
@@ -270,6 +373,13 @@ def make_instances(master, tex):
         mel.set_material_instance_texture_parameter_value(mi, "BaseColorTex", tex[params.get("BaseColorTex", f"T_GrimEnv_{tset}_BC")])
         mel.set_material_instance_texture_parameter_value(mi, "NormalTex", tex[f"T_GrimEnv_{tset}_N"])
         mel.set_material_instance_texture_parameter_value(mi, "ORMTex", tex[f"T_GrimEnv_{tset}_ORM"])
+        sc = SCAN_SLOTS.get(slot)
+        if sc and scans and sc[0] in scans:
+            mp = scans[sc[0]]
+            mel.set_material_instance_texture_parameter_value(mi, "ScanBaseTex", mp["BaseColor"])
+            mel.set_material_instance_texture_parameter_value(mi, "ScanNormalTex", mp["Normal"])
+            mel.set_material_instance_texture_parameter_value(mi, "ScanRoughTex", mp["Roughness"])
+            params = dict(params, ScanMean=SCANS[sc[0]][2], **sc[1])
         for k, v in params.items():
             if k == "BaseColorTex":
                 continue
@@ -292,6 +402,9 @@ def kit_sources():
     for p in ([] if TOWER2 else glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb"))):
         srcs[os.path.splitext(os.path.basename(p))[0]] = p
     return srcs
+
+
+SOLID_PREFIXES = ("SM_Tower2_Well", "SM_Tower2_StandingStone", "SM_Tower2_Woodpile", "SM_Camp_Tent", "SM_Camp_Crate", "SM_Camp_DryingRack", "SM_Tut_")   # 사냥꾼 야영지(아트 톤 2차 5단계) — 그레이박스 원뿔 · 상자도 막았다
 
 
 def import_mesh(name, src, mis):
@@ -332,6 +445,12 @@ def import_mesh(name, src, mis):
     if body:
         # 충돌 전용 메시는 면 그대로(복잡을 단순으로 — 속을 채우는 볼록 껍질이 없다, BUG-013), 나머지는 충돌 없음
         body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if collision_only else unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
+    # 탑 둘레 꾸밈(Q200)의 큰 소품은 상자 충돌 하나(폰이 지나가지 않게 — 키트 메시 자체, 숨긴 상자 없이). 제단 · 광장 · 화단 · 판석은 밟고 지나간다
+    if name.startswith(SOLID_PREFIXES) and "_Thin" not in name:
+        try:
+            unreal.EditorStaticMeshLibrary.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX)
+        except Exception as e:  # noqa: BLE001
+            log(f"경고: {name} 충돌 상자 실패 {e}")
     eal.save_loaded_asset(mesh, False)
     # 가져오기가 만든 재질 · 텍스처(키트는 슬롯 이름만 든 빈 재질) — 키트는 지운다, Tripo 는 텍스처를 쓴다
     if not tripo:
@@ -423,8 +542,9 @@ def make_light_shaft():
 
 
 tex = import_textures()
-master = make_master(tex)
-mis = make_instances(master, tex)
+scans = import_scans()
+master = make_master(tex, scans)
+mis = make_instances(master, tex, scans)
 if TOWER2:
     mis["GlassClear"] = make_glass_clear()
     mis["LightShaft"] = make_light_shaft()

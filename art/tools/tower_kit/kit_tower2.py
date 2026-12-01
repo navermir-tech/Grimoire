@@ -993,14 +993,26 @@ def build_wardrobe():
 
 
 def build_chains():
-    """봉인실 문 사슬 — 고리 열여섯 X 자"""
+    """봉인실 문 사슬(아트 톤 2차 5단계 — 첫 판은 납작한 고리를 띄엄띄엄 늘어놓아 검은 동그라미로 보였다):
+    문틀 네 귀퉁이 쇠 고정판에서 X 자로 걸친 사슬 둘(타원 고리가 90° 씩 엇갈려 서로 꿰인다, 가운데로 조금 처짐) + 가운데 자물쇠 + 빛나는 봉인 구"""
     kit = Kit("SM_Tower2_SealChains")
+    L, Wd, rr = 0.11, 0.065, 0.016          # 고리 길이 · 너비 · 굵기(m)
     for sgn in (-1, 1):
-        for i in range(16):
-            t = i / 15
-            y, z = sgn * (-0.9 + 1.8 * t), 0.2 + 2.2 * t
-            kit.add(torus(0.08, 0.018, 12, 6), T(0, y, z) @ R(0, 90 if i % 2 else 0, 35 * sgn), "Iron", smooth=True)
-    kit.add(sphere(0.18, 16, 10), T(0.02, 0, 1.3), "Rune", smooth=True)
+        a = Vector((0.0, sgn * -0.85, 2.35))
+        b = Vector((0.0, sgn * 0.85, 0.25))
+        d = (b - a)
+        n = int(d.length / (L * 0.78))
+        for i in range(n + 1):
+            t = i / n
+            p = a.lerp(b, t) + Vector((0.06 * math.sin(math.pi * t), 0, -0.12 * math.sin(math.pi * t)))
+            M = T(*p) @ d.normalized().to_track_quat("Z", "X").to_matrix().to_4x4() @ R(90 * (i % 2))
+            kit.add(torus(1.0, rr / ((L + Wd) / 4), 14, 6), M @ S(Wd / 2, Wd / 2, L / 2) @ R(0, 90), "Iron", smooth=True)
+        for end in (a, b):                      # 고정판 + 고리못
+            kit.add(box(0.03, 0.16, 0.16, bevel=0.01), T(*(end + Vector((-0.03, 0, 0)))), "Iron")
+            kit.add(sphere(0.03, 10, 6), T(*(end + Vector((0.0, 0, 0)))), "Brass", smooth=True)
+    kit.add(box(0.07, 0.16, 0.2, bevel=0.02), T(0.04, 0, 1.18), "Brass")                    # 자물쇠 몸
+    kit.add(torus(0.06, 0.014, 16, 6, arc=math.pi), T(0.04, 0, 1.28) @ R(0, 90), "Brass", smooth=True)
+    kit.add(sphere(0.12, 16, 10), T(0.05, 0, 1.52), "Rune", smooth=True)
     return kit.build()
 
 

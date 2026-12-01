@@ -1,0 +1,25 @@
+{
+ "Meadow_D02_DryGrass_09": [
+  23128.10281808107,
+  -11882.257329457514,
+  3190.16015625
+ ],
+ "Meadow_D03_ThirstyFlower_00": [
+  4373.829409005117,
+  -25993.666138910703,
+  3010.26025390625
+ ],
+ "Meadow_D01_WindCotton_00": [
+  9810.088532637672,
+  -25035.265460523282,
+  3958.811767578125
+ ],
+ "_hidden": [
+  "Yard_CampStone_1",
+  "TA_CampStone_2",
+  "Yard_CampStone_2",
+  "TA_CampStone_0",
+  "Yard_CampStone_0",
+  "TA_CampStone_1"
+ ]
+}

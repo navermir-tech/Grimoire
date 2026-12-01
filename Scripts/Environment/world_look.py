@@ -38,14 +38,19 @@ atmo = sky.get_component_by_class(unreal.SkyAtmosphereComponent)
 sun = sky.get_component_by_class(unreal.DirectionalLightComponent)
 
 # (컴포넌트, 속성, 새 값)
+# 아트 톤 2차 1단계(2026-12-01, docs/art/art-tone-pass2.md): 먼 곳이 더 푸르고 옅게(대기 원근) — 안개를 조금 짙게 · 높이로 덜 빠지게,
+# 안개 자체 색을 옅은 하늘빛으로 아주 조금(0.4 는 하얗게 묻혔다 — 그 1/8 쯤), 대기 원근 거리 배율 2 → 3.5, 해 쪽 산란은 노을에서 빛나게 조금 ↑.
+PASS2 = os.environ.get("GRIM_WORLD_LOOK_PASS2", "1") == "1"
 CHANGES = [   # 첫 시도(안개 산란 밝기 0.4 · 볼륨 안개)는 앞마당이 하얗게 묻혔다 — 산란 밝기는 0(하늘 대기가 색을 준다) 그대로, 해 쪽 산란만 조금
-    (fog, "fog_density", 0.024),
-    (fog, "fog_height_falloff", 0.2),
-    (fog, "directional_inscattering_luminance", unreal.LinearColor(0.22, 0.16, 0.09, 1.0)),
+    (fog, "fog_density", 0.032 if PASS2 else 0.024),
+    (fog, "fog_height_falloff", 0.16 if PASS2 else 0.2),
+    (fog, "fog_inscattering_luminance", unreal.LinearColor(0.045, 0.06, 0.085, 1.0) if PASS2 else unreal.LinearColor(0, 0, 0, 1.0)),
+    (fog, "directional_inscattering_luminance", unreal.LinearColor(0.30, 0.19, 0.09, 1.0) if PASS2 else unreal.LinearColor(0.22, 0.16, 0.09, 1.0)),
     (fog, "directional_inscattering_exponent", 6.0),
-    (fog, "start_distance", 2000.0),
+    (fog, "start_distance", 3000.0 if PASS2 else 2000.0),
     (fog, "enable_volumetric_fog", False),
-    (atmo, "aerial_pespective_view_distance_scale", 2.0),
+    (atmo, "aerial_pespective_view_distance_scale", 3.5 if PASS2 else 2.0),
+    (sky, "sunset_sky_light_boost", 4.0 if PASS2 else 1.0),          # 노을 그늘 채움(하늘 컨트롤러 — 2.2 기본으로는 풀밭이 아직 검었다)
     (sun, "enable_light_shaft_bloom", True),
     (sun, "bloom_scale", 0.12),
     (sun, "bloom_threshold", 4.0),
@@ -65,8 +70,19 @@ def value_from(v):
     return v
 
 
+# 지난 색 보정 볼륨 걷기 — 외부 액터 파일은 저장 뒤 직접 지운다(destroy 만 하면 남아 볼륨이 셋 겹쳐 있었다, 2026-12-01)
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+old_files = []
 for a in [a for a in actors if a.actor_has_tag(TAG)]:
+    package = a.get_package().get_name()
+    if package.startswith("/Game/__ExternalActors__/"):
+        old_files.append(os.path.join(ROOT, "Content", *package[len("/Game/"):].split("/")) + ".uasset")
     actor_subsystem.destroy_actor(a)
+
+
+def remove_old_files():
+    gone = sum(1 for p in old_files if os.path.exists(p) and (os.remove(p) or True))
+    log(f"지난 외부 액터 파일 {gone} 지움")
 
 sky.modify()
 if REVERT:
@@ -79,6 +95,7 @@ if REVERT:
                 comp.set_editor_property(prop, value_from(prev[key]))
         os.remove(PREV)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    remove_old_files()
     log("되돌림 끝")
     raise SystemExit(0)
 
@@ -112,6 +129,26 @@ for prop, value in (
 ):
     st.set_editor_property("override_" + prop, True)
     st.set_editor_property(prop, value)
+if PASS2:
+    # 회화풍 LUT(art/tools/make_grade_lut.py — 원색 초록 누르기 · 분할 톤 · 부드러운 S 곡선 · 검정 들어 올림)
+    lut_png = os.path.join(ROOT, "art", "env", "grade", "T_Grim_GradeLUT.png")
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", lut_png)
+    task.set_editor_property("destination_path", "/Game/Grimoire/Environment/Grade")
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    lut = unreal.EditorAssetLibrary.load_asset("/Game/Grimoire/Environment/Grade/T_Grim_GradeLUT")
+    lut.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_COLOR_LOOKUP_TABLE)
+    lut.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)   # 압축 없이(띠 무늬 없게)
+    lut.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    unreal.EditorAssetLibrary.save_loaded_asset(lut)
+    st.set_editor_property("override_color_grading_lut", True)
+    st.set_editor_property("color_grading_lut", lut)
+    st.set_editor_property("override_color_grading_intensity", True)
+    st.set_editor_property("color_grading_intensity", float(os.environ.get("GRIM_GRADE_LUT_INTENSITY", "0.85")))
+    st.set_editor_property("color_saturation", unreal.Vector4(1.0, 1.0, 1.0, 1.0))      # 채도는 LUT 가 맡는다(초록만 눌러야 한다)
 v.set_editor_property("settings", st)
 v.set_actor_label("WorldLook_Grade")
 v.set_folder_path("Environment")
@@ -119,4 +156,5 @@ v.set_editor_property("tags", [unreal.Name(TAG)])
 v.set_editor_property("is_spatially_loaded", False)
 if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
     raise RuntimeError("저장 실패")
+remove_old_files()
 log("끝 — 하늘 컨트롤러 값 %d · 색 보정 볼륨 1" % len(CHANGES))

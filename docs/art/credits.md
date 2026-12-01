@@ -22,15 +22,15 @@
 
 | 저작자 | 에셋 | 라이선스 | 어디에 쓰나 | 고친 점 | 확인 |
 |---|---|---|---|---|---|
-| tharlevfx | [Water Materials](https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861) (Fab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 마탑 구간 개울 2 줄(`Creek_TowerBrook` · `Creek_Pasture`)과 합류 연못의 물 표면 — 재질 `M_River` 와 그것이 쓰는 텍스처 · 재질 함수 | 원본 파일은 그대로 두고, 파생 인스턴스 `MI_Dress_Water`(`Content/Grimoire/Terrain/Dress/`)에서 물 색(회색 → 숲 개울 청록) · 물결 크기와 속도와 세기 · 물가 투명도를 바꾸고, 파도(정점 이동)를 끄고, 양면으로 그린다. 값은 `Scripts/Terrain/dress_assets.py` 의 `WATER_SCALARS` · `WATER_COLORS` | 2026-11-09 — Fab 목록에서 저작자 tharlevfx · 라이선스 「Creative Commons Attribution(CC BY 4.0)」 확인 |
+| tharlevfx | [Water Materials](https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861) (Fab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 마탑 구간 개울 2 줄(`Creek_TowerBrook` · `Creek_Pasture`)과 합류 연못의 물 표면 — 재질 `M_River` 와 그것이 쓰는 텍스처 · 재질 함수. 바다(2026-12-01) — 재질 `M_Ocean` 과 그 재질 함수 · 텍스처, 그 복사본 `M_Grim_Ocean`(우리 폴더 — 거품 발광 · 먼 노멀 줄임) | 원본 파일은 그대로 두고, 파생 인스턴스 `MI_Dress_Water`(`Content/Grimoire/Terrain/Dress/`)에서 물 색(회색 → 숲 개울 청록) · 물결 크기와 속도와 세기 · 물가 투명도를 바꾸고, 파도(정점 이동)를 끄고, 양면으로 그린다. 값은 `Scripts/Terrain/dress_assets.py` 의 `WATER_SCALARS` · `WATER_COLORS`. 바다는 파생 인스턴스 `MI_Grim_Sea`(`Content/Grimoire/Environment/Sea/`)에서 색(얕은 청록 · 깊은 남청) · 발광 · 불투명도 · 반짝임 세기를 바꾸고 격자 평면 `SM_Grim_SeaGrid` 에 입힌다(`Scripts/Environment/sea_material.py`) | 2026-11-09 — Fab 목록에서 저작자 tharlevfx · 라이선스 「Creative Commons Attribution(CC BY 4.0)」 확인 |
 
 ## 표기 문구
 
 게임 안 크레딧 탭 · 출시본 `CREDITS.txt` 에 그대로 들어가는 문구:
 
-> Water Materials by tharlevfx (https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Colors, wave scale, speed and strength and opacity were modified; vertex waves were disabled.
+> Water Materials by tharlevfx (https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Colors, wave scale, speed and strength and opacity were modified; vertex waves were disabled. The sea uses M_Grim_Ocean, a copy of M_Ocean whose foam emissive fades with sun height and distance and whose far wave normals are flattened, with modified colors, emissive, opacity and specular strength.
 >
-> tharlevfx 의 Water Materials — CC BY 4.0. 색 · 물결 크기와 속도와 세기 · 투명도를 고치고 정점 파도를 껐다.
+> tharlevfx 의 Water Materials — CC BY 4.0. 색 · 물결 크기와 속도와 세기 · 투명도를 고치고 정점 파도를 껐다. 바다는 M_Ocean 을 복사한 M_Grim_Ocean 이다 — 거품 발광을 해 높이 · 거리로 줄이고 먼 물결 노멀을 평평하게 했으며, 색 · 발광 · 불투명도 · 반짝임 세기를 고쳤다.
 
 ## 엔진 표기
 
@@ -48,5 +48,11 @@
 | 에셋 | 출처 · 라이선스 | 어디에 | 고친 점 | 확인 |
 |---|---|---|---|---|
 | Quixel Megascans 「Mossy Forest Floor」(`/Game/Fab/Megascans/Surfaces/Mossy_Forest_Floor_vfylbge`, 2K 색) | Fab 무료 · Fab Standard License | 마스터 재질 `M_GrimEnv_Master` 의 이끼 색(`MossTex` — 위를 보는 면 · 탑 밑동 때 띠) | 색은 `MossColor` 로 곱해 묶는다. 원본 파일 그대로 | 2026-11-30 — `docs/dev/market-assets.md` 받은 팩 표(Fab 무료, Fab Std) |
+| Quixel Megascans 「[Rough Rock](https://www.fab.com/listings/2915a771-db40-4140-a7b3-ecff8ea3d9e1)」(`/Game/Fab/Megascans/Surfaces/Rough_Rock_xbkgbjq`, 2K 색 · 노멀 · 거칠기) | Fab 무료(개인용 · 기업용 0원) · Fab Standard License | 돌 슬롯 넷(`MI_GrimEnv_Stone` · `StoneDark` · `StoneIn` · `Flagstone`)의 바위 결 · 노멀 · 거칠기(`ScanBaseTex` …, 0.5 m 에 한 장) | 색은 쓰지 않고 밝기 무늬만(평균으로 나눠 곱함 — 색은 `Tint` 그대로). 노멀 초록 뒤집음(원본 OpenGL) | 2026-11-30 — Fab 목록 · 받기 창에서 무료 · Standard License 확인(사용자 허락 뒤 받음) |
+| Quixel Megascans 「[Slate Roof](https://www.fab.com/listings/8f0ee5ce-6d6c-4b41-8bcd-73d31a4a32f7)」(`…/Slate_Roof_tejwdgos`, 2K) | Fab 무료 · Fab Standard License | 슬레이트 슬롯(`MI_GrimEnv_Slate` — 지붕 · 첨탑 고깔)의 슬레이트 줄 · 노멀 · 거칠기(4 m 에 한 장) | 위와 같음(남색은 우리 `Tint`) | 2026-11-30 — 같음 |
+| Quixel Megascans 「[Worn Wooden Planks](https://www.fab.com/listings/36a0fb15-fa6b-49a1-a56d-71d38d339c7f)」(`…/Worn_Wooden_Planks_wcvieg3n`, 2K) | Fab 무료 · Fab Standard License | 나무 슬롯(`MI_GrimEnv_Wood` · `WoodInk`)의 나뭇결 · 노멀 · 거칠기(2 m 에 한 장) | 위와 같음 | 2026-11-30 — 같음 |
+| Quixel Megascans 「Medieval Farm Cauldron Iron 05」(`/Game/Fab/Megascans/3D/Historic_Medieval_Farm_Cauldron_Iron_05_xiwkcewmw`, 2K 중간 단계) | Fab 무료 · Fab Standard License | 3층 연금실 연금 솥(`AGrimCauldron T2_Cauldron` 의 솥 메시 — 맵에서만 덮어씀, `Scripts/Environment/tutorial_props_dress.py`) | 메시 · 재질 그대로, 배율 1.06(테가 국물 판 높이) | 2026-12-01 — 이미 받아 둔 팩(메인 체크아웃 `Content/Fab`)에서 씀 |
 | StyleHex Studio 무료 팩 3(Forest Sample · Grass Flowers Foliage · Rocks and Stones) | Fab 무료 · Fab Standard License | 마탑 둘레 · 앞마당 바닥 겹(풀 · 꽃 · 작은 풀 · 길 가장자리 돌 · 자갈 — `Scripts/Tutorial/tower_yard_ground.py`) | 원본 그대로(폴리지 타입만 우리 것 `FT_TowerYard_*`) | 2026-11-30 — `docs/art/fab-free-assets.md` |
+
+**스캔 표면 다시 받기(다른 PC · 워크트리):** 위 Fab 목록 → **Download** → `texture set` 의 `…_2k.zip` 을 받아 각각 빈 폴더에 푼 뒤, 그 폴더들의 부모를 `GRIM_SCAN_SRC` 로 주고 `GRIM_TOWER2=1 GRIM_TOWER_SKIP_MESH=1` 로 `Scripts/Environment/tower_art_import.py` 를 돌린다(BaseColor · Normal · Roughness 셋만 가져온다). 저장소에는 그 텍스처 아홉 개만 `git add -f` 로 올라가 있어 보통은 받지 않아도 된다.
 

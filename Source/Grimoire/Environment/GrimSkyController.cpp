@@ -93,6 +93,7 @@ void AGrimSkyController::BeginPlay()
 	Super::BeginPlay();
 
 	BaseFogDensity = HeightFog->FogDensity;
+	BaseDirectionalInscattering = HeightFog->DirectionalInscatteringLuminance;
 
 	if (GetNetMode() == NM_DedicatedServer)
 	{
@@ -154,7 +155,15 @@ void AGrimSkyController::Tick(float DeltaSeconds)
 
 void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 {
-	const float Angle = FMath::DegreesToRadians(FGrimTimeOfDayMath::GetSunAngleDegrees(TimeOfDay, DayRatio));
+	float AngleDegrees = FGrimTimeOfDayMath::GetSunAngleDegrees(TimeOfDay, DayRatio);
+	if (AngleDegrees > 0.f && AngleDegrees < 180.f && HorizonLinger > 0.f)
+	{
+		// 노을 늘이기(화면 전용): 정오에서 떨어진 정도 x(0 정오 ~ 1 지평선)를 sin 쪽으로 섞어 지평선 가까이에서 느리게 — 0 · 90 · 180 도는 그대로
+		const float X = FMath::Abs(AngleDegrees - 90.f) / 90.f;
+		const float Eased = FMath::Lerp(X, FMath::Sin(X * UE_HALF_PI), HorizonLinger);
+		AngleDegrees = 90.f + FMath::Sign(AngleDegrees - 90.f) * Eased * 90.f;
+	}
+	const float Angle = FMath::DegreesToRadians(AngleDegrees);
 
 	// 해 궤도: 해돋이 방향 East 에서 시작해 기울어진 천정 Up 을 지나 반대편으로 진다.
 	const FVector East = FRotator(0.f, SunriseYawDegrees, 0.f).Vector();
@@ -177,6 +186,16 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	// 실내(등불 켠 탑 안)에서는 밤 화면을 뺀다 — 실내 화면은 밤에도 예전 그대로(Q101).
 	ApplyNightLook(MoonAlpha * (1.f - IndoorAlpha));
 
+	// 노을빛: 해가 SunsetElevationDegrees 아래로 내려가면 높이 안개 해 쪽 산란을 노을 색으로(지평선에서 가장 세게, 밤에는 해와 함께 꺼진다)
+	const float SunElevationDegrees = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(static_cast<float>(SunDir.Z), -1.f, 1.f)));
+	const float Sunset = FMath::SmoothStep(0.f, 1.f, 1.f - FMath::Clamp(SunElevationDegrees / FMath::Max(SunsetElevationDegrees, 1.f), 0.f, 1.f)) * SunAlpha;
+	if (FMath::Abs(Sunset - AppliedSunset) > 0.004f)      // 바뀔 때만(안개 렌더 상태를 매 프레임 다시 만들지 않게)
+	{
+		AppliedSunset = Sunset;
+		HeightFog->SetDirectionalInscatteringColor(FMath::Lerp(BaseDirectionalInscattering, SunsetInscatteringColor, Sunset));
+		SkyLight->SetLightColor(FMath::Lerp(FLinearColor::White, SunsetSkyLightColor, Sunset));
+	}
+
 	Sun->SetIntensity(SunIntensity * SunAlpha * WeatherSunScale);
 	Sun->SetVisibility(SunAlpha > 0.f);
 	Moon->SetIntensity(MoonIntensity * MoonAlpha * WeatherSunScale);
@@ -188,7 +207,8 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	const float Flash = FlashRemaining > 0.f
 		? WeatherSettings->LightningFlashSkyLight * FlashRemaining / FMath::Max(WeatherSettings->LightningFlashSeconds, KINDA_SMALL_NUMBER)
 		: 0.f;
-	SkyLight->SetIntensity(FMath::Lerp(NightSkyLightIntensity, DaySkyLightIntensity, SunAlpha) * WeatherSkyLightScale + Flash);
+	const float SunsetFill = FMath::Lerp(1.f, SunsetSkyLightBoost, Sunset);      // 노을 그늘 채움
+	SkyLight->SetIntensity(FMath::Lerp(NightSkyLightIntensity, DaySkyLightIntensity, SunAlpha) * SunsetFill * WeatherSkyLightScale + Flash);
 }
 
 void AGrimSkyController::ApplyNightLook(float NightBlend)
