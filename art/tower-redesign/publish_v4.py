@@ -18,7 +18,30 @@ BATCHES = {1: ["int-hall", "int-b1", "int-mezz", "int-s14", "int-dorm", "int-lan
 KO = {j["job"]: j["ko"] for j in JOBS}
 # 1묶음 고침(메인 검수 2026-12-01): 층 → 고친 판. 대홀 r2 는 2판 대홀을 다시 그려 버렸고 r3 를 쓴다.
 FIX = {"int-hall": ("int-hall-r3", "서쪽 창 → 낮은 구릉"), "int-mezz": ("int-mezz-r2", "대홀 14 m 천장 · 가운데 9 m 구멍"),
-       "int-dorm": ("int-dorm-r2", "굽은 바깥벽에 머리를 둔 침대 칸")}
+       "int-dorm": ("int-dorm-r2", "굽은 바깥벽에 머리를 둔 침대 칸"),
+       "int-alch": ("int-alch-r2", "불 화덕 · 놋쇠 연금 변성 원(여섯 속성 원 뺌)")}
+# 마무리 보드 — 아래층부터 꼭대기까지(높이, 층)
+FINAL = [("−6 m", "int-b1"), ("0 m", "int-hall"), ("7 m", "int-mezz"), ("14 m", "int-s14"), ("19 m", "int-dorm"), ("24 m", "int-alch"),
+         ("29 m", "int-green"), ("34 m", "int-s34"), ("44 m", "int-s44"), ("54 m", "int-study"), ("59 m", "int-seal"), ("70 m", "int-lantern")]
+
+
+def final_board():
+    tw, th, cols = 640, 427, 3
+    rows = (len(FINAL) + cols - 1) // cols
+    img = Image.new("RGB", (cols * tw, 50 + rows * (th + 34)), (251, 248, 241))
+    d = ImageDraw.Draw(img)
+    d.text((10, 12), "마법탑 리디자인 4판 — 층별 실내 원화 12층(아래 → 꼭대기, 확정 구조 · 실제 방위)", font=ImageFont.truetype(FONT, 22), fill=(43, 47, 58))
+    f = ImageFont.truetype(FONT, 17)
+    for k, (h, j) in enumerate(FINAL):
+        name = FIX[j][0] if j in FIX else j
+        src = HERE / "raw" / f"{name}.png"
+        if not src.exists():
+            continue
+        x, y = (k % cols) * tw, 50 + (k // cols) * (th + 34)
+        img.paste(Image.open(src).convert("RGB").resize((tw - 8, th - 8), Image.LANCZOS), (x + 4, y + 4))
+        d.text((x + 8, y + th + 6), f"{h}  {KO[j]}", font=f, fill=(43, 47, 58))
+    img.save(OUT / "board-v4-final.jpg", quality=84)
+    print("wrote board-v4-final.jpg")
 
 
 def fix_board():
@@ -45,6 +68,7 @@ def main():
         if src.exists():
             Image.open(src).convert("RGB").save(OUT / f"{job}.jpg", quality=86)
     fix_board()
+    final_board()
     for n, jobs in BATCHES.items():
         have = [j for j in jobs if (HERE / "raw" / f"{j}.png").exists()]
         if not have:
