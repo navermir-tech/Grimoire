@@ -317,6 +317,9 @@ Rigify 에는 새 메타리그가 없다([조사](#research)). 종별 길(Q341)�
 - **동작**(`art/tools/blender_bird_actions.py`): 가만히(두 발 고정 · 고개 돌림 · 꼬리 까딱 · 날개 접음) · 걷기(한 발씩 `rig_legs.GAITS["walk2"]`, 머리를 앞으로 내밀었다 멈추는 까딱 — 목 돌림만) · 날갯짓(내리칠 때 펴고 올릴 때 반쯤 접어 끌어올림, 다리는 몸 밑으로 접음) · 활공(편 날개 이면각 · 느린 흔들림). 뛰는 걸음 `run2` 는 걸음 표에 있다.
 - **가중치**: `blender_rig_weights.py --mode heat --region all`(다리 · 이음 규칙 같음).
 - **다리 · 날개 수 세기**: 맞춤이 메시에서 땅에 닿는 발 덩어리 · 몸통 폭 밖 날개 덩어리를 세어 로그에 「다리 2 · 날개 2」를 적고, 2 가 아니면 경고한다 — 페리톤 시트가 다리 넷으로 나왔던 일처럼 **시트 · Tripo 메시를 먼저 고칠 일**이다(뼈대로 고치지 않는다). 시험 도형 둘 모두 다리 2 · 날개 2.
+- **진짜 페리톤 메시(2026-12-02, main `art/creatures/peryton/SM_Peryton.glb`)는 다리가 넷**이다 — 맞춤이 땅에 닿는 덩어리 5(꽁지깃 끝 1 포함) → 발 4(앞 둘 y −0.71 · 뒤 둘 y −0.22) · 날개 2 를 세고 경고했다. 두 발 뼈대를 맞추지 않고 생물 3D 세션에 다리 둘 시트 · Tripo 를 다시 맡겼다(뼈로 고칠 일이 아님). 보드:
+
+<a :href="withBase('/art/rigging/peryton-count.jpg')" target="_blank"><img src="/art/rigging/peryton-count.jpg" alt="진짜 페리톤 메시 — 미리보기와 옆 · 앞 · 위에서 센 다리 4 · 날개 2"></a>
 - **날개 세트는 공용**: 이름 `wing_upper` · `wing_fore` · `wing_hand` · `wing_sec` · `wing_prim`(.L/.R)과 접기 · 날갯짓 함수(`blender_bird_actions.wings` — 팔꿈치 · 손목 한 값 접기)를 천둥새 · 번개매 · 할시온 · 페리톤이 같이 쓴다. 날개 달린 네발(볼퍼팅어 비막)은 같은 이름을 네발 공용 뼈대의 가슴(`spine.008`)에 붙이는 모듈로 쓴다(계획 — 볼퍼팅어 리깅 때).
 
 **시험**(진짜 새 · 페리톤 Tripo 메시가 아직 없어 도형 메시 `art/tools/blender_bird_testmesh.py --kind bird|peryton` 로 — `art/rigcheck/bird/`):
