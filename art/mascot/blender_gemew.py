@@ -1,7 +1,8 @@
 """젬냥 Tripo 결과(GLB) → 게임용 정리 — 블렌더를 화면 없이 돌린다(docs/art/mascot-3d.md 「3단계」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/mascot/blender_gemew.py -- \
-        art/mascot/gemew/tripo/gemew-r1_raw.glb art/mascot/gemew <A|B|C> [--body 150000] [--membrane 60000] [--tex 4096] [--ao 2048] [--fursmooth 300] [--furclamp 0.003] [--shells 2]
+        art/mascot/gemew/tripo/gemew-r1_raw.glb art/mascot/gemew <A|B|C>   (부드러운 털 판: gemew-soft-r1_raw.glb … S — 얼굴 고침 없음)
+        [--body 150000] [--membrane 60000] [--tex 4096] [--ao 2048] [--fursmooth 300] [--furclamp 0.003] [--shells 2]
 
 한 일(순서대로):
 1. 얇은 막 나누기 — 메시를 4 mm 복셀로 채워 안쪽을 3 칸(1.2 cm) 깎으면 몸(두께 있는 것)만 남는다. 그 몸에서 2 cm 넘게 떨어진
@@ -83,6 +84,20 @@ for _i, (_dz, _ang, _len) in enumerate([(0.004, 18, 0.070), (0.002, 8, 0.075), (
     WHISKERS.append(("muzzle", (0.022 + 0.003 * (_i % 3), -0.458 + 0.002 * (_i % 2), 0.531 + _dz), _ang, _len, 0.012))
 for _i, (_ang, _len) in enumerate([(55, 0.036), (42, 0.040), (68, 0.030)]):
     WHISKERS.append(("brow", (0.028 + 0.006 * _i, -0.437, 0.590 + 0.002 * _i), _ang, _len, 0.004))
+
+# 원본별 랜드마크 — 부드러운 털 판(2026-12-01 사용자 「젬냥 얼굴 C로하고 털을 부드러운걸로 다시 뽑아줘」, Tripo 6674e734).
+# 시트에서부터 얼굴 C 라 얼굴 고침이 없는 판 S 로 정리한다. 털은 이미 둥글어 누름을 약하게, 수염 자리 · 눈 · 배 높이는 새로 잰 값.
+SOURCE = "soft" if ("--source" in argv and argv[argv.index("--source") + 1] == "soft") or "soft" in os.path.basename(SRC) else "r1"
+if SOURCE == "soft":
+    BELLY_Z = 0.15
+    EYES = [(-0.0443, -0.4300, 0.5816), (0.0439, -0.4302, 0.5850)]
+    HEAD_C = (0.0, -0.39, 0.575)
+    FUR_CLAMP, FACE_CLAMP = 0.003, 0.0008  # 0.004 · 0.0015 는 언리얼 근접에서 가는 털 지느러미가 그늘 · 그림자 줄을 냈다
+    _w = []
+    for k, r, a, l, dr in WHISKERS:  # 코 · 눈이 앞 · 위 · 바깥으로 옮겨진 만큼
+        r = (r[0], r[1] - 0.009, r[2] + 0.006) if k == "muzzle" else (r[0] + 0.008, r[1], r[2] + 0.011)
+        _w.append((k, r, a, l, dr))
+    WHISKERS = _w
 # ────────────────────────────────────────────────────
 
 
