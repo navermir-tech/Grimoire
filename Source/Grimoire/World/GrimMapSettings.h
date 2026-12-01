@@ -110,11 +110,11 @@ public:
 	// ───── 표시 대상(Q169) ─────
 
 	/**
-	 * 마법 생물(선공 = 빨간 원, 아니면 하늘색 원)을 띄우나 — **시험**(2026-11-30 사용자: 「너무 미니맵이 지저분해보이면 제거할거임」).
-	 * 거짓이면 처음 제안대로 야생 생물을 띄우지 않는다(데리고 다니는 생물은 그대로).
+	 * 마법 생물(선공 = 빨간 원, 아니면 하늘색 원)을 늘 띄우나 — Q169 시험 뒤 Q290(2026-12-01 사용자 「끄자」)으로 **끔**.
+	 * 거짓이면 처음 제안대로 야생 생물을 띄우지 않는다(데리고 다니는 생물은 그대로). 탐지 마법 · 길들인 생물 감각 때만 보이게 하는 것은 그 기능이 생기면.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Icons")
-	bool bShowWildCreatures = true;
+	bool bShowWildCreatures = false;
 
 	/** 표시 대상마다 모양 · 색 · 크기 · 어디에 보이나 */
 	UPROPERTY(Config, EditAnywhere, Category = "Icons")
