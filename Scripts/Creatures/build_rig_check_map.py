@@ -62,6 +62,9 @@ STATIONS = [
     ("AfancRun", [(f"{C}/Afanc/Rig/SK_Afanc_set", "setrun")]),
     ("OtsoWalk", [(f"{C}/Otso/Rig/SK_Otso_set", "setwalk")]),
     ("OtsoRun", [(f"{C}/Otso/Rig/SK_Otso_set", "setrun")]),
+    ("HiisiTortoiseWalk", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setwalk")]),
+    ("HiisiTortoiseRun", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setrun")]),
+    ("HiisiTortoiseDeath", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setdeath")]),
 ]
 SPACING_Y = 1500.0
 FOV = 30.0
