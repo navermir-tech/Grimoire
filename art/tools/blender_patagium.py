@@ -3,8 +3,12 @@
     B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
     # ① 떼기: 몸의 옛 막(옆구리 띠의 연두 혈맥 면 + 그 판 두께 6 mm 안 면)을 몸 겉면 속으로 눌러 숨긴다 → body_strip.glb (+ 랜드마크 json)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- strip <SM_Wolpertinger.glb> <body_strip.glb>
+    # ①' 닫기(4 판): 떨어진 몸 조각을 지우고 옆구리 U 자 틈을 두 입술 다리 놓기로 막는다 → body_closed.glb (+ json 그대로) → glb_cap_fix.py --medoid 로 새 면 UV
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- close <body_strip.glb> <body_closed.glb> [--minc 200] [--ring 1] [--sub 1] [--seg 1.0]
     # ② 붙이기: 좌 · 우 막 판(격자 --nu × --nv, 두께 --thick)을 만들어 몸과 한 파일로 → SM_Wolpertinger_b.glb (+ .blend)
-    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop]
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop] [--plug 0.006]
+    # 4 판(12-03): strip --thin 0.012 --bandtop 0.75 --weld 0.014 → close → glb_cap_fix.py --medoid → build --seamtop --plug 0.006
+    #   --plug: 막 뿌리를 몸 정점에 용접하지 않고 닫힌 옆구리 겉면 위 한 줄 곡선에서 안쪽으로 묻는다(막은 닫힌 껍질, 몸 · 막 공유 정점 0).
 
 블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
 - 가장자리 넷(Coons 판): 안 = 옆구리 이음 줄(옛 막이 몸에 붙은 줄을 매끈히 — 겨드랑이 A → 사타구니 G), 앞 = A → 앞 손목 바깥 Wr,
@@ -354,6 +358,211 @@ if MODE == "strip":
         print(f"[patagium strip] {k}: 이음 줄 {len(m['seam'])} 점 y {m['seam'][0][1]:.3f} → {m['seam'][-1][1]:.3f} · 손목 {np.round(m['wrist'], 3)} · 발목 {np.round(m['ankle'], 3)}")
     sys.exit(0)
 
+# ------------------------------------------------------------------ ①' 닫기(4 판, 12-03 — 리깅 진단 `wolp-membrane-fix` 의 cap.py 방식)
+# 떼고 남은 몸에서 떨어진 작은 조각(옛 막 뒤 테, 면 < --minc)을 지우고, 열린 경계 고리 둘레 --ring 겹을 걷어 낸 뒤
+# 긴 고리(옆구리 U 자 틈)는 두 입술 다리 놓기(DP 지퍼), 짧은 고리는 holes_fill 로 막는다. 새 면 · 둘레 --smr 겹은 고른다.
+# 새 면 UV 는 세 모서리 모두 가까운 입술 정점 하나의 UV(넓이 0) — 이어 glb_cap_fix.py 가 둘레 색에 맞는 UV 조각으로 바꾼다.
+if MODE == "close":
+    o = load(SRC)
+    MINC, RING, SMALL = opt("--minc", 200, int), opt("--ring", 1, int), opt("--small", 12, int)
+    SMR, SMI, SMF = opt("--smr", 2, int), opt("--smi", 8, int), opt("--smf", 0.5, float)
+    me = o.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    uvl = bm.loops.layers.uv.active
+    nb0 = sum(1 for e in bm.edges if e.is_boundary)
+    seen, small = set(), []
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        st, c = [f0], []
+        seen.add(f0)
+        while st:
+            x = st.pop(); c.append(x)
+            for e in x.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g); st.append(g)
+        if len(c) < MINC:
+            small += c
+    bmesh.ops.delete(bm, geom=small, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    nb1 = sum(1 for e in bm.edges if e.is_boundary)
+    bv = {v for e in bm.edges if e.is_boundary for v in e.verts}
+    dele = {f for v in bv for f in v.link_faces}
+    fr = set(dele)
+    for _ in range(RING - 1):
+        fr = {g for f in fr for v in f.verts for g in v.link_faces} - dele
+        dele |= fr
+    bmesh.ops.delete(bm, geom=list(dele), context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # 지운 뒤 생긴 작은 떨어진 조각도 지움
+    seen, small2 = set(), []
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        st, c = [f0], []
+        seen.add(f0)
+        while st:
+            x = st.pop(); c.append(x)
+            for e in x.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g); st.append(g)
+        if len(c) < MINC:
+            small2 += c
+    bmesh.ops.delete(bm, geom=small2, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+
+    def order_loop(comp):
+        ad = {}
+        for e in comp:
+            a, b = e.verts
+            ad.setdefault(a, []).append(b); ad.setdefault(b, []).append(a)
+        if any(len(x) != 2 for x in ad.values()):
+            return None
+        s0 = comp[0].verts[0]
+        seq, prev, cur = [s0], None, s0
+        while True:
+            nx = [x for x in ad[cur] if x is not prev]
+            if nx[0] is s0:
+                break
+            prev, cur = cur, nx[0]
+            seq.append(cur)
+            if len(seq) > len(comp) + 2:
+                return None
+        return seq
+
+    def bridge_loop(seq):
+        n = len(seq)
+        bi, bj, bd = 0, 0, -1.0
+        for i in range(n):
+            for j in range(i + 1, n):
+                d = (seq[i].co - seq[j].co).length
+                if d > bd:
+                    bi, bj, bd = i, j, d
+        A = seq[bi:bj + 1]
+        Bs = (seq[bj:] + seq[:bi + 1])[::-1]
+        m, k_ = len(A), len(Bs)
+        INF = 1e18
+        cost = [[INF] * k_ for _ in range(m)]
+        back = [[None] * k_ for _ in range(m)]
+        cost[0][0] = 0.0
+        for i in range(m):
+            for j in range(k_):
+                c = cost[i][j]
+                if c >= INF:
+                    continue
+                if i + 1 < m:
+                    w = c + (A[i + 1].co - Bs[j].co).length
+                    if w < cost[i + 1][j]:
+                        cost[i + 1][j] = w; back[i + 1][j] = (i, j, "a")
+                if j + 1 < k_:
+                    w = c + (A[i].co - Bs[j + 1].co).length
+                    if w < cost[i][j + 1]:
+                        cost[i][j + 1] = w; back[i][j + 1] = (i, j, "b")
+        out, i, j = [], m - 1, k_ - 1
+        while back[i][j] is not None:
+            pi, pj, t = back[i][j]
+            tri = (A[pi], A[i], Bs[pj]) if t == "a" else (A[pi], Bs[j], Bs[pj])
+            i, j = pi, pj
+            if len(set(tri)) < 3:
+                continue
+            try:
+                out.append(bm.faces.new(tri))
+            except ValueError:
+                pass
+        return out, m, k_, bd
+
+    new = []
+    for it in range(4):
+        bnd = [e for e in bm.edges if e.is_boundary]
+        if not bnd:
+            break
+        adj = {}
+        for e in bnd:
+            for v in e.verts:
+                adj.setdefault(v, []).append(e)
+        seen = set()
+        for e0 in bnd:
+            if e0 in seen or not e0.is_valid:
+                continue
+            comp, st = [], [e0]
+            seen.add(e0)
+            while st:
+                e = st.pop(); comp.append(e)
+                for v in e.verts:
+                    for g in adj[v]:
+                        if g not in seen:
+                            seen.add(g); st.append(g)
+            seq = order_loop(comp) if len(comp) > SMALL else None
+            if seq is not None:
+                nf, m_, k2, bd = bridge_loop(seq)
+                print(f"[patagium close] 다리 놓기 고리 {len(comp)} — 입술 {m_} · {k2} · 띠 {bd:.3f} m → 세모 {len(nf)}")
+            else:
+                r = bmesh.ops.holes_fill(bm, edges=comp, sides=0)
+                nf = [f for f in bmesh.ops.triangulate(bm, faces=r["faces"])["faces"] if f.is_valid]
+                if it == 0 or nf:
+                    print(f"[patagium close] 고리 {len(comp)} 막기 → 면 {len(nf)}")
+            new += nf
+    new = [f for f in new if f.is_valid]
+    # 다리 놓은 띠는 세모가 커서(틈 2 ~ 4 cm) 각지게 보였다 — 띠 안 모서리를 --sub 번 나눈다(새 면은 임시 재질 번호로 표시해 나눈 뒤에도 찾는다)
+    TAG = 31
+    mi0 = new[0].material_index if new else 0
+    for f in new:
+        f.material_index = TAG
+    for _ in range(opt("--sub", 1, int)):
+        inner = [e for e in bm.edges if e.link_faces and all(f.material_index == TAG for f in e.link_faces)]
+        bmesh.ops.subdivide_edges(bm, edges=inner, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if f.material_index == TAG and len(f.verts) > 3])
+    new = [f for f in bm.faces if f.material_index == TAG]
+    for f in new:
+        f.material_index = mi0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    lip = {v for f in new for v in f.verts}
+    rings, allv = [lip], set(lip)
+    for _ in range(SMR):
+        nx = {w for v in rings[-1] for e in v.link_edges for w in e.verts if w not in allv}
+        rings.append(nx); allv |= nx
+    for _ in range(SMI):
+        for d, rv in enumerate(rings):
+            bmesh.ops.smooth_vert(bm, verts=list(rv), factor=SMF * (1.0 - d / (SMR + 1)), use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # UV: 새 면을 쪽 · 앞뒤 --seg 마디로 묶어 마디마다 한 UV(넓이 0) — glb_cap_fix 가 마디째 둘레 털빛 한 조각으로 칠한다
+    # (세모마다 따로 칠하면 밑 · 뒤에서 톱니 무늬로 보였다). 진짜 면 UV 에서 3e-5 비켜 glTF 정점이 갈리게.
+    SEG = opt("--seg", 1.0, float)
+    newset = set(new)
+    groups = {}
+    for f in new:
+        c = f.calc_center_median()
+        groups.setdefault((c.x > 0, int(math.floor(c.y / SEG))), []).append(f)
+    for gk, fs in groups.items():
+        cen = sum((f.calc_center_median() for f in fs), Vector()) / len(fs)
+        best, bd = None, 1e9
+        for f in fs:
+            for l in f.loops:
+                for l2 in l.vert.link_loops:
+                    if l2.face not in newset:
+                        d = (l2.vert.co - cen).length
+                        if d < bd:
+                            best, bd = l2[uvl].uv.copy(), d
+        uv0 = (best.x + 3e-5, best.y + 3e-5) if best is not None else (0.0, 0.0)
+        for f in fs:
+            for l in f.loops:
+                l[uvl].uv = uv0
+            f.smooth = True
+    nb2 = sum(1 for e in bm.edges if e.is_boundary)
+    nm = sum(1 for e in bm.edges if len(e.link_faces) > 2)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+    js = os.path.splitext(SRC)[0] + ".json"
+    if os.path.exists(js):
+        json.dump(json.load(open(js)), open(os.path.splitext(OUT)[0] + ".json", "w"), indent=1)
+    print(f"[patagium close] 열린 경계 {nb0} → 떨어진 조각 면 {len(small)} 지움 {nb1} → 둘레 {RING} 겹 걷음 {len(dele)} 면 · 뒤 조각 {len(small2)} 면 → 새 면 {len(new)} → 열린 경계 {nb2} · 비다양체 {nm} → {OUT}")
+    sys.exit(0)
+
 # ------------------------------------------------------------------ ② 붙이기
 NU, NV = opt("--nu", 10, int), opt("--nv", 24, int)   # 안밖 10 · 앞뒤 24(리깅 요구서 「볼퍼팅어 쉼 자세」)
 THICK = opt("--thick", 0.005, float)
@@ -385,14 +594,60 @@ def smooth(pts, k=2):
     return p
 
 
+# --plug D(4 판, 12-03): 막 뿌리를 몸 정점에 용접하지 않고, 닫힌 옆구리 겉면 위 한 줄 곡선(이음 줄을 3 차 곡선으로 맞춰 겉면에 투영 · 고르기 반복)에서
+# 겉면 법선 안쪽 D 만큼 묻는다 — 막은 닫힌 껍질로 몸에 꽂힌다(리깅 진단 「용접 대신 꽂기」). 뿌리 정점은 앞 → 뒤 길이로 고르게.
+# 손목 · 발목 모서리도 그 자리 겉면에서 안쪽 D/2 로 묻는다.
+PLUG = opt("--plug", 0.0, float)
+if PLUG:
+    from mathutils.bvhtree import BVHTree
+    _bmp = bmesh.new()
+    _bmp.from_mesh(body.data)
+    _bmp.transform(body.matrix_world)
+    bmesh.ops.remove_doubles(_bmp, verts=_bmp.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(_bmp, faces=_bmp.faces)
+    BVH = BVHTree.FromBMesh(_bmp)
+
+
+def surf(p):
+    loc, n, _, _ = BVH.find_nearest(Vector(tuple(p)))
+    return np.array(tuple(loc)), np.array(tuple(n))
+
+
+def plug_root(seam, s):
+    y = seam[:, 1]
+    px, pz = np.polyfit(y, seam[:, 0], 3), np.polyfit(y, seam[:, 2], 3)
+    ys = np.linspace(y[0], y[-1], 160)
+    c = np.stack([np.polyval(px, ys), ys, np.polyval(pz, ys)], 1)
+    for _ in range(4):
+        c = np.array([surf(q)[0] for q in c])
+        c = smooth(c, 25)
+    n = np.array([surf(q)[1] for q in c])
+    if (n[:, 0] * s).mean() < 0:
+        n = -n
+    n = smooth(n, 25)
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return resample(c - n * PLUG, NV + 1)
+
+
+def bury(p, depth, s):
+    q, n = surf(p)
+    if n[0] * s < 0 and n[2] < 0.5:
+        n = -n
+    return q - n * depth
+
+
 def side_patch(m, s):
     seam = smooth(m["seam_top"] if ("--seamtop" in argv and "seam_top" in m) else m["seam"], 3)
-    A, G = seam[0], seam[-1]
     Wr, An = np.array(m["wrist"]), np.array(m["ankle"])
     Wr = Wr + np.array([s * SPUR, 0.0, 0.004])   # 손목 연골 가시: 바깥으로 · 살짝 위
     An = An + np.array([s * ASPUR, 0.0, 0.0])
-    S = resample(seam, NV + 1)
-    S[:, 0] -= s * INSET
+    if PLUG:
+        S = plug_root(seam, s)
+        Wr, An = bury(Wr, PLUG / 2, s), bury(An, PLUG / 2, s)
+    else:
+        S = resample(seam, NV + 1)
+        S[:, 0] -= s * INSET
+    A, G = S[0], S[-1]
     F = np.stack([A + (Wr - A) * u for u in np.linspace(0, 1, NU + 1)])
     K = np.stack([G + (An - G) * u for u in np.linspace(0, 1, NU + 1)])
     vv = np.linspace(0, 1, NV + 1)
@@ -561,11 +816,11 @@ for key, s in (("L", 1), ("R", -1)):
     botg = grid - nrmg * THICK / 2
     used = set()
     for j in range(NV + 1):
-        q = body_near(grid[0, j], used)
+        q = grid[0, j].copy() if PLUG else body_near(grid[0, j], used)
         topg[0, j] = botg[0, j] = q
         weld.append(q)
     for j in (0, NV):
-        q = body_near(grid[NU, j], used)
+        q = grid[NU, j].copy() if PLUG else body_near(grid[NU, j], used)
         topg[NU, j] = botg[NU, j] = q
         weld.append(q)
     me = bpy.data.meshes.new(f"Membrane{key}")
@@ -623,8 +878,18 @@ for key, s in (("L", 1), ("R", -1)):
         r_ = math.hypot(dx_, dz_); ang0 = math.atan2(dz_, dx_ * s)
         ox.append(abs(piv_x + s * r_ * math.cos(ang0 + th)))
     spread_mid = float(ox[NV // 2])
+    # 리깅 걷어 올림용: 뿌리 줄 정점 간격 고르기(표준편차 ÷ 평균) · 뿌리 → 바깥 줄이 곧은 정도(줄마다 현에서 가장 먼 거리)
+    rsp = np.linalg.norm(np.diff(grid[0], axis=0), axis=1)
+    dev = []
+    for j_ in range(NV + 1):
+        a_, b_ = grid[0, j_], grid[NU, j_]
+        ch = (b_ - a_) / max(np.linalg.norm(b_ - a_), 1e-9)
+        r_ = grid[:, j_] - a_
+        dev.append(np.linalg.norm(r_ - np.outer(r_ @ ch, ch), axis=1).max())
     stats[key] = dict(spread_mid_x=spread_mid, outer_mid_x=float(abs(mid[-1, 0])), len_front_back=float(np.linalg.norm(grid[0, -1] - grid[0, 0])),
-                      cell_u=du, cell_v=dv, uv_stretch=float((du / (0.48 / NU)) / (dv / (0.98 / NV))))
+                      cell_u=du, cell_v=dv, uv_stretch=float((du / (0.48 / NU)) / (dv / (0.98 / NV))),
+                      root_cv=float(rsp.std() / rsp.mean()), root_mm=float(rsp.mean() * 1000), row_dev_mm=float(max(dev) * 1000),
+                      row_dev_mean_mm=float(np.mean(dev) * 1000), row_len_mm=float(np.mean([np.linalg.norm(grid[NU, j_] - grid[0, j_]) for j_ in range(NV + 1)]) * 1000))
 
 # 막을 뚫는 몸 조각 지우기(--shards): 막 안쪽(가장자리에서 1.5 cm 넘게 떨어진) 겉면 2 cm 안의 몸 면은 옛 막 테가 남은 가는 조각이다 —
 # 막을 뚫고 나와 뒤 보기에서 어두운 줄 · 찢긴 자국으로 보였다(메인 12-02 3 판). 지운 뒤 열린 경계는 14 mm 안에서 붙인다.
@@ -695,4 +960,6 @@ for k, st in stats.items():
           f"다 편 예상(+{SPREAD:.0f}°) {(st['spread_mid_x']-HW)*100:.1f} cm({(st['spread_mid_x']-HW)/BL*100:.0f} %)")
     print(f"[patagium build] {k}: 격자 {NU} × {NV} · 바깥 가장자리 가운데 |x| {st['outer_mid_x']*100:.1f} cm · 이음 줄 길이 {st['len_front_back']*100:.1f} cm · "
           f"칸 {st['cell_u']*1000:.1f} × {st['cell_v']*1000:.1f} mm · UV 늘어남(가로 ÷ 세로) {st['uv_stretch']:.2f}")
+    print(f"[patagium build] {k}: 뿌리 줄 {NV + 1} 점 앞 → 뒤 간격 {st['root_mm']:.1f} mm(고르기 표준편차 {st['root_cv']*100:.1f} %) · "
+          f"뿌리 → 바깥 줄 {NV + 1} 개 길이 {st['row_len_mm']:.0f} mm, 현에서 벗어남 평균 {st['row_dev_mean_mm']:.1f} · 최대 {st['row_dev_mm']:.1f} mm(처짐 몫)")
 print(f"[patagium build] 정점 {len(P)} · 면 {len(body.data.polygons)} · 슬롯 {[m.name for m in body.data.materials]} → {OUT}")
