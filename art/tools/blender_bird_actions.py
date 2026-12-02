@@ -57,6 +57,8 @@ HAND_STAG, HAND_STAG_PEAK = _HS[0], (_HS[1] if len(_HS) > 1 else 0.5)
 HAND_STAG_SPLIT = _HS[2] if len(_HS) > 2 else 0.0  # 아래팔이 나눠 가질 몫(0.5 = 팔꿈치 · 손목에 반씩 — 손만 돌리면 손목 곁 덮깃이 아래팔 깃과 23 쌍 뚫음)  # 각(도) · 비틀기 몫 어디서 가장 큰지(옆에서 날로 서는 곳 — 끝 쪽)  # 10 차 손질 1: 뒤집히는 동안만 손을 긴 축 둘레로 어긋나게(도, 가운데에서 최대 · 양 끝 0) — 팔 쪽 · 손 쪽 면이 같이 날로 서지 않게
 _HR = [float(x) for x in opt("--hand-ramp", "0").split(",")]
 HAND_RAMP, HAND_RAMP_PEAK = _HR[0], (_HR[1] if len(_HR) > 1 else 0.5)  # 손 깃 카드를 손 긴 축 둘레로 손목 0 → 손 끝 A° 고르게 비틂(뒤집히는 동안만) — 뼈째 돌리면 손목 덮깃이 뚫음
+BLIND = float(opt("--blind", "0"))  # 10 차 비틀기 판: 깃 카드마다 제 깃대(뼈 긴 축 Y) 둘레로 — 팔꿈치 0 → 날개 끝 BLIND°(블라인드), 열림 몫에 비례
+BLIND_DOWN = float(opt("--blind-down", "0.3"))  # 치기 내려치는 가운데에서 남기는 몫(올려 칠 때 크게, 내려칠 때 작게)
 SIMPLE = [float(x) for x in opt("--simple-interp", "").split(",") if x]  # 10 차: 단순 관절 보간 — 어깨 몫 끝 · 팔꿈치 몫 시작(예 0.55,0.30)
 VIDEO_PATH = opt("--video-path", "")  # 8 차: 영상에서 찍은 손목 · 끝 길(json) — 사이 프레임이 그 길을 따라감(--wing-track 과 같이)
 WING_TRACK = "--wing-track" in argv  # 7 차: 펴기 · 접기 사이 프레임을 열쇠 짓는 방식으로 프레임마다(_wing_track)
@@ -1500,8 +1502,37 @@ def _simple_interp(s_):
     LG.update()
     if HAND_RAMP and pt is not None:
         _hand_ramp(HAND_RAMP * math.sin(math.pi * pt ** (math.log(0.5) / math.log(HAND_RAMP_PEAK))))
+    if BLIND:
+        _blinds(pe)
     CUR_S[0] = (s_, "A", "C")
     SIMPLE_OPEN[0] = pe
+
+
+_BLU = {}
+
+
+def _blinds(k):
+    """10 차 비틀기 판(메인): 깃 카드 하나하나를 제 깃대 둘레로 돌림 — 실제 첫째깃은 올려 칠 때 블라인드처럼 열려 날개 전체가 한 면이 아니다.
+    뼈 · 카드 묶음을 통째로 비틀면(손 뼈 · 손 카드 고른 비틀기) 겹친 층이 뚫었다. 각 = BLIND × k × u, u = 쉰 자세에서 카드 뿌리가 팔꿈치 → 날개 끝
+    사이 어디인지(팔꿈치 쪽 0 — 셋째깃 · 안쪽 둘째깃은 거의 0, 손목에서 계단 없이 이어 늚). 덮깃은 같은 자리라 덮는 깃과 같은 각."""
+    if not _BLU:
+        for sd in ("L", "R"):
+            if sd not in prof["wings"] or not FEATHER.get(sd):
+                continue
+            up_b, fore, hand = prof["wings"][sd]
+            E = arm.data.bones[fore].head_local
+            T = arm.data.bones[hand].tail_local
+            ax = (T - E)
+            L_ = ax.length
+            ax = ax.normalized()
+            _BLU[sd] = [(nm, min(1.0, max(0.0, (arm.data.bones[nm].head_local - E).dot(ax) / L_))) for nm, beta, pre, idx in FEATHER[sd]]
+    for sd, sg in (("L", 1.0), ("R", -1.0)):
+        for nm, u in _BLU.get(sd, []):
+            if u <= 0:
+                continue
+            q = pb[nm].rotation_quaternion if pb[nm].rotation_mode == "QUATERNION" else pb[nm].rotation_euler.to_quaternion()
+            pb[nm].rotation_mode = "QUATERNION"
+            pb[nm].rotation_quaternion = q @ Quaternion((0, 1, 0), math.radians(sg * BLIND * k * u))
 
 
 def _hand_ramp(deg):
@@ -1728,6 +1759,8 @@ def wingflap(t):
         # 위팔 비틀기는 든 끝(a = 1)에서만 다 — 내려친 아래 끝(a = −1)에서 비틀면 거의 수평인 날개 면이 위 · 아래를 봐 옆에서 날로 섰다(10 차 손질 2)
         tw_ = WF_TWIST * (1.0 - WF_TWIST_FADE * (0.5 - 0.5 * a)) if OF <= t <= 1 - OF else WF_TWIST
         wings(fold=max(pl, dr), plane=pl, drop=dr, up=up_ if OF <= t <= 1 - OF else lift, hinge=hg, swing=WF_SWING, twist=tw_)
+        if BLIND and OF <= t <= 1 - OF:  # 치기: 든 끝 · 올림은 다, 내려치는 가운데는 BLIND_DOWN 만(편 끝과 이어짐)
+            _blinds(1.0 - (1.0 - BLIND_DOWN) * (math.sin(math.pi * ph / 0.45) if ph < 0.45 else 0.0))
     else:
         wings(fold=REST_FOLD * (1 - open_) + fold * open_, up=FLAP_UP * 0.8 * a * open_ + 10.0 * open_, lag=-10.0 * a * open_)
     _flap_body(open_, a)
