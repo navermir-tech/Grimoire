@@ -1554,8 +1554,15 @@ Tripo 몸의 막은 옆구리 가까이 붙은 좁은 판(두께 4 mm)이라 리
    - 오른 뒷다리 안쪽(뒤 아래 근접)의 다리 놓은 띠가 둘레보다 밝은 크림 털빛이다. 그 둘레 입술 면에 Tripo 텍스처의 들쭉날쭉한 주황 ↔ 크림 경계가 있다. 옛 막 빛이 번진 원본 텍스처다.
    - 둘레를 한 겹 더 걷으면(`--ring 2`) 열린 경계 2 · 회색 조각이 생겨 더 나빴다. 그래서 1 겹으로 두었다.
    - 밑에서 보면 배 ↔ 막 뿌리 사이 띠가 한 색이다. 가장자리에 원본 텍스처 톱니가 조금 보인다.
+6. **손질(메인 12-03 검토 — 통과, 색만 맞춤)**
+   - 오른쪽 띠가 고른 털빛(sRGB 0.67 · 0.52 · 0.34)이 누런 크림이라 둘레보다 밝게 떴다. 왼쪽 띠가 고른 빛은 0.73 · 0.57 · 0.43(배 베이지)이다.
+   - `glb_cap_fix.py --mirror-x` 를 더했다. x < 0 쪽 막은 면 정점 UV 를 x > 0 쪽 거울 자리 막은 면 정점 UV 로 바꿔 좌우를 같은 빛으로 칠한다.
+   - 오른 뒷다리 안쪽 띠가 배와 같은 베이지로 이어진다. 열린 경계 0 · 비다양체 0 은 그대로다(UV 만 바뀜).
+   - 띠 가장자리의 주황 ↔ 크림 들쭉날쭉한 경계는 입술 면(진짜 면)의 원본 텍스처라 남는다. 크림 띠가 없어져 덜 보인다.
 
-결과는 trial `SM_Wolpertinger_b.glb`(4 판, 3 판은 `SM_Wolpertinger_b_v3.glb`)다. 만드는 차례: `strip --thin 0.012 --bandtop 0.75 --weld 0.014` → `close` → `glb_cap_fix.py --medoid` → `build --seamtop --plug 0.006`. 3 판도 같은 `strip` · `build --seamtop` 으로 바이트까지 같게 다시 나온다.
+<a :href="withBase('/art/creatures-3d/wolp-membrane-thigh4.jpg')" target="_blank"><img src="/art/creatures-3d/wolp-membrane-thigh4.jpg" alt="볼퍼팅어 오른 뒷다리 안쪽 뒤 아래 근접 — 4 판 크림 띠 ↔ 손질(왼쪽 빛)"></a>
+
+결과는 trial `SM_Wolpertinger_b.glb`(4 판, 3 판은 `SM_Wolpertinger_b_v3.glb`)다. 만드는 차례: `strip --thin 0.012 --bandtop 0.75 --weld 0.014` → `close` → `glb_cap_fix.py --medoid --mirror-x` → `build --seamtop --plug 0.006`. 3 판도 같은 `strip` · `build --seamtop` 으로 바이트까지 같게 다시 나온다.
 
 <a :href="withBase('/art/creatures-3d/wolp-membrane-close4.jpg')" target="_blank"><img src="/art/creatures-3d/wolp-membrane-close4.jpg" alt="볼퍼팅어 막 3 판 ↔ 4 판 근접 — 왼 · 오른 옆구리(옆 · 앞 3/4 아래 · 뒤 3/4 아래 · 뒤 근접 · 밑 · 뿌리)"></a>
 

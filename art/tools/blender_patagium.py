@@ -3,11 +3,11 @@
     B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
     # ① 떼기: 몸의 옛 막(옆구리 띠의 연두 혈맥 면 + 그 판 두께 6 mm 안 면)을 몸 겉면 속으로 눌러 숨긴다 → body_strip.glb (+ 랜드마크 json)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- strip <SM_Wolpertinger.glb> <body_strip.glb>
-    # ①' 닫기(4 판): 떨어진 몸 조각을 지우고 옆구리 U 자 틈을 두 입술 다리 놓기로 막는다 → body_closed.glb (+ json 그대로) → glb_cap_fix.py --medoid 로 새 면 UV
+    # ①' 닫기(4 판): 떨어진 몸 조각을 지우고 옆구리 U 자 틈을 두 입술 다리 놓기로 막는다 → body_closed.glb (+ json 그대로) → glb_cap_fix.py --medoid --mirror-x 로 새 면 UV(좌우 같은 빛)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- close <body_strip.glb> <body_closed.glb> [--minc 200] [--ring 1] [--sub 1] [--seg 1.0]
     # ② 붙이기: 좌 · 우 막 판(격자 --nu × --nv, 두께 --thick)을 만들어 몸과 한 파일로 → SM_Wolpertinger_b.glb (+ .blend)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop] [--plug 0.006]
-    # 4 판(12-03): strip --thin 0.012 --bandtop 0.75 --weld 0.014 → close → glb_cap_fix.py --medoid → build --seamtop --plug 0.006
+    # 4 판(12-03): strip --thin 0.012 --bandtop 0.75 --weld 0.014 → close → glb_cap_fix.py --medoid --mirror-x → build --seamtop --plug 0.006
     #   --plug: 막 뿌리를 몸 정점에 용접하지 않고 닫힌 옆구리 겉면 위 한 줄 곡선에서 안쪽으로 묻는다(막은 닫힌 껍질, 몸 · 막 공유 정점 0).
 
 블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
