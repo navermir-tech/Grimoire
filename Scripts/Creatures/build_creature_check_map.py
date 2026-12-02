@@ -61,9 +61,9 @@ PARTS = {
 #  Q307A · B · C = 면 수 견줌(docs 「Q307 견줌」) — 같은 걸음 프레임에 세워 같은 각도로 견준다
 RIGS = {
     "BlackDog": ("BlackDog/Rig/SK_BlackDog_set", "setrun", None), "Jackalope": ("Jackalope/Rig/SK_Jackalope_set", "sethop", None),
-    "FoxfireFox": ("FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk", None),
+    "FoxfireFox": ("FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk", None),   # Q361(12-02): 옛 rigify · 검은 개 걷기 리타깃 → 새 세트 걷기
     "FoxfireFoxSet": ("FoxfireFox/Rig/SK_FoxfireFox_set", "setrun", None),  # Rigify 공용 뼈대 공용 동작 세트(Q340)
-    "Q307A": ("BlackDog/Rig/SK_BlackDog_walk", "walk_Anim", 0.6), "Q307B": ("BlackDog/Q307High", "_Anim", 0.6), "Q307C": ("BlackDog/Q307Tripo", "_Anim", 0.6),
+    # Q307A · B · C(검은 개 옛 걷기 · High · Tripo 견줌) 자리는 Q361 로 뺌 — 견줌은 끝났고 옛 가져오기를 지운다
 }
 SPACING_Y = 4000.0
 FOV = 50.0

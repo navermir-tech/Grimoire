@@ -1,7 +1,7 @@
 {
   "species": "halcyon",
   "tool": "Tripo Studio 웹(크롬) — 멀티 뷰 이미지 3D 변환",
-  "task": "25828392-616a-4432-ba34-a6b0902839ff",
+  "task": "1e8b37bb-8364-4217-b40b-1bd0cbd82bea",
   "inputs": {
     "앞": "views/front.png",
     "왼쪽": "views/left.png",
@@ -17,8 +17,9 @@
     "faces_target": 25000
   },
   "credits": 30,
-  "balance_after": 5390,
+  "balance_after": 5000,
   "rig": "안 함(리깅 품질 세션 기준 뒤 — 메인 12-02)",
   "export": "GLB 2K(무료)",
-  "date": "2026-12-02"
+  "date": "2026-12-02",
+  "sheet": "3판 4차(t3d) 두 발 모아 섬 · 뒤 칸 꽁지 짧게(위 칸에 닿은 부리 끝은 자르기 전 지움) — BIRD_LAYOUT, 메인 검수 12-02"
 }
