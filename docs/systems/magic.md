@@ -237,7 +237,7 @@ S,마스터,1500,0.75,0.80,1.0
 - `Grip` 기본값은 마네킹 `hand_r` 축을 재서 정했다: 손가락 −X, 손바닥 +Y, 엄지 쪽 +Z → 위치 (−9, 3.5, 0), 회전 Pitch 90(완드가 주먹에서 엄지 쪽으로 나옴). 캐릭터 뼈대 · 완드 모양이 바뀌면 블루프린트 자식에서 `Grip` 변환을 고친다. 콘솔 `Grim.Magic.DumpWands [지연초]` 가 부착 부모 · 손에서 떨어진 거리 · 손 공간 축을 찍는다.
 - 보정은 클래스 기본값: `ElementPower`(`TMap<Element, 배율>`, 없으면 1) · `ManaEfficiency`(0~1) · `CastSpeed`(시전 시간이 있는 마법의 시전 시간을 나눈다 — 즉발 · 쿨다운엔 걸리지 않는다, Q166). 완드 종류는 블루프린트 자식으로 만든다.
 - **쥔 완드 = 장비 완드 칸(Q71 답 2026-11-07)**: 「보이지 않는 기본 완드로 시전」은 없앴다. 완드 칸(`UGrimEquipmentComponent`, [건축 · 장비 — 내구도](./building#내구도-·-수리-·-인챈트-r18-·-r19))이 비면 `Status.WandMissing`, 부러지면 `Status.WandBroken`(복제 루스 태그) — `UGrimSpellAbility::GetWand` 가 둘 다 「완드 없음」으로 보고, 기본 공격 입력은 주먹질이 된다. 마법서가 붙인 완드 액터는 그대로 두고, 두 태그가 바뀔 때마다 서버가 손에서 숨긴다/보인다(`RefreshWandVisibility`, `bHidden` 복제, 로그 `[Server] … 손의 완드 숨김(주먹질)` · `보임`).
-  - **기본 완드 `Wand_Basic`**: 실제 아이템(`Items.csv` 「기본 완드」, `Equipment.csv` 완드 칸 · 내구도 200 · 시전마다 1 · 수리 재료 나무 — 다른 장비와 같은 M4 규칙: 수리마다 최대 −10%, 하한 50%, 부러지면 칸에 남고 「수리」로 되살림). 처음 들어온 플레이어는 이것을 입고 시작한다(`UGrimBaseSettings::StartingEquipment` — 튜토리얼 첫 단계 전부터 쥐고 있어 흐름이 그대로다). 마법탑 스승 마렌이 **늘** 판다(`Buy:Wand_Basic`, 10 솔 — `GrimShopSettings` `Prices`).
+  - **기본 완드 `Wand_Basic`**: 실제 아이템(`Items.csv` 「기본 완드」, `Equipment.csv` 완드 칸 · 내구도 200 · 시전마다 1 · 수리 재료 나무 — 다른 장비와 같은 M4 규칙: 수리마다 최대 −10%, 하한 50%, 부러지면 칸에 남고 「수리」로 되살림). 처음 들어온 플레이어는 이것을 입고 시작한다(`UGrimBaseSettings::StartingEquipment` — 튜토리얼 첫 단계 전부터 쥐고 있어 흐름이 그대로다). 마법탑 스승 서고지기가 **늘** 판다(상점 창 — 10 솔, `GrimShopSettings` `Prices`. 2026-12-01 전엔 마렌의 `Buy:Wand_Basic`).
   - 완드 액터 하나가 모든 완드 아이템의 모양 · 보정을 맡는다 — 아이템마다 다른 액터 · 보정(참나무 완드 등)은 아직 없다.
 - 계획(미구현): `UGrimWandDefinition`(아이템 정의의 하위) · 등급, 장착 시 `GE_WandBonus` 로 어트리뷰트에 싣기, 완드 아이템 → 완드 액터 클래스.
 

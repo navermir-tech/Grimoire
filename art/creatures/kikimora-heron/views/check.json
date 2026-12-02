@@ -1,0 +1,73 @@
+{
+  "sheet": "kikimora-heron-sheet.png",
+  "background": [
+    190,
+    189,
+    189
+  ],
+  "cell_fallback_rows": [
+    "cols1",
+    "cols2"
+  ],
+  "views": {
+    "front": {
+      "raw_h": 450,
+      "scale": 0.996,
+      "w": 511,
+      "h": 448,
+      "bottom": 459
+    },
+    "left": {
+      "raw_h": 446,
+      "scale": 1.004,
+      "w": 406,
+      "h": 448,
+      "bottom": 455
+    },
+    "back": {
+      "raw_h": 447,
+      "scale": 1.002,
+      "w": 515,
+      "h": 448,
+      "bottom": 456
+    },
+    "right": {
+      "raw_h": 466,
+      "scale": 0.961,
+      "w": 384,
+      "h": 448,
+      "bottom": 469
+    },
+    "top": {
+      "raw_h": 411,
+      "scale": 0.837,
+      "w": 511,
+      "h": 344,
+      "bottom": 417
+    },
+    "q-front": {
+      "raw_h": 475,
+      "scale": 0.943,
+      "w": 436,
+      "h": 448,
+      "bottom": 480
+    }
+  },
+  "check": {
+    "height_spread": 0.045,
+    "front_back_width": -0.008,
+    "side_width": 0.057,
+    "ground_spread_px": 14,
+    "left_right_iou": 0.832,
+    "cell_fallback_rows": [
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.219,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 1.23,
+    "right_feet_spread": 0.21,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 1.19
+  }
+}

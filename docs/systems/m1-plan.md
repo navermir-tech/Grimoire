@@ -34,6 +34,7 @@
 
 - `Grimoire.Build.cs` 에 모듈을 더해야 하면 **목록 끝에 한 줄**만 더한다(합칠 때 충돌을 쉽게 풀기 위해).
 - 새 GameplayTag 는 자기 폴더의 `<시스템>Tags.h/.cpp` 에 `UE_DEFINE_GAMEPLAY_TAG` 로 선언한다. `Core/GrimGameplayTags` 는 고치지 않는다.
+- 갈래 D 폴더 안 예외: `Survival/GrimSleepPose.h/.cpp`(잠 자세 · 잠 카메라 — Q354)는 젬냥 동행 세션이 새 파일로 더했다(2026-12-02, main 확인). 기존 생존 파일은 고치지 않고 복제 태그 `Status.Sleeping` 만 본다. 생존 갈래가 이어받아 고쳐도 된다.
 - 맵(`L_M1_Sandbox`)에 액터를 놓는 일은 갈래 A 만 한다. 다른 갈래는 "무엇을 어디에 놓을지"를 자기 결과 보고에 적고, 통합 단계에서 배치한다.
 
 ## 에셋 만드는 방법

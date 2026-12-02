@@ -80,6 +80,24 @@
 | `Grim.Taming.Dump [지연초]` | 이 프로세스에서 본 생물의 길들이기 상태 |
 | `Grim.Taming.ForceRoll <0~1>` | (콘솔 변수) 포획 굴림 고정. 0 = 늘 성공, 0.999 = 거의 늘 실패, 음수 = 끔 |
 
+## 젬냥 동행 (Q263 묶음 1)
+
+코드 `Source/Grimoire/Companion/GrimCompanionDebug.cpp`, 설계 [젬냥 동행](../systems/companion#콘솔-·-확인). 2인 확인 `Scripts/Companion/net_check_gemew.ps1`. 「로컬」은 호스트 · 클라이언트 누구나 — 요청 RPC 로 서버에 간다. 서버 명령 뒤 `[All|Host|Client]` 로 누구의 젬냥인지.
+
+| 명령 | 효과 |
+|---|---|
+| `Grim.Gemew.Meet [Follow\|Night] [All\|Host\|Client]` | (서버) 젬냥을 만난다 — 기본 바로 따라옴, `Night` 는 첫 밤 모닥불에 웅크림 |
+| `Grim.Gemew.Act <Wait\|Follow\|Pet\|Interact\|Feed <아이템>\|Name <이름>>` | (로컬) 기다려 · 따라와 · 쓰다듬기 · F 와 같은 길 · 먹이 · 이름 |
+| `Grim.Gemew.Gift` | (서버) 지금 선물 하나 물어 오기 |
+| `Grim.Gemew.Hold <초> [Pet\|WaitOrFollow\|Feed\|Name]` · `Grim.Gemew.NameWindow [이름\|Later]` | (로컬) F 를 그만큼 누른 것처럼(짧게 = 쓰다듬기, 길게 = 동행 메뉴의 그 칸) · 이름 창 열기 / 정하기 / 나중에 |
+| `Grim.Gemew.ForceMood <기분> [초]` | (서버) 기분을 붙잡음 — 결정 빛 색 보기 |
+| `Grim.Gemew.Say <갈래>` · `Grim.Gemew.Mood <사건>` · `Grim.Gemew.Emote <Greet\|Startle\|Alert\|Sulk\|Shake\|Purr>` · `Grim.Gemew.Wet` | (서버) 대사 한 줄(쉬는 시간 무시) · 기분 사건 · 몸짓 · 물 자극 |
+| `Grim.Gemew.Teleport` · `Grim.Gemew.MovePlayer <Host\|Client> <HostGemew\|ClientGemew> [거리]` | (서버) 젬냥을 주인 곁으로 · 플레이어를 어느 젬냥 앞에 |
+| `Grim.Gemew.Dump` · `Grim.Gemew.Reload` | 젬냥 상태 · 자막 수 · 표 다시 읽기 |
+| `Grim.Gemew.Cam <Front\|Side\|Back\|Q34\|Top\|Off> [거리] [높이] [FOV] [Track 0\|1]` | (로컬) 내 젬냥 기준 고정 카메라 — Track 1 이면 따라감(촬영) |
+| `Grim.Gemew.GoTo <Water\|Campfire\|Harvest\|Bed> [거리]` · `Grim.Gemew.Ledge <높이cm> [앞cm]` · `Grim.Gemew.Fire [앞cm]` | (서버) 첫 플레이어를 연못 안 · 모닥불 · 채집점 · 침대 곁에 · 앞에 블록을 놓고 그 위로 · 앞에 불붙은 모닥불 |
+| `Grim.Gemew.Cinematic <1\|0>` · `Grim.Gemew.Hide <1\|0>` | (로컬) 시네마틱 모드(컷신 자리 — 젬냥이 말하지 않음) · 이 기기에서 젬냥 숨김(비용 견줌) |
+
 ## 생물 · 생태계 (서버)
 
 코드 `Source/Grimoire/Creatures/GrimCreatureDebug.cpp`. 2인 확인 `Scripts/Creatures/net_check_creatures.ps1`.
@@ -219,6 +237,8 @@
 |---|---|
 | `Grim.Quest.Run <명령> [인자 …]` | 바로 — `Dump` · `Talk <NPC>` · `Service <NPC> <서비스>` · `Teleport <태그\|NPC> [거리]` · `Stimulus <태그> <Element.X> [세기]` · `Start <퀘스트>` · `Skip [퀘스트]` · `Fail <퀘스트>` · `Event <이벤트 ID> [수]` |
 | `Grim.Quest.At <초> <명령> [인자 …]` | 위 명령을 몇 초 뒤 |
+| `Grim.Quest.Run SpawnNpc <NPC> [거리]` | (서버) 맵에 없는 마법탑 NPC 를 첫 플레이어 앞에 둔다 — 예: `SpawnNpc Librarian`(서고지기, Q317). 이미 있으면 그대로 |
+| `Grim.Shop.SetSellSol <아이템> <솔>` · `Grim.Shop.Dump` | 이 프로세스의 아이템 표 팔 값 바꾸기(시험용 — 서버 · 클라이언트 둘 다에) · 각 플레이어의 솔 · 가방 · 오늘 판 수 · 상점 목록(Q318) |
 | `Grim.Quest.Dump` | 플레이어별 퀘스트 진행 로그 |
 | `Grim.Quest.Reload` | 퀘스트 · NPC · 대사 표 다시 읽기 |
 

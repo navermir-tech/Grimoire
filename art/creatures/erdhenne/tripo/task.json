@@ -1,7 +1,7 @@
 {
   "species": "erdhenne",
   "tool": "Tripo Studio 웹(크롬) — 멀티 뷰 이미지 3D 변환",
-  "task": "bfeaaa29-d30b-4bc2-aeac-d95cf91574e8",
+  "task": "9e0e8325-f1fb-49b0-8591-7c84e75db7c7",
   "inputs": {
     "앞": "views/front.png",
     "왼쪽": "views/left.png",
@@ -9,15 +9,17 @@
     "뒷면": "views/back.png"
   },
   "settings": {
-    "model": "H3.0 – 빠르고 균형 잡힌",
+    "model": "H3.0 – Fast & Balanced",
     "texture": "2K",
     "delight": true,
     "pbr": true,
     "topology": "삼각형",
-    "faces_target": 500000
+    "faces_target": 25000
   },
   "credits": 30,
-  "balance_after": 5990,
+  "balance_after": 4820,
   "export": "GLB 2K(무료)",
-  "date": "2026-12-01"
+  "date": "2026-12-02",
+  "sheet": "3판 fix3 — 옆 두 칸 날개를 이쪽으로 튀어나온 짧은 끝으로 · 꽁지 뭉치 몸통 높이(erdhenne-fix2 → fix3), BIRD_LAYOUT, 메인 검수 12-02",
+  "touchup": "blender_wing_spread --body 0.125 --wing 0.15 --raise 40 --forward -20 --lay -45 --drop 0.14 --drop-blend 0.03 → blender_bird_pitch +8° · 뒤 0.035 m(엉덩이 0.26) → blender_cut_bridges 날개 자름 0.355 m · 등 상자 · 꽁지 틈 2 % · 사타구니 3 %"
 }

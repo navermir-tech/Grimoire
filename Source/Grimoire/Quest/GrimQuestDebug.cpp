@@ -163,6 +163,28 @@ namespace GrimQuestDebugLocal // 유니티 빌드에서 다른 디버그 파일�
 			{
 				return;
 			}
+			else if (Sub.Equals(TEXT("SpawnNpc"), ESearchCase::IgnoreCase))
+			{
+				// 맵에 없는 NPC 를 첫 플레이어 앞에 둔다(시험 · 2인 점검 — 서고지기 Q317). 이미 있으면 그대로.
+				const FName NpcId(*Arg(0));
+				const float Distance = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 250.f;
+				const APlayerController* First = World->GetFirstPlayerController();
+				const APawn* Pawn = First ? First->GetPawn() : nullptr;
+				if (NpcId.IsNone() || !Pawn || AGrimTowerNPC::FindById(World, NpcId))
+				{
+					UE_LOG(LogGrimQuest, Display, TEXT("[Server] SpawnNpc %s: 이미 있음 · 플레이어 없음"), *NpcId.ToString());
+					return;
+				}
+				const FVector Forward = Pawn->GetActorForwardVector().GetSafeNormal2D();
+				const FTransform Spawn(FRotator(0.f, (-Forward).Rotation().Yaw, 0.f), Pawn->GetActorLocation() + Forward * Distance);
+				AGrimTowerNPC* Npc = World->SpawnActorDeferred<AGrimTowerNPC>(AGrimTowerNPC::StaticClass(), Spawn, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+				if (Npc)
+				{
+					Npc->SetNpcId(NpcId);
+					Npc->FinishSpawning(Spawn);
+					UE_LOG(LogGrimQuest, Display, TEXT("[Server] SpawnNpc %s at %s"), *NpcId.ToString(), *Npc->GetActorLocation().ToCompactString());
+				}
+			}
 			else if (Sub.Equals(TEXT("Teleport"), ESearchCase::IgnoreCase))
 			{
 				AActor* Target = FindTarget(World, FName(*Arg(0)));
@@ -282,7 +304,7 @@ namespace GrimQuestDebugLocal // 유니티 빌드에서 다른 디버그 파일�
 
 	FAutoConsoleCommand GAtCommand(
 		TEXT("Grim.Quest.At"),
-		TEXT("몇 초 뒤 퀘스트 명령. <초> <Dump | Talk <NPC> | Service <NPC> <서비스> | Teleport <태그|NPC> [거리] | Stimulus <태그> <Element.X> [세기] | Start <퀘스트> | Skip [퀘스트] | Fail <퀘스트> | Event <이벤트 ID> [수]>"),
+		TEXT("몇 초 뒤 퀘스트 명령. <초> <Dump | Talk <NPC> | Service <NPC> <서비스> | Teleport <태그|NPC> [거리] | SpawnNpc <NPC> [거리] | Stimulus <태그> <Element.X> [세기] | Start <퀘스트> | Skip [퀘스트] | Fail <퀘스트> | Event <이벤트 ID> [수]>"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&AtCommand));
 
 	FAutoConsoleCommand GRunCommand(

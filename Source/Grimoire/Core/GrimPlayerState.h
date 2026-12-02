@@ -15,6 +15,7 @@ class UGrimLevelComponent;
 class UGrimSkillTreeComponent;
 class UGrimPlayerAppearanceComponent;
 class UGrimCombatStateComponent;
+class UGrimShopComponent;
 
 /**
  * 플레이어 상태. ASC 와 어트리뷰트 · 마법서 · 생존을 가진다 — 폰이 죽거나 바뀌어도(탑승) 유지된다.
@@ -40,6 +41,8 @@ public:
 	UGrimSkillTreeComponent* GetSkillTree() const { return SkillTree; }
 	/** 공용 전투 상태(Q338) */
 	UGrimCombatStateComponent* GetCombatState() const { return CombatState; }
+	/** 상점 장부(Q318 — 오늘 판 수) */
+	UGrimShopComponent* GetShopLedger() const { return ShopLedger; }
 	UGrimPlayerAppearanceComponent* GetAppearance() const { return Appearance; }
 
 	/** ASC 의 Owner = 이 PlayerState, Avatar = 폰. 서버 · 클라이언트 양쪽에서 호출한다. */
@@ -79,6 +82,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	TObjectPtr<UGrimCombatStateComponent> CombatState;
+
+	UPROPERTY(VisibleAnywhere, Category = "Shop")
+	TObjectPtr<UGrimShopComponent> ShopLedger;
 
 	/** 외형 정본 · 세이브 「Player.Appearance」 (R38, docs/systems/customization) */
 	UPROPERTY(VisibleAnywhere, Category = "Grimoire|Appearance")

@@ -1,0 +1,276 @@
+{
+ "name": "peryton",
+ "source": "C:/Users/hej29/AppData/Local/Temp/claude/b27672b96a672b49/134980de-709a-4d57-903b-35e7d6df52e3/scratchpad/peryton/s4r.glb",
+ "profile": "bird",
+ "height_m": 2.599999050578262,
+ "ground_z": -9.96200100189526e-08,
+ "weights": {
+  "vertices": 18507,
+  "empty": 0,
+  "unnormalized": 0,
+  "max_influences": 4,
+  "over4": 0,
+  "over8": 0,
+  "leg_bleed": 28
+ },
+ "pivots": [
+  {
+   "joint": "무릎.L",
+   "radius_mm": 53.61653083749489,
+   "pivot_off_mm": 65.33876282204085,
+   "pivot_off": 1.2186309297047695,
+   "seam_off_mm": 20.380724591074987,
+   "seam_off": 0.07213097810745239,
+   "bad": false
+  },
+  {
+   "joint": "뒷발목.L",
+   "n": 6,
+   "note": "단면 정점 부족"
+  },
+  {
+   "joint": "무릎.R",
+   "radius_mm": 55.580746870598745,
+   "pivot_off_mm": 38.91265112920619,
+   "pivot_off": 0.7001102597595771,
+   "seam_off_mm": 15.787685850848325,
+   "seam_off": 0.055707450956106186,
+   "bad": false
+  },
+  {
+   "joint": "뒷발목.R",
+   "radius_mm": 26.93414217064314,
+   "pivot_off_mm": 49.09519350458027,
+   "pivot_off": 1.8227866027265411,
+   "seam_off_mm": -6.612540334862915,
+   "seam_off": 0.02333259955048561,
+   "bad": true
+  }
+ ],
+ "rom": {
+  "무릎.L": {
+   "p99": 1.176220262513889,
+   "max_mm": 17.95045483951685,
+   "tear": 0,
+   "bad": false
+  },
+  "뒷발목.L": {
+   "p99": 1.1801457839376457,
+   "max_mm": 15.338486837075525,
+   "tear": 0,
+   "bad": false
+  },
+  "무릎.R": {
+   "p99": 1.1303193716701259,
+   "max_mm": 13.815026588550932,
+   "tear": 0,
+   "bad": false
+  },
+  "뒷발목.R": {
+   "p99": 1.2055521563530047,
+   "max_mm": 10.468143887454387,
+   "tear": 0,
+   "bad": false
+  }
+ },
+ "rest_bend": {
+  "무릎.L": 25.3,
+  "뒷발목.L": -15.2,
+  "무릎.R": 23.3,
+  "뒷발목.R": -14.8
+ },
+ "limits": {
+  "bone": 0.01,
+  "tear_ratio": 3.0,
+  "tear_h": 0.02,
+  "leg_p999": 2.0,
+  "pivot": 1.0,
+  "seam": 0.35,
+  "contact_h": 0.02,
+  "slide_cm": 2.0,
+  "slide_h": 0.03,
+  "sink_h": 0.01
+ },
+ "actions": [
+  {
+   "action": "flap",
+   "frames": 25,
+   "seconds": 1.0,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 1.4412037800504152e-05,
+   "seg_where": "f0 neck.002 → neck.003",
+   "scale_max": 1.1324882507324219e-06,
+   "scale_where": "f5 wing_sec.L",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.7581387376581887,
+   "leg_p999": 1.522714787369803,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     65.4,
+     65.4
+    ],
+    "뒷발목.L": [
+     -105.4,
+     -105.4
+    ],
+    "무릎.R": [
+     63.4,
+     63.4
+    ],
+    "뒷발목.R": [
+     -104.9,
+     -104.9
+    ]
+   },
+   "sink_mm": 0.0,
+   "sink_frame": null,
+   "float_mm": null,
+   "slide_cm": 0.0,
+   "slide_where": "",
+   "ground_speed": 0.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 7.799997151734786,
+   "bad_frames": [],
+   "fail": []
+  },
+  {
+   "action": "glide",
+   "frames": 49,
+   "seconds": 2.0,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 7.688321769450113e-06,
+   "seg_where": "f4 neck.001 → neck.002",
+   "scale_max": 1.1324882507324219e-06,
+   "scale_where": "f3 wing_prim.L",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.3123404503241367,
+   "leg_p999": 1.522714719322761,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     65.4,
+     65.4
+    ],
+    "뒷발목.L": [
+     -105.4,
+     -105.4
+    ],
+    "무릎.R": [
+     63.4,
+     63.4
+    ],
+    "뒷발목.R": [
+     -104.9,
+     -104.9
+    ]
+   },
+   "sink_mm": 0.0,
+   "sink_frame": null,
+   "float_mm": null,
+   "slide_cm": 0.0,
+   "slide_where": "",
+   "ground_speed": 0.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 7.799997151734786,
+   "bad_frames": [],
+   "fail": []
+  },
+  {
+   "action": "idle",
+   "frames": 49,
+   "seconds": 2.0,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 9.246445873967168e-06,
+   "seg_where": "f1 neck.001 → neck.002",
+   "scale_max": 1.0728836059570312e-06,
+   "scale_where": "f10 toe.L",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.4987285445968237,
+   "leg_p999": 1.1277683356251933,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     19.9,
+     31.0
+    ],
+    "뒷발목.L": [
+     -23.2,
+     -7.6
+    ],
+    "무릎.R": [
+     15.4,
+     28.5
+    ],
+    "뒷발목.R": [
+     -22.0,
+     -2.0
+    ]
+   },
+   "sink_mm": 0.9963736439391369,
+   "sink_frame": 12,
+   "float_mm": null,
+   "slide_cm": 0.15172176389578687,
+   "slide_where": "BL f0–48",
+   "ground_speed": 0.0,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 7.799997151734786,
+   "bad_frames": [],
+   "fail": []
+  },
+  {
+   "action": "walk",
+   "frames": 14,
+   "seconds": 0.5416666666666666,
+   "keyed_loc": [],
+   "keyed_scale": [],
+   "seg_max": 9.09878181543089e-06,
+   "seg_where": "f1 neck.001 → neck.002",
+   "scale_max": 9.5367431640625e-07,
+   "scale_where": "f7 toe.L",
+   "tear": 0,
+   "tear_where": "",
+   "p999": 1.526623035125722,
+   "leg_p999": 1.654980262972387,
+   "memb_p999": 0.0,
+   "reverse": [],
+   "bend_range": {
+    "무릎.L": [
+     32.8,
+     109.4
+    ],
+    "뒷발목.L": [
+     -90.7,
+     -32.2
+    ],
+    "무릎.R": [
+     39.3,
+     108.6
+    ],
+    "뒷발목.R": [
+     -90.0,
+     -38.5
+    ]
+   },
+   "sink_mm": 6.046876706023454,
+   "sink_frame": 1,
+   "float_mm": -6.046876706023454,
+   "slide_cm": 0.5963264908600527,
+   "slide_where": "BL f0–8",
+   "ground_speed": 161.06491088867182,
+   "seam_mm": 0.0,
+   "slide_limit_cm": 7.799997151734786,
+   "bad_frames": [],
+   "fail": []
+  }
+ ]
+}

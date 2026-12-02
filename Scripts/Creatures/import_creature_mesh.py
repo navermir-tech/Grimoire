@@ -1,6 +1,7 @@
 # 마법 생물 3D 메시(블렌더에서 정리한 GLB)를 언리얼로 가져온다 — docs/art/creature-3d.md 「2단계」.
 #  - /Game/Grimoire/Creatures/<종>/ 아래(Interchange 가 StaticMeshes · Materials · Textures 를 만든다)
 #  - 지금은 정적 메시(리깅 전 — 확인 맵 · 미리보기용). 리깅 길은 문서 「리깅 · 애니메이션」.
+#  - GRIM_CREATURE_KIND=plain 이면 나나이트만 끈다(얇은 껍질 — 폭풍 해파리). ribbon 이면 따로 만든 반투명 리본 카드(대롱여우 바람 꼬리): Interchange 재질을 지우고 Nanite 를 끈다(재질은 make_creature_materials.py).
 #  - GRIM_CREATURE_KIND=moth 면 위스프 나방: 텍스처 둘을 따로 가져와 M_WispMoth(마스크 · 양면 · 발광 · 날갯짓 WPO)를 만들어 붙이고 Nanite 를 끈다.
 # 커맨드렛은 인자를 넘기기 어려워 환경 변수로 받는다:
 #   $env:GRIM_CREATURE_GLB="C:\...\SM_WispMoth.glb"; $env:GRIM_CREATURE_DEST="WispMoth/SM_WispMoth"; $env:GRIM_CREATURE_KIND="moth"
@@ -177,6 +178,22 @@ def run(SRC, DEST, KIND=""):
                 eal.delete_directory(d)
         settings = mesh.get_editor_property("nanite_settings")
         settings.set_editor_property("enabled", False)  # 1,160 면 · 마스크 · WPO — 나이아가라 떼로 쓴다
+        mesh.set_editor_property("nanite_settings", settings)
+    elif KIND == "plain":
+        # 블렌더 직접 모델링의 얇은 껍질(폭풍 해파리 우산 2.5 cm) — 나나이트가 얇은 막을 줄이며 구멍을 냈다(2026-12-02). 1.2 만 면이라 끈다.
+        # 텍스처는 남긴다(make_creature_materials.py 가 T_<종>_BC · _N · _RM 으로 이름을 바꿔 쓴다).
+        settings = mesh.get_editor_property("nanite_settings")
+        settings.set_editor_property("enabled", False)
+        mesh.set_editor_property("nanite_settings", settings)
+    elif KIND == "ribbon":
+        # 따로 만든 반투명 부위(대롱여우 바람 리본 카드 — blender_ribbon_cards.py): 재질은 make_creature_materials.py 의 M_GrimWindRibbon.
+        # 반투명은 나나이트가 못 그린다 → 끈다. Interchange 재질 · 텍스처는 지운다.
+        for sub in ("Materials", "Textures"):
+            d = f"{folder}/{name}/{sub}"
+            if eal.does_directory_exist(d):
+                eal.delete_directory(d)
+        settings = mesh.get_editor_property("nanite_settings")
+        settings.set_editor_property("enabled", False)
         mesh.set_editor_property("nanite_settings", settings)
     else:
         settings = mesh.get_editor_property("nanite_settings")

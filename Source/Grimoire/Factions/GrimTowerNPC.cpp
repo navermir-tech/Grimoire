@@ -1,4 +1,6 @@
 #include "Factions/GrimTowerNPC.h"
+#include "Factions/GrimShopSettings.h"
+#include "Net/UnrealNetwork.h"
 #include "Factions/GrimDialogueWidget.h"
 #include "Factions/GrimFactionTypes.h"
 #include "Appearance/GrimAppearanceComponent.h"
@@ -162,10 +164,34 @@ FText AGrimTowerNPC::GetDisplayName() const
 	return Def ? FText::FromString(Def->DisplayName) : FText::FromName(NpcId);
 }
 
+void AGrimTowerNPC::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(AGrimTowerNPC, NpcId, COND_InitialOnly);
+}
+
 bool AGrimTowerNPC::OffersService(FName Service) const
 {
 	const FGrimNpcDef* Def = GetNpcDef();
-	return Def && Def->Services.Contains(Service);
+	if (!Def)
+	{
+		return false;
+	}
+	if (Def->Services.Contains(Service))
+	{
+		return true;
+	}
+	// 상점 창(Q317): Shop 이 있는 NPC 는 목록의 물건 사기(Buy:<아이템>)와 팔기(Sell:<아이템> — 값은 아이템 표 SellSol)를 받는다.
+	if (Def->Services.Contains(GrimTowerServices::Shop))
+	{
+		FName ItemId;
+		if (GrimTowerServices::ParseBuy(Service, ItemId))
+		{
+			return GrimTowerShop::FindPrice(ItemId) != INDEX_NONE;
+		}
+		return GrimTowerServices::ParseSell(Service, ItemId);
+	}
+	return false;
 }
 
 bool AGrimTowerNPC::IsWithinTalkRange(const APawn* Pawn, float Slack) const
@@ -205,6 +231,11 @@ AGrimTowerNPC* AGrimTowerNPC::FindById(const UWorld* World, FName InNpcId)
 		}
 	}
 	return nullptr;
+}
+
+bool AGrimTowerNPC::IsConversationOpen() const
+{
+	return Dialogue && Dialogue->IsConversationOpen();
 }
 
 void AGrimTowerNPC::BlockReopenFor(float Seconds)

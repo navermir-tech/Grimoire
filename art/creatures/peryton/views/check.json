@@ -1,0 +1,73 @@
+{
+  "sheet": "peryton-sheet.png",
+  "background": [
+    183,
+    183,
+    182
+  ],
+  "cell_fallback_rows": [
+    "cols1",
+    "cols2"
+  ],
+  "views": {
+    "front": {
+      "raw_h": 395,
+      "scale": 1.003,
+      "w": 502,
+      "h": 396,
+      "bottom": 438
+    },
+    "left": {
+      "raw_h": 398,
+      "scale": 0.995,
+      "w": 444,
+      "h": 396,
+      "bottom": 437
+    },
+    "back": {
+      "raw_h": 395,
+      "scale": 1.003,
+      "w": 502,
+      "h": 396,
+      "bottom": 439
+    },
+    "right": {
+      "raw_h": 402,
+      "scale": 0.985,
+      "w": 442,
+      "h": 396,
+      "bottom": 430
+    },
+    "top": {
+      "raw_h": 428,
+      "scale": 0.957,
+      "w": 502,
+      "h": 409,
+      "bottom": 446
+    },
+    "q-front": {
+      "raw_h": 400,
+      "scale": 0.99,
+      "w": 469,
+      "h": 396,
+      "bottom": 430
+    }
+  },
+  "check": {
+    "height_spread": 0.018,
+    "front_back_width": 0.0,
+    "side_width": 0.005,
+    "ground_spread_px": 9,
+    "left_right_iou": 0.902,
+    "cell_fallback_rows": [
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.091,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 1.23,
+    "right_feet_spread": 0.091,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 1.23
+  }
+}

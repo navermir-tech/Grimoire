@@ -1,0 +1,9 @@
+Name,Item,Source,Weight,CountMin,CountMax,Note
+Rare_MandrakeLeaf,MandrakeLeaf,Rare,4,1,1,"드문 약초 — 선물은 지금 아이템 표에 있는 것만(Q353). 더 좋은 선물(결정 부스러기 · 스킬북 조각 등)은 뒤로 미룸"
+Rare_WildPetal,WildPetal,Rare,8,1,2,"들꽃잎 — 고양이가 물어 온 꽃"
+Rare_WindCotton,WindCotton,Rare,6,1,1,"바람솜"
+Food_Apple,Apple,Food,3,1,1,"배고프면 먹을 것 쪽으로(HungryFoodScale 배)"
+Food_Honey,Honey,Food,1,1,1,"벌집 조각 — 드물게"
+Fallback_Herb,Herb,Fallback,30,1,1,"둘레에 채집점이 없을 때"
+Fallback_Stone,Stone,Fallback,15,1,1,"반들반들한 돌 — 고양이 보물"
+Fallback_Wood,Wood,Fallback,15,1,1,"나뭇가지"

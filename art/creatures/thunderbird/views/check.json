@@ -1,0 +1,73 @@
+{
+  "sheet": "thunderbird-sheet.png",
+  "background": [
+    181,
+    180,
+    181
+  ],
+  "cell_fallback_rows": [
+    "cols1",
+    "cols2"
+  ],
+  "views": {
+    "front": {
+      "raw_h": 432,
+      "scale": 1.014,
+      "w": 508,
+      "h": 438,
+      "bottom": 464
+    },
+    "left": {
+      "raw_h": 444,
+      "scale": 0.986,
+      "w": 425,
+      "h": 438,
+      "bottom": 463
+    },
+    "back": {
+      "raw_h": 429,
+      "scale": 1.021,
+      "w": 521,
+      "h": 438,
+      "bottom": 461
+    },
+    "right": {
+      "raw_h": 449,
+      "scale": 0.976,
+      "w": 424,
+      "h": 438,
+      "bottom": 464
+    },
+    "top": {
+      "raw_h": 441,
+      "scale": 0.979,
+      "w": 508,
+      "h": 432,
+      "bottom": 472
+    },
+    "q-front": {
+      "raw_h": 453,
+      "scale": 0.967,
+      "w": 473,
+      "h": 438,
+      "bottom": 466
+    }
+  },
+  "check": {
+    "height_spread": 0.047,
+    "front_back_width": -0.025,
+    "side_width": 0.002,
+    "ground_spread_px": 3,
+    "left_right_iou": 0.822,
+    "cell_fallback_rows": [
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.231,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 1.21,
+    "right_feet_spread": 0.233,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 1.31
+  }
+}

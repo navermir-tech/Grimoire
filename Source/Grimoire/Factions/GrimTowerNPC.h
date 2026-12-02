@@ -36,6 +36,11 @@ public:
 
 	FName GetNpcId() const { return NpcId; }
 
+	/** 서버: 스폰할 때(FinishSpawning 전) NPC ID — 맵에 놓지 않고 런타임에 둘 때(콘솔 Grim.Quest.Run SpawnNpc) */
+	void SetNpcId(FName InNpcId) { NpcId = InNpcId; }
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 	/** 표의 NPC 정의(이름 · 서비스). 표에 없으면 nullptr. */
 	const FGrimNpcDef* GetNpcDef() const;
 
@@ -55,9 +60,12 @@ public:
 	/** 대화 창이 닫힌 직후 같은 키로 다시 열리지 않게 */
 	void BlockReopenFor(float Seconds);
 
+	/** 이 기기의 대화 창이 열려 있나(젬냥 동행이 대화 중엔 말하지 않는다 — docs/systems/companion) */
+	bool IsConversationOpen() const;
+
 protected:
-	/** TowerNpcs.csv 의 행 이름 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC")
+	/** TowerNpcs.csv 의 행 이름. 처음 한 번만 복제한다(맵에 놓인 것은 기본값과 같으면 보내지 않는다 — 런타임에 둔 서고지기 같은 것만) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "NPC")
 	FName NpcId = TEXT("Master");
 
 	UPROPERTY(VisibleAnywhere, Category = "NPC")

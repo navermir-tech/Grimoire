@@ -1,0 +1,73 @@
+{
+  "sheet": "thunder-hawk-sheet.png",
+  "background": [
+    199,
+    199,
+    199
+  ],
+  "cell_fallback_rows": [
+    "cols1",
+    "cols2"
+  ],
+  "views": {
+    "front": {
+      "raw_h": 454,
+      "scale": 1.0,
+      "w": 492,
+      "h": 454,
+      "bottom": 467
+    },
+    "left": {
+      "raw_h": 459,
+      "scale": 0.989,
+      "w": 424,
+      "h": 454,
+      "bottom": 463
+    },
+    "back": {
+      "raw_h": 449,
+      "scale": 1.011,
+      "w": 500,
+      "h": 454,
+      "bottom": 463
+    },
+    "right": {
+      "raw_h": 455,
+      "scale": 0.998,
+      "w": 421,
+      "h": 454,
+      "bottom": 464
+    },
+    "top": {
+      "raw_h": 437,
+      "scale": 0.965,
+      "w": 492,
+      "h": 422,
+      "bottom": 464
+    },
+    "q-front": {
+      "raw_h": 460,
+      "scale": 0.987,
+      "w": 446,
+      "h": 454,
+      "bottom": 468
+    }
+  },
+  "check": {
+    "height_spread": 0.022,
+    "front_back_width": -0.016,
+    "side_width": 0.007,
+    "ground_spread_px": 4,
+    "left_right_iou": 0.956,
+    "cell_fallback_rows": [
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.243,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 1.31,
+    "right_feet_spread": 0.249,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 1.29
+  }
+}

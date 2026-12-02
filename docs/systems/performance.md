@@ -271,7 +271,7 @@ GPU 에서는 **그림자 깊이(가상 섀도 맵) 2.0 ~ 2.7 ms** 가 가장 �
 |---|---|---|
 | 해 · 달 빛을 0.1도 움직였을 때만 돌린다(`SunRotationStepDegrees`, 콘솔 `Grim.Sky.SunRotationStep`) | `Source/Grimoire/Environment/GrimSkyController.h` | GPU 그림자 깊이 −1.5 ~ −2.1 ms, GPU 20 ~ 30 % ↓ |
 | 개발 글씨: 250 m 밖 숨김(`MaxVisibleDistance`, 콘솔 `Grim.DevLabels.MaxDistance`), 렌더 타깃에 한 번만 그림, 위젯 컴포넌트 틱 끔 · 화면 밖 갱신 끔 | `Source/Grimoire/World/GrimDevLabel.h` | 위젯 틱 44 → 0, 반투명 판 44 → 0 ~ 10 |
-| 측정 도구 `Grim.Perf.Goto/Sample/Net/Crowd`(Crowd = 폰 앞에 걷는 스켈레탈 무리 — 생물 몸 면 수 견줌 [Q307](../art/creature-3d#q307)), `Scripts/Perf/measure.ps1` · `measure_rig.ps1` · `summarize.ps1` | `Source/Grimoire/Core/Perf/GrimPerfCapture.cpp` | 되풀이 측정 |
+| 측정 도구 `Grim.Perf.Goto/Sample/Net/Crowd`(Crowd = 폰 앞에 걷는 스켈레탈 무리 — 생물 몸 면 수 견줌 [Q307](../art/creature-3d#q307)), `Scripts/Perf/measure.ps1` · `measure_rig.ps1` · `measure_creature_glass.ps1`(생물 반투명 부위 — 같은 카메라 켬 ↔ `show Translucency` 끔, [4단계](../art/creature-3d#remaining16-r4)) · `summarize.ps1` | `Source/Grimoire/Core/Perf/GrimPerfCapture.cpp` | 되풀이 측정 |
 
 ## 다음 할 일 (계속 갱신)
 

@@ -1,61 +1,73 @@
 {
   "sheet": "erdhenne-sheet.png",
   "background": [
-    182,
-    182,
-    183
+    206,
+    205,
+    206
   ],
-  "cell_fallback_rows": [],
+  "cell_fallback_rows": [
+    "cols1",
+    "cols2"
+  ],
   "views": {
     "front": {
-      "raw_h": 456,
-      "scale": 0.993,
-      "w": 255,
-      "h": 453,
-      "bottom": 479
+      "raw_h": 391,
+      "scale": 0.962,
+      "w": 375,
+      "h": 376,
+      "bottom": 437
     },
     "left": {
-      "raw_h": 450,
-      "scale": 1.007,
-      "w": 475,
-      "h": 453,
-      "bottom": 479
+      "raw_h": 359,
+      "scale": 1.047,
+      "w": 313,
+      "h": 376,
+      "bottom": 435
     },
     "back": {
-      "raw_h": 456,
-      "scale": 0.993,
-      "w": 263,
-      "h": 453,
-      "bottom": 479
+      "raw_h": 392,
+      "scale": 0.959,
+      "w": 374,
+      "h": 376,
+      "bottom": 437
     },
     "right": {
-      "raw_h": 446,
-      "scale": 1.016,
-      "w": 426,
-      "h": 453,
-      "bottom": 472
+      "raw_h": 360,
+      "scale": 1.044,
+      "w": 336,
+      "h": 376,
+      "bottom": 433
+    },
+    "top": {
+      "raw_h": 410,
+      "scale": 0.972,
+      "w": 375,
+      "h": 398,
+      "bottom": 443
     },
     "q-front": {
-      "raw_h": 451,
-      "scale": 1.004,
-      "w": 399,
-      "h": 453,
-      "bottom": 474
-    },
-    "q-back": {
-      "raw_h": 445,
-      "scale": 1.018,
-      "w": 394,
-      "h": 453,
-      "bottom": 470
+      "raw_h": 366,
+      "scale": 1.027,
+      "w": 297,
+      "h": 376,
+      "bottom": 436
     }
   },
   "check": {
-    "height_spread": 0.022,
-    "front_back_width": -0.03,
-    "side_width": 0.115,
-    "ground_spread_px": 7,
-    "left_right_iou": 0.811,
-    "cell_fallback_rows": []
+    "height_spread": 0.092,
+    "front_back_width": 0.003,
+    "side_width": -0.068,
+    "ground_spread_px": 4,
+    "left_right_iou": 0.823,
+    "cell_fallback_rows": [
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.344,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 1.04,
+    "right_feet_spread": 0.336,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 1.1
   }
 }

@@ -9,6 +9,7 @@ namespace GrimTowerServices
 	const FName Purify(TEXT("Purify"));
 	const FName Repair(TEXT("Repair"));
 	const FName Erase(TEXT("Erase"));
+	const FName Shop(TEXT("Shop"));
 
 	bool ParsePurify(FName Service, FName& OutTreeId)
 	{
@@ -32,10 +33,21 @@ namespace GrimTowerServices
 		return true;
 	}
 
+	bool ParseSell(FName Service, FName& OutItemId)
+	{
+		const FString Text = Service.ToString();
+		if (!Text.StartsWith(TEXT("Sell:")) || Text.Len() <= 5)
+		{
+			return false;
+		}
+		OutItemId = FName(*Text.Mid(5));
+		return true;
+	}
+
 	bool IsKnown(FName Service)
 	{
 		FName Tree;
-		return Service == Trial || Service == Purify || Service == Repair || Service == Erase || ParsePurify(Service, Tree) || ParseBuy(Service, Tree);
+		return Service == Trial || Service == Purify || Service == Repair || Service == Erase || Service == Shop || ParsePurify(Service, Tree) || ParseBuy(Service, Tree);
 	}
 }
 
@@ -58,6 +70,11 @@ namespace GrimDialogueContexts
 	const FName Buy(TEXT("Buy"));
 	const FName BuyNoMoney(TEXT("Buy.NoMoney"));
 	const FName BuyBagFull(TEXT("Buy.BagFull"));
+	const FName ShopOpen(TEXT("Shop"));
+	const FName Sell(TEXT("Sell"));
+	const FName SellRefused(TEXT("Sell.Refused"));
+	const FName SellNone(TEXT("Sell.None"));
+	const FName SellBagFull(TEXT("Sell.BagFull"));
 
 	TArray<FName> RequiredForServices()
 	{
@@ -67,6 +84,46 @@ namespace GrimDialogueContexts
 	TArray<FName> RequiredForShop()
 	{
 		return { Buy, BuyNoMoney, BuyBagFull };
+	}
+
+	TArray<FName> RequiredForServices(const TArray<FName>& Services)
+	{
+		TArray<FName> Out = { Menu, Refused };
+		FName Id;
+		for (const FName Service : Services)
+		{
+			if (Service == GrimTowerServices::Trial)
+			{
+				Out.Append({ TrialStarted, TrialNotReady, TrialLocked, TrialNone, TrialBusy });
+			}
+			else if (GrimTowerServices::ParsePurify(Service, Id) || Service == GrimTowerServices::Purify)
+			{
+				Out.Append({ Purify, PurifyEmpty });
+			}
+			else if (Service == GrimTowerServices::Repair)
+			{
+				Out.Append({ Repair, RepairNoMoney, RepairNothing });
+			}
+			else if (Service == GrimTowerServices::Erase)
+			{
+				Out.Add(Erase);
+			}
+			else if (GrimTowerServices::ParseBuy(Service, Id))
+			{
+				Out.Append(RequiredForShop());
+			}
+			else if (Service == GrimTowerServices::Shop)
+			{
+				Out.Append(RequiredForShop());
+				Out.Append({ ShopOpen, Sell, SellRefused, SellNone, SellBagFull });
+			}
+		}
+		TArray<FName> Unique;
+		for (const FName Context : Out)
+		{
+			Unique.AddUnique(Context);
+		}
+		return Unique;
 	}
 }
 
@@ -255,12 +312,7 @@ bool FGrimDialogueDatabase::Build(const UDataTable* NpcTable, const UDataTable* 
 		}
 		if (Npc.Services.Num() > 0)
 		{
-			TArray<FName> Required = GrimDialogueContexts::RequiredForServices();
-			FName ShopItem;
-			if (Npc.Services.ContainsByPredicate([&ShopItem](FName Service) { return GrimTowerServices::ParseBuy(Service, ShopItem); }))
-			{
-				Required.Append(GrimDialogueContexts::RequiredForShop());
-			}
+			const TArray<FName> Required = GrimDialogueContexts::RequiredForServices(Npc.Services);
 			for (const FName Context : Required)
 			{
 				if (!Out.Select(Npc.Id, Context, EmptyLog))

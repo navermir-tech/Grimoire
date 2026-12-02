@@ -34,6 +34,7 @@
 | 생존 · 밤낮 · 날씨 | SUR | [survival](../qa/survival) |
 | 마법탑 튜토리얼 · 성장 · 세이브 · 접속 | TUT | [tutorial](../qa/tutorial) |
 | 생물 · 길들이기 · 보관함 | CRE | [creatures](../qa/creatures) |
+| 리깅 — 관절 · 늘어남 · 발 | RIG | [rigging](../qa/rigging) |
 | 커스터마이징 | APP | [customization](../qa/customization) |
 | 치트 · 개발 명령 · 에디터 | CHT | [cheats](../qa/cheats) |
 | 이펙트 · 화면 | FX | [fx](../qa/fx) |

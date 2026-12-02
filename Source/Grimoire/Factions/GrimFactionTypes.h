@@ -14,6 +14,8 @@ namespace GrimTowerServices
 	GRIMOIRE_API extern const FName Purify;
 	GRIMOIRE_API extern const FName Repair;
 	GRIMOIRE_API extern const FName Erase;
+	/** 상점 창(Q317 — 서고지기): 사기(Buy:<아이템> — 목록 GrimTowerShop::GetCatalog) · 팔기(Sell:<아이템> — 아이템 표 SellSol, Q318) */
+	GRIMOIRE_API extern const FName Shop;
 
 	GRIMOIRE_API bool IsKnown(FName Service);
 
@@ -22,6 +24,9 @@ namespace GrimTowerServices
 
 	/** "Buy:<아이템 ID>" 면 아이템 ID 를 꺼낸다(상점 — 값은 UGrimShopSettings, 화폐 솔리두스 Q38) */
 	GRIMOIRE_API bool ParseBuy(FName Service, FName& OutItemId);
+
+	/** "Sell:<아이템 ID>" 면 아이템 ID 를 꺼낸다(상점 창에서 하나 팔기 — Shop 서비스가 있는 NPC 만) */
+	GRIMOIRE_API bool ParseSell(FName Service, FName& OutItemId);
 }
 
 /** 대사 맥락 (TowerDialogue.csv 의 Context). 서비스 결과는 서버가 고른 맥락을 클라이언트가 이 표로 보여 준다. */
@@ -54,8 +59,16 @@ namespace GrimDialogueContexts
 	GRIMOIRE_API extern const FName Buy;
 	GRIMOIRE_API extern const FName BuyNoMoney;
 	GRIMOIRE_API extern const FName BuyBagFull;
+	/** 상점 창을 연다(서고지기의 첫 한 줄) */
+	GRIMOIRE_API extern const FName ShopOpen;
+	/** 팔았다 · 안 사는 물건 · 가방에 없음 · 솔 넣을 자리가 없음(Sell:<아이템>, Q318) */
+	GRIMOIRE_API extern const FName Sell;
+	GRIMOIRE_API extern const FName SellRefused;
+	GRIMOIRE_API extern const FName SellNone;
+	GRIMOIRE_API extern const FName SellBagFull;
 
-	/** 표가 꼭 가져야 하는 맥락(서비스가 있는 NPC) */
+	/** 표가 꼭 가져야 하는 맥락(서비스가 있는 NPC) — 서비스마다 그 서비스의 결과 맥락만(Q317 — 서고지기는 시험 대사가 없다) */
+	GRIMOIRE_API TArray<FName> RequiredForServices(const TArray<FName>& Services);
 	GRIMOIRE_API TArray<FName> RequiredForServices();
 
 	/** 상점 서비스(Buy:<아이템>)가 있는 NPC 가 더 가져야 하는 맥락 */

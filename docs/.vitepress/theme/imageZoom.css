@@ -1,0 +1,67 @@
+/* 그림 확대(imageZoom.ts) */
+.vp-doc img:not(.no-zoom) {
+  cursor: zoom-in;
+}
+.vp-doc a:not([href$='.png']):not([href$='.jpg']):not([href$='.jpeg']):not([href$='.gif']):not([href$='.webp']):not([href$='.svg']) img {
+  cursor: pointer;
+}
+
+.grim-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 14, 0.92);
+  cursor: zoom-out;
+  touch-action: none; /* 두 손가락 확대 · 이동을 직접 처리 */
+  overscroll-behavior: contain;
+  animation: grim-zoom-in 0.15s ease-out;
+}
+.grim-zoom__img {
+  max-width: 100vw;
+  max-height: 100vh;
+  max-height: 100dvh;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: center center;
+  will-change: transform;
+  /* 투명 바탕 그림(SVG · PNG)도 잘 보이게 */
+  background: #fff;
+}
+.grim-zoom__bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  cursor: auto;
+}
+.grim-zoom__btn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 22px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff !important;
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+.grim-zoom__btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+html.grim-zoom-open {
+  overflow: hidden;
+}
+@keyframes grim-zoom-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

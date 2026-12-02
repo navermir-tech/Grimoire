@@ -55,60 +55,62 @@ def material(name, tex, alpha=False, normal=None):
     return m
 
 
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["A"]
-for nm in argv:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    stem = f"SM_Grim{nm}" if nm.startswith("Apple") else f"SM_GrimOak_{nm}"
-    bpy.ops.import_scene.gltf(filepath=os.path.join(TREES, f"{stem}.glb"))
-    obj = [o for o in bpy.context.scene.objects if o.type == "MESH"][0]
-    fruit = os.path.join(TREES, f"{stem}_Fruit.glb")
-    if os.path.exists(fruit):                                  # 사과 — 정점 색 R(붉은 정도)로 연두 ↔ 빨강
-        bpy.ops.import_scene.gltf(filepath=fruit)
-        fo = [o for o in bpy.context.scene.objects if o.type == "MESH" and o != obj][0]
-        am = bpy.data.materials.new("AppleP")
-        am.use_nodes = True
-        nt = am.node_tree
-        vc = nt.nodes.new("ShaderNodeVertexColor")
-        sep = nt.nodes.new("ShaderNodeSeparateColor")
-        nt.links.new(vc.outputs["Color"], sep.inputs["Color"])
-        ramp = nt.nodes.new("ShaderNodeValToRGB")
-        ramp.color_ramp.elements[0].color = (0.42, 0.5, 0.1, 1)
-        ramp.color_ramp.elements[1].color = (0.45, 0.04, 0.03, 1)
-        nt.links.new(sep.outputs["Red"], ramp.inputs["Fac"])
-        nt.links.new(ramp.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
-        nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.42
-        fo.data.materials.clear()
-        fo.data.materials.append(am)
-    bark = material("BarkP", "T_GrimOak_Bark.png", normal="T_GrimOak_Bark_N.png")
-    leaf = material("LeafP", "T_GrimOak_Leaves.png", alpha=True)
-    for i, slot in enumerate(obj.material_slots):
-        slot.material = bark if "Bark" in (slot.name or "") or i == 0 else leaf
-    sc = bpy.context.scene
-    sc.render.engine = "BLENDER_EEVEE"
-    sc.render.resolution_x, sc.render.resolution_y = 800, 560
-    sc.render.film_transparent = False
-    w = bpy.data.worlds.new("W")
-    w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.68, 0.85, 1)
-    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.8
-    sc.world = w
-    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-    sun.data.energy = 3.5
-    sun.rotation_euler = (math.radians(50), 0, math.radians(35))
-    sc.collection.objects.link(sun)
-    bpy.ops.mesh.primitive_plane_add(size=60)
-    ground = bpy.context.object
-    gm = bpy.data.materials.new("G")
-    gm.use_nodes = True
-    gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.32, 0.12, 1)
-    ground.data.materials.append(gm)
-    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
-    cam.data.lens = 35
-    sc.collection.objects.link(cam)
-    cam.location = (0, -16, 3.0) if nm.startswith("Apple") else (0, -30, 5.5)
-    cam.rotation_euler = (math.radians(89), 0, 0)
-    cam.data.lens = 30
-    sc.camera = cam
-    sc.render.filepath = os.path.join(TREES, f"preview_{nm}.png")
-    bpy.ops.render.render(write_still=True)
-    print("[preview]", sc.render.filepath)
+
+if __name__ == "__main__":        # blender_oak_board.py 가 material() 을 가져다 쓴다
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["A"]
+    for nm in argv:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        stem = f"SM_Grim{nm}" if nm.startswith("Apple") else f"SM_GrimOak_{nm}"
+        bpy.ops.import_scene.gltf(filepath=os.path.join(TREES, f"{stem}.glb"))
+        obj = [o for o in bpy.context.scene.objects if o.type == "MESH"][0]
+        fruit = os.path.join(TREES, f"{stem}_Fruit.glb")
+        if os.path.exists(fruit):                                  # 사과 — 정점 색 R(붉은 정도)로 연두 ↔ 빨강
+            bpy.ops.import_scene.gltf(filepath=fruit)
+            fo = [o for o in bpy.context.scene.objects if o.type == "MESH" and o != obj][0]
+            am = bpy.data.materials.new("AppleP")
+            am.use_nodes = True
+            nt = am.node_tree
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            nt.links.new(vc.outputs["Color"], sep.inputs["Color"])
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            ramp.color_ramp.elements[0].color = (0.42, 0.5, 0.1, 1)
+            ramp.color_ramp.elements[1].color = (0.45, 0.04, 0.03, 1)
+            nt.links.new(sep.outputs["Red"], ramp.inputs["Fac"])
+            nt.links.new(ramp.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+            nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.42
+            fo.data.materials.clear()
+            fo.data.materials.append(am)
+        bark = material("BarkP", "T_GrimOak_Bark.png", normal="T_GrimOak_Bark_N.png")
+        leaf = material("LeafP", "T_GrimOak_Leaves.png", alpha=True)
+        for i, slot in enumerate(obj.material_slots):
+            slot.material = bark if "Bark" in (slot.name or "") or i == 0 else leaf
+        sc = bpy.context.scene
+        sc.render.engine = "BLENDER_EEVEE"
+        sc.render.resolution_x, sc.render.resolution_y = 800, 560
+        sc.render.film_transparent = False
+        w = bpy.data.worlds.new("W")
+        w.use_nodes = True
+        w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.68, 0.85, 1)
+        w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.8
+        sc.world = w
+        sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+        sun.data.energy = 3.5
+        sun.rotation_euler = (math.radians(50), 0, math.radians(35))
+        sc.collection.objects.link(sun)
+        bpy.ops.mesh.primitive_plane_add(size=60)
+        ground = bpy.context.object
+        gm = bpy.data.materials.new("G")
+        gm.use_nodes = True
+        gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.32, 0.12, 1)
+        ground.data.materials.append(gm)
+        cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+        cam.data.lens = 35
+        sc.collection.objects.link(cam)
+        cam.location = (0, -16, 3.0) if nm.startswith("Apple") else (0, -30, 5.5)
+        cam.rotation_euler = (math.radians(89), 0, 0)
+        cam.data.lens = 30
+        sc.camera = cam
+        sc.render.filepath = os.path.join(TREES, f"preview_{nm}.png")
+        bpy.ops.render.render(write_still=True)
+        print("[preview]", sc.render.filepath)

@@ -1,0 +1,61 @@
+{
+  "sheet": "baku-sheet.png",
+  "background": [
+    181,
+    180,
+    179
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 387,
+      "scale": 0.935,
+      "w": 236,
+      "h": 362,
+      "bottom": 440
+    },
+    "left": {
+      "raw_h": 338,
+      "scale": 1.071,
+      "w": 634,
+      "h": 362,
+      "bottom": 438
+    },
+    "back": {
+      "raw_h": 387,
+      "scale": 0.935,
+      "w": 225,
+      "h": 362,
+      "bottom": 440
+    },
+    "right": {
+      "raw_h": 337,
+      "scale": 1.074,
+      "w": 584,
+      "h": 362,
+      "bottom": 406
+    },
+    "q-front": {
+      "raw_h": 354,
+      "scale": 1.023,
+      "w": 420,
+      "h": 362,
+      "bottom": 410
+    },
+    "q-back": {
+      "raw_h": 347,
+      "scale": 1.043,
+      "w": 464,
+      "h": 362,
+      "bottom": 410
+    }
+  },
+  "check": {
+    "height_spread": 0.148,
+    "front_back_width": 0.049,
+    "side_width": 0.086,
+    "ground_spread_px": 34,
+    "left_right_iou": 0.799,
+    "cell_fallback_rows": []
+  }
+}

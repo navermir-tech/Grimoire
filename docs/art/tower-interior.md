@@ -168,6 +168,7 @@
 $env:GRIM_TOWER2 = "1"; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Environment/tower_art_import.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_art_dress.py -unattended -nullrhi
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower2_apply.py -unattended -nullrhi     # 되돌리기 GRIM_TOWER2_REVERT=1
+UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Factions/place_librarian.py -unattended -nullrhi    # 서고지기(Q317) — 자리 tower2_plan.py GAMEPLAY["Npc_Librarian"](리디자인 뒤 중이층 상점 자리 Q349 로 그 줄만 바꿔 다시). 외부 액터 하나만 저장
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_yard_ground.py -unattended -nullrhi   # 앞마당 바닥 겹 · 나무(폴리지)
 python Scripts/Dressing/make_flower_zone_map.py; UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Dressing/make_flower_material.py -unattended -nullrhi   # 꽃 재질(Q205)
 UnrealEditor-Cmd Grimoire.uproject -run=pythonscript -script=Scripts/Tutorial/tower_surround_place.py -unattended -nullrhi  # 탑 둘레 꾸밈(Q200 — 둘레 꾸밈 계획)

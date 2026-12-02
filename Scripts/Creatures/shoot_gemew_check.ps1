@@ -4,8 +4,10 @@
 #
 #   powershell -File Scripts\Creatures\shoot_gemew_check.ps1
 #   powershell -File Scripts\Creatures\shoot_gemew_check.ps1 -Night
+#   -Rig: 리깅 확인 맵 L_GemewRigCheck(_Night) — gemew_rig_check.py 의 Saved/GemewRigCheck/stations.json(장면 이름은 kinds) → gemew-rig-<장면>[-night].jpg
 param(
 	[switch]$Night,
+	[switch]$Rig,
 	[int]$Start = 25,
 	[int]$ResX = 1600,
 	[int]$ResY = 900,
@@ -24,25 +26,28 @@ $Log = Join-Path $LogDir "shoot-gemew-check.log"
 Remove-Item $Log -ErrorAction SilentlyContinue
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$Stations = Get-Content (Join-Path $Root "Saved\GemewCheck\stations.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+$StationDir = if ($Rig) { "GemewRigCheck" } else { "GemewCheck" }
+$Stations = Get-Content (Join-Path $Root "Saved\$StationDir\stations.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 $Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.PoolSize 3000")
 $T = $Start
 $Shots = @()
 foreach ($S in $Stations) {
-	foreach ($Kind in @("cam", "close", "face")) {
+	$Kinds = if ($S.kinds) { $S.kinds } else { @("cam", "close", "face") }
+	foreach ($Kind in $Kinds) {
 		$C = $S.$Kind
 		$Cmds += ("Grim.At {0} Grim.Cam {1:F0} {2:F0} {3:F0} {4:F1} {5:F1} {6:F0}" -f $T, $C.x, $C.y, $C.z, $C.pitch, $C.yaw, $C.fov)
 		$T += 6
 		$Cmds += "Grim.At $T shot"
 		$T += 2
-		$Shots += "gemew-ue-$($S.variant)-$Kind"
+		$Shots += $(if ($Rig) { "gemew-rig-$Kind" } else { "gemew-ue-$($S.variant)-$Kind" })
 	}
 }
 $Cmds += "Grim.At $($T + 2) quit"
 $Cmds = $Cmds -join ","
 
 $Before = Get-Date
-$Map = if ($Night) { "/Game/Grimoire/Maps/L_GemewCheck_Night" } else { "/Game/Grimoire/Maps/L_GemewCheck" }
+$MapBase = if ($Rig) { "/Game/Grimoire/Maps/L_GemewRigCheck" } else { "/Game/Grimoire/Maps/L_GemewCheck" }
+$Map = if ($Night) { "${MapBase}_Night" } else { $MapBase }
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs

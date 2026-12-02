@@ -1,0 +1,25 @@
+{
+  "species": "afanc",
+  "tool": "Tripo Studio 웹(크롬) — 멀티 뷰 이미지 3D 변환",
+  "task": "834128cd-77a5-4517-a2e1-4dcb271fd0e2",
+  "inputs": {
+    "앞": "views/front.png",
+    "왼쪽": "views/left.png",
+    "오른쪽": "views/right-mirror.png",
+    "뒷면": "views/back.png"
+  },
+  "settings": {
+    "model": "H3.0 – Fast & Balanced",
+    "texture": "2K",
+    "delight": true,
+    "pbr": true,
+    "topology": "삼각형",
+    "faces_target": 25000
+  },
+  "credits": 30,
+  "balance_after": 5120,
+  "rig": "안 함(리깅 품질 세션 기준 뒤 — 메인 12-02)",
+  "export": "GLB 2K(무료)",
+  "date": "2026-12-02",
+  "sheet": "3판(네 다리 다 펴고 선 자세 · 다리가 몸에서 떨어짐 — 메인 12-02 검수 통과). 앞 판 task_t2.json"
+}
