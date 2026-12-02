@@ -19,6 +19,8 @@ const FName UGrimSurvivalPenaltyEffect::ManaCostMagnitudeName(TEXT("Survival.Pen
 
 const FName UGrimDiseaseEffect::DurationMagnitudeName(TEXT("Survival.Disease.Duration"));
 
+const FName UGrimBleedingEffect::DurationMagnitudeName(TEXT("Survival.Bleeding.Duration"));
+
 const FName UGrimClimateResistEffect::HeatMagnitudeName(TEXT("Survival.Resist.Heat"));
 const FName UGrimClimateResistEffect::ColdMagnitudeName(TEXT("Survival.Resist.Cold"));
 
@@ -124,4 +126,34 @@ UGrimClimateResistEffect::UGrimClimateResistEffect()
 
 	Modifiers.Add(MakeSetByCallerModifier(UGrimVitalAttributeSet::GetHeatResistAttribute(), HeatMagnitudeName, EGameplayModOp::AddBase));
 	Modifiers.Add(MakeSetByCallerModifier(UGrimVitalAttributeSet::GetColdResistAttribute(), ColdMagnitudeName, EGameplayModOp::AddBase));
+}
+
+UGrimBleedingEffect::UGrimBleedingEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+
+	FSetByCallerFloat Duration;
+	Duration.DataName = DurationMagnitudeName;
+	DurationMagnitude = FGameplayEffectModifierMagnitude(Duration);
+
+	UTargetTagsGameplayEffectComponent* TargetTags = CreateDefaultSubobject<UTargetTagsGameplayEffectComponent>(TEXT("BleedingTag"));
+	FInheritedTagContainer GrantedTags;
+	GrantedTags.Added.AddTag(GrimSurvivalTags::Status_Bleeding);
+	TargetTags->SetAndApplyTargetTagChanges(GrantedTags);
+	GEComponents.Add(TargetTags);
+}
+
+UGrimStopBleedingEffect::UGrimStopBleedingEffect()
+{
+	DurationPolicy = EGameplayEffectDurationType::Instant;
+
+	UAssetTagsGameplayEffectComponent* AssetTags = CreateDefaultSubobject<UAssetTagsGameplayEffectComponent>(TEXT("StopBleedingTag"));
+	FInheritedTagContainer Tags;
+	Tags.Added.AddTag(GrimSurvivalTags::Effect_Cure_Bleeding);
+	AssetTags->SetAndApplyAssetTagChanges(Tags);
+	GEComponents.Add(AssetTags);
+
+	URemoveOtherGameplayEffectComponent* Remove = CreateDefaultSubobject<URemoveOtherGameplayEffectComponent>(TEXT("RemoveBleeding"));
+	Remove->RemoveGameplayEffectQueries.Add(FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(GrimSurvivalTags::Status_Bleeding)));
+	GEComponents.Add(Remove);
 }

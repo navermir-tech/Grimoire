@@ -85,6 +85,28 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 		{
 			return nullptr;
 		}
+		// 「OtherPlayer」: 이 프로세스의 로컬 폰 말고 가장 가까운 다른 플레이어 폰(아군 마법 — 쿠라 2인 점검, Q296)
+		if (Filter == TEXT("OtherPlayer"))
+		{
+			const APlayerController* LocalPC = World->GetFirstPlayerController();
+			const APawn* Me = LocalPC ? LocalPC->GetPawn() : nullptr;
+			AActor* Nearest = nullptr;
+			double NearestSq = TNumericLimits<double>::Max();
+			for (TActorIterator<APawn> It(World); It; ++It)
+			{
+				if (*It == Me || !It->GetPlayerState())
+				{
+					continue;
+				}
+				const double DistSq = Me ? FVector::DistSquared(It->GetActorLocation(), Me->GetActorLocation()) : It->GetActorLocation().SizeSquared();
+				if (DistSq < NearestSq)
+				{
+					NearestSq = DistSq;
+					Nearest = *It;
+				}
+			}
+			return Nearest;
+		}
 		AActor* Best = nullptr;
 		double BestDistSq = TNumericLimits<double>::Max();
 		for (TActorIterator<AActor> It(World); It; ++It)

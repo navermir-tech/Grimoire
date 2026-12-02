@@ -136,6 +136,24 @@ public:
 	/** 서버 틱(SurvivalTick · 테스트): 정상 체온이면 감기 · 열병 낫는 시간을 줄이고 다 되면 그 GE 를 지운다(Q190). */
 	void TickSicknessRecovery(UAbilitySystemComponent* ASC, float DeltaSeconds, const FGrimClimateExposure& Deficit);
 
+	/**
+	 * 출혈(Q295) — 상처 하나를 낸다(서버). 쓰러졌거나 슈퍼치트면 안 낸다. 상처가 Bleeding.MaxWounds 만큼이면 가장 먼저 멎을 상처를 지우고 새로 낸다.
+	 * 상처를 냈으면 true. 확률 굴림은 부르는 쪽(생물 공격 — TryBleedFromAttack).
+	 */
+	bool AddBleedWound();
+
+	/** 출혈을 모두 멎게 한다 — UGrimStopBleedingEffect(붕대 · 쿠라와 같은 길). 멎은 상처 수(서버). */
+	int32 StopBleeding();
+
+	/** 지금 상처 수(UGrimBleedingEffect 개수 — 서버 · 소유 클라이언트. 다른 클라이언트는 태그 Status.Bleeding 만 본다) */
+	int32 GetBleedWounds() const;
+
+	/** 생물 공격이 들어간 뒤(서버): 종 · 공격이 BleedSources 에 있으면 확률로 대상 플레이어에게 상처를 낸다. 냈으면 true */
+	static bool TryBleedFromAttack(AActor* Target, FName SpeciesId, FName AttackName);
+
+	/** 액터(플레이어 상태 · 폰 · 컨트롤러)에서 생존 컴포넌트를 찾는다 */
+	static UGrimSurvivalComponent* FindForActor(const AActor* Actor);
+
 	/** 시험용 저항 버프(장비 M4 전). 둘 다 0 이면 뗀다. */
 	void SetTestClimateResist(float Heat, float Cold);
 

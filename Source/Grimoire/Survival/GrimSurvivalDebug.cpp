@@ -93,7 +93,7 @@ namespace GrimSurvivalConsolePrivate
 			const UCharacterMovementComponent* Movement = Character ? Character->GetCharacterMovement() : nullptr;
 			const FGrimClimateExposure Exposure = Survival->GetClimateExposure();
 			UE_LOG(LogGrimSurvival, Display,
-				TEXT("[SurvivalDump %s] %s time=%.3f day=%d HP=%.1f Hunger=%.1f Fatigue=%.1f Body=%.2f Cold=%d Heat=%d Deficit=%d/%d Recover=%.0f/%.0f Regen=%.2f Fight=%d Rest=%s Mana=%.1f Move=%.2f Cast=%.2f ManaCost=%.2f Walk=%.0f pos=%s tags=%s"),
+				TEXT("[SurvivalDump %s] %s time=%.3f day=%d HP=%.1f Hunger=%.1f Fatigue=%.1f Body=%.2f Cold=%d Heat=%d Deficit=%d/%d Recover=%.0f/%.0f Regen=%.2f Fight=%d Rest=%s Mana=%.1f Move=%.2f Cast=%.2f ManaCost=%.2f Wounds=%d Walk=%.0f pos=%s tags=%s"),
 				World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"),
 				*GrimPlayerState->GetPlayerName(),
 				TimeOfDay ? TimeOfDay->GetTimeOfDay() : -1.f, TimeOfDay ? TimeOfDay->GetDayIndex() : -1,
@@ -111,6 +111,7 @@ namespace GrimSurvivalConsolePrivate
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMoveSpeedScaleAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetCastSpeedScaleAttribute()),
 				ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetManaCostScaleAttribute()),
+				Survival->GetBleedWounds(),
 				Movement ? Movement->MaxWalkSpeed : -1.f,
 				Pawn ? *Pawn->GetActorLocation().ToCompactString() : TEXT("-"),
 				*StatusTags);
@@ -214,6 +215,11 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalCureCommand(
 	TEXT("grim.Survival.Cure"),
 	TEXT("질병을 모두 낫게 한다."),
 	GrimSurvivalConsolePrivate::Make(TEXT("Cure")));
+
+static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalBleedCommand(
+	TEXT("grim.Survival.Bleed"),
+	TEXT("출혈 상처를 낸다(Q295 — 시험용). 0 = 모두 멎게. 예: grim.Survival.Bleed 2"),
+	GrimSurvivalConsolePrivate::Make(TEXT("Bleed")));
 
 static FAutoConsoleCommandWithWorldAndArgs GGrimSurvivalSpawnBedCommand(
 	TEXT("grim.Survival.SpawnBed"),

@@ -7,6 +7,7 @@ namespace GrimTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Element_Wind, "Element.Wind", "바람 속성");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Element_Earth, "Element.Earth", "땅 속성");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Element_Light, "Element.Light", "빛 속성");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Element_Light_Holy, "Element.Light.Holy", "신성 속성(빛 계열 — 치료 · 정화, Q296)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Element_Dark, "Element.Dark", "어둠 속성");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Burning, "State.Burning", "불붙음. 세기 = 불꽃 크기");

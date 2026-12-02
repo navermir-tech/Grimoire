@@ -170,6 +170,17 @@ protected:
 	void DeliverBolt(const UGrimSpellDefinition* Definition, AGrimWand* Wand, const FGrimAimResult& Aim, const FGameplayEffectSpecHandle& DamageSpec, float AdvanceSeconds);
 	void DeliverCone(const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim, const FGameplayEffectSpecHandle& DamageSpec);
 	void DeliverBeam(const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim, const FGameplayEffectSpecHandle& DamageSpec);
+	/** Ally(Q296 — 쿠라): 대상(FindAllyTarget)에게 AllyHeal · AllyEffects, 대상 자리에 Impact 큐 */
+	void DeliverAlly(const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim);
+
+public:
+	/** Ally 대상: 겨눈 대상 · 시선 앞(Range 안)의 다른 플레이어 폰, 없으면 시전자(서버) */
+	static AActor* FindAllyTarget(const UWorld* World, const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim, APawn* Caster);
+
+	/** Ally 효과를 대상 ASC 에: HP +AllyHeal × PowerScale(쓰러진 대상은 채우지 않음) · AllyEffects 각각. 서버 */
+	static void ApplyAllyEffects(const UGrimSpellDefinition* Definition, UAbilitySystemComponent* SourceASC, UAbilitySystemComponent* TargetASC, float PowerScale = 1.f);
+
+protected:
 
 	/** 권한 쪽 Stream: 한 번 판정 · 마나 소모. 마나가 모자라면 끝낸다. */
 	void StreamTick();

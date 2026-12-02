@@ -118,7 +118,7 @@
 
 | 명령 | 효과 |
 |---|---|
-| `Grim.Magic.Cast <마법 이름 일부> [대상 클래스\|None] [누르는 초] [지연초]` | (로컬) 대상 고정 조준으로 시전 |
+| `Grim.Magic.Cast <마법 이름 일부> [대상 클래스\|None] [누르는 초] [지연초]` | (로컬) 대상 고정 조준으로 시전. 대상 OtherPlayer = 나 말고 가장 가까운 다른 플레이어(쿠라 — 2026-12-02) |
 | `Grim.Magic.SyncAimView 0\|1`(콘솔 변수, 기본 1) | 원격 클라이언트가 마법 조준보다 먼저 지금 시선을 서버에 보낸다(`Server_SyncAimView`). 0 = 예전 동작 — 같은 바이너리 전후 확인용 |
 | `Grim.Magic.Place <대상 클래스> <거리cm> [지연초]` | (서버) 원격 클라이언트 폰을 대상 앞에 두고 보게(호스트는 사선 밖으로 비킨다) |
 | `Grim.Magic.DumpWands [지연초]` | 완드 부착 부모 · 소켓 · 손에서 떨어진 거리 |
@@ -155,7 +155,8 @@
 |---|---|
 | `grim.Survival.Sleep` · `grim.Survival.Wake` | 눕기(반경 안 침대가 있으면 그 침대 = 부활 지점) · 일어나기 |
 | `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활 |
-| `grim.Survival.Health <값>` | HP 를 값으로(붕대 · 물약 확인, 2026-11-30) |
+| `grim.Survival.Health <값>` | HP 를 값으로(물약 · 쿠라 확인, 2026-11-30) |
+| `grim.Survival.Bleed <n>` | 출혈 상처 n 개(Q295 — 상처 3까지), 0 = 모두 멎게(2026-12-02) |
 | `grim.Survival.Fight` | 싸운 셈 — 공용 전투 상태가 전투 중이 된다(`State.InCombat` · 잠 거부 시험, Q338). 상대가 없으니 조용한 10초 뒤 끝나고 1분 동안 회복 ×1.5. 덤프 `Fight=` · `Rest=`(서버만) |
 | `grim.Survival.Fatigue <값>` · `grim.Survival.EatRaw` · `grim.Survival.Sick <0 배탈\|1 감기\|2 열병>` · `grim.Survival.Cure` | 피곤함 · 날것 먹기(배탈 굴림) · 질병 걸기 · 모두 낫기 |
 | `grim.Survival.SpawnBed [1 = 침낭]` | (서버) 앞 1.5m 에 침대 |
