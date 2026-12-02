@@ -115,21 +115,31 @@
 - 보일 감정(`ResolveMood`): 사건 감정(세기 > 0.05) > 졸림(밤 22 ~ 5시 · 할 일 없음) > 바탕(기분 값 < 25 서운함 · > 85 기쁨 · 나머지 평온). 0 이 되어도 떠나지 않는다.
 - 유대: 쌓이기만 한다(음수 변화는 무시) — 함께 지낸 날 · 선물 받기 · 곁잠 · 이름 · 쓰다듬기. 묶음 2(계약 이야기 3막 문턱 · 성장 경험치)에서 쓴다.
 - 기분이 바꾸는 것: **표정 · 결정 빛 · 몸짓 · 대사 고르기만**. 선물 · 알리기 빈도에는 닿지 않는다.
-- 쓰다듬기(F): 주인 — 하루 `PetsPerDay`(5) 번까지 좋아함(골골 · 애정), 넘으면 「그만. 털 망가져.」(연출만). 남 — 피함. 먹이(`Server_Feed`): 가방의 음식 하나, `FavoriteFoods` 면 `FedFavorite`.
+- 쓰다듬기(F 짧게 — 주인은 아래 「조작」): 주인 — 하루 `PetsPerDay`(5) 번까지 좋아함(골골 · 애정), 넘으면 「그만. 털 망가져.」(연출만). 남 — 피함. 먹이(`Server_Feed`): 가방의 음식 하나, `FavoriteFoods` 면 `FedFavorite`.
 - 젖음: 비(지붕 밖, 비 양 > 0.3) · 물 자극(아쿠엘) → `Wet` 사건 · 털 털기(날갯짓) · 투덜. 새 규칙 없음(속성 상태 반응표는 건드리지 않는다).
 
 ### 곁잠 · 모닥불 — 연출만 (Q260 ④)
 
-- 주인 ASC 에 `Status.Sleeping` 이 `ClimbDelay` 넘게 있고 주인 곁 `BedSearchRadius` 안에 침대 · 침낭이 있으면 그 매트리스 위 가운데(`BellyOffset`)로 올라가 `SleepBelly`. 침대 없이 그 자리에서 잔 것(개발 콘솔)이면 올라가지 않는다. **주인이 누운 침대에만**(다른 사람 침대는 그 주인의 젬냥 몫).
+- 주인 ASC 에 `Status.Sleeping` 이 `ClimbDelay` 넘게 있고 주인 곁 `BedSearchRadius` 안에 침대 · 침낭이 있으면 **누운 주인의 가슴 위**(잠 자세 서브시스템 `UGrimSleepPoseSubsystem::GetChestTransform` — 가슴 뼈 `spine_05` + `ChestOffset`(발 쪽 36 cm — 얼굴을 덮지 않게 가슴 가운데로), 머리를 주인 머리 쪽으로)로 올라가 `SleepBelly`(Q354). 잠 자세가 꺼져 있으면 예전처럼 매트리스 위 가운데(`BellyOffset`). 침대 없이 그 자리에서 잔 것(개발 콘솔)이면 올라가지 않는다. **주인이 누운 침대에만**(다른 사람 침대는 그 주인의 젬냥 몫).
 - 깨면(`Status.Sleeping` 이 빠지면) 침대 옆(부활 자리)으로 내려와 `WakeUp`(`Land` 동작 — 기지개 동작은 아직 없음, 아래 「남은 것」), 「흐아암. …더 자도 되는데.」. 배 위가 아니었으면(따라오던 중) 아침 인사(`Morning` + 반가움).
-- **잠 카메라 · 눕는 자세가 아직 없다**: 지금 플레이어는 잘 때 선 채로 있고 잠 카메라도 없다 — 젬냥은 침대 위 가슴 자리에 엎드려, 3인칭 카메라로 침대 곁에서 보인다. 눕는 자세 · 1인칭 · 3인칭 잠 카메라가 생기면 플레이어 가슴 소켓에 붙인다(Q354).
+- **눕는 자세 · 잠 카메라(Q354)**: 플레이어가 침대 · 침낭에 누우면 몸이 침대 길이로 눕고 위에서 비스듬히 가슴을 내려다보는 잠 카메라로 바뀐다 — [생존 「잠 자세 · 잠 카메라」](survival#잠-자세-·-잠-카메라-q354). **눕는 애님은 임시**(동작 애셋 없이 기준 자세에서 뼈 몇 개만 돌린 간단한 누운 자세 — 팔을 몸 옆에 · 한 손은 가슴께 · 무릎 조금 굽힘 · 고개 조금 옆). 지금 게임은 3인칭만이라 1인칭 분기는 없다. 젬냥은 액터를 붙이지 않고 그 자리에 둔다(붙이면 깰 때 몸이 다시 서는 한 틱 동안 끌려 올라간다).
 - 모닥불: 주인 `CampfireRadius`(4.5 m) 안 불붙은 모닥불(`AGrimCampfire` 의 `State.Burning`) + 주인이 `CampfireIdleSeconds` 가만히 → 불 곁(`CampfireDistance`)에 웅크림. 주인이 움직이면 다시 따라온다. 피곤함 · 체온 효과 없음.
+
+### 조작 — 주인 기기 (Q356)
+
+`FGrimCompanionControls`(`Source/Grimoire/Companion/GrimCompanionControls.h` — UObject 아님, 동행 컴포넌트가 주인 기기에서만 만든다). 요청은 모두 컴포넌트의 서버 RPC.
+
+- **F 짧게 = 쓰다듬기, F 길게(`MenuHoldSeconds` 0.4 초) = 동행 원형 메뉴**: 위 쓰다듬기 · 오른쪽 기다려 / 따라와(지금 상태의 반대) · 아래 먹이 · 왼쪽 이름. 메뉴가 떠 있는 동안 시점이 멈추고(`SetIgnoreLookInput`) 마우스를 그 쪽으로 밀면(`MenuDeadZone` 25) 칸이 밝아지며, F 를 떼면 한다. 1 ~ 4 키로 바로 고를 수도 있다. 가운데에서 떼면 닫힘.
+- F 가 젬냥을 가리킬 때만 잡는다 — 가방 위젯과 같은 차례(주울 것 → 냄비 → F 대상 중 가장 가까운 것)로 다시 골라 보고, 가방 · 창이 커서를 띄웠으면 손대지 않는다. 가방 위젯의 F(누르는 순간 `Server_Interact`)는 **주인 젬냥이면 서버에서 건너뛴다**(`AGrimGemew::Interact`) — 그러지 않으면 길게 눌러도 쓰다듬어진다. 남의 젬냥은 예전처럼 F 로 바로(피함).
+- 먹이: 가방에서 `FavoriteFoods` 차례로, 없으면 가방 앞쪽의 음식. 없으면 「가방에 줄 먹이가 없다.」 안내.
+- 이름 창: 글 입력(`MaxNameLength` 글자) · 「정하기」(Enter) · 「나중에」 — 여는 동안 UI 입력 · 커서, 닫으면 게임 입력. 「나중에」면 「이름은 젬냥 곁에서 F 를 길게 눌러 언제든 지을 수 있다.」. 첫 아침에 서버가 `Client_NamePrompt` 로 청하고, 메뉴 「이름」으로 언제든.
+- 그리지 않는 기기(-nullrhi 점검)는 위젯 없이 같은 길을 탄다 — 점검은 `Grim.Gemew.Hold` · `Grim.Gemew.NameWindow`.
 
 ### 첫 만남 (Q248)
 
 - 퀘스트 컴포넌트의 단계 사건(`UGrimQuestComponent::OnNotice` — `StepStarted`)을 받는다: `MeetQuestId`(Tutorial) `AppearStep`(20 — 모닥불 피우기)에 모닥불(태그 `Tut_Campfire`) 건너편에 `FirstNight` 로 나타나고, `FollowStep`(22 — 아침)에 반가움 + 「…뭘 봐. 아침이야.」로 따라오기 시작. 20 을 건너뛰고 22 가 오면 그때 나타나 바로 따라온다.
-- 이름 짓기: 따라오기 시작할 때 주인 기기에 안내(UI 자리 — Q356). 요청 `Server_SetName` → 이름표(머리 위, 화면 공간 위젯) · 세이브.
-- 튜토리얼을 이미 끝냈거나 튜토리얼이 없는 맵: 만나지 않은 플레이어는 **다음 잠에서 깬 아침**에 만난다(`bMeetOnWakeIfNoTutorial` — Q352 제안).
+- 이름 짓기: 따라오기 시작할 때(첫 아침) 주인 기기에 **이름 창**(아래 「조작」 — Q356). 요청 `Server_SetName` → 이름표(머리 위, 화면 공간 위젯) · 세이브.
+- 튜토리얼을 이미 끝냈거나 튜토리얼이 없는 맵: 만나지 않은 플레이어는 **다음 잠에서 깬 아침**에 만난다(`bMeetOnWakeIfNoTutorial` — Q352 확정).
 
 ## 애님 (C++ — #rig-plan 의 `ABP_Gemew` 자리)
 
@@ -141,22 +151,24 @@
 | 얼굴 — 감정 | 기쁨 · 애정 = `MouthSmile`, 호기심 · 경계 = `Alert` 귀 · 눈, 놀람 = `Startle`, 서운함 = `Sulk` 귀 · 눈(고정 시각), 졸림 · 애정 = 눈꺼풀 반 | 입 · 눈꺼풀 · 귀 |
 | 얼굴 — 깜빡임 · 말하기 | 2.5 ~ 6 초마다 `Blink`, 말하는 동안 `Talk`(턱 · 입꼬리 · 볼) | 눈꺼풀 · 입 |
 | 날개 | 펴기(경계 · 놀람 · 호기심 — `Alert` 1.4 초 자세) · 날갯짓 한 번(털 털기 · 반가움) | `wing*` |
-| 고개 | 알릴 때 그쪽으로(좌우 ±75° · 위아래 −25 ~ 35°, 목 40 % · 머리 60 %) | `spine.010` · `spine.011` |
+| 고개 | 알릴 때 그쪽으로(좌우 ±75° · 위아래 −25 ~ 35°, 목 40 % · 머리 60 %) | `spine_010` · `spine_011`(몸 DataAsset) |
 
 - 메시: 몸 DataAsset 의 `Mesh`(`SK_Gemew`) · `MeshRotation`(머리가 액터 +X) · 입 소켓 `MouthSocket` · 고개 뼈 `NeckBone` · `HeadBone`, 캡슐 반지름 22 · 반높이 24(설정). 동작 안에 날기 뿌리 높이가 있어 고정 경계를 1.8 배로.
 - 안 그려지면 뼈 계산을 안 하고(`OnlyTickPoseWhenRendered`) 멀면 듬성듬성(URO). 그리지 않는 프로세스(-nullrhi 점검 · 전용 서버)는 메시 · 애님을 싣지 않는다.
 - 꼬리 실시간 물리 · 꼬리 털 카드는 이번 범위 밖(사용자 확인 뒤).
-- 결정 빛: 재질에 `CrystalColorParameter`(`CrystalGlow`) 벡터 파라미터가 있는 슬롯만 칠한다 — 지금 판 S 재질에는 없어 **아직 색이 안 바뀐다**(Q355 — 마스코트 세션에 재질 파라미터 요청).
+- **결정 빛(Q355)**: 기분이 바뀌면 `CrystalColorParameter`(`CrystalGlow`) 벡터를 몸 재질의 다이내믹 인스턴스에 칠한다(감정 여덟 색 `CrystalColors`). 결정 고리 · 매달린 구슬은 색 텍스처에만 그려져 있고(마스크 · 버텍스 색 없음, 털은 떨어진 다발 8천여 개) 메시는 리깅 세션 몫이라 **마스크 텍스처를 따로 굽는다**: `Scripts/Companion/bake_gemew_crystal_mask.py` 가 블렌더로 원본 glb 를 읽기만 해서 목 둘레 면 가운데 **거칠기(ORM G)가 0.5 아래인 면**(결정은 0.3 ~ 0.45, 털은 0.7 ~ 0.9)을 UV 로 그려 `T_Gemew_CrystalMask`(R = 결정, G = 둘레로 넓게 번진 값)를 만든다. `Scripts/Companion/make_gemew_crystal.py` 가 그것을 가져와 `M_Gemew_Body_S` 에 노드를 더한다 — 발광 = `CrystalGlow` × `CrystalGlowStrength` × 결정 밝기(기본색 회색조) × (R + G × `CrystalSpill` 5 %). 색은 기분 색만이 정한다(기본색에 곱하지 않음 — 분홍 결정 위에서도 여덟 색이 갈리게). 수치는 MI 에, 다시 돌리면 수치만 바뀐다. 메시 UV 가 바뀌면(리깅이 다시 들어와 UV 가 달라지면) 두 스크립트를 다시 돌린다. 비용: 마스크 텍스처 한 장(2048, BC 마스크) 표본 하나 · 산술 몇 개.
+- 처음 한 번은 새 재질 셰이더를 컴파일하는 동안 기본 재질(회색 얼룩)로 그려질 수 있다 — 촬영 스크립트는 몇 초 기다렸다 찍는다. (첫 시도는 바인드 자세 위치 타원 × 채도로 재질만으로 가르려 했으나 흰 목털을 못 갈라 목털 전체가 빛났다 — 메인 검수 ✗ → 마스크 텍스처로 바꿈.)
 
 ## 데이터
 
 | 표 · 설정 | 내용 |
 |---|---|
 | `Content/Grimoire/Data/GemewLines.csv` | 대사(위). 톤 견본 — Q330 |
-| `Content/Grimoire/Data/GemewGifts.csv` | 선물 표 — 드문 것(만드레이크 잎 · 들꽃잎 · 바람솜), 먹을 것(사과 · 꿀), 대신할 것(약초 · 돌 · 나무). 결정 부스러기 · 스킬북 조각 아이템이 생기면 더한다(Q353) |
+| `Content/Grimoire/Data/GemewGifts.csv` | 선물 표 — 드문 것(만드레이크 잎 · 들꽃잎 · 바람솜), 먹을 것(사과 · 꿀), 대신할 것(약초 · 돌 · 나무). **지금 아이템 표에 있는 것만**(Q353 — 새 아이템을 만들지 않는다, 표 검사가 아이템 표에 없는 것을 잡는다) |
 | `Content/Grimoire/Data/GemewMood.csv` | 기분 · 유대 사건 18 |
-| `Content/Grimoire/Creatures/Gemew/DA_Gemew_Body` | 몸 — 메시 · 동작 24 · 소켓 · 메시 자리 · 고개 뼈 · 동작 속도(`Scripts/Companion/make_gemew_body.py`) |
-| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값) · `Rest` · 쓰다듬기 · 첫 만남 · 말 |
+| `Content/Grimoire/Creatures/Gemew/DA_Gemew_Body` | 몸 — 메시 · 동작 24 · 소켓 · 메시 자리 · 고개 뼈 · 동작 속도(`Scripts/Companion/make_gemew_body.py`). 지금 뼈 이름은 밑줄(`spine_010` — 리깅 판이 바뀌며 점이 밑줄로; 자동화가 이름을 메시와 맞춰 본다) |
+| `M_Gemew_Body_S` · `MI_Gemew_Body_Rig` · `T_Gemew_CrystalMask` | 결정 빛 노드 · 수치 · 마스크(`bake_gemew_crystal_mask.py` → `make_gemew_crystal.py`) |
+| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값) · `Rest`(`ChestOffset` 가슴 자리) · 쓰다듬기 · 조작(`MenuHoldSeconds` · `MenuDeadZone` · `MenuRadius`) · 첫 만남 · 말 |
 
 세이브 `Companion.Gemew` v1(Player): 만남 · 따라옴 · 이름 · 기분 값 · 유대 · 함께 지낸 날 · 마지막으로 센 날 · 본 종 · 개체 씨앗.
 
@@ -169,14 +181,18 @@
 | `Grim.Gemew.Gift` · `Grim.Gemew.Say <갈래>` · `Grim.Gemew.Mood <사건>` · `Grim.Gemew.Emote <몸짓>` · `Grim.Gemew.Wet` · `Grim.Gemew.Teleport` | 서버 시험(뒤에 `[All\|Host\|Client]`) |
 | `Grim.Gemew.MovePlayer <Host\|Client> <HostGemew\|ClientGemew> [거리]` | 서버: 플레이어를 어느 젬냥 앞에(2인 점검 — 남이 쓰다듬기) |
 | `Grim.Gemew.Cam <Front\|Side\|Back\|Q34\|Top\|Off> [거리] [높이] [FOV] [Track]` · `Grim.Gemew.GoTo <Water\|Campfire\|Harvest\|Bed>` · `Grim.Gemew.Ledge <높이>` · `Grim.Gemew.Fire` | 촬영 · 시험: 젬냥 기준 카메라(Track 1 = 따라감), 플레이어를 연못 · 모닥불 · 채집점 · 침대 곁에, 턱 블록, 불붙은 모닥불 |
+| `Grim.Gemew.Hold <초> [Pet\|WaitOrFollow\|Feed\|Name]` · `Grim.Gemew.NameWindow [이름\|Later]` | 이 기기: F 를 그만큼 누른 것처럼(실제 키와 같은 길 — 짧게 = 쓰다듬기, 길게 = 메뉴에서 그 칸) · 이름 창 열기 / 그 이름으로 정하기 / 나중에 |
+| `Grim.Gemew.ForceMood <기분> [초] [All\|Host\|Client]` | 서버: 기분을 붙잡음(결정 빛 여덟 색 촬영) |
 | `Grim.Gemew.Cinematic <1\|0>` · `Grim.Gemew.Hide <1\|0>` | 시네마틱 모드(컷신 자리 — 말 막기 시험) · 이 기기에서 젬냥 숨김(비용 견줌) |
 | `Grim.Gemew.Dump` | 서버 = 상태 · 날기 · 이동 판단 · 기분 · 유대 · 문 것 · 선물 수 · 알린 수, 클라이언트 = 복제된 값 · 지금 몸 동작, 이 기기 자막 수 |
 | `Grim.Gemew.Reload` | 표 다시 읽기 + 검사 |
 
-- 자동화: `Grimoire.Companion.Math.Follow` · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 24 경로).
-- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 17 항목.
+- 자동화: `Grimoire.Companion.Math.Follow` · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 24 경로 · 몸 DataAsset 의 목 · 머리 뼈 · 입 소켓이 메시에 있는가).
+- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 · 클라이언트 F 길게 메뉴 · 짧게 쓰다듬기 · 호스트가 누우면 클라이언트도 눕힘 24 항목.
+- 조작: `Scripts/Companion/check_gemew_controls.ps1`(헤드리스 혼자 — F 짧게 · 길게 메뉴 · 먹이 · 이름 창 · 가방 위젯 F 건너뜀 12 항목).
 - 첫 만남 · 이름 · 컷신 중 말 막기 · 세이브 왕복: `Scripts/Companion/check_gemew_meet.ps1`(헤드리스 L_Tower 두 번, 슬롯 `?SaveSlot=GemewMeetCheck` — 무인 실행은 슬롯이 없으면 세이브가 꺼진다).
 - 그림: `Scripts/Companion/shoot_gemew_companion.ps1 [-Night]`(L_OpenBeta 서쪽 해안 초원 · 연못, 낮 · 밤 같은 자리) → `Scripts/Companion/make_gemew_board.py --board`(장면 JPG · GIF · 콘셉트 나란히 보드 `docs/public/qa/gemew-companion-board.jpg`).
+- 결정 빛 · 곁잠 그림: `Scripts/Companion/shoot_gemew_rest.ps1 [-Night]`(같은 초원, 기분 여덟 색 · 침대 · 침낭 곁잠 — 잠 카메라 · 옆 · 비스듬히) → `Scripts/Companion/make_gemew_rest_board.py --board`(`gemew-crystal-board.jpg` · `gemew-crystal-q34.jpg` · `gemew-sleep-board.jpg`).
 - 비용: `Scripts/Perf/measure_gemew_companion.ps1`(아래 「성능」).
 
 ## 성능
@@ -199,5 +215,5 @@
 ## 남은 것
 
 - 기지개(깨서 내려오기) · 올라오기 동작 — #rig-plan 에 있는데 기본 24 에 없다. 지금은 `Land` 로 대신(마스코트 세션 몫).
-- 결정 빛 재질 파라미터(Q355), 이름 짓기 · 동행 명령 UI(Q356), 잠 카메라 · 눕는 자세(Q354), 결정 부스러기 · 스킬북 조각 아이템(Q353), 튜토리얼 밖 첫 만남(Q352), 「새 지역」 기분 사건(`NewPlace` — 표에만 있음, 구역 시스템 사건을 잇지 않음).
+- 누운 자세 동작 애셋(지금은 뼈 몇 개만 돌린 임시 자세), 더 좋은 선물(결정 부스러기 · 스킬북 조각 등 — Q353 에서 뒤로 미룸), 원형 메뉴 · 이름 창의 패드 조작 · UI 스킨(지금 Slate 기본 모양), 「새 지역」 기분 사건(`NewPlace` — 표에만 있음, 구역 시스템 사건을 잇지 않음).
 - 계획(묶음 2 — 출시 뒤): 정식 계약 이야기 · 성장 트리(`Companion.Effect.*`) · 파티 친구 쓰다듬기 허락.

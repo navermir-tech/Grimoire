@@ -264,7 +264,7 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (!bAsleep && Gemew->GetLookTarget(Target))
 	{
 		const FTransform& MeshTransform = Mesh->GetComponentTransform();
-		const FVector Head = Mesh->GetBoneLocation(BodyAsset ? BodyAsset->HeadBone : FName(TEXT("spine.011")));
+		const FVector Head = Mesh->GetBoneLocation(BodyAsset ? BodyAsset->HeadBone : FName(TEXT("spine_011")));
 		const FVector DirCS = MeshTransform.InverseTransformVectorNoScale(Target - Head).GetSafeNormal();
 		const FVector FwdCS = MeshTransform.InverseTransformVectorNoScale(Gemew->GetActorForwardVector()).GetSafeNormal();
 		const FVector UpCS = MeshTransform.InverseTransformVectorNoScale(FVector::UpVector).GetSafeNormal();

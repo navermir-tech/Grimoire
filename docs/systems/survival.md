@@ -183,6 +183,17 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
   - 잠든 사람: `Fatigue = 0`, 배고픔 −(건너뛴 하루 비율 × 하루 길이(분) × `HungerDrainPerMinute` × `SkippedHungerScale`), 깨운다. `OnNightSkipped`.
 - 다 못 채우면 잠든 사람만 자는 동안 피곤함이 풀린다.
 
+### 잠 자세 · 잠 카메라 (Q354)
+
+`UGrimSleepPoseSubsystem`(`Source/Grimoire/Survival/GrimSleepPose.h`, 틱 월드 서브시스템 — 젬냥 동행 세션이 새 파일로 더함, 기존 생존 파일은 고치지 않음). 복제되는 `Status.Sleeping` 태그만 보고 **모든 기기가 같은 자세**를 만든다(RPC 없음). 설정 `[/Script/Grimoire.GrimSleepPoseSettings]`.
+
+- 누우면: 반경 `BedSearchRadius`(3 m) 안 가장 가까운 침대 · 침낭의 매트리스(바닥 면적이 가장 큰 메시) 위에 **몸 메시를 눕힌다** — 얼굴이 위, 머리가 베개 쪽(침대 +X), 몸 가운데가 매트리스 가운데(`BodyLength` 176), 등 높이 `BackLift`. 이동을 멈추고(`DisableMovement`, 이동 보간 끔), 몸에 붙은 액터(마법서 · 완드)를 숨긴다. 이동 보간 · 복제 보정이 메시 자리를 다시 쓸 수 있어 매 틱 덮는다.
+- 서버는 캡슐을 매트리스 위로 옮기고, 깨면 눕기 전 선 자리로 돌린다. 침대 없이 그 자리에서 자면(개발 콘솔) 발밑 바닥에 앞을 머리 쪽으로 눕는다.
+- **잠 카메라**(누운 사람의 기기만): 가슴 뼈(`ChestBone` `spine_05`)에서 위 `CameraHeight` 150 · 발 쪽 `CameraBack` 120 · 옆 `CameraSide` 70 에서 가슴을 비스듬히 내려다본다(FOV 70, 넘어가기 · 돌아오기 `CameraBlendSeconds` 0.8 초). 복제하지 않는 지역 카메라 액터 하나. **지금 게임은 3인칭만**이라 1인칭 분기(가슴 쪽 내려다보기)는 없다.
+- **누운 자세는 임시**: 눕는 동작 애셋이 없어, 누운 동안 메시의 애님 인스턴스를 `UGrimSleepPoseAnimInstance`(그래프 없는 프록시)로 바꿔 끼운다 — 기준 자세(A 자세)에서 설정 `Bones` 의 뼈를 차례로 돌린다: 뼈마다 「그 뼈에서 자식 뼈로 가는 방향」(`Direction`, 마네킹 컴포넌트 공간 +X 왼쪽 · +Y 앞 · +Z 위)과 덧돌림(`Turn`). 지금은 두 팔을 몸 옆에(오른손은 가슴께) · 무릎 조금 굽힘 · 고개 조금 옆. 깨면 원래 애님 클래스(`ABP_GrimPlayer`)로 돌린다(새로 만들어진다 — 시전 쪽은 애님 인스턴스를 그때그때 찾는다). 눕는 동작이 생기면 그것으로 바꾼다.
+- 젬냥 곁잠은 `GetChestTransform`(가슴 뼈 자리 · 머리 쪽 X)으로 가슴 위 자리를 묻는다([동행 「곁잠」](companion#곁잠-·-모닥불-—-연출만-q260-④)).
+- 확인: `Scripts/Companion/shoot_gemew_rest.ps1 [-Night]` → `docs/public/qa/gemew-sleep-board.jpg`([QA](../qa/creatures)).
+
 ## 쓰러짐 · 죽음 · 부활
 
 - `Health ≤ 0`(어트리뷰트 변화 · 틱) → `Status.Downed` `DownedSeconds`(60초), 진행 중 능력 취소, 이동 ×0.25, HP 회복 · 피해 멈춤. 남은 시간은 `GetDownedSecondsRemaining()`(복제).

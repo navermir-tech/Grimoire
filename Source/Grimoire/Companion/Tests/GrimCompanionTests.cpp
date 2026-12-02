@@ -8,6 +8,8 @@
 #include "Companion/GrimGemewAnimInstance.h"
 #include "Companion/GrimGemewBody.h"
 #include "Engine/DataTable.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
 #include "Items/GrimItemStatics.h"
 
 namespace GrimCompanionTestsLocal
@@ -303,6 +305,14 @@ bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 			TestTrue(*FString::Printf(TEXT("동작 %s 가 실린다"), Slot), Paths[i].IsValid() && Paths[i].TryLoad() != nullptr);
 		}
 		TestFalse(TEXT("입 소켓 이름"), Body->MouthSocket.IsNone());
+		// 몸 DataAsset 의 뼈 · 소켓 이름이 지금 메시에 있다(리깅이 다시 들어와 이름이 바뀌면 여기서 걸린다 — 고개 돌리기 · 입에 물기가 소리 없이 빠지지 않게)
+		if (const USkeletalMesh* Mesh = Body->Mesh.LoadSynchronous())
+		{
+			const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+			TestTrue(*FString::Printf(TEXT("목 뼈 %s"), *Body->NeckBone.ToString()), Ref.FindBoneIndex(Body->NeckBone) != INDEX_NONE);
+			TestTrue(*FString::Printf(TEXT("머리 뼈 %s"), *Body->HeadBone.ToString()), Ref.FindBoneIndex(Body->HeadBone) != INDEX_NONE);
+			TestTrue(*FString::Printf(TEXT("입 소켓 %s"), *Body->MouthSocket.ToString()), Ref.FindBoneIndex(Body->MouthSocket) != INDEX_NONE || Mesh->FindSocket(Body->MouthSocket) != nullptr);
+		}
 	}
 	for (const FName Food : UGrimCompanionSettings::Get()->FavoriteFoods)
 	{

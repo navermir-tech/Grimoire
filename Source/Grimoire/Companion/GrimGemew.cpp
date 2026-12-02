@@ -501,7 +501,9 @@ bool AGrimGemew::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffer& O
 		return false;
 	}
 	OutOffer.Distance = Distance;
-	OutOffer.Prompt = FText::FromString(FString::Printf(TEXT("%s 쓰다듬기"), *GetDisplayName()));
+	// 주인: 짧게 = 쓰다듬기, 길게 = 동행 메뉴(Q356 — 주인 기기의 FGrimCompanionControls 가 F 를 맡는다)
+	const bool bOwner = Pawn->GetPlayerState() == OwnerPlayerState;
+	OutOffer.Prompt = FText::FromString(bOwner ? FString::Printf(TEXT("%s 쓰다듬기 (길게: 동행 메뉴)"), *GetDisplayName()) : FString::Printf(TEXT("%s 쓰다듬기"), *GetDisplayName()));
 	OutOffer.Token = 0;
 	return true;
 }
@@ -511,6 +513,12 @@ bool AGrimGemew::Interact(APawn* Pawn, int32 Token)
 	if (!HasAuthority() || !Pawn || FVector::Dist(Pawn->GetActorLocation(), GetActorLocation()) > UGrimCompanionSettings::Get()->PetRadius + 80.f)
 	{
 		return false;
+	}
+	if (Pawn->GetPlayerState() == OwnerPlayerState)
+	{
+		// 주인의 F 는 주인 기기가 누른 시간을 보고 따로 청한다(짧게 = Server_Command Pet, 길게 = 메뉴) — 여기서 쓰다듬으면 길게 눌러도 쓰다듬어진다
+		UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 주인의 F — 건너뜀(주인 기기 조작이 맡음)"), *GetNameSafe(OwnerPlayerState));
+		return true;
 	}
 	ServerPet(Pawn);
 	return true;
@@ -827,6 +835,19 @@ void AGrimGemew::SetAbilityTag(EGrimGemewState ForState)
 	{
 		AbilitySystem->SetLooseGameplayTagCount(Tag, (Tag == Want || Tag == Second) ? 1 : 0, EGameplayTagReplicationState::TagOnly);
 	}
+}
+
+void AGrimGemew::ServerForceMood(EGrimGemewMood InMood, float Seconds)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	ForcedMood = InMood;
+	ForcedMoodUntil = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, Seconds);
+	SetMoodTag(InMood);
+	UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 기분 붙잡음 %s %.0f 초 — 결정 빛 %s"), *GetNameSafe(OwnerPlayerState), *GrimCompanionMath::MoodName(InMood).ToString(), Seconds,
+		*UGrimCompanionSettings::Get()->GetCrystalColor(InMood).ToString());
 }
 
 void AGrimGemew::SetMoodTag(EGrimGemewMood NewMood)

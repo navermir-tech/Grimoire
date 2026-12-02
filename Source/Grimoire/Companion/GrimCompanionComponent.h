@@ -7,7 +7,9 @@
 #include "GrimCompanionComponent.generated.h"
 
 class AGrimGemew;
+class FGrimCompanionControls;
 class APawn;
+class APlayerController;
 class APlayerState;
 class UGrimQuestComponent;
 class SWidget;
@@ -34,6 +36,7 @@ public:
 	static UGrimCompanionComponent* FindForActor(const AActor* Actor);
 
 	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
@@ -63,12 +66,12 @@ public:
 	/** 서버: 주인 기기로 대사 한 줄(행 이름). 리슨 서버 호스트면 바로 */
 	void SendLine(FName RowName);
 
-	/** 서버: 주인 기기에 이름 짓기를 청한다(UI 자리 — 지금은 안내 한 줄) */
+	/** 서버: 주인 기기에 이름 짓기를 청한다(이름 창 — Q356) */
 	void SendNamePrompt();
 
 	// ── 클라이언트 → 서버 ──
 
-	/** 요청: Wait · Follow · Pet */
+	/** 요청: Wait · Follow · Pet(F 짧게 · 동행 메뉴 — FGrimCompanionControls) */
 	UFUNCTION(Server, Reliable)
 	void Server_Command(FName Command);
 
@@ -90,6 +93,15 @@ public:
 	const FString& GetLastSubtitle() const { return LastSubtitle; }
 	int32 GetSubtitleCount() const { return SubtitleCount; }
 	int32 GetBlockedLineCount() const { return BlockedLineCount; }
+
+	/** 주인 기기: 안내 한 줄(자막 자리) */
+	void ShowHint(const FString& Text);
+
+	/** 주인 기기의 조작(F 길게 메뉴 · 이름 창). 주인 기기가 아니면 nullptr */
+	FGrimCompanionControls* GetControls() const { return Controls.Get(); }
+
+	/** 주인 기기의 플레이어 컨트롤러(아니면 nullptr) */
+	APlayerController* GetLocalController() const;
 
 	/** 이 기기에서 말을 막나(대화 창 · 컷신 — 시네마틱 모드) */
 	bool IsSpeechBlockedLocal() const;
@@ -125,4 +137,5 @@ private:
 	int32 BlockedLineCount = 0;
 	TSharedPtr<SWidget> SubtitleWidget;
 	TSharedPtr<STextBlock> SubtitleText;
+	TSharedPtr<FGrimCompanionControls> Controls;
 };

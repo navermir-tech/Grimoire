@@ -227,6 +227,10 @@ struct GRIMOIRE_API FGrimGemewRestTuning
 	UPROPERTY(Config, EditAnywhere, Category = "Rest")
 	FVector BellyOffset = FVector(0.f, 0.f, 8.f);
 
+	/** 주인이 누운 자세(Q354)면 가슴 뼈에서 이만큼(cm — X 머리 쪽 · Y 옆 · Z 위). 캡슐 반높이는 따로 더한다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Rest")
+	FVector ChestOffset = FVector(-36.f, 0.f, 0.f);
+
 	/** 배 위에 올라오기 전 뜸(초 — 주인이 눕는 것을 보고) */
 	UPROPERTY(Config, EditAnywhere, Category = "Rest", meta = (ClampMin = "0", Units = "s"))
 	float ClimbDelay = 1.5f;
@@ -336,6 +340,20 @@ public:
 	/** 이름 길이(글자) */
 	UPROPERTY(Config, EditAnywhere, Category = "Pet", meta = (ClampMin = "1"))
 	int32 MaxNameLength = 12;
+
+	// ── 조작(Q356 — 주인 기기) ──
+
+	/** F 를 이만큼 누르고 있으면 동행 원형 메뉴(초). 그보다 짧게 떼면 쓰다듬기 */
+	UPROPERTY(Config, EditAnywhere, Category = "Controls", meta = (ClampMin = "0.1", Units = "s"))
+	float MenuHoldSeconds = 0.4f;
+
+	/** 원형 메뉴: 마우스를 이만큼(픽셀 합) 움직여야 칸이 골라진다 — 그 안이면 가운데(고르지 않음) */
+	UPROPERTY(Config, EditAnywhere, Category = "Controls", meta = (ClampMin = "0"))
+	float MenuDeadZone = 25.f;
+
+	/** 원형 메뉴 칸이 가운데에서 떨어진 거리(px) */
+	UPROPERTY(Config, EditAnywhere, Category = "Controls", meta = (ClampMin = "40"))
+	float MenuRadius = 120.f;
 
 	// ── 첫 만남(튜토리얼 — Q248) ──
 
