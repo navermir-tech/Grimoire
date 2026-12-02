@@ -87,6 +87,8 @@ def measure():
     t = co[TAILV]
     t0, t2 = W(TAIL[0]), W(TAIL[2])
     lift = math.degrees(math.atan2(t2.z - t0.z, t2.y - t0.y))
+    t6 = W(TAIL[6])
+    elev = math.degrees(math.atan2(t6.z - t0.z, t6.y - t0.y))  # 꼬리 들림 각: 밑동 → 가운데 마디 선이 몸 뒤 수평 위로 든 각(90 = 수직)
     legs = {}
     for s in "LR":
         shin = (W(f"front_shin.{s}", True) - W(f"front_shin.{s}")).normalized()
@@ -96,7 +98,7 @@ def measure():
             p = W(f"{n}.{s}", True)
             legs[f"{k}{s}x"], legs[f"{k}{s}y"], legs[f"{k}{s}z"] = p.x, p.y, p.z
     return dict(hip=hip.z, sho=sho.z, top_hip=th, top_sho=ts, slope=slope, slope_fur=slope_fur, belly=belly, head=W("spine.011").z,
-                tail_low=float(t[:, 2].min()), tail_lift=lift, tail_tip=W(TAIL[-1], True).z, **legs)
+                tail_low=float(t[:, 2].min()), tail_lift=lift, tail_elev=elev, tail_base_z=t2.z, tail_tip=W(TAIL[-1], True).z, **legs)
 
 
 def run(act_name, frames=None):
@@ -117,7 +119,7 @@ idle = run(IDLE, [0])[0]
 walk = run(WALK)
 arr = {k: np.array([r[k] for r in walk]) for k in walk[0]}
 res = {
-    "idle": {k: round(v * 100, 2) if k not in ("slope", "slope_fur", "tail_lift") else round(v, 1) for k, v in idle.items()},
+    "idle": {k: round(v * 100, 2) if k not in ("slope", "slope_fur", "tail_lift", "tail_elev") else round(v, 1) for k, v in idle.items()},
     "hip_ratio": round(float(arr["hip"].mean() / idle["hip"]), 3),
     "sho_ratio": round(float(arr["sho"].mean() / idle["sho"]), 3),
     "hip_range_cm": round(float(np.ptp(arr["hip"]) * 100), 2),
@@ -135,7 +137,7 @@ res = {
 }
 # 다리(기준서 6 절): 앞발목 접힘(휘두름 중 가장 큰 각 − 가만히 각) · 앞발 좌우 간격(두 앞발이 모두 디딘 프레임) · 발 들기
 for k in list(res["idle"]):
-    if k.startswith(("wrist", "ft", "ht")):
+    if k.startswith(("wrist", "ft", "ht", "tail_base_z")):
         res["idle"].pop(k)
 fold = {s: float(arr[f"wrist_{s}"].max() - idle[f"wrist_{s}"]) for s in "LR"}
 gap, lift = [], {}
@@ -156,6 +158,13 @@ res.update({
 })
 print(f"[pose] 다리: 앞발목 접힘 L {res['wrist_fold_deg']['L']}° · R {res['wrist_fold_deg']['R']}° (≥ 90) · 앞발 간격 {res['front_gap_cm']} cm = {res['front_gap_L']} 다리 (≤ 0.15) · "
       f"뒷발 간격 {res['hind_gap_cm']} cm = {res['hind_gap_L']} · 발 들기 {res['foot_lift_cm']} cm(앞 1.6 ~ 2.2 · 뒤 1.8 ~ 2.7)")
+# 꼬리 들림 · 위아래 늦음(기준서 2 절 — 갤럽 · 빠른 걸음 꼬리는 뒤 45° 넘게 들고 끝이 늦게 출렁)
+nfr = len(arr["tail_tip"])
+_lag = int(np.argmax([np.dot(arr["tail_base_z"] - arr["tail_base_z"].mean(), np.roll(arr["tail_tip"] - arr["tail_tip"].mean(), -k)) for k in range(nfr)]))
+res.update({"tail_elev_deg": [round(float(arr["tail_elev"].min()), 1), round(float(arr["tail_elev"].max()), 1), round(float(arr["tail_elev"].mean()), 1)],
+            "tail_elev_idle_deg": round(float(idle["tail_elev"]), 1), "tail_tip_z_lag_f": _lag if _lag <= nfr // 2 else _lag - nfr,
+            "tail_tip_z_range_cm": round(float(np.ptp(arr["tail_tip"]) * 100), 1)})
+print(f"[pose] 꼬리: 들림 각 {res['tail_elev_deg']}°(가만히 {res['tail_elev_idle_deg']}°) · 끝 높이 폭 {res['tail_tip_z_range_cm']} cm · 끝 위아래가 밑동보다 {res['tail_tip_z_lag_f']} f 늦음")
 ok = res["hip_ratio"] >= 0.97 and abs(res["slope_vs_idle_deg"][0]) <= 3 and abs(res["slope_vs_idle_deg"][1]) <= 3 and res["tail_low_ratio"] >= 0.25
 print(f"[pose] 가만히: 엉덩이 {res['idle']['hip']} · 어깨 {res['idle']['sho']} cm · 등 {res['idle']['slope']}° · 배 밑 {res['idle']['belly']} · 머리 {res['idle']['head']} cm · 꼬리 가장 낮음 {res['idle']['tail_low']} cm")
 print(f"[pose] 걷기: 엉덩이 비 {res['hip_ratio']} (≥ 0.97) · 어깨 비 {res['sho_ratio']} · 엉덩이 폭 {res['hip_range_cm']} · 어깨 폭 {res['sho_range_cm']} cm · "
