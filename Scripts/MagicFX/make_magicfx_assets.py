@@ -409,9 +409,9 @@ def make_visual_sets(decal_mat):
         "hide_projectile_mesh": True,
         # Q85 · Q110: 원격 시전자의 지연을 당긴 볼트만, 완드 끝부터 볼트 자리까지(맞을 곳이 가까우면 거기까지) 한 번 긋는다.
         "launch_streak": load(FX_BOLT_LAUNCH),
-        "muzzle_flash_scale": 0.8,
+        "muzzle_flash_scale": 1.0 if el_fx("Basic", "Trail") else 0.8,   # 속성 틀은 DAY · 서클 사다리가 크기를 정한다
         "trail_scale": 1.0,
-        "impact_scale": 0.8,
+        "impact_scale": 1.0 if el_fx("Basic", "Impact") else 0.8,
         "cast_sound": ping, "cast_sound_volume": 0.06, "cast_sound_pitch": 2.0,
         "loop_sound": None,
         "impact_sound": noise, "impact_sound_volume": 0.15, "impact_sound_pitch": 2.0, "impact_sound_duration": 0.08,
@@ -436,9 +436,10 @@ def make_visual_sets(decal_mat):
             "impact": impact,
             "hide_projectile_mesh": True,
             "launch_streak": load(FX_BOLT_LAUNCH),
-            "muzzle_flash_scale": 0.9,
+            # 속성 틀(NS_BoltEl_*)은 크기를 Engine.Owner.Scale 로 곱한다 — 크기는 DAY · 서클 사다리가 정하니 배율은 1
+            "muzzle_flash_scale": 1.0 if trail_accent is None and element and el_fx(element, "Trail") else 0.9,
             "trail_scale": 1.0,
-            "impact_scale": 0.9,
+            "impact_scale": 1.0 if trail_accent is None and element and el_fx(element, "Impact") else 0.9,
             "one_shot_stop_seconds": 0.0,
             "cast_sound": ping, "cast_sound_volume": 0.1, "cast_sound_pitch": cast_pitch,
             "impact_sound": noise, "impact_sound_volume": 0.25, "impact_sound_pitch": impact_pitch, "impact_sound_duration": 0.12,

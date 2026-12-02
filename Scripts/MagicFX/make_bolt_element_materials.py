@@ -30,6 +30,7 @@ ADD_LOOKS = {
     "Flare": ("T_Bolt_Flare", 3.5, 8.0, 3.0),
     "Burst": ("T_Bolt_Burst", 3.5, 6.0, 1.5),
     "Crescent": ("T_BoltEl_Crescent", 3.0, 6.0, 0.8),
+    "Rune": ("T_BoltEl_RuneRing", 3.0, 6.0, 0.8),
 }
 # 반투명: (텍스처, Brightness 색 밝기, Density 불투명)
 SMOKE_LOOKS = {
@@ -48,11 +49,13 @@ SMOKE_LOOKS = {
     "GlowRing": ("T_Bolt_Ring", 2.6, 0.95),
     # 4 판: 혜성 불꽃 머리(위 = 나는 방향, 뒤로 핥는 혀) — 불덩이 온도 층의 두 반투명 겹
     "GlowFlame": ("T_BoltEl_FlameHead", 2.6, 0.97),
+    # 첫 묶음(무속성): 마법진 고리(바깥 띠 · 안 띠 · 룬 눈금 · 삼각 문양)
+    "GlowRune": ("T_BoltEl_RuneRing", 2.6, 0.95),
 }
 
 # 굴절(4 판 — 바람): 반투명 · 무광, 픽셀 노멀 오프셋. 노멀 = (0, 0, 1) → 렌즈 노멀(N_BoltEl_Lens)을 파티클 알파 × Strength 만큼,
 # 굴절 = 1 + Bend. 색은 거의 없다(Tint × 알파) — 밝기와 상관없이 뒤 풍경이 일렁여 「공기가 밀린다」가 읽힌다.
-DISTORT_LOOKS = {"Distort": (0.9, 0.35, 0.03)}   # (Strength, Bend, Tint)
+DISTORT_LOOKS = {"Distort": (0.9, 0.5, 0.03)}   # 첫 묶음: Bend 0.35 → 0.5(메인 — 조금만)   # (Strength, Bend, Tint)
 
 
 def log(msg):
@@ -262,7 +265,7 @@ def import_own_textures():
 def main():
     import_own_textures()
     tex = {n: EAL.load_asset(TEX + n) for n in ("T_Bolt_Streak", "T_Bolt_Wisp", "T_Bolt_Spark", "T_Bolt_Ring", "T_Bolt_Flare", "T_Bolt_Burst",
-                                                 "T_BoltEl_Crescent", "T_BoltEl_Blob", "T_BoltEl_FlameHead", "N_BoltEl_Lens")}
+                                                 "T_BoltEl_Crescent", "T_BoltEl_Blob", "T_BoltEl_FlameHead", "N_BoltEl_Lens", "T_BoltEl_RuneRing")}
     missing = [k for k, v in tex.items() if v is None]
     if missing:
         raise RuntimeError("텍스처 없음 %s — make_bolt_fx.py 를 먼저" % missing)

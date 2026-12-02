@@ -69,6 +69,9 @@ def elements_board(pk, gray=False, w=420):
                 if gray:
                     img = ImageOps.grayscale(img).convert("RGB")
                 pair.append(tag_tile(img, which))
+            if len(pair) == 1:   # 아직 안 고친 속성(다음 묶음) — 칸 크기를 맞추는 자리표
+                blank = Image.new("RGB", (w, w * 9 // 16), (40, 40, 46))
+                pair.append(tag_tile(blank, "후 — 다음 묶음", color=(170, 170, 180)))
             if pair:
                 tiles.append(B.tile_with_caption(B.stack(pair, gap=3), s, w, 24))
         if tiles:

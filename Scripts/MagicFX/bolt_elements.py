@@ -53,10 +53,31 @@ def u_def(lifetime):
     return "saturate((Particles.Lifetime - %s) / %s)" % (lo, max(hi - lo, 1e-4))
 
 
+SCALE = "Engine.Owner.Scale.x"   # 서클 사다리(Q298): 큐 · 투사체가 (연출 묶음 배율 × 서클 배율)을 컴포넌트 배율로 넘긴다
+
+
+def scaled(entries, kind):
+    """크기는 늘, 터짐 · 시전(burst · still)의 속도와 「Engine.Owner.Position + 오프셋」 자리는 오프셋만 서클 배율로 곱한다.
+    몸통(stream)의 길 위 자리 · 속도는 그대로 — 볼트 길은 서클과 상관없다."""
+    out = []
+    for attr, typ, expr in entries:
+        if attr == "Particles.SpriteSize":
+            expr = "(%s) * %s" % (expr, SCALE)
+        elif kind in ("burst", "still") and attr == "Particles.Velocity":
+            expr = "(%s) * %s" % (expr, SCALE)
+        elif kind in ("burst", "still") and attr == "Particles.Position" and expr.startswith("Engine.Owner.Position + "):
+            expr = "Engine.Owner.Position + (%s) * %s" % (expr[len("Engine.Owner.Position + "):], SCALE)
+        out.append([attr, typ, expr])
+    return out
+
+
 def em(name, kind, mi, lifetime, **kw):
     """사양 이미터 하나(spell_fx_spec 형식). kw: aligned · rate · count · size · disable · set · spawn · update · renderer."""
     e = {"name": name, "kind": kind, "mi": mi, "lifetime": list(lifetime)}
     e.update({k: v for k, v in kw.items() if v is not None})
+    for stage in ("spawn", "update"):
+        if e.get(stage):
+            e[stage] = scaled(e[stage], kind)
     defs = dict(BASE_DEFS)
     defs["U"] = u_def(lifetime)
     e["defs"] = defs
@@ -319,7 +340,7 @@ def smoke_puff(count=8, k=0.25, alpha=0.55, rise=70.0, life=(0.8, 1.3), size=(30
 def splash_crown():
     """물: 맞은 면에서 왕관처럼 튀어 올라 포물선으로 떨어지는 물방울."""
     life = (0.45, 0.8)
-    return em("Crown", "burst", "El_Drop", life, aligned=True, count=40, size=[7.0, 12.0], disable=[["update", "ScaleSpriteSize"], ["update", "ScaleColor"]],
+    return em("Crown", "burst", "El_Drop", life, aligned=True, count=40, size=[10.0, 18.0], disable=[["update", "ScaleSpriteSize"], ["update", "ScaleColor"]],
               set=[["update", "GravityForce", "Gravity", {"vec3": [0.0, 0.0, -1300.0]}], ["update", "Drag", "Drag", {"float": 1.0}]],
               spawn=[["Particles.Velocity", "vec3", "normalize(Particles.Velocity + float3(0.001, 0.0, 0.0)) * (160.0 + 120.0 * {U}) + Engine.Owner.SystemZAxis * 140.0 + float3(0.0, 0.0, 280.0)"],
                      ["Particles.SpriteSize", "vec2", "Particles.SpriteSize * float2(0.7, 1.8)"]],
@@ -429,41 +450,47 @@ def rising_motes(count=12):
 # ================================================================ 2 판(메인 검토 2026-12-02) — 불 · 바람 다시, 시전 섬광 부품
 
 def fire_head():
-    """불: 겹친 혜성 불꽃 머리(4 판) — 온도 층. 검붉은 테(반투명 · 혜성 불꽃 텍스처 · 가장 큼) → 주황(반투명 · 같은 모양) →
-    노랑(가산 · 둥근) → 흰 심(가산 · 가장 작음). 반투명 두 겹은 속도 정렬이라 뒤로 핥는 혀가 볼트 뒤로 늘어진다.
-    크기는 파티클마다 ±10 % 흔들어(수명 난수) 불꽃이 일렁인다."""
+    """불: 겹친 혜성 불꽃 머리 — 온도 층(첫 묶음 손질, 메인 검토 2): 가장 뜨거운 앞이 가장 밝게.
+    반투명 혜성 두 겹(검붉은 테 · 주황)은 텍스처의 둥근 머리(V 0.3)를 축(PivotInUVSpace)으로 둬 같은 자리에서 겹치고(테가 앞으로
+    삐져나와 앞 끝이 검붉던 것), 가산 노랑 · 흰 심은 머리 폭의 15 % 만큼 앞으로 당긴다. 속도 정렬 혜성은 뒤에서 보면 납작해지니
+    카메라를 보는 주황 덩이 한 겹을 더해 뒤(게임 카메라)에서도 밝은 덩이로 보이게(메인 검토 1)."""
     stay = QUIET + [["spawn", "AddVelocity"]]
     follow = [["Particles.Velocity", "vec3", "Engine.Owner.Velocity"]]
     life = (0.03, 0.045)
     hd = DAY["fire_head"]
     jit = "(0.9 + 0.2 * frac({U} * 13.7))"
+    ahead = [["Particles.Position", "position", "Engine.Owner.Position + {D} * %s * %s" % (hd * 0.15, SCALE)]] + follow
 
     def flame(name, k_w, color, alpha):
-        return em(name, "stream", "El_GlowFlame", life, aligned=True, rate=150.0, disable=stay, spawn=follow, renderer=glow_sort("El_Glow"),
+        return em(name, "stream", "El_GlowFlame", life, aligned=True, rate=150.0, disable=stay, spawn=follow,
+                  renderer={"SortMode": "ViewDepth", "PivotInUVSpace": {"x": 0.5, "y": 0.3}},
                   update=[["Particles.SpriteSize", "vec2", "float2(%s, %s) * %s" % (hd * k_w, hd * k_w * 1.5, jit)],
                           ["Particles.Color", "color", "float4(%s, %s)" % (color, alpha)]])
 
-    def glow(name, k_w, color):
-        return em(name, "stream", "El_Flare", life, rate=150.0, size=[1.0, 1.0], disable=stay, spawn=follow,
+    def blob(name, k_w, color, alpha, mi, spawn):
+        return em(name, "stream", mi, life, rate=150.0, size=[1.0, 1.0], disable=stay, spawn=spawn,
+                  renderer=glow_sort(mi),
                   update=[["Particles.SpriteSize", "vec2", "float2(%s, %s) * %s" % (hd * k_w, hd * k_w, jit)],
-                          ["Particles.Color", "color", "float4(%s, 1.0)" % color]])
+                          ["Particles.Color", "color", "float4(%s, %s)" % (color, alpha)]])
     return [
-        flame("Rim", 0.95, "User.Color.rgb * float3(0.62, 0.16, 0.08)", "0.7"),
-        flame("Ball", 0.8, "User.Color.rgb * 1.15 + float3(0.12, 0.06, 0.0)", "0.95"),
-        glow("Yellow", 0.5, "float3(0.7, 0.45, 0.08)"),
-        glow("Core", 0.25, "float3(0.6, 0.55, 0.42)"),
+        flame("Rim", 0.95, "User.Color.rgb * float3(0.62, 0.16, 0.08)", "0.6"),
+        flame("Ball", 0.82, "User.Color.rgb * 1.15 + float3(0.12, 0.06, 0.0)", "0.95"),
+        blob("Front", 0.7, "User.Color.rgb * 1.2 + float3(0.2, 0.1, 0.0)", "0.95", "El_GlowBlob", follow),
+        blob("Yellow", 0.55, "float3(0.75, 0.5, 0.1)", "1.0", "El_Flare", ahead),
+        blob("Core", 0.3, "float3(0.7, 0.62, 0.45)", "1.0", "El_Flare", ahead),
     ]
 
 
 def flame_trail():
-    """불: 머리 뒤로 끊기지 않는 불꽃 혀. 점선이던 까닭은 초당 수(240)가 볼트 속력(75 m/s)에 견줘 모자라 30 cm 마다 하나씩
-    났기 때문 — 거리당 수를 맞춰(초당 1,100 ≈ 1 m 에 15) 길게 겹치게 하고, 한 프레임 동안 지난 길에 흩어 낸다({SPREAD})."""
-    life = (0.12, 0.24)
-    return em("Tongues", "stream", "El_GlowBlob", life, aligned=True, rate=1100.0, renderer=glow_sort("El_Glow"), disable=QUIET + [["spawn", "AddVelocity"]],
+    """불: 머리 뒤 불꽃 혀(첫 묶음 손질, 메인 검토 1 — 뒤에서 본 「주황 고깔」): 혜성 불꽃 텍스처로 한 장씩 갈래진 혀,
+    수명을 짧게(0.07~0.14초) · 나이 들수록(= 카메라 쪽) 빨리 가늘어지고 옅어지며, 장마다 밝기가 일렁인다.
+    거리당 수는 그대로(초당 1,100 — 점선이 안 되게)."""
+    life = (0.07, 0.14)
+    return em("Tongues", "stream", "El_GlowFlame", life, aligned=True, rate=1100.0, renderer=glow_sort("El_Glow"), disable=QUIET + [["spawn", "AddVelocity"]],
               spawn=[["Particles.Position", "position", SPREAD],
                      ["Particles.Velocity", "vec3", "Engine.Owner.Velocity * 0.1 + float3(0.0, 0.0, 120.0 + 160.0 * {U})"]],
-              update=[["Particles.SpriteSize", "vec2", "float2(%s + 20.0 * Particles.NormalizedAge, %s + 30.0 * Particles.NormalizedAge) * (1.0 - 0.45 * Particles.NormalizedAge)" % (DAY["fire_tongue_w"], DAY["fire_tongue_w"] * 2.4)],
-                      ["Particles.Color", "color", "float4(lerp(User.Color.rgb * 1.15 + float3(0.12, 0.05, 0.0), User.Color.rgb * float3(0.55, 0.15, 0.1), Particles.NormalizedAge), 0.95 * pow(1.0 - Particles.NormalizedAge, 1.1))"]])
+              update=[["Particles.SpriteSize", "vec2", "float2(%s, %s) * (1.0 - 0.75 * Particles.NormalizedAge) * (0.7 + 0.6 * frac({U} * 7.3))" % (DAY["fire_tongue_w"], DAY["fire_tongue_w"] * 2.6)],
+                      ["Particles.Color", "color", "float4(lerp(User.Color.rgb * 1.15 + float3(0.12, 0.05, 0.0), User.Color.rgb * float3(0.55, 0.15, 0.1), Particles.NormalizedAge), 0.9 * pow(1.0 - Particles.NormalizedAge, 2.0) * (0.55 + 0.45 * sin(Particles.Age * 70.0 + {U} * 40.0)))"]])
 
 
 def smoke_tail():
@@ -503,7 +530,7 @@ def wind_strand(name, phase, radius=30.0, pitch=130.0):
     """바람 나선 한 가닥 = 짙은 청록 테(반투명 — 밝은 방에서 윤곽) + 흰 심(가산 — 어두운 곳에서 빛남), 같은 자리 · 같은 결.
     각도는 길 위 자리로 정한다(θ = 태어난 자리 · 나는 방향 × 2π / pitch)."""
     life = (0.14, 0.24)   # 3 판: 짧게 — 손 앞에 남은 나선이 뒤에서 풀 다발처럼 보였다
-    radius = "(%s * %s)" % (radius, "(0.3 + 0.7 * saturate(Emitter.Age / 0.07))")   # 4 판: 손 앞에서는 가늘게 시작해 나아가며 벌어진다(이미터 나이 0.07초 ≈ 3 m)
+    radius = "(%s * %s)" % (radius, "(0.55 + 0.45 * saturate(Emitter.Age / 0.05))")   # 4 판: 손 앞에서는 가늘게 시작해 나아가며 벌어진다(이미터 나이 0.07초 ≈ 3 m)
     pos = "(%s)" % SPREAD
     th = "(dot(%s, {D}) * %s + %s)" % (pos, 6.28318 / pitch, phase)
     ad = "normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))"
@@ -514,10 +541,10 @@ def wind_strand(name, phase, radius=30.0, pitch=130.0):
               % (ad, th, bd, th, slope, ad, th, bd, th)]]
     edge = em(name + "Edge", "stream", "El_GlowStreak", life, aligned=True, rate=380.0, renderer=glow_sort("El_Glow"),
               disable=QUIET + [["spawn", "AddVelocity"]], spawn=spawn,
-              update=[["Particles.SpriteSize", "vec2", "float2(%s, 64.0 + 24.0 * Particles.NormalizedAge) * (0.3 + 0.7 * saturate(Emitter.Age / 0.07))" % DAY["wind_edge_w"]],
-                      ["Particles.Color", "color", "float4(User.Color.rgb * float3(0.12, 0.3, 0.3), 0.92 * sin(3.14159 * Particles.NormalizedAge))"]])
+              update=[["Particles.SpriteSize", "vec2", "float2(%s, 64.0 + 24.0 * Particles.NormalizedAge) * (0.55 + 0.45 * saturate(Emitter.Age / 0.05))" % DAY["wind_edge_w"]],
+                      ["Particles.Color", "color", "float4(User.Color.rgb * float3(0.08, 0.22, 0.2), 0.95 * sin(3.14159 * Particles.NormalizedAge))"]])
     core = em(name + "Core", "stream", "El_Streak", life, aligned=True, rate=380.0, disable=QUIET + [["spawn", "AddVelocity"]], spawn=spawn,
-              update=[["Particles.SpriteSize", "vec2", "float2(5.0, 54.0 + 24.0 * Particles.NormalizedAge) * (0.3 + 0.7 * saturate(Emitter.Age / 0.07))"],
+              update=[["Particles.SpriteSize", "vec2", "float2(5.0, 54.0 + 24.0 * Particles.NormalizedAge) * (0.55 + 0.45 * saturate(Emitter.Age / 0.05))"],
                       col(0.8, "sin(3.14159 * Particles.NormalizedAge)", "0.08")])
     return [edge, core]
 
@@ -528,13 +555,13 @@ def wind_rings():
     life = (0.25, 0.4)
     facing = {"FacingMode": "CustomFacingVector", "SortMode": "ViewDepth"}
     spawn = [["Particles.Position", "position", SPREAD], ["Particles.Velocity", "vec3", "{D} * 30.0"], ["Particles.SpriteFacing", "vec3", D]]
-    size = ["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + 90.0 * Particles.NormalizedAge) * (0.3 + 0.7 * saturate(Emitter.Age / 0.07))" % DAY["wind_ring"]]
+    size = ["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + 90.0 * Particles.NormalizedAge) * (0.55 + 0.45 * saturate(Emitter.Age / 0.05))" % DAY["wind_ring"]]
     rot = ["Particles.SpriteRotation", "float", "{U} * 360.0 + Particles.Age * 300.0"]
     dark = em("WakeRings", "stream", "El_GlowRing", life, rate=120.0, renderer=facing, disable=QUIET + [["spawn", "AddVelocity"]], spawn=spawn,
               update=[size, rot, ["Particles.Color", "color", "float4(User.Color.rgb * float3(0.12, 0.3, 0.28), 0.95 * (1.0 - Particles.NormalizedAge))"]])
     glow = em("WakeRingsGlow", "stream", "El_Ring", life, rate=120.0, renderer={"FacingMode": "CustomFacingVector"}, disable=QUIET + [["spawn", "AddVelocity"]],
               spawn=spawn, update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + 90.0 * Particles.NormalizedAge) * 0.96" % DAY["wind_ring"]],
-                                   rot, col(0.7, "(1.0 - Particles.NormalizedAge) * (0.3 + 0.7 * saturate(Emitter.Age / 0.07))", "0.15")])
+                                   rot, col(0.7, "(1.0 - Particles.NormalizedAge) * (0.55 + 0.45 * saturate(Emitter.Age / 0.05))", "0.15")])
     return [dark, glow]
 
 
@@ -546,7 +573,7 @@ def wind_flecks():
     bd = "cross({D}, %s)" % ad
     th = "({U} * 6.28318 * 3.0)"
     return em("Flecks", "stream", "El_Streak", life, aligned=True, rate=220.0, disable=QUIET + [["spawn", "AddVelocity"]],
-              spawn=[["Particles.Position", "position", "%s + (%s * cos(%s) + %s * sin(%s)) * 38.0 * %s" % (SPREAD, ad, th, bd, th, "(0.3 + 0.7 * saturate(Emitter.Age / 0.07))")],
+              spawn=[["Particles.Position", "position", "%s + (%s * cos(%s) + %s * sin(%s)) * 38.0 * %s" % (SPREAD, ad, th, bd, th, "(0.55 + 0.45 * saturate(Emitter.Age / 0.05))")],
                      ["Particles.Velocity", "vec3", "{D} * 260.0"]],
               update=[["Particles.SpriteSize", "vec2", "float2(4.0, 44.0)"], col(1.0, "1.0 - Particles.NormalizedAge", "0.25")])
 
@@ -556,11 +583,11 @@ def wind_lens():
     겹침을 줄이려고 수 · 크기를 작게(입자 어림 ≈ 20)."""
     follow = em("Lens", "stream", "El_Distort", (0.03, 0.04), rate=60.0, size=[1.0, 1.0], renderer={"SortMode": "ViewDepth"},
                 disable=QUIET + [["spawn", "AddVelocity"]], spawn=[["Particles.Velocity", "vec3", "Engine.Owner.Velocity"]],
-                update=[["Particles.SpriteSize", "vec2", "float2(%s, %s) * %s" % (DAY["wind_lens"], DAY["wind_lens"], "(0.3 + 0.7 * saturate(Emitter.Age / 0.07))")],
+                update=[["Particles.SpriteSize", "vec2", "float2(%s, %s) * %s" % (DAY["wind_lens"], DAY["wind_lens"], "(0.55 + 0.45 * saturate(Emitter.Age / 0.05))")],
                         ["Particles.Color", "color", "float4(User.Color.rgb, 1.0)"]])
     wake = em("LensWake", "stream", "El_Distort", (0.2, 0.3), rate=60.0, size=[1.0, 1.0], renderer={"SortMode": "ViewDepth"},
               disable=QUIET + [["spawn", "AddVelocity"]], spawn=[["Particles.Position", "position", SPREAD], ["Particles.Velocity", "vec3", "{D} * 40.0"]],
-              update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + 50.0 * Particles.NormalizedAge) * %s" % (DAY["wind_lens"] * 0.8, "(0.3 + 0.7 * saturate(Emitter.Age / 0.07))")],
+              update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + 50.0 * Particles.NormalizedAge) * %s" % (DAY["wind_lens"] * 0.8, "(0.55 + 0.45 * saturate(Emitter.Age / 0.05))")],
                       ["Particles.Color", "color", "float4(User.Color.rgb, 1.0 - Particles.NormalizedAge)"]])
     return [follow, wake]
 
@@ -598,7 +625,7 @@ def wind_debris():
     th = "(dot(%s, {D}) * 0.05 + {U} * 6.28318)" % ("(%s)" % SPREAD)
     return em("Debris", "stream", "El_Chunk", life, rate=260.0, size=[10.0, 18.0], renderer={"SortMode": "ViewDepth"},
               disable=QUIET + [["spawn", "AddVelocity"]],
-              spawn=[["Particles.Position", "position", "%s + (%s * cos(%s) + %s * sin(%s)) * 50.0 * (0.3 + 0.7 * saturate(Emitter.Age / 0.07))" % (SPREAD, ad, th, bd, th)],
+              spawn=[["Particles.Position", "position", "%s + (%s * cos(%s) + %s * sin(%s)) * 50.0 * (0.55 + 0.45 * saturate(Emitter.Age / 0.05))" % (SPREAD, ad, th, bd, th)],
                      ["Particles.Velocity", "vec3", "(%s * -sin(%s) + %s * cos(%s)) * 260.0 + {D} * 120.0" % (ad, th, bd, th)]],
               update=[["Particles.SpriteRotation", "float", "Particles.Age * (900.0 * {U} - 450.0)"],
                       ["Particles.Color", "color", "float4(lerp(float3(0.22, 0.2, 0.14), float3(0.18, 0.26, 0.1), frac({U} * 3.7)), 0.95 * (1.0 - Particles.NormalizedAge))"]])
@@ -697,29 +724,157 @@ def cast_wind():
     ]
 
 
+# ================================================================ 첫 묶음(기본 공격 · 무속성 · 물) — 2026-12-02, 메인 검토 「틀 통과」 뒤
+# 원칙(불 · 바람에서 배운 것): 반투명 짙은 테(밝은 배경) + 가산 밝은 심(어두운 배경), 뒤에서도 보이는 카메라 쪽 덩이 머리,
+# 거리당 생성 수, 1 서클 크기(DAY), 시전 섬광 칸.
+
+def head_blob(name, size, color, alpha, mi="El_GlowBlob", rate=150.0):
+    """카메라를 보는 머리 덩이(투사체와 함께) — 뒤에서 봐도 납작해지지 않는다."""
+    return em(name, "stream", mi, (0.03, 0.045), rate=rate, size=[1.0, 1.0], disable=QUIET + [["spawn", "AddVelocity"]],
+              spawn=[["Particles.Velocity", "vec3", "Engine.Owner.Velocity"]], renderer=glow_sort(mi),
+              update=[["Particles.SpriteSize", "vec2", "float2(%s, %s)" % (size, size)], ["Particles.Color", "color", "float4(%s, %s)" % (color, alpha)]])
+
+
+def sheath(name, width, length, color, alpha="0.9"):
+    """짙은 반투명 껍질(속도 정렬) — 가산 바늘 아래 깔려 밝은 배경에서 윤곽을 세운다."""
+    return em(name, "stream", "El_GlowStreak", (0.04, 0.055), aligned=True, rate=110.0, renderer=glow_sort("El_Glow"),
+              disable=QUIET + [["spawn", "AddVelocity"]],
+              spawn=[["Particles.Velocity", "vec3", "Engine.Owner.Velocity"], ["Particles.SpriteSize", "vec2", "float2(%s, %s)" % (width, length)]],
+              update=[["Particles.Color", "color", "float4(%s, %s * (1.0 - Particles.NormalizedAge))" % (color, alpha)]])
+
+
+def ring_chain(name, mi, tex_k, color, alpha, size0, grow, rate=40.0, life=(0.3, 0.42), spin=180.0):
+    """길에 줄지어 남는 고리(나는 방향에 수직) — 뒤에서 보면 동심원, 옆에서 보면 고리 줄."""
+    return em(name, "stream", mi, life, rate=rate, renderer={"FacingMode": "CustomFacingVector", "SortMode": "ViewDepth"},
+              disable=QUIET + [["spawn", "AddVelocity"]],
+              spawn=[["Particles.Position", "position", SPREAD], ["Particles.Velocity", "vec3", "float3(0.0, 0.0, 0.0)"], ["Particles.SpriteFacing", "vec3", D]],
+              update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + %s * Particles.NormalizedAge)" % (size0, grow)],
+                      ["Particles.SpriteRotation", "float", "{U} * 360.0 + Particles.Age * %s" % spin],
+                      ["Particles.Color", "color", "float4(%s, %s * (1.0 - Particles.NormalizedAge))" % (color, alpha)]])
+
+
+def flat_rune(name, mi, color, r0, r1, life, delay=0.0, alpha="1.0"):
+    """맞은 면에 눕는 마법진(법선 = 시스템 Z) — 천천히 퍼지며 돈다."""
+    a = "saturate((Particles.NormalizedAge - %s) / %s)" % (delay, 1.0 - delay)
+    return em(name, "still", mi, (life, life), renderer={"FacingMode": "CustomFacingVector", "SortMode": "ViewDepth"},
+              spawn=[["Particles.SpriteFacing", "vec3", "Engine.Owner.SystemZAxis"]],
+              update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + %s * sqrt(%s))" % (r0, r1 - r0, a)],
+                      ["Particles.SpriteRotation", "float", "Particles.Age * 120.0"],
+                      ["Particles.Color", "color", "float4(%s, %s * saturate((Particles.NormalizedAge - %s) * 1000.0) * (1.0 - %s))" % (color, alpha, delay, a)]])
+
+
+def face_puff(name, size0, size1, color, alpha, life=0.2, mi="El_GlowBlob"):
+    """카메라를 보는 터짐 덩이(still) — 맞은 면에 눕는 고리는 옆 · 비스듬히 보면 얇아지니, 어느 각도에서도 덩이 하나는 선다(첫 묶음 2 판)."""
+    return em(name, "still", mi, (life, life), renderer=glow_sort(mi),
+              update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + %s * sqrt(Particles.NormalizedAge))" % (size0, size1 - size0)],
+                      ["Particles.Color", "color", "float4(%s, %s * (1.0 - Particles.NormalizedAge))" % (color, alpha)]])
+
+
+def basic_parts():
+    """기본 공격(무언, 순수 마력 · 옅은 하늘빛): 가장 단순한 기준 — 짙은 남색 껍질 위 가늘고 긴 흰 바늘, 작은 밝은 머리.
+    터짐 = 짧은 별 섬광 + 얇은 고리(가산 흰 · 반투명 남색 두 겹) + 불티."""
+    hd = DAY["fire_head"] * 0.7
+    navy = "User.Color.rgb * float3(0.18, 0.24, 0.42)"
+    trail = [sheath("Sheath", 16, 170, navy), needle(7, 160, k=1.1),
+             head_blob("Head", hd, "User.Color.rgb * 0.75 + float3(0.15, 0.15, 0.2)", "0.95"),
+             em("Core", "stream", "El_Flare", (0.03, 0.045), rate=150.0, size=[1.0, 1.0], disable=QUIET + [["spawn", "AddVelocity"]],
+                spawn=[["Particles.Velocity", "vec3", "Engine.Owner.Velocity"]],
+                update=[["Particles.SpriteSize", "vec2", "float2(%s, %s)" % (hd * 0.6, hd * 0.6)], col(1.2, "1.0", "0.2")]),
+             motes(50, 1.2)]
+    r = DAY["burst_r"]
+    impact = [face_puff("Puff", r * 0.6, r * 1.2, "User.Color.rgb * 0.7 + float3(0.15, 0.18, 0.25)", "0.75", 0.18),
+              flash(r * 1.6, 0.08, k=1.6, mi="El_Burst", name="Star"),
+              ring_wave(14, r * 1.6, 0.24, k=1.2, name="Ring"),
+              em("RingDark", "still", "El_GlowRing", (0.24, 0.24), renderer={"SortMode": "ViewDepth"},
+                 update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (16.0 + %s * sqrt(Particles.NormalizedAge))" % (r * 1.6)],
+                         ["Particles.Color", "color", "float4(%s, 0.85 * (1.0 - Particles.NormalizedAge))" % navy]]),
+              spark_burst(22, speed=1.2, k=1.6)]
+    cast = [flash(26, 0.08, k=1.3, mi="El_Burst", name="Star"), spark_burst(10, speed=0.9, gravity=-60.0, life=(0.1, 0.22), k=1.4, name="Sparks")]
+    return trail, impact, cast
+
+
+def arcane_parts():
+    """무속성(파크툼 — 계약 · 양피지빛 금색): 길에 줄지어 남는 마법진 고리(뒤에서 보면 동심 마법진), 금빛 머리.
+    터짐 = 맞은 면에 눕는 두 겹 마법진이 돌며 퍼지고, 빛 알갱이가 천천히 오른다."""
+    hd = DAY["fire_head"] * 0.8
+    dark = "User.Color.rgb * float3(0.34, 0.24, 0.1)"
+    trail = [sheath("Sheath", 18, 130, dark), needle(9, 120, k=1.2),
+             head_blob("Head", hd, "User.Color.rgb * 1.0 + float3(0.1, 0.08, 0.0)", "0.95"),
+             head_blob("Core", hd * 0.5, "User.Color.rgb * 1.2 + float3(0.25, 0.2, 0.1)", "1.0", mi="El_Flare"),
+             ring_chain("Runes", "El_GlowRune", 1.0, dark, "0.95", hd * 0.9, -hd * 0.25),
+             ring_chain("RunesGlow", "El_Rune", 1.0, "User.Color.rgb * 1.3 + float3(0.1, 0.1, 0.05)", "0.9", hd * 0.86, -hd * 0.24)]
+    r = DAY["burst_r"]
+    impact = [face_puff("Puff", r * 0.5, r * 1.1, "User.Color.rgb * 0.9 + float3(0.08, 0.06, 0.0)", "0.7", 0.22),
+              em("FaceRune", "still", "El_GlowRune", (0.45, 0.45), renderer=glow_sort("El_Glow"),
+                 update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (%s + %s * sqrt(Particles.NormalizedAge))" % (r * 0.6, r * 1.2)],
+                         ["Particles.SpriteRotation", "float", "Particles.Age * -90.0"],
+                         ["Particles.Color", "color", "float4(%s, 0.95 * (1.0 - Particles.NormalizedAge))" % dark]]),
+              flash(r * 1.1, 0.1, k=1.3),
+              flat_rune("Rune1", "El_GlowRune", dark, r * 0.3, r * 2.0, 0.7, alpha="0.95"),
+              flat_rune("Rune1Glow", "El_Rune", "User.Color.rgb * 1.3 + float3(0.1, 0.1, 0.05)", r * 0.29, r * 1.95, 0.7),
+              flat_rune("Rune2", "El_Rune", "User.Color.rgb * 1.3 + float3(0.1, 0.1, 0.05)", r * 0.15, r * 1.3, 0.7, delay=0.25),
+              rising_motes(14)]
+    cast = [em("CastRune", "still", "El_Rune", (0.18, 0.18), renderer={"FacingMode": "CustomFacingVector"},
+               spawn=[["Particles.SpriteFacing", "vec3", "Engine.Owner.SystemZAxis"]],
+               update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (20.0 + 40.0 * Particles.NormalizedAge)"],
+                       ["Particles.SpriteRotation", "float", "Particles.Age * 400.0"], col(1.3, "1.0 - Particles.NormalizedAge", "0.1")]),
+            spark_burst(8, speed=0.7, gravity=0.0, life=(0.12, 0.25), k=1.3, name="Motes")]
+    return trail, impact, cast
+
+
+def water_parts():
+    """물: 물구슬(반투명 짙은 파랑 테 + 흰 하이라이트) + 뒤로 떨어지는 물방울 + 길에 남는 물결 고리. 터짐 = 물방울 왕관 +
+    맞은 면에 눕는 물결 두 겹 + 물안개."""
+    hd = DAY["fire_head"] * 0.85
+    deep = "User.Color.rgb * float3(0.25, 0.35, 0.6)"
+    trail = [head_blob("Orb", hd, deep, "0.6"),
+             head_blob("Inner", hd * 0.85, "User.Color.rgb * 1.0 + float3(0.08, 0.16, 0.25)", "0.9", mi="El_GlowFlare"),
+             em("Glint", "stream", "El_Flare", (0.03, 0.045), rate=150.0, size=[1.0, 1.0], disable=QUIET + [["spawn", "AddVelocity"]],
+                spawn=[["Particles.Velocity", "vec3", "Engine.Owner.Velocity"], ["Particles.Position", "position", "Engine.Owner.Position + float3(0.0, 0.0, %s)" % (hd * 0.18)]],
+                update=[["Particles.SpriteSize", "vec2", "float2(%s, %s)" % (hd * 0.35, hd * 0.35)], col(0.6, "1.0", "0.45")]),
+             sheath("Sheath", 14, 90, deep, "0.7"),
+             droplets(),
+             ring_chain("Wake", "El_GlowRing", 1.0, deep, "0.85", hd * 0.7, hd * 0.9, rate=40.0, life=(0.25, 0.35), spin=0.0),
+             ring_chain("WakeGlow", "El_Ring", 1.0, "User.Color.rgb * 1.2 + float3(0.2, 0.25, 0.3)", "0.8", hd * 0.68, hd * 0.86, rate=40.0, life=(0.25, 0.35), spin=0.0)]
+    r = DAY["burst_r"]
+    impact = [face_puff("Splash", r * 0.5, r * 1.3, "User.Color.rgb * 0.8 + float3(0.12, 0.2, 0.3)", "0.7", 0.22),
+              flash(r * 0.9, 0.08, k=1.2),
+              splash_crown(),
+              flat_rune("Ripple", "El_GlowRing", deep, 20.0, r * 2.2, 0.5, alpha="0.9"),
+              flat_rune("RippleGlow", "El_Ring", "User.Color.rgb * 1.2 + float3(0.2, 0.25, 0.3)", 18.0, r * 2.1, 0.5),
+              flat_rune("Ripple2", "El_Ring", "User.Color.rgb * 1.2 + float3(0.2, 0.25, 0.3)", 10.0, r * 1.4, 0.5, delay=0.3),
+              smoke_puff(6, k=1.2, alpha=0.3, rise=20.0, life=(0.5, 0.8), size=(20.0, r * 0.9), name="Mist")]
+    cast = [em("Spray", "burst", "El_Drop", (0.2, 0.35), aligned=True, count=12, size=[5.0, 8.0], disable=[["update", "ScaleSpriteSize"], ["update", "ScaleColor"]],
+               set=[["update", "GravityForce", "Gravity", {"vec3": [0.0, 0.0, -900.0]}], ["update", "Drag", "Drag", {"float": 2.0}]],
+               spawn=[["Particles.Velocity", "vec3", "Particles.Velocity * 0.5 + Engine.Owner.SystemZAxis * 220.0"],
+                      ["Particles.SpriteSize", "vec2", "Particles.SpriteSize * float2(0.7, 1.6)"]],
+               update=[col(1.4, "1.0 - Particles.NormalizedAge", "0.12")], renderer={"SortMode": "ViewDepth"}),
+            em("Splash", "still", "El_Ring", (0.15, 0.15), renderer={"FacingMode": "CustomFacingVector"},
+               spawn=[["Particles.SpriteFacing", "vec3", "Engine.Owner.SystemZAxis"]],
+               update=[["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * (10.0 + 40.0 * Particles.NormalizedAge)"], col(1.2, "1.0 - Particles.NormalizedAge", "0.2")])]
+    return trail, impact, cast
+
+
 # ================================================================ 속성 표 — 색을 가려도 갈리는 모양 · 움직임
 # trail = 몸통 칸(투사체에 붙음), impact = 터짐 칸, cast = 시전 섬광 칸(없으면 공용 NS_Bolt_Cast). preview = 미리 보기 색(실제 색은 연출 묶음의 속성색).
 ELEMENTS = {
     # 기본 공격: 가늘고 긴 하늘빛 바늘 하나 · 작은 별 섬광 + 얇은 고리 — 가장 단순한 기준
-    "Basic": dict(preview="#CFE3FF", look="가늘고 긴 바늘 · 작은 별 섬광과 얇은 고리",
-                  trail=[needle(9, 150, k=1.1), orb(16, k=1.0), motes(50, 1.2)],
-                  impact=[flash(60), ring_wave(16, 130, 0.25), spark_burst(16)]),
+    "Basic": dict(preview="#CFE3FF", look="짙은 남색 껍질 위 가늘고 긴 흰 바늘 · 작은 밝은 머리 · 짧은 별 섬광과 얇은 고리",
+                 trail=basic_parts()[0], impact=basic_parts()[1], cast=basic_parts()[2]),
+
     # 무속성(파크툼): 바늘 + 길에 줄지어 남는 작은 마법진 고리 · 터지면 맞은 면에 눕는 두 겹 마법진이 천천히 퍼짐
-    "Arcane": dict(preview="#D9C68C", look="길에 남는 마법진 고리 사슬 · 맞은 면에 눕는 두 겹 마법진",
-                   trail=[needle(12, 110, k=1.2), rune_rings(), orb(18, k=1.1)],
-                   impact=[flash(50, k=1.0), ring_wave(20, 170, 0.6, flat=True, name="Rune1"),
-                           ring_wave(10, 110, 0.6, flat=True, delay=0.25, name="Rune2"), rising_motes()]),
+    "Arcane": dict(preview="#D9C68C", look="금빛 머리와 길에 줄지은 마법진 고리(뒤에서 동심 마법진) · 맞은 면에 눕는 두 겹 마법진",
+                 trail=arcane_parts()[0], impact=arcane_parts()[1], cast=arcane_parts()[2]),
+
     # 불: 둥근 불덩이 + 위로 솟는 불꽃 혀 · 불티 — 터지면 불꽃이 피어 말려 오르고 연기
     "Fire": dict(preview="#E0582B", look="겹친 불덩이(흰 심 → 노랑 → 주황 → 검붉은 테)와 끊기지 않는 불꽃 혀 · 연기 꼬리 · 섬광과 피는 불꽃 · 남는 연기",
                  trail=fire_head() + [flame_trail(), smoke_tail(), embers()],
                  impact=fire_impact(),
                  cast=cast_fire()),
     # 물: 물구슬 + 떨어지는 물방울 · 뒤에 남는 물결 고리 — 터지면 물방울 왕관 + 눕는 물결 고리 + 물안개
-    "Water": dict(preview="#3A7BD5", look="물구슬과 떨어지는 물방울 · 물방울 왕관과 눕는 물결",
-                  trail=[orb(30, k=1.4), needle(10, 60, rate=60, k=1.2), droplets(), wake_ring()],
-                  impact=[splash_crown(), ring_wave(20, 180, 0.45, flat=True, name="Ripple"),
-                          ring_wave(10, 120, 0.45, flat=True, delay=0.3, name="Ripple2"),
-                          smoke_puff(6, k=1.2, alpha=0.25, rise=20.0, life=(0.5, 0.8), size=(20.0, 70.0), name="Mist")]),
+    "Water": dict(preview="#3A7BD5", look="짙은 파랑 테 물구슬 · 떨어지는 물방울 · 물결 고리 · 물방울 왕관과 눕는 물결",
+                 trail=water_parts()[0], impact=water_parts()[1], cast=water_parts()[2]),
+
     # 땅: 구르는 돌덩이 + 떨어지는 돌 조각 · 흙먼지 — 터지면 돌 조각이 튀어 무겁게 떨어지고 흙먼지가 낮게 퍼짐
     "Earth": dict(preview="#A0773F", look="구르는 돌덩이와 떨어지는 조각 · 튀어 떨어지는 돌과 낮은 흙먼지",
                   trail=[rock_body(), needle(22, 50, rate=50, k=0.9), grit_chunks(), dust_trail()],

@@ -21,7 +21,9 @@ MAP = "/Game/Grimoire/Maps/L_OpenBeta"
 GOTO = "Grim.Perf.Goto 23246 2090 -26 -4"
 MUZZLE = "23300 2105 2935"
 AIM = "-26 -1"
-BOLTS = {"fire": "DA_Spell_Ember", "wind": "DA_Spell_Pactum_Ventus"}
+BOLTS = {"fire": "DA_Spell_Ember", "wind": "DA_Spell_Pactum_Ventus", "basic": "DA_Spell_BasicAttack", "arcane": "DA_Spell_Pactum",
+         "water": "DA_Spell_Pactum_Aqua", "earth": "DA_Spell_Pactum_Terra", "dark": "DA_Spell_Pactum_Umbra", "light": "DA_Spell_Pactum@Element.Light"}
+KNAME = {"fire": "불", "wind": "바람", "basic": "기본", "arcane": "무속성", "water": "물", "earth": "땅", "dark": "어둠", "light": "빛"}
 TIMES = {"day": "0.45", "night": "0.02"}
 DISTS = [5, 10, 20]
 # 배경 셋(4 판, 메인 검토 — 바람 ΔL 이 15 아래로 떨어지는 배경이 없게): 흙길(위 AIM) · 풀밭(오른쪽 25°) · 하늘(위로 12°). 낮 10 m 만.
@@ -197,7 +199,8 @@ def measure():
         json.dump({"%s/%s" % k: {kk: vv for kk, vv in v.items() if kk != "areas"} for k, v in res.items()}, f, ensure_ascii=False, indent=1)
     # 표
     lines = ["| 장면 | 거리 | 전: 날아감 지름 · ΔL · ΔRGB | 후: 날아감 지름 · ΔL · ΔRGB | 전: 터짐 지름 · 상자 · ΔL · ΔRGB | 후: 터짐 지름 · 상자 · ΔL · ΔRGB |", "|---|---|---|---|---|---|"]
-    names = {"day-fire": "낮 · 불", "day-wind": "낮 · 바람", "night-fire": "밤 · 불", "night-wind": "밤 · 바람"}
+    keys = [k for k in BOLTS if any(d.startswith("day-%s-" % k) or d.startswith("night-%s-" % k) for _, d in res)]
+    names = {"%s-%s" % (tod, k): "%s · %s" % ({"day": "낮", "night": "밤"}[tod], KNAME[k]) for tod in ("day", "night") for k in keys}
     for scene in names:
         for dist in DISTS:
             key = f"{scene}-{dist}m"
@@ -211,7 +214,7 @@ def measure():
             lines.append(f"| {names[scene]} | {dist} m | {fly(b)} | {fly(a)} | {imp(b)} | {imp(a)} |")
     md = "\n".join(lines)
     lines += ["", "| 낮 10 m 배경 | 전: 날아감 지름 · ΔL · ΔRGB | 후: 날아감 지름 · ΔL · ΔRGB | 전: 터짐 지름 · ΔL · ΔRGB | 후: 터짐 지름 · ΔL · ΔRGB |", "|---|---|---|---|---|"]
-    for key, kname in (("fire", "불"), ("wind", "바람")):
+    for key, kname in ((k, KNAME[k]) for k in keys):
         for bg, bname in (("", "흙길"), ("-grass", "풀밭"), ("-sky", "하늘")):
             k = f"day-{key}-10m{bg}"
             b, a = res.get(("before", k)), res.get(("after", k))
@@ -225,7 +228,7 @@ def measure():
     print(md)
     # 그림: 낮 · 10 m 의 날아감 · 터짐(전 | 후), 가운데를 잘라
     tiles = []
-    for scene in ("day-fire", "day-wind", "night-fire", "night-wind"):
+    for scene in names:
         for dist in (10,):
             for tag in ("before", "after"):
                 r = res.get((tag, f"{scene}-{dist}m"))

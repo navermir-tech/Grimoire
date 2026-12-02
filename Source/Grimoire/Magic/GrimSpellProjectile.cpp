@@ -1,4 +1,5 @@
 #include "Magic/GrimSpellProjectile.h"
+#include "MagicFX/GrimMagicFXSettings.h"
 #include "Magic/GrimSpellAbility.h"
 #include "Magic/GrimSpellDefinition.h"
 #include "Magic/GrimSpellDelivery.h"
@@ -275,6 +276,8 @@ UFXSystemComponent* AGrimSpellProjectile::SpawnAttachedFX(UFXSystemAsset* Asset,
 		if (Component)
 		{
 			UGrimSpellVisualSet::TintNiagara(Component, Color);
+			// 서클 사다리(Q298): 몸통도 서클 배율로 — 속성 볼트 Niagara 가 Engine.Owner.Scale 로 크기를 곱한다
+			Component->SetRelativeScale3D(FVector(UGrimMagicFXSettings::GetCircleVisualScale(Definition)));
 		}
 		return Component;
 	}

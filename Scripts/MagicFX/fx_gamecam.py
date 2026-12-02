@@ -19,7 +19,10 @@ OUT = os.path.join(S.ROOT, "docs", "public", "fx-showcase", "q298-fix")
 GOTO = "Grim.Perf.Goto 23246 2090 -26 -6"         # 큰길 200 m(성능 측정 path200) — 폰 가운데 (23246, 2090, 2887)
 MUZZLE = "23300 2105 2935"                         # 폰 오른손 앞 ≈ 앞 0.6 m · 오른쪽 0.3 m · 위 0.5 m
 AIM = "-26 -2"                                     # 요 · 피치(폰이 보는 쪽, 조금 아래)
-BOLTS = {"fire": "DA_Spell_Ember", "wind": "DA_Spell_Pactum_Ventus"}
+BOLTS = {"fire": "DA_Spell_Ember", "wind": "DA_Spell_Pactum_Ventus", "basic": "DA_Spell_BasicAttack", "arcane": "DA_Spell_Pactum",
+         "water": "DA_Spell_Pactum_Aqua", "earth": "DA_Spell_Pactum_Terra", "dark": "DA_Spell_Pactum_Umbra", "light": "DA_Spell_Pactum@Element.Light"}
+KNAME = {"fire": "불(플라미스)", "wind": "바람(파크툼 벤투스)", "basic": "기본 공격", "arcane": "무속성(파크툼)", "water": "물(파크툼 아쿠아)",
+         "earth": "땅(파크툼 테라)", "dark": "어둠(파크툼 움브라)", "light": "빛"}
 TIMES = {"day": "0.45", "night": "0.02"}
 SHOTS = [0.25, 0.9, 1.8, 3.4, 5.5]                 # 방아쇠 뒤 실제 초(slomo 0.05): 시전 · 날아감 둘 · 맞음 · 남는 것
 
@@ -88,14 +91,14 @@ def capture(only):
     return 0
 
 
-def make():
+def make(only=None, out_name="gamecam.jpg"):
     import fx_showcase_boards as B
     from PIL import Image
     rows = []
     labels = ["시전", "날아감", "날아감", "맞음", "남는 것"]
     w = 340
     for tod, tod_name in (("day", "낮 큰길"), ("night", "밤 초원")):
-        for key, key_name in (("fire", "불(플라미스)"), ("wind", "바람(파크툼 벤투스)")):
+        for key, key_name in ((k, KNAME[k]) for k in BOLTS if not only or k in only):
             for tag, tag_name in (("before", "전"), ("after", "후")):
                 d = os.path.join(S.ROOT, "Saved", f"FXGameCam-{tag}", f"{tod}-{key}")
                 if not os.path.isdir(d):
@@ -117,7 +120,7 @@ def make():
         return 1
     head = B.title_bar(rows[0].width, "게임 카메라 — 플레이어 뒤에서 쏜 불 · 바람(L_OpenBeta, 저장 안 함)",
                        "칸: " + " → ".join(labels) + " · slomo 0.05 · Grim.FX.Bolt(연출만), 7 m 앞 공중에서 터짐 · 가운데를 잘라 키움", 26)
-    path = os.path.join(OUT, "gamecam.jpg")
+    path = os.path.join(OUT, out_name)
     B.stack([head] + rows, gap=5).save(path, quality=85)
     print(path)
     return 0
@@ -139,11 +142,13 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("capture")
     c.add_argument("--only", default="")
-    sub.add_parser("make")
+    mk = sub.add_parser("make")
+    mk.add_argument("--only", default="")
+    mk.add_argument("--out", default="gamecam.jpg")
     a = p.parse_args()
     if a.cmd == "capture":
         return capture([x for x in a.only.split(",") if x])
-    return make()
+    return make([x for x in a.only.split(",") if x], a.out)
 
 
 if __name__ == "__main__":
