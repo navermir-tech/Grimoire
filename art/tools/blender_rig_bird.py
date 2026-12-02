@@ -1,7 +1,7 @@
 """두 발 새 공용 뼈대(+ 날개 세트) — 할시온 물총새 · 번개매 · 천둥새 · 키키모라 늪새 · 흙닭 · 페리톤(사슴 다리 둘 + 굽) — docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rig_bird.py -- <메시.glb> <결과.glb>
-        [면 25000] [--legs bird|hoof] [--neck front|width] [--debug <뼈자리.png>]
+        [면 25000] [--legs bird|hoof] [--neck front|width] [--wing-no-tail 1] [--wing-above-hip 1] [--debug <뼈자리.png>]
     --neck width: 선 긴 목(페리톤) — 머리에서 아래로 앞뒤 두께를 재 목 밑동을 잡는다(기본 front = 코끝까지 비율)
 
 Rigify 에는 새 메타리그가 없다(가이드 조사) — 그래서 우리 뼈대를 만든다. 이름 · 위계(두 발 새 공용 계약 — 바꾸지 않는다):
@@ -315,6 +315,13 @@ else:
 # 날개: 몸통 폭 밖 · 배 위
 halfw = 1.25 * LEGX + 0.02 * HM
 wingv = V[(np.abs(V[:, 0] - cx) > halfw) & (V[:, 2] > bz + 0.1 * (tz - bz))]
+if opt("--wing-no-tail", "0") == "1":
+    # 꽁지 뭉치가 몸통 폭보다 넓은 메시(흙닭 fix3 — 둥근 꽁지 부채)는 꽁지가 날개 덩어리로 잡혀 날개 끝이 꽁지에 갔다(찢어짐 1400).
+    # 꽁지 밑동(꽁지 정점이 시작하는 곳) 뒤 정점은 날개에서 뺀다 — 접은 날개가 꽁지 위로 뻗은 메시(늪새)에는 쓰지 않는다
+    wingv = wingv[wingv[:, 1] < P0.y + 0.05 * L]
+if opt("--wing-above-hip", "0") == "1":
+    # 깃 바지가 몸통 폭보다 넓은 다리(흙닭)는 허벅지 깃이 날개로 잡혀 날개 끝이 허벅지(0.12 m)에 갔다 — 엉덩이 높이 위만 날개
+    wingv = wingv[wingv[:, 2] > hipZ]
 W = {}
 for left in (True, False):
     w = wingv[(wingv[:, 0] > cx) == left]
