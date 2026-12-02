@@ -10,7 +10,8 @@
   ④ 꽁지 땅 틈: 꽁지(tail*) 정점 가장 낮은 점 − 땅(발 정점 가장 낮은 점), 몸 길이 비
   ⑤ 붙은 모서리: 날개 ↔ 꽁지 · 날개 ↔ 다리 · 왼 다리 ↔ 오른 다리 · 날개 ↔ 옆구리(몸통) 메시 모서리 수 — 무게가 가장 큰 뼈 묶음이 다른 두 정점
      (한도는 날갯짓이 되는 페리톤 메시 값 근처 — 날개 ↔ 꽁지 50 · 날개 ↔ 다리 40 · 두 다리 0)
-  ⑥ 날개 펴짐: 위팔 → 손 끝 방향이 수평에서 든 각(앞에서 봄) · 몸 옆으로 벗어난 정도(손 끝 |x| ÷ 날개 반 폭)
+  ⑥ 날개 펴짐: 위팔 → 손 끝 방향이 수평에서 든 각(앞에서 봄) · 몸 옆으로 벗어난 정도(손 끝 |x| ÷ 날개 반 폭) ·
+     위에서 본 젖힘(손 끝이 어깨보다 뒤로 간 각, ≤ 25°) · 깃 면 기울기(날개 정점 주성분 면이 수평에서 든 각 — 몸 축 ± 20° 면 됨)
   ⑦ 날개 마디: 위에서 본 앞 가장자리의 팔꿈치 · 손목 자리(어깨 ↔ 끝 비율) — 맞춤 뼈 자리
 기준(유형별)은 rigging-guide 표와 같다. 넘으면 ❌ — 생물 3D 가 메시를 다시(요구서 bird-mesh-requirements).
 """
@@ -41,6 +42,8 @@ STD = {
     "peryton": dict(axis=(10, 35), span=(1.6, 2.2)),
 }[TYPE]
 COM_MAX, TAIL_MIN, WING_UP = 0.05, 0.03, (-10, 45)
+SWEEP_MAX = 25   # 위에서 본 젖힘 한도(도) — 지금 새 여섯은 40 ~ 61°(Tripo 입력에서 날개가 선으로 보여 뒤로 젖혀 그렸다)
+TILT_TOL = 20    # 깃 면 기울기 ≈ 몸 축(선 새가 날개를 펴면 시위가 몸 축과 나란 — 어깨 비틀기 몫 ±20°, 추정)
 SPREAD = (0.65, 1.0)  # 리깅 메시는 날개를 70 ~ 85 % 편다(요구서) — 쉰 자세 폭 ÷ 몸 길이는 다 편 종 값의 이 배수 안
 # 붙은 모서리 한도: Tripo 메시는 모두 한 덩어리라 무게 경계 모서리가 늘 조금 있다 — 날갯짓이 되는 페리톤(날개 ↔ 꽁지 35 · 날개 ↔ 다리 32)을 기준으로
 EDGE_MAX = dict(wing_tail=50, wing_leg=40, legL_legR=0)
@@ -151,7 +154,13 @@ for s, sg in (("L", 1), ("R", -1)):
     tipv = side[np.argmax(np.abs(side[:, 0] - p[0]))] if len(side) else tip
     v = tipv - sh
     total = np.linalg.norm(el - sh) + np.linalg.norm(wr - el) + np.linalg.norm(tip - wr)
+    # 위에서 본 젖힘(+ = 날개 끝이 어깨보다 뒤 — 꼬리 쪽 +Y) · 깃 면 기울기(날개 정점 주성분의 가장 작은 축 = 면 법선이 수직에서 기운 각 = 면이 수평에서 기운 각)
+    sweep = math.degrees(math.atan2(v[1], abs(v[0])))
+    cen = side - side.mean(0)
+    nrm = np.linalg.svd(cen, full_matrices=False)[2][-1] if len(side) > 3 else np.array([0, 0, 1.0])
+    tilt = math.degrees(math.acos(min(1.0, abs(float(nrm[2])))))
     r["wing"][s] = dict(up_deg=math.degrees(math.atan2(v[2], abs(v[0]))), out=float(abs(v[0]) / max(1e-6, np.linalg.norm(v))),
+                        sweep_deg=sweep, plane_tilt_deg=tilt,
                         elbow=float(np.linalg.norm(el - sh) / total), wrist=float((np.linalg.norm(el - sh) + np.linalg.norm(wr - el)) / total))
 fail = []
 if not STD["axis"][0] <= r["axis_deg"] <= STD["axis"][1]:
@@ -171,10 +180,14 @@ if far:
 for s, w in r["wing"].items():
     if not WING_UP[0] <= w["up_deg"] <= WING_UP[1] or w["out"] < 0.7:
         fail.append(f"날개 {s} 안 펴짐(든 각 {w['up_deg']:.0f}° · 옆으로 {w['out']:.2f})")
+    if w["sweep_deg"] > SWEEP_MAX:
+        fail.append(f"날개 {s} 뒤로 젖힘 {w['sweep_deg']:.0f}° (≤ {SWEEP_MAX})")
+    if abs(w["plane_tilt_deg"] - r["axis_deg"]) > TILT_TOL and w["plane_tilt_deg"] > 45:
+        fail.append(f"날개 {s} 깃 면 {w['plane_tilt_deg']:.0f}° — 몸 축 {r['axis_deg']:.0f}° ± {TILT_TOL} 밖으로 섬")
 r["fail"] = fail
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 json.dump(r, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(f"[bird_mesh_check] {NAME}({TYPE}): 몸 축 {r['axis_deg']:.0f}° · 날개 폭 비 {r['span_ratio']:.2f} · 무게중심 ↔ 발 "
       f"{(r['com_dy'] or 0) * 100:+.0f} % · 꽁지 틈 {(r['tail_clear'] or 0) * 100:.1f} % · 모서리 {r['edges']} · 어깨 밖 {far} · "
-      + " · ".join(f"날개 {s} 든 {w['up_deg']:.0f}° 옆 {w['out']:.2f} 팔꿈치 {w['elbow']:.2f} 손목 {w['wrist']:.2f}" for s, w in r['wing'].items())
+      + " · ".join(f"날개 {s} 든 {w['up_deg']:.0f}° 젖힘 {w['sweep_deg']:.0f}° 면 {w['plane_tilt_deg']:.0f}° 옆 {w['out']:.2f} 팔꿈치 {w['elbow']:.2f} 손목 {w['wrist']:.2f}" for s, w in r['wing'].items())
       + f" → {' · '.join(fail) or '통과'}")

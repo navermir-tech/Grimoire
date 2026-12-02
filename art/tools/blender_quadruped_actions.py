@@ -252,13 +252,18 @@ def gait_frames(name):
 #   골반 · 어깨 수평 돌림(yaw): 뒷다리가 디딜 때 그 쪽 엉덩이가 앞으로. 어깨는 앞다리 차례 — 둘의 차이가 척추 옆 굽힘이 된다.
 #   머리 끄덕임: 걸음 한 주기에 두 번, 앞다리를 휘두르는 가운데에서 가장 낮다(개 — UMN vanat Walk, 말 걷기 머리 위아래 12 cm · Dunbar 2008).
 #   각(도): 걷기 roll 2.5 · yaw 4 · 머리 4, 트롯 1.5 · 2.5 · 2. --body 로 곱한다.
-BODY_AMP = {"walk": (2.5, 4.0, 4.0), "trot": (1.5, 2.5, 2.0)}
+BODY_AMP = {"walk": (2.5, 4.0, 4.0), "walkslow": (2.0, 3.0, 3.0), "trot": (1.5, 2.5, 2.0)}
+YAW_SIDE = 0.08  # 수평 돌림으로 어깨가 옆으로 가는 거리 한도(엉덩이 높이 비)
+BODY_LEN = ((sum((L["hip0"] for L in LEGS.values() if L["front"]), Vector()) - sum((L["hip0"] for L in LEGS.values() if not L["front"]), Vector())) / 2).length
 
 
 def body_sway(name, t, g):
     if BODY <= 0 or name not in BODY_AMP:
         return
     A, B, N = (x * BODY for x in BODY_AMP[name])
+    # 긴 몸은 같은 각이라도 어깨가 옆으로 많이 간다(아팡크 6 m — 4° 에 어깨 ±17 cm, 디딘 앞발이 끌려 미끄러짐 13 cm) →
+    # 어깨 옆 흔들림을 엉덩이 높이의 8 % 까지로(개 · 여우는 4° 그대로)
+    B = min(B, math.degrees(math.asin(min(1.0, YAW_SIDE * HIP / max(1e-3, BODY_LEN)))))
     ph, beta = g["phase"], g["beta"]
     hb, fr = ph.get("BL", 0.0), ph.get("FL", 0.5)
     roll_p = -A * math.cos(2 * math.pi * (t - hb - beta / 2))
@@ -279,7 +284,7 @@ def body_sway(name, t, g):
 def gait_pose(name, t, g, stance):
     # 몸: 걷기 = 디딤마다 살짝 내려앉음, 달리기 · 뛰기 = 모음(등 굽힘) ↔ 폄 · 뜸
     drop = g["drop"]
-    if name in ("walk", "trot"):
+    if name in ("walk", "walkslow", "trot"):
         root_world_offset(Vector((0, 0, -0.012 * HIP * (1 + math.cos(4 * math.pi * t)) / 2 - (drop - 0.006) * HIP)))
         if BODY > 0:
             body_sway(name, t, g)

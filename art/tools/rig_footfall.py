@@ -192,6 +192,8 @@ for act in acts:
         lam = 2.3 * HIP * fr ** 0.3
         res["froude"], res["natural_period"] = fr, lam / v
         res["cadence_ratio"] = (N / FPS) / (lam / v)  # 1 = 자연, < 1 = 발을 더 빨리 놀림
+    n_on = sum(m.astype(int) for m in on.values())
+    res["support"] = {k: float(np.mean(n_on == k)) for k in range(5)}  # 디딘 발 수 0 ~ 4 의 시간 비율(세 발 디딤 = 3)
     res["mask"] = {lab: [int(x) for x in m] for lab, m in on.items()}
     results[act.name] = res
     print(f"[footfall] {NAME} {act.name}: {N} f · β " + " ".join(f"{l} {res['feet'][l]['duty']:.2f}" for l in ("LH", "LF", "RH", "RF"))

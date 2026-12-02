@@ -1,7 +1,7 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide,wingflap|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
+        [--actions idle,walk,flap,glide,wingflap|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -101,6 +101,33 @@ for _s, _sg in (("L", 1), ("R", -1)):
         WREST[_s] = [(_P[i + 1] - _P[i]) for i in range(3)]
 
 
+# 날개 면(5 판): 생물 3D 시트는 날개 앞 가장자리를 30° 들어(정면 · 뒤에서 깃 면이 보이게) 그린다 — 깃 면이 수평이 아니어도 접기 · 날갯짓이
+# 그 면 기준이 되게, --wing-plane auto 면 쉰 자세 날개 정점(wing* 무게가 가장 큰)의 주성분 면 법선을 「위」(Z), 그 면 안의 앞뒤를 「Y」로 쓴다.
+# 기본 flat = 월드 Z · Y(예전 — 4 판까지 구운 세트와 같은 결과).
+WAX = {}
+if opt("--wing-plane", "flat") == "auto":
+    _gi = {g.index: g.name for g in mesh.vertex_groups}
+    _M = np.array(mesh.matrix_world)
+    for _s in ("L", "R"):
+        _pts = [(_M[:3, :3] @ np.array(v.co) + _M[:3, 3]) for v in mesh.data.vertices
+                if v.groups and (lambda n: n.startswith("wing") and n.endswith("." + _s))(_gi.get(max(v.groups, key=lambda e: e.weight).group, ""))]
+        if len(_pts) > 10:
+            _P = np.array(_pts)
+            _n = np.linalg.svd(_P - _P.mean(0), full_matrices=False)[2][-1]
+            _n = Vector(_n if _n[2] >= 0 else -_n).normalized()
+            _q = Vector((0, 0, 1)).rotation_difference(_n)
+            WAX[_s] = (_n, (_q @ Vector((0, 1, 0))).normalized())
+            print(f"[bird_actions] 날개 {_s} 면 법선 {tuple(round(x, 2) for x in _n)} — 수평에서 {math.degrees(math.acos(min(1.0, _n.z))):.0f}°")
+
+
+def wz(s):
+    return WAX[s][0] if s in WAX else Z
+
+
+def wy(s):
+    return WAX[s][1] if s in WAX else Y
+
+
 def _fold_dirs(sg):
     """접은 날개 마디 방향(몸 기준 — 앞 · 옆 · 위): 위팔 뒤 · 아래로 몸 옆, 아래팔 앞으로(위팔 위에 겹침), 손 뒤로(첫째깃이 등 · 꼬리 쪽)."""
     fwd, side, up = LG.body_axes()
@@ -119,10 +146,10 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0):
             continue
         up_b, fore, hand = prof["wings"][s]
         if fold > 1e-4 and FOLD_MODE == "turn":
-            LG.turn(up_b, Z, sg * 70.0 * fold)
-            LG.turn(up_b, Y, sg * 15.0 * fold)
-            LG.turn(fore, Z, -sg * 125.0 * fold)
-            LG.turn(hand, Z, sg * 115.0 * fold)
+            LG.turn(up_b, wz(s), sg * 70.0 * fold)
+            LG.turn(up_b, wy(s), sg * 15.0 * fold)
+            LG.turn(fore, wz(s), -sg * 125.0 * fold)
+            LG.turn(hand, wz(s), sg * 115.0 * fold)
         elif fold > 1e-4:
             chain = (up_b, fore, hand)
             for i, (n, r, d) in enumerate(zip(chain, WREST[s], _fold_dirs(sg))):
@@ -134,11 +161,11 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0):
                 end = LG.world_head(chain[i + 1]) if i < 2 else arm.matrix_world @ pb[n].tail  # 마디 끝 = 다음 관절(glTF 꼬리는 어림)
                 LG.aim(n, LG.world_head(n) + w.normalized() * r.length, end=end)
         if sweep:
-            LG.turn(up_b, Z, sg * sweep)
+            LG.turn(up_b, wz(s), sg * sweep)
         if up:
-            LG.turn(up_b, Y, -sg * up)
+            LG.turn(up_b, wy(s), -sg * up)
         if lag:
-            LG.turn(hand, Y, sg * lag)
+            LG.turn(hand, wy(s), sg * lag)
 
 
 def toe0(L):
@@ -272,8 +299,17 @@ def hop(t):
         LG.plant(leg, toe0(L) + Vector((0, dy, lift)))
 
 
+FLIGHT_PITCH = float(opt("--flight-pitch", "0"))  # 날 때 몸을 앞으로 숙이는 각(도) — 선 몸 축(맹금 50 ~ 70°)에서 날 때 0 ~ 15° 로(5 판, 새 메시부터)
+
+
+def flight_body():
+    if FLIGHT_PITCH:
+        LG.turn(prof["root"], X, FLIGHT_PITCH)
+
+
 def flap(t):
     base_pose(ground=False)
+    flight_body()
     beats = 2
     ph = (t * beats) % 1.0
     a, fold = beat(ph)
@@ -310,6 +346,7 @@ def wingflap(t):
 
 def glide(t):
     base_pose(ground=False)
+    flight_body()
     s = math.sin(2 * math.pi * t)
     wings(fold=0.0, up=8.0 + 2.0 * s, sweep=-4.0)
     root_up(0.30 * H + 0.01 * H * s)

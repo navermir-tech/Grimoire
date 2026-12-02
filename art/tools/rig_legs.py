@@ -383,7 +383,12 @@ class Legs:
 # 걷기 β 0.78: 같은 쪽 두 발이 함께 공중인 시간 = max(0, (1 - β) - 0.25) = 0 에 3 % 여유(0.75 딱 맞춤은 프레임 표본에서 한 프레임씩 걸렸다) — β 0.62(2026-12-02 까지)는 주기의 13 ~ 67 % 를
 # 같은 쪽 두 발만 공중(옆 지지 — 측대보 꼴)으로 보내 「같은 쪽 앞 · 뒷다리가 함께 움직인다」로 보였다(사용자 12-02, rig_footfall.py 로 잼).
 GAITS = {
-    "walk": dict(beta=0.78, beta_min=0.76, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}, stride=0.55, lift=0.10, v=70.0, drop=0.03, natural=True),
+    # 보통 걷기(5 판 2 차 — 메인 「살금 걸음」): 옆 차례 · 대각 짝 걷기(Hildebrand LS diagonal-couplets) — 같은 쪽 위상 0.38 · β 0.68.
+    # 같은 쪽 두 발이 함께 공중 = max(0, (1 - β) - 0.38) = 0(여유 0.06 — 0.02 는 9 ~ 17 프레임 표본에서 한 프레임씩 걸렸다), 대신 대각 두 발이 주기의 0.2 만큼 함께 휘둘러 「대각 다리가 함께」로 읽힌다.
+    # β 0.66 은 보통 걷기 값(개 0.58 ~ 0.65), 디딤은 엉덩이 높이 0.8 까지 — 느린 걷기(β 0.78)의 1.3 ~ 2.5 배 빠르기
+    "walk": dict(beta=0.68, beta_min=0.66, phase={"BL": 0.0, "FL": 0.38, "BR": 0.5, "FR": 0.88}, stride=0.80, lift=0.11, v=70.0, drop=0.03, natural=True),
+    # 느린 걷기(풀 뜯기 · 살피기): 네 박 고른 걷기(singlefoot) — 같은 쪽 위상 0.25 · β 0.78(한 번에 한 발만 공중)
+    "walkslow": dict(beta=0.78, beta_min=0.76, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}, stride=0.55, lift=0.10, v=35.0, drop=0.03, natural=True),
     # 빠른 걸음(트롯): 대각선 다리가 함께(뒷왼 · 앞오 / 뒷오 · 앞왼) — 개 · 여우가 걷기와 달리기 사이 속도에서 쓰는 걸음
     "trot": dict(beta=0.45, beta_min=0.35, phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}, stride=0.75, lift=0.14, v=250.0, drop=0.07),
     "run": dict(beta=0.28, beta_min=0.18, phase={"BL": 0.0, "BR": 0.10, "FR": 0.42, "FL": 0.52}, stride=0.80, lift=0.22, v=450.0, drop=0.07),
@@ -477,6 +482,13 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0, front_fwd=0.0, n
         if hind_fwd and not LG.legs[leg]["front"] and hi - lo >= stance:
             # 뒷다리 디딤을 앞으로(디딤 거리 × hind_fwd) — 같은 보폭 · 속도에서 허벅지가 뒤로 덜 뻗는다(빠른 걸음 엉덩이 가죽 늘음 — 2026-12-02 3 판)
             center[leg] = min(center[leg] + hind_fwd * stance, hi - stance / 2)
+    if frames <= 12:  # 짧은 주기(작은 몸 — 대롱여우 9 ~ 12 프레임)는 다리마다 위상을 프레임에 맞춘다 — 왼 · 오른 같은 쪽 위상이 반올림으로 0.33 · 0.44 로 갈렸다
+        ph0 = g["phase"]
+        snap = {k: round(v_ * frames) / frames for k, v_ in ph0.items()}
+        for lk, rk in (("BL", "BR"), ("FL", "FR")):  # 오른쪽 = 왼쪽 + 같은 프레임 수(홀수 프레임에서 0.5 반올림이 한쪽만 밀지 않게)
+            if lk in ph0 and rk in ph0:
+                snap[rk] = (snap[lk] + round(((ph0[rk] - ph0[lk]) % 1.0) * frames) / frames) % 1.0
+        g["phase"] = snap
     g.update(v=v, stance=stance, frames=frames, center=center, width=width, want=g["stride"] * hip, v_ask=v_ask, natural_note=nat_note)
     return g
 

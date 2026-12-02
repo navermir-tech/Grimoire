@@ -7,6 +7,7 @@
   ② 같은 쪽 위상(앞발 디딤이 같은 쪽 뒷발 뒤) 0.1 ~ 0.9 — 0 이나 1 가까이면 같은 쪽 두 발이 함께 디딤
   ③ 주기 ÷ 자연 주기 ≥ 0.75(자연 보폭 λ = 2.3 · 엉덩이 높이 · Fr^0.3 — Alexander & Jayes 1983) — 짧으면 발을 떨리듯 빨리 놀리는
      종종걸음(대롱여우 · 라이쥬 걷기 6 프레임 = 0.25 s)이라 걸음 차례를 눈으로 못 읽는다
+  ④ 좌우 위상 차 ≤ 0.08 — 왼쪽과 오른쪽의 같은 쪽 위상이 다르면 한쪽 다리만 박자가 어긋나 절뚝인다
 갤럽 · 뜀(run · hop · bound)은 모으고 펴는 걸음이라 판정에서 빼고 숫자만 적는다.
 표는 <결과 폴더>/footfall.md 에, 시트는 --out(기본 <결과 폴더>/footfall.jpg).
 """
@@ -30,7 +31,7 @@ TITLE = opt("--title", "발 디딤 그림 — 검정 = 디딤, 빨강 띠 = 옆 
 ONLY = [x for x in opt("--only", "").split(",") if x]
 ACTS = [x for x in opt("--actions", "").split(",") if x]
 STRIP = "--no-strip" not in argv
-LAT_MAX, LAG_MIN, CAD_MIN = 0.05, 0.10, 0.75
+LAT_MAX, LAG_MIN, CAD_MIN, LR_MAX = 0.05, 0.10, 0.75, 0.08
 CHECKED = ("walk", "trot", "carry")
 try:
     F = ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", 16)
@@ -49,6 +50,10 @@ def judge(name, r):
     for s, v in r["lateral_lag"].items():
         if not (LAG_MIN <= v <= 1 - LAG_MIN):
             bad.append(f"같은 쪽 위상 {s} {v:.2f}")
+    dl = abs(r["lateral_lag"]["L"] - r["lateral_lag"]["R"])
+    dl = min(dl, 1 - dl)
+    if dl > LR_MAX:  # 좌우 위상 차(5 판 2 차 — 메인): 왼 · 오른 같은 쪽 위상이 다르면 한쪽만 절뚝인다(그루터기거북 0.25 · 0.81)
+        bad.append(f"좌우 위상 차 {dl:.2f}")
     if r.get("cadence_ratio", 1.0) < CAD_MIN:
         bad.append(f"주기 ÷ 자연 {r['cadence_ratio']:.2f}")
     return bad
@@ -72,7 +77,7 @@ W = LW + BW + 20 + (SW * 8 if STRIP else 0)
 img = Image.new("RGB", (W, 30 + rowh * len(rows)), "white")
 d = ImageDraw.Draw(img)
 d.text((6, 6), TITLE, fill="black", font=F)
-md = ["| 몸 | 동작 | 프레임 · 초 | 땅 속도 cm/s · Fr | 주기 ÷ 자연 | β LH · LF · RH · RF | 같은 쪽 위상 L · R | 대각 위상 | 옆 지지 | 대각 지지 | 판정 |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+md = ["| 몸 | 동작 | 프레임 · 초 | 땅 속도 cm/s · Fr | 주기 ÷ 자연 | β LH · LF · RH · RF | 같은 쪽 위상 L · R | 대각 위상 | 같은 쪽만 공중 | 대각만 공중 | 세 발 디딤 | 네 발 디딤 | 판정 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
 for i, (nm, a, r, fps) in enumerate(rows):
     y = 30 + i * rowh
     bad = judge(a, r)
@@ -81,7 +86,8 @@ for i, (nm, a, r, fps) in enumerate(rows):
     d.text((6, y + 4), f"{nm} · {a}", fill="black", font=F)
     d.text((6, y + 24), f"{r['frames']} f · {r['seconds']:.2f} s · {r.get('ground_speed', 0) * 100:.0f} cm/s · ÷자연 {r.get('cadence_ratio', 0):.2f}", fill="black", font=FS)
     d.text((6, y + 42), f"위상 L {r['lateral_lag']['L']:.2f} R {r['lateral_lag']['R']:.2f}", fill="black", font=FS)
-    d.text((6, y + 60), f"옆 지지 {r['lateral_support']:.2f}", fill="black", font=FS)
+    sp = r.get("support", {})
+    d.text((6, y + 60), f"같은 쪽만 공중 {r['lateral_support']:.2f} · 대각만 {r['diagonal_support']:.2f} · 세 발 {sp.get('3', sp.get(3, 0)):.2f}", fill="black", font=FS)
     d.text((6, y + 78), ("실패: " + " · ".join(bad)) if bad else ("통과" if checked else "— 갤럽 · 뜀(판정 밖)"), fill=col, font=FS)
     N = r["frames"]
     m = r["mask"]
@@ -107,7 +113,7 @@ for i, (nm, a, r, fps) in enumerate(rows):
                 img.paste(t, (LW + BW + 20 + k * SW, y + 2))
     fe = r["feet"]
     md.append(f"| {nm} | {a} | {N} · {r['seconds']:.2f} | {r.get('ground_speed', 0) * 100:.0f} · {r.get('froude', 0):.2f} | {r.get('cadence_ratio', 0):.2f} | {fe['LH']['duty']:.2f} · {fe['LF']['duty']:.2f} · {fe['RH']['duty']:.2f} · {fe['RF']['duty']:.2f} | "
-              f"{r['lateral_lag']['L']:.2f} · {r['lateral_lag']['R']:.2f} | {r['diag_lag']['LH-RF']:.2f} | {r['lateral_support']:.2f} | {r['diagonal_support']:.2f} | "
+              f"{r['lateral_lag']['L']:.2f} · {r['lateral_lag']['R']:.2f} | {r['diag_lag']['LH-RF']:.2f} | {r['lateral_support']:.2f} | {r['diagonal_support']:.2f} | {r.get('support', {}).get('3', r.get('support', {}).get(3, 0)):.2f} | {r.get('support', {}).get('4', r.get('support', {}).get(4, 0)):.2f} | "
               f"{('❌ ' + ' · '.join(bad)) if bad else ('✅' if checked else '—')} |")
 img.save(OUT, quality=85)
 open(os.path.join(DIR, "footfall.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
