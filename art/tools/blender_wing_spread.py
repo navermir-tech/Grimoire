@@ -1,0 +1,77 @@
+"""날개 종 정적 메시: 날개를 어깨 둘레로 굳게 돌려 편다 — 뒤로 젖힌 날개를 앞으로, 세로로 선 깃 면을 눕힌다(2026-12-02, 새 다시 뽑기).
+
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_wing_spread.py -- <메시.glb> \
+        --body 0.55 --wing 0.9 --forward 30 --lay 40 [--drop 1.0 --drop-blend 0.6] [--out <결과.glb>]
+
+까닭: Tripo 멀티뷰 입력은 정면 · 왼쪽 · 뒤 · 오른쪽 정투영 넷뿐이라 수평으로 편 날개를 못 읽는다 — 시트를 「날개 V · 앞 가장자리 30° 들림」으로
+그려도 원본 메시 날개는 위에서 40 ~ 50° 뒤로 젖힌 세로 부채(깃 면 80° 남짓)로 나온다(번개매 시험 49° · 81°). 날개가 몸과 떨어져 어깨 둘레로만
+붙어 있으면 어깨 관절처럼 굳게 돌려 리깅 요구서 범위(위에서 젖힘 0 ~ 20° · 앞에서 들림 −10 ~ +45°)로 편다.
+
+- --body X · --wing X: 몸 반폭(이 안은 그대로) → 날개 시작(이 밖은 다 돌림) 사이를 부드럽게(smoothstep). 단위 m, 좌우 대칭.
+- 어깨 = 그 사이 띠(높이 키의 60 % 위) 정점 평균, 날개 축 = 어깨 → 날개(|x| > wing + 0.4, 높이 30 % 위) 평균.
+- --forward D: 위에서 날개를 앞으로(머리 −Y 쪽) D° 돌림(젖힘 줄이기). --lay D: 돌린 날개 축 둘레로 D° 돌려 깃 면을 눕힘(앞 가장자리를 내림).
+- --drop Z · --drop-blend B: 어깨보다 Z m 아래(옆구리를 따라 늘어진 셋째깃)는 몸에 남기고 B m 동안 부드럽게 — 엉덩이 옆 뾰족한 조각을 막는다.
+- 키의 25 % 아래(다리 · 발)는 건드리지 않는다. 결과는 --out(없으면 같은 이름 GLB 덮어씀) + .blend. 값은 `wing_metrics` 로 재어 고른다.
+"""
+import os
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+SRC = os.path.abspath(argv[0])
+
+
+def opt(name, default=None, cast=float):
+    return cast(argv[argv.index(name) + 1]) if name in argv else default
+
+
+XB, XW = opt("--body", 0.55), opt("--wing", 0.9)
+FWD, LAY = opt("--forward", 30.0), opt("--lay", 40.0)
+ZD, ZB = opt("--drop", 9.0), opt("--drop-blend", 1.0)
+OUT = os.path.abspath(opt("--out", SRC, str))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=SRC)
+o = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+mw = o.matrix_world.copy()
+o.data.transform(mw)
+o.matrix_world = Matrix.Identity(4)
+V = o.data.vertices
+P = np.array([tuple(v.co) for v in V])
+H = P[:, 2].max()
+
+
+def smooth(t):
+    t = min(1.0, max(0.0, t))
+    return t * t * (3 - 2 * t)
+
+
+for sg in (1, -1):
+    root = P[(sg * P[:, 0] > XB) & (sg * P[:, 0] < XW) & (P[:, 2] > 0.6 * H)]
+    piv = Vector(root.mean(0))
+    piv.x = sg * (XB + XW) / 2
+    wing = P[(sg * P[:, 0] > XW + 0.4) & (P[:, 2] > 0.3 * H)]
+    span = (Vector(wing.mean(0)) - piv).normalized()
+    R1 = Matrix.Rotation(np.radians(FWD) * -sg, 3, "Z")          # 왼쪽(+X) 날개는 Z 둘레 음수로 돌아야 앞(−Y)
+    R2 = Matrix.Rotation(np.radians(LAY) * sg, 3, (R1 @ span).normalized())
+    R = R2 @ R1
+    n = 0
+    for v in V:
+        x = sg * v.co.x
+        if x <= XB or v.co.z < 0.25 * H:
+            continue
+        w = smooth((x - XB) / (XW - XB)) * smooth((v.co.z - (piv.z - ZD)) / ZB)
+        if w <= 0:
+            continue
+        d = v.co - piv
+        v.co = piv + d.lerp(R @ d, w)
+        n += 1
+    print(f"[wing] {'왼' if sg > 0 else '오'} 어깨 {tuple(round(c, 2) for c in piv)} 날개 축 {tuple(round(c, 2) for c in span)} 정점 {n}")
+o.data.update()
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True, export_materials="EXPORT")
+bpy.ops.wm.save_as_mainfile(filepath=os.path.splitext(OUT)[0] + ".blend")
+print(f"[wing] 저장 {OUT}")
