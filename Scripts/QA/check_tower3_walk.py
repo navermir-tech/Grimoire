@@ -109,21 +109,35 @@ def line_path(p0, p1, step=0.2):
 paths = []
 g = P.GROUND_Z
 st = P.FRONT_STEPS
-x_far = P.BASE_R + st["run"] * int(round(-g / st["rise"])) + 1.5
-x_foot = P.BASE_R + st["run"] * int(round(-g / st["rise"]))
-paths.append(("정문 계단 → 정문", line_path((x_far, 0, g), (x_foot + 0.1, 0, g)) + line_path((x_foot, 0, g + st["rise"] / 2), (P.BASE_R + 0.2, 0, 0.0)) + line_path((P.BASE_R + 0.2, 0, 0), (P.HALL_R - 1.0, 0, 0))))
+sill = P.DOOR.get("sill", 0.0)
+n_st = int(round((sill - g) / st["rise"]))
+x_far = P.BASE_R + st["run"] * n_st + 1.5
+x_foot = P.BASE_R + st["run"] * n_st
+en = P.ENTRY
+x_low = en["r0"] - int(round(en["z"] / 0.25)) * en["step_run"]
+# 다 안: 땅 → 정문 계단 18 단 → 문턱 단(+1.5) → 대홀로 내려가는 계단 → 대홀 바닥
+paths.append(("정문 계단 → 문턱 단 → 대홀", line_path((x_far, 0, g), (x_foot + 0.1, 0, g)) + line_path((x_foot, 0, g + st["rise"] / 2), (P.BASE_R + 0.2, 0, sill))
+              + line_path((P.BASE_R + 0.2, 0, sill), (en["r0"] + 0.1, 0, sill)) + line_path((en["r0"], 0, sill - 0.125), (x_low, 0, 0.125))
+              + line_path((x_low - 0.1, 0, 0.0), (14.0, 0, 0.0))))
 rm = P.hall_stair_rmid()
 (b1n, b1_bot, b1_top, *_), (f1n, f1_bot, f1_top, *_), (m1n, m1_bot, m1_top, *_) = P.hall_flights()
-paths.append(("대홀 둘레(r 14.5) → 0 m 갈림", arc_path(14.5, 2, 126, 0, 0) + line_path(pol(14.5, 126, 0), pol(8.6, 126, 0)) + line_path(pol(8.6, 126, 0), pol(rm, 126, 0))))
-paths.append(("대홀 계단 0 → 7 m", arc_path(rm, f1_bot - 1, f1_top, 0, P.MEZZ_Z) + arc_path(rm, f1_top, 36, P.MEZZ_Z, P.MEZZ_Z)))
-paths.append(("7 m 다리 → 중이층 회랑 길", line_path(pol(rm, 36, P.MEZZ_Z), pol(13.1, 36, P.MEZZ_Z)) + arc_path(13.1, 36, 360 + 20, P.MEZZ_Z, P.MEZZ_Z)))
+hub = (f1_bot + b1_top) / 2
+mz, bt = P.MEZZ_Z, P.BASE_TOP
+mb = sum(P.MEZZ_BRIDGE) / 2
+wk = sum(P.MEZZ_WALK_R) / 2
+paths.append(("대홀 둘레(r 15) → 0 m 갈림", arc_path(15.0, 20, hub, 0, 0) + line_path(pol(15.0, hub, 0), pol(rm, hub, 0))))
+paths.append(("대홀 둘레 한 바퀴(r 15 — 큰 창 앞까지)", arc_path(15.0, 20, 340, 0, 0)))
+paths.append(("대홀 계단 0 → 9 m", arc_path(rm, f1_bot - 1, f1_top, 0, mz) + arc_path(rm, f1_top, mb, mz, mz)))
+paths.append(("9 m 공중 다리 → 바깥벽 회랑", line_path(pol(rm, mb, mz), pol(wk, mb, mz)) + arc_path(wk, mb, P.WINDOW_BAY[0] - 2, mz, mz)))
+paths.append(("9 m 회랑 서쪽(정문 위 → 서고 회랑)", arc_path(wk, mb, P.WINDOW_BAY[1] + 2 - 360, mz, mz)))
 for r in P.MEZZ_ROOMS:
-    paths.append((f"중이층 문 · {r['ko']}", line_path(pol(13.1, r["door"], P.MEZZ_Z), pol(15.0, r["door"], P.MEZZ_Z))))
-paths.append(("창가 발코니", line_path(pol(13.1, 215, P.MEZZ_Z), pol(15.9, 215, P.MEZZ_Z)) + arc_path(15.9, 215, 170, P.MEZZ_Z, P.MEZZ_Z) + arc_path(15.9, 170, 262, P.MEZZ_Z, P.MEZZ_Z)))
-paths.append(("대홀 계단 7 → 14 m", arc_path(rm, 36, m1_bot, P.MEZZ_Z, P.MEZZ_Z) + arc_path(rm, m1_bot, m1_top, P.MEZZ_Z, P.BASE_TOP) + arc_path(rm, m1_top, m1_top - 8, P.BASE_TOP, P.BASE_TOP)))
-paths.append(("14 m 거실 → 우물 계단참", line_path(pol(rm, m1_top - 8, P.BASE_TOP), pol(5.3, 0, P.BASE_TOP)) + line_path(pol(5.3, 0, P.BASE_TOP), pol(3.85, 0, P.BASE_TOP))))
+    paths.append((f"중이층 문 · {r['ko']}", line_path(pol(wk, r["door"], mz), pol(sum(P.MEZZ_ROOM_R) / 2, r["door"], mz))))
+paths.append(("대홀 계단 9 → 18 m", arc_path(rm, mb, m1_bot, mz, mz) + arc_path(rm, m1_bot, m1_top, mz, bt) + arc_path(rm, m1_top, m1_top - 8, bt, bt)))
+paths.append(("18 m 거실(둥근 구멍 둘레) → 우물 계단참", arc_path(rm, m1_top - 8, -360.0, bt, bt) + line_path(pol(rm, 0, bt), pol(3.85, 0, bt))))
 for b in P.TERRACE_DOORS:
-    paths.append((f"14 m 테라스 문 {b:.0f}°", line_path(pol(8.5, b, P.BASE_TOP), pol(15.5, b, P.BASE_TOP))))
+    paths.append((f"18 m 테라스 문 {b:.0f}°", line_path(pol(10.0, b, bt), pol(16.0, b, bt))))
+paths.append(("18 m 거실 → 망루", line_path(pol(10.0, P.BARTIZAN["bearing"], bt), pol(P.SHAFT_R + P.BARTIZAN["r"] - 0.6, P.BARTIZAN["bearing"], bt))))
+paths.append(("18 m 테라스 한 바퀴(r 20)", arc_path(20.0, 0, 359, bt, bt)))
 wr = sum(P.WELL_STAIR_R) / 2
 for lo, hi, a0, a1 in P.well_flights():
     lb, lh = P.well_landing(lo)
@@ -145,10 +159,10 @@ lb, lh = P.lantern_landing()
 paths.append(("등실 계단참 → 우물 둘레", line_path(pol(wr, lb, P.GALLERY_FLOOR), pol(5.3, lb, P.GALLERY_FLOOR))))
 paths.append(("등실 → 바깥 회랑(동 문)", line_path(pol(5.3, 90, P.GALLERY_FLOOR), pol(11.5, 90, P.GALLERY_FLOOR))))
 paths.append(("등실 → 바깥 회랑(서 문)", line_path(pol(5.3, 270, P.GALLERY_FLOOR), pol(11.5, 270, P.GALLERY_FLOOR))))
-paths.append(("0 m 갈림 → 지하 1층", arc_path(rm, 126, b1_top, 0, 0) + arc_path(rm, b1_top, b1_bot, 0, P.B1_Z) + arc_path(rm, b1_bot, b1_bot + 6, P.B1_Z, P.B1_Z)))
+paths.append(("0 m 갈림 → 지하 1층", arc_path(rm, hub, b1_top, 0, 0) + arc_path(rm, b1_top, b1_bot, 0, P.B1_Z) + arc_path(rm, b1_bot, b1_bot + 6, P.B1_Z, P.B1_Z)))
 for r in P.B1_ROOMS:
-    paths.append((f"지하 1층 문 · {r['ko']}", line_path(pol(8.2, r["door"], P.B1_Z), pol(13.5, r["door"], P.B1_Z))))
-paths.append(("지하 1층 계단 홀 한 바퀴(r 8.2)", arc_path(8.2, 0, 360, P.B1_Z, P.B1_Z)))
+    paths.append((f"지하 1층 문 · {r['ko']}", line_path(pol(7.6, r["door"], P.B1_Z), pol(13.5, r["door"], P.B1_Z))))
+paths.append(("지하 1층 계단 홀 한 바퀴(r 7.6)", arc_path(7.6, 0, 360, P.B1_Z, P.B1_Z)))
 
 # ───── 걷기 ─────
 rows = []
@@ -208,22 +222,25 @@ def edge_check(name, r_from, r_to, z, b0, b1, gaps=(), step=5.0, h=0.7, zf=None)
 edges = []
 for lid, z, *_ in P.LEVELS:
     lb, lh = P.well_landing(z)
-    edges.append(edge_check(f"{z:.0f} m 우물 둘레", 5.4, 3.9, z, 0, 355, gaps=[(lb - lh, lb + lh)]))
+    if not (lid == "S14" and getattr(P, "OCULUS_R", P.WELL_R) > P.WELL_R + 0.1):      # 다 안 거실은 둥근 구멍(Ø16) 둘레 — 아래 「둥근 구멍 둘레」로 잰다
+        edges.append(edge_check(f"{z:.0f} m 우물 둘레", 5.4, 3.9, z, 0, 355, gaps=[(lb - lh, lb + lh)]))
     gap = math.degrees(0.6 / P.WELL_STAIR_R[0])
     edges.append(edge_check(f"{z:.0f} m 계단참 우물 쪽", 3.9, 2.6, z, lb - lh + 1, lb + lh - 1, gaps=[(lb - gap - 1, lb + gap + 1)], step=2.0))
 lb, lh = P.lantern_landing()
-edges.append(edge_check("70 m 등실 우물 둘레", 5.4, 3.9, P.GALLERY_FLOOR, 0, 355, gaps=[(lb - lh, lb + lh)]))
-edges.append(edge_check("70 m 바깥 회랑 흉벽", 11.8, 13.6, P.GALLERY_FLOOR, 0, 355))
-edges.append(edge_check("14 m 테라스 흉벽", 17.8, 19.6, P.BASE_TOP, 0, 355))
-edges.append(edge_check("7 m 중이층 회랑 길(기둥 사이)", 13.1, 11.0, P.MEZZ_Z, 0, 355, gaps=[P.MEZZ_BRIDGE]))
-edges.append(edge_check("7 m 창가 발코니", 16.2, 17.3, P.MEZZ_Z, P.WINDOW_BAY[0] + 2, P.WINDOW_BAY[1] - 2))
-edges.append(edge_check("대홀 계단 안쪽(0 → 7)", rm, 8.6, 0.0, f1_top + 2, f1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (f1_bot - b) / (f1_bot - f1_top)))
-edges.append(edge_check("대홀 계단 바깥쪽(0 → 7, 기둥 고리 쪽)", rm, 11.4, 0.0, f1_top + 2, f1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (f1_bot - b) / (f1_bot - f1_top)))
-edges.append(edge_check("대홀 계단 안쪽(7 → 14)", rm, 8.6, 0.0, m1_top + 2, m1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z + P.MEZZ_Z * (m1_bot - b) / (m1_bot - m1_top)))
-edges.append(edge_check("우물 계단 우물 쪽(24 → 29)", wr, 2.6, 0.0, 15.1 + 4, 164.0 - 4, step=6.0, zf=lambda b: 24.0 + 5.0 * (b - 15.1) / (164.0 - 15.1)))
-edges.append(edge_check("지하 1층 구멍 둘레(대홀 바닥)", 8.6, rm, 0.0, b1_top + 2, b1_bot - 2, step=4.0))
+edges.append(edge_check(f"{P.GALLERY_FLOOR:.0f} m 등실 우물 둘레", 5.4, 3.9, P.GALLERY_FLOOR, 0, 355, gaps=[(lb - lh, lb + lh)]))
+edges.append(edge_check(f"{P.GALLERY_FLOOR:.0f} m 바깥 회랑 흉벽", 11.8, 13.6, P.GALLERY_FLOOR, 0, 355))
+edges.append(edge_check(f"{P.BASE_TOP:.0f} m 테라스 흉벽", P.BASE_R - 1.2, P.BASE_R + 0.6, P.BASE_TOP, 0, 355))
+edges.append(edge_check(f"{P.BASE_TOP:.0f} m 거실 둥근 구멍 둘레", rm, P.OCULUS_R - 1.0, P.BASE_TOP, 0, 355, gaps=[(-9.0, 9.0), (m1_top - 2, m1_top + 22)]))
+edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 바깥벽 회랑 홀 쪽 난간", wk, P.MEZZ_WALK_R[0] - 1.0, P.MEZZ_Z, P.WINDOW_BAY[1] + 2, P.WINDOW_BAY[0] + 358, gaps=[(P.MEZZ_BRIDGE[0] - 1, P.MEZZ_BRIDGE[1] + 1)]))
+edges.append(edge_check("대홀 계단 안쪽(0 → 9)", rm, P.HALL_STAIR_R[0] - 0.4, 0.0, f1_top + 2, f1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (f1_bot - b) / (f1_bot - f1_top)))
+edges.append(edge_check("대홀 계단 바깥쪽(0 → 9, 기둥 고리 쪽)", rm, 11.4, 0.0, f1_top + 2, f1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (f1_bot - b) / (f1_bot - f1_top)))
+edges.append(edge_check("대홀 계단 안쪽(9 → 18)", rm, P.HALL_STAIR_R[0] - 0.4, 0.0, m1_top + 2, m1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z + (P.BASE_TOP - P.MEZZ_Z) * (m1_bot - b) / (m1_bot - m1_top)))
+_fl = P.well_flights()[2]
+edges.append(edge_check(f"우물 계단 우물 쪽({_fl[0]:.0f} → {_fl[1]:.0f})", wr, 2.6, 0.0, _fl[2] + 4, _fl[3] - 4, step=6.0, zf=lambda b: _fl[0] + (_fl[1] - _fl[0]) * (b - _fl[2]) / (_fl[3] - _fl[2])))
+edges.append(edge_check("지하 1층 구멍 둘레(대홀 바닥)", P.HALL_STAIR_R[0] - 0.4, rm, 0.0, b1_top + 2, b1_bot - 2, step=4.0))
 sb = P.STUDY_BALCONY
-edges.append(edge_check("54 m 서재 발코니", P.r_out(54) + 0.6, P.r_out(54) + sb["depth"] + 0.6, 54.0, sb["bearing"] - 3, sb["bearing"] + 3, step=3.0))
+_zs = P.LEVEL_Z[sb["level"]]
+edges.append(edge_check(f"{_zs:.0f} m 서재 발코니", P.r_out(_zs) + 0.6, P.r_out(_zs) + sb["depth"] + 0.6, _zs, sb["bearing"] - 3, sb["bearing"] + 3, step=3.0))
 
 os.makedirs(os.path.join(ROOT, "Saved", "QA"), exist_ok=True)
 out = os.path.join(ROOT, "Saved", "QA", "tower3_walk.md")

@@ -115,6 +115,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Disc")
 	float CallRange = 300.f;
 
+	/** 계단참 문 겉모습(가는 난간 문, 로컬 X = 우물 바깥쪽 · Y = 폭) — 원판이 그 층에 없을 때 보이고, 서면 사라진다.
+	 *  비면 보이지 않는 벽만(main 12-02 「계단참 원판 틈의 난간 문을 뼈대에」) */
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	TObjectPtr<UStaticMesh> GateMesh;
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Disc")
 	TObjectPtr<USceneComponent> Root;
@@ -130,6 +135,9 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UBoxComponent>> Gates;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> GateVisuals;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UBoxComponent>> Fence;

@@ -100,6 +100,19 @@ void AGrimTowerDisc::BeginPlay()
 		Gate->SetCollisionProfileName(TEXT("InvisibleWall"));
 		Gate->SetCollisionEnabled(Stops[i].bBridge ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		Gates.Add(Gate);
+		UStaticMeshComponent* Visual = nullptr;
+		if (GateMesh && Stops[i].bBridge)
+		{
+			Visual = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("GateVisual_%d"), i));
+			Visual->SetupAttachment(Root);
+			Visual->SetMobility(EComponentMobility::Movable);
+			Visual->SetStaticMesh(GateMesh);
+			Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Visual->SetCanEverAffectNavigation(false);
+			Visual->RegisterComponent();
+			Visual->SetRelativeLocationAndRotation(Dir * LandingRadius + FVector(0.f, 0.f, Stops[i].Height), FRotator(0.f, Stops[i].BridgeYaw, 0.f));
+		}
+		GateVisuals.Add(Visual);
 	}
 	for (int32 k = 0; k < FenceCount; ++k)
 	{
@@ -193,6 +206,10 @@ void AGrimTowerDisc::ApplyState()
 	{
 		const bool bOpen = Stopped == i;
 		Gates[i]->SetCollisionEnabled(Stops[i].bBridge && !bOpen ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		if (GateVisuals.IsValidIndex(i) && GateVisuals[i])
+		{
+			GateVisuals[i]->SetVisibility(Stops[i].bBridge && !bOpen);
+		}
 	}
 	for (int32 k = 0; k < Fence.Num(); ++k)
 	{

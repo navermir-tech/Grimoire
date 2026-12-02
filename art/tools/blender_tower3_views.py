@@ -72,11 +72,11 @@ def shot(path, loc, rot, ortho, clip=(0.01, 1000.0), res=(1200, 1200)):
 # 층별 평면 — 위 = 북(언리얼 +X = 블렌더 +X). 카메라가 아래를 보면 화면 위 = 블렌더 +Y 이므로 Z 로 −90° 돌려 +X 를 위로
 levels = [("B1", P.B1_Z), ("F1", 0.0), ("M1", P.MEZZ_Z)] + [(lid, z) for lid, z, _, _ in P.LEVELS] + [("S70", P.GALLERY_FLOOR)]
 for lid, z in levels:
-    shot(os.path.join(OUT, f"plan_{lid}.png"), Vector((0, 0, z + 1.5)), (0, 0, math.radians(-90)), 42.0, clip=(0.0, 6.0))
+    shot(os.path.join(OUT, f"plan_{lid}.png"), Vector((0, 0, z + 1.5)), (0, 0, math.radians(-90)), 2 * (P.BASE_R + 9.0), clip=(0.0, 6.0))   # 기단 + 정문 앞 계단까지
 # 바깥 네 방향(정사영) — 북(정문) · 동 · 남(바다) · 서
 for name, b in (("N", 0.0), ("E", 90.0), ("S", 180.0), ("W", 270.0)):
     a = math.radians(b)
-    pos = Vector((300 * math.cos(a), -300 * math.sin(a), 40.0))
-    d = (Vector((0, 0, 40.0)) - pos).normalized()
+    pos = Vector((300 * math.cos(a), -300 * math.sin(a), 47.0))
+    d = (Vector((0, 0, 47.0)) - pos).normalized()
     rot = d.to_track_quat("-Z", "Y").to_euler()
-    shot(os.path.join(OUT, f"elev_{name}.png"), pos, rot, 105.0, res=(900, 1200))
+    shot(os.path.join(OUT, f"elev_{name}.png"), pos, rot, 118.0, res=(900, 1200))   # 다 안 약 101 m

@@ -32,6 +32,12 @@ MOVED_JSON = os.path.join(HERE, "tower3_moved.json")
 REMOVED_JSON = os.path.join(HERE, "tower3_removed.json")
 INVENTORY = os.environ.get("GRIM_TOWER3_INVENTORY") == "1"
 REVERT = os.environ.get("GRIM_TOWER3_REVERT") == "1"
+# 다 안(Q368 — 기단 Ø38 → Ø50): 탑 둘레 꾸밈(화단 · 장작 · 1판 헛간 · 통 · 등 · 광장 · 앞뜰 · 튜토리얼 표지)을 반지름으로 6 m 물린다.
+#   옮기기 전 자리는 tower3_surround_moved.json(액터 경로 → x, y, z, 라벨) — 다시 돌리면 그 자리에서 다시 옮기고, REVERT 는 그 자리로 되돌린다.
+SURROUND_JSON = os.path.join(HERE, "tower3_surround_moved.json")
+SURROUND_FOLDERS = ("Tower2/Surround", "TowerArt/", "TowerSite/Meadow", "TowerSite/Markers")
+SURROUND_DR = P.BASE_R - 19.0            # 옛 기단 반지름 19 m 에서 늘어난 만큼
+SURROUND_R = (18.0, 44.0)                # 이 반지름(m) 안의 둘레 액터만(탑 안 · 먼 들판은 그대로)
 
 actor_subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 eal = unreal.EditorAssetLibrary
@@ -87,13 +93,14 @@ if INVENTORY:
     for a in actors:
         loc = a.get_actor_location()
         r = math.hypot(loc.x, loc.y)
-        if r > 2600 or loc.z < ground - 1000 or loc.z > ground + 12000:
+        if r > float(os.environ.get("GRIM_TOWER3_INV_R", "26")) * 100 or loc.z < ground - 1000 or loc.z > ground + 12000:
             continue
         tags = [str(t) for t in a.tags]
-        rows.append((round(r / 100, 1), a.get_class().get_name(), a.get_actor_label(), str(a.get_folder_path()), round((loc.z - ground) / 100, 2), ",".join(tags)))
+        rows.append((round(r / 100, 1), a.get_class().get_name(), a.get_actor_label(), str(a.get_folder_path()), round((loc.z - ground) / 100, 2), ",".join(tags),
+                     round(math.degrees(math.atan2(loc.y, loc.x)) % 360), round(a.get_actor_bounds(False)[1].x / 100, 1), round(a.get_actor_bounds(False)[1].y / 100, 1)))
     rows.sort(key=lambda t: (("Tower2" in t[5]), t[3], t[0]))
     for row in rows:
-        unreal.log(f"T3INV r={row[0]} m | {row[1]} | {row[2]} | {row[3]} | z={row[4]} m | {row[5]}")
+        unreal.log(f"T3INV r={row[0]} m | {row[1]} | {row[2]} | {row[3]} | z={row[4]} m | {row[5]} | 방위 {row[6]} | 반크기 {row[7]} x {row[8]} m")
     unreal.log(f"T3INV 합계 {len(rows)} (Tower2 태그 {sum(1 for r in rows if 'Tower2' in r[5])})")
     # 맵 전체에서 키트 메시 폴더별 쓰임(어느 블렌더 키트가 맵에 있나 — 옛 1판 Tower/ · 2판 Tower2/)
     use = {}
@@ -154,7 +161,19 @@ if os.path.exists(MOVED_JSON):
             for comp in a.get_components_by_class(unreal.PrimitiveComponent):
                 comp.set_visibility(vis, False)
 
+surround_orig = {}
+if os.path.exists(SURROUND_JSON):                  # 지난번 옮긴 둘레 꾸밈을 옮기기 전 자리로(다시 옮길 때 같은 자리에서 — 두 번 밀리지 않게)
+    with open(SURROUND_JSON, encoding="utf-8") as f:
+        surround_orig = json.load(f).get("actors", {})
+    for a in actors:
+        v = surround_orig.get(a.get_path_name())
+        if v:
+            a.modify()
+            a.set_actor_location(unreal.Vector(v[0], v[1], v[2]), False, True)
+
 if REVERT:
+    if os.path.exists(SURROUND_JSON):
+        os.remove(SURROUND_JSON)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     for path in old_files:
         if os.path.exists(path):
@@ -180,6 +199,24 @@ for a in [a for a in actors if a.actor_has_tag(OLD_TAG) and not str(a.get_folder
     actor_subsystem.destroy_actor(a)
 log(f"옛 탑(Tower2) 액터 {len(removed)} 지움")
 actors = [a for a in actor_subsystem.get_all_level_actors() if a]
+
+# ───── 3b. 탑 둘레 꾸밈 물리기(다 안 — 비탈 Ø54 · 정문 계단 18 단) ─────
+surround_moved = {}
+if SURROUND_DR > 0.01:
+    for a in actors:
+        folder = str(a.get_folder_path())
+        if not folder.startswith(SURROUND_FOLDERS) or a.actor_has_tag(TAG) or a.get_actor_label() in P.GAMEPLAY or a.get_attach_parent_actor():
+            continue
+        loc = a.get_actor_location()
+        r = math.hypot(loc.x, loc.y) / 100
+        if not (SURROUND_R[0] <= r <= SURROUND_R[1]):
+            continue
+        k = (r + SURROUND_DR) / r
+        surround_moved[a.get_path_name()] = [round(loc.x, 1), round(loc.y, 1), round(loc.z, 1), a.get_actor_label(), folder]
+        a.modify()
+        a.set_actor_location(unreal.Vector(loc.x * k, loc.y * k, loc.z), False, True)
+    log(f"탑 둘레 꾸밈 {len(surround_moved)} 개를 {SURROUND_DR:.1f} m 물림")
+    count("둘레 물림", len(surround_moved))
 
 # ───── 4. 땅 — 지하 1층 자리 ─────
 lib = unreal.GrimTerrainEditorLibrary
@@ -294,6 +331,10 @@ disc.set_editor_property("stops", stops)
 disc.set_editor_property("disc_radius", P.DISC["radius"] * 100)
 disc.set_editor_property("landing_radius", P.WELL_STAIR_R[0] * 100)
 disc.set_editor_property("speed", P.DISC["speed"] * 100)
+try:                                                                          # 계단참 문 겉모습(main 12-02) — C++ 가 GateMesh 를 모르면(옛 빌드) 건너뛴다
+    disc.set_editor_property("gate_mesh", mesh(K3.format("SM_Tower3_LandingGate")))
+except Exception as ex:  # noqa: BLE001
+    log(f"계단참 문 메시 못 넣음: {ex}")
 
 # ───── 7. 게임 액터 옮기기(태그 · 라벨 그대로) ─────
 record = {"actors": {}, "visibility": {}}
@@ -430,13 +471,20 @@ light("Lantern", 0, 0, P.LANTERN_Z0 * 100 + 400, 6.0, 1200.0, color=(0.85, 0.9, 
 
 # 풀 막기(탑 발자국 + 정문 계단)
 cls = unreal.load_class(None, "/Script/Grimoire.GrimGrassExclusionVolume")
-for label, c, e in (("Tower", (0, 0, -300), (2200, 2200, 700)), ("Steps", ((P.BASE_R + 3.0) * 100, 0, -200), (400, 450, 400))):
+TR = (P.TALUS_R0 + 0.5) * 100
+STEP_X0, STEP_X1 = P.BASE_R, P.BASE_R + P.FRONT_STEPS["run"] * round((P.DOOR.get("sill", 0.0) - P.GROUND_Z) / P.FRONT_STEPS["rise"]) + 0.6
+for label, c, e in (("Tower", (0, 0, -300), (TR, TR, 700)),
+                    ("Steps", ((STEP_X0 + STEP_X1) / 2 * 100, 0, -200), ((STEP_X1 - STEP_X0) / 2 * 100 + 50, (P.FRONT_STEPS["width"] / 2 + 1.0) * 100, 500))):
     a = spawn("/Script/Grimoire.GrimGrassExclusionVolume", *c, 0, f"T3_NoGrass_{label}", "Grass")
     a.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*e))
 
 # ───── 8. 저장 ─────
 with open(MOVED_JSON, "w", encoding="utf-8") as f:
     json.dump({"_comment": "tower3_apply.py 가 옮긴 게임 액터의 옮기기 전 자리(x, y, z, yaw, 볼륨 반크기, 표적 진폭) — 되돌리기 GRIM_TOWER3_REVERT=1", **record}, f, ensure_ascii=False, indent=1)
+if surround_moved:
+    with open(SURROUND_JSON, "w", encoding="utf-8") as f:
+        json.dump({"_comment": "tower3_apply.py 가 다 안(기단 Ø50)에 맞춰 반지름으로 물린 탑 둘레 꾸밈의 옮기기 전 자리(cm) — 액터 경로 → [x, y, z, 라벨, 폴더]",
+                   "dr_m": SURROUND_DR, "actors": surround_moved}, f, ensure_ascii=False, indent=1)
 if removed or not os.path.exists(REMOVED_JSON):          # 다시 돌리면 걷을 옛 탑이 없다 — 처음 걷은 목록을 지키려고 덮어쓰지 않는다
   with open(REMOVED_JSON, "w", encoding="utf-8") as f:
     json.dump({"_comment": "tower3_apply.py 가 지운 옛 탑(Tower2 태그) 액터 — 되살리기는 tower2_apply.py 다시 돌리기",

@@ -35,8 +35,26 @@ OPTIONS = {
               lantern_top=60.0, roof_top=66.0, armil_r=12.0, armil_z=67.0, rings=[(26, 17.5, 8, 0.6, 2.6), (38, 16.5, -6, 0.6, 2.6)], bartizan=(14.0, 32.0, 39.0, 3.2),
               win=(8.0, 12.6), body_win=2.4),
 }
+
+
+def lifted(o, dz, label, win_top):
+    """기단(대홀 천장)을 dz 만큼 높인 안 — 기단 위 모든 높이가 같이 오른다(몸 층 · 등실 · 지붕 · 혼천의 · 고리 · 망루)"""
+    out = dict(o, label=label, win=(7.5, win_top))
+    for k in ("base_top", "flare_top", "body_top", "gallery_top", "lantern_top", "roof_top", "armil_z"):
+        out[k] = o[k] + dz
+    out["rings"] = [(z + dz, *rest) for z, *rest in o["rings"]]
+    z0, z1, zc, r = o["bartizan"]
+    out["bartizan"] = (z0 + dz, z1 + dz, zc + dz, r)
+    return out
+
+
+# 다 안 대홀 천장 높이 세 안(main 12-02 — 「천장 14 m 가 Ø47 홀에서 낮아 보이면 올리는 안」): GRIM_SIL_SET=hall
+if os.environ.get("GRIM_SIL_SET") == "hall":
+    C = dict(OPTIONS["C"], win=(7.5, 12.6))
+    OPTIONS = {"C14": lifted(C, 0.0, "다 · 대홀 14 m(97 m)", 12.6), "C18": lifted(C, 4.0, "다 · 대홀 18 m(101 m)", 16.2),
+               "C22": lifted(C, 8.0, "다 · 대홀 22 m(105 m)", 19.8)}
 GROUND = -3.0
-COL = dict(stone=(0.78, 0.71, 0.58), dark=(0.12, 0.13, 0.17), slate=(0.18, 0.22, 0.42), brass=(0.86, 0.66, 0.28), glass=(0.45, 0.70, 0.80), person=(0.75, 0.15, 0.15), ground=(0.42, 0.52, 0.30))
+COL =dict(stone=(0.78, 0.71, 0.58), dark=(0.12, 0.13, 0.17), slate=(0.18, 0.22, 0.42), brass=(0.86, 0.66, 0.28), glass=(0.45, 0.70, 0.80), person=(0.75, 0.15, 0.15), ground=(0.42, 0.52, 0.30))
 
 
 def mat(name):

@@ -65,9 +65,14 @@ SHOTS = BASE + [dict(c, name=c["name"] + "_chk", checker=True) for c in BASE if 
 Z0 = GROUND + 300.0
 SHOTS.append(cam("int_S70_down", (230.0, 120.0, Z0 + 7190.0), (0.0, 0.0, Z0), fov=70))
 ONLY = [s for s in os.environ.get("GRIM_SHOT_ONLY", "").split(",") if s]
+HLOD_TEST = os.environ.get("GRIM_SHOT_HLOD_TEST") == "1"      # 진단(main 12-02 — 뒤 풀밭 새까만 덩어리): 앞 그림을 그대로 한 장 · HLOD 액터를 숨기고 한 장
+if HLOD_TEST:
+    ONLY = ["st_front"]
 WARM_S = float(os.environ.get("GRIM_SHOT_WARM", "180"))   # 방금 다시 가져온 텍스처 · 재질이 컴파일되기 전엔 자리 텍스처(흰 · 투명)로 그려진다 — 둘째 판에서 데칼이 검은 상자, 색유리가 사라졌다
 if ONLY:
     SHOTS = [s for s in SHOTS if s["name"] in ONLY]
+if HLOD_TEST:     # 진단 둘째(HLOD 0 개였다): 해를 카메라 뒤로(역광 폴리지 앞뒤 면) · 몸 크기 기둥 숨김(검은 타원 그림자)
+    SHOTS = SHOTS + [dict(SHOTS[0], name="st_front_sunbehind", tod=0.80), dict(SHOTS[0], name="st_front_nocolumn", hide_column=True)]
 
 
 def sky_time(tod):
@@ -102,6 +107,15 @@ def start_shot():
     STATE["light"].set_actor_hidden_in_game(not s["night"])
     STATE["light"].set_is_temporarily_hidden_in_editor(not s["night"])
     STATE["room"].set_is_temporarily_hidden_in_editor(not s["night"])      # 빛 샘 시험 방은 밤 그림에서만(낮엔 조각 뒤 큰 상자로 보였다)
+    if s.get("hide_column"):
+        for a in STATE["actors"]:
+            if a.get_actor_label() == "ST_BodyColumn":
+                a.set_is_temporarily_hidden_in_editor(True)
+    if s.get("hide_hlod"):
+        hl = [a for a in subsys.get_all_level_actors() if a and "HLOD" in a.get_class().get_name()]
+        for a in hl:
+            a.set_is_temporarily_hidden_in_editor(True)
+        STATE["log"].append(f"HLOD 액터 {len(hl)} 숨김: {sorted({a.get_class().get_name() for a in hl})}")
     loc, rot = unreal.Vector(*s["p"]), unreal.Rotator(0, s["pitch"], s["yaw"])
     unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(loc, rot)
     STATE["cam"].set_actor_location_and_rotation(loc, rot, False, True)

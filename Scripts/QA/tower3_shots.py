@@ -45,18 +45,26 @@ def shot(name, p, t, fov=75.0, tod=0.45):
 
 
 SHOTS = []
-# 바깥 네 방향(방위 = 카메라가 선 쪽) — 탑 가운데 35 m 를 본다
+D = getattr(P, "DZ", 0.0)                 # 다 안: 기단 위 높이 +4 m
+bt, mz = P.BASE_TOP, P.MEZZ_Z
+en = getattr(P, "ENTRY", dict(r0=16.5, z=0.0))
+# 정문으로 들어선 첫 장면(main 12-02 — 보고의 맨 앞): 문턱 단(+1.5) 위 플레이어 눈높이(1.7 m) · 게임 화각 90 — 마법진 · 빛기둥 · 큰 창 셋 · 올려다보이는 둥근 구멍
+SHOTS.append(shot("int_entry_eye", pol(P.HALL_R - 1.2, 0, en["z"] + 1.7), pol(10.0, 195, en["z"] + 1.7 + 1.5), fov=90))
+SHOTS.append(shot("int_entry_eye_up", pol(P.HALL_R - 1.2, 0, en["z"] + 1.7), pol(2.0, 190, bt + 6.0), fov=90))
+# 바깥 네 방향(방위 = 카메라가 선 쪽) — 탑 가운데를 본다
 for nm, b in (("ext_N", 0), ("ext_E", 90), ("ext_S", 180), ("ext_W", 270)):
-    SHOTS.append(shot(nm, pol(240, b, 40), (0, 0, 44), fov=40))
-# 원화 외관 A(ext-a2) 와 견줌: 바다 쪽(남서 215°)에서 내려다봄 — 큰 아치 창 셋이 보이고 망루(150°)가 오른쪽. 탑 전체(땅 −3 ~ 혼천의 92 m), 3:2
-SHOTS.append(shot("ext_concept", pol(175, 215, 70), (0, 0, 42), fov=48))
+    SHOTS.append(shot(nm, pol(240, b, 42), (0, 0, 47), fov=44))
+# 원화 외관 A(ext-a2) 와 견줌: 바다 쪽(남서 215°)에서 내려다봄 — 큰 아치 창 셋이 보이고 망루(150°)가 오른쪽. 탑 전체, 3:2
+SHOTS.append(shot("ext_concept", pol(185, 215, 72), (0, 0, 45), fov=50))
 # 실내 — 지하 1층 · 대홀 · 중이층
 SHOTS.append(shot("int_B1", pol(6.5, 300, P.B1_Z + 1.7), pol(13, 120, P.B1_Z + 1.5)))
-SHOTS.append(shot("int_B1_stair_up", pol(7.4, 214, P.B1_Z + 1.7), pol(10.25, 160, -1.6)))                # 지하 1층에서 대홀로 오르는 계단
-SHOTS.append(shot("int_F1_hall", pol(16.4, 0, 2.6), pol(10.0, 195, 4.5), fov=85))                         # 정문 안(바닥 +3 m 계단 위) → 큰 창 175 · 215 · 255°(int-hall-r3 각도) — 빛기둥 보이는 판
-SHOTS.append(shot("int_M1_mezz", pol(13.1, 330, P.MEZZ_Z + 1.7), pol(15.5, 215, P.MEZZ_Z + 2.0)))
-SHOTS.append(shot("int_well_up", pol(2.6, 200, 1.7), (0, 0, 60), fov=80))                                # 대홀에서 올려다본 우물
-# 몸 층마다 두 장: 방 안에서 문 쪽(문 구멍 너머 회랑 · 우물 난간 · 맞은편) · 회랑에서 계단참 쪽(계단참 · 원판 다리 틈 · 계단 · 방 문)
+SHOTS.append(shot("int_B1_stair_up", pol(7.6, 232, P.B1_Z + 1.7), pol(9.75, 175, -1.6)))                    # 지하 1층에서 대홀로 오르는 계단
+SHOTS.append(shot("int_F1_hall", pol(P.HALL_R - 1.2, 0, en["z"] + 1.7), pol(14.0, 195, 7.0), fov=85))        # 원화 int-hall-r3 각도(문턱 단 위)
+SHOTS.append(shot("int_hall_center_up", pol(3.0, 20, 1.7), pol(4.0, 200, bt + 30.0), fov=85))               # 홀 가운데에서 올려다봄(원화 견줌 — 둥근 구멍 · 우물 · 회랑)
+SHOTS.append(shot("int_M1_mezz", pol(sum(P.MEZZ_WALK_R) / 2, 330, mz + 1.7), pol(4.0, 190, 0.0), fov=85))    # 중이층 회랑에서 내려다봄
+SHOTS.append(shot("int_M1_bridge", pol(9.75, 29.5, mz + 1.7), pol(18.8, 29.5, mz + 1.2), fov=80))           # 공중 다리
+SHOTS.append(shot("int_well_up", pol(2.6, 200, 1.7), (0, 0, 60 + D), fov=80))                              # 대홀에서 올려다본 우물
+SHOTS.append(shot("int_S14_oculus_down", pol(8.7, 120, bt + 1.9), pol(1.5, 300, -1.0), fov=85))             # 거실 발코니에서 대홀로
 for lid, z, ko, rooms in P.LEVELS:
     lb, _lh = P.well_landing(z)
     doors = [r[4] for r in rooms if r[4] is not None] or [45.0, 135.0, 225.0, 315.0]
@@ -65,21 +73,24 @@ for lid, z, ko, rooms in P.LEVELS:
         d = lb + 180
     SHOTS.append(shot(f"int_{lid}_room", pol(P.r_in(z + 1) - 0.7, d, z + 1.7), (0, 0, z + 1.2), fov=85))
     SHOTS.append(shot(f"int_{lid}_gal", pol(5.3, lb - 45, z + 1.7), pol(4.0, lb + 5, z + 0.6), fov=80))
-SHOTS.append(shot("int_S14_terrace_door", pol(9.6, 200, P.BASE_TOP + 1.7), pol(17.0, 200, P.BASE_TOP + 1.2), fov=75))
-SHOTS.append(shot("ext_terrace", pol(16.5, 60, P.BASE_TOP + 1.7), pol(12.8, 20, P.BASE_TOP + 2.5)))
+SHOTS.append(shot("int_S14_terrace_door", pol(10.2, 200, P.BASE_TOP + 1.7), pol(20.0, 200, P.BASE_TOP + 1.2), fov=75))
+SHOTS.append(shot("ext_terrace", pol(21.0, 60, P.BASE_TOP + 1.7), pol(13.5, 15, P.BASE_TOP + 3.5)))
 SHOTS.append(shot("int_S70_lantern", pol(6.5, 90, P.GALLERY_FLOOR + 1.7), pol(6.5, 270, P.GALLERY_FLOOR + 1.0)))
 SHOTS.append(shot("int_S70_down", pol(4.9, 120, P.GALLERY_FLOOR + 1.9), (0, 0, 0), fov=70))              # 등실에서 내려다본 우물# 근접(돌 옆면 · 두께 면 — UV 늘어남을 눈으로)
-SHOTS.append(shot("cu_hall_stair_side", pol(8.0, 95, 1.2), pol(10.25, 80, 2.4), fov=60))
-SHOTS.append(shot("cu_hall_stair_under", pol(8.2, 15, 3.0), pol(10.25, 345, 8.6), fov=60))
-SHOTS.append(shot("cu_well_stair", pol(5.4, 100, 25.2), pol(3.9, 60, 25.6), fov=60))
-SHOTS.append(shot("cu_well_under", pol(5.2, 200, 24.5), pol(3.9, 120, 27.2), fov=60))
-SHOTS.append(shot("cu_slab_edge", pol(5.4, 60, 20.6), pol(4.4, 20, 19.0), fov=60))
-SHOTS.append(shot("cu_window_reveal", pol(14.0, 30, 26.5), pol(11.0, 22, 26.3), fov=50))
-SHOTS.append(shot("cu_grand_window", pol(15.0, 200, 4.0), pol(18.2, 215, 6.0), fov=60))
-SHOTS.append(shot("cu_front_steps", pol(27.0, 20, -1.0), pol(20.5, 0, -1.2), fov=55))
-SHOTS.append(shot("cu_talus", pol(25.0, 120, -2.0), pol(19.5, 110, -1.0), fov=55))
-SHOTS.append(shot("cu_railing_gallery", pol(5.6, 300, 30.0), pol(4.6, 260, 29.6), fov=60))
-SHOTS.append(shot("cu_door_reveal", pol(5.25, 25, 25.7), pol(6.2, 45, 25.4), fov=60))
+SHOTS.append(shot("cu_hall_stair_side", pol(7.6, 95, 1.2), pol(9.75, 80, 2.4), fov=60))
+SHOTS.append(shot("cu_hall_stair_under", pol(7.6, 15, 3.0), pol(9.75, 345, 11.5), fov=60))
+SHOTS.append(shot("cu_well_stair", pol(5.4, 100, 25.2 + D), pol(3.9, 60, 25.6 + D), fov=60))
+SHOTS.append(shot("cu_well_under", pol(5.2, 200, 24.5 + D), pol(3.9, 120, 27.2 + D), fov=60))
+SHOTS.append(shot("cu_slab_edge", pol(5.4, 60, 20.6 + D), pol(4.4, 20, 19.0 + D), fov=60))
+SHOTS.append(shot("cu_window_reveal", pol(14.0, 30, 26.5 + D), pol(11.0, 22, 26.3 + D), fov=50))
+SHOTS.append(shot("cu_grand_window", pol(20.5, 200, 4.0), pol(P.HALL_R + 0.7, 215, 7.0), fov=60))
+SHOTS.append(shot("cu_front_steps", pol(P.BASE_R + 9.0, 18, -1.0), pol(P.BASE_R + 3.0, 0, -0.6), fov=55))
+SHOTS.append(shot("cu_talus", pol(P.TALUS_R0 + 4.0, 120, -2.0), pol(P.BASE_R + 0.5, 110, -1.0), fov=55))
+SHOTS.append(shot("cu_railing_gallery", pol(5.6, 300, 30.0 + D), pol(4.6, 260, 29.6 + D), fov=60))
+SHOTS.append(shot("cu_pillar", pol(15.5, 60, 1.7), pol(12.0, 45, 7.0), fov=60))                             # 굵은 기둥 · 높은 아치(다 안)
+SHOTS.append(shot("cu_bridge_under", pol(15.0, 42, 6.0), pol(14.0, 29.5, 8.8), fov=60))                     # 공중 다리 밑 · 옆
+SHOTS.append(shot("cu_entry_steps", pol(15.5, 15, 1.7), pol(18.5, 0, 0.8), fov=60))                        # 문턱 단 → 대홀 계단
+SHOTS.append(shot("cu_door_reveal", pol(5.25, 25, 25.7 + D), pol(6.2, 45, 25.4 + D), fov=60))
 # 체커 재질 한 벌(근접만): 탑 뼈대 메시와 탑 밖 키트(광장 · 앞마당 · 야영지 · 장작 헛간)에 M_Grim_UVChecker 를 잠깐 덮어씌운다 — 칸 25 cm, 늘어나면 동그라미가 타원
 CHECKER = [(f"{s[0]}_chk",) + s[1:] for s in SHOTS if s[0].startswith("cu_") and s[0] not in ("cu_front_steps", "cu_talus")]
 CHECKER += [("cu_front_steps_chk",) + next(s for s in SHOTS if s[0] == "cu_front_steps")[1:], ("cu_talus_chk",) + next(s for s in SHOTS if s[0] == "cu_talus")[1:]]
@@ -97,7 +108,7 @@ if ONLY:
     SHOTS = [s for s in SHOTS if s[0] in ONLY]
 if os.environ.get("GRIM_SHOT_SKIP_CHECKER") == "1":
     CHECKER_ALL = []
-RES = {"ext_concept": (1536, 1024)}       # 원화와 같은 화면 비(3:2)
+RES = {"ext_concept": (1536, 1024), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "cam": None, "phase": "plain", "list": SHOTS, "checker": CHECKER_ALL, "chk": []}
 WARM_S, MOVE_S, TIMEOUT_S = 70.0, 4.0, 90.0
 

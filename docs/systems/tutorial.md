@@ -113,11 +113,11 @@
 
 ## 마법탑 구조(리디자인)
 
-> L_OpenBeta 의 탑은 리디자인 1 단계 회색 뼈대다(2026-12-02 — [마법탑 리디자인 · 구현](../art/tower-redesign#build)). L_Tower 는 옛 그레이박스 구조 그대로(빠른 시험 맵).
+> L_OpenBeta 의 탑은 리디자인 회색 뼈대 — **다 안**(Q368, 2026-12-02: 기단 Ø50 · 대홀 18 m — [다 안 뼈대](../art/tower-redesign#build-da)). 돌은 아직 입히지 않았다. L_Tower 는 옛 그레이박스 구조 그대로(빠른 시험 맵).
 
-- **층**: 지하 1층(−6 m, 주방 · 저장 · 사육 · 수련) · 대홀(0 m, 여섯 속성 마법진 · 기둥 고리) · 중이층(7 m, 촛불 공부방 · 상점 자리 · 고치기 자리 · 서고 회랑) · 몸 14 ~ 64 m(14 m 거실 · 19 m 기숙사 · 24 연금실 · 29 온실 · 34 공부방 · 기록실 · 39 빈 층 · 44 옛 스승들 · 49 서고 위층 · 54 서재 · 59 스승의 방 · 봉인실 · 64 공방) · 70 m 등실. 높이 0 = 대홀 바닥 = 곶 평지 + 3 m. 자리 자료는 `Scripts/Tutorial/tower3_plan.py`(옛 2 · 3판은 `tower2_plan.py`).
-- **게임 액터 자리**: 튜토리얼 표의 라벨 · 태그는 그대로이고 자리만 옮겼다 — 주방 · 수련실 → 지하 1층, 마렌 · 게시판 · 작물 → 대홀, 양초 · 서고지기 → 중이층, 튜토리얼 침대 → 19 m 기숙사 1. 표는 [구현](../art/tower-redesign#build-1).
-- **떠오르는 원판**(Q347): `Source/Grimoire/World/GrimTowerDisc.h` 의 `AGrimTowerDisc`. 서버가 정하고 출발 · 도착 번호와 서버 시각만 복제해 모든 기계가 같은 높이를 계산한다. 원판 위에서 F 는 위 층(내려다보면 아래 층), 계단참에서 F 는 「원판 부르기」(상호작용 `IGrimInteractable`). 서 있을 때만 빛 다리가 켜지고 그 계단참 난간 틈의 보이지 않는 문이 열린다. 콘솔 `Grim.Tower.Disc <번호>`, 테스트 `Grimoire.World.TowerDisc.Math`.
+- **층**: 지하 1층(−6 m, 주방 · 저장 · 사육 · 수련) · 대홀(0 m, 천장 18 m, 여섯 속성 마법진 · 기둥 열 · 정문 안 문턱 단 +1.5 m) · 중이층(9 m 바깥벽 회랑, 촛불 공부방 · 상점 자리 · 고치기 자리 · 서고 회랑 — 안쪽 계단참에서 공중 다리) · 몸 18 ~ 68 m(18 m 거실 · 23 m 기숙사 · 28 연금실 · 33 온실 · 38 공부방 · 기록실 · 43 빈 층 · 48 옛 스승들 · 53 서고 위층 · 58 서재 · 63 스승의 방 · 봉인실 · 68 공방 — 층 id 는 1 단계 이름 S14 ~ S64 그대로) · 74 m 등실. 높이 0 = 대홀 바닥 = 곶 평지 + 3 m. 자리 자료는 `Scripts/Tutorial/tower3_plan.py`(옛 2 · 3판은 `tower2_plan.py`).
+- **게임 액터 자리**: 튜토리얼 표의 라벨 · 태그는 그대로이고 자리만 옮겼다 — 주방 · 수련실 → 지하 1층, 마렌 · 게시판 · 작물 → 대홀, 양초 · 서고지기 → 중이층, 튜토리얼 침대 → 23 m 기숙사 1(다 안). 표는 [구현](../art/tower-redesign#build-1).
+- **떠오르는 원판**(Q347): `Source/Grimoire/World/GrimTowerDisc.h` 의 `AGrimTowerDisc`. 서버가 정하고 출발 · 도착 번호와 서버 시각만 복제해 모든 기계가 같은 높이를 계산한다. 원판 위에서 F 는 위 층(내려다보면 아래 층), 계단참에서 F 는 「원판 부르기」(상호작용 `IGrimInteractable`). 서 있을 때만 빛 다리가 켜지고 그 계단참 난간 틈의 문(보이지 않는 벽 + 놋쇠 난간 문 `GateMesh` — 다 안 뼈대)이 열린다. 콘솔 `Grim.Tower.Disc <번호>`, 테스트 `Grimoire.World.TowerDisc.Math`.
 - **첫 스폰 태그**: 기숙사 침대 여덟 곁 PlayerStart `TowerDorm1 ~ 8`, 설정 `[/Script/Grimoire.GrimSpawnSettings] TowerRoomTagPrefix=TowerDorm`(12-02). 「처음 깬 기숙사 침대 가운데 무작위」 부활은 아래 「시작 자리」.
 
 ## 맵 L_Tower
@@ -132,7 +132,7 @@
 
 처음 접속한 플레이어가 나는 자리. 구현: `AGrimGameMode::ChoosePlayerStart`(`Source/Grimoire/Core/GrimGameMode.h`), 고르기는 순수 `FGrimSpawnMath`(`Source/Grimoire/Core/GrimSpawnSettings.h`), 설정 `UGrimSpawnSettings` — `[/Script/Grimoire.GrimSpawnSettings]`.
 
-- **맵과의 약속**: `APlayerStart` 여덟의 `PlayerStartTag` = `TowerDorm1` ~ `TowerDorm8`(앞부분 `TowerRoomTagPrefix` = `TowerDorm` — 2026-12-02 마법탑 리디자인, 그 전 `TowerRoom`. 뒤는 1 이상 숫자 · 대소문자 무시). 19 m 기숙사 1 의 침대 1 ~ 4 · 기숙사 2 의 5 ~ 8 곁(Q346 1-나). L_OpenBeta 에 `Scripts/Tutorial/tower3_apply.py` 가 놓는다.
+- **맵과의 약속**: `APlayerStart` 여덟의 `PlayerStartTag` = `TowerDorm1` ~ `TowerDorm8`(앞부분 `TowerRoomTagPrefix` = `TowerDorm` — 2026-12-02 마법탑 리디자인, 그 전 `TowerRoom`. 뒤는 1 이상 숫자 · 대소문자 무시). 기숙사 1 의 침대 1 ~ 4 · 기숙사 2 의 5 ~ 8 곁(Q346 1-나 — 다 안에서 23 m). L_OpenBeta 에 `Scripts/Tutorial/tower3_apply.py` 가 놓는다.
 - **고르기**: 다른 플레이어 폰이 `OccupiedRadius`(400 cm) 안에 가장 적은 방, 같으면 번호가 작은 방. 혼자면 늘 1번, 둘째 사람은 2번 …, 여덟 방이 다 찼으면 가장 덜 붐비는 방(같으면 작은 번호).
 - 맵에 태그 붙은 PlayerStart 가 없으면(L_Tower — 이름 없는 PlayerStart 하나) 엔진 기본 고르기 그대로. 태그 붙은 것이 있으면 이름 없는 PlayerStart(L_OpenBeta 1층 「시작 방」의 옛 것)는 고르지 않는다.
 - 기숙사는 튜토리얼 동안 서버 모두가 함께 쓰는 **임시 거점**(Q230 답) — 침대 · 상자뿐, 사람마다 묶지 않고(세이브 없음) 이름표도 없다.
