@@ -42,6 +42,12 @@ except OSError:
 
 def judge(name, r):
     n = name.lower()
+    if "lr_lag" in r:  # 두 발 새: 걷기는 한 발씩 번갈아(왼 → 오 0.45 ~ 0.55), 깡충은 두 발 함께(0 ± 0.08)
+        if "walk" in n and not (0.45 <= r["lr_lag"] <= 0.55):
+            return [f"왼 → 오 위상 {r['lr_lag']:.2f}"]
+        if "hop" in n and min(r["lr_lag"], 1 - r["lr_lag"]) > 0.08:
+            return [f"깡충 두 발 어긋남 {r['lr_lag']:.2f}"]
+        return []
     if not any(k in n for k in CHECKED):
         return []
     bad = []
@@ -81,7 +87,30 @@ md = ["| 몸 | 동작 | 프레임 · 초 | 땅 속도 cm/s · Fr | 주기 ÷ 자
 for i, (nm, a, r, fps) in enumerate(rows):
     y = 30 + i * rowh
     bad = judge(a, r)
-    checked = any(k in a.lower() for k in CHECKED)
+    checked = any(k in a.lower() for k in CHECKED) or ("lr_lag" in r and any(k in a.lower() for k in ("walk", "hop")))
+    if "lr_lag" in r:  # 두 발 새 줄
+        col = (200, 0, 0) if bad else (0, 120, 0)
+        d.text((6, y + 4), f"{nm} · {a}", fill="black", font=F)
+        d.text((6, y + 24), f"{r['frames']} f · {r['seconds']:.2f} s", fill="black", font=FS)
+        d.text((6, y + 42), f"왼 → 오 위상 {r['lr_lag']:.2f} · 두 발 디딤 {r['support'].get('2', r['support'].get(2, 0)):.2f}", fill="black", font=FS)
+        d.text((6, y + 78), ("실패: " + " · ".join(bad)) if bad else "통과", fill=col, font=FS)
+        N = r["frames"]
+        for j_, lab in enumerate(("L", "R")):
+            yy = y + 8 + j_ * (RH_ + 4)
+            d.text((LW - 26, yy - 2), lab, fill="black", font=FS)
+            for f in range(N):
+                if r["mask"][lab][f]:
+                    d.rectangle([LW + BW * f / N, yy, LW + BW * (f + 1) / N - 1, yy + RH_], fill=(30, 30, 30))
+            d.rectangle([LW, yy, LW + BW, yy + RH_], outline=(150, 150, 150))
+        if STRIP:
+            for k in range(8):
+                q = os.path.join(DIR, "strip", f"{nm}_{a}_{k}.png")
+                if os.path.exists(q):
+                    t = Image.open(q).convert("RGB")
+                    t.thumbnail((SW, rowh - 4))
+                    img.paste(t, (LW + BW + 20 + k * SW, y + 2))
+        md.append(f"| {nm} | {a} | {N} · {r['seconds']:.2f} | — | — | {r['feet']['L']['duty']:.2f} · {r['feet']['R']['duty']:.2f} | 왼 → 오 {r['lr_lag']:.2f} | — | — | — | 두 발 {r['support'].get('2', r['support'].get(2, 0)):.2f} | — | {('❌ ' + ' · '.join(bad)) if bad else '✅'} |")
+        continue
     col = (200, 0, 0) if bad else ((0, 120, 0) if checked else (90, 90, 90))
     d.text((6, y + 4), f"{nm} · {a}", fill="black", font=F)
     d.text((6, y + 24), f"{r['frames']} f · {r['seconds']:.2f} s · {r.get('ground_speed', 0) * 100:.0f} cm/s · ÷자연 {r.get('cadence_ratio', 0):.2f}", fill="black", font=FS)

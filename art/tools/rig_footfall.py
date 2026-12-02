@@ -54,8 +54,9 @@ for o in scene.objects:
 pb = arm.pose.bones
 prof = rig_legs.profile(arm)
 legs = prof["legs"]
-if len(legs) != 4:
-    raise SystemExit(f"[footfall] 다리 {len(legs)} — 네발만 잰다({prof['kind']})")
+if len(legs) not in (2, 4):
+    raise SystemExit(f"[footfall] 다리 {len(legs)} — 네발 · 두 발만 잰다({prof['kind']})")
+BIPED = len(legs) == 2  # 두 발 새(5 판 2 차): 왼 · 오 두 줄, 위상 차 · 두 발 디딤 비율
 
 arm.animation_data_create()
 for tr in list(arm.animation_data.nla_tracks):
@@ -77,9 +78,9 @@ rest = {k: tip(k) for k in legs}
 my = np.mean([p.y for p in rest.values()])
 label = {}
 for k, p in rest.items():
-    label[k] = ("L" if p.x > 0 else "R") + ("F" if p.y < my else "H")
-if sorted(label.values()) != ["LF", "LH", "RF", "RH"]:
-    raise SystemExit(f"[footfall] 발 자리로 넷을 못 가름 {label}")
+    label[k] = ("L" if p.x > 0 else "R") + ("" if BIPED else ("F" if p.y < my else "H"))
+if sorted(label.values()) != (["L", "R"] if BIPED else ["LF", "LH", "RF", "RH"]):
+    raise SystemExit(f"[footfall] 발 자리로 가르지 못함 {label}")
 co = np.array([mesh.matrix_world @ v.co for v in mesh.data.vertices])
 H = float(co[:, 2].max() - co[:, 2].min())
 LEN = float(co[:, 1].max() - co[:, 1].min())
@@ -166,6 +167,14 @@ for act in acts:
                                 lift=float((z.max() - z.min()) / H), y_range=float((a[:, 1].max() - a[:, 1].min()) / LEN))
     td = {lab: res["feet"][lab]["touchdown"] for lab in on}
     lag = lambda a, b: (td[b] - td[a]) % 1.0
+    if BIPED:
+        res["lr_lag"] = lag("L", "R")  # 걷기는 0.5(한 발씩 번갈아), 깡충은 0(두 발 함께)
+        n_on = on["L"].astype(int) + on["R"].astype(int)
+        res["support"] = {k: float(np.mean(n_on == k)) for k in range(3)}
+        res["mask"] = {lab: [int(x) for x in m] for lab, m in on.items()}
+        results[act.name] = res
+        print(f"[footfall] {NAME} {act.name}: {N} f · β L {res['feet']['L']['duty']:.2f} R {res['feet']['R']['duty']:.2f} · 왼 → 오 위상 {res['lr_lag']:.2f} · 두 발 디딤 {res['support'][2]:.2f} · 공중 {res['support'][0]:.2f}")
+        continue
     res["lateral_lag"] = {"L": lag("LH", "LF"), "R": lag("RH", "RF")}  # Hildebrand 「위상」: 앞발 디딤이 같은 쪽 뒷발 디딤 뒤 주기의 몇
     res["diag_lag"] = {"LH-RF": lag("LH", "RF"), "RH-LF": lag("RH", "LF")}
     res["hind_lag"] = lag("LH", "RH")
@@ -208,7 +217,7 @@ with open(os.path.join(OUT, f"{NAME}.json"), "w", encoding="utf-8") as fh:
 
 # ── 옆모습 프레임 줄 — 다리마다 색 ───────────────────────────────
 if STRIP:
-    COL = {"LF": (0.92, 0.12, 0.08, 1), "LH": (1.0, 0.62, 0.0, 1), "RF": (0.1, 0.3, 0.95, 1), "RH": (0.1, 0.8, 0.9, 1)}
+    COL = {"LF": (0.92, 0.12, 0.08, 1), "LH": (1.0, 0.62, 0.0, 1), "RF": (0.1, 0.3, 0.95, 1), "RH": (0.1, 0.8, 0.9, 1), "L": (0.92, 0.12, 0.08, 1), "R": (0.1, 0.3, 0.95, 1)}
     gi = {g.index: g.name for g in mesh.vertex_groups}
     leg_of = {}
     for k, lab in label.items():
