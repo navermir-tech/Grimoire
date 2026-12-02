@@ -58,26 +58,27 @@ Walk-Owner 2 1 5
 AtG 6.95 "Grim.Gemew.OwnerSpeed 800"
 Walk-Owner 7 1 2.5
 Shots "run" 7 9.5 0.1
-# D 멈춤 — 맴돌다 내려앉음
+# D 멈춤 — 맴돌다 내려앉음 · 가만히
 AtG 9.5 "Grim.Gemew.OwnerSpeed Reset"
-Shots "stop" 9.5 14 0.1
-# E 짧게 몇 걸음(뒤로 2.25 m 두 번 — 250 cm 안이라 뜨지 않고 트롯)
-Walk-Owner 14 -1 0.45
-Walk-Owner 17 -1 0.45
-Shots "short" 14 20 0.1
+Shots "stop" 9.5 15 0.1
+# E 짧게 몇 걸음(앞으로 2.25 m 세 번 — 한 번은 250 cm 안이라 뜨지 않고, 곁 자리에서 3 m 넘게 멀어지면 트롯으로 따라붙음)
+Walk-Owner 15.5 1 0.45
+Walk-Owner 17.5 1 0.45
+Walk-Owner 19.5 1 0.45
+Shots "short" 15 23 0.1
 # F 물어 오기
-AtG 20 "Grim.Gemew.Gift"
-Shots "fetch" 20.2 40 0.2
-AtG 40.2 "Grim.Gemew.Dump"
-AtG 40.5 "slomo 1"
-At ((Real 40.5) + 2) "quit"
+AtG 23 "Grim.Gemew.Gift"
+Shots "fetch" 23.2 43 0.2
+AtG 43.2 "Grim.Gemew.Dump"
+AtG 43.5 "slomo 1"
+At ((Real 43.5) + 2) "quit"
 
 $CmdLine = "r.ScreenPercentage 100,DisableAllScreenMessages,r.MotionBlurQuality 0,r.Streaming.PoolSize 3000," + ($Cmds -join ",")
 $Before = Get-Date
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
 	"-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$CmdLine`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
-$End = (Real 40.5) + 2
+$End = (Real 43.5) + 2
 "[젬냥 걸음 $Tag] $($Shots.Count) 장 · 약 $([int]$End) 초 · PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds($End + 240)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }

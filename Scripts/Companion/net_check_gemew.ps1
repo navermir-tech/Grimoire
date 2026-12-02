@@ -53,17 +53,18 @@ $ServerCmds = "Grim.Creature.Time 0.45 0," + (Join-Schedule @(
 	"53 Grim.Gemew.MovePlayer Host ClientGemew 70",
 	"56 Grim.Gemew.MovePlayer Host ClientGemew 70",
 	"59 Grim.Gemew.Teleport Client",
-	"61 grim.Survival.SpawnBed 0",
-	"62 grim.Survival.Sleep",
-	"66.5 grim.Survival.Wake",
-	"68 Grim.Gemew.Dump",
-	"70 Grim.Taming.Move 1 0 4",
-	"72 Grim.Gemew.Dump",
-	"79 Grim.Gemew.Dump",
-	"81 Grim.Taming.Move -1 0 0.45",
-	"83 Grim.Taming.Move -1 0 0.45",
-	"83.7 Grim.Gemew.Dump",
-	"86 Grim.Gemew.Dump"
+	"66 grim.Survival.SpawnBed 0",
+	"67 grim.Survival.Sleep",
+	"71.5 grim.Survival.Wake",
+	"73 Grim.Gemew.Dump",
+	"75 Grim.Taming.Move 1 0 4",
+	"77 Grim.Gemew.Dump",
+	"84 Grim.Gemew.Dump",
+	"84.5 Grim.Gemew.Grid 30 8",
+	"86 Grim.Taming.Move 1 0 0.45",
+	"88 Grim.Taming.Move 1 0 0.45",
+	"89.6 Grim.Gemew.Dump",
+	"91 Grim.Gemew.Dump"
 ))
 $ClientCmds = Join-Schedule @(
 	"5 Grim.Gemew.NameWindow Later",
@@ -76,11 +77,11 @@ $ClientCmds = Join-Schedule @(
 	"35 Grim.Gemew.Dump",
 	"61.5 Grim.Gemew.Hold 0.8 WaitOrFollow",
 	"64.5 Grim.Gemew.Hold 0.15",
-	"68 Grim.Gemew.Dump",
-	"72 Grim.Gemew.Dump",
-	"79 Grim.Gemew.Dump",
-	"83.7 Grim.Gemew.Dump",
-	"86 Grim.Gemew.Dump"
+	"73 Grim.Gemew.Dump",
+	"77 Grim.Gemew.Dump",
+	"84 Grim.Gemew.Dump",
+	"89.6 Grim.Gemew.Dump",
+	"91 Grim.Gemew.Dump"
 )
 
 while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
@@ -90,7 +91,7 @@ Start-Sleep -Seconds 12
 $Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
 "서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
 
-# 두 사람이 모인 뒤 88 초면 끝난다 — 클라이언트 덤프 마지막 줄을 기다리되 RunSeconds 를 넘기지 않는다
+# 두 사람이 모인 뒤 93 초면 끝난다 — 클라이언트 덤프 마지막 줄을 기다리되 RunSeconds 를 넘기지 않는다
 $Deadline = (Get-Date).AddSeconds($RunSeconds + 60)
 while ((Get-Date) -lt $Deadline) {
 	Start-Sleep -Seconds 3
@@ -157,7 +158,7 @@ Need $S "\[Server\] \S+ 누움 — GrimBed" "서버: 호스트 몸을 침대에 
 Need $C "\[Client\] \S+ 누움 — GrimBed" "클라이언트: 호스트가 누운 것을 본다(복제 태그)"
 Need $C "\[Client\] \S+ 일어남 — 애님 ABP_GrimPlayer" "클라이언트: 깨면 일어남 · 원래 애님(ABP_GrimPlayer)으로"
 Need $S "\[Server\] \S+ 일어남 — 애님 ABP_GrimPlayer" "서버: 깨면 원래 애님으로"
-# ⑦ 속도 사다리 · 날아 따라가기 — 덤프 차례로 가른다(클라이언트 덤프 7 · 15 · 21 · 35 · 68 · 72 · 79 · 83.7 · 86 초)
+# ⑦ 속도 사다리 · 날아 따라가기 — 덤프 차례로 가른다(클라이언트 덤프 7 · 15 · 21 · 35 · 73 · 77 · 84 · 89.6 · 91 초 — 침대 · 잠은 F 확인(61.5 · 64.5) 뒤 66 초부터: 침대가 클라이언트 곁에 놓여 F 대상을 가로채지 않게)
 function DumpBlock([string]$Log, [int]$N) {
 	$All = Get-Content -Encoding UTF8 $Log
 	$Marks = @(for ($i = 0; $i -lt $All.Count; $i++) { if ($All[$i] -match 'AfterJoin\] Grim\.Gemew\.Dump') { $i } })
@@ -167,13 +168,13 @@ function DumpBlock([string]$Log, [int]$N) {
 }
 Need $S "날아 따라가기 뜸 — 주인 [3-9]\d\d cm/s · 움직임 0\.[5-9]" "주인이 0.5 초 넘게 걸으면 젬냥이 뜬다(서버)"
 Need $S "날아 따라가기 끝\(Stay\) — 주인 \d+ cm/s · 움직임 0\.0 초 · 0 cm · 멈춤 (1\.[89]|[2-9])" "주인이 멈추고 1.8 초 넘게 지나 내려앉는다(서버)"
-$C72 = DumpBlock $ClientLog 5
-$C79 = DumpBlock $ClientLog 6
-$C84 = DumpBlock $ClientLog 7
-Need $C72 "mine=0 state=Follow fly=(Forward|Hover|TakeOff)" "클라이언트: 걷는 호스트를 따라 호스트 젬냥이 나는 것을 본다(복제)"
-Need $C79 "mine=0 state=Follow fly=- " "클라이언트: 호스트가 멈춘 뒤 호스트 젬냥이 내려앉은 것을 본다"
-Need $C84 "mine=0 state=Follow fly=- spd=\d+ gait=(Trot|Run|Walk)" "클라이언트: 짧게 몇 걸음엔 호스트 젬냥이 뜨지 않고 땅 걸음(복제 속도)"
-$S84 = DumpBlock $ServerLog 7
-NotHave $S84 "move=Escort" "서버: 짧게 몇 걸음엔 Escort 아님"
+$C77 = DumpBlock $ClientLog 5
+$C84 = DumpBlock $ClientLog 6
+$C90 = DumpBlock $ClientLog 7
+Need $C77 "mine=0 state=Follow fly=(Forward|Hover|TakeOff)" "클라이언트: 걷는 호스트를 따라 호스트 젬냥이 나는 것을 본다(복제)"
+Need $C84 "mine=0 state=Follow fly=- " "클라이언트: 호스트가 멈춘 뒤 호스트 젬냥이 내려앉은 것을 본다"
+Need $C90 "mine=0 state=Follow fly=- spd=\d+ gait=(Trot|Run|Walk)" "클라이언트: 짧게 몇 걸음엔 호스트 젬냥이 뜨지 않고 땅 걸음(복제 속도)"
+$S90 = DumpBlock $ServerLog 7
+NotHave $S90 "move=Escort" "서버: 짧게 몇 걸음엔 Escort 아님"
 Need $C "\[Client\] 젬냥\(\S+\) 말 없는 소리 Talk 거름\(20 초 안\)" "남의 기기 냥냥은 20 초에 한 번(두 번째 말은 거름)"
 "NETCHECK_RESULT fail=$Fail"
