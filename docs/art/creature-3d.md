@@ -1399,6 +1399,23 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 
 <a :href="withBase('/art/creatures-3d/birds-cap-uv.jpg')" target="_blank"><img src="/art/creatures-3d/birds-cap-uv.jpg" alt="막 면 UV 옮기기 — 페리톤 · 늪새 배 앞 · 아래, 전 · 뒤"></a>
 
+**할시온 목 뒤 흰 조각 · 가슴 이음 선(메인 12-02 — 구멍 막은 판에서 생김)**: 둘 다 구멍 막은 면(UV 세 꼭짓점이 한 점인 삼각형 1,850 — 대개 자기 정점만 씀)이다. ① 목 뒤 세로 막은 면이 뺨 흰 자리 UV 를 집어 가는 흰 조각으로 섰다. ② 주황 가슴 오른쪽 날개 이음 띠는 가까운 파란 면을 집은 데다, UV 넓이가 0 이라 탄젠트가 엉뚱해 노멀 맵 · 반사가 밝은 띠를 냈고, 옆벽은 제 면 법선을 써 테두리 줄로 보였다. **`art/tools/glb_cap_fix.py`**(glb 를 직접 고침 — 정점 수 · 순서 · 위치 · 인덱스 그대로, 막은 면 정점의 UV · 법선만)로 고쳤다.
+
+- 색: 막은 면 둘레 2.5 cm 안 겉면(둘레 겉면 법선 쪽을 보는 진짜 면)의 색을 무리 짓고, 가장 큰 무리에서 가장 가까운 면 UV 를 쓴다. 흰 자리는 둘레의 70 % 넘게 희지 않으면 빼서 목 뒤가 파란 깃으로 바뀐다.
+- UV 모양: 고른 면의 3D → UV 아핀을 0.05 배로 줄여 붙여 UV 넓이가 0 이 아니게 한다. 탄젠트가 이웃 면 방향으로 잡힌다.
+- 법선: 둘레 겉면 법선. 안을 보는 막은 면 묶음 37 개(앞 · 뒤 광선 8 개씩으로 판정)는 부호를 반대로 둔다. 언리얼 `M_GrimCreature` 가 두 면 재질이라 뒤쪽이 그려지기 때문이다. 감김은 뒤집지 않는다(`--orient` 는 한 면 재질 엔진용).
+- 결과: 정점 21,486 · 삼각형 24,952 · 인덱스 같음, 진짜 면 정점 UV 변화 0. 리깅 세트는 다시 굽기만 하면 된다(맞춤 그대로). 정적 메시 · t3 · trial `SM_Halcyon_b.glb` 를 바꿨고, 되돌릴 판은 trial `SM_Halcyon_b_before_capfix.glb` · 커밋 ac4a033d 의 `SM_Halcyon.glb` 다.
+- 남은 것: 가슴 띠의 계단(막은 면이 겉면보다 조금 들어간 단차)이 옅은 윤곽으로 남는다. 정점을 옮겨야 없어져 이번엔 두었다 △.
+- 블렌더 한 면(뒷면 지움) 렌더에서 보이던 번개매 어깨 · 할시온 가슴의 밝은 줄은 뒤를 보는 막은 면이 지워져 배경이 비친 것이다. 두 면(언리얼과 같음)으로 다시 찍었다.
+- 다른 다섯 종 목 · 어깨 근접(두 면): 흰 조각 없음.
+- 언리얼: 다시 가져오기(`SM_Halcyon/` 만) · MI · 확인 맵 낮 · 밤 PASS. 날개 높이 근접(오른 옆, 몸 키 45 cm 의 가슴 높이 · 1.1 m · 화각 30°)에서 목 뒤 흰 조각 · 가슴 파란 선은 없고, 가슴 띠 단차가 어두운 윤곽으로 남는다.
+
+<a :href="withBase('/art/creatures-3d/check-Halcyon-close-wing.jpg')" target="_blank"><img src="/art/creatures-3d/check-Halcyon-close-wing.jpg" alt="할시온 언리얼 날개 높이 근접(오른 옆, 고친 뒤)"></a>
+
+<a :href="withBase('/art/creatures-3d/halcyon-capfix.jpg')" target="_blank"><img src="/art/creatures-3d/halcyon-capfix.jpg" alt="할시온 막은 면 고침 — 오른 옆 · 목 뒤 · 가슴 오른쪽 · 앞 오른 3/4, 전 · 후(블렌더 두 면)"></a>
+
+<a :href="withBase('/art/creatures-3d/birds5-neck-check.jpg')" target="_blank"><img src="/art/creatures-3d/birds5-neck-check.jpg" alt="번개매 · 천둥새 · 페리톤 · 늪새 · 볼퍼팅어 목 · 어깨 근접(오른 옆 · 왼 옆 · 앞 3/4 둘, 두 면)"></a>
+
 **이번 일(새 다시 뽑기, 12-02) Tripo 크레딧** — 한 판 30(H3.0 · 2K · 25,000 면), 모두 9 판 **270 크레딧**(5,090 → 4,820, 마법탑 몫 60 은 남김). 각 종 `tripo/task*.json` 에 task id 가 있다.
 
 | 차례 | 종 · 판 | task | 크레딧 | 잔액 뒤 |
