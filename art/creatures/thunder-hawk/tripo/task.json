@@ -1,7 +1,7 @@
 {
   "species": "thunder-hawk",
   "tool": "Tripo Studio 웹(크롬) — 멀티 뷰 이미지 3D 변환",
-  "task": "b6ed5338-fad9-465b-af56-98dae7eb25eb",
+  "task": "71032c0c-29c7-4c5b-8a09-2f7baca5aead",
   "inputs": {
     "앞": "views/front.png",
     "왼쪽": "views/left.png",
@@ -17,8 +17,9 @@
     "faces_target": 25000
   },
   "credits": 30,
-  "balance_after": 5330,
+  "balance_after": 5060,
   "rig": "안 함(리깅 품질 세션 기준 뒤 — 메인 12-02)",
   "export": "GLB 2K(무료)",
-  "date": "2026-12-02"
+  "date": "2026-12-02",
+  "sheet": "3판 2차(t3b) — BIRD_LAYOUT(날개 V · 앞 가장자리 들림 · 위 칸), 뿔 깃만 금빛으로 칠해 고침(crest_gold) — 메인 시험 승인 12-02"
 }
