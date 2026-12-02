@@ -204,14 +204,21 @@ ACCEPT_MARGIN = 1.05
 ACCEPT_BY = {"gemew": {"Gemew_Walk": (2.019, 2.506), "Gemew_Trot": (2.422, 3.169), "Gemew_Run": (2.651, 4.322),
                        "Gemew_FlyForward": (2.72, 3.81), "Gemew_Glide": (2.79, 3.96),
                        # 뛰어오르기(메인 12-03 받음): 근거 그림 공유 노트 gemew-s4/visible-moves.jpg f12 — 게임 카메라 · 어깨 높이 · 아래 45° 에서 배 털 결만 늘고 띠 · 꺾임 없음
-                       "Gemew_TakeOff": (2.72, 3.81)}}
+                       "Gemew_TakeOff": (2.72, 3.81),
+                       # 제자리 돌기(메인 12-03 받음 — 디딘 발 세상에 붙인 판): gemew-s4/visible-root.jpg 돌기 왼 f7 · f21, 털 결만 늘고 띠 · 꺾임 없음
+                       "Gemew_TurnL": (1.85, 2.70), "Gemew_TurnR": (1.84, 2.77),
+                       # 출발 · 멈춤 · 멈춤 R(v17 짧게 + 위상 진입, 메인 12-03 — 그림 보고 아니면 되돌림): visible-root.jpg 출발 f2 · f27, 멈춤 · 멈춤 R f20 — 털 결만 늘고 띠 · 꺾임 없음
+                       "Gemew_WalkStart": (1.93, 2.62), "Gemew_WalkStop": (2.05, 2.85), "Gemew_WalkStopR": (1.88, 2.90)}}
 _acc = next((v for k, v in ACCEPT_BY.items() if k in NAME.lower()), {})
 # 종별 루트 곡선 표(메인 12-03 ②): 제자리로 구운 이음 동작(출발 · 멈춤 · 제자리 돌기)은 게임이 액터를 밀고 돌린다. 표가 있는 동작은
 # 그 곡선을 루트에 걸어 발 자리를 세상 좌표로 옮기고 디딘 발 미끄러짐을 땅 속도 0 으로 잰다(한계는 걷기와 같은 값). 표는 굽기 · 언리얼 곡선과 같은 파일
 ROOT_MOTION_BY = {"gemew": os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mascot", "gemew_root_motion.py")}
 # 옆 지지 검사에서 걸음 세기 s 가 이 값 아래인 프레임은 뺀다(메인 12-03 ②): 출발 · 멈춤에서 s 가 0 ↔ 1 로 바뀌는 동안은 발 차례가 모이고
-# 펴지는 몫이라 걸음 꼴(측대보)이 아니다. s ≥ 0.9 구간은 걷기와 같은 한계
+# 펴지는 몫이라 걸음 꼴(측대보)이 아니다. s ≥ 0.9 구간은 걷기와 같은 한계.
+# 그 창도 끝에서부터 온 주기(LAT_CYCLE_F) 단위로만 잰다(메인 12-03 ③): 한 주기보다 짧거나 남는 조각은 한쪽 두 발만 디딘 구간을
+# 한 번 더 · 덜 세어 비율이 흔들린다(1.1 주기 창 → 0.103). 창이 한 주기보다 짧으면 재지 않고 「이어지는 걷기에서 잰다」
 S_LAT_MIN = 0.9
+LAT_CYCLE_F = {"gemew": 26}  # 종별 걷기 한 주기 프레임
 _rm = None
 _rmp = next((v for k, v in ROOT_MOTION_BY.items() if k in NAME.lower()), None)
 if _rmp and os.path.exists(_rmp):
@@ -558,13 +565,26 @@ for act in actions:
             trb = foot_track["BL"]
             trb = trb[:-1] if len(trb) > 2 and trb[-1][0] == f1 else trb
             m_ = np.array([rspec["s"]((f - f0) / max(1, f1 - f0)) >= S_LAT_MIN for f, _ in trb])
+            cyc = next((v for k, v in LAT_CYCLE_F.items() if k in NAME.lower()), 0)
+            if cyc:  # 끝에서부터 온 주기만
+                idx = np.where(m_)[0]
+                n_ = (len(idx) // cyc) * cyc
+                m_ = np.zeros_like(m_)
+                if n_:
+                    m_[idx[-n_:]] = True
+                r["lateral_window"] = int(len(idx))
             lat_r, lat_l = lat_r & m_, lat_l & m_
             lat = lat_r | lat_l
             r["lateral_support"] = float(lat[m_].mean()) if m_.any() else 0.0
             r["lateral_side"] = [round(float(lat_l[m_].mean()), 3), round(float(lat_r[m_].mean()), 3)] if m_.any() else [0.0, 0.0]
             r["lateral_frames"] = int(m_.sum())
+            if not m_.any():  # 창 < 1 주기 — 재지 않음
+                r["lateral_support"], r["lateral_side"] = None, None
         side_lim = next((v for k, v in LAT_MAX_SIDE_BY.items() if k in NAME.lower()), None)
-        over = max(r["lateral_side"]) > side_lim if side_lim is not None else r["lateral_support"] > LAT_MAX
+        if r["lateral_support"] is None:
+            over = False
+        else:
+            over = max(r["lateral_side"]) > side_lim if side_lim is not None else r["lateral_support"] > LAT_MAX
         if over:
             for ff in [foot_track["BL"][i][0] for i in np.where(lat)[0]]:
                 bad.setdefault(ff, set()).add("같은 쪽 함께 듦")
@@ -585,7 +605,9 @@ for act in actions:
     if r.get("root_motion"):
         rm_ = r["root_motion"]
         print(f"[rig_check] {NAME} {act.name}: 액터 움직임 걸고 세상 좌표로 잼 — 앞 {rm_['dist_cm']:.1f} cm · 돌기 {rm_['yaw_deg']:.0f}° · 미끄러짐 한도 {lim:.1f} cm"
-              + (f" · 옆 지지는 s ≥ {S_LAT_MIN} 인 {r['lateral_frames']} 프레임만" if r.get("lateral_frames") is not None else ""))
+              + ((f" · 옆 지지는 s ≥ {S_LAT_MIN} 창 {r.get('lateral_window', r['lateral_frames'])} 프레임 중 끝에서 온 주기 {r['lateral_frames']} 프레임만"
+                  if r["lateral_frames"] else f" · 옆 지지 안 잼 — s ≥ {S_LAT_MIN} 창 {r.get('lateral_window', 0)} 프레임 < 1 주기, 이어지는 걷기에서 잰다")
+                 if r.get("lateral_frames") is not None else ""))
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
                rest_bend={k: round(v, 1) for k, v in REST_BEND.items()},

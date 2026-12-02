@@ -203,10 +203,16 @@ if "--world" in argv:
         an = an if an.startswith("Gemew_") else "Gemew_" + an
         f0, f1 = use(an)
         loop = an in LOOP_V or an == "Gemew_Idle" or an == "Gemew_Hover"
-        for _ in range(int(reps)):
-            for f in range(f0, f1 if loop and f1 > f0 else f1 + 1):  # 되풀이는 끝 = 첫 프레임을 뺌
+        if "-" in reps:  # "Walk:18-25" — 되풀이 동작의 프레임 구간(0 아닌 위상으로 들고 남, 루트 곡선 표 walk_to · walk_from)
+            a_, b_ = (int(x) for x in reps.split("-"))
+            runs = [range(a_, b_ + 1)]
+        else:
+            a_ = f0
+            runs = [range(f0, f1 if loop and f1 > f0 else f1 + 1)] * int(reps)  # 되풀이는 끝 = 첫 프레임을 뺌
+        for rr in runs:
+            for f in rr:
                 sc.frame_set(f)
-                m = acc @ root_m(an, (f - f0) / max(1, f1 - f0))
+                m = acc @ root_m(an, (f - a_) / max(1, f1 - f0))
                 arm.matrix_world = m @ arm0
                 if mesh.parent != arm:
                     mesh.matrix_world = m @ mesh0
@@ -214,7 +220,8 @@ if "--world" in argv:
                 for vw in VIEWS:
                     shoot(vw, os.path.join(OUT, f"{TAG}_seq_{n:04d}_{vw}.png"), Vector((m.translation.x, m.translation.y, 0)))
                 n += 1
-            acc = acc @ root_m(an, 1.0)
+            # 되풀이 · 구간은 그린 프레임 수만큼, 한 번 동작은 끝까지(끝 프레임 = 다음 동작 첫 자세)
+            acc = acc @ root_m(an, (len(rr) if (loop or "-" in reps) else (f1 - f0)) / max(1, f1 - f0))
     print("[render] 끝", OUT, n, "프레임")
     sys.exit(0)
 

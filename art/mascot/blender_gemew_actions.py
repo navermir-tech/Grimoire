@@ -1501,7 +1501,7 @@ TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 =
 TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
 TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
 TAIL_SUB = 4
-TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "TurnL", "TurnR","Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR","Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
 TAIL_LOG = {}
 
 
@@ -1749,26 +1749,31 @@ def WalkStart(t):
     put(pose_of("Idle"), 1.0 - seg(t, 0.0, 0.06))
 
 
-def WalkStop(t):
+def WalkStop(t, which="WalkStop"):
     """멈춤(0.83 s · 기준서 3-2 ⑦): 처음 = 걷기 첫 자세, 끝 = 가만히 첫 자세. 걸음 세기 1 → 0(0 ~ 0.6), 몸이 앞으로 쏠렸다가 돌아오고,
     꼬리는 쏠림을 받아 위로 들었다가 0.2 s 뒤 제자리 · 끝이 늦게 1 ~ 2 번 출렁."""
     global WALK_PRE, ANCHOR
     _rs()
     pose_of("Idle")
-    sp = ROOT_SPEC["WalkStop"]
-    T = WALK_STOP_F / FPS
+    sp = ROOT_SPEC[which]
+    T = sp["frames"] / FPS
     s = sp["s"](t)  # 루트 곡선 표 — 0.54 s 에 1 → 0
     tw = sp["tw0"] + (sp["tw1"] - sp["tw0"]) * t
     lean = math.sin(math.pi * min(1.0, max(0.0, (t * T - 0.08) / 0.38)))
     WALK_PRE = lambda: root(pitch=STOP_LEAN * lean)
     # 디딘 발을 세상에 붙이고, 마지막 디딤은 남은 거리만큼 앞에 — 멈춘 뒤 발을 한 번씩 모아 끝에 네 발이 쉰 자리(고양이가 서며 발을 고쳐 딛음)
-    ANCHOR = dict(act="WalkStop", tw=tw, tw0=sp["tw0"], tw1=sp["tw1"], pre="walk", settle=True)
+    ANCHOR = dict(act=which, tw=tw, tw0=sp["tw0"], tw1=sp["tw1"], pre="walk", settle=True)
     try:
         walk_mix(tw % 1.0, s)
     finally:
         WALK_PRE, ANCHOR = None, None
     tail_kick(t * T - 0.12, *STOP_KICK, k=1.0 - seg(t, 0.85, 1.0))
     put(pose_of("Idle"), seg(t, 0.85, 1.0))
+
+
+def WalkStopR(t):
+    """멈춤 — 걷기 f14(뒷오른발 디딤)에서 나오는 판(메인 12-03: 멈춤은 정한 위상 둘 중 다음에 오는 쪽에서). 나머지는 WalkStop 과 같음."""
+    WalkStop(t, "WalkStopR")
 
 
 TURN_F = int(os.environ.get("GEMEW_TURN_F", "28"))  # 제자리 돌기 1.17 s
@@ -1885,6 +1890,7 @@ ACTIONS = {
     "Hover": (24, Hover, True), "FlyForward": (16, FlyForward, True), "Glide": (48, Glide, True),
     "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
     "WalkStart": (ROOT_SPEC["WalkStart"]["frames"], WalkStart, False), "WalkStop": (WALK_STOP_F, WalkStop, False),
+    "WalkStopR": (ROOT_SPEC["WalkStopR"]["frames"], WalkStopR, False),
     "TurnL": (TURN_F, TurnL, False), "TurnR": (TURN_F, TurnR, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}

@@ -31,19 +31,31 @@ def _turn_s(t):
 WALK_F = 26  # 걷기 한 주기 프레임(blender_gemew_actions PLAN walk — 굽기에서 맞는지 확인)
 # 동작 → frames(프레임 수) · s(t)(걸음 세기 0 ~ 1) · speed(m/s, 앞으로 s × speed) · yaw(도, 동작 전체에서 도는 각 — 도는 빠르기는 s 에 비례)
 # · pivot(도는 가운데: 이 뼈들의 쉰 자세 머리 y 평균, x = 0) · tw0 ~ tw1(걷기 시각, 주기 — 처음 · 끝)
-# 출발: 걸음 시각 −17/26 → 1(43 f · 1.79 s), s 는 걸음 시각 0 까지(0.71 s) 0 → 1 — 끝에 디딘 발 넷이 모두 s = 1 에서 디뎌야 걷기 첫 자세와 이음 0.
+# 출발: 걸음 시각 −17/26 → 18/26(35 f · 1.46 s), s 는 걸음 시각 0 까지(0.71 s, 80 % 는 0.49 s) 0 → 1 — 끝에 디딘 발 넷이 모두 s = 1 에서 디뎌야 걷기 f18 자세와 이음 0.
 # 시작 시각은 첫 프레임에 거의 끝난 휘두름이 없게 고름(−0.5 는 뒷오른발이 남은 0.03 주기에 5 cm 를 옮겨 땅을 끌었다): 뒷오른발 첫 걸음 50 % 남음 · 앞오른발 곧 뗌
-# 멈춤: 0 → 32/26 주기(32 f · 1.33 s), s 는 0.54 s 에 1 → 0 — 남은 시간에 발을 한 번씩 모아 끝에 쉰 자리(마지막 디딤을 남은 거리만큼 앞에).
+# 멈춤: 나오는 걷기 위상 → + 32/26 주기(32 f · 1.33 s), s 는 0.54 s 에 1 → 0 — 남은 시간에 발을 한 번씩 모아 끝에 쉰 자리(마지막 디딤을 남은 거리만큼 앞에).
 # 첫 프레임에 휘두르던 앞왼발(디딤 0.18)은 걷던 대로 디뎌야 이음 0 이라 그 뒤 한 번 더 디딜 1.18 주기 넘게 둔다
-# 걷기 위상 진입 · 나옴(메인 12-03 「짧게 + 위상 진입」 안을 재 보기): GEMEW_START_END_F = 출발이 끝나는 걷기 프레임(0 이면 다음 주기 처음 = 1.0 주기),
-# GEMEW_STOP_FROM_F = 멈춤이 나오는 걷기 프레임. 출발 끝은 앞오른발(디딤 0.68)이 s = 1 로 디딘 뒤라야 네 발이 모두 걷기 자리(≥ 18)
-_START_END_F = int(os.environ.get("GEMEW_START_END_F", "0")) or WALK_F
-_STOP_FROM_F = int(os.environ.get("GEMEW_STOP_FROM_F", "0"))
-_SF = 17 + _START_END_F
+# 걷기 위상 진입 · 나옴(메인 12-03 결정 「짧게 + 위상 진입」): 출발은 걷기 f18 자세로 끝나 게임이 걷기를 그 위상(18/26)부터 틀고,
+# 멈춤은 걷기 f0(뒷왼발 디딤) · f14(뒷오른발 디딤) 두 곳에서 나온다(`WalkStop` · `WalkStopR` — 게임은 다음에 오는 쪽을 고름, 기다림 최대 0.58 s).
+# 출발 끝은 앞오른발(디딤 0.68)이 s = 1 로 디딘 뒤라야 네 발이 모두 걷기 자리라 18 보다 짧게는 안 된다(f17 · f19 에 붙이면 4.5 cm 튐).
+# 예전 긴 안(v15): 출발 43 f → 걷기 f0(이음 0.39 cm), 멈춤은 f0 에서만(기다림 최대 1.08 s) — GEMEW_START_END_F=26 로 다시 구울 수 있다.
+# GEMEW_START_END_F · GEMEW_STOP_FROM_F 는 시험용(위상을 바꿔 재 보기)
+START_END_F = int(os.environ.get("GEMEW_START_END_F", "18"))
+STOP_FROM_F = int(os.environ.get("GEMEW_STOP_FROM_F", "14"))  # WalkStopR 이 나오는 걷기 프레임
+_SF = 17 + START_END_F
+STOP_F = 32
+
+
+def _stop(f_from):
+    return dict(frames=STOP_F, s=lambda t: 1.0 - seg(t, 0.0, 13.0 / STOP_F), speed=WALK_V, tw0=f_from / WALK_F,
+                tw1=(f_from + float(STOP_F)) / WALK_F, walk_from=f_from)
+
+
 ROOT_BY = {
-    "Gemew_WalkStart": dict(frames=_SF, s=lambda t: seg(t, 0.0, 17.0 / _SF), speed=WALK_V, tw0=-17.0 / WALK_F, tw1=_START_END_F / WALK_F),
-    "Gemew_WalkStop": dict(frames=32, s=lambda t: 1.0 - seg(t, 0.0, 13.0 / 32.0), speed=WALK_V, tw0=_STOP_FROM_F / WALK_F,
-                           tw1=(_STOP_FROM_F + 32.0) / WALK_F),
+    "Gemew_WalkStart": dict(frames=_SF, s=lambda t: seg(t, 0.0, 17.0 / _SF), speed=WALK_V, tw0=-17.0 / WALK_F, tw1=START_END_F / WALK_F,
+                            walk_to=START_END_F % WALK_F),
+    "Gemew_WalkStop": _stop(0),
+    "Gemew_WalkStopR": _stop(STOP_FROM_F),
     "Gemew_TurnL": dict(frames=28, s=_turn_s, yaw=90.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
     "Gemew_TurnR": dict(frames=28, s=_turn_s, yaw=-90.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
 }

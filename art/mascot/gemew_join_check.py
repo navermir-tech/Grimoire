@@ -23,7 +23,12 @@ arm = next(o for o in sc.objects if o.type == "ARMATURE")
 mesh = next(o for o in sc.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers))
 pb = arm.pose.bones
 TAIL = ["spine.003", "spine.002", "spine.001", "spine", "tail_tip"] + [f"tail_tip.{k:03d}" for k in range(1, 8)]
-ONE = [("Idle", "WalkStart"), ("WalkStart", "Walk"), ("Walk", "WalkStop"), ("WalkStop", "Idle"),
+# "이름@프레임" = 그 프레임(되풀이 걷기에 0 아닌 위상으로 들고 남 — 루트 곡선 표 walk_to · walk_from)
+sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+import gemew_root_motion as _rm  # noqa: E402
+_WT = _rm.spec("WalkStart").get("walk_to", 0)
+ONE = [("Idle", "WalkStart"), ("WalkStart", f"Walk@{_WT}"), ("Walk@0", "WalkStop"), ("WalkStop", "Idle"),
+       (f"Walk@{_rm.spec('WalkStopR')['walk_from']}", "WalkStopR"), ("WalkStopR", "Idle"),
        ("Idle", "TurnL"), ("TurnL", "Idle"), ("Idle", "TurnR"), ("TurnR", "Idle"),
        ("Idle", "TakeOff"), ("TakeOff", "Hover"), ("Hover", "Land"), ("Land", "Idle")]
 LOOPS = ["Idle", "Walk", "Trot", "Run", "Hover", "FlyForward", "Glide"]
@@ -84,14 +89,18 @@ def ends(name):
 
 out = {"one": {}, "seam": {}, "gait": {}}
 for a, b in ONE:
+    a, fa = (a.split("@")[0], int(a.split("@")[1])) if "@" in a else (a, None)
+    b, fb = (b.split("@")[0], int(b.split("@")[1])) if "@" in b else (b, None)
     ea, eb = ends(a), ends(b)
     if not ea or not eb:
         print(f"[join] 동작 없음 {a} → {b}")
         continue
-    j = jump(state(a, ea[1] if a not in LOOPS else ea[0]), state(b, eb[0]))
-    out["one"][f"{a}>{b}"] = j
+    j = jump(state(a, fa if fa is not None else (ea[1] if a not in LOOPS else ea[0])), state(b, fb if fb is not None else eb[0]))
+    out["one"][f"{a}>{b}" + (f"@{fb}" if fb is not None else "")] = j
     ok = "✅" if j["max_cm"] <= 1.0 else "❌"
-    print(f"[join] {a} {'끝' if a not in LOOPS else '첫'} → {b} 첫: 가장 큰 튐 {j['max_cm']} cm · 99 % {j['p99_cm']} · 엉덩이 {j['hip_cm']:+} · 가슴 {j['chest_cm']:+} cm · "
+    la = f"f{fa}" if fa is not None else ('끝' if a not in LOOPS else '첫')
+    lb = f"f{fb}" if fb is not None else '첫'
+    print(f"[join] {a} {la} → {b} {lb}: 가장 큰 튐 {j['max_cm']} cm · 99 % {j['p99_cm']} · 엉덩이 {j['hip_cm']:+} · 가슴 {j['chest_cm']:+} cm · "
           f"꼬리 선 {j['tail_deg']:+}° · 꼬리 끝 {j['tip_cm']} cm {ok}")
 for n in LOOPS:
     e = ends(n)
