@@ -88,6 +88,13 @@ pb = arm.pose.bones
 ROOT = pb[prof["root"]]
 SPINE, HEAD, TAIL = prof["spine"], prof["head"], prof["tail"]
 LEGS = LG.legs
+# 땅 동작 발 옆 자리 모음(볼퍼팅어 — 쉼 메시는 막을 펴려고 다리를 옆으로 벌렸지만 시트는 발이 몸 옆선 바로 밑):
+# --stance K 면 발 볼 디딤 자리를 몸통 반폭(어깨 · 엉덩이 띠)의 K 배 안으로 당기고 다리 판을 안으로 돌린다(rig_legs.gather_stance).
+# 막 동작(blender_patagium_actions.py --stance 같은 값)은 활공만 쉼 자리 그대로 벌리고 펴기 시작 · 접기 끝 · 막 가만히는 이 자리. 기본 0 = 끔
+STANCE = float(opt("--stance", "0"))
+if STANCE > 0:
+    for _line in rig_legs.gather_stance(LG, mesh, STANCE):
+        print(f"[actions] {_line}")
 REST = rig_legs.mesh_points(mesh)
 H = float(REST[:, 2].max() - REST[:, 2].min())
 GROUND = float(REST[:, 2].min())

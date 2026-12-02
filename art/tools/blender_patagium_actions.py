@@ -1,7 +1,7 @@
 """비막 네발(볼퍼팅어 — 날다람쥐 막) 막 동작: 펴기 · 접기 · 활공 · 막 가만히 — docs/art/rigging-guide.md 「볼퍼팅어 비막」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_patagium_actions.py -- <세트.glb> <결과.glb>
-        [--spread 40] [--fold 25] [--glide-lift 1.0] [--fps 24]
+        [--spread 40] [--fold 25] [--glide-lift 1.0] [--fps 24] [--stance 0] [--spread-add 0,0]
 
 입력은 공용 네발 세트(blender_rigify_quadruped.py --splay 1 → blender_rig_weights.py → blender_quadruped_actions.py — 걷기 · 뛰기 · 가만히 · 죽기).
 막은 앞발목 ↔ 뒷발목 사이 판이라 다리를 옆으로 벌리면 펴지고 모으면 접힌다(뼈 따로 없음 — 무게가 앞 · 뒷다리와 척추를 섞음).
@@ -10,6 +10,8 @@
 - fold(한 번 0.5 s): 다 편 막 → 접은 막(다리를 몸 밑으로) — 땅에 내린 뒤.
 - glide(되풀이 1.5 s): 다 편 막으로 떠서 몸 수평, 꼬리 방향타 흔들림 · 몸 굴림 조금. 뿌리가 엉덩이 높이 × --glide-lift 만큼 떠 있다.
 - membrane_idle(되풀이 3 s): 쉼 자세 막을 숨 쉬듯 조금 폈다 모음(±6°) — 발은 땅.
+- --stance K(12-03 — blender_quadruped_actions.py 와 같은 값): 땅 자세를 다리 모은 자리로(rig_legs.gather_stance). 펴기는 그 자리에서 시작,
+  접기는 그 자리로 끝(몸 밑 --fold 대신 — 막 걷음은 옆구리 뼈 blender_membrane_bones.py 몫), 막 가만히는 그 자리에 디딤. 활공은 쉼 자리 그대로 벌림.
 """
 import math
 import os
@@ -33,6 +35,8 @@ SPREAD = float(opt("--spread", "40"))
 FOLD = float(opt("--fold", "25"))
 LIFT = float(opt("--glide-lift", "1.0"))
 FPS = int(opt("--fps", "24"))
+STANCE = float(opt("--stance", "0"))
+SPREAD_ADD = [float(x) for x in opt("--spread-add", "0,0").split(",")]  # 펴기 · 활공에서 앞 · 뒷다리에 더하는 벌림(도) — 쉼 메시가 다리를 모은 판일 때
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
@@ -50,6 +54,10 @@ ROOT = pb[prof["root"]]
 ALL = [b.name for b in arm.pose.bones]
 HIP = float(sum(L["hip0"].z - L["toe0"].z for L in LG.legs.values() if not L["front"]) / 2)
 FWD = Vector((0, -1, 0))
+MESH0 = max((o for o in scene.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+if STANCE > 0:
+    for _line in rig_legs.gather_stance(LG, MESH0, STANCE):
+        print(f"[patagium_actions] {_line}")
 TAIL = prof["tail"]
 
 
@@ -63,9 +71,10 @@ def legs_out(a):
     for leg, L in LG.legs.items():
         sg = 1 if leg[1] == "L" else -1
         up = L["chain"][L["up"]]
-        LG.turn(up, FWD, sg * a)  # 앞(−Y) 축 둘레 — 왼 다리를 +X(바깥)로(부호를 거꾸로 하면 펴기가 다리를 몸 밑으로 모았다)
+        aa = a * (1 + SPREAD_ADD[0 if L["front"] else 1] / SPREAD) if a > 0 and SPREAD else a  # 다리마다 더 벌림(모은 쉼 메시 — 시험)
+        LG.turn(up, FWD, sg * aa)  # 앞(−Y) 축 둘레 — 왼 다리를 +X(바깥)로(부호를 거꾸로 하면 펴기가 다리를 몸 밑으로 모았다)
         # 아랫다리는 펴서 막을 판판하게(벌릴 때) · 접을 때 굽힘
-        LG.flex(leg, "mid", -0.25 * a)
+        LG.flex(leg, "mid", -0.25 * aa)
 
 
 def root_up(dz):
@@ -90,16 +99,48 @@ def keep_above_ground():
         root_up(GROUND - z)
 
 
+def stance_pose():
+    """땅 자세(모은 다리 — --stance) 뼈 돌림: 네 발을 디딤 자리에."""
+    LG.reset()
+    for leg, L in LG.legs.items():
+        LG.plant(leg, L["toe0"])
+    LG.update()
+    return {n: pb[n].rotation_quaternion.copy() for n in ALL}
+
+
+LEGB = [n for L in LG.legs.values() for n in L["chain"]]
+STANCE_Q = stance_pose() if STANCE > 0 else None
+LG.reset()
+
+
+def toward(q_from, w):
+    """다리 뼈를 지금 돌림 → q_from(땅 자세) 쪽으로 w 만큼(0 = 지금 그대로, 1 = 땅 자세)."""
+    for n in LEGB:
+        pb[n].rotation_quaternion = pb[n].rotation_quaternion.slerp(q_from[n], w)
+
+
 def spread(t):
     c = smooth(t)
-    root_up(-0.08 * HIP * math.sin(math.pi * c))  # 펴며 몸을 조금 낮췄다 올림(뛰기 앞 웅크림)
-    legs_out(SPREAD * c)
+    if STANCE_Q:
+        # 모은 땅 자세에서 뛰어올라(발이 바로 땅을 떠남 — 웅크리면 모은 발이 벌어지며 땅을 9 cm 끌었다) 활공 높이에서 다 편 막
+        root_up(LIFT * HIP * c)
+        legs_out(SPREAD * c)
+        toward(STANCE_Q, 1 - c)
+    else:
+        root_up(-0.08 * HIP * math.sin(math.pi * c))  # 펴며 몸을 조금 낮췄다 올림(뛰기 앞 웅크림)
+        legs_out(SPREAD * c)
     keep_above_ground()
 
 
 def fold(t):
     c = smooth(t)
-    legs_out(SPREAD * (1 - c) - FOLD * c)
+    if STANCE_Q:
+        # 활공 높이 · 다 편 막에서 내려앉아 모은 땅 자세로 끝(가만히 첫 프레임과 같음) — 발은 끝에서 땅에 닿음
+        root_up(LIFT * HIP * (1 - c))
+        legs_out(SPREAD * (1 - c))
+        toward(STANCE_Q, c)
+    else:
+        legs_out(SPREAD * (1 - c) - FOLD * c)
     keep_above_ground()
 
 
@@ -115,11 +156,11 @@ def membrane_idle(t):
     for leg, L in LG.legs.items():  # 발은 땅에 두고 위다리만 — 몸이 숨 쉬듯 오르내림
         pass
     root_up(0.01 * HIP * math.sin(2 * math.pi * t))
-    for leg, L in LG.legs.items():
-        LG.plant(leg, L["toe0"] + Vector((0.0, 0.0, 0.0)))
     tail_sway(t, 3.0)
     for n in prof["spine"]:
         LG.turn(n, Vector((1, 0, 0)), 0.3 * a)
+    for leg, L in LG.legs.items():  # 척추를 돌린 뒤 디딤(예전엔 먼저 디뎌 척추 숨이 발을 끌었다 — 파고듦 11 mm · 미끄러짐 2.5 cm, 12-03)
+        LG.plant(leg, L["toe0"])
 
 
 def make(name, frames, fn, loop=True):

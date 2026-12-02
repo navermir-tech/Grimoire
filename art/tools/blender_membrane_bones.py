@@ -4,6 +4,7 @@ docs/art/rigging-guide.md 「볼퍼팅어 막 옆구리 뼈」.
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_membrane_bones.py -- <세트.glb> <결과.glb>
         [--slot WolpertingerMembrane] [--bones 3] [--tuck-angle -70] [--tuck-scale 0.4] [--glide-angle 0] [--glide-scale 1.0]
         [--tuck-actions idle,walk,walkslow,run,death,membrane_idle] [--spread-action spread] [--fold-action fold] [--glide-action glide]
+        [--reach-limbs 0] [--span 0.12] [--root-band 0] [--end-fit 0]
 
 입력은 blender_patagium_actions.py 가 낸 세트(다리 벌림 · 몸 동작은 그대로 둔다). 막은 생물 3D 판(뿌리 줄을 몸에 6 mm 꽂은 닫힌 껍질,
 뿌리 → 바깥 곧은 줄 25 개 · 12 cm)이라 다리와 따로 논다 — 예전 판(막을 다리 무게로 섞음)과 다름.
@@ -14,13 +15,22 @@ docs/art/rigging-guide.md 「볼퍼팅어 막 옆구리 뼈」.
 - 동작: 걷어 올림(뼈마다 뿌리 → 바깥이 수평에서 --tuck-angle 도 · 길이 --tuck-scale) = 가만히 · 걷기 · 뛰기 · 죽기 · 막 가만히(숨 ±3°),
   펴기 = 걷음 → 활공 자세(수평에서 --glide-angle 도 · 길이 --glide-scale), 접기 = 활공 → 걷음, 활공 = 활공 자세(떨림 ±3°).
   각은 몸 기준(쉼 메시의 뼈 방향에서 잼) — 막 메시가 좌우 · 앞뒤로 조금씩 달리 늘어져도 같은 각으로 맞춘다.
+- --reach-limbs 1(12-03 메인 「날다람쥐 막은 손목 ~ 발목을 잇는다」): 활공 자세를 고정 각 · 길이 대신 프레임마다 다리에 맞춘다 —
+  뼈마다 과녁 = 같은 쪽 앞 손목(앞발 뼈 머리) ↔ 뒷발목(뒷발 뼈 머리)을 그 뼈 앞뒤 자리 몫으로 이은 점, 뼈 축(몸 앞뒤) 둘레로 과녁 쪽 각 +
+  길이 크기(과녁까지 거리 ÷ 뼈 길이). 바깥 가장자리가 손목 · 발목 선에 놓여 모서리가 들리지 않는다(고정 0° 에선 앞뒤 끝 L 10° · R 6° 들림).
+  펴기 · 접기는 걷음 ↔ 이 자세를 섞는다.
 """
 import math
 import sys
 
+import os
+
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rig_legs  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, DST = argv[0], argv[1]
@@ -36,6 +46,10 @@ TUCK_ANG = float(opt("--tuck-angle", "-70"))
 TUCK_S = float(opt("--tuck-scale", "0.4"))
 GLIDE_ANG = float(opt("--glide-angle", "0"))
 GLIDE_S = float(opt("--glide-scale", "1.0"))
+REACH = opt("--reach-limbs", "0") == "1"
+BAND = float(opt("--root-band", "0"))  # > 0: 뿌리 → 바깥 몫 이만큼에서 뼈 무게 1(0 = 예전 — 몫 t 그대로 선형, 활공에서 끝 모서리가 반만 따라 돌아 아래로 뾰족하게 처짐)
+END_FIT = int(opt("--end-fit", "0"))  # > 0: 앞뒤 끝 이 수만큼 칸의 뿌리 · 바깥 · 길이를 가운데 칸 직선으로(끝 마개 — 아래)
+SPAN = float(opt("--span", "0.12"))  # 끝 뼈를 막 앞뒤 끝에서 이 몫 안쪽에 — 끝 칸(앞뒤 뾰족한 모서리)은 끝 뼈만 따라 더 처진 쉼 각을 그대로 들고 다님
 TUCK_ACTS = opt("--tuck-actions", "idle,walk,walkslow,run,death,membrane_idle").split(",")
 A_SPREAD, A_FOLD, A_GLIDE = opt("--spread-action", "spread"), opt("--fold-action", "fold"), opt("--glide-action", "glide")
 BINS = int(opt("--bins", "25"))
@@ -93,6 +107,8 @@ def torso_bone(y):
 
 new_groups = {}
 plan = {}
+FRAC = {}  # 뼈 → 막 앞뒤 자리 몫(0 = 앞 끝, 1 = 뒤 끝)
+PROBE = {}  # 뼈 → 겨눔 탐침(쉼 월드 자리)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode="EDIT")
 eb = arm.data.edit_bones
@@ -112,12 +128,26 @@ for side, sgn in (("L", 1), ("R", -1)):
         roots.append(r); outs.append(o); lens.append(d.max())
     roots, outs, lens = np.array(roots), np.array(outs), np.array(lens)
     yc = (edges[:-1] + edges[1:]) / 2
+    if END_FIT > 0 and BINS > 2 * END_FIT + 2:
+        # 앞뒤 끝 칸은 막 끝 마개(뿌리에서 아래로 늘어진 둥근 끝)라 「가장 안쪽 정점」이 뿌리가 아니다 — 끝 마개 아래 정점이 t ≈ 0(몸통 무게만)으로
+        # 남아 활공에서 앞 · 뒤 모서리에 아래로 뾰족한 가시가 섰다(12-03). 가운데 칸 뿌리 · 바깥 · 길이를 y 에 대한 직선으로 맞춰 끝 칸에 씀
+        mid = slice(END_FIT, BINS - END_FIT)
+        for arr in (roots, outs):
+            for c in (0, 2):
+                k1, k0 = np.polyfit(yc[mid], arr[mid, c], 1)
+                arr[:END_FIT, c] = k1 * yc[:END_FIT] + k0
+                arr[-END_FIT:, c] = k1 * yc[-END_FIT:] + k0
+        k1, k0 = np.polyfit(yc[mid], lens[mid], 1)
+        lens[:END_FIT] = k1 * yc[:END_FIT] + k0
+        lens[-END_FIT:] = k1 * yc[-END_FIT:] + k0
+        roots[:END_FIT, 1] = yc[:END_FIT]
+        roots[-END_FIT:, 1] = yc[-END_FIT:]
     # 정점마다 뿌리 → 바깥 몫 t, 앞뒤 자리
     T = np.zeros(len(ids))
     for k, p in enumerate(P):
         j = min(BINS - 1, max(0, int(np.searchsorted(edges, p[1]) - 1)))
-        T[k] = min(1.0, np.linalg.norm(p - roots[j]) / max(lens[j], 1e-4))
-    fr = [0.12 + 0.76 * (k / (NB - 1)) for k in range(NB)] if NB > 1 else [0.5]
+        T[k] = min(1.0, np.linalg.norm((p - roots[j])[[0, 2]]) / max(lens[j], 1e-4))  # 앞뒤(y)는 빼고 옆 · 높이 거리
+    fr = [SPAN + (1 - 2 * SPAN) * (k / (NB - 1)) for k in range(NB)] if NB > 1 else [0.5]  # 앞뒤 끝 뼈 자리(막 길이 몫)
     BY = [y0 + f * (y1 - y0) for f in fr]
     names = []
     for k, by in enumerate(BY):
@@ -128,6 +158,10 @@ for side, sgn in (("L", 1), ("R", -1)):
         L = float(lens[js].mean())
         dv = dv / np.linalg.norm(dv) * L
         nm = f"patagium_{k + 1}.{side}"
+        # 겨눔 탐침(--reach-limbs): 이 뼈 앞뒤 칸 막 정점 중 뼈 방향으로 가장 먼 정점 — 활공에서 이 점을 손목 ↔ 발목 선에 둔다
+        # (뼈 끝을 두면 끝 칸의 둥근 모서리가 쉼 모양대로 선 위로 말려 올라갔다 — 앞 끝 +2.7 · 뒤 끝 +5.3 cm, 12-03)
+        win = (P[:, 1] >= edges[js.start]) & (P[:, 1] < edges[js.stop])
+        PROBE[nm] = Vector(P[win][int(np.argmax((P[win] - h) @ (dv / L)))]) if win.any() else Vector(h + dv)
         b = eb.new(nm)
         b.head = AW_INV @ Vector(h)
         b.tail = AW_INV @ Vector(h + dv)
@@ -159,6 +193,7 @@ for side, sgn in (("L", 1), ("R", -1)):
             u = (y - BY[m]) / (BY[m + 1] - BY[m])
             W[k, m], W[k, m + 1] = 1 - u, u
     plan[side] = (ids, T, W, names, roots, edges)
+    FRAC.update({nm: f for nm, f in zip(names, fr)})
 bpy.ops.object.mode_set(mode="OBJECT")
 
 # 무게: 막 정점을 모든 무리에서 빼고 다시
@@ -169,7 +204,7 @@ for g in me.vertex_groups:
     g.remove([int(i) for i in mv])
 for side, (ids, T, W, names, roots, edges) in plan.items():
     for k, i in enumerate(ids):
-        t = float(T[k])
+        t = float(T[k]) if BAND <= 0 else min(1.0, float(T[k]) / BAND)  # --root-band: 뿌리 띠 안에서만 몸 ↔ 뼈 섞음(바깥은 뼈 1 — 판째 돎)
         for n, nm in enumerate(names):
             if W[k, n] * t > 1e-4:
                 new_groups[nm].add([int(i)], float(W[k, n] * t), "REPLACE")
@@ -206,12 +241,52 @@ def pose(nm, ang, s):
     pb.scale = (1.0, s, 1.0)
 
 
-def key(act, f, ang, s):
+def key(act, f, ang, s, reach=0.0):
+    """reach > 0(--reach-limbs): 활공 자세를 손목 · 발목 과녁으로 — 걷음(ang · s) ↔ 과녁 자세를 reach 몫으로 섞음."""
+    tgt = reach_pose() if reach > 0 else {}
     for nm in PAT:
         pose(nm, ang, s)
         pb = arm.pose.bones[nm]
+        if nm in tgt:
+            th0 = (ang - ALPHA[nm]) * SIGN[nm]
+            th, sc = tgt[nm]
+            pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(th0 + (th - th0) * reach))
+            pb.scale = (1.0, s + (sc - s) * reach, 1.0)
         pb.keyframe_insert("rotation_quaternion", frame=f, group=nm)
         pb.keyframe_insert("scale", frame=f, group=nm)
+
+
+LEGP = rig_legs.profile(arm)["legs"] if REACH else {}
+
+
+def reach_pose():
+    """지금 프레임(다리 · 척추 자세)에서 뼈마다 과녁 각(뼈 X 둘레, 도) · 길이 크기 — 과녁 = 손목 ↔ 발목을 뼈 자리 몫으로 이은 점."""
+    for nm in PAT:  # 막 뼈는 쉼(돌림 없음)으로 놓고 그 프레임의 머리 · 축을 잰다
+        arm.pose.bones[nm].rotation_quaternion = Quaternion()
+        arm.pose.bones[nm].scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    W3 = arm.matrix_world
+    out = {}
+    for nm in PAT:
+        sd = nm[-1]
+        wr = W3 @ arm.pose.bones[LEGP["F" + sd]["chain"][LEGP["F" + sd]["foot"]]].head
+        an = W3 @ arm.pose.bones[LEGP["B" + sd]["chain"][LEGP["B" + sd]["foot"]]].head
+        tg = wr + (an - wr) * FRAC[nm]
+        M = W3 @ arm.pose.bones[nm].matrix
+        h = M.to_translation()
+        X = (M.to_3x3() @ Vector((1, 0, 0))).normalized()
+        Y = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
+        Z = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+        d = tg - h
+        dy, dz = d.dot(Y), d.dot(Z)
+        # 탐침의 뼈 로컬 자리(쉼) — 크기는 Y 로만: 돌린 뒤 (s·py, pz) 가 과녁 방향 · 거리에 오게
+        q = (arm.matrix_world @ arm.data.bones[nm].matrix_local).inverted() @ PROBE[nm]
+        py, pz = max(q.y, 1e-4), q.z
+        dl = math.hypot(dy, dz)
+        sc = math.sqrt(max(dl * dl - pz * pz, 1e-8)) / py
+        th = math.degrees(math.atan2(dz, dy) - math.atan2(pz, sc * py))
+        out[nm] = (th, sc)
+    return out
 
 
 def smooth(x):
@@ -233,7 +308,11 @@ for act in list(bpy.data.actions):
     n = max(1, f1 - f0)
     for f in range(f0, f1 + 1):
         u = (f - f0) / n
-        if base == A_SPREAD or base == A_FOLD:
+        if REACH and base in (A_SPREAD, A_FOLD, A_GLIDE):
+            scene.frame_set(f)  # 다리 · 척추 자세(그 동작 키)
+            a = smooth(u) if base == A_SPREAD else (1 - smooth(u) if base == A_FOLD else 1.0)
+            key(act, f, TUCK_ANG, TUCK_S, reach=a)
+        elif base == A_SPREAD or base == A_FOLD:
             a = smooth(u) if base == A_SPREAD else 1 - smooth(u)
             key(act, f, TUCK_ANG + (GLIDE_ANG - TUCK_ANG) * a, TUCK_S + (GLIDE_S - TUCK_S) * a)
         elif base == A_GLIDE:

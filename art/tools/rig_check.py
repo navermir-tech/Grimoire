@@ -19,6 +19,7 @@
    닿은 동안 앞뒤 · 옆으로 움직인 거리 − (제자리 이동 동작이면 땅 속도 × 시간) = 미끄러짐(발 한 번 디딤마다 cm).
    땅 속도는 --speed 로 주거나(cm/s — RigBody.WalkAnimSpeed 와 같은 값), 없으면 닿은 발들의 가운데 속도.
    땅 파고듦 = 몸 정점(꼬리 · 날개 막 빼고) 가장 낮은 점이 땅 아래 키의 1 % 넘게.
+8. 발 벌림(--stance-max 줄 때만): 땅 동작 선 프레임에서 발 옆 거리 ÷ 몸통 반폭 — 볼퍼팅어 1.3(벌린 다리 쉼 메시).
 7. 날개 벌림(새 가만히): 첫 프레임 앞에서 본 전체 폭 ÷ 날개 뺀 몸 폭이 1.6 넘으면 실패(반쯤 벌린 날개 = 십자 실루엣).
 6. 같은 쪽 함께 듦(네발 걷기 · 트롯): 같은 쪽 앞 · 뒤 두 발이 함께 공중이고 다른 쪽 두 발로만 선 시간(옆 지지 — 측대보 꼴)이 주기의 5 % 넘으면 실패.
    실제 네발 걷기는 「뒷발 디딤 ≈ 같은 쪽 앞발 듦」(디딤 비율 0.75 · 같은 쪽 위상 0.25)이라 0 — docs/art/rigging-guide.md 「네발 걸음」.
@@ -46,6 +47,11 @@ STEP = int(opt("--step", "1"))
 SPEED = {kv.split("=")[0]: float(kv.split("=")[1]) for kv in opt("--speed", "").split(",") if "=" in kv}
 AX = 0 if opt("--move-axis", "y") == "x" else 1  # 디딘 발이 땅 속도로 가는 축 — 게처럼 옆으로 걷는 몸은 x(blender_crab_actions.py: 오른쪽 -X 로 걸어 발은 +X 로)
 SHOTS = int(opt("--shots", "6"))
+# 8. 발 벌림(볼퍼팅어 — 메인 12-03 「땅 동작에서 발 옆 거리 ≤ 어깨 · 엉덩이 반폭의 1.3 배」): --stance-max K 를 주면 땅 동작(--stance-actions)의
+#    선 프레임마다 발 정점 가운데의 옆 거리(그 쌍 위 관절 가운데에서) ÷ 몸통 반폭(rig_legs.torso_halfwidth)이 K 넘으면 「발 벌림」. 기본 0 = 끔
+STANCE_MAX = float(opt("--stance-max", "0"))
+STANCE_ACTS = opt("--stance-actions", "idle,walk,walkslow,run,death,membrane_idle").split(",")
+STANCE_DEATH = float(opt("--stance-death", "0.4"))  # 죽기는 이 몫까지(주저앉기 — 그 뒤 옆으로 구름)
 os.makedirs(os.path.join(OUT, "shots"), exist_ok=True)
 
 # ── 기준값(docs/art/rigging-guide.md#auto-check) ──────────────────────
@@ -130,6 +136,7 @@ def mesh_co():
 
 REST = mesh_co()
 NV = len(REST)
+HW = rig_legs.torso_halfwidth(mesh, rig_legs.Legs(arm, _prof)) if STANCE_MAX > 0 else {}
 H = float(REST[:, 2].max() - REST[:, 2].min())
 GROUND = float(REST[:, 2].min())
 me = mesh.data
@@ -344,6 +351,8 @@ for act in actions:
     minz_frames = []
     bend_seen = {lab: [999.0, -999.0] for lab in REST_BEND}
     r["wing_spread"] = None
+    _st = STANCE_MAX > 0 and (act.name in STANCE_ACTS or any(act.name.endswith("|" + n) for n in STANCE_ACTS))
+    r["stance_max"] = 0.0 if _st else None
     for f in frames:
         scene.frame_set(f)
         co = mesh_co()
@@ -422,6 +431,15 @@ for act in actions:
         # 몸이 30° 넘게 기울면(쓰러짐 · 구름) 발은 몸과 함께 땅을 구른다 — 디딤으로 재지 않는다
         upv = (bone_mat(ROOT).to_3x3() @ arm.data.bones[ROOT].matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))).normalized()
         upright = upv.z > math.cos(math.radians(30))
+        if _st and upright and ("death" not in act.name.lower() or f <= f0 + STANCE_DEATH * (f1 - f0)):  # 죽기는 쓰러지기 전(앞 몫)만
+            for leg, idx in FOOT.items():
+                pair = [k for k in LEGS if k[0] == leg[0]]  # 앞(F) · 뒤(B) 쌍
+                cx = float(np.mean([head_pose(LEGS[k][_prof["legs"][k]["up"]]).x for k in pair]))
+                rs = abs(float(co[idx, 0].mean()) - cx) / HW["front" if _prof["legs"][leg]["front"] else "hind"]
+                if rs > r["stance_max"]:
+                    r["stance_max"], r["stance_where"] = rs, f"f{f} {leg}"
+                if rs > STANCE_MAX:
+                    bad.setdefault(f, set()).add("발 벌림")
         for leg, idx in FOOT.items():
             if len(idx):
                 foot_track[leg].append((f, co[idx].copy() if upright else co[idx].copy() + np.array([0, 0, 10.0])))
@@ -493,7 +511,8 @@ for act in actions:
     print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 이음 {r['seam_mm']:.1f} mm · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
           f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm"
           + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "")
-          + (f" · 날개 벌림 {r['wing_spread']:.2f}" if r.get("wing_spread") is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
+          + (f" · 날개 벌림 {r['wing_spread']:.2f}" if r.get("wing_spread") is not None else "")
+          + (f" · 발 벌림 {r['stance_max']:.2f}({r.get('stance_where', '')})" if r.get("stance_max") is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
                rest_bend={k: round(v, 1) for k, v in REST_BEND.items()},
