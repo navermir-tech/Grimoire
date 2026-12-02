@@ -252,10 +252,14 @@ class Legs:
         self.turn(n, side, apex * deg)
 
     # ── IK ──
-    def plant(self, leg, toe, foot_pitch=0.0, toe_pitch=0.0, reach=0.985):
+    reach_by = {}  # 종별 IK 닿음 한도 {"F": 0.995} — 비면 0.985(고양이 앞다리는 디딤에 곧은 기둥 — 젬냥 12-02 2 차)
+
+    def plant(self, leg, toe, foot_pitch=0.0, toe_pitch=0.0, reach=None):
         """leg 의 발 볼을 월드 점 toe 에 두고, 발 뼈 방향 = 쉰 자세 방향을 옆축 둘레 foot_pitch(도, + = 발끝이 뒤로 / 발등이 앞으로 눕음)
         만큼, 발가락 = 쉰 자세 월드 방향에서 toe_pitch. 위 · 아랫다리는 해석 IK(늘이지 않음)."""
         L = self.legs[leg]
+        if reach is None:
+            reach = self.reach_by.get("F" if L["front"] else "B", 0.985)
         c = L["chain"]
         fwd, side, up = self.body_axes()
         if L["base"] is not None:
@@ -432,9 +436,21 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0, front_fwd=0.0, n
         # 예전 식((위 + 아랫다리 + 발) 길이로 원)은 발이 누운 발바닥 보행에서 닿는 범위를 부풀려 디딤 처음 · 끝에 뒤꿈치가 들려 땅을 팠다(4 판)
         hip_d = L["hip0"] - Vector((0, 0, g["drop"] * hip))
         reach = (L["l1"] + L["l2"]) * (0.9 if L.get("plantigrade") else 0.95)  # 발바닥 보행은 어깨뼈 · 척추가 움직일 몫을 더 남김(디딤 처음에 앞발이 닿지 않아 뒤꿈치가 41° 들렸다)
+        fb = "F" if L["front"] else "B"
+        if fb in g.get("reach_leg", {}):
+            # 종별 닿음 한도(고양이 걷기 — 젬냥 12-02 2 차): 앞다리 디딤은 곧은 기둥이라 0.95 까지 굽히면 몸을 낮춰야만 보폭이 나왔다(웅크린 걷기)
+            reach = (L["l1"] + L["l2"]) * g["reach_leg"][fb]
+        if fb in g.get("hip_dz", {}):
+            hip_d = hip_d + Vector((0, 0, g["hip_dz"][fb] * hip))  # 그 다리 관절 높이를 따로(어깨만 조금 낮춤 등 — 엉덩이 높이 비)
         ok = [x for x in (i * 0.005 * hip for i in range(-400, 401))
               if (L["toe0"] + fwd * x - L["foot_dir0"] * L["lf"] - hip_d).length <= reach]
         new = (min(ok), max(ok)) if ok else (-0.05 * hip, 0.05 * hip)
+        if fb in g.get("span_extra", {}):
+            # 어깨뼈 미끄러짐 몫(고양이 앞다리 — 디딤 처음 · 끝에 어깨 관절이 앞 · 뒤로 감): 닿는 범위를 앞뒤로 그만큼(엉덩이 높이 비) 넓힘.
+            # 바로 잰 범위로 계산하고(아래 예전 식은 쓰지 않음) 실제 닿음은 동작 스크립트가 어깨뼈를 돌려 맞춘다
+            ex = g["span_extra"][fb] * hip
+            spans[leg] = (new[0] - ex, new[1] + ex)
+            continue
         # 예전 식(다리 + 발 길이 원)과 겹치는 범위만 — 예전 범위를 넘지 않게(넘으면 검은 개 갤럽 디딤 처음에 발이 4.7 cm 미끄러졌다)
         rmax = (L["l1"] + L["l2"]) * 0.97 + L["lf"]
         dz = (L["hip0"].z - g["drop"] * hip) - L["toe0"].z
@@ -516,12 +532,21 @@ def gait_targets(LG, g, t, hip, height):
             x = -st_ / 2 + st_ * smoothstep(s)
             z = max(lift_ * hip, g.get("lift_min", 0.07) * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
             fold = math.sin(math.pi * min(1.0, s * 1.3))
-            fp = (45.0 if L["front"] else 30.0) * fold * g.get("swing_fold", 1.0)  # 앞발목 굽힘(발이 뒤로 접힘) · 뒷발도 끌리듯 뒤로
-            tp = 25.0 * fold * g.get("swing_fold", 1.0)
+            sf = g.get("swing_fold_leg", {}).get("F" if L["front"] else "B", g.get("swing_fold", 1.0))  # 앞 · 뒤 따로(고양이 앞발목 ≥ 90° — 젬냥)
+            fp = (45.0 if L["front"] else 30.0) * fold * sf  # 앞발목 굽힘(발이 뒤로 접힘) · 뒷발도 끌리듯 뒤로
+            tp = 25.0 * fold * sf
             if L.get("plantigrade"):  # 발바닥 보행(거북 · 곰 · 아팡크)은 발을 거의 접지 않고 들어 옮긴다 — 다 접으면 땅 가까운 손목이 4 배 늘었다(4 판)
                 fp, tp = 0.3 * fp, 0.3 * tp
             sw = True
-        out[leg] = (L["toe0"] + fwd * (x + g["center"][leg]) + Vector((0, 0, z)), fp, tp, sw, z)
+        side_x = 0.0
+        fb = "F" if L["front"] else "B"
+        if fb in g.get("mid_x", {}):
+            # 발 줄(고양이 — 앞발을 가슴 가운데 선 위에 거의 한 줄로, 좌우 간격 0.10 ~ 0.15 다리): 발 볼 옆 자리를 몸 가운데에서 mid_x × 엉덩이 높이로
+            sg = 1.0 if L["toe0"].x >= 0 else -1.0
+            side_x = sg * g["mid_x"][fb] * hip - L["toe0"].x
+            if sw:  # 휘두르는 발은 디딘 발을 비켜 바깥으로 둥글게(swing_out × 엉덩이 높이) — 한 줄 디딤에서 두 발이 겹치지 않게
+                side_x += sg * g.get("swing_out", {}).get(fb, 0.0) * hip * math.sin(math.pi * s)
+        out[leg] = (L["toe0"] + fwd * (x + g["center"][leg]) + Vector((side_x, 0, z)), fp, tp, sw, z)
     return out
 
 

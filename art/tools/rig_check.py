@@ -64,6 +64,12 @@ SINK_H = 0.01            # 땅 파고듦 한도(키의 1 %)
 LOCO = ("walk", "run", "hop", "trot", "gallop", "carry", "hopfast")  # 제자리 이동 동작(이름에 들어 있으면)
 LAT_GAITS = ("walk", "trot", "carry")  # 같은 쪽 함께 듦을 재는 걸음(갤럽 · 뜀은 모으고 펴는 걸음이라 뺌)
 LAT_MAX = 0.05           # 옆 지지(같은 쪽 두 발만 공중) 한도 — 주기 비율. 실제 걷기(β 0.75 · 위상 0.25)와 트롯은 0
+# 종별 한도(이름에 든 낱말 → 쪽마다 한도): 고양이 걷기 실측(기준서 cat-gait-spec 1-1 — 5no0 왼쪽만 10 % · 오른쪽만 6 %)은 같은 쪽 위상 0.15 ~ 0.18 이라
+# 한쪽 두 발만 디딘 구간이 생긴다(함께 내딛지는 않음 — 측대보 아님). 메인 12-02 결정: 젬냥은 실측을 따라 쪽마다 10 % 까지. 다른 네발은 LAT_MAX(합) 그대로
+LAT_MAX_SIDE_BY = {"gemew": 0.10}
+# 종별로 옮겨도 되는 뼈(이름에 든 낱말 → 뼈 이름 앞머리): 고양이 견갑골은 쇄골이 없어 가슴 옆을 미끄러진다 — 젬냥 걷기는 어깨뼈(shoulder.L · R)를
+# 몸 앞뒤로 옮겨 곧은 앞다리 보폭을 낸다(메인 12-02 2 차 「어깨뼈 미끄러짐」). 그 뼈로 가는 마디만 「뼈 길이」에서 뺀다
+SLIDE_OK_BY = {"gemew": "shoulder."}
 
 # ── 프로필: 뼈 이름 → 다리 사슬 · 관절 해부 — art/tools/rig_legs.py(공용 동작 스크립트와 같은 표) ──────────
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -355,6 +361,8 @@ for act in actions:
                 bad.setdefault(f, set()).add("날개 벌림")
         # 1. 뼈 마디 길이 · 크기
         for s in SEGS:
+            if any(k in NAME.lower() and s[1].startswith(p) for k, p in SLIDE_OK_BY.items()):
+                continue  # 종별로 옮겨도 되는 뼈(젬냥 어깨뼈 미끄러짐)
             d = abs((head_pose(s[1]) - head_pose(s[0])).length / SEG0[s] - 1)
             if d > r["seg_max"]:
                 r["seg_max"], r["seg_where"] = d, f"f{f} {s[0]} → {s[1]}"
@@ -476,9 +484,14 @@ for act in actions:
             z = np.array([float(c[:, 2].min()) for _, c in tr_]) - GROUND
             y = np.array([float(c[np.argsort(c[:, 2])[:max(3, len(c) // 50)], AX].mean()) for _, c in tr_])  # 가장 낮은 발 정점들의 앞뒤 자리
             cont[leg] = (z < CONTACT_H * H) & ((np.roll(y, -1) - y) >= -0.002 * H)
-        lat = (~cont["BL"] & ~cont["FL"] & cont["BR"] & cont["FR"]) | (~cont["BR"] & ~cont["FR"] & cont["BL"] & cont["FL"])
+        lat_r = ~cont["BL"] & ~cont["FL"] & cont["BR"] & cont["FR"]  # 오른쪽 두 발만 디딤
+        lat_l = ~cont["BR"] & ~cont["FR"] & cont["BL"] & cont["FL"]
+        lat = lat_r | lat_l
         r["lateral_support"] = float(lat.mean())
-        if r["lateral_support"] > LAT_MAX:
+        r["lateral_side"] = [round(float(lat_l.mean()), 3), round(float(lat_r.mean()), 3)]
+        side_lim = next((v for k, v in LAT_MAX_SIDE_BY.items() if k in NAME.lower()), None)
+        over = max(r["lateral_side"]) > side_lim if side_lim is not None else r["lateral_support"] > LAT_MAX
+        if over:
             for ff in [foot_track["BL"][i][0] for i in np.where(lat)[0]]:
                 bad.setdefault(ff, set()).add("같은 쪽 함께 듦")
     for k_ in ("seg_max", "scale_max", "p999", "leg_p999", "memb_p999", "sink_mm", "slide_cm", "ground_speed", "seam_mm"):

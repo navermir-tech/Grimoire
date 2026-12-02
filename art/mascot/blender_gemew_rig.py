@@ -90,7 +90,8 @@ for comp in islands(bm, MEMB) + islands(bm, BODY)[1:]:
     vs = {v for f in comp for v in f.verts}
     xs = [v.co.x for v in vs]
     thin_x = 0.03 if comp[0].material_index == MEMB else 0.012  # 몸 재질은 세로 막 밑동 띠(등 한가운데)만
-    if abs(sum(xs) / len(xs)) < SAIL_X and max(xs) - min(xs) < thin_x and len(comp) > 20:
+    # 막 재질은 크기와 상관없이(메인 12-02 2 차 — 20 면 이하 조각이 꼬리 끝 가운데에 남아 걸을 때 유리 가시처럼 솟아 보였다), 몸 재질은 20 면 넘는 띠만
+    if abs(sum(xs) / len(xs)) < SAIL_X and max(xs) - min(xs) < thin_x and (len(comp) > 20 or comp[0].material_index == MEMB):
         kill += comp
         c = sum((v.co for v in vs), Vector()) / len(vs)
         log("가운데 세로 막 지움", len(comp), "면 · 가운데", tuple(round(x, 3) for x in c))
@@ -231,6 +232,30 @@ me.normals_split_custom_set([tuple(v) for v in ln])
 me.update()
 log("머리 털 지느러미 펴기: 자리", int(zone.sum()), "· 얇음", int(thin.sum()), "· 솟음", int(spike.sum()), "· 편 자리", int(sel.sum()),
     "· 움직임 평균 / 최대 mm", round(float(moved[sel].mean() * 1000), 2), "/", round(float(moved.max() * 1000), 1))
+
+# 2c. 꼬리 끝 가운데 날 누르기(메인 12-02 2 차 — 「꼬리 밑동의 짙은 막대」) ─────────────
+# 꼬리 끝 좌우 지느러미 사이, 몸 가운데(|x| < 1.2 cm)에 몸 재질의 얇은 세로 날(지느러미 밑동이 털 메시에 붙어 구워진 것)이
+# 옆 털 윗선보다 4 ~ 7 cm 솟아 있었다(y 23 ~ 33 cm). 꼬리가 흔들려 날이 옆을 보면 털 덩이 위로 짙은 막대 · 가시로 보였다.
+# 날 정점을 그 단면 옆 털(1.2 ~ 4.5 cm) 윗선 TIP_BLADE_SINK 아래로 누른다(털 속으로). 노멀은 위로.
+TIP_BLADE_X, TIP_BLADE_Y, TIP_BLADE_SINK = 0.012, (0.215, 0.345), 0.003
+_ys = np.arange(TIP_BLADE_Y[0], TIP_BLADE_Y[1] + 1e-6, 0.005)
+_band = body & (np.abs(co[:, 0]) >= TIP_BLADE_X) & (np.abs(co[:, 0]) < 0.045)
+_env = np.array([co[_band & (np.abs(co[:, 1] - y_) < 0.01), 2].max() if np.any(_band & (np.abs(co[:, 1] - y_) < 0.01)) else 0.0 for y_ in _ys])
+_envv = np.interp(co[:, 1], _ys, _env)
+_blade = body & (np.abs(co[:, 0]) < TIP_BLADE_X) & (co[:, 1] > TIP_BLADE_Y[0]) & (co[:, 1] < TIP_BLADE_Y[1]) & (co[:, 2] > _envv - TIP_BLADE_SINK)
+_lift = co[_blade, 2] - (_envv[_blade] - TIP_BLADE_SINK)
+co[_blade, 2] = _envv[_blade] - TIP_BLADE_SINK
+me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+me.update()
+if _blade.any():
+    ln = np.empty(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", ln)
+    ln = ln.reshape(-1, 3).astype(np.float64)
+    ln[_blade[lv]] = (0.0, 0.0, 1.0)
+    me.normals_split_custom_set([tuple(v) for v in ln])
+    me.update()
+log("꼬리 끝 가운데 날 누르기: 정점", int(_blade.sum()), "· 내린 높이 평균 / 최대 cm",
+    round(float(_lift.mean() * 100), 2) if _blade.any() else 0, "/", round(float(_lift.max() * 100), 1) if _blade.any() else 0)
 
 low = body & (co[:, 2] < 0.03)
 FEET = {}
