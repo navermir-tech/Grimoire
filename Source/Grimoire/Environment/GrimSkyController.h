@@ -112,6 +112,10 @@ private:
 	/** 밤 화면(자동 노출 하한 · 채도)을 밤 섞임(0 = 낮, 1 = 밤)만큼 건다. 값은 UGrimEnvironmentSettings 「Night」 */
 	void ApplyNightLook(float NightBlend);
 
+	/** 바탕 노출을 건다 — 늘 가중치 1: 따라오는 속도(어디서나) · 실내 노출 하한(실내 정도만큼). 값은 UGrimEnvironmentSettings 「Exposure」
+	 *  (Grim.Sky.Set 으로 바꾸면 다음 틱에 반영) */
+	void ApplyBaseLook(float IndoorBlend);
+
 	/** 카메라가 실내(지붕 + 둘레 벽)인지 몇 번에 한 번 트레이스로 보고 IndoorAlpha 를 부드럽게 옮긴다(로컬 화면 전용) */
 	void UpdateIndoor(const class UGrimWeatherSubsystem* Weather, const FVector& ViewLocation, float DeltaSeconds);
 
@@ -168,4 +172,8 @@ private:
 	/** 밤 화면 후처리(무한 범위). 해가 진 뒤 바깥에서만 가중치 1(값은 ApplyNightLook 이 섞는다), 낮 · 노을 · 실내는 0 이라 걸리지 않는다 */
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UPostProcessComponent> NightLook;
+
+	/** 바탕 노출 후처리(무한 범위, 우선순위가 밤 화면 · 맵 볼륨보다 낮다). 실내 노출 하한과 노출이 따라오는 속도 — Q298 */
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UPostProcessComponent> BaseLook;
 };
