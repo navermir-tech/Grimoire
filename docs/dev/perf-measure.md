@@ -78,3 +78,4 @@ powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\after -Compare Saved
 - **에디터 바이너리**(`UnrealEditor-Cmd -game`)로 잰다. 쿡한 Development · Shipping 보다 게임 스레드가 무겁다 — 절대값보다 **전후 비교**에 쓴다.
 - 첫 실행은 셰이더 컴파일 · DDC 채우기로 숫자가 튄다. 기준값은 두 번째 실행부터 쓴다.
 - `-RenderOffscreen` 은 창이 없을 뿐 GPU 를 똑같이 쓴다. 다른 GPU 작업(브라우저 영상 · 다른 에디터)을 끄고 잰다.
+- **생물 면 수 견줌(`Scripts/Perf/measure_rig.ps1`, Q307)**: Q361(2026-12-02)로 견줌 몸 넷(옛 `SK_BlackDog_walk` · `Q307High` · `Q307Tripo`)을 지워, 스크립트는 이제 게임 몸 `SK_BlackDog_set` + 트롯 150 하나만 잰다 — 예전 q307 측정값과는 몸 · 애님이 달라 견줄 수 없다.

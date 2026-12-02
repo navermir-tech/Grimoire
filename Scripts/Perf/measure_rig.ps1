@@ -1,10 +1,7 @@
 ﻿# 생물 스켈레탈 몸 면 수 견줌(Q307) 렌더 측정 — docs/art/creature-3d.md 「Q307 견줌」.
 # 확인 맵 L_CreatureCheck(평평한 바닥 · 고정 해)에서 플레이어 앞에 걷는 검은 개 무리(Grim.Perf.Crowd)를 1 · 10 · 30 마리씩 세우고
 # 자리마다 measure.ps1 과 같은 방식(안정 대기 → CsvProfile + Grim.Perf.Sample)으로 잰다.
-#   A  리토폴로지 1.9만 면 + LOD 3 단(Tripo 리토폴로지 → 자동 리깅)
-#   B  고면 15만 면 나나이트 스켈레탈(블렌더 뼈 열 가중치)
-#   B0 같은 15만 면, 나나이트 끔(bDisallowNanite — 「나나이트 없이 고면 스켈레탈」 기준)
-#   C  Tripo 에서 처음부터 2.5만 면으로 뽑아 바로 리깅 + LOD 3 단
+#   A  게임 몸 SK_BlackDog_set(리깅 품질 세트 · LOD) — 예전 견줌 몸 A · B · B0 · C 는 Q361 로 지웠다(git 기록)
 # 결과: Saved\Perf\<Label>\render.log · csv-<경우>.csv → powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\<Label>
 #   powershell -File Scripts\Perf\measure_rig.ps1 -Label q307
 param(
@@ -27,11 +24,10 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $Map = "/Game/Grimoire/Maps/L_CreatureCheck"
 $C = "/Game/Grimoire/Creatures/BlackDog"
 # 이름, 메시, 애님, 나나이트 허용
+# Q361(2026-12-02): 견줌 몸 셋(A 옛 SK_BlackDog_walk · B · B0 Q307High · C Q307Tripo)은 지웠다 — 이제 게임 몸 하나(리깅 품질 세트, 게임 걷기 트롯 150).
+#   예전 q307 측정값과는 몸 · 애님이 달라 견줄 수 없다(docs/dev/perf-measure.md)
 $Variants = @(
-	@("A", "$C/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk.SK_BlackDog_walk", "$C/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim.SK_BlackDog_walk_Anim", 1),
-	@("B", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high.SK_BlackDog_high", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high_Anim.SK_BlackDog_high_Anim", 1),
-	@("B0", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high.SK_BlackDog_high", "$C/Q307High/SK_BlackDog_high/SkeletalMeshes/SK_BlackDog_high_Anim.SK_BlackDog_high_Anim", 0),
-	@("C", "$C/Q307Tripo/SK_BlackDog_tripo25k/SkeletalMeshes/SK_BlackDog_tripo25k.SK_BlackDog_tripo25k", "$C/Q307Tripo/SK_BlackDog_tripo25k/SkeletalMeshes/SK_BlackDog_tripo25k_Anim.SK_BlackDog_tripo25k_Anim", 1)
+	@("A", "$C/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set.SK_BlackDog_set", "$C/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_settrot.SK_BlackDog_settrot", 1)
 )
 
 $Others = Get-Process UnrealEditor, UnrealEditor-Cmd -ErrorAction SilentlyContinue

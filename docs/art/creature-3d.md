@@ -636,7 +636,7 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
 | ① Tripo 리토폴로지 + 자동 리깅 + 프리셋 | 검은 개 | [리깅 시범](#rig-trial) 그대로 → 게임 안 몸 | ✅ 네발 걷기가 자연스럽다. 달리기(800 cm/s)는 걷기를 3 배로 돌려도 발이 미끄러진다 — 달리기 애님이 따로 필요([Q340](../spec/decisions#미결-질문)) | 55 · 없음 |
 | ② 같은 길이 어색한 종 → 고침 | 재칼로프 | 리토폴로지 2만(18,575 면) · 리깅 「기타」(뼈 43 — 귀 · 뿔 보조 뼈 포함) · 걷기 프리셋 | △ **개처럼 걷는다**(산토끼는 뛴다). Tripo 네발 프리셋은 걷기 하나뿐이고, 글로 만드는 AI 동작(「hare hops…」 20 크레딧)은 **사람형 뼈대에만** 붙어 「기타」 리깅에는 내보내기 목록에 없었다 — 20 크레딧을 썼지만 못 씀 | 75 · — |
 | | | → **블렌더 키 「hop」**(`art/tools/blender_hop_cycle.py` — 뒷다리 둘이 함께 밂 · 몸 뜸 · 앞발 먼저 닿음 · 뒷발이 앞발 자리를 지남, 16 프레임 0.67 s) | ✅ 바운드로 읽힌다 — 게임 안 재칼로프가 달아나며 뛴다. 뛰는 동안 발이 땅에 없어 `WalkAnimSpeed` 를 잴 수 없어 몸길이로 어림(85 cm/s) | 0 · 스크립트 |
-| ③ 블렌더 Rigify 네발 공용 뼈대 + IK 리타깃 | 불씨여우 | 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷)만 남기고 메시 경계 · 발 자리에 자동 맞춤(`blender_rigify_quadruped.py`) → 뼈 열 가중치 → 언리얼 IK 릭 둘 · 리타깃터(`retarget_creature_anim.py`)로 **검은 개 Tripo 걷기를 여우에** | ✅ 여우가 개 걸음으로 자연스럽게 걷는다(확인 맵). 여우는 아직 게임 종 데이터가 없어 게임 안에는 안 넣음 | 0 · 스크립트 |
+| ③ 블렌더 Rigify 네발 공용 뼈대 + IK 리타깃 | 불씨여우 | 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷)만 남기고 메시 경계 · 발 자리에 자동 맞춤(`blender_rigify_quadruped.py`) → 뼈 열 가중치 → 언리얼 IK 릭 둘 · 리타깃터(`retarget_creature_anim.py`(지움 — Q361, git 기록))로 **검은 개 Tripo 걷기를 여우에** | ✅ 여우가 개 걸음으로 자연스럽게 걷는다(확인 맵). 여우는 아직 게임 종 데이터가 없어 게임 안에는 안 넣음 | 0 · 스크립트 |
 
 - **고른 길(제안 — [Q341](../spec/decisions#미결-질문))**: 몸이 저마다 다른 종(검은 개 · 켈피 · 정동걸음이 · 거울못)은 ① Tripo, 동작이 어색하면 ② 블렌더 키로 고친다. 늑대 · 여우 · 멧돼지 · 말처럼 같은 네발은 ③ 공용 뼈대 하나에 동작을 모아(걷기 · 달리기 · 가만히) 리타깃 — 동작 하나를 만들면 여럿이 쓴다.
 - **블렌더 함정(③)**: Tripo 메시는 UV 이음마다 정점이 갈라져 **뼈 열 가중치가 전부 비었다**(23,260 정점 모두) → 같은 자리 정점을 붙이면(23,260 → 17,099) 빈 정점 21 개로 풀린다. 자동 맞춤이라 엉덩이 · 어깨 자리는 대략 — 시험 자세에서 뒷다리 하나가 조금 늘어난다(어색하면 메타리그를 손으로 맞춘다).
@@ -738,7 +738,7 @@ Q253 ② 「Tripo 자동 리깅 + 기본 동작」을 검은 개(이미 게임 �
   - **달리기**: 회전 갤럽(뒷왼 → 뒷오 → 앞왼 → 앞오, 한 번 뜸), 12 프레임 0.5 s. 검은 개 **530 cm/s** 에서 1배속(`blender_walk_speed.py ... run`) — 달리기 800 cm/s 에서 **1.5 배**(예전엔 걷기 73 cm/s 를 3 배 상한으로 돌려도 발이 미끄러졌다 — 11 배가 필요했다).
   - **가만히**: 숨(척추 ±1.5°) · 한 번 옆을 보고 돌아옴 · 꼬리 흔들기, 48 프레임 2 s.
   - **죽기**: 다리가 꺾여 주저앉고(0 ~ 0.35) 옆으로 굴러 눕는다(0.35 ~ 0.8), 24 프레임 1 s — 마지막 프레임에 멈춘다. 처음 판은 굴러 누운 몸이 땅에 묻혀 쓰러지는 동안 뿌리를 옆구리 두께만큼 올렸다.
-- **Rigify 공용 뼈대 세트**: 불씨여우(`SK_FoxfireFox_set` — run · idle · death)가 그 한 벌이다. Rigify 뼈대를 쓰는 종이 늘면 이 세트를 `retarget_creature_anim.py` 로 옮겨 쓴다(지금 Rigify 종은 여우 하나).
+- **Rigify 공용 뼈대 세트**: 불씨여우(`SK_FoxfireFox_set` — run · idle · death)가 그 한 벌이다. Rigify 뼈대를 쓰는 종이 늘면 이 세트를 `retarget_creature_anim.py`(지움 — Q361, git 기록) 로 옮겨 쓴다(지금 Rigify 종은 여우 하나).
 - **Tripo 뼈대 종**은 같은 스크립트를 그 뼈 이름으로 돌린다: 검은 개(run · idle · death), 재칼로프(idle · death — 달리기 자리는 hop).
 - **게임**: 종 정의 `RigBody.RunAnim` · `RunAnimSpeed` · `RunMinSpeed`(이 속도부터 달리기 — 검은 개 450) · `DeathAnim`(죽기 애님이 있으면 몸을 따로 눕히지 않는다). 걸음 고르기 = `GrimCreatureMath::CalcRigGait`([진짜 메시 몸](../systems/creatures#mesh-body)).
 
@@ -1388,7 +1388,7 @@ python -X utf8 art/creatures/sheets3d.py cut art/creatures/raw/<id>-sheet.png <�
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- art/creatures/foxfire-fox/SM_FoxfireFox.glb art/creatures/foxfire-fox/rig/SK_FoxfireFox_rigify.glb 25000
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_puff_preview.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb <결과.png> 0,4,8
 # 리깅 가져오기는 두 번: ① $env:GRIM_RIG_GLB · GRIM_RIG_DEST · GRIM_RIG_SPECIES 로 import_creature_rig.py ② $env:GRIM_RIG_SKIP_IMPORT="1" 로 한 번 더(LOD · MI_<종>_Rig)
-# Rigify 종 리타깃: $env:GRIM_RT_TARGET="FoxfireFox" 로 Scripts\Creatures\retarget_creature_anim.py
+# Rigify 종 리타깃: $env:GRIM_RT_TARGET="FoxfireFox" 로 Scripts\Creatures\retarget_creature_anim.py(지움 — Q361, git 기록)
 # 게임 안 리깅 몸 · 개체 색 전후 촬영 → docs/public/art/creatures-3d/rig-*.jpg
 # 공용 동작(Q340) · 암컷 몸(Q342)
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_quadruped_actions.py -- art/creatures/black-dog/rig/SK_BlackDog_walk.glb art/creatures/black-dog/rig/SK_BlackDog_set.glb --rig tripo
