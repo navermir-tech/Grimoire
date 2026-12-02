@@ -4,7 +4,7 @@
     # ① 떼기: 몸의 옛 막(옆구리 띠의 연두 혈맥 면 + 그 판 두께 6 mm 안 면)을 몸 겉면 속으로 눌러 숨긴다 → body_strip.glb (+ 랜드마크 json)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- strip <SM_Wolpertinger.glb> <body_strip.glb>
     # ② 붙이기: 좌 · 우 막 판(격자 --nu × --nv, 두께 --thick)을 만들어 몸과 한 파일로 → SM_Wolpertinger_b.glb (+ .blend)
-    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022]
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop]
 
 블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
 - 가장자리 넷(Coons 판): 안 = 옆구리 이음 줄(옛 막이 몸에 붙은 줄을 매끈히 — 겨드랑이 A → 사타구니 G), 앞 = A → 앞 손목 바깥 Wr,
@@ -141,7 +141,68 @@ if MODE == "strip":
             if not plate[g_] and thin3[g_]:
                 plate[g_] = True; n3 += 1
                 st.append(g_)
-    print(f"[patagium strip] 막 빛 둘째 번짐 {n2} 면 · 얇은 면 셋째 번짐 {n3} 면")
+    # 넷째: 옛 막과 같은 UV 섬 — 판으로 잡힌 면이 섬의 ISL 넘게면 그 섬을 통째로(옛 막 털빛 테가 막 텍스처 섬에 같이 그려져 있다 — 메인 12-02 3 판)
+    ISL = float(argv[argv.index("--isl") + 1]) if "--isl" in argv else 1.1   # 기본 끔(1.1) — Tripo 섬이 다리 · 몸에 걸쳐 다리까지 지워졌다
+    uvd = me.uv_layers.active.data
+    e2l = {}
+    for p in me.polygons:
+        for li in p.loop_indices:
+            l = me.loops[li]
+            e2l.setdefault(l.edge_index, []).append((p.index, li))
+    def uvk(li):
+        return (round(uvd[li].uv.x, 5), round(uvd[li].uv.y, 5))
+    par_ = list(range(len(me.polygons)))
+    def fnd_(a):
+        while par_[a] != a:
+            par_[a] = par_[par_[a]]; a = par_[a]
+        return a
+    for ei, lst in e2l.items():
+        if len(lst) != 2:
+            continue
+        (fa, la), (fb, lb) = lst
+        ed = me.edges[ei].vertices
+        # 두 면이 그 모서리 두 끝에서 같은 UV 를 쓰면 같은 섬
+        def uv_at(fi, v):
+            for li in me.polygons[fi].loop_indices:
+                if me.loops[li].vertex_index == v:
+                    return uvk(li)
+        if all(uv_at(fa, v) == uv_at(fb, v) for v in ed):
+            ra, rb = fnd_(fa), fnd_(fb)
+            if ra != rb:
+                par_[ra] = rb
+    isl = {}
+    for p in me.polygons:
+        isl.setdefault(fnd_(p.index), []).append(p.index)
+    n4 = 0
+    for fs_ in isl.values():
+        fs_ = np.array(fs_)
+        frac = plate[fs_].mean()
+        if 0 < frac < 1 and frac > ISL and band2[fs_].mean() > 0.5:
+            n4 += int((~plate[fs_]).sum())
+            plate[fs_] = True
+    print(f"[patagium strip] 막 빛 둘째 번짐 {n2} 면 · 얇은 면 셋째 번짐 {n3} 면 · 옛 막 UV 섬 넷째 {n4} 면")
+    # 손으로 정한 영역(메인 12-02 3 판): 배 밑 가운데(|x| < KX · 높이 < KZ · 앞 · 뒤 다리 사이)에 옆을 보며(|법선 x| > 0.6) 얇은(12 mm) 세로 판 —
+    # 옛 막 두 쪽 아랫겹이 배 밑에서 만난 용골 같은 털빛 판(옆에서 배 선 아래 흰 들쭉날쭉 조각으로 보임)
+    n5 = 0
+    if "--keel" in argv:
+        KX, KZ = [float(v) for v in argv[argv.index("--keel") + 1].split(",")]
+        gs = gc[:, 1]
+        y0_, y1_ = gs.min(), gs.max()
+        for p in me.polygons:
+            c = p.center
+            if plate[p.index] or not (abs(c.x) < KX and c.z < KZ and y0_ < c.y < y1_) or abs(p.normal.x) < 0.6:
+                continue
+            if bvh0.ray_cast(c - p.normal * 1e-4, -p.normal, THIN)[0] is not None:
+                plate[p.index] = True; n5 += 1
+        # 그 판에 붙은 얇은 이웃까지
+        st = list(np.where(plate)[0])
+        while st:
+            f_ = st.pop()
+            for g_ in adj[f_]:
+                c = me.polygons[g_].center
+                if not plate[g_] and abs(c.x) < KX and c.z < KZ and y0_ < c.y < y1_ and bvh0.ray_cast(c - me.polygons[g_].normal * 1e-4, -me.polygons[g_].normal, THIN)[0] is not None:
+                    plate[g_] = True; n5 += 1; st.append(g_)
+    print(f"[patagium strip] 배 밑 세로 판(손으로 정한 영역) {n5} 면")
     # 랜드마크(쪽마다): 옛 막 안쪽 줄(몸에 붙은 줄) — y 조각마다 |x| 가장 작은 연두 면 가운데
     marks = {}
     P = np.array([tuple(v.co) for v in me.vertices])
@@ -196,6 +257,21 @@ if MODE == "strip":
         bmesh.ops.remove_doubles(bm, verts=bv, dist=WELD)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
     nb1 = sum(1 for e in bm.edges if e.is_boundary)
+    # 다리 옆 깎기(--erode k): 다리 쪽(|x| > EX · 높이 < EZ)에서 열린 경계에 닿은 면을 k 겹 지우고 다시 붙인다 —
+    # 옛 막 테가 뒷다리를 따라 가는 줄(앞 · 뒤 보기의 「힘줄」)로 남던 것(메인 12-02 3 판)
+    if "--erode" in argv:
+        EK = int(argv[argv.index("--erode") + 1]); EX, EZ = 0.09, 0.10
+        for _ in range(EK):
+            ring = {f for e in bm.edges if e.is_boundary for f in e.link_faces
+                    if abs(f.calc_center_median().x) > EX and f.calc_center_median().z < EZ}
+            if not ring:
+                break
+            bmesh.ops.delete(bm, geom=list(ring), context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        for _ in range(2):
+            bv = list({v for e in bm.edges if e.is_boundary for v in e.verts})
+            bmesh.ops.remove_doubles(bm, verts=bv, dist=WELD)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
     # 남은 작은 고리만 막기(둘레 < 6 cm)
     filled = 0
     seen_e = set()
@@ -217,10 +293,61 @@ if MODE == "strip":
         if per < 0.06:
             r_ = bmesh.ops.holes_fill(bm, edges=loop, sides=0)
             filled += len(r_["faces"])
+    # 옆구리 틈(옛 막이 붙었던 줄 — 옆에서 배 밑 띠가 비쳐 흰 조각처럼 보였다, 메인 12-02 3 판): 남은 고리를 차례대로 따라 가운데 점 부채로 막는다
+    fanned = 0
+    if "--fan" in argv:
+        uvl_ = bm.loops.layers.uv.active
+        for _ in range(200):
+            left = [e for e in bm.edges if e.is_boundary]
+            if not left:
+                break
+            e0 = left[0]; a_, b_ = e0.verts
+            cyc, cur, used_e = [a_, b_], b_, {e0}
+            while True:
+                nx = [e for e in cur.link_edges if e.is_boundary and e not in used_e]
+                if not nx:
+                    break
+                used_e.add(nx[0]); cur = nx[0].other_vert(cur)
+                if cur is cyc[0]:
+                    break
+                cyc.append(cur)
+            if len(cyc) < 3 or cur is not cyc[0]:
+                break
+            fwd = True
+            for l in e0.link_faces[0].loops:
+                if l.vert is a_ and l.link_loop_next.vert is b_:
+                    fwd = False
+            cen_ = sum((v.co for v in cyc), Vector()) / len(cyc)
+            cv = bm.verts.new(cen_)
+            src = e0.link_faces[0]
+            uvc = sum((l[uvl_].uv for l in src.loops), Vector((0, 0))) / len(src.loops)
+            for k in range(len(cyc)):
+                x_, y_ = cyc[k], cyc[(k + 1) % len(cyc)]
+                try:
+                    f = bm.faces.new((x_, y_, cv) if fwd else (y_, x_, cv))
+                    for l in f.loops:
+                        l[uvl_].uv = uvc
+                    fanned += 1
+                except ValueError:
+                    pass
     nb2 = sum(1 for e in bm.edges if e.is_boundary)
+    # 옆구리 틈 위 가장자리: 쪽마다 이음 줄 y 범위의 열린 경계 정점 중 y 조각마다 가장 높은 것 — 막 이음 줄을 여기로 올려 몸 털 밑에서 나오게(틈을 막이 덮음)
+    bv_ = np.array([tuple(v.co) for v in {v for e in bm.edges if e.is_boundary for v in e.verts}]) if nb2 else np.zeros((0, 3))
+    for key_, s_ in (("L", 1), ("R", -1)):
+        sm_ = np.array(marks[key_]["seam"])
+        q_ = bv_[(np.sign(bv_[:, 0]) == s_) & (bv_[:, 1] > sm_[:, 1].min() - 0.01) & (bv_[:, 1] < sm_[:, 1].max() + 0.01) & (np.abs(bv_[:, 0]) > 0.03)] if len(bv_) else bv_
+        top_ = []
+        for a_, b_ in zip(np.linspace(sm_[:, 1].min(), sm_[:, 1].max(), 13)[:-1], np.linspace(sm_[:, 1].min(), sm_[:, 1].max(), 13)[1:]):
+            sl_ = q_[(q_[:, 1] >= a_) & (q_[:, 1] < b_)] if len(q_) else q_
+            if len(sl_):
+                top_.append(sl_[np.argmax(sl_[:, 2])].tolist())
+        if len(top_) >= 6:
+            marks[key_]["seam_top"] = top_
+    bm.normal_update()
     bm.to_mesh(me)
     bm.free()
     bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+    print(f"[patagium strip] 옆구리 틈 부채 막기 면 {fanned}")
     json.dump(marks, open(os.path.splitext(OUT)[0] + ".json", "w"), indent=1)
     print(f"[patagium strip] 연두 막 면 {gf.sum()} · 판(얇은 면으로 번짐) {plate.sum()} 지움 — 경계 모서리 {nb0} → 틈 붙이기({WELD*1000:.0f} mm) {nb1} → 작은 고리 막기(면 {filled}) {nb2} → {OUT}")
     for k, m in marks.items():
@@ -259,7 +386,7 @@ def smooth(pts, k=2):
 
 
 def side_patch(m, s):
-    seam = smooth(m["seam"], 3)
+    seam = smooth(m["seam_top"] if ("--seamtop" in argv and "seam_top" in m) else m["seam"], 3)
     A, G = seam[0], seam[-1]
     Wr, An = np.array(m["wrist"]), np.array(m["ankle"])
     Wr = Wr + np.array([s * SPUR, 0.0, 0.004])   # 손목 연골 가시: 바깥으로 · 살짝 위
