@@ -94,4 +94,21 @@ public:
 	/** 「어두운 영역」으로 치는 밝기 상한(노출을 건 뒤의 선형 밝기, 중간 회색 = 0.18). 엔진 기본 0.09 */
 	UPROPERTY(Config, EditAnywhere, Category = "Night", meta = (ClampMin = "0.01", ClampMax = "1"))
 	float NightShadowsMax = 0.3f;
+
+	// ── 바탕 노출(Q298 「어두운 곳의 자동 노출」, 2026-12-02). AGrimSkyController 의 바탕 후처리(무한, 밤 화면 · 맵 볼륨보다 아래)가 늘 건다 —
+	//    따라오는 속도는 어디서나, 노출 하한은 실내에서만. 밤 화면 · 탑 실내 볼륨이 정한 하한이 있으면 그것이 이긴다.
+
+	/** 실내(카메라 위 지붕 + 둘레 벽 — 밤 화면이 빠지는 그 판정)의 자동 노출 하한(EV100). 불 없는 어두운 방 · 동굴을 엔진 기본(-10)처럼
+	 *  끝없이 끌어올려 푸른 회색으로 만들지 않는다 — 이보다 어두운 실내는 어두운 채로. 바깥은 걸지 않는다(낮 · 노을은 엔진 그대로,
+	 *  밤은 밤 화면 하한). 실내 정도(IndoorBlendSeconds 동안 옮겨 감)만큼 엔진 기본에서 이 값으로 섞는다. 탑 실내 볼륨(-1.2)은 이것보다 위 */
+	UPROPERTY(Config, EditAnywhere, Category = "Exposure", meta = (ClampMin = "-10", ClampMax = "10"))
+	float IndoorExposureMinEV100 = -3.f;
+
+	/** 어두운 데서 밝은 데로 갈 때 노출이 따라오는 속도(EV/초). 엔진 기본 3 */
+	UPROPERTY(Config, EditAnywhere, Category = "Exposure", meta = (ClampMin = "0.02", ClampMax = "20"))
+	float ExposureSpeedUp = 3.f;
+
+	/** 밝은 데서 어두운 데로 갈 때(불이 꺼질 때) 노출이 따라오는 속도(EV/초). 엔진 기본 1 — 느리면 불이 꺼진 뒤 몇 초 새까맣다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Exposure", meta = (ClampMin = "0.02", ClampMax = "20"))
+	float ExposureSpeedDown = 1.f;
 };
