@@ -48,7 +48,7 @@ powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\after -Compare Saved
 
 | 명령 | 하는 일 |
 |---|---|
-| `Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]` | 로컬 폰을 그 XY 땅 위로 옮기고 그쪽을 보게 한다. 여섯째 인자(월드 cm)를 주면 땅 대신 그 높이에 세운다 — 마법탑 위층처럼 랜드스케이프가 아닌 바닥(`measure.ps1 -TowerOnly` 의 `t2hallbay` · `t2gallery` · `t2greenhouse` · `t2room` · `t2obs` — 3판 자리, 2026-11-30) |
+| `Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]` | 로컬 폰을 그 XY 땅 위로 옮기고 그쪽을 보게 한다. 여섯째 인자(월드 cm)를 주면 땅 대신 그 높이에 세운다 — 마법탑 위층처럼 랜드스케이프가 아닌 바닥(`measure.ps1 -TowerOnly` 의 `t3entry` · `t3hall` · `t3gallery` · `t3lounge` · `t3dorm` · `t3terrace` · `t3lantern` — 리디자인 다 안 자리, 2026-12-03. 옛 3판 자리 `towerhall` · `t2*` 는 지웠다) |
 | `Grim.Perf.Sample <이름> <초> [지연초]` | 프레임 · 게임 · 렌더 · RHI · GPU ms, p95, 끊김(33 ms 초과) 수, 드로 콜, 메모리, 액터 · 생물 · 글씨 수를 `GrimPerf\|` 한 줄로 |
 | `Grim.Perf.Net <이름> <초> [지연초]` | 연결당 받음 · 보냄 kB/s, 패킷/s, 복제 객체 수를 `GrimPerfNet\|` 한 줄로. 「복제 객체」 는 서버 복제 목록 전체(맵 어디든 · 관련성 무관), 「활성」 은 그중 휴면이 아닌 것, 「연결 채널」(`net_channels`)은 연결 하나가 연 액터 채널 = 그 사람 근처에서 실제로 복제되는 것. 서버는 끝에 클래스별 많은 순 12 줄(`GrimPerfNetClass\|` — 요약 표 「클래스」)을 더 낸다 |
 

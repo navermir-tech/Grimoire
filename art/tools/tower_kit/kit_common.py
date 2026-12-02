@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 from mathutils import noise as mnoise
 
 UV_M = 2.0
-MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
+MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft", "AshlarTile", "StoneTint", "StainedGlass", "RuneInlay"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
 DIRECT_COLOR = {"Leaf", "Cloth", "LightShaft"}
 
 
@@ -31,7 +31,7 @@ def ensure_materials():
                 "Cloth": (0.6, 0.6, 0.6, 1), "Banner": (0.12, 0.15, 0.40, 1), "Rug": (0.15, 0.17, 0.38, 1),
                 "Leaf": (0.25, 0.45, 0.20, 1), "Soil": (0.22, 0.16, 0.11, 1), "Rune": (0.85, 0.65, 0.30, 1),
                 "GlassClear": (0.55, 0.62, 0.70, 1), "StoneIn": (0.80, 0.72, 0.60, 1), "RuneBlue": (0.30, 0.50, 1.0, 1),
-                "LightShaft": (0.70, 0.78, 0.92, 1),
+                "LightShaft": (0.70, 0.78, 0.92, 1), "AshlarTile": (0.78, 0.70, 0.56, 1), "StoneTint": (0.85, 0.75, 0.6, 1), "StainedGlass": (0.9, 0.6, 0.3, 1), "RuneInlay": (0.40, 0.60, 1.0, 1),
             }[name]
 
 
@@ -302,13 +302,35 @@ class Kit:
         self.thin = False    # True 인 동안 더한 조각은 build_split 의 「_Thin」 메시로(가는 난간 · 창살 · 잎 — 나나이트가 가는 면을 가시 · 칼날로 줄인다, 2026-11-30)
         self.thin_faces = set()
 
-    def add(self, bm, matrix=Matrix(), mat="Stone", smooth=False, variation=None, color=None, uv_offset=None, uv_scale=1.0, keep_uv=False):
+    def add(self, bm, matrix=Matrix(), mat="Stone", smooth=False, variation=None, color=None, uv_offset=None, uv_scale=1.0, keep_uv=False, raw_color=False):
         """작은 bmesh 를 matrix 로 옮겨 더한다. color = (r, g, b) 면 정점 색을 그 색으로(Leaf · Cloth)"""
         self.piece += 1
         rng = self.rng
         var = rng.random() if variation is None else variation
         off = uv_offset if uv_offset is not None else (rng.random() * 7.0, rng.random() * 7.0)
         uv_layer = bm.loops.layers.uv.active if keep_uv else None
+        col_layer = bm.loops.layers.color.active if raw_color else None    # 조각이 정점 색을 직접 칠함(kit_stone — 돌 ID · 변이)
+        if uv_layer is None:
+            # 휜 다각형(노이즈 · 깨짐으로 꼭짓점이 한 평면에 없는 면)은 세모로 나눠 세모마다 투영 축을 고른다 —
+            # 면 하나의 법선으로 투영하면 그 안의 가는 세모가 2 ~ 수십 배로 당겨졌다(tower_uv_check.py, 2026-12-02)
+            bent = []
+            for f in bm.faces:
+                if len(f.verts) <= 3:
+                    continue
+                nrm = Vector((0.0, 0.0, 0.0))
+                vs = [v.co for v in f.verts]
+                for k in range(len(vs)):
+                    a_, b_ = vs[k], vs[(k + 1) % len(vs)]
+                    nrm += Vector(((a_.y - b_.y) * (a_.z + b_.z), (a_.z - b_.z) * (a_.x + b_.x), (a_.x - b_.x) * (a_.y + b_.y)))
+                if nrm.length < 1e-12:
+                    continue
+                nrm.normalize()
+                c = sum(vs, Vector()) / len(vs)
+                size = max((v - c).length for v in vs)
+                if max(abs((v - c).dot(nrm)) for v in vs) > 1e-5:   # 0.01 mm — 1 % 크기로는 가는 깎임 띠 세모가 남았다
+                    bent.append(f)
+            if bent:
+                bmesh.ops.triangulate(bm, faces=bent)
         bm.verts.index_update()          # verts.new 로 만든 조각(torus · prism)은 번호가 갱신되지 않은 채다
         bm.verts.ensure_lookup_table()
         base = len(self.verts)
@@ -328,7 +350,15 @@ class Kit:
             if len(loops) < 3:
                 continue
             idx = [base + loop.vert.index for loop in loops]
-            n = (normal_matrix @ f.normal).normalized()
+            # 면 방향은 옮긴 꼭짓점에서 다시 잰다(뉴웰) — faces.new 로 만든 조각(prism · lathe · ring_band)은 bmesh 면 법선이 0 이라
+            # 세로 면도 위에서 투영돼 UV 가 한 줄로 접혔다(리디자인 2026-12-02 「벽돌 옆면 늘어남」, art/tools/tower_uv_check.py 로 잼)
+            nw = Vector((0.0, 0.0, 0.0))
+            for k in range(len(loops)):
+                a_, b_ = world[loops[k].vert.index], world[loops[(k + 1) % len(loops)].vert.index]
+                nw.x += (a_.y - b_.y) * (a_.z + b_.z)
+                nw.y += (a_.z - b_.z) * (a_.x + b_.x)
+                nw.z += (a_.x - b_.x) * (a_.y + b_.y)
+            n = nw.normalized() if nw.length > 1e-12 else (normal_matrix @ f.normal).normalized()
             ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
             uvs, cols = [], []
             for loop in loops:
@@ -344,7 +374,10 @@ class Kit:
                 if uv_layer is None:
                     u, v = u * uv_scale + off[0], v * uv_scale + off[1]
                 uvs.append((u, v))
-                if color is not None:
+                if col_layer is not None:
+                    c_ = loop[col_layer]
+                    cols.append((c_[0], c_[1], c_[2], 1.0))
+                elif color is not None:
                     cols.append((color[0], color[1], color[2], 1.0))
                 else:
                     cols.append((var, (p.z - z_lo) / span, 0.0, 1.0))

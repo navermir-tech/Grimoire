@@ -1,0 +1,10047 @@
+{
+ "_comment": "tower3_apply.py 가 지운 옛 탑(Tower2 태그) 액터 — 되살리기는 tower2_apply.py 다시 돌리기",
+ "landscape_vertices_lowered": 1201,
+ "foliage_removed": {
+  "SM_Fol_Flower_Clump_3": 1,
+  "SM_Fol_Grass_Clump_2": 44,
+  "SM_Fol_Grass_Clump_4": 36,
+  "SM_Tower2_MossPatch": 32,
+  "SM_Fol_Bush_2": 12,
+  "SM_Fol_Plant_19": 16,
+  "SM_Fol_Plant_6": 15,
+  "SM_Fol_Flower_Clump_1": 2,
+  "SM_Stone_Pebble_1": 3
+ },
+ "actors": [
+  {
+   "label": "T2_WallCandle_24",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    553.7,
+    1521.2,
+    7620.0
+   ],
+   "yaw": 160.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_AtriumHaze",
+   "cls": "LocalFogVolume",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    6000.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.425,
+    1.425,
+    3.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TreasureChest_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    1299.6,
+    1015.3,
+    5400.0
+   ],
+   "yaw": -52.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_Tower2_Bed_Blue_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1",
+   "loc": [
+    -811.0,
+    1298.0,
+    4508.0
+   ],
+   "yaw": -148.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Blue/StaticMeshes/SM_Tower2_Bed_Blue"
+  },
+  {
+   "label": "T2_Light_F2_CreatureRoom",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    651.1,
+    -1250.7,
+    5660.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_OBS",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    10680.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Chandelier_Workshop_6",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1356.2,
+    239.1,
+    6213.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_LongTable_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    849.5,
+    1049.0,
+    4508.0
+   ],
+   "yaw": 141.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_LongTable/StaticMeshes/SM_Tower2_LongTable"
+  },
+  {
+   "label": "T2_Cauldron_Soup_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1363.6,
+    694.8,
+    4508.0
+   ],
+   "yaw": -153.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cauldron_Soup"
+  },
+  {
+   "label": "T2_TowerIn_Banner_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Vestibule",
+   "loc": [
+    1367.2,
+    -279.9,
+    5068.0
+   ],
+   "yaw": 78.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Tower2_Walls_F4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F4",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F4/StaticMeshes/SM_Tower2_Walls_F4"
+  },
+  {
+   "label": "T2_WoodenCrate_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    -301.0,
+    -1707.2,
+    4508.0
+   ],
+   "yaw": 80.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate"
+  },
+  {
+   "label": "T2_Tower2_Floor_OBS_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/OBS",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_OBS/StaticMeshes/SM_Tower2_Floor_OBS"
+  },
+  {
+   "label": "T2_Carpet_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -812.4,
+    1078.0,
+    4509.0
+   ],
+   "yaw": -143.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_16",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1215.8,
+    1020.2,
+    6900.0
+   ],
+   "yaw": -140.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP3_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP3_Thin/StaticMeshes/SM_Tower2_Shell_UP3_Thin"
+  },
+  {
+   "label": "T2_Tower2_SealChains_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/Relic",
+   "loc": [
+    -270.0,
+    -1005.4,
+    7400.0
+   ],
+   "yaw": 75.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_SealChains/StaticMeshes/SM_Tower2_SealChains"
+  },
+  {
+   "label": "T2_Cabinet_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1575.8,
+    137.9,
+    7400.0
+   ],
+   "yaw": 95.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cabinet"
+  },
+  {
+   "label": "T2_Carpet_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    1153.1,
+    665.7,
+    5901.0
+   ],
+   "yaw": 120.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_TowerIn_Planter_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    251.0,
+    -1423.8,
+    5900.0
+   ],
+   "yaw": 10.0,
+   "scale": [
+    0.42,
+    1.75,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Planter/StaticMeshes/SM_TowerIn_Planter"
+  },
+  {
+   "label": "T2_TowerIn_Desk_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -567.0,
+    1216.0,
+    5400.0
+   ],
+   "yaw": 25.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Houseplant_18",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -966.3,
+    -1282.4,
+    5900.0
+   ],
+   "yaw": 53.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Light_Chandelier_Workshop_7",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    789.9,
+    1128.1,
+    6213.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WoodenCrate_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    1617.2,
+    -433.3,
+    5900.0
+   ],
+   "yaw": 165.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate"
+  },
+  {
+   "label": "T2_Light_Candle_Room8_18",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    764.5,
+    -1500.3,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom4",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    -888.0,
+    1022.0,
+    6500.0
+   ],
+   "yaw": -49.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Workbench_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1456.4,
+    559.1,
+    5900.0
+   ],
+   "yaw": -111.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Workbench"
+  },
+  {
+   "label": "T2_TowerIn_Rug_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    1395.0,
+    0.0,
+    4509.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    3.4,
+    1.5,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Book_05_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    116.9,
+    1336.6,
+    5486.0
+   ],
+   "yaw": -65.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Book_05"
+  },
+  {
+   "label": "T2_TreasureChest_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    1037.9,
+    1281.6,
+    5400.0
+   ],
+   "yaw": -39.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_TowerIn_Planter_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    -1022.3,
+    -1022.3,
+    5900.0
+   ],
+   "yaw": -45.0,
+   "scale": [
+    0.42,
+    1.75,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Planter/StaticMeshes/SM_TowerIn_Planter"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -1542.6,
+    -840.1,
+    4508.0
+   ],
+   "yaw": 28.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_WallPlant_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1514.3,
+    771.6,
+    6100.0
+   ],
+   "yaw": -27.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_HighChair_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -477.3,
+    -568.8,
+    10300.0
+   ],
+   "yaw": 60.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_Houseplant_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -1264.1,
+    -952.6,
+    5900.0
+   ],
+   "yaw": 37.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Collision_F2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_F2/StaticMeshes/SM_Tower2_Collision_F2"
+  },
+  {
+   "label": "T2_Tower2_Shell_F2_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F2_Thin/StaticMeshes/SM_Tower2_Shell_F2_Thin"
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/Relic",
+   "loc": [
+    -333.1,
+    -1243.2,
+    7400.0
+   ],
+   "yaw": 75.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_Light_BayWindow_2",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1591.3,
+    -396.8,
+    4958.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_MasterBed_26",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1577.8,
+    -138.0,
+    7625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Walls_UP3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP3",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP3/StaticMeshes/SM_Tower2_Walls_UP3"
+  },
+  {
+   "label": "T2_Cauldron_Fire",
+   "cls": "GrimCampfire",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    -1055.0,
+    885.2,
+    5900.0
+   ],
+   "yaw": -40.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_InteriorLook_Body_0",
+   "cls": "PostProcessVolume",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    6175.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    16.647,
+    16.647,
+    17.25
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Shell_UP1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP1/StaticMeshes/SM_Tower2_Shell_UP1"
+  },
+  {
+   "label": "T2_Bench_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1690.5,
+    421.5,
+    4508.0
+   ],
+   "yaw": -104.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bench"
+  },
+  {
+   "label": "T2_Tower2_Walls_F3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F3",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F3/StaticMeshes/SM_Tower2_Walls_F3"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP2_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP2_Thin/StaticMeshes/SM_Tower2_Shell_UP2_Thin"
+  },
+  {
+   "label": "T2_Tower_Banner_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    -618.1,
+    -1698.3,
+    6850.0
+   ],
+   "yaw": 160.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_WitchHat_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room8",
+   "loc": [
+    767.4,
+    -1384.4,
+    6478.0
+   ],
+   "yaw": 119.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WitchHat"
+  },
+  {
+   "label": "T2_Carpet_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    849.5,
+    1049.0,
+    4509.0
+   ],
+   "yaw": 141.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    314.0,
+    -1359.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_HangingStand_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    685.1,
+    -1088.0,
+    5900.0
+   ],
+   "yaw": 32.2,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HangingStand"
+  },
+  {
+   "label": "T2_Candlestick_02_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -551.4,
+    -1182.5,
+    4590.0
+   ],
+   "yaw": 65.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_02"
+  },
+  {
+   "label": "T2_Light_Candle_Library_5",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1127.4,
+    -1343.5,
+    4793.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_17",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1215.8,
+    -1020.2,
+    7400.0
+   ],
+   "yaw": 140.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_TowerIn_Planter_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    829.2,
+    -1184.3,
+    5900.0
+   ],
+   "yaw": 35.0,
+   "scale": [
+    0.42,
+    1.75,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Planter/StaticMeshes/SM_TowerIn_Planter"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1481.8,
+    -999.5,
+    5400.0
+   ],
+   "yaw": 34.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Candlestick_02_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -116.9,
+    1336.6,
+    5486.0
+   ],
+   "yaw": -85.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_02"
+  },
+  {
+   "label": "T2_HighChair_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -618.5,
+    -1071.3,
+    4508.0
+   ],
+   "yaw": 60.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_WallCandle_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room1",
+   "loc": [
+    1634.7,
+    531.2,
+    6600.0
+   ],
+   "yaw": 108.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Block_Library_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1542.6,
+    -840.1,
+    4643.0
+   ],
+   "yaw": 28.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_Bed_Red_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1193.3,
+    774.9,
+    6400.0
+   ],
+   "yaw": -123.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Red/StaticMeshes/SM_Tower2_Bed_Red"
+  },
+  {
+   "label": "T2_Block_Dorm_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1068.8,
+    748.4,
+    4538.0
+   ],
+   "yaw": -125.0,
+   "scale": [
+    1.7,
+    0.9,
+    0.6
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Cabinet_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    1109.4,
+    1394.7,
+    5400.0
+   ],
+   "yaw": 141.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cabinet"
+  },
+  {
+   "label": "T2_Tower2_Shell_F5_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F5_Thin/StaticMeshes/SM_Tower2_Shell_F5_Thin"
+  },
+  {
+   "label": "T2_Block_MasterStudy_47",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1215.8,
+    -1020.2,
+    7535.0
+   ],
+   "yaw": 140.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Candle_Dorm_2",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -796.2,
+    1562.7,
+    4733.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Potion_02_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -993.5,
+    1142.8,
+    5990.0
+   ],
+   "yaw": -49.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Potion_02"
+  },
+  {
+   "label": "T2_TowerIn_Desk_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room2",
+   "loc": [
+    1289.2,
+    837.2,
+    6400.0
+   ],
+   "yaw": -57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Tower_OrbLamp_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -774.3,
+    447.1,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_OrbLamp/StaticMeshes/SM_Tower_OrbLamp"
+  },
+  {
+   "label": "T2_PottedPlant_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -223.5,
+    -1149.9,
+    5900.0
+   ],
+   "yaw": 79.0,
+   "scale": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_PottedPlant"
+  },
+  {
+   "label": "T2_Cabinet_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1675.6,
+    146.6,
+    5900.0
+   ],
+   "yaw": -95.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cabinet"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP1",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP1/StaticMeshes/SM_Tower2_Walls_UP1"
+  },
+  {
+   "label": "T2_WallCandle_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room5",
+   "loc": [
+    -1634.7,
+    -531.2,
+    6600.0
+   ],
+   "yaw": -72.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Pumpkin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1018.8,
+    885.6,
+    4590.0
+   ],
+   "yaw": -139.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Pumpkin"
+  },
+  {
+   "label": "T2_Light_Candle_LibraryUpper_10",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1478.9,
+    -997.5,
+    5665.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Banner_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    328.8,
+    903.3,
+    5158.0
+   ],
+   "yaw": 160.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Block_Lounge_18",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1580.8,
+    0.0,
+    5440.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    2.3,
+    0.8
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    0.0,
+    -1395.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_TowerIn_Desk_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -354.4,
+    1535.2,
+    4508.0
+   ],
+   "yaw": 13.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1344.4,
+    -385.5,
+    5400.0
+   ],
+   "yaw": -74.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Candlestick_01_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/Relic",
+   "loc": [
+    -67.4,
+    -1285.3,
+    7400.0
+   ],
+   "yaw": 87.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_01"
+  },
+  {
+   "label": "T2_Houseplant_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    1264.1,
+    -952.6,
+    5900.0
+   ],
+   "yaw": 143.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    1398.0,
+    -565.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_Block_RelicDoor",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -258.8,
+    -965.9,
+    7530.0
+   ],
+   "yaw": -105.0,
+   "scale": [
+    0.8,
+    2.0,
+    2.6
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower_OrbLamp_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    774.3,
+    447.1,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_OrbLamp/StaticMeshes/SM_Tower_OrbLamp"
+  },
+  {
+   "label": "T2_WallCandle_17",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room7",
+   "loc": [
+    531.2,
+    -1634.7,
+    6600.0
+   ],
+   "yaw": 18.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_TowerIn_Desk_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -999.5,
+    -838.7,
+    4508.0
+   ],
+   "yaw": -50.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Paper_01_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1286.3,
+    -44.9,
+    6982.0
+   ],
+   "yaw": -162.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Paper_01"
+  },
+  {
+   "label": "T2_Bag_02_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    343.3,
+    -1238.0,
+    5400.0
+   ],
+   "yaw": 105.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bag_02"
+  },
+  {
+   "label": "T2_Block_LibraryUpper_24",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1734.3,
+    432.4,
+    5535.0
+   ],
+   "yaw": -14.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Block_HallBay_6",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1690.5,
+    -421.5,
+    4538.0
+   ],
+   "yaw": -76.0,
+   "scale": [
+    1.7,
+    0.9,
+    0.6
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_19",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    138.3,
+    1581.1,
+    7400.0
+   ],
+   "yaw": -95.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Tower2_Ivy_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Ivy_Thin/StaticMeshes/SM_Tower2_Ivy_Thin"
+  },
+  {
+   "label": "T2_TowerIn_Desk_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1145.6,
+    534.2,
+    7400.0
+   ],
+   "yaw": 25.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_FarmPlot_0",
+   "cls": "GrimFarmPlot",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    -1022.3,
+    -1022.3,
+    5900.0
+   ],
+   "yaw": -45.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_CreatureRoom_31",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1308.4,
+    -1003.9,
+    5475.0
+   ],
+   "yaw": 142.5,
+   "scale": [
+    1.3,
+    1.3,
+    1.5
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Cabinet_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    1375.1,
+    1133.6,
+    5400.0
+   ],
+   "yaw": 129.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cabinet"
+  },
+  {
+   "label": "T2_Tower2_Armillary_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Armillary/StaticMeshes/SM_Tower2_Armillary"
+  },
+  {
+   "label": "T2_Houseplant_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Lounge",
+   "loc": [
+    1673.9,
+    -265.1,
+    5400.0
+   ],
+   "yaw": 171.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Houseplant_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -552.6,
+    -1084.5,
+    5900.0
+   ],
+   "yaw": 63.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Collision_F4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_F4/StaticMeshes/SM_Tower2_Collision_F4"
+  },
+  {
+   "label": "T2_Tower2_Floor_UP1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP1",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_UP1/StaticMeshes/SM_Tower2_Floor_UP1"
+  },
+  {
+   "label": "T2_Tower2_Shell_F1_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F1_Thin/StaticMeshes/SM_Tower2_Shell_F1_Thin"
+  },
+  {
+   "label": "T2_Storage_1",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    1299.6,
+    1015.3,
+    5400.0
+   ],
+   "yaw": -142.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -827.3,
+    -985.9,
+    6900.0
+   ],
+   "yaw": 50.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_InteriorLook_Body_1",
+   "cls": "PostProcessVolume",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    6175.0
+   ],
+   "yaw": 45.0,
+   "scale": [
+    16.647,
+    16.647,
+    17.25
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Shell_F1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F1/StaticMeshes/SM_Tower2_Shell_F1"
+  },
+  {
+   "label": "T2_Tower2_Bed_Blue_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1391.8,
+    295.8,
+    6400.0
+   ],
+   "yaw": 102.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Blue/StaticMeshes/SM_Tower2_Bed_Blue"
+  },
+  {
+   "label": "T2_Block_LibraryUpper_25",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1481.8,
+    -999.5,
+    5535.0
+   ],
+   "yaw": 34.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Pot_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -106.1,
+    -1212.5,
+    5900.0
+   ],
+   "yaw": 85.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Pot"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_22",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -114.6,
+    -933.6,
+    4508.0
+   ],
+   "yaw": 83.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_TowerIn_Banner_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -328.8,
+    -903.3,
+    5158.0
+   ],
+   "yaw": -20.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Painting_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room3",
+   "loc": [
+    -356.5,
+    1677.2,
+    6540.0
+   ],
+   "yaw": -78.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_TowerIn_Banner_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1763.8,
+    -216.6,
+    5128.0
+   ],
+   "yaw": -83.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_WallCandle_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -1658.6,
+    -670.1,
+    4768.0
+   ],
+   "yaw": -68.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Block_MasterStudy_48",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1438.4,
+    -670.8,
+    7535.0
+   ],
+   "yaw": 155.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_UP3",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    736.1,
+    425.0,
+    9440.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Bed_Blue_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1",
+   "loc": [
+    -1298.0,
+    811.0,
+    4508.0
+   ],
+   "yaw": -122.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Blue/StaticMeshes/SM_Tower2_Bed_Blue"
+  },
+  {
+   "label": "T2_Fireplace",
+   "cls": "GrimCampfire",
+   "folder": "Tower2/Stations/F5",
+   "loc": [
+    -735.4,
+    1273.7,
+    6900.0
+   ],
+   "yaw": -60.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Houseplant_21",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -1491.6,
+    542.9,
+    6900.0
+   ],
+   "yaw": -20.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -395.3,
+    1712.3,
+    4508.0
+   ],
+   "yaw": -77.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1408.5,
+    1100.4,
+    5400.0
+   ],
+   "yaw": -38.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Tower_Banner_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    -1698.3,
+    618.1,
+    6350.0
+   ],
+   "yaw": 70.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Carpet_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1220.3,
+    215.2,
+    5401.0
+   ],
+   "yaw": -100.0,
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_FarmPlot_3",
+   "cls": "GrimFarmPlot",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    829.2,
+    -1184.3,
+    5900.0
+   ],
+   "yaw": 35.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Carpet_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room4",
+   "loc": [
+    -973.7,
+    908.0,
+    6401.0
+   ],
+   "yaw": -133.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Block_MasterStudy_46",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1145.6,
+    534.2,
+    7445.0
+   ],
+   "yaw": 25.0,
+   "scale": [
+    1.2,
+    2.2,
+    0.9
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TreasureChest_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1136.6,
+    -283.4,
+    6400.0
+   ],
+   "yaw": 76.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_Painting_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room8",
+   "loc": [
+    1438.0,
+    -933.9,
+    6540.0
+   ],
+   "yaw": 147.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Block_HallLamp_2",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    774.3,
+    -447.1,
+    4585.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.5,
+    1.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Cauldron",
+   "cls": "GrimCauldron",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    -1055.0,
+    885.2,
+    5955.0
+   ],
+   "yaw": -40.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Bench_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -1068.8,
+    748.4,
+    4508.0
+   ],
+   "yaw": -125.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bench"
+  },
+  {
+   "label": "T2_Block_Storage_21",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1109.4,
+    1394.7,
+    5512.5
+   ],
+   "yaw": 141.5,
+   "scale": [
+    2.05,
+    0.7,
+    2.25
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_MagicCircle_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_MagicCircle/StaticMeshes/SM_Tower2_MagicCircle"
+  },
+  {
+   "label": "T2_Bed_Room8",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1193.3,
+    -774.9,
+    6400.0
+   ],
+   "yaw": 57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_HallLamp_0",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    774.3,
+    447.1,
+    4585.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.5,
+    1.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Carpet_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room8",
+   "loc": [
+    973.7,
+    -908.0,
+    6401.0
+   ],
+   "yaw": 47.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Tower2_Walls_F2_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F2",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F2_Thin/StaticMeshes/SM_Tower2_Walls_F2_Thin"
+  },
+  {
+   "label": "T2_MagicStaff_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    1716.1,
+    -0.1,
+    5900.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_MagicStaff"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1310.1,
+    231.0,
+    5693.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Tower2_Bed_Green_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    774.9,
+    1193.3,
+    6400.0
+   ],
+   "yaw": 147.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Green/StaticMeshes/SM_Tower2_Bed_Green"
+  },
+  {
+   "label": "T2_Light_Candle_TrialRoom_8",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1518.9,
+    -876.9,
+    4733.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Candlestick_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -304.3,
+    -652.5,
+    10382.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_01"
+  },
+  {
+   "label": "T2_TowerIn_Desk_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room1",
+   "loc": [
+    1503.6,
+    -319.6,
+    6400.0
+   ],
+   "yaw": -102.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Houseplant_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1628.6,
+    625.2,
+    4508.0
+   ],
+   "yaw": -21.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_HangingStand_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -698.1,
+    997.0,
+    5900.0
+   ],
+   "yaw": -145.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HangingStand"
+  },
+  {
+   "label": "T2_Light_Chandelier_LibraryUpper_5",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1310.1,
+    231.0,
+    5713.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Floor_UP1_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP1",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_UP1_Thin/StaticMeshes/SM_Tower2_Floor_UP1_Thin"
+  },
+  {
+   "label": "T2_Tower2_Bed_Red_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1193.3,
+    -774.9,
+    6400.0
+   ],
+   "yaw": 57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Red/StaticMeshes/SM_Tower2_Bed_Red"
+  },
+  {
+   "label": "T2_CreatureBox",
+   "cls": "GrimCreatureBox",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    790.4,
+    -1369.0,
+    5400.0
+   ],
+   "yaw": 120.0,
+   "scale": [
+    1.2,
+    0.9,
+    0.7
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Vines_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Vines_Thin/StaticMeshes/SM_Tower2_Vines_Thin"
+  },
+  {
+   "label": "T2_Tower_OrbLamp_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    774.3,
+    -447.1,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_OrbLamp/StaticMeshes/SM_Tower_OrbLamp"
+  },
+  {
+   "label": "T2_Bed_Room4",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1193.3,
+    774.9,
+    6400.0
+   ],
+   "yaw": -123.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WallPlant_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -576.1,
+    1673.1,
+    4708.0
+   ],
+   "yaw": -71.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Houseplant_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -1410.3,
+    -718.6,
+    5900.0
+   ],
+   "yaw": 27.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Broom_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    236.2,
+    1680.6,
+    5900.0
+   ],
+   "yaw": -98.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Broom"
+  },
+  {
+   "label": "T2_Tower_Armillary_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -686.9,
+    -121.1,
+    10250.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.22,
+    0.22,
+    0.22
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Armillary/StaticMeshes/SM_Tower_Armillary"
+  },
+  {
+   "label": "T2_Tower2_Bed_Gold_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    295.8,
+    -1391.8,
+    6400.0
+   ],
+   "yaw": 12.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Gold/StaticMeshes/SM_Tower2_Bed_Gold"
+  },
+  {
+   "label": "T2_TreasureChest_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1004.1,
+    -603.3,
+    6400.0
+   ],
+   "yaw": -59.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_Tower2_LongTable_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -238.6,
+    -655.4,
+    10300.0
+   ],
+   "yaw": 160.0,
+   "scale": [
+    0.6,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_LongTable/StaticMeshes/SM_Tower2_LongTable"
+  },
+  {
+   "label": "T2_Light_Greenhouse_Sun_0",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -780.1,
+    -1114.0,
+    6260.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Chandelier_Common_10",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -655.0,
+    1134.5,
+    7213.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Houseplant_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Lounge",
+   "loc": [
+    1673.9,
+    265.1,
+    5400.0
+   ],
+   "yaw": -171.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Cage_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    1308.4,
+    -1003.9,
+    5400.0
+   ],
+   "yaw": 142.5,
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cage"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1395.2,
+    -97.6,
+    5400.0
+   ],
+   "yaw": -86.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_WallCandle_25",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    -281.1,
+    1594.3,
+    7620.0
+   ],
+   "yaw": -170.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Tower_Barrel_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1554.2,
+    659.7,
+    4508.0
+   ],
+   "yaw": -157.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Barrel/StaticMeshes/SM_Tower_Barrel"
+  },
+  {
+   "label": "T2_Carpet_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room6",
+   "loc": [
+    -908.0,
+    -973.7,
+    6401.0
+   ],
+   "yaw": -43.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP4",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP4/StaticMeshes/SM_Tower2_Walls_UP4"
+  },
+  {
+   "label": "T2_Bottle_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    885.6,
+    1018.8,
+    4590.0
+   ],
+   "yaw": -131.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bottle_01"
+  },
+  {
+   "label": "T2_Tower2_Wardrobe_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterBed",
+   "loc": [
+    -1214.0,
+    1018.7,
+    7400.0
+   ],
+   "yaw": -40.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Wardrobe/StaticMeshes/SM_Tower2_Wardrobe"
+  },
+  {
+   "label": "T2_Light_UP2",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    736.1,
+    425.0,
+    8840.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Houseplant_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Vestibule",
+   "loc": [
+    1667.6,
+    264.1,
+    4508.0
+   ],
+   "yaw": -171.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower_Banner_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    853.7,
+    -1478.6,
+    7850.0
+   ],
+   "yaw": -150.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Carpet_19",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterBed",
+   "loc": [
+    -1221.0,
+    327.2,
+    7401.0
+   ],
+   "yaw": -105.0,
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Block_HallShelf_325",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    838.1,
+    -427.0,
+    4643.0
+   ],
+   "yaw": 153.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_F2_Lounge",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1410.0,
+    0.0,
+    5660.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_LibraryUpper_9",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1730.9,
+    431.6,
+    5665.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Storage_0",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    1494.7,
+    697.0,
+    5400.0
+   ],
+   "yaw": -155.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Desk_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room6",
+   "loc": [
+    -1289.2,
+    -837.2,
+    6400.0
+   ],
+   "yaw": 123.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Tower_Banner_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    1565.2,
+    -903.7,
+    6850.0
+   ],
+   "yaw": -120.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1215.8,
+    -1020.2,
+    6900.0
+   ],
+   "yaw": 140.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_PottedPlant_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    183.3,
+    -1157.0,
+    5900.0
+   ],
+   "yaw": 99.0,
+   "scale": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_PottedPlant"
+  },
+  {
+   "label": "T2_NoGrass_Tower",
+   "cls": "GrimGrassExclusionVolume",
+   "folder": "Tower2/Grass",
+   "loc": [
+    0.0,
+    0.0,
+    4800.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Porch",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    2200.0,
+    0.0,
+    4970.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Library_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1264.1,
+    -1220.8,
+    4643.0
+   ],
+   "yaw": 44.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Pot_Ore_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/Relic",
+   "loc": [
+    -333.1,
+    -1243.2,
+    7490.0
+   ],
+   "yaw": 75.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Pot_Ore"
+  },
+  {
+   "label": "T2_Paper_02_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -440.2,
+    -1209.4,
+    6990.0
+   ],
+   "yaw": 70.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Paper_02"
+  },
+  {
+   "label": "T2_BookSet_03_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -1028.1,
+    -803.3,
+    4590.0
+   ],
+   "yaw": 38.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookSet_03"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP1_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP1",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP1_Thin/StaticMeshes/SM_Tower2_Walls_UP1_Thin"
+  },
+  {
+   "label": "T2_Light_UP1",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    736.1,
+    425.0,
+    8240.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Common_45",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -609.1,
+    1054.9,
+    6940.0
+   ],
+   "yaw": 120.0,
+   "scale": [
+    1.0,
+    2.3,
+    0.8
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Paper_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -174.7,
+    -652.0,
+    10382.0
+   ],
+   "yaw": 30.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Paper_01"
+  },
+  {
+   "label": "T2_TowerIn_Rug_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room3",
+   "loc": [
+    -47.3,
+    1353.5,
+    6400.0
+   ],
+   "yaw": -178.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Light_F3_Greenhouse",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -118.5,
+    -1354.8,
+    6160.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom8",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    888.0,
+    -1022.0,
+    6500.0
+   ],
+   "yaw": 131.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WallCandle_23",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1594.3,
+    -281.1,
+    7620.0
+   ],
+   "yaw": 80.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Block_LibraryUpper_29",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1344.4,
+    -385.5,
+    5535.0
+   ],
+   "yaw": -74.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_Shell_F5_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F5/StaticMeshes/SM_Tower2_Shell_F5"
+  },
+  {
+   "label": "T2_Light_F2_Storage",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1118.6,
+    858.4,
+    5660.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Painting_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room5",
+   "loc": [
+    -1677.2,
+    -356.5,
+    6540.0
+   ],
+   "yaw": 12.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_WallCandle_19",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    553.7,
+    1521.2,
+    7100.0
+   ],
+   "yaw": 160.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_TreasureChest_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    283.4,
+    1136.6,
+    6400.0
+   ],
+   "yaw": 166.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_MagicalBottle_04_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1661.7,
+    383.6,
+    5900.0
+   ],
+   "yaw": -13.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/EnchantedPotionRoom/Meshes/Props/SM_MagicalBottle_04"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -947.2,
+    -1515.8,
+    5400.0
+   ],
+   "yaw": 58.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Tower_Banner_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    -979.3,
+    1398.6,
+    7850.0
+   ],
+   "yaw": 35.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP2/StaticMeshes/SM_Tower2_Shell_UP2"
+  },
+  {
+   "label": "T2_Block_LibraryUpper_28",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1395.2,
+    -97.6,
+    5535.0
+   ],
+   "yaw": -86.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Chandelier_Hall_1",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -298.3,
+    426.0,
+    4948.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Kitchen_8",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    887.0,
+    1476.3,
+    4555.5
+   ],
+   "yaw": -31.0,
+   "scale": [
+    2.65,
+    0.75,
+    0.95
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_20",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    -275.6,
+    1563.0,
+    7400.0
+   ],
+   "yaw": -80.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Painting_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room4",
+   "loc": [
+    -1438.0,
+    933.9,
+    6540.0
+   ],
+   "yaw": -33.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Tower2_Bed_Red_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterBed",
+   "loc": [
+    -1507.4,
+    131.9,
+    7400.0
+   ],
+   "yaw": 175.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Red/StaticMeshes/SM_Tower2_Bed_Red"
+  },
+  {
+   "label": "T2_Candlestick_01_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/Relic",
+   "loc": [
+    -584.3,
+    -1146.8,
+    7400.0
+   ],
+   "yaw": 63.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_01"
+  },
+  {
+   "label": "T2_Paper_Roll_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1283.9,
+    89.8,
+    6982.0
+   ],
+   "yaw": -176.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Paper_Roll"
+  },
+  {
+   "label": "T2_Light_Candle_MasterStudy_24",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    541.7,
+    1488.3,
+    7645.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -982.7,
+    -1456.9,
+    4508.0
+   ],
+   "yaw": 56.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Book_01_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1172.0,
+    473.5,
+    7520.0
+   ],
+   "yaw": -158.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Book_01"
+  },
+  {
+   "label": "T2_Light_Cauldron_Fire",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1055.0,
+    885.2,
+    5940.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1438.4,
+    670.8,
+    6900.0
+   ],
+   "yaw": -155.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_TowerIn_Banner_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    -185.9,
+    -1769.2,
+    5128.0
+   ],
+   "yaw": -6.0,
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Tower2_Shell_F4_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F4_Thin/StaticMeshes/SM_Tower2_Shell_F4_Thin"
+  },
+  {
+   "label": "T2_Houseplant_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    465.0,
+    805.4,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_BookSet_02_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    208.5,
+    1698.2,
+    4508.0
+   ],
+   "yaw": -97.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookSet_02"
+  },
+  {
+   "label": "T2_WitchHat_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room4",
+   "loc": [
+    -767.4,
+    1384.4,
+    6478.0
+   ],
+   "yaw": -61.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WitchHat"
+  },
+  {
+   "label": "T2_TowerIn_Banner_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Vestibule",
+   "loc": [
+    1367.2,
+    279.9,
+    5068.0
+   ],
+   "yaw": 102.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Tower2_Shell_F4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F4/StaticMeshes/SM_Tower2_Shell_F4"
+  },
+  {
+   "label": "T2_Block_Storage_19",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1580.8,
+    822.9,
+    5512.5
+   ],
+   "yaw": 117.5,
+   "scale": [
+    2.05,
+    0.7,
+    2.25
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TreasureChest_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -283.4,
+    -1136.6,
+    6400.0
+   ],
+   "yaw": -14.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -643.5,
+    -1114.6,
+    7193.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    1356.2,
+    239.1,
+    6193.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_TreasureChest_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1646.5,
+    -290.3,
+    5400.0
+   ],
+   "yaw": 10.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_HighChair_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Lounge",
+   "loc": [
+    1426.4,
+    -225.9,
+    5400.0
+   ],
+   "yaw": -169.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1287.0,
+    0.0,
+    7193.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Tower_Barrel_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    278.8,
+    1581.3,
+    5900.0
+   ],
+   "yaw": -100.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Barrel/StaticMeshes/SM_Tower_Barrel"
+  },
+  {
+   "label": "T2_Block_Archive_41",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1438.4,
+    -670.8,
+    7035.0
+   ],
+   "yaw": 155.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1145.6,
+    534.2,
+    7693.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Carpet_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -853.2,
+    -1016.8,
+    4509.0
+   ],
+   "yaw": -40.0,
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_TowerIn_Desk_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room8",
+   "loc": [
+    837.2,
+    -1289.2,
+    6400.0
+   ],
+   "yaw": -147.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Block_Storage_20",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1375.1,
+    1133.6,
+    5512.5
+   ],
+   "yaw": 129.5,
+   "scale": [
+    2.05,
+    0.7,
+    2.25
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Chandelier_Library_3",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -867.7,
+    -1034.1,
+    5018.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Rug_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room4",
+   "loc": [
+    -990.5,
+    923.6,
+    6400.0
+   ],
+   "yaw": -133.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Barrel_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    983.1,
+    754.4,
+    5400.0
+   ],
+   "yaw": -142.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Barrel"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -1264.1,
+    -1220.8,
+    4508.0
+   ],
+   "yaw": 44.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Candlestick_02_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -984.7,
+    -856.0,
+    4590.0
+   ],
+   "yaw": 41.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_02"
+  },
+  {
+   "label": "T2_TowerIn_Planter_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    73.5,
+    417.1,
+    4508.0
+   ],
+   "yaw": 170.0,
+   "scale": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Planter/StaticMeshes/SM_TowerIn_Planter"
+  },
+  {
+   "label": "T2_WoodenCrate_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    597.0,
+    1555.2,
+    4508.0
+   ],
+   "yaw": -111.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate"
+  },
+  {
+   "label": "T2_Block_MasterStudy_49",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    138.3,
+    1581.1,
+    7535.0
+   ],
+   "yaw": -95.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_MagicalBottle_02_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1116.1,
+    593.4,
+    7520.0
+   ],
+   "yaw": -152.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/EnchantedPotionRoom/Meshes/Props/SM_MagicalBottle_02"
+  },
+  {
+   "label": "T2_Painting_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room1",
+   "loc": [
+    1677.2,
+    356.5,
+    6540.0
+   ],
+   "yaw": -168.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_WallCandle_20",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -1594.3,
+    281.1,
+    7100.0
+   ],
+   "yaw": -100.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Tower2_Shell_F2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F2/StaticMeshes/SM_Tower2_Shell_F2"
+  },
+  {
+   "label": "T2_Tower_Banner_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    -296.5,
+    1681.4,
+    7350.0
+   ],
+   "yaw": 10.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Book_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -273.6,
+    1551.6,
+    4590.0
+   ],
+   "yaw": -80.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Book_01"
+  },
+  {
+   "label": "T2_Book_05_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -347.2,
+    1296.0,
+    5486.0
+   ],
+   "yaw": -45.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Book_05"
+  },
+  {
+   "label": "T2_WallCandle_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -1593.9,
+    812.1,
+    4708.0
+   ],
+   "yaw": -117.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP4/StaticMeshes/SM_Tower2_Shell_UP4"
+  },
+  {
+   "label": "T2_Light_BayWindow_0",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1591.3,
+    396.8,
+    4958.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_21",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -512.3,
+    788.9,
+    4508.0
+   ],
+   "yaw": -57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Light_Chandelier_Study_4",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -119.9,
+    1370.6,
+    5713.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Desk_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    116.9,
+    1336.6,
+    5400.0
+   ],
+   "yaw": -5.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Houseplant_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1628.6,
+    -625.2,
+    4508.0
+   ],
+   "yaw": 21.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Block_HallBay_5",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1742.3,
+    0.0,
+    4538.0
+   ],
+   "yaw": -90.0,
+   "scale": [
+    1.7,
+    0.9,
+    0.6
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Block_Alchemy_33",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -710.8,
+    1524.4,
+    6012.5
+   ],
+   "yaw": -155.0,
+   "scale": [
+    2.05,
+    0.7,
+    2.25
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom6",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    -1022.0,
+    -888.0,
+    6500.0
+   ],
+   "yaw": 41.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_MasterStudy_51",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1575.8,
+    137.9,
+    7512.5
+   ],
+   "yaw": 95.0,
+   "scale": [
+    2.05,
+    0.7,
+    2.25
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TowerIn_Desk_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room4",
+   "loc": [
+    -837.2,
+    1289.2,
+    6400.0
+   ],
+   "yaw": 33.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_TowerIn_Rug_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    847.1,
+    0.0,
+    4509.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.2,
+    1.5,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_TowerIn_Rug_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room5",
+   "loc": [
+    -1353.5,
+    -47.3,
+    6400.0
+   ],
+   "yaw": -88.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Painting_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -1557.2,
+    -417.3,
+    7030.0
+   ],
+   "yaw": 15.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Potion_04_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1372.4,
+    640.0,
+    5990.0
+   ],
+   "yaw": -25.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Potion_04"
+  },
+  {
+   "label": "T2_Painting_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -417.3,
+    -1557.2,
+    7030.0
+   ],
+   "yaw": 75.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Houseplant_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    1079.5,
+    -1157.6,
+    5900.0
+   ],
+   "yaw": 133.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Floor_F5_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F5",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_F5/StaticMeshes/SM_Tower2_Floor_F5"
+  },
+  {
+   "label": "T2_Workbench_1",
+   "cls": "GrimWorkbench",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    868.6,
+    1240.4,
+    5900.0
+   ],
+   "yaw": -125.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Collision_F5_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_F5/StaticMeshes/SM_Tower2_Collision_F5"
+  },
+  {
+   "label": "T2_TowerIn_Desk_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -347.2,
+    1296.0,
+    5400.0
+   ],
+   "yaw": 15.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    970.5,
+    970.5,
+    4998.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_TowerIn_Banner_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    736.3,
+    -617.9,
+    5158.0
+   ],
+   "yaw": 50.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Block_LibraryUpper_26",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1241.6,
+    -1285.8,
+    5535.0
+   ],
+   "yaw": 46.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TowerIn_Rug_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -678.0,
+    1174.3,
+    6900.0
+   ],
+   "yaw": -150.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_23",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    838.1,
+    -427.0,
+    4508.0
+   ],
+   "yaw": 153.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Carpet_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room3",
+   "loc": [
+    -46.5,
+    1330.6,
+    6401.0
+   ],
+   "yaw": -178.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_HighChair_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -973.5,
+    876.6,
+    6900.0
+   ],
+   "yaw": -72.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_WallCandle_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1507.9,
+    -1017.1,
+    5640.0
+   ],
+   "yaw": -56.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Block_Archive_43",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1215.8,
+    1020.2,
+    7035.0
+   ],
+   "yaw": -140.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_Bed_Gold_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -295.8,
+    1391.8,
+    6400.0
+   ],
+   "yaw": -168.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Gold/StaticMeshes/SM_Tower2_Bed_Gold"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP4_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP4_Thin/StaticMeshes/SM_Tower2_Shell_UP4_Thin"
+  },
+  {
+   "label": "T2_Carpet_18",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1124.8,
+    524.5,
+    7401.0
+   ],
+   "yaw": 115.0,
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Tower2_Sofa_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Lounge",
+   "loc": [
+    1580.8,
+    0.0,
+    5400.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Sofa/StaticMeshes/SM_Tower2_Sofa"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -559.4,
+    -1665.1,
+    4508.0
+   ],
+   "yaw": 72.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_FarmPlot_1",
+   "cls": "GrimFarmPlot",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    -494.5,
+    -1358.5,
+    5900.0
+   ],
+   "yaw": -20.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_BookSet_04_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -904.4,
+    1392.7,
+    5400.0
+   ],
+   "yaw": -57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookSet_04"
+  },
+  {
+   "label": "T2_Tower2_Obs_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Obs/StaticMeshes/SM_Tower2_Obs"
+  },
+  {
+   "label": "T2_Carpet_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room1",
+   "loc": [
+    1330.6,
+    46.5,
+    6401.0
+   ],
+   "yaw": 92.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_PottedPlant_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    20.4,
+    -1171.3,
+    5900.0
+   ],
+   "yaw": 91.0,
+   "scale": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_PottedPlant"
+  },
+  {
+   "label": "T2_Block_Cauldron",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1055.0,
+    885.2,
+    5950.0
+   ],
+   "yaw": 140.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.0
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_TreasureChest_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -603.3,
+    1004.1,
+    6400.0
+   ],
+   "yaw": -149.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_TowerIn_Desk_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room3",
+   "loc": [
+    319.6,
+    1503.6,
+    6400.0
+   ],
+   "yaw": -12.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Light_F1_Vestibule",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1395.0,
+    0.0,
+    4768.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Wardrobe_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -1241.0,
+    1241.0,
+    4508.0
+   ],
+   "yaw": -45.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Wardrobe/StaticMeshes/SM_Tower2_Wardrobe"
+  },
+  {
+   "label": "T2_Tower2_Bed_Green_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -774.9,
+    -1193.3,
+    6400.0
+   ],
+   "yaw": -33.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Green/StaticMeshes/SM_Tower2_Bed_Green"
+  },
+  {
+   "label": "T2_Cabinet_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    1580.8,
+    822.9,
+    5400.0
+   ],
+   "yaw": 117.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cabinet"
+  },
+  {
+   "label": "T2_Tower2_Collision_UP3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_UP3/StaticMeshes/SM_Tower2_Collision_UP3"
+  },
+  {
+   "label": "T2_WallPlant_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    1144.7,
+    -1388.6,
+    5600.0
+   ],
+   "yaw": 129.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Bouquet_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room3",
+   "loc": [
+    436.3,
+    1521.5,
+    6478.0
+   ],
+   "yaw": -106.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bouquet"
+  },
+  {
+   "label": "T2_Houseplant_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Vestibule",
+   "loc": [
+    1667.6,
+    -264.1,
+    4508.0
+   ],
+   "yaw": 171.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Floor_F4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F4",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_F4/StaticMeshes/SM_Tower2_Floor_F4"
+  },
+  {
+   "label": "T2_Light_Hearth_Kitchen",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1241.5,
+    1041.8,
+    4596.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_HighChair_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Lounge",
+   "loc": [
+    1426.4,
+    225.9,
+    5400.0
+   ],
+   "yaw": 169.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_Block_Planter",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    73.5,
+    417.1,
+    4520.0
+   ],
+   "yaw": 170.0,
+   "scale": [
+    3.3,
+    0.9,
+    0.4
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_Collision_Porch_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_Porch/StaticMeshes/SM_Tower2_Collision_Porch"
+  },
+  {
+   "label": "T2_Workbench_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    868.6,
+    1240.4,
+    5900.0
+   ],
+   "yaw": -35.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Workbench"
+  },
+  {
+   "label": "T2_Tower2_Walls_F3_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F3",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F3_Thin/StaticMeshes/SM_Tower2_Walls_F3_Thin"
+  },
+  {
+   "label": "T2_Paper_Roll_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -238.6,
+    -655.4,
+    10382.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Paper_Roll"
+  },
+  {
+   "label": "T2_Carpet_17",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -643.5,
+    -1114.6,
+    6901.0
+   ],
+   "yaw": -30.0,
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_18",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1438.4,
+    -670.8,
+    7400.0
+   ],
+   "yaw": 155.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Light_Candle_Room1_11",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1601.4,
+    520.3,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Chest_Room1",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1136.6,
+    -283.4,
+    6400.0
+   ],
+   "yaw": -14.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Bouquet_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room7",
+   "loc": [
+    -436.3,
+    -1521.5,
+    6478.0
+   ],
+   "yaw": 74.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bouquet"
+  },
+  {
+   "label": "T2_WallShelf_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    571.5,
+    1570.2,
+    6050.0
+   ],
+   "yaw": -20.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallShelf"
+  },
+  {
+   "label": "T2_Tower2_Shell_F6_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F6_Thin/StaticMeshes/SM_Tower2_Shell_F6_Thin"
+  },
+  {
+   "label": "T2_Block_Common_44",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -744.4,
+    1289.4,
+    7025.0
+   ],
+   "yaw": -150.0,
+   "scale": [
+    2.8,
+    2.0,
+    2.5
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Candlestick_02_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1048.0,
+    706.9,
+    7520.0
+   ],
+   "yaw": -146.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_02"
+  },
+  {
+   "label": "T2_Tower2_LightShafts_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_LightShafts_Thin/StaticMeshes/SM_Tower2_LightShafts_Thin"
+  },
+  {
+   "label": "T2_TowerIn_Rug_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room8",
+   "loc": [
+    990.5,
+    -923.6,
+    6400.0
+   ],
+   "yaw": 47.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -655.0,
+    1134.5,
+    7193.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Painting_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room2",
+   "loc": [
+    933.9,
+    1438.0,
+    6540.0
+   ],
+   "yaw": -123.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Tower2_Walls_F5_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F5",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F5_Thin/StaticMeshes/SM_Tower2_Walls_F5_Thin"
+  },
+  {
+   "label": "T2_MagicalBottle_02_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1023.6,
+    1358.3,
+    5900.0
+   ],
+   "yaw": -53.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/EnchantedPotionRoom/Meshes/Props/SM_MagicalBottle_02"
+  },
+  {
+   "label": "T2_FarmPlot_2",
+   "cls": "GrimFarmPlot",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    251.0,
+    -1423.8,
+    5900.0
+   ],
+   "yaw": 10.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WallPlant_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -1486.4,
+    -824.0,
+    6140.0
+   ],
+   "yaw": 29.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Tower2_Walls_F6_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F6",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F6/StaticMeshes/SM_Tower2_Walls_F6"
+  },
+  {
+   "label": "T2_Candlestick_01_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    793.4,
+    1092.1,
+    4590.0
+   ],
+   "yaw": -126.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_01"
+  },
+  {
+   "label": "T2_TowerIn_Rug_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterBed",
+   "loc": [
+    -1244.9,
+    219.5,
+    7400.0
+   ],
+   "yaw": -100.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Tower2_Collision_F1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_F1/StaticMeshes/SM_Tower2_Collision_F1"
+  },
+  {
+   "label": "T2_TowerIn_RuneCircle_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    620.6,
+    -1089.2,
+    4509.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_RuneCircle/StaticMeshes/SM_TowerIn_RuneCircle"
+  },
+  {
+   "label": "T2_Bag_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    1077.3,
+    513.9,
+    5400.0
+   ],
+   "yaw": -154.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bag_01"
+  },
+  {
+   "label": "T2_WallCandle_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room2",
+   "loc": [
+    1531.5,
+    780.3,
+    6600.0
+   ],
+   "yaw": 117.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_BookStand_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -925.7,
+    -1103.2,
+    4508.0
+   ],
+   "yaw": 50.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookStand"
+  },
+  {
+   "label": "T2_Tower2_Floor_F1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F1",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_F1/StaticMeshes/SM_Tower2_Floor_F1"
+  },
+  {
+   "label": "T2_Tower2_Walls_F2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F2",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F2/StaticMeshes/SM_Tower2_Walls_F2"
+  },
+  {
+   "label": "T2_Light_Candle_Room7_17",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    520.3,
+    -1601.4,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Floor_F2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F2",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_F2/StaticMeshes/SM_Tower2_Floor_F2"
+  },
+  {
+   "label": "T2_Houseplant_20",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    275.6,
+    1563.2,
+    6900.0
+   ],
+   "yaw": -100.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Light_Greenhouse_Sun_1",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    574.8,
+    -1232.6,
+    6260.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Sofa_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -609.1,
+    1054.9,
+    6900.0
+   ],
+   "yaw": 120.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Sofa/StaticMeshes/SM_Tower2_Sofa"
+  },
+  {
+   "label": "T2_Light_Chandelier_Archive_9",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1287.0,
+    0.0,
+    7213.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Rug_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -970.5,
+    970.5,
+    4508.0
+   ],
+   "yaw": -135.0,
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Houseplant_19",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    729.0,
+    -1430.7,
+    5900.0
+   ],
+   "yaw": 117.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1090.6,
+    763.7,
+    6193.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1241.6,
+    -1285.8,
+    5400.0
+   ],
+   "yaw": 46.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_WallCandle_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1691.4,
+    582.4,
+    4708.0
+   ],
+   "yaw": 109.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_WallCandle_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1764.8,
+    440.0,
+    5640.0
+   ],
+   "yaw": -104.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Bag_01_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    713.6,
+    1530.2,
+    4508.0
+   ],
+   "yaw": -115.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bag_01"
+  },
+  {
+   "label": "T2_NoCombat_East",
+   "cls": "GrimNoCombatVolume",
+   "folder": "Tower2/Zones",
+   "loc": [
+    1350.0,
+    0.0,
+    4950.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Houseplant_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    355.9,
+    -1164.0,
+    5900.0
+   ],
+   "yaw": 107.0,
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Light_Candle_Library_6",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -364.6,
+    -1715.5,
+    4793.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Carpet_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    303.8,
+    -526.1,
+    10301.0
+   ],
+   "yaw": 30.0,
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Bag_02_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    1093.7,
+    631.4,
+    5900.0
+   ],
+   "yaw": -150.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bag_02"
+  },
+  {
+   "label": "T2_Light_UP4",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    736.1,
+    425.0,
+    10040.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_LibraryUpper_23",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1606.5,
+    783.5,
+    5535.0
+   ],
+   "yaw": -26.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Pot_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    695.2,
+    1157.1,
+    4590.0
+   ],
+   "yaw": -121.0,
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Pot"
+  },
+  {
+   "label": "T2_TowerIn_Desk_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -652.4,
+    -1129.9,
+    4508.0
+   ],
+   "yaw": -30.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Carrot_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    428.8,
+    -1211.0,
+    5400.0
+   ],
+   "yaw": 109.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carrot"
+  },
+  {
+   "label": "T2_Light_Candle_Room6_16",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1500.3,
+    -764.5,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_MagicalBottle_03_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1630.9,
+    498.6,
+    5900.0
+   ],
+   "yaw": -17.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/EnchantedPotionRoom/Meshes/Props/SM_MagicalBottle_03"
+  },
+  {
+   "label": "T2_Tower2_Collision_F3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_F3/StaticMeshes/SM_Tower2_Collision_F3"
+  },
+  {
+   "label": "T2_NoCombat_Library",
+   "cls": "GrimNoCombatVolume",
+   "folder": "Tower2/Zones",
+   "loc": [
+    -1000.0,
+    -1050.0,
+    4950.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_MasterStudy_23",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1559.8,
+    -275.0,
+    7645.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Kitchen_9",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    849.5,
+    1049.0,
+    4550.5
+   ],
+   "yaw": 141.0,
+   "scale": [
+    4.1,
+    2.0,
+    0.85
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Painting_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    417.3,
+    -1557.2,
+    7030.0
+   ],
+   "yaw": 105.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Candlestick_01_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1280.0,
+    134.5,
+    6982.0
+   ],
+   "yaw": -174.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_01"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP2",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP2/StaticMeshes/SM_Tower2_Walls_UP2"
+  },
+  {
+   "label": "T2_TowerIn_Planter_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    -494.5,
+    -1358.5,
+    5900.0
+   ],
+   "yaw": -20.0,
+   "scale": [
+    0.42,
+    1.75,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Planter/StaticMeshes/SM_TowerIn_Planter"
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom7",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    -94.0,
+    -1351.0,
+    6500.0
+   ],
+   "yaw": 86.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Chest_Room2",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1004.1,
+    603.3,
+    6400.0
+   ],
+   "yaw": 31.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_Room3_13",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -520.3,
+    1601.4,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_MagicStaff_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -827.3,
+    -985.9,
+    6990.0
+   ],
+   "yaw": 120.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_MagicStaff"
+  },
+  {
+   "label": "T2_Cage_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    71.9,
+    -1647.6,
+    5400.0
+   ],
+   "yaw": 92.5,
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cage"
+  },
+  {
+   "label": "T2_Tower2_Turret_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Turret_Thin/StaticMeshes/SM_Tower2_Turret_Thin"
+  },
+  {
+   "label": "T2_WallCandle_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -812.1,
+    1593.9,
+    4708.0
+   ],
+   "yaw": -153.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_BookSet_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room2",
+   "loc": [
+    1384.4,
+    767.4,
+    6478.0
+   ],
+   "yaw": -151.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookSet_01"
+  },
+  {
+   "label": "T2_WallCandle_26",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterBed",
+   "loc": [
+    -1612.7,
+    -141.1,
+    7600.0
+   ],
+   "yaw": -85.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Bed_Room6",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -774.9,
+    -1193.3,
+    6400.0
+   ],
+   "yaw": -33.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_Room5_15",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1601.4,
+    -520.3,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Cabinet_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -710.8,
+    1524.4,
+    5900.0
+   ],
+   "yaw": -155.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Cabinet"
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -440.2,
+    -1209.4,
+    6900.0
+   ],
+   "yaw": 70.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_TowerIn_Rug_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room6",
+   "loc": [
+    -923.6,
+    -990.5,
+    6400.0
+   ],
+   "yaw": -43.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Workshop",
+   "loc": [
+    789.9,
+    1128.1,
+    6193.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_WallCandle_16",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room6",
+   "loc": [
+    -1531.5,
+    -780.3,
+    6600.0
+   ],
+   "yaw": -63.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_WallCandle_21",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -1501.0,
+    -606.4,
+    7140.0
+   ],
+   "yaw": -68.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Light_Candle_MasterStudy_25",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -275.0,
+    1559.8,
+    7645.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Chest_Room5",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1136.6,
+    283.4,
+    6400.0
+   ],
+   "yaw": 166.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_MagicalBottle_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1116.1,
+    593.4,
+    7485.0
+   ],
+   "yaw": -152.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/EnchantedPotionRoom/Meshes/Props/SM_MagicalBottle_01"
+  },
+  {
+   "label": "T2_Tower2_Stair_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Stair/StaticMeshes/SM_Tower2_Stair"
+  },
+  {
+   "label": "T2_WoodenCrate_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    1186.9,
+    491.6,
+    5400.0
+   ],
+   "yaw": -157.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate"
+  },
+  {
+   "label": "T2_TowerIn_Pedestal_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    612.0,
+    -1254.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
+  },
+  {
+   "label": "T2_Light_Chandelier_Alchemy_8",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1090.6,
+    763.7,
+    6213.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Greenhouse_37",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -863.6,
+    -952.5,
+    6000.0
+   ],
+   "yaw": -42.2,
+   "scale": [
+    3.5,
+    0.9,
+    2.0
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Block_Library_16",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -982.7,
+    -1456.9,
+    4643.0
+   ],
+   "yaw": 56.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Block_Archive_40",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1215.8,
+    -1020.2,
+    7035.0
+   ],
+   "yaw": 140.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Houseplant_17",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    898.3,
+    -240.7,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower_Banner_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    -1307.9,
+    -1097.5,
+    7350.0
+   ],
+   "yaw": 130.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Houseplant_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room1",
+   "loc": [
+    1521.5,
+    -436.3,
+    6478.0
+   ],
+   "yaw": 164.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Walls_F5_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F5",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F5/StaticMeshes/SM_Tower2_Walls_F5"
+  },
+  {
+   "label": "T2_TowerIn_Banner_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -480.6,
+    832.4,
+    5158.0
+   ],
+   "yaw": -150.0,
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Tower2_Floor_F3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F3",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_F3/StaticMeshes/SM_Tower2_Floor_F3"
+  },
+  {
+   "label": "T2_MagicalBottle_01_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -928.9,
+    1430.4,
+    5900.0
+   ],
+   "yaw": -57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/EnchantedPotionRoom/Meshes/Props/SM_MagicalBottle_01"
+  },
+  {
+   "label": "T2_Block_LibraryUpper_22",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1408.5,
+    1100.4,
+    5535.0
+   ],
+   "yaw": -38.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Candle_Room2_12",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1500.3,
+    764.5,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Rug_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room1",
+   "loc": [
+    1353.5,
+    47.3,
+    6400.0
+   ],
+   "yaw": 92.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Block_MasterStudy_50",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -275.6,
+    1563.0,
+    7535.0
+   ],
+   "yaw": -80.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_WallCandle_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -1149.9,
+    -1370.3,
+    4768.0
+   ],
+   "yaw": -40.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_WallCandle_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    -0.0,
+    -1788.9,
+    4708.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_WallPlant_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -875.3,
+    -1456.8,
+    6140.0
+   ],
+   "yaw": 59.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Bouquet_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    0.0,
+    1470.7,
+    6933.0
+   ],
+   "yaw": -90.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bouquet"
+  },
+  {
+   "label": "T2_TowerIn_Banner_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    308.9,
+    -1751.9,
+    5128.0
+   ],
+   "yaw": 10.0,
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Tower2_Turret_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Turret/StaticMeshes/SM_Tower2_Turret"
+  },
+  {
+   "label": "T2_NoCombat_Upper",
+   "cls": "GrimNoCombatVolume",
+   "folder": "Tower2/Zones",
+   "loc": [
+    0.0,
+    0.0,
+    8200.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1438.4,
+    -670.8,
+    6900.0
+   ],
+   "yaw": 155.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Workbench_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    1491.3,
+    263.0,
+    5900.0
+   ],
+   "yaw": -80.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Workbench"
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom5",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    -1351.0,
+    94.0,
+    6500.0
+   ],
+   "yaw": -4.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1606.5,
+    783.5,
+    5400.0
+   ],
+   "yaw": -26.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Carpet_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -121.6,
+    1389.7,
+    4509.0
+   ],
+   "yaw": -175.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Chest_Room8",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    603.3,
+    -1004.1,
+    6400.0
+   ],
+   "yaw": -59.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_TrialRoom_7",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -0.0,
+    -1753.9,
+    4733.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Chalkboard_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    468.8,
+    1749.7,
+    5400.0
+   ],
+   "yaw": -105.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chalkboard/StaticMeshes/SM_Tower2_Chalkboard"
+  },
+  {
+   "label": "T2_TowerIn_Banner_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1763.8,
+    216.6,
+    5128.0
+   ],
+   "yaw": -97.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Painting_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room7",
+   "loc": [
+    356.5,
+    -1677.2,
+    6540.0
+   ],
+   "yaw": 102.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Tower2_Bed_Blue_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1391.8,
+    -295.8,
+    6400.0
+   ],
+   "yaw": -78.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Bed_Blue/StaticMeshes/SM_Tower2_Bed_Blue"
+  },
+  {
+   "label": "T2_Light_HallOrb",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    6540.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Shell_F6_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F6/StaticMeshes/SM_Tower2_Shell_F6"
+  },
+  {
+   "label": "T2_Chest_Room4",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -603.3,
+    1004.1,
+    6400.0
+   ],
+   "yaw": 121.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Shell_F3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F3/StaticMeshes/SM_Tower2_Shell_F3"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -119.9,
+    1370.6,
+    5693.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Houseplant_16",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -805.4,
+    -465.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Light_Chandelier_Gallery_11",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -643.5,
+    -1114.6,
+    7213.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Potion_06_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1448.1,
+    442.7,
+    5990.0
+   ],
+   "yaw": -17.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Potion_06"
+  },
+  {
+   "label": "T2_Block_Alchemy_35",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1456.4,
+    559.1,
+    5945.0
+   ],
+   "yaw": -111.0,
+   "scale": [
+    2.75,
+    0.95,
+    0.9
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_F6_Relic",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -339.1,
+    -1265.4,
+    7660.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_LibraryUpper_27",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -947.2,
+    -1515.8,
+    5535.0
+   ],
+   "yaw": 58.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_HangingStand_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1303.9,
+    557.7,
+    4508.0
+   ],
+   "yaw": 113.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HangingStand"
+  },
+  {
+   "label": "T2_NoGrass_Porch",
+   "cls": "GrimGrassExclusionVolume",
+   "folder": "Tower2/Grass",
+   "loc": [
+    2200.0,
+    0.0,
+    4800.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Desk_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room5",
+   "loc": [
+    -1503.6,
+    319.6,
+    6400.0
+   ],
+   "yaw": 78.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_WallCandle_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    1549.2,
+    -894.4,
+    4708.0
+   ],
+   "yaw": 60.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_WallPlant_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    1320.8,
+    -1069.6,
+    6140.0
+   ],
+   "yaw": 141.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Houseplant_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room5",
+   "loc": [
+    -1521.5,
+    436.3,
+    6478.0
+   ],
+   "yaw": -16.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Painting_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -0.0,
+    -1612.2,
+    7030.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Houseplant_15",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -805.4,
+    465.0,
+    4508.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Houseplant"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -867.7,
+    -1034.1,
+    4998.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Light_Candle_Kitchen_0",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1658.3,
+    571.0,
+    4733.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Painting_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room6",
+   "loc": [
+    -933.9,
+    -1438.0,
+    6540.0
+   ],
+   "yaw": 57.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Carpet_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room7",
+   "loc": [
+    46.5,
+    -1330.6,
+    6401.0
+   ],
+   "yaw": 2.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_TowerIn_Rug_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room2",
+   "loc": [
+    923.6,
+    990.5,
+    6400.0
+   ],
+   "yaw": 137.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Bed_Room7",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    295.8,
+    -1391.8,
+    6400.0
+   ],
+   "yaw": 12.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Painting_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -806.1,
+    -1396.2,
+    7030.0
+   ],
+   "yaw": 60.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_TowerIn_Banner_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    1625.1,
+    -723.6,
+    5128.0
+   ],
+   "yaw": 66.0,
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Bed_Room2",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    774.9,
+    1193.3,
+    6400.0
+   ],
+   "yaw": 147.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Book_05_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -567.0,
+    1216.0,
+    5486.0
+   ],
+   "yaw": -35.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Book_05"
+  },
+  {
+   "label": "T2_Block_MasterBed_53",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1214.0,
+    1018.7,
+    7510.0
+   ],
+   "yaw": -40.0,
+   "scale": [
+    0.7,
+    1.3,
+    2.2
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Paper_Roll_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1153.0,
+    203.3,
+    5400.0
+   ],
+   "yaw": -10.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Paper_Roll"
+  },
+  {
+   "label": "T2_WallCandle_18",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room8",
+   "loc": [
+    780.3,
+    -1531.5,
+    6600.0
+   ],
+   "yaw": 27.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Tower_Banner_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    1768.5,
+    714.5,
+    5850.0
+   ],
+   "yaw": -68.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_BookSet_03_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -612.5,
+    -1152.0,
+    4590.0
+   ],
+   "yaw": 62.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookSet_03"
+  },
+  {
+   "label": "T2_TowerIn_Counter_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    887.0,
+    1476.3,
+    4508.0
+   ],
+   "yaw": -31.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Counter/StaticMeshes/SM_TowerIn_Counter"
+  },
+  {
+   "label": "T2_TowerIn_Hearth_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -744.4,
+    1289.4,
+    6900.0
+   ],
+   "yaw": -150.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Hearth/StaticMeshes/SM_TowerIn_Hearth"
+  },
+  {
+   "label": "T2_Tower2_Collision_F6_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_F6/StaticMeshes/SM_Tower2_Collision_F6"
+  },
+  {
+   "label": "T2_WallShelf_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    624.0,
+    1625.5,
+    4668.0
+   ],
+   "yaw": -21.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallShelf"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP2_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP2",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP2_Thin/StaticMeshes/SM_Tower2_Walls_UP2_Thin"
+  },
+  {
+   "label": "T2_Tower2_Shell_F3_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_F3_Thin/StaticMeshes/SM_Tower2_Shell_F3_Thin"
+  },
+  {
+   "label": "T2_Tower2_Collision_UP1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_UP1/StaticMeshes/SM_Tower2_Collision_UP1"
+  },
+  {
+   "label": "T2_Chest_Room7",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -283.4,
+    -1136.6,
+    6400.0
+   ],
+   "yaw": -104.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Candle_Common_19",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    541.7,
+    1488.3,
+    7125.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Dorm_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1241.0,
+    1241.0,
+    4618.0
+   ],
+   "yaw": -45.0,
+   "scale": [
+    0.7,
+    1.3,
+    2.2
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Hearth_Common",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -730.0,
+    1264.4,
+    6980.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WallCandle_22",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    225.3,
+    -1603.1,
+    7140.0
+   ],
+   "yaw": 8.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Tower2_Collision_UP4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_UP4/StaticMeshes/SM_Tower2_Collision_UP4"
+  },
+  {
+   "label": "T2_Tower2_Porch_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Porch/StaticMeshes/SM_Tower2_Porch"
+  },
+  {
+   "label": "T2_Chest_Room6",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1004.1,
+    -603.3,
+    6400.0
+   ],
+   "yaw": -149.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Collision_OBS_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_OBS/StaticMeshes/SM_Tower2_Collision_OBS"
+  },
+  {
+   "label": "T2_Bed_Room1",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1391.8,
+    295.8,
+    6400.0
+   ],
+   "yaw": 102.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Desk_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room7",
+   "loc": [
+    -319.6,
+    -1503.6,
+    6400.0
+   ],
+   "yaw": 168.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Light_Candle_Room4_14",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -764.5,
+    1500.3,
+    6625.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Kitchen_7",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1269.8,
+    1068.4,
+    4633.0
+   ],
+   "yaw": 130.0,
+   "scale": [
+    2.8,
+    2.0,
+    2.5
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Potion_03_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1070.8,
+    1070.8,
+    5990.0
+   ],
+   "yaw": -45.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Potion_03"
+  },
+  {
+   "label": "T2_NoCombat_West",
+   "cls": "GrimNoCombatVolume",
+   "folder": "Tower2/Zones",
+   "loc": [
+    -1300.0,
+    100.0,
+    4950.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower_Banner_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    1768.5,
+    -714.5,
+    5850.0
+   ],
+   "yaw": -112.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Flower_LilyOfTheValley_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -41.7,
+    -1193.6,
+    5900.0
+   ],
+   "yaw": 88.0,
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Flower_LilyOfTheValley"
+  },
+  {
+   "label": "T2_Block_Archive_39",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1287.0,
+    0.0,
+    6942.5
+   ],
+   "yaw": 90.0,
+   "scale": [
+    4.2,
+    1.1,
+    0.85
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Candlestick_01_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1280.0,
+    -134.5,
+    6982.0
+   ],
+   "yaw": 174.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Candlestick_01"
+  },
+  {
+   "label": "T2_Block_Archive_42",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1438.4,
+    670.8,
+    7035.0
+   ],
+   "yaw": -155.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Block_Alchemy_34",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1675.6,
+    146.6,
+    6012.5
+   ],
+   "yaw": -95.0,
+   "scale": [
+    2.05,
+    0.7,
+    2.25
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Candle_Gallery_22",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    220.4,
+    -1568.4,
+    7165.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TowerIn_Desk_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    -116.9,
+    1336.6,
+    5400.0
+   ],
+   "yaw": 5.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Desk/StaticMeshes/SM_TowerIn_Desk"
+  },
+  {
+   "label": "T2_Bag_02_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    821.8,
+    896.8,
+    5400.0
+   ],
+   "yaw": -132.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bag_02"
+  },
+  {
+   "label": "T2_InteriorLook_Upper_0",
+   "cls": "PostProcessVolume",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    9400.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    9.114,
+    9.114,
+    15.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Pot_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    866.4,
+    -979.3,
+    5400.0
+   ],
+   "yaw": 131.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Pot"
+  },
+  {
+   "label": "T2_BookSet_01_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room6",
+   "loc": [
+    -1384.4,
+    -767.4,
+    6478.0
+   ],
+   "yaw": 29.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_BookSet_01"
+  },
+  {
+   "label": "T2_Carpet_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room2",
+   "loc": [
+    908.0,
+    973.7,
+    6401.0
+   ],
+   "yaw": 137.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_SmallStool_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -427.7,
+    1398.8,
+    4508.0
+   ],
+   "yaw": -73.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_SmallStool"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP3_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP3",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP3_Thin/StaticMeshes/SM_Tower2_Walls_UP3_Thin"
+  },
+  {
+   "label": "T2_Bed_Room5",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1391.8,
+    -295.8,
+    6400.0
+   ],
+   "yaw": -78.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Obs_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Obs_Thin/StaticMeshes/SM_Tower2_Obs_Thin"
+  },
+  {
+   "label": "T2_WallPlant_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Study",
+   "loc": [
+    760.5,
+    1630.9,
+    5600.0
+   ],
+   "yaw": -115.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Block_HallShelf_255",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -114.6,
+    -933.6,
+    4643.0
+   ],
+   "yaw": 83.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_WallCandle_13",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room3",
+   "loc": [
+    -531.2,
+    1634.7,
+    6600.0
+   ],
+   "yaw": -162.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_WallCandle_14",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room4",
+   "loc": [
+    -780.3,
+    1531.5,
+    6600.0
+   ],
+   "yaw": -153.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_TowerIn_Rug_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Vestibule",
+   "loc": [
+    1428.9,
+    0.0,
+    4508.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.6,
+    1.2,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_WallPlant_08",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    974.8,
+    -1392.2,
+    6140.0
+   ],
+   "yaw": 125.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Chest_Room3",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    283.4,
+    1136.6,
+    6400.0
+   ],
+   "yaw": 76.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WoodenCrate_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/CreatureRoom",
+   "loc": [
+    772.0,
+    -1483.0,
+    5400.0
+   ],
+   "yaw": 117.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate"
+  },
+  {
+   "label": "T2_Tower2_Floor_UP2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP2",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_UP2/StaticMeshes/SM_Tower2_Floor_UP2"
+  },
+  {
+   "label": "T2_Potion_05_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -1413.7,
+    542.7,
+    5990.0
+   ],
+   "yaw": -21.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Potion_05"
+  },
+  {
+   "label": "T2_Carpet_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room5",
+   "loc": [
+    -1330.6,
+    -46.5,
+    6401.0
+   ],
+   "yaw": -88.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Block_HallBay_4",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1690.5,
+    421.5,
+    4538.0
+   ],
+   "yaw": -104.0,
+   "scale": [
+    1.7,
+    0.9,
+    0.6
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Block_Alchemy_36",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -698.1,
+    997.0,
+    6000.0
+   ],
+   "yaw": -145.0,
+   "scale": [
+    3.5,
+    0.9,
+    2.0
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_HallOrb_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_HallOrb/StaticMeshes/SM_Tower2_HallOrb"
+  },
+  {
+   "label": "T2_HighChair_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Common",
+   "loc": [
+    -272.4,
+    1281.4,
+    6900.0
+   ],
+   "yaw": -48.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP3/StaticMeshes/SM_Tower2_Shell_UP3"
+  },
+  {
+   "label": "T2_WoodenCrate_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    782.1,
+    1019.2,
+    5400.0
+   ],
+   "yaw": -127.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate"
+  },
+  {
+   "label": "T2_Block_HallShelf_115",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -512.3,
+    788.9,
+    4643.0
+   ],
+   "yaw": -57.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Candle_Common_20",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1559.8,
+    275.0,
+    7125.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Painting_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -1140.0,
+    -1140.0,
+    7030.0
+   ],
+   "yaw": 45.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_Broom_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    1650.2,
+    -600.6,
+    4508.0
+   ],
+   "yaw": 160.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Broom"
+  },
+  {
+   "label": "T2_WallCandle_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    279.8,
+    1766.8,
+    4708.0
+   ],
+   "yaw": 171.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_TowerIn_Bookcase_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1734.3,
+    432.4,
+    5400.0
+   ],
+   "yaw": -14.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Bookcase/StaticMeshes/SM_TowerIn_Bookcase"
+  },
+  {
+   "label": "T2_Light_Candle_Library_4",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1626.2,
+    -657.0,
+    4793.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Light_Chandelier_Hall_0",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    298.3,
+    426.0,
+    4948.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_Greenhouse_38",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    685.1,
+    -1088.0,
+    6000.0
+   ],
+   "yaw": 32.2,
+   "scale": [
+    3.5,
+    0.9,
+    2.0
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_HighChair_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/LibraryUpper",
+   "loc": [
+    -1033.7,
+    -596.8,
+    5400.0
+   ],
+   "yaw": 30.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom2",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    1022.0,
+    888.0,
+    6500.0
+   ],
+   "yaw": -139.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Painting_09",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Gallery",
+   "loc": [
+    -1396.2,
+    -806.1,
+    7030.0
+   ],
+   "yaw": 30.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Painting"
+  },
+  {
+   "label": "T2_WallPlant_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    609.1,
+    -1586.7,
+    6140.0
+   ],
+   "yaw": 111.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Tower2_Floor_UP3_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP3",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_UP3/StaticMeshes/SM_Tower2_Floor_UP3"
+  },
+  {
+   "label": "T2_TowerIn_Banner_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/TrialRoom",
+   "loc": [
+    1362.7,
+    -1143.5,
+    5128.0
+   ],
+   "yaw": 50.0,
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Banner/StaticMeshes/SM_TowerIn_Banner"
+  },
+  {
+   "label": "T2_Tower2_Walls_F1_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F1",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F1/StaticMeshes/SM_Tower2_Walls_F1"
+  },
+  {
+   "label": "T2_Block_MasterBed_52",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -1507.4,
+    131.9,
+    7430.0
+   ],
+   "yaw": 175.0,
+   "scale": [
+    2.2,
+    1.1,
+    0.6
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_BayWindow_1",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1640.0,
+    0.0,
+    4958.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Block_CreatureRoom_30",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    71.9,
+    -1647.6,
+    5475.0
+   ],
+   "yaw": 92.5,
+   "scale": [
+    1.3,
+    1.3,
+    1.5
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Tower2_Shell_UP1_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Shell_UP1_Thin/StaticMeshes/SM_Tower2_Shell_UP1_Thin"
+  },
+  {
+   "label": "T2_HighChair_03",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F6/MasterStudy",
+   "loc": [
+    1041.6,
+    485.7,
+    7400.0
+   ],
+   "yaw": 25.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HighChair"
+  },
+  {
+   "label": "T2_WallPlant_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -1201.8,
+    -1201.8,
+    6140.0
+   ],
+   "yaw": 45.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallPlant"
+  },
+  {
+   "label": "T2_Light_Candle_Dorm_3",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1562.7,
+    796.2,
+    4733.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Floor_F6_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F6",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_F6/StaticMeshes/SM_Tower2_Floor_F6"
+  },
+  {
+   "label": "T2_Tower_Barrel_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Storage",
+   "loc": [
+    1195.3,
+    470.9,
+    5400.0
+   ],
+   "yaw": -158.5,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Barrel/StaticMeshes/SM_Tower_Barrel"
+  },
+  {
+   "label": "T2_Tower2_Telescope_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/OBS",
+   "loc": [
+    -326.2,
+    565.1,
+    10300.0
+   ],
+   "yaw": 120.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Telescope/StaticMeshes/SM_Tower2_Telescope"
+  },
+  {
+   "label": "T2_TreasureChest_07",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -1136.6,
+    283.4,
+    6400.0
+   ],
+   "yaw": -104.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_Tower2_Stair_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Stair_Thin/StaticMeshes/SM_Tower2_Stair_Thin"
+  },
+  {
+   "label": "T2_PlayerStart_TowerRoom3",
+   "cls": "PlayerStart",
+   "folder": "Tower2/Spawns",
+   "loc": [
+    94.0,
+    1351.0,
+    6500.0
+   ],
+   "yaw": -94.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TreasureChest_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    603.3,
+    -1004.1,
+    6400.0
+   ],
+   "yaw": 31.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_TowerIn_Rug_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1670.1,
+    0.0,
+    4508.0
+   ],
+   "yaw": -90.0,
+   "scale": [
+    1.4,
+    2.2,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    298.3,
+    426.0,
+    4928.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_PottedPlant_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -381.4,
+    -1107.6,
+    5900.0
+   ],
+   "yaw": 71.0,
+   "scale": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_PottedPlant"
+  },
+  {
+   "label": "T2_Tower2_Walls_UP4_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP4",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_UP4_Thin/StaticMeshes/SM_Tower2_Walls_UP4_Thin"
+  },
+  {
+   "label": "T2_TowerIn_Rug_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F4/Room7",
+   "loc": [
+    47.3,
+    -1353.5,
+    6400.0
+   ],
+   "yaw": 2.0,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_Tower2_Walls_F4_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F4",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F4_Thin/StaticMeshes/SM_Tower2_Walls_F4_Thin"
+  },
+  {
+   "label": "T2_Storage_2",
+   "cls": "GrimStorageChest",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    1037.9,
+    1281.6,
+    5400.0
+   ],
+   "yaw": -129.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Walls_F6_Thin_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/F6",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Walls_F6_Thin/StaticMeshes/SM_Tower2_Walls_F6_Thin"
+  },
+  {
+   "label": "T2_Block_StartRoom_11",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -395.3,
+    1712.3,
+    4643.0
+   ],
+   "yaw": -77.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Workbench_0",
+   "cls": "GrimWorkbench",
+   "folder": "Tower2/Stations/F3",
+   "loc": [
+    1491.3,
+    263.0,
+    5900.0
+   ],
+   "yaw": -170.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower_Barrel_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1596.4,
+    549.7,
+    4508.0
+   ],
+   "yaw": -161.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Barrel/StaticMeshes/SM_Tower_Barrel"
+  },
+  {
+   "label": "T2_Light_Chandelier_Kitchen_2",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    970.5,
+    970.5,
+    5018.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TreasureChest_12",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Dorm",
+   "loc": [
+    -1312.4,
+    989.0,
+    4508.0
+   ],
+   "yaw": -37.0,
+   "scale": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_TowerIn_Rug_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/StartRoom",
+   "loc": [
+    -121.6,
+    1389.7,
+    4508.0
+   ],
+   "yaw": -175.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Rug/StaticMeshes/SM_TowerIn_Rug"
+  },
+  {
+   "label": "T2_TreasureChest_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F2",
+   "loc": [
+    1494.7,
+    697.0,
+    5400.0
+   ],
+   "yaw": -65.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_Carpet_05",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F2/Lounge",
+   "loc": [
+    1466.9,
+    0.0,
+    5401.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Block_HallLamp_1",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -774.3,
+    447.1,
+    4585.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.5,
+    1.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_InteriorLook_Upper_1",
+   "cls": "PostProcessVolume",
+   "folder": "Tower2/Lights",
+   "loc": [
+    0.0,
+    0.0,
+    9400.0
+   ],
+   "yaw": 45.0,
+   "scale": [
+    9.114,
+    9.114,
+    15.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Bench_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1742.3,
+    0.0,
+    4508.0
+   ],
+   "yaw": -90.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bench"
+  },
+  {
+   "label": "T2_Tower2_LongTable_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1287.0,
+    0.0,
+    6900.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_LongTable/StaticMeshes/SM_Tower2_LongTable"
+  },
+  {
+   "label": "T2_Tower2_Floor_UP4_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Floors/UP4",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Floor_UP4/StaticMeshes/SM_Tower2_Floor_UP4"
+  },
+  {
+   "label": "T2_TowerIn_Hearth_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    1269.8,
+    1068.4,
+    4508.0
+   ],
+   "yaw": 130.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_TowerIn_Hearth/StaticMeshes/SM_TowerIn_Hearth"
+  },
+  {
+   "label": "T2_Potion_01_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Alchemy",
+   "loc": [
+    -911.3,
+    1209.4,
+    5990.0
+   ],
+   "yaw": -53.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Potion_01"
+  },
+  {
+   "label": "T2_Block_Library_17",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    -559.4,
+    -1665.1,
+    4643.0
+   ],
+   "yaw": 72.0,
+   "scale": [
+    0.6,
+    1.8,
+    2.7
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Bed_Room3",
+   "cls": "GrimBed",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    -295.8,
+    1391.8,
+    6400.0
+   ],
+   "yaw": -168.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_TreasureChest_04",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Stations/F4",
+   "loc": [
+    1004.1,
+    603.3,
+    6400.0
+   ],
+   "yaw": 121.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_TreasureChest"
+  },
+  {
+   "label": "T2_HangingStand_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F3/Greenhouse",
+   "loc": [
+    -863.6,
+    -952.5,
+    5900.0
+   ],
+   "yaw": -42.2,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_HangingStand"
+  },
+  {
+   "label": "T2_Bench_02",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/HallBay",
+   "loc": [
+    -1690.5,
+    -421.5,
+    4508.0
+   ],
+   "yaw": -76.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Bench"
+  },
+  {
+   "label": "T2_Light_Candle_Gallery_21",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    -1468.5,
+    -593.3,
+    7165.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_WallCandle_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Library",
+   "loc": [
+    -371.9,
+    -1749.8,
+    4768.0
+   ],
+   "yaw": -12.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_WallCandle"
+  },
+  {
+   "label": "T2_Tower_Banner_06",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Shell/Banners",
+   "loc": [
+    903.7,
+    1565.2,
+    6350.0
+   ],
+   "yaw": -30.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower/SM_Tower_Banner/StaticMeshes/SM_Tower_Banner"
+  },
+  {
+   "label": "T2_Tower2_Collision_UP2_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    0.0,
+    0.0,
+    4500.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Collision_UP2/StaticMeshes/SM_Tower2_Collision_UP2"
+  },
+  {
+   "label": "T2_Carpet_16",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F5/Archive",
+   "loc": [
+    1287.0,
+    0.0,
+    6901.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carpet"
+  },
+  {
+   "label": "T2_Carrot_00",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Kitchen",
+   "loc": [
+    954.5,
+    954.5,
+    4590.0
+   ],
+   "yaw": -135.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/PackNanite/SM_Carrot"
+  },
+  {
+   "label": "T2_Block_Kitchen_10",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Collision",
+   "loc": [
+    1303.9,
+    557.7,
+    4608.0
+   ],
+   "yaw": 113.0,
+   "scale": [
+    3.5,
+    0.9,
+    2.0
+   ],
+   "mesh": "/Engine/BasicShapes/Cube"
+  },
+  {
+   "label": "T2_Light_Chandelier_MasterStudy_12",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    1145.6,
+    534.2,
+    7713.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  },
+  {
+   "label": "T2_Tower2_Chandelier_Thin_01",
+   "cls": "StaticMeshActor",
+   "folder": "Tower2/Rooms/F1/Hall",
+   "loc": [
+    -298.3,
+    426.0,
+    4928.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mesh": "/Game/Grimoire/Environment/Tower2/SM_Tower2_Chandelier_Thin/StaticMeshes/SM_Tower2_Chandelier_Thin"
+  },
+  {
+   "label": "T2_Light_Candle_StartRoom_1",
+   "cls": "PointLight",
+   "folder": "Tower2/Lights",
+   "loc": [
+    274.4,
+    1732.3,
+    4733.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mesh": null
+  }
+ ]
+}
