@@ -2,7 +2,7 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cut_bridges.py -- <SM.glb> <뼈 무게가 든 SK.glb> \
         [--min 0.12] [--head-min 0.03] [--up-min 0.15] [--rip-gap 0.00075] [--lift-test <시험.glb>] [--label-x zmax --lr-min m] [--dry]
-        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only] [--wing-tail-all] [--wing-w 0.3] [--wing-box zlo,zhi,xmax] [--tail-gap m]]
+        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only] [--wing-tail-all] [--wing-w 0.3] [--wing-box zlo,zhi,xmax] [--tail-gap m] [--tail-leg [--tail-leg-gap m]]]
 
 - 날개 종(번개매 12-02, 리깅 요구서 7 판): `--wing-only --wing-cut <어깨 높이 − 키 7 %> --cap-uv single` — 새 뼈대 무게(wing*)로 날개 ↔ 옆구리 · 허벅지 · 꽁지 모서리를 그 높이 아래에서 자른다(셋째깃이 옆구리를 따라 붙어 날개 접기가 찢어짐).
 - 새(번개매 · 천둥새, 12-02): `--lr-only --lr-up --lr-min 0 --cap-uv single` — 새 뼈대(thigh · shin · tarsus · toe) 무게로 왼 · 오 다리(허벅지 포함) 사이 면만 자르고,
@@ -94,6 +94,8 @@ WONLY = "--wing-only" in argv   # 날개 자르기만(다른 짝 규칙은 끔)
 WTAIL = "--wing-tail-all" in argv
 WW = float(opt("--wing-w", "0"))   # 0 < w: 날개 뼈 무게 합이 w 넘으면 날개로(가장 큰 뼈 대신) — 어깨에서 이어진 깃 판 전체(셋째깃 끝이 몸통 무게인 자리, 번개매 엉덩이 위)
 WBOX = opt("--wing-box", "")   # "zlo,zhi,xmax"(m): 이 높이 띠 · 몸 가운데 |x| < xmax 에서도 날개 ↔ 몸 · 꽁지를 자른다(엉덩이 위 등 — 리깅 12-02)
+TAILLEG = "--tail-leg" in argv   # 꽁지(btail) ↔ 허벅지 · 다리 모서리도 자른다(천둥새 꽁지 밑동 아래 허벅지 뒤 깃 — 리깅 12-02)
+TLGAP = float(opt("--tail-leg-gap", "0"))   # m: 자른 뒤 꽁지 정점을 허벅지 · 다리 정점에서 이만큼 떨어뜨린다
 LEGGAP = float(opt("--leg-gap", "0"))   # m: 날개 정점 ↔ 허벅지 · 다리 정점도 같은 방식으로(천둥새 날개 안쪽 깃 끝 ↔ 허벅지 깃)
 TAILGAP = float(opt("--tail-gap", "0"))   # m: 자른 뒤 날개 정점이 꽁지 정점에 이보다 가까우면 그만큼 떨어뜨린다(날개 끝 ↔ 꽁지 실제 틈 — 키의 1 %)   # 날개 ↔ 꽁지는 높이와 상관없이 자른다(날개 끝이 꽁지 위에 얹힌 새 — 페리톤 「날개 3」)
 
@@ -115,7 +117,9 @@ def _inbox(z):
 
 
 def is_wing_cut(a, b, z):
-    """날개 ↔ 날개 아닌 부위(머리 빼고) 모서리, 가운데 높이가 --wing-cut 아래."""
+    """날개 ↔ 날개 아닌 부위(머리 빼고) 모서리, 가운데 높이가 --wing-cut 아래. --tail-leg 면 꽁지 ↔ 허벅지 · 다리도."""
+    if TAILLEG and "btail" in (a, b) and (a.startswith(("up", "leg")) or b.startswith(("up", "leg"))):
+        return True
     wa, wb = a.startswith("wing"), b.startswith("wing")
     if wa != wb and WTAIL and "btail" in (a, b):
         return True
@@ -336,7 +340,7 @@ for loop in loops:
                 RIPFACES.add(f)
             filled[g] += 1
 bm.normal_update()
-for GAP, KEYS in ((TAILGAP, ("btail",)), (LEGGAP, ("up", "leg"))):   # 날개 끝 ↔ 꽁지 · 다리 실제 틈: 그 부위 정점 KD 에서 가까운 날개 정점을 바깥으로
+for GAP, KEYS, MOVE in ((TAILGAP, ("btail",), "wing"), (LEGGAP, ("up", "leg"), "wing"), (TLGAP, ("up", "leg"), "btail")):   # 날개 끝 ↔ 꽁지 · 다리 실제 틈: 그 부위 정점 KD 에서 가까운 날개 정점을 바깥으로
     if GAP <= 0:
         continue
     TAILGAP = GAP
@@ -348,7 +352,7 @@ for GAP, KEYS in ((TAILGAP, ("btail",)), (LEGGAP, ("up", "leg"))):   # 날개 �
     kdt.balance()
     moved_t = 0
     for v in bm.verts:
-        if not part.get(v, "").startswith("wing"):
+        if not part.get(v, "").startswith(MOVE):
             continue
         p = mw @ v.co
         q, _, d = kdt.find(p)
@@ -356,7 +360,7 @@ for GAP, KEYS in ((TAILGAP, ("btail",)), (LEGGAP, ("up", "leg"))):   # 날개 �
             dirv = (p - q).normalized() if d > 1e-6 else Vector((0, 0, 1))
             v.co = imw @ (p + dirv * (TAILGAP - d))
             moved_t += 1
-    print(f"[bridges] 날개 ↔ {'꽁지' if KEYS[0] == 'btail' else '다리'} 틈 {TAILGAP * 100:.1f} cm: 옮긴 날개 정점 {moved_t}")
+    print(f"[bridges] {'날개' if MOVE == 'wing' else '꽁지'} ↔ {'꽁지' if KEYS[0] == 'btail' else '다리'} 틈 {TAILGAP * 100:.1f} cm: 옮긴 정점 {moved_t}")
 openb = [e for e in bm.edges if e.is_boundary]
 post = defaultdict(list)
 for e in bm.edges:
