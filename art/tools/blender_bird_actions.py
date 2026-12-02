@@ -621,6 +621,56 @@ def _wrist_to(sd, sg, wt, hang2=0.0):
         LG.turn(hand, (_M @ Vector((0, 0, 1))).normalized(), sg * hang2)
 
 
+def _wing_ik(sd, sg, wt, et, ht, WB=None, base=None):
+    """열쇠 바로 짓기(6 차 — 메인: Vcw 3/4 + GCb 옆 기준) ①: 면 안 팔꿈치 엶(elb)을 어깨 ↔ 손목 거리가 과녁 wt(어깨 기준 밖 · 앞 · 위 m)의
+    길이가 되게 찾는다(왼쪽으로 재고 두 쪽에 같은 값)."""
+    up_b, fore, hand = prof["wings"][sd]
+    mw = arm.matrix_world
+    want = Vector(wt).length
+    best = None
+    for e_ in range(0, 151, 5):
+        LG.reset(WB)
+        wings(**dict(base, elb=e_))
+        LG.update()
+        d_ = abs((mw @ pb[hand].head - mw @ pb[up_b].head).length - want)
+        if best is None or d_ < best[0]:
+            best = (d_, e_)
+    return best[1]
+
+
+def _wing_ik_place(sd, sg, wt, et, ht):
+    """② 접힌(또는 반쯤 편) 날개를 통째로 돌려 어깨 → 손목을 과녁 방향에, 팔꿈치를 et 쪽 면에 두고 ③ 손을 그 면 안에서 돌려 손목 → 첫째깃 끝이
+    ht 에 가장 가깝게. 면 안 돌림 · 통째 돌림뿐이라 깃 층이 안 바뀐다."""
+    from mathutils import Matrix
+    up_b, fore, hand = prof["wings"][sd]
+    mw = arm.matrix_world
+    fwd, side, upv = LG.body_axes()
+    out = side * sg
+    S = mw @ pb[up_b].head
+    W = mw @ pb[hand].head
+    E = mw @ pb[fore].head
+    a1 = (W - S).normalized()
+    b1 = ((E - S) - a1 * (E - S).dot(a1)).normalized()
+    c1 = a1.cross(b1)
+    a2 = (out * wt[0] + fwd * wt[1] + upv * wt[2]).normalized()
+    e2 = out * et[0] + fwd * et[1] + upv * et[2]
+    b2 = (e2 - a2 * e2.dot(a2)).normalized()
+    c2 = a2.cross(b2)
+    q = (Matrix((a2, b2, c2)).transposed() @ Matrix((a1, b1, c1))).to_quaternion()
+    ax, ang = q.to_axis_angle()
+    if abs(ang) > 1e-5:
+        LG.turn(up_b, ax, math.degrees(ang))
+    LG.update()
+    W = mw @ pb[hand].head
+    tip = _fp_tip(sd)
+    nrm = ((mw @ pb[FEATHER[sd][0][0]].matrix).to_3x3() @ Vector((0, 0, 1))).normalized()
+    h2 = out * ht[0] + fwd * ht[1] + upv * ht[2]
+    h2 = (h2 - nrm * h2.dot(nrm)).normalized()
+    h1 = tip - W
+    h1 = (h1 - nrm * h1.dot(nrm)).normalized()
+    LG.turn(hand, nrm, math.degrees(math.atan2(h1.cross(h2).dot(nrm), h1.dot(h2))))
+
+
 def _key_geom(k):
     LG.update()
     mw = arm.matrix_world
@@ -700,6 +750,18 @@ def _wing_keys():
         LG.reset(WB)
         wt = kw.pop("wt", None)
         hg = kw.pop("hang2", 0.0)
+        ik = kw.pop("ik", None)
+        if ik is not None:
+            eo = _wing_ik("L", 1, ik[0], ik[1], ik[2], WB=WB, base=kw)
+            LG.reset(WB)
+            wings(**dict(kw, elb=eo))
+            LG.update()
+            for sd, sg in SIDES:
+                if sd in prof["wings"] and FEATHER.get(sd):
+                    _wing_ik_place(sd, sg, ik[0], ik[1], ik[2])
+            LG.update()
+            TIPS[len(TIPS)] = [t for t in (_fp_tip("L"), _fp_tip("R")) if t is not None]
+            return {n: pb[n].rotation_quaternion.copy() for n in WB}
         wings(**kw)
         LG.update()
         if wt is not None:
@@ -731,6 +793,12 @@ def _wing_keys():
         nm, rest = spec.split(":")
         pl, dr, hi, ra, upx, pi, ha = (float(v) for v in rest.split(","))
         keys.append((nm, dict(fold=max(pl, dr), plane=pl, drop=dr, hinge=hi, raise_=ra, up=upx, pitch=pi, hang=ha)))
+    for spec in [x for x in opt("--ki", "").split(";") if x]:
+        # 이름:손목 밖,앞,위/팔꿈치 쪽 밖,앞,위/손 쪽 밖,앞,위[/면 안 접기 몫] — 바로 짓는 열쇠(6 차)
+        nm, rest = spec.split(":")
+        parts = [tuple(float(v) for v in q.split(",")) for q in rest.split("/")]
+        pl = parts[3][0] if len(parts) > 3 else REST_FOLD
+        keys.append((nm, dict(fold=max(pl, REST_FOLD if pl >= 1 else 1.0), plane=pl, drop=1.0, ik=parts[:3])))
     for spec in [x for x in opt("--kw", "").split(";") if x]:
         # 이름:밖,앞,위,매달림,면고르기,팔꿈치엶 — 걸린 날개 열쇠 시험(5 차)
         nm, rest = spec.split(":")
