@@ -622,8 +622,23 @@ def gather_stance(LG, mesh, k):
     발 볼 디딤 자리(L["toe0"])의 x 를 몸통 반폭(torso_halfwidth)의 k 배 안으로 당기고, 다리 판을 통째로 엉덩이 · 어깨에서 안으로
     돌린다(앞뒤 축) — 발 볼만 옮기면 발 · 발가락 쉼 방향이 바깥을 그대로 가리켜 뒷발목이 옆으로 꺾였다(rig_check 반대 꺾임 +137 ~ +179°,
     12-03 시험). 발 · 허벅지 · 무릎 꼭지 · 발 뼈 위 방향을 같은 돌림으로, 발가락은 땅에 누운 기울기(쉼 z)를 지킨다.
-    L["gather_deg"] 에 돌린 각(바깥 + → 안, 도)을 둔다. 로그 줄들을 돌려준다."""
-    hw = torso_halfwidth(mesh, LG)
+    L["gather_deg"] 에 돌린 각(바깥 + → 안, 도)을 둔다. 로그 줄들을 돌려준다.
+    여러 번 불러도 된다(동작마다 k 가 다를 때 — stance_spec): 처음 부를 때 쉼 자리를 L["_stance0"] 에 두고, 그 뒤엔 늘 그 쉼 자리에서
+    다시 모은다(k ≤ 0 = 쉼 자리로 되돌림만)."""
+    keys = ("toe0", "foot_dir0", "thigh_dir0", "apex0", "toe_dirs0", "extra_dirs0", "up0")
+    for L in LG.legs.values():
+        if "_stance0" not in L:
+            L["_stance0"] = {key: _stance_copy(L.get(key)) for key in keys}
+        else:
+            for key, v in L["_stance0"].items():
+                L[key] = _stance_copy(v)
+        L.pop("flat_up", None)
+        L["gather_deg"] = 0.0
+    if k <= 0:
+        return []
+    # 반폭은 처음 한 번(쉼 자세)만 잰다 — 동작마다 다시 재면 앞 동작이 남긴 자세의 메시로 재져 동작마다 7.2 ~ 7.5 cm 로 흔들렸다
+    hw = getattr(LG, "_stance_hw", None) or torso_halfwidth(mesh, LG)
+    LG._stance_hw = hw
     out = []
     for n, L in LG.legs.items():
         pair = [M for M in LG.legs.values() if M["front"] == L["front"]]
@@ -648,6 +663,29 @@ def gather_stance(LG, mesh, k):
         L["gather_deg"] = math.degrees(q.angle)
         out.append(f"발 옆 자리 {n}: |x| {abs(d) * 100:.1f} → {lim * 100:.1f} cm(몸통 반폭 {hw['front' if L['front'] else 'hind'] * 100:.1f} cm × {k}) · 다리 판 {L['gather_deg']:.0f}° 안으로")
     return out
+
+
+def _stance_copy(v):
+    if v is None:
+        return None
+    if isinstance(v, dict):
+        return {a: b.copy() for a, b in v.items()}
+    if isinstance(v, list):
+        return [u.copy() for u in v]
+    return v.copy()
+
+
+def stance_spec(text):
+    """--stance 값 읽기: "1.0"(모든 땅 동작) · "idle=1.0,walk=1.1,run=1.2"(동작마다) · "1.0,run=1.2"(기본 + 덮어쓰기).
+    돌려줌: 동작 이름 → k 를 주는 함수(없으면 기본, 기본 없으면 0 = 끔)."""
+    base, per = 0.0, {}
+    for part in [p.strip() for p in str(text).split(",") if p.strip()]:
+        if "=" in part:
+            a, v = part.split("=", 1)
+            per[a.strip()] = float(v)
+        else:
+            base = float(part)
+    return lambda action: per.get(action, base)
 
 
 def smoothstep(x):

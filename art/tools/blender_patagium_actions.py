@@ -10,7 +10,7 @@
 - fold(한 번 0.5 s): 다 편 막 → 접은 막(다리를 몸 밑으로) — 땅에 내린 뒤.
 - glide(되풀이 1.5 s): 다 편 막으로 떠서 몸 수평, 꼬리 방향타 흔들림 · 몸 굴림 조금. 뿌리가 엉덩이 높이 × --glide-lift 만큼 떠 있다.
 - membrane_idle(되풀이 3 s): 쉼 자세 막을 숨 쉬듯 조금 폈다 모음(±6°) — 발은 땅.
-- --stance K(12-03 — blender_quadruped_actions.py 와 같은 값): 땅 자세를 다리 모은 자리로(rig_legs.gather_stance). 펴기는 그 자리에서 시작,
+- --stance K 또는 "K,동작=K2"(12-03 — blender_quadruped_actions.py 와 같은 값, 여기선 idle 값을 씀): 땅 자세를 다리 모은 자리로(rig_legs.gather_stance). 펴기는 그 자리에서 시작,
   접기는 그 자리로 끝(몸 밑 --fold 대신 — 막 걷음은 옆구리 뼈 blender_membrane_bones.py 몫), 막 가만히는 그 자리에 디딤. 활공은 쉼 자리 그대로 벌림.
 """
 import math
@@ -35,7 +35,7 @@ SPREAD = float(opt("--spread", "40"))
 FOLD = float(opt("--fold", "25"))
 LIFT = float(opt("--glide-lift", "1.0"))
 FPS = int(opt("--fps", "24"))
-STANCE = float(opt("--stance", "0"))
+STANCE = rig_legs.stance_spec(opt("--stance", "0"))("idle")  # 동작마다 값("1.0,run=1.2")을 받아도 막 동작의 땅 자세는 가만히 값 — 펴기는 가만히에서 시작, 접기는 가만히로 끝
 SPREAD_ADD = [float(x) for x in opt("--spread-add", "0,0").split(",")]  # 펴기 · 활공에서 앞 · 뒷다리에 더하는 벌림(도) — 쉼 메시가 다리를 모은 판일 때
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)

@@ -67,7 +67,9 @@ for b in arm.pose.bones:
     b.matrix_basis = Matrix()
 bpy.context.view_layer.update()
 
-mi = [i for i, m in enumerate(me.data.materials) if m and m.name == SLOT]
+# 메시가 바뀌어도(생물 3D 5 판 등) 정점 번호에 기대지 않는다 — 막은 재질 슬롯 이름(가져오기가 붙이는 .001 도 받음)으로, 뿌리 · 바깥은
+# 앞뒤 칸마다 모양으로, 몸 무게는 가장 가까운 몸 정점으로 찾는다
+mi = [i for i, m in enumerate(me.data.materials) if m and (m.name == SLOT or m.name.startswith(SLOT + "."))]
 assert mi, f"막 슬롯 {SLOT} 없음 — {[m.name for m in me.data.materials]}"
 mv = set()
 for p in me.data.polygons:
@@ -113,21 +115,30 @@ bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode="EDIT")
 eb = arm.data.edit_bones
 AW_INV = arm.matrix_world.inverted()
+CX = float(np.median(CO[body, 0]))  # 몸 가운데 x(메시가 원점에서 조금 비켜 있어도 좌우를 바로 가름)
 for side, sgn in (("L", 1), ("R", -1)):
-    ids = mv[CO[mv, 0] * sgn > 0]
+    ids = mv[(CO[mv, 0] - CX) * sgn > 0]
+    assert len(ids) > 10, f"막 {side} 정점 {len(ids)} — 막이 한쪽에만 있나?"
     P = CO[ids]
     y0, y1 = P[:, 1].min(), P[:, 1].max()
     edges = np.linspace(y0, y1 + 1e-6, BINS + 1)
-    roots, outs, lens = [], [], []
+    yc = (edges[:-1] + edges[1:]) / 2
+    roots, outs, lens = np.zeros((BINS, 3)), np.zeros((BINS, 3)), np.zeros(BINS)
+    full = np.zeros(BINS, bool)
     for j in range(BINS):
         s = (P[:, 1] >= edges[j]) & (P[:, 1] < edges[j + 1])
         q = P[s]
-        r = q[np.argmin(np.abs(q[:, 0]))]  # 뿌리 = 가장 안쪽(몸에 꽂힌 줄)
+        if len(q) < 2:
+            continue  # 빈 칸(막 줄이 듬성한 메시) — 아래에서 이웃 칸으로 메움
+        r = q[np.argmin(np.abs(q[:, 0] - CX))]  # 뿌리 = 가장 안쪽(몸에 꽂힌 줄)
         d = np.linalg.norm(q - r, axis=1)
-        o = q[np.argmax(d)]
-        roots.append(r); outs.append(o); lens.append(d.max())
-    roots, outs, lens = np.array(roots), np.array(outs), np.array(lens)
-    yc = (edges[:-1] + edges[1:]) / 2
+        roots[j], outs[j], lens[j], full[j] = r, q[np.argmax(d)], d.max(), True
+    if not full.all():
+        print(f"[membrane] {side} 빈 칸 {int((~full).sum())}/{BINS} — 이웃 칸 사이 직선으로 메움")
+        for arr in (roots, outs):
+            for c in range(3):
+                arr[~full, c] = np.interp(yc[~full], yc[full], arr[full, c])
+        lens[~full] = np.interp(yc[~full], yc[full], lens[full])
     if END_FIT > 0 and BINS > 2 * END_FIT + 2:
         # 앞뒤 끝 칸은 막 끝 마개(뿌리에서 아래로 늘어진 둥근 끝)라 「가장 안쪽 정점」이 뿌리가 아니다 — 끝 마개 아래 정점이 t ≈ 0(몸통 무게만)으로
         # 남아 활공에서 앞 · 뒤 모서리에 아래로 뾰족한 가시가 섰다(12-03). 가운데 칸 뿌리 · 바깥 · 길이를 y 에 대한 직선으로 맞춰 끝 칸에 씀
