@@ -211,12 +211,12 @@
 | `Grim.Gemew.Reload` | 표 다시 읽기 + 검사 |
 
 - 자동화: `Grimoire.Companion.Math.Follow` · `.Gait`(남은 거리 → 걸음 · 걸음 속도 · 애님 문턱 머뭇거림) · `.Escort`(뜨기 · 맴돌기 · 내려앉기 · 최소 시간 · 천장 · 싸움 · 선물 · 물고 오기 · 나는 속도) · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 25 경로 · 몸 DataAsset 의 목 · 머리 뼈 · 입 소켓이 메시에 있는가).
-- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 · 클라이언트 F 길게 메뉴 · 짧게 쓰다듬기 · 호스트가 누우면 클라이언트도 눕힘 · 호스트가 걸으면 호스트 젬냥이 날고 멈추면 내려앉음(클라이언트도 봄) · 짧게 몇 걸음은 땅 걸음 · 남의 기기 냥냥 20 초 거름 31 항목.
+- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 · 클라이언트 F 길게 메뉴 · 짧게 쓰다듬기 · 호스트가 누우면 클라이언트도 눕힘 · 호스트가 걸으면 호스트 젬냥이 날고 멈추면 내려앉음(클라이언트도 봄) · 짧게 몇 걸음은 땅 걸음 · 남의 기기 냥냥 20 초 거름 31 항목(잠 구간은 F 확인 뒤 — 침대가 클라이언트 곁에 놓여 F 대상을 가로채지 않게).
 - 조작: `Scripts/Companion/check_gemew_controls.ps1`(헤드리스 혼자 — F 짧게 · 길게 메뉴 · 먹이 · 이름 창 · 가방 위젯 F 건너뜀 12 항목).
 - 첫 만남 · 이름 · 컷신 중 말 막기 · 세이브 왕복: `Scripts/Companion/check_gemew_meet.ps1`(헤드리스 L_Tower 두 번, 슬롯 `?SaveSlot=GemewMeetCheck` — 무인 실행은 슬롯이 없으면 세이브가 꺼진다).
 - 그림: `Scripts/Companion/shoot_gemew_companion.ps1 [-Night]`(L_OpenBeta 서쪽 해안 초원 · 연못, 낮 · 밤 같은 자리) → `Scripts/Companion/make_gemew_board.py --board`(장면 JPG · GIF · 콘셉트 나란히 보드 `docs/public/qa/gemew-companion-board.jpg`).
 - 결정 빛 · 곁잠 그림: `Scripts/Companion/shoot_gemew_rest.ps1 [-Night]`(같은 초원, 기분 여덟 색 · 침대 · 침낭 곁잠 — 잠 카메라 · 옆 · 비스듬히) → `Scripts/Companion/make_gemew_rest_board.py --board`(`gemew-crystal-board.jpg` · `gemew-crystal-q34.jpg` · `gemew-sleep-board.jpg`).
-- 걸음 · 날아 따라가기 GIF: `Scripts/Companion/shoot_gemew_gait.ps1 -Tag <before|after>`(L_M1_Sandbox 평지에 격자 판 · 옆 카메라 · 늦춤 0.25 로 게임 0.1 초마다 — 서 있음 → 걷기 → 달리기 → 멈춤 → 짧게 몇 걸음 → 물어 오기) → `Scripts/Companion/make_gemew_gait_gif.py`(`docs/public/qa/gemew-gait-<장면>.gif` — 전 | 후).
+- 걸음 · 날아 따라가기 GIF: `Scripts/Companion/shoot_gemew_gait.ps1 -Tag <before|after>`(L_M1_Sandbox 평지에 격자 판 · 옆 카메라 · 늦춤 0.2 로 게임 0.1 초마다 — 전은 지금 main 을 이 워크트리에 잠깐 꺼내 격자 · 주인 속도 명령만 더해 빌드해 찍었다 — 서 있음 → 걷기 → 달리기 → 멈춤 → 짧게 몇 걸음 → 물어 오기) → `Scripts/Companion/make_gemew_gait_gif.py`(`docs/public/qa/gemew-gait-<장면>.gif` — 전 | 후).
 - 비용: `Scripts/Perf/measure_gemew_companion.ps1`(아래 「성능」).
 
 ## 성능

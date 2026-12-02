@@ -7,7 +7,7 @@
 param(
 	[string]$Tag = "after",
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
-	[double]$Slomo = 0.25,
+	[double]$Slomo = 0.2,
 	[int]$ResX = 960,
 	[int]$ResY = 540
 )
