@@ -19,9 +19,20 @@ UV_M = 2.0
 
 # 돌 색(2a 둘째 판 — main 「돌마다 따뜻 · 차가운 색 차」): 정점 RGB = 돌 색(재질 StoneTint — 마스터 UseVertexColor 1, 텍스처 밝기 × 정점 색).
 # (색, 무게). 크림이 바탕, 꿀 · 따뜻한 회색 · 차가운 회색 · 옅은 · 황토가 섞인다. 밑동은 어둡고 거친 쪽.
-PALETTE_BODY = [((0.90, 0.78, 0.60), 0.34), ((0.93, 0.72, 0.47), 0.16), ((0.78, 0.72, 0.62), 0.16), ((0.70, 0.71, 0.70), 0.10),
-                ((0.97, 0.88, 0.72), 0.14), ((0.80, 0.64, 0.45), 0.10)]
-PALETTE_BASE = [((0.58, 0.54, 0.47), 0.35), ((0.50, 0.48, 0.45), 0.25), ((0.64, 0.56, 0.44), 0.2), ((0.46, 0.47, 0.48), 0.2)]
+# 값은 tower_style.json(Q325 — 「값만 바꿔 다시 뽑는다」, docs/art/tower-redesign.md 「바꾸는 곳 표」)
+import json as _json
+import os as _os
+
+STYLE = _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tower_style.json"), encoding="utf-8"))
+
+
+def _palette(key):
+    return [(tuple(c), w) for c, w in STYLE["stone"][key]]
+
+
+PALETTE_BODY = _palette("palette_body")
+PALETTE_BASE = _palette("palette_base")
+PALETTE_DRESSED = _palette("palette_dressed")
 
 
 def pick(palette, rng):
@@ -30,7 +41,7 @@ def pick(palette, rng):
         x -= w
         if x <= 0:
             break
-    b = rng.uniform(0.9, 1.07)
+    b = rng.uniform(*STYLE["stone"]["brightness"])
     return tuple(min(1.0, v * b) for v in c)
 
 

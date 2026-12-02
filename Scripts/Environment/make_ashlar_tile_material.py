@@ -2,6 +2,7 @@
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Environment\make_ashlar_tile_material.py" -unattended -nop4 -nosplash -nullrhi
 # 텍스처 art/env/materials/T_GrimEnv_AshlarTile_{BC,N,ORM}.png(굽기 art/tools/blender_ashlar_tile.py → art/tools/make_ashlar_tile_textures.py) 를 가져와
 # MI_GrimEnv_Stone(겉켜 메시와 같은 돌)을 부모 · 값 그대로 복사하고 텍스처 셋만 바꾼다. 셸 UV 1 = 2 m → 타일 10 m = UVScale 0.2(굽기는 8 m — 고르게 늘림), 스캔 결 0.5 m = ScanTiles 20.
+import json
 import os
 
 import unreal
@@ -12,6 +13,20 @@ TEX_DIR = MAT_DIR + "/Textures"
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
+
+
+STYLE = json.load(open(os.path.join(ROOT, "art", "tools", "tower_kit", "tower_style.json"), encoding="utf-8"))   # 재질 값의 정본(docs 「바꾸는 곳 표」)
+
+
+def apply_style(mi, name):
+    """tower_style.json 「materials」[name] 값을 재질 인스턴스에 넣는다(수 = 스칼라, [R, G, B] = 색). 표에 없는 값은 건드리지 않는다"""
+    for k, v in STYLE["materials"].get(name, {}).items():
+        if k.startswith("_"):
+            continue
+        if isinstance(v, list):
+            mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(v[0], v[1], v[2], 1.0))
+        else:
+            mel.set_material_instance_scalar_parameter_value(mi, k, float(v))
 
 
 def log(msg):
@@ -40,17 +55,11 @@ for suf in ("BC", "N", "ORM"):
     eal.save_loaded_asset(t, False)
     tex[suf] = t
 path = f"{MAT_DIR}/MI_GrimEnv_AshlarTile"
-if eal.does_asset_exist(path):
-    eal.delete_asset(path)
-mi = eal.duplicate_asset(f"{MAT_DIR}/MI_GrimEnv_Stone", path)
+# 지우지 않는다(Q325 — 손으로 고친 값 · 참조를 지킨다). 없을 때만 MI_GrimEnv_Stone 을 복사해 만들고, 값은 tower_style.json 에서
+mi = eal.load_asset(path) if eal.does_asset_exist(path) else eal.duplicate_asset(f"{MAT_DIR}/MI_GrimEnv_Stone", path)
 mel.set_material_instance_texture_parameter_value(mi, "BaseColorTex", tex["BC"])
 mel.set_material_instance_texture_parameter_value(mi, "NormalTex", tex["N"])
 mel.set_material_instance_texture_parameter_value(mi, "ORMTex", tex["ORM"])
-mel.set_material_instance_scalar_parameter_value(mi, "UVScale", 0.2)      # 2a 둘째 판: 8 m 로 구운 타일을 10 m 로 늘려 깐다(켜 0.71 m · 돌 1.1 ~ 3.8 m — 「멀리서 벽돌 탑」 고침)
-mel.set_material_instance_scalar_parameter_value(mi, "ScanTiles", 20.0)   # 스캔 결은 그대로 0.5 m(UVScale × ScanTiles = 4)
-mel.set_material_instance_scalar_parameter_value(mi, "NormalStrength", 1.0)
-mel.set_material_instance_scalar_parameter_value(mi, "VariationAmount", 0.0)   # 돌마다 변이는 텍스처(ID)에 — 셸 정점 색은 하나
-mel.set_material_instance_scalar_parameter_value(mi, "MacroStrength", 0.55)    # 2a 둘째 판: 8 m 타일 되풀이를 큰 무늬(월드 18 m)로 가린다 — 겉켜 MI_GrimEnv_StoneTint 와 같은 값
-mel.set_material_instance_scalar_parameter_value(mi, "MossAmount", 1.0)
+apply_style(mi, "MI_GrimEnv_AshlarTile")     # UVScale 0.2(8 m 굽기 → 10 m) · ScanTiles · Tint · 이끼 · 큰 무늬 — 값은 tower_style.json
 eal.save_loaded_asset(mi, False)
 log(f"끝 — {path}")

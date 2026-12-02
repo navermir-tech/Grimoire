@@ -18,9 +18,9 @@ import bmesh
 from mathutils import Matrix, Vector
 
 from kit_common import Kit, cylinder
-from kit_stone import PALETTE_BASE, PALETTE_BODY, Surface, arch_ring, ashlar, block, course_heights, pick, string_course, UV_M, _uv_by_direction
+from kit_stone import PALETTE_BASE, PALETTE_BODY, PALETTE_DRESSED, STYLE, Surface, arch_ring, ashlar, block, course_heights, pick, string_course, UV_M, _uv_by_direction
 
-PALETTE_DRESSED = [((0.96, 0.87, 0.70), 0.5), ((0.93, 0.82, 0.64), 0.3), ((0.99, 0.92, 0.78), 0.2)]   # 테돌 — 고운 밝은 돌(Q324)
+ST, FR = STYLE["stone"], STYLE["frame"]          # tower_style.json — 돌 · 테돌 · 창살 값
 
 R = 25.0                   # 다 안 기단 Ø50
 SPAN = 12.0                # 둘레 길이(m) — 가운데 0, −6 ~ +6
@@ -161,16 +161,16 @@ def build_all():
     tile = Kit("SM_StoneTest_Shell", seed=SEED + 1)
     brass = Kit("SM_StoneTest_Brass", seed=SEED + 5)
     w, sc, zs_ = WIN["w"], WIN["s"], WIN["spring"]
-    ring_in, ring_out = 0.7, 0.45                  # 창 7.5 m 에 맞춰 굵게(둘째 판 4.2 m 창은 0.5 · 0.32)
+    ring_in, ring_out = FR["ring_in"], FR["ring_out"]
     dressed = lambda: pick(PALETTE_DRESSED, rng)  # noqa: E731
     # ── 밑동 비탈 겉켜(어둡고 거친 큰 돌) ──
-    zt = course_heights(-1.5, 0.0, 0.75, 0.75, rng)
-    ashlar(ash, talus, s0, s1, zt, rng, length=(1.4, 2.6), chip_of=lambda a, b, za, zb: 0.7, depth=0.3, mat="StoneTint", palette=PALETTE_BASE)
+    zt = course_heights(-1.5, 0.0, ST["base_course"], ST["base_course"], rng)
+    ashlar(ash, talus, s0, s1, zt, rng, length=tuple(ST["base_length"]), chip_of=lambda a, b, za, zb: ST["base_chip"], depth=0.3, mat="StoneTint", palette=PALETTE_BASE)
     # ── 손 닿는 띠(0 ~ 7.5) ──
-    zc = course_heights(0.0, STRING_Z, 0.62, 0.55, rng)
-    jlen = {i: (0.55 if i % 2 == 0 else 0.35) for i in range(len(zc) - 1)}
+    zc = course_heights(0.0, STRING_Z, *ST["band_course_bottom_top"], rng)
+    jlen = {i: ST["jamb_lengths"][i % 2] for i in range(len(zc) - 1)}
     sill_z = WIN["z0"] - 0.29                      # 창턱 띠(몰딩) — 조각 폭 전체, 윗면 = 창 밑(겉켜 앞에 붙는다 — 뒤 0.2 m 는 돌 속에 묻힘)
-    pil, pil_out = 0.75, 1.35                       # 붙임 기둥은 창 가장자리에서 0.75 ~ 1.35 m
+    pil, pil_out = FR["pilaster"]                   # 붙임 기둥은 창 가장자리에서 pil ~ pil_out m
     holes = []
     for i in range(len(zc) - 1):
         za, zb = zc[i], zc[i + 1]
@@ -188,7 +188,7 @@ def build_all():
         near = min(abs(a - (sc - w / 2 - pil_out)), abs(b - (sc + w / 2 + pil_out)), abs(a - s0), abs(b - s1))
         return 0.1 + (0.3 if za < 1.2 else 0.0) + (0.15 if near < 0.6 else 0.0)
 
-    n = ashlar(ash, surf, s0, s1, zc, rng, holes=holes, length=(0.8, 1.7), chip_of=chip_band, mat="StoneTint", palette=PALETTE_BODY, long_p=0.15)
+    n = ashlar(ash, surf, s0, s1, zc, rng, holes=holes, length=tuple(ST["band_length"]), chip_of=chip_band, mat="StoneTint", palette=PALETTE_BODY, long_p=ST["long_p"], long_len=tuple(ST["long_len"]))
     # 문설주(고운 밝은 테돌)
     for i in range(len(zc) - 1):
         za, zb = zc[i], zc[i + 1]
@@ -202,25 +202,25 @@ def build_all():
             a, b = (e - jlen[i], e) if side < 0 else (e, e + jlen[i])
             block(ash, surf, a + 0.006, b - 0.006, za2 + 0.006, zb2 - 0.006, -0.45, 0.03, rng, mat="StoneTint", tint=dressed())
     # 창턱 띠(몰딩) — 조각 폭 전체, 창 밑에서 0.3 m
-    string_course(ash, surf, s0, s1, sill_z, rng, profile=((0.0, 0.0), (0.06, 0.02), (0.13, 0.10), (0.12, 0.20), (0.04, 0.27), (0.0, 0.29)),
+    string_course(ash, surf, s0, s1, sill_z, rng, profile=tuple(tuple(v) for v in FR["sill_profile"]),
                   mat="StoneTint", palette=PALETTE_DRESSED, seg_len=1.4)
     # 창 밑 문지방(창이 걸친 켜의 밑 ~ 창 밑, 그 켜 구멍 폭) — 앞은 창턱 띠가 덮고 윗면이 창 안쪽 턱
     i1 = next(i for i in range(len(zc) - 1) if zc[i] < WIN["z0"] < zc[i + 1])
     block(ash, surf, sc - w / 2 - jlen[i1] + 0.01, sc + w / 2 + jlen[i1] - 0.01, zc[i1] + 0.006, WIN["z0"], -0.75, 0.0, rng, mat="StoneTint", tint=dressed(), bevel=0.02)
     # 두 겹 아치 테(안 쐐기돌 19 · 바깥 테 25 — 바깥이 더 나온다)
-    arch_ring(ash, surf, sc, zs_, w, rng, ring=ring_in, n=19, proud=0.05, key_extra=0.2, mat="StoneTint", palette=PALETTE_DRESSED)
-    arch_ring(ash, surf, sc, zs_, w + 2 * (ring_in + 0.015), rng, ring=ring_out, n=25, proud=0.11, key_extra=0.0, mat="StoneTint", palette=PALETTE_DRESSED)
+    arch_ring(ash, surf, sc, zs_, w, rng, ring=ring_in, n=FR["ring_in_count"], proud=FR["ring_in_proud"], key_extra=FR["keystone_extra"], mat="StoneTint", palette=PALETTE_DRESSED)
+    arch_ring(ash, surf, sc, zs_, w + 2 * (ring_in + 0.015), rng, ring=ring_out, n=FR["ring_out_count"], proud=FR["ring_out_proud"], key_extra=0.0, mat="StoneTint", palette=PALETTE_DRESSED)
     for side in (-1, 1):
         e = sc + side * w / 2
         a, b = (e - pil_out - 0.12, e + 0.02) if side < 0 else (e - 0.02, e + pil_out + 0.12)
-        block(ash, surf, a, b, zs_ - 0.4, zs_, -0.45, 0.15, rng, mat="StoneTint", tint=dressed(), bevel=0.03)          # 홍예 받침돌
+        block(ash, surf, a, b, zs_ - FR["impost_height"], zs_, -0.45, FR["impost_proud"], rng, mat="StoneTint", tint=dressed(), bevel=0.03)          # 홍예 받침돌
         # 붙임 기둥(받침 · 몸 · 머리) — 문설주 바깥, 창턱 띠 위 ~ 받침돌 밑
         pa, pb = (e - pil_out, e - pil) if side < 0 else (e + pil, e + pil_out)
         block(ash, surf, pa - 0.09, pb + 0.09, sill_z + 0.29, sill_z + 0.65, -0.2, 0.19, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
         zp, z_cap = sill_z + 0.65, zs_ - 0.72
-        nd = max(1, round((z_cap - zp) / 1.3))           # 기둥 몸은 북 돌(약 1.3 m)로 쌓는다 — 8 m 한 덩이면 돌로 안 읽힌다
+        nd = max(1, round((z_cap - zp) / FR["pilaster_drum"]))           # 기둥 몸은 북 돌(약 1.3 m)로 쌓는다 — 8 m 한 덩이면 돌로 안 읽힌다
         for k in range(nd):
-            block(ash, surf, pa, pb, zp + (z_cap - zp) * k / nd + 0.006, zp + (z_cap - zp) * (k + 1) / nd - 0.006, -0.2, 0.13, rng, mat="StoneTint", tint=dressed(), bevel=0.04)
+            block(ash, surf, pa, pb, zp + (z_cap - zp) * k / nd + 0.006, zp + (z_cap - zp) * (k + 1) / nd - 0.006, -0.2, FR["pilaster_proud"], rng, mat="StoneTint", tint=dressed(), bevel=0.04)
         block(ash, surf, pa - 0.09, pb + 0.09, z_cap, zs_ - 0.4, -0.2, 0.19, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
     # ── 층 띠 + 놋쇠 상감 · 룬(과하지 않게 — 0.9 m 마다 작은 룬) ──
     string_course(ash, surf, s0, s1, STRING_Z, rng, mat="StoneTint", palette=PALETTE_DRESSED)
@@ -228,7 +228,7 @@ def build_all():
     sr = s0 + 0.45
     while sr < s1 - 0.2:
         rune_glyph(brass, surf, sr, STRING_Z + 0.15, rng)
-        sr += 0.9
+        sr += FR["rune_spacing"]
     # ── 위 몸: 세로 유리창 테돌 · 까치발 ──
     ws, ww = SLIT["s"], SLIT["w"]
     zz = SLIT["z0"]
@@ -269,13 +269,13 @@ def build_all():
     glass_sheet(gl, surf, ws - ww / 2, ws + ww / 2, SLIT["z0"], lambda s: SLIT["z1"], -0.66, rng)
     # ── 놋쇠 창살(원화처럼 굵은 금빛 고딕 창살): 세로 살 셋 · 가로 살 둘 · 아치 테두리 · 반쪽 아치 둘(두 칸씩 묶음) · 위 장미(고리 + 여덟 살 + 별 꼭지 + 별 알) ──
     #   첫 촬영(살 4.5 cm · 장미가 가운데 낮게)은 원화 옆에서 가늘고 단조로웠다 → 7 cm · 반쪽 아치 · 장미를 아치 꼭대기 쪽으로
-    bw, d0, d1 = 0.09, -0.745, -0.68
+    bw, d0, d1 = FR["bar_width"], -0.745, -0.68
     sub_r = w / 4
     for k in (-1, 0, 1):
         sk = sc + k * w / 4
         bar(brass, surf, sk, WIN["z0"], sk, zs_ + (sub_r - 0.03 if k else 0.0), bw, d0, d1, rng)
     bar(brass, surf, sc - w / 2, zs_, sc + w / 2, zs_, bw, d0, d1, rng)
-    for zt_ in (WIN["z0"] + 2.6, WIN["z0"] + 5.2):          # 가로 살(창 7.5 m 높이 — 2.6 m 마다)
+    for zt_ in [WIN["z0"] + FR["transom_step"] * k for k in range(1, 10) if WIN["z0"] + FR["transom_step"] * k < zs_ - 1.0]:   # 가로 살(transom_step 마다)
         bar(brass, surf, sc - w / 2, zt_, sc + w / 2, zt_, bw, d0, d1, rng)
     r_ = w / 2 - 0.035
     for k in range(32):
@@ -285,7 +285,7 @@ def build_all():
         for k in range(16):
             t0, t1 = math.pi * k / 16, math.pi * (k + 1) / 16
             bar(brass, surf, cx + sub_r * math.cos(t0), zs_ + sub_r * math.sin(t0), cx + sub_r * math.cos(t1), zs_ + sub_r * math.sin(t1), bw * 0.85, d0, d1, rng)
-    rr = 0.1 * w
+    rr = FR["rosette_ratio"] * w
     rc, rz = sc, zs_ + sub_r + 0.1 + rr
     for k in range(24):
         t0, t1 = 2 * math.pi * k / 24, 2 * math.pi * (k + 1) / 24

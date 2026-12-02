@@ -28,19 +28,21 @@ SIZE = int(argv[1]) if len(argv) > 1 else 2048
 RAW = os.path.join(OUT, "raw")
 os.makedirs(RAW, exist_ok=True)
 TILE = 8.0
-COURSES = 14                    # 8 m ÷ 14 = 켜 0.57 m(몸 0.55 ~ 0.6 — 곡면 시험 조각 위쪽 켜와 같은 급)
+import json  # noqa: E402
+TS = json.load(open(os.path.join(HERE, "tower_kit", "tower_style.json"), encoding="utf-8"))["tile"]   # tower_style.json 「tile」
+COURSES = TS["courses"]                    # 8 m ÷ 14 = 켜 0.57 m(몸 0.55 ~ 0.6 — 곡면 시험 조각 위쪽 켜와 같은 급)
 SEED = 20261203
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rng = random.Random(SEED)
-hs = [rng.uniform(0.72, 1.3) for _ in range(COURSES)]       # 2a 둘째 판: 켜 높이 폭을 넓혀(0.4 ~ 0.75 m) 벽돌처럼 고르게 읽히지 않게
+hs = [rng.uniform(*TS["course_var"]) for _ in range(COURSES)]       # 2a 둘째 판: 켜 높이 폭을 넓혀(0.4 ~ 0.75 m) 벽돌처럼 고르게 읽히지 않게
 zs = [0.0]
 for h in hs:
     zs.append(zs[-1] + h * TILE / sum(hs))
 zs[-1] = TILE
 flat = Surface(flat=True)
 kit = Kit("AshlarHigh", seed=SEED)
-ashlar(kit, flat, 0.0, TILE, zs, rng, length=(0.9, 1.9), chip_of=lambda a, b, za, zb: 0.2, periodic=TILE, long_p=0.15, long_len=(2.2, 3.0))   # 2a 둘째 판: 길이 폭 · 긴 돌(벽돌처럼 읽히지 않게)
+ashlar(kit, flat, 0.0, TILE, zs, rng, length=tuple(TS["length"]), chip_of=lambda a, b, za, zb: TS["chip"], periodic=TILE, long_p=TS["long_p"], long_len=tuple(TS["long_len"]))   # 2a 둘째 판: 길이 폭 · 긴 돌(벽돌처럼 읽히지 않게)
 high = kit.build(smooth_angle=30.0)
 # 위 · 아래 이음: 맨 아래 켜를 위로 한 벌 더(구울 때 가장자리 돌이 잘리지 않게) — 높이 방향은 켜가 꼭 0 · 8 m 에서 끊겨 줄눈이 이어진다
 # 줄눈 바탕(모르타르) 판 — 돌 겉면 뒤 3.5 cm

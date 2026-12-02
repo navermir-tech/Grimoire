@@ -13,6 +13,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 OUT = os.path.join(ROOT, "Saved", "StoneTestShots")
 K = "/Game/Grimoire/Environment/Tower3/StoneTest/{0}/StaticMeshes/{0}"
 CHECKER = "/Game/Grimoire/Environment/Materials/Dev/M_Grim_UVChecker"
+ROOM_LIGHT = json.load(open(os.path.join(ROOT, "art", "tools", "tower_kit", "tower_style.json"), encoding="utf-8"))["test_lighting"]["room_light"]   # 밤 뒤 방 빛(겉모습)
 R = 25.0                                    # 다 안 기단 Ø50(art/tools/tower_kit/kit_stone_test.py 와 같은 값)
 subsys = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "actors": [], "chk": [], "light": None}
@@ -60,6 +61,7 @@ BASE += [
 SHOTS = BASE + [dict(c, name=c["name"] + "_chk", checker=True) for c in BASE if c["name"].startswith(("cu_", "st_oblique"))] + [
     dict(cam("night_front", P(0, 8.5, 34.0), P(0, 8.5, 0), fov=50, tod=0.0), night=True),
     dict(cam("night_oblique", P(11.0, 6.0, 15.0), P(0, 8.5, 0), fov=55, tod=0.0), night=True),
+    dict(cam("night_leak", P(0, 8.5, 34.0), P(0, 8.5, 0), fov=50, tod=0.0), night=True, light=12000.0),   # 빛 샘 시험(Q345) — 센 빛(12000)으로, 겉모습은 위 둘(방 빛 = tower_style.json)
 ]
 # 탑 뼈대: 등실(70 m)에서 우물을 내려다본 한 장(1 단계 다시 찍기 — 우물 가운데 위 r 2.6 m, 마법진까지)
 Z0 = GROUND + 300.0
@@ -104,6 +106,7 @@ def start_shot():
     set_checker(s["checker"])
     for d in STATE.get("decals", []):
         d.set_is_temporarily_hidden_in_editor(s["checker"])                  # 체커 그림엔 데칼을 끈다(UV 만 보게)
+    STATE["light"].get_component_by_class(unreal.PointLightComponent).set_intensity(s.get("light", ROOM_LIGHT))
     STATE["light"].set_actor_hidden_in_game(not s["night"])
     STATE["light"].set_is_temporarily_hidden_in_editor(not s["night"])
     STATE["room"].set_is_temporarily_hidden_in_editor(not s["night"])      # 빛 샘 시험 방은 밤 그림에서만(낮엔 조각 뒤 큰 상자로 보였다)
@@ -219,7 +222,7 @@ person.set_actor_label("ST_Person_1_8m")
 # 빛 샘 시험: 뒤 닫힌 방 안 밝은 빛(밤 그림에서만)
 light = subsys.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*P(-0.6, 8.0, -4.5)), unreal.Rotator(0, 0, 0))
 lc = light.get_component_by_class(unreal.PointLightComponent)
-lc.set_intensity(12000.0)
+lc.set_intensity(ROOM_LIGHT)
 lc.set_attenuation_radius(1600.0)
 lc.set_editor_property("volumetric_scattering_intensity", 0.0)    # 첫 판: 안개 산란이 벽을 넘어 화면을 하얗게 덮었다
 lc.set_light_color(unreal.LinearColor(1.0, 0.75, 0.45, 1.0))

@@ -30,27 +30,30 @@ def periodic_noise(h, w, freqs, seed):
     return out / max(out.max(), 1e-6)
 
 
-def stained_glass(n=1024, cells=8):
+import json  # noqa: E402
+GT = json.load(open(ROOT / "art/tools/tower_kit/tower_style.json", encoding="utf-8"))["glass_texture"]   # tower_style.json 「glass_texture」
+
+
+def stained_glass(n=1024, cells=GT["cells_per_2m"]):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n * cells
     # 마름모 격자: 45° 돌린 좌표
     u, v = x + y, x - y
     iu, iv = np.floor(u), np.floor(v)
     fu, fv = u - iu, v - iv
-    lead_w = 0.045
+    lead_w = GT["lead_width"]
     lead = (np.minimum(np.minimum(fu, 1 - fu), np.minimum(fv, 1 - fv)) < lead_w).astype(np.float32)
     # 조각 색 — 마름모 번호 해시(주기 2·cells 로 감아 타일 가장자리에서 같은 조각)
     key = (np.mod(iu, 2 * cells) * 131 + np.mod(iv, 2 * cells) * 71).astype(np.float32)
     r = np.abs(np.modf(np.sin(key * 12.9898) * 43758.5453)[0])
-    pal = np.array([(0.98, 0.72, 0.30), (0.95, 0.60, 0.22), (1.0, 0.82, 0.45), (0.90, 0.52, 0.20),
-                    (0.20, 0.55, 0.55), (0.72, 0.26, 0.30), (0.25, 0.34, 0.72)], np.float32)
-    cdf = np.cumsum([0.33, 0.25, 0.22, 0.13, 0.03, 0.02, 0.02])     # 첫 촬영은 드문 색(청록 · 장미 · 남빛 16 %)이 조각보로 보였다 → 7 %
+    pal = np.array(GT["colors"], np.float32)
+    cdf = np.cumsum(GT["weights"])
     idx = np.searchsorted(cdf / cdf[-1], r)
     col = pal[np.clip(idx, 0, len(pal) - 1)]
     mott = periodic_noise(n, n, (4, 9, 17), 7)[..., None]
     col = col * (0.82 + 0.3 * mott)
     lead_col = np.array([0.10, 0.09, 0.08], np.float32)
     col = col * (1 - lead[..., None]) + lead_col * lead[..., None]
-    alpha = 0.62 + 0.13 * (1 - mott[..., 0])
+    alpha = GT["alpha"][0] + (GT["alpha"][1] - GT["alpha"][0]) * (1 - mott[..., 0])
     alpha = alpha * (1 - lead) + lead
     rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None]], axis=-1)
     Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(D / "T_GrimEnv_StainedGlass_BC.png")

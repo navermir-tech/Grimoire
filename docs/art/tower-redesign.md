@@ -730,6 +730,40 @@
 - **2b 단계 — 돌과 재질**
 - **3 단계 — 게임 연결**: 스폰 · 튜토리얼 · 오픈 베타 점검 · 부활 고침.
 
+### 바꾸는 곳 표 — 값 · 파일 · 다시 돌릴 것 {#tune}
+
+Q325 확정(2026-12-02) 때 사용자가 물었다: 「나중에 수정할 수도 있지?」 답은 「값만 바꿔 다시 뽑는다」다. 「여기 바꿔 줘」라고 하면 이 표에서 찾는다.
+
+- 돌 · 꾸밈 값의 정본은 **`art/tools/tower_kit/tower_style.json`** 이다. 탑 치수는 **`Scripts/Tutorial/tower3_plan.py`** 상수다.
+- 재질 스크립트는 인스턴스를 **지우지 않는다.** 없을 때만 만들고, json 에 적힌 값만 넣는다. 그래서 참조와 json 에 없는 값은 그대로 남는다.
+- 에디터에서 재질 인스턴스 값을 손으로 고쳤으면 먼저 **`Scripts/Environment/tower_style_pull.py`** 로 json 에 되받는다. 그 뒤 다시 돌려도 덮이지 않는다. 되받을 값 이름은 json 에 먼저 적는다.
+- 순서 약어:
+  - **키트** = `blender_tower_kit.py … stonetest`(시험 조각) 또는 `tower3`(탑)
+  - **가져오기** = `tower_art_import.py`(`GRIM_STONETEST=1` 또는 `GRIM_TOWER3=1`, `GRIM_TOWER_KEEP_MAT=1`)
+  - **배치** = `tower3_apply.py` → `check_tower3_walk.py`(촬영 `tower3_shots.py`)
+  - **재질** = `make_ashlar_tile_material.py` · `make_tower_deco_materials.py`
+
+| 바꾸고 싶은 것 | 어디 | 다시 돌릴 것 |
+|---|---|---|
+| 탑 크기 — 기단 지름 · 대홀 천장 · 층 높이 · 큰 창 · 정문 · 문턱 단 · 기둥 · 회랑 · 계단 · 둥근 구멍 · 테라스 문 | `tower3_plan.py` — `BASE_R` · `BASE_TOP` · `DZ` · `LEVELS` · `GRAND_WIN` · `DOOR` · `ENTRY` · `PILLARS` · `MEZZ_*` · `HALL_STAIR_R` · `OCULUS_R` · `TERRACE_DOORS` | 키트(tower3) → 가져오기 → 배치 |
+| 고리 띠 · 혼천의 · 망루 크기 · 높이 | `tower3_plan.py` — `RINGS` · `RING_BAND` · `ARMIL_*` · `BARTIZAN` | 키트 → 가져오기 → 배치 |
+| 돌 색(몸 · 밑동 · 창 테돌) | json `stone.palette_body` · `palette_base` · `palette_dressed`(색 · 무게), `stone.brightness` | 키트 → 가져오기 |
+| 돌 크기 · 켜 높이 · 긴 돌 · 밑동 큰 돌 | json `stone.band_*` · `long_p` · `long_len` · `base_*` · `jamb_lengths` | 키트 → 가져오기 |
+| 창 테돌 — 아치 테 두께 · 쐐기 수 · 내밂 · 받침돌 · 붙임 기둥 · 창턱 띠 꼴 | json `frame.ring_*` · `keystone_extra` · `impost_*` · `pilaster*` · `sill_profile` | 키트 → 가져오기 |
+| 놋쇠 창살 굵기 · 가로 살 간격 · 장미 크기 · 룬 간격 | json `frame.bar_width` · `transom_step` · `rosette_ratio` · `rune_spacing` | 키트 → 가져오기 |
+| 위 몸 타일 돌 모양 — 켜 수 · 높이 폭 · 길이 · 긴 돌 · 깨짐 | json `tile.courses` · `course_var` · `length` · `long_*` · `chip` | `blender_ashlar_tile.py` → `make_ashlar_tile_textures.py` → 재질 |
+| 타일 돌 색 폭 · 밝기 · 풍화 돌 · 줄눈 그늘 · 모르타르 | json `tile.color_strength` · `brightness` · `weathered_ratio` · `joint_ao` · `edge_dark` · `mortar` | `make_ashlar_tile_textures.py` → 재질 |
+| 타일 한 장 크기(지금 10 m) · 스캔 결 | json `materials.MI_GrimEnv_AshlarTile.UVScale` · `ScanTiles`. 몸 한 바퀴 맞춤 `kit_stone_test.TILE_M` | 재질(+ 몸 기둥이면 키트) |
+| 타일 쪽 돌 색조(기단 띠와 맞춤) | json `materials.MI_GrimEnv_AshlarTile.Tint` | 재질 |
+| 이끼 양 · 색 · 얼룩 크기 | json `materials.MI_GrimEnv_StoneTint` · `MI_GrimEnv_AshlarTile` — `MossAmount` · `MossColor` · `MacroScale` | 재질 |
+| 밑동 때 · 큰 얼룩 세기 | 같은 곳 `GrimeAmount` · `GrimeHeight` · `MacroStrength` | 재질 |
+| 색유리 조각 색 · 무게 · 납틀 굵기 · 비침(알파) | json `glass_texture.*` | `make_tower_deco_textures.py` → 재질 |
+| 창 속빛 밝기 · 색 · 유리 어둡기 · 불투명 | json `materials.MI_GrimEnv_StainedGlass` — `GlowStrength` · `GlowColor` · `BaseDim` · `OpacityScale` | 재질 |
+| 룬 띠 빛 | json `materials.MI_GrimEnv_RuneInlay.EmissiveStrength` | 재질 |
+| 물때 줄 진하기 · 색(바다 쪽 녹빛 따로) | json `materials.MI_GrimEnv_StreakDecal` · `…Sea` — `Amount` · `StreakColor`. 줄 모양은 `make_tower_deco_textures.py` 의 `streak()` | 재질(모양이면 텍스처부터) |
+| 놋쇠 · 슬레이트 · 나무 등 공용 색 · 광택 | `Scripts/Environment/tower_art_import.py` 의 `MATERIALS`(탑 키트 전체가 함께 쓴다) | `tower_art_import.py`(`GRIM_TOWER_KEEP_MAT` 없이 — 공용 재질을 다시 만든다) |
+| 시험 촬영 밤 뒤 방 빛 | json `test_lighting.room_light`(빛 샘 시험 `night_leak` 은 12000 고정) | `stonetest_shots.py` |
+
 ### 1 단계 — 회색 뼈대 {#build-1}
 
 **성능(삼각형 — 메시 자료)**:
@@ -1054,6 +1088,20 @@ main 12-02(Q368 「다」 답 뒤): 「둘째 판의 큰 아치 창은 다 안�
 - **뒤 풀밭 새까만 덩어리**(main 검토 6): 시험용 몸 크기 기둥(Ø22 × 40 m)의 그림자다. 같은 앞 그림을 기둥만 숨기고 찍으면 검은 타원(기둥 그림자)과 검은 풀 · 꽃 카드가 모두 사라진다. HLOD 액터는 편집기 세계에 0 개였다(`GRIM_SHOT_HLOD_TEST=1` 진단). 그늘에 든 팩 폴리지(StyleHex 풀 · 꽃 카드)가 채움 빛을 거의 못 받아 검게 그려진다 — 레벨 문제가 아니라 촬영 설정(시험 기둥)이지만, 진짜 탑의 그늘 쪽(북)도 조명 단계에서 본다.
 
 원화와 견주면 창 비례(세로로 긴 아치 · 굵은 테 · 금빛 고딕 창살)가 둘째 판보다 원화에 가깝다. 남은 차이는 둘째 판과 같다: 원화 유리는 속이 비치는 맑은 유리이고, 밑동 이끼 덮임이 더 많다.
+
+### 2a 시험 조각 — 탑 전체 전에 고친 것(main 검토 1 · 4 · 5) {#build-2a-fix}
+
+모두 값만 바꿨다([바꾸는 곳 표](#tune) — `tower_style.json`). 고치기 전 그림은 `Saved/StoneTestShots_v3`.
+
+| main 검토 | 바꾼 값 | 잰 것(전 → 후) |
+|---|---|---|
+| 1 밤 큰 창이 통째로 하얗게 날아가 창살 · 장미창이 안 보인다 | 색유리 `GlowStrength` 0.8 → 0.2, 유리 알파 0.62 ~ 0.75 → 0.72 ~ 0.88, 시험 뒤 방 빛 12000 → 2500(빛 샘 시험은 `night_leak` 12000 그대로) | 창 안 포화 화소 89 % → 63 %. 창살 · 반쪽 아치 · 장미가 따뜻한 빛 위 실루엣으로 읽힌다. 빛 샘(`night_leak`): 벽 포화 0(창 밖 포화 8 픽셀은 위 세로 창 유리) |
+| 4 아치 안쪽 테 · 까치발 윗면이 통째로 올리브 | `MossAmount` 1.0 → 0.3, 얼룩 크기 `MacroScale` 1800 → 650(작은 얼룩), `MossColor` 짙은 초록 | 올리브 화소 — 아치 위 근접 14.0 % → 8.7 %, 까치발 3.6 % → 1.3 %. **남은 아치 안쪽 올리브는 이끼가 아니다**: 아래를 보는 면이 풀밭에서 튄 초록 빛(간접광)을 받는다(이끼를 0.3 으로 줄여도 그대로). 조명 단계에서 본다 |
+| 5 기단 띠(밝은 회베이지) ↔ 몸 타일(노란 황토) 색 차 | 타일 `Tint` (0.90, 0.77, 0.58) → (0.90, 0.84, 0.72), 타일 돌마다 색 폭 0.55 → 0.35 | 층 띠 위 타일 B/R 0.758 → 0.818(띠 0.843), G/R 0.932 → 0.953 |
+
+- 「틈 · 아래 · 그늘 쪽 얼룩」 이끼는 마스터 재질의 이끼 마스크(위를 보는 면 × 큰 무늬)로는 못 만든다. 마스터에 마스크를 더하는 일은 2b(탑 전체 돌) 때 한다.
+
+![2a 시험 조각 — 고치기 전 ↔ 고친 뒤(밤 창 · 아치 위 · 까치발 · 층 띠)](/art/tower-redesign/t3-2a3-fix145.jpg)
 
 ### 돌 옆면 UV 늘어남 — 원인 · 고침 · 검사 {#uv}
 

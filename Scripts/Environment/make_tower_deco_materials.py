@@ -4,6 +4,7 @@
 # - MI_GrimEnv_StoneTint: MI_GrimEnv_Stone 복사 + UseVertexColor 1(돌 색 = 텍스처 밝기 × 정점 RGB — kit_stone 돌 색 표) · 이끼 · 큰 무늬 · 밑동 때 세게
 # - M_GrimEnv_StainedGlass(+ MI_): 반투명 · 양면 · 따뜻한 속빛(Q345 — 다 비치지 않게). 텍스처 A = 불투명도(납틀 1)
 # - M_GrimEnv_StreakDecal(+ MI_ 물때 · MI_..Sea 바다 쪽 녹빛 얼룩): 지연 데칼, 마스크 × 양 = 불투명도
+import json
 import os
 
 import unreal
@@ -14,6 +15,20 @@ TEX_DIR = MAT_DIR + "/Textures"
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
+
+
+STYLE = json.load(open(os.path.join(ROOT, "art", "tools", "tower_kit", "tower_style.json"), encoding="utf-8"))   # 재질 값의 정본(docs 「바꾸는 곳 표」)
+
+
+def apply_style(mi, name):
+    """tower_style.json 「materials」[name] 값을 재질 인스턴스에 넣는다(수 = 스칼라, [R, G, B] = 색). 표에 없는 값은 건드리지 않는다"""
+    for k, v in STYLE["materials"].get(name, {}).items():
+        if k.startswith("_"):
+            continue
+        if isinstance(v, list):
+            mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(v[0], v[1], v[2], 1.0))
+        else:
+            mel.set_material_instance_scalar_parameter_value(mi, k, float(v))
 
 
 def log(msg):
@@ -80,34 +95,26 @@ def tex_param(m, name, tex, sampler, x, y):
     return e
 
 
-def instance(name, parent, scalars=None, vectors=None):
+def instance(name, parent):
     path = f"{MAT_DIR}/{name}"
     mi = eal.load_asset(path) if eal.does_asset_exist(path) else tools.create_asset(name, MAT_DIR, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, parent)
-    for k, v in (scalars or {}).items():
-        mel.set_material_instance_scalar_parameter_value(mi, k, v)
-    for k, c in (vectors or {}).items():
-        mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(c[0], c[1], c[2], 1.0))
+    apply_style(mi, name)                       # 값은 tower_style.json 「materials」
     eal.save_loaded_asset(mi, False)
     return mi
 
 
 # ── 돌마다 색 ──
 p = f"{MAT_DIR}/MI_GrimEnv_StoneTint"
-if eal.does_asset_exist(p):
-    eal.delete_asset(p)
-st = eal.duplicate_asset(f"{MAT_DIR}/MI_GrimEnv_Stone", p)
-for k, v in dict(UseVertexColor=1.0, VariationAmount=0.0, MossAmount=1.0, MacroStrength=0.55, GrimeAmount=0.85, GrimeHeight=2.5).items():
-    mel.set_material_instance_scalar_parameter_value(st, k, v)
+st = eal.load_asset(p) if eal.does_asset_exist(p) else eal.duplicate_asset(f"{MAT_DIR}/MI_GrimEnv_Stone", p)   # 지우지 않는다 — 없을 때만 만든다
+apply_style(st, "MI_GrimEnv_StoneTint")
 eal.save_loaded_asset(st, False)
 log("MI_GrimEnv_StoneTint")
 
 # ── 놋쇠 띠 룬(RuneBlue 와 같은 푸른 빛, 낮에 흰 점으로 튀지 않게 약하게) ──
 p = f"{MAT_DIR}/MI_GrimEnv_RuneInlay"
-if eal.does_asset_exist(p):
-    eal.delete_asset(p)
-ri = eal.duplicate_asset(f"{MAT_DIR}/MI_GrimEnv_RuneBlue", p)
-mel.set_material_instance_scalar_parameter_value(ri, "EmissiveStrength", 0.7)
+ri = eal.load_asset(p) if eal.does_asset_exist(p) else eal.duplicate_asset(f"{MAT_DIR}/MI_GrimEnv_RuneBlue", p)
+apply_style(ri, "MI_GrimEnv_RuneInlay")
 eal.save_loaded_asset(ri, False)
 log("MI_GrimEnv_RuneInlay")
 
@@ -150,6 +157,6 @@ mel.connect_material_property(c, "", unreal.MaterialProperty.MP_ROUGHNESS)
 mel.recompile_material(m)
 eal.save_loaded_asset(m, False)
 instance("MI_GrimEnv_StreakDecal", m)
-instance("MI_GrimEnv_StreakDecalSea", m, scalars=dict(Amount=1.5), vectors=dict(StreakColor=(0.14, 0.18, 0.11)))
+instance("MI_GrimEnv_StreakDecalSea", m)
 log("M_GrimEnv_StreakDecal")
 log("끝")

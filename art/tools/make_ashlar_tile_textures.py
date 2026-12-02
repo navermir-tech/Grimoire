@@ -19,9 +19,10 @@ ROOT = Path(__file__).resolve().parents[2]
 D = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "art/env/materials"
 RAW = D / "raw"
 N = Image.open(D / "T_GrimEnv_AshlarTile_N.png").size[0]
-# kit_stone.PALETTE_BODY 와 같은 값(블렌더 없이 돌게 옮겨 적음 — 바꾸면 둘 다)
-PALETTE_BODY = [((0.90, 0.78, 0.60), 0.34), ((0.93, 0.72, 0.47), 0.16), ((0.78, 0.72, 0.62), 0.16), ((0.70, 0.71, 0.70), 0.10),
-                ((0.97, 0.88, 0.72), 0.14), ((0.80, 0.64, 0.45), 0.10)]
+import json  # noqa: E402
+STYLE = json.load(open(ROOT / "art/tools/tower_kit/tower_style.json", encoding="utf-8"))   # 값은 tower_style.json — kit_stone 과 같은 돌 색 표
+PALETTE_BODY = [(tuple(c), w) for c, w in STYLE["stone"]["palette_body"]]
+TS = STYLE["tile"]
 
 
 def load(p, mode="L"):
@@ -54,17 +55,17 @@ cdf = np.cumsum(wts) / wts.sum()
 r1, r2, r3 = hash01(ID, 78.233), hash01(ID, 39.425), hash01(ID, 11.71)
 idx = np.searchsorted(cdf, r1)
 ratio = cols[np.clip(idx, 0, len(cols) - 1)] / mean
-ratio = 1 + (ratio - 1) * 0.55        # 2a 둘째 판 첫 촬영: 표 그대로면 타일(Tint × 비)에서 노랑 · 파랑 조각보로 보였다 — 폭을 줄인다
-bright = 0.93 + r2 * 0.14
-weathered = (r3 < 0.1).astype(np.float32)          # 풍화 돌: 어둡고 잿빛
+ratio = 1 + (ratio - 1) * TS["color_strength"]        # 표 그대로(1)면 타일(Tint × 비)에서 조각보로 보였다 — 폭을 줄인다
+bright = TS["brightness"][0] + r2 * (TS["brightness"][1] - TS["brightness"][0])
+weathered = (r3 < TS["weathered_ratio"]).astype(np.float32)          # 풍화 돌: 어둡고 잿빛
 col = base * ratio * bright[..., None]
 grey = col.mean(axis=2, keepdims=True)
 col = col * (1 - 0.18 * weathered[..., None]) * (1 - 0.35 * weathered[..., None]) + grey * 0.82 * 0.35 * weathered[..., None]
-mortar = np.array([0.36, 0.35, 0.33], dtype=np.float32)
-col = col * (1 - 0.28 * edge[..., None])
+mortar = np.array(TS["mortar"], dtype=np.float32)
+col = col * (1 - TS["edge_dark"] * edge[..., None])
 col = col * (1 - joint[..., None]) + mortar * joint[..., None] * base.mean(axis=2, keepdims=True) / max(base.mean(), 1e-3)
 Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8), "RGB").save(D / "T_GrimEnv_AshlarTile_BC.png")
-ao = np.clip(AO * (1 - 0.55 * joint) * (1 - 0.18 * edge), 0, 1)
+ao = np.clip(AO * (1 - TS["joint_ao"] * joint) * (1 - 0.18 * edge), 0, 1)
 rough = np.clip(orm0[..., 1] * (1 - joint) + 0.95 * joint, 0, 1)
 orm = np.stack([ao, rough, np.zeros_like(ao)], axis=-1)
 Image.fromarray((orm * 255).astype(np.uint8), "RGB").save(D / "T_GrimEnv_AshlarTile_ORM.png")
