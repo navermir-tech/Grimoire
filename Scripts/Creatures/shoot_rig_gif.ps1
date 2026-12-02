@@ -17,7 +17,9 @@ param(
 	[int]$ResY = 540,
 	[string]$Map = "L_RigCheck",
 	[double]$Fps = 0,
-	[string]$FpsBy = ""   # 자리마다 다른 Fps — "ThunderHawkIdle=15,ThunderHawkGlide=30"
+	[string]$FpsBy = "",   # 자리마다 다른 Fps — "ThunderHawkIdle=15,ThunderHawkGlide=30"
+	[string]$Dolly = "",   # "400,7000,90": 보기 방향으로 카메라를 400 → 7000 cm 물리며 90 장(가로 90° 그대로 — LOD 가 바뀌는 순간 튐 보기, rigging-guide 「깃 뼈 줄이기」)
+	[double]$AimZ = 157    # 물릴 때 겨누는 새 가운데 높이(cm)
 )
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -40,6 +42,10 @@ $Views = $View.Split(",") | ForEach-Object { $_.Trim() }
 if ($Only) { $Names = $Only.Split(",") | ForEach-Object { $_.Trim() }; $Stations = @($Stations | Where-Object { $Names -contains $_.name }) }
 
 $Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.PoolSize 3000", "r.MotionBlurQuality 0")
+if ($Dolly) {
+	$D0, $D1, $DN = $Dolly.Split(",") | ForEach-Object { [double]$_ }
+	$Cx = $Stations[0].gfront.x
+}
 $T = $Start
 $Shots = @()
 foreach ($S in $Stations) {
@@ -47,6 +53,21 @@ foreach ($S in $Stations) {
 	$C = $S.$V
 	$Cmds += ("Grim.At {0} Grim.Cam {1:F0} {2:F0} {3:F0} {4:F1} {5:F1} {6:F0}" -f $T, $C.x, $C.y, $C.z, $C.pitch, $C.yaw, $C.fov)
 	$T += 4   # 스트리밍이 가라앉게
+	if ($Dolly) {
+		# 새 가운데 = (gfront.x, gside.y). 보기 방향(yaw) 반대로 물림 — 거리는 등비(가까이 촘촘)
+		$Pre = if ($Views.Count -gt 1) { "$($S.name)-$V" } else { $S.name }
+		$Yr = $C.yaw * [Math]::PI / 180
+		for ($i = 0; $i -lt $DN; $i++) {
+			$Dd = $D0 * [Math]::Pow($D1 / $D0, $i / [Math]::Max(1, $DN - 1))
+			$X = $Cx - [Math]::Cos($Yr) * $Dd; $Y = $S.gside.y - [Math]::Sin($Yr) * $Dd
+			$Pt = [Math]::Atan2($AimZ - $C.z, $Dd) * 180 / [Math]::PI
+			$Cmds += ("Grim.At {0} Grim.Cam {1:F0} {2:F0} {3:F0} {4:F2} {5:F1} 90" -f $T, $X, $Y, $C.z, $Pt, $C.yaw)
+			$Cmds += ("Grim.At {0} shot" -f ($T + 0.35))
+			$Shots += "${Pre}_$('{0:D3}' -f $i)"
+			$T += $Every
+		}
+		continue
+	}
 	$F = $Fps
 	foreach ($kv in ($FpsBy.Split(",") | Where-Object { $_ -match "=" })) { $fk, $fv = $kv.Split("="); if ($S.name -eq $fk.Trim()) { $F = [double]$fv } }  # $v 는 $V(보기)와 같은 변수(대소문자 무시)
 	$N = if ($F -gt 0) { [int][Math]::Ceiling($S.length * $F) } else { $Frames }
@@ -71,6 +92,12 @@ $Before = Get-Date
 $MapPath = "/Game/Grimoire/Maps/$Map" + $(if ($Night) { "_Night" } else { "" })
 $GameArgs = @("`"$Project`"", $MapPath, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
+$CmdLen = ($GameArgs -join " ").Length + $Exe.Length
+if ($CmdLen -gt 32000) {
+	# Windows 명령 줄 한도 32,767 자 — 넘으면 게임이 뜨지도 않고(로그 없음) 스크린숏 0 장(돌리 2 자리 × 2 보기 × 90 장, 12-03) → -Only · -View 를 나눠 부른다
+	Write-Output "[FAIL] 명령 줄 $CmdLen 자 > 32,000 — 자리 · 보기를 나눠 다시"
+	exit 1
+}
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[리깅 GIF] $($Shots.Count) 장, 약 $([int]($T + 10)) 초 뒤 끝남(PID $($Game.Id))"
 $Deadline = (Get-Date).AddSeconds($T + 240)

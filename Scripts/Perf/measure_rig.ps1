@@ -17,9 +17,10 @@ param(
 	[string]$Mesh = "",
 	[string]$Anim = "",
 	[string]$Map = "L_CreatureCheck",
-	[string]$CountList = ""   # "1,3,6" — powershell -File 로 부르면 -Counts 1,3,6 이 136 하나로 읽힌다
+	[string]$CountList = ""   # "1,3,6" — powershell -File 로 부르면 -Counts 1,3,6 이 136 하나로 읽힌다. 경우마다 「수@강제LOD@URO@시작m@게임몸」 도 된다: "6@0,6@1,136@-1@1@6@1"
 )
-if ($CountList) { $Counts = @($CountList.Split(",") | ForEach-Object { [int]$_ }) }
+$CaseList = @($Counts | ForEach-Object { "$_" })  # [int[]] 변수에 「30@0」 을 넣으면 형 변환 오류 — 새 변수
+if ($CountList) { $CaseList = @($CountList.Split(",")) }
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -49,10 +50,15 @@ $T = 8
 foreach ($V in $Variants) { $Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) 3 $T $($V[3])"; $T += 4 }
 $T = [Math]::Max($T, $StartDelay)
 $Cases = @(,@("base-0", $Variants[0], 0))
-foreach ($V in $Variants) { foreach ($N in $Counts) { $Cases += ,@("$($V[0])-$N", $V, $N) } }
+foreach ($V in $Variants) { foreach ($N in $CaseList) { $Cases += ,@("$($V[0])-$($N -replace '@', '-')", $V, $N) } }
 foreach ($Case in $Cases) {
 	$V = $Case[1]
-	$Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) $($Case[2]) $T $($V[3])"
+	$P = "$($Case[2])".Split("@")   # 수 · 강제 LOD(-1 자동) · URO(0/1) · 시작 m — Grim.Perf.Crowd 뒤 인자
+	$Lod = if ($P.Count -gt 1) { $P[1] } else { "-1" }
+	$Uro = if ($P.Count -gt 2) { $P[2] } else { "0" }
+	$StartM = if ($P.Count -gt 3) { $P[3] } else { "6" }
+	$Body = if ($P.Count -gt 4) { $P[4] } else { "0" }   # 1 = 생물 RigBody 와 같게 충돌 끔 · 고정 경계
+	$Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) $($P[0]) $T $($V[3]) $Uro $StartM $Lod $Body"
 	$S = $T + $Settle
 	$Cmds += "Grim.At $S CsvProfile Start"
 	$Cmds += "Grim.Perf.Sample $($Case[0]) $SampleSeconds $S"

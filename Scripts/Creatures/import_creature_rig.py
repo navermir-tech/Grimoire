@@ -8,6 +8,8 @@
 #   암컷 몸(Q342): GRIM_RIG_SHARE_SKELETON=<수컷 스켈레톤 경로> — 둘째 판에서 두 스켈레톤을 호환으로 묶고 제 애님을 지움(수컷 애님을 같이 씀)
 #   GRIM_RIG_SPECIES_MI=1: 슬롯 MI = MI_<종> 의 자식(덮어쓴 값 없음 — 같은 GLB · 같은 UV, 리깅 품질 몸). 견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
 #   나나이트에서 WPO 는 느린 프로그래머블 래스터로 간다)
+#   GRIM_RIG_LODS="<LOD1.glb>;<LOD2.glb>;<LOD3.glb>": 자동 LOD 대신 블렌더가 만든 LOD 메시(art/tools/blender_feather_merge.py — 깃 날개 덮깃 줄 · 뼈 덜기)를
+#   ImportLOD 로 넣는다(그 LOD 가 무게 준 뼈만 평가 — 게임 스레드). GRIM_RIG_LOD_DIST="12,30,60": LOD 가 바뀌는 거리(m, 가로 90° 시야 · 16:9 화면 크기로 바꿔 넣음)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
 import os
 
@@ -83,6 +85,44 @@ if mesh and NANITE:
     mesh.set_editor_property("nanite_settings", ns)
     eal.save_loaded_asset(mesh, False)
     log(f"나나이트 켬 — {mesh.get_editor_property('nanite_settings').get_editor_property('enabled')}")
+elif mesh and os.environ.get("GRIM_RIG_LODS"):
+    sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    files = [f for f in os.environ["GRIM_RIG_LODS"].split(";") if f]
+    if sub.get_lod_count(mesh) > 1:
+        sub.remove_lods(mesh, list(range(1, sub.get_lod_count(mesh))))
+    for i, f in enumerate(files, 1):
+        r = sub.import_lod(mesh, i, f)
+        log(f"LOD{i} 가져옴 {r} ← {os.path.basename(f)}")
+    # 거리(m) → 화면 크기: 2 × 반지름 × 화면 배수 / 거리, 화면 배수 = max(0.5 × P00, 0.5 × P11) — 가로 90° · 16:9 면 0.5 × 16/9
+    dist = [float(x) for x in os.environ.get("GRIM_RIG_LOD_DIST", "12,30,60").split(",")]
+    try:
+        radius = mesh.get_bounds().sphere_radius
+    except Exception:  # noqa: BLE001
+        radius = mesh.get_imported_bounds().sphere_radius
+    # LODInfo 는 파이썬에 안 열려(5.8 — `lod_info` 속성 없음) 임시 LOD 설정 객체로 넘긴다: SetLODSettings 가 그 값을 LODInfo 에 베끼고(화면 크기 ·
+    # 줄이기 설정) 참조는 바로 지운다(임시 객체를 가리키면 저장이 안 됨). 줄이기는 끔(삼각형 · 정점 1.0) — 켜 두면 가져온 LOD 를 또 반으로 줄여 바늘 조각
+    groups, sizes = [], []
+    for i in range(sub.get_lod_count(mesh)):
+        sz = 1.0 if i == 0 else 2.0 * radius * (0.5 * 16.0 / 9.0) / max(1.0, dist[min(i - 1, len(dist) - 1)] * 100.0)
+        g = unreal.SkeletalMeshLODGroupSettings()
+        g.set_editor_property("screen_size", unreal.PerPlatformFloat(default=sz))
+        rs = g.get_editor_property("reduction_settings")
+        rs.set_editor_property("num_of_triangles_percentage", 1.0)
+        rs.set_editor_property("num_of_vert_percentage", 1.0)
+        g.set_editor_property("reduction_settings", rs)
+        groups.append(g)
+        sizes.append(round(sz, 4))
+    lods = unreal.new_object(unreal.SkeletalMeshLODSettings)
+    lods.set_editor_property("lod_groups", groups)
+    try:
+        mesh.set_lod_settings(lods)
+        mesh.set_lod_settings(None)
+    except AttributeError:
+        mesh.set_editor_property("lod_settings", lods)
+        mesh.set_editor_property("lod_settings", None)
+    eal.save_loaded_asset(mesh, False)
+    verts = [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]
+    log(f"LOD {len(files)} 단 가져옴 — 정점 {verts} · 반지름 {radius:.0f} cm · 화면 크기 {sizes} (거리 {dist} m)")
 elif mesh:
     sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     ok = sub.regenerate_lod(mesh, LOD_COUNT, True, False)

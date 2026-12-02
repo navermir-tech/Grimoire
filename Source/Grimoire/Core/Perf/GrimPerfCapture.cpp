@@ -2,7 +2,8 @@
 //   Grim.Perf.Goto <X> <Y> <Yaw> [Pitch] [지연초] [발 높이 Z]  로컬 폰을 그 XY 땅(또는 Z) 위로 옮기고 그 방향을 보게 한다(뷰는 폰 카메라 — 실제 플레이 화면)
 //   Grim.Perf.Sample <이름> <초> [지연초]          그동안의 프레임 · 게임 · 렌더 · RHI · GPU 시간, 드로 콜, 메모리를 한 줄(GrimPerf|)로 로그
 //   Grim.Perf.Net <이름> <초> [지연초]             그동안의 연결별 주고받은 바이트 · 패킷(초당), 복제 객체 수를 한 줄(GrimPerfNet|)로 로그
-//   Grim.Perf.Crowd <스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1]  로컬 폰 앞에 걷는 스켈레탈 액터 무리(앞 무리는 지움) —
+//   Grim.Perf.Crowd <스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1] [URO 0/1] [시작 m] [강제 LOD -1] [게임 몸 0/1]  로컬 폰 앞에 걷는 스켈레탈 액터 무리(앞 무리는 지움) —
+//     URO 1 = 게임 생물과 같이 갱신 비율 최적화 · 그려질 때만 뼈(AGrimCreature::BuildRigBody), 강제 LOD 0 ~ = 그 LOD 로만(깃 날개 LOD 별 값 — rigging-guide 「번개매 언리얼」) —
 //     생물 몸 면 수 견줌(Q307 — docs/art/creature-3d.md 「Q307 견줌」, Scripts/Perf/measure_rig.ps1). 수 0 = 지우기만
 // 줄 형식은 「키=값」 을 | 로 이은 것 — 요약 스크립트(Scripts/Perf/summarize.ps1)가 그대로 표로 옮긴다.
 #include "Creatures/GrimCreature.h"
@@ -350,14 +351,20 @@ namespace GrimPerfLocal
 	{
 		if (Args.Num() < 3)
 		{
-			UE_LOG(LogGrimPerf, Warning, TEXT("사용: Grim.Perf.Crowd <스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1]"));
+			UE_LOG(LogGrimPerf, Warning, TEXT("사용: Grim.Perf.Crowd <스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1] [URO 0/1] [시작 m] [강제 LOD -1] [게임 몸 0/1]"));
 			return;
 		}
 		const FString MeshPath = Args[0];
 		const FString AnimPath = Args[1];
 		const int32 Count = FMath::Clamp(FCString::Atoi(*Args[2]), 0, 200);
 		const bool bAllowNanite = Args.Num() < 5 || FCString::Atoi(*Args[4]) != 0;
-		RunLater(ParseFloatArg(Args, 3, 0.f), [MeshPath, AnimPath, Count, bAllowNanite]()
+		const bool bUro = Args.Num() >= 6 && FCString::Atoi(*Args[5]) != 0;
+		const float StartCm = ParseFloatArg(Args, 6, 6.f) * 100.f;
+		const int32 ForcedLod = Args.Num() >= 8 ? FCString::Atoi(*Args[7]) : -1;
+		// 게임 몸(1): 생물 RigBody 와 같게 충돌 끔 · 고정 경계(GrimCreature.cpp). 끄면(0) ASkeletalMeshActor 기본 — 물리 애셋 몸체가 매 프레임
+		// 애님을 따라가 그 값이 마리당 값에 섞인다(번개매 물리 애셋 142 KB, 12-03)
+		const bool bGameBody = Args.Num() >= 9 && FCString::Atoi(*Args[8]) != 0;
+		RunLater(ParseFloatArg(Args, 3, 0.f), [MeshPath, AnimPath, Count, bAllowNanite, bUro, StartCm, ForcedLod, bGameBody]()
 		{
 			for (const TWeakObjectPtr<AActor>& Old : CrowdActors)
 			{
@@ -386,7 +393,7 @@ namespace GrimPerfLocal
 			{
 				const int32 Row = i / 6;
 				const int32 Col = i % 6;
-				const FVector Location = Base + Forward * (600.f + Row * 250.f) + Right * ((Col - 2.5f) * 250.f);
+				const FVector Location = Base + Forward * (StartCm + Row * 250.f) + Right * ((Col - 2.5f) * 250.f);
 				ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(Location, FRotator(0.f, Pawn->GetActorRotation().Yaw + 90.f + i * 37.f, 0.f));
 				if (!Actor)
 				{
@@ -397,6 +404,21 @@ namespace GrimPerfLocal
 				Component->bDisallowNanite = !bAllowNanite;
 				Component->SetSkeletalMeshAsset(Mesh);
 				Component->MarkRenderStateDirty();
+				if (bUro)
+				{
+					Component->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+					Component->bEnableUpdateRateOptimizations = true;
+				}
+				if (bGameBody)
+				{
+					Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					Component->SetGenerateOverlapEvents(false);
+					Component->bComponentUseFixedSkelBounds = true;
+				}
+				if (ForcedLod >= 0)
+				{
+					Component->SetForcedLOD(ForcedLod + 1);  // 0 = 자동
+				}
 				Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 				if (Anim)
 				{
@@ -406,13 +428,13 @@ namespace GrimPerfLocal
 				Nanite += (bAllowNanite && Component->HasValidNaniteData()) ? 1 : 0;
 				CrowdActors.Add(Actor);
 			}
-			UE_LOG(LogGrimPerf, Display, TEXT("[Crowd] %s × %d (나나이트 데이터 %d · 허용 %d) 애님 %s"), *Mesh->GetName(), CrowdActors.Num(), Nanite, bAllowNanite ? 1 : 0, Anim ? *Anim->GetName() : TEXT("-"));
+			UE_LOG(LogGrimPerf, Display, TEXT("[Crowd] %s × %d (나나이트 데이터 %d · 허용 %d · URO %d · 시작 %.0f m · LOD %d · 게임 몸 %d) 애님 %s"), *Mesh->GetName(), CrowdActors.Num(), Nanite, bAllowNanite ? 1 : 0, bUro ? 1 : 0, StartCm / 100.f, ForcedLod, bGameBody ? 1 : 0, Anim ? *Anim->GetName() : TEXT("-"));
 		});
 	}
 
 	FAutoConsoleCommand GCrowdCommand(
 		TEXT("Grim.Perf.Crowd"),
-		TEXT("<스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1] — 폰 앞에 걷는 스켈레탈 액터 무리(면 수 견줌 Q307)"),
+		TEXT("<스켈레탈 메시 경로> <애님 경로> <수> [지연초] [나나이트 0/1] [URO 0/1] [시작 m] [강제 LOD -1] [게임 몸 0/1] — 폰 앞에 걷는 스켈레탈 액터 무리(면 수 견줌 Q307)"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&CrowdCommand));
 
 	FAutoConsoleCommand GSampleCommand(

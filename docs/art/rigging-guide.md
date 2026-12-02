@@ -946,10 +946,10 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 | 6 | +0.54 / +0.18 | +0.98 / +0.45 | 227 · 65만 |
 | 136(부하) | +10.1 / +0.54 — **마리당 0.074 / 0.004** | +72.1 / +0.89 — **마리당 0.53 / 0.0065** | 867 · 152만 |
 
-- 게임 스레드 몫은 거의 다 월드 틱(애님 평가 · 뼈 갱신, 136 마리 world 72 ms)이고 **뼈 수에 비례**한다: 옛 판 32 뼈 0.074 ms · 새 판 238 뼈 0.53 ms — 둘 다 **뼈 하나 · 마리 하나에 약 0.0022 ms**. GPU 는 삼각형이 1.6 배(24,730 → 38,464)여도 마리당 +0.0025 ms 뿐.
+- (12-03 바로잡음 — 이 무리는 충돌을 켠 맨 액터라 물리 애셋 몸체 갱신이 값의 거의 다였다. 생물과 같은 「게임 몸」 무리 값은 [깃 뼈 줄이기](#feather-bones)) 게임 스레드 몫은 거의 다 월드 틱(애님 평가 · 뼈 갱신, 136 마리 world 72 ms)이고 **뼈 수에 비례**한다: 옛 판 32 뼈 0.074 ms · 새 판 238 뼈 0.53 ms — 둘 다 **뼈 하나 · 마리 하나에 약 0.0022 ms**. GPU 는 삼각형이 1.6 배(24,730 → 38,464)여도 마리당 +0.0025 ms 뿐.
 - **238 뼈 · 38,464 삼각형의 값**: 깃 뼈 206(87 %) — 앞 덮깃 세 줄 `lca/lcb/lcc` 78 · 가운데 덮깃 `mcs/mcp` 40 · 큰 덮깃 `gcs/gcp` 40 · 날개깃 `fs/fp` 40 · 꽁지 `ft` 8. 깃 카드 삼각형 26,920(70 %, 카드 하나 124) — 앞 덮깃 9,672 · 가운데 4,960 · 큰 4,960 · 날개깃 4,960 · 꽁지 992. 이것이 사는 것: 펴기 · 접기에서 부채가 깃마다 열리고(옛 판의 판 한 장이 휘는 대신), 펴진 날개 실루엣 · 손 깃 틈. 값: 가까이(6 마리) 게임 +1 ms — 예산(게임 10 ms) 안. 생물 활성 상한 40 이 모두 가까운 번개매면 +21 ms 라 거리 단계가 있어야 한다.
 
-**LOD 제안(아직 안 함 — 다음 세션)**: 뼈를 줄여야 게임 스레드가 준다(삼각형만 줄이면 GPU 몫만 — 이미 작다). 언리얼 LOD 설정 「지울 뼈」(Bones to Remove — 그 뼈에 묶인 정점은 부모 뼈로)와 블렌더에서 덮깃 줄을 뺀 LOD 메시를 함께 쓴다.
+**LOD 제안(첫 안 — 실제로 한 것은 아래 [깃 뼈 줄이기](#feather-bones). 「지울 뼈」는 카드를 부모 뼈로 보내 부채 닫기가 깨져 쓰지 않았다)**: 뼈를 줄여야 게임 스레드가 준다(삼각형만 줄이면 GPU 몫만 — 이미 작다). 언리얼 LOD 설정 「지울 뼈」(Bones to Remove — 그 뼈에 묶인 정점은 부모 뼈로)와 블렌더에서 덮깃 줄을 뺀 LOD 메시를 함께 쓴다.
 
 | LOD | 거리(추정 — 화면 크기로 다시 잼) | 빼는 것 | 뼈 | 게임 ms/마리(0.0022 × 뼈, 추정) |
 |---|---|---|---|---|
@@ -959,6 +959,40 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 | 3 | 60 m ~ | + 큰 덮깃 뼈(카드는 손 · 아래팔로) · 날개깃 뼈를 다섯 장씩 묶음 | ~48 | 0.11 |
 
 덧붙여 규칙 15(`OnlyTickPoseWhenRendered` · URO)를 번개매 무리에 켜면 먼 무리는 애님 갱신이 격 프레임이 된다([성능 규칙](../systems/performance)). 덮깃 줄을 먼저 빼는 까닭: 날개깃(`fp` · `fs`)이 실루엣 · 펴기 차례를 만들고, 덮깃은 가까이서 겹 · 결만 준다.
+
+### 깃 뼈 줄이기 — LOD0 80 뼈 · 블렌더 LOD 셋(2026-12-03, QA-RIG-078 ~ 080) {#feather-bones}
+
+게임 스레드 비용은 뼈 수에 비례해서(위 성능 — 뼈 하나 · 마리 하나에 약 0.0022 ms) 깃 카드는 그대로 두고 **덮깃의 뼈만 날개깃 · 팔 뼈에 합쳤다**. 도구 `art/tools/blender_feather_merge.py`(세트 GLB → 세트 GLB, 동작 · 재질 · 텍스처 그대로).
+
+| 합친 것 | 어디로 | 왜 모습이 같은가 |
+|---|---|---|
+| 앞 가장자리 덮깃 세 줄 `lca` · `lcb` · `lcc`(78 뼈) | 제 부모 팔 뼈(`wing_upper` · `wing_fore` · `wing_hand`) | 부채 뼈가 아니라 동작에서 부모와 꼭 같이 움직인다 — 차 0 |
+| 큰 · 가운데 덮깃 `gcpNN` · `mcpNN`(40) | 같은 번호 첫째깃 `fpNN` | 같은 방향 · 같은 부채 닫기 돌림(β × 접기). 다른 것은 돌림 중심(뼈 머리)이 날개 폭 1 ~ 2 % 뒤라는 것뿐 |
+| 큰 · 가운데 덮깃 `gcsNN` · `mcsNN`(40) | 같은 번호 둘째깃 `fsNN` | 〃 |
+
+**LOD0 = 238 → 80 뼈**(날개깃 `fp` 20 · `fs` 20 · 꽁지 `ft` 8 · 몸 · 다리 · 팔 · 머리 32). 판정:
+
+- 깃 정점 차(합치기 전 · 후, 모든 동작 × 모든 프레임 — 도구가 찍음): 활공 0, 날갯짓 최대 2.91 cm, 가만히 · 걷기 · 선 날갯짓 · 죽기 최대 4.14 cm(p99 4.09) — **중앙 0.000**. 큰 차는 접힌 날개에서 덮깃 끝이 날개깃 밑에 숨은 자리.
+- 깃 뚫음(`feather_check.py --islands` — 깃 재질 면의 섬 = 카드 하나, 팔 관 섬은 정점 수 최빈값으로 뺌): 원본 · 80 뼈 둘 다 **모든 동작 뚫는 카드 쌍 0**(카드 206).
+- 블렌더 견줌판(앞 · 옆 · 3/4 · 위 × 동작 프레임, 원본 | 80 | 차 × 4): 차 판이 거의 검정 — 접힌 모습의 덮깃 비늘 줄도 그대로.
+- 언리얼 게임 카메라(238 | 80 나란히, 공유 노트 `thunderhawk-ue/`): 같은 자리 · 같은 카메라로 다시 찍은 `m80` 프레임과 `after238` 를 동작 15 개(낮)씩 「전(238 뼈) | 후(80 뼈)」 GIF 로 — 접힌 날개 · 선 날갯짓 · 날갯짓 · 활공 모습이 같다(실시간으로 찍어 같은 번호 프레임이 동작 시간으로 몇 ms 어긋날 수 있음). 언리얼 `rig_check_ue` 실패 0.
+
+**먼 LOD — 블렌더에서 만든 LOD 메시를 `ImportLOD` 로**: 언리얼 「지울 뼈」(Bones to Remove)는 그 뼈의 정점을 부모 뼈로 보내 덮깃 · 날개깃이 부채로 닫히지 않는다(접힌 날개에서 카드가 펴진 채 남음). 그래서 같은 도구로 카드 줄을 지우고(`--drop`) 날개깃을 N 장씩 한 뼈로 묶고(`--fp-group` · `--fs-group` — 가운데 깃 뼈로) 몸만 줄인(`--decimate`, 깃 카드는 줄이면 바늘 조각) 메시를 만들어 `import_creature_rig.py`(`GRIM_RIG_LODS` · `GRIM_RIG_LOD_DIST`)가 LOD 칸에 넣는다. **LOD 는 제가 무게를 준 뼈만 평가한다**(언리얼 필요 뼈 = LOD 의 무게 뼈 + 부모).
+
+| LOD | 거리(화면 크기) | 메시 | 뼈 | 삼각형 |
+|---|---|---|---|---|
+| 0 | ~ 12 m | 덮깃 뼈 합침(위) | 80 | 38,464 |
+| 1 | 12 ~ 30 m(0.467) | − 앞 덮깃 세 줄 카드(팔 관이 앞 가장자리를 받침) · 몸 0.5 | 80 | 23,019 |
+| 2 | 30 ~ 60 m(0.187) | − 가운데 덮깃 카드 · 날개깃 두 장씩 한 뼈 · 몸 0.3 | 60 | 15,751 |
+| 3 | 60 m ~(0.093) | − 큰 덮깃 카드 · 날개깃 다섯 장씩 · 꽁지 두 장씩 · 몸 0.15 | 44 | 9,059 |
+
+거리 → 화면 크기: `2 × 반지름 × (0.5 × 16/9) / 거리`(가로 90° 시야 · 16:9 — 엔진 화면 크기 식). 값은 데이터 — `import_rig_bodies.ps1` 몸 표 `Lods` · `LodDist`. 파이썬에서 `lod_info` 가 안 열려(5.8) 임시 `SkeletalMeshLODSettings` 로 화면 크기를 베끼고 참조는 지운다 — 줄이기 설정은 1.0(켜 두면 가져온 LOD 를 또 줄인다).
+
+**LOD 바뀜 — 튐**: 카메라를 보기 방향으로 4 → 70 m 물리며 90 장(`shoot_rig_gif.ps1 -Dolly "400,7000,90"`, 등비 간격 — 가까이 촘촘, 가만히 · 선 날갯짓). 새를 거리에 비례해 키운 칸으로 보면 12 · 30 · 60 m 에서 날개가 튀지 않는다(옆 보기 — 앞 보기는 25 m 너머 다른 자리 새가 가려 12 m 바뀜까지만 봄). 먼 곳(30 m ~)에서 몸 위 작은 밝은 점은 깃 카드 마스크의 화소 떨림이다. GIF 는 공유 노트 `thunderhawk-ue/m80/th-dolly-*`. 한 번에 360 장을 주면 명령 줄이 Windows 한도(32,767 자)를 넘어 게임이 뜨지 않는다 — `shoot_rig_gif.ps1` 이 32,000 자 넘으면 멈추고 알린다(보기마다 나눠 부름).
+
+**성능** — [성능 예산 「깃 날개 종의 마리당 값」](../systems/performance#feather-wing-cost): 「게임 몸」 무리(생물처럼 충돌 끔 · 고정 경계)로 LOD0 마리당 게임 스레드 0.014 ms(같은 날 238 뼈 0.022) · GPU 0.028(6 m 에 30 마리), 136 마리 0.014(238 뼈 0.020) — 목표 0.25 아래. 가까운 6 마리 + 30 m 너머 60 마리 = 게임 +1.0 · GPU +0.7 ms. 위 표(QA-RIG-076)의 0.53 ms 와 「뼈 수 비례」는 측정 무리(맨 `ASkeletalMeshActor` — 충돌 켬)의 물리 애셋 몸체가 매 프레임 애님을 따라간 값이었다(같은 날 238 뼈 0.572 · 80 뼈 0.348 ms) — 생물은 충돌을 꺼 이 몸체가 없다. 그래도 뼈 줄이기는 작업 스레드의 애님 평가 · 물리 애셋 크기를 줄인다.
+
+**앞 보기 가는 선**: 가만히 앞 보기에서 머리 뒤 양옆으로 나오는 가는 선은 80 뼈 판에도 남았다(조금 가늘어짐 — 언리얼 LOD0 거리라 자동 LOD 조각도 아님). 옛 날개(판 한 장)에도 같은 자리에 금빛 가장자리 판이 보여, 접힌 날개 끝이 몸 뒤에서 원근으로 머리 높이에 비친 것이다. 그런데 블렌더에서 같은 카메라(앞 8.21 m · 높이 2.3 m · 가로 90° · 숙임 5.1°, 새 높이 화소가 같음)로 찍으면 날개 끝이 몸에 가려 선이 없다 — 언리얼이 접힌 날개를 블렌더보다 조금 넓게 그린다(크기 키 0 · 뼈 이동 키 0 은 확인, 원인은 못 찾음). 첫째깃 끝을 안쪽 · 아래로 모으는 손질은 블렌더에서 이미 가려진 자리라 판정할 수 없어 하지 않았다 — 열린 항목(QA-RIG-080).
 
 ## 두 발 새 공용 뼈대 · 날개 세트 · 페리톤 {#bird-rig}
 
@@ -1186,5 +1220,10 @@ powershell -File Scripts\Creatures\shoot_rig_gif.ps1 -Tag after         # -Night
 #   shoot_rig_gif.ps1 -Tag after -Map L_RigCheckTH -View "gfront,gside,g34" -Fps 60 -FpsBy "ThunderHawkIdle=15,ThunderHawkGlide=30" -ResX 1280 -ResY 720
 #   빛(QA-RIG-071): shoot_rig_light.ps1 -Tag after -Mesh <SK_ThunderHawk_set> -Anim <SK_ThunderHawk_setflap> -Length 0.6667 -GroundZ 98 → python Scripts/Creatures/rig_light_metrics.py Saved/RigCheck/light/after
 #   성능: powershell -File Scripts\Perf\measure_rig.ps1 -Label th-after -Name after -Mesh <SK_ThunderHawk_set> -Anim <SK_ThunderHawk_setflap> -CountList "1,3,6,136"
+#   깃 뼈 줄이기(「깃 뼈 줄이기」): $B -b --factory-startup -P art/tools/blender_feather_merge.py -- <SK_ThunderHawk_set_full.glb> <SK_ThunderHawk_set.glb>   # LOD0 80 뼈
+#     LOD1 … --drop lc --decimate 0.5 · LOD2 … --drop lc,mc --fp-group 2 --fs-group 2 --decimate 0.3 · LOD3 … --drop lc,mc,gc --fp-group 5 --fs-group 5 --ft-group 2 --decimate 0.15
+#     뚫음: $B -b --factory-startup -P art/tools/feather_check.py -- <세트.glb> --islands   (원본 · 합친 판 둘 다)
+#     LOD 튐: shoot_rig_gif.ps1 -Tag dolly -Map L_RigCheckTH -Only "ThunderHawkIdle,ThunderHawkWingFlap" -View gside -Every 0.5 -ResX 1280 -ResY 720 -Dolly "400,7000,90"   (보기마다 따로 — 명령 줄 한도)
+#     마리당 값(게임 몸): measure_rig.ps1 -Label th-m80g -Name m80g -Mesh <SK_ThunderHawk_set> -Anim <…setflap> -CountList "30@3@0@6@1,1@-1@0@6@1,3@-1@0@6@1,6@-1@0@6@1,30@0@0@6@1,30@1@0@6@1,30@2@0@6@1,30@3@0@6@1,136@-1@0@6@1,136@-1@1@6@1,60@-1@1@30@1"
 python -X utf8 Scripts/Creatures/make_rig_gif.py                       # --night 로 밤 판 → docs/public/art/rigging/ue-<자리>[-night].gif
 ```
