@@ -44,10 +44,10 @@ public:
 
 	/** 고개 돌리기 뼈(목 · 머리) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
-	FName NeckBone = TEXT("spine.010");
+	FName NeckBone = TEXT("spine_010");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
-	FName HeadBone = TEXT("spine.011");
+	FName HeadBone = TEXT("spine_011");
 
 	/** 걷기 · 뛰기 동작 1배속에서 발이 안 미끄러지는 속도(cm/s) · 이 속도부터 뛰기 동작 — 동작이 바뀌면 같이 맞춘다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body", meta = (ClampMin = "1"))

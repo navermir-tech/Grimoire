@@ -2,6 +2,8 @@
 // 서버 명령은 이 프로세스의 서버 월드에서, Act 는 로컬 플레이어의 요청 RPC 로(클라이언트에서도 같은 길 — 바꾸는 것은 서버).
 
 #include "Companion/GrimCompanionComponent.h"
+#include "Companion/GrimCompanionControls.h"
+#include "Companion/GrimCompanionMath.h"
 #include "Companion/GrimCompanionSettings.h"
 #include "Companion/GrimGemew.h"
 #include "Core/GrimInteractable.h"
@@ -154,6 +156,67 @@ namespace GrimCompanionDebugLocal
 				Companion->Server_Command(FName(*Verb));
 			}
 			UE_LOG(LogGrimCompanion, Display, TEXT("[%s] Grim.Gemew.Act %s %s"), RoleName(World), *Verb, *Rest);
+		});
+	}
+
+	/** 이 기기의 주인 조작(F 길게 메뉴 · 이름 창) — 첫 로컬 플레이어 */
+	void ForLocalControls(TFunctionRef<void(UWorld*, APlayerController*, UGrimCompanionComponent*, FGrimCompanionControls*)> Fn)
+	{
+		ForGameWorlds([&](UWorld* World)
+		{
+			APlayerController* Controller = World->GetFirstPlayerController();
+			UGrimCompanionComponent* Companion = Controller ? UGrimCompanionComponent::FindForActor(Controller) : nullptr;
+			FGrimCompanionControls* Controls = Companion ? Companion->GetControls() : nullptr;
+			if (Controls)
+			{
+				Fn(World, Controller, Companion, Controls);
+			}
+			else
+			{
+				UE_LOG(LogGrimCompanion, Warning, TEXT("[%s] 젬냥 조작 없음(주인 기기 · 동행 컴포넌트가 아직 없다)"), RoleName(World));
+			}
+		});
+	}
+
+	/** F 를 누른 것처럼(실제 키와 같은 길 — 대상 고르기 · 짧게 / 길게) — <초> [Pet|WaitOrFollow|Feed|Name] */
+	void Hold(const TArray<FString>& Args)
+	{
+		const float Seconds = Args.IsValidIndex(0) ? FCString::Atof(*Args[0]) : 0.15f;
+		EGrimGemewMenuChoice Pick = EGrimGemewMenuChoice::None;
+		const FString PickName = ArgOr(Args, 1, TEXT(""));
+		for (int32 i = 0; i < static_cast<int32>(EGrimGemewMenuChoice::Num); ++i)
+		{
+			if (PickName.Equals(FGrimCompanionControls::ChoiceName(static_cast<EGrimGemewMenuChoice>(i)), ESearchCase::IgnoreCase))
+			{
+				Pick = static_cast<EGrimGemewMenuChoice>(i);
+			}
+		}
+		ForLocalControls([&](UWorld* World, APlayerController*, UGrimCompanionComponent*, FGrimCompanionControls* Controls)
+		{
+			UE_LOG(LogGrimCompanion, Display, TEXT("[%s] Grim.Gemew.Hold %.2f 초 %s"), RoleName(World), Seconds, FGrimCompanionControls::ChoiceName(Pick));
+			Controls->SimulateHold(Seconds, Pick);
+		});
+	}
+
+	/** 이름 창: 인자 없으면 열기, Later = 나중에, 그 밖 = 그 이름으로 정하기 */
+	void NameWindow(const TArray<FString>& Args)
+	{
+		const FString Name = FString::Join(Args, TEXT(" "));
+		ForLocalControls([&](UWorld* World, APlayerController* Controller, UGrimCompanionComponent* Companion, FGrimCompanionControls* Controls)
+		{
+			if (Name.IsEmpty())
+			{
+				Controls->OpenNameWindow(Controller);
+			}
+			else if (Name.Equals(TEXT("Later"), ESearchCase::IgnoreCase))
+			{
+				Controls->ChooseLater(Controller);
+			}
+			else
+			{
+				Controls->SubmitNameForTest(Controller, Name);
+			}
+			UE_LOG(LogGrimCompanion, Display, TEXT("[%s] Grim.Gemew.NameWindow %s → open=%d"), RoleName(World), *Name, Controls->IsNameWindowOpen() ? 1 : 0);
 		});
 	}
 
@@ -536,6 +599,19 @@ namespace GrimCompanionDebugLocal
 			Stimulus.Element = GrimTags::Element_Water;
 			Gemew->ApplyElementalStimulus(Stimulus, nullptr);
 		});
+	}));
+	FAutoConsoleCommand GHold(TEXT("Grim.Gemew.Hold"), TEXT("이 기기: F 를 누른 것처럼 <초> [Pet|WaitOrFollow|Feed|Name] — 짧게 = 쓰다듬기, 길게 = 동행 메뉴에서 그 칸"), FConsoleCommandWithArgsDelegate::CreateStatic(&Hold));
+	FAutoConsoleCommand GNameWindow(TEXT("Grim.Gemew.NameWindow"), TEXT("이 기기: 젬냥 이름 창 — 인자 없음 = 열기, Later = 나중에, 이름 = 정하기"), FConsoleCommandWithArgsDelegate::CreateStatic(&NameWindow));
+	FAutoConsoleCommand GForceMood(TEXT("Grim.Gemew.ForceMood"), TEXT("서버: 기분을 붙잡는다 <Calm|Joy|Curious|Surprise|Sleepy|Wary|Sulky|Affection> [초=30] [All|Host|Client] — 결정 빛 색 보드"), FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		EGrimGemewMood Mood = EGrimGemewMood::Calm;
+		if (!GrimCompanionMath::ParseMood(FName(*ArgOr(Args, 0, TEXT("Calm"))), Mood))
+		{
+			UE_LOG(LogGrimCompanion, Warning, TEXT("모르는 기분 %s"), *ArgOr(Args, 0, TEXT("")));
+			return;
+		}
+		const float Seconds = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 30.f;
+		ForGemews(ArgOr(Args, 2, TEXT("All")), [Mood, Seconds](AGrimGemew* Gemew) { Gemew->ServerForceMood(Mood, Seconds); });
 	}));
 	FAutoConsoleCommand GTeleport(TEXT("Grim.Gemew.Teleport"), TEXT("서버: 젬냥을 주인 곁으로 [All|Host|Client]"), FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{

@@ -1,5 +1,5 @@
 Name,Item,Source,Weight,CountMin,CountMax,Note
-Rare_MandrakeLeaf,MandrakeLeaf,Rare,4,1,1,"드문 약초 — 결정 부스러기 · 스킬북 조각 아이템이 생기면 여기에 더한다(Q353)"
+Rare_MandrakeLeaf,MandrakeLeaf,Rare,4,1,1,"드문 약초 — 선물은 지금 아이템 표에 있는 것만(Q353). 더 좋은 선물(결정 부스러기 · 스킬북 조각 등)은 뒤로 미룸"
 Rare_WildPetal,WildPetal,Rare,8,1,2,"들꽃잎 — 고양이가 물어 온 꽃"
 Rare_WindCotton,WindCotton,Rare,6,1,1,"바람솜"
 Food_Apple,Apple,Food,3,1,1,"배고프면 먹을 것 쪽으로(HungryFoodScale 배)"
