@@ -19,7 +19,10 @@ param(
 	[double]$Fps = 0,
 	[string]$FpsBy = "",   # 자리마다 다른 Fps — "ThunderHawkIdle=15,ThunderHawkGlide=30"
 	[string]$Dolly = "",   # "400,7000,90": 보기 방향으로 카메라를 400 → 7000 cm 물리며 90 장(가로 90° 그대로 — LOD 가 바뀌는 순간 튐 보기, rigging-guide 「깃 뼈 줄이기」)
-	[double]$AimZ = 157    # 물릴 때 겨누는 새 가운데 높이(cm)
+	[double]$AimZ = 157,   # 물릴 때 겨누는 새 가운데 높이(cm)
+	[string]$Extra = "",   # 게임 뜬 뒤(2 초) 넣을 콘솔 명령, ; 로 나눔 — "ShowFlag.Specular 0;ShowFlag.StaticMeshes 0"(흰 점 가르기 — rigging-guide 「흰 점」)
+	[string]$Passes = ""   # 한 프로세스에서 여러 갈래: "이름:켜는 명령;…:끄는 명령;…" 를 / 로 이음 — 갈래마다 켜고 모든 자리 · 보기를 찍고 끔.
+	                       # 프레임은 <Tag>[-…]/<갈래>-<자리>-<보기>_<번호>.png. 예 "lit::/nospec:ShowFlag.Specular 0:ShowFlag.Specular 2"
 )
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -42,11 +45,17 @@ $Views = $View.Split(",") | ForEach-Object { $_.Trim() }
 if ($Only) { $Names = $Only.Split(",") | ForEach-Object { $_.Trim() }; $Stations = @($Stations | Where-Object { $Names -contains $_.name }) }
 
 $Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.PoolSize 3000", "r.MotionBlurQuality 0")
+foreach ($X in ($Extra.Split(";") | Where-Object { $_.Trim() })) { $Cmds += "Grim.At 2 $($X.Trim())" }
 if ($Dolly) {
 	$D0, $D1, $DN = $Dolly.Split(",") | ForEach-Object { [double]$_ }
 }
 $T = $Start
 $Shots = @()
+$PassList = @($Passes.Split("/") | Where-Object { $_.Trim() } | ForEach-Object { $p = $_.Split(":"); [pscustomobject]@{ Name = $p[0].Trim(); On = $(if ($p.Count -gt 1) { $p[1] } else { "" }); Off = $(if ($p.Count -gt 2) { $p[2] } else { "" }) } })
+if ($PassList.Count -eq 0) { $PassList = @([pscustomobject]@{ Name = ""; On = ""; Off = "" }) }
+foreach ($Pa in $PassList) {
+foreach ($X in ($Pa.On.Split(";") | Where-Object { $_.Trim() })) { $Cmds += "Grim.At $T $($X.Trim())" }
+if ($Pa.On) { $T += 2 }
 foreach ($S in $Stations) {
   foreach ($V in $Views) {
 	$C = $S.$V
@@ -76,6 +85,7 @@ foreach ($S in $Stations) {
 	$Cmds += ("Grim.At {0} slomo {1:F4}" -f $T, $Slomo)
 	$T += 1
 	$Pre = if ($Views.Count -gt 1) { "$($S.name)-$V" } else { $S.name }
+	if ($Pa.Name) { $Pre = "$($Pa.Name)-$Pre" }
 	for ($i = 0; $i -lt $N; $i++) {
 		$Cmds += "Grim.At $T shot"
 		$Shots += "${Pre}_$('{0:D3}' -f $i)"
@@ -84,6 +94,9 @@ foreach ($S in $Stations) {
 	$Cmds += "Grim.At $T slomo 1"
 	$T += 1
   }
+}
+foreach ($X in ($Pa.Off.Split(";") | Where-Object { $_.Trim() })) { $Cmds += "Grim.At $T $($X.Trim())" }
+if ($Pa.Off) { $T += 1 }
 }
 $Cmds += "Grim.At $($T + 2) quit"
 $Cmds = $Cmds -join ","
@@ -101,8 +114,14 @@ if ($CmdLen -gt 32000) {
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[리깅 GIF] $($Shots.Count) 장, 약 $([int]($T + 10)) 초 뒤 끝남(PID $($Game.Id))"
 $Deadline = (Get-Date).AddSeconds($T + 240)
-while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
+# 도는 동안 게임 프로세스 최대 작업 집합 · 최대 커밋(private bytes) — 맵별 메모리 문턱을 정하는 숫자(12-03 메인)
+$PeakWs = 0; $PeakPriv = 0
+while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) {
+	try { $Game.Refresh(); $PeakWs = [Math]::Max($PeakWs, $Game.PeakWorkingSet64); $PeakPriv = [Math]::Max($PeakPriv, $Game.PrivateMemorySize64) } catch {}
+	Start-Sleep -Seconds 2
+}
 if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
+Write-Output ("[리깅 GIF] 메모리: 최대 작업 집합 {0:N0} MB · 최대 커밋 {1:N0} MB" -f ($PeakWs / 1MB), ($PeakPriv / 1MB))
 
 $Pngs = @(Get-ChildItem -Path $ShotRoot -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 $Failed = 0

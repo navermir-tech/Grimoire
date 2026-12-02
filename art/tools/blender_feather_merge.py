@@ -190,6 +190,16 @@ if DECIM < 1.0:
     bpy.ops.mesh.separate(type="SELECTED")
     bpy.ops.object.mode_set(mode="OBJECT")
     cards_o = next(o for o in sc.objects if o.type == "MESH" and o is not mesh and o.select_get())
+    # 줄이기 전에 같은 자리 정점을 잇는다 — glTF 가져오기는 UV · 노멀 이음에서 정점을 갈라 두어, 그대로 줄이면 이음 양쪽이 따로 무너져
+    # 몸에 틈이 났다(LOD1 ~ 3 용접 뒤 열린 경계 2,883 · 3,215 · 2,127 — 언리얼 게임 카메라 8 m 에서 몸 너머 땅 · 하늘이 비친 흰 점, 12-03).
+    # UV · 노멀은 면 모서리(loop)마다라 이어도 남는다. 같은 자리 정점의 무게는 같다(검사 — 다르면 잇지 않음이 낫지만 번개매는 0 짝)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    n0 = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.to_mesh(me)
+    bm.free()
+    print(f"[feather_merge] 줄이기 전 이음 용접: 몸 정점 {n0} → {len(me.vertices)}")
     mod = mesh.modifiers.new("dec", "DECIMATE")
     mod.ratio = DECIM
     mod.use_collapse_triangulate = True
