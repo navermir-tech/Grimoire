@@ -1,6 +1,6 @@
 """깃 날개 검사(docs/art/rigging-guide.md 「날개 접기 — 실제 새」) — 깃끼리 뚫고 지나가는지 · 깃이 휘었는지.
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/feather_check.py -- <세트.glb> [--actions idle,foldseq,wingflap,flap] [--step 2]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/feather_check.py -- <세트.glb> [--actions rest,idle,foldseq,wingflap,flap] [--step 2]
 
 - 깃 카드(blender_feather_wing.py — 깃마다 뼈 하나, 가중치 1)를 뼈 이름으로 묶어, 프레임마다 카드끼리 삼각형이 서로 뚫는 쌍(BVHTree.overlap)을 센다.
   위 · 아래 면 두 겹이 같은 카드라 제 카드끼리는 세지 않는다. 기준 = 0(구겨진 판 · 뚫고 지나감이 보이면 실패).
@@ -25,7 +25,7 @@ def opt(n, d):
 
 ACTS = opt("--actions", "idle,foldseq,wingflap,flap").split(",")
 STEP = int(opt("--step", "2"))
-PRE = ("fp", "fs", "ft", "gcp", "gcs", "mcp", "mcs")
+PRE = ("fp", "fs", "ft", "gcp", "gcs", "mcp", "mcs", "lca", "lcb")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 sc = bpy.context.scene
@@ -51,13 +51,20 @@ print(f"[feather_check] 깃 카드 {len(names)} · 두 뼈 넘게 무게 받은 
 arm.animation_data_create()
 worst = {}
 for an in ACTS:
-    act = bpy.data.actions.get(an)
-    if act is None:
-        continue
-    arm.animation_data.action = act
-    if act.slots:
-        arm.animation_data.action_slot = act.slots[0]
-    f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+    if an == "rest":  # 쉰 자세(동작 없음 — 생성기 결과를 바로 볼 때)
+        arm.animation_data.action = None
+        for pb_ in arm.pose.bones:
+            pb_.rotation_quaternion = (1, 0, 0, 0)
+            pb_.location = (0, 0, 0)
+        f0 = f1 = 0
+    else:
+        act = bpy.data.actions.get(an)
+        if act is None:
+            continue
+        arm.animation_data.action = act
+        if act.slots:
+            arm.animation_data.action_slot = act.slots[0]
+        f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
     mx, where = 0, ""
     for f in list(range(f0, f1 + 1, STEP)):
         sc.frame_set(f)

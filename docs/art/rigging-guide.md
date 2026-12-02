@@ -709,7 +709,7 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 
 ## 날개 접기 — 실제 새(2026-12-02, 사용자 지적 뒤 다시) {#wing-fold-real}
 
-사용자 「날개를 구겨서 접는게 아니고… 진짜 생물들의 날개 접는걸 학습좀 해봐」. **이 절이 새 날개 접기의 정본이다** — 위 「새 자세 · 날갯짓 기준」의 겨눔 접기(`--fold aim`) · 쉼 접기 붙임 · 굴림과 접힌 날개 「알고 둔 남은 것」은 사용자 지적으로 취소(12-02). 조사 노트(공유 노트 `wingfold-*.md`)를 줄인 것.
+사용자 「날개를 구겨서 접는게 아니고… 진짜 생물들의 날개 접는걸 학습좀 해봐」. **이 절이 새 날개 접기의 정본이다** — 위 「새 자세 · 날갯짓 기준」의 겨눔 접기(`--fold aim`) · 쉼 접기 붙임 · 굴림과 접힌 날개 「알고 둔 남은 것」은 사용자 지적으로 취소(12-02). 조사 노트 넷(출처 · 확인 표시 · 못 본 것 그대로)은 [날개 접기 조사](wing-fold-research)에 옮겼고, 아래는 그것을 줄인 것.
 
 ### 실제 새는 이렇게 접는다 {#wing-fold-real-anatomy}
 
@@ -769,14 +769,43 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 
 <a :href="withBase('/art/rigging/wingfold-pilot-open.jpg')" target="_blank"><img src="/art/rigging/wingfold-pilot-open.jpg" alt="선 날갯짓 · 나는 날갯짓 펴기 8 장씩"></a>
 
+
+### v9 — 메인 검토 여섯 · 깨끗한 몸 입력(12-02) {#wing-fold-real-v9}
+
+메인 검토(접는 차례 통과, 겉모습 여섯 — 셋째깃 큰 주걱 · 납작한 카드 · 번개 무늬 얼룩 · 반투명 회색 테 · 아랫면 회갈색 판 · 접는 중 손가락처럼 벌어진 첫째깃)와 실제 앉은 맹금 사진 견줌(조사용 — 링크만: [붉은꼬리말똥가리 뒤 비스듬](https://commons.wikimedia.org/wiki/File:Red-tailed_Hawk_(45812546121).jpg) · [검독수리 옆 · 앞](https://en.wikipedia.org/wiki/Golden_eagle)) 뒤 바꾼 것:
+
+| 무엇 | 바꾼 것 | 까닭 |
+|---|---|---|
+| 입력 | **깨끗한 몸 + wingref**(`--body SM_<종>_body.glb --wingref SM_<종>_wingref.glb` — 생물 3D `blender_wing_detach.py`). 리깅된 옛 몸에서 무게만 옮김(Data Transfer). 판 지우기 · 지퍼 막기가 필요 없음 | 날개를 잘라 낸 몸은 띠 · 구멍 · 막은 면이 남았다 |
+| 어깨 관절 | 몸 겉면 가장 가까운 점에서 날개 길이 4 % 안으로 옮김(번개매 22 ~ 24 cm) | 옛 맞춤은 날개 붙은 메시로 어깨를 잡아 깨끗한 몸에서는 관절이 겉면 밖에 떠, 접힌 날개가 옆구리에서 떨어져 섰다 |
+| 몸 무게 | 날개 무게는 어깨 관절 둘레 날개 길이 8 % 안에서만, 그 밖은 가슴으로 | 옮긴 옆구리 무게(위팔 0.8)가 남아 옆구리가 50 cm 끌려 찢어짐 250 |
+| 팔 | **팔 관**(어깨 → 팔꿈치 → 손목 → 손 40 %, 단면 높이 = 그 자리 카드 층 꼭대기 — 깃 밑동이 그 속에 묻힘) + **작은 덮깃 두 줄**(위팔 바깥 85 % · 아래팔, 길이 둘째깃의 0.11 · 0.16 배, 카드 24 장 · 뼈는 받되 부채로 안 돌림) | 실제 접힌 날개의 위 절반은 작은 · 가운데 · 큰 덮깃 비늘 줄 |
+| 셋째깃 | 길이 = 둘째깃 평균의 0.9 배 | 정점 구름 끝까지 재면 몸 키 1/3 의 큰 주걱 셋 |
+| 카드 | 가운데 깃대 줄(정점 열 셋) · 가로 굴곡 = 사용자 법선(가장자리 24° 바깥으로 — 판은 평평해 층 간격을 안 먹음) · 가장자리 벽으로 닫음 · 두께 1.0 mm · 층 1.3 mm(쪽마다 87 단 = 11.6 cm) | 납작한 종이 판 · 판 사이로 배경이 비침 |
+| 텍스처 | **깃 전용 아틀라스를 굽는다**(`blender_feather_bake.py`): 카드마다 제 UV 섬(윗면 · 아랫면 따로), 굽는 동안만 카드를 제 층만큼 원래 겉면 쪽으로 내리고 Cycles 로 색 · rm · 노멀(윗면 = wingref `_top`, 아랫면 = `_bot` 이 먼저 맞음), 색에 깃대 선, 안 맞은 텍셀은 원래 색의 어두운 쪽 중앙값. 2048² × 3, 슬롯 `Feathers` | 원래 아틀라스 UV 를 정점마다 옮기면 섬(200 ~ 270)을 가로질러 얼룩 · 계단 · 회로 무늬. 첫 굽기는 층이 12 cm 까지 떠 빛이 못 닿아 텍셀이 비고 rm 0(거울) — 회색 테 · 회갈색 판의 원인 |
+| 접는 차례 | 면 안 접기 = 접기 × 1.35, 부채 = × 1.6(먼저 닫힘), 옆구리 내림 = 접기^1.8(나중) — `--no-stagger` 로 끔 | 62 · 79 % 에서 첫째깃이 손가락처럼 벌어지고 발목까지 바늘로 내려왔다 |
+
+**먼 LOD**: 깃 뼈를 빼면(언리얼 Bones to Remove) 무게가 손 · 아래팔로 가 부채가 안 닫혀 접힌 날개에서 깃이 펼친 각도로 선다(흉내 그림) → 먼 LOD 는 **깃 뼈를 빼지 말고 카드를 덜어 낸다**(작은 · 가운데 덮깃 줄부터).
+
+**v9 숫자(번개매, 블렌더)**: 카드 174(쪽마다 87 — 첫째 10 · 둘째 10 · 셋째 3 · 큰 · 가운데 덮깃 40 · 작은 덮깃 24) · 뼈 32 → 206 · 세모 24,730 → 34,296 · 깃 텍스처 2048² × 3, 깃끼리 뚫음 0 · 휨 0(쉰 자세 + 일곱 동작 모든 프레임), 찢어짐 가만히 · 걷기 · 접기 차례 · 날갯짓 · 활공 0 · 선 날갯짓 1 · 죽기 7(배 ↔ 다리 — 옛 세트와 같음), 날개 벌림 1.00, 접힌 자세 몸 속 깃 정점 15 %(작은 덮깃 · 셋째깃 밑동이 옆구리 깃 밑).
+
+<a :href="withBase('/art/rigging/wingfold-v9-whole.jpg')" target="_blank"><img src="/art/rigging/wingfold-v9-whole.jpg" alt="번개매 깃 날개 v9 — 다 접힘 옆 · 뒤 비스듬 · 앞"></a>
+
+<a :href="withBase('/art/rigging/wingfold-v9-folded.jpg')" target="_blank"><img src="/art/rigging/wingfold-v9-folded.jpg" alt="다 접힘 근접 — 텍스처와 깃 종류별 색"></a>
+
+<a :href="withBase('/art/rigging/wingfold-v9-spread.jpg')" target="_blank"><img src="/art/rigging/wingfold-v9-spread.jpg" alt="편 날개 위 · 아래 — 원래 날개와 깃 카드, 밤 흉내"></a>
+
+<a :href="withBase('/art/rigging/wingfold-v9-fold.jpg')" target="_blank"><img src="/art/rigging/wingfold-v9-fold.jpg" alt="편 날개에서 다 접힘까지 8 장과 도식"></a>
+
 **종별 값(시작점 — 다섯에 쓸 때 판정 그림으로 정한다)**: 번개매 · 천둥새(맹금 — 긴 날개, `--shape raptor`, `--fold-angles 80,150,160 --fold-drop 110`), 할시온(물총새 — 짧고 둥근 날개 `--shape round`, 첫째깃 끝이 꽁지 밑동까지), 늪새(왜가리 — 넓은 둥근 날개, 접으면 첫째깃이 둘째깃 안으로 깊이), 페리톤(사슴 몸 + 맹금 날개 — 몸이 수평이라 접힌 날개가 등 옆으로 수평), 흙닭(닭 — 짧은 둥근 날개 옆구리에 짧게, 첫째깃이 꽁지에 못 미침).
 
 ```bash
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
-"$B" -b --factory-startup -P art/tools/blender_feather_wing.py -- ThunderHawk_rig.glb TH_fw.glb          # 깃 카드 · 뼈(--shape raptor|round --primaries 10 --secondaries 10 --tertials 3)
+"$B" -b --factory-startup -P art/tools/blender_feather_wing.py -- ThunderHawk_rig.glb TH_fw.glb --shape round \
+    --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # 깨끗한 몸 + wingref(v9) — 깃 카드 · 팔 관 · 작은 덮깃 · 깃 텍스처 굽기
 "$B" -b --factory-startup -P art/tools/blender_bird_actions.py -- TH_fw.glb TH_set.glb --actions idle,walk,foldseq,wingflap,flap,glide,death \
     --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.02 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
-"$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions foldseq,idle,walk,wingflap,flap,glide,death --step 1
+"$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```
 

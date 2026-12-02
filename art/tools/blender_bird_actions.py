@@ -47,6 +47,7 @@ FLAP_UP = float(opt("--flap-up", "40"))
 # 접을 때 위팔을 더 내리는 각(도) — 날개를 V 로 들어 뽑은 메시(번개매 t3 +20 ~ 30°)는 70° 뒤로 젖히고 15° 내리는 예전 접기로는
 # 다 접어도 날개가 어깨 옆으로 수평에 뻗어 「반쯤 편 채 서 있는」 모습이었다(메인 — 새 자세가 이상하다)
 FOLD_DROP = float(opt("--fold-drop", "0"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
+FOLD_STAGGER = "--no-stagger" not in argv  # 깃 날개: 부채 · 면 안 접기를 먼저, 옆구리 내림은 나중
 FOLD_ANG = [float(x) for x in opt("--fold-angles", "70,125,115").split(",")]  # turn 접기: 위팔 뒤 · 아래팔 앞 · 손 뒤(도, 날개 면 안). 깃 날개는 손이 아래팔과 거의 반대(실제 새 — 손이 아래팔 위로 포개짐)
 # 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
@@ -214,10 +215,16 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
         if fold > 1e-4 and (mode or FOLD_MODE) == "turn":
             # 날개 면 안 Z 접힘(위팔 · 아래팔 · 손을 모두 날개 면 법선 둘레로) 뒤에 위팔을 앞뒤 축 둘레로 내려 접힌 날개를 통째로 옆구리에 붙임 —
             # 내림을 먼저 하면 아래팔 · 손이 기울어진 면 밖으로 돌아 깃 층이 엇갈려 뚫었다(깃 날개 시범 — 둘째깃 × 셋째깃 75 ~ 99 쌍)
-            LG.turn(up_b, az, sg * FOLD_ANG[0] * fold)
-            LG.turn(fore, az, -sg * FOLD_ANG[1] * fold)
-            LG.turn(hand, az, sg * FOLD_ANG[2] * fold)
-            LG.turn(up_b, ay, sg * (15.0 + FOLD_DROP) * fold)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
+            # 깃 날개 차례(메인 검토 6 — 62 · 79 % 에서 첫째깃이 손가락처럼 벌어지고 발목까지 바늘로 내려왔다): 실제 맹금은 손목을 먼저 굽혀
+            # 부채를 닫고(Matloff — 깃은 손목 각에 1 차), 다 모인 날개를 그다음 옆구리로 내린다 → 면 안 접기 · 부채는 앞당기고 내림은 늦춤
+            fp_, fd_ = fold, fold
+            if FEATHER[s] and FOLD_STAGGER:
+                fp_ = min(1.0, fold * 1.35)
+                fd_ = fold ** 1.8
+            LG.turn(up_b, az, sg * FOLD_ANG[0] * fp_)
+            LG.turn(fore, az, -sg * FOLD_ANG[1] * fp_)
+            LG.turn(hand, az, sg * FOLD_ANG[2] * fp_)
+            LG.turn(up_b, ay, sg * (15.0 + FOLD_DROP) * fd_)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
         elif fold > 1e-4:
             chain = (up_b, fore, hand)
             for i, (n, r, d) in enumerate(zip(chain, WREST[s], _fold_dirs(sg))):
@@ -234,7 +241,7 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
             ax = (LG.world_head(fore) - LG.world_head(up_b)).normalized()
             LG.turn(up_b, ax, sg * FOLD_ROLL * fold)
         if FEATHER[s]:
-            feathers(s, fold)
+            feathers(s, min(1.0, fold * 1.6) if FOLD_STAGGER else fold)  # 부채는 손목보다도 먼저 닫힘 — 접는 내내 겹친 부채(깃 사이 틈 0)
         if sweep:
             LG.turn(up_b, az, sg * sweep)
         if up:
