@@ -157,11 +157,11 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 ## 출혈 (Q295 확정 · 구현 2026-12-02)
 
-> 사용자 답(2026-12-02): 「붕대는 출혈이라는 디버프를 없애는데에 쓰자. 회복 물약이랑은 겹치지 않게.」 — 붕대의 즉시 HP +20 을 없애고, 새 디버프 「출혈」을 멎게 하는 데 쓴다. 세부(거는 생물 · 확률 · 저절로 멎는지)는 정하지 않아 아래가 **제안 기본값**이다 — 고를 갈래는 새 Q 로 올린다([스펙 — 출혈](../spec/survival#출혈-q295-확정-2026-12-02)).
+> 사용자 답(2026-12-02): 「붕대는 출혈이라는 디버프를 없애는데에 쓰자. 회복 물약이랑은 겹치지 않게.」 — 붕대의 즉시 HP +20 을 없애고, 새 디버프 「출혈」을 멎게 하는 데 쓴다. 세부(거는 생물 · 확률 · 저절로 멎는지)는 정하지 않아 아래가 **제안 기본값**이다 — 고를 갈래는 [Q367](../spec/decisions#미결-질문)([스펙 — 출혈](../spec/survival#출혈-q295-확정-2026-12-02)).
 
 - **상처 = GE 하나** `UGrimBleedingEffect`(`Survival/GrimSurvivalTickEffect.h`, 겹치지 않는 GE — 상처마다 따로): `Status.Bleeding` 을 준다, 시간은 SetByCaller `Survival.Bleeding.Duration` = `Bleeding.WoundSeconds`(60, 0 이하면 아주 긴 시간 — 저절로 안 멎음). 상처 수 = 이 GE 개수(`UGrimSurvivalComponent::GetBleedWounds` — 서버 · 소유 클라이언트. ASC 가 Mixed 라 다른 사람은 태그만 본다).
-- **피해**: 생존 틱의 입력 `BleedWounds` → `FGrimSurvivalModel::ComputeTick` 이 상처마다 `DamagePerSecondPerWound`(0.5/초)를 굶주림 · 체온 피해에 더한다. 출혈 몫은 `MinHealth` 아래로 깎지 않는다 — 기본 0 = **출혈만으로도 쓰러질 수 있다**(1 로 두면 HP 1 에서 멈춘다, 새 Q 갈래). `bBlocksHealthRegen` 이면 피가 나는 동안 자연 회복이 멈춘다(피해가 0 이어도). 쓰러져 있으면 그대로(쓰러짐과 같은 규칙).
-- **상처를 내는 곳**: `UGrimSurvivalComponent::AddBleedWound`(서버) — 쓰러졌거나 슈퍼치트면 안 낸다. 상처가 `MaxWounds`(3)면 가장 먼저 멎을 상처를 지우고 새로 낸다(상처 수 그대로, 시간만 다시). 생물 공격(`UGrimCreatureAttackAbility`)이 피해를 넣은 뒤 `TryBleedFromAttack(대상, 종 ID, 공격 이름)` — `+BleedSources` 에 있으면 그 확률로(대상이 플레이어일 때만 — 생존 컴포넌트가 있는 쪽. 생물 · 길들인 생물 · 젬냥은 출혈에 걸리지 않는다 — 기본값, 새 Q 갈래). 사냥꾼(칼 · 화살)은 무기가 생기면 표에 더한다.
+- **피해**: 생존 틱의 입력 `BleedWounds` → `FGrimSurvivalModel::ComputeTick` 이 상처마다 `DamagePerSecondPerWound`(0.5/초)를 굶주림 · 체온 피해에 더한다. 출혈 몫은 `MinHealth` 아래로 깎지 않는다 — 기본 0 = **출혈만으로도 쓰러질 수 있다**(1 로 두면 HP 1 에서 멈춘다, Q367 갈래). `bBlocksHealthRegen` 이면 피가 나는 동안 자연 회복이 멈춘다(피해가 0 이어도). 쓰러져 있으면 그대로(쓰러짐과 같은 규칙).
+- **상처를 내는 곳**: `UGrimSurvivalComponent::AddBleedWound`(서버) — 쓰러졌거나 슈퍼치트면 안 낸다. 상처가 `MaxWounds`(3)면 가장 먼저 멎을 상처를 지우고 새로 낸다(상처 수 그대로, 시간만 다시). 생물 공격(`UGrimCreatureAttackAbility`)이 피해를 넣은 뒤 `TryBleedFromAttack(대상, 종 ID, 공격 이름)` — `+BleedSources` 에 있으면 그 확률로(대상이 플레이어일 때만 — 생존 컴포넌트가 있는 쪽. 생물 · 길들인 생물 · 젬냥은 출혈에 걸리지 않는다 — 기본값, Q367 갈래). 사냥꾼(칼 · 화살)은 무기가 생기면 표에 더한다.
 - **멎게 하는 길** — 모두 `UGrimStopBleedingEffect`(즉시 GE, 에셋 태그 `Effect.Cure.Bleeding`, `Status.Bleeding` 을 주는 GE 를 지운다) 한 길:
   - **붕대**: 아이템 표에서 `Groups` 에 `Bleeding.StopItemGroup`(`Bandage`)이 든 물약 — `UGrimInventoryComponent::DrinkPotion` 이 묶음을 보고 `StopBleeding()`. **HP 는 채우지 않는다**(Items.csv `HealthRestore` 0 — 회복 물약과 겹치지 않게). 피가 안 나면 감지 않는다(아이템 그대로, 알림 `NotBleeding` 「피가 나지 않는다 — 붕대 은(는) 출혈을 멎게 할 때 쓴다」), 감으면 알림 `Bandaged`(「붕대 을(를) 감았다 — 피가 멎었다(상처 n)」). 쓰러진 사람은 못 감는다(물약과 같다). 가방 설명 「출혈을 모두 멎게 한다 — 사용하면 감는다(피가 날 때만)」.
   - **쿠라**(신성 3서클 — Q296): 정의의 `AllyEffects` 에 이 GE([마법 — 쿠라](./magic#쿠라-—-아군-치료-q296)).
