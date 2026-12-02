@@ -368,9 +368,10 @@ rig_legs.GAITS["gemrun"] = dict(rig_legs.GAITS["run"], drop=float(os.environ.get
                                 phase={"BL": 0.0, "BR": 0.08, "FR": 0.76, "FL": 0.86}, beta=0.3,
                                 beta_leg={"BL": 0.3, "BR": 0.3, "FR": 0.26, "FL": 0.26},  # 앞 0.26 — 8 f 에서 두 프레임(0.2 는 한 프레임으로 잘림)
                                 # 휘두름 뻗기(고양이 펼친 공중 — 앞다리 앞으로 · 뒷다리 뒤로 쭉): 0.35 · 0.4 엉덩이 높이로 시험하니 다리 늘음 3.72 · 몸통 3.54 — 젬냥 짧은 다리 ·
-                                # 두꺼운 털이 받지 못해 끔(0). 무게 손질 뒤 다시
-                                swing_ext={"F": tuple(float(x) for x in os.environ.get("GEMEW_RUN_EXT_F", "0,0").split(",")),
-                                           "B": tuple(float(x) for x in os.environ.get("GEMEW_RUN_EXT_B", "0,0").split(","))})
+                                # 두꺼운 털이 받지 못해 껐다가, 무게 손질 1 차 뒤 메인 12-03 「켠다」로 앞 0.1 · 0.35 · 뒤 0.3 · 0.1(뒤 0.4 는 꼬리 95° 와 함께 찢어짐 —
+                                # 뒤 0.3 · 꼬리 80° 에서 찢어짐 0, 보이는 모습 검사 통과). (휘두름 처음 뒤로, 끝 앞으로) 엉덩이 높이 몫 — 앞다리는 앞으로 · 뒷다리는 뒤로 크게
+                                swing_ext={"F": tuple(float(x) for x in os.environ.get("GEMEW_RUN_EXT_F", "0.1,0.35").split(",")),
+                                           "B": tuple(float(x) for x in os.environ.get("GEMEW_RUN_EXT_B", "0.3,0.1").split(","))})
 # 뒷발 자리(기준서 6 절 — 같은 쪽 앞발 자국에서 ≤ 0.3 다리 뒤): 뒷다리 디딤 가운데를 디딤 거리 × WALK_HIND_FWD 만큼 앞으로(뒷다리는 Z 라 닿는 폭이 남는다)
 WALK_HIND_FWD = float(os.environ.get("GEMEW_WALK_HIND_FWD", "0.25"))
 WALK_FRONT_FWD = float(os.environ.get("GEMEW_WALK_FRONT_FWD", "-0.1"))  # 앞다리 디딤 가운데를 뒤(−)로 — 앞발 자국이 뒷발 쪽으로
@@ -399,7 +400,7 @@ TW_PH = [float(x) for x in os.environ.get("GEMEW_TW_PH", "0.74,0.92").split(",")
 # Idle 의 tail(curl 12 · up 4)과 같은 모양. 기분별 바탕(세운 꼬리 · 낮은 꼬리)은 이 층만 바꾼다
 TAIL_BASE = {"idle": dict(curl=12.0, up=4.0),
              "trot": dict(curl=12.0, up=4.0 + float(os.environ.get("GEMEW_TROT_TAIL_UP", "36")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5"))),
-             "run": dict(curl=float(os.environ.get("GEMEW_RUN_TAIL_CURL", "0")), up=4.0 + float(os.environ.get("GEMEW_RUN_TAIL_UP", "55")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5")))}
+             "run": dict(curl=float(os.environ.get("GEMEW_RUN_TAIL_CURL", "-35")), up=4.0 + float(os.environ.get("GEMEW_RUN_TAIL_UP", "80")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5")))}
 WALK_FIN_FOLLOW = float(os.environ.get("GEMEW_WALK_FIN_FOLLOW", "0.25"))
 # ══ 걷기 값 끝 ══
 # ══ 트롯 · 갤럽 값(2 단계 — 걷기와 같은 원칙: 가만히 높이 · 곧은 앞다리 · 꼬리 바탕 + 흔들림 층) ══
@@ -413,7 +414,7 @@ TROT_TW = [float(x) for x in os.environ.get("GEMEW_TROT_TW", "6,30,0.06,0.24").s
 TROT_TP = [float(x) for x in os.environ.get("GEMEW_TROT_TP", "5,10,0.225").split(",")]  # 위아래 밑동 · 끝 · 가장 들림 위상(몸이 가장 낮을 때) — 두 번
 RUN_V = float(os.environ.get("GEMEW_RUN_V", "3.0"))
 RUN_DROP = float(os.environ.get("GEMEW_RUN_DROP", "0.02"))
-RUN_TAIL_UP = float(os.environ.get("GEMEW_RUN_TAIL_UP", "55"))  # 갤럽 꼬리는 뒤 45° 이상으로 들림(VBCX — 빨라질수록 수직 쪽)
+RUN_TAIL_UP = float(os.environ.get("GEMEW_RUN_TAIL_UP", "80"))  # 갤럽 꼬리는 뒤 45° 이상으로 들림(VBCX — 빨라질수록 수직 쪽)
 RUN_TW = [float(x) for x in os.environ.get("GEMEW_RUN_TW", "3,12,0.1,0.25").split(",")]
 RUN_NOSE = float(os.environ.get("GEMEW_RUN_NOSE", "18"))  # 앞발 디딤 가운데에 몸 앞 숙임(도) — 고양이 앞발 디딤 0.72 ~ 0.95 에 몸이 앞으로 숙음. 없으면 몸을 모을 때 가슴이 들려 앞발이 2.7 cm 떠 있었다
 RUN_NOSE_PH = float(os.environ.get("GEMEW_RUN_NOSE_PH", "0.97"))

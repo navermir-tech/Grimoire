@@ -31,7 +31,9 @@ _r = opt("--res", "340").lower().split("x")
 RES_X, RES_Y = int(_r[0]), int(_r[-1])  # "820x700" — 가로 · 세로(크기 SIZE 는 긴 쪽 폭)
 AT = Vector(tuple(float(x) for x in opt("--at", "0,-0.02,0.34").split(",")))
 DIRS = {"side": Vector((-1, 0, 0)), "front": Vector((0, -1, 0)), "back": Vector((0, 1, 0)), "top": Vector((0, 0, 1)),
-        "rside": Vector((1, 0, 0)), "q34": Vector((-1, -0.8, 0.6)), "q34l": Vector((-1, -1.0, 0.35))}
+        "rside": Vector((1, 0, 0)), "q34": Vector((-1, -0.8, 0.6)), "q34l": Vector((-1, -1.0, 0.35)),
+        # 보이는 모습 검사(메인 12-03): 게임 카메라(뒤 · 위 — 젬냥은 -Y 를 봄), 사람 눈높이 옆, 아래 45°(어깨 높이로 날 때 올려다봄) — --dist 로 거리
+        "game": Vector((0.25, 0.85, 0.5)), "eye": Vector((-1.5, 0, 1.2)), "below": Vector((-0.7, -0.15, -0.7))}
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene
 arm = next(o for o in sc.objects if o.type == "ARMATURE")
@@ -151,7 +153,7 @@ for part in SPEC.split(";"):
             at = AT.copy()
             if "--cam-low" in argv and vw in ("side", "rside", "front", "back"):
                 at.z = 0.12
-            dist = 10 if cam.data.type == "ORTHO" else SIZE / (2 * math.tan(cam.data.angle / 2))
+            dist = 10 if cam.data.type == "ORTHO" else (float(opt("--dist", "0")) or SIZE / (2 * math.tan(cam.data.angle / 2)))
             cam.location = at + d * dist
             if cam.data.type != "ORTHO" and "--cam-low" in argv and vw != "top":
                 at = AT.copy()

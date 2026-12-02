@@ -66,6 +66,7 @@ for an in ACTS:
     f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
     rmax = np.zeros(len(ed))
     fmax = np.zeros(len(ed), np.int32)
+    per_f = {}
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
         ev = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -75,6 +76,7 @@ for an in ACTS:
         ev.to_mesh_clear()
         co = co.reshape(-1, 3)
         r = np.linalg.norm(co[ed[:, 0]] - co[ed[:, 1]], axis=1) / L0
+        per_f[f] = (int((r > LIMIT).sum()), float(np.percentile(r, 99.9)))
         up = r > rmax
         rmax[up], fmax[up] = r[up], f
     bad = np.where(rmax > LIMIT)[0]
@@ -84,7 +86,8 @@ for an in ACTS:
         groups[(a, b)].append(e)
     rows = sorted(groups.items(), key=lambda kv: -len(kv[1]))
     p999 = float(np.percentile(rmax, 99.9))
-    print(f"[where] {an}: 몸 모서리 {len(ed)} · 한도 {LIMIT} 넘음 {len(bad)} · 모든 프레임 최대 99.9 % {p999:.2f}")
+    worst = max(per_f, key=lambda k: per_f[k][0])
+    print(f"[where] {an}: 몸 모서리 {len(ed)} · 한도 {LIMIT} 넘음 {len(bad)} · 모든 프레임 최대 99.9 % {p999:.2f} · 가장 늘어난 프레임 f{worst}(넘음 {per_f[worst][0]} · 99.9 % {per_f[worst][1]:.2f})")
     res = []
     for (a, b), es in rows[:TOP]:
         es = np.array(es)
@@ -92,7 +95,7 @@ for an in ACTS:
         k = es[np.argmax(rmax[es])]
         res.append(dict(pair=[a, b], n=len(es), max=round(float(rmax[es].max()), 2), at_cm=[round(float(x) * 100, 1) for x in c], frame=int(fmax[k])))
         print(f"[where]   {a} ↔ {b}: {len(es)} 모서리 · 가장 큰 비 {rmax[es].max():.2f}(f{fmax[k]}) · 쉰 자리 가운데 {tuple(round(float(x) * 100, 1) for x in c)} cm")
-    out[an] = dict(over=int(len(bad)), p999=round(p999, 2), groups=res)
+    out[an] = dict(over=int(len(bad)), p999=round(p999, 2), worst_frame=int(worst), groups=res)
     save_e.append(ed[bad])
     save_r.append(rmax[bad])
 if "--json" in argv:
