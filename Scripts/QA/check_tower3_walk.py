@@ -24,7 +24,10 @@ RADIUS, HALF = 42.0, 96.0
 STEP_MAX, SLOPE_MAX = 45.0, math.tan(math.radians(44.8))
 LIFT = 45.0
 
-unreal.EditorLoadingAndSavingUtils.load_map("/Game/Grimoire/Maps/L_OpenBeta")
+# 커맨드렛에서는 새로 가져온 충돌 메시가 물리 장면에 안 들어와(복잡 충돌 쿠킹이 틱을 기다림) 쏘기가 땅만 맞았다(2026-12-02) —
+# 에디터 창(tower3_shots.py)이 몇십 초 틱한 뒤 GRIM_WALK_INPLACE=1 로 이 파일을 실행한다(맵을 다시 열지 않는다)
+if os.environ.get("GRIM_WALK_INPLACE") != "1":
+    unreal.EditorLoadingAndSavingUtils.load_map("/Game/Grimoire/Maps/L_OpenBeta")
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 wpbl = unreal.WorldPartitionBlueprintLibrary
 d = wpbl.get_actor_descs()
@@ -36,6 +39,15 @@ Z0 = yard.get_actor_location().z - P.GROUND_Z * 100
 # 보이지 않는 충돌 메시는 숨김이라 쏘기에 걸리나? — 충돌은 숨김과 상관없다. 폰 · 볼륨은 빼고 Visibility 대신 Camera 채널(맵 충돌 프로필 BlockAll 이 막는다)
 CH = unreal.TraceTypeQuery.TRACE_TYPE_QUERY1
 ignore = [a for a in actors if a.get_class().get_name() in ("GrimNoCombatVolume", "GrimGrassExclusionVolume", "PlayerStart") or "Volume" in a.get_class().get_name()]
+
+
+for a in actors:
+    if a.get_actor_label() in ("T3_Tower3_Collision_Hall", "T3_Tower3_Collision_Level_S19"):
+        c = a.static_mesh_component
+        bs = c.static_mesh.get_editor_property("body_setup") if c.static_mesh else None
+        unreal.log(f"T3WALK 진단 {a.get_actor_label()} 충돌 {c.get_collision_enabled()} 프로필 {c.get_collision_profile_name()} "
+                   f"흐름 {bs.get_editor_property('collision_trace_flag') if bs else None} 메시 {c.static_mesh.get_path_name() if c.static_mesh else None} "
+                   f"자리 {a.get_actor_location()}")
 
 
 def V(x_m, y_m, z_m):
@@ -53,6 +65,12 @@ def floor_at(x, y, z_expect):
     if not t or not t[0]:
         return None
     return (t[4].z - Z0) / 100.0
+
+
+_hits = unreal.SystemLibrary.line_trace_multi(world, V(14.5, 0, 1.6), V(14.5, 0, -8.0), CH, True, [], unreal.DrawDebugTrace.NONE, True)
+unreal.log("T3WALK 진단 대홀 바닥(14.5, 0) 맞은 것: " + "; ".join(f"{h.to_tuple()[9].get_actor_label() if h.to_tuple()[9] else '?'} z={(h.to_tuple()[4].z - Z0) / 100:.2f}" for h in (_hits or [])))
+_hits = unreal.SystemLibrary.line_trace_multi_by_profile(world, V(14.5, 0, 1.6), V(14.5, 0, -8.0), "BlockAll", True, [], unreal.DrawDebugTrace.NONE, True) if hasattr(unreal.SystemLibrary, "line_trace_multi_by_profile") else []
+unreal.log("T3WALK 진단(프로필 BlockAll): " + "; ".join(f"{h.to_tuple()[9].get_actor_label() if h.to_tuple()[9] else '?'} z={(h.to_tuple()[4].z - Z0) / 100:.2f}" for h in (_hits or [])))
 
 
 def sweep(a, b, za, zb):

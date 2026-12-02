@@ -95,6 +95,15 @@ if INVENTORY:
     for row in rows:
         unreal.log(f"T3INV r={row[0]} m | {row[1]} | {row[2]} | {row[3]} | z={row[4]} m | {row[5]}")
     unreal.log(f"T3INV 합계 {len(rows)} (Tower2 태그 {sum(1 for r in rows if 'Tower2' in r[5])})")
+    # 맵 전체에서 키트 메시 폴더별 쓰임(어느 블렌더 키트가 맵에 있나 — 옛 1판 Tower/ · 2판 Tower2/)
+    use = {}
+    for a in actors:
+        if isinstance(a, unreal.StaticMeshActor) and a.static_mesh_component.static_mesh:
+            p = a.static_mesh_component.static_mesh.get_path_name()
+            if p.startswith("/Game/Grimoire/Environment/Tower"):
+                key = p.split("/")[5] if len(p.split("/")) > 5 else p
+                use[key] = use.get(key, 0) + 1
+    unreal.log(f"T3INV 키트 메시 쓰임 {use}")
     # 폴리지 인스턴스(반지름 22 m 안)
     for a in actors:
         if a.get_class().get_name() != "InstancedFoliageActor":
@@ -157,7 +166,8 @@ if REVERT:
 
 # ───── 3. 옛 탑(Tower2) 지우기 — 목록으로 남긴다 ─────
 removed = []
-for a in [a for a in actors if a.actor_has_tag(OLD_TAG)]:
+KEEP_FOLDERS = ("Tower2/Surround",)       # 탑 둘레 꾸밈(화단 · 장작 — tower_surround_place.py)은 탑 밖이라 남긴다
+for a in [a for a in actors if a.actor_has_tag(OLD_TAG) and not str(a.get_folder_path()).startswith(KEEP_FOLDERS)]:
     loc, rot, sc = a.get_actor_location(), a.get_actor_rotation(), a.get_actor_scale3d()
     mesh = None
     if isinstance(a, unreal.StaticMeshActor) and a.static_mesh_component.static_mesh:
@@ -278,7 +288,7 @@ for z, b in P.disc_stops():
     s = unreal.GrimTowerDiscStop()
     s.set_editor_property("height", z * 100)
     s.set_editor_property("bridge_yaw", b if b is not None else 0.0)
-    s.set_editor_property("b_bridge", b is not None)
+    s.set_editor_property("bridge", b is not None)       # C++ bBridge — 파이썬은 b 를 뗀다
     stops.append(s)
 disc.set_editor_property("stops", stops)
 disc.set_editor_property("disc_radius", P.DISC["radius"] * 100)
