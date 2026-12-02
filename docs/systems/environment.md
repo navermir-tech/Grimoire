@@ -108,7 +108,7 @@
 
 - 값 고르기: `Grim.Sky.Set IndoorExposureMinEV100 -3` 등(환경 설정 속성, 이 프로세스에만). 모닥불 빛은 실행 인자 `-ini:Game:[/Script/Grimoire.GrimCampfire]:LightCandelaPerIntensity=70` — `shoot_night.ps1 -ExtraArgs "…"`.
 - 테스트 `Grimoire.Environment.Sky.NightBlend` 에 더함: 실내 노출 하한이 엔진 기본보다 높다 · 바깥(실내 0)은 엔진 −10 · 실내 1 은 설정값 · 반쯤은 사이 · 따라오는 속도는 양수.
-- QA [QA-SUR-066 ~ 070](../qa/survival#어두운-곳의-자동-노출-q298).
+- QA [QA-SUR-071 ~ 075](../qa/survival#어두운-곳의-자동-노출-q298).
 
 ## 기후 지역 `AGrimClimateRegionVolume` + 기후 표
 

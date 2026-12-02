@@ -157,7 +157,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 ## 출혈 (Q295 확정 · 구현 2026-12-02)
 
-> 사용자 답(2026-12-02): 「붕대는 출혈이라는 디버프를 없애는데에 쓰자. 회복 물약이랑은 겹치지 않게.」 — 붕대의 즉시 HP +20 을 없애고, 새 디버프 「출혈」을 멎게 하는 데 쓴다. 세부(거는 생물 · 확률 · 저절로 멎는지)는 정하지 않아 아래가 **제안 기본값**이다 — 고를 갈래는 [Q367](../spec/decisions#미결-질문)([스펙 — 출혈](../spec/survival#출혈-q295-확정-2026-12-02)).
+> 사용자 답(2026-12-02): 「붕대는 출혈이라는 디버프를 없애는데에 쓰자. 회복 물약이랑은 겹치지 않게.」 — 붕대의 즉시 HP +20 을 없애고, 새 디버프 「출혈」을 멎게 하는 데 쓴다. 세부(거는 생물 · 확률 · 저절로 멎는지)는 아래 **제안 기본값 그대로 확정**(2026-12-02, [Q367](../spec/decisions#q367) 「367 제안대로」)([스펙 — 출혈](../spec/survival#출혈-q295-확정-2026-12-02)).
 
 - **상처 = GE 하나** `UGrimBleedingEffect`(`Survival/GrimSurvivalTickEffect.h`, 겹치지 않는 GE — 상처마다 따로): `Status.Bleeding` 을 준다, 시간은 SetByCaller `Survival.Bleeding.Duration` = `Bleeding.WoundSeconds`(60, 0 이하면 아주 긴 시간 — 저절로 안 멎음). 상처 수 = 이 GE 개수(`UGrimSurvivalComponent::GetBleedWounds` — 서버 · 소유 클라이언트. ASC 가 Mixed 라 다른 사람은 태그만 본다).
 - **피해**: 생존 틱의 입력 `BleedWounds` → `FGrimSurvivalModel::ComputeTick` 이 상처마다 `DamagePerSecondPerWound`(0.5/초)를 굶주림 · 체온 피해에 더한다. 출혈 몫은 `MinHealth` 아래로 깎지 않는다 — 기본 0 = **출혈만으로도 쓰러질 수 있다**(1 로 두면 HP 1 에서 멈춘다, Q367 갈래). `bBlocksHealthRegen` 이면 피가 나는 동안 자연 회복이 멈춘다(피해가 0 이어도). 쓰러져 있으면 그대로(쓰러짐과 같은 규칙).
