@@ -908,6 +908,58 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```
 
+### 번개매 언리얼(2026-12-03 — 깃 날개 세트, 다른 다섯 종은 멈춤) {#wing-fold-real-ue}
+
+깃 날개 세트(10 차 손질 판 + 죽기 닫음, c9964ec0)를 `import_rig_bodies.ps1 -Only ThunderHawk -Clean ThunderHawk` 로 `ThunderHawk/Rig/SK_ThunderHawk_set` 에 넣었다(뼈 238 · LOD 정점 27,682 / 9,262 / 4,801 / 2,846, 동작 여섯 — idle · walk · wingflap · flap · glide · death). 언리얼 `rig_check_ue` 6 동작 실패 0.
+
+**재질 — 깃 슬롯 `MI_ThunderHawk_Feathers`**: 깃 카드는 둘째 슬롯이고 깃 텍스처(`TH_fw14_feathers_bc` · `_n` · `_rm` — 블렌더가 구운 것)를 쓴다. 부모는 몸과 같은 `MI_ThunderHawk`(SpeciesMI). 함정: 가져오기 끝의 「아무도 안 가리키는 텍스처 지움」이 이름을 바꾼 깃 MI 의 참조를 자산 레지스트리에서 못 봐 깃 텍스처 셋을 지웠다(깃이 기본 회색) — `import_creature_rig.py` 가 깃 MI 에 건 텍스처를 지움에서 뺀다(`keep`).
+
+**빛 — QA-RIG-071**: 평평한 깃 카드는 해를 고르게 받아 비낀 반사(스페큘러 · 프레넬)가 털 몸보다 세다. 알베도는 같다(깃 0.194 · 몸 0.203). `shoot_rig_light.ps1` 로 `L_CreatureCheck` 에서 해 셋(0.30 · 0.45 · 0.60)마다 날갯짓 한 주기 41 장을 몸 옆 고정 카메라로 찍고 `rig_light_metrics.py` 가 몸 상자 안 · 밖 새 화소 중앙 휘도를 견줬다(비 = 날개 ÷ 몸).
+
+| 판 | 비 중앙 | 내리침 끝 | 가장 밝은 날개 ÷ 주기 몸 |
+|---|---|---|---|
+| 옛 판(날개 판) | 1.10 ~ 1.11 | 1.30 ~ 1.31 | 1.21 ~ 1.23 |
+| 깃 판 그대로 | 1.18 | (날개가 몸 상자를 가림) | 1.59 ~ 1.66 |
+| 회색 곱 0.6 | 1.00 ~ 1.03 | — | 1.49 ~ 1.54 |
+| **회색 곱 0.45 · 거칠기 곱 1.35(정함)** | **0.98 ~ 1.01** | **0.96 ~ 0.97** | **1.39 ~ 1.43** |
+
+마스터 `M_GrimCreature` 에는 색 곱 · 스페큘러 입력이 없어 깃 MI 에서 둘을 건다: `UnmaskedTint`(마스크 밖 회색에만 곱 — 금빛 번개 무늬는 그대로) = 부모 × 0.45, `RoughnessScale` = 부모 × 1.35. 값은 데이터 — `import_rig_bodies.ps1` 몸 표의 `FeatherTint` · `FeatherRough`(→ `GRIM_RIG_FEATHER_TINT` · `GRIM_RIG_FEATHER_ROUGH`). 가장 밝은 프레임(1.39 ~ 1.43)은 날개가 옆날로 선 프레임이라 날개 화소가 금빛 · 회색 섞인 가장자리뿐이다 — 회색 판으로 보이지 않는다.
+
+**게임 카메라 그림(QA-RIG-075)**: 한 종 확인 맵 `L_RigCheckTH` · `_Night`(`build_rig_check_map.py`, `GRIM_RIG_MAP` · `GRIM_RIG_ONLY`)에서 게임 카메라 높이 · 거리 보기 셋(`gfront` · `gside` · `g34`)으로 실시간 60 fps(`shoot_rig_gif.ps1 -Fps 60`, 가만히 15 · 활공 30) — 낮: 가만히 → 선 날갯짓 → 접기 · 걷기 · 날갯짓 · 활공, 밤: 선 날갯짓 · 날갯짓 · 활공. 옛 날개(전)와 같은 자리 · 카메라로 「전 | 후」 GIF(실제 속도 · 1/4 속도) 48 개는 공유 노트 `thunderhawk-ue/`(저장소 · 문서에 안 올림). 밤에 금빛 번개 무늬가 깃 카드에서도 빛난다(마스크 · 텍스처 그대로).
+
+**뒤집힘 프레임(게임, 60 fps — 블렌더 24 fps 프레임 × 2.5)**: 가까운 날개가 날(막대 · 칼)로 보이는 프레임 수.
+
+| 보기 | 펴기 | 접기 | 블렌더에서 본 것 |
+|---|---|---|---|
+| 앞 | 4 장(67 ms) — 몸 양옆 아래로 가는 바늘 | 4 장 | f4 · f32 몸 아래 막대 |
+| 3/4 | 3 장(50 ms) | 3 장 | f5 ~ f6 · f30 ~ f31 한 번 막대 |
+| 옆 | 0 | 0 | 0 |
+
+24 fps 로 1.2 ~ 1.6 프레임 — 블렌더 판정(10 차 손질 판의 남은 것)과 같다. 앞 보기 가만히에서 머리 뒤 양옆으로 보이는 가는 선은 접힌 첫째깃이 꽁지 쪽으로 곧게 뻗은 것이 원근으로 지평선 가까이 비친 것이다(옆 · 3/4 에선 꽁지 위 — 옛 날개도 같음).
+
+**성능(QA-RIG-076)**: `measure_rig.ps1 -Name <전|후> -Mesh … -Anim …setflap -CountList "1,3,6,136"`(`L_CreatureCheck`, 1920×1080, 폰 앞에 날갯짓하는 무리 `Grim.Perf.Crowd`). 같은 판 안 기준(0 마리)과의 차:
+
+| 마리 | 전 게임 / GPU ms | 후 게임 / GPU ms | 후 드로 · 프리미티브 |
+|---|---|---|---|
+| 1 | +0.11 / −0.06 | −0.37 / +0.11(잡음) | 198 · 33만 |
+| 3 | +0.08 / +0.19 | +0.25 / +0.27 | 211 · 49만 |
+| 6 | +0.54 / +0.18 | +0.98 / +0.45 | 227 · 65만 |
+| 136(부하) | +10.1 / +0.54 — **마리당 0.074 / 0.004** | +72.1 / +0.89 — **마리당 0.53 / 0.0065** | 867 · 152만 |
+
+- 게임 스레드 몫은 거의 다 월드 틱(애님 평가 · 뼈 갱신, 136 마리 world 72 ms)이고 **뼈 수에 비례**한다: 옛 판 32 뼈 0.074 ms · 새 판 238 뼈 0.53 ms — 둘 다 **뼈 하나 · 마리 하나에 약 0.0022 ms**. GPU 는 삼각형이 1.6 배(24,730 → 38,464)여도 마리당 +0.0025 ms 뿐.
+- **238 뼈 · 38,464 삼각형의 값**: 깃 뼈 206(87 %) — 앞 덮깃 세 줄 `lca/lcb/lcc` 78 · 가운데 덮깃 `mcs/mcp` 40 · 큰 덮깃 `gcs/gcp` 40 · 날개깃 `fs/fp` 40 · 꽁지 `ft` 8. 깃 카드 삼각형 26,920(70 %, 카드 하나 124) — 앞 덮깃 9,672 · 가운데 4,960 · 큰 4,960 · 날개깃 4,960 · 꽁지 992. 이것이 사는 것: 펴기 · 접기에서 부채가 깃마다 열리고(옛 판의 판 한 장이 휘는 대신), 펴진 날개 실루엣 · 손 깃 틈. 값: 가까이(6 마리) 게임 +1 ms — 예산(게임 10 ms) 안. 생물 활성 상한 40 이 모두 가까운 번개매면 +21 ms 라 거리 단계가 있어야 한다.
+
+**LOD 제안(아직 안 함 — 다음 세션)**: 뼈를 줄여야 게임 스레드가 준다(삼각형만 줄이면 GPU 몫만 — 이미 작다). 언리얼 LOD 설정 「지울 뼈」(Bones to Remove — 그 뼈에 묶인 정점은 부모 뼈로)와 블렌더에서 덮깃 줄을 뺀 LOD 메시를 함께 쓴다.
+
+| LOD | 거리(추정 — 화면 크기로 다시 잼) | 빼는 것 | 뼈 | 게임 ms/마리(0.0022 × 뼈, 추정) |
+|---|---|---|---|---|
+| 0 | ~12 m | — | 238 | 0.53 |
+| 1 | 12 ~ 30 m | **앞 덮깃 세 줄**(카드 9,672 삼각형 · 뼈 78) — 팔 관이 앞 가장자리를 받침 | 160 | 0.35 |
+| 2 | 30 ~ 60 m | + 가운데 덮깃(4,960 · 40) | 120 | 0.26 |
+| 3 | 60 m ~ | + 큰 덮깃 뼈(카드는 손 · 아래팔로) · 날개깃 뼈를 다섯 장씩 묶음 | ~48 | 0.11 |
+
+덧붙여 규칙 15(`OnlyTickPoseWhenRendered` · URO)를 번개매 무리에 켜면 먼 무리는 애님 갱신이 격 프레임이 된다([성능 규칙](../systems/performance)). 덮깃 줄을 먼저 빼는 까닭: 날개깃(`fp` · `fs`)이 실루엣 · 펴기 차례를 만들고, 덮깃은 가까이서 겹 · 결만 준다.
+
 ## 두 발 새 공용 뼈대 · 날개 세트 · 페리톤 {#bird-rig}
 
 Rigify 에는 새 메타리그가 없다([조사](#research)). 종별 길(Q341)이 「새 공용」으로 잡아 둔 할시온 물총새 · 번개매 · 천둥새 · 키키모라 늪새 · 흙닭 · 페리톤을 위해 우리 뼈대를 만들었다 — [관절 지도 「두 발 새 · 페리톤」](#biped-bird) · [「날개」](#wings) 그대로.
@@ -1130,5 +1182,9 @@ powershell -File Scripts\Creatures\import_rig_bodies.ps1
 #   종 데이터: Scripts\Creatures\make_creature_species.py(같은 커맨드렛) — RIG_BODY 의 걷기 애님 · 땅 속도
 #   맵: $env:GRIM_CHECK_NIGHT = ""(낮) · "1"(밤) 로 Scripts\Creatures\build_rig_check_map.py(같은 커맨드렛)
 powershell -File Scripts\Creatures\shoot_rig_gif.ps1 -Tag after         # -Night 로 밤 판. 「전」은 다시 가져오기 전에 -Tag before
+#   한 종(번개매 깃 날개 — 「번개매 언리얼」): import_rig_bodies.ps1 -Only ThunderHawk -Clean ThunderHawk → $env:GRIM_RIG_MAP="L_RigCheckTH"; $env:GRIM_RIG_ONLY="ThunderHawk" 로 build_rig_check_map.py(낮 · 밤) →
+#   shoot_rig_gif.ps1 -Tag after -Map L_RigCheckTH -View "gfront,gside,g34" -Fps 60 -FpsBy "ThunderHawkIdle=15,ThunderHawkGlide=30" -ResX 1280 -ResY 720
+#   빛(QA-RIG-071): shoot_rig_light.ps1 -Tag after -Mesh <SK_ThunderHawk_set> -Anim <SK_ThunderHawk_setflap> -Length 0.6667 -GroundZ 98 → python Scripts/Creatures/rig_light_metrics.py Saved/RigCheck/light/after
+#   성능: powershell -File Scripts\Perf\measure_rig.ps1 -Label th-after -Name after -Mesh <SK_ThunderHawk_set> -Anim <SK_ThunderHawk_setflap> -CountList "1,3,6,136"
 python -X utf8 Scripts/Creatures/make_rig_gif.py                       # --night 로 밤 판 → docs/public/art/rigging/ue-<자리>[-night].gif
 ```

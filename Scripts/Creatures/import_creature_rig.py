@@ -104,6 +104,7 @@ if mesh and species and USE_SPECIES_MI:
             for sm_slot in a.get_editor_property("static_materials"):
                 sm_map[str(sm_slot.get_editor_property("material_slot_name")).lower()] = sm_slot.get_editor_property("material_interface")
     done = []
+    keep = set()  # 깃 텍스처 — 이름 바꾼 MI 의 참조를 자산 레지스트리가 아직 몰라 아래 「안 가리키면 지움」에 걸린다(12-03 번개매)
     for sk_slot in mesh.get_editor_property("materials"):
         slot_mi = sk_slot.get_editor_property("material_interface")
         if not isinstance(slot_mi, unreal.MaterialInstanceConstant):
@@ -128,8 +129,19 @@ if mesh and species and USE_SPECIES_MI:
             for k, t in ftex.items():
                 if k != "?":
                     mel.set_material_instance_texture_parameter_value(slot_mi, k, t)
+                    keep.add(t.get_path_name().split(".")[0])
+            # QA-RIG-071: 평평한 깃 카드는 해를 고르게 받아 털(어두운 결이 구워진 몸 텍스처)보다 밝다 — 마스크 밖(회색) 색만 부모 값 × GRIM_RIG_FEATHER_TINT
+            ftint = float(os.environ.get("GRIM_RIG_FEATHER_TINT", "1") or "1")
+            if ftint != 1.0:
+                pv = mel.get_material_instance_vector_parameter_value(parent, "UnmaskedTint")
+                mel.set_material_instance_vector_parameter_value(slot_mi, "UnmaskedTint", unreal.LinearColor(pv.r * ftint, pv.g * ftint, pv.b * ftint, pv.a))
+            # 평평한 카드의 비낀 반사(스페큘러)는 색 곱으로 안 준다 — 거칠기 곱(GRIM_RIG_FEATHER_ROUGH)을 부모 값 × 로
+            frough = float(os.environ.get("GRIM_RIG_FEATHER_ROUGH", "1") or "1")
+            if frough != 1.0:
+                rv = mel.get_material_instance_scalar_parameter_value(parent, "RoughnessScale")
+                mel.set_material_instance_scalar_parameter_value(slot_mi, "RoughnessScale", rv * frough)
             mi_path = f"{ROOT}/{species}/MI_{species}_Feathers"
-            log(f"깃 슬롯 텍스처 {[(k, t.get_name()) for k, t in ftex.items()]}")
+            log(f"깃 슬롯 텍스처 {[(k, t.get_name()) for k, t in ftex.items()]} · 회색 곱 {ftint} · 거칠기 곱 {frough}")
         mel.update_material_instance(slot_mi)
         eal.save_loaded_asset(slot_mi, False)
         old_path = slot_mi.get_path_name().split(".")[0]
@@ -150,6 +162,8 @@ if mesh and species and USE_SPECIES_MI:
             continue
         for p in eal.list_assets(d, recursive=True):
             pp = p.split(".")[0]
+            if pp in keep:
+                continue
             if not eal.find_package_referencers_for_asset(pp, False):
                 eal.delete_asset(pp)
                 gone.append(pp.split("/")[-1])
