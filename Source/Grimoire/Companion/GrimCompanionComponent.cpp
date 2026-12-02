@@ -1,5 +1,6 @@
 #include "Companion/GrimCompanionComponent.h"
 #include "Companion/GrimGemew.h"
+#include "Companion/GrimCompanionControls.h"
 #include "Companion/GrimCompanionMath.h"
 #include "Companion/GrimCompanionSettings.h"
 #include "AbilitySystemComponent.h"
@@ -40,7 +41,9 @@ namespace GrimCompanionComponentLocal
 
 UGrimCompanionComponent::UGrimCompanionComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	// 주인 기기에서만 F 길게 · 이름 창을 본다(Q356) — 데디케이티드 서버는 BeginPlay 에서 끈다
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = true;
 	SetIsReplicatedByDefault(true);
 }
 
@@ -79,6 +82,38 @@ void UGrimCompanionComponent::BeginPlay()
 	{
 		GetWorld()->GetTimerManager().SetTimer(PollTimer, this, &UGrimCompanionComponent::ServerPoll, 1.f, true, 0.5f);
 	}
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		SetComponentTickEnabled(false);
+	}
+}
+
+APlayerController* UGrimCompanionComponent::GetLocalController() const
+{
+	const APlayerState* PlayerState = GetPlayerState();
+	APlayerController* Controller = PlayerState ? PlayerState->GetPlayerController() : nullptr;
+	return Controller && Controller->IsLocalController() ? Controller : nullptr;
+}
+
+void UGrimCompanionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	APlayerController* Controller = GetLocalController();
+	if (!Controller)
+	{
+		return;
+	}
+	if (!Controls.IsValid())
+	{
+		Controls = MakeShared<FGrimCompanionControls>(this);
+	}
+	Controls->Tick(Controller, DeltaTime);
+}
+
+void UGrimCompanionComponent::ShowHint(const FString& Text)
+{
+	UE_LOG(LogGrimCompanion, Display, TEXT("[%s] 젬냥 안내 「%s」"), GrimCompanionComponentLocal::RoleName(this), *Text);
+	ShowSubtitle(TEXT("안내"), Text, 4.f);
 }
 
 void UGrimCompanionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -92,6 +127,11 @@ void UGrimCompanionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		Gemew->Destroy();
 		Gemew = nullptr;
+	}
+	if (Controls.IsValid())
+	{
+		Controls->CloseNameWindow(GetLocalController());
+		Controls.Reset();
 	}
 	HideSubtitle();
 	if (SubtitleWidget.IsValid() && GEngine && GEngine->GameViewport)
@@ -388,9 +428,17 @@ void UGrimCompanionComponent::Client_Line_Implementation(FName RowName)
 
 void UGrimCompanionComponent::Client_NamePrompt_Implementation()
 {
-	// 이름 짓기 UI 자리(Q356) — 지금은 안내 한 줄. 요청은 Server_SetName(콘솔 Grim.Gemew.Act Name <이름>)
-	UE_LOG(LogGrimCompanion, Display, TEXT("[%s] 젬냥 이름 짓기 안내(UI 자리)"), GrimCompanionComponentLocal::RoleName(this));
-	ShowSubtitle(TEXT("안내"), TEXT("젬냥에게 이름을 지어 줄 수 있다(이름 창은 준비 중 — 콘솔 Grim.Gemew.Act Name <이름>)"), 6.f);
+	// 첫 아침의 이름 창(Q356) — 글 입력 · 「정하기」 · 「나중에」. 정하면 Server_SetName
+	APlayerController* Controller = GetLocalController();
+	if (!Controller)
+	{
+		return;
+	}
+	if (!Controls.IsValid())
+	{
+		Controls = MakeShared<FGrimCompanionControls>(this);
+	}
+	Controls->OpenNameWindow(Controller);
 }
 
 bool UGrimCompanionComponent::IsSpeechBlockedLocal() const

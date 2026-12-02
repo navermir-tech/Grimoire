@@ -83,8 +83,8 @@ struct GRIMOIRE_API FGrimGemewAnimProxy : public FAnimInstanceProxy
 	UAnimSequence* Clips[static_cast<int32>(EGrimGemewClip::Count)] = {};
 	/** 스켈레톤 뼈 번호마다 묶음 표시(비트) */
 	TArray<uint8> SkeletonMaskBits;
-	FName NeckBone = TEXT("spine.010");
-	FName HeadBone = TEXT("spine.011");
+	FName NeckBone = TEXT("spine_010");
+	FName HeadBone = TEXT("spine_011");
 	int32 NeckSkeletonIndex = INDEX_NONE;
 	int32 HeadSkeletonIndex = INDEX_NONE;
 

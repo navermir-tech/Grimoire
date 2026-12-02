@@ -4,6 +4,8 @@
 #   ② 남이 쓰다듬으면 피하고 주인은 받아 준다(클라이언트가 F 와 같은 길로 호스트 젬냥 → 「남 — 피함」, 자기 젬냥 → 「주인 — 좋아함」)
 #   ③ 자막은 주인 기기만: 클라이언트 젬냥의 말은 클라이언트에만 자막 · 서버(호스트)에는 말 없는 소리, 호스트 젬냥의 말은 그 반대
 #   ④ 선물은 주인만: 클라이언트 젬냥 선물 · 호스트가 바로 곁에 서 있어도 클라이언트 폰만 줍는다
+#   ⑤ 조작(Q356): 클라이언트가 F 길게 → 동행 메뉴 「기다려」 → 서버에서 클라이언트 젬냥이 Wait, F 짧게 → 쓰다듬기
+#   ⑥ 잠 자세(Q354): 호스트가 침대에 누우면 서버 · 클라이언트 모두 그 몸을 눕힌다(복제 태그만), 깨면 일어남
 #
 #   powershell -File Scripts\Companion\net_check_gemew.ps1        # 결과: Saved\NetCheckGemew\server.log · client.log 요약 + NETCHECK_RESULT fail=n
 param(
@@ -36,6 +38,7 @@ $ServerCmds = "Grim.Creature.Time 0.45 0," + (Join-Schedule @(
 	"7 Grim.Gemew.Dump",
 	"15 Grim.Gemew.Dump",
 	"17 Grim.Gemew.MovePlayer Client HostGemew 110",
+	"23 Grim.Gemew.Teleport Client",
 	"21 Grim.Gemew.Dump",
 	"27 Grim.Gemew.Say Feed Client",
 	"31 Grim.Gemew.Say Wet Host",
@@ -46,9 +49,14 @@ $ServerCmds = "Grim.Creature.Time 0.45 0," + (Join-Schedule @(
 	"50 Grim.Gemew.MovePlayer Host ClientGemew 70",
 	"53 Grim.Gemew.MovePlayer Host ClientGemew 70",
 	"56 Grim.Gemew.MovePlayer Host ClientGemew 70",
+	"59 Grim.Gemew.Teleport Client",
+	"61 grim.Survival.SpawnBed 0",
+	"62 grim.Survival.Sleep",
+	"66.5 grim.Survival.Wake",
 	"68 Grim.Gemew.Dump"
 ))
 $ClientCmds = Join-Schedule @(
+	"5 Grim.Gemew.NameWindow Later",
 	"7 Grim.Gemew.Dump",
 	"8 Grim.Taming.Move 1 0.3 3",
 	"15 Grim.Gemew.Dump",
@@ -56,6 +64,8 @@ $ClientCmds = Join-Schedule @(
 	"21 Grim.Gemew.Dump",
 	"24 Grim.Gemew.Act Pet",
 	"35 Grim.Gemew.Dump",
+	"61.5 Grim.Gemew.Hold 0.8 WaitOrFollow",
+	"64.5 Grim.Gemew.Hold 0.15",
 	"68 Grim.Gemew.Dump"
 )
 
@@ -76,7 +86,7 @@ foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id 
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"
-	Select-String -Path $Log -Encoding UTF8 -Pattern "LogGrimCompanion: Display|저절로 줍기|Join succeeded|Welcomed by server" | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+	Select-String -Path $Log -Encoding UTF8 -Pattern "LogGrimCompanion: Display|LogGrimSleepPose|저절로 줍기|Join succeeded|Welcomed by server" | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
 }
 
 $Fail = 0
@@ -123,4 +133,14 @@ else {
 	elseif (@($Picks | Where-Object { $_ -ne $OwnerPawn }).Count -gt 0) { $Fail++; "실패: 선물 $Item 을 남이 주움 — $($Picks -join ', ')" }
 	else { "통과: 선물 $Item 은 주인 $OwnerPawn 만 주움(호스트가 곁에 서 있었음)" }
 }
+# ⑤ 조작 — 클라이언트 F 길게 · 짧게
+Need $C "\[Client\] 젬냥 F 길게 → 동행 메뉴" "클라이언트 F 길게 → 동행 메뉴"
+Need $C "\[Client\] 젬냥 조작 WaitOrFollow" "메뉴 칸 「기다려 / 따라와」"
+Need $S "젬냥\(\S+\) 상태 Follow → Wait" "서버에서 젬냥이 기다림(클라이언트 요청)"
+Need $C "\[Client\] 젬냥 F 짧게\([\d.]+ 초\) → 쓰다듬기" "클라이언트 F 짧게 → 쓰다듬기"
+# ⑥ 잠 자세 — 호스트가 누우면 양쪽 모두 눕힘
+Need $S "\[Server\] \S+ 누움 — GrimBed" "서버: 호스트 몸을 침대에 눕힘"
+Need $C "\[Client\] \S+ 누움 — GrimBed" "클라이언트: 호스트가 누운 것을 본다(복제 태그)"
+Need $C "\[Client\] \S+ 일어남 — 애님 ABP_GrimPlayer" "클라이언트: 깨면 일어남 · 원래 애님(ABP_GrimPlayer)으로"
+Need $S "\[Server\] \S+ 일어남 — 애님 ABP_GrimPlayer" "서버: 깨면 원래 애님으로"
 "NETCHECK_RESULT fail=$Fail"

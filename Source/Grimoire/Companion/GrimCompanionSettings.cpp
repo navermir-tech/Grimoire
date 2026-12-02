@@ -39,6 +39,18 @@ namespace GrimCompanionSettingsLocal
 	}
 }
 
+FLinearColor UGrimCompanionSettings::GetCrystalGlow(EGrimGemewMood InMood) const
+{
+	const int32 Index = static_cast<int32>(InMood);
+	const float SatScale = Mood.CrystalGlowSaturation.IsValidIndex(Index) ? Mood.CrystalGlowSaturation[Index] : 1.f;
+	const float Intensity = Mood.CrystalGlowIntensity.IsValidIndex(Index) ? Mood.CrystalGlowIntensity[Index] : 1.f;
+	FLinearColor Hsv = GetCrystalColor(InMood).LinearRGBToHSV(); // R = 색상 · G = 채도 · B = 명도
+	Hsv.G = FMath::Clamp(Hsv.G * SatScale, 0.f, 1.f);
+	FLinearColor Glow = Hsv.HSVToLinearRGB() * FMath::Max(0.f, Intensity);
+	Glow.A = 1.f;
+	return Glow;
+}
+
 FLinearColor UGrimCompanionSettings::GetCrystalColor(EGrimGemewMood InMood) const
 {
 	const int32 Index = static_cast<int32>(InMood);

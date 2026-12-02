@@ -90,6 +90,9 @@ public:
 	/** 서버: 기분 사건(GemewMood.csv 행 이름) */
 	bool ServerMoodEvent(FName EventId);
 
+	/** 서버(점검 · 촬영): 기분을 Seconds 동안 이것으로 붙잡는다(기분 여덟 색 보드 — Grim.Gemew.ForceMood) */
+	void ServerForceMood(EGrimGemewMood InMood, float Seconds);
+
 	/** 서버: 한 번 몸짓(모두에게) */
 	void ServerEmote(EGrimGemewEmote NewEmote);
 
@@ -236,6 +239,8 @@ private:
 	// 쉼 · 곁잠 · 모닥불
 	TWeakObjectPtr<AGrimBed> SleepBed;
 	double OwnerSleepSince = -1.0;
+	EGrimGemewMood ForcedMood = EGrimGemewMood::Calm;
+	double ForcedMoodUntil = -1.0;
 	bool bOwnerWasSleeping = false;
 	double OwnerIdleSince = 0.0;
 	FVector OwnerLastLocation = FVector::ZeroVector;

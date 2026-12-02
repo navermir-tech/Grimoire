@@ -211,6 +211,17 @@ struct GRIMOIRE_API FGrimGemewMoodTuning
 	/** 감정별 결정 빛(얼굴 시트 — 평온 연분홍 · 기쁨 금빛 · 호기심 연초록 · 놀람 흰빛 · 졸림 보랏빛 · 경계 청록 · 서운함 푸른 회색 · 애정 분홍) */
 	UPROPERTY(Config, EditAnywhere, Category = "Mood")
 	TArray<FLinearColor> CrystalColors;
+
+	/**
+	 * 결정 빛(발광)에 쓸 때만 — 감정별 채도 배율(색상은 그대로, HSV 의 S × 이것, 1 넘게 = 더 진하게). 얼굴 시트 색은 옅어 밤에 흰빛으로 모인다.
+	 * 차례는 감정 차례(평온 · 기쁨 · 호기심 · 놀람 · 졸림 · 경계 · 서운함 · 애정), 비면 1.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Mood")
+	TArray<float> CrystalGlowSaturation;
+
+	/** 결정 빛 감정별 세기 배율(재질 CrystalGlowStrength 에 곱해짐 — 서운함은 어둡게, 놀람은 밝게), 비면 1 */
+	UPROPERTY(Config, EditAnywhere, Category = "Mood")
+	TArray<float> CrystalGlowIntensity;
 };
 
 /** 곁잠 · 모닥불(연출만 — 피곤함 · 체온 효과 없음) */
@@ -226,6 +237,10 @@ struct GRIMOIRE_API FGrimGemewRestTuning
 	/** 침대 위 배 자리(침대 로컬 — 매트리스 위 가운데에서 베개 쪽, cm) */
 	UPROPERTY(Config, EditAnywhere, Category = "Rest")
 	FVector BellyOffset = FVector(0.f, 0.f, 8.f);
+
+	/** 주인이 누운 자세(Q354)면 가슴 뼈에서 이만큼(cm — X 머리 쪽 · Y 옆 · Z 위). 캡슐 반높이는 따로 더한다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Rest")
+	FVector ChestOffset = FVector(-36.f, 0.f, 0.f);
 
 	/** 배 위에 올라오기 전 뜸(초 — 주인이 눕는 것을 보고) */
 	UPROPERTY(Config, EditAnywhere, Category = "Rest", meta = (ClampMin = "0", Units = "s"))
@@ -337,6 +352,20 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Pet", meta = (ClampMin = "1"))
 	int32 MaxNameLength = 12;
 
+	// ── 조작(Q356 — 주인 기기) ──
+
+	/** F 를 이만큼 누르고 있으면 동행 원형 메뉴(초). 그보다 짧게 떼면 쓰다듬기 */
+	UPROPERTY(Config, EditAnywhere, Category = "Controls", meta = (ClampMin = "0.1", Units = "s"))
+	float MenuHoldSeconds = 0.4f;
+
+	/** 원형 메뉴: 마우스를 이만큼(픽셀 합) 움직여야 칸이 골라진다 — 그 안이면 가운데(고르지 않음) */
+	UPROPERTY(Config, EditAnywhere, Category = "Controls", meta = (ClampMin = "0"))
+	float MenuDeadZone = 25.f;
+
+	/** 원형 메뉴 칸이 가운데에서 떨어진 거리(px) */
+	UPROPERTY(Config, EditAnywhere, Category = "Controls", meta = (ClampMin = "40"))
+	float MenuRadius = 120.f;
+
 	// ── 첫 만남(튜토리얼 — Q248) ──
 
 	UPROPERTY(Config, EditAnywhere, Category = "Meet")
@@ -377,6 +406,9 @@ public:
 
 	/** 감정 → 결정 빛(설정 표가 비거나 모자라면 기본) */
 	FLinearColor GetCrystalColor(EGrimGemewMood InMood) const;
+
+	/** 재질 CrystalGlow 에 칠할 값 — 얼굴 시트 색에서 채도만 올리고(색상 그대로) 세기를 곱한 것 */
+	FLinearColor GetCrystalGlow(EGrimGemewMood InMood) const;
 
 	// ── 표 읽기(처음 한 번 · Grim.Gemew.Reload) ──
 

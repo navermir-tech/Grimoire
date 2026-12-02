@@ -85,8 +85,9 @@ At 90 "Grim.Gemew.Dump"
 At 92 "quit"
 
 $Cmds = "r.ScreenPercentage 100,DisableAllScreenMessages,r.MotionBlurQuality 0," + (($Items | ForEach-Object { $P = $_ -split ' ', 2; "Grim.Base.AfterJoin 1 $($P[0]) $($P[1])" }) -join ",")
-# 혼자 자도 밤이 바로 넘어가지 않게(곁잠 장면을 붙잡으려고 — 이 실행만)
-$SleepIni = "-ini:Game:[/Script/Grimoire.GrimSurvivalSettings]:Sleep=(SleepSkipRatio=2.0,SkipFadeSeconds=3.0,SkippedHungerScale=0.5,WakeAfterDawn=0.005,HostileBlockRadius=1500.0,BedInteractRadius=250.0,BedInteractKey=F,SleepingMoveSpeedScale=0.0)"
+# 혼자 자면 밤 건너뛰기 비율(1 로 잘림)을 늘 채운다 — 건너뛰기 전 페이드를 길게 해 곁잠 장면을 붙잡는다(페이드를 그리는 UI 는 아직 없다).
+# -ini: 덮어쓰기는 쉼표에서 끊겨 구조체 값을 여러 칸 쓰면 깨진다 — 한 칸만(나머지는 C++ 기본값)
+$SleepIni = "-ini:Game:[/Script/Grimoire.GrimSurvivalSettings]:Sleep=(SkipFadeSeconds=120.0)"
 
 $Before = Get-Date
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",

@@ -19,8 +19,8 @@ VALUES = {
     "mesh_rotation": unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0),  # 요 -90: 머리(+Y)가 액터 +X
     "mesh_scale": 1.0,
     "mouth_socket": "mouth_socket",
-    "neck_bone": "spine.010",
-    "head_bone": "spine.011",
+    "neck_bone": "spine_010",
+    "head_bone": "spine_011",
     "walk_anim_speed": 110.0,
     "run_anim_speed": 420.0,
     "run_anim_min_speed": 380.0,

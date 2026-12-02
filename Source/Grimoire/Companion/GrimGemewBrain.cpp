@@ -28,6 +28,7 @@
 #include "Items/GrimItemStatics.h"
 #include "Save/GrimPlayerIdentity.h"
 #include "Survival/GrimBed.h"
+#include "Survival/GrimSleepPose.h"
 #include "Survival/GrimSurvivalSettings.h"
 #include "Survival/GrimSurvivalTags.h"
 #include "Survival/GrimVitalAttributeSet.h"
@@ -595,19 +596,34 @@ void AGrimGemew::ThinkRest(APawn* OwnerPawn, double Now)
 		if (AGrimBed* Bed = FindOwnerBed(OwnerPawn))
 		{
 			SleepBed = Bed;
-			// 매트리스 위 가운데(가슴 자리) — 플레이어가 눕는 자세 · 잠 카메라가 생기면 가슴 소켓으로(Q354)
-			FBox Box = Bed->GetComponentsBoundingBox(false);
-			const FVector Center = Box.GetCenter();
-			const FVector Spot = FVector(Center.X, Center.Y, Box.Max.Z) + Bed->GetActorRotation().RotateVector(Settings->Rest.BellyOffset);
+			// 주인이 누운 자세(Q354 — 잠 자세 서브시스템)면 가슴 뼈 위, 머리를 주인 머리 쪽으로. 아니면(자세 꺼짐) 매트리스 위 가운데
+			FVector Spot;
+			FRotator Facing;
+			FTransform Chest;
+			bool bChest = false;
+			const UGrimSleepPoseSubsystem* Pose = GetWorld()->GetSubsystem<UGrimSleepPoseSubsystem>();
+			if (Pose && Pose->GetChestTransform(Cast<ACharacter>(OwnerPawn), Chest))
+			{
+				Spot = Chest.GetLocation() + Chest.GetRotation().RotateVector(Settings->Rest.ChestOffset);
+				Facing = FRotator(0.f, Chest.Rotator().Yaw, 0.f);
+				bChest = true;
+			}
+			else
+			{
+				FBox Box = Bed->GetComponentsBoundingBox(false);
+				const FVector Center = Box.GetCenter();
+				Spot = FVector(Center.X, Center.Y, Box.Max.Z) + Bed->GetActorRotation().RotateVector(Settings->Rest.BellyOffset);
+				Facing = FRotator(0.f, Bed->GetActorRotation().Yaw + 90.f, 0.f);
+			}
 			StopMoving();
 			SetFly(EGrimGemewFly::None);
 			GetCharacterMovement()->DisableMovement();
-			SetActorLocationAndRotation(Spot + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), FRotator(0.f, Bed->GetActorRotation().Yaw + 90.f, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+			SetActorLocationAndRotation(Spot + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), Facing, false, nullptr, ETeleportType::TeleportPhysics);
 			CarriedItem = NAME_None;
 			SetState(EGrimGemewState::SleepBelly);
 			ServerMoodEvent(TEXT("SleepTogether"));
 			ServerSpeak(TEXT("SleepTogether"));
-			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 곁잠 — %s 위"), *GetNameSafe(OwnerPlayerState), *Bed->GetName());
+			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 곁잠 — %s 위%s"), *GetNameSafe(OwnerPlayerState), *Bed->GetName(), bChest ? TEXT(" · 주인 가슴") : TEXT(""));
 		}
 	}
 	if (State == EGrimGemewState::SleepBelly && !bSleeping)
@@ -1048,6 +1064,6 @@ void AGrimGemew::TickMoodServer()
 	const bool bIdle = State == EGrimGemewState::Wait || State == EGrimGemewState::Campfire || State == EGrimGemewState::FirstNight
 		|| State == EGrimGemewState::SleepBelly || (State == EGrimGemewState::Follow && LastMove == EGrimGemewMove::Stay);
 	const bool bSleepyTime = bIdle && GrimCompanionMath::IsSleepyHour(GetGameHour(), Settings->Mood.SleepyFromHour, Settings->Mood.SleepyToHour);
-	SetMoodTag(GrimCompanionMath::ResolveMood(MoodState, bSleepyTime, Settings->Mood));
+	SetMoodTag(GetWorld()->GetTimeSeconds() < ForcedMoodUntil ? ForcedMood : GrimCompanionMath::ResolveMood(MoodState, bSleepyTime, Settings->Mood));
 	(void)OwnerPawn;
 }
