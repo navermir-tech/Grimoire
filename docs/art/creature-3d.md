@@ -1557,12 +1557,25 @@ Tripo 몸의 막은 옆구리 가까이 붙은 좁은 판(두께 4 mm)이라 리
 **결과**(번개매)
 
 - 날개 면 L 6,819 · R 7,781(wingref), 어깨 고리 5 막음.
-- body 열린 경계 86 은 사타구니 가르기 틈 하나로, 지금 정적 메시와 같다.
+- body 열린 경계 0(메인 12-02 검토 뒤): 사타구니 가르기 틈 86 모서리는 두 허벅지를 따로 막은 뒤 남은 배 쪽 구멍이라(고리 정점이 모두 몸 무게) `--crotch` 로 통째로 막았다.
+  - 다리 정점이 든 고리라면 다리 무게(.L/.R)로 왼 · 오 줄로 나눠 따로 부채로 막아 두 다리를 잇지 않는다.
+- wingref 의 떠 있는 섬(쪽마다 날개 면 묶음 중 가장 큰 것의 5 % 아래 — 번개매 L 1 · R 2, 8 면씩)은 지웠다. 리깅이 윤곽 · 경계 상자를 재는 참조라서다.
+- **wingref UV**(`art/tools/blender_uv_islands.py`, 리깅 시범에서 깃 카드의 번개 무늬가 얼룩으로 옮겨진 까닭 찾기):
+  - 조각마다 UV 섬 200 ~ 270, 그중 10 면 아래 섬이 140 ~ 197 이다. Tripo 텍스처 아틀라스가 잘게 조각나 있다.
+  - 텍셀 밀도: 번개매 3.1 px/cm(키 3 m · 2048² 텍스처), 할시온 16 px/cm.
 - 블렌더 일곱 시점: 다리 2 · 날개 0 · 꽁지 1 · 뿔 깃 2. 어깨 근접(좌 · 우 · 앞 3/4 둘, 두 면)에 금 · 꺼진 띠 · 그루터기 없음.
 - 언리얼 확인은 새 날개가 붙은 판이 나올 때 한다.
 - 결과는 trial `SM_ThunderHawk_body.glb` · `SM_ThunderHawk_wingref.glb` 이다. 정적 메시는 새 날개가 붙은 판이 나올 때까지 그대로 둔다.
 
 <a :href="withBase('/art/creatures-3d/thunder-hawk-body-wingref.jpg')" target="_blank"><img src="/art/creatures-3d/thunder-hawk-body-wingref.jpg" alt="번개매 날개 뗀 몸 · 날개 참고 겉면 일곱 시점 + 어깨 근접"></a>
+
+**할시온**(같은 차례 — 세우기 7° · 엉덩이 0.26 m, `--xbody 0.07`)
+
+- 날개 면 L 7,478 · R 6,281, 어깨 고리 2 + 배 가운데 줄 구멍(x 폭 4 cm) 1 막음, 남은 열린 경계 1(겹친 모서리 하나 — 보이는 틈 아님). UV 섬 조각마다 251 ~ 292(10 면 아래 191 ~ 220), 텍셀 밀도 16 px/cm.
+- 가슴 오른쪽 계단 금(잘라 낸 몸의 막은 띠)이 **없어졌다**. 가슴이 원본 겉면 그대로 주황으로 이어진다. 목 뒤 흰 조각도 없다.
+- trial `SM_Halcyon_body.glb` · `_wingref.glb`.
+
+<a :href="withBase('/art/creatures-3d/halcyon-body-wingref.jpg')" target="_blank"><img src="/art/creatures-3d/halcyon-body-wingref.jpg" alt="할시온 날개 뗀 몸 · 날개 참고 겉면 + 어깨 · 가슴 근접 — 가슴 띠 없음"></a>
 
 ## 리깅 · 애니메이션 길 {#rigging}
 
