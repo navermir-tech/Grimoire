@@ -77,6 +77,9 @@ STATIONS += [(f"{d}{a.capitalize() if a != 'wingflap' else 'WingFlap'}", [(f"{C}
              for d in ("ThunderHawk", "Thunderbird", "Halcyon", "Peryton", "KikimoraHeron", "Erdhenne")
              for a in ("idle", "hop" if d == "Halcyon" else "walk", "wingflap") + (() if d == "Erdhenne" else ("flap", "glide"))  # 흙닭은 날지 않는 새
              if f"{d}{a.capitalize() if a != 'wingflap' else 'WingFlap'}" not in _have]
+# 볼퍼팅어(비막 네발 — blender_patagium_actions.py): 가만히 · 걷기 · 막 펴기 · 접기 · 활공 · 막 가만히
+STATIONS += [(f"Wolpertinger{k}", [(f"{C}/Wolpertinger/Rig/SK_Wolpertinger_set", f"set{a}")])
+             for k, a in (("Idle", "idle"), ("Walk", "walk"), ("Spread", "spread"), ("Fold", "fold"), ("Glide", "glide"), ("MembraneIdle", "membrane_idle"))]
 SPACING_Y = 1500.0
 FOV = 30.0
 
@@ -186,7 +189,11 @@ def main():
         game = dict(x=-(570.0 + ext.x), y=y - 120.0, z=170.0 + 60.0, pitch=-6.0, yaw=12.0, fov=90.0)
         # 접힌 날개 근접(메인 — 접힌 날개 속 주름을 보려고): 3/4 앞에서 몸 높이 60 % 를 몸 크기 0.45 거리로
         wing = dict(x=-dist * 0.45, y=y - dist * 0.22, z=h * 0.80, pitch=-6.0, yaw=24.0, fov=FOV)  # 몸 높이 80 % — 62 % / −12° 는 늪새 긴 다리만 찍혔다
-        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game, wing=wing))
+        # 위 · 앞(볼퍼팅어 활공 실루엣 — 콘셉트 위 · 앞 그림과 견줌): 위는 곧장 내려다봄, 앞은 머리 쪽(+X 가 앞)에서 몸 높이
+        top = dict(x=0.0, y=y, z=h * 0.5 + dist * 1.1, pitch=-89.0, yaw=0.0, fov=FOV)
+        front = dict(x=0.0, y=y + dist * 0.9, z=h * 0.55, pitch=-4.0, yaw=-90.0, fov=FOV)  # 옆 카메라(−X 에서 +X 를 봄) 화면 오른쪽 = +Y = 머리 쪽
+        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game,
+                        wing=wing, top=top, front=front))
         log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")

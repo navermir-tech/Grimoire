@@ -14,6 +14,8 @@ enum class EGrimGemewClip : uint8
 {
 	Idle, Walk, Run, Sit, SleepCurl, SleepBelly, FetchPick, FetchCarry, FetchDrop, Alert, Talk, MouthOpen, MouthO, MouthSmile,
 	Sulk, WingFlap, Blink, Greet, Startle, Hover, FlyForward, Glide, TakeOff, Land,
+	/** 트롯(Q360 — 걷기와 갤럽 사이, 리깅 795fe021) */
+	Trot,
 	Count
 };
 
@@ -177,6 +179,8 @@ private:
 	uint32 WingFlapSerial = 0;
 	double IdleSince = 0.0;
 	bool bWasMoving = false;
+	/** 걸음 애님 0 걷기 · 1 트롯 · 2 갤럽(문턱 머뭇거림 — GrimCompanionMath::PickGaitAnim) */
+	int32 GaitAnim = 0;
 	bool bClipsLoaded = false;
 	bool bMasksBuilt = false;
 	double LastSpeakStart = -1.0;

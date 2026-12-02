@@ -60,7 +60,7 @@
 
 ### 따라오기 · 날기 (#rig-fly 「언제 나나」)
 
-`GrimCompanionMath::DecideFollowMove` — 입력: 목표까지 수평 거리 · 높이 차 · 떨어지는 시간 · 물 · 막힌 시간 · 움직이는 중.
+`GrimCompanionMath::DecideFollowMove` — 입력: 목표까지 수평 거리 · 높이 차 · 떨어지는 시간 · 물 · 막힌 시간 · 움직이는 중, 그리고 날아 따라가기 몫(주인이 움직인 · 멈춘 시간과 옮긴 거리 · 날던 · 땅에 있던 시간 · 머리 위 천장 · 싸움 · 물고 있나).
 
 | 우선 | 조건 | 결과 |
 |---|---|---|
@@ -68,9 +68,30 @@
 | 2 | 주인이 `OwnerFallGlideSeconds` 넘게 떨어짐 · 주인이 `GlideDownHeight` 넘게 아래 | 따라 **활공**(뛰어오르기 없이 바로) |
 | 3 | 젬냥 아래 · 주인이 물(물 볼륨 `bWaterVolume`) | **물 위를 낮게 떠서**(멈춰 있어도 떠 있음) |
 | 4 | 주인이 `MaxStepUp`(1 m) 넘게 위 | 뛰어오르기 → **앞으로 날기** → 내려앉기 |
-| 5 | 멈춤 거리 안(움직이는 중이면 `StopDistance`, 서 있으면 `StartDistance` — 머뭇거림 막기) | 선다 |
-| 6 | 걸어서 `BlockedFlySeconds` 넘게 못 나감(낮은 담 · 바위) | 날아 넘는다(걸린 자리보다 2.5 m 위까지) |
-| 7 | 나머지 | `RunDistance` 넘으면 뛰기, 아니면 걷기 |
+| 5 | **날아 따라가기**(`Escort`, 아래 「속도 사다리 · 날아 따라가기」) — 머리 위 `CeilingCheck` 안이 막히지 않았을 때만 | 뜸 · 맴돎 · 날아 따라감 |
+| 6 | 멈춤 거리 안(움직이는 중이면 `StopDistance`, 서 있으면 `StartDistance` — 머뭇거림 막기) | 선다 |
+| 7 | 걸어서 `BlockedFlySeconds` 넘게 못 나감(낮은 담 · 바위) | 날아 넘는다(걸린 자리보다 2.5 m 위까지) |
+| 8 | 나머지 — 남은 거리(멈춤 거리 밖) | `WalkRemaining`(40) 안 한 발씩 걷기 · `TrotRemaining`(350) 안 트롯 · 넘으면 갤럽 |
+
+#### 속도 사다리 · 날아 따라가기 (Q360 · Q362 · Q369)
+
+젬냥 다리(엉덩이 높이 22 cm)로 낼 수 있는 땅 속도는 재생 배율 1 · 발 안 밀림 기준으로 걷기 ≤ 31 · 트롯 86 ~ 120 · 갤럽 180 ~ 240 cm/s 다(리깅 세션 측정 — 공유 노트 `gemew-s1/speed-ladder.md`). 플레이어는 걷기 500 · 달리기 800 이라 **발로는 못 따라간다 → 주인이 움직이는 동안은 날아서 따라간다**([Q369](../spec/decisions#q369) — 2026-12-02 사용자 확정 「날아서 따라감」).
+
+| 걸음 | 이동 속도(ini `Follow`) | 애님 | 애님 땅 속도(`DA_Gemew_Body`) | 언제 |
+|---|---|---|---|---|
+| 한 발씩 걷기 | `WalkSpeed` 28 | `Walk` | `WalkAnimSpeed` 28 | 곁 자리 잡기 · 마지막 몇 발 |
+| 트롯 | `TrotSpeed` 105 | `Trot`(리깅 795fe021 에서 새로) | `TrotAnimSpeed` 100 | 다가가기 · 짧게 몇 걸음 따라붙기 |
+| 갤럽 | `RunSpeed` 200 | `Run` | `RunAnimSpeed` 180 | 멀리 떨어진 땅 · 실내 |
+| 나르기 | `CarrySpeed` 18 | `FetchCarry` | `CarryAnimSpeed` 18 | 물고 마지막 몇 발 |
+| 날아 따라가기 | 주인 속도 + 남은 거리 × `EscortCatchUpPerCm` → `EscortMinSpeed` 120 ~ `FlyMaxSpeed` 950 | `FlyForward` · `Hover` | 날갯짓 박자 = 속도 / `FlyAnimSpeed` 710(0.81 ~ 1.19 배 — 리깅 기준 800 cm/s 에 4.5 Hz, 지금 옛 날기 애님 4 Hz 라 710 · 리깅 2 단계 새 날기가 들어오면 800) | 주인이 움직이는 동안 · 먼 목표 |
+
+- 애님은 실제 속도로 고른다(`GrimCompanionMath::PickGaitAnim`) — 트롯은 45 부터(내려올 때 33), 갤럽은 150 부터(내려올 때 138). 문턱은 빈 속도대(31 ~ 86 · 120 ~ 180) 안에 있어 목표 속도에서는 깜빡이지 않고, 재생 배율은 `MinGaitRate` 0.75 ~ `MaxGaitRate` 1.33 로 자른다(가감속 중에만 1 에서 벗어남). 걸음끼리 바뀔 때는 같은 주기 위상에서 이어 받는다.
+- **뜨기**: 주인 땅 속도(0.25 초 평활)가 `OwnerMoveSpeed` 240 넘게 `FlyAfterOwnerMoveSeconds` 0.5 초 이어지고 그동안 `ShortMoveDistance` 250 cm 넘게 옮겼을 때 — 짧게 몇 걸음은 뜨지 않고 트롯 · 갤럽으로 따라붙는다. 목표가 `FlyDistance` 500 넘게 멀면 주인이 서 있어도 뜬다. 내려앉은 뒤 `MinGroundSeconds` 1 초는 다시 뜨지 않는다(멀면 무시).
+- **날기**: 높이 `EscortHeight` 70(캡슐 바닥 — 애님 뿌리 60 이 더해져 주인 어깨 옆 뒤, 싸움 중 `CombatEscortHeight` 130). 곁 자리 가까이에서 주인이 걷지 않으면 맴돌기(`Hover`).
+- **내려앉기**: 주인이 `OwnerStillSpeed` 40 아래로 `LandAfterOwnerStillSeconds` 1.8 초 머물고 목표가 `EscortLandDistance` 250 안이면. `DescendAfterOwnerStillSeconds` 0.9 초부터 높이를 낮춰 착지를 짧게 한다. 뜬 뒤 `MinFlySeconds` 2.5 초는 내리지 않는다. 내려앉는 동안(`Land`)은 걷지 않고, 끝나면 걸음으로 이어진다.
+- **예외**: 머리 위 `CeilingCheck` 220 cm 안이 막히면(실내 · 낮은 천장) 뜨지 않고, 날던 중이면 내린다(턱 · 막힘 날기는 그대로) — 멀어지면 전처럼 카메라 밖 순간 이동. **싸움 중**엔 내려앉지 않고 높이 맴돈다(선물은 그대로 싸움 중엔 시작 안 함). **물어 오기**: 선물 자리가 멀면 날아가 내려앉아 물고, 돌아올 때 주인 앞 `CarryFlyDistance` 120 cm 넘게 멀면 문 채 날아 와서 내려 걸어 온다(땅에서 다시 뜨는 문턱은 200 — 경계에서 뜨고 내리기 반복 막기). 물 · 떨어짐 · 턱(위 표 2 ~ 4)이 먼저다.
+- 끄기: `bEscortEnabled=False` 면 땅 걸음만(갤럽 + 멀면 순간 이동).
+- 복제: 날기 단계 `Fly` · 문 물건은 이미 복제, 속도는 캐릭터 이동 복제 — 남의 기기 애님도 같은 문턱으로 같은 걸음 · 날기.
 
 - 반가움 · 놀람(`Greet` · `Startle` 몸짓)엔 땅에서 `EmoteHoverSeconds` 떠 있다가 내려앉는다(동작 안의 뿌리 높이로 — 캡슐은 그대로).
 - 젬냥 자신이 높은 턱에서 미끄러지면(아래로 3.5 m/s 넘게) 바로 활공으로 바꾼다.
@@ -108,7 +129,7 @@
 - 지금은 **톤 견본** 40 줄(갈래 19). 녹음 · TTS 방식은 정하지 않았다(Q330) — 외부 TTS 서비스 · 계정 · 키는 쓰지 않는다. `Voice` 가 채워지면 주인 기기가 2D 로 튼다.
 - 사용자 답(2026-12-02): 목소리는 **사용자 본인 목소리(전직 성우)를 가공**해 만들고, 주인에게만 들리며 남에게는 가끔 「냥냥」만. 길 견줌(로컬 복제 TTS · 클라우드 · 직접 녹음 · 섞기) · 라이선스 · 이 PC(AMD)에서 되나 · 녹음 안내 · 넣는 길은 [젬냥 목소리 — 내 목소리로 만들기(조사)](../dev/gemew-voice).
 - 자막: 주인 기기 화면 아래 가운데(Slate — 「이름: 대사」, `SubtitleBaseSeconds` + 글자 × `SubtitleSecondsPerChar`). 자막을 끄는 설정은 아직 없다(옵션 화면 몫).
-- 말 없는 소리: 남의 기기에서 말할 때 `Talk`, 몸짓에 `Purr` · `Hmph` · `Hiss` · `Chirp` · `Shake` — 설정 `NonVerbalSounds`(종류 → 사운드) **자리표시**(비어 있으면 로그 한 줄만).
+- 말 없는 소리: 남의 기기에서 말할 때 `Talk` — **같은 젬냥은 `OthersTalkSoundSeconds` 20 초에 한 번만**(Q330 「다른 사람에게는 가끔 냥냥」 — 그 사이 말은 거름), 몸짓에 `Purr` · `Hmph` · `Hiss` · `Chirp` · `Shake` — 설정 `NonVerbalSounds`(종류 → 사운드) **자리표시**(비어 있으면 로그 한 줄만).
 
 ### 기분 · 유대 — 연출만 (Q264)
 
@@ -144,11 +165,11 @@
 
 ## 애님 (C++ — #rig-plan 의 `ABP_Gemew` 자리)
 
-`UGrimGemewAnimInstance` + `FGrimGemewAnimProxy`: 그래프 없이 프록시의 `Evaluate` 가 동작을 직접 뽑아 섞는다(애님 BP 에셋 없음). **메시 · 동작 · 소켓 · 메시 자리 · 동작 속도는 몸 DataAsset `DA_Gemew_Body`(`UGrimGemewBody` — `Source/Grimoire/Companion/GrimGemewBody.h`)** 가 가리킨다 — 코드는 에셋 경로 · 이름을 모르고 「동작 자리 이름(Idle · Walk · … 24) → 시퀀스」 표만 본다. 리깅 · 동작이 다시 들어와도(리깅 품질 세션 — 뼈 이름 · 위계는 그대로) 같은 이름이면 그대로 맞고, 이름 · 폴더가 바뀌면 `Scripts/Companion/make_gemew_body.py` 의 경로만 고쳐 다시 돌린다. 설정은 `Body` 한 줄.
+`UGrimGemewAnimInstance` + `FGrimGemewAnimProxy`: 그래프 없이 프록시의 `Evaluate` 가 동작을 직접 뽑아 섞는다(애님 BP 에셋 없음). **메시 · 동작 · 소켓 · 메시 자리 · 동작 속도는 몸 DataAsset `DA_Gemew_Body`(`UGrimGemewBody` — `Source/Grimoire/Companion/GrimGemewBody.h`)** 가 가리킨다 — 코드는 에셋 경로 · 이름을 모르고 「동작 자리 이름(Idle · Walk · … · Trot 25) → 시퀀스」 표만 본다. 리깅 · 동작이 다시 들어와도(리깅 품질 세션 — 뼈 이름 · 위계는 그대로) 같은 이름이면 그대로 맞고, 이름 · 폴더가 바뀌면 `Scripts/Companion/make_gemew_body.py` 의 경로만 고쳐 다시 돌린다. 설정은 `Body` 한 줄.
 
 | 층 | 무엇 | 뼈 |
 |---|---|---|
-| 몸 | 상태 · 날기 단계 · 몸짓 · 속도 → 동작 하나(0.2 초 교차 섞기). 걷기 · 뛰기 · 나르기는 속도 ÷ 몸 DataAsset 의 `WalkAnimSpeed` · `RunAnimSpeed` 재생 속도 | 모두 |
+| 몸 | 상태 · 날기 단계 · 몸짓 · 속도 → 동작 하나(0.2 초 교차 섞기). 걷기 · 트롯 · 갤럽 · 나르기는 실제 속도로 고르고(문턱 머뭇거림) 재생 배율 = 속도 ÷ 몸 DataAsset 의 애님 땅 속도(`WalkAnimSpeed` 28 · `TrotAnimSpeed` 100 · `RunAnimSpeed` 180 · `CarryAnimSpeed` 18 — 0.75 ~ 1.33 배로 자름), 걸음끼리 바뀔 때는 주기 위상을 이어 받음. 앞으로 날기는 날갯짓 박자 = 속도 ÷ `FlyAnimSpeed` 710(0.81 ~ 1.19 배 — 650 → 3.7 Hz · 950 → 5.4 Hz 꼴, 활공 · 떠 있기 · 뛰어오르기 · 내려앉기는 1) — 위 「속도 사다리」 | 모두 |
 | 얼굴 — 감정 | 기쁨 · 애정 = `MouthSmile`, 호기심 · 경계 = `Alert` 귀 · 눈, 놀람 = `Startle`, 서운함 = `Sulk` 귀 · 눈(고정 시각), 졸림 · 애정 = 눈꺼풀 반 | 입 · 눈꺼풀 · 귀 |
 | 얼굴 — 깜빡임 · 말하기 | 2.5 ~ 6 초마다 `Blink`, 말하는 동안 `Talk`(턱 · 입꼬리 · 볼) | 눈꺼풀 · 입 |
 | 날개 | 펴기(경계 · 놀람 · 호기심 — `Alert` 1.4 초 자세) · 날갯짓 한 번(털 털기 · 반가움) | `wing*` |
@@ -167,9 +188,9 @@
 | `Content/Grimoire/Data/GemewLines.csv` | 대사(위). 톤 견본 — Q330 |
 | `Content/Grimoire/Data/GemewGifts.csv` | 선물 표 — 드문 것(만드레이크 잎 · 들꽃잎 · 바람솜), 먹을 것(사과 · 꿀), 대신할 것(약초 · 돌 · 나무). **지금 아이템 표에 있는 것만**(Q353 — 새 아이템을 만들지 않는다, 표 검사가 아이템 표에 없는 것을 잡는다) |
 | `Content/Grimoire/Data/GemewMood.csv` | 기분 · 유대 사건 18 |
-| `Content/Grimoire/Creatures/Gemew/DA_Gemew_Body` | 몸 — 메시 · 동작 24 · 소켓 · 메시 자리 · 고개 뼈 · 동작 속도(`Scripts/Companion/make_gemew_body.py`). 지금 뼈 이름은 밑줄(`spine_010` — 리깅 판이 바뀌며 점이 밑줄로; 자동화가 이름을 메시와 맞춰 본다) |
+| `Content/Grimoire/Creatures/Gemew/DA_Gemew_Body` | 몸 — 메시 · 동작 25(트롯 포함 — 리깅 795fe021) · 소켓 · 메시 자리 · 고개 뼈 · 애님 땅 속도 · 걸음 문턱 · 날갯짓 박자(`Scripts/Companion/make_gemew_body.py`). 지금 뼈 이름은 밑줄(`spine_010` — 리깅 판이 바뀌며 점이 밑줄로; 자동화가 이름을 메시와 맞춰 본다) |
 | `M_Gemew_Body_S` · `MI_Gemew_Body_Rig` · `T_Gemew_CrystalMask` | 결정 빛 노드 · 수치 · 마스크(`bake_gemew_crystal_mask.py` → `make_gemew_crystal.py`) |
-| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값, 발광용 채도 · 세기 `CrystalGlowSaturation` · `CrystalGlowIntensity`) · `Rest`(`ChestOffset` 가슴 자리) · 쓰다듬기 · 조작(`MenuHoldSeconds` · `MenuDeadZone` · `MenuRadius`) · 첫 만남 · 말 |
+| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값, 발광용 채도 · 세기 `CrystalGlowSaturation` · `CrystalGlowIntensity`) · `Rest`(`ChestOffset` 가슴 자리) · 쓰다듬기 · 조작(`MenuHoldSeconds` · `MenuDeadZone` · `MenuRadius`) · 첫 만남 · 말(`OthersTalkSoundSeconds`). `Follow` 에 걸음 속도 사다리 · 날아 따라가기 수치 |
 
 세이브 `Companion.Gemew` v1(Player): 만남 · 따라옴 · 이름 · 기분 값 · 유대 · 함께 지낸 날 · 마지막으로 센 날 · 본 종 · 개체 씨앗.
 
@@ -184,16 +205,18 @@
 | `Grim.Gemew.Cam <Front\|Side\|Back\|Q34\|Top\|Off> [거리] [높이] [FOV] [Track]` · `Grim.Gemew.GoTo <Water\|Campfire\|Harvest\|Bed>` · `Grim.Gemew.Ledge <높이>` · `Grim.Gemew.Fire` | 촬영 · 시험: 젬냥 기준 카메라(Track 1 = 따라감), 플레이어를 연못 · 모닥불 · 채집점 · 침대 곁에, 턱 블록, 불붙은 모닥불 |
 | `Grim.Gemew.Hold <초> [Pet\|WaitOrFollow\|Feed\|Name]` · `Grim.Gemew.NameWindow [이름\|Later]` | 이 기기: F 를 그만큼 누른 것처럼(실제 키와 같은 길 — 짧게 = 쓰다듬기, 길게 = 메뉴에서 그 칸) · 이름 창 열기 / 그 이름으로 정하기 / 나중에 |
 | `Grim.Gemew.ForceMood <기분> [초] [All\|Host\|Client]` | 서버: 기분을 붙잡음(결정 빛 여덟 색 촬영) |
+| `Grim.Gemew.Grid [길이m=60] [폭m=16] [높이cm=40]` · `Grim.Gemew.OwnerSpeed <cm/s\|Reset>` | 서버: 첫 플레이어 발밑부터 앞으로 밝은 판 + 0.5 m 마다 짙은 가로줄 · 1 m 마다 세로줄(발 밀림 보기)을 깔고 그 위로 · 첫 플레이어 걷기 속도(촬영 — 달리기 800 을 입력 없이) |
 | `Grim.Gemew.Cinematic <1\|0>` · `Grim.Gemew.Hide <1\|0>` | 시네마틱 모드(컷신 자리 — 말 막기 시험) · 이 기기에서 젬냥 숨김(비용 견줌) |
-| `Grim.Gemew.Dump` | 서버 = 상태 · 날기 · 이동 판단 · 기분 · 유대 · 문 것 · 선물 수 · 알린 수, 클라이언트 = 복제된 값 · 지금 몸 동작, 이 기기 자막 수 |
+| `Grim.Gemew.Dump` | 서버 = 상태 · 날기 · 이동 판단(`Escort` · `Trot` 포함) · 기분 · 유대 · 문 것 · 선물 수 · 알린 수, 클라이언트 = 복제된 값 · 속도 · 걸음(애님 문턱) · 지금 몸 동작, 이 기기 자막 수 |
 | `Grim.Gemew.Reload` | 표 다시 읽기 + 검사 |
 
-- 자동화: `Grimoire.Companion.Math.Follow` · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 24 경로 · 몸 DataAsset 의 목 · 머리 뼈 · 입 소켓이 메시에 있는가).
-- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 · 클라이언트 F 길게 메뉴 · 짧게 쓰다듬기 · 호스트가 누우면 클라이언트도 눕힘 24 항목.
+- 자동화: `Grimoire.Companion.Math.Follow` · `.Gait`(남은 거리 → 걸음 · 걸음 속도 · 애님 문턱 머뭇거림) · `.Escort`(뜨기 · 맴돌기 · 내려앉기 · 최소 시간 · 천장 · 싸움 · 선물 · 물고 오기 · 나는 속도) · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 25 경로 · 몸 DataAsset 의 목 · 머리 뼈 · 입 소켓이 메시에 있는가).
+- 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 · 클라이언트 F 길게 메뉴 · 짧게 쓰다듬기 · 호스트가 누우면 클라이언트도 눕힘 · 호스트가 걸으면 호스트 젬냥이 날고 멈추면 내려앉음(클라이언트도 봄) · 짧게 몇 걸음은 땅 걸음 · 남의 기기 냥냥 20 초 거름 31 항목(잠 구간은 F 확인 뒤 — 침대가 클라이언트 곁에 놓여 F 대상을 가로채지 않게).
 - 조작: `Scripts/Companion/check_gemew_controls.ps1`(헤드리스 혼자 — F 짧게 · 길게 메뉴 · 먹이 · 이름 창 · 가방 위젯 F 건너뜀 12 항목).
 - 첫 만남 · 이름 · 컷신 중 말 막기 · 세이브 왕복: `Scripts/Companion/check_gemew_meet.ps1`(헤드리스 L_Tower 두 번, 슬롯 `?SaveSlot=GemewMeetCheck` — 무인 실행은 슬롯이 없으면 세이브가 꺼진다).
 - 그림: `Scripts/Companion/shoot_gemew_companion.ps1 [-Night]`(L_OpenBeta 서쪽 해안 초원 · 연못, 낮 · 밤 같은 자리) → `Scripts/Companion/make_gemew_board.py --board`(장면 JPG · GIF · 콘셉트 나란히 보드 `docs/public/qa/gemew-companion-board.jpg`).
 - 결정 빛 · 곁잠 그림: `Scripts/Companion/shoot_gemew_rest.ps1 [-Night]`(같은 초원, 기분 여덟 색 · 침대 · 침낭 곁잠 — 잠 카메라 · 옆 · 비스듬히) → `Scripts/Companion/make_gemew_rest_board.py --board`(`gemew-crystal-board.jpg` · `gemew-crystal-q34.jpg` · `gemew-sleep-board.jpg`).
+- 걸음 · 날아 따라가기 GIF: `Scripts/Companion/shoot_gemew_gait.ps1 -Tag <before|after>`(L_M1_Sandbox 평지에 격자 판 · 옆 카메라 · 늦춤 0.2 로 게임 0.1 초마다 — 전은 지금 main 을 이 워크트리에 잠깐 꺼내 격자 · 주인 속도 명령만 더해 빌드해 찍었다 — 서 있음 → 걷기 → 달리기 → 멈춤 → 짧게 몇 걸음 → 물어 오기) → `Scripts/Companion/make_gemew_gait_gif.py`(`docs/public/qa/gemew-gait-<장면>.gif` — 전 | 후).
 - 비용: `Scripts/Perf/measure_gemew_companion.ps1`(아래 「성능」).
 
 ## 성능

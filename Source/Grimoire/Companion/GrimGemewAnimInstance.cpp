@@ -1,6 +1,7 @@
 #include "Companion/GrimGemewAnimInstance.h"
 #include "Companion/GrimGemew.h"
 #include "Companion/GrimCompanionSettings.h"
+#include "Companion/GrimCompanionMath.h"
 #include "Companion/GrimGemewBody.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
@@ -14,7 +15,8 @@ namespace GrimGemewAnimLocal
 	const TCHAR* const ClipNames[] = {
 		TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Sit"), TEXT("SleepCurl"), TEXT("SleepBelly"), TEXT("FetchPick"), TEXT("FetchCarry"),
 		TEXT("FetchDrop"), TEXT("Alert"), TEXT("Talk"), TEXT("MouthOpen"), TEXT("MouthO"), TEXT("MouthSmile"), TEXT("Sulk"), TEXT("WingFlap"),
-		TEXT("Blink"), TEXT("Greet"), TEXT("Startle"), TEXT("Hover"), TEXT("FlyForward"), TEXT("Glide"), TEXT("TakeOff"), TEXT("Land")
+		TEXT("Blink"), TEXT("Greet"), TEXT("Startle"), TEXT("Hover"), TEXT("FlyForward"), TEXT("Glide"), TEXT("TakeOff"), TEXT("Land"),
+		TEXT("Trot")
 	};
 	static_assert(UE_ARRAY_COUNT(ClipNames) == static_cast<int32>(EGrimGemewClip::Count), "동작 이름 수");
 
@@ -31,6 +33,11 @@ namespace GrimGemewAnimLocal
 	{
 		const float Step = RatePerSecond * DeltaSeconds;
 		return Current < Target ? FMath::Min(Target, Current + Step) : FMath::Max(Target, Current - Step);
+	}
+
+	bool IsGaitClip(EGrimGemewClip Clip)
+	{
+		return Clip == EGrimGemewClip::Walk || Clip == EGrimGemewClip::Trot || Clip == EGrimGemewClip::Run || Clip == EGrimGemewClip::FetchCarry;
 	}
 
 	bool IsSleepClip(EGrimGemewClip Clip)
@@ -156,7 +163,12 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	switch (Gemew->GetFly())
 	{
 	case EGrimGemewFly::TakeOff: Next.Body = EGrimGemewClip::TakeOff; Next.bBodyLoop = false; break;
-	case EGrimGemewFly::Forward: Next.Body = EGrimGemewClip::FlyForward; break;
+	case EGrimGemewFly::Forward:
+		// 날갯짓 박자를 속도에 맞춘다(빠르게 미끄러지며 느린 날갯짓이 되지 않게 — 날아 따라가기는 950 까지)
+		Next.Body = EGrimGemewClip::FlyForward;
+		Next.BodyRate = BodyAsset && BodyAsset->FlyAnimSpeed > 0.f
+			? FMath::Clamp(Gemew->GetVelocity().Size() / BodyAsset->FlyAnimSpeed, BodyAsset->MinFlyRate, BodyAsset->MaxFlyRate) : 1.f;
+		break;
 	case EGrimGemewFly::Hover: Next.Body = EGrimGemewClip::Hover; break;
 	case EGrimGemewFly::Glide: Next.Body = EGrimGemewClip::Glide; break;
 	case EGrimGemewFly::Land: Next.Body = EGrimGemewClip::Land; Next.bBodyLoop = false; break;
@@ -195,12 +207,23 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			}
 			else if (bMoving)
 			{
+				// 속도 사다리(Q360): 애님 땅 속도 = 이동 속도 → 재생 배율 1 근처(발 안 밀림). 배율은 사다리 허용 범위로만 자른다
+				const UGrimGemewBody& B = BodyAsset ? *BodyAsset : *GetDefault<UGrimGemewBody>();
 				const bool bCarry = !Gemew->GetCarriedItem().IsNone();
-				const float WalkAnimSpeed = BodyAsset ? BodyAsset->WalkAnimSpeed : 110.f;
-				const float RunAnimSpeed = BodyAsset ? BodyAsset->RunAnimSpeed : 420.f;
-				const bool bRun = !bCarry && Speed >= (BodyAsset ? BodyAsset->RunAnimMinSpeed : 380.f);
-				Next.Body = bCarry ? EGrimGemewClip::FetchCarry : (bRun ? EGrimGemewClip::Run : EGrimGemewClip::Walk);
-				Next.BodyRate = bRun ? FMath::Clamp(Speed / RunAnimSpeed, 0.6f, 1.8f) : FMath::Clamp(Speed / WalkAnimSpeed, 0.6f, 2.5f);
+				const int32 TrotIndex = static_cast<int32>(EGrimGemewClip::Trot);
+				const bool bHasTrot = LoadedClips.IsValidIndex(TrotIndex) && LoadedClips[TrotIndex] != nullptr;
+				GaitAnim = GrimCompanionMath::PickGaitAnim(Speed, GaitAnim, B.TrotAnimMinSpeed, B.RunAnimMinSpeed, B.GaitHysteresis, bHasTrot);
+				if (bCarry)
+				{
+					Next.Body = EGrimGemewClip::FetchCarry;
+					Next.BodyRate = FMath::Clamp(Speed / B.CarryAnimSpeed, B.MinGaitRate, B.MaxGaitRate);
+				}
+				else
+				{
+					const float AnimSpeed = GaitAnim == 2 ? B.RunAnimSpeed : (GaitAnim == 1 ? B.TrotAnimSpeed : B.WalkAnimSpeed);
+					Next.Body = GaitAnim == 2 ? EGrimGemewClip::Run : (GaitAnim == 1 ? EGrimGemewClip::Trot : EGrimGemewClip::Walk);
+					Next.BodyRate = FMath::Clamp(Speed / AnimSpeed, B.MinGaitRate, B.MaxGaitRate);
+				}
 			}
 			else if (Emote == EGrimGemewEmote::Purr || Now - IdleSince > 10.0)
 			{
@@ -365,6 +388,9 @@ void FGrimGemewAnimProxy::Update(float DeltaSeconds)
 	if (In.Body != Body || In.BodySerial != BodySerial)
 	{
 		const bool bRestart = In.Body != Body || !In.bBodyLoop;
+		// 걸음끼리(걷기 · 트롯 · 갤럽 · 나르기) 바뀔 때는 같은 주기 위상에서 이어 받는다 — 발이 튀지 않게
+		const bool bGaitSwap = IsGaitClip(Body) && IsGaitClip(In.Body) && In.Body != Body;
+		const float Phase = bGaitSwap ? FMath::Fractional(BodyTime / FMath::Max(0.01f, ClipLength(Body))) : 0.f;
 		if (In.Body != Body)
 		{
 			PrevBody = Body;
@@ -378,7 +404,7 @@ void FGrimGemewAnimProxy::Update(float DeltaSeconds)
 		BodySerial = In.BodySerial;
 		if (bRestart)
 		{
-			BodyTime = 0.f;
+			BodyTime = bGaitSwap ? Phase * ClipLength(Body) : 0.f;
 		}
 	}
 	bBodyLoop = In.bBodyLoop;
