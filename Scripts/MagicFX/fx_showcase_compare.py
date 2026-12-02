@@ -226,23 +226,16 @@ def settle_stats(c, dt, start):
     return {"off": off, "on": on, "off_darkest": round(off_lo, 1), "on_brightest": round(on_hi, 1), "off_final": round(c[int((17.0 - start) / dt)], 1)}
 
 
-GPU_PAT = re.compile(r"^\s*([\d.]+)%\s+([\d.]+)ms\s+(.*?)\s*$")
-
-
-def profile_gpu(log):
-    """ProfileGPU 로그에서 반투명 · Niagara · 전체 시간(ms)."""
-    if not os.path.exists(log):
-        return {}
+def perf_samples(log):
+    """Grim.Perf.Sample 줄(GrimPerf|name=volley_idle|…|gpu_ms=…) → {이름: {game_ms, gpu_ms, frame_ms, hitches, max_ms}}."""
     out = {}
+    if not os.path.exists(log):
+        return out
     for line in open(log, encoding="utf-8", errors="replace"):
-        body = line.split("LogRHI: ", 1)[-1]
-        m = GPU_PAT.match(body)
-        if not m:
+        if "GrimPerf|name=" not in line:
             continue
-        ms, name = float(m.group(2)), m.group(3)
-        for key, pat in (("frame", r"^FRAME"), ("translucency", r"^Translucency"), ("niagara", r"Niagara"), ("postprocess", r"^PostProcessing")):
-            if re.search(pat, name) and key not in out:
-                out[key] = ms
+        kv = dict(x.split("=", 1) for x in line.strip().split("GrimPerf|", 1)[1].split("|") if "=" in x)
+        out[kv["name"]] = {k: float(kv[k]) for k in ("frame_ms", "game_ms", "gpu_ms", "max_ms", "hitches") if k in kv}
     return out
 
 
@@ -252,7 +245,7 @@ def volley_board(w=600):
     for which, saved in SIDES:
         for light, light_name in B.LIGHTS:
             fs = B.frames(saved, light, "volley")
-            gpu[(which, light)] = profile_gpu(os.path.join(saved, light, "capture.log"))
+            gpu[(which, light)] = perf_samples(os.path.join(saved, light, "capture.log"))
             if len(fs) >= 2:
                 a = tag_tile(B.open_frame(fs[0], "volley", (w, w * 9 // 16)), "%s · %s" % (which, light_name), size=22)
                 b = tag_tile(B.open_frame(fs[1], "volley", (w, w * 9 // 16)), "셰이더 복잡도", size=22)

@@ -46,7 +46,13 @@ SMOKE_LOOKS = {
     "SmokeBlob": ("T_BoltEl_Blob", 0.6, 0.9),
     # 바람 고리(나는 방향에 수직 — 뒤에서 보면 뚫고 나가는 동심원)
     "GlowRing": ("T_Bolt_Ring", 2.6, 0.95),
+    # 4 판: 혜성 불꽃 머리(위 = 나는 방향, 뒤로 핥는 혀) — 불덩이 온도 층의 두 반투명 겹
+    "GlowFlame": ("T_BoltEl_FlameHead", 2.6, 0.97),
 }
+
+# 굴절(4 판 — 바람): 반투명 · 무광, 픽셀 노멀 오프셋. 노멀 = (0, 0, 1) → 렌즈 노멀(N_BoltEl_Lens)을 파티클 알파 × Strength 만큼,
+# 굴절 = 1 + Bend. 색은 거의 없다(Tint × 알파) — 밝기와 상관없이 뒤 풍경이 일렁여 「공기가 밀린다」가 읽힌다.
+DISTORT_LOOKS = {"Distort": (0.9, 0.35, 0.03)}   # (Strength, Bend, Tint)
 
 
 def log(msg):
@@ -169,7 +175,47 @@ def make_smoke(default_tex):
     return mat
 
 
-def make_instance(parent, key, tex, scalars):
+def make_distort(normal_tex):
+    mat = fresh("M_BoltEl_Distort", unreal.BlendMode.BLEND_TRANSLUCENT)
+    try:
+        mat.set_editor_property("refraction_method", unreal.RefractionMode.RM_PIXEL_NORMAL_OFFSET)
+    except Exception as e:  # noqa: BLE001 — 판마다 이름이 다르다
+        log("!! refraction_method: %s" % e)
+    tex = expr(mat, unreal.MaterialExpressionTextureSampleParameter2D, -1300, 0, parameter_name="LensNormal", texture=normal_tex,
+               sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    pc = expr(mat, unreal.MaterialExpressionParticleColor, -1300, 300)
+    strength = expr(mat, unreal.MaterialExpressionScalarParameter, -1300, 420, parameter_name="Strength", default_value=0.9)
+    bend = expr(mat, unreal.MaterialExpressionScalarParameter, -1300, 520, parameter_name="Bend", default_value=0.35)
+    tint = expr(mat, unreal.MaterialExpressionScalarParameter, -1300, 620, parameter_name="Tint", default_value=0.03)
+    flat = expr(mat, unreal.MaterialExpressionConstant3Vector, -1000, -150, constant=unreal.LinearColor(0, 0, 1, 0))
+    amt = expr(mat, unreal.MaterialExpressionMultiply, -1000, 350)
+    link(pc, amt, "A", "A")
+    link(strength, amt, "B")
+    lerp = expr(mat, unreal.MaterialExpressionLinearInterpolate, -800, 0)
+    link(flat, lerp, "A")
+    link(tex, lerp, "B", "RGB")
+    link(amt, lerp, "Alpha")
+    MEL.connect_material_property(lerp, "", unreal.MaterialProperty.MP_NORMAL)
+    one = expr(mat, unreal.MaterialExpressionConstant, -1000, 520, r=1.0)
+    ior = expr(mat, unreal.MaterialExpressionAdd, -800, 520)
+    link(one, ior, "A")
+    link(bend, ior, "B")
+    MEL.connect_material_property(ior, "", unreal.MaterialProperty.MP_REFRACTION)
+    col = expr(mat, unreal.MaterialExpressionMultiply, -800, 300)
+    link(pc, col, "A", "RGB")
+    link(tint, col, "B")
+    MEL.connect_material_property(exposure_lock(mat, col, -600, 300), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    op = expr(mat, unreal.MaterialExpressionMultiply, -800, 650)
+    link(pc, op, "A", "A")
+    link(tint, op, "B")
+    MEL.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    MEL.recompile_material(mat)
+    EAL.save_loaded_asset(mat)
+    log("머티리얼 " + mat.get_path_name())
+    return mat
+
+
+def make_instance(parent, key, tex, scalars, tex_param="Mask"):
     name = "MI_BoltEl_" + key
     path = MAT + "/" + name
     if EAL.does_asset_exist(path):
@@ -177,7 +223,7 @@ def make_instance(parent, key, tex, scalars):
     else:
         mi = asset_tools.create_asset(name, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mi.set_editor_property("parent", parent)
-    MEL.set_material_instance_texture_parameter_value(mi, "Mask", tex)
+    MEL.set_material_instance_texture_parameter_value(mi, tex_param, tex)
     for k, v in scalars.items():
         MEL.set_material_instance_scalar_parameter_value(mi, k, v)
     EAL.save_loaded_asset(mi)
@@ -203,7 +249,9 @@ def import_own_textures():
             tex = unreal.load_asset(path)
             if isinstance(tex, unreal.Texture2D):
                 tex.set_editor_property("srgb", False)
-                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+                normal = tex.get_name().startswith("N_")
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if normal
+                                        else unreal.TextureCompressionSettings.TC_GRAYSCALE)
                 tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_EFFECTS)
                 tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
                 tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
@@ -214,7 +262,7 @@ def import_own_textures():
 def main():
     import_own_textures()
     tex = {n: EAL.load_asset(TEX + n) for n in ("T_Bolt_Streak", "T_Bolt_Wisp", "T_Bolt_Spark", "T_Bolt_Ring", "T_Bolt_Flare", "T_Bolt_Burst",
-                                                 "T_BoltEl_Crescent", "T_BoltEl_Blob")}
+                                                 "T_BoltEl_Crescent", "T_BoltEl_Blob", "T_BoltEl_FlameHead", "N_BoltEl_Lens")}
     missing = [k for k, v in tex.items() if v is None]
     if missing:
         raise RuntimeError("텍스처 없음 %s — make_bolt_fx.py 를 먼저" % missing)
@@ -224,6 +272,9 @@ def main():
     smoke = make_smoke(tex["T_Bolt_Wisp"])
     for key, (t, bright, dens) in SMOKE_LOOKS.items():
         make_instance(smoke, key, tex[t], {"Brightness": bright, "Density": dens})
+    distort = make_distort(tex["N_BoltEl_Lens"])
+    for key, (strength, bend, tint) in DISTORT_LOOKS.items():
+        make_instance(distort, key, tex["N_BoltEl_Lens"], {"Strength": strength, "Bend": bend, "Tint": tint}, tex_param="LensNormal")
     out_dir = os.path.join(unreal.Paths.project_saved_dir(), "MagicFX")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "make_bolt_element_materials.txt"), "w", encoding="utf-8") as f:

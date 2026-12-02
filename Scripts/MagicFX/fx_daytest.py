@@ -24,6 +24,8 @@ AIM = "-26 -1"
 BOLTS = {"fire": "DA_Spell_Ember", "wind": "DA_Spell_Pactum_Ventus"}
 TIMES = {"day": "0.45", "night": "0.02"}
 DISTS = [5, 10, 20]
+# 배경 셋(4 판, 메인 검토 — 바람 ΔL 이 15 아래로 떨어지는 배경이 없게): 흙길(위 AIM) · 풀밭(오른쪽 25°) · 하늘(위로 12°). 낮 10 m 만.
+BGS = {"grass": "-1 -3", "sky": "-26 12"}
 SLOMO = 0.1
 DT = 0.25          # 실제 초 — 게임 25 ms
 FRAMES = 32        # 0.8 게임 초(20 m 를 45 m/s 로 0.44 초 + 터짐)
@@ -56,8 +58,11 @@ def build(base, only):
         for key, spell in BOLTS.items():
             if only and key not in only:
                 continue
-            for d in DISTS:
-                folder = os.path.join(base, f"{tod}-{key}-{d}m")
+            shots = [(d, AIM, f"{tod}-{key}-{d}m") for d in DISTS]
+            if tod == "day":
+                shots += [(10, aim, f"{tod}-{key}-10m-{bg}") for bg, aim in BGS.items()]
+            for d, aim, name in shots:
+                folder = os.path.join(base, name)
                 os.makedirs(folder, exist_ok=True)
                 for f in os.listdir(folder):
                     os.remove(os.path.join(folder, f))
@@ -65,7 +70,7 @@ def build(base, only):
                 at(t, f"slomo {SLOMO}")
                 at(t + 0.6, f"HighResShot 1920x1080 filename={p}/plate")
                 t0 = t + 1.2
-                at(t0, f"Grim.FX.Bolt {spell} {MUZZLE} {AIM} {d * 100}")
+                at(t0, f"Grim.FX.Bolt {spell} {MUZZLE} {aim} {d * 100}")
                 for i in range(FRAMES):
                     at(t0 + 0.05 + i * DT, f"HighResShot 1920x1080 filename={p}/f_{i:03d}")
                 t = t0 + 0.05 + FRAMES * DT + 0.5
@@ -204,6 +209,16 @@ def measure():
             def imp(r):
                 return "—" if not r else "%.0f · %d×%d · %.0f · %.0f" % (r["impact"]["diam"], r["impact"]["bbox"][0], r["impact"]["bbox"][1], r["impact"]["dL"], r["impact"]["dRGB"])
             lines.append(f"| {names[scene]} | {dist} m | {fly(b)} | {fly(a)} | {imp(b)} | {imp(a)} |")
+    md = "\n".join(lines)
+    lines += ["", "| 낮 10 m 배경 | 전: 날아감 지름 · ΔL · ΔRGB | 후: 날아감 지름 · ΔL · ΔRGB | 전: 터짐 지름 · ΔL · ΔRGB | 후: 터짐 지름 · ΔL · ΔRGB |", "|---|---|---|---|---|"]
+    for key, kname in (("fire", "불"), ("wind", "바람")):
+        for bg, bname in (("", "흙길"), ("-grass", "풀밭"), ("-sky", "하늘")):
+            k = f"day-{key}-10m{bg}"
+            b, a = res.get(("before", k)), res.get(("after", k))
+
+            def cell(r, part):
+                return "—" if not r else "%.0f · %.0f · %.0f" % (r[part]["diam"], r[part]["dL"], r[part]["dRGB"])
+            lines.append(f"| {kname} · {bname} | {cell(b, 'fly')} | {cell(a, 'fly')} | {cell(b, 'impact')} | {cell(a, 'impact')} |")
     md = "\n".join(lines)
     with open(os.path.join(OUT, "daytest.md"), "w", encoding="utf-8") as f:
         f.write(md + "\n")
