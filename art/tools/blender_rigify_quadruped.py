@@ -1,7 +1,7 @@
 """블렌더 Rigify 네발 공용 뼈대(늑대 메타리그 이름 31)를 생물 메시에 맞춰 붙인다 — Q253 ③ · 기준 docs/art/rigging-guide.md 「뼈」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb>
-        [면 25000] [--foot digi|plant|ungu] [--tail-min-z 0.3] [--debug <그림.png>]
+        [면 25000] [--foot digi|plant|ungu] [--tail-min-z 0.3] [--splay 1] [--debug <그림.png>]
 
 1. 메시를 합치고 면을 줄인 뒤 같은 자리 정점을 붙인다(Tripo 는 UV 이음마다 정점이 갈라져 뼈 열이 빈다).
 2. 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨뼈/허벅지 · 정강이 · 발 · 발가락)만 남기고 맨 위에 root.
@@ -36,6 +36,7 @@ def opt(name, default):
 
 FOOT = opt("--foot", "digi")
 DEBUG = opt("--debug", "")
+SPLAY = opt("--splay", "0") == "1"  # 벌린 다리 몸(볼퍼팅어) — 엉덩이 · 어깨를 몸통 옆으로
 KEEP_PREFIX = ("spine", "shoulder.", "front_thigh.", "front_shin.", "front_foot.", "front_toe.", "thigh.", "shin.", "foot.", "toe.")
 
 # 관절 높이 비율(앞다리 = 어깨 관절 높이, 뒷다리 = 엉덩이 관절 높이에 대한 비) · 앞뒤 옮김(같은 높이 단위, + = 뒤)
@@ -253,6 +254,18 @@ for (front, left), col in cols.items():
             xy = np.array([cx + (base.x - cx) * (0.85 if n in ("shoulder", "hip") else 1.0), base.y + dy[n] * h])
         pos[n] = Vector((float(xy[0]), float(xy[1]), float(zz[n])))
         prev = pos[n]
+    if SPLAY:
+        # 벌린 다리(볼퍼팅어 — 비막 쉼 자세, 다리를 옆 아래로 40 ~ 50° 벌림): 기둥은 배 높이에서 끝나는데 그 위 관절을 발 x 에 두면
+        # 엉덩이 · 어깨가 몸 밖(±0.19 m)에 떴다. 위 관절은 몸통 옆(그 높이 몸 단면 반폭의 0.6), 기둥 위 관절은 기둥 꼭대기 ↔ 위 관절 사이를 높이로 잇는다
+        ytop = pos[names[0]].y
+        sl = V[(np.abs(V[:, 1] - ytop) < 0.03 * HM) & (np.abs(V[:, 2] - top) < 0.03 * HM)]
+        halfw = float(np.percentile(np.abs(sl[:, 0] - cx), 90)) if len(sl) > 10 else 0.25 * HM
+        pos[names[0]].x = cx + side * 0.6 * halfw
+        zc, xc = float(p[-1, 0]), float(p[-1, 1])
+        for n in names[1:]:
+            if pos[n].z > zc:
+                t = (pos[n].z - zc) / max(top - zc, 1e-6)
+                pos[n].x = xc + (pos[names[0]].x - xc) * t
     # 굽는 쪽이 보이게: 무릎 · 팔꿈치 · 발목이 위 · 아래 관절을 이은 선에서 해부 방향으로 다리 높이의 4 % 넘게
     def bend(a, b, c, apex):  # apex +1 = 앞(-Y)으로 꼭지
         mid_y = a.y + (c.y - a.y) * (b.z - a.z) / ((c.z - a.z) or 1e-9)
