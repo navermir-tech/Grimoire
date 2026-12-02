@@ -1,67 +1,73 @@
 {
-  "sheet": "halcyon-sheet.png",
+  "sheet": "halcyon-sheet-clean.png",
   "background": [
+    181,
     180,
-    179,
-    179
+    180
   ],
   "cell_fallback_rows": [
-    1,
-    2
+    "cols1",
+    "cols2"
   ],
   "views": {
     "front": {
-      "raw_h": 481,
-      "scale": 0.979,
-      "w": 470,
-      "h": 471,
-      "bottom": 498
+      "raw_h": 289,
+      "scale": 1.003,
+      "w": 486,
+      "h": 290,
+      "bottom": 386
     },
     "left": {
-      "raw_h": 461,
-      "scale": 1.022,
-      "w": 493,
-      "h": 471,
-      "bottom": 492
+      "raw_h": 296,
+      "scale": 0.98,
+      "w": 518,
+      "h": 290,
+      "bottom": 385
     },
     "back": {
-      "raw_h": 481,
-      "scale": 0.979,
-      "w": 440,
-      "h": 471,
-      "bottom": 498
+      "raw_h": 288,
+      "scale": 1.007,
+      "w": 485,
+      "h": 290,
+      "bottom": 386
     },
     "right": {
-      "raw_h": 458,
-      "scale": 1.028,
-      "w": 493,
-      "h": 471,
-      "bottom": 490
+      "raw_h": 292,
+      "scale": 0.993,
+      "w": 509,
+      "h": 290,
+      "bottom": 360
+    },
+    "top": {
+      "raw_h": 447,
+      "scale": 1.051,
+      "w": 486,
+      "h": 470,
+      "bottom": 447
     },
     "q-front": {
-      "raw_h": 462,
-      "scale": 1.019,
-      "w": 484,
-      "h": 471,
-      "bottom": 488
-    },
-    "q-back": {
-      "raw_h": 471,
-      "scale": 1.0,
-      "w": 460,
-      "h": 471,
-      "bottom": 494
+      "raw_h": 298,
+      "scale": 0.973,
+      "w": 468,
+      "h": 290,
+      "bottom": 360
     }
   },
   "check": {
-    "height_spread": 0.05,
-    "front_back_width": 0.068,
-    "side_width": 0.0,
-    "ground_spread_px": 8,
-    "left_right_iou": 0.89,
+    "height_spread": 0.028,
+    "front_back_width": 0.002,
+    "side_width": 0.018,
+    "ground_spread_px": 26,
+    "left_right_iou": 0.83,
     "cell_fallback_rows": [
-      1,
-      2
-    ]
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.301,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 0.99,
+    "right_feet_spread": 0.298,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 1.02
   }
 }

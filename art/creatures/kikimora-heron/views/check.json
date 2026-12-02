@@ -2,60 +2,72 @@
   "sheet": "kikimora-heron-sheet.png",
   "background": [
     179,
-    178,
-    177
+    179,
+    179
   ],
-  "cell_fallback_rows": [],
+  "cell_fallback_rows": [
+    "cols1",
+    "cols2"
+  ],
   "views": {
     "front": {
-      "raw_h": 471,
+      "raw_h": 458,
       "scale": 1.0,
-      "w": 170,
-      "h": 471,
-      "bottom": 486
+      "w": 481,
+      "h": 458,
+      "bottom": 481
     },
     "left": {
-      "raw_h": 470,
-      "scale": 1.002,
-      "w": 337,
-      "h": 471,
-      "bottom": 485
+      "raw_h": 458,
+      "scale": 1.0,
+      "w": 408,
+      "h": 458,
+      "bottom": 481
     },
     "back": {
-      "raw_h": 471,
-      "scale": 1.0,
-      "w": 170,
-      "h": 471,
-      "bottom": 485
+      "raw_h": 459,
+      "scale": 0.998,
+      "w": 482,
+      "h": 458,
+      "bottom": 482
     },
     "right": {
-      "raw_h": 480,
-      "scale": 0.981,
-      "w": 330,
-      "h": 471,
-      "bottom": 493
+      "raw_h": 460,
+      "scale": 0.996,
+      "w": 404,
+      "h": 458,
+      "bottom": 480
+    },
+    "top": {
+      "raw_h": 427,
+      "scale": 0.894,
+      "w": 481,
+      "h": 382,
+      "bottom": 446
     },
     "q-front": {
-      "raw_h": 484,
-      "scale": 0.973,
-      "w": 232,
-      "h": 471,
-      "bottom": 494
-    },
-    "q-back": {
-      "raw_h": 482,
-      "scale": 0.977,
-      "w": 224,
-      "h": 471,
-      "bottom": 494
+      "raw_h": 465,
+      "scale": 0.985,
+      "w": 439,
+      "h": 458,
+      "bottom": 484
     }
   },
   "check": {
-    "height_spread": 0.021,
-    "front_back_width": 0.0,
-    "side_width": 0.021,
-    "ground_spread_px": 8,
-    "left_right_iou": 0.869,
-    "cell_fallback_rows": []
+    "height_spread": 0.004,
+    "front_back_width": -0.002,
+    "side_width": 0.01,
+    "ground_spread_px": 2,
+    "left_right_iou": 0.889,
+    "cell_fallback_rows": [
+      "cols1",
+      "cols2"
+    ],
+    "left_feet_spread": 0.252,
+    "left_feet_blobs": 1,
+    "left_wing_reach": 0.96,
+    "right_feet_spread": 0.249,
+    "right_feet_blobs": 1,
+    "right_wing_reach": 0.96
   }
 }

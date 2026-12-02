@@ -1,7 +1,7 @@
 {
   "species": "kikimora-heron",
   "tool": "Tripo Studio 웹(크롬) — 멀티 뷰 이미지 3D 변환",
-  "task": "426282ba-5628-4530-855a-09491746bf89",
+  "task": "33f61aaa-158f-4cc6-9006-9c75acbd058a",
   "inputs": {
     "앞": "views/front.png",
     "왼쪽": "views/left.png",
@@ -17,8 +17,9 @@
     "faces_target": 25000
   },
   "credits": 30,
-  "balance_after": 5480,
+  "balance_after": 5030,
   "rig": "안 함(리깅 품질 세션 기준 뒤 — 메인 12-02)",
   "export": "GLB 2K(무료)",
-  "date": "2026-12-02"
+  "date": "2026-12-02",
+  "sheet": "3판 2차(t3b) 두 발 모아 섬 — BIRD_LAYOUT, 메인 검수 12-02"
 }
