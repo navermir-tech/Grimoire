@@ -50,6 +50,10 @@ BASE = [
     cam("cu_corbel", P(-2.0, 8.6, 2.2), P(-2.6, 10.4, 0.3), fov=60),
     cam("cu_talus", P(2.5, -0.6, 3.2), P(0.5, -0.9, 0), fov=55),
 ]
+BASE += [
+    dict(cam("st_body_far", (ORIGIN.x + R * 100 + 6500.0, ORIGIN.y + 4500.0 - 2500.0, GROUND + 900.0), (ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND + 2000.0), fov=40)),
+    dict(cam("st_body_grazing", (ORIGIN.x + R * 100 + 2600.0, ORIGIN.y + 4500.0 + 1400.0, GROUND + 300.0), (ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND + 1500.0), fov=55, tod=0.30)),
+]
 SHOTS = BASE + [dict(c, name=c["name"] + "_chk", checker=True) for c in BASE if c["name"].startswith(("cu_", "st_oblique"))] + [
     dict(cam("night_front", P(0, 5.0, 16.0), P(0, 5.0, 0), fov=50, tod=0.0), night=True),
     dict(cam("night_oblique", P(-7.0, 4.0, 9.0), P(0, 5.0, 0), fov=55, tod=0.0), night=True),
@@ -91,6 +95,7 @@ def start_shot():
     set_checker(s["checker"])
     STATE["light"].set_actor_hidden_in_game(not s["night"])
     STATE["light"].set_is_temporarily_hidden_in_editor(not s["night"])
+    STATE["room"].set_is_temporarily_hidden_in_editor(not s["night"])      # 빛 샘 시험 방은 밤 그림에서만(낮엔 조각 뒤 큰 상자로 보였다)
     loc, rot = unreal.Vector(*s["p"]), unreal.Rotator(0, s["pitch"], s["yaw"])
     unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(loc, rot)
     STATE["cam"].set_actor_location_and_rotation(loc, rot, False, True)
@@ -154,11 +159,25 @@ for name in ("SM_StoneTest_Ashlar", "SM_StoneTest_Shell", "SM_StoneTest_Glass_Th
     a.static_mesh_component.set_static_mesh(unreal.load_asset(K.format(name)))
     a.set_actor_label("ST_" + name)
     STATE["actors"].append(a)
+    if name.endswith("Room"):
+        STATE["room"] = a
+# 몸 크기 기둥(타일 되풀이 · 곧은 줄눈) — 조각 동쪽 45 m
+BODY = unreal.Vector(ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND)
+col = subsys.spawn_actor_from_class(unreal.StaticMeshActor, BODY, unreal.Rotator(0, 0, 0))
+col.static_mesh_component.set_static_mesh(unreal.load_asset(K.format("SM_StoneTest_BodyColumn")))
+col.set_actor_label("ST_BodyColumn")
+STATE["actors"].append(col)
+# 사람 크기(1.8 m 기둥) — 비탈 앞 땅, 아치 창 아래
+person = subsys.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*P(-2.2, -1.5 + 0.9, 1.6)), unreal.Rotator(0, 0, 0))
+person.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Cylinder"))
+person.set_actor_scale3d(unreal.Vector(0.45, 0.45, 1.8))
+person.set_actor_label("ST_Person_1_8m")
 # 빛 샘 시험: 뒤 닫힌 방 안 밝은 빛(밤 그림에서만)
 light = subsys.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*P(0, 6.0, -4.5)), unreal.Rotator(0, 0, 0))
 lc = light.get_component_by_class(unreal.PointLightComponent)
-lc.set_intensity(80000.0)
-lc.set_attenuation_radius(1800.0)
+lc.set_intensity(12000.0)
+lc.set_attenuation_radius(1100.0)
+lc.set_editor_property("volumetric_scattering_intensity", 0.0)    # 첫 판: 안개 산란이 벽을 넘어 화면을 하얗게 덮었다
 lc.set_light_color(unreal.LinearColor(1.0, 0.75, 0.45, 1.0))
 lc.set_cast_shadows(True)
 STATE["light"] = light

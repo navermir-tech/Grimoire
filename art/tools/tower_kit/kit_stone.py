@@ -240,13 +240,13 @@ def ashlar(kit, surf, s0, s1, zs, rng, holes=(), length=(0.9, 1.6), joint=0.012,
     return count
 
 
-def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45, joint=0.012, key_extra=0.14, mat="Stone"):
+def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45, joint=0.012, key_extra=0.14, mat="Stone", proud=0.015):
     """반원 아치 테(쐐기돌 n, 가운데 쐐기돌은 크고 조금 나옴) — 곡면 위 (s, z) 에서 아치 가운데 (s_c, z_spring)"""
     r0 = width / 2
     for k in range(n):
         t0, t1 = math.pi * k / n, math.pi * (k + 1) / n
         r1 = r0 + ring + (key_extra if k == n // 2 else 0.0)
-        proud = 0.03 if k == n // 2 else 0.015
+        pr = proud + (0.02 if k == n // 2 else 0.0)
         bm = bmesh.new()
         uvl = bm.loops.layers.uv.new("UVMap")
         colr = bm.loops.layers.color.new("Col")
@@ -256,8 +256,8 @@ def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45,
         b0, b1 = t0 + joint / 2 / r1, t1 - joint / 2 / r1
         outer = [(s_c + r1 * math.cos(b0 + (b1 - b0) * i / m), z_spring + r1 * math.sin(b0 + (b1 - b0) * i / m)) for i in range(m + 1)]
         ring_pts = outer + list(reversed(inner))     # (s, z) 윤곽
-        front = [bm.verts.new(surf.point(s, z, proud)) for s, z in ring_pts]
-        back = [bm.verts.new(surf.point(s, z, proud - depth)) for s, z in ring_pts]
+        front = [bm.verts.new(surf.point(s, z, pr)) for s, z in ring_pts]
+        back = [bm.verts.new(surf.point(s, z, pr - depth)) for s, z in ring_pts]
         bm.faces.new(front)
         bm.faces.new(list(reversed(back)))
         N = len(ring_pts)

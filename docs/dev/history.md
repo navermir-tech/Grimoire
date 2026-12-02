@@ -937,3 +937,18 @@
 - **확인**: [QA-FX-015 ~ 018](../qa/fx). 메인 세션이 밝은 방 초안의 구도 · 글자 크기를 보고 통과, 속성 견줌 · 어두운 방 요약 · 「본 것」 줄 · 벤투스 옆 칸을 더하라 해서 넣었다.
 - **본 것**: 밝은 방에서도 볼트 몸통이 흰빛에 가까워 속성 색이 꼬리 · 고리에서만 읽힌다. 어두운 방은 자동 노출로 더 바랜다. 바람 ↔ 빛은 색 · 줄 결이 조금 다를 뿐(Q298). 데칼은 그을음만 옅게. 마법 실패 · 양초 불꽃은 임시. 생물 · 플레이어 불붙음 · 젖음 겉모습 · 감전 없음, 파크툼 다섯 자리만.
 - **함정**: `exec <파일>` 은 경로 앞에 `../../Binaries/` 를 붙인다(엔진 Binaries 기준 상대 경로로) · 파이썬 `subprocess` 인자 목록은 `-ExecCmds=` 값을 망가뜨린다(문자열로) · `Grim.Magic.CircleUp` 은 인자 없으면 자격을 따진다(`1` = 강제) · 반지름 25 볼트는 연출만 띄울 때 표적에 먼저 닿는다 · PowerShell 5 는 BOM 없는 한글 .ps1 을 못 읽는다.
+
+## 마법탑 2a 곡면 시험 조각 · 실루엣 비례 안 · 기숙사 부활 (2026-12-02)
+
+- **실루엣(Q368)**: 1 단계 뼈대가 원화보다 가늘고 높아 보였다(main 검토). 원화 비례를 쟀다(기단 ÷ 몸 2.4 · 몸 높이 ÷ 폭 1.4 · 고리 띠 ÷ 몸 0.11 · 혼천의 ÷ 등실 1.5). 회색 덩어리 네 안(가 · 나 · 다 · 라)을 원화와 같은 쪽 · 3:2 · 정투영으로 그렸다(`art/tower-redesign/blender_silhouette_options.py` · `make_silhouette_sheet.py`). 큰 아치 창은 4.2 × 1 ~ 12.1 m 로 뚫려 있음을 확인했다.
+- **기숙사 부활**: `UGrimSpawnSettings::RespawnGroupSize`(4) · `FGrimSpawnMath::ChooseRespawnRoomInGroup`. 처음 깬 방을 세션 동안 `FGrimPlayerIdentity` 열쇠로 기억한다. 자동화 263 / 263.
+- **2a 곡면 시험 조각**(Q327 · Q325 잠정): `art/tools/tower_kit/kit_stone.py`(원통 조각 마름돌 · 테돌 · 쐐기돌 · 층 띠, 면 방향별 원통 UV) · `kit_stone_test.py`, 타일 굽기 `art/tools/blender_ashlar_tile.py` · `make_ashlar_tile_textures.py` · `MI_GrimEnv_AshlarTile`, 촬영 `Scripts/QA/stonetest_shots.py`.
+  - UV 0 넘음 · 이음 · 곡면 타일 · 밤 빛 샘 0(QA-LVL-140 ~ 142).
+  - 아트 톤 점수는 통과선 밖(QA-LVL-143)이다. 풍화 · 색 폭 · 창 테 · 판타지 꾸밈이 남았다.
+- **함정**:
+  - ① 겉켜 뒤 셸을 24 cm 뒤에 두면 줄눈 · 테돌 둘레 틈이 깊은 그늘로 보인다. 줄눈 바탕(셸 겉면)을 돌 겉면 뒤 3.5 cm 로 둔다.
+  - ② 셸 구멍을 0.1 m 띠로 아치 꼴을 만들면 아치 안쪽이 계단꼴로 보인다. 매끈한 아치 안쪽 띠를 따로 둔다.
+  - ③ 원통 UV 를 `atan2` 로 바로 재면 ±π 에서 U 가 튄다. 조각 가운데 둘레로 편다. 한 바퀴는 타일 정수배가 되게 U 를 늘인다.
+  - ④ 비탈 위 돌에 원통 펼침을 주면 기울기만큼 어긋난다. 비탈 돌은 면별 상자 투영으로 한다.
+  - ⑤ 밤 빛 샘 시험 빛의 안개 산란(`volumetric_scattering_intensity`)이 벽을 넘어 화면을 하얗게 덮는다. 0 으로 둔다.
+  - ⑥ 엔진 `FUniqueNetIdWrapper::ToString` 은 CoreOnline 모듈 링크가 필요하다. 프로젝트 `FGrimPlayerIdentity` 를 쓴다.
