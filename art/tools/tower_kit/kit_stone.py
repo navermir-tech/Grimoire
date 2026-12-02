@@ -17,6 +17,22 @@ from mathutils import Vector
 
 UV_M = 2.0
 
+# 돌 색(2a 둘째 판 — main 「돌마다 따뜻 · 차가운 색 차」): 정점 RGB = 돌 색(재질 StoneTint — 마스터 UseVertexColor 1, 텍스처 밝기 × 정점 색).
+# (색, 무게). 크림이 바탕, 꿀 · 따뜻한 회색 · 차가운 회색 · 옅은 · 황토가 섞인다. 밑동은 어둡고 거친 쪽.
+PALETTE_BODY = [((0.90, 0.78, 0.60), 0.34), ((0.93, 0.72, 0.47), 0.16), ((0.78, 0.72, 0.62), 0.16), ((0.70, 0.71, 0.70), 0.10),
+                ((0.97, 0.88, 0.72), 0.14), ((0.80, 0.64, 0.45), 0.10)]
+PALETTE_BASE = [((0.58, 0.54, 0.47), 0.35), ((0.50, 0.48, 0.45), 0.25), ((0.64, 0.56, 0.44), 0.2), ((0.46, 0.47, 0.48), 0.2)]
+
+
+def pick(palette, rng):
+    x = rng.random() * sum(w for _, w in palette)
+    for c, w in palette:
+        x -= w
+        if x <= 0:
+            break
+    b = rng.uniform(0.9, 1.07)
+    return tuple(min(1.0, v * b) for v in c)
+
 
 def pol(r, b, z):
     a = math.radians(b)
@@ -50,7 +66,7 @@ class Surface:
 
 
 def stone(bm_target_kit, surf, s0, s1, z0, z1, rng, depth=0.25, proud=0.01, bevel=0.035, bulge=0.012, chip=0.0, uv_off=None, var=None, sid=0.0, mat="Stone",
-          taper_in=0.0):
+          taper_in=0.0, tint=None):
     """마름돌 하나(겉면 격자 + 속면 + 네 옆면). s · z 는 겉면 기준 범위(줄눈은 부르는 쪽이 뺀다)"""
     L, H = s1 - s0, z1 - z0
     nu = max(3, int(math.ceil(L / 0.12)) + 1)
@@ -154,7 +170,7 @@ def stone(bm_target_kit, surf, s0, s1, z0, z1, rng, depth=0.25, proud=0.01, beve
             else:
                 u, v = r / UV_M, z / UV_M
             loop[uvl].uv = (u + off[0], v + off[1])
-            loop[col] = (vr, min(1.0, max(0.0, (z - z0) / max(H, 1e-3))), sid, 1.0)
+            loop[col] = (*tint, 1.0) if tint else (vr, min(1.0, max(0.0, (z - z0) / max(H, 1e-3))), sid, 1.0)
     # 비탈(R 이 높이에 따라 바뀜)은 면 방향별 원통 펼침이 기울기만큼 어긋나 — 키트의 면별 상자 투영(√3 안)으로
     bm_target_kit.add(bm, mat=mat, keep_uv=surf.R_of_z is None, color=None, raw_color=True)
     return bm
@@ -187,7 +203,8 @@ def course_heights(z0, z1, h_bottom, h_top, rng):
     return zs
 
 
-def ashlar(kit, surf, s0, s1, zs, rng, holes=(), length=(0.9, 1.6), joint=0.012, chip_of=None, depth=0.25, mat="Stone", periodic=None, sid_base=0):
+def ashlar(kit, surf, s0, s1, zs, rng, holes=(), length=(0.9, 1.6), joint=0.012, chip_of=None, depth=0.25, mat="Stone", periodic=None, sid_base=0,
+           palette=None, long_p=0.0, long_len=(2.0, 2.8)):
     """켜 목록 zs 사이를 마름돌로. holes = [(s0, s1, z0, z1)] 비울 곳(테돌 · 구멍). periodic = 타일 폭(평면 굽기 — 왼 · 오 이어짐)"""
     count = 0
     for k in range(len(zs) - 1):
@@ -197,7 +214,7 @@ def ashlar(kit, surf, s0, s1, zs, rng, holes=(), length=(0.9, 1.6), joint=0.012,
             start = -rng.uniform(0.3, 0.9) * length[0] if k % 2 else -rng.uniform(0.0, 0.2) * length[0]
             row, s = [], start
             while s < start + periodic - 1e-6:
-                L = rng.uniform(*length)
+                L = rng.uniform(*long_len) if rng.random() < long_p else rng.uniform(*length)
                 if start + periodic - (s + L) < length[0] * 0.6:
                     L = start + periodic - s
                 row.append((s, s + L))
@@ -206,7 +223,7 @@ def ashlar(kit, surf, s0, s1, zs, rng, holes=(), length=(0.9, 1.6), joint=0.012,
         else:
             spans, s = [], s0 - (rng.uniform(0.2, 0.8) * length[0] if k % 2 else 0.0)
             while s < s1 - 1e-6:
-                L = rng.uniform(*length)
+                L = rng.uniform(*long_len) if rng.random() < long_p else rng.uniform(*length)
                 if s1 - (s + L) < length[0] * 0.5:
                     L = s1 - s
                 spans.append((max(s, s0), min(s + L, s1)))
@@ -235,12 +252,13 @@ def ashlar(kit, surf, s0, s1, zs, rng, holes=(), length=(0.9, 1.6), joint=0.012,
                 key = (k, round((p0 % periodic) if periodic else p0, 3))
                 sid = (random.Random(hash(key) ^ (sid_base * 7919)).random())
                 st_rng = random.Random(hash(key) ^ 0x5bd1e995) if periodic else rng
-                stone(kit, surf, p0 + joint / 2, p1 - joint / 2, za + joint / 2, zb - joint / 2, st_rng, depth=depth, chip=chip, mat=mat, sid=sid)
+                tint = pick(palette, random.Random(hash(key) ^ 0x2545F491)) if palette else None
+                stone(kit, surf, p0 + joint / 2, p1 - joint / 2, za + joint / 2, zb - joint / 2, st_rng, depth=depth, chip=chip, mat=mat, sid=sid, tint=tint)
                 count += 1
     return count
 
 
-def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45, joint=0.012, key_extra=0.14, mat="Stone", proud=0.015):
+def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45, joint=0.012, key_extra=0.14, mat="Stone", proud=0.015, palette=None):
     """반원 아치 테(쐐기돌 n, 가운데 쐐기돌은 크고 조금 나옴) — 곡면 위 (s, z) 에서 아치 가운데 (s_c, z_spring)"""
     r0 = width / 2
     for k in range(n):
@@ -265,11 +283,11 @@ def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45,
             j = (i + 1) % N
             bm.faces.new((front[j], front[i], back[i], back[j]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        _uv_by_direction(bm, surf, uvl, colr, rng)
+        _uv_by_direction(bm, surf, uvl, colr, rng, pick(palette, rng) if palette else None)
         kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
 
 
-def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone"):
+def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=0.02):
     """곧은 테돌(문지방 · 문설주 · 이맛돌 · 까치발 한 켜): 둘레 s0 ~ s1, 높이 z0 ~ z1, 겉면에서 d0(속) ~ d1(겉)"""
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
@@ -288,14 +306,13 @@ def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone"):
     bm.faces.new((fb[0], ft[0], bt[0], bb[0]))
     bm.faces.new((fb[-1], bb[-1], bt[-1], ft[-1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.02, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
-    _uv_by_direction(bm, surf, uvl, colr, rng)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
+    _uv_by_direction(bm, surf, uvl, colr, rng, tint)
     kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
 
 
-def string_course(kit, surf, s0, s1, z0, rng, profile=((0.0, 0.0), (0.07, 0.02), (0.11, 0.09), (0.10, 0.19), (0.04, 0.27), (0.0, 0.30)), mat="Stone"):
+def string_course(kit, surf, s0, s1, z0, rng, profile=((0.0, 0.0), (0.07, 0.02), (0.11, 0.09), (0.10, 0.19), (0.04, 0.27), (0.0, 0.30)), mat="Stone", palette=None, seg_len=1.6):
     """층 띠(돌림띠) — 프로필(겉면에서 내민 거리, 높이)을 둘레로 쓸어 만든다. 1.6 m 마다 줄눈"""
-    seg_len = 1.6
     s = s0
     while s < s1 - 1e-6:
         e = min(s + seg_len, s1)
@@ -315,12 +332,12 @@ def string_course(kit, surf, s0, s1, z0, rng, profile=((0.0, 0.0), (0.07, 0.02),
         bm.faces.new(cols[0])
         bm.faces.new(list(reversed(cols[-1])))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        _uv_by_direction(bm, surf, uvl, colr, rng)
+        _uv_by_direction(bm, surf, uvl, colr, rng, pick(palette, rng) if palette else None)
         kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
         s = e
 
 
-def _uv_by_direction(bm, surf, uvl, colr, rng):
+def _uv_by_direction(bm, surf, uvl, colr, rng, tint=None):
     off = (rng.random() * 7.0, rng.random() * 7.0)
     var = rng.random()
     zs = [v.co.z for v in bm.verts]
@@ -343,4 +360,4 @@ def _uv_by_direction(bm, surf, uvl, colr, rng):
             else:
                 u, v = r / UV_M, z / UV_M
             loop[uvl].uv = (u + off[0], v + off[1])
-            loop[colr] = (var, (z - z_lo) / max(z_hi - z_lo, 1e-3), 0.0, 1.0)
+            loop[colr] = (*tint, 1.0) if tint else (var, (z - z_lo) / max(z_hi - z_lo, 1e-3), 0.0, 1.0)

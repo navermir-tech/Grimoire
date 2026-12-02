@@ -33,14 +33,14 @@ SEED = 20261203
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rng = random.Random(SEED)
-hs = [rng.uniform(0.9, 1.1) for _ in range(COURSES)]
+hs = [rng.uniform(0.72, 1.3) for _ in range(COURSES)]       # 2a 둘째 판: 켜 높이 폭을 넓혀(0.4 ~ 0.75 m) 벽돌처럼 고르게 읽히지 않게
 zs = [0.0]
 for h in hs:
     zs.append(zs[-1] + h * TILE / sum(hs))
 zs[-1] = TILE
 flat = Surface(flat=True)
 kit = Kit("AshlarHigh", seed=SEED)
-ashlar(kit, flat, 0.0, TILE, zs, rng, length=(0.85, 1.6), chip_of=lambda a, b, za, zb: 0.12, periodic=TILE)
+ashlar(kit, flat, 0.0, TILE, zs, rng, length=(0.9, 1.9), chip_of=lambda a, b, za, zb: 0.2, periodic=TILE, long_p=0.15, long_len=(2.2, 3.0))   # 2a 둘째 판: 길이 폭 · 긴 돌(벽돌처럼 읽히지 않게)
 high = kit.build(smooth_angle=30.0)
 # 위 · 아래 이음: 맨 아래 켜를 위로 한 벌 더(구울 때 가장자리 돌이 잘리지 않게) — 높이 방향은 켜가 꼭 0 · 8 m 에서 끊겨 줄눈이 이어진다
 # 줄눈 바탕(모르타르) 판 — 돌 겉면 뒤 3.5 cm

@@ -14,10 +14,12 @@ import math
 import random
 
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
-from kit_common import Kit
-from kit_stone import Surface, arch_ring, ashlar, block, course_heights, string_course, UV_M
+from kit_common import Kit, cylinder
+from kit_stone import PALETTE_BASE, PALETTE_BODY, Surface, arch_ring, ashlar, block, course_heights, pick, string_course, UV_M, _uv_by_direction
+
+PALETTE_DRESSED = [((0.96, 0.87, 0.70), 0.5), ((0.93, 0.82, 0.64), 0.3), ((0.99, 0.92, 0.78), 0.2)]   # 테돌 — 고운 밝은 돌(Q324)
 
 R = 19.0
 SPAN = 8.0                 # 둘레 길이(m) — 가운데 0, −4 ~ +4
@@ -27,6 +29,7 @@ SLIT = dict(s=2.3, w=1.1, z0=8.4, z1=11.0)              # 몸 세로 유리창
 STRING_Z = 7.5
 CORBEL = dict(s=-2.6, z=10.5)
 TOP = 12.0
+TILE_M = 10.0             # 위 몸 타일 한 장이 덮는 둘레(m) — MI_GrimEnv_AshlarTile UVScale 0.2(1 UV = 2 m)와 맞춘다
 SEED = 20261202
 
 
@@ -86,60 +89,143 @@ def shell(kit, surf, s0, s1, z0, z1, d_out, d_in, holes, mat, u_scale=1.0):
             kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
 
 
+def rune_glyph(kit, surf, s, z, rng, h=0.036, mat="RuneInlay"):
+    """놋쇠 띠에 새긴 작은 룬(획 셋 — 줄기 + 가지 둘, 글자꼴은 돌마다 다르게). 첫 촬영의 네모는 흰 점처럼 튀어 오류로 보였다"""
+    kind = rng.randrange(4)
+    lines = [(0.0, -h / 2, 0.0, h / 2)]
+    if kind == 0:
+        lines += [(0.0, 0.0, 0.016, h / 2), (0.0, 0.0, -0.016, h / 2)]
+    elif kind == 1:
+        lines += [(0.0, h / 2, 0.016, h / 4), (0.0, 0.0, 0.016, -h / 4)]
+    elif kind == 2:
+        lines += [(-0.016, h / 4, 0.016, -h / 4), (-0.016, -h / 4, 0.016, h / 4)]
+    else:
+        lines += [(0.0, h / 4, 0.016, h / 2), (0.0, -h / 4, -0.016, -h / 2)]
+    for a, b, c, d in lines:
+        bar(kit, surf, s + a, z + b, s + c, z + d, 0.009, 0.108, 0.119, rng, mat=mat)
+
+
+def glass_sheet(kit, surf, s0, s1, z0, z_top, d, rng, mat="StainedGlass", step=0.12, ss=None):
+    """창 유리 한 장: 둘레 s0 ~ s1 을 step 마다 세로 띠로 — 밑 z0, 위 z_top(s)(아치면 원호). 앞면 하나뿐(재질 양면), UV 는 셸과 같은 1 = 2 m"""
+    if ss is None:
+        n = max(1, int(math.ceil((s1 - s0) / step)))
+        ss = [s0 + (s1 - s0) * i / n for i in range(n + 1)]
+    n = len(ss) - 1
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    colr = bm.loops.layers.color.new("Col")
+    bot = [bm.verts.new(surf.point(s, z0, d)) for s in ss]
+    topv = [bm.verts.new(surf.point(s, max(z0 + 0.01, z_top(s)), d)) for s in ss]
+    for i in range(n):
+        bm.faces.new((bot[i], bot[i + 1], topv[i + 1], topv[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _uv_by_direction(bm, surf, uvl, colr, rng, None)
+    kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
+
+
+def bar(kit, surf, sa, za, sb, zb, width, d0, d1, rng, mat="Brass"):
+    """(sa, za) → (sb, zb) 로 곧게 가는 살(놋쇠 창살) — 기울어진 살도 폭이 같다(곧은 block 은 기울면 뚱뚱한 네모가 된다)"""
+    ds, dz = sb - sa, zb - za
+    ln = math.hypot(ds, dz) or 1e-6
+    ps, pz = -dz / ln * width / 2, ds / ln * width / 2
+    n = max(1, int(math.ceil(abs(ds) / 0.25)))     # 둘레 방향으로 0.25 m 마다 끊어 곡면을 따른다(곧은 현이면 4 m 살 가운데가 12 cm 들어가 유리 뒤로 숨는다)
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    colr = bm.loops.layers.color.new("Col")
+    rings = []
+    for i in range(n + 1):
+        t = i / n
+        s, z = sa + ds * t, za + dz * t
+        rings.append([bm.verts.new(surf.point(s + ps, z + pz, d1)), bm.verts.new(surf.point(s - ps, z - pz, d1)),
+                      bm.verts.new(surf.point(s - ps, z - pz, d0)), bm.verts.new(surf.point(s + ps, z + pz, d0))])
+    for i in range(n):
+        for k in range(4):
+            kk = (k + 1) % 4
+            bm.faces.new((rings[i][k], rings[i][kk], rings[i + 1][kk], rings[i + 1][k]))
+    bm.faces.new(rings[0])
+    bm.faces.new(list(reversed(rings[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _uv_by_direction(bm, surf, uvl, colr, rng, None)
+    kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
+
+
 def build_all():
+    """2a 둘째 판(main 12-02 — 「밋밋하다」): 두 겹 아치 테 · 홍예 받침돌 · 붙임 기둥 · 창턱 띠 · 놋쇠 상감 룬 띠 · 놋쇠 창살 + 색유리 ·
+    돌마다 색(StoneTint 정점 색) · 긴 돌 · 밑동은 어둡고 거친 큰 돌. 첫 판은 git 커밋 8b7166ae"""
     rng = random.Random(SEED)
     surf = Surface(R=R, b_center=0.0)
     talus = Surface(b_center=0.0, R_of_z=lambda z: R + max(0.0, -z) / 1.5 * 1.0)
     s0, s1 = -SPAN / 2, SPAN / 2
     ash = Kit("SM_StoneTest_Ashlar", seed=SEED)
     tile = Kit("SM_StoneTest_Shell", seed=SEED + 1)
+    brass = Kit("SM_StoneTest_Brass", seed=SEED + 5)
     w, sc, zs_ = WIN["w"], WIN["s"], WIN["spring"]
-    ring = 0.55
-    # ── 밑동 비탈 겉켜(큰 돌) ──
+    ring_in, ring_out = 0.5, 0.32
+    dressed = lambda: pick(PALETTE_DRESSED, rng)  # noqa: E731
+    # ── 밑동 비탈 겉켜(어둡고 거친 큰 돌) ──
     zt = course_heights(-1.5, 0.0, 0.75, 0.75, rng)
-    ashlar(ash, talus, s0, s1, zt, rng, length=(1.3, 2.2), chip_of=lambda a, b, za, zb: 0.45, depth=0.3)
-    # ── 손 닿는 띠(0 ~ 7.5) — 아치 창 둘레는 테돌 자리를 비운다 ──
+    ashlar(ash, talus, s0, s1, zt, rng, length=(1.4, 2.6), chip_of=lambda a, b, za, zb: 0.7, depth=0.3, mat="StoneTint", palette=PALETTE_BASE)
+    # ── 손 닿는 띠(0 ~ 7.5) ──
     zc = course_heights(0.0, STRING_Z, 0.62, 0.55, rng)
-    # 문설주 길이(켜마다 번갈아 긴 · 짧은) — 마름돌은 그 켜의 문설주 끝까지 바로 붙는다(첫 판: 짧은 켜에 0.2 m 빈 틈 — 셸이 보였다)
     jlen = {i: (0.55 if i % 2 == 0 else 0.35) for i in range(len(zc) - 1)}
+    sill_z = WIN["z0"] - 0.29                      # 창턱 띠(몰딩) — 조각 폭 전체, 윗면 = 창 밑(겉켜 앞에 붙는다 — 뒤 0.2 m 는 돌 속에 묻힘)
+    pil = 0.6                                       # 붙임 기둥은 창 가장자리에서 0.6 ~ 1.05 m
     holes = []
     for i in range(len(zc) - 1):
         za, zb = zc[i], zc[i + 1]
-        if zb <= WIN["z0"] - 0.28 or za >= zs_:
+        if zb <= WIN["z0"] or za >= zs_:
             continue
         holes.append((sc - w / 2 - jlen[i] + 0.004, sc + w / 2 + jlen[i] - 0.004, za + 0.02, zb - 0.02))
-    # 아치: 쐐기돌 바깥 반지름보다 0.2 m 안까지 마름돌이 들어가 쐐기돌 뒤로 숨는다(첫 판: 계단꼴 틈)
-    rr1 = w / 2 + ring - 0.2
+    rr1 = w / 2 + ring_in + ring_out + 0.03 - 0.2   # 바깥 테 뒤로 0.2 m 들어감
     z = zs_
     while z < zs_ + rr1:
         hw = math.sqrt(max(0.0, rr1 * rr1 - (z + 0.1 - zs_) ** 2)) if z + 0.1 - zs_ < rr1 else 0.0
         holes.append((sc - max(hw, 0.01), sc + max(hw, 0.01), z, z + 0.1))
         z += 0.1
-    jamb = 0.55
 
     def chip_band(a, b, za, zb):
-        near = min(abs(a - (sc - w / 2 - jamb)), abs(b - (sc + w / 2 + jamb)), abs(a - s0), abs(b - s1))
-        return 0.08 + (0.25 if za < 1.2 else 0.0) + (0.15 if near < 0.6 else 0.0)
+        near = min(abs(a - (sc - w / 2 - 1.05)), abs(b - (sc + w / 2 + 1.05)), abs(a - s0), abs(b - s1))
+        return 0.1 + (0.3 if za < 1.2 else 0.0) + (0.15 if near < 0.6 else 0.0)
 
-    n = ashlar(ash, surf, s0, s1, zc, rng, holes=holes, length=(0.85, 1.6), chip_of=chip_band)
-    # 문설주(번갈아 긴 · 짧은) · 문지방 · 쐐기돌 아치 — 겉켜(1 cm)보다 2 cm 더 나와 겉켜 배부름이 뚫고 나오지 않게
+    n = ashlar(ash, surf, s0, s1, zc, rng, holes=holes, length=(0.8, 1.7), chip_of=chip_band, mat="StoneTint", palette=PALETTE_BODY, long_p=0.15)
+    # 문설주(고운 밝은 테돌)
     for i in range(len(zc) - 1):
         za, zb = zc[i], zc[i + 1]
-        if zb <= WIN["z0"] - 0.3 or za >= zs_:
+        if zb <= WIN["z0"] or za >= zs_:
             continue
-        za2, zb2 = max(za, WIN["z0"]), min(zb, zs_)
+        za2, zb2 = max(za, WIN["z0"]), min(zb, zs_ - 0.3)
         if zb2 - za2 < 0.1:
             continue
-        ln = jlen[i]
         for side in (-1, 1):
             e = sc + side * w / 2
-            a, b = (e - ln, e) if side < 0 else (e, e + ln)
-            block(ash, surf, a + 0.006, b - 0.006, za2 + 0.006, zb2 - 0.006, -0.45, 0.03, rng)
-    block(ash, surf, sc - w / 2 - 0.3, sc + w / 2 + 0.3, WIN["z0"] - 0.28, WIN["z0"], -0.5, 0.08, rng)
-    arch_ring(ash, surf, sc, zs_, w, rng, ring=ring, n=13, proud=0.035)
-    # ── 층 띠 ──
-    string_course(ash, surf, s0, s1, STRING_Z, rng)
-    # ── 위 몸: 세로 유리창의 문설주 · 이맛돌 · 문지방(셸 겉면 위로 조금 나온 테돌) ──
+            a, b = (e - jlen[i], e) if side < 0 else (e, e + jlen[i])
+            block(ash, surf, a + 0.006, b - 0.006, za2 + 0.006, zb2 - 0.006, -0.45, 0.03, rng, mat="StoneTint", tint=dressed())
+    # 창턱 띠(몰딩) — 조각 폭 전체, 창 밑에서 0.3 m
+    string_course(ash, surf, s0, s1, sill_z, rng, profile=((0.0, 0.0), (0.06, 0.02), (0.13, 0.10), (0.12, 0.20), (0.04, 0.27), (0.0, 0.29)),
+                  mat="StoneTint", palette=PALETTE_DRESSED, seg_len=1.4)
+    # 창 밑 문지방(창이 걸친 켜의 밑 ~ 창 밑, 그 켜 구멍 폭) — 앞은 창턱 띠가 덮고 윗면이 창 안쪽 턱
+    i1 = next(i for i in range(len(zc) - 1) if zc[i] < WIN["z0"] < zc[i + 1])
+    block(ash, surf, sc - w / 2 - jlen[i1] + 0.01, sc + w / 2 + jlen[i1] - 0.01, zc[i1] + 0.006, WIN["z0"], -0.75, 0.0, rng, mat="StoneTint", tint=dressed(), bevel=0.02)
+    # 두 겹 아치 테(안 쐐기돌 13 · 바깥 테 17 — 바깥이 더 나온다)
+    arch_ring(ash, surf, sc, zs_, w, rng, ring=ring_in, n=13, proud=0.045, mat="StoneTint", palette=PALETTE_DRESSED)
+    arch_ring(ash, surf, sc, zs_, w + 2 * (ring_in + 0.015), rng, ring=ring_out, n=17, proud=0.09, key_extra=0.0, mat="StoneTint", palette=PALETTE_DRESSED)
+    for side in (-1, 1):
+        e = sc + side * w / 2
+        a, b = (e - 1.15, e + 0.02) if side < 0 else (e - 0.02, e + 1.15)
+        block(ash, surf, a, b, zs_ - 0.3, zs_, -0.45, 0.13, rng, mat="StoneTint", tint=dressed(), bevel=0.03)          # 홍예 받침돌
+        # 붙임 기둥(받침 · 몸 · 머리) — 문설주 바깥, 창턱 띠 위 ~ 받침돌 밑
+        pa, pb = (e - 1.05, e - pil) if side < 0 else (e + pil, e + 1.05)
+        block(ash, surf, pa - 0.07, pb + 0.07, sill_z + 0.29, sill_z + 0.55, -0.2, 0.16, rng, mat="StoneTint", tint=dressed(), bevel=0.025)
+        block(ash, surf, pa, pb, sill_z + 0.55, zs_ - 0.52, -0.2, 0.11, rng, mat="StoneTint", tint=dressed(), bevel=0.04)
+        block(ash, surf, pa - 0.07, pb + 0.07, zs_ - 0.52, zs_ - 0.3, -0.2, 0.16, rng, mat="StoneTint", tint=dressed(), bevel=0.025)
+    # ── 층 띠 + 놋쇠 상감 · 룬(과하지 않게 — 0.9 m 마다 작은 룬) ──
+    string_course(ash, surf, s0, s1, STRING_Z, rng, mat="StoneTint", palette=PALETTE_DRESSED)
+    block(brass, surf, s0 + 0.01, s1 - 0.01, STRING_Z + 0.13, STRING_Z + 0.17, 0.07, 0.112, rng, mat="Brass", bevel=0.004)
+    sr = s0 + 0.45
+    while sr < s1 - 0.2:
+        rune_glyph(brass, surf, sr, STRING_Z + 0.15, rng)
+        sr += 0.9
+    # ── 위 몸: 세로 유리창 테돌 · 까치발 ──
     ws, ww = SLIT["s"], SLIT["w"]
     zz = SLIT["z0"]
     alt = 0
@@ -149,42 +235,66 @@ def build_all():
         for side in (-1, 1):
             e = ws + side * ww / 2
             a, b = (e - ln, e) if side < 0 else (e, e + ln)
-            block(ash, surf, a + 0.006, b - 0.006, zz + 0.006, zz + h - 0.006, -0.3, 0.02, rng)
+            block(ash, surf, a + 0.006, b - 0.006, zz + 0.006, zz + h - 0.006, -0.3, 0.03, rng, mat="StoneTint", tint=dressed())
         zz += h
         alt += 1
-    block(ash, surf, ws - ww / 2 - 0.42, ws + ww / 2 + 0.42, SLIT["z1"], SLIT["z1"] + 0.36, -0.3, 0.03, rng)
-    block(ash, surf, ws - ww / 2 - 0.2, ws + ww / 2 + 0.2, SLIT["z0"] - 0.18, SLIT["z0"], -0.3, 0.07, rng)
-    # 까치발 셋 켜(아래가 가장 짧다) + 발코니 받침 판
+    block(ash, surf, ws - ww / 2 - 0.45, ws + ww / 2 + 0.45, SLIT["z1"], SLIT["z1"] + 0.4, -0.3, 0.06, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
+    block(ash, surf, ws - ww / 2 - 0.25, ws + ww / 2 + 0.25, SLIT["z0"] - 0.2, SLIT["z0"], -0.3, 0.1, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
     cs, cz = CORBEL["s"], CORBEL["z"]
-    for t, (proj, hw) in enumerate(((0.22, 0.3), (0.42, 0.34), (0.62, 0.38))):
-        block(ash, surf, cs - hw, cs + hw, cz - 1.0 + t * 0.33, cz - 1.0 + (t + 1) * 0.33 - 0.01, -0.3, proj, rng)
-    block(ash, surf, cs - 0.75, cs + 0.75, cz, cz + 0.2, -0.3, 0.85, rng)
-    # ── 셸(아래는 겉켜 뒤 R − 0.24, 위는 바깥 면 = 타일 재질) ──
+    for k, (proj, hw) in enumerate(((0.22, 0.3), (0.42, 0.34), (0.62, 0.38))):
+        block(ash, surf, cs - hw, cs + hw, cz - 1.0 + k * 0.33, cz - 1.0 + (k + 1) * 0.33 - 0.01, -0.3, proj, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
+    block(ash, surf, cs - 0.75, cs + 0.75, cz, cz + 0.2, -0.3, 0.85, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
+    # ── 셸 ──
     win_hole = [(sc - w / 2, sc + w / 2, WIN["z0"], zs_)]
-    rh = w / 2 + 0.25                        # 아치 부분 셸 구멍은 0.25 m 크게(계단꼴 가장자리가 아래 매끈한 아치 안쪽 띠 뒤로 숨는다)
+    rh = w / 2 + 0.25
     zh = zs_
     while zh < zs_ + rh - 1e-6:
         hw = math.sqrt(max(0.0, rh * rh - (zh - zs_) ** 2))
         win_hole.append((sc - hw, sc + hw, zh, min(zh + 0.1, zs_ + rh)))
         zh += 0.1
-    # 아치 안쪽(수직 두께 면) — 쐐기돌 뒤에서 벽 속까지 매끈한 반원 띠(첫 판: 셸 구멍 띠가 계단꼴로 보였다)
-    arch_ring(ash, surf, sc, zs_, w, rng, ring=0.3, n=24, depth=WALL - 0.4, proud=-0.4, key_extra=0.0)
+    arch_ring(ash, surf, sc, zs_, w, rng, ring=0.3, n=24, depth=WALL - 0.4, proud=-0.4, key_extra=0.0, mat="StoneTint", palette=PALETTE_DRESSED)
     slit_hole = [(ws - ww / 2, ws + ww / 2, SLIT["z0"], SLIT["z1"])]
-    # 줄눈 바탕(모르타르) = 셸 겉면 — 돌 겉면 뒤 3.5 cm(타일 굽기의 줄눈 판과 같은 깊이 — 첫 판 24 cm 는 줄눈이 깊은 그늘로 보였다)
     shell(tile, surf, s0, s1, 0.0, STRING_Z, -0.035, -WALL, win_hole, "StoneIn")
     shell(tile, talus, s0, s1, -1.5, 0.0, -0.04, -WALL, [], "StoneIn")
     shell(tile, surf, s0, s1, STRING_Z, TOP, 0.0, -WALL, slit_hole, "AshlarTile")
-    # 아치 창 셸 구멍은 네모(테돌이 아치를 덮는다) — 아치 위 네모 모서리는 쐐기돌 뒤로 숨는다
-    # ── 유리(빛 샘 시험) · 뒤 닫힌 방 ──
+    # ── 색유리(반투명 · 따뜻한 속빛, Q345) — 셸과 같은 UV(1 = 2 m)에 되풀이 납틀 무늬 텍스처, 장미 · 별 꼴은 놋쇠 창살이 만든다 ──
+    # 한 장(앞면만 — 재질이 양면). 첫 둘째 판은 5 cm 띠 상자를 쌓아 반투명에서 띠 윗 · 밑면이 가로줄로 보였다
     gl = Kit("SM_StoneTest_Glass_Thin", seed=SEED + 2)
-    glass = [(sc - w / 2, sc + w / 2, WIN["z0"], zs_)]
-    zh = zs_
-    while zh < zs_ + w / 2 - 1e-6:
-        hw = math.sqrt(max(0.0, (w / 2) ** 2 - (zh + 0.05 - zs_) ** 2))
-        glass.append((sc - hw, sc + hw, zh, min(zh + 0.05, zs_ + w / 2)))
-        zh += 0.05
-    for (a, b, z0, z1) in glass + slit_hole:
-        shell(gl, surf, a, b, z0, z1, -0.75, -0.77, [], "GlassClear")
+    glass_sheet(gl, surf, sc - w / 2, sc + w / 2, WIN["z0"], lambda s: zs_ + math.sqrt(max(0.0, (w / 2) ** 2 - (s - sc) ** 2)), -0.76, rng,
+                ss=[sc - w / 2 * math.cos(math.pi * k / 48) for k in range(49)])          # 각으로 나눠 아치 끝(가파른 곳)에서도 원호를 따른다
+    glass_sheet(gl, surf, ws - ww / 2, ws + ww / 2, SLIT["z0"], lambda s: SLIT["z1"], -0.66, rng)
+    # ── 놋쇠 창살(원화처럼 굵은 금빛 고딕 창살): 세로 살 셋 · 가로 살 둘 · 아치 테두리 · 반쪽 아치 둘(두 칸씩 묶음) · 위 장미(고리 + 여덟 살 + 별 꼭지 + 별 알) ──
+    #   첫 촬영(살 4.5 cm · 장미가 가운데 낮게)은 원화 옆에서 가늘고 단조로웠다 → 7 cm · 반쪽 아치 · 장미를 아치 꼭대기 쪽으로
+    bw, d0, d1 = 0.07, -0.745, -0.69
+    sub_r = w / 4
+    for k in (-1, 0, 1):
+        sk = sc + k * w / 4
+        bar(brass, surf, sk, WIN["z0"], sk, zs_ + (sub_r - 0.03 if k else 0.0), bw, d0, d1, rng)
+    bar(brass, surf, sc - w / 2, zs_, sc + w / 2, zs_, bw, d0, d1, rng)
+    bar(brass, surf, sc - w / 2, WIN["z0"] + 1.2, sc + w / 2, WIN["z0"] + 1.2, bw, d0, d1, rng)
+    r_ = w / 2 - 0.035
+    for k in range(32):
+        t0, t1 = math.pi * k / 32, math.pi * (k + 1) / 32
+        bar(brass, surf, sc + r_ * math.cos(t0), zs_ + r_ * math.sin(t0), sc + r_ * math.cos(t1), zs_ + r_ * math.sin(t1), bw, d0, d1, rng)
+    for cx in (sc - w / 4, sc + w / 4):                # 반쪽 아치(두 칸 위)
+        for k in range(16):
+            t0, t1 = math.pi * k / 16, math.pi * (k + 1) / 16
+            bar(brass, surf, cx + sub_r * math.cos(t0), zs_ + sub_r * math.sin(t0), cx + sub_r * math.cos(t1), zs_ + sub_r * math.sin(t1), bw * 0.85, d0, d1, rng)
+    rc, rz, rr = sc, zs_ + sub_r + 0.5, 0.42
+    for k in range(24):
+        t0, t1 = 2 * math.pi * k / 24, 2 * math.pi * (k + 1) / 24
+        bar(brass, surf, rc + rr * math.cos(t0), rz + rr * math.sin(t0), rc + rr * math.cos(t1), rz + rr * math.sin(t1), bw, d0 - 0.01, d1 + 0.005, rng)
+    for k in range(8):                                # 여덟 살(별) — 가운데 알에서 고리까지
+        a = math.pi / 8 + math.pi / 4 * k
+        bar(brass, surf, rc + 0.08 * math.cos(a), rz + 0.08 * math.sin(a), rc + rr * math.cos(a), rz + rr * math.sin(a), bw * 0.6, d0 - 0.01, d1, rng)
+    for k in range(8):                                # 별 꼭지(고리 안 작은 마름모 꼴)
+        a = math.pi / 4 * k
+        bar(brass, surf, rc + 0.09 * math.cos(a + 0.35), rz + 0.09 * math.sin(a + 0.35), rc + 0.3 * math.cos(a), rz + 0.3 * math.sin(a), bw * 0.5, d0 - 0.01, d1, rng)
+        bar(brass, surf, rc + 0.09 * math.cos(a - 0.35), rz + 0.09 * math.sin(a - 0.35), rc + 0.3 * math.cos(a), rz + 0.3 * math.sin(a), bw * 0.5, d0 - 0.01, d1, rng)
+    block(brass, surf, rc - 0.08, rc + 0.08, rz - 0.08, rz + 0.08, d0 - 0.02, d1 + 0.02, rng, mat="Rune", bevel=0.012)           # 가운데 별 알
+    bar(brass, surf, ws, SLIT["z0"], ws, SLIT["z1"], bw, -0.645, -0.60, rng)                                                       # 세로 창 살
+    for zk in (SLIT["z0"] + 0.65, SLIT["z0"] + 1.3, SLIT["z0"] + 1.95):
+        bar(brass, surf, ws - ww / 2, zk, ws + ww / 2, zk, bw, -0.645, -0.60, rng)
     room = Kit("SM_StoneTest_Room", seed=SEED + 3)
     shell(room, surf, s0, s1, -1.5, TOP + 0.5, -WALL - 6.0, -WALL - 6.4, [], "StoneIn")          # 뒷벽
     shell(room, surf, s0 - 0.4, s0, -1.5, TOP + 0.5, -0.24, -WALL - 6.4, [], "StoneIn")            # 옆벽 둘
@@ -196,7 +306,42 @@ def build_all():
     bsurf = Surface(R=11.0, b_center=0.0)
     circ = 2 * math.pi * 11.0
     # 한 바퀴 = 타일(8 m)의 정수배가 되게 U 를 조금 늘인다(69.1 m → 9 장 = 72 m, 4 %) — 아니면 뒤 이음에서 무늬가 끊긴다. 탑 몸도 층마다 같은 규칙
-    shell(body, bsurf, -circ / 2, circ / 2, 0.0, 40.0, 0.0, -1.0, [], "AshlarTile", u_scale=round(circ / 8.0) * 8.0 / circ)
+    shell(body, bsurf, -circ / 2, circ / 2, 0.0, 40.0, 0.0, -1.0, [], "AshlarTile", u_scale=round(circ / TILE_M) * TILE_M / circ)
     print(f"[stonetest] 겉켜 마름돌 {n}")
-    out = [ash.build(smooth_angle=30.0), tile.build(), gl.build(), room.build(), body.build()]
+    out = [ash.build(smooth_angle=30.0), tile.build(), gl.build(), room.build(), body.build(), brass.build(), build_ivy(talus, sill_z)]
     return out
+
+
+def build_ivy(talus, sill_z):
+    """밑동 담쟁이 몇 줄(main 「밑동 덩굴 몇 줄」) — 비탈 발치에서 오르는 줄기 + 잎(kit_tower2 담쟁이 잎). 창턱 띠 높이에서는 띠 밖으로 돌아 나간다"""
+    from kit_common import R as Rot, T, polar
+    from kit_tower2 import LEAF_GREENS, leaf_mesh
+    kit = Kit("SM_StoneTest_Ivy_Thin", seed=SEED + 6)
+    rng = kit.rng
+
+    def frame(s, z, d):
+        r = talus.radius(z)
+        return polar(r + d, -(talus.b0 * math.pi / 180 + s / r), z)
+
+    def off(z):
+        return 0.07 + (0.12 if sill_z - 0.08 < z < sill_z + 0.36 else 0.0) + max(0.0, -z) * 0.02
+
+    for s_base, top, wave in ((3.25, 3.3, 0.18), (2.75, 1.7, 0.12), (-3.35, 0.55, 0.1), (-0.2, -0.3, 0.15), (1.9, -0.6, 0.1)):
+        z = -1.4
+        prev = None
+        while z < top:
+            s = s_base + wave * math.sin(z * 1.7) + rng.uniform(-0.03, 0.03)
+            p = frame(s, z, off(z)).to_translation()
+            if prev is not None:
+                dv = p - prev
+                M = Matrix.Translation((p + prev) / 2) @ dv.to_track_quat("Z", "X").to_matrix().to_4x4()
+                kit.add(cylinder(0.022, dv.length + 0.02, 5, center_z=True), M, "Leaf", color=(0.22, 0.16, 0.08))
+            for _ in range(4):
+                ss, zz = s + rng.uniform(-0.28, 0.28), z + rng.uniform(-0.12, 0.12)
+                c = rng.choice(LEAF_GREENS)
+                sz = 0.16 * rng.uniform(0.8, 1.3)
+                M = frame(ss, zz, off(zz) + 0.02) @ Rot(rng.uniform(-40, 40), rng.uniform(-30, 30), rng.uniform(-35, 35)) @ T(0, 0, -sz * 0.3)
+                kit.add(leaf_mesh(sz, ivy=True), M, "Leaf", color=c)
+            prev = p
+            z += 0.22
+    return kit.build()

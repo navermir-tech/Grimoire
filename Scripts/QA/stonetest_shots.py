@@ -49,6 +49,8 @@ BASE = [
     cam("cu_slit", P(4.2, 9.3, 2.6), P(2.3, 9.6, 0), fov=55),
     cam("cu_corbel", P(-2.0, 8.6, 2.2), P(-2.6, 10.4, 0.3), fov=60),
     cam("cu_talus", P(2.5, -0.6, 3.2), P(0.5, -0.9, 0), fov=55),
+    cam("cu_rosette", P(-0.8, 4.6, 2.2), P(-0.8, 5.3, -0.7), fov=55),           # 2a 둘째 판: 놋쇠 창살 · 색유리 · 홍예 받침돌
+    cam("cu_pilaster", P(-4.4, 1.6, 2.4), P(-3.4, 2.6, 0), fov=55),             # 붙임 기둥 받침 · 창턱 띠 · 밑동 덩굴
 ]
 BASE += [
     dict(cam("st_body_far", (ORIGIN.x + R * 100 + 6500.0, ORIGIN.y + 4500.0 - 2500.0, GROUND + 900.0), (ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND + 2000.0), fov=40)),
@@ -62,6 +64,7 @@ SHOTS = BASE + [dict(c, name=c["name"] + "_chk", checker=True) for c in BASE if 
 Z0 = GROUND + 300.0
 SHOTS.append(cam("int_S70_down", (230.0, 120.0, Z0 + 7190.0), (0.0, 0.0, Z0), fov=70))
 ONLY = [s for s in os.environ.get("GRIM_SHOT_ONLY", "").split(",") if s]
+WARM_S = float(os.environ.get("GRIM_SHOT_WARM", "180"))   # 방금 다시 가져온 텍스처 · 재질이 컴파일되기 전엔 자리 텍스처(흰 · 투명)로 그려진다 — 둘째 판에서 데칼이 검은 상자, 색유리가 사라졌다
 if ONLY:
     SHOTS = [s for s in SHOTS if s["name"] in ONLY]
 
@@ -77,7 +80,7 @@ def set_checker(on):
         m = unreal.load_asset(CHECKER)
         for a in STATE["actors"]:
             c = a.static_mesh_component
-            if "Glass" in c.static_mesh.get_name() or "Room" in c.static_mesh.get_name():
+            if any(k in c.static_mesh.get_name() for k in ("Glass", "Room", "Ivy")):
                 continue
             STATE["chk"].append((c, [c.get_material(i) for i in range(c.get_num_materials())]))
             for i in range(c.get_num_materials()):
@@ -93,6 +96,8 @@ def start_shot():
     s = SHOTS[STATE["i"]]
     sky_time(s["tod"])
     set_checker(s["checker"])
+    for d in STATE.get("decals", []):
+        d.set_is_temporarily_hidden_in_editor(s["checker"])                  # 체커 그림엔 데칼을 끈다(UV 만 보게)
     STATE["light"].set_actor_hidden_in_game(not s["night"])
     STATE["light"].set_is_temporarily_hidden_in_editor(not s["night"])
     STATE["room"].set_is_temporarily_hidden_in_editor(not s["night"])      # 빛 샘 시험 방은 밤 그림에서만(낮엔 조각 뒤 큰 상자로 보였다)
@@ -119,7 +124,7 @@ def tick(dt):
     try:
         now = time.time()
         st = STATE["step"]
-        if st == "warm" and now - STATE["t"] > 60.0:
+        if st == "warm" and now - STATE["t"] > WARM_S:
             STATE["step"], STATE["t"] = "move", now
             STATE["name"] = start_shot()
         elif st == "move" and now - STATE["t"] > (12.0 if SHOTS[STATE["i"]]["night"] else 4.0):
@@ -154,13 +159,36 @@ for cmd in ("r.HighResScreenshotDelay 40", "Grim.DevLabels 0", "r.ScreenPercenta
 for a in subsys.get_all_level_actors():
     if a and (a.get_class().get_name() == "GrimDevLabel" or a.get_editor_property("hidden")):
         a.set_is_temporarily_hidden_in_editor(True)
-for name in ("SM_StoneTest_Ashlar", "SM_StoneTest_Shell", "SM_StoneTest_Glass_Thin", "SM_StoneTest_Room"):
+PIECES = ["SM_StoneTest_Ashlar", "SM_StoneTest_Shell", "SM_StoneTest_Glass_Thin", "SM_StoneTest_Room"]
+PIECES += [n for n in ("SM_StoneTest_Brass", "SM_StoneTest_Ivy_Thin") if unreal.EditorAssetLibrary.does_asset_exist(K.format(n))]   # 둘째 판(꾸밈)
+for name in PIECES:
     a = subsys.spawn_actor_from_class(unreal.StaticMeshActor, ORIGIN, unreal.Rotator(0, 0, 0))
     a.static_mesh_component.set_static_mesh(unreal.load_asset(K.format(name)))
     a.set_actor_label("ST_" + name)
+    if "Ivy" in name:
+        a.static_mesh_component.set_editor_property("receives_decals", False)
     STATE["actors"].append(a)
-    if name.endswith("Room"):
-        STATE["room"] = a
+# 물때 줄 · 바다 쪽 녹빛 얼룩(데칼): (s, 위 z, 아래 z, 폭, 재질). 데칼은 로컬 X 로 쏜다 — 겉면 바깥 방향, 상자 앞뒤 30 cm
+DECAL_ROLL = float(os.environ.get("GRIM_DECAL_ROLL", "0"))
+DECALS = [(-0.8, 0.70, -0.6, 4.4, "StreakDecal"), (-2.9, 7.48, 5.6, 2.4, "StreakDecal"), (0.2, 7.48, 6.2, 2.0, "StreakDecal"), (2.9, 7.48, 5.9, 2.2, "StreakDecal"),
+          (-2.6, 9.48, 8.0, 1.2, "StreakDecal"), (2.3, 8.18, 7.8, 1.4, "StreakDecal"), (-2.7, 2.6, -1.4, 2.6, "StreakDecalSea"), (3.1, 3.4, -1.4, 1.8, "StreakDecalSea")]
+if unreal.EditorAssetLibrary.does_asset_exist("/Game/Grimoire/Environment/Materials/MI_GrimEnv_StreakDecal"):
+    for s_, z_top, z_bot, wd, mat in DECALS:
+        zc = (z_top + z_bot) / 2
+        d = subsys.spawn_actor_from_class(unreal.DecalActor, unreal.Vector(*P(s_, zc, 0.0)), unreal.Rotator(roll=DECAL_ROLL, pitch=0.0, yaw=math.degrees(s_ / R) + 180.0))
+        dc = d.get_component_by_class(unreal.DecalComponent)
+        # DecalActor 는 데칼 컴포넌트를 상대 피치 −90(아래로 쏨)으로 둔다(엔진 DecalActor.cpp) — 컴포넌트 월드 회전을 바로 준다: X = 벽 쪽, Z = 위(데칼 U)
+        dc.set_world_rotation(unreal.Rotator(roll=DECAL_ROLL, pitch=0.0, yaw=math.degrees(s_ / R) + 180.0), False, False)
+        dc.set_decal_material(unreal.load_asset(f"/Game/Grimoire/Environment/Materials/MI_GrimEnv_{mat}"))
+        dc.set_editor_property("decal_size", unreal.Vector(30.0, wd * 50.0, (z_top - z_bot) * 50.0))
+        d.set_actor_label(f"ST_Decal_{mat}_{s_:+.1f}")
+        STATE.setdefault("decals", []).append(d)
+        if os.environ.get("GRIM_DECAL_DEBUG") == "1":          # 진단: 빨강 · 진하게, 컴포넌트 값 기록
+            mid = dc.create_dynamic_material_instance()
+            mid.set_vector_parameter_value("StreakColor", unreal.LinearColor(1, 0, 0, 1))
+            mid.set_scalar_parameter_value("Amount", 4.0)
+            log(f"decal {s_:+.1f}: rot={dc.get_world_rotation()} size={dc.get_editor_property('decal_size')} fade={dc.get_editor_property('fade_screen_size')} mat={dc.get_decal_material().get_name()} vis={dc.is_visible()}")
+STATE["room"] = next(a for a in STATE["actors"] if a.get_actor_label().endswith("Room"))
 # 몸 크기 기둥(타일 되풀이 · 곧은 줄눈) — 조각 동쪽 45 m
 BODY = unreal.Vector(ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND)
 col = subsys.spawn_actor_from_class(unreal.StaticMeshActor, BODY, unreal.Rotator(0, 0, 0))
