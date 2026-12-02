@@ -213,7 +213,7 @@ BLACK_DOG = dict(
     secondary_element="Element.Fire",
     size_class=unreal.GrimCreatureSizeClass.MEDIUM,
     ability_tags=["Creature.Ability.ShadowStep"],
-    max_health=70.0, power=1.4, walk_speed=300.0, run_speed=800.0,
+    max_health=70.0, power=1.4, walk_speed=150.0, run_speed=800.0,
     temperament=unreal.GrimCreatureTemperament.AGGRESSIVE,
     perception_radius=1500.0, aggro_radius=1000.0, flee_health_ratio=0.15,
     attacks=[
@@ -315,7 +315,9 @@ MANDRAKE = dict(
     tameable=True, taming_circle=2, preferred_pact_element="Element.Earth", mountable=False,
     # Q300: 비명은 생물 · 마법사 모두 기절. Q301 · Q312: 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없으면 전투 끝 → 30초 뒤 다시 묻힘
     burrow=dict(enabled=True, sink_ratio=0.78, emerge_seconds=0.6, scream_radius=400.0, stun_seconds=2.0, rebury_calm_seconds=30.0,
-                combat_quiet_seconds=10.0, combat_clear_radius=1200.0, stun_creatures=True),
+                stun_creatures=True),
+    # 「전투 끝」 판정(Q338)은 종 데이터로 옮겨졌다(UGrimCreatureSpecies::CombatQuietSeconds · CombatClearRadius — BurrowTuning 에는 없음)
+    combat_quiet_seconds=10.0, combat_clear_radius=1200.0,
     work_tags=["Creature.Work.Handiwork.Farming"],
     dry_cap_scale=0.34,
 )
@@ -392,7 +394,7 @@ SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
-                "male_ratio", "giant_chance", "capsule_radius", "capsule_half_height")
+                "male_ratio", "giant_chance", "capsule_radius", "capsule_half_height", "combat_quiet_seconds", "combat_clear_radius")
 INT_FIELDS = ("herd_size_min", "herd_size_max", "taming_circle")
 BOOL_FIELDS = ("hide_outside_active_time", "avoids_light", "tameable", "mountable")
 LIST_FIELDS = ("attacks", "loot", "color_regions", "mutant_palette", "body_parts")
@@ -420,7 +422,8 @@ def apply(species, values):
     for key in ENUM_FIELDS + BOOL_FIELDS + LIST_FIELDS:
         species.set_editor_property(key, values[key])
     for key in FLOAT_FIELDS:
-        species.set_editor_property(key, float(values[key]))
+        if key in values:  # 전투 끝 판정 두 값은 그 종만 덮어쓴다(없으면 공용 GrimCombatSettings)
+            species.set_editor_property(key, float(values[key]))
     for key in INT_FIELDS:
         species.set_editor_property(key, int(values[key]))
     apply_behavior(species, values)
@@ -483,13 +486,14 @@ RIG_BODY = {
     "BlackDog": dict(
         mesh=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set",
         # 걷기 = 공용 동작 트롯(리깅 품질 2026-12-02 — Tripo 걷기 프리셋은 발이 8 ~ 11 cm 미끄러지고 뒷발가락이 찢어졌다, docs/art/rigging-guide.md).
-        # 게임은 걷기 300 · 달리기 800 cm/s 로 움직인다 → 애님 땅 속도를 같게(재생 배율 1): 트롯 300 · 갤럽 800
+        # Q362(사용자 「발이 안 밀리고 모션도 이상하지 않도록 알아서」): 트롯 300 은 다리가 닿는 디딤 39 cm 로 주기 0.29 s — 자연 주기의 0.5 배라
+        # 발을 두 배 빨리 놀렸다 → 걷기 = 트롯 150 cm/s(주기 0.58 s · 자연 0.76 배), 종 걷기 속도도 150(재생 배율 1), 달리기 넘어가는 속도 300(트롯이 2 배 넘게 빨라지지 않게)
         walk=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_settrot",
         run=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setrun",
         idle=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setidle",
         death=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setdeath",
         # 땅 속도(blender_quadruped_actions.py 로그 「땅 속도」 — 디딘 발이 미끄러지지 않는 속도) = 게임 이동 속도
-        walk_anim_speed=300.0, run_anim_speed=800.0, run_min_speed=450.0, max_play_rate=3.0),
+        walk_anim_speed=150.0, run_anim_speed=800.0, run_min_speed=300.0, max_play_rate=3.0),
     "Siren": dict(
         # 다리 없는 몸(리깅 품질 4 판 — art/tools/blender_rig_body.py · blender_body_actions.py). 뜨는 높이는 게임이 정한다(hover — 캡슐을 80 cm 띄우고
         # 메시 경계 바닥을 캡슐 바닥에 붙임) — 애님에는 굽지 않는다. 걷기 자리 = 헤엄, 달리기 자리 = 빨리 헤엄 —

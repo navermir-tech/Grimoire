@@ -1,7 +1,7 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide,wingflap|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
+        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -141,14 +141,14 @@ def _fold_dirs(sg):
     return d1, d2, d3
 
 
-def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0):
+def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
     """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
     · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
     for s, sg in SIDES:
         if s not in prof["wings"]:
             continue
         up_b, fore, hand = prof["wings"][s]
-        if fold > 1e-4 and FOLD_MODE == "turn":
+        if fold > 1e-4 and (mode or FOLD_MODE) == "turn":
             LG.turn(up_b, wz(s), sg * 70.0 * fold)
             LG.turn(up_b, wy(s), sg * (15.0 + FOLD_DROP) * fold)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
             LG.turn(fore, wz(s), -sg * 125.0 * fold)
@@ -316,7 +316,7 @@ def flap(t):
     beats = 2
     ph = (t * beats) % 1.0
     a, fold = beat(ph)
-    wings(fold=fold, up=FLAP_UP * a, lag=-12.0 * a * FLAP_UP / 40.0)
+    wings(fold=fold, up=FLAP_UP * a, lag=-12.0 * a * FLAP_UP / 40.0, mode="turn")  # 날 때 올림 접기는 각도 접기(겨눔 접기는 쉼 몫 — 올림에 쓰면 손 깃이 찢어짐)
     root_up(0.30 * H + 0.03 * H * math.sin(2 * math.pi * (t * beats - 0.15)))  # 내리칠 때 몸이 오름(몸 길이의 3 ~ 8 % — 추정)
     neck(pitch=-6.0)
     tail(pitch=4.0 * a)
@@ -356,6 +356,29 @@ def glide(t):
     LG.turn(prof["root"], Y, 5.0 * s)
     neck(pitch=-4.0)
     flight_legs(TUCK)
+
+
+def death(t):
+    """죽기(5 판 2 차, 한 번): 다리를 접어 주저앉고(0 ~ 0.4) 옆(왼쪽)으로 쓰러져 누움(0.3 ~ 0.8), 날개는 쉼 접기에서 바닥 쪽 날개를 조금 펼침,
+    목이 늘어짐. 프레임마다 몸 가장 낮은 정점을 땅에 맞춘다(뜨지도 묻히지도 않게)."""
+    base_pose()
+    c = rig_legs.smoothstep(min(1.0, t / 0.4))
+    r = rig_legs.smoothstep(min(1.0, max(0.0, (t - 0.3) / 0.5)))
+    root_up(-0.45 * HIP * c)  # 주저앉음 — 구르기 전에는 발을 IK 로 땅에 둔다(발이 끌리지 않게)
+    if r < 0.4:  # 몸이 약 30° 기울 때까지 발을 땅에 둔다(그 전에 놓으면 디딘 발이 끌려 16 ~ 48 cm 미끄러짐)
+        legs_planted()
+    else:
+        for leg in LG.legs:
+            LG.flex(leg, "mid", 50.0)
+            LG.flex(leg, "ank", 70.0)
+            LG.flex(leg, "toe", 40.0)
+    LG.turn(prof["root"], Y, 80.0 * r)  # 몸 왼쪽(+X)으로 굴러 누움
+    neck(pitch=25.0 * r)
+    wings(fold=REST_FOLD * (1 - 0.3 * r), up=-10.0 * r)
+    tail(pitch=-5.0 * r)
+    LG.update()
+    z = float(rig_legs.mesh_points(mesh)[:, 2].min())
+    root_up(float(REST[:, 2].min()) - DROP - z)
 
 
 def make(name, frames, fn, loop=True):
@@ -399,6 +422,8 @@ for a in ACTIONS:
         made.append(make("flap", max(8, int(round(2 * FPS / FLAP_HZ))), flap))
     elif a == "wingflap":
         made.append(make("wingflap", 36, wingflap))
+    elif a == "death":
+        made.append(make("death", 36, death, loop=False))
     elif a == "glide":
         made.append(make("glide", 48, glide))
     else:
