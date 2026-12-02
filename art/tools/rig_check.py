@@ -98,7 +98,8 @@ _TAIL = {"spine.003", "spine.002", "spine.001", "spine"}
 
 
 def scale_ok(n):
-    return (GEMEW and (n in _TAIL or n.startswith(("tail_tip", "tail_fin")))) or n in _prof.get("scale_ok", [])  # 해파리 우산 맥박
+    # 해파리 우산 맥박 · 볼퍼팅어 막 옆구리 뼈(길이 크기로 막을 걷음 — blender_membrane_bones.py)
+    return (GEMEW and (n in _TAIL or n.startswith(("tail_tip", "tail_fin")))) or n in _prof.get("scale_ok", []) or n.startswith("patagium_")
 NOT_GROUND = ("wing", "tail", "ear", "whisker") if GEMEW else ("tripo::Tail",)
 TAIL_SET = set(_prof["tail"])  # 꼬리는 땅에 끌리거나 눕는다 — 파고듦에서 뺀다
 
