@@ -7,6 +7,7 @@
 - 동작 이름은 Gemew_ 를 빼고 써도 된다. "@N" = 동작 전체를 N 장 고르게(되풀이 동작은 0 ~ N-1 프레임).
 - --hide-mat k: 재질 k(0 몸 · 1 막 · 2 수염) 면을 지우고 찍는다(무엇이 보이는지 가르기).
 - --ground: 땅에 가는 격자(5 cm)를 깐다 — 높이 견줌.
+- --root(--ground 와): 제자리 동작은 루트 곡선 표(gemew_root_motion)만큼 땅을 거꾸로 옮겨 찍는다 — 디딘 발이 땅에 붙어 보이면 게임에서도 안 미끄러진다.
 - --cam-low: 옆 · 앞 · 뒤 카메라를 다리 높이(at.z 대신 0.12 m)에 두고 수평으로 본다(고양이 영상과 같은 눈높이 — 메인 2 차).
 """
 import math
@@ -150,6 +151,22 @@ for part in SPEC.split(";"):
         frames = [int(x) for x in fr.split(",")]
     for f in frames:
         sc.frame_set(f)
+        if "--ground" in argv and "--root" in argv:
+            # 루트 곡선(gemew_root_motion)대로 액터가 간 만큼 땅을 거꾸로 옮긴다 — 제자리 동작(출발 · 멈춤 · 돌기)에서 디딘 발이 땅에 서 있는지 보임
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import gemew_root_motion as _rm
+            sp_ = _rm.spec(an)
+            if sp_:
+                t_ = (f - f0) / max(1, f1 - f0)
+                py = 0.0
+                if sp_.get("pivot"):
+                    hb = [arm.data.bones[b].head_local.y for b in sp_["pivot"] if b in arm.data.bones]
+                    py = sum(hb) / max(1, len(hb))
+                piv = Matrix.Translation((0, py, 0))
+                g.matrix_world = (piv @ Matrix.Rotation(-math.radians(_rm.yaw(an, t_)), 4, "Z") @ piv.inverted()
+                                  @ Matrix.Translation((0, _rm.dist(an, t_), -0.001)))
+            else:
+                g.matrix_world = Matrix.Translation((0, 0, -0.001))
         for vw in VIEWS:
             d = DIRS[vw].normalized()
             at = AT.copy()
