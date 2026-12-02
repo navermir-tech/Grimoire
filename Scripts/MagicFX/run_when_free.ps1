@@ -9,6 +9,8 @@ param(
     [double]$MinFreeGB = 12,
     [int]$WaitMinutes = 180
 )
+# 멈춤 표지: Saved/STOP_CHAIN 이 있으면 띄우지 않고 넘어간다 — 차례로 부르는 사슬을 도는 커맨드렛을 끊지 않고 멈출 때
+if (Test-Path (Join-Path (Get-Location) "Saved\STOP_CHAIN")) { Write-Output "[run_when_free] 멈춤 표지 — 건너뜀: $Run"; exit 9 }
 $deadline = (Get-Date).AddMinutes($WaitMinutes)
 $n = 0; $b = 0; $free = 0
 while ($true) {
