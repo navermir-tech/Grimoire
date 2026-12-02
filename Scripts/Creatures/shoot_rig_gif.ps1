@@ -66,6 +66,11 @@ if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
 
 $Pngs = @(Get-ChildItem -Path $ShotRoot -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 $Failed = 0
+if ($Pngs.Count -ne $Shots.Count) {
+	# 스크린숏이 중간에서 빠지면 뒤 장들의 이름이 밀린다(늪새 밤 근접 끝 칸에 페리톤이 찍힘 — 2026-12-02) → 한 장도 옮기지 않고 실패
+	Write-Output "[FAIL] 스크린숏 $($Pngs.Count) 장 ≠ 바란 $($Shots.Count) 장 — 이름이 밀릴 수 있어 옮기지 않음(다시 찍는다)"
+	exit 1
+}
 for ($i = 0; $i -lt $Shots.Count; $i++) {
 	if ($i -ge $Pngs.Count) { Write-Output "[FAIL] $($Shots[$i]) — 스크린숏 없음"; $Failed++; continue }
 	Copy-Item $Pngs[$i].FullName (Join-Path $FrameDir "$($Shots[$i]).png") -Force
