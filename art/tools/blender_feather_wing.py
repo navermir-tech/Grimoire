@@ -38,7 +38,10 @@ def opt(n, d):
 
 NP = int(opt("--primaries", "10"))
 NS = int(opt("--secondaries", "10"))
-NT = int(opt("--tertials", "3"))
+NT = int(opt("--tertials", "4"))
+FP_FAN = float(opt("--fp-fan", "72"))
+HAND_ROOT = float(opt("--hand-root", "0.5"))  # 첫째깃 밑동이 놓이는 손 뼈 몫(손목 0 → 손 뼈 끝 1)  # 첫째깃 부채 폭(도, 가장 안쪽 12° 에서)
+FT0 = float(opt("--tertial-start", "0.2"))  # 셋째깃이 시작하는 위팔 자리(어깨 0 → 팔꿈치 1). 0.55 는 편 날개 겨드랑이에 틈(v9)
 OVERLAP = float(opt("--overlap", "1.7"))   # 카드 폭 = 이웃 간격 × 이 값(겹침)
 LAYER = float(opt("--layer", "0.004"))      # 층 간격(날개 길이 비) — 위 · 아래 깃 사이 법선 거리
 SHAPE = opt("--shape", "raptor")
@@ -173,6 +176,7 @@ def btail(n):
 
 cards = []  # (side, name, parent, base(Vector), dir(Vector), length, width, layer_offset, normal)
 FS_MEAN = {}
+LEAD = {}  # 쪽 → (u 칸, 앞 가장자리 v) — 팔 관 쐐기
 ARM = {}  # 쪽 → (사슬 점들, n, u, v, span) — 팔 관 · 작은 덮깃
 del_faces = set()
 for s, sg in (("L", 1), ("R", -1)):
@@ -186,6 +190,20 @@ for s, sg in (("L", 1), ("R", -1)):
     c = P.mean(0)
     n = np.linalg.svd(P - c, full_matrices=False)[2][-1]
     n = Vector(n if n[2] >= 0 else -n).normalized()
+    if opt("--plane-fit", "front" if CLEAN else "all") == "front":
+        # 앞쪽(뼈 선 앞 + 날개 길이 10 % 뒤까지)만으로 면을 다시 잼 — 처진 뒤 깃 끝이 면을 끌어 앞 가장자리가 면 아래 25 cm(위 보기 앞 띠)
+        u0 = (T0 - S0)
+        u0 = (u0 - n * u0.dot(n)).normalized()
+        v0 = n.cross(u0).normalized()
+        if v0.y < 0:
+            v0 = -v0
+        Q0 = P - np.array(S0)
+        pu0, pv0 = Q0 @ np.array(u0), Q0 @ np.array(v0)
+        bvs = np.interp(pu0, [(p_ - S0).dot(u0) for p_ in (S0, E0, W0, T0)], [(p_ - S0).dot(v0) for p_ in (S0, E0, W0, T0)])
+        Pf = P[pv0 < bvs + 0.10 * (T0 - S0).length]
+        if len(Pf) > 50:
+            n = np.linalg.svd(Pf - Pf.mean(0), full_matrices=False)[2][-1]
+            n = Vector(n if n[2] >= 0 else -n).normalized()
     u = (T0 - S0)
     u = (u - n * u.dot(n)).normalized()
     v = n.cross(u).normalized()
@@ -232,19 +250,19 @@ for s, sg in (("L", 1), ("R", -1)):
     # 첫째깃: 손목 → 끝, 뒤(10°)에서 바깥(72°)으로 부채
     for i in range(NP):
         t = (i + 0.5) / NP
-        base = W0.lerp(T0, 0.05 + 0.95 * t)
-        ang = 12 + 60 * t ** 1.3
-        groups.append(("fp", i, f"wing_hand.{s}", base, inplane(ang), 1 * L - i * 0.08 * L, hand_len * 0.95 / NP))
+        base = W0.lerp(T0, 0.05 + (HAND_ROOT - 0.05) * t)  # 첫째깃 밑동은 손 안쪽 절반(손허리 · 손가락) — 손 뼈가 깃 끝까지라 끝까지 늘어놓으면 바깥 깃이 0.3 m 로 짧아 손 앞 끝이 비었다(v10)
+        ang = 12 + FP_FAN * t ** 1.3  # 바깥 첫째깃이 앞 · 바깥으로 — 원래 날개 손 앞 끝이 비었다(v10 겹침)
+        groups.append(("fp", i, f"wing_hand.{s}", base, inplane(ang), 1 * L - i * 0.08 * L, hand_len * (HAND_ROOT - 0.05) / NP * 1.6))
     for i in range(NS):
         t = (i + 0.5) / NS
         base = E0.lerp(W0, t)
-        ang = -6 + 14 * t
+        ang = -18 + 26 * t  # 팔꿈치 쪽 둘째깃은 뒤 · 안으로(원래 날개 안쪽 뒤 가장자리 불룩)
         groups.append(("fs", i, f"wing_fore.{s}", base, inplane(ang), 2 * L - i * 0.08 * L, fore_len / NS))
     for i in range(NT):
         t = (i + 0.5) / NT
-        base = S0.lerp(E0, 0.55 + 0.45 * t)
+        base = S0.lerp(E0, FT0 + (1.0 - FT0) * t)
         ang = -22 + 10 * t
-        groups.append(("ft", i, f"wing_upper.{s}", base, inplane(ang), 5 * L + i * 0.08 * L, up_len * 0.45 / NT))
+        groups.append(("ft", i, f"wing_upper.{s}", base, inplane(ang), 5 * L + i * 0.08 * L, up_len * (1.0 - FT0) / NT))
     band = 0.04 * span
     for kind, i, parent, base, d, lay, spacing in groups:
         # 밑동을 날개 면(어깨를 지나는 면)에 눌러 놓음 — 팔 뼈 선은 면에서 몇 mm ~ cm 떠 있어 그대로 두면 층 간격(7 mm)을 먹어
@@ -253,6 +271,8 @@ for s, sg in (("L", 1), ("R", -1)):
         ln = reach(base, d, band)
         if ln < 0.08 * span:
             ln = 0.08 * span
+        if "--debug-cards" in argv and kind in ("fp", "fs") and i in (0, 3, 6, 9):
+            print(f"[feather] {s} {kind}{i}: 방향(뒤→바깥) {math.degrees(math.atan2(d.dot(u), d.dot(v))):.0f}° · 길이 {ln:.2f} m")
         if kind == "ft":  # 셋째깃은 둘째깃 길이의 0.9 배 — 정점 구름 끝까지 재면 몸 키 1/3 의 큰 주걱 셋이 됐다(메인 검토 1)
             ln = min(ln, 0.9 * FS_MEAN.get(s, ln))
         cards.append((s, f"{kind}{i:02d}", parent, base, d, ln, spacing * OVERLAP, lay, n, u, v))
@@ -264,19 +284,38 @@ for s, sg in (("L", 1), ("R", -1)):
             g0 = 3.0 if kind == "fp" else 3.5
             cards.append((s, f"{'gcp' if kind == 'fp' else 'gcs'}{i:02d}", parent, base - v * 0.01 * span, d, ln * 0.42, spacing * OVERLAP * 1.05, (g0 - 0.02 * i) * L, n, u, v))
             cards.append((s, f"{'mcp' if kind == 'fp' else 'mcs'}{i:02d}", parent, base - v * 0.02 * span, d, ln * 0.24, spacing * OVERLAP * 1.1, (g0 + 1.0 - 0.02 * i) * L, n, u, v))
-    # 작은 덮깃 두 줄(위팔 바깥 85 % · 아래팔 — 팔 관 위를 비늘처럼 덮음, 실제 앉은 맹금 접힌 날개의 위 절반). 깃 뼈는 받되 부채로 돌리지 않음
+    # 앞 가장자리(날개 막 · 작은 덮깃 자리): wingref 정점의 u 칸마다 가장 앞(v 최소, 3 백분위) — 뼈 선보다 앞 띠를 덮깃 줄 셋으로 비늘처럼 덮음.
+    # v9 는 뼈 선 뒤만 카드가 있어 원래 날개 앞 20 ~ 25 cm 띠가 비었다(위 보기 겹침 0.67 — 메인 v10 검토 2). 손 쪽은 손 60 % 까지(작은날개 · 손 덮깃 자리)
+    ub = np.linspace(pu.min(), pu.max(), 41)
+    lead = np.full(40, np.nan)
+    for k_ in range(40):
+        m_ = (pu >= ub[k_]) & (pu < ub[k_ + 1])
+        if m_.sum() > 8:
+            lead[k_] = np.percentile(pv[m_], 3)
+    ok_ = ~np.isnan(lead)
+    uc_ = 0.5 * (ub[:-1] + ub[1:])
+    lead = np.interp(uc_, uc_[ok_], lead[ok_])
+    lead = np.convolve(np.pad(lead, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+
+    def lead_v(pu_):
+        return float(np.interp(pu_, uc_, lead))
+    LEAD[s] = (uc_.copy(), lead.copy())
     if CLEAN or "--lesser" in argv:
-        fsm = FS_MEAN.get(s, 0.25 * span)
-        for row, (dv_, lf_, nU, nF) in enumerate(((-0.012, 0.11, 4, 8), (0.02, 0.16, 4, 8))):
+        NR = 3
+        chain = [(S0, E0, f"wing_upper.{s}", 0.12, 1.0, 4), (E0, W0, f"wing_fore.{s}", 0.0, 1.0, 6), (W0, T0, f"wing_hand.{s}", 0.0, 0.6, 3)]
+        for row in range(NR):
             k_ = 0
-            for seg, A_, B_, cnt, a0, a1, par in (("u", S0, E0, nU, -20, -10, f"wing_upper.{s}"), ("f", E0, W0, nF, -6, 6, f"wing_fore.{s}")):
+            for A_, B_, par, t0, t1, cnt in chain:
                 for j_ in range(cnt):
-                    t_ = (j_ + 0.5) / cnt
-                    t_ = 0.15 + 0.85 * t_ if seg == "u" else t_
-                    base = A_.lerp(B_, t_) + v * dv_ * span
-                    base = base - n * (base - S0).dot(n)
-                    sp_ = (B_ - A_).length * (0.85 if seg == "u" else 1.0) / cnt
-                    cards.append((s, f"{'lca' if row == 0 else 'lcb'}{k_:02d}", par, base, inplane(a0 + (a1 - a0) * t_), lf_ * fsm, sp_ * 1.7, 0.0, n, u, v))
+                    t_ = t0 + (t1 - t0) * (j_ + 0.5) / cnt
+                    on = A_.lerp(B_, t_)
+                    pu_ = (on - S0).dot(u)
+                    bv_, lv_ = bone_v(pu_), lead_v(pu_)
+                    depth = max(0.02 * span, bv_ - lv_ + 0.02 * span)  # 앞 가장자리 → 뼈 선 뒤 2 %
+                    base = S0 + u * pu_ + v * (lv_ + depth * row / NR - (0.025 if row == 0 else 0.0) * span)  # 앞 줄은 앞 가장자리 밖으로 조금(둥근 끝 — 앞 띠 빨강 0.79 → )
+                    sp_ = (B_ - A_).length * (t1 - t0) / cnt
+                    ln_ = depth / NR * 2.0  # 다음 줄을 반 넘게 덮음
+                    cards.append((s, f"lc{'abc'[row]}{k_:02d}", par, base, inplane(4.0), ln_, sp_ * 1.7, 0.0, n, u, v))
                     k_ += 1
     ARM[s] = ([S0 - u * 0.04 * span, E0, W0, W0.lerp(T0, 0.4)], n, u, v, span, S0)
     print(f"[feather] {s}: 날개 길이 {span:.2f} · 날개 정점 {len(P)} · 깃 판으로 지울 정점 {len(cut_v)} · 카드 {sum(1 for c_ in cards if c_[0] == s)}")
@@ -285,7 +324,7 @@ for s, sg in (("L", 1), ("R", -1)):
 # 두께 2.7 mm 카드가 서로의 두 면 사이에 들어가 있었다(가장자리 벽을 닫자 38 ~ 182 쌍 뚫음). 다 접히면 거의 모든 카드가 포개지므로
 # 쪽마다 한 줄 차례로 쌓는다(아래 → 위): 손 무리(첫째깃 → 큰 덮깃 → 가운데 덮깃) < 아래팔 무리(둘째깃 → 큰 덮깃 → 가운데 덮깃) < 셋째깃,
 # 무리 안에서는 바깥 깃이 아래(안쪽이 위). 실제 접힌 날개 — 첫째깃 · 손 덮깃이 둘째깃 · 아래팔 덮깃 밑, 셋째깃이 맨 위.
-_ORDER = ["fp", "gcp", "mcp", "fs", "gcs", "mcs", "ft", "lcb", "lca"]  # 작은 덮깃이 맨 위(앞 줄 lca 가 위)
+_ORDER = ["fp", "gcp", "mcp", "fs", "gcs", "mcs", "ft", "lcc", "lcb", "lca"]  # 앞 가장자리 덮깃이 맨 위(앞 줄 lca 가 위)
 for _s in ("L", "R"):
     _th = THICK * (bhead(f"wing_hand.{_s}") - bhead(f"wing_upper.{_s}")).length
     _step = _th * 1.3
@@ -624,7 +663,7 @@ for (s, nm, parent, base, d, ln, wdt, lay, n, u, v) in cards:
     bmesh.ops.recalc_face_normals(bm, faces=cfaces)  # 닫힌 카드 — 바깥 법선(언리얼 한 면 재질에서 벽이 안 사라지게)
 
 # 팔 관(깨끗한 몸 입력): 어깨(몸 안 4 %) → 팔꿈치 → 손목 → 손 40 %. 깃 밑동이 그 속에 묻히게 단면 높이 = 그 자리 카드 층 꼭대기,
-# 폭 = 날개 길이 3 % → 손 끝 1.35 %. 무게는 마디 사이를 날개 길이 3 % 폭으로 섞음. 텍스처는 카드와 같은 아틀라스(wingref 에서 구움)
+# 폭 = 앞 가장자리 쐐기 + 날개 길이 3 % → 손 끝. 마디마다 단단한 조각(관절에서 겹침). 텍스처는 카드와 같은 아틀라스(wingref 에서 구움)
 ARM_FACES = 0
 for s, (pts, n, u, v, span, S0) in (ARM.items() if CLEAN else []):
     gU, gF, gH = (mesh.vertex_groups[f"wing_{k}.{s}"].index for k in ("upper", "fore", "hand"))
@@ -632,73 +671,72 @@ for s, (pts, n, u, v, span, S0) in (ARM.items() if CLEAN else []):
     total = sum(seglen)
     nring = max(12, int(total / (0.03 * span)))
     cards_s = [c_ for c_ in cards if c_[0] == s]
-    rings = []
-    blend = 0.03 * span
-    for r in range(nring + 1):
-        dist = total * r / nring
+    # 마디마다 단단한 조각(위팔 · 아래팔 · 손) — 관절에서 날개 길이 3 % 씩 겹침. 쐐기 관을 무게로 섞으니 팔꿈치 150° 에서 앞 쐐기가 30 cm 늘어 찢어짐 45(v10)
+    cum = [0.0, seglen[0], seglen[0] + seglen[1], total]
+    ov = 0.03 * span
+    gseg = (gU, gF, gH)
+
+    def ring_at(dist, gidx):
         k, acc = 0, 0.0
         while k < 2 and acc + seglen[k] < dist:
             acc += seglen[k]
             k += 1
         tt = (dist - acc) / max(seglen[k], 1e-6)
-        pnt = pts[k].lerp(pts[k + 1], min(1.0, tt))
+        pnt = pts[k].lerp(pts[k + 1], min(1.0, max(0.0, tt)))
         pnt = pnt - n * (pnt - S0).dot(n)
-        tan = (pts[k + 1] - pts[k]).normalized()
-        side_ = n.cross(tan).normalized()
-        near = [c_[7] for c_ in cards_s if (c_[3] - pnt).length < 0.06 * span]
+        near = [c_[7] for c_ in cards_s if (c_[3] - pnt).length < 0.06 * span and not c_[1].startswith("lc")]  # 앞 가장자리 덮깃은 관 위(v10)
         top = (max(near) if near else 0.0) + 0.004 * span
         taper = 1.0 - 0.55 * (dist / total)
-        hw = 0.03 * span * taper
-        hh = 0.5 * top + 0.008 * span * taper
-        cen = pnt + n * (0.5 * top - 0.004 * span)
-        dE, dW = dist - seglen[0], dist - seglen[0] - seglen[1]
-        wts = {}
-        if dE < -blend:
-            wts[gU] = 1.0
-        elif dE < blend:
-            a_ = (dE + blend) / (2 * blend)
-            wts[gU], wts[gF] = 1 - a_, a_
-        elif dW < -blend:
-            wts[gF] = 1.0
-        elif dW < blend:
-            a_ = (dW + blend) / (2 * blend)
-            wts[gF], wts[gH] = 1 - a_, a_
-        else:
-            wts[gH] = 1.0
+        # 쐐기: 앞 가장자리(wingref)부터 뼈 선 뒤까지 — 편 날개 앞 띠와 밑동(어깨 둘레)을 메움(v10 검토 2 · 3)
+        uu_, ll_ = LEAD[s]
+        pu_ = (pnt - S0).dot(u)
+        pv_ = (pnt - S0).dot(v)
+        lv_ = float(np.interp(pu_, uu_, ll_))
+        front = max(0.0, pv_ - lv_)
+        root = max(0.0, 1.0 - dist / (0.18 * span))  # 어깨 둘레 18 % 는 굵게(위팔 살)
+        hw = 0.5 * front + 0.03 * span * taper + 0.04 * span * root
+        hh = 0.5 * top + 0.008 * span * taper + 0.02 * span * root
+        cen = pnt + n * (0.5 * top - 0.004 * span) - v * (0.5 * front - 0.01 * span * root)
+        tip_ = min(1.0, max(0.0, (dist - cum[2]) / max(seglen[2], 1e-6)))  # 손 조각은 끝으로 갈수록 가늘게 — 두꺼운 채 납작한 뚜껑으로 끝나 접힌 날개 끝이 네모 덩이(v10 옆)
+        hw *= 1.0 - 0.75 * tip_
+        hh = hh * (1.0 - 0.75 * tip_)
         ring = []
-        NS_ = 10
-        for j in range(NS_):
-            ang = 2 * math.pi * j / NS_
-            off = side_ * (hw * math.cos(ang)) + n * (hh * math.sin(ang))
-            vv = bm.verts.new(inv @ (cen + off))
-            for g_, w_ in wts.items():
-                vv[dl][g_] = w_
+        for j in range(10):
+            ang = 2 * math.pi * j / 10
+            vv = bm.verts.new(inv @ (cen + v * (hw * math.cos(ang)) + n * (hh * math.sin(ang))))
+            vv[dl][gidx] = 1.0
             ring.append((vv, ang))
-        rings.append((ring, dist))
+        return ring
+
     tf = []
-    for r in range(nring):
-        A_, dA = rings[r]
-        B2, dB = rings[r + 1]
-        for j in range(len(A_)):
-            j2 = (j + 1) % len(A_)
+    for k_ in range(3):
+        d0, d1 = max(0.0, cum[k_] - (ov if k_ else 0.0)), min(total, cum[k_ + 1] + (ov if k_ < 2 else 0.0))
+        nr = max(3, int((d1 - d0) / (0.03 * span)))
+        rings = [(ring_at(d0 + (d1 - d0) * r / nr, gseg[k_]), d0 + (d1 - d0) * r / nr) for r in range(nr + 1)]
+        for r in range(nr):
+            A_, dA = rings[r]
+            B2, dB = rings[r + 1]
+            for j in range(len(A_)):
+                j2 = (j + 1) % len(A_)
+                try:
+                    f = bm.faces.new([A_[j][0], A_[j2][0], B2[j2][0], B2[j][0]])
+                except ValueError:
+                    continue
+                f.material_index = FSLOT
+                f.smooth = True
+                a1 = A_[j2][1] if j2 else 2 * math.pi
+                for lp, (ang, dd) in zip(f.loops, ((A_[j][1], dA), (a1, dA), (a1, dB), (A_[j][1], dB))):
+                    lp[uvb].uv = (ang * 0.03 * span + 8.0 + 2.0 * k_, dd)
+                tf.append(f)
+        for end_ring, dd in ((rings[0][0], d0), (rings[-1][0], d1)):
             try:
-                f = bm.faces.new([A_[j][0], A_[j2][0], B2[j2][0], B2[j][0]])
+                cap = bm.faces.new([v_ for v_, _ in end_ring])
+                cap.material_index = FSLOT
+                tf.append(cap)
+                for lp in cap.loops:
+                    lp[uvb].uv = (8.0 + 2.0 * k_, dd)
             except ValueError:
-                continue
-            f.material_index = FSLOT
-            f.smooth = True
-            a1 = A_[j2][1] if j2 else 2 * math.pi
-            for lp, (ang, dd) in zip(f.loops, ((A_[j][1], dA), (a1, dA), (a1, dB), (A_[j][1], dB))):
-                lp[uvb].uv = (ang * 0.03 * span + 8.0, dd)
-            tf.append(f)
-    try:
-        cap = bm.faces.new([v_ for v_, _ in rings[-1][0]])
-        cap.material_index = FSLOT
-        tf.append(cap)
-        for lp in cap.loops:
-            lp[uvb].uv = (8.0, total)
-    except ValueError:
-        pass
+                pass
     bmesh.ops.recalc_face_normals(bm, faces=tf)
     ARM_FACES += len(tf)
 if ARM_FACES:

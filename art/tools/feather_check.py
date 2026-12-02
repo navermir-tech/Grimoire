@@ -25,7 +25,7 @@ def opt(n, d):
 
 ACTS = opt("--actions", "idle,foldseq,wingflap,flap").split(",")
 STEP = int(opt("--step", "2"))
-PRE = ("fp", "fs", "ft", "gcp", "gcs", "mcp", "mcs", "lca", "lcb")
+PRE = ("fp", "fs", "ft", "gcp", "gcs", "mcp", "mcs", "lca", "lcb", "lcc")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 sc = bpy.context.scene

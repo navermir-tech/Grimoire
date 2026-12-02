@@ -797,14 +797,39 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 
 <a :href="withBase('/art/rigging/wingfold-v9-fold.jpg')" target="_blank"><img src="/art/rigging/wingfold-v9-fold.jpg" alt="편 날개에서 다 접힘까지 8 장과 도식"></a>
 
+
+### v10 — 펴는 중간 · 편 날개 · 위 보기(메인 검토 일곱, 12-02) {#wing-fold-real-v10}
+
+| 무엇 | 바꾼 것 | 까닭 · 잰 것 |
+|---|---|---|
+| 부채 여닫이 | 부채 = 면 안 접기 몫(관절 각)과 같게. v9 의 「부채만 1.6 배 먼저」를 없앰 | 팔을 편 채 깃이 모인 「먼지떨이」(선 날갯짓 · 접힘 62 %). 실제 새는 팔을 펴면 부채가 저절로 펴진다 |
+| 날개 면 | 면을 **앞쪽(뼈 선 앞 + 날개 길이 10 % 뒤)** 정점만으로 잼(`--plane-fit front`, 깨끗한 몸 입력 기본) | 처진 뒤 깃 끝이 면을 끌어 원래 앞 가장자리가 면 아래 ~25 cm — 위에서 보면 앞 띠가 통째로 빔(겹침 0.67) |
+| 앞 가장자리 | wingref 앞 가장자리(u 칸마다 3 백분위)부터 뼈 선 뒤 2 % 까지 **덮깃 세 줄**(위팔 88 % · 아래팔 · 손 60 %, 줄마다 13 장) + **쐐기 팔 관**(앞 가장자리까지 넓힘, 어깨 둘레 18 % 굵게) | 곧은 막대 팔 · 직사각 널빤지(메인 검토 2) |
+| 팔 관 | 마디마다 **단단한 조각**(위팔 · 아래팔 · 손, 관절에서 3 % 겹침), 손 조각은 끝으로 25 % 까지 가늘게 | 쐐기를 무게로 섞으니 팔꿈치 150° 에서 30 cm 늘어 찢어짐 45 · 접힌 날개 끝이 네모 덩이 |
+| 밑동 | 셋째깃 넷, 위팔 20 % 부터(`--tertials 4 --tertial-start 0.2`) | 편 날개 겨드랑이 틈(메인 검토 3) |
+| 첫째깃 | 밑동을 손 뼈 안쪽 절반(`--hand-root 0.5`), 부채 12 → 97°(`--fp-fan 85`). 둘째깃은 팔꿈치 쪽을 뒤 · 안으로(−18 → +8°) | 손 뼈가 깃 끝까지라 끝까지 늘어놓으면 바깥 첫째깃 0.32 m 로 짧아 손 앞 끝이 빔 |
+| 다 접힘 끝 | 접힌 날개를 **몸 긴 축 둘레로만** 돌려 첫째깃 끝 가운데를 꽁지 60 % 자리 · 가운데 7 cm 로(`--tip-aim 35`, 접기 0.5 → 1 에서 차츰) | 끝이 발 바깥에서 땅까지 · 위에서 꽁지 뒤로 벌어짐(검토 5). 일반 축(가장 짧은 돌림)으로 겨누면 날개가 들려 몸 뒤 수평 널빤지가 됐다 · 손만 돌리면 손 덮깃 × 둘째깃 141 쌍 뚫음 |
+| 금빛 | 면을 앞쪽으로 잰 것만으로 위 1.03 · 아래 1.09(카드 ÷ 원래). 넓힘 옵션 `--gold-grow k`(윗면 텍셀만 금빛을 k 텍셀 넓힘)은 0 | 면이 처진 뒤 깃으로 기울면 위에서 번개 줄이 눌려 0.77 이었다. 해상도 탓 아님(4096 도 같음), 깃대 선 · 굴곡을 끄면 오히려 줄었다 |
+| 근접 줄무늬 | 원래 텍스처에도 깃 결 세로 줄(Tripo 3.1 px/cm)이 있고, 카드의 계단은 카드 가장자리 겹침(깃 하나하나). 게임 거리 5 · 10 m 그림으로 판정 | 메인 검토 6 |
+
+**v10 숫자(번개매, 블렌더)**: 카드 206(쪽마다 103) · 뼈 238 · 세모 38,504, 편 날개 위 · 아래 윤곽 IoU 0.82 · 원래 덮음 0.93(v9 0.67) · 카드가 원래 밖 0.13, 금빛 넓이 비 위 1.03 · 아래 1.08(v9 0.82 · 0.84), 깃끼리 뚫음 0 · 휨 0(쉰 자세 + 일곱 동작), 찢어짐 날개 쪽 0(선 날갯짓 1 · 죽기 7 = 가슴 · 배 ↔ 다리), 접힌 자세 몸 속 깃 정점 31 %(꽁지 쪽으로 돌린 날개 안쪽 덮깃 밑동이 등 깃 밑).
+
+**예산**: 생물 한 마리 세모 · 뼈 기준은 문서에 아직 없다(있는 것은 프레임 예산 — GPU 7 ms · 드로 콜 2,000, [성능](../systems/performance)). 뼈 238 은 언리얼 PC 섹션 한도 256 안, 깃 슬롯이 하나 늘어 드로 콜 +1. 세모 38,504 는 옛 번개매(24,730)의 1.56 배 — 생물 예산이 정해지면 먼 LOD 에서 덮깃 줄 · 작은 덮깃부터 덜어 낸다.
+
+<a :href="withBase('/art/rigging/wingfold-v10-whole.jpg')" target="_blank"><img src="/art/rigging/wingfold-v10-whole.jpg" alt="번개매 깃 날개 v10 — 다 접힘 옆 · 뒤 비스듬 · 앞 · 위"></a>
+
+<a :href="withBase('/art/rigging/wingfold-v10-spread.jpg')" target="_blank"><img src="/art/rigging/wingfold-v10-spread.jpg" alt="편 날개 — 원래와 깃 카드, 겹침과 밤 흉내, 숫자"></a>
+
+<a :href="withBase('/art/rigging/wingfold-v10-wingflap.jpg')" target="_blank"><img src="/art/rigging/wingfold-v10-wingflap.jpg" alt="선 날갯짓 8 장 앞 · 옆"></a>
+
 **종별 값(시작점 — 다섯에 쓸 때 판정 그림으로 정한다)**: 번개매 · 천둥새(맹금 — 긴 날개, `--shape raptor`, `--fold-angles 80,150,160 --fold-drop 110`), 할시온(물총새 — 짧고 둥근 날개 `--shape round`, 첫째깃 끝이 꽁지 밑동까지), 늪새(왜가리 — 넓은 둥근 날개, 접으면 첫째깃이 둘째깃 안으로 깊이), 페리톤(사슴 몸 + 맹금 날개 — 몸이 수평이라 접힌 날개가 등 옆으로 수평), 흙닭(닭 — 짧은 둥근 날개 옆구리에 짧게, 첫째깃이 꽁지에 못 미침).
 
 ```bash
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup -P art/tools/blender_feather_wing.py -- ThunderHawk_rig.glb TH_fw.glb --shape round \
-    --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # 깨끗한 몸 + wingref(v9) — 깃 카드 · 팔 관 · 작은 덮깃 · 깃 텍스처 굽기
+    --fp-fan 85 --hand-root 0.5 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # v10 — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
 "$B" -b --factory-startup -P art/tools/blender_bird_actions.py -- TH_fw.glb TH_set.glb --actions idle,walk,foldseq,wingflap,flap,glide,death \
-    --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.02 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
+    --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.02 --tip-aim 35 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
 "$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```

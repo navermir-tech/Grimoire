@@ -143,9 +143,68 @@ for o_ in bpy.context.view_layer.objects:
 bpy.context.view_layer.objects.active = LOW
 
 
+def _gold_grow(img):
+    """윗면 카드 텍셀에서만 금빛(색상 · 채도 · 밝기 마스크 — 언리얼 마스터와 같은 결)을 k 텍셀 넓힘(--gold-grow k).
+    원래 날개는 휘어진 3D 겉면, 카드는 한 면이라 위에서 보면 번개 줄이 줄어 금빛 넓이가 원래의 0.77 배였다(v10 — 밤 정체성)."""
+    k = int(opt("--gold-grow", "0"))
+    if k <= 0:
+        return
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(TEX, TEX, 4)
+    rgb = px[..., :3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    gold = (r > g) & (g > b) & ((g - b) > 0.35 * (r - b)) & (sat > 0.45) & (mx > 0.25)
+    # 윗면 텍셀 마스크: 카드 윗면(깃대 줄이 있는 쪽 — 법선이 카드 n 쪽) 면의 UV 다각형을 칠함
+    topm = np.zeros((TEX, TEX), dtype=bool)
+
+    def _fill(pts):  # UV 세모 칠하기(블렌더 파이썬에는 PIL 이 없다)
+        (x0, y0), (x1, y1), (x2, y2) = pts
+        lo_x, hi_x = int(max(0, min(x0, x1, x2))), int(min(TEX - 1, max(x0, x1, x2) + 1))
+        lo_y, hi_y = int(max(0, min(y0, y1, y2))), int(min(TEX - 1, max(y0, y1, y2) + 1))
+        if hi_x < lo_x or hi_y < lo_y:
+            return
+        X, Y = np.meshgrid(np.arange(lo_x, hi_x + 1) + 0.5, np.arange(lo_y, hi_y + 1) + 0.5)
+        d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(d) < 1e-9:
+            return
+        a_ = ((y1 - y2) * (X - x2) + (x2 - x1) * (Y - y2)) / d
+        b_ = ((y2 - y0) * (X - x2) + (x0 - x2) * (Y - y2)) / d
+        m_ = (a_ >= -0.01) & (b_ >= -0.01) & (a_ + b_ <= 1.01)
+        topm[lo_y:hi_y + 1, lo_x:hi_x + 1] |= m_
+    uvd = me.uv_layers.active.data
+    gnm = {g_.index: g_.name for g_ in mesh.vertex_groups}
+    cn = {f"{c_[1]}.{c_[0]}": c_[8] for c_ in cards}
+    for p_ in me.polygons:
+        if p_.material_index != FSLOT:
+            continue
+        vx = me.vertices[p_.vertices[0]]
+        nm_ = next((gnm[e.group] for e in vx.groups if gnm.get(e.group) in cn), None)
+        if nm_ is None or (mesh.matrix_world.to_3x3() @ p_.normal).dot(cn[nm_]) < 0.5:
+            continue
+        q_ = [(uvd[li].uv.x * TEX, uvd[li].uv.y * TEX) for li in p_.loop_indices]
+        for k_ in range(1, len(q_) - 1):
+            _fill((q_[0], q_[k_], q_[k_ + 1]))
+    grown = gold.copy()
+    for _ in range(k):
+        g2 = grown.copy()
+        g2[1:, :] |= grown[:-1, :]
+        g2[:-1, :] |= grown[1:, :]
+        g2[:, 1:] |= grown[:, :-1]
+        g2[:, :-1] |= grown[:, 1:]
+        grown = g2
+    add = grown & ~gold & topm
+    if gold.any():
+        gc = rgb[gold].mean(0)
+        rgb[add] = rgb[add] * 0.25 + gc * 0.75
+    px[..., :3] = rgb
+    img.pixels.foreach_set(px.ravel())
+    print(f"[feather-bake] 금빛 넓힘 {k} 텍셀 — 윗면 금빛 {int((gold & topm).sum())} → {int(((gold & topm) | add).sum())}")
+
+
 def _rachis(img):
     """깃대 선: 카드 윗면 가운데 정점 줄(rachis_mark)을 UV 에서 이어 조금 밝게 — 몸 깃처럼 깃대가 읽히게(메인 검토 2)."""
-    if "rachis_mark" not in mesh.vertex_groups:
+    if "rachis_mark" not in mesh.vertex_groups or "--no-rachis" in argv:
         return
     gi_ = mesh.vertex_groups["rachis_mark"].index
     mark = {vx.index for vx in me.vertices if any(e.group == gi_ and e.weight > 0.5 for e in vx.groups)}
@@ -184,6 +243,7 @@ for key in ("bc", "rm", "n"):
         _hn.links.new(_em.outputs[0], _out.inputs["Surface"])
         bpy.ops.object.bake(type="EMIT")
         if key == "bc":
+            _gold_grow(IMG["bc"])
             _rachis(IMG["bc"])
     else:
         for l_ in list(_out.inputs["Surface"].links):

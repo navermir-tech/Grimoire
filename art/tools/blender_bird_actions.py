@@ -193,6 +193,39 @@ def _fold_dirs(sg):
     return d1, d2, d3
 
 
+TIP_AIM = float(opt("--tip-aim", "0"))  # 다 접힘에서 첫째깃 끝을 꽁지 위로 모으는 손 돌림 한도(도, 0 = 끔)
+
+
+def _tip_aim(s, sg, up_b, hand, w):
+    """다 접힌 깃 날개: 첫째깃 끝 가운데를 꽁지 위(꽁지 60 % 자리, 가운데에서 7 cm · 등 쪽 6 cm)로 겨눠 손을 돌림(한도 TIP_AIM °).
+    v9 는 끝이 발 바깥에서 땅까지 수직으로 드리우고 위에서 보면 꽁지 뒤로 벌어졌다(메인 v10 검토 5)."""
+    LG.update()
+    tips = []
+    for nm, beta, pre, idx in FEATHER[s]:
+        if pre != "fp":
+            continue
+        M = arm.matrix_world @ pb[nm].matrix
+        tips.append(M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length)
+    if not tips or not prof["tail"]:
+        return
+    tip = sum(tips, Vector()) / len(tips)
+    t0 = LG.world_head(prof["tail"][0])
+    t1 = arm.matrix_world @ pb[prof["tail"][-1]].tail
+    fwd, side, up_ = LG.body_axes()
+    target = t0.lerp(t1, 0.6) + side * sg * 0.07 - fwd * 0.06
+    wr = LG.world_head(up_b)  # 접힌 날개를 통째로(어깨에서) — 손만 면 밖으로 돌리면 손 덮깃 × 둘째깃이 뚫었다(141 쌍)
+    a_, b_ = (tip - wr), (target - wr)
+    if a_.length < 1e-6 or b_.length < 1e-6:
+        return
+    # 몸 긴 축(뿌리 위) 둘레로만 — 끝을 몸 뒤 가운데로 돌림. 일반 축(가장 짧은 돌림)은 날개를 들어 몸 뒤로 수평 널빤지가 됐다(v10 옆 네모)
+    ax = up_.normalized()
+    ap, bp = a_ - ax * a_.dot(ax), b_ - ax * b_.dot(ax)
+    if ap.length < 1e-6 or bp.length < 1e-6:
+        return
+    ang = math.degrees(math.atan2(ax.dot(ap.cross(bp)), ap.dot(bp)))
+    LG.turn(up_b, ax, max(-TIP_AIM, min(TIP_AIM, ang)) * w)
+
+
 def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
     """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
     · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
@@ -241,7 +274,11 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
             ax = (LG.world_head(fore) - LG.world_head(up_b)).normalized()
             LG.turn(up_b, ax, sg * FOLD_ROLL * fold)
         if FEATHER[s]:
-            feathers(s, min(1.0, fold * 1.6) if FOLD_STAGGER else fold)  # 부채는 손목보다도 먼저 닫힘 — 접는 내내 겹친 부채(깃 사이 틈 0)
+            # 부채는 관절 각에 묶음(Matloff — 손목 각에 1 차): 면 안 접기 몫과 같게. v9 는 부채만 1.6 배 먼저 닫아 팔을 편 채 깃이 모인
+            # 「먼지떨이」 자세가 나왔다(선 날갯짓 · 접힘 62 % — 메인 v10 검토 1). 실제 새는 팔을 펴면 부채가 저절로 펴진다
+            feathers(s, min(1.0, fold * 1.35) if FOLD_STAGGER else fold)
+            if TIP_AIM and fold > 0.5:
+                _tip_aim(s, sg, up_b, hand, (fold - 0.5) / 0.5)
         if sweep:
             LG.turn(up_b, az, sg * sweep)
         if up:
