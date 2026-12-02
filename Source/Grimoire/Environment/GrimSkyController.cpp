@@ -257,6 +257,10 @@ void AGrimSkyController::ApplyNightLook(float NightBlend)
 	Look.bOverride_ColorCorrectionShadowsMax = true;
 	Look.ColorCorrectionShadowsMax = Settings->NightShadowsMax;
 
+	// 국소 노출: 불 곁처럼 한 곳만 밝은 자리의 하이라이트를 그 둘레만 누른다(장면 노출 · 밤 하한은 그대로) — Q298
+	Look.bOverride_LocalExposureHighlightContrastScale = true;
+	Look.LocalExposureHighlightContrastScale = FMath::Lerp(1.f, Settings->NightHighlightContrast, Blend);
+
 	NightLook->BlendWeight = Blend > 0.f ? 1.f : 0.f;
 }
 

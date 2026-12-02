@@ -295,6 +295,11 @@ def el_fx(element, part):
     return unreal.load_asset(path) if EAL.does_asset_exist(path.rsplit(".", 1)[0]) else None
 
 
+def bolt_cast(element):
+    """속성 시전 섬광 NS_BoltEl_<속성>_Cast — 없으면 공용 NS_Bolt_Cast."""
+    return el_fx(element, "Cast") or load(FX_BOLT_CAST)
+
+
 def bolt_parts(element, accent=None):
     """(몸통, 덧그림, 터짐) — 속성 틀이 있으면 그것(덧그림은 틀 안에 들어 있어 없음), 없으면 예전 공용."""
     trail, impact = el_fx(element, "Trail"), el_fx(element, "Impact")
@@ -315,7 +320,7 @@ def make_visual_sets(decal_mat):
     make_visual_set("VS_Ember", {
         "element_color": srgb("#E0582B"),
         "cast_motion": unreal.GrimCastMotion.AUTO,
-        "muzzle_flash": load(FX_BOLT_CAST),
+        "muzzle_flash": bolt_cast("Fire"),
         "trail": bolt_parts("Fire")[0],
         "trail_accent": bolt_parts("Fire")[1],
         "impact": bolt_parts("Fire")[2],
@@ -397,7 +402,7 @@ def make_visual_sets(decal_mat):
         "element_color": srgb("#CFE3FF"),
         "cast_motion": unreal.GrimCastMotion.AUTO,
         "page_flip_duration": 0.15,
-        "muzzle_flash": load(FX_BOLT_CAST),
+        "muzzle_flash": bolt_cast("Basic"),
         "trail": bolt_parts("Basic")[0],
         "trail_accent": bolt_parts("Basic")[1],
         "impact": bolt_parts("Basic")[2],
@@ -425,7 +430,7 @@ def make_visual_sets(decal_mat):
         make_visual_set(name, {
             "element_color": srgb(color),
             "cast_motion": unreal.GrimCastMotion.AUTO,
-            "muzzle_flash": load(FX_BOLT_CAST),
+            "muzzle_flash": bolt_cast(element) if element else load(FX_BOLT_CAST),
             "trail": trail,
             "trail_accent": trail_accent,
             "impact": impact,

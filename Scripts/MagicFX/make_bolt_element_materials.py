@@ -29,6 +29,7 @@ ADD_LOOKS = {
     "Ring": ("T_Bolt_Ring", 3.5, 6.0, 1.0),
     "Flare": ("T_Bolt_Flare", 3.5, 8.0, 3.0),
     "Burst": ("T_Bolt_Burst", 3.5, 6.0, 1.5),
+    "Crescent": ("T_BoltEl_Crescent", 3.0, 6.0, 0.8),
 }
 # 반투명: (텍스처, Brightness 색 밝기, Density 불투명)
 SMOKE_LOOKS = {
@@ -39,6 +40,7 @@ SMOKE_LOOKS = {
     "Glow": ("T_Bolt_Wisp", 2.6, 0.85),
     "GlowFlare": ("T_Bolt_Flare", 2.6, 0.95),
     "GlowStreak": ("T_Bolt_Streak", 2.6, 0.95),
+    "GlowCrescent": ("T_BoltEl_Crescent", 2.6, 0.95),   # 바람: 앞으로 휘는 초승달 바람결(art/fx/bolt_el)
 }
 
 
@@ -177,8 +179,37 @@ def make_instance(parent, key, tex, scalars):
     log("인스턴스 %s %s" % (path, scalars))
 
 
+def import_own_textures():
+    """속성 볼트만 쓰는 텍스처 art/fx/bolt_el/*.png(밝기 = 알파) → /Textures/T_BoltEl_*. 초승달 바람결 등."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "fx", "bolt_el")
+    tasks = []
+    for name in sorted(os.listdir(src)):
+        if name.endswith(".png"):
+            t = unreal.AssetImportTask()
+            t.set_editor_property("filename", os.path.abspath(os.path.join(src, name)))
+            t.set_editor_property("destination_path", ROOT + "/Textures")
+            t.set_editor_property("replace_existing", True)
+            t.set_editor_property("automated", True)
+            t.set_editor_property("save", False)
+            tasks.append(t)
+    asset_tools.import_asset_tasks(tasks)
+    for t in tasks:
+        for path in t.get_editor_property("imported_object_paths"):
+            tex = unreal.load_asset(path)
+            if isinstance(tex, unreal.Texture2D):
+                tex.set_editor_property("srgb", False)
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+                tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_EFFECTS)
+                tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+                tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+                EAL.save_loaded_asset(tex)
+                log("텍스처 " + path)
+
+
 def main():
-    tex = {n: EAL.load_asset(TEX + n) for n in ("T_Bolt_Streak", "T_Bolt_Wisp", "T_Bolt_Spark", "T_Bolt_Ring", "T_Bolt_Flare", "T_Bolt_Burst")}
+    import_own_textures()
+    tex = {n: EAL.load_asset(TEX + n) for n in ("T_Bolt_Streak", "T_Bolt_Wisp", "T_Bolt_Spark", "T_Bolt_Ring", "T_Bolt_Flare", "T_Bolt_Burst",
+                                                 "T_BoltEl_Crescent")}
     missing = [k for k, v in tex.items() if v is None]
     if missing:
         raise RuntimeError("텍스처 없음 %s — make_bolt_fx.py 를 먼저" % missing)

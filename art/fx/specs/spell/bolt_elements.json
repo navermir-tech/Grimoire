@@ -108,6 +108,11 @@
      ],
      "update": [
       [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(16, 16)"
+      ],
+      [
        "Particles.Color",
        "color",
        "float4(User.Color.rgb * 1.0, 1.0)"
@@ -507,6 +512,11 @@
      ],
      "update": [
       [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(18, 18)"
+      ],
+      [
        "Particles.Color",
        "color",
        "float4(User.Color.rgb * 1.1, 1.0)"
@@ -691,8 +701,73 @@
    ]
   },
   "NS_BoltEl_Fire_Trail": {
-   "_설명": "Fire trail — 불덩이와 솟는 불꽃 혀 · 피어올라 말리는 불꽃과 연기",
+   "_설명": "Fire trail — 겹친 불덩이(흰 심 → 노랑 → 주황 → 검붉은 테)와 끊기지 않는 불꽃 혀 · 연기 꼬리 · 섬광과 피는 불꽃 · 남는 연기",
    "emitters": [
+    {
+     "name": "Rim",
+     "kind": "stream",
+     "mi": "El_GlowFlare",
+     "lifetime": [
+      0.03,
+      0.04
+     ],
+     "rate": 140.0,
+     "size": [
+      78.0,
+      78.0
+     ],
+     "disable": [
+      [
+       "spawn",
+       "ShapeLocation"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ],
+      [
+       "update",
+       "Drag"
+      ],
+      [
+       "spawn",
+       "AddVelocity"
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Velocity",
+       "vec3",
+       "Engine.Owner.Velocity"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(78.0, 78.0)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * float3(0.55, 0.14, 0.1), 0.85)"
+      ]
+     ],
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.03) / 0.010000000000000002)"
+     }
+    },
     {
      "name": "Ball",
      "kind": "stream",
@@ -701,10 +776,10 @@
       0.03,
       0.04
      ],
-     "rate": 90.0,
+     "rate": 140.0,
      "size": [
-      44,
-      44
+      56.0,
+      56.0
      ],
      "disable": [
       [
@@ -737,9 +812,14 @@
      ],
      "update": [
       [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(56.0, 56.0)"
+      ],
+      [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 1.0, 1.0)"
+       "float4(User.Color.rgb * 1.05 + float3(0.08, 0.05, 0.0), 0.95)"
       ]
      ],
      "renderer": {
@@ -754,17 +834,17 @@
      }
     },
     {
-     "name": "Head",
+     "name": "Yellow",
      "kind": "stream",
      "mi": "El_Flare",
      "lifetime": [
       0.03,
       0.04
      ],
-     "rate": 90.0,
+     "rate": 140.0,
      "size": [
-      18,
-      18
+      36.0,
+      36.0
      ],
      "disable": [
       [
@@ -797,9 +877,14 @@
      ],
      "update": [
       [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(36.0, 36.0)"
+      ],
+      [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 1.2, 1.0)"
+       "float4(0.55, 0.36, 0.06, 1.0)"
       ]
      ],
      "defs": {
@@ -811,15 +896,18 @@
      }
     },
     {
-     "name": "Sheath",
+     "name": "Core",
      "kind": "stream",
-     "mi": "El_GlowStreak",
+     "mi": "El_Flare",
      "lifetime": [
-      0.04,
-      0.055
+      0.03,
+      0.04
      ],
-     "aligned": true,
-     "rate": 60,
+     "rate": 140.0,
+     "size": [
+      16.0,
+      16.0
+     ],
      "disable": [
       [
        "spawn",
@@ -847,29 +935,26 @@
        "Particles.Velocity",
        "vec3",
        "Engine.Owner.Velocity"
-      ],
-      [
-       "Particles.SpriteSize",
-       "vec2",
-       "float2(20, 80)"
       ]
      ],
      "update": [
       [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(16.0, 16.0)"
+      ],
+      [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 1.0, 1.0 - Particles.NormalizedAge)"
+       "float4(0.5, 0.45, 0.35, 1.0)"
       ]
      ],
-     "renderer": {
-      "SortMode": "ViewDepth"
-     },
      "defs": {
       "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.04) / 0.015)"
+      "U": "saturate((Particles.Lifetime - 0.03) / 0.010000000000000002)"
      }
     },
     {
@@ -877,11 +962,11 @@
      "kind": "stream",
      "mi": "El_Glow",
      "lifetime": [
-      0.14,
-      0.3
+      0.12,
+      0.24
      ],
      "aligned": true,
-     "rate": 240.0,
+     "rate": 1100.0,
      "renderer": {
       "SortMode": "ViewDepth"
      },
@@ -916,19 +1001,19 @@
       [
        "Particles.Velocity",
        "vec3",
-       "Engine.Owner.Velocity * 0.18 + float3(0.0, 0.0, 160.0 + 140.0 * {U})"
+       "Engine.Owner.Velocity * 0.1 + float3(0.0, 0.0, 120.0 + 160.0 * {U})"
       ]
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(16.0 + 18.0 * Particles.NormalizedAge, 38.0 + 34.0 * Particles.NormalizedAge)"
+       "float2(26.0 + 18.0 * Particles.NormalizedAge, 70.0 + 30.0 * Particles.NormalizedAge) * (1.0 - 0.45 * Particles.NormalizedAge)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(lerp(User.Color.rgb * 1.2 + float3(0.25, 0.12, 0.0), User.Color.rgb * float3(0.8, 0.3, 0.2), Particles.NormalizedAge), pow(1.0 - Particles.NormalizedAge, 1.4))"
+       "float4(lerp(User.Color.rgb * 1.15 + float3(0.22, 0.1, 0.0), User.Color.rgb * float3(0.6, 0.18, 0.12), Particles.NormalizedAge), 0.9 * pow(1.0 - Particles.NormalizedAge, 1.2))"
       ]
      ],
      "defs": {
@@ -936,7 +1021,78 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.14) / 0.15999999999999998)"
+      "U": "saturate((Particles.Lifetime - 0.12) / 0.12)"
+     }
+    },
+    {
+     "name": "SmokeTail",
+     "kind": "stream",
+     "mi": "El_Smoke",
+     "lifetime": [
+      0.5,
+      0.9
+     ],
+     "rate": 170.0,
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "disable": [
+      [
+       "spawn",
+       "ShapeLocation"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ],
+      [
+       "update",
+       "Drag"
+      ],
+      [
+       "spawn",
+       "AddVelocity"
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Position",
+       "position",
+       "Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)"
+      ],
+      [
+       "Particles.Velocity",
+       "vec3",
+       "Engine.Owner.Velocity * 0.02 + float3(0.0, 0.0, 70.0 + 40.0 * {U})"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(1.0, 1.0) * (22.0 + 60.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.SpriteRotation",
+       "float",
+       "{U} * 360.0 + Particles.Age * 60.0"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(0.06, 0.055, 0.05, 0.4 * saturate(Particles.NormalizedAge / 0.15) * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.5) / 0.4)"
      }
     },
     {
@@ -1028,26 +1184,26 @@
    ]
   },
   "NS_BoltEl_Fire_Impact": {
-   "_설명": "Fire impact — 불덩이와 솟는 불꽃 혀 · 피어올라 말리는 불꽃과 연기",
+   "_설명": "Fire impact — 겹친 불덩이(흰 심 → 노랑 → 주황 → 검붉은 테)와 끊기지 않는 불꽃 혀 · 연기 꼬리 · 섬광과 피는 불꽃 · 남는 연기",
    "emitters": [
     {
      "name": "Flash",
      "kind": "still",
      "mi": "El_Flare",
      "lifetime": [
-      0.1,
-      0.1
+      0.06,
+      0.06
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(70, 70) * (1.0 - 0.4 * Particles.NormalizedAge)"
+       "float2(170.0, 170.0) * (1.0 - 0.3 * Particles.NormalizedAge)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 1.5 + float3(0.1, 0.1, 0.1), (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge))"
+       "float4(0.9, 0.7, 0.35, 1.0 - Particles.NormalizedAge)"
       ]
      ],
      "defs": {
@@ -1055,7 +1211,38 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.1) / 0.0001)"
+      "U": "saturate((Particles.Lifetime - 0.06) / 0.0001)"
+     }
+    },
+    {
+     "name": "Fireball",
+     "kind": "still",
+     "mi": "El_GlowFlare",
+     "lifetime": [
+      0.22,
+      0.22
+     ],
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(1.0, 1.0) * (80.0 + 70.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(lerp(User.Color.rgb * 1.1 + float3(0.25, 0.12, 0.0), User.Color.rgb * float3(0.6, 0.15, 0.1), Particles.NormalizedAge), 0.95 * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.22) / 0.0001)"
      }
     },
     {
@@ -1064,10 +1251,10 @@
      "mi": "El_Glow",
      "lifetime": [
       0.3,
-      0.55
+      0.6
      ],
      "aligned": true,
-     "count": 26,
+     "count": 34,
      "renderer": {
       "SortMode": "ViewDepth"
      },
@@ -1090,7 +1277,7 @@
         "vec3": [
          0.0,
          0.0,
-         380.0
+         420.0
         ]
        }
       ],
@@ -1099,7 +1286,7 @@
        "Drag",
        "Drag",
        {
-        "float": 4.5
+        "float": 4.0
        }
       ]
      ],
@@ -1107,19 +1294,19 @@
       [
        "Particles.Velocity",
        "vec3",
-       "Particles.Velocity * 0.9 + Engine.Owner.SystemZAxis * 120.0"
+       "Particles.Velocity * 1.3 + Engine.Owner.SystemZAxis * 150.0"
       ]
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(22.0 + 26.0 * Particles.NormalizedAge, 46.0 + 50.0 * Particles.NormalizedAge)"
+       "float2(30.0 + 34.0 * Particles.NormalizedAge, 64.0 + 70.0 * Particles.NormalizedAge)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(lerp(User.Color.rgb * 1.2 + float3(0.25, 0.12, 0.0), User.Color.rgb * float3(0.8, 0.3, 0.2), Particles.NormalizedAge), pow(1.0 - Particles.NormalizedAge, 1.3))"
+       "float4(lerp(User.Color.rgb * 1.15 + float3(0.25, 0.12, 0.0), User.Color.rgb * float3(0.6, 0.18, 0.12), Particles.NormalizedAge), pow(1.0 - Particles.NormalizedAge, 1.2))"
       ]
      ],
      "defs": {
@@ -1127,7 +1314,7 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.3) / 0.25000000000000006)"
+      "U": "saturate((Particles.Lifetime - 0.3) / 0.3)"
      }
     },
     {
@@ -1135,11 +1322,11 @@
      "kind": "burst",
      "mi": "El_Spark",
      "lifetime": [
-      0.4,
-      0.9
+      0.5,
+      1.0
      ],
      "aligned": true,
-     "count": 24,
+     "count": 30,
      "size": [
       3.0,
       6.0
@@ -1163,7 +1350,7 @@
         "vec3": [
          0.0,
          0.0,
-         300.0
+         320.0
         ]
        }
       ],
@@ -1180,7 +1367,7 @@
       [
        "Particles.Velocity",
        "vec3",
-       "Particles.Velocity * 1.0 + float3(0.0, 0.0, 120.0)"
+       "Particles.Velocity * 1.1 + float3(0.0, 0.0, 140.0)"
       ],
       [
        "Particles.SpriteSize",
@@ -1200,7 +1387,7 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.4) / 0.5)"
+      "U": "saturate((Particles.Lifetime - 0.5) / 0.5)"
      }
     },
     {
@@ -1208,10 +1395,10 @@
      "kind": "burst",
      "mi": "El_Smoke",
      "lifetime": [
-      0.8,
-      1.3
+      1.0,
+      1.6
      ],
-     "count": 8,
+     "count": 12,
      "disable": [
       [
        "update",
@@ -1240,14 +1427,14 @@
       [
        "Particles.Velocity",
        "vec3",
-       "Particles.Velocity * 0.35 + float3(0.0, 0.0, 120.0)"
+       "Particles.Velocity * 0.35 + float3(0.0, 0.0, 110.0)"
       ]
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(1.0, 1.0) * (30.0 + 60.0 * Particles.NormalizedAge)"
+       "float2(1.0, 1.0) * (40.0 + 110.0 * Particles.NormalizedAge)"
       ],
       [
        "Particles.SpriteRotation",
@@ -1257,7 +1444,7 @@
       [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 0.2, 0.5 * saturate((Particles.NormalizedAge - 0.0) / 0.15) * (1.0 - Particles.NormalizedAge))"
+       "float4(User.Color.rgb * 0.0, 0.7 * saturate((Particles.NormalizedAge - 0.0) / 0.15) * (1.0 - Particles.NormalizedAge))"
       ]
      ],
      "renderer": {
@@ -1268,7 +1455,188 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.8) / 0.5)"
+      "U": "saturate((Particles.Lifetime - 1.0) / 0.6000000000000001)"
+     }
+    }
+   ]
+  },
+  "NS_BoltEl_Fire_Cast": {
+   "_설명": "Fire cast — 겹친 불덩이(흰 심 → 노랑 → 주황 → 검붉은 테)와 끊기지 않는 불꽃 혀 · 연기 꼬리 · 섬광과 피는 불꽃 · 남는 연기",
+   "emitters": [
+    {
+     "name": "Sparks",
+     "kind": "burst",
+     "mi": "El_Spark",
+     "lifetime": [
+      0.15,
+      0.35
+     ],
+     "aligned": true,
+     "count": 20,
+     "size": [
+      3.0,
+      6.0
+     ],
+     "disable": [
+      [
+       "update",
+       "ScaleSpriteSize"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ]
+     ],
+     "set": [
+      [
+       "update",
+       "GravityForce",
+       "Gravity",
+       {
+        "vec3": [
+         0.0,
+         0.0,
+         200.0
+        ]
+       }
+      ],
+      [
+       "update",
+       "Drag",
+       "Drag",
+       {
+        "float": 4.0
+       }
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Velocity",
+       "vec3",
+       "Particles.Velocity * 0.9 + Engine.Owner.SystemZAxis * 320.0"
+      ],
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "Particles.SpriteSize * float2(0.5, 3.0)"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 1.8 + float3(0.15, 0.15, 0.15), 1.0 - Particles.NormalizedAge)"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.15) / 0.19999999999999998)"
+     }
+    },
+    {
+     "name": "Puff",
+     "kind": "still",
+     "mi": "El_GlowFlare",
+     "lifetime": [
+      0.12,
+      0.12
+     ],
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(1.0, 1.0) * (34.0 + 20.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 1.1 + float3(0.25, 0.12, 0.0), 0.95 * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.12) / 0.0001)"
+     }
+    },
+    {
+     "name": "Tongues",
+     "kind": "burst",
+     "mi": "El_Glow",
+     "lifetime": [
+      0.15,
+      0.28
+     ],
+     "aligned": true,
+     "count": 6,
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "disable": [
+      [
+       "update",
+       "ScaleSpriteSize"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ]
+     ],
+     "set": [
+      [
+       "update",
+       "GravityForce",
+       "Gravity",
+       {
+        "vec3": [
+         0.0,
+         0.0,
+         300.0
+        ]
+       }
+      ],
+      [
+       "update",
+       "Drag",
+       "Drag",
+       {
+        "float": 5.0
+       }
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Velocity",
+       "vec3",
+       "Particles.Velocity * 0.4 + Engine.Owner.SystemZAxis * 120.0 + float3(0.0, 0.0, 80.0)"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(16.0, 40.0) * (1.0 - 0.4 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 1.1 + float3(0.2, 0.1, 0.0), 1.0 - Particles.NormalizedAge)"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.15) / 0.13000000000000003)"
      }
     }
    ]
@@ -1319,6 +1687,11 @@
       ]
      ],
      "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(30, 30)"
+      ],
       [
        "Particles.Color",
        "color",
@@ -2288,18 +2661,18 @@
    ]
   },
   "NS_BoltEl_Wind_Trail": {
-   "_설명": "Wind trail — 심 없이 감아 도는 바람결과 긴 옅은 띠 · 돌며 오르는 소용돌이",
+   "_설명": "Wind trail — 짙은 청록 테 + 흰 심 이중 나선, 앞으로 휘는 초승달 · 뒤로 흩어지는 결 · 면에서 퍼지는 초승달 바람결 고리와 먼지",
    "emitters": [
     {
-     "name": "SwirlA",
+     "name": "SwirlAEdge",
      "kind": "stream",
      "mi": "El_GlowStreak",
      "lifetime": [
-      0.3,
-      0.5
+      0.28,
+      0.45
      ],
      "aligned": true,
-     "rate": 520.0,
+     "rate": 380.0,
      "renderer": {
       "SortMode": "ViewDepth"
      },
@@ -2329,24 +2702,24 @@
       [
        "Particles.Position",
        "position",
-       "(Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 0.0))) * 30.0"
+       "(Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0))) * 30.0"
       ],
       [
        "Particles.Velocity",
        "vec3",
-       "((normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * -sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 0.0))) * 1.570795 + {D}) * 70.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 0.0))) * 25.0"
+       "((normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * -sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0))) * 1.4499646153846153 + {D}) * 70.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0))) * 30.0"
       ]
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(12.0, 56.0 + 24.0 * Particles.NormalizedAge)"
+       "float2(15.0, 60.0 + 24.0 * Particles.NormalizedAge)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 1.15 + float3(0.05, 0.05, 0.05), sin(3.14159 * Particles.NormalizedAge))"
+       "float4(User.Color.rgb * float3(0.22, 0.42, 0.42), 0.85 * sin(3.14159 * Particles.NormalizedAge))"
       ]
      ],
      "defs": {
@@ -2354,19 +2727,83 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.3) / 0.2)"
+      "U": "saturate((Particles.Lifetime - 0.28) / 0.16999999999999998)"
      }
     },
     {
-     "name": "SwirlB",
+     "name": "SwirlACore",
+     "kind": "stream",
+     "mi": "El_Streak",
+     "lifetime": [
+      0.28,
+      0.45
+     ],
+     "aligned": true,
+     "rate": 380.0,
+     "disable": [
+      [
+       "spawn",
+       "ShapeLocation"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ],
+      [
+       "update",
+       "Drag"
+      ],
+      [
+       "spawn",
+       "AddVelocity"
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Position",
+       "position",
+       "(Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0))) * 30.0"
+      ],
+      [
+       "Particles.Velocity",
+       "vec3",
+       "((normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * -sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0))) * 1.4499646153846153 + {D}) * 70.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 0.0))) * 30.0"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(5.0, 54.0 + 24.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 0.8 + float3(0.08, 0.08, 0.08), sin(3.14159 * Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.28) / 0.16999999999999998)"
+     }
+    },
+    {
+     "name": "SwirlBEdge",
      "kind": "stream",
      "mi": "El_GlowStreak",
      "lifetime": [
-      0.3,
-      0.5
+      0.28,
+      0.45
      ],
      "aligned": true,
-     "rate": 520.0,
+     "rate": 380.0,
      "renderer": {
       "SortMode": "ViewDepth"
      },
@@ -2396,24 +2833,24 @@
       [
        "Particles.Position",
        "position",
-       "(Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 3.14159))) * 30.0"
+       "(Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159))) * 30.0"
       ],
       [
        "Particles.Velocity",
        "vec3",
-       "((normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * -sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 3.14159))) * 1.570795 + {D}) * 70.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.052359833333333335 + 3.14159))) * 25.0"
+       "((normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * -sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159))) * 1.4499646153846153 + {D}) * 70.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159))) * 30.0"
       ]
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(12.0, 56.0 + 24.0 * Particles.NormalizedAge)"
+       "float2(15.0, 60.0 + 24.0 * Particles.NormalizedAge)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 1.15 + float3(0.05, 0.05, 0.05), sin(3.14159 * Particles.NormalizedAge))"
+       "float4(User.Color.rgb * float3(0.22, 0.42, 0.42), 0.85 * sin(3.14159 * Particles.NormalizedAge))"
       ]
      ],
      "defs": {
@@ -2421,22 +2858,19 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.3) / 0.2)"
+      "U": "saturate((Particles.Lifetime - 0.28) / 0.16999999999999998)"
      }
     },
     {
-     "name": "Bands",
+     "name": "SwirlBCore",
      "kind": "stream",
-     "mi": "El_Glow",
+     "mi": "El_Streak",
      "lifetime": [
-      0.3,
-      0.5
+      0.28,
+      0.45
      ],
-     "renderer": {
-      "SortMode": "ViewDepth"
-     },
      "aligned": true,
-     "rate": 90.0,
+     "rate": 380.0,
      "disable": [
       [
        "spawn",
@@ -2457,6 +2891,150 @@
       [
        "spawn",
        "AddVelocity"
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Position",
+       "position",
+       "(Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159))) * 30.0"
+      ],
+      [
+       "Particles.Velocity",
+       "vec3",
+       "((normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * -sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159))) * 1.4499646153846153 + {D}) * 70.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159)) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin((dot((Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31)), {D}) * 0.048332153846153844 + 3.14159))) * 30.0"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(5.0, 54.0 + 24.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 0.8 + float3(0.08, 0.08, 0.08), sin(3.14159 * Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.28) / 0.16999999999999998)"
+     }
+    },
+    {
+     "name": "Crescents",
+     "kind": "stream",
+     "mi": "El_GlowCrescent",
+     "lifetime": [
+      0.18,
+      0.3
+     ],
+     "aligned": true,
+     "rate": 70.0,
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "disable": [
+      [
+       "spawn",
+       "ShapeLocation"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ],
+      [
+       "update",
+       "Drag"
+      ],
+      [
+       "spawn",
+       "AddVelocity"
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Position",
+       "position",
+       "Engine.Owner.Position - Engine.Owner.Velocity * Engine.DeltaTime * frac({U} * 7.31) + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos({U} * 40.0) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin({U} * 40.0)) * 26.0"
+      ],
+      [
+       "Particles.Velocity",
+       "vec3",
+       "{D} * 160.0 + (normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0)) * cos({U} * 40.0) + cross({D}, normalize(cross({D}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))) * sin({U} * 40.0)) * 90.0"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(70.0, 36.0) * (0.7 + 0.6 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * float3(0.45, 0.75, 0.7) + float3(0.05, 0.08, 0.08), 0.9 * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.18) / 0.12)"
+     }
+    },
+    {
+     "name": "Scatter",
+     "kind": "stream",
+     "mi": "El_GlowStreak",
+     "lifetime": [
+      0.2,
+      0.35
+     ],
+     "aligned": true,
+     "rate": 140.0,
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "disable": [
+      [
+       "spawn",
+       "ShapeLocation"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ]
+     ],
+     "set": [
+      [
+       "spawn",
+       "AddVelocity",
+       "Cone Angle",
+       {
+        "float": 180.0
+       }
+      ],
+      [
+       "update",
+       "Drag",
+       "Drag",
+       {
+        "float": 3.0
+       }
       ]
      ],
      "spawn": [
@@ -2468,19 +3046,19 @@
       [
        "Particles.Velocity",
        "vec3",
-       "Engine.Owner.Velocity * 0.12"
+       "{D} * -260.0 + normalize(Particles.Velocity + float3(0.0, 0.0, 0.001)) * 110.0"
       ]
      ],
      "update": [
       [
        "Particles.SpriteSize",
        "vec2",
-       "float2(18.0 + 20.0 * Particles.NormalizedAge, 260.0)"
+       "float2(9.0, 34.0)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 0.8, 0.35 * sin(3.14159 * Particles.NormalizedAge))"
+       "float4(User.Color.rgb * float3(0.3, 0.55, 0.52), 0.75 * (1.0 - Particles.NormalizedAge))"
       ]
      ],
      "defs": {
@@ -2488,26 +3066,300 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.3) / 0.2)"
+      "U": "saturate((Particles.Lifetime - 0.2) / 0.14999999999999997)"
+     }
+    }
+   ]
+  },
+  "NS_BoltEl_Wind_Impact": {
+   "_설명": "Wind impact — 짙은 청록 테 + 흰 심 이중 나선, 앞으로 휘는 초승달 · 뒤로 흩어지는 결 · 면에서 퍼지는 초승달 바람결 고리와 먼지",
+   "emitters": [
+    {
+     "name": "Puff",
+     "kind": "still",
+     "mi": "El_GlowFlare",
+     "lifetime": [
+      0.16,
+      0.16
+     ],
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(1.0, 1.0) * (60.0 + 90.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * float3(0.5, 0.8, 0.75) + float3(0.1, 0.1, 0.1), 0.8 * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.16) / 0.0001)"
      }
     },
     {
-     "name": "Head",
-     "kind": "stream",
-     "mi": "El_GlowFlare",
+     "name": "Gust",
+     "kind": "burst",
+     "mi": "El_GlowCrescent",
      "lifetime": [
-      0.03,
-      0.04
+      0.35,
+      0.55
      ],
-     "rate": 90.0,
-     "size": [
-      16,
-      16
-     ],
+     "aligned": true,
+     "count": 24,
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
      "disable": [
+      [
+       "update",
+       "ScaleSpriteSize"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
       [
        "spawn",
        "ShapeLocation"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ],
+      [
+       "update",
+       "Drag"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.Position",
+       "position",
+       "Engine.Owner.Position + (Engine.Owner.SystemXAxis * cos(({U} * 6.28318 * 7.0 + Particles.NormalizedAge * 1.2)) + Engine.Owner.SystemYAxis * sin(({U} * 6.28318 * 7.0 + Particles.NormalizedAge * 1.2))) * (18.0 + 170.0 * sqrt(Particles.NormalizedAge)) + Engine.Owner.SystemZAxis * (170.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Velocity",
+       "vec3",
+       "(Engine.Owner.SystemXAxis * cos(({U} * 6.28318 * 7.0 + Particles.NormalizedAge * 1.2)) + Engine.Owner.SystemYAxis * sin(({U} * 6.28318 * 7.0 + Particles.NormalizedAge * 1.2))) * 300.0 + (Engine.Owner.SystemXAxis * -sin(({U} * 6.28318 * 7.0 + Particles.NormalizedAge * 1.2)) + Engine.Owner.SystemYAxis * cos(({U} * 6.28318 * 7.0 + Particles.NormalizedAge * 1.2))) * 80.0 + Engine.Owner.SystemZAxis * 170.0"
+      ],
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(80.0, 40.0) * (0.6 + 0.7 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * float3(0.45, 0.75, 0.7) + float3(0.05, 0.08, 0.08), 0.95 * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.35) / 0.20000000000000007)"
+     }
+    },
+    {
+     "name": "Strokes",
+     "kind": "burst",
+     "mi": "El_Streak",
+     "lifetime": [
+      0.35,
+      0.55
+     ],
+     "aligned": true,
+     "count": 20,
+     "disable": [
+      [
+       "update",
+       "ScaleSpriteSize"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "spawn",
+       "ShapeLocation"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ],
+      [
+       "update",
+       "Drag"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.Position",
+       "position",
+       "Engine.Owner.Position + (Engine.Owner.SystemXAxis * cos(({U} * 6.28318 * 5.0 + Particles.NormalizedAge * 1.2)) + Engine.Owner.SystemYAxis * sin(({U} * 6.28318 * 5.0 + Particles.NormalizedAge * 1.2))) * (18.0 + 170.0 * sqrt(Particles.NormalizedAge)) * 0.85 + Engine.Owner.SystemZAxis * (150.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.Velocity",
+       "vec3",
+       "(Engine.Owner.SystemXAxis * cos(({U} * 6.28318 * 5.0 + Particles.NormalizedAge * 1.2)) + Engine.Owner.SystemYAxis * sin(({U} * 6.28318 * 5.0 + Particles.NormalizedAge * 1.2))) * 300.0 + (Engine.Owner.SystemXAxis * -sin(({U} * 6.28318 * 5.0 + Particles.NormalizedAge * 1.2)) + Engine.Owner.SystemYAxis * cos(({U} * 6.28318 * 5.0 + Particles.NormalizedAge * 1.2))) * 120.0"
+      ],
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(5.0, 50.0)"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 0.9 + float3(0.08, 0.08, 0.08), 1.0 - Particles.NormalizedAge)"
+      ]
+     ],
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.35) / 0.20000000000000007)"
+     }
+    },
+    {
+     "name": "Ripple",
+     "kind": "still",
+     "mi": "El_Ring",
+     "lifetime": [
+      0.4,
+      0.4
+     ],
+     "spawn": [
+      [
+       "Particles.SpriteFacing",
+       "vec3",
+       "Engine.Owner.SystemZAxis"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(1.0, 1.0) * (30 + 180 * sqrt(saturate((Particles.NormalizedAge - 0.0) / 1.0)))"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(User.Color.rgb * 0.9, saturate((Particles.NormalizedAge - 0.0) * 1000.0) * (1.0 - saturate((Particles.NormalizedAge - 0.0) / 1.0)))"
+      ]
+     ],
+     "renderer": {
+      "FacingMode": "CustomFacingVector"
+     },
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.4) / 0.0001)"
+     }
+    },
+    {
+     "name": "Dust",
+     "kind": "burst",
+     "mi": "El_Smoke",
+     "lifetime": [
+      0.6,
+      1.0
+     ],
+     "count": 10,
+     "disable": [
+      [
+       "update",
+       "ScaleSpriteSize"
+      ],
+      [
+       "update",
+       "ScaleColor"
+      ],
+      [
+       "update",
+       "GravityForce"
+      ]
+     ],
+     "set": [
+      [
+       "update",
+       "Drag",
+       "Drag",
+       {
+        "float": 3.0
+       }
+      ]
+     ],
+     "spawn": [
+      [
+       "Particles.Velocity",
+       "vec3",
+       "Particles.Velocity * 0.35 + float3(0.0, 0.0, 30.0)"
+      ]
+     ],
+     "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(1.0, 1.0) * (30.0 + 90.0 * Particles.NormalizedAge)"
+      ],
+      [
+       "Particles.SpriteRotation",
+       "float",
+       "{U} * 360.0 + Particles.Age * 40.0"
+      ],
+      [
+       "Particles.Color",
+       "color",
+       "float4(0.32, 0.3, 0.26, 0.4 * saturate(Particles.NormalizedAge / 0.15) * (1.0 - Particles.NormalizedAge))"
+      ]
+     ],
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "defs": {
+      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
+      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
+      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
+      "B": "cross({F}, {A})",
+      "U": "saturate((Particles.Lifetime - 0.6) / 0.4)"
+     }
+    }
+   ]
+  },
+  "NS_BoltEl_Wind_Cast": {
+   "_설명": "Wind cast — 짙은 청록 테 + 흰 심 이중 나선, 앞으로 휘는 초승달 · 뒤로 흩어지는 결 · 면에서 퍼지는 초승달 바람결 고리와 먼지",
+   "emitters": [
+    {
+     "name": "Crescents",
+     "kind": "burst",
+     "mi": "El_GlowCrescent",
+     "lifetime": [
+      0.18,
+      0.26
+     ],
+     "aligned": true,
+     "count": 3,
+     "renderer": {
+      "SortMode": "ViewDepth"
+     },
+     "disable": [
+      [
+       "update",
+       "ScaleSpriteSize"
       ],
       [
        "update",
@@ -2518,57 +3370,57 @@
        "GravityForce"
       ],
       [
-       "update",
-       "Drag"
-      ],
-      [
        "spawn",
-       "AddVelocity"
+       "ShapeLocation"
+      ]
+     ],
+     "set": [
+      [
+       "update",
+       "Drag",
+       "Drag",
+       {
+        "float": 3.0
+       }
       ]
      ],
      "spawn": [
       [
        "Particles.Velocity",
        "vec3",
-       "Engine.Owner.Velocity"
+       "Engine.Owner.SystemZAxis * (260.0 + 160.0 * {U}) + Particles.Velocity * 0.15"
       ]
      ],
      "update": [
       [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(54.0, 28.0) * (0.6 + 0.8 * Particles.NormalizedAge)"
+      ],
+      [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 0.8, 0.7)"
+       "float4(User.Color.rgb * float3(0.45, 0.75, 0.7) + float3(0.05, 0.08, 0.08), 1.0 - Particles.NormalizedAge)"
       ]
      ],
-     "renderer": {
-      "SortMode": "ViewDepth"
-     },
      "defs": {
       "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.03) / 0.010000000000000002)"
+      "U": "saturate((Particles.Lifetime - 0.18) / 0.08000000000000002)"
      }
-    }
-   ]
-  },
-  "NS_BoltEl_Wind_Impact": {
-   "_설명": "Wind impact — 심 없이 감아 도는 바람결과 긴 옅은 띠 · 돌며 오르는 소용돌이",
-   "emitters": [
+    },
     {
-     "name": "VortexA",
+     "name": "Wisps",
      "kind": "burst",
-     "mi": "El_GlowStreak",
+     "mi": "El_Streak",
      "lifetime": [
-      0.45,
-      0.7
+      0.12,
+      0.24
      ],
      "aligned": true,
-     "count": 26,
-     "renderer": {
-      "SortMode": "ViewDepth"
-     },
+     "count": 10,
      "disable": [
       [
        "update",
@@ -2579,87 +3431,37 @@
        "ScaleColor"
       ],
       [
-       "spawn",
-       "ShapeLocation"
+       "update",
+       "GravityForce"
       ]
      ],
-     "update": [
+     "set": [
       [
-       "Particles.Position",
-       "position",
-       "Engine.Owner.Position + (Engine.Owner.SystemXAxis * cos((0.0 + {U} * 6.28318 + Particles.Age * 13.0)) + Engine.Owner.SystemYAxis * sin((0.0 + {U} * 6.28318 + Particles.Age * 13.0))) * (20.0 + 130.0 * Particles.NormalizedAge) + Engine.Owner.SystemZAxis * (10.0 + 220.0 * Particles.NormalizedAge) + float3(0.0, 0.0, 40.0 * Particles.NormalizedAge)"
-      ],
+       "update",
+       "Drag",
+       "Drag",
+       {
+        "float": 4.0
+       }
+      ]
+     ],
+     "spawn": [
       [
        "Particles.Velocity",
        "vec3",
-       "(Engine.Owner.SystemXAxis * -sin((0.0 + {U} * 6.28318 + Particles.Age * 13.0)) + Engine.Owner.SystemYAxis * cos((0.0 + {U} * 6.28318 + Particles.Age * 13.0))) * (20.0 + 130.0 * Particles.NormalizedAge) * 13.0 + Engine.Owner.SystemZAxis * 200.0"
-      ],
-      [
-       "Particles.SpriteSize",
-       "vec2",
-       "float2(7.0, 56.0)"
-      ],
-      [
-       "Particles.Color",
-       "color",
-       "float4(User.Color.rgb * 0.9 + float3(0.1, 0.1, 0.1), sin(3.14159 * Particles.NormalizedAge))"
-      ]
-     ],
-     "defs": {
-      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
-      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
-      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
-      "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.45) / 0.24999999999999994)"
-     }
-    },
-    {
-     "name": "VortexB",
-     "kind": "burst",
-     "mi": "El_GlowStreak",
-     "lifetime": [
-      0.45,
-      0.7
-     ],
-     "aligned": true,
-     "count": 26,
-     "renderer": {
-      "SortMode": "ViewDepth"
-     },
-     "disable": [
-      [
-       "update",
-       "ScaleSpriteSize"
-      ],
-      [
-       "update",
-       "ScaleColor"
-      ],
-      [
-       "spawn",
-       "ShapeLocation"
+       "Particles.Velocity * 0.8 + Engine.Owner.SystemZAxis * 180.0"
       ]
      ],
      "update": [
       [
-       "Particles.Position",
-       "position",
-       "Engine.Owner.Position + (Engine.Owner.SystemXAxis * cos((3.14159 + {U} * 6.28318 + Particles.Age * 13.0)) + Engine.Owner.SystemYAxis * sin((3.14159 + {U} * 6.28318 + Particles.Age * 13.0))) * (20.0 + 130.0 * Particles.NormalizedAge) + Engine.Owner.SystemZAxis * (10.0 + 220.0 * Particles.NormalizedAge) + float3(0.0, 0.0, 40.0 * Particles.NormalizedAge)"
-      ],
-      [
-       "Particles.Velocity",
-       "vec3",
-       "(Engine.Owner.SystemXAxis * -sin((3.14159 + {U} * 6.28318 + Particles.Age * 13.0)) + Engine.Owner.SystemYAxis * cos((3.14159 + {U} * 6.28318 + Particles.Age * 13.0))) * (20.0 + 130.0 * Particles.NormalizedAge) * 13.0 + Engine.Owner.SystemZAxis * 200.0"
-      ],
-      [
        "Particles.SpriteSize",
        "vec2",
-       "float2(7.0, 56.0)"
+       "float2(4.0, 30.0)"
       ],
       [
        "Particles.Color",
        "color",
-       "float4(User.Color.rgb * 0.9 + float3(0.1, 0.1, 0.1), sin(3.14159 * Particles.NormalizedAge))"
+       "float4(User.Color.rgb * 0.9 + float3(0.08, 0.08, 0.08), 1.0 - Particles.NormalizedAge)"
       ]
      ],
      "defs": {
@@ -2667,35 +3469,7 @@
       "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
       "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
       "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.45) / 0.24999999999999994)"
-     }
-    },
-    {
-     "name": "Ring",
-     "kind": "still",
-     "mi": "El_Ring",
-     "lifetime": [
-      0.4,
-      0.4
-     ],
-     "update": [
-      [
-       "Particles.SpriteSize",
-       "vec2",
-       "float2(1.0, 1.0) * (30 + 120 * sqrt(saturate((Particles.NormalizedAge - 0.0) / 1.0)))"
-      ],
-      [
-       "Particles.Color",
-       "color",
-       "float4(User.Color.rgb * 0.7, saturate((Particles.NormalizedAge - 0.0) * 1000.0) * (1.0 - saturate((Particles.NormalizedAge - 0.0) / 1.0)))"
-      ]
-     ],
-     "defs": {
-      "D": "normalize(Engine.Owner.Velocity + float3(0.001, 0.0, 0.0))",
-      "F": "normalize(Particles.SpriteFacing + float3(0.0001, 0.0, 0.0))",
-      "A": "normalize(cross({F}, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))",
-      "B": "cross({F}, {A})",
-      "U": "saturate((Particles.Lifetime - 0.4) / 0.0001)"
+      "U": "saturate((Particles.Lifetime - 0.12) / 0.12)"
      }
     }
    ]
@@ -2895,6 +3669,11 @@
       ]
      ],
      "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(44, 44)"
+      ],
       [
        "Particles.Color",
        "color",
@@ -3240,6 +4019,11 @@
       ]
      ],
      "update": [
+      [
+       "Particles.SpriteSize",
+       "vec2",
+       "float2(30, 30)"
+      ],
       [
        "Particles.Color",
        "color",

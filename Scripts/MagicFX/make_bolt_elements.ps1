@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 python Scripts/MagicFX/bolt_elements.py   # 사양은 늘 여덟 모두(-Only 는 조립할 시스템만 고른다)
 if (-not $SkipMaterials) { Invoke-Commandlet "Scripts\MagicFX\make_bolt_element_materials.py" (Join-Path $logs "cmd_materials.log") }
 $env:GRIM_FX_SPEC = "bolt_elements"
-if ($Only) { $env:GRIM_FX_SYSTEMS = (($Only -split ",") | ForEach-Object { "NS_BoltEl_${_}_Trail,NS_BoltEl_${_}_Impact" }) -join "," }
+if ($Only) { $env:GRIM_FX_SYSTEMS = (($Only -split ",") | ForEach-Object { "NS_BoltEl_${_}_Trail,NS_BoltEl_${_}_Impact,NS_BoltEl_${_}_Cast" }) -join "," }
 Invoke-Commandlet "Scripts\MagicFX\make_spell_fx.py" (Join-Path $logs "cmd_spell_fx.log")
 Remove-Item Env:GRIM_FX_SPEC, Env:GRIM_FX_SYSTEMS -ErrorAction SilentlyContinue
 $env:GRIM_FX_STEPS = "visual_sets"

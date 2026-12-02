@@ -140,6 +140,15 @@ def resample(ts, vs, start=6.0, dt=0.25, end=26.0):
     return out
 
 
+def clip_ratio(path, level=250):
+    """하이라이트가 날아간 화소 비율(%) — 밝기 ≥ level. 아래 18 %(HUD 줄)는 뺀다."""
+    img = Image.open(path).convert("L")
+    w, h = img.size
+    img = img.crop((0, 0, w, int(h * 0.82))).resize((480, 222))
+    hist = img.histogram()
+    return 100.0 * sum(hist[level:]) / max(1, sum(hist))
+
+
 def mean_luma(path):
     img = Image.open(path).convert("L").resize((320, 180))
     hist = img.histogram()
@@ -271,15 +280,36 @@ def night_board(w=420):
             if not os.path.exists(path):
                 continue
             img = Image.open(path).convert("RGB").resize((w, w * 9 // 16), Image.LANCZOS)
-            pair.append(tag_tile(img, "%s · 밝기 %.0f" % (which, mean_luma(path)), size=20))
+            pair.append(tag_tile(img, "%s · 밝기 %.0f · 날아감 %.1f%%" % (which, mean_luma(path), clip_ratio(path)), size=20))
         if len(pair) == 2:
             row = B.grid(pair, 2, gap=3)
             tiles.append(B.stack([B.title_bar(row.width, label, None, 24), row], gap=0))
     if not tiles:
         return None
-    head = B.title_bar(tiles[0].width * 3 + 12, "실제 게임 장면 — 노출 고치기 전 · 후(L_OpenBeta, 저장 안 함)", "밤 화면(Q101) 기준을 깨지 않는지 — 같은 자리 · 같은 시각, 평균 밝기 0~255", 28)
+    head = B.title_bar(tiles[0].width * 3 + 12, "실제 게임 장면 — 노출 고치기 전 · 후(L_OpenBeta, 저장 안 함)", "밤 화면(Q101) 기준을 깨지 않는지 — 같은 자리 · 같은 시각, 평균 밝기 0~255 · 날아감 = 밝기 250 이상 화소 %(HUD 줄 뺌)", 28)
     path = os.path.join(OUT, "night-scenes.jpg")
     B.stack([head, B.grid(tiles, 3)], gap=6).save(path, quality=85)
+    return path
+
+
+def campfire_board(tags=(("before", "전"), ("lc10", "국소 노출 1.0(끔)"), ("after", "0.6(정한 값)"), ("lc04", "0.4")), w=420):
+    """모닥불 곁 하이라이트: 밤 국소 노출 하이라이트 대비(NightHighlightContrast) 값별 — 모닥불 · 밤 초원 · 불씨 · 탑 앞."""
+    rows = []
+    for key, label in (("campfire", "밤 · 모닥불 곁"), ("meadow", "밤 초원"), ("ember-hit", "밤 · 불씨 터짐"), ("tower", "밤 · 탑 문 앞")):
+        tiles = []
+        for tag, tag_name in tags:
+            path = os.path.join(NIGHT, "night-%s-%s.jpg" % (key, tag))
+            if os.path.exists(path):
+                img = Image.open(path).convert("RGB").resize((w, w * 9 // 16), Image.LANCZOS)
+                tiles.append(tag_tile(img, "%s · 밝기 %.0f · 날아감 %.1f%%" % (tag_name, mean_luma(path), clip_ratio(path)), size=18))
+        if tiles:
+            row = B.grid(tiles, len(tiles), gap=4)
+            rows.append(B.stack([B.title_bar(row.width, label, None, 22), row], gap=0))
+    if not rows:
+        return None
+    head = B.title_bar(rows[0].width, "밤 국소 노출 — 모닥불 곁이 하얗게 날아가는 것", "장면 노출(밤 하한)은 그대로, 불 곁처럼 한 곳만 밝은 자리만 누른다 · 날아감 = 밝기 250 이상 화소 %", 26)
+    path = os.path.join(OUT, "campfire.jpg")
+    B.stack([head] + rows, gap=6).save(path, quality=85)
     return path
 
 
@@ -310,6 +340,8 @@ def main():
         print(path, json.dumps(stats, ensure_ascii=False))
     if want("night"):
         print(night_board())
+    if want("campfire"):
+        print(campfire_board())
     if want("volley"):
         path, gpu = volley_board()
         print(path)
