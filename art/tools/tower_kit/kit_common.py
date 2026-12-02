@@ -309,6 +309,27 @@ class Kit:
         var = rng.random() if variation is None else variation
         off = uv_offset if uv_offset is not None else (rng.random() * 7.0, rng.random() * 7.0)
         uv_layer = bm.loops.layers.uv.active if keep_uv else None
+        if uv_layer is None:
+            # 휜 다각형(노이즈 · 깨짐으로 꼭짓점이 한 평면에 없는 면)은 세모로 나눠 세모마다 투영 축을 고른다 —
+            # 면 하나의 법선으로 투영하면 그 안의 가는 세모가 2 ~ 수십 배로 당겨졌다(tower_uv_check.py, 2026-12-02)
+            bent = []
+            for f in bm.faces:
+                if len(f.verts) <= 3:
+                    continue
+                nrm = Vector((0.0, 0.0, 0.0))
+                vs = [v.co for v in f.verts]
+                for k in range(len(vs)):
+                    a_, b_ = vs[k], vs[(k + 1) % len(vs)]
+                    nrm += Vector(((a_.y - b_.y) * (a_.z + b_.z), (a_.z - b_.z) * (a_.x + b_.x), (a_.x - b_.x) * (a_.y + b_.y)))
+                if nrm.length < 1e-12:
+                    continue
+                nrm.normalize()
+                c = sum(vs, Vector()) / len(vs)
+                size = max((v - c).length for v in vs)
+                if max(abs((v - c).dot(nrm)) for v in vs) > 1e-5:   # 0.01 mm — 1 % 크기로는 가는 깎임 띠 세모가 남았다
+                    bent.append(f)
+            if bent:
+                bmesh.ops.triangulate(bm, faces=bent)
         bm.verts.index_update()          # verts.new 로 만든 조각(torus · prism)은 번호가 갱신되지 않은 채다
         bm.verts.ensure_lookup_table()
         base = len(self.verts)

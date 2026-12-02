@@ -20,11 +20,13 @@ import unreal
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 TEX_SRC = os.path.join(ROOT, "art", "env", "materials")
 TOWER2 = os.environ.get("GRIM_TOWER2") == "1"
-KIT_SRC = os.path.join(ROOT, "art", "env", "tower2-kit" if TOWER2 else "tower-kit")
+TOWER3 = os.environ.get("GRIM_TOWER3") == "1"      # 리디자인 뼈대 키트(art/env/tower3-kit → Tower3/, docs/art/tower-redesign.md 「구현」)
+KEEP_MAT = os.environ.get("GRIM_TOWER_KEEP_MAT") == "1"   # 마스터 재질 · 인스턴스를 다시 만들지 않고 있는 것을 쓴다(메시만 다시 가져올 때)
+KIT_SRC = os.path.join(ROOT, "art", "env", "tower3-kit" if TOWER3 else ("tower2-kit" if TOWER2 else "tower-kit"))
 TRIPO_SRC = os.path.join(ROOT, "art", "env")
 MAT_DIR = "/Game/Grimoire/Environment/Materials"
 TEX_DIR = MAT_DIR + "/Textures"
-MESH_DIR = "/Game/Grimoire/Environment/Tower2" if TOWER2 else "/Game/Grimoire/Environment/Tower"
+MESH_DIR = "/Game/Grimoire/Environment/" + ("Tower3" if TOWER3 else ("Tower2" if TOWER2 else "Tower"))
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -399,7 +401,7 @@ def make_instances(master, tex, scans=None):
 def kit_sources():
     srcs = {os.path.splitext(os.path.basename(p))[0]: p for p in glob.glob(os.path.join(KIT_SRC, "SM_*.glb"))}
     # Tripo 결과(정리된 GLB 가 있으면) — art/env/tower-yard-<이름>/SM_*.glb
-    for p in ([] if TOWER2 else glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb"))):
+    for p in ([] if (TOWER2 or TOWER3) else glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb"))):
         srcs[os.path.splitext(os.path.basename(p))[0]] = p
     return srcs
 
@@ -541,13 +543,24 @@ def make_light_shaft():
     return m
 
 
-tex = import_textures()
-scans = import_scans()
-master = make_master(tex, scans)
-mis = make_instances(master, tex, scans)
-if TOWER2:
-    mis["GlassClear"] = make_glass_clear()
-    mis["LightShaft"] = make_light_shaft()
+if KEEP_MAT:
+    mis = {}
+    for p in eal.list_assets(MAT_DIR, recursive=False, include_folder=False):
+        n = p.split("/")[-1].split(".")[0]
+        if n.startswith("MI_GrimEnv_"):
+            mis[n[len("MI_GrimEnv_"):]] = eal.load_asset(p)
+    for slot, name in (("GlassClear", "M_GrimEnv_GlassClear"), ("LightShaft", "M_GrimEnv_LightShaft")):
+        if eal.does_asset_exist(f"{MAT_DIR}/{name}"):
+            mis[slot] = eal.load_asset(f"{MAT_DIR}/{name}")
+    log(f"재질 그대로 씀: {sorted(mis)}")
+else:
+    tex = import_textures()
+    scans = import_scans()
+    master = make_master(tex, scans)
+    mis = make_instances(master, tex, scans)
+    if TOWER2 or TOWER3:
+        mis["GlassClear"] = make_glass_clear()
+        mis["LightShaft"] = make_light_shaft()
 if os.environ.get("GRIM_TOWER_SKIP_MESH") != "1":
     count = 0
     for name, src in sorted(kit_sources().items()):

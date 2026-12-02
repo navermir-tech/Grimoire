@@ -41,6 +41,9 @@ if "yard" in GROUPS:
 if "tower2" in GROUPS:
     import kit_tower2  # noqa: E402 — 들어가 사는 큰 탑(docs/art/tower-interior.md), 결과 폴더는 art/env/tower2-kit 로
     objs += kit_tower2.build_all()
+if "tower3" in GROUPS:
+    import kit_tower3  # noqa: E402 — 마법탑 리디자인 회색 뼈대(docs/art/tower-redesign.md 「구현」), 결과 폴더는 art/env/tower3-kit 로
+    objs += kit_tower3.build_all()
 if "camp" in GROUPS:
     import kit_camp  # noqa: E402 — 사냥꾼 야영지(아트 톤 2차 5단계, docs/art/art-tone-pass2.md), 결과 폴더는 art/env/tower2-kit 로
     objs += kit_camp.build_all()
