@@ -81,6 +81,8 @@ namespace GrimBleedingTestsLocal // 유니티 빌드에서 다른 테스트 파�
 			{
 				ASC->AddSpawnedAttribute(Player->GetVitalSet());
 			}
+			// 시험 월드에선 생존 초기값을 넣지 않아 MaxHealth 가 0 — HP 를 정하려면 먼저 최대치를 둔다
+			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetMaxHealthAttribute(), 100.f);
 		}
 		return Player;
 	}
