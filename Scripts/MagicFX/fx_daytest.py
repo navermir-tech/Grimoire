@@ -102,10 +102,17 @@ def capture(tag, only):
     if proc.poll() is None:
         print(f"[fx_daytest] 시간 초과 — PID {proc.pid} 를 닫는다", flush=True)
         proc.kill()
+    # 1080p 로 그리고 찍되, 재는 크기(960 × 540)로 줄여 둔다 — 원본 그대로면 한 판에 약 6 GB(디스크가 차서 DDC 가 507 을 냈다)
+    from PIL import Image
     for d in sorted(os.listdir(base)):
         p = os.path.join(base, d)
         if os.path.isdir(p):
-            print(f"  {d:18s} {len([x for x in os.listdir(p) if x.endswith('.png')])} 장")
+            pngs = [x for x in os.listdir(p) if x.endswith('.png')]
+            for x in pngs:
+                im = Image.open(os.path.join(p, x))
+                if im.size[0] > 960:
+                    im.convert("RGB").resize((960, 540), Image.BILINEAR).save(os.path.join(p, x), compress_level=3)
+            print(f"  {d:18s} {len(pngs)} 장")
     return 0
 
 
@@ -213,15 +220,22 @@ def measure():
                 return "—" if not r else "%.0f · %d×%d · %.0f · %.0f" % (r["impact"]["diam"], r["impact"]["bbox"][0], r["impact"]["bbox"][1], r["impact"]["dL"], r["impact"]["dRGB"])
             lines.append(f"| {names[scene]} | {dist} m | {fly(b)} | {fly(a)} | {imp(b)} | {imp(a)} |")
     md = "\n".join(lines)
-    lines += ["", "| 낮 10 m 배경 | 전: 날아감 지름 · ΔL · ΔRGB | 후: 날아감 지름 · ΔL · ΔRGB | 전: 터짐 지름 · ΔL · ΔRGB | 후: 터짐 지름 · ΔL · ΔRGB |", "|---|---|---|---|---|"]
+    lines += ["", "낮 10 m(카메라 12.7 m — 1 m ≈ 82 px): 1 서클 터짐 지름 1.6 m ≈ 132 px, 그 70 % ≈ 92 px. ▼ = 전보다 지름 또는 ΔL 이 작다.", "",
+              "| 낮 10 m 배경 | 전: 날아감 지름 · ΔL · ΔRGB | 후: 날아감 지름 · ΔL · ΔRGB | 전: 터짐 지름 · ΔL · ΔRGB | 후: 터짐 지름 · ΔL · ΔRGB |", "|---|---|---|---|---|"]
     for key, kname in ((k, KNAME[k]) for k in keys):
         for bg, bname in (("", "흙길"), ("-grass", "풀밭"), ("-sky", "하늘")):
             k = f"day-{key}-10m{bg}"
             b, a = res.get(("before", k)), res.get(("after", k))
 
-            def cell(r, part):
-                return "—" if not r else "%.0f · %.0f · %.0f" % (r[part]["diam"], r[part]["dL"], r[part]["dRGB"])
-            lines.append(f"| {kname} · {bname} | {cell(b, 'fly')} | {cell(a, 'fly')} | {cell(b, 'impact')} | {cell(a, 'impact')} |")
+            def cell(r, part, ref=None):
+                """후 칸: 전보다 지름 또는 ΔL 이 작으면 ▼(메인 검토 — 「고치기 전보다 약해지지 않기」)."""
+                if not r:
+                    return "—"
+                text = "%.0f · %.0f · %.0f" % (r[part]["diam"], r[part]["dL"], r[part]["dRGB"])
+                if ref and (r[part]["diam"] < ref[part]["diam"] or r[part]["dL"] < ref[part]["dL"]):
+                    text = "▼ " + text
+                return text
+            lines.append(f"| {kname} · {bname} | {cell(b, 'fly')} | {cell(a, 'fly', b)} | {cell(b, 'impact')} | {cell(a, 'impact', b)} |")
     md = "\n".join(lines)
     with open(os.path.join(OUT, "daytest.md"), "w", encoding="utf-8") as f:
         f.write(md + "\n")

@@ -322,16 +322,35 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 	{
 		if (Args.Num() < 5 || !World)
 		{
-			UE_LOG(LogGrimMagicDebug, Warning, TEXT("사용: Grim.FX.Bolt <마법 정의 이름> <X> <Y> <Z> <요> [피치] [터질 거리cm] [당김초]"));
+			UE_LOG(LogGrimMagicDebug, Warning, TEXT("사용: Grim.FX.Bolt <마법 정의 이름[#서클][@속성]> <X> <Y> <Z> <요> [피치] [터질 거리cm] [당김초]"));
 			return;
 		}
 		// 「정의@속성 태그」면 정의를 복사해 속성만 바꾼다(그 속성 마법이 아직 없을 때 볼트 연출 묶음을 보려고 — Q192 빛 볼트).
-		FString DefinitionName = Args[0];
+		// 「정의#서클」이면 서클만 바꾼 복사본으로 쏜다 — 서클 사다리(Q298)를 같은 속성 1 · 3 · 5 서클로 나란히 보려고(연출만).
+		FString NameArg = Args[0];
+		int32 CircleOverride = 0;
+		{
+			FString Left, Right;
+			if (NameArg.Split(TEXT("#"), &Left, &Right))
+			{
+				FString CircleText = Right, Rest;
+				if (Right.Split(TEXT("@"), &CircleText, &Rest))
+				{
+					NameArg = Left + TEXT("@") + Rest;
+				}
+				else
+				{
+					NameArg = Left;
+				}
+				CircleOverride = FCString::Atoi(*CircleText);
+			}
+		}
+		FString DefinitionName = NameArg;
 		FString ElementOverride;
-		Args[0].Split(TEXT("@"), &DefinitionName, &ElementOverride);
+		NameArg.Split(TEXT("@"), &DefinitionName, &ElementOverride);
 		if (DefinitionName.IsEmpty())
 		{
-			DefinitionName = Args[0];
+			DefinitionName = NameArg;
 		}
 		const UGrimSpellDefinition* Definition = LoadObject<UGrimSpellDefinition>(nullptr, *FString::Printf(TEXT("/Game/Grimoire/Magic/Spells/%s.%s"), *DefinitionName, *DefinitionName));
 		if (!Definition)
@@ -350,6 +369,12 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 			UGrimSpellDefinition* Copy = DuplicateObject<UGrimSpellDefinition>(Definition, GetTransientPackage());
 			Copy->Element = Element;
 			Copy->VisualSet = nullptr;
+			Definition = Copy;
+		}
+		if (CircleOverride > 0)
+		{
+			UGrimSpellDefinition* Copy = DuplicateObject<UGrimSpellDefinition>(Definition, GetTransientPackage());
+			Copy->Circle = CircleOverride;
 			Definition = Copy;
 		}
 		const FVector Start(FCString::Atod(*Args[1]), FCString::Atod(*Args[2]), FCString::Atod(*Args[3]));
