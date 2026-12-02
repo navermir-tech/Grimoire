@@ -1,7 +1,7 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
+        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fold-in 0 --fold-in-arm 0] [--death-open 0] [--fps 24]
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -52,6 +52,11 @@ GROUND_FEET = opt("--ground", "") == "feet"
 TAIL_LIFT = float(opt("--tail-lift", "0"))
 LEAN = float(opt("--lean", "0"))
 TAIL_BEND = float(opt("--tail-bend", "0"))  # 꽁지 가운데(밑동 다음 마디와 꽁지 부채)를 더 듦 — 밑동에서만 많이 들면 엉덩이가 찢어진다  # 발 기준 땅: 몸을 앞으로 숙이는 각(도) — 꽁지를 밑동에서만 들면 엉덩이가 찢어져(할시온 30° 찢어짐 4) 몸 숙임과 나눈다  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
+# 겨눔 접기에서 아래팔 · 손을 몸 쪽으로 더 붙이는 정도(0 ~ 1) — 깃 부채가 넓은 메시(할시온 · 페리톤)는 다 접어도 첫째깃 끝이 옆으로 나와
+# 정면 폭 비가 한도 1.6 을 넘었다(1.63 · 1.93). 손 방향의 바깥 몫을 안쪽으로 돌린다
+FOLD_IN = float(opt("--fold-in", "0"))
+FOLD_IN_ARM = float(opt("--fold-in-arm", "0"))  # 위팔도 몸 쪽으로(0 ~ 1) — 붙일수록 어깨 깃이 늘어난다(페리톤 1.0 에서 찢어짐 5 → 11)
+DEATH_OPEN = float(opt("--death-open", "0"))  # 죽기 끝에 날개를 쉼 접기에서 푸는 몫 — 기본 0(겨눔 접기 중간 자세는 어깨 깃이 늘어나 페리톤 26 → 6 · 번개매 35 → 27 · 천둥새 18 → 8). 할시온만 0.3(18 → 9)
 FOLD_MODE = opt("--fold", "aim")  # 5 판 2 차 기본 aim — 쉼 = 겨눔 접기 1.0(날개 굽이가 가슴 옆 어깨 높이 · 첫째깃 끝이 꽁지 위, 메인 12-02). turn 은 4 판까지 구운 세트 재현용  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -135,9 +140,9 @@ def _fold_dirs(sg):
     """접은 날개 마디 방향(몸 기준 — 앞 · 옆 · 위): 위팔 뒤 · 아래로 몸 옆, 아래팔 앞으로(위팔 위에 겹침), 손 뒤로(첫째깃이 등 · 꼬리 쪽)."""
     fwd, side, up = LG.body_axes()
     out = side * sg
-    d1 = (-fwd * 0.80 + out * 0.15 - up * 0.55).normalized()
-    d2 = (fwd * 0.95 + out * 0.10 + up * 0.15).normalized()
-    d3 = (-fwd * 1.00 + out * 0.06 - up * 0.20).normalized()
+    d1 = (-fwd * 0.80 + out * (0.15 - 0.15 * FOLD_IN_ARM) - up * 0.55).normalized()
+    d2 = (fwd * 0.95 + out * (0.10 - 0.15 * FOLD_IN) + up * 0.15).normalized()
+    d3 = (-fwd * 1.00 + out * (0.06 - 0.30 * FOLD_IN) - up * 0.20).normalized()
     return d1, d2, d3
 
 
@@ -188,9 +193,9 @@ def base_pose(ground=True):
             LG.turn(n, X, TAIL_BEND)
 
 
-def legs_planted():
+def legs_planted(lift=0.0):
     for leg, L in LG.legs.items():
-        LG.plant(leg, toe0(L))
+        LG.plant(leg, toe0(L) + Vector((0, 0, lift)))
 
 
 def legs_tucked(a=1.0):
@@ -360,25 +365,51 @@ def glide(t):
 
 def death(t):
     """죽기(5 판 2 차, 한 번): 다리를 접어 주저앉고(0 ~ 0.4) 옆(왼쪽)으로 쓰러져 누움(0.3 ~ 0.8), 날개는 쉼 접기에서 바닥 쪽 날개를 조금 펼침,
-    목이 늘어짐. 프레임마다 몸 가장 낮은 정점을 땅에 맞춘다(뜨지도 묻히지도 않게)."""
+    목이 늘어짐. 프레임마다 몸 가장 낮은 정점을 땅에 맞춘다(뜨지도 묻히지도 않게).
+    다듬기(5 판 3 차): 몸을 굴린 뒤에 발을 디뎌야 한다 — 예전엔 디딘 다음 몸을 굴려 디딘 발이 몸과 함께 돌아 22.6 cm 미끄러졌다(페리톤).
+    발은 구르기 0.25 ~ 0.6 사이에 디딘 자세 → 접은 다리로 마디마다 섞어 놓는다(한 프레임에 바뀌면 다리가 튐)."""
     base_pose()
     c = rig_legs.smoothstep(min(1.0, t / 0.4))
     r = rig_legs.smoothstep(min(1.0, max(0.0, (t - 0.3) / 0.5)))
-    root_up(-0.45 * HIP * c)  # 주저앉음 — 구르기 전에는 발을 IK 로 땅에 둔다(발이 끌리지 않게)
-    if r < 0.4:  # 몸이 약 30° 기울 때까지 발을 땅에 둔다(그 전에 놓으면 디딘 발이 끌려 16 ~ 48 cm 미끄러짐)
-        legs_planted()
-    else:
+    root_up(-0.45 * HIP * c)  # 주저앉음
+    LG.turn(prof["root"], Y, 80.0 * r)  # 몸 왼쪽(+X)으로 굴러 누움
+    neck(pitch=25.0 * r)
+    wings(fold=REST_FOLD * (1 - DEATH_OPEN * r), up=-10.0 * r * (DEATH_OPEN > 0))
+    tail(pitch=-5.0 * r)
+    LG.update()
+    k = rig_legs.smoothstep(min(1.0, max(0.0, (r - 0.25) / 0.35)))  # 발 놓기 0 → 1
+    legb = [n for L in LG.legs.values() for n in L["chain"]]
+    g = float(REST[:, 2].min()) - DROP
+    if k >= 1.0:
         for leg in LG.legs:
             LG.flex(leg, "mid", 50.0)
             LG.flex(leg, "ank", 70.0)
             LG.flex(leg, "toe", 40.0)
-    LG.turn(prof["root"], Y, 80.0 * r)  # 몸 왼쪽(+X)으로 굴러 누움
-    neck(pitch=25.0 * r)
-    wings(fold=REST_FOLD * (1 - 0.3 * r), up=-10.0 * r)
-    tail(pitch=-5.0 * r)
-    LG.update()
-    z = float(rig_legs.mesh_points(mesh)[:, 2].min())
-    root_up(float(REST[:, 2].min()) - DROP - z)
+        LG.update()
+        root_up(g - float(rig_legs.mesh_points(mesh)[:, 2].min()))
+        return
+    # 디딘 동안: 발 자리(앞뒤 · 옆)는 그대로, 몸이 구르며 발톱 · 날개가 땅을 파면 몸과 디딤 높이를 함께 올린다(발이 들릴 뿐 끌리지 않음)
+    lift = 0.0
+    for _ in range(3):
+        LG.reset(legb)
+        legs_planted(lift)
+        LG.update()
+        if k > 0.0:
+            planted = {n: pb[n].rotation_quaternion.copy() for n in legb}
+            LG.reset(legb)
+            for leg in LG.legs:
+                LG.flex(leg, "mid", 50.0)
+                LG.flex(leg, "ank", 70.0)
+                LG.flex(leg, "toe", 40.0)
+            for n in legb:
+                pb[n].rotation_quaternion = planted[n].slerp(pb[n].rotation_quaternion, k)
+            LG.update()
+        dz = g - float(rig_legs.mesh_points(mesh)[:, 2].min())
+        if dz <= 1e-4:
+            break
+        root_up(dz)
+        lift += dz
+        LG.update()
 
 
 def make(name, frames, fn, loop=True):

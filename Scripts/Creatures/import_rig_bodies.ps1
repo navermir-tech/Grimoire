@@ -38,6 +38,7 @@ $Bodies = @(
 	# 생물 3D 새 메시(0eb4b426 — 늪새 발가락 · 번개매 정강이 사이 떼기, 아팡크 · 오초 선 자세 3 판) 위에 다시 맞춤
 	@{ Name = "KikimoraHeron"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "ThunderHawk"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Erdhenne"; Glb = "art\creatures\erdhenne\rig\SK_Erdhenne_set.glb"; Dest = "Erdhenne/Rig"; Species = "Erdhenne"; Puff = "0"; SpeciesMI = "1" },  # 흙닭(5 판 3 차) — 머리 자식 stone_ring(떠 도는 돌 고리 가운데, 변형 없음) · breast(가슴뼈)
 	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "HiisiTortoise"; Glb = "art\creatures\hiisi-tortoise\rig\SK_HiisiTortoise_set.glb"; Dest = "HiisiTortoise/Rig"; Species = "HiisiTortoise"; Puff = "0"; SpeciesMI = "1" }
