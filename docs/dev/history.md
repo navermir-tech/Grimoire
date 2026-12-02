@@ -342,7 +342,7 @@
   - **Q53 · Q61** `Enchants.csv` 의 `Satiety`(포만), `Skillbooks.csv` 의 `Skillbook_Custodia_Maxima` 줄을 지우고 스킬북 표를 다시 뽑았다(90권). 레스티투오 설명에 「하나씩 수리」(Q123)를 넣었다.
   - **Q123** 은 코드가 이미 그 규칙(Q121 때)이라 테스트만 더했다. **Q114** `SleepSkipRatio` 기본 1 을 테스트로 확인.
 - **어떻게**: 순수 계산은 `FGrimSurvivalModel`(`AccumulateExposureSickness` · `ComputeTiredMissChance` · `ComputeTiredCastTime`) · `GrimSpellDelivery::CalcLaunchStreakLength` · `GrimTamingMath::ResolveRequiredCircle` 로 떼어 자동화 테스트. 새 Niagara 는 사양 파일 `art/fx/specs/spell/bolt_accent.json` → `make_spell_fx.py`(`GRIM_FX_SPEC=bolt_accent`), 묶음은 `make_magicfx_assets.py`(`GRIM_FX_STEPS=visual_sets`). 화면은 `Grim.FX.Bolt … <당김초>`(새 인자) · `Scripts/Survival/capture_tired_fever.ps1`(새).
-- **확인**: 자동화 195/195(새 `Grimoire.MagicFX.VisualSet.Resolve` · `Grimoire.Survival.Tired` · `Grimoire.Magic.Tired.Miss` · `Grimoire.Taming.GiantPact` · `Grimoire.Base.Repair.Piece`, 고친 `Grimoire.Magic.Delivery.LaunchStreak` · `Grimoire.Survival.Disease` · `.Sleep` · `.Effects` · `Grimoire.MagicFX.Assets`), 화면 [QA — 이펙트](../qa/fx) 012 · 014, [QA — 생존](../qa/survival) 004 · 037 · 038.
+- **확인**: 자동화 195/195(새 `Grimoire.MagicFX.VisualSet.Resolve` · `Grimoire.Survival.Tired` · `Grimoire.Magic.Tired.Miss` · `Grimoire.Taming.GiantPact` · `Grimoire.Base.Repair.Piece`, 고친 `Grimoire.Magic.Delivery.LaunchStreak` · `Grimoire.Survival.Disease` · `.Sleep` · `.Effects` · `Grimoire.MagicFX.Assets`), 화면 [QA — 이펙트](../qa/fx) 012 · 014, [QA — 생존](../qa/survival) 004 · 066 · 067(그때 번호 037 · 038 — 밤 화면과 겹쳐 2026-12-02 에 다시 매김).
 - **함정**:
   - 투사체의 발사 빛줄기를 `BeginPlay` 에서만 그으면 서버(호스트 화면)는 `CatchUp` 전이라 틈이 늘 0 이다 — 서버 사본은 당긴 직후에 긋는다.
   - 새 워크트리는 LFS 파일이 포인터로만 있다 — 헤드리스 스크립트가 「Invalid value for PACKAGE_FILE_TAG」로 에셋을 못 연다. `git lfs checkout`(공유 저장소에서 꺼냄, 1.9 GB)부터.
@@ -532,7 +532,7 @@
   - `DefaultGame.ini` 끝 — 채집 `GrimDressingSettings` 와 미니맵 `GrimMapSettings` 절 둘 다.
 - **통합 때문에 고친 것**: 탑 층 지도(`Scripts/UI/make_map_data.py`)가 3판 평면의 문 없는 「대홀 창가」(`door=None`)에서 멈췄다 → 문이 없으면 회랑 고리벽을 열어 그린다. 3판 탑(바깥 반지름 19 m + 현관 4.6 m)이 그림 범위 ±22 m 를 넘어 ±25 m 로 넓혔다(범위는 JSON `HalfExtent` 로 게임에 간다). 다시 생성 — 새 층 `Tower_UP3` · `Tower_UP4`.
 - **확인**: 빌드 성공. 자동화 227/227. `run_all.ps1` 21 단계 — 판정 14 PASS(튜토리얼 L_Tower · 저장 · 접속 · 생물 · 길들이기 · 보관함 2인 · 오픈 베타 등), 판정 줄 없는 7 은 로그에 크래시 · 실패 없음. 따로: 튜토리얼 L_OpenBeta(`-RunSeconds 150`) · 연금 솥 · 음료(`check_drinks.ps1`) · 초원 2인(`net_check_meadow.ps1`) · 지도 2인(`net_check_map.ps1`) PASS, 벽 묻힘(`check_tower_embeds.py`) 장식 349 개 묻힘 0. 성능 [QA — 성능](../qa/perf) `integ-1130` — 모두 예산 안, 복제 객체 275 ~ 293 / 300(여유 7 — [성능 다음 할 일](../systems/performance#다음-할-일-계속-갱신) 맨 앞). 측정 · 2인 점검 직전마다 다른 언리얼 프로세스를 적어 두었다(측정 직전 없음).
-- **남은 것(통합 문제 아님)**: `GrimElementalObject.cpp:56` 델리게이트 중복 바인딩 ensure(반응 소품이 다시 스트리밍될 때 — 기존 코드, 미니맵 세션이 먼저 봄)가 오픈 베타 · 치트 점검 로그에 남는다. `docs/qa/survival.md` 의 QA-SUR-037 · 038 이 두 번 쓰인 것은 main 에 이미 있던 일이다.
+- **남은 것(통합 문제 아님)**: `GrimElementalObject.cpp:56` 델리게이트 중복 바인딩 ensure(반응 소품이 다시 스트리밍될 때 — 기존 코드, 미니맵 세션이 먼저 봄)가 오픈 베타 · 치트 점검 로그에 남는다. `docs/qa/survival.md` 의 QA-SUR-037 · 038 이 두 번 쓰인 것은 main 에 이미 있던 일(2026-12-02 뒤쪽 둘 — 지침 · MISS — 을 QA-SUR-066 · 067 로 다시 매겼다)이다.
 - **함정**: PowerShell 변수는 대소문자를 가리지 않는다 — 스크립트에서 `$S`(경로)와 `foreach ($s in …)` 가 같은 변수가 되어 경로가 덮였다. PS 5.1 로 도는 .ps1 을 Write 로 만들면 BOM 이 없어 한글이 깨진다 — BOM 을 붙여 다시 쓴다.
 
 ## 사용자 답 Q50 · Q151~Q169 · Q180 뒤 미결 정리 (2026-11-30)
@@ -896,4 +896,4 @@
 - **붕대**: HP +20 을 빼고 출혈만 멎게 한다. 「마나 · 서클 없이 누구나」를 아이템 설명 · 가방 도움말에 적어 쿠라와의 차이를 드러냈다(main 확인). 피가 안 나면 감지 않는다(아이템 그대로). 튜토리얼 · 퀘스트 · 조리법에는 붕대 회복에 기대는 곳이 없었다.
 - **쿠라(Q296)**: 새 전달 방식 `Ally`(날아가지 않음 — 겨눈 아군, 없으면 나). 효과는 정의 데이터(`AllyHeal` · `AllyEffects` = 질병 낫기 GE + 출혈 멎음 GE). 아군 = 다른 플레이어 · 길들인 생물 · 젬냥(멀티플렉스와 맞춤). 이름 「쿠라」가 이름 규칙(R31 — 널리 알려진 치유 주문 피하기)과 부딪혀(main 이 짚음) 식별자는 뜻으로 `Cure`, 화면 이름은 ini `SpellDisplayNames` 한 줄(스킬북 아이템 이름도 따라옴) — 대안 이름 짝은 Q366. 연출은 이미 있는 `VS_Light`. `Element.Light.Holy` 네이티브 태그가 없어 새로 넣었다(스킬북 목록 · 문양은 이름만 쓰고 있었다).
 - **함정**: ① PowerShell 해시 표에 바꿀 쌍 하나만 넣으면 `@(@(a, b))` 가 펴져 `a`·`b` 글자 하나씩 바뀐다 — 문서 둘이 「대」→「안」으로 망가져 커밋에서 되살렸다(쌍이 하나여도 `,@(a, b)` 로 감싸거나 파이썬으로). ② 시험 월드는 생존 초기값을 넣지 않아 `MaxHealth` 0 — HP 를 정하기 전에 최대치부터. ③ `git commit -F -` 에 PowerShell 히어스트링을 넘기면 메시지가 경로로 읽힌다 — 메시지는 파일로(BOM 없이).
-- 확인: 자동화 262/262(main 02f08164 합친 뒤 — 그 전 한 번은 main 의 맨드레이크 시험이 0e849f64 로 깨져 있었다, 리깅 세션이 고침), 혼자 `check_sickness` 10/10, 2인 `net_check_bleeding`(다른 세션 언리얼 0 일 때 — 대기) — [QA-SUR-062 ~ 065](../qa/survival) · [QA-MAG-070 · 071](../qa/magic).
+- 확인: 자동화 262/262(main 02f08164 합친 뒤 — 그 전 한 번은 main 의 맨드레이크 시험이 0e849f64 로 깨져 있었다, 리깅 세션이 고침), 혼자 `check_sickness` 10/10, 2인 `net_check_bleeding` 9/9(쿠라 HP 47 → 62 · 붕대 상처 2 멎음 · 상처 수는 소유자만 · 다른 사람은 태그만) — [QA-SUR-062 ~ 065](../qa/survival) · [QA-MAG-070 · 071](../qa/magic).
