@@ -53,7 +53,13 @@ for v_ in _b.verts:
     nm_ = _gn.get(gi_)
     if nm_ in _lay:
         lay_, n_ = _lay[nm_]
-        v_.co -= _inv3 @ (n_ * lay_)
+        if opt("--bake-drop", "z") == "z" and abs(n_.z) > 0.2:
+            # 월드 Z(위 · 아래 보기 방향)로 내림 — 층 꼭대기 카드가 위 보기에서 제 자리 무늬를 집게. n 으로 내리면 층 높이(16 cm)만큼
+            # 위 보기에서 어긋나 덮깃 줄마다 번개 줄기가 밀려 가는 빗금 다발로 흩어졌다(v10 위 · 밤 — 메인 v11 검토 3)
+            from mathutils import Vector as _V
+            v_.co -= _inv3 @ (_V((0.0, 0.0, 1.0)) * (lay_ / n_.z))
+        else:
+            v_.co -= _inv3 @ (n_ * lay_)
 _b.to_mesh(LOW.data)
 _b.free()
 
@@ -222,6 +228,11 @@ def _rachis(img):
                     x_ = int((ua.x + (ub.x - ua.x) * t_) * TEX)
                     y_ = int((ua.y + (ub.y - ua.y) * t_) * TEX)
                     hit[max(0, y_ - 1):y_ + 1, max(0, x_ - 1):x_ + 1] = True
+    rgb_ = px[..., :3]
+    mx_, mn_ = rgb_.max(2), rgb_.min(2)
+    sat_ = np.where(mx_ > 0, (mx_ - mn_) / np.maximum(mx_, 1e-6), 0)
+    gold_ = (rgb_[..., 0] > rgb_[..., 1]) & (rgb_[..., 1] > rgb_[..., 2]) & (sat_ > 0.45) & (mx_ > 0.25)
+    hit &= ~gold_  # 금빛 위에는 깃대 선을 안 그음 — 번개 줄기가 깃마다 끊겨 빗금 다발로 보였다(v11)
     px[hit, :3] = px[hit, :3] * 0.55 + np.array([0.46, 0.42, 0.36], dtype=np.float32) * 0.45
     img.pixels.foreach_set(px.ravel())
     print(f"[feather-bake] 깃대 선 텍셀 {int(hit.sum())}")
@@ -251,6 +262,14 @@ for key in ("bc", "rm", "n"):
         if _surf is not None:
             _hn.links.new(_surf, _out.inputs["Surface"])
         bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT")
+        _ns = float(opt("--normal-strength", "0.5"))
+        if _ns < 0.999:
+            # 원래 판의 손가락 가장자리 굴곡이 카드마다 실려 위 보기 번개 줄기가 깃마다 끊긴 빗금처럼 그늘졌다(v11) — 평평 쪽으로 섞음
+            _px = np.array(IMG["n"].pixels[:], dtype=np.float32).reshape(-1, 4)
+            _v = (_px[:, :3] * 2 - 1) * _ns + np.array([0, 0, 1.0], dtype=np.float32) * (1 - _ns)
+            _v /= np.maximum(np.linalg.norm(_v, axis=1, keepdims=True), 1e-6)
+            _px[:, :3] = _v * 0.5 + 0.5
+            IMG["n"].pixels.foreach_set(_px.ravel())
     IMG[key].filepath_raw = f"{_base}_feathers_{key}.png"
     IMG[key].file_format = "PNG"
     IMG[key].save()

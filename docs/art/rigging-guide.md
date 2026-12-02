@@ -822,14 +822,38 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 
 <a :href="withBase('/art/rigging/wingfold-v10-wingflap.jpg')" target="_blank"><img src="/art/rigging/wingfold-v10-wingflap.jpg" alt="선 날갯짓 8 장 앞 · 옆"></a>
 
+
+### 선 날갯짓 · 펴기 차례 다시(사용자 지적, 12-02) {#wing-fold-real-wingflap}
+
+사용자 「앞 4, 14, 27, 32에서 날개가 이상한 각도로 보이는데… 첫 날개짓 완전히 고치기 전까지는 다른거 새 류 동물 진행하지마.」 — v10 선 날갯짓은 펴기 · 접기 · 치기 모두 접기 몫 하나로 마디를 돌려, 위팔이 옆으로 다 뻗은 채 손 · 깃이 아래로 늘어진 「팔 벌리고 손 늘어뜨린」 프레임이 나왔다(날개 면이 뒤로 50° 누운 메시라 면 안 「뒤」가 아래). 치는 중간(14)에도 날개를 반쯤 다시 접었다.
+
+**조사(실제 맹금)**: 흰머리수리가 내려앉아 접는 영상([YouTube Shorts 9umDsK6AMZE](https://www.youtube.com/shorts/9umDsK6AMZE) — 17 s 반 접힘 · 19.5 s 부채 닫힘 · 22 s 다 접힘, 멈춰 봄)에서 반쯤 접힌 날개는 **손목이 어깨 높이 · 어깨 곁으로 올라 있고 손(첫째깃)이 접힌 채 뒤 · 아래로 끌린다** — 위팔이 옆으로 뻗지 않는다. 날개 면이 옆구리로 눕는 것은 다 접힌 뒤다. 서서 치는 날갯짓은 날개를 거의 편 채 올리고 내리며, 올림에서 손목만 조금 굽는다(맹금 「접는 올림」 — Crandell & Tobalske 2015). 펴기는 이 차례를 거꾸로. 이번에 다른 선 날갯짓 영상(붉은꼬리말똥가리 · 매 Shorts)도 찾았으나 브라우저 창이 숨겨져 재생 · 프레임 넘기기가 안 되어 미리보기 그림(1 초 간격)만 봤고, 맞는 장면이 없어 쓰지 않았다(못 본 것).
+
+**바꾼 것**(`blender_bird_actions.py` — 깃 날개만):
+
+| 단계 | 펴기 몫 s(0 접힘 → 1 폄) | 마디 |
+|---|---|---|
+| ① 면 들기 · 손목 올림 | 0 ~ 0.45 | 옆구리로 내림 몫 1 → 0, 손목 올림 0 → 40°(`--open-lift`), 손은 접힌 채 |
+| ② 팔꿈치 · 손목 폄 | 0.25 ~ 1 | 면 안 접기 몫 1 → 0(부채가 함께 열림) |
+| ③ 내리침 · ④ 올림 | 치는 동안 | 날개 거의 편 채 위팔 높이 40° ↔ −11°, 올림에서만 손목 굽힘 0.18(`--wf-up-fold`) — 다시 반쯤 접지 않음 |
+| ⑤ 부채 · 팔 접기 · ⑥ 면을 옆구리로 | 접기 = 펴기 거꾸로 | 접기 차례(`foldseq`)도 같은 차례 |
+
+`wings(plane=, drop=)` 로 면 안 접기 · 내림 몫을 따로 주고(`open_pose`), 부채는 면 안 접기 몫에 묶인다. 다 접힘에서 깃 면을 위팔 축 둘레로 25° 눕힘(`--fold-roll 25`, 내림 몫만큼) — 위에서 첫째깃 끝이 바늘 한두 장이 아니라 넓은 면으로 보이고 옆에서 끝이 네모 덩이로 끝나지 않는다(메인 v11 1 · 2).
+
+**판정 그림**: 선 날갯짓 모든 프레임(37 f) 앞 · 옆 + 단계 도식 줄, GIF 앞 · 옆 실제 속도 · 1/4 속도, 접기 차례 모든 프레임 앞 · 옆 · 위(공유 노트 `wingfold-pilot/wingflap/`). 깃끼리 뚫음 0 · 날개 쪽 찢어짐 0(선 날갯짓 1 · 죽기 7 = 가슴 · 배 ↔ 다리).
+
+<a :href="withBase('/art/rigging/wingflap-all-frames.jpg')" target="_blank"><img src="/art/rigging/wingflap-all-frames.jpg" alt="선 날갯짓 모든 프레임 앞 · 옆 · 단계 도식"></a>
+
+**윗면 번개(메인 v11 3)**: 굽는 동안 카드를 층만큼 **월드 Z** 로 내려(위 · 아래 보기에서 제 자리 무늬), 금빛 위에는 깃대 선을 안 긋고, 굽은 노멀을 평평 쪽으로 반(`--normal-strength 0.5`) · 가로 굴곡 12°(`--camber 12`) — 원래 판 손가락 가장자리 그늘과 카드마다 굴곡이 번개 줄기를 빗금으로 끊었다. 평평한 빛(텍스처만)으로 보면 줄기가 한 줄로 이어짐을 확인. 금빛 넓이 비 위 1.20 · 아래 1.18.
+
 **종별 값(시작점 — 다섯에 쓸 때 판정 그림으로 정한다)**: 번개매 · 천둥새(맹금 — 긴 날개, `--shape raptor`, `--fold-angles 80,150,160 --fold-drop 110`), 할시온(물총새 — 짧고 둥근 날개 `--shape round`, 첫째깃 끝이 꽁지 밑동까지), 늪새(왜가리 — 넓은 둥근 날개, 접으면 첫째깃이 둘째깃 안으로 깊이), 페리톤(사슴 몸 + 맹금 날개 — 몸이 수평이라 접힌 날개가 등 옆으로 수평), 흙닭(닭 — 짧은 둥근 날개 옆구리에 짧게, 첫째깃이 꽁지에 못 미침).
 
 ```bash
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup -P art/tools/blender_feather_wing.py -- ThunderHawk_rig.glb TH_fw.glb --shape round \
-    --fp-fan 85 --hand-root 0.5 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # v10 — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
+    --camber 12 --fp-fan 85 --hand-root 0.5 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # v10 — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
 "$B" -b --factory-startup -P art/tools/blender_bird_actions.py -- TH_fw.glb TH_set.glb --actions idle,walk,foldseq,wingflap,flap,glide,death \
-    --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.02 --tip-aim 35 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
+    --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.06 --tip-aim 35 --fold-roll 25 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
 "$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```
