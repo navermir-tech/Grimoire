@@ -52,6 +52,9 @@ FX_BOLT_DUST = BOLT + "NS_Bolt_Dust.NS_Bolt_Dust"
 FX_BOLT_DROPLET = BOLT + "NS_Bolt_Droplet.NS_Bolt_Droplet"
 FX_BOLT_HAZE = BOLT + "NS_Bolt_Haze.NS_Bolt_Haze"
 FX_BOLT_NEEDLE = BOLT + "NS_Bolt_Needle.NS_Bolt_Needle"
+# Q298 「볼트 전체」(2026-12-02): 속성마다 몸통 · 터짐이 다른 볼트 틀 — Scripts/MagicFX/bolt_elements.py → make_spell_fx.py(GRIM_FX_SPEC=bolt_elements).
+# 만들어진 속성만 그것으로 바꾸고, 아직 없으면 예전 공용 NS_Bolt_Trail · 덧그림 · NS_Bolt_Impact 그대로(el_fx).
+BOLT_EL = "/Game/Grimoire/MagicFX/Bolt/Elements/"
 FX_STREAM_TRAIL = "/Game/Grimoire/MagicFX/Stream/Systems/NS_Stream_Trail.NS_Stream_Trail"
 FX_STREAM_IMPACT = "/Game/Grimoire/MagicFX/Stream/Systems/NS_Stream_Impact.NS_Stream_Impact"
 FX_CONE_TRAIL = "/Game/Grimoire/MagicFX/Cone/Systems/NS_Cone_Trail.NS_Cone_Trail"
@@ -286,6 +289,26 @@ def make_visual_set(name, values):
     return vs
 
 
+def el_fx(element, part):
+    """속성 볼트 틀 시스템 NS_BoltEl_<속성>_<Trail|Impact> — 없으면 None(부르는 쪽이 예전 것을 쓴다)."""
+    path = "%sNS_BoltEl_%s_%s.NS_BoltEl_%s_%s" % (BOLT_EL, element, part, element, part)
+    return unreal.load_asset(path) if EAL.does_asset_exist(path.rsplit(".", 1)[0]) else None
+
+
+def bolt_cast(element):
+    """속성 시전 섬광 NS_BoltEl_<속성>_Cast — 없으면 공용 NS_Bolt_Cast."""
+    return el_fx(element, "Cast") or load(FX_BOLT_CAST)
+
+
+def bolt_parts(element, accent=None):
+    """(몸통, 덧그림, 터짐) — 속성 틀이 있으면 그것(덧그림은 틀 안에 들어 있어 없음), 없으면 예전 공용."""
+    trail, impact = el_fx(element, "Trail"), el_fx(element, "Impact")
+    if trail is not None and impact is not None:
+        log("속성 볼트 틀 %s 연결" % element)
+        return trail, None, impact
+    return load(FX_BOLT_TRAIL), (load(accent) if accent else None), load(FX_BOLT_IMPACT)
+
+
 def make_visual_sets(decal_mat):
     shake = unreal.GrimSpellCameraShake.static_class()
     ping = load(SND_PING)
@@ -297,9 +320,10 @@ def make_visual_sets(decal_mat):
     make_visual_set("VS_Ember", {
         "element_color": srgb("#E0582B"),
         "cast_motion": unreal.GrimCastMotion.AUTO,
-        "muzzle_flash": load(FX_BOLT_CAST),
-        "trail": load(FX_BOLT_TRAIL),
-        "impact": load(FX_BOLT_IMPACT),
+        "muzzle_flash": bolt_cast("Fire"),
+        "trail": bolt_parts("Fire")[0],
+        "trail_accent": bolt_parts("Fire")[1],
+        "impact": bolt_parts("Fire")[2],
         "hide_projectile_mesh": True,
         # Q85 · Q110: 원격 시전자의 지연을 당긴 볼트만, 완드 끝부터 볼트 자리까지(맞을 곳이 가까우면 거기까지) 한 번 긋는다.
         "launch_streak": load(FX_BOLT_LAUNCH),
@@ -378,15 +402,16 @@ def make_visual_sets(decal_mat):
         "element_color": srgb("#CFE3FF"),
         "cast_motion": unreal.GrimCastMotion.AUTO,
         "page_flip_duration": 0.15,
-        "muzzle_flash": load(FX_BOLT_CAST),
-        "trail": load(FX_BOLT_TRAIL),
-        "impact": load(FX_BOLT_IMPACT),
+        "muzzle_flash": bolt_cast("Basic"),
+        "trail": bolt_parts("Basic")[0],
+        "trail_accent": bolt_parts("Basic")[1],
+        "impact": bolt_parts("Basic")[2],
         "hide_projectile_mesh": True,
         # Q85 · Q110: 원격 시전자의 지연을 당긴 볼트만, 완드 끝부터 볼트 자리까지(맞을 곳이 가까우면 거기까지) 한 번 긋는다.
         "launch_streak": load(FX_BOLT_LAUNCH),
-        "muzzle_flash_scale": 0.8,
+        "muzzle_flash_scale": 1.0 if el_fx("Basic", "Trail") else 0.8,   # 속성 틀은 DAY · 서클 사다리가 크기를 정한다
         "trail_scale": 1.0,
-        "impact_scale": 0.8,
+        "impact_scale": 1.0 if el_fx("Basic", "Impact") else 0.8,
         "cast_sound": ping, "cast_sound_volume": 0.06, "cast_sound_pitch": 2.0,
         "loop_sound": None,
         "impact_sound": noise, "impact_sound_volume": 0.15, "impact_sound_pitch": 2.0, "impact_sound_duration": 0.08,
@@ -400,19 +425,21 @@ def make_visual_sets(decal_mat):
 
     # 속성 기본 볼트 묶음(Q87 · Q113): 정의에 묶음이 없는 볼트(파크툼 등)가 속성으로 고른다 — 불씨와 같은 NS_Bolt_* 에 색만 바꾸고,
     # 어둠은 연기 가닥 · 흙은 돌가루 불티를 덧그린다(TrailAccent). 빛 펄스는 불만 — 이 셋은 끈다. 색은 속성색 표(docs/spec/customization).
-    def bolt_set(name, color, accent=None, impact_decal=no_decal, cast_pitch=1.6, impact_pitch=1.5):
+    def bolt_set(name, color, accent=None, impact_decal=no_decal, cast_pitch=1.6, impact_pitch=1.5, element=None):
+        trail, trail_accent, impact = bolt_parts(element, accent) if element else (load(FX_BOLT_TRAIL), load(accent) if accent else None, load(FX_BOLT_IMPACT))
         make_visual_set(name, {
             "element_color": srgb(color),
             "cast_motion": unreal.GrimCastMotion.AUTO,
-            "muzzle_flash": load(FX_BOLT_CAST),
-            "trail": load(FX_BOLT_TRAIL),
-            "trail_accent": load(accent) if accent else None,
-            "impact": load(FX_BOLT_IMPACT),
+            "muzzle_flash": bolt_cast(element) if element else load(FX_BOLT_CAST),
+            "trail": trail,
+            "trail_accent": trail_accent,
+            "impact": impact,
             "hide_projectile_mesh": True,
             "launch_streak": load(FX_BOLT_LAUNCH),
-            "muzzle_flash_scale": 0.9,
+            # 속성 틀(NS_BoltEl_*)은 크기를 Engine.Owner.Scale 로 곱한다 — 크기는 DAY · 서클 사다리가 정하니 배율은 1
+            "muzzle_flash_scale": 1.0 if trail_accent is None and element and el_fx(element, "Trail") else 0.9,
             "trail_scale": 1.0,
-            "impact_scale": 0.9,
+            "impact_scale": 1.0 if trail_accent is None and element and el_fx(element, "Impact") else 0.9,
             "one_shot_stop_seconds": 0.0,
             "cast_sound": ping, "cast_sound_volume": 0.1, "cast_sound_pitch": cast_pitch,
             "impact_sound": noise, "impact_sound_volume": 0.25, "impact_sound_pitch": impact_pitch, "impact_sound_duration": 0.12,
@@ -426,20 +453,20 @@ def make_visual_sets(decal_mat):
         })
 
     # 무속성 — 파크툼(계약) · 무속성 마법. 양피지빛 금색(파크툼 정의 색과 같은 쪽). 속성을 모를 때의 기본(FallbackVisualSet)도 이것.
-    bolt_set("VS_Arcane", "#D9C68C", cast_pitch=1.3, impact_pitch=1.3)
+    bolt_set("VS_Arcane", "#D9C68C", cast_pitch=1.3, impact_pitch=1.3, element="Arcane")
     # 땅 — 흙빛 + 떨어지는 돌가루 불티, 맞은 곳 흙 자국.
     bolt_set("VS_Earth", "#A0773F", accent=FX_BOLT_DUST,
-             impact_decal=decal(decal_mat, unreal.LinearColor(0.035, 0.025, 0.012, 1), 0.95, 0.6, 70.0, 10.0, 4.0), cast_pitch=0.9, impact_pitch=0.8)
+             impact_decal=decal(decal_mat, unreal.LinearColor(0.035, 0.025, 0.012, 1), 0.95, 0.6, 70.0, 10.0, 4.0), cast_pitch=0.9, impact_pitch=0.8, element="Earth")
     # 어둠(흑마법 · 그림자술) — 보랏빛 + 뒤로 풀리는 연기 가닥.
-    bolt_set("VS_Dark", "#6B4FA0", accent=FX_BOLT_SMOKE, cast_pitch=0.7, impact_pitch=0.6)
+    bolt_set("VS_Dark", "#6B4FA0", accent=FX_BOLT_SMOKE, cast_pitch=0.7, impact_pitch=0.6, element="Dark")
     # Q192(2026-11-30 — 「일단 제안대로 해봐」): 파크툼 아쿠아 · 벤투스가 단색 구로 날던 것을 볼트로, 빛도 무속성 대신 제 묶음.
     # 물 — 물빛 + 뒤로 떨어지는 물방울 꼬리, 맞은 곳 젖은 자국(물줄기와 같은 색 · 더 작게).
     bolt_set("VS_Water", "#3A7BD5", accent=FX_BOLT_DROPLET,
-             impact_decal=decal(decal_mat, unreal.LinearColor(0.01, 0.015, 0.03, 1), 0.1, 0.6, 60.0, 10.0, 4.0), cast_pitch=1.4, impact_pitch=1.2)
+             impact_decal=decal(decal_mat, unreal.LinearColor(0.01, 0.015, 0.03, 1), 0.1, 0.6, 60.0, 10.0, 4.0), cast_pitch=1.4, impact_pitch=1.2, element="Water")
     # 바람 — 연둣빛 + 볼트 길 둘레의 흐린 줄무늬.
-    bolt_set("VS_Wind", "#7CC9A6", accent=FX_BOLT_HAZE, cast_pitch=1.8, impact_pitch=1.7)
+    bolt_set("VS_Wind", "#7CC9A6", accent=FX_BOLT_HAZE, cast_pitch=1.8, impact_pitch=1.7, element="Wind")
     # 빛 — 금빛 + 밝은 바늘 · 반짝임.
-    bolt_set("VS_Light", "#F2D06B", accent=FX_BOLT_NEEDLE, cast_pitch=2.0, impact_pitch=1.9)
+    bolt_set("VS_Light", "#F2D06B", accent=FX_BOLT_NEEDLE, cast_pitch=2.0, impact_pitch=1.9, element="Light")
 
 # ---------------------------------------------------------------- 애님
 

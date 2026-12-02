@@ -118,4 +118,12 @@ public:
 	/** 상자 브러시 볼륨(물리 볼륨 · 막는 볼륨 등)을 놓는다. Extent = 반 크기(cm) */
 	UFUNCTION(BlueprintCallable, Category = "Grimoire|Terrain", meta = (WorldContext = "WorldContextObject"))
 	static AActor* SpawnBoxVolume(const UObject* WorldContextObject, TSubclassOf<AActor> VolumeClass, FVector Center, FVector Extent, float Yaw);
+
+	/**
+	 * 에디터: 맵 랜드스케이프를 원(월드 Center, 반지름 Radius cm) 안에서 TargetZ(월드 cm) 아래로 내린다 — 이미 낮은 곳은 그대로.
+	 * 마법탑 지하 1층 자리(Scripts/Tutorial/tower3_apply.py — 땅이 지하 방을 채우지 않게). 첫 편집 레이어에 쓰고 레이어를 다시 합친다(렌더링 필요 —
+	 * 커맨드렛은 -AllowCommandletRendering). 바뀐 정점 수, 실패면 −1. 지형을 다시 만들면 다시 불러야 한다.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Grimoire|Terrain", meta = (WorldContext = "WorldContextObject"))
+	static int32 LowerLandscapeInCircle(const UObject* WorldContextObject, FVector2D Center, float Radius, float TargetZ);
 };

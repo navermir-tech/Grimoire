@@ -102,7 +102,7 @@
 
 처음(사용자 지시 2026-11-05)은 엔진 Niagara 플러그인의 기본 템플릿 시스템(`/Niagara/DefaultAssets/Templates/Systems/`)만 썼고, 같은 날 사용자가 넣은 **Niagara Examples Pack**(`Content/NiagaraExamples/`)으로 일부를 바꿨다. 지금은 네 묶음 모두 자체 제작으로 바뀌었다 — 볼트(불씨 · 기본 공격)는 다음 절의 `NS_Bolt_*`, 물줄기 · 미풍은 그다음 절의 `NS_Stream_*` · `NS_Cone_*`(2026-11-07, Q86). 아래 색 입히기 · 펄스 구조는 그대로 쓴다. 색은 두 겹으로 맞춘다: ① 큐 처리기 · 투사체가 `UGrimSpellVisualSet::TintNiagara` 로 이름에 `Color` 가 든 Niagara 사용자 변수 모두에 속성색을 넣는다(팩마다 이름이 달라서 — 연기 · 흙 · 먼지 색은 둔다). 엔진 템플릿처럼 색 변수가 없으면 안 입혀진다. ② **속성색 펄스**(엔진 기본 도형 + 가산 발광 머티리얼 `M_GrimFX_Glow` + 점광원)가 「색이 곧 정보」를 거든다(볼트 묶음은 끔).
 
-지금 연결된 것(정본 `Scripts/MagicFX/make_magicfx_assets.py` 의 `make_visual_sets`):
+지금 연결된 것(정본 `Scripts/MagicFX/make_magicfx_assets.py` 의 `make_visual_sets`). **볼트 여덟(기본 공격 · 무속성 · 불 · 땅 · 어둠 · 물 · 바람 · 빛)의 섬광 · 몸통 · 터짐은 2026-12-03 부터 속성 볼트 틀 `NS_BoltEl_<속성>_{Cast,Trail,Impact}`(덧그림 없음, 배율 1 · 서클 배율은 큐 · 투사체가 곱함)** — [마법 이펙트 자체 제작 「속성 볼트 틀」](./magic-fx-authoring#속성-볼트-틀-q298-「볼트-전체」-2026-12-02-~-03). 아래 표의 볼트 줄은 그 전(공용 `NS_Bolt_*` + 덧그림) 기록이고, 불씨의 빛 펄스 · 자국 · 소리 값은 그대로다:
 
 | 묶음 | 색 | 섬광 | 몸통(Trail) | 터짐 | 펄스 · 자국 — 멀리서 구분되는 모양 |
 |---|---|---|---|---|---|

@@ -263,3 +263,13 @@ namespace GrimMagicFXMath
 		return FVector(Diameter, Diameter, Length);
 	}
 }
+
+float GrimMagicFXMath::CalcCircleVisualScale(int32 Circle, const TArray<float>& Table)
+{
+	if (Table.Num() == 0)
+	{
+		return 1.f;
+	}
+	const float Value = Table[FMath::Clamp(Circle - 1, 0, Table.Num() - 1)];
+	return Value > 0.f ? Value : 1.f;
+}

@@ -92,12 +92,31 @@ bool FGrimSpawnTowerRoomTest::RunTest(const FString& Parameters)
 		FRandomStream A(77);
 		FRandomStream B(77);
 		TestEqual(TEXT("부활: 같은 씨앗이면 같은 방"), FGrimSpawnMath::ChooseRespawnRoom(Rooms, {}, A), FGrimSpawnMath::ChooseRespawnRoom(Rooms, {}, B));
+
+		// 처음 깬 기숙사 안에서(마법탑 리디자인 — 1 ~ 4 · 5 ~ 8)
+		TestEqual(TEXT("무리: 1 → 0"), FGrimSpawnMath::RoomGroup(1, 4), 0);
+		TestEqual(TEXT("무리: 4 → 0"), FGrimSpawnMath::RoomGroup(4, 4), 0);
+		TestEqual(TEXT("무리: 5 → 1"), FGrimSpawnMath::RoomGroup(5, 4), 1);
+		TestEqual(TEXT("무리: 번호 모름"), FGrimSpawnMath::RoomGroup(0, 4), static_cast<int32>(INDEX_NONE));
+		TestEqual(TEXT("무리: 묶지 않음"), FGrimSpawnMath::RoomGroup(3, 0), static_cast<int32>(INDEX_NONE));
+		TSet<int32> SeenA, SeenB, SeenAll;
+		for (int32 Try = 0; Try < 200; ++Try)
+		{
+			SeenA.Add(Rooms[FGrimSpawnMath::ChooseRespawnRoomInGroup(Rooms, {}, 2, 4, Random)].Number);
+			SeenB.Add(Rooms[FGrimSpawnMath::ChooseRespawnRoomInGroup(Rooms, {}, 7, 4, Random)].Number);
+			SeenAll.Add(Rooms[FGrimSpawnMath::ChooseRespawnRoomInGroup(Rooms, {}, 0, 4, Random)].Number);
+		}
+		TestTrue(TEXT("기숙사 1(2 번에서 깸) → 1 ~ 4 만, 넷 다"), SeenA.Num() == 4 && SeenA.Contains(1) && SeenA.Contains(4) && !SeenA.Contains(5));
+		TestTrue(TEXT("기숙사 2(7 번에서 깸) → 5 ~ 8 만, 넷 다"), SeenB.Num() == 4 && SeenB.Contains(5) && SeenB.Contains(8) && !SeenB.Contains(4));
+		TestEqual(TEXT("처음 깬 방을 모르면 여덟 다"), SeenAll.Num(), 8);
+		TestEqual(TEXT("무리에 후보가 없으면(후보 3 · 5, 7 번에서 깸) 후보 가운데"), Rooms[FGrimSpawnMath::ChooseRespawnRoomInGroup(Rooms, { 3 }, 7, 4, Random)].Number, 3);
 	}
 
 	// 설정 기본값
 	const UGrimSpawnSettings* Settings = UGrimSpawnSettings::Get();
 	TestTrue(TEXT("ini: 침대 없이 죽으면 무작위 방(Q242)"), Settings->bRandomRespawnRoom);
-	TestEqual(TEXT("태그 앞부분"), Settings->TowerRoomTagPrefix, FString(TEXT("TowerRoom")));
+	TestEqual(TEXT("태그 앞부분(마법탑 리디자인 기숙사 침대)"), Settings->TowerRoomTagPrefix, FString(TEXT("TowerDorm")));
+	TestEqual(TEXT("부활 무리 = 기숙사 침대 넷"), Settings->RespawnGroupSize, 4);
 	TestTrue(TEXT("차 있다고 보는 반경 > 0"), Settings->OccupiedRadius > 0.f);
 	return true;
 }
@@ -129,8 +148,9 @@ bool FGrimSpawnGameModeTest::RunTest(const FString& Parameters)
 	APlayerStart* Room1 = World->SpawnActor<APlayerStart>(FVector(6000.f, 0.f, 1500.f), FRotator::ZeroRotator, Params);
 	if (GameMode && Room1 && Room2)
 	{
-		Room2->PlayerStartTag = TEXT("TowerRoom2");
-		Room1->PlayerStartTag = TEXT("TowerRoom1");
+		const FString& Prefix = UGrimSpawnSettings::Get()->TowerRoomTagPrefix;      // 설정의 접두(지금 TowerDorm)
+		Room2->PlayerStartTag = FName(Prefix + TEXT("2"));
+		Room1->PlayerStartTag = FName(Prefix + TEXT("1"));
 		TestTrue(TEXT("탑 방이 있으면 TowerRoom1"), GameMode->ChoosePlayerStart(nullptr) == Room1);
 
 		// 3) 부활(Q242): 탑 방 둘 가운데 무작위 — 이름 없는 PlayerStart 는 고르지 않고, 여러 번이면 두 방이 다 나온다

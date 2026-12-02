@@ -18,7 +18,10 @@
 #include "Builders/CubeBuilder.h"
 #include "FoliageType_InstancedStaticMesh.h"
 #include "GameFramework/Volume.h"
+#include "EngineUtils.h"
 #include "Landscape.h"
+#include "LandscapeEdit.h"
+#include "LandscapeEditLayer.h"
 #include "LandscapeInfo.h"
 #include "LandscapeLayerInfoObject.h"
 #include "LandscapeProxy.h"
@@ -1057,5 +1060,81 @@ AActor* UGrimTerrainEditorLibrary::SpawnBoxVolume(const UObject* WorldContextObj
 	return Volume;
 #else
 	return nullptr;
+#endif
+}
+
+int32 UGrimTerrainEditorLibrary::LowerLandscapeInCircle(const UObject* WorldContextObject, FVector2D Center, float Radius, float TargetZ)
+{
+#if WITH_EDITOR
+	UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	ALandscape* Landscape = nullptr;
+	if (World)
+	{
+		for (TActorIterator<ALandscape> It(World); It; ++It)
+		{
+			Landscape = *It;
+			break;
+		}
+	}
+	ULandscapeInfo* Info = Landscape ? Landscape->GetLandscapeInfo() : nullptr;
+	if (!Info)
+	{
+		UE_LOG(LogGrimTerrain, Error, TEXT("LowerLandscapeInCircle: 랜드스케이프 없음"));
+		return -1;
+	}
+	const FTransform Xf = Landscape->GetActorTransform();
+	const FVector Loc = Xf.GetLocation();
+	const FVector Scale = Xf.GetScale3D();
+	int32 X1 = FMath::FloorToInt((Center.X - Radius - Loc.X) / Scale.X) - 1;
+	int32 Y1 = FMath::FloorToInt((Center.Y - Radius - Loc.Y) / Scale.Y) - 1;
+	int32 X2 = FMath::CeilToInt((Center.X + Radius - Loc.X) / Scale.X) + 1;
+	int32 Y2 = FMath::CeilToInt((Center.Y + Radius - Loc.Y) / Scale.Y) + 1;
+	const float Local = (TargetZ - Loc.Z) / Scale.Z;
+	const uint16 Target = static_cast<uint16>(FMath::Clamp(FMath::RoundToInt(Local * 128.f + 32768.f), 0, 65535));   // LANDSCAPE_ZSCALE = 1/128
+	const FGuid LayerGuid = Landscape->HasLayersContent() && Landscape->GetEditLayerConst(0) ? Landscape->GetEditLayerConst(0)->GetGuid() : FGuid();
+	int32 Changed = 0;
+	{
+		FScopedSetLandscapeEditingLayer Scope(Landscape, LayerGuid, [Landscape] { Landscape->RequestLayersContentUpdateForceAll(); });
+		FLandscapeEditDataInterface Edit(Info);
+		const int32 W = X2 - X1 + 1;
+		const int32 H = Y2 - Y1 + 1;
+		TArray<uint16> Data;
+		Data.SetNumZeroed(W * H);
+		int32 GX1 = X1, GY1 = Y1, GX2 = X2, GY2 = Y2;
+		Edit.GetHeightData(GX1, GY1, GX2, GY2, Data.GetData(), W);
+		for (int32 Y = Y1; Y <= Y2; ++Y)
+		{
+			for (int32 X = X1; X <= X2; ++X)
+			{
+				const float WX = Loc.X + X * Scale.X;
+				const float WY = Loc.Y + Y * Scale.Y;
+				if (FVector2D::Distance(FVector2D(WX, WY), Center) > Radius)
+				{
+					continue;
+				}
+				uint16& V = Data[(Y - Y1) * W + (X - X1)];
+				if (V > Target)
+				{
+					V = Target;
+					++Changed;
+				}
+			}
+		}
+		if (Changed > 0)
+		{
+			Edit.SetHeightData(X1, Y1, X2, Y2, Data.GetData(), W, true);
+			Edit.Flush();
+		}
+	}
+	if (Changed > 0)
+	{
+		Landscape->ForceUpdateLayersContent();
+		Landscape->MarkPackageDirty();
+	}
+	UE_LOG(LogGrimTerrain, Display, TEXT("LowerLandscapeInCircle: (%.0f, %.0f) 반지름 %.0f cm → Z %.0f 아래로, 정점 %d 개(레이어 %s)"),
+		Center.X, Center.Y, Radius, TargetZ, Changed, *LayerGuid.ToString());
+	return Changed;
+#else
+	return -1;
 #endif
 }

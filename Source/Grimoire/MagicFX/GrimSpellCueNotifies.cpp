@@ -51,7 +51,9 @@ namespace
 		if (VisualSet)
 		{
 			const float StopAfter = Extended ? Extended->OneShotStopSeconds : 0.6f;
-			UGrimMagicFXStatics::SpawnFX(World, VisualSet->MuzzleFlash, Muzzle, AxisRotation(Direction), Extended ? Extended->MuzzleFlashScale : 1.f, Color, true, StopAfter);
+			// 서클 사다리(Q298): 연출 묶음 배율 × 서클 배율 — 속성 볼트 Niagara 가 Engine.Owner.Scale 로 크기를 곱한다
+			const float CircleScale = UGrimMagicFXSettings::GetCircleVisualScale(Definition);
+			UGrimMagicFXStatics::SpawnFX(World, VisualSet->MuzzleFlash, Muzzle, AxisRotation(Direction), (Extended ? Extended->MuzzleFlashScale : 1.f) * CircleScale, Color, true, StopAfter);
 			UGrimMagicFXStatics::PlaySound(World, VisualSet->CastSound, Muzzle, Extended ? Extended->CastSoundVolume : 0.4f, Extended ? Extended->CastSoundPitch : 1.f, 0.f);
 			UGrimMagicFXStatics::PlayCasterCameraShake(Pawn, VisualSet->CameraShake, Extended ? Extended->CameraShakeScale : 1.f);
 
@@ -188,7 +190,8 @@ bool UGrimCueNotify_SpellImpact::OnExecute_Implementation(AActor* MyTarget, cons
 		return false;
 	}
 
-	UGrimMagicFXStatics::SpawnFX(World, VisualSet->Impact, Location, AxisRotation(Normal), Extended ? Extended->ImpactScale : 1.f, Color, true, Extended ? Extended->OneShotStopSeconds : 0.6f);
+	const float CircleScale = UGrimMagicFXSettings::GetCircleVisualScale(Parameters.SourceObject.Get());   // 서클 사다리(Q298)
+	UGrimMagicFXStatics::SpawnFX(World, VisualSet->Impact, Location, AxisRotation(Normal), (Extended ? Extended->ImpactScale : 1.f) * CircleScale, Color, true, Extended ? Extended->OneShotStopSeconds : 0.6f);
 	UGrimMagicFXStatics::PlaySound(World, VisualSet->ImpactSound, Location, Extended ? Extended->ImpactSoundVolume : 0.4f, Extended ? Extended->ImpactSoundPitch : 1.f, Extended ? Extended->ImpactSoundDuration : 0.f);
 
 	if (Extended)

@@ -18,6 +18,11 @@ namespace GrimMagicFXMath
 	/** 살짝 기울기. 흔들림과 다른 주기라 같은 자세가 잘 반복되지 않는다. 각 성분 |값| ≤ TiltDegrees. */
 	GRIMOIRE_API FRotator CalcBookBobTilt(float TimeSeconds, const FGrimBookFloatParams& Params);
 
+	// ---- 서클 사다리 (Q298) ----
+
+	/** 서클(1~)의 연출 배율: Table[서클 − 1], 서클 < 1 이면 첫 칸, 표를 넘으면 마지막 칸, 표가 비면 1. 0 이하 값은 1 */
+	GRIMOIRE_API float CalcCircleVisualScale(int32 Circle, const TArray<float>& Table);
+
 	// ---- 책장 넘김 ----
 
 	/** 넘김 진행 0~1 (부드럽게 시작 · 끝). Duration ≤ 0 이면 바로 1. */

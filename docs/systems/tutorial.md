@@ -111,6 +111,15 @@
 - 콘솔: `Grim.Quest.Run SpawnNpc <NPC> [거리]`(맵에 없는 NPC 를 첫 플레이어 앞에), `Grim.Shop.SetSellSol <아이템> <솔>`(이 프로세스의 팔 값 — 시험용), `Grim.Shop.Dump`(솔 · 가방 · 오늘 판 수 · 목록).
 - 확인: 자동화 `Grimoire.Shop.Math` · `.Data` · `.Trade`, 2인 `Scripts/Factions/net_check_shop.ps1`.
 
+## 마법탑 구조(리디자인)
+
+> L_OpenBeta 의 탑은 리디자인 회색 뼈대 — **다 안**(Q368, 2026-12-02: 기단 Ø50 · 대홀 18 m — [다 안 뼈대](../art/tower-redesign#build-da)). 돌은 아직 입히지 않았다. L_Tower 는 옛 그레이박스 구조 그대로(빠른 시험 맵).
+
+- **층**: 지하 1층(−6 m, 주방 · 저장 · 사육 · 수련) · 대홀(0 m, 천장 18 m, 여섯 속성 마법진 · 바깥벽에 붙은 벽 기둥 여덟과 아치 천장 — 홀 안에 선 기둥 없음 · 정문 안 문턱 단 +1.5 m · 회랑 밑 칸에 `Tut_Crop` 셋 · 320° 바깥벽에 `QuestBoard`) · 중이층(9 m 회랑 = 벽 기둥 사이 열린 칸: 촛불 공부방 20 ~ 65° · 상점 65 ~ 110° · 고치기 110 ~ 155°, 큰 창 칸 155 ~ 275° 는 두 층 트임 · 벽 기둥 앞면 곁 큰 계단 → 9 m 계단참 · 서쪽 칸 위층 계단 → 18 m 테라스) · 몸 18 ~ 68 m(18 m 거실 · 23 m 기숙사 · 28 연금실 · 33 온실 · 38 공부방 · 기록실 · 43 빈 층 · 48 옛 스승들 · 53 서고 위층 · 58 서재 · 63 스승의 방 · 봉인실 · 68 공방 — 층 id 는 1 단계 이름 S14 ~ S64 그대로) · 74 m 등실. 높이 0 = 대홀 바닥 = 곶 평지 + 3 m. 자리 자료는 `Scripts/Tutorial/tower3_plan.py`(옛 2 · 3판은 `tower2_plan.py`).
+- **게임 액터 자리**: 튜토리얼 표의 라벨 · 태그는 그대로이고 자리만 옮겼다 — 주방 · 수련실 → 지하 1층, 마렌 · 게시판 · 작물 → 대홀, 양초 · 서고지기 → 중이층, 튜토리얼 침대 → 23 m 기숙사 1(다 안). 표는 [구현](../art/tower-redesign#build-1).
+- **떠오르는 원판**(Q347): `Source/Grimoire/World/GrimTowerDisc.h` 의 `AGrimTowerDisc`. 서버가 정하고 출발 · 도착 번호와 서버 시각만 복제해 모든 기계가 같은 높이를 계산한다. 원판 위에서 F 는 위 층(내려다보면 아래 층), 계단참에서 F 는 「원판 부르기」(상호작용 `IGrimInteractable`). 서 있을 때만 빛 다리가 켜지고 그 계단참 난간 틈의 문(보이지 않는 벽 + 놋쇠 난간 문 `GateMesh` — 다 안 뼈대)이 열린다. 콘솔 `Grim.Tower.Disc <번호>`, 테스트 `Grimoire.World.TowerDisc.Math`.
+- **첫 스폰 태그**: 기숙사 침대 여덟 곁 PlayerStart `TowerDorm1 ~ 8`, 설정 `[/Script/Grimoire.GrimSpawnSettings] TowerRoomTagPrefix=TowerDorm`(12-02). 「처음 깬 기숙사 침대 가운데 무작위」 부활은 아래 「시작 자리」.
+
 ## 맵 L_Tower
 
 `Scripts/Tutorial/build_tower_map.py`(헤드리스 파이썬, 다시 돌려도 같은 결과). 배치(좌표 · 방 · 태그)는 `Scripts/Tutorial/tower_greybox.py` 에 있고, L_OpenBeta(`Scripts/Terrain/build_openbeta.py`)도 같은 함수로 탑을 짓는다. +X = 동쪽.
@@ -123,11 +132,11 @@
 
 처음 접속한 플레이어가 나는 자리. 구현: `AGrimGameMode::ChoosePlayerStart`(`Source/Grimoire/Core/GrimGameMode.h`), 고르기는 순수 `FGrimSpawnMath`(`Source/Grimoire/Core/GrimSpawnSettings.h`), 설정 `UGrimSpawnSettings` — `[/Script/Grimoire.GrimSpawnSettings]`.
 
-- **맵과의 약속**: `APlayerStart` 여덟의 `PlayerStartTag` = `TowerRoom1` ~ `TowerRoom8`(앞부분 `TowerRoomTagPrefix`, 뒤는 1 이상 숫자 · 대소문자 무시). `TowerRoom1` = 4층 「내 방」(우선). L_OpenBeta 에 맵 세션이 놓는다.
-- **고르기**: 다른 플레이어 폰이 `OccupiedRadius`(400 cm) 안에 가장 적은 방, 같으면 번호가 작은 방. 혼자면 늘 `TowerRoom1`, 둘째 사람은 2번 …, 여덟 방이 다 찼으면 가장 덜 붐비는 방(같으면 작은 번호).
+- **맵과의 약속**: `APlayerStart` 여덟의 `PlayerStartTag` = `TowerDorm1` ~ `TowerDorm8`(앞부분 `TowerRoomTagPrefix` = `TowerDorm` — 2026-12-02 마법탑 리디자인, 그 전 `TowerRoom`. 뒤는 1 이상 숫자 · 대소문자 무시). 기숙사 1 의 침대 1 ~ 4 · 기숙사 2 의 5 ~ 8 곁(Q346 1-나 — 다 안에서 23 m). L_OpenBeta 에 `Scripts/Tutorial/tower3_apply.py` 가 놓는다.
+- **고르기**: 다른 플레이어 폰이 `OccupiedRadius`(400 cm) 안에 가장 적은 방, 같으면 번호가 작은 방. 혼자면 늘 1번, 둘째 사람은 2번 …, 여덟 방이 다 찼으면 가장 덜 붐비는 방(같으면 작은 번호).
 - 맵에 태그 붙은 PlayerStart 가 없으면(L_Tower — 이름 없는 PlayerStart 하나) 엔진 기본 고르기 그대로. 태그 붙은 것이 있으면 이름 없는 PlayerStart(L_OpenBeta 1층 「시작 방」의 옛 것)는 고르지 않는다.
-- 「내 방」은 튜토리얼 동안 서버 모두가 함께 쓰는 **임시 거점**(Q230 답) — 침대 · 상자뿐, 사람마다 묶지 않고(세이브 없음) 이름표도 없다.
-- **부활**([생존 — 쓰러짐 · 죽음 · 부활](./survival#쓰러짐-·-죽음-·-부활)): 마지막으로 잔 침대 옆 → 없으면 **4층 방들 가운데 무작위**(Q242 확정 2026-12-01 — 「침대 없이 죽으면 처음 깬 4층 방중 랜덤으로」, `AGrimGameMode::ChooseRespawnStart`, 후보 `RespawnRoomNumbers` — 비면 태그 붙은 방 모두) → 탑 방이 없는 맵은 `FindPlayerStart`(처음 고른 PlayerStart — 엔진 `StartSpot`) → 없으면 제자리. 처음 깨는 자리(위 「고르기」)는 그대로 가장 빈 방이다. 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom` · `.GameMode`, 2인 `Scripts/Survival/net_check_respawn.ps1`.
+- 기숙사는 튜토리얼 동안 서버 모두가 함께 쓰는 **임시 거점**(Q230 답) — 침대 · 상자뿐, 사람마다 묶지 않고(세이브 없음) 이름표도 없다.
+- **부활**([생존 — 쓰러짐 · 죽음 · 부활](./survival#쓰러짐-·-죽음-·-부활)): 마지막으로 잔 침대 옆 → 없으면 **처음 깬 기숙사의 침대 가운데 무작위**(Q242 확정 2026-12-01 — 「침대 없이 죽으면 처음 깬 4층 방중 랜덤으로」 → 리디자인 1-나 「처음 깬 기숙사」, main 12-02. `AGrimGameMode::ChooseRespawnStart` — 처음 고른 방 번호를 세션 동안 플레이어 열쇠(`FGrimPlayerIdentity`)로 기억하고, 번호를 `RespawnGroupSize`(4)씩 묶은 같은 무리 1 ~ 4 · 5 ~ 8 안에서 `FGrimSpawnMath::ChooseRespawnRoomInGroup`. 후보 `RespawnRoomNumbers` — 비면 태그 붙은 방 모두. 처음 깬 방을 모르거나 그 무리에 후보가 없으면 후보 모두) → 탑 방이 없는 맵은 `FindPlayerStart`(처음 고른 PlayerStart — 엔진 `StartSpot`) → 없으면 제자리. 처음 깨는 자리(위 「고르기」)는 그대로 가장 빈 방이다. 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom` · `.GameMode`, 2인 `Scripts/Survival/net_check_respawn.ps1`.
 - 다시 접속하면 세이브의 마지막 위치(`[/Script/Grimoire.GrimSaveSettings]` 「Player.Transform」)가 이긴다 — 시작 자리는 세이브가 없는 첫 접속에만 쓰인다.
 - 로그: `[Server] 시작 자리: <컨트롤러> → <PlayerStart>(탑 방 n, 후보 n · 다른 플레이어 n)`(`LogGrimoire`). 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom`(태그 읽기 · 고르기) · `Grimoire.Core.Spawn.GameMode`(맵 훑기 · L_Tower 대체).
 - **탑 밖**: 앞마당(`Tut_Yard`, 생물 자리 `Tut_CreatureSpot`, 모닥불 `Tut_Campfire`, 침낭 자리 `Tut_CampSite`), 초원(양초 둘 · 마른 풀 · 지붕 쉼터 · 나무), 거점 세울 곳(북동 돌판 `Tut_BaseSite`), 사냥꾼 거점(먼 남동 `Hunter_Camp` — 천막 · 상자 · 발동 볼륨). 하늘 `GrimSkyController`, 기후 볼륨 Meadow.
