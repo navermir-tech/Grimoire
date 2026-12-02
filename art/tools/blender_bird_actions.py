@@ -62,6 +62,9 @@ BLIND_DOWN = float(opt("--blind-down", "0.3"))  # 치기 내려치는 가운데�
 SIMPLE = [float(x) for x in opt("--simple-interp", "").split(",") if x]  # 10 차: 단순 관절 보간 — 어깨 몫 끝 · 팔꿈치 몫 시작(예 0.55,0.30)
 VIDEO_PATH = opt("--video-path", "")  # 8 차: 영상에서 찍은 손목 · 끝 길(json) — 사이 프레임이 그 길을 따라감(--wing-track 과 같이)
 WING_TRACK = "--wing-track" in argv  # 7 차: 펴기 · 접기 사이 프레임을 열쇠 짓는 방식으로 프레임마다(_wing_track)
+DEATH_FLEX = [float(x) for x in opt("--death-flex", "50,70,40").split(",")]  # 죽기 누운 다리 접기(무릎 · 발목 · 발가락 도) — 크게 접으면 정강이 살이 늘어 찢어짐(번개매 f25 척추 × 발목 9.6 배)
+DEATH_REL = [float(x) for x in opt("--death-release", "0.25,0.6").split(",")]  # 구르기 몫 어디서 발을 땅에서 놓는지 — 늦게 놓으면 몸이 80° 구르는 동안 디딘 다리 살이 늘어 찢어짐
+DEATH_CROUCH = float(opt("--death-crouch", "0.45"))  # 주저앉는 깊이(엉덩이 높이 몫) — 디딘 채 앉으면 무릎이 쉰 85° → 150° 로 굽어 허벅지 가죽이 늘어남
 DEATH_TAIL = float(opt("--death-tail", "-30"))  # 죽기에서 구를 때 꽁지 들기(도)
 REST_OUT = float(opt("--rest-out", "0"))  # 접힌 날개 몸 밖 기울임(도, 내림 몫만큼)
 WF_TWIST = float(opt("--wf-twist", "0"))  # 10 차 손질 2: 든 V(C 열쇠 · 치기)를 위팔 긴 축 둘레로 돌림(도) — 법선을 앞뒤 축 쪽으로(3/4 에서 두 날개 모두 면)
@@ -1794,20 +1797,20 @@ def death(t):
     base_pose()
     c = rig_legs.smoothstep(min(1.0, t / 0.4))
     r = rig_legs.smoothstep(min(1.0, max(0.0, (t - 0.3) / 0.5)))
-    root_up(-0.45 * HIP * c)  # 주저앉음
+    root_up(-DEATH_CROUCH * HIP * c)  # 주저앉음
     LG.turn(prof["root"], Y, 80.0 * r)  # 몸 왼쪽(+X)으로 굴러 누움
     neck(pitch=25.0 * r)
     wings(fold=REST_FOLD * (1 - DEATH_OPEN * r), up=-10.0 * r * (DEATH_OPEN > 0))
     tail(pitch=-5.0 * r + DEATH_TAIL * r)  # 구를 때 꽁지를 들어 땅을 덜 팜(꽁지가 가장 낮아 몸 · 디딤을 25 cm 들었고 뒷왼발이 닿는 폭 밖으로 끌려 6 cm 미끄러짐 — 7 차)
     LG.update()
-    k = rig_legs.smoothstep(min(1.0, max(0.0, (r - 0.25) / 0.35)))  # 발 놓기 0 → 1
+    k = rig_legs.smoothstep(min(1.0, max(0.0, (r - DEATH_REL[0]) / (DEATH_REL[1] - DEATH_REL[0]))))  # 발 놓기 0 → 1
     legb = [n for L in LG.legs.values() for n in L["chain"]]
     g = float(REST[:, 2].min()) - DROP
     if k >= 1.0:
         for leg in LG.legs:
-            LG.flex(leg, "mid", 50.0)
-            LG.flex(leg, "ank", 70.0)
-            LG.flex(leg, "toe", 40.0)
+            LG.flex(leg, "mid", DEATH_FLEX[0])
+            LG.flex(leg, "ank", DEATH_FLEX[1])
+            LG.flex(leg, "toe", DEATH_FLEX[2])
         LG.update()
         root_up(g - float(rig_legs.mesh_points(mesh)[:, 2].min()))
         return
@@ -1821,9 +1824,9 @@ def death(t):
             planted = {n: pb[n].rotation_quaternion.copy() for n in legb}
             LG.reset(legb)
             for leg in LG.legs:
-                LG.flex(leg, "mid", 50.0)
-                LG.flex(leg, "ank", 70.0)
-                LG.flex(leg, "toe", 40.0)
+                LG.flex(leg, "mid", DEATH_FLEX[0])
+                LG.flex(leg, "ank", DEATH_FLEX[1])
+                LG.flex(leg, "toe", DEATH_FLEX[2])
             for n in legb:
                 pb[n].rotation_quaternion = planted[n].slerp(pb[n].rotation_quaternion, k)
             LG.update()
