@@ -46,6 +46,9 @@ FLIGHT_LEGS = opt("--flight-legs", "tuck")  # trail = 뒤로 뻗어 끔(맹금 �
 FLAP_UP = float(opt("--flap-up", "40"))
 OPEN_LIFT = float(opt("--open-lift", "40"))  # 깃 날개 펴기 · 접기 중 손목 올림(도) — 편 끝(선 날갯짓 시작 자세)의 위팔 높이
 WF_UP_FOLD = float(opt("--wf-up-fold", "0.18"))
+VTWIST = float(opt("--video-twist", "-35"))  # 도 — 뒤집힘 전 + · 뒤 − (뒤집힘 창에서 0 을 지남)
+VFLIP = [float(x) for x in opt("--video-flip", "12.3,12.9").split(",")]  # 날개 윗면이 밖 → 안으로 뒤집히는 영상 시각 창(s)
+VIDEO_PATH = opt("--video-path", "")  # 8 차: 영상에서 찍은 손목 · 끝 길(json) — 사이 프레임이 그 길을 따라감(--wing-track 과 같이)
 WING_TRACK = "--wing-track" in argv  # 7 차: 펴기 · 접기 사이 프레임을 열쇠 짓는 방식으로 프레임마다(_wing_track)
 DEATH_TAIL = float(opt("--death-tail", "-30"))  # 죽기에서 구를 때 꽁지 들기(도)
 REST_OUT = float(opt("--rest-out", "0"))  # 접힌 날개 몸 밖 기울임(도, 내림 몫만큼)
@@ -767,6 +770,96 @@ def _nlerp(a, b, w):
     return v.normalized() if v.length > 1e-6 else b.copy()
 
 
+VPATH = {}
+
+
+def _vpath_load():
+    """8 차(메인 — 영상의 길을 따라가기): 영상에서 찍은 어깨 · 손목 · 날개 끝(track_points.json)을 몸 기준 (밖, 앞, 위)로 —
+    손목 방향 · 끝 방향의 시각별 표, 열쇠가 걸린 시각(안 마디 섞기). 처음 · 끝은 열쇠 A · C 의 방향 그대로."""
+    if VPATH or not VIDEO_PATH:
+        return VPATH
+    import json
+    J = json.load(open(VIDEO_PATH, encoding="utf-8"))
+    k = J["scale_m_per_px"]
+    K = _wing_keys()
+    G = K["_geo"]
+    ts, W, T, keys = [], [], [], []
+    for f in J["frames"]:
+        S_, W_, T_ = f["S"], f["W"], f["T"]
+        w = Vector((f["w_out"], (W_[0] - S_[0]) * k, -(W_[1] - S_[1]) * k))
+        t = Vector((f["t_out"], (T_[0] - W_[0]) * k, -(T_[1] - W_[1]) * k))
+        ts.append(f["t"])
+        W.append(w)
+        T.append(t.normalized())
+        if f.get("key"):
+            keys.append((f["t"], f["key"]))
+    W[0], T[0] = G[keys[0][1]]["L"][0].copy(), G[keys[0][1]]["L"][2].copy()
+    W[-1], T[-1] = G[keys[-1][1]]["L"][0].copy(), G[keys[-1][1]]["L"][2].copy()
+    # 손목 높이(위 몫)는 펴는 동안 줄지 않게(검사 ⑦) — 높이 각을 누적 최대로
+    el = [math.asin(max(-1.0, min(1.0, w.normalized().z))) for w in W]
+    for i in range(1, len(el)):
+        if el[i] < el[i - 1]:
+            h = Vector((W[i].x, W[i].y, 0.0))
+            L = W[i].length
+            W[i] = (h.normalized() * math.cos(el[i - 1]) + Vector((0, 0, math.sin(el[i - 1])))) * L
+            el[i] = el[i - 1]
+    VPATH.update(ts=ts, W=W, T=T, keys=keys, k=k, frames=J["frames"])
+    return VPATH
+
+
+def _cr(P, ts, t):
+    """시각 ts 의 점 P 를 잇는 Catmull-Rom(고르지 않은 간격은 구간 몫으로 어림)."""
+    t = min(max(t, ts[0]), ts[-1])
+    i = 0
+    while i < len(ts) - 2 and t > ts[i + 1]:
+        i += 1
+    w = (t - ts[i]) / max(ts[i + 1] - ts[i], 1e-9)
+    p0, p1, p2, p3 = (P[min(max(j, 0), len(P) - 1)] for j in (i - 1, i, i + 1, i + 2))
+    return 0.5 * ((2 * p1) + (-p0 + p2) * w + (2 * p0 - 5 * p1 + 4 * p2 - p3) * w * w + (-p0 + 3 * p1 - 3 * p2 + p3) * w * w * w)
+
+
+def _vpath_pose(s_):
+    """s(0 접힘 → 1 높이 든 V) = 영상 시각 몫. 안 마디는 열쇠를 시각으로 섞고, 날개 통째는 손목 길 방향 · 끝 길 방향 · 겉면 법선(팔꿈치가 손목 선의
+    뒤 · 아래 — n = −(a × e), e = (−앞 −위) 의 a 에 수직 몫)으로 맞춤. 이 법선 규칙은 열쇠 A(윗면 밖) · C(윗면 안) 둘 다와 맞아 뒤집힘 없이 이어진다."""
+    V = _vpath_load()
+    K = _wing_keys()
+    ts = V["ts"]
+    t = ts[0] + s_ * (ts[-1] - ts[0])
+    kt = V["keys"]
+    i = 0
+    while i < len(kt) - 2 and t > kt[i + 1][0]:
+        i += 1
+    w = min(1.0, max(0.0, (t - kt[i][0]) / max(kt[i + 1][0] - kt[i][0], 1e-9)))
+    w = rig_legs.smoothstep(w) * 0.5 + w * 0.5
+    k0, k1 = K[kt[i][1]], K[kt[i + 1][1]]
+    for n, q0 in k0.items():
+        pb[n].rotation_mode = "QUATERNION"
+        pb[n].rotation_quaternion = q0.slerp(k1[n], w)
+    LG.update()
+    a = _cr(V["W"], ts, t).normalized()
+    hd = _cr(V["T"], ts, t).normalized()
+    # 겉면 법선: 몸 옆 면(앞 · 위) 안에서 손목 선에 수직인 방향 e(손목 선을 −90° 돌림 — 손목이 앞 · 위면 팔꿈치는 아래)로 n = ±(a × e).
+    # 이러면 뒤집히기 전엔 윗면이 밖(옆에서 넓은 판), 뒤엔 안 — 열쇠 A 는 −, C 는 + 와 맞는다. 뒤집힘은 영상에서 아랫면(줄무늬)이 처음
+    # 보이는 사이(GCb 12.2 → 13.0 s)의 짧은 창에서 손목 선 둘레로(VFLIP) — 그 밖에서 옆 보기가 얇아지지 않게
+    es = Vector((0.0, a.z, -a.y))
+    if es.length < 1e-4:
+        es = Vector((0.0, -1.0, 0.0))
+    es = (es - a * es.dot(a)).normalized()
+    base_n = a.cross(es).normalized()
+    f0_, f1_ = VFLIP
+    u = min(1.0, max(0.0, (t - f0_) / max(f1_ - f0_, 1e-6)))
+    u = rig_legs.smoothstep(u)
+    nrm = Quaternion(a, math.pi * u) @ (-base_n)
+    if VTWIST:  # 면을 손목 선 둘레로 조금 돌려 앞에서도 넓게(옆 · 앞 사이 비스듬히 — 3/4 Vcw 처럼)
+        nrm = Quaternion(a, math.radians(VTWIST) * (1.0 - 2.0 * u)) @ nrm
+    for sd, sg in SIDES:
+        if sd in prof["wings"] and FEATHER.get(sd):
+            _wing_place_n(sd, sg, a, nrm, hd, hand=True)
+    LG.update()
+    CUR_S[0] = (s_, kt[i][1], kt[i + 1][1])
+    VPATH["_t"] = t
+
+
 def _wing_track(s_):
     """7 차(메인 — 사이 프레임을 열쇠 짓는 방식 그대로): 열쇠 사이를 뼈 돌림 섞기가 아니라, 손목 과녁(열쇠 손목 자리를 잇는 Catmull-Rom 곡선) ·
     팔꿈치 쪽 · 손 쪽(방향 nlerp) · 면 안 접기 몫(직선)을 이어 프레임마다 _ik_build 로 짓는다 — 모든 프레임이 「매달린 날개」 조건을 지킨다.
@@ -774,6 +867,36 @@ def _wing_track(s_):
     K = _wing_keys()
     order, cum = K["_order"], K["_cum"]
     s_ = min(1.0, max(0.0, s_))
+    if VIDEO_PATH:
+        V = _vpath_load()
+        if "sarc" not in V:
+            WB = _wing_bones()
+            pts = []
+            NS_ = 72
+            for k_ in range(NS_ + 1):
+                LG.reset(WB)
+                _vpath_pose(k_ / NS_)
+                pts.append([t for t in (_fp_tip("L"), _fp_tip("R")) if t is not None])
+            st = [sum((a - b).length for a, b in zip(pts[k_], pts[k_ + 1])) / max(1, len(pts[k_])) for k_ in range(NS_)]
+            acc = np.concatenate([[0.0], np.cumsum(st)])
+            # 시간 = 영상 시각과 첫째깃 끝 호 길이의 반반(영상 박자를 지키되 한 프레임 몰림을 막음)
+            V["sarc"] = 0.5 * acc / max(acc[-1], 1e-9) + 0.5 * np.linspace(0.0, 1.0, NS_ + 1)
+            LG.reset(WB)
+            base_pose()
+        s_ = float(np.interp(s_, V["sarc"], np.linspace(0.0, 1.0, len(V["sarc"]))))
+        _vpath_pose(s_)
+        # 처음 · 끝 8 % 는 열쇠 A(가만히) · C(치기 시작)와 마디마다 섞어 이음(영상 길의 끝 방향만 같고 겉면 법선 · 비틀림은 열쇠와 다름)
+        edge = None
+        if s_ < 0.08:
+            edge, a_ = K[order[0]], 1.0 - rig_legs.smoothstep(s_ / 0.08)
+        elif s_ > 0.92:
+            edge, a_ = K[order[-1]], rig_legs.smoothstep((s_ - 0.92) / 0.08)
+        if edge is not None:
+            for n, q0 in edge.items():
+                pb[n].rotation_mode = "QUATERNION"
+                pb[n].rotation_quaternion = pb[n].rotation_quaternion.slerp(q0, a_)
+            LG.update()
+        return
     i = 0
     while i < len(cum) - 2 and s_ > cum[i + 1]:
         i += 1
@@ -1204,6 +1327,29 @@ def _motion_metrics(name, f, frames):
     m["wide"].append(((wr["L"] - wr["R"]).dot(side) / max(1e-6, (sh["L"] - sh["R"]).dot(side)), f))
     # ④ 손이 열리기 전(열쇠 A → B → B2 구간) 첫째깃 끝 높이 ≤ 손목 높이 — 접힌 날개는 손목에 매달려 아래로
     cs = CUR_S[0]
+    if cs is not None and VIDEO_PATH and VPATH:
+        # ⑦ 손목 높이(어깨 기준) 프레임별 · ⑧ 영상 길과의 차(몸 길이 %) · ⑨ 옆 보기 날개 넓이(깃 뼈 선을 2 cm 칸에 그려 센 칸 수)
+        LG.update()
+        up_b, fore, hand = prof["wings"]["L"]
+        Sw, Ww = mw @ pb[up_b].head, mw @ pb[hand].head
+        bc = lambda v: Vector((v.dot(side), v.dot(fwd), v.dot(up_)))
+        wr_rel = bc(Ww - Sw)
+        tp_rel = bc(_fp_tip("L") - Ww)
+        t = VPATH["_t"]
+        vw = _cr(VPATH["W"], VPATH["ts"], t)
+        vt = _cr(VPATH["T"], VPATH["ts"], t)
+        BL = 2.19
+        dw = (wr_rel.normalized() * vw.length - vw).length / BL * 100  # 방향 차를 영상 손목 거리에서 잰 길이(몸 길이 %)
+        dt = (tp_rel.normalized() - vt).length * tp_rel.length / BL * 100
+        cells = set()
+        for nm, beta, pre, idx in FEATHER["L"]:
+            M = mw @ pb[nm].matrix
+            p0 = M.translation
+            d_ = (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length
+            for q in range(9):
+                p = p0 + d_ * (q / 8)
+                cells.add((round(p.dot(fwd) / 0.02), round(p.dot(up_) / 0.02)))
+        m.setdefault("vp", []).append((f, cs[0], wr_rel.z, dw, dt, len(cells) * 4e-4))
     if cs is not None and _WKEY.get("_order") and cs[2] in _WKEY["_order"][:3]:
         # ⑥ A → B2 구간 옆 보기 얇아짐: 깃 면 법선과 몸 옆축의 |cos| — 작으면 옆에서 날개가 날로 보임(7 차)
         for sd in ("L", "R"):
@@ -1269,6 +1415,16 @@ def make(name, frames, fn, loop=True):
         hg = [x for x in m["hang"] if x[0] > 0]
         print(f"[bird_actions] {name}: 검사 ④ 손 열기 전 끝이 손목보다 높음 {len(hg)} / {len(m['hang'])} — "
               + (f"가장 큰 {max(hg)[0]:.1f} cm · 프레임 {sorted(set(g for _, g in hg))}" if hg else "0"))
+        vp = m.get("vp", [])
+        if vp:
+            opening = name == "wingflap"
+            seq = [x for x in vp if (x[0] <= frames * OPEN_F + 1e-6)] if opening else vp
+            drops = [g for a_, b_ in zip(seq, seq[1:]) for g in [b_[0]] if (b_[2] < a_[2] - 0.005 if (opening or b_[1] > a_[1]) else b_[2] > a_[2] + 0.005)]
+            print(f"[bird_actions] {name}: 검사 ⑦ 펴는 동안 손목 높이가 준 프레임(접기는 오른 프레임) {drops}")
+            print(f"[bird_actions] {name}: 검사 ⑧ 영상 길과의 차(몸 길이 %) — " + " ".join(f"f{g}:손목 {a_:.1f}·끝 {b_:.1f}" for g, s0, z_, a_, b_, ar in seq))
+            ar_ = [(g, ar) for g, s0, z_, a_, b_, ar in seq]
+            sud = [g2 for (g1, a1), (g2, a2) in zip(ar_, ar_[1:]) if a2 < a1 * 0.75]
+            print(f"[bird_actions] {name}: 검사 ⑨ 옆 보기 날개 넓이(m²) " + " ".join(f"f{g}:{a:.2f}" for g, a in ar_) + f" · 앞 프레임보다 25 % 넘게 준 프레임 {sud}")
         th = sorted(m.get("thin", []))
         if th:
             print(f"[bird_actions] {name}: 검사 ⑥ A → B2 옆 보기 면 |cos(법선, 옆축)| 가장 작은 {th[0][0]:.2f}(f{th[0][1]}) · 0.5 아래 프레임 {sorted(set(g for x, g in th if x < 0.5))}")

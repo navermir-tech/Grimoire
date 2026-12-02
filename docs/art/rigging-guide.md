@@ -863,6 +863,8 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 
 **7 차(메인 — 사이 프레임도 열쇠 짓는 방식으로)**: `--wing-track`(`_wing_track` · `_track_seg`): 날개 안 마디(아래팔 · 손 · 깃)는 열쇠 사이를 섞고(면 안 돌림), 날개 통째 방향은 손목 과녁(열쇠 손목 자리를 잇는 Catmull-Rom)과 **날개 겉면 법선**(`_wing_normal` — 위팔 돌림을 쉰 편 날개 면 법선에)으로 프레임마다 맞춤(`_wing_place_n`). 겉면 법선은 날개 긴 축(손목 방향) 둘레로 돌려 잇는다 — 윗면이 밖(B2)에서 안(아치 · C)으로 뒤집히는 구간은 두 법선이 거의 반대라 곧게 섞으면 한 프레임에 뒤집혔다. 구간 시간 · 구간 안 시간 모두 실제 지은 길 위 첫째깃 끝 호 길이(구간마다 24 점). 팔 세모(어깨 · 팔꿈치 · 손목) 법선은 팔이 펴지며 뒤집혀 쓰지 않는다. 이 길로 재 보니 v5 의 B2(`--ki` I3)는 **윗면이 안을 보는(뒤집힌) 날개**였다 — A · B 는 윗면이 밖(+0.8), I3 는 −0.72. B2 를 위팔만 면 안에서 드는 꼴로 다시(`--kx "B2R:1,1,0,−90,−10,0,−25,0,−90"` — raise −90 + 팔꿈치 −90 = 아래팔 · 손이 월드 방향을 지킴, 손목 어깨 위 36 cm, 윗면 밖). 검사 ⑥ A → B2 옆 보기 겉면 |cos(법선, 옆축)| — 0.00(섞기) → 0.58. 죽기: 구를 때 꽁지를 30° 들어(`--death-tail −30`) 꽁지가 땅을 파 몸 · 디딤을 25 cm 들던 것을 줄임 — 미끄러짐 6.2 → 2.3 cm(예전 1.3), 찢어짐 7 → 8.
 
+**8 차(메인 — 영상의 길을 따라가기)**: 열쇠 사이를 규칙으로 이으면 사이에 영상에 없는 자세(올라갔다 내려옴)가 나와, 물수리 GCb 옆 보기 아홉 순간에서 어깨 · 손목 · 날개 끝을 눈으로 찍어(공유 노트 `wingfold-pilot/ref/track_points.json` · `GCb_track_overlay.jpg` — 옆 벌어짐은 Vcw 3/4 어림) 그 길을 따라간다(`--video-path`, `_vpath_load` · `_vpath_pose`). 프레임마다: 안 마디는 그 순간에 걸린 열쇠(A 8.5 · T4 9.5 · B2R 10.8 · J4 12.2 · C 15.0 s)를 영상 시각으로 섞고, 날개 통째는 손목 길 방향 · 끝 길 방향(Catmull-Rom, 손목 높이 각은 누적 최대) · 겉면 법선 n = ±(a × e)(e = 몸 옆 면 안에서 손목 선을 −90° 돌린 방향 — 손목이 앞 · 위면 팔꿈치는 아래)으로. 이 규칙의 부호는 열쇠 A(−) · C(+)와 맞아, 윗면이 밖 → 안으로 뒤집히는 것은 영상에서 아랫면 줄무늬가 처음 보이는 창(GCb 12.3 ~ 12.9 s, `--video-flip`)에서만, 손목 선 둘레로. 면을 손목 선 둘레로 −35° 비스듬히(`--video-twist`) — 0° 는 옆에서 넓지만 앞에서 옆날, +35° 는 앞에서 날개가 얼굴 앞을 가림. 시간은 영상 시각과 끝 호 길이의 반반, 처음 · 끝 8 % 는 열쇠 A · C 와 섞음. 검사 ⑦ 펴는 동안 손목 높이가 준 프레임 · ⑧ 영상 길과의 차(몸 길이 %) · ⑨ 옆 보기 날개 넓이(깃 뼈 선을 2 cm 칸에 그려 셈)가 25 % 넘게 준 프레임.
+
 나는 날갯짓 내리침의 밝은 회색 판: 텍스처 · 거칠기(0.73)는 몸과 같고 평평한 빛에서는 검다 — 내리침 끝에서 날개 윗면이 해 · 카메라 쪽으로 서는 자세라 밝게 비침(옛 세트는 같은 프레임에 날개 방향이 달랐음). 거칠기를 올려도(+0.15) 그대로. **메인 판정(12-02): 자세는 맞다 — 재질 문제(평평한 카드가 한 각도에서 한꺼번에 비침)로 언리얼 확인 항목**: 해 각도 셋에서 날개 · 몸 밝기 차를 재고 깃 재질의 스페큘러 · 법선 변화로 맞춘다(QA-RIG-071 열림).
 
 **바꾼 것**(`blender_bird_actions.py` — 깃 날개만):
@@ -890,7 +892,7 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
     --camber 12 --fp-fan 85 --hand-root 0.6 --fp-aspect 0.12 --arm-frac 0.22,0.48,0.66 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # 5 차(맹금 팔 비율) — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
 "$B" -b --factory-startup -P art/tools/blender_bird_actions.py -- TH_fw.glb TH_set.glb --actions idle,walk,foldseq,wingflap,flap,glide,death \
     --wing-plane auto --tuck 0.25 --fold turn --fold-angles 100,160,170 --fold-drop 110 --rest-out 6 --fan-keep 0.06 --tip-aim 35 --fold-roll 25 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40 \
-    --wing-track --wing-keys A,T4,B2R,J4,C --kw "T4:0.6,0.1,-0.3,-40,1,0,50" --kx "B2R:1,1,0,-90,-10,0,-25,0,-90" --ki "J4:0.35,-0.05,0.75/0.7,-0.7,0/0.6,-0.3,-1/0.5" --open-lift 60 --wf-swing -30
+    --wing-track --video-path wingfold-pilot/ref/track_points.json --wing-keys A,T4,B2R,J4,C --kw "T4:0.6,0.1,-0.3,-40,1,0,50" --kx "B2R:1,1,0,-90,-10,0,-25,0,-90" --ki "J4:0.35,-0.05,0.75/0.7,-0.7,0/0.6,-0.3,-1/0.5" --open-lift 60 --wf-swing -30
 "$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```
