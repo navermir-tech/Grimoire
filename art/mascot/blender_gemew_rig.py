@@ -460,6 +460,26 @@ add("outfit_back", back, back + [0, 0.04, 0], _par, False)
 _t = B["spine.002"][0]
 add("outfit_tail", [0.0, _t[1], _t[2]], [0.0, _t[1] + 0.03, _t[2]], "spine.002", False)
 log("옷 자리", {n: tuple(np.round(np.array(B[n][0]), 3)) for n in ("outfit_hat", "outfit_neck", "outfit_back", "outfit_tail")}, "· 망토 뿌리 부모", _par)
+# 도움 뼈(2 단계 무게 손질 2 차 — 메인 12-03 (가)): 다리 ↔ 몸통 · 꼬리 ↔ 몸통 이음 띠 털이 크게 도는 허벅지 · 위팔 · 든 꼬리에 끌려 늘었다 —
+# 「붙은 뼈의 돎을 반만 따라 도는 뼈」를 같은 자리 · 같은 쉰 방향(반 길이)으로 두고 이음 띠 무게를 그리로 옮긴다. 변형 뼈 다섯, 이름 앞머리 hlp_
+# (옷 자리 outfit_* · 다리 찾기 이름과 섞이지 않게). 동작 값은 블렌더 동작 스크립트가 프레임마다 구워 넣는다(언리얼은 따로 계산 안 함):
+#   hlp_hip.L · R  — 허벅지(thigh) 돎의 HELP_K 몫, 부모 = 허벅지 부모(spine.004)
+#   hlp_sho.L · R  — 위팔(front_thigh) 돎의 몫, 부모 = 어깨뼈(shoulder)
+#   hlp_tail       — 꼬리 앞 세 마디(spine.003 → spine.001)를 합한 돎의 몫, 부모 = spine.004, 자리 = 꼬리 첫 마디
+# 시험 결과(12-03): 늘음이 줄지 않았다(트롯 2.22 → 2.20 · 갤럽 2.41 → 2.42 · 날기 4.33 → 4.56) — 남은 늘음은 무게 섞기가 아니라 굽힘 자체라
+# 같은 자리에서 주 뼈만 도움 뼈로 바뀌었다. 그래서 기본은 끔(GEMEW_HELP_W=0 — 뼈도 더하지 않음, 뼈 95). 켜려면 GEMEW_HELP_W=1
+HELP_W = float(os.environ.get("GEMEW_HELP_W", "0"))
+HELPERS = {}  # 이름 → (따르는 끝 뼈, 쉰 자리를 베낀 뼈)
+for s in ("LR" if HELP_W > 0 else ""):
+    for hn, tn in ((f"hlp_hip.{s}", f"thigh.{s}"), (f"hlp_sho.{s}", f"front_thigh.{s}")):
+        h_, t_, p_, _d = B[tn]
+        add(hn, h_, np.array(h_) + (np.array(t_) - np.array(h_)) * 0.5, p_, True)
+        HELPERS[hn] = (tn, tn)
+if HELP_W > 0:
+    h_, t_, p_, _d = B[TAIL[0]]
+    add("hlp_tail", h_, np.array(h_) + (np.array(t_) - np.array(h_)) * 0.5, p_, True)
+    HELPERS["hlp_tail"] = (TAIL[2], TAIL[0])
+    log("도움 뼈", list(HELPERS))
 for s, vi in EARM.items():
     P = co[vi]
     base, tipp = EAR[s]
@@ -836,6 +856,24 @@ for _ in range(FINAL_SMOOTH):
     avg = acc / np.maximum(deg_e, 1)[:, None]
     m_ = free & (deg_e > 0)
     WT[m_] = 0.5 * WT[m_] + 0.5 * avg[m_]
+
+# 도움 뼈로 이음 띠 무게 옮기기: 정점마다 따르는 쪽(다리 · 꼬리) 몫 a 와 붙은 쪽(몸통 등) 몫 b 중 작은 값 m(× HELP_W)을 양쪽에서 빼고
+# 도움 뼈에 2m — 반반 섞인 정점은 도움 뼈(반 돎) 하나를 따른다(둘의 선형 섞기는 굽을 때 부피가 꺼지고 짧은 거리에서 늘었다). HELP_W 0 = 손질 1 차 무게
+if HELP_W > 0:
+    _sets = {}
+    for s in "LR":
+        _sets[f"hlp_hip.{s}"] = ([f"thigh.{s}"], ["spine.004", "spine.005", "spine.006"])
+        _sets[f"hlp_sho.{s}"] = ([f"front_thigh.{s}"], [f"shoulder.{s}", "spine.007", "spine.008"])
+    _sets["hlp_tail"] = (TAIL[:4], ["spine.004", "spine.005", "thigh.L", "thigh.R"])
+    for hn, (a_n, b_n) in _sets.items():
+        ac, bc, hc = [col_of[x] for x in a_n], [col_of[x] for x in b_n], col_of[hn]
+        a_, b_ = WT[:, ac].sum(1), WT[:, bc].sum(1)
+        m_ = np.minimum(a_, b_) * HELP_W
+        sel = np.where(m_ > 1e-4)[0]
+        WT[np.ix_(sel, ac)] *= (1 - m_[sel] / np.maximum(a_[sel], 1e-9))[:, None]
+        WT[np.ix_(sel, bc)] *= (1 - m_[sel] / np.maximum(b_[sel], 1e-9))[:, None]
+        WT[sel, hc] += 2 * m_[sel]
+        log("도움 뼈 무게", hn, "정점", len(sel), "· 무게 합", round(float(WT[:, hc].sum()), 1))
 
 # 정리: 작은 값 버림 · 정점마다 MAX_INFL 개까지 · 합 1 — 4 개로 자르면 이웃끼리 넷째 뼈가 달라 찢어졌다(언리얼은 8 개까지 받는다)
 MAX_INFL = 8

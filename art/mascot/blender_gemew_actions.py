@@ -1325,6 +1325,27 @@ def tail_apply(pts):
         aim(nm, Vector(pts[j + 1] - pts[j]))
 
 
+# 도움 뼈(리그 hlp_* — 2 단계 무게 손질 2 차): 따르는 끝 뼈가 부모 기준으로 쉰 자세에서 돈 만큼의 HELP_K 몫을 프레임마다 구워 넣는다
+# (언리얼은 따로 계산하지 않음). 허벅지 · 위팔은 제 돎, 꼬리는 앞 세 마디(spine.003 → spine.001)를 합한 돎
+HELP_K = float(os.environ.get("GEMEW_HELP_K", "0.5"))
+HELP = {f"hlp_hip.{s_}": f"thigh.{s_}" for s_, _ in SIDES}
+HELP.update({f"hlp_sho.{s_}": f"front_thigh.{s_}" for s_, _ in SIDES})
+HELP["hlp_tail"] = TAIL[2]
+
+
+def update_helpers():
+    bpy.context.view_layer.update()
+    for hn, end in HELP.items():
+        if hn not in pb:
+            continue
+        hb = pb[hn]
+        par = hb.parent
+        Pc, Pr = par.matrix, par.bone.matrix_local
+        D = (Pc.inverted() @ pb[end].matrix).to_quaternion() @ (Pr.inverted() @ arm.data.bones[end].matrix_local).to_quaternion().inverted()
+        Hrel = (Pr.inverted() @ hb.bone.matrix_local).to_quaternion()
+        hb.rotation_quaternion = Hrel.inverted() @ Quaternion().slerp(D, HELP_K) @ Hrel
+
+
 # 이름 → (프레임 수, 함수, 되풀이)
 ACTIONS = {
     "Idle": (72, Idle, True), "Walk": (PLAN["walk"]["frames"], Walk, True), "Run": (RUN_FRAMES, Run, True), "Trot": (TROT_FRAMES, Trot, True),
@@ -1372,6 +1393,7 @@ for name, (frames, fn, loop) in ACTIONS.items():
             tail_apply(SIM[f])
         if name in STAND:
             plant_all()
+        update_helpers()
         for b in pb:
             b.keyframe_insert("rotation_quaternion", frame=f)
             b.keyframe_insert("location", frame=f)
