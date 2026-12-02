@@ -9,6 +9,11 @@
     $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop] [--plug 0.006]
     # 4 판(12-03): strip --thin 0.012 --bandtop 0.75 --weld 0.014 → close → glb_cap_fix.py --medoid --mirror-x → build --seamtop --plug 0.006
     #   --plug: 막 뿌리를 몸 정점에 용접하지 않고 닫힌 옆구리 겉면 위 한 줄 곡선에서 안쪽으로 묻는다(막은 닫힌 껍질, 몸 · 막 공유 정점 0).
+    # ①'' 다리 정강이 다시 만들기(5 판): 네 다리 축 둘레를 지우고 원본(막 전) 겉면에 붙인 관(--nr 고리 × --ns 각)으로 다시 잇는다.
+    #   못 닿는 각도(옛 막과 붙었던 안쪽)는 둘레 반지름을 이어 채우고, 관 아래 발목 · 손목 정점이 원본에서 뜬 것은 원본 겉면으로 되돌린다.
+    #   다리마다 한 섬으로 등각 펼침 · 원본 텍스처를 옮겨 그림(직접 → 가장자리 거울 → 다리 평면 거울 → 돌림 → 번짐) → <out>_tex/
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- legs <body_closed.glb> <body_legs.glb> --ref <SM_Wolpertinger_b_before_membrane.glb> [--ns 16] [--nr 14] [--rdel 0.030] [--zlo 0.026] [--zhi-hind 0.12] [--zhi-front 0.10] [--rough-min 0.48] [--snap-tol 0.001]
+    # 5 판(12-03): 4 판 body_closed → legs → glb_cap_fix.py --medoid --mirror-x → (json 복사) → build --seamtop --plug 0.006
 
 블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
 - 가장자리 넷(Coons 판): 안 = 옆구리 이음 줄(옛 막이 몸에 붙은 줄을 매끈히 — 겨드랑이 A → 사타구니 G), 앞 = A → 앞 손목 바깥 Wr,
@@ -561,6 +566,780 @@ if MODE == "close":
     if os.path.exists(js):
         json.dump(json.load(open(js)), open(os.path.splitext(OUT)[0] + ".json", "w"), indent=1)
     print(f"[patagium close] 열린 경계 {nb0} → 떨어진 조각 면 {len(small)} 지움 {nb1} → 둘레 {RING} 겹 걷음 {len(dele)} 면 · 뒤 조각 {len(small2)} 면 → 새 면 {len(new)} → 열린 경계 {nb2} · 비다양체 {nm} → {OUT}")
+    sys.exit(0)
+
+# ------------------------------------------------------------------ ①'' 다리 다시 씌우기(5 판, 12-03 — 메인 결정 A)
+# 떼기(strip)가 옛 막과 붙은 정강이 안쪽 겉면까지 지우고, 닫기(close)가 그 틈을 지퍼로 막아 왼 뒷다리는 철사 · 오른 뒷다리는 판이 되었다.
+# 다리마다(앞 · 뒤 × 좌 · 우) 원본(--ref, 막 손대기 전 메시) 단면 중심을 이은 축을 따라 --ns 각 × --nr 고리 관을 새로 깐다.
+# 고리 정점은 축에서 바깥으로 쏜 광선이 원본 다리 겉면(면 법선이 광선 쪽 · 연두 막 빛 아님 · 반지름 4 ~ 24 mm)에 닿으면 그 자리(원본 윤곽 그대로),
+# 못 닿으면(옛 막과 붙었던 안쪽) 둘레 살아 있는 각도의 반지름을 이어 채운다. 지금 몸에서 축 둘레 --rdel 안 · 관 구간의 면을 지우고,
+# 관 아래 · 위 고리를 남은 몸 경계 고리에 DP 로 잇는다. UV: 네 모서리가 모두 원본 겉면 위인 관 면은 가장 가까운 원본 면의 3D → UV 아핀으로(원본 털빛 그대로),
+# 채운 면 · 잇는 면은 다리마다 한 묶음 넓이 0 UV(→ glb_cap_fix --medoid 가 둘레 털빛으로).
+if MODE == "legs":
+    from mathutils.bvhtree import BVHTree
+    REF = opt("--ref")
+    NS, NR = opt("--ns", 16, int), opt("--nr", 14, int)
+    RDEL = opt("--rdel", 0.030, float)
+    ZLO = opt("--zlo", 0.026, float)
+    ZHI_H, ZHI_F = opt("--zhi-hind", 0.12, float), opt("--zhi-front", 0.10, float)
+    ROUGH_MIN = opt("--rough-min", 0.48, float)   # 원본 RM 의 G(거칠기)가 이보다 낮으면 옛 막(반들)으로 보고 안 옮김 — 다리 털 5 % 값 0.56 · 막 띠 95 % 값 0.44(12-03 잼)
+    marks_ = json.load(open(os.path.splitext(SRC)[0] + ".json"))
+    # 원본: BVH · UV · 연두 막 빛 면
+    ro = load(REF)
+    gm = green_faces(ro)
+    rbm = bmesh.new()
+    rbm.from_mesh(ro.data)
+    rbm.transform(ro.matrix_world)
+    rbm.faces.ensure_lookup_table()
+    ruvl = rbm.loops.layers.uv.active
+    RBVH = BVHTree.FromBMesh(rbm)
+    rdens = []
+    for f in rbm.faces:
+        if len(f.loops) != 3:
+            continue
+        u_ = [l[ruvl].uv for l in f.loops]
+        auv = abs((u_[1].x - u_[0].x) * (u_[2].y - u_[0].y) - (u_[2].x - u_[0].x) * (u_[1].y - u_[0].y)) / 2
+        a3 = f.calc_area()
+        if a3 > 1e-9 and auv > 1e-12:
+            rdens.append(math.sqrt(auv / a3))
+    RD = float(np.median(rdens))
+    rtris = [[np.array(v.co) for v in f.verts] for f in rbm.faces if len(f.verts) == 3 and not gm[f.index]]
+    # 옛 막 빛 면을 뺀 원본 겉면 — 발목 둘레 정점 되돌리기용
+    RBVH_NG = BVHTree.FromPolygons([tuple(v.co) for v in rbm.verts],
+                                   [[v.index for v in f.verts] for f in rbm.faces if not gm[f.index]])
+    SNAP_TOL = opt("--snap-tol", 0.001, float)
+
+    def slice_center(z, near_xy):
+        segs = []
+        for a, b, c in rtris:
+            pts = []
+            for p, q in ((a, b), (b, c), (c, a)):
+                if (p[2] - z) * (q[2] - z) < 0:
+                    t = (z - p[2]) / (q[2] - p[2]); pts.append(p + (q - p) * t)
+            if len(pts) == 2:
+                m_ = (pts[0] + pts[1]) / 2
+                if np.hypot(m_[0] - near_xy[0], m_[1] - near_xy[1]) < 0.022:
+                    segs.append(m_)
+        return np.mean(segs, 0) if segs else None
+
+    LEGS = []
+    fits = {}
+    for key_, s in (("L", 1), ("R", -1)):
+        for kind, mk in (("hind", "ankle"), ("front", "wrist")):
+            a0 = np.array(marks_[key_][mk])
+            near = a0[:2] - np.array([s * 0.004, 0.0])
+            cs = []
+            for z in (0.024, 0.030, 0.036, 0.042, 0.048):
+                c_ = slice_center(z, near)
+                if c_ is not None:
+                    cs.append(c_); near = c_[:2]
+            cs = np.array(cs)
+            fits[(kind, key_)] = (np.polyfit(cs[:, 2], cs[:, 0], 1), np.polyfit(cs[:, 2], cs[:, 1], 1))
+    # 원본은 좌우 대칭(단면 반지름이 같다) — 축도 좌우 평균을 거울로 맞춰 한쪽 단면 잡음이 기울기를 흔들지 않게
+    for kind, zhi in (("hind", ZHI_H), ("front", ZHI_F)):
+        (pxL, pyL), (pxR, pyR) = fits[(kind, "L")], fits[(kind, "R")]
+        pxm, pym = (pxL - pxR) / 2, (pyL + pyR) / 2
+        for key_, s in (("L", 1), ("R", -1)):
+            px, py = pxm * s, pym
+            LEGS.append(dict(name=f"{kind}.{key_}", s=s, px=px, py=py, zlo=ZLO, zhi=zhi))
+            print(f"[patagium legs] {kind}.{key_}: 축 x = {px[0]:+.2f} z {px[1]:+.3f}, y = {py[0]:+.2f} z {py[1]:+.3f} · 구간 z {ZLO:.3f} ~ {zhi:.3f} "
+                  f"(좌우 따로 맞춘 기울기 {fits[(kind, 'L')][0][0]:+.2f} · {fits[(kind, 'R')][0][0]:+.2f})")
+
+    o = load(SRC)
+    me = o.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    uvl = bm.loops.layers.uv.active
+    mi0 = next(iter(bm.faces)).material_index
+
+    def axis_pt(L_, z):
+        return np.array([np.polyval(L_["px"], z), np.polyval(L_["py"], z), z])
+
+    stats_ = {}
+    LEGDATA = []
+    for L_ in LEGS:
+        c0, c1 = axis_pt(L_, L_["zlo"]), axis_pt(L_, L_["zhi"])
+        d = (c1 - c0) / np.linalg.norm(c1 - c0)
+        Lax = np.linalg.norm(c1 - c0)
+        u = np.cross(d, [0.0, 0.0, 1.0]); u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        # 1) 지움: 축 구간 안 · 반지름 RDEL 안 몸 면
+        kill = []
+        for f in bm.faces:
+            q = np.array(f.calc_center_median())
+            t = (q - c0) @ d
+            if 0.0 < t < Lax:
+                rr = np.linalg.norm((q - c0) - t * d)
+                if rr < RDEL:
+                    kill.append(f)
+        # 관 아래 끝 바로 밑(발목)에서 닫기가 만든 원본 밖 면(원본 겉면에서 2.5 mm 넘게 뜬 것)도 지운다 — 오른 발목 지느러미
+        ks = set(kill)
+        for f in bm.faces:
+            if f in ks:
+                continue
+            q = np.array(f.calc_center_median())
+            t = (q - c0) @ d
+            if -0.012 < t <= 0.0 and np.linalg.norm((q - c0) - t * d) < RDEL:
+                if RBVH.find_nearest(Vector(tuple(q)))[3] > 0.0025:
+                    kill.append(f); ks.add(f)
+        bmesh.ops.delete(bm, geom=kill, context="FACES")
+        bmesh.ops.delete(bm, geom=[x for x in bm.verts if not x.link_faces], context="VERTS")
+
+        # 구멍 둘레 손질: 나비넥타이 정점(경계 변 3 개 이상) · 경계 변 2 개 이상인 매달린 면을 지워 단순 고리로
+        def in_zone(p):
+            p = np.array(p); t = (p - c0) @ d
+            return -0.02 < t < Lax + 0.03 and np.linalg.norm((p - c0) - t * d) < RDEL + 0.02
+        for _ in range(10):
+            bad = set()
+            for x in bm.verts:
+                nb_ = sum(1 for e in x.link_edges if e.is_boundary)
+                if nb_ > 2 and in_zone(x.co):
+                    bad.update(x.link_faces)
+            for f in bm.faces:
+                if sum(1 for e in f.edges if e.is_boundary) >= 2 and in_zone(f.calc_center_median()):
+                    bad.add(f)
+            if not bad:
+                break
+            kill += list(bad)
+            bmesh.ops.delete(bm, geom=list(bad), context="FACES")
+            bmesh.ops.delete(bm, geom=[x for x in bm.verts if not x.link_faces], context="VERTS")
+        # 1b) 관 아래(발목 · 손목) 남은 몸 정점 중 원본 겉면에서 --snap-tol 넘게 뜬 것을 원본 겉면(옛 막 빛 면 뺌)으로 되돌린다 —
+        # 4 판 close 가 띠 둘레를 고르며 민 원본 정점(오른 발목 앞 안쪽 4 ~ 7 mm)이라, 겉선을 원본에 맞춘다
+        nsnap, dsnap = 0, 0.0
+        for x in bm.verts:
+            p = np.array(x.co); t = (p - c0) @ d
+            if -0.03 < t < 0.006 and np.linalg.norm((p - c0) - t * d) < RDEL:
+                loc_, n_, fi_, dist_ = RBVH_NG.find_nearest(x.co)
+                if loc_ is not None and dist_ > SNAP_TOL:
+                    x.co = loc_; nsnap += 1; dsnap = max(dsnap, dist_)
+        print(f"[patagium legs] {L_['name']}: 관 아래 원본 겉면으로 되돌린 정점 {nsnap}(가장 뜬 {dsnap * 1000:.1f} mm)")
+        # 2) 관 고리: 원본 겉면에 붙이기 / 못 닿으면 채우기
+        ts = np.linspace(0.004, Lax - 0.004, NR)
+        ang = np.linspace(0, 2 * math.pi, NS, endpoint=False)
+        dirs = [math.cos(a_) * u + math.sin(a_) * v for a_ in ang]
+        Rr = np.zeros((NR, NS)); ok = np.zeros((NR, NS), bool)
+        for i, t in enumerate(ts):
+            c = c0 + t * d
+            for k, dk in enumerate(dirs):
+                hit = RBVH.ray_cast(Vector(tuple(c)), Vector(tuple(dk)), 0.026)
+                if hit[0] is None:
+                    continue
+                loc, n, fi, dist = hit
+                if 0.004 <= dist <= 0.024 and np.dot(np.array(tuple(n)), dk) > 0.3 and not gm[fi]:
+                    Rr[i, k] = dist; ok[i, k] = True
+        print(f"[patagium legs] {L_['name']}: 고리별 원본 겉면 붙은 각도 수 {ok.sum(1).tolist()} · 반지름(mm, 붙은 곳 가운데) {[round(float(np.median(Rr[i][ok[i]])) * 1000, 1) if ok[i].any() else 0 for i in range(NR)]}")
+        for i in range(NR):
+            if ok[i].sum() < 3:
+                continue
+            idx = np.where(ok[i])[0]
+            for k in range(NS):
+                if ok[i, k]:
+                    continue
+                # 원형으로 가장 가까운 앞 · 뒤 살아 있는 각도 사이를 선형으로
+                prv = max((j for j in idx if j < k), default=idx[-1] - NS)
+                nxt = min((j for j in idx if j > k), default=idx[0] + NS)
+                w_ = (k - prv) / (nxt - prv)
+                Rr[i, k] = (1 - w_) * Rr[i, prv % NS] + w_ * Rr[i, nxt % NS]
+        for i in range(NR):   # 살아 있는 각도가 모자란 고리는 이웃 고리
+            if ok[i].sum() < 3:
+                j = min((j for j in range(NR) if ok[j].sum() >= 3), key=lambda j: abs(j - i))
+                Rr[i] = Rr[j]
+        # 채운 자리만 고리 방향으로 조금 고름(살아 있는 자리는 원본 그대로)
+        for _ in range(3):
+            R2 = Rr.copy()
+            for i in range(1, NR - 1):
+                for k in range(NS):
+                    if not ok[i, k]:
+                        R2[i, k] = 0.25 * Rr[i - 1, k] + 0.5 * Rr[i, k] + 0.25 * Rr[i + 1, k]
+            Rr = R2
+        ring = []
+        for i, t in enumerate(ts):
+            c = c0 + t * d
+            ring.append([bm.verts.new(tuple(c + Rr[i, k] * dirs[k])) for k in range(NS)])
+        tube, fillf = [], []
+        tube_q = [[None] * NS for _ in range(NR - 1)]
+        for i in range(NR - 1):
+            for k in range(NS):
+                k2 = (k + 1) % NS
+                f = bm.faces.new((ring[i][k], ring[i][k2], ring[i + 1][k2], ring[i + 1][k]))
+                f.material_index = mi0; f.smooth = True
+                tube_q[i][k] = f
+                (tube if (ok[i, k] and ok[i, k2] and ok[i + 1, k] and ok[i + 1, k2]) else fillf).append(f)
+        # 3) 관 끝 고리 ↔ 남은 몸 경계 고리(DP)
+        bnd = [e for e in bm.edges if e.is_boundary]
+        adj_ = {}
+        for e in bnd:
+            for x in e.verts:
+                adj_.setdefault(x, []).append(e)
+        loops_, seen_ = [], set()
+        ringset = {x for r_ in ring for x in r_}
+        for e0 in bnd:
+            if e0 in seen_ or any(x in ringset for x in e0.verts):
+                continue
+            comp, st = [], [e0]; seen_.add(e0)
+            while st:
+                e = st.pop(); comp.append(e)
+                for x in e.verts:
+                    for g in adj_[x]:
+                        if g not in seen_:
+                            seen_.add(g); st.append(g)
+            loops_.append(comp)
+
+        def ordered(comp):
+            ad = {}
+            for e in comp:
+                a_, b_ = e.verts
+                ad.setdefault(a_, []).append(b_); ad.setdefault(b_, []).append(a_)
+            if any(len(x) != 2 for x in ad.values()):
+                return None
+            s0 = comp[0].verts[0]; seq, prev, cur = [s0], None, s0
+            while True:
+                nx = [x for x in ad[cur] if x is not prev]
+                if nx[0] is s0:
+                    return seq
+                prev, cur = cur, nx[0]; seq.append(cur)
+                if len(seq) > len(comp) + 2:
+                    return None
+
+        def bridge_rings(A, B):
+            # A, B: 닫힌 고리. B 를 A[0] 에 가장 가까운 점부터 · A 와 같은 돌림으로 맞춘 뒤 DP 지퍼
+            j0 = min(range(len(B)), key=lambda j: (B[j].co - A[0].co).length)
+            B = B[j0:] + B[:j0]
+            fw = (B[1].co - A[1].co).length + (B[2 % len(B)].co - A[2].co).length
+            bw = (B[-1].co - A[1].co).length + (B[-2].co - A[2].co).length
+            if bw < fw:
+                B = [B[0]] + B[1:][::-1]
+            A2, B2 = A + [A[0]], B + [B[0]]
+            m_, k_ = len(A2), len(B2)
+            INF = 1e18
+            cost = [[INF] * k_ for _ in range(m_)]; back = [[None] * k_ for _ in range(m_)]
+            cost[0][0] = 0.0
+            for i in range(m_):
+                for j in range(k_):
+                    c_ = cost[i][j]
+                    if c_ >= INF:
+                        continue
+                    if i + 1 < m_:
+                        w = c_ + (A2[i + 1].co - B2[j].co).length
+                        if w < cost[i + 1][j]:
+                            cost[i + 1][j] = w; back[i + 1][j] = (i, j, "a")
+                    if j + 1 < k_:
+                        w = c_ + (A2[i].co - B2[j + 1].co).length
+                        if w < cost[i][j + 1]:
+                            cost[i][j + 1] = w; back[i][j + 1] = (i, j, "b")
+            out, i, j = [], m_ - 1, k_ - 1
+            while back[i][j] is not None:
+                pi, pj, t_ = back[i][j]
+                tri = (A2[pi], A2[i], B2[pj]) if t_ == "a" else (A2[pi], B2[j], B2[pj])
+                i, j = pi, pj
+                if len(set(tri)) == 3:
+                    try:
+                        out.append(bm.faces.new(tri))
+                    except ValueError:
+                        pass
+            return out
+
+        joins = []
+        info = []
+        ends_ = []
+        for end, rg in (("아래", ring[0]), ("위", ring[-1])):
+            cen = np.mean([np.array(x.co) for x in rg], 0)
+            best = None
+            for comp in loops_:
+                seq = ordered(comp)
+                if seq is None:
+                    continue
+                cc = np.mean([np.array(x.co) for x in seq], 0)
+                dd = np.linalg.norm(cc - cen)
+                if best is None or dd < best[0]:
+                    best = (dd, seq, comp)
+            if best is None or best[0] > 0.03:
+                info.append(f"{end} 고리 못 찾음"); continue
+            loops_.remove(best[2])
+            ends_.append((end, rg, best[1]))
+
+        # 끝 MB 고리는 몸 경계 쪽으로 서서히 벌려(같은 각도의 경계 점을 향해) 관이 몸에 턱 없이 녹아들게,
+        # 원본 겉면 위였던 정점은 다시 가장 가까운 원본 겉면으로
+        MB = 3
+        def polar(p):
+            w_ = np.array(p) - c0; t_ = w_ @ d; r_ = w_ - t_ * d
+            return math.atan2(r_ @ v, r_ @ u), t_
+        nsnap2 = 0
+        for end, rg, seq in ends_:
+            top = end == "위"
+            if not top:
+                # 아래(발목 · 손목) 경계 정점도 원본 겉면에서 뜬 것은 되돌린다(4 판 close 고르기가 민 원본 정점 — 관 구간 안 t > 0 이라 1b 에서 빠진 것)
+                for x in seq:
+                    loc_, n_, fi_, dist_ = RBVH_NG.find_nearest(x.co)
+                    if loc_ is not None and SNAP_TOL < dist_ < 0.012:
+                        x.co = loc_; nsnap2 += 1
+            bp = [(polar(x.co), np.array(x.co)) for x in seq]
+            t_end = ts[-1] if top else ts[0]
+            anc = NR - 1 - MB if top else MB
+            # 경계 고리를 각도로 훑어 a_k 를 품는 변에서 선형 보간(가까운 경계 정점 하나로 잡으면 이웃 각도가 같은 점에 몰려 관 면이 찌그러진다)
+            nbp = len(bp)
+            for k in range(NS):
+                a_k = ang[k]
+                cand_ = []
+                for j in range(nbp):
+                    (th0, tt0), P0_ = bp[j]; (th1, tt1), P1_ = bp[(j + 1) % nbp]
+                    d0 = (th0 - a_k + math.pi) % (2 * math.pi) - math.pi
+                    d1 = (th1 - a_k + math.pi) % (2 * math.pi) - math.pi
+                    if d0 * d1 <= 0 and abs(d0 - d1) < math.pi:
+                        w_ = 0.5 if abs(d0 - d1) < 1e-9 else d0 / (d0 - d1)
+                        Pm_ = P0_ + (P1_ - P0_) * w_
+                        cand_.append((abs((tt0 + (tt1 - tt0) * w_) - t_end), Pm_))
+                if cand_:
+                    Bk = min(cand_, key=lambda z_: z_[0])[1]
+                else:
+                    Bk = min(bp, key=lambda z_: (abs((z_[0][0] - a_k + math.pi) % (2 * math.pi) - math.pi), abs(z_[0][1] - t_end)))[1]
+                A_k = np.array(ring[anc][k].co)
+                for j in range(1, MB + 1):
+                    idx = anc + j if top else anc - j
+                    P = A_k + (Bk - A_k) * (j / (MB + 0.6))
+                    x = ring[idx][k]
+                    x.co = Vector(tuple(P))
+                    if ok[idx, k]:
+                        loc, n, fi, dist = RBVH.find_nearest(x.co)
+                        if loc is not None and dist < 0.004 and not gm[fi]:
+                            x.co = loc
+                        elif not top and (loc := RBVH_NG.find_nearest(x.co)[0]) is not None and (loc - x.co).length < 0.012:
+                            x.co = loc; nsnap2 += 1   # 아래 끝은 원본이 막과 안 붙은 자리 — 벌린 점이 떠도 원본 겉면으로
+                        else:
+                            ok[idx, k] = False
+        for i in range(NR - 1):   # 끝 고리에서 원본 겉면을 놓친 면은 채운 면으로
+            for k in range(NS):
+                k2 = (k + 1) % NS
+                f = tube_q[i][k]
+                if f in tube and not (ok[i, k] and ok[i, k2] and ok[i + 1, k] and ok[i + 1, k2]):
+                    tube.remove(f); fillf.append(f)
+        for end, rg, seq in ends_:
+            nf = bridge_rings(list(rg), seq)
+            for f in nf:
+                f.material_index = mi0; f.smooth = True
+            joins += nf
+            info.append(f"{end} 고리 {len(seq)} 정점 → 잇는 면 {len(nf)}")
+        info.append(f"아래 끝 원본 겉면으로 되돌린 정점 {nsnap2}")
+        LEGDATA.append(dict(name=L_["name"], ring=ring, tube_q=tube_q, joins=joins, c0=c0, d=d, u=u, v=v))
+        print(f"[patagium legs] {L_['name']}: 지운 면 {len(kill)} · 관 {NR} 고리 × {NS} 각 · 원본 겉면 붙은 정점 {ok.sum()}/{ok.size} · {' · '.join(info)}")
+    # 남은 열린 경계(관 끝 고리 못 찾은 곳 등)는 holes_fill
+    nb = [e for e in bm.edges if e.is_boundary]
+    extra = 0
+    if nb:
+        r = bmesh.ops.holes_fill(bm, edges=nb, sides=0)
+        t_ = bmesh.ops.triangulate(bm, faces=r["faces"])
+        extra = len(t_["faces"])
+        for f in t_["faces"]:
+            for l in f.loops:
+                l[uvl].uv = (0.5 + 3e-5, 0.5 + 3e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    nb2 = sum(1 for e in bm.edges if e.is_boundary)
+    nm = sum(1 for e in bm.edges if len(e.link_faces) > 2)
+    # 5) 다리 UV 섬 + 텍스처 옮겨 그리기
+    # 원본 아틀라스는 잘게 쪼개진 섬이라 새 면마다 원본 UV 를 빌리면 조각보가 된다. 그래서 다리마다(관 + 위아래 잇는 띠) 블렌더 등각(CONFORMAL)
+    # 펼침으로 섬 하나를 만들고(이음매는 안쪽 뒤 세로줄 하나 + 끝 띠를 가르는 변 하나씩), 원본 가운데 텍셀 밀도에 맞춰 키운 뒤
+    # 아틀라스 빈 곳(원본은 42 % 만 씀)에 놓는다. 섬 텍셀마다 새 면 위 3D 점 → 가장 가까운 원본 겉면(4 mm 안 · 연두 막 빛 아님 ·
+    # 법선 같은 쪽 · RM 거칠기 ROUGH_MIN 넘음 = 옛 막 아님)의 UV 에서 베이스 · 노멀 · RM 을 옮겨 그린다. 못 쓰는 자리(옛 막과 붙었던 안쪽)는
+    # 다리 앞뒤 면에 비춘 거울 점, 그래도 없으면 다리 축 둘레로 돌린 점(±15° … 180°)에서 가져온다.
+    # 노멀(접선 공간)은 원본 접선틀(거울 · 돌림을 되돌려 놓은 것)을 새 접평면에 눕힌 각만큼 x · y 를 돌린다(큰 굴곡 차는 넣지 않음).
+    from mathutils.geometry import barycentric_transform
+    from mathutils import Matrix
+    bm.normal_update()
+    imgs = {}
+    for im in bpy.data.images:
+        n_ = im.name.lower()
+        if "membrane" in n_:
+            continue
+        if "basecolor" in n_:
+            imgs["bc"] = im
+        elif "normal" in n_:
+            imgs["n"] = im
+        elif n_.endswith("_rm") or "_rm." in n_:
+            imgs["rm"] = im
+    TWp, THp = imgs["bc"].size
+    ARR = {}
+    for k_, im in imgs.items():
+        a_ = np.empty(im.size[0] * im.size[1] * 4, np.float32)
+        im.pixels.foreach_get(a_)
+        ARR[k_] = a_.reshape(im.size[1], im.size[0], 4)
+        assert im.size[0] == TWp and im.size[1] == THp, (k_, im.size)
+    SRCA = {k_: v_.copy() for k_, v_ in ARR.items()}
+
+    def raster_tri(shape, P3):
+        # P3: 세 점(픽셀 좌표, 텍셀 가운데 = +0.5) → (x0, y0, 안 마스크, 무게 셋)
+        xs = [p[0] for p in P3]; ys = [p[1] for p in P3]
+        x0, x1 = max(0, int(math.floor(min(xs)))), min(shape[1] - 1, int(math.ceil(max(xs))))
+        y0, y1 = max(0, int(math.floor(min(ys)))), min(shape[0] - 1, int(math.ceil(max(ys))))
+        if x1 < x0 or y1 < y0:
+            return None
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        (ax, ay), (bx, by), (cx, cy) = P3
+        det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(det) < 1e-12:
+            return None
+        l1 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / det
+        l2 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / det
+        l3 = 1 - l1 - l2
+        return x0, y0, (l1 >= -1e-4) & (l2 >= -1e-4) & (l3 >= -1e-4), l1, l2, l3
+
+    # 5-1) 다리마다 이음매(안쪽 뒤 세로줄) · 면 번호
+    bm.faces.index_update(); bm.edges.index_update(); bm.verts.index_update()
+    for Lg in LEGDATA:
+        ring = Lg["ring"]; c0_, d_ = Lg["c0"], Lg["d"]
+        rset = {x for r_ in ring for x in r_}
+        sgn = 1.0 if Lg["name"].endswith(".L") else -1.0
+        inner = Vector((-sgn, 0.6, 0.0)).normalized()
+        mid = ring[len(ring) // 2]
+        cm_ = Vector(tuple(np.mean([np.array(x.co) for x in mid], 0)))
+        ks = max(range(NS), key=lambda k: (mid[k].co - cm_).normalized().dot(inner))
+        seam = set()
+        for i in range(len(ring) - 1):
+            e = bm.edges.get((ring[i][ks], ring[i + 1][ks]))
+            if e:
+                seam.add(e.index)
+        jf = set(Lg["joins"])
+        for er, sg_ in ((ring[0], -1.0), (ring[-1], 1.0)):
+            x = er[ks]
+            best_e = None
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y in rset or not any(f in jf for f in e.link_faces):
+                    continue
+                al = (y.co - x.co).normalized().dot(Vector(tuple(d_)) * sg_)
+                if best_e is None or al > best_e[0]:
+                    best_e = (al, e)
+            if best_e:
+                seam.add(best_e[1].index)
+        Lg["seam"] = seam
+        Lg["fidx"] = [f.index for row in Lg["tube_q"] for f in row] + [f.index for f in Lg["joins"]]
+        Lg["ntube"] = (len(ring) - 1) * NS
+        Lg["ks"] = ks
+    newfi = {i for Lg in LEGDATA for i in Lg["fidx"]}
+    # 5-2) 펼치기(블렌더 UV 펼침은 편집 모드 연산자 — 메시에 쓰고 다리마다 그 면만 골라)
+    bm.to_mesh(me)
+    bm.free()
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    UVS = {}
+    for Lg in LEGDATA:
+        bpy.ops.object.mode_set(mode="EDIT")
+        bme = bmesh.from_edit_mesh(me)
+        bme.faces.ensure_lookup_table(); bme.edges.ensure_lookup_table()
+        for f in bme.faces:
+            f.select = False
+        for e in bme.edges:
+            e.select = False; e.seam = False
+        for v in bme.verts:
+            v.select = False
+        for ei in Lg["seam"]:
+            bme.edges[ei].seam = True
+        for fi in Lg["fidx"]:
+            bme.faces[fi].select_set(True)
+        bmesh.update_edit_mesh(me)
+        bpy.ops.uv.unwrap(method="CONFORMAL", margin=0.0)
+        bme = bmesh.from_edit_mesh(me)
+        bme.faces.ensure_lookup_table()
+        ul_ = bme.loops.layers.uv.active
+        UVS[Lg["name"]] = {(fi, j): tuple(l[ul_].uv) for fi in Lg["fidx"] for j, l in enumerate(bme.faces[fi].loops)}
+        for e in bme.edges:
+            e.seam = False
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    uvl = bm.loops.layers.uv.active
+    bm.normal_update()
+    # 5-3) 아틀라스 빈 곳 지도(MN², 다른 몸 면 UV 가 덮은 칸 + 2 칸 띄움)
+    MN = 512
+    occ = np.zeros((MN, MN), bool)
+    for f in bm.faces:
+        if f.index in newfi:
+            continue
+        uvs_ = [l[uvl].uv * MN for l in f.loops]
+        for j in range(1, len(uvs_) - 1):
+            r_ = raster_tri(occ.shape, [uvs_[0], uvs_[j], uvs_[j + 1]])
+            if r_ is None:
+                continue
+            x0, y0, ins, *_ = r_
+            occ[y0:y0 + ins.shape[0], x0:x0 + ins.shape[1]] |= ins
+    for _ in range(2):
+        o2 = occ.copy()
+        o2[1:] |= occ[:-1]; o2[:-1] |= occ[1:]; o2[:, 1:] |= occ[:, :-1]; o2[:, :-1] |= occ[:, 1:]
+        occ = o2
+    print(f"[patagium legs] 아틀라스 다른 면이 덮은 칸 {occ.mean() * 100:.0f} %(2 칸 띄움 포함)")
+
+    def parea(P):
+        return sum(((P[i_] - P[0]).cross(P[i_ + 1] - P[0])).length / 2 for i_ in range(1, len(P) - 1))
+    for Lg in LEGDATA:
+        U_ = UVS[Lg["name"]]
+        a3 = sum(bm.faces[fi].calc_area() for fi in Lg["fidx"])
+        au = sum(parea([Vector((U_[(fi, j)][0], U_[(fi, j)][1], 0.0)) for j in range(len(bm.faces[fi].loops))]) for fi in Lg["fidx"])
+        us = np.array(list(U_.values()))
+        Lg["ub0"] = us.min(0); Lg["ubs"] = us.max(0) - us.min(0)
+        Lg["k3"] = math.sqrt(a3 / max(au, 1e-12))      # UV 1 당 3D 미터(펼침 결과 배율)
+    PADC = 4   # 섬 둘레 띄움(MN 칸, 2048 텍스처에서 16 텍셀)
+    sf = 1.0
+    for _try in range(14):
+        oc = occ.copy(); place = {}
+        order = sorted(LEGDATA, key=lambda L: -(L["ubs"][0] * L["ubs"][1] * L["k3"] ** 2))
+        okp = True
+        for Lg in order:
+            s_leg = RD * sf * Lg["k3"]
+            wu, hu = Lg["ubs"][0] * s_leg, Lg["ubs"][1] * s_leg
+            wc, hc = int(math.ceil(wu * MN)) + 2 * PADC, int(math.ceil(hu * MN)) + 2 * PADC
+            I_ = np.zeros((MN + 1, MN + 1), int); I_[1:, 1:] = np.cumsum(np.cumsum(oc, 0), 1)
+            spot = None
+            for y in range(0, MN - hc, 2):
+                for x in range(0, MN - wc, 2):
+                    if I_[y + hc, x + wc] - I_[y, x + wc] - I_[y + hc, x] + I_[y, x] == 0:
+                        spot = (x, y); break
+                if spot:
+                    break
+            if spot is None:
+                okp = False; break
+            x, y = spot
+            oc[y:y + hc, x:x + wc] = True
+            place[Lg["name"]] = ((x + PADC) / MN, (y + PADC) / MN, wu, hu, s_leg)
+        if okp:
+            break
+        sf *= 0.92
+    assert okp, "아틀라스 빈 곳에 다리 섬을 못 놓음"
+    print(f"[patagium legs] 다리 섬 4 개(등각 펼침) — 원본 가운데 텍셀 밀도 × {sf:.2f} · " + " · ".join(
+        f"{n_} UV ({p_[0]:.3f}, {p_[1]:.3f}) {p_[2]:.3f} × {p_[3]:.3f}" for n_, p_ in place.items()))
+    for Lg in LEGDATA:
+        ox, oy, wu, hu, s_leg = place[Lg["name"]]
+        Lg["place"] = place[Lg["name"]]
+        U_ = UVS[Lg["name"]]; b0 = Lg["ub0"]
+        for fi in Lg["fidx"]:
+            for j, l in enumerate(bm.faces[fi].loops):
+                u0, v0 = U_[(fi, j)]
+                l[uvl].uv = (ox + (u0 - b0[0]) * s_leg, oy + (v0 - b0[1]) * s_leg)
+
+    # 5-4) 텍셀 옮겨 그리기
+    rframe = {}
+
+    def frame(P, U, N):
+        e1, e2 = P[1] - P[0], P[2] - P[0]
+        du1, dv1, du2, dv2 = U[1].x - U[0].x, U[1].y - U[0].y, U[2].x - U[0].x, U[2].y - U[0].y
+        det = du1 * dv2 - du2 * dv1
+        if abs(det) < 1e-14:
+            return None
+        T = (e1 * dv2 - e2 * dv1) / det
+        B = (e2 * du1 - e1 * du2) / det
+        T = (T - N * N.dot(T))
+        if T.length < 1e-12:
+            return None
+        T.normalize()
+        hand = 1.0 if N.cross(T).dot(B) >= 0 else -1.0
+        return T, N.cross(T) * hand, N
+
+    def bilinear(A, u, v):
+        x = u * A.shape[1] - 0.5; y = v * A.shape[0] - 0.5
+        x0 = int(math.floor(x)); y0 = int(math.floor(y)); fx = x - x0; fy = y - y0
+        x0 = min(max(x0, 0), A.shape[1] - 2); y0 = min(max(y0, 0), A.shape[0] - 2)
+        return (A[y0, x0] * (1 - fx) * (1 - fy) + A[y0, x0 + 1] * fx * (1 - fy) + A[y0 + 1, x0] * (1 - fx) * fy + A[y0 + 1, x0 + 1] * fx * fy)
+
+    def ref_src(Pq, nq):
+        # 원본에서 가져올 수 있으면 (uv, 원본 면 번호, RM 값)
+        loc, n, rfi, dist = RBVH.find_nearest(Pq)
+        if loc is None or dist > 0.004 or gm[rfi] or n.dot(nq) < 0.2:
+            return None
+        rf = rbm.faces[rfi]
+        if len(rf.verts) != 3:
+            return None
+        RP = [x_.co for x_ in rf.verts]
+        RU = [Vector((l[ruvl].uv.x, l[ruvl].uv.y, 0.0)) for l in rf.loops]
+        uv_ = barycentric_transform(loc, *RP, *RU)
+        rm_ = bilinear(SRCA["rm"], uv_.x, uv_.y) if "rm" in SRCA else None
+        if rm_ is not None and rm_[1] < ROUGH_MIN:
+            return None
+        if rfi not in rframe:
+            rframe[rfi] = frame(RP, [x_.to_2d() for x_ in RU], rf.normal.copy())
+        if rframe[rfi] is None:
+            return None
+        return uv_, rfi
+
+    ROTS = [math.radians(a) for a in (15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120, 150, -150, 180)]
+    bake_stat = []
+    stretch_ = []
+    for Lg in LEGDATA:
+        ox, oy, wu, hu, s_leg = Lg["place"]
+        c0v = Vector(tuple(Lg["c0"])); dv_ = Vector(tuple(Lg["d"])); mv = Vector(tuple(Lg["v"]))   # mv: 안 ↔ 바깥 방향(거울면 법선)
+        Rm = Matrix.Identity(3) - 2 * Matrix([[mv.x * mv.x, mv.x * mv.y, mv.x * mv.z], [mv.y * mv.x, mv.y * mv.y, mv.y * mv.z], [mv.z * mv.x, mv.z * mv.y, mv.z * mv.z]])
+        XF = [("거울", Rm)] + [("돌림", Matrix.Rotation(a_, 3, dv_)) for a_ in ROTS]
+        # 높이 × 각도 쓸 수 있음 표(원본 겉면에 축에서 광선): 못 쓰는 부채꼴은 가까운 가장자리 각도의 축 평면에 비춰(경계에서 끊김 없이) 채운다
+        uv_u = Vector(tuple(Lg["u"])); uv_v = mv
+        tv_ = [(bm.faces[fi].calc_center_median() - c0v).dot(dv_) for fi in Lg["fidx"]]
+        tb0, tb1 = min(tv_) - 0.01, max(tv_) + 0.01
+        NTB, NTH = 64, 72
+        VT = np.zeros((NTB, NTH), bool)
+        for it in range(NTB):
+            cc_ = c0v + dv_ * (tb0 + (it + 0.5) * (tb1 - tb0) / NTB)
+            for ith in range(NTH):
+                th_ = (ith + 0.5) * 2 * math.pi / NTH
+                dr_ = uv_u * math.cos(th_) + uv_v * math.sin(th_)
+                hit = RBVH.ray_cast(cc_, dr_, 0.045)
+                if hit[0] is None or hit[3] < 0.003 or hit[1].dot(dr_) < 0.3 or gm[hit[2]]:
+                    continue
+                rf = rbm.faces[hit[2]]
+                if len(rf.verts) != 3:
+                    continue
+                uvh = barycentric_transform(hit[0], *[x_.co for x_ in rf.verts], *[Vector((l[ruvl].uv.x, l[ruvl].uv.y, 0.0)) for l in rf.loops])
+                if "rm" in SRCA and bilinear(SRCA["rm"], uvh.x, uvh.y)[1] < ROUGH_MIN:
+                    continue
+                VT[it, ith] = True
+        VT = VT | (np.roll(VT, 1, 1) & np.roll(VT, -1, 1))
+
+        def edge_reflect(P):
+            w_ = P - c0v; t_ = w_.dot(dv_); r_ = w_ - dv_ * t_
+            th_ = math.atan2(r_.dot(uv_v), r_.dot(uv_u)) % (2 * math.pi)
+            it = min(NTB - 1, max(0, int((t_ - tb0) / (tb1 - tb0) * NTB)))
+            row = VT[it]
+            if row.all() or not row.any():
+                return None
+            ith = int(th_ / (2 * math.pi) * NTH) % NTH
+            dl = next(k for k in range(1, NTH) if row[(ith - k) % NTH])
+            dr = next(k for k in range(1, NTH) if row[(ith + k) % NTH])
+            # 가장자리 각 = 살아 있는 칸과 빈 칸 사이
+            the = (((ith - dl + 1) * 2 * math.pi / NTH) if dl <= dr else ((ith + dr) * 2 * math.pi / NTH))
+            ne = uv_u * (-math.sin(the)) + uv_v * math.cos(the)
+            return Matrix.Identity(3) - 2 * Matrix([[ne.x * ne.x, ne.x * ne.y, ne.x * ne.z], [ne.y * ne.x, ne.y * ne.y, ne.y * ne.z], [ne.z * ne.x, ne.z * ne.y, ne.z * ne.z]])
+        X0 = int(math.floor((ox - PADC / MN) * TWp)); X1 = int(math.ceil((ox + wu + PADC / MN) * TWp))
+        Y0 = int(math.floor((oy - PADC / MN) * THp)); Y1 = int(math.ceil((oy + hu + PADC / MN) * THp))
+        h_, w_ = Y1 - Y0, X1 - X0
+        Pm = np.zeros((h_, w_, 3)); Nf = np.full((h_, w_), -1, int)
+        flist = [bm.faces[fi] for fi in Lg["fidx"]]
+        tfr = {}
+        for fi_, f in enumerate(flist):
+            L = list(f.loops)
+            for j in range(1, len(L) - 1):
+                tri = (L[0], L[j], L[j + 1])
+                P3 = [(l[uvl].uv.x * TWp - X0, l[uvl].uv.y * THp - Y0) for l in tri]
+                U3 = [Vector((l[uvl].uv.x, l[uvl].uv.y)) for l in tri]
+                if fi_ not in tfr:
+                    tfr[fi_] = frame([l.vert.co for l in tri], U3, f.normal.copy())
+                # 늘어남: 3D → UV 자코비안 특이값(삼각형 제 평면 직교 기저)
+                e1, e2 = tri[1].vert.co - tri[0].vert.co, tri[2].vert.co - tri[0].vert.co
+                if e1.length > 1e-9 and e1.cross(e2).length > 1e-12:
+                    b1 = e1.normalized(); b2 = e1.cross(e2).normalized().cross(b1).normalized()
+                    Mx = np.array([[e1.dot(b1), e2.dot(b1)], [e1.dot(b2), e2.dot(b2)]])
+                    Uv = np.array([[U3[1].x - U3[0].x, U3[2].x - U3[0].x], [U3[1].y - U3[0].y, U3[2].y - U3[0].y]])
+                    J_ = Uv @ np.linalg.inv(Mx)
+                    sv_ = np.linalg.svd(J_, compute_uv=False)
+                    stretch_.append((float(sv_[0] / max(sv_[1], 1e-12)), float(math.sqrt(sv_[0] * sv_[1]) / (RD * sf)),
+                                     tuple((tri[0].vert.co + tri[1].vert.co + tri[2].vert.co) / 3), Lg["name"], fi_ < Lg["ntube"],
+                                     float(e1.cross(e2).length / 2)))
+                r_ = raster_tri((h_, w_), P3)
+                if r_ is None:
+                    continue
+                x0, y0, ins, l1, l2, l3 = r_
+                sub = (slice(y0, y0 + ins.shape[0]), slice(x0, x0 + ins.shape[1]))
+                V3 = [np.array(l.vert.co) for l in tri]
+                Pt = l1[..., None] * V3[0] + l2[..., None] * V3[1] + l3[..., None] * V3[2]
+                Pm[sub][ins] = Pt[ins]
+                Nf[sub][ins] = fi_
+        valid = np.zeros((h_, w_), bool)
+        outc = {k_: np.zeros((h_, w_, 4), np.float32) for k_ in ARR}
+        cnt_ = {"원본": 0, "가장자리 비춤": 0, "거울": 0, "돌림": 0, "없음": 0}
+        for y in range(h_):
+            for x in range(w_):
+                fi_ = Nf[y, x]
+                if fi_ < 0 or tfr.get(fi_) is None:
+                    continue
+                Tt, Bt, Nt = tfr[fi_]
+                P = Vector(tuple(Pm[y, x]))
+                got_ = ref_src(P, Nt)
+                M_ = None; kind = "원본"
+                if got_ is None:
+                    M_ = edge_reflect(P); kind = "가장자리 비춤"
+                    if M_ is not None:
+                        got_ = ref_src(c0v + M_ @ (P - c0v), M_ @ Nt)
+                if got_ is None:
+                    for kind, M_ in XF:
+                        got_ = ref_src(c0v + M_ @ (P - c0v), M_ @ Nt)
+                        if got_ is not None:
+                            break
+                if got_ is None:
+                    cnt_["없음"] += 1
+                    continue
+                uv_, rfi = got_
+                cnt_[kind] += 1
+                for k_ in ARR:
+                    outc[k_][y, x] = bilinear(SRCA[k_], uv_.x, uv_.y)
+                if "n" in ARR:
+                    Ts, Bs, Ns = rframe[rfi]
+                    if M_ is not None:      # 원본 틀을 새 자리로 되돌림(거울은 자기 역, 돌림은 전치)
+                        Mi = M_.transposed()
+                        Ts, Bs, Ns = Mi @ Ts, Mi @ Bs, Mi @ Ns
+                    c_ = outc["n"][y, x]
+                    nx_, ny_, nz_ = c_[0] * 2 - 1, c_[1] * 2 - 1, c_[2] * 2 - 1
+                    hs = 1.0 if Ns.cross(Ts).dot(Bs) >= 0 else -1.0
+                    ht = 1.0 if Nt.cross(Tt).dot(Bt) >= 0 else -1.0
+                    Ts2 = Ts - Nt * Nt.dot(Ts)
+                    NxT = Nt.cross(Tt)
+                    ph = math.atan2(Ts2.dot(NxT), Ts2.dot(Tt))
+                    cph, sph = math.cos(ph), math.sin(ph)
+                    tx = nx_ * cph - ny_ * hs * sph
+                    tb = (nx_ * sph + ny_ * hs * cph) * ht
+                    outc["n"][y, x, :3] = (tx * 0.5 + 0.5, tb * 0.5 + 0.5, nz_ * 0.5 + 0.5)
+                valid[y, x] = True
+        cover = Nf >= 0
+        # 섬 둘레(밖 8 텍셀)와 못 채운 텍셀은 이웃 평균으로 번짐
+        for _ in range(10):
+            grow = (~valid)
+            if not grow.any():
+                break
+            acc = {k_: np.zeros_like(outc[k_]) for k_ in ARR}; cnt = np.zeros((h_, w_))
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                sv = np.roll(valid, (dy, dx), (0, 1))
+                for k_ in ARR:
+                    acc[k_] += np.roll(outc[k_], (dy, dx), (0, 1)) * sv[..., None]
+                cnt += sv
+            new_ = grow & (cnt > 0)
+            for k_ in ARR:
+                outc[k_][new_] = acc[k_][new_] / cnt[new_][:, None]
+            valid = valid | new_
+        wmask = valid
+        for k_ in ARR:
+            sub = ARR[k_][Y0:Y1, X0:X1]
+            sub[wmask] = outc[k_][wmask]
+            ARR[k_][Y0:Y1, X0:X1] = sub
+            ARR[k_][Y0:Y1, X0:X1, 3] = np.where(wmask, 1.0, ARR[k_][Y0:Y1, X0:X1, 3])
+        bake_stat.append(f"{Lg['name']} 섬 {w_}×{h_} 텍셀 · 면 위 {int(cover.sum())} — 원본 겉면 {cnt_['원본']} · 가장자리 비춤 {cnt_['가장자리 비춤']} · 거울 {cnt_['거울']} · 축 둘레 돌림 {cnt_['돌림']} · 못 찾아 번짐 {cnt_['없음']}")
+    # 고친 텍스처는 OUT 옆 _tex/ 에 원래 형식(베이스 · RM 은 JPEG 95, 노멀은 PNG)으로 저장해 내보내기가 그 파일을 싣게 한다(PNG 로 싸면 GLB 가 두 배)
+    tdir = os.path.splitext(OUT)[0] + "_tex"
+    os.makedirs(tdir, exist_ok=True)
+    for k_, im in imgs.items():
+        im.pixels.foreach_set(ARR[k_].ravel())
+        im.update()
+        jpg = k_ != "n"
+        fp = os.path.join(tdir, im.name.split(".")[0] + (".jpg" if jpg else ".png"))
+        im.file_format = "JPEG" if jpg else "PNG"
+        im.save(filepath=fp, quality=95)
+        if im.packed_file:
+            im.unpack(method="REMOVE")   # 싸 둔 원본 바이트를 버려야 내보내기가 고친 파일을 싣는다
+        im.filepath = fp
+        im.reload()
+    print("[patagium legs] 텍스처 옮겨 그림 — " + " | ".join(bake_stat))
+    if stretch_:
+        # 늘어남: 면 3D → UV 자코비안 특이값 — 방향 비(큰 ÷ 작은, 1 이 고름) · 밀도(섬 목표 밀도 대비, 1 이 목표).
+        # 삼각형마다(사각 면은 둘로) 잰다. 1 mm² 아래 실 같은 삼각형은 따로 센다(넓이가 없어 화면에 안 보임)
+        big = [s_ for s_ in stretch_ if s_[5] >= 1e-6]
+        sl = len(stretch_) - len(big)
+        an = np.array([s_[0] for s_ in big]); sc_ = np.array([s_[1] for s_ in big])
+        mxa = max(big, key=lambda s_: s_[0])
+        mxs = max(big, key=lambda s_: max(s_[1], 1 / s_[1]))
+        print(f"[patagium legs] 새 면 UV 늘어남(1 mm² 넘는 삼각형 {len(big)}) — 방향 비 가운데 {np.median(an):.2f} · 99 % {np.percentile(an, 99):.2f} · 최대 {mxa[0]:.2f} @ {np.round(mxa[2], 3)}"
+              f"({mxa[3]} · {'관' if mxa[4] else '잇는 면'} · 삼각형 {mxa[5] * 1e6:.1f} mm²) | 밀도 {sc_.min():.2f} ~ {sc_.max():.2f} · 가장 먼 값 {mxs[1]:.2f} @ {np.round(mxs[2], 3)}({mxs[3]} · {'관' if mxs[4] else '잇는 면'})"
+              f" | 1 mm² 아래 삼각형 {sl}")
+        json.dump([[s_[0], s_[1], list(s_[2]), s_[3], s_[4], s_[5]] for s_ in stretch_], open(os.path.splitext(OUT)[0] + ".stretch.json", "w"))
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+    json.dump(marks_, open(os.path.splitext(OUT)[0] + ".json", "w"), indent=1)
+    print(f"[patagium legs] 남은 경계 막기 면 {extra} → 열린 경계 {nb2} · 비다양체 {nm} → {OUT}")
     sys.exit(0)
 
 # ------------------------------------------------------------------ ② 붙이기
