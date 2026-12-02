@@ -65,7 +65,12 @@ STATIONS = [
     ("HiisiTortoiseWalk", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setwalk")]),
     ("HiisiTortoiseRun", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setrun")]),
     ("HiisiTortoiseDeath", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setdeath")]),
-]
+    # 리깅 품질 5 판 — 네발 보통 걷기(walk — 위 「…Walk」 자리) · 느린 걷기(walkslow). 검은 개 「BlackDogWalk」 는 게임 걷기 = 트롯
+    ("BlackDogWalkN", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setwalk")]),
+    ("JackalopeWalk", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "setwalk")]),
+] + [(f"{n}WalkSlow", [(f"{C}/{d}/Rig/SK_{d}_set", "setwalkslow")]) for n, d in (
+    ("BlackDog", "BlackDog"), ("Fox", "FoxfireFox"), ("Jackalope", "Jackalope"), ("Baku", "Baku"), ("DryadStag", "DryadStag"),
+    ("KudaFox", "KudaFox"), ("Raiju", "Raiju"), ("Otso", "Otso"), ("HiisiTortoise", "HiisiTortoise"), ("Afanc", "Afanc"))]
 SPACING_Y = 1500.0
 FOV = 30.0
 

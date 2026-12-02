@@ -47,6 +47,10 @@ for o in list(scene.objects):
     if o.type == "MESH" and o not in meshes:
         bpy.data.objects.remove(o, do_unlink=True)
 mesh = max(meshes, key=lambda o: len(o.data.vertices))
+if KEEP_OLD:  # 다시 만드는 동작은 옛것을 지운다(같은 이름이 .001 로 남지 않게 — 5 판: 세트에서 걷기만 다시 굽기)
+    for a in list(bpy.data.actions):
+        if a.name in ACTIONS:
+            bpy.data.actions.remove(a)
 old = [a for a in bpy.data.actions] if KEEP_OLD else []
 if not KEEP_OLD:
     for a in list(bpy.data.actions):
@@ -57,6 +61,20 @@ for tr in list(arm.animation_data.nla_tracks):
     arm.animation_data.nla_tracks.remove(tr)
 
 # 보폭 · 발 들기 배수(기본 1) — 육중한 짐승(아팡크 · 오초)은 느리고 짧은 걸음: 웅크린 메시는 큰 보폭 · 높은 발 들기에 다리가 몸 · 땅을 판다
+# 걸음 디딤 비율 덮어쓰기(5 판): --beta walk=0.82 — 느린 무거운 몸(거북)은 걷기 β 0.8 ~ 0.85(eLife 29495)
+for _kv in [x for x in opt("--beta", "").split(",") if x]:
+    _k, _v = _kv.split("=")
+    rig_legs.GAITS[_k]["beta"] = float(_v)
+    rig_legs.GAITS[_k]["beta_min"] = min(rig_legs.GAITS[_k]["beta_min"], float(_v))
+if opt("--natural", "1") == "0":  # 자연 보폭 · 주기 끔(예전처럼 보폭 = stride × 엉덩이 높이, 속도 그대로)
+    for _g in rig_legs.GAITS.values():
+        _g["natural"] = False
+for _kv in [x for x in opt("--drop", "").split(",") if x]:  # 걸을 때 몸 낮춤(엉덩이 높이 비) 덮어쓰기 — 다리를 더 굽혀 닿는 폭을 넓힘
+    _k, _v = _kv.split("=")
+    rig_legs.GAITS[_k]["drop"] = float(_v)
+for _g in rig_legs.GAITS.values():  # 휘두르는 발 접기 배율(5 판) — 긴 주기는 휘두름 가운데 접힘까지 프레임에 잡혀 다리 늘음이 드러났다(라이쥬 걷기 2.05)
+    _g["swing_fold"] = float(opt("--swing-fold", "1.0"))
+BODY = float(opt("--body", "1.0"))  # 몸 움직임(골반 · 어깨 돌림 · 척추 옆 굽힘 · 머리 끄덕임) 배율 — 0 = 예전(5 판 전)
 for _g in rig_legs.GAITS.values():
     _g["stride"] *= float(opt("--stride", "1.0"))
     _g["lift"] *= float(opt("--lift", "1.0"))
@@ -223,17 +241,56 @@ def gait_frames(name):
                            front_fwd=FRONT_FWD.get(name, 0.0))
     PLANS[name] = g
     print(f"[actions] {name}: 바라는 디딤 {g['want'] * 100:.1f} cm · 닿는 폭 {g['width'] * 100:.1f} cm · 가운데 옮김 "
-          f"{ {k: round(v * 100, 1) for k, v in g['center'].items()} } cm")
+          f"{ {k: round(v * 100, 1) for k, v in g['center'].items()} } cm · β {g['beta']:.2f}")
+    if g.get("natural_note"):
+        print(f"[actions] {name}: {g['natural_note']}")
     return g, g["v"], g["stance"], g["frames"]
+
+
+# 걷기 · 트롯 몸 움직임(5 판 — docs/art/rigging-guide.md 「네발 걸음」): 엉덩이 · 가슴은 엇갈린 두 공(Feraday Miller), 머리는 따라오는 셋째.
+#   골반 옆 돌림(roll): 디딘 뒷다리 반대쪽(휘두르는 쪽)이 내려감 — 그 뒷다리 디딤 가운데에서 가장. 어깨도 같은 꼴로 앞다리 차례에.
+#   골반 · 어깨 수평 돌림(yaw): 뒷다리가 디딜 때 그 쪽 엉덩이가 앞으로. 어깨는 앞다리 차례 — 둘의 차이가 척추 옆 굽힘이 된다.
+#   머리 끄덕임: 걸음 한 주기에 두 번, 앞다리를 휘두르는 가운데에서 가장 낮다(개 — UMN vanat Walk, 말 걷기 머리 위아래 12 cm · Dunbar 2008).
+#   각(도): 걷기 roll 2.5 · yaw 4 · 머리 4, 트롯 1.5 · 2.5 · 2. --body 로 곱한다.
+BODY_AMP = {"walk": (2.5, 4.0, 4.0), "walkslow": (2.0, 3.0, 3.0), "trot": (1.5, 2.5, 2.0)}
+YAW_SIDE = 0.08  # 수평 돌림으로 어깨가 옆으로 가는 거리 한도(엉덩이 높이 비)
+BODY_LEN = ((sum((L["hip0"] for L in LEGS.values() if L["front"]), Vector()) - sum((L["hip0"] for L in LEGS.values() if not L["front"]), Vector())) / 2).length
+
+
+def body_sway(name, t, g):
+    if BODY <= 0 or name not in BODY_AMP:
+        return
+    A, B, N = (x * BODY for x in BODY_AMP[name])
+    # 긴 몸은 같은 각이라도 어깨가 옆으로 많이 간다(아팡크 6 m — 4° 에 어깨 ±17 cm, 디딘 앞발이 끌려 미끄러짐 13 cm) →
+    # 어깨 옆 흔들림을 엉덩이 높이의 8 % 까지로(개 · 여우는 4° 그대로)
+    B = min(B, math.degrees(math.asin(min(1.0, YAW_SIDE * HIP / max(1e-3, BODY_LEN)))))
+    ph, beta = g["phase"], g["beta"]
+    hb, fr = ph.get("BL", 0.0), ph.get("FL", 0.5)
+    roll_p = -A * math.cos(2 * math.pi * (t - hb - beta / 2))
+    roll_s = -A * math.cos(2 * math.pi * (t - fr - beta / 2))
+    yaw_p = -B * math.cos(2 * math.pi * (t - hb))
+    yaw_s = -B * math.cos(2 * math.pi * (t - fr))
+    hipc = sum((L["hip0"] for L in LEGS.values() if not L["front"]), Vector()) / 2
+    q = Quaternion(Vector((0, 0, 1)), math.radians(yaw_p)) @ Quaternion(Vector((0, 1, 0)), math.radians(roll_p))
+    root_world_rot(q, pivot=hipc)  # 몸 전체를 골반 둘레로 — 앞쪽은 아래에서 어깨 몫만큼 되돌림
+    n = max(1, len(SPINE))
+    for b_ in SPINE:
+        LG.turn(b_, Vector((0, 0, 1)), (yaw_s - yaw_p) / n)
+        LG.turn(b_, Vector((0, 1, 0)), (roll_s - roll_p) / n)
+    mid_fs = fr + beta + (1 - beta) / 2
+    head_turn(pitch=-N * math.cos(4 * math.pi * (t - mid_fs)), yaw=-0.7 * yaw_s)
 
 
 def gait_pose(name, t, g, stance):
     # 몸: 걷기 = 디딤마다 살짝 내려앉음, 달리기 · 뛰기 = 모음(등 굽힘) ↔ 폄 · 뜸
     drop = g["drop"]
-    if name in ("walk", "trot"):
+    if name in ("walk", "walkslow", "trot"):
         root_world_offset(Vector((0, 0, -0.012 * HIP * (1 + math.cos(4 * math.pi * t)) / 2 - (drop - 0.006) * HIP)))
-        head_turn(pitch=2.0 * math.sin(4 * math.pi * t))
-        tail_wave(t, sway=6.0)
+        if BODY > 0:
+            body_sway(name, t, g)
+        else:
+            head_turn(pitch=2.0 * math.sin(4 * math.pi * t))
+        tail_wave(t - g["phase"].get("BL", 0.0) - 0.1, sway=6.0)
     else:
         gather = math.cos(2 * math.pi * (t - 0.9))  # 뒷발이 앞으로 오기 직전(0.9) 가장 굽음
         spine_pitch(-(10.0 if name == "run" else 8.0) * GATHER * gather)  # - = 등을 위로 굽힘(척추 앞이 아래로)

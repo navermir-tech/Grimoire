@@ -317,8 +317,13 @@ LG = rig_legs.Legs(arm)
 HIPG = float(np.mean([L["hip0"].z for L in LG.legs.values() if not L["front"]]) - _rest[:, 2].min())
 HG = float(np.ptp(_rest[:, 2]))
 FOOTV, FOOT_LOW0 = rig_legs.foot_vertices(mesh, LG)
-# 걷기 · 뛰기 주기는 그대로(24 · 12 프레임) — 보폭은 다리가 닿는 범위 안에서 정하고 땅 속도를 알린다(동행 코드 WalkAnimSpeed)
-PLAN = {"walk": rig_legs.plan_gait(LG, "walk", 0.5 * HIPG / (0.62 * 1.0), FPS, HIPG, frames=24),
+# 걷기 · 뛰기 주기는 그대로(24 · 12 프레임) — 보폭은 다리가 닿는 범위 안에서 정하고 땅 속도를 알린다(동행 코드 WalkAnimSpeed).
+# 걷기 땅 속도는 β 0.62 때 값 그대로(0.5 · 엉덩이 높이 ÷ 0.62 / s) — β 가 0.75 로 바뀌어(리깅 품질 5 판) 디딤이 0.6 · 엉덩이 높이로 길어진다
+V_WALK = 0.5 * HIPG / (0.62 * 1.0)
+# 디딤 거리(0.5 · 엉덩이 높이) · 땅 속도는 예전(β 0.62, 24 프레임) 그대로 두고 디딤 비율만 0.78 로 — 주기 = 0.62 ÷ 0.78 × 24 ≈ 19 프레임.
+# 디딤을 닿는 폭 끝까지 늘이면(21 프레임 · 11.8 cm) 다리 늘음이 2.70 → 3.10 으로 나빠졌다(리깅 품질 5 판)
+WALK_FRAMES = max(12, int(round(0.62 / rig_legs.GAITS["walk"]["beta"] * 24)))
+PLAN = {"walk": rig_legs.plan_gait(LG, "walk", V_WALK, FPS, HIPG, frames=WALK_FRAMES),
         "run": rig_legs.plan_gait(LG, "run", 0.8 * HIPG / (0.28 * 0.5), FPS, HIPG, frames=12)}
 for _k, _g in PLAN.items():
     print(f"[act] 걸음 {_k}: 땅 속도 {_g['v'] * 100:.0f} cm/s · 디딤 {_g['stance'] * 100:.1f} cm(닿는 폭 {_g['width'] * 100:.1f})")
@@ -785,9 +790,9 @@ def Blink(t):
 
 # 이름 → (프레임 수, 함수, 되풀이)
 ACTIONS = {
-    "Idle": (72, Idle, True), "Walk": (24, Walk, True), "Run": (12, Run, True),
+    "Idle": (72, Idle, True), "Walk": (WALK_FRAMES, Walk, True), "Run": (12, Run, True),
     "Sit": (72, Sit, True), "SleepCurl": (96, SleepCurl, True), "SleepBelly": (96, SleepBelly, True),
-    "FetchPick": (36, FetchPick, False), "FetchCarry": (24, FetchCarry, True), "FetchDrop": (36, FetchDrop, False),
+    "FetchPick": (36, FetchPick, False), "FetchCarry": (WALK_FRAMES, FetchCarry, True), "FetchDrop": (36, FetchDrop, False),
     "Alert": (36, Alert, False), "Talk": (48, Talk, True),
     "MouthOpen": (1, MouthOpen, False), "MouthO": (1, MouthO, False), "MouthSmile": (1, MouthSmile, False),
     "Sulk": (48, Sulk, False), "WingFlap": (24, WingFlap, False), "Blink": (6, Blink, False),
@@ -815,6 +820,8 @@ made = []
 for name, (frames, fn, loop) in ACTIONS.items():
     if ONLY and name not in ONLY:
         continue
+    if bpy.data.actions.get(f"Gemew_{name}"):  # 다 만든 SK_Gemew.blend 에서 --only 로 몇 동작만 다시 만들 때(리깅 품질 5 판 — 걷기 β 0.75)
+        bpy.data.actions.remove(bpy.data.actions[f"Gemew_{name}"])
     act = bpy.data.actions.new(f"Gemew_{name}")
     act.use_fake_user = True
     arm.animation_data.action = act
@@ -834,6 +841,8 @@ for name, (frames, fn, loop) in ACTIONS.items():
 arm.animation_data.action = None
 for tr in list(arm.animation_data.nla_tracks):
     arm.animation_data.nla_tracks.remove(tr)
+made_names = {a.name for a in made}
+made = made + sorted((a for a in bpy.data.actions if a.name.startswith("Gemew_") and a.name not in made_names), key=lambda a: a.name)
 for act in made:
     tr = arm.animation_data.nla_tracks.new()
     tr.name = act.name
