@@ -1450,27 +1450,46 @@ def _wing_keys():
 def _simple_interp(s_):
     """10 차(메인 — 고친 뼈대에서 가장 단순한 길): 열쇠 A(다 접힘) → C(높이 든 V)를 마디마다 한 방향으로 slerp. 어깨(위팔)가 앞서 들리고
     (영상의 손목 길 — 손목이 먼저), 팔꿈치 · 손목(아래팔 · 손)은 같은 몫으로 묶어 뒤따라 열리고, 부채 · 깃은 팔꿈치 몫에 묶음(끝은 마지막에
-    오름). 날개 면을 세 점으로 정하지 않으니 접힌 동안 면은 쉰 자세 그대로."""
+    오름). 날개 면을 세 점으로 정하지 않으니 접힌 동안 면은 쉰 자세 그대로.
+    박자 6 개(--simple-interp ps0,ps1,pe0,pe1,pt0,pt1)면 위팔 돌림을 흔들기(뼈 방향 — 펴 내림 · 들어 올림)와 비틀기(뼈 긴 축 둘레 — 날개 면
+    뒤집힘)로 나눠 비틀기만 따로 [pt0, pt1] 에 펼침(메인 10 차 ⑭′ — 148° 뒤집힘을 펴는 구간 전체에 나눔)."""
     K = _wing_keys()
     a_, c_ = K[K["_order"][0]], K[K["_order"][-1]]
     s_ = min(1.0, max(0.0, s_))
-    if len(SIMPLE) >= 4:  # 어깨 몫 [시작, 끝] · 팔꿈치 몫 [시작, 끝]
-        ps = rig_legs.smoothstep(min(1.0, max(0.0, (s_ - SIMPLE[0]) / max(SIMPLE[1] - SIMPLE[0], 1e-6))))
-        pe = rig_legs.smoothstep(min(1.0, max(0.0, (s_ - SIMPLE[2]) / max(SIMPLE[3] - SIMPLE[2], 1e-6))))
+
+    def win(a, b):
+        return rig_legs.smoothstep(min(1.0, max(0.0, (s_ - a) / max(b - a, 1e-6))))
+    if len(SIMPLE) >= 4:  # 어깨 몫 [시작, 끝] · 팔꿈치 몫 [시작, 끝] (· 위팔 비틀기 몫 [시작, 끝])
+        ps, pe = win(SIMPLE[0], SIMPLE[1]), win(SIMPLE[2], SIMPLE[3])
     else:
         ps = rig_legs.smoothstep(min(1.0, s_ / SIMPLE[0]))
         pe = rig_legs.smoothstep(min(1.0, max(0.0, (s_ - SIMPLE[1]) / (1.0 - SIMPLE[1]))))
+    pt = win(SIMPLE[4], SIMPLE[5]) if len(SIMPLE) >= 6 else None
     ups = {prof["wings"][sd][0] for sd in ("L", "R") if sd in prof["wings"]}
     for n, q0 in a_.items():
         pb[n].rotation_mode = "QUATERNION"
-        pb[n].rotation_quaternion = q0.slerp(c_[n], ps if n in ups else pe)
+        if n in ups and pt is not None:
+            rel = q0.inverted() @ c_[n]
+            tw = Quaternion((rel.w, 0.0, rel.y, 0.0))
+            tw = tw.normalized() if tw.magnitude > 1e-6 else Quaternion()
+            sw = rel @ tw.inverted()
+            pb[n].rotation_quaternion = q0 @ Quaternion().slerp(sw, ps) @ Quaternion().slerp(tw, pt)
+        else:
+            pb[n].rotation_quaternion = q0.slerp(c_[n], ps if n in ups else pe)
     LG.update()
     CUR_S[0] = (s_, "A", "C")
+    SIMPLE_OPEN[0] = pe
+
+
+SIMPLE_OPEN = [0.0]  # 지금 프레임의 팔꿈치 · 손목 열림 몫(⑬′ · ⑮ 가림)
 
 
 def _simple_search():
-    """단순 보간 박자 찾기(--simple-search): 펴기 10 장을 블렌더 안에서 바로 지어 왼 날개 정점을 세 보기 칸(3 cm)에 찍어 실루엣 넓이 · 평균 폭을
-    어림하고(⑫ · ⑬ 어림), 깃 카드 법선 돌림(⑭)과 함께 실패 수가 가장 적은 박자를 고름. 결과는 SIMPLE 에 넣고 굽기는 그대로."""
+    """단순 보간 박자 찾기(--simple-search [open-first]): 펴기 10 장(선 날갯짓 f0 ~ f9 와 같은 몫)을 블렌더 안에서 바로 지어 왼 날개 정점을
+    세 보기 칸(3 cm)에 찍어 메인 10 차 고친 검사를 어림 — ⑫′ 보기마다 넓이 골 1 개까지 · 이웃 프레임 넓이 변화 그 보기 최대의 35 % 안,
+    ⑬′ 손이 접힌 동안(열림 30 % 아래) 평균 폭이 쉰 자세보다 2 % 넘게 좁거나 뭉치 끝이 몸 길이 15 % 넘게 떨어진 프레임, ⑭′ 카드 법선 40°,
+    ⑭″ 뒤집힘이 다섯 프레임 넘게 나뉨(카드 평균 10° 넘게 돈 프레임 수), ⑮ 넓이 골은 열림 50 % 뒤. open-first = 팔꿈치 · 손목 열림이 어깨
+    들기보다 앞서는 박자만(앞 영상 「낮게 옆으로 넓게 → 든다」 · 옆 영상 「뒤로 길게 → 올린다」). 실패가 같으면 법선 최대 돌림이 작은 쪽."""
     import itertools
     import re as _re
     WB = _wing_bones()
@@ -1481,6 +1500,14 @@ def _simple_search():
     cards = [n for n in (pb_.name for pb_ in pb) if PAT.match(n) and not n.startswith("wing_")]
     fwd, side, upv = LG.body_axes()
     VW = {"front": (side, upv), "side": (-fwd, upv), "q34": ((side - fwd).normalized(), (upv + 0.25 * fwd).normalized())}
+    mode = argv[argv.index("--simple-search") + 1] if argv.index("--simple-search") + 1 < len(argv) else ""
+    LG.reset(WB)
+    _simple_interp(0.0)
+    co0 = rig_legs.mesh_points(mesh, idx)
+    allp = rig_legs.mesh_points(mesh)
+    blen = float((allp @ np.array(fwd)).max() - (allp @ np.array(fwd)).min())
+    sh = np.array(arm.matrix_world @ pb[prof["wings"]["L"][0]].head)
+    ktip = int(np.argmax(((co0 - sh) ** 2).sum(1)))
 
     def frame_metrics():
         co = rig_legs.mesh_points(mesh, idx)
@@ -1495,40 +1522,69 @@ def _simple_search():
             t_ = c @ v_[:, -1]
             out[k] = (area, area / (t_.max() - t_.min() + 0.03))
         nrm = np.array([list(((arm.matrix_world @ pb[n].matrix).to_3x3() @ Vector((0, 0, 1))).normalized()) for n in cards])
-        return out, nrm
+        return out, nrm, float(np.linalg.norm(co[ktip] - co0[ktip]))
 
-    def score(params, frames=10):
+    def valleys(seq, tol):
+        ext, d, last = [], 0, seq[0]  # 넓이 곡선의 골 수(최대의 tol 넘는 오르내림만)
+        for x in seq[1:]:
+            if d >= 0 and x < last - tol:
+                if d > 0:
+                    ext.append("max")
+                d, last = -1, x
+            elif d <= 0 and x > last + tol:
+                if d < 0:
+                    ext.append("min")
+                d, last = 1, x
+            elif (d >= 0 and x > last) or (d <= 0 and x < last):
+                last = x
+        return ext.count("min")
+
+    sv = [min(1.0, (f / 35.0) / OPEN_F) for f in range(10)]
+
+    def score(params):
         SIMPLE[:] = list(params)
-        rows, nl = [], []
-        for f in range(frames):
+        rows, nl, op, tip = [], [], [], []
+        for s0 in sv:
             LG.reset(WB)
-            _simple_interp(f / (frames - 1))
+            _simple_interp(s0)
             LG.update()
-            m_, n_ = frame_metrics()
+            m_, n_, d_ = frame_metrics()
             rows.append(m_)
             nl.append(n_)
+            op.append(SIMPLE_OPEN[0])
+            tip.append(d_)
         bad = 0
         for k in VW:
             ar = [r[k][0] for r in rows]
             wd = [r[k][1] for r in rows]
-            bad += sum(1 for a0, a1 in zip(ar, ar[1:]) if a1 < a0 * 0.95)
-            lo = min(wd[0], wd[-1]) * 0.98
-            bad += sum(1 for w in wd[1:-1] if w < lo)
-        for a0, a1 in zip(nl, nl[1:]):
-            bad += int((np.degrees(np.arccos(np.clip((a0 * a1).sum(1), -1, 1))) > 40).any())
-        return bad, rows
+            mx = max(ar)
+            bad += max(0, valleys(ar, 0.03 * mx) - 1)
+            bad += sum(1 for a0, a1 in zip(ar, ar[1:]) if abs(a1 - a0) > 0.35 * mx)
+            bad += sum(1 for i in range(1, len(ar)) if op[i] < 0.3 and wd[i] < wd[0] * 0.98)
+            imin = int(np.argmin(ar[1:-1])) + 1
+            if ar[imin] < min(ar[0], ar[-1]) * 0.97 and op[imin] < 0.5:
+                bad += 1
+        bad += sum(1 for i in range(1, len(sv)) if op[i] < 0.3 and tip[i] > 0.15 * blen)
+        turns = [np.degrees(np.arccos(np.clip((a0 * a1).sum(1), -1, 1))) for a0, a1 in zip(nl, nl[1:])]
+        bad += sum(1 for t_ in turns if (t_ > 40).any())
+        bad += int(sum(1 for t_ in turns if t_.mean() > 10) < 5)
+        return bad, max(float(t_.max()) for t_ in turns), rows
     best = None
-    grid = itertools.product((0.0, 0.1, 0.2, 0.35), (0.55, 0.7, 0.85, 1.0), (0.0, 0.1, 0.25), (0.45, 0.6, 0.8, 1.0))
+    P_ = (0.0, 0.1, 0.2, 0.35)
+    E_ = (0.45, 0.6, 0.8, 1.0)
+    grid = itertools.product(P_, (0.55, 0.7, 0.85, 1.0), (0.0, 0.1, 0.25), E_, (0.0, 0.1), (0.8, 1.0))
     for g in grid:
-        if g[1] <= g[0] + 0.2 or g[3] <= g[2] + 0.2:
+        if g[1] <= g[0] + 0.2 or g[3] <= g[2] + 0.2 or g[5] <= g[4] + 0.4:
             continue
-        b_, rows = score(g)
-        if best is None or b_ < best[0]:
-            best = (b_, g, rows)
-            print(f"[bird_actions] 단순 보간 찾기: 실패 {b_} · 박자 {g}")
-    SIMPLE[:] = list(best[1])
+        if mode == "open-first" and not (g[2] <= g[0] and g[3] + 0.15 <= g[1]):
+            continue
+        b_, mt, rows = score(g)
+        if best is None or (b_, mt) < (best[0], best[1]):
+            best = (b_, mt, g, rows)
+            print(f"[bird_actions] 단순 보간 찾기({mode or '모두'}): 실패 {b_} · 카드 최대 돌림 {mt:.0f}° · 박자 {g}")
+    SIMPLE[:] = list(best[2])
     for k in VW:
-        print(f"[bird_actions] 단순 보간 {best[1]} {k} 넓이 " + " ".join(f"{r[k][0]:.2f}" for r in best[2]) + " · 평균 폭 " + " ".join(f"{r[k][1]:.3f}" for r in best[2]))
+        print(f"[bird_actions] 단순 보간 {best[2]} {k} 넓이 " + " ".join(f"{r[k][0]:.2f}" for r in best[3]) + " · 평균 폭 " + " ".join(f"{r[k][1]:.3f}" for r in best[3]))
     LG.reset(WB)
     base_pose()
 

@@ -2,6 +2,7 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/wing_visual_dump.py -- <set.glb> <out.npz> --action wingflap [--frames 0-9]
 
+펴기 몫을 재려고 어깨 · 팔꿈치 · 손목 · 손 끝 자리, 뭉치 끝을 따르려고 날개 정점 자리, 몸 길이(앞뒤 폭)도 담는다.
 그다음 `python art/tools/wing_visual_metrics.py <out.npz> ...` 가 PIL 로 칠해 넓이 · 가는 정도를 잰다(블렌더 파이썬에는 PIL 이 없다).
 - 날개 정점 = 왼쪽 날개 뼈(wing_*.L)와 깃 카드 뼈(fp · fs · ft · gcp · gcs · mcp · mcs · lca · lcb · lcc 숫자 .L) 무게 합이 0.5 넘는 정점. 세 정점 모두 날개인 삼각형만.
 - 보기(카메라 방향, 몸 기준 — 몸 앞 = −Y): 앞 = −Y 에서, 옆 = −X(새의 왼쪽 반대편 — 날개 바깥면이 보이게 +X 에서), 3/4 = (+X, −Y) 사이 위에서 조금.
@@ -59,6 +60,10 @@ VIEWS = {
 }
 P = {k: [] for k in VIEWS}
 N = []
+J = []  # 어깨 · 팔꿈치 · 손목 · 손 끝(왼) — 열림 몫(⑬′ · ⑮)
+WC = []  # 날개 정점 월드 자리(뭉치 끝 떨어짐 ⑬′)
+widx = np.nonzero(wv)[0]
+BL = []
 for f in frames:
     bpy.context.scene.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -72,7 +77,12 @@ for f in frames:
     co = co @ M[:3, :3].T + M[:3, 3]
     for k, (u, v) in VIEWS.items():
         P[k].append(np.stack([co @ np.array(u), co @ np.array(v)], -1)[tris].astype(np.float32))
+    mw = arm.matrix_world
+    J.append(np.array([list(mw @ arm.pose.bones[f"wing_{k}.L"].head) for k in ("upper", "fore", "hand")] + [list(mw @ arm.pose.bones["wing_hand.L"].tail)], np.float32))
+    WC.append(co[widx].astype(np.float32))
+    BL.append(float(co[~wv, 1].max() - co[~wv, 1].min()))  # 날개 뺀 몸(부리 ~ 꽁지)
     N.append(np.array([list((arm.matrix_world @ arm.pose.bones[n].matrix).to_3x3() @ Vector((0, 0, 1))) for n in card_bones], np.float32))
 np.savez_compressed(OUT, frames=np.array(frames), front=np.array(P["front"]), side=np.array(P["side"]), q34=np.array(P["q34"]),
-                    normals=np.array(N), cards=np.array(card_bones))
+                    normals=np.array(N), cards=np.array(card_bones),
+                    joints=np.array(J), wco=np.array(WC), body_len=np.array(BL))
 print(f"[wvis] 저장 {OUT} — {ACT} {len(frames)} 프레임")

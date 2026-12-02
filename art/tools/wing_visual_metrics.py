@@ -1,12 +1,19 @@
-"""날개 보이는 모습 검사 ⑫ · ⑬ · ⑭(메인 9 차 판정 — 손목 · 끝 두 점만 보면 그 사이 날개가 튀어도 통과했다).
+"""날개 보이는 모습 검사(메인 10 차에서 고침 — ⑫′ · ⑬′ · ⑭′ · ⑮). 손목 · 끝 두 점만 보면 그 사이 날개가 튀어도 통과했다(9 차).
 
     python art/tools/wing_visual_metrics.py <dump.npz> [--reverse] [--open-end N] [--plot out.png] [--label 이름]
 
-⑫ 세 보기(앞 · 옆 · 3/4) 한쪽 날개 실루엣 넓이(m²): 펴는 동안 앞 프레임보다 5 % 넘게 준 프레임 0(--reverse = 접기 — 늘어난 프레임 0).
-⑬ 가는 정도 = 평균 폭 = 넓이 ÷ 긴 축 길이(m — 실루엣 칸의 주성분 축 위 폭): 다 접힌 자세와 끝 자세 가운데 좁은 쪽보다 2 % 넘게 좁은 사이 프레임 0.
-   (메인이 적은 4π · 넓이 ÷ 둘레² 는 펴진 날개가 길어서 넓은 판이어도 접힌 덩어리보다 낮게 나와 모든 펴진 프레임을 잡았다 — 가는 선 · 날 · 「T」는 평균 폭으로 잡힌다)
-⑭ 깃 카드 법선이 이웃 프레임 사이 40° 넘게 돈 카드 수(프레임마다).
---open-end N: 펴기 구간 끝 프레임(그 뒤 치기는 ⑫ · ⑬ 에서 뺌).
+처음 세운 ⑫(펴는 동안 세 보기 넓이가 줄지 않음)는 기하로 불가능했다 — 접힌 날개(윗면이 밖)와 높이 든 V(윗면이 안)의 법선이 148° 달라
+어느 보기에서든 한 번은 날로 보이는 순간을 지난다(실제 물수리도 옆에서 뒤로 뻗은 가는 날로 보인다). 이상해 보이는 것은 ① 아직 뭉쳐 접힌
+날개가 막대 · 가시로 서는 것 ② 섰다 · 사라졌다 · 다시 나오는 것 ③ 한두 프레임에 통째로 휙 뒤집히는 것이라 그것을 잰다.
+
+열림 몫 = 팔꿈치 · 손목 굽힘각이 다 접힘(0) → 끝 자세(1) 사이 어디인지(어깨 · 팔꿈치 · 손목 · 손 끝 자리로).
+⑫′ 세 보기(앞 · 옆 · 3/4) 한쪽 날개 실루엣 넓이(m², 1 cm 칸): 곡선의 골 1 개까지(그 보기 최대의 3 % 넘는 오르내림만 셈),
+    이웃 프레임 사이 넓이 변화가 그 보기 최대의 35 % 안.
+⑬′ 손이 아직 접힌 동안(팔꿈치 · 손목 열림 모두 30 % 아래)만: 평균 폭(넓이 ÷ 긴 축 길이)이 다 접힌 자세보다 2 % 넘게 좁은 프레임 0,
+    뭉치 끝(다 접힌 자세에서 어깨에서 가장 먼 날개 정점)이 다 접힌 자리에서 몸 길이 15 % 넘게 떨어진 프레임 0.
+⑭′ 깃 카드 법선이 이웃 프레임 사이 40° 넘게 돈 카드 0, 그리고 뒤집힘이 다섯 프레임 넘게 나뉨(카드 평균 돌림 10° 넘는 프레임 5 개 이상).
+⑮ 날로 보이는 순간(넓이 곡선의 골 — 양 끝보다 3 % 넘게 낮은 사이 프레임 가운데 가장 낮은 곳)은 열림 50 % 뒤(접힌 채 날로 서지 않게).
+--reverse = 접기 차례(거꾸로 읽으면 펴기). --open-end N: 펴기 구간 끝 프레임(그 뒤 치기는 뺌).
 """
 import sys
 
@@ -45,55 +52,106 @@ def raster(tri):
     c = np.stack([xs, ys], 1).astype(np.float64) * RES
     c -= c.mean(0)
     w_, v_ = np.linalg.eigh(np.cov(c.T))
-    ax = v_[:, -1]
-    t_ = c @ ax
-    length = float(t_.max() - t_.min()) + RES
-    return area, length
+    t_ = c @ v_[:, -1]
+    return area, float(t_.max() - t_.min()) + RES
 
+
+def valleys(seq, tol):
+    """넓이 곡선의 골 자리(tol 넘는 오르내림만) — 내려가다 tol 넘게 다시 오르면 그 바닥이 골."""
+    out, d, last, li = [], 0, seq[0], 0
+    for i, x in enumerate(seq[1:], 1):
+        if d >= 0 and x < last - tol:
+            d, last, li = -1, x, i
+        elif d <= 0 and x > last + tol:
+            if d < 0:
+                out.append(li)
+            d, last, li = 1, x, i
+        elif (d >= 0 and x > last) or (d <= 0 and x < last):
+            last, li = x, i
+    return out
+
+
+idx = [i for i, f in enumerate(frames) if f <= END]
+order = idx[::-1] if REV else idx  # 접기는 거꾸로 보면 펴기 — order[0] 이 다 접힘
+
+
+def bend(a, b, c):
+    u, v = b - a, c - b
+    return np.degrees(np.arccos(np.clip(u @ v / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-9), -1, 1)))
+
+
+J = D["joints"]
+be = np.array([bend(J[i, 0], J[i, 1], J[i, 2]) for i in range(len(frames))])
+bw = np.array([bend(J[i, 1], J[i, 2], J[i, 3]) for i in range(len(frames))])
+i0, i1 = order[0], order[-1]
+oe = (be - be[i0]) / (be[i1] - be[i0] if abs(be[i1] - be[i0]) > 1e-6 else 1.0)
+ow = (bw - bw[i0]) / (bw[i1] - bw[i0] if abs(bw[i1] - bw[i0]) > 1e-6 else 1.0)
+openv = (oe + ow) / 2
+folded = {i for i in order if max(oe[i], ow[i]) < 0.3}
+WC = D["wco"]
+k_tip = int(np.argmax(((WC[i0] - J[i0, 0]) ** 2).sum(1)))
+tipd = np.linalg.norm(WC[:, k_tip] - WC[i0, k_tip], axis=1)
+blen = float(D["body_len"][i0])
 
 res = {}
 for v in ("front", "side", "q34"):
-    rows = []
-    for i, f in enumerate(frames):
-        ar, ln = raster(D[v][i])
-        rows.append((f, ar, ar / max(ln, 1e-9)))
-    res[v] = rows
-idx = [i for i, f in enumerate(frames) if f <= END]
-order = idx[::-1] if REV else idx  # 접기는 거꾸로 보면 펴기
-fail12, fail13 = {}, {}
+    res[v] = [raster(D[v][i]) for i in range(len(frames))]
+fail = {"12_valley": [], "12_jump": [], "13_thin": [], "13_tip": [], "14_card": [], "14_spread": [], "15_edge": []}
 for v, rows in res.items():
-    seq = [rows[i] for i in order]
-    fail12[v] = [int(b[0]) for a, b in zip(seq, seq[1:]) if b[1] < a[1] * 0.95]
-    base = min(seq[0][2], seq[-1][2])  # 다 접힘과 끝 자세(높이 든 V) 가운데 좁은 쪽 — V 는 3/4 에서 접힌 날개보다 좁다(0.32 대 0.34 m)
-    fail13[v] = [int(r[0]) for r in seq[1:-1] if r[2] < base * 0.98]
+    ar = [rows[i][0] for i in order]
+    wd = [rows[i][0] / max(rows[i][1], 1e-9) for i in order]
+    mx = max(ar)
+    vl = valleys(ar, 0.03 * mx)
+    if len(vl) > 1:
+        fail["12_valley"].append((v, [int(frames[order[j]]) for j in vl]))
+    fail["12_jump"] += [(v, int(frames[order[j]])) for j in range(1, len(ar)) if abs(ar[j] - ar[j - 1]) > 0.35 * mx]
+    fail["13_thin"] += [(v, int(frames[order[j]])) for j in range(1, len(ar)) if order[j] in folded and wd[j] < wd[0] * 0.98]
+    jm = int(np.argmin(ar[1:-1])) + 1 if len(ar) > 2 else 0
+    if jm and ar[jm] < min(ar[0], ar[-1]) * 0.97 and openv[order[jm]] < 0.5:
+        fail["15_edge"].append((v, int(frames[order[jm]]), round(float(openv[order[jm]]), 2)))
+fail["13_tip"] = [(int(frames[i]), round(float(tipd[i]), 2)) for i in order if i in folded and tipd[i] > 0.15 * blen]
 N = D["normals"]
-turn = []
-for i in range(1, len(frames)):
-    c = np.clip((N[i] * N[i - 1]).sum(1), -1, 1)
-    turn.append((int(frames[i]), int((np.degrees(np.arccos(c)) > 40).sum())))
-fail14 = [(f, n) for f, n in turn if n > 0 and f <= END + 1]
+turns = []
+for a, b in zip(order, order[1:]):
+    t_ = np.degrees(np.arccos(np.clip((N[a] * N[b]).sum(1), -1, 1)))
+    turns.append((int(frames[b]), t_))
+fail["14_card"] = [(f, int((t_ > 40).sum())) for f, t_ in turns if (t_ > 40).any()]
+nspread = sum(1 for f, t_ in turns if t_.mean() > 10)
+if nspread < 5:
+    fail["14_spread"] = [nspread]
+
+seqf = [int(frames[i]) for i in order]
+print(f"[wvis{LABEL}] 열림(팔꿈치 · 손목 평균) " + " ".join(f"f{frames[i]}:{openv[i]:.2f}" for i in order) + f" · 손 접힘 프레임 {sorted(int(frames[i]) for i in folded)}")
 for v, rows in res.items():
-    print(f"[wvis{LABEL}] ⑫ {v} 넓이(m²) " + " ".join(f"f{f}:{a:.2f}" for f, a, c in rows if f <= END) + f" · 준 프레임 {fail12[v]}")
-    print(f"[wvis{LABEL}] ⑬ {v} 평균 폭(m) " + " ".join(f"f{f}:{c:.3f}" for f, a, c in rows if f <= END) + f" · 다 접힘보다 좁은 프레임 {fail13[v]}")
-print(f"[wvis{LABEL}] ⑭ 40° 넘게 돈 깃 카드(프레임: 수) {fail14}")
-tot = sum(len(x) for x in fail12.values()) + sum(len(x) for x in fail13.values()) + len(fail14)
-print(f"[wvis{LABEL}] 합계 실패 {tot}")
+    print(f"[wvis{LABEL}] {v} 넓이(m²) " + " ".join(f"f{frames[i]}:{rows[i][0]:.2f}" for i in order) + " · 평균 폭(m) " + " ".join(f"{rows[i][0] / rows[i][1]:.3f}" for i in order))
+print(f"[wvis{LABEL}] 뭉치 끝 떨어짐(m, 몸 길이 {blen:.2f} m × 15 % = {0.15 * blen:.2f}) " + " ".join(f"f{frames[i]}:{tipd[i]:.2f}" for i in order if i in folded))
+print(f"[wvis{LABEL}] 카드 돌림(평균 / 최대 °) " + " ".join(f"f{f}:{t_.mean():.0f}/{t_.max():.0f}" for f, t_ in turns) + f" · 10° 넘는 프레임 {nspread}")
+names = {"12_valley": "⑫′ 골 둘 넘음(보기, 골 프레임)", "12_jump": "⑫′ 넓이 35 % 넘게 뜀(보기, 프레임)", "13_thin": "⑬′ 접힌 뭉치가 가늘어짐(보기, 프레임)",
+         "13_tip": "⑬′ 뭉치 끝 떨어짐(프레임, m)", "14_card": "⑭′ 40° 넘게 돈 카드(프레임, 수)", "14_spread": "⑭′ 뒤집힘이 다섯 프레임 아래(프레임 수)",
+         "15_edge": "⑮ 열림 50 % 전에 날로 섬(보기, 프레임, 열림)"}
+for k, n in names.items():
+    print(f"[wvis{LABEL}] {n} {fail[k]}")
+print(f"[wvis{LABEL}] 합계 실패 {sum(len(x) for x in fail.values())}")
 P = opt("--plot", "")
 if P:
-    W, H = 900, 260
+    W, H = 900, 280
     im = Image.new("RGB", (W, H), "white")
     dr = ImageDraw.Draw(im)
     FT = ImageFont.truetype("C:/Windows/Fonts/malgun.ttf", 13)
     cols = {"front": (200, 40, 40), "side": (40, 120, 200), "q34": (40, 160, 60)}
-    xs = [f for f in frames if f <= END]
-    mx = max(a for rows in res.values() for f, a, c in rows if f <= END) or 1
+    nm = {"front": "앞", "side": "옆", "q34": "3/4"}
+    mx = max(r[0] for rows in res.values() for r in rows) or 1
+    X = lambda j: 50 + j / max(1, len(order) - 1) * (W - 100)  # noqa: E731
+    dr.text((10, 6), f"한쪽 날개 실루엣 넓이{LABEL}({'다 접힘 ← 편' if REV else '다 접힘 → 편'}) — 회색 막대 = 열림 몫", fill=(0, 0, 0), font=FT)
+    for j, i in enumerate(order):
+        h_ = min(1.0, max(0.0, float(openv[i]))) * (H - 70)
+        dr.rectangle([X(j) - 4, H - 30 - h_, X(j) + 4, H - 30], fill=(215, 215, 215))
     for v, rows in res.items():
-        pts = [(40 + (f - xs[0]) / max(1, xs[-1] - xs[0]) * (W - 80), H - 30 - a / mx * (H - 60)) for f, a, c in rows if f <= END]
+        pts = [(X(j), H - 30 - rows[i][0] / mx * (H - 70)) for j, i in enumerate(order)]
         dr.line(pts, fill=cols[v], width=3)
         for p in pts:
             dr.ellipse([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3], fill=cols[v])
-        dr.text((W - 120, 10 + 16 * list(cols).index(v)), f"{v} 넓이", fill=cols[v], font=FT)
-    for f in xs:
-        x = 40 + (f - xs[0]) / max(1, xs[-1] - xs[0]) * (W - 80)
-        dr.text((x - 6, H - 20), f"f{f}", fill=(0, 0, 0), font=FT)
+        dr.text((W - 90, 24 + 16 * list(cols).index(v)), f"{nm[v]} 넓이", fill=cols[v], font=FT)
+    for j, i in enumerate(order):
+        dr.text((X(j) - 8, H - 22), f"f{frames[i]}", fill=(0, 0, 0), font=FT)
     im.save(P)
