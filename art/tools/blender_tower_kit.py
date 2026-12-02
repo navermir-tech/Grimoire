@@ -44,6 +44,9 @@ if "tower2" in GROUPS:
 if "tower3" in GROUPS:
     import kit_tower3  # noqa: E402 — 마법탑 리디자인 회색 뼈대(docs/art/tower-redesign.md 「구현」), 결과 폴더는 art/env/tower3-kit 로
     objs += kit_tower3.build_all()
+if "stonetest" in GROUPS:
+    import kit_stone_test  # noqa: E402 — 2a 곡면 시험 조각(Q327), 결과 폴더는 art/env/tower3-stone-test 로
+    objs += kit_stone_test.build_all()
 if "camp" in GROUPS:
     import kit_camp  # noqa: E402 — 사냥꾼 야영지(아트 톤 2차 5단계, docs/art/art-tone-pass2.md), 결과 폴더는 art/env/tower2-kit 로
     objs += kit_camp.build_all()

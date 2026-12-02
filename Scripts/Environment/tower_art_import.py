@@ -21,12 +21,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 TEX_SRC = os.path.join(ROOT, "art", "env", "materials")
 TOWER2 = os.environ.get("GRIM_TOWER2") == "1"
 TOWER3 = os.environ.get("GRIM_TOWER3") == "1"      # 리디자인 뼈대 키트(art/env/tower3-kit → Tower3/, docs/art/tower-redesign.md 「구현」)
+STONETEST = os.environ.get("GRIM_STONETEST") == "1"   # 2a 곡면 시험 조각(art/env/tower3-stone-test → Tower3/StoneTest/)
 KEEP_MAT = os.environ.get("GRIM_TOWER_KEEP_MAT") == "1"   # 마스터 재질 · 인스턴스를 다시 만들지 않고 있는 것을 쓴다(메시만 다시 가져올 때)
-KIT_SRC = os.path.join(ROOT, "art", "env", "tower3-kit" if TOWER3 else ("tower2-kit" if TOWER2 else "tower-kit"))
+KIT_SRC = os.path.join(ROOT, "art", "env", "tower3-stone-test" if STONETEST else ("tower3-kit" if TOWER3 else ("tower2-kit" if TOWER2 else "tower-kit")))
 TRIPO_SRC = os.path.join(ROOT, "art", "env")
 MAT_DIR = "/Game/Grimoire/Environment/Materials"
 TEX_DIR = MAT_DIR + "/Textures"
-MESH_DIR = "/Game/Grimoire/Environment/" + ("Tower3" if TOWER3 else ("Tower2" if TOWER2 else "Tower"))
+MESH_DIR = "/Game/Grimoire/Environment/" + ("Tower3/StoneTest" if STONETEST else ("Tower3" if TOWER3 else ("Tower2" if TOWER2 else "Tower")))
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -401,7 +402,7 @@ def make_instances(master, tex, scans=None):
 def kit_sources():
     srcs = {os.path.splitext(os.path.basename(p))[0]: p for p in glob.glob(os.path.join(KIT_SRC, "SM_*.glb"))}
     # Tripo 결과(정리된 GLB 가 있으면) — art/env/tower-yard-<이름>/SM_*.glb
-    for p in ([] if (TOWER2 or TOWER3) else glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb"))):
+    for p in ([] if (TOWER2 or TOWER3 or STONETEST) else glob.glob(os.path.join(TRIPO_SRC, "tower-yard-*", "SM_*.glb"))):
         srcs[os.path.splitext(os.path.basename(p))[0]] = p
     return srcs
 
