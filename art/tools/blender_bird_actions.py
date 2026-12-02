@@ -51,6 +51,8 @@ VEDGE = float(opt("--video-edge", "0.05"))  # 처음 · 끝 열쇠 A · C 와 �
 VEND = float(opt("--video-end", "0.15"))  # 처음 · 끝에서 열쇠 겉면 법선으로 끌어가는 시각 몫
 VTWIST = float(opt("--video-twist", "-35"))  # 도 — 뒤집힘 전 + · 뒤 − (뒤집힘 창에서 0 을 지남)
 VFLIP = [float(x) for x in opt("--video-flip", "12.3,12.9").split(",")]  # 날개 윗면이 밖 → 안으로 뒤집히는 영상 시각 창(s)
+VFOLDP = [float(x) for x in opt("--video-fold-plane", "").split(",") if x]  # 접힌 동안 쉰 면을 지키는 영상 시각 [끝 시작, 끝] (예 10.8,11.8)
+SIMPLE = [float(x) for x in opt("--simple-interp", "").split(",") if x]  # 10 차: 단순 관절 보간 — 어깨 몫 끝 · 팔꿈치 몫 시작(예 0.55,0.30)
 VIDEO_PATH = opt("--video-path", "")  # 8 차: 영상에서 찍은 손목 · 끝 길(json) — 사이 프레임이 그 길을 따라감(--wing-track 과 같이)
 WING_TRACK = "--wing-track" in argv  # 7 차: 펴기 · 접기 사이 프레임을 열쇠 짓는 방식으로 프레임마다(_wing_track)
 DEATH_TAIL = float(opt("--death-tail", "-30"))  # 죽기에서 구를 때 꽁지 들기(도)
@@ -977,6 +979,15 @@ def _vpath_pose(s_):
             nn = nn.normalized().lerp(kn.normalized(), r_)
             if nn.length < 1e-6:
                 nn = kn.copy()
+    if VFOLDP:
+        # 접힌 동안(영상 손이 열리기 전)은 쉰 자세 면(열쇠 A 겉면 법선 — 옆구리 면) 그대로, 손이 열리는 사이에 세모 면으로(메인 9 차:
+        # 접힌 구간은 세 점이 거의 한 줄이라 면이 정해지지 않아 프레임마다 뒤집혔다)
+        rA = 1.0 - rig_legs.smoothstep((t - VFOLDP[0]) / max(VFOLDP[1] - VFOLDP[0], 1e-6))
+        if rA > 0:
+            nA = K["_geo"][kt[0][1]]["L"][1].normalized()
+            nn = nn.normalized().lerp(nA, rA)
+            if nn.length < 1e-6:
+                nn = nA.copy()
     nn = (nn - a * nn.dot(a)).normalized()
     for sd, sg in SIDES:
         if sd in prof["wings"] and FEATHER.get(sd):
@@ -1436,9 +1447,104 @@ def _wing_keys():
     return _WKEY
 
 
+def _simple_interp(s_):
+    """10 차(메인 — 고친 뼈대에서 가장 단순한 길): 열쇠 A(다 접힘) → C(높이 든 V)를 마디마다 한 방향으로 slerp. 어깨(위팔)가 앞서 들리고
+    (영상의 손목 길 — 손목이 먼저), 팔꿈치 · 손목(아래팔 · 손)은 같은 몫으로 묶어 뒤따라 열리고, 부채 · 깃은 팔꿈치 몫에 묶음(끝은 마지막에
+    오름). 날개 면을 세 점으로 정하지 않으니 접힌 동안 면은 쉰 자세 그대로."""
+    K = _wing_keys()
+    a_, c_ = K[K["_order"][0]], K[K["_order"][-1]]
+    s_ = min(1.0, max(0.0, s_))
+    if len(SIMPLE) >= 4:  # 어깨 몫 [시작, 끝] · 팔꿈치 몫 [시작, 끝]
+        ps = rig_legs.smoothstep(min(1.0, max(0.0, (s_ - SIMPLE[0]) / max(SIMPLE[1] - SIMPLE[0], 1e-6))))
+        pe = rig_legs.smoothstep(min(1.0, max(0.0, (s_ - SIMPLE[2]) / max(SIMPLE[3] - SIMPLE[2], 1e-6))))
+    else:
+        ps = rig_legs.smoothstep(min(1.0, s_ / SIMPLE[0]))
+        pe = rig_legs.smoothstep(min(1.0, max(0.0, (s_ - SIMPLE[1]) / (1.0 - SIMPLE[1]))))
+    ups = {prof["wings"][sd][0] for sd in ("L", "R") if sd in prof["wings"]}
+    for n, q0 in a_.items():
+        pb[n].rotation_mode = "QUATERNION"
+        pb[n].rotation_quaternion = q0.slerp(c_[n], ps if n in ups else pe)
+    LG.update()
+    CUR_S[0] = (s_, "A", "C")
+
+
+def _simple_search():
+    """단순 보간 박자 찾기(--simple-search): 펴기 10 장을 블렌더 안에서 바로 지어 왼 날개 정점을 세 보기 칸(3 cm)에 찍어 실루엣 넓이 · 평균 폭을
+    어림하고(⑫ · ⑬ 어림), 깃 카드 법선 돌림(⑭)과 함께 실패 수가 가장 적은 박자를 고름. 결과는 SIMPLE 에 넣고 굽기는 그대로."""
+    import itertools
+    import re as _re
+    WB = _wing_bones()
+    PAT = _re.compile(r"^(wing_\w+|fp\d+|fs\d+|ft\d+|gcp\d+|gcs\d+|mcp\d+|mcs\d+|lca\d+|lcb\d+|lcc\d+)\.L$")
+    gi = {g.index: g.name for g in mesh.vertex_groups}
+    wg = {i for i, n in gi.items() if PAT.match(n)}
+    idx = np.array([v.index for v in mesh.data.vertices if sum(e.weight for e in v.groups if e.group in wg) > 0.5])
+    cards = [n for n in (pb_.name for pb_ in pb) if PAT.match(n) and not n.startswith("wing_")]
+    fwd, side, upv = LG.body_axes()
+    VW = {"front": (side, upv), "side": (-fwd, upv), "q34": ((side - fwd).normalized(), (upv + 0.25 * fwd).normalized())}
+
+    def frame_metrics():
+        co = rig_legs.mesh_points(mesh, idx)
+        out = {}
+        for k, (u, v) in VW.items():
+            p2 = np.stack([co @ np.array(u), co @ np.array(v)], 1)
+            cells = np.unique(np.floor(p2 / 0.03).astype(np.int64), axis=0)
+            area = len(cells) * 9e-4
+            c = cells.astype(np.float64) * 0.03
+            c -= c.mean(0)
+            w_, v_ = np.linalg.eigh(np.cov(c.T)) if len(c) > 2 else (None, np.eye(2))
+            t_ = c @ v_[:, -1]
+            out[k] = (area, area / (t_.max() - t_.min() + 0.03))
+        nrm = np.array([list(((arm.matrix_world @ pb[n].matrix).to_3x3() @ Vector((0, 0, 1))).normalized()) for n in cards])
+        return out, nrm
+
+    def score(params, frames=10):
+        SIMPLE[:] = list(params)
+        rows, nl = [], []
+        for f in range(frames):
+            LG.reset(WB)
+            _simple_interp(f / (frames - 1))
+            LG.update()
+            m_, n_ = frame_metrics()
+            rows.append(m_)
+            nl.append(n_)
+        bad = 0
+        for k in VW:
+            ar = [r[k][0] for r in rows]
+            wd = [r[k][1] for r in rows]
+            bad += sum(1 for a0, a1 in zip(ar, ar[1:]) if a1 < a0 * 0.95)
+            lo = min(wd[0], wd[-1]) * 0.98
+            bad += sum(1 for w in wd[1:-1] if w < lo)
+        for a0, a1 in zip(nl, nl[1:]):
+            bad += int((np.degrees(np.arccos(np.clip((a0 * a1).sum(1), -1, 1))) > 40).any())
+        return bad, rows
+    best = None
+    grid = itertools.product((0.0, 0.1, 0.2, 0.35), (0.55, 0.7, 0.85, 1.0), (0.0, 0.1, 0.25), (0.45, 0.6, 0.8, 1.0))
+    for g in grid:
+        if g[1] <= g[0] + 0.2 or g[3] <= g[2] + 0.2:
+            continue
+        b_, rows = score(g)
+        if best is None or b_ < best[0]:
+            best = (b_, g, rows)
+            print(f"[bird_actions] 단순 보간 찾기: 실패 {b_} · 박자 {g}")
+    SIMPLE[:] = list(best[1])
+    for k in VW:
+        print(f"[bird_actions] 단순 보간 {best[1]} {k} 넓이 " + " ".join(f"{r[k][0]:.2f}" for r in best[2]) + " · 평균 폭 " + " ".join(f"{r[k][1]:.3f}" for r in best[2]))
+    LG.reset(WB)
+    base_pose()
+
+
 def _wing_blend(s_):
     """s 0 = 다 접힘 → 1 = 높이 든 편 날개(접기는 거꾸로): 열쇠 자세 사이를 고르게(구간마다 같은 몫) 마디마다 섞음 —
     두 열쇠만 곧장 섞으니 B → C 사이가 「등 뒤로 수평 널빤지」를 지나고 두 프레임에 몰려 튀어 열렸다(2 차 — 메인)."""
+    if SIMPLE or "--simple-search" in argv:
+        if "--simple-search" in argv and not _WKEY.get("_searched"):
+            _wing_keys()
+            _WKEY["_searched"] = True
+            if not SIMPLE:
+                SIMPLE.extend([0.0, 0.75, 0.0, 0.75])
+            _simple_search()
+        _simple_interp(s_)
+        return
     if WING_TRACK:
         _wing_track(s_)
         return
