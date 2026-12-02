@@ -49,13 +49,17 @@ D = getattr(P, "DZ", 0.0)                 # 다 안: 기단 위 높이 +4 m
 bt, mz = P.BASE_TOP, P.MEZZ_Z
 en = getattr(P, "ENTRY", dict(r0=16.5, z=0.0))
 # 정문으로 들어선 첫 장면(main 12-02 — 보고의 맨 앞): 문턱 단(+1.5) 위 플레이어 눈높이(1.7 m) · 게임 화각 90 — 마법진 · 빛기둥 · 큰 창 셋 · 올려다보이는 둥근 구멍
-SHOTS.append(shot("int_entry_eye", pol(P.HALL_R - 1.2, 0, en["z"] + 1.7), pol(10.0, 195, en["z"] + 1.7 + 1.5), fov=90))
-SHOTS.append(shot("int_entry_eye_up", pol(P.HALL_R - 1.2, 0, en["z"] + 1.7), pol(2.0, 190, bt + 6.0), fov=90))
+# 둘째 홀 배치: 문턱 단 계단 꼭대기(r0 + 0.3)에서 — 앞(마법진 · 빛기둥 · 큰 창 셋) · 올려다봄(55°). 문간(정문 안 1 m) 한 장 더
+_st = pol(en["r0"] + 0.3, 0, en["z"] + 1.7)
+SHOTS.append(shot("int_entry_eye", _st, pol(en["r0"] - 12.0, 0, en["z"] + 1.7 + 1.2), fov=90))
+SHOTS.append(shot("int_entry_eye_up", _st, (_st[0] - 6.0, 0.0, _st[2] + 6.0 * math.tan(math.radians(55))), fov=90))
+SHOTS.append(shot("int_entry_door", pol(P.HALL_R - 0.8, 0, en["z"] + 1.7), pol(en["r0"] - 12.0, 0, en["z"] + 1.7 + 1.5), fov=90))
 # 바깥 네 방향(방위 = 카메라가 선 쪽) — 탑 가운데를 본다
 for nm, b in (("ext_N", 0), ("ext_E", 90), ("ext_S", 180), ("ext_W", 270)):
     SHOTS.append(shot(nm, pol(240, b, 42), (0, 0, 47), fov=44))
 # 원화 외관 A(ext-a2) 와 견줌: 바다 쪽(남서 215°)에서 내려다봄 — 큰 아치 창 셋이 보이고 망루(150°)가 오른쪽. 탑 전체, 3:2
 SHOTS.append(shot("ext_concept", pol(185, 215, 72), (0, 0, 45), fov=50))
+SHOTS.append(shot("ext_concept_eye", pol(320, 215, 24), (0, 0, 46), fov=40))        # 비례 견줌(main 12-02): 원화 A 처럼 낮은 높이 · 가까운 거리, 3:2
 # 실내 — 지하 1층 · 대홀 · 중이층
 SHOTS.append(shot("int_B1", pol(6.5, 300, P.B1_Z + 1.7), pol(13, 120, P.B1_Z + 1.5)))
 SHOTS.append(shot("int_B1_stair_up", pol(7.6, 232, P.B1_Z + 1.7), pol(9.75, 175, -1.6)))                    # 지하 1층에서 대홀로 오르는 계단
@@ -108,7 +112,7 @@ if ONLY:
     SHOTS = [s for s in SHOTS if s[0] in ONLY]
 if os.environ.get("GRIM_SHOT_SKIP_CHECKER") == "1":
     CHECKER_ALL = []
-RES = {"ext_concept": (1536, 1024), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
+RES = {"ext_concept": (1536, 1024), "ext_concept_eye": (1536, 1024), "int_entry_door": (1920, 1080), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "cam": None, "phase": "plain", "list": SHOTS, "checker": CHECKER_ALL, "chk": []}
 WARM_S, MOVE_S, TIMEOUT_S = 70.0, 4.0, 90.0
 

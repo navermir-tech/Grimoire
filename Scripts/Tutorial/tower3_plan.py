@@ -28,21 +28,24 @@ GALLERY_R = 13.0                     # 바깥 회랑 반지름(지름 26)
 LANTERN_Z0, LANTERN_Z1, LANTERN_R = 70.0 + DZ, 77.0 + DZ, 8.0   # 유리 등실
 ROOF_Z = 84.0 + DZ                   # 원뿔 지붕 꼭대기
 ARMIL_Z, ARMIL_R = 86.0 + DZ, 11.0   # 큰 혼천의 Ø22(꾸밈 비례 — 등실을 감싼다, 꼭대기 약 101 m)
-RINGS = [(30.0 + DZ, 17.0, 8.0), (44.0 + DZ, 15.5, -6.0), (56.0 + DZ, 14.5, 5.0)]   # 떠 있는 룬 고리(높이, 반지름, 기울기°) — 충돌 없음
+RINGS = [(30.0 + DZ, 19.0, 14.0), (44.0 + DZ, 17.5, -12.0), (56.0 + DZ, 16.0, 10.0)]   # 떠 있는 룬 고리(높이, 반지름, 기울기°) — 충돌 없음. 꾸밈 비례 자리표(몸에서 5 ~ 8 m 떨어져 더 기울게 — main 12-02 「몸에 감긴 비탈처럼」)
 RING_BAND = (0.6, 2.6)               # 고리 띠 두께 · 폭(굵은 금빛 고리 띠 — 꾸밈 비례, 몸 폭의 0.11)
 BARTIZAN = dict(bearing=150.0, z0=BASE_TOP, z1=34.0 + DZ, roof=41.0 + DZ, r=3.2, level="S14")   # 망루(몸 중간 — 테라스 위에 서서 몸에 붙음), 거실층(18 m)에서 들어간다
 SLAB_T = 0.4                         # 층 바닥 두께(윗면 = 층 높이)
 
 # ─────────────── 대홀(0 ~ 14 m) ───────────────
 HALL_R = BASE_R - BASE_WALL          # 17.5 — 대홀 안쪽 면
-PILLARS = dict(count=10, first=18.0, r=12.0, size=1.6)  # 기둥 고리(r 11.5 ~ 12.5 — 몸 벽이 그 위에 선다): 기둥 열(폭 1.6 m · 아치 6.25 m), 36° 간격 · 18° 부터 — 사이 가운데가 정문(0°)과 큰 창 셋(180 · 216 · 252 ≈ 175 · 215 · 255°)
-PILLAR_R0, PILLAR_R1 = 11.5, 12.5
-ARCADE_SPRING = BASE_TOP - 4.5       # 기둥 사이 아치가 시작하는 높이 13.5(아치 꼭대기 약 15.7 — 위는 18 m 천장까지 벽)
+PILLARS = dict(bearings=[17.0, 50.0, 84.0, 118.0, 151.0, 197.0, 243.0, 289.0, 316.0, 343.0], r=17.8, size=1.6)
+# 기둥 고리를 회랑 앞 가장자리 밑으로(main 12-02 「기둥 숲」 → 홀 가운데를 비운다). 기둥 자리는 문턱 단 계단 꼭대기 눈에서 큰 창 셋이 고리를 지나는 방위
+# (약 174 · 220 · 266° — 고르게 36° 면 255° 창이 270° 기둥 뒤에 반 가렸다)와 정문 축(0°)을 비켜 놓았다. 아치 꼭대기는 모두 약 17 m(사이가 넓으면 아치가 낮게 시작)
+PILLAR_R0, PILLAR_R1 = 17.2, 18.4
+ARCADE_CROWN = 17.0                  # 기둥 사이 아치 꼭대기 높이(사이 폭마다 시작 높이가 다르다 — 위는 천장까지 벽)
+RIBS = dict(depth=1.0, width=0.6)    # 천장 갈빗대(기둥 머리 → 둥근 구멍 테) · 둥근 구멍 테 · 몸 벽 밑 고리 보 — 홀 가운데 기둥 대신 천장 쪽으로 받친다
 WELL_R = 4.5                         # 우물(지름 9) — 대홀 천장 14 m 부터 등실까지
 MAGIC_CIRCLE_R = 4.0                 # 대홀 바닥 여섯 속성 마법진(단순한 꼴)
 LIGHT_PILLAR_R = 0.7                 # 빛기둥(빛 재질 원통, 지하 1층 룬 기관 → 혼천의)
 DOOR = dict(bearing=0.0, width=6.0, top=10.0, sill=1.5)  # 정문(아치 폭 6 · 문턱 +1.5 ~ 꼭대기 10)
-ENTRY = dict(r0=19.5, width=9.0, z=1.5, step_run=0.5)   # 정문 안 문턱 단(r 19.5 ~ 23.5, +1.5 m) → 대홀로 내려가는 계단 다섯(r 17 ~ 19.5) — 원화 int-hall-r3 의 첫 장면
+ENTRY = dict(r0=15.5, width=8.4, z=1.5, step_run=0.5)   # 정문 안 문턱 단(r 15.5 ~ 23.5, +1.5 m — 기둥 고리 사이를 지나 회랑 가장자리보다 안쪽까지) → 대홀로 내려가는 계단(r 12.5 ~ 15.5)
 GRAND_WINDOWS = [175.0, 215.0, 255.0]                   # 큰 아치 창(바다 · 해안 · 서쪽 들) — 정문에서 마주 본다
 GRAND_WIN = dict(width=7.5, z0=1.0, spring=12.45)       # 다 안 큰 창 7.5 m — 아치 꼭대기 = spring + 폭/2 = 16.2(천장 18 m 바로 밑)
 SIDE_WINDOWS = [330.0, 30.0]                            # 정문 옆 땅 쪽 창(연못 · 부유석 / 풍차 · 밀밭) — 중이층(9 m) 밑
@@ -52,24 +55,24 @@ FRONT_STEPS = dict(width=8.0, rise=0.25, run=0.4)       # 정문 앞 계단(땅 
 # 중이층(9 m) — 바깥벽을 따른 회랑(r 18 ~ 19.7, 홀 쪽 난간) + 방(19.7 ~ 23.5). r 18 안은 바닥부터 천장 18 m 까지 트였다(기둥 고리만).
 #   큰 창 셋 앞(WINDOW_BAY)은 회랑 · 방 없음 — 창이 바닥 가까이에서 천장 가까이까지 보인다. 안쪽 계단참 → 회랑은 공중 다리(MEZZ_BRIDGE)
 MEZZ_Z = 9.0
-MEZZ_WALK_R = (18.0, 19.7)
-MEZZ_ROOM_R = (19.7, HALL_R)
+MEZZ_WALK_R = (18.4, 20.1)           # 기둥 고리 바로 뒤
+MEZZ_ROOM_R = (20.1, HALL_R)
 WINDOW_BAY = (164.0, 268.0)          # 큰 창 셋 앞(회랑이 끊긴다)
-ENTRY_OPEN = 13.0                    # 정문 위(±13°)는 회랑 바깥(방 깊이) 바닥을 연다 — 문턱 단에서 올려다보면 천장까지 트인다, 회랑 길만 다리로 건넌다
+ENTRY_BRIDGE = dict(r=(21.8, HALL_R), half=15.0)   # 정문 위는 회랑 길을 끊고 바깥벽에 붙은 얇은 다리(폭 1.7 m)로 서쪽 회랑과 잇는다 — 문턱 단 머리 위를 비운다
 MEZZ_ROOMS = [
     dict(id="CandleRoom", ko="촛불 공부방", a0=20.0, a1=62.0, door=41.0),
     dict(id="Shop", ko="상점 자리", a0=62.0, a1=113.0, door=88.0),
     dict(id="Repair", ko="고치기 자리", a0=113.0, a1=164.0, door=138.0),
-    dict(id="LibraryGallery", ko="서고 회랑", a0=268.0, a1=340.0, door=304.0),
+    dict(id="UpperStair", ko="위층 계단(9 → 18 m 테라스)", a0=268.0, a1=340.0, door=278.0),
 ]
 
 # 대홀 계단(기둥 고리 안쪽 r 8.5 ~ 11, 폭 2.5): 지하 1층(−6) ← 약 223° ··· 153°(0 m) → 36°(9 m) 계단참 → 22° … 정문 위 … 약 276°(18 m)
-HALL_STAIR_R = (8.5, 11.0)
+HALL_STAIR_R = (8.5, 11.0)           # 지하 1층으로 내려가는 계단만(대홀 바닥 구멍) — 대홀 → 중이층 · 거실 계단은 홀 가장자리(GRAND_STAIR · UPPER_STAIR)
 STAIR_SLOPE = 0.5                    # 오름 / 걸음(26.6°) — 캐릭터 걷기 한도 44.8° 안
 STEP_RISE = 0.25                     # 디딤 한 단(MaxStepHeight 0.45 안)
 HALL_STAIR_START = 120.0
 HALL_LANDING_DEG = 14.0              # 9 m 계단참(약 2.4 m)
-MEZZ_BRIDGE = (24.0, 35.0)           # 9 m 계단참 → 기둥 사이(15 · 45° 기둥 사이) → 공중 다리 → 바깥벽 회랑(r 18)
+MEZZ_BRIDGE = (30.0, 42.0)           # 큰 계단 꼭대기 계단참 → 기둥 사이(18 · 54° 기둥 사이) → 회랑
 
 
 def hall_stair_rmid():
@@ -81,21 +84,22 @@ def span_deg(rise, r_mid, slope=STAIR_SLOPE):
     return math.degrees(rise / slope / r_mid)
 
 
-MEZZ_LANDING = (22.0, 36.0)          # 9 m 계단참 — 기둥 15 · 45° 사이에서 공중 다리로 건넌다
+MEZZ_LANDING = (28.0, 45.0)          # 큰 계단 9 m 계단참
+GRAND_STAIR = dict(r=(14.4, 17.0), top=45.0)   # 대홀 → 9 m 회랑: 기둥 고리 안쪽을 따라 휘어 오르는 큰 계단(동쪽, 폭 2.6) — 원화 int-hall-r3 의 벽 따라 오르는 계단
+UPPER_STAIR = dict(r=(20.6, 23.1), bottom=284.0)   # 9 → 18 m: 서쪽 회랑 방 자리(바깥벽을 따라) — 꼭대기는 기단 지붕 테라스로 나온다(테라스 문 315° → 거실)
+B1_STAIR = dict(top=152.8, bottom=223.3)            # 지하 1층 계단(대홀 바닥 구멍 r 8.5 ~ 11)
 HALL_HUB_DEG = 11.0                  # 0 m 갈림(1층 줄 아래 끝 ~ 지하 1층 줄 위 끝, 대홀 바닥 높이 약 2 m)
 
 
 def hall_flights():
-    """[(이름, 아래 끝 방위, 위 끝 방위, 아래 z, 위 z)] — 오를수록 방위가 줄어든다(위에서 보아 시계 반대).
-    지하 1층(−6) → 0 m 갈림 → 9 m 계단참(36 ~ 22°) → 정문 위 → 18 m"""
-    rm = hall_stair_rmid()
-    s7 = span_deg(MEZZ_Z, rm)
-    s6 = span_deg(6.0, rm)
-    f1_bot = MEZZ_LANDING[1] + s7
-    hub_hi = f1_bot + HALL_HUB_DEG
-    return [("B1", hub_hi + s6, hub_hi, B1_Z, 0.0),
-            ("F1", f1_bot, MEZZ_LANDING[1], 0.0, MEZZ_Z),
-            ("M1", MEZZ_LANDING[0], MEZZ_LANDING[0] - span_deg(BASE_TOP - MEZZ_Z, rm), MEZZ_Z, BASE_TOP)]
+    """[(이름, 아래 끝 방위, 위 끝 방위, 아래 z, 위 z, (r0, r1))] — 지하 1층 줄(바닥 구멍) · 큰 계단(대홀 → 9 m, 기둥 고리 안쪽) · 위층 계단(9 → 18 m, 서쪽 회랑 방)"""
+    g = GRAND_STAIR
+    g_bot = g["top"] + span_deg(MEZZ_Z, sum(g["r"]) / 2)
+    u = UPPER_STAIR
+    u_top = u["bottom"] + span_deg(BASE_TOP - MEZZ_Z, sum(u["r"]) / 2)
+    return [("B1", B1_STAIR["bottom"], B1_STAIR["top"], B1_Z, 0.0, HALL_STAIR_R),
+            ("F1", g_bot, g["top"], 0.0, MEZZ_Z, g["r"]),
+            ("M1", u["bottom"], u_top, MEZZ_Z, BASE_TOP, u["r"])]
 
 
 # ─────────────── 지하 1층(−6 ~ 0 m) ───────────────
@@ -303,7 +307,7 @@ NO_COMBAT = [
 
 
 if __name__ == "__main__":
-    print("대홀 계단:", [(n, round(a0, 1), round(a1, 1), z0, z1) for n, a0, a1, z0, z1 in hall_flights()])
+    print("대홀 계단:", [(n, round(a0, 1), round(a1, 1), z0, z1, rr) for n, a0, a1, z0, z1, rr in hall_flights()])
     for lo, hi, a0, a1 in well_flights():
         print(f"우물 계단 {lo:>4} → {hi:>4}: {a0 % 360:6.1f}° → {a1 % 360:6.1f}°")
     print("등실 계단참", lantern_landing())

@@ -467,6 +467,9 @@ for lid, z, *_ in P.LEVELS:
         x, y = P.pxy(8.2, b)
         light(f"{lid}_{k}", x, y, z * 100 + 330, 6.0, 1100.0)
 light("B1_Core", 0, 0, -350, 8.0, 1400.0, color=(0.8, 0.85, 1.0))
+for b in P.GRAND_WINDOWS:                         # 큰 창 안쪽 따뜻한 빛(밖에서 창이 크게 읽히게 — main 12-02)
+    x, y = P.pxy(P.HALL_R - 3.0, b)
+    light(f"HallWindow_{b:.0f}", x, y, 800, 10.0, 1800.0, color=(1.0, 0.78, 0.5))
 light("Lantern", 0, 0, P.LANTERN_Z0 * 100 + 400, 6.0, 1200.0, color=(0.85, 0.9, 1.0))
 
 # 풀 막기(탑 발자국 + 정문 계단)

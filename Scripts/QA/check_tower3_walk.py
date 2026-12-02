@@ -115,29 +115,38 @@ x_far = P.BASE_R + st["run"] * n_st + 1.5
 x_foot = P.BASE_R + st["run"] * n_st
 en = P.ENTRY
 x_low = en["r0"] - int(round(en["z"] / 0.25)) * en["step_run"]
-# 다 안: 땅 → 정문 계단 18 단 → 문턱 단(+1.5) → 대홀로 내려가는 계단 → 대홀 바닥
+# 다 안(둘째 홀 배치): 땅 → 정문 계단 18 단 → 문턱 단(+1.5, 기둥 고리 사이로 r 15.5 까지) → 대홀로 내려가는 계단 → 빈 홀 바닥
 paths.append(("정문 계단 → 문턱 단 → 대홀", line_path((x_far, 0, g), (x_foot + 0.1, 0, g)) + line_path((x_foot, 0, g + st["rise"] / 2), (P.BASE_R + 0.2, 0, sill))
               + line_path((P.BASE_R + 0.2, 0, sill), (en["r0"] + 0.1, 0, sill)) + line_path((en["r0"], 0, sill - 0.125), (x_low, 0, 0.125))
-              + line_path((x_low - 0.1, 0, 0.0), (14.0, 0, 0.0))))
+              + line_path((x_low - 0.1, 0, 0.0), (6.0, 0, 0.0))))
 rm = P.hall_stair_rmid()
-(b1n, b1_bot, b1_top, *_), (f1n, f1_bot, f1_top, *_), (m1n, m1_bot, m1_top, *_) = P.hall_flights()
-hub = (f1_bot + b1_top) / 2
+(b1n, b1_bot, b1_top, _bz0, _bz1, b1_r), (gn, g_bot, g_top, _gz0, _gz1, g_r), (un, u_bot, u_top, _uz0, _uz1, u_r) = P.hall_flights()
+hub = b1_top - 3.0
 mz, bt = P.MEZZ_Z, P.BASE_TOP
 mb = sum(P.MEZZ_BRIDGE) / 2
 wk = sum(P.MEZZ_WALK_R) / 2
-paths.append(("대홀 둘레(r 15) → 0 m 갈림", arc_path(15.0, 20, hub, 0, 0) + line_path(pol(15.0, hub, 0), pol(rm, hub, 0))))
-paths.append(("대홀 둘레 한 바퀴(r 15 — 큰 창 앞까지)", arc_path(15.0, 20, 340, 0, 0)))
-paths.append(("대홀 계단 0 → 9 m", arc_path(rm, f1_bot - 1, f1_top, 0, mz) + arc_path(rm, f1_top, mb, mz, mz)))
-paths.append(("9 m 공중 다리 → 바깥벽 회랑", line_path(pol(rm, mb, mz), pol(wk, mb, mz)) + arc_path(wk, mb, P.WINDOW_BAY[0] - 2, mz, mz)))
-paths.append(("9 m 회랑 서쪽(정문 위 → 서고 회랑)", arc_path(wk, mb, P.WINDOW_BAY[1] + 2 - 360, mz, mz)))
+gm = sum(g_r) / 2
+um = sum(u_r) / 2
+eb = P.ENTRY_BRIDGE
+ebm = sum(eb["r"]) / 2
+eh = eb["half"] + 2.5
+paths.append(("대홀 둘레(r 13) → 지하 1층 계단 위", arc_path(13.0, 25, hub, 0, 0) + line_path(pol(13.0, hub, 0), pol(rm, hub, 0))))
+paths.append(("대홀 한 바퀴(r 13 — 문턱 단 계단 옆까지)", arc_path(13.0, 25, 335, 0, 0)))
+paths.append(("대홀 기둥 사이 → 회랑 밑(r 20)", line_path(pol(13.0, 180, 0), pol(20.5, 180, 0)) + arc_path(20.5, 180, 250, 0, 0)))
+paths.append(("큰 계단 0 → 9 m", arc_path(gm, g_bot + 3, g_bot, 0, 0) + arc_path(gm, g_bot, g_top, 0, mz) + arc_path(gm, g_top, mb, mz, mz)))
+paths.append(("9 m 다리 → 동쪽 회랑", line_path(pol(gm, mb, mz), pol(wk, mb, mz)) + arc_path(wk, mb, P.WINDOW_BAY[0] - 2, mz, mz)))
+paths.append(("9 m 정문 위 얇은 다리 → 서쪽 회랑", arc_path(wk, mb, eh, mz, mz) + line_path(pol(wk, eh, mz), pol(ebm, eh, mz))
+              + arc_path(ebm, eh, -eh, mz, mz) + line_path(pol(ebm, -eh, mz), pol(wk, -eh, mz)) + arc_path(wk, -eh, P.WINDOW_BAY[1] + 2 - 360, mz, mz)))
 for r in P.MEZZ_ROOMS:
     paths.append((f"중이층 문 · {r['ko']}", line_path(pol(wk, r["door"], mz), pol(sum(P.MEZZ_ROOM_R) / 2, r["door"], mz))))
-paths.append(("대홀 계단 9 → 18 m", arc_path(rm, mb, m1_bot, mz, mz) + arc_path(rm, m1_bot, m1_top, mz, bt) + arc_path(rm, m1_top, m1_top - 8, bt, bt)))
-paths.append(("18 m 거실(둥근 구멍 둘레) → 우물 계단참", arc_path(rm, m1_top - 8, -360.0, bt, bt) + line_path(pol(rm, 0, bt), pol(3.85, 0, bt))))
+paths.append(("위층 계단 9 → 18 m(테라스)", line_path(pol(wk, u_bot - 6, mz), pol(um, u_bot - 6, mz)) + arc_path(um, u_bot - 6, u_bot, mz, mz)
+              + arc_path(um, u_bot, u_top, mz, bt) + arc_path(um, u_top, u_top + 5, bt, bt)))
+paths.append(("테라스 → 315° 문 → 거실 → 우물 계단참", line_path(pol(um, u_top + 5, bt), pol(16.0, u_top + 5, bt)) + arc_path(16.0, u_top + 5, 315, bt, bt)
+              + line_path(pol(16.0, 315, bt), pol(rm, 315, bt)) + arc_path(rm, 315, 360, bt, bt) + line_path(pol(rm, 0, bt), pol(3.85, 0, bt))))
 for b in P.TERRACE_DOORS:
     paths.append((f"18 m 테라스 문 {b:.0f}°", line_path(pol(10.0, b, bt), pol(16.0, b, bt))))
 paths.append(("18 m 거실 → 망루", line_path(pol(10.0, P.BARTIZAN["bearing"], bt), pol(P.SHAFT_R + P.BARTIZAN["r"] - 0.6, P.BARTIZAN["bearing"], bt))))
-paths.append(("18 m 테라스 한 바퀴(r 20)", arc_path(20.0, 0, 359, bt, bt)))
+paths.append(("18 m 테라스 한 바퀴(r 19.5)", arc_path(19.5, 0, 359, bt, bt)))
 wr = sum(P.WELL_STAIR_R) / 2
 for lo, hi, a0, a1 in P.well_flights():
     lb, lh = P.well_landing(lo)
@@ -230,17 +239,69 @@ lb, lh = P.lantern_landing()
 edges.append(edge_check(f"{P.GALLERY_FLOOR:.0f} m 등실 우물 둘레", 5.4, 3.9, P.GALLERY_FLOOR, 0, 355, gaps=[(lb - lh, lb + lh)]))
 edges.append(edge_check(f"{P.GALLERY_FLOOR:.0f} m 바깥 회랑 흉벽", 11.8, 13.6, P.GALLERY_FLOOR, 0, 355))
 edges.append(edge_check(f"{P.BASE_TOP:.0f} m 테라스 흉벽", P.BASE_R - 1.2, P.BASE_R + 0.6, P.BASE_TOP, 0, 355))
-edges.append(edge_check(f"{P.BASE_TOP:.0f} m 거실 둥근 구멍 둘레", rm, P.OCULUS_R - 1.0, P.BASE_TOP, 0, 355, gaps=[(-9.0, 9.0), (m1_top - 2, m1_top + 22)]))
-edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 바깥벽 회랑 홀 쪽 난간", wk, P.MEZZ_WALK_R[0] - 1.0, P.MEZZ_Z, P.WINDOW_BAY[1] + 2, P.WINDOW_BAY[0] + 358, gaps=[(P.MEZZ_BRIDGE[0] - 1, P.MEZZ_BRIDGE[1] + 1)]))
-edges.append(edge_check("대홀 계단 안쪽(0 → 9)", rm, P.HALL_STAIR_R[0] - 0.4, 0.0, f1_top + 2, f1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (f1_bot - b) / (f1_bot - f1_top)))
-edges.append(edge_check("대홀 계단 바깥쪽(0 → 9, 기둥 고리 쪽)", rm, 11.4, 0.0, f1_top + 2, f1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (f1_bot - b) / (f1_bot - f1_top)))
-edges.append(edge_check("대홀 계단 안쪽(9 → 18)", rm, P.HALL_STAIR_R[0] - 0.4, 0.0, m1_top + 2, m1_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z + (P.BASE_TOP - P.MEZZ_Z) * (m1_bot - b) / (m1_bot - m1_top)))
+edges.append(edge_check(f"{P.BASE_TOP:.0f} m 거실 둥근 구멍 둘레", rm, P.OCULUS_R - 1.0, P.BASE_TOP, 0, 355, gaps=[(-9.0, 9.0)]))
+edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 회랑 홀 쪽 난간(기둥 사이)", wk, P.MEZZ_WALK_R[0] - 1.0, P.MEZZ_Z, P.WINDOW_BAY[1] + 2, P.WINDOW_BAY[0] + 358, gaps=[(P.MEZZ_BRIDGE[0] - 1, P.MEZZ_BRIDGE[1] + 1), (-eb["half"] - 1, eb["half"] + 1)]))
+edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 정문 위 얇은 다리 홀 쪽", ebm, eb["r"][0] - 1.2, P.MEZZ_Z, -eb["half"] + 1, eb["half"] - 1, step=3.0))
+edges.append(edge_check("큰 계단 홀 쪽(0 → 9)", gm, g_r[0] - 0.6, 0.0, g_top + 2, g_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (g_bot - b) / (g_bot - g_top)))
+edges.append(edge_check("큰 계단 9 m 계단참 홀 쪽", gm, g_r[0] - 0.6, P.MEZZ_Z, P.MEZZ_LANDING[0] + 1, P.MEZZ_LANDING[1] - 1, step=3.0))
+edges.append(edge_check("위층 계단 안쪽(9 → 18)", um, u_r[0] - 0.6, 0.0, u_bot + 2, u_top - 2, step=4.0, zf=lambda b: P.MEZZ_Z + (P.BASE_TOP - P.MEZZ_Z) * (b - u_bot) / (u_top - u_bot)))
 _fl = P.well_flights()[2]
 edges.append(edge_check(f"우물 계단 우물 쪽({_fl[0]:.0f} → {_fl[1]:.0f})", wr, 2.6, 0.0, _fl[2] + 4, _fl[3] - 4, step=6.0, zf=lambda b: _fl[0] + (_fl[1] - _fl[0]) * (b - _fl[2]) / (_fl[3] - _fl[2])))
 edges.append(edge_check("지하 1층 구멍 둘레(대홀 바닥)", P.HALL_STAIR_R[0] - 0.4, rm, 0.0, b1_top + 2, b1_bot - 2, step=4.0))
 sb = P.STUDY_BALCONY
 _zs = P.LEVEL_Z[sb["level"]]
 edges.append(edge_check(f"{_zs:.0f} m 서재 발코니", P.r_out(_zs) + 0.6, P.r_out(_zs) + sb["depth"] + 0.6, _zs, sb["bearing"] - 3, sb["bearing"] + 3, step=3.0))
+
+# ───── 정문 첫 장면(main 12-02 둘째 검토): 문턱 단 계단 꼭대기 눈높이에서 — 선 쏘기(충돌 메시) ─────
+EYE = pol(P.ENTRY["r0"] + 0.3, 0.0, P.ENTRY["z"] + 1.7)
+DISC = [a for a in actors if a.get_class().get_name() == "GrimTowerDisc"]      # 원판 둘레 보이지 않는 울타리는 눈을 가리지 않는다
+LOW_Z = 14.0                                                                     # 머리 위: 14 m 아래(9 m 회랑 · 다리 등)가 걸리면 안 된다 — 아치 꼭대기 · 천장(17 ~ 18 m)은 된다
+
+
+def seen(target, slack=0.3):
+    """눈 → 목표 사이에 막는 것이 없나(목표 slack m 앞까지)"""
+    s, e = V(*EYE), V(*target)
+    hit = unreal.SystemLibrary.line_trace_single(world, s, e, CH, True, ignore + DISC, unreal.DrawDebugTrace.NONE, True)
+    t = hit.to_tuple() if hit else None
+    if not (t and t[0]):
+        return True
+    d_hit = (t[4] - s).length()
+    return d_hit >= (e - s).length() - slack * 100
+
+
+view = []
+pts = [pol(P.MAGIC_CIRCLE_R, b, 0.05) for b in range(0, 360, 45)] + [(0.0, 0.0, z) for z in range(1, 18, 2)]
+vis_mc = sum(1 for q in pts if seen(q))
+view.append(("마법진 · 빛기둥(점 17)", vis_mc, len(pts), vis_mc == len(pts)))
+gw = P.GRAND_WIN
+for b in P.GRAND_WINDOWS:
+    n_all = n_vis = 0
+    for i in range(7):
+        s = -gw["width"] / 2 + 0.3 + (gw["width"] - 0.6) * i / 6
+        top = gw["spring"] + math.sqrt(max(0.0, (gw["width"] / 2) ** 2 - s * s))
+        for j in range(8):
+            z = gw["z0"] + 0.3 + (top - 0.3 - gw["z0"] - 0.3) * j / 7
+            n_all += 1
+            n_vis += 1 if seen(pol(P.HALL_R + 0.2, b + math.degrees(s / P.BASE_R), z), slack=0.4) else 0
+    view.append((f"큰 창 {b:.0f}°", n_vis, n_all, n_vis >= 0.8 * n_all))
+low = []
+for pitch in (60, 65, 70, 75, 80, 85, 90):
+    for yaw in range(0, 360, 30):
+        a, p_ = math.radians(yaw), math.radians(pitch)
+        d = (math.cos(p_) * math.cos(a), math.cos(p_) * math.sin(a), math.sin(p_))
+        e = tuple(EYE[i] + d[i] * 40.0 for i in range(3))
+        hit = unreal.SystemLibrary.line_trace_single(world, V(*EYE), V(*e), CH, True, ignore, unreal.DrawDebugTrace.NONE, True)
+        t = hit.to_tuple() if hit else None
+        if t and t[0]:
+            zh = (t[4].z - Z0) / 100
+            if zh < LOW_Z:
+                low.append((pitch, yaw, round(zh, 1), t[9].get_actor_label() if t[9] else "?"))
+view.append((f"머리 위(위로 60° 안) — {LOW_Z:.0f} m 보다 낮은 것", len(low), 0, not low))
+unreal.log(f"T3VIEW 눈 {tuple(round(v, 2) for v in EYE)}")
+for name, a_, b_, ok in view:
+    unreal.log(f"T3VIEW {'PASS' if ok else 'FAIL'} {name} {a_}/{b_}")
+for row in low[:12]:
+    unreal.log(f"T3VIEW 낮은 것 피치 {row[0]} 방위 {row[1]} 높이 {row[2]} {row[3]}")
 
 os.makedirs(os.path.join(ROOT, "Saved", "QA"), exist_ok=True)
 out = os.path.join(ROOT, "Saved", "QA", "tower3_walk.md")
@@ -251,6 +312,11 @@ with open(out, "w", encoding="utf-8") as f:
     f.write("\n| 가장자리 | 잰 곳 | 막힘 | 뚫린 방위 | 판정 |\n|---|---|---|---|---|\n")
     for name, n_all, n_hit, holes in edges:
         f.write(f"| {name} | {n_all} | {n_hit} | {holes} | {'PASS' if n_hit == n_all else 'FAIL'} |\n")
+    f.write("\n| 정문 첫 장면(계단 꼭대기 눈높이) | 보임 | 전체 | 판정 |\n|---|---|---|---|\n")
+    for name, a_, b_, ok in view:
+        f.write(f"| {name} | {a_} | {b_} | {'PASS' if ok else 'FAIL'} |\n")
+    for row in low[:12]:
+        f.write(f"\n- 낮은 것: 피치 {row[0]}° 방위 {row[1]}° 높이 {row[2]} m {row[3]}")
 for r in rows:
     unreal.log(f"T3WALK {'PASS' if r[7] else 'FAIL'} {r[0]} 점 {r[1]} 못찾음 {r[2]} 디딤 {r[3]:.0f} 경사 {r[4]:.1f} 막힘 {r[5]} {r[6]} | 맞음 {r[8]}")
 edge_fail = sum(1 for e in edges if e[1] != e[2])
