@@ -343,9 +343,12 @@ while True:
         continue
     report.append(fill_cycle(cyc))
 # 남은 아주 작은 틈(둘레 < 2 cm — 정점 둘 · 셋짜리 갈라진 모서리)은 경계 정점끼리 붙인다
-tiny = [e for e in bm.edges if e.is_boundary]
-if tiny and sum(e.calc_length() for e in tiny) < 0.02 * max(1, len(cycles()) or 1):
-    bmesh.ops.remove_doubles(bm, verts=list({v for e in tiny for v in e.verts}), dist=0.012)
+for _ in range(3):
+    tiny = [e for e in bm.edges if e.is_boundary]
+    if not tiny or len(tiny) > 6 or sum(e.calc_length() for e in tiny) > 0.05:
+        break
+    bmesh.ops.remove_doubles(bm, verts=list({v for e in tiny for v in e.verts}), dist=max(e.calc_length() for e in tiny) + 1e-4)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-7)
 nb_left = sum(1 for e in bm.edges if e.is_boundary)
 bm.normal_update()
 bm.to_mesh(me)
