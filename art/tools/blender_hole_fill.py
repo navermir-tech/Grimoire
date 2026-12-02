@@ -1,6 +1,6 @@
 """자른 자리에 열린 채 남은 구멍(경계 고리)을 면으로 막고, 막은 면 · 막음(cap) 면 UV 를 가장 가까운 진짜 면 UV 가운데로(2026-12-02, 새 3판).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_hole_fill.py -- <메시.glb> [--out <결과.glb>] [--max-perim 0.6] [--all] [--dry]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_hole_fill.py -- <메시.glb> [--out <결과.glb>] [--max-perim 0.6] [--all] [--uv-only] [--dry]
 
 - 까닭: 날개 ↔ 옆구리 · 사타구니를 자른(`blender_cut_bridges.py`) 뒤 몸 쪽 고리가 닫히지 않은 곳이 있다 — 할시온 주황 배에 깃 크기 틈이 나
   속(날개 안쪽 파랑)이 어두운 세로 줄로 보였다(메인 12-02 언리얼 낮 정면). Tripo 원본은 열린 모서리가 거의 없다(할시온 배 · 가슴 띠 2 개).
@@ -9,6 +9,8 @@
   모든 경계 모서리를 `holes_fill` 에 넘긴다(그 안에서 닫힌 고리를 찾아 막는다). 막은 면과 UV 넓이 0 인 막 면은 3D 가운데에서 가장 가까운 진짜 면의 UV 가운데를 받는다(배는 배 색).
 - 고리 하나 = 한 쪽 겉면의 구멍이라 막아도 다른 부위(날개 ↔ 몸)를 새로 잇지 않는다 — 다만 고리가 틈 양쪽을 한 바퀴 돌면 그 틈을 잇는다. 그래서 막은 뒤
   리깅 검사(`bird_mesh_check.py` 붙은 모서리)를 다시 본다. 정점 자리는 그대로(합친 정점만 빠짐).
+- `--uv-only`: 정점 합치기 · 구멍 막기 없이 **막 면 UV 만** 가장 가까운 진짜 면 UV 로 — 정점 수 · 자리 · 면이 그대로라 리깅 세트를 굽는 중인 메시에도 쓴다
+  (페리톤 · 늪새 배의 평평한 한 색 조각 — 메인 12-02).
 """
 import os
 import sys
@@ -24,6 +26,7 @@ OUT = os.path.abspath(argv[argv.index("--out") + 1]) if "--out" in argv else SRC
 MAXP = float(argv[argv.index("--max-perim") + 1]) if "--max-perim" in argv else 0.6
 DRY = "--dry" in argv
 ALL = "--all" in argv
+UVONLY = "--uv-only" in argv
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -34,8 +37,9 @@ o.matrix_world = Matrix.Identity(4)
 bm = bmesh.new()
 bm.from_mesh(o.data)
 uvl = bm.loops.layers.uv.active
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-bnd = [e for e in bm.edges if e.is_boundary]
+if not UVONLY:
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+bnd = [] if UVONLY else [e for e in bm.edges if e.is_boundary]
 
 # 경계 고리 모으기
 seen, loops = set(), []
@@ -54,7 +58,7 @@ for e0 in bnd:
                     stack.append(e2)
     closed = all(sum(1 for e2 in v.link_edges if e2.is_boundary) == 2 for e in comp for v in e.verts)
     loops.append((comp, closed, sum(e.calc_length() for e in comp)))
-fill = loops if ALL else [l for l in loops if l[1] and l[2] <= MAXP]
+fill = [] if UVONLY else loops if ALL else [l for l in loops if l[1] and l[2] <= MAXP]
 print(f"[holes] 경계 모서리 {len(bnd)} · 고리 {len(loops)}(닫힘 {sum(1 for l in loops if l[1])}) · 막을 고리 {len(fill)} · 둘레 합 {sum(l[2] for l in fill):.3f} m"
       f" · 가장 긴 둘레 {max((l[2] for l in fill), default=0) * 1000:.0f} mm")
 if DRY:
