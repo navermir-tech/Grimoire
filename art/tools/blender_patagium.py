@@ -4,7 +4,7 @@
     # ① 떼기: 몸의 옛 막(옆구리 띠의 연두 혈맥 면 + 그 판 두께 6 mm 안 면)을 몸 겉면 속으로 눌러 숨긴다 → body_strip.glb (+ 랜드마크 json)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- strip <SM_Wolpertinger.glb> <body_strip.glb>
     # ② 붙이기: 좌 · 우 막 판(격자 --nu × --nv, 두께 --thick)을 만들어 몸과 한 파일로 → SM_Wolpertinger_b.glb (+ .blend)
-    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 14] [--thick 0.005] [--spur 0.04] [--aspur 0.025] [--bow 0.09] [--sag 0.028] [--droop 0.022]
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022]
 
 블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
 - 가장자리 넷(Coons 판): 안 = 옆구리 이음 줄(옛 막이 몸에 붙은 줄을 매끈히 — 겨드랑이 A → 사타구니 G), 앞 = A → 앞 손목 바깥 Wr,
@@ -44,7 +44,7 @@ def load(path):
     return ms[0]
 
 
-def green_faces(o):
+def green_faces(o, vmin=0.45, smin=0.25, hlo=0.12, hhi=0.30):
     """몸 텍스처에서 연두 혈맥 막 색인 면(색상 0.12 ~ 0.30 · 채도 > 0.25 · 명도 > 0.45 — sRGB)."""
     img = next(i for i in bpy.data.images if "basecolor" in i.name.lower() or i.name.lower().endswith("_bc"))
     W, H = img.size
@@ -57,7 +57,7 @@ def green_faces(o):
         v = sum(uv[l].uv.y for l in p.loop_indices) / p.loop_total
         r, g, b = px[min(H - 1, max(0, int(v * H))), min(W - 1, max(0, int(u * W)))]
         mx, mn = max(r, g, b), min(r, g, b)
-        if mx < 0.45 or (mx - mn) / max(mx, 1e-6) < 0.25:
+        if mx < vmin or (mx - mn) / max(mx, 1e-6) < smin:
             continue
         if mx == r:
             h = ((g - b) / (mx - mn)) % 6
@@ -66,7 +66,7 @@ def green_faces(o):
         else:
             h = (r - g) / (mx - mn) + 4
         h /= 6
-        out[p.index] = 0.12 < h < 0.30
+        out[p.index] = hlo < h < hhi
     return out
 
 
@@ -90,7 +90,8 @@ if MODE == "strip":
     THIN = float(argv[argv.index("--thin") + 1]) if "--thin" in argv else 0.012
     bvh0 = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
     thin = np.zeros(len(me.polygons), bool)
-    band = (cen[:, 2] > 0.06 * zmax) & (cen[:, 2] < 0.6 * zmax) & (np.abs(cen[:, 0]) > 0.055)
+    BANDTOP = float(argv[argv.index("--bandtop") + 1]) if "--bandtop" in argv else 0.6
+    band = (cen[:, 2] > 0.06 * zmax) & (cen[:, 2] < BANDTOP * zmax) & (np.abs(cen[:, 0]) > 0.055)
     for p in me.polygons:
         if not band[p.index]:
             continue
@@ -113,6 +114,34 @@ if MODE == "strip":
             if not plate[g_] and thin[g_] and band[g_]:
                 plate[g_] = True
                 st.append(g_)
+    # 둘째 번짐: 막 빛(누런 연두 — 색상 0.08 ~ 0.32 · 채도 > 0.15 · 명도 > 0.3)이면 두께와 상관없이 판에 붙은 이웃으로 번진다
+    # (다리 안쪽 · 겨드랑이에 붙은 옛 막 테가 두꺼워 첫 번짐에 안 걸려 조각으로 남았다 — 메인 12-02)
+    loose_g = green_faces(o, vmin=0.30, smin=0.15, hlo=0.08, hhi=0.32)
+    band2 = (cen[:, 2] > 0.06 * zmax) & (cen[:, 2] < 0.8 * zmax) & (np.abs(cen[:, 0]) > 0.05)
+    st = list(np.where(plate)[0])
+    n2 = 0
+    while st:
+        f_ = st.pop()
+        for g_ in adj[f_]:
+            if not plate[g_] and loose_g[g_] and band2[g_]:
+                plate[g_] = True; n2 += 1
+                st.append(g_)
+    # 셋째 번짐: 판에 붙은 얇은 면(12 mm)이면 몸 가운데 쪽(|x| 제한 없음)까지 — 배 아래로 처진 옛 막 털빛 테
+    thin3 = np.zeros(len(me.polygons), bool)
+    band3 = (cen[:, 2] > 0.06 * zmax) & (cen[:, 2] < 0.6 * zmax)
+    for p in me.polygons:
+        if band3[p.index] and not plate[p.index]:
+            n = p.normal
+            thin3[p.index] = bvh0.ray_cast(p.center - n * 1e-4, -n, THIN)[0] is not None
+    st = list(np.where(plate)[0])
+    n3 = 0
+    while st:
+        f_ = st.pop()
+        for g_ in adj[f_]:
+            if not plate[g_] and thin3[g_]:
+                plate[g_] = True; n3 += 1
+                st.append(g_)
+    print(f"[patagium strip] 막 빛 둘째 번짐 {n2} 면 · 얇은 면 셋째 번짐 {n3} 면")
     # 랜드마크(쪽마다): 옛 막 안쪽 줄(몸에 붙은 줄) — y 조각마다 |x| 가장 작은 연두 면 가운데
     marks = {}
     P = np.array([tuple(v.co) for v in me.vertices])
@@ -199,15 +228,15 @@ if MODE == "strip":
     sys.exit(0)
 
 # ------------------------------------------------------------------ ② 붙이기
-NU, NV = opt("--nu", 10, int), opt("--nv", 14, int)
+NU, NV = opt("--nu", 10, int), opt("--nv", 24, int)   # 안밖 10 · 앞뒤 24(리깅 요구서 「볼퍼팅어 쉼 자세」)
 THICK = opt("--thick", 0.005, float)
-BOW = opt("--bow", 0.09, float)       # 바깥 가장자리 안으로 휨(손목 ↔ 발목 길이 몫)
-SPUR = opt("--spur", 0.04, float)    # 손목 바깥 연골 가시(날다람쥐 styliform cartilage) — 막 앞 모서리를 손목 밖으로
-ASPUR = opt("--aspur", 0.025, float)  # 발목 쪽 모서리를 바깥으로
+BOW = opt("--bow", 0.20, float)       # 바깥 가장자리 안으로 휨(손목 ↔ 발목 길이 몫)
+SPUR = opt("--spur", 0.0, float)    # 손목 바깥 연골 가시(날다람쥐 styliform cartilage) — 막 앞 모서리를 손목 밖으로
+ASPUR = opt("--aspur", 0.0, float)  # 발목 쪽 모서리를 바깥으로
 SPREAD = opt("--spread", 40.0, float) # 다 편 다리 돌림(리깅 펴기 +40°) — 폭 예상용
 SAG = opt("--sag", 0.028, float)      # 가운데 처짐(m)
 DROOP = opt("--droop", 0.022, float)  # 바깥 가장자리 가운데가 늘어짐(m) — 느슨히 걸린 판
-INSET = opt("--inset", 0.003, float)  # 이음 줄을 옆구리 속으로
+INSET = opt("--inset", 0.0, float)  # 이음 줄을 옆구리 속으로
 marks = json.load(open(opt("--marks")))
 body = load(SRC)
 rnd = random.Random(5)
@@ -240,10 +269,14 @@ def side_patch(m, s):
     F = np.stack([A + (Wr - A) * u for u in np.linspace(0, 1, NU + 1)])
     K = np.stack([G + (An - G) * u for u in np.linspace(0, 1, NU + 1)])
     vv = np.linspace(0, 1, NV + 1)
-    O = np.stack([Wr + (An - Wr) * v for v in vv])
+    # 바깥 가장자리: 손목 → 발목 3 차 곡선 — 두 끝에서 바로 안으로 휘어 들어가 가운데가 깊게 팬다(콘셉트 · 메인 12-02 「네모난 판」 고침).
     L = np.linalg.norm(An - Wr)
     inward = np.array([-s, 0.0, 0.0])
-    O += inward[None] * (BOW * L * np.sin(np.pi * vv))[:, None]
+    P1 = Wr + (An - Wr) * 0.28 + inward * BOW * L * 1.33
+    P2 = An + (Wr - An) * 0.28 + inward * BOW * L * 1.33
+    O = np.stack([(1 - v) ** 3 * Wr + 3 * (1 - v) ** 2 * v * P1 + 3 * (1 - v) * v * v * P2 + v ** 3 * An for v in vv])
+    # 곡선 위 점을 길이로 고르게(격자 칸이 고르게)
+    O = resample(O, NV + 1)
     F[0] = S[0]; K[0] = S[-1]
     grid = np.zeros((NU + 1, NV + 1, 3))
     for i, u in enumerate(np.linspace(0, 1, NU + 1)):
@@ -375,6 +408,21 @@ nt.links.new(nn.outputs["Color"], nmap.inputs["Color"])
 nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
 
 # ---------- 막 메시(좌 · 우) ----------
+BP = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
+weld = []
+
+
+def body_near(p, used):
+    """p 에 가장 가까운 몸 정점 자리(앞서 쓴 자리는 건너뜀 — 이음 줄 정점이 한 자리에 겹치지 않게)."""
+    d = np.linalg.norm(BP - p, axis=1)
+    for k in np.argsort(d)[:40]:
+        key_ = tuple(np.round(BP[k], 6))
+        if key_ not in used:
+            used.add(key_)
+            return BP[k].copy()
+    return BP[np.argmin(d)].copy()
+
+
 pieces = []
 stats = {}
 for key, s in (("L", 1), ("R", -1)):
@@ -382,6 +430,15 @@ for key, s in (("L", 1), ("R", -1)):
     nrmg = normals(grid)
     topg = grid + nrmg * THICK / 2
     botg = grid - nrmg * THICK / 2
+    used = set()
+    for j in range(NV + 1):
+        q = body_near(grid[0, j], used)
+        topg[0, j] = botg[0, j] = q
+        weld.append(q)
+    for j in (0, NV):
+        q = body_near(grid[NU, j], used)
+        topg[NU, j] = botg[NU, j] = q
+        weld.append(q)
     me = bpy.data.meshes.new(f"Membrane{key}")
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
@@ -446,6 +503,19 @@ for ob in pieces:
 body.select_set(True)
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.join()
+# 용접: 이음 줄 · 손목 · 발목 자리에 겹친 정점(막 두 겹 + 몸)을 하나로 — 막과 몸이 같은 정점을 써 같은 뼈 무게를 받는다(리깅 12-02)
+bm = bmesh.new()
+bm.from_mesh(body.data)
+kdw = KDTree(len(weld))
+for k, q in enumerate(weld):
+    kdw.insert(Vector(q), k)
+kdw.balance()
+wv = [v for v in bm.verts if kdw.find(v.co)[2] < 1e-6]
+nb_before = len(bm.verts)
+bmesh.ops.remove_doubles(bm, verts=wv, dist=1e-6)
+bm.to_mesh(body.data)
+bm.free()
+print(f"[patagium build] 용접 자리 {len(weld)} · 겹친 정점 {len(wv)} → 하나로 {nb_before - len(body.data.vertices)} 줄임")
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.splitext(OUT)[0] + ".blend")
 P = np.array([tuple(v.co) for v in body.data.vertices])
