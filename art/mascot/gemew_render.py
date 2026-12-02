@@ -7,6 +7,7 @@
 - 동작 이름은 Gemew_ 를 빼고 써도 된다. "@N" = 동작 전체를 N 장 고르게(되풀이 동작은 0 ~ N-1 프레임).
 - --hide-mat k: 재질 k(0 몸 · 1 막 · 2 수염) 면을 지우고 찍는다(무엇이 보이는지 가르기).
 - --ground: 땅에 가는 격자(5 cm)를 깐다 — 높이 견줌.
+- --world: SPEC 을 "동작:되풀이;…" 이어 보기로 — 몸을 루트 곡선(걷기는 고른 빠르기)대로 세상에서 옮기고 카메라가 따라감(사용자 GIF).
 - --root(--ground 와): 제자리 동작은 루트 곡선 표(gemew_root_motion)만큼 땅을 거꾸로 옮겨 찍는다 — 디딘 발이 땅에 붙어 보이면 게임에서도 안 미끄러진다.
 - --cam-low: 옆 · 앞 · 뒤 카메라를 다리 높이(at.z 대신 0.12 m)에 두고 수평으로 본다(고양이 영상과 같은 눈높이 — 메인 2 차).
 """
@@ -89,7 +90,8 @@ for o in list(sc.objects):
     if o.type in ("CAMERA", "LIGHT"):
         bpy.data.objects.remove(o)
 if "--ground" in argv:
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=40, y_subdivisions=40, size=2.0, location=(0, 0, -0.001))
+    _gn = 80 if "--world" in argv else 40  # 이어 보기는 몸이 세상에서 1 m 가까이 감 — 4 m
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=_gn, y_subdivisions=_gn, size=_gn * 0.05, location=(0, 0, -0.001))
     g = bpy.context.active_object
     wf = g.modifiers.new("w", "WIREFRAME")
     wf.thickness = 0.0015
@@ -135,15 +137,92 @@ cam.data.clip_end = 100
 arm.animation_data_create()
 for tr in arm.animation_data.nla_tracks:
     tr.mute = True
-for part in SPEC.split(";"):
-    an, fr = part.split(":")
-    if not an.startswith("Gemew_"):
-        an = "Gemew_" + an
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gemew_root_motion as _rm  # noqa: E402
+
+
+def use(an):
     act = bpy.data.actions[an]
     arm.animation_data.action = act
     if act.slots:
         arm.animation_data.action_slot = act.slots[0]
-    f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+    return int(act.frame_range[0]), int(act.frame_range[1])
+
+
+def root_m(an, t_):
+    """액터가 동작 처음에서 t_ 까지 간 몸 → 세상 변환(rig_check to_world 와 같은 꼴: 가운데 둘레로 yaw 돌리고 앞(-Y)으로 d)."""
+    sp_ = _rm.spec(an)
+    if not sp_:
+        if an in LOOP_V:  # 되풀이 걸음(표 밖): 고른 빠르기
+            return Matrix.Translation((0, -LOOP_V[an] * t_, 0))
+        return Matrix.Identity(4)
+    py = 0.0
+    if sp_.get("pivot"):
+        hb = [arm.data.bones[b].head_local.y for b in sp_["pivot"] if b in arm.data.bones]
+        py = sum(hb) / max(1, len(hb))
+    piv = Matrix.Translation((0, py, 0))
+    return Matrix.Translation((0, -_rm.dist(an, t_), 0)) @ piv @ Matrix.Rotation(math.radians(_rm.yaw(an, t_)), 4, "Z") @ piv.inverted()
+
+
+# 되풀이 걸음 한 주기에 가는 거리(m) — 걷기는 표의 걷기 땅 속도 × 주기
+LOOP_V = {"Gemew_Walk": _rm.WALK_V * _rm.WALK_F / _rm.FPS}
+
+
+def shoot(vw, path, base=Vector((0, 0, 0))):
+    d = DIRS[vw].normalized()
+    at = AT.copy()
+    if "--cam-low" in argv and vw in ("side", "rside", "front", "back"):
+        at.z = 0.12
+    at += base
+    dist = 10 if cam.data.type == "ORTHO" else (float(opt("--dist", "0")) or SIZE / (2 * math.tan(cam.data.angle / 2)))
+    cam.location = at + d * dist
+    if cam.data.type != "ORTHO" and "--cam-low" in argv and vw != "top":
+        at = AT.copy() + base
+        at.z = cam.location.z  # 원근도 수평으로(눈높이)
+    fwd = (at - cam.location).normalized()
+    hint = Vector((0, -1, 0)) if vw == "top" else Vector((0, 0, 1))
+    right = fwd.cross(hint).normalized()
+    upv = right.cross(fwd).normalized()
+    cam.rotation_euler = Matrix((right, upv, -fwd)).transposed().to_euler()
+    if "--cam-low" in argv and vw != "top":
+        cam.data.shift_y = (AT.z - 0.12) / SIZE  # 수평으로 보되 몸이 가운데에 오게 렌즈만 올림(직교 · 원근 모두 — 긴 쪽 폭 비)
+    else:
+        cam.data.shift_y = 0.0
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+if "--world" in argv:
+    # 이어 보기(사용자 GIF): SPEC = "Idle:1;WalkStart:1;Walk:2;..."(동작:되풀이) — 몸(아마추어 · 메시)을 루트 곡선대로 세상에서 옮기고
+    # 땅은 세상에 두며 카메라는 몸 자리를 따라감(방향은 그대로 — 돌기가 보이게). <tag>_seq_<번호>_<보기>.png
+    arm0, mesh0 = arm.matrix_world.copy(), mesh.matrix_world.copy()
+    acc = Matrix.Identity(4)
+    n = 0
+    for part in SPEC.split(";"):
+        an, reps = part.split(":")
+        an = an if an.startswith("Gemew_") else "Gemew_" + an
+        f0, f1 = use(an)
+        loop = an in LOOP_V or an == "Gemew_Idle" or an == "Gemew_Hover"
+        for _ in range(int(reps)):
+            for f in range(f0, f1 if loop and f1 > f0 else f1 + 1):  # 되풀이는 끝 = 첫 프레임을 뺌
+                sc.frame_set(f)
+                m = acc @ root_m(an, (f - f0) / max(1, f1 - f0))
+                arm.matrix_world = m @ arm0
+                if mesh.parent != arm:
+                    mesh.matrix_world = m @ mesh0
+                bpy.context.view_layer.update()
+                for vw in VIEWS:
+                    shoot(vw, os.path.join(OUT, f"{TAG}_seq_{n:04d}_{vw}.png"), Vector((m.translation.x, m.translation.y, 0)))
+                n += 1
+            acc = acc @ root_m(an, 1.0)
+    print("[render] 끝", OUT, n, "프레임")
+    sys.exit(0)
+
+for part in SPEC.split(";"):
+    an, fr = part.split(":")
+    if not an.startswith("Gemew_"):
+        an = "Gemew_" + an
+    f0, f1 = use(an)
     if fr.startswith("@"):
         n_ = int(fr[1:])
         frames = [f0 + round((f1 - f0) * k / n_) for k in range(n_)]
@@ -153,39 +232,8 @@ for part in SPEC.split(";"):
         sc.frame_set(f)
         if "--ground" in argv and "--root" in argv:
             # 루트 곡선(gemew_root_motion)대로 액터가 간 만큼 땅을 거꾸로 옮긴다 — 제자리 동작(출발 · 멈춤 · 돌기)에서 디딘 발이 땅에 서 있는지 보임
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            import gemew_root_motion as _rm
-            sp_ = _rm.spec(an)
-            if sp_:
-                t_ = (f - f0) / max(1, f1 - f0)
-                py = 0.0
-                if sp_.get("pivot"):
-                    hb = [arm.data.bones[b].head_local.y for b in sp_["pivot"] if b in arm.data.bones]
-                    py = sum(hb) / max(1, len(hb))
-                piv = Matrix.Translation((0, py, 0))
-                g.matrix_world = (piv @ Matrix.Rotation(-math.radians(_rm.yaw(an, t_)), 4, "Z") @ piv.inverted()
-                                  @ Matrix.Translation((0, _rm.dist(an, t_), -0.001)))
-            else:
-                g.matrix_world = Matrix.Translation((0, 0, -0.001))
+            g.matrix_world = root_m(an, (f - f0) / max(1, f1 - f0)).inverted() @ Matrix.Translation((0, 0, -0.001)) if _rm.spec(an) \
+                else Matrix.Translation((0, 0, -0.001))
         for vw in VIEWS:
-            d = DIRS[vw].normalized()
-            at = AT.copy()
-            if "--cam-low" in argv and vw in ("side", "rside", "front", "back"):
-                at.z = 0.12
-            dist = 10 if cam.data.type == "ORTHO" else (float(opt("--dist", "0")) or SIZE / (2 * math.tan(cam.data.angle / 2)))
-            cam.location = at + d * dist
-            if cam.data.type != "ORTHO" and "--cam-low" in argv and vw != "top":
-                at = AT.copy()
-                at.z = cam.location.z  # 원근도 수평으로(눈높이)
-            fwd = (at - cam.location).normalized()
-            hint = Vector((0, -1, 0)) if vw == "top" else Vector((0, 0, 1))
-            right = fwd.cross(hint).normalized()
-            upv = right.cross(fwd).normalized()
-            cam.rotation_euler = Matrix((right, upv, -fwd)).transposed().to_euler()
-            if "--cam-low" in argv and vw != "top":
-                cam.data.shift_y = (AT.z - 0.12) / SIZE  # 수평으로 보되 몸이 가운데에 오게 렌즈만 올림(직교 · 원근 모두 — 긴 쪽 폭 비)
-            else:
-                cam.data.shift_y = 0.0
-            sc.render.filepath = os.path.join(OUT, f"{TAG}_{an}_{f}_{vw}.png")
-            bpy.ops.render.render(write_still=True)
+            shoot(vw, os.path.join(OUT, f"{TAG}_{an}_{f}_{vw}.png"))
 print("[render] 끝", OUT)
