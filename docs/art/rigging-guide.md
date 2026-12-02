@@ -887,7 +887,8 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup -P art/tools/blender_feather_wing.py -- ThunderHawk_rig.glb TH_fw.glb --shape round \
     --camber 12 --fp-fan 85 --hand-root 0.6 --fp-aspect 0.12 --arm-frac 0.22,0.48,0.66 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # 5 차(맹금 팔 비율) — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
 "$B" -b --factory-startup -P art/tools/blender_bird_actions.py -- TH_fw.glb TH_set.glb --actions idle,walk,foldseq,wingflap,flap,glide,death \
-    --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.06 --tip-aim 35 --fold-roll 25 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
+    --wing-plane auto --tuck 0.25 --fold turn --fold-angles 100,160,170 --fold-drop 110 --rest-out 6 --fan-keep 0.06 --tip-aim 35 --fold-roll 25 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40 \
+    --wing-keys A,T4,I3,J4,C --kw "T4:0.6,0.1,-0.3,-40,1,0,50" --ki "I3:0.3,0.05,0.55/0.5,-1,0.2/0.2,-0.7,-0.8;J4:0.35,-0.05,0.75/0.7,-0.7,0/0.6,-0.3,-1/0.5" --open-lift 60 --wf-swing -30
 "$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```
