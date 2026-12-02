@@ -23,7 +23,7 @@ W = int(opt("--width", "400"))
 OUT = opt("--out", os.path.join(ROOT, "docs", "public", "art", "rigging"))
 FR = os.path.join(ROOT, "Saved", "RigCheck", "frames", TAG)
 F = ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", 16)
-SPECIES = [("BlackDog", [("BlackDogWalk", "게임 걷기 = 트롯 300"), ("BlackDogWalkN", "보통 걷기"), ("BlackDogWalkSlow", "느린 걷기")]),
+SPECIES = [("BlackDog", [("BlackDogWalk", "게임 걷기 = 트롯 150"), ("BlackDogWalkN", "보통 걷기"), ("BlackDogWalkSlow", "느린 걷기")]),
            ("Fox", [("FoxWalk", "보통 걷기"), ("FoxWalkSlow", "느린 걷기")]),
            ("Jackalope", [("JackalopeWalk", "보통 걷기"), ("JackalopeWalkSlow", "느린 걷기")])] + \
           [(n, [(f"{n}Walk", "보통 걷기"), (f"{n}WalkSlow", "느린 걷기")]) for n in ("Baku", "DryadStag", "KudaFox", "Raiju", "Otso", "HiisiTortoise", "Afanc")]

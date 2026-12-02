@@ -18,7 +18,7 @@ STATIONS = [
     ("JackalopeRun", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethopfast"), (f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),  # 게임 달리기(전 = 같은 뛰기를 3 배로)
     ("BlackDogRun", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setrun")]),
     ("JackalopeHop", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "sethop")]),
-    ("FoxWalk", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk"), (f"{C}/FoxfireFox/Rig/SK_FoxfireFox_rigify", "FoxfireFox_SK_BlackDog_walk")]),
+    ("FoxWalk", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setwalk")]),
     ("FoxRun", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "setrun")]),
     ("FoxTrot", [(f"{C}/FoxfireFox/Rig/SK_FoxfireFox_set", "settrot")]),
     ("GemewWalk", [(f"{C}/Gemew/Rig", "AS_Gemew_Walk")]),
