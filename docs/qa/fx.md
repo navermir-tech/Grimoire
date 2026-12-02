@@ -1,6 +1,6 @@
 # QA — 이펙트 · 화면
 
-[QA 절차](../dev/qa) · 설계 [투사체 · 시전 감각 — 볼트 이펙트](../systems/spell-feel) · [마법 이펙트 자체 제작](../systems/magic-fx-authoring). 마지막 실행 **2026-11-18**(브랜치 `claude/align-decisions-1c6ee9` — Q110 · Q113 · Q87, 012~014). 그 전 2026-11-07(`claude/fx-rework-1a2d5c` — Q85 · Q86).
+[QA 절차](../dev/qa) · 설계 [투사체 · 시전 감각 — 볼트 이펙트](../systems/spell-feel) · [마법 이펙트 자체 제작](../systems/magic-fx-authoring). 마지막 실행 **2026-12-02**(브랜치 `claude/fx-showcase-ac0b08` — Q298 마법 이펙트 한눈에, 015~018). 그 전 2026-11-18(브랜치 `claude/align-decisions-1c6ee9` — Q110 · Q113 · Q87, 012~014). 그 전 2026-11-07(`claude/fx-rework-1a2d5c` — Q85 · Q86).
 
 다시 돌리기: `powershell -File Scripts\MagicFX\capture_bolt.ps1 -Spell Ember`(옆 카메라 · 느린 시간, `Saved\BoltCapture\Ember_side\shot_###.png`) · `Scripts\QA\shoot_qa.ps1`. 실제 시전은 `-Cast`(물줄기 `-Hold 10`), 연출만 옆 · 위에서 `-FxCmd "Grim.FX.Spawn …"`, 어깨 뒤 게임 시점은 `Scripts\MagicFX\capture_spell.ps1`(L_OpenBeta, 재칼로프 표적).
 
@@ -20,8 +20,16 @@
 | QA-FX-012 | Q87 · Q113 | 무속성 · 땅 · 어둠 볼트(정의에 연출 묶음이 없는 파크툼 · 테라 · 움브라)가 불(주황 `VS_Ember`)로 보이지 않는다 — 각자 색의 바늘 빛줄기 · 터짐, 땅은 돌가루 불티 · 어둠은 연기 가닥이 덧그려진다 | ③ `capture_bolt.ps1 -Spell Pactum` · `-Spell Pactum_Terra` · `-Spell Pactum_Umbra`(각 `-Shots 12 -Exposure -1.5 -BoltFrom "30 -1000 150 0 0 190"`, 연출만 — 투사체와 같은 묶음 고르기) | 무속성 = 옅은 금빛, 땅 = 흙빛 + 떨어지는 알갱이, 어둠 = 보라 + 가닥, 셋 다 같은 색 터짐 | ✅ 11-18(브랜치 `claude/align-decisions-1c6ee9`) — 금빛 · 흙빛 · 보라 빛줄기와 터짐, 흙은 길 위 짧은 알갱이 줄, 어둠은 보라 가닥. 처음엔 덧그림이 거의 안 보였다(4 m 비행 0.05초 × 초당 70 = 3개) → 초당 450 으로 올림 | `qa-fx-element-bolts.jpg` |
 | QA-FX-013 | Q113 | 연출 묶음 기본값을 부모 태그로 거슬러 찾는다 — 그림자 → 어둠, 풀 → 땅, 빛(묶음 없음) · 모름 → 무속성(불 아님), 볼트는 볼트 묶음 먼저 · 물줄기는 물 묶음. 파크툼 정의 셋의 큐 묶음 | ① `Grimoire.MagicFX.VisualSet.Resolve` · `Grimoire.MagicFX.Assets`(새 묶음 · 덧그림 · Effect Type · 불과 다른 색) | 통과 | ✅ 11-18 | 자동화 195/195 |
 | QA-FX-014 | Q110 | 발사 빛줄기는 원격 지연으로 앞당긴 볼트에만, 완드 끝부터 볼트 자리(틈)까지 — 혼자 · 호스트(당김 0)는 긋지 않는다 | ① `Grimoire.Magic.Delivery.LaunchStreak`(당김 0 → 0, 당김 0.15 → 틈 · 맞을 곳까지, `SplitLag` 와 이어서) · ③ `capture_bolt.ps1 -Spell Ember -Shots 10 -Interval 0.25 -Tag _lane0 -BoltFrom "30 -1100 150 0 0 0 0"` 과 `… -Tag _lane15 … 0.15`(같은 길, 당김만 다름) | 당김 0: 볼트 꼬리만 날아감 / 당김 0.15: 앞 끝 번쩍임이 달린 가는 빛줄기가 틈을 그음 | ✅ 11-18 — 위(당김 0)는 꼬리만, 아래(0.15)는 앞 끝 번쩍임 빛줄기가 완드 쪽에서 앞으로 자람. 길에 캐릭터가 서 있으면 거기서 멈춘다(맞을 곳까지 — 처음 찍은 `-200` 출발 장면) | `qa-fx-launch-advance.jpg` |
+| QA-FX-015 | Q298 | 마법 이펙트 한눈에: 구현된 마법 이펙트를 모두 같은 구도로 찍는다 — 연출 묶음 10 개(볼트 8 · 줄기 · 원뿔) + 둘레(발사 빛줄기 · 시전 순간 · 데칼 · 강타 · 실패 · 양초 · 모닥불 상태), 밝은 방 · 어두운 방 | ③ `python Scripts/MagicFX/fx_showcase.py buildmap` → `capture --light bright` · `capture --light dark`(맵 `L_FXShowcase`, 장면 20) → `make` | 장면마다 장이 찍히고(0 장 장면 없음), 로그에 2서클 배움 `→ Learned` · 실제 시전 `발동=1` · 실패 `마법 실패 알림 Cooldown`, 문서 목록의 모든 줄에 그림이나 「없음 — 까닭」 | ✅ 12-02(브랜치 `claude/fx-showcase-ac0b08`) — 두 방 20 장면 모두 찍힘(장면당 7 ~ 36 장, HighResShot 이 0 ~ 2 장 거름), 배움 3 · 시전 발동 · 실패 큐 확인. 요약 보드 30 칸 = 완성 16 · 임시 3 · 같은 이펙트 3 · 없음 3 · 자리만 5(+ 표 밖 5 줄은 기존 그림 링크). 첫 판은 ① 서클 올리기가 자격 없이 거절(`CircleUp 1` 로) ② 파크툼 계열 연출만 볼트가 표적에 먼저 닿아 터짐 없음(터질 거리 1.9 m) ③ 데칼 장면이 터지기 전 정상 속도로 돌아감 — 고쳐 다시 찍음 | [마법 이펙트 한눈에](../systems/magic-fx-showcase) · `board-all-bright.jpg` · `board-all-dark.jpg` |
+| QA-FX-016 | Q298 | 바람 · 빛 · 물 볼트를 같은 카메라 · 같은 순간으로 견준다(밝은 방 · 어두운 방, 스틸 · GIF) | ③ 위 촬영의 `pactum_ventus` · `light`(`Grim.FX.Bolt DA_Spell_Pactum@Element.Light`) · `pactum_aqua` → `q298-wind-light.jpg` · `.gif` | 세 볼트가 같은 자리 · 같은 게임 시각 | ✅ 12-02 — 밝은 방: 바람 = 민트 몸통 + 비스듬한 긴 줄, 빛 = 금빛 몸통 + 짧은 바늘 · 불티(색 · 결이 조금 다름), 물 = 파랑 + 작은 구슬(옅음). 어두운 방: 자동 노출로 셋 다 흰빛으로 바래 바람 ↔ 빛이 거의 같다 | `q298-wind-light.jpg` · `q298-wind-light.gif` |
+| QA-FX-017 | — | 볼트 여덟(무속성 둘 · 불 · 땅 · 어둠 · 물 · 바람 · 빛)을 한 장에 — 속성 색이 읽히나 | ③ `make` 의 `board-bolt-elements.jpg`(볼트 머리가 길의 3분의 2쯤인 장) | 속성마다 다른 색 | ⚠️ 12-02 — 찍기는 됨. 밝은 방에서도 몸통이 흰빛에 가까워 물 · 불 · 어둠 · 바람만 색이 조금 갈리고 무속성 · 땅 · 빛은 옅은 금빛으로 비슷하다. 어두운 방은 더 바랜다 — 고칠 점으로 문서 「본 것」에 적음(이펙트는 안 고침) | `board-bolt-elements.jpg` |
+| QA-FX-018 | — | 보드 · GIF 크기: 칸 글자가 휴대 기기에서 읽힌다(칸 이름 26px 이상 · 칸 폭 420px 이상), GIF 하나 3 MB 아래 | `make` 출력 · 파일 크기 | GIF ≤ 3 MB | ✅ 12-02 — GIF 19 개 1.0 ~ 2.2 MB(400px 칸 둘 나란히), 보드 jpg 0.07 ~ 0.7 MB, 합계 41 MB. 메인 세션이 초안(밝은 방)의 구도 · 글자 크기를 보고 통과. 합친 뒤 검토로 어두운 방 요약의 「젖음」 칸(노출이 따라오기 전 검은 장 → 뒤 장 + 띠 글자) · 「적중 데칼」 칸(「이 표적에서는 안 보임」)을 고침 | `docs/public/fx-showcase/` |
 
 ## 그림
+
+![QA-FX-016 — Q298 바람 · 빛 · 물 볼트(위 밝은 방 · 아래 어두운 방)](/fx-showcase/q298-wind-light.jpg)
+
+![QA-FX-017 — 볼트 속성 견줌](/fx-showcase/board-bolt-elements.jpg)
 
 ![QA-FX-005 — 가까운 볼트(4 m, 실제 시전, 옆 1/50): 위 = 빛줄기가 자람, 아래 = 표적 터짐](/qa/qa-fx-bolt-near.jpg)
 

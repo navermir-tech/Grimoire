@@ -67,7 +67,10 @@ Skillbook_Spina,Spina,Spell,SPINA,"스피나","가시덤불",Element.Earth.Plant
 Skillbook_Vimen_Maxima,Vimen_Maxima,Spell,VIMEN MAXIMA,"비멘 막시마","큰 휘감기",Element.Earth.Plant,6,Bolt,Control,High,Long,0.5,"대형 생물도 4초 묶는다(보스는 둔화만).",Dungeon|Boss,0,Later,False
 Skillbook_Silva,Silva,Spell,SILVA,"실바","숲 일으키기",Element.Earth.Plant,9,Region,World,Extreme,Daily,2,"둘레 30m 에 큰 나무 · 덩굴이 순식간에 자란다. 적을 묶고 작물이 모두 익고, 모래 땅이 잠시 풀밭이 된다.",Sanctum,0,Later,False
 Skillbook_Sana,Sana,Spell,SANA,"사나","치유",Element.Light.Holy,2,Ally,Heal,Mid,Mid,0,"아군(대상이 없으면 나)의 HP 를 채운다. 쓰러진 동료에게 누르고 있으면(3초) 일으킨다. 길들인 생물을 치료하면 충성도가 오른다.",TowerShop,150,M7,False
-Skillbook_Purga,Purga,Spell,PURGA,"푸르가","정화",Element.Light.Holy,3,Ally,Cleanse,Mid,Mid,0,"디버프 · 디버프형 질병(독 · 저주) 하나를 걷는다. 적에게 쓰면 강화 하나를 지운다(전투 디스펠). 인챈트는 지우지 않는다.",TowerShop|Branch_G,300,M7,False
+Skillbook_Cure,Cure,Spell,CURA,"쿠라","치료",Element.Light.Holy,3,Ally,Heal,Mid,Mid,0,"아군 하나(겨눈 다른 플레이어, 없으면 나 — 15m)의 HP 를 15 채우고 질병을 모두 낫게 하며 출혈을 모두 멎게 한다(Q296). 쓰러진 동료는 일으키지 않는다(사나).",TowerShop,300,M7,True
+Skillbook_Cure_Multiplex,Cure_Multiplex,Spell,CURA MULTIPLEX,"쿠라 멀티플렉스","여럿 치료",Element.Light.Holy,5,Aura,Heal,High,Long,0.6,"나와 둘레 8m 의 아군 · 길들인 생물(4까지)의 HP 를 25 채우고 질병 · 출혈을 낫게 한다(Q296 — 제안).",Branch_G,800,Later,False
+Skillbook_Cure_Maxima,Cure_Maxima,Spell,CURA MAXIMA,"쿠라 막시마","큰 치료",Element.Light.Holy,7,Aura,Heal,Extreme,VeryLong,1,"둘레 15m 아군 모두의 HP 를 40 채우고 질병 · 출혈 · 독 · 저주를 걷으며, 60초 동안 질병 · 출혈에 걸리지 않는다(Q296 — 제안).",Dungeon|Sanctum,2000,Later,False
+Skillbook_Purga,Purga,Spell,PURGA,"푸르가","정화",Element.Light.Holy,4,Ally,Cleanse,Mid,Mid,0,"디버프 · 독 · 저주 하나를 걷는다(질병 · 출혈은 쿠라 — Q296). 적에게 쓰면 강화 하나를 지운다(전투 디스펠). 인챈트는 지우지 않는다.",TowerShop|Branch_G,300,M7,False
 Skillbook_Fortis,Fortis,Spell,FORTIS,"포르티스","축복",Element.Light.Holy,3,Ally,Buff,Mid,Long,0,"30초 동안 받는 피해 −15%, 질병에 덜 걸린다.",Branch_G,300,Later,False
 Skillbook_Sana_Rota,Sana_Rota,Spell,SANA ROTA,"사나 로타","치유의 원",Element.Light.Holy,5,Ground,Heal,High,Long,0.8,"겨눈 곳 둘레 5m 에 10초 치유의 원. 안의 아군 · 길들인 생물의 HP 가 찬다.",Branch_G|Dungeon,800,Later,False
 Skillbook_Reditus,Reditus,Spell,REDITUS,"레디투스","되살림",Element.Light.Holy,6,Ally,Heal,Extreme,VeryLong,1.5,"쓰러진 동료를 멀리서 바로 일으킨다(HP 30%).",Quest|Branch_G,1200,Later,False

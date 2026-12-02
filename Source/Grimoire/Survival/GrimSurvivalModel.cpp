@@ -210,12 +210,21 @@ FGrimSurvivalDeltas FGrimSurvivalModel::ComputeTick(const FGrimSurvivalInputs& I
 		{
 			Damage += Vital.ExposureDamagePerSecond * Dt;
 		}
+		// 출혈(Q295): 상처마다 HP 가 준다 — 굶주림 · 체온 피해와 더한다. 피가 나는 동안 자연 회복은 멈춘다(설정)
+		const int32 Wounds = FMath::Max(0, Inputs.BleedWounds);
+		if (Wounds > 0)
+		{
+			// 출혈 몫은 MinHealth 아래로 깎지 않는다(0 = 쓰러질 수 있음 — 새 Q 갈래)
+			const float Room = FMath::Max(0.f, Inputs.Health - Damage - FMath::Max(0.f, Rules.Bleeding.MinHealth));
+			Damage += FMath::Min(Room, Rules.Bleeding.DamagePerSecondPerWound * Wounds * Dt);
+		}
+		const bool bRegenBlocked = Wounds > 0 && Rules.Bleeding.bBlocksHealthRegen;
 
 		if (Damage > 0.f)
 		{
 			Deltas.Health = -FMath::Min(FMath::Max(0.f, Inputs.Health), Damage);
 		}
-		else if (!Status.bHungry && Inputs.Health > 0.f)
+		else if (!Status.bHungry && !bRegenBlocked && Inputs.Health > 0.f)
 		{
 			const float RegenScale = 1.f + FMath::Clamp(Inputs.HealthRegenBonus, 0.f, Vital.HealthRegenBonusCap);
 			const float Recovery = FMath::Max(1.f, Inputs.RecoveryScale); // 전투 뒤 ×1.5(Q339 ②)

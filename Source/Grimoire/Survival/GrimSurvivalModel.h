@@ -39,6 +39,8 @@ struct FGrimSurvivalInputs
 	bool bColdSick = false;
 	/** 열병(Q115) — 목표 체온이 오르고 피곤함이 빨리 쌓인다 */
 	bool bFeverSick = false;
+	/** 출혈 상처 수(Q295 — UGrimBleedingEffect 개수). 상처마다 Bleeding.DamagePerSecondPerWound, 피가 나는 동안 HP 자연 회복 멈춤(설정) */
+	int32 BleedWounds = 0;
 	/** HP 자연 회복 보너스(0.1 = +10 % — 들풀 반지, Q163). 상한은 Tuning.HealthRegenBonusCap */
 	float HealthRegenBonus = 0.f;
 	/** 전투 뒤 자연 회복 배율(Q339 ② — 공용 전투 상태가 정한다, 전투 중 · 평소 1) — HP 회복과 마나 회복에 곱한다 */

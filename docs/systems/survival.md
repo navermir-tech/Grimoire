@@ -27,7 +27,7 @@
 
 구현: `Source/Grimoire/Survival/GrimSurvivalSettings.h`, 계산 `Source/Grimoire/Survival/GrimSurvivalModel.h`.
 
-`DefaultGame.ini` 의 `[/Script/Grimoire.GrimSurvivalSettings]` 에 묶음마다 한 줄 — `Tuning` · `Climate` · `Fatigue` · `Disease` · `Sleep` · `Downed`. 순수 계산 `FGrimSurvivalModel` 과 테스트는 이것을 모은 `FGrimSurvivalRules` 를 받는다(`UGrimSurvivalSettings::GetRules()`). 기본값:
+`DefaultGame.ini` 의 `[/Script/Grimoire.GrimSurvivalSettings]` 에 묶음마다 한 줄 — `Tuning` · `Climate` · `Fatigue` · `Disease` · `Sleep` · `Downed` · `Bleeding`(+ `+BleedSources` 줄들). 순수 계산 `FGrimSurvivalModel` 과 테스트는 이것을 모은 `FGrimSurvivalRules` 를 받는다(`UGrimSurvivalSettings::GetRules()`). 기본값:
 
 | 묶음 · 항목 | 값 | 뜻 |
 |---|---|---|
@@ -60,6 +60,9 @@
 | `Sleep.SleepingMoveSpeedScale` | 0 | 자는 동안 못 움직인다 |
 | `Downed.DownedSeconds` · `DownedMoveSpeedScale` | 60 · 0.25 | 쓰러짐 지속 · 기어가기 |
 | `Downed.ReviveHealthFraction` · `RespawnHealthFraction` · `RespawnMinHunger` | 0.3 · 0.5 · 30 | 일으킴 · 부활 HP, 부활 때 배고픔 바닥 |
+| `Bleeding.DamagePerSecondPerWound` · `MaxWounds` · `WoundSeconds` | 0.5 · 3 · 60 | 출혈(Q295): 상처 하나당 초당 HP 감소 · 상처 수 상한 · 상처 하나가 저절로 멎는 시간(0 이하 = 저절로 안 멎음) — 아래 「출혈」 |
+| `Bleeding.bBlocksHealthRegen` · `StopItemGroup` | True · `Bandage` | 피가 나는 동안 HP 자연 회복 멈춤 · 이 묶음(Items.csv `Groups`)의 아이템을 쓰면 출혈이 모두 멎는다(붕대) |
+| `+BleedSources=(SpeciesId,AttackName,Chance)` | 검은 개 「그림자 물기」 0.25 · 재칼로프 「뿔 돌진」 0.2 · 맨드레이크 「뿌리 할퀴기」 0.1 | 출혈을 거는 생물 공격(종 ID + 공격 이름) · 피해가 들어갔을 때 확률 |
 
 ## 주기 효과 (서버 전용) — `UGrimSurvivalComponent`
 
@@ -69,7 +72,7 @@
 - 틱마다 입력(HP · 배고픔 · 체온 · 피곤함 · 마나 · 등급 · 저항 · 밤 · 잠 · 쓰러짐 · 질병)을 모아 `FGrimSurvivalModel::ComputeTick` 으로 변화량을 구하고 **즉시 GE** 두 개로 적용한다(C++ CDO, 에셋 없음, SetByCaller 베이스 가산):
   - `UGrimSurvivalTickEffect` — `Survival.Health` · `Survival.Hunger` · `Survival.BodyTemperature`
   - `UGrimSurvivalExtraTickEffect` — `Survival.Fatigue` · `Survival.Mana`(감기). 0 이 아닐 때만.
-- HP: 쓰러져 있으면 그대로. 굶주림(배고픔 0) · 체온 3단계면 감소, 아니고 배고프지 않으면 자연 회복(최대치까지). **전투가 끝난 뒤 1분** 동안 HP 회복 ×1.5 · 마나는 기본 회복(`ManaRegenPerSecond`)의 0.5배를 `Survival.Mana` 로 더한다(입력 `RecoveryScale` · `BaseManaRegenPerSecond` — 공용 전투 상태 `GetRecoveryScale`, Q339 ② — [전투 상태](./combat-state)).
+- HP: 쓰러져 있으면 그대로. 굶주림(배고픔 0) · 체온 3단계 · 출혈(상처 수 — 입력 `BleedWounds`)이면 감소, 아니고 배고프지 않고 피가 안 나면 자연 회복(최대치까지). **전투가 끝난 뒤 1분** 동안 HP 회복 ×1.5 · 마나는 기본 회복(`ManaRegenPerSecond`)의 0.5배를 `Survival.Mana` 로 더한다(입력 `RecoveryScale` · `BaseManaRegenPerSecond` — 공용 전투 상태 `GetRecoveryScale`, Q339 ② — [전투 상태](./combat-state)).
 - 상태 태그(`Survival/GrimSurvivalTags`, 복제 루스 태그 `TagOnly` — 모든 클라이언트가 본다):
 
 | 태그 | 조건 |
@@ -118,7 +121,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - **지침** `Status.Tired`(50 이상 · 탈진 전, R29 · Q132 — 2026-11-18 구현): 이동 · 시전 속도 배율은 건드리지 않는다.
   - **시전 시간**: 시전 시간이 있는 마법만 늘어난다 — `UGrimSpellAbility::GetCastTime` = `FGrimSurvivalModel::ComputeTiredCastTime(정의의 CastWindup, 피곤함)`. `CastWindup` 이 `TiredCastTimeMinSeconds`(0.25초) 아래면 즉발로 보고 그대로(지금 마법은 모두 0.1초 이하라 즉발 — 어떤 마법이 시전 시간을 가질지는 Q285). 쿨다운은 그대로. 서버(발사 대기 `SplitLag`)와 시전자 클라이언트(가짜 볼트 시각)가 복제된 피곤함으로 같은 값을 쓴다. 완드 끝 섬광 큐는 아직 정의의 `CastWindup` 을 그대로 읽는다(즉발에는 차이 없음).
   - **빗나감**: 서버 `UGrimSpellAbility::ApplySpellHit` 가 맞는 판정 뒤 `RollTiredMiss` — 시전자 피곤함으로 `ComputeTiredMissChance`(50 에서 10 % → 탈진 문턱 쪽 30 %)를 굴린다. 대상이 생물 · 플레이어(ASC 가 있는 것)일 때만. 빗나가면 피해 · 속성 상태 · 숙련도 경험이 없고 `UGrimSpellbookComponent::ClientShowMiss`(시전자에게만, Unreliable)가 맞은 자리 위에 **「MISS」 피해 숫자**(`AGrimMissText` — 떠올라 1초에 줄며 사라지는 글, 빛을 받지 않는 `UnlitText` 머티리얼 — 기본 글 머티리얼은 불씨 터짐 빛에 하얗게 떠 뭉개졌다, 수치 `[/Script/Grimoire.GrimMagicSettings] MissText`)를 띄운다. 물줄기처럼 잦은 판정은 같은 자리 0.35초 안의 글을 건너뛴다. 사물(양초 · 풀 · 문 — ASC 없음)에 주는 속성 자극은 늘 된다(R16). 파크툼(계약 볼트 — 자기 판정)과 주먹질은 빗나가지 않는다. 조준 퍼짐은 쓰지 않는다.
-  - 확인: `Grimoire.Survival.Tired`(문턱 · 확률 곡선 · 시전 시간), `Grimoire.Magic.Tired.Miss`(서버 굴림 · 「MISS」 글), `Grimoire.Magic.CastSpeed.Split`(지침 · 추위 · 성장 트리가 시전 시간에만 — 쿨다운 그대로), [QA-SUR-037 · 038](../qa/survival). 수치는 Q165 확정(2026-11-30).
+  - 확인: `Grimoire.Survival.Tired`(문턱 · 확률 곡선 · 시전 시간), `Grimoire.Magic.Tired.Miss`(서버 굴림 · 「MISS」 글), `Grimoire.Magic.CastSpeed.Split`(지침 · 추위 · 성장 트리가 시전 시간에만 — 쿨다운 그대로), [QA-SUR-066 · 067](../qa/survival). 수치는 Q165 확정(2026-11-30).
 - 옛 「탈진 시전 −30%」(`ExhaustedCastSpeedScale`)는 시전이 막히므로 지웠다. 바람 마법 「각성」은 나중.
 - **피곤함을 푸는 음료**(Q53 · Q164 — 2026-11-30 구현): 피곤함은 잠 말고는 거점에서 만든 깨움차 · 각성 강장제로만 푼다(인챈트 · 장신구 · 마법은 안 됨) — [생존 — 피곤함을 푸는 법](../spec/survival#피곤함을-푸는-법-—-잠과-깨는-음료-q53).
   - **데이터**: 음료는 아이템 표의 음식 행(`WakeTea` · `WakeTonic` — Kind `Food`, 묶음 `Drink`, 배고픔 2 · 5)이고, 피곤함 회복 · 하루 제한은 `[/Script/Grimoire.GrimSurvivalSettings]` 의 `+FatigueDrinks=(ItemId,FatigueRestore,DailyLimit)` 줄(`FGrimFatigueDrink` — 깨움차 25 · 2잔, 강장제 50 · 1잔)에 둔다. 아이템 표에 열을 더하지 않은 까닭: 다른 갈래가 같은 표의 모든 줄을 고치고 있어 열을 더하면 합칠 때 줄마다 부딪힌다 — 생존 규칙(회복 · 하루 제한)은 생존 설정에 두는 편이 맞기도 하다. 만드는 길(깨움콩 · 볶은 깨움콩 · 꿀 · 조리법 · 작물)은 `Items.csv` · `Recipes.csv` · `Crops.csv` 에 줄로 더했다.
@@ -138,7 +141,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 - 확률 × (1 − `DiseaseResist`/100). 원인 확률 · 지속은 `UGrimSurvivalSettings.Disease`.
 - 체온 질병 시계(`FGrimSurvivalModel::AccumulateExposureSickness`): 추위 · 더위 따로 모자람 3 이상인 틱마다 쌓고, 5분을 채우면 굴린 뒤 처음부터. 3 아래로 내려가면 0. 예전 「젖은 채 추위 모자람 1 이상 60초마다 35 %」 규칙은 지웠다(Q115 — R29 에 없는 규칙). 그늘 더위 −1 은 넣지 않는다(Q115 — 물속 −1 만). 확인: `Grimoire.Survival.Disease`, [QA-SUR-004](../qa/survival).
-- 치료: 약초 아이템(GE 제거), 빛 마법 정화(`Status.Sick` 으로 `RemoveActiveEffectsWithGrantedTags` — `CureAllDiseases()`)는 나중.
+- 치료: 해독 물약 · 들꽃차(아래), 신성 치료 **쿠라**(Q296 — 대상에게 `UGrimCureDiseaseEffect` 를 건다, [마법 — 쿠라](./magic#쿠라-—-아군-치료-q296)). 독 · 저주 정화(푸르가 4서클)는 나중.
 
 ### 감기 · 열병 — 정상 체온에서만 낫는다 (Q190 확정 · 구현 2026-11-30)
 
@@ -146,10 +149,29 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 - **지속 → 낫는 시간**: 감기 · 열병 GE 는 **무한**으로 바꾸고, 낫는 시간은 `UGrimSurvivalComponent` 가 질병별로 센다(`ColdRecoveryLeft` · `FeverRecoveryLeft`, 읽기 `GetSicknessRecoveryLeft`). 서버 틱마다 `Deficit.Cold == 0 && Deficit.Heat == 0`(체온 정상)일 때만 `Dt` 만큼 줄이고, 0 이 되면 그 GE 를 지운다. 정상이 아니면 멈춘다(되돌리지 않음). 처음 값 = `Disease.ExposureRecoverySeconds`(300 — 예전 지속과 같다). 계산은 `FGrimSurvivalModel::TickSicknessRecovery` · `IsBodyTemperatureNormal`(순수 함수), 컴포넌트 `TickSicknessRecovery`(서버 틱 · 테스트), 다 나으면 로그 「… 이(가) 나았다 — 정상 체온에서 시간이 지났다」.
 - 이미 앓는 병은 다시 걸지 않는다(`ApplyDisease` 가 태그가 있으면 그대로 둔다 — 낫는 시간도 그대로).
 - **약**: 아이템 표 `bCuresDisease`(해독 물약 — 연금 솥)는 `CureAllDiseases()` 로 바로 낫는다. 들꽃차는 `[/Script/Grimoire.GrimSurvivalSettings] +SicknessRemedies=(ItemId="PetalTea",RecoverySeconds=150)` — 앓는 감기 · 열병의 남은 낫는 시간을 그만큼 줄인다(0 이 되면 낫는다, 앓지 않으면 먹기만) — `UGrimSurvivalComponent::ReduceSicknessRecovery`, 알림 `Remedied`(「감기 · 열병이 150초 빨리 낫는다」). 깨는 음료와 같은 길(먹기 → 생존 컴포넌트, 서버).
-- **신성 치료 마법 자리**: `UGrimCureDiseaseEffect`(즉시 GE — `URemoveOtherGameplayEffectComponent` 로 `Status.Sick` 을 주는 GE 를 지운다) + 태그 `Effect.Cure.Disease`. 치료 마법이 생기면 대상에게 이 GE 를 걸기만 하면 된다. `CureAllDiseases()` 도 이 GE 를 거는 것으로 바꿔 약 · 마법 · 콘솔이 한 길을 쓴다.
+- **신성 치료**: `UGrimCureDiseaseEffect`(즉시 GE — `URemoveOtherGameplayEffectComponent` 로 `Status.Sick` 을 주는 GE 를 지운다) + 태그 `Effect.Cure.Disease`. 쿠라(Q296 — 2026-12-02 구현)가 정의의 `AllyEffects` 로 대상에게 이 GE 를 건다. `CureAllDiseases()` 도 이 GE 를 거는 것으로 바꿔 약 · 마법 · 콘솔이 한 길을 쓴다.
+- **낫는 체온 기준은 지금대로**(Q289 확정 2026-12-02 「ㅇㅇ」 — 제안대로): 정상(추위 · 더위 모자람 둘 다 0)일 때만 흐르고, 쌀쌀함(모자람 1)만 돼도 멈춘다. 코드 변경 없음.
 - **세이브**: `Survival.Vitals` 의 감기 · 열병 「남은 초」 칸을 그대로 쓰되 뜻이 「남은 낫는 시간」으로 바뀐다(예전 세이브의 남은 지속을 그대로 남은 낫는 시간으로 읽는다 — 버전 그대로).
 - 확인: `Grimoire.Survival.Disease`(순수 — 열병 효과 · 낫는 시간 멈춤 · 되돌리지 않음), `Grimoire.Survival.Effects`(감기 무한 · 치료 GE), `Grimoire.Survival.Sickness.Recovery`(컴포넌트 — 추운 데 안 나음 · 세이브 · 들꽃차 · 해독 물약 · 치료 GE · 정상 체온 5분), [QA-SUR-052](../qa/survival).
 - 생물 공격 · 오염 지역 원인은 생물 · 지역 시스템이 `ApplyDisease` 를 부른다(나중).
+
+## 출혈 (Q295 확정 · 구현 2026-12-02)
+
+> 사용자 답(2026-12-02): 「붕대는 출혈이라는 디버프를 없애는데에 쓰자. 회복 물약이랑은 겹치지 않게.」 — 붕대의 즉시 HP +20 을 없애고, 새 디버프 「출혈」을 멎게 하는 데 쓴다. 세부(거는 생물 · 확률 · 저절로 멎는지)는 아래 **제안 기본값 그대로 확정**(2026-12-02, [Q367](../spec/decisions#q367) 「367 제안대로」)([스펙 — 출혈](../spec/survival#출혈-q295-확정-2026-12-02)).
+
+- **상처 = GE 하나** `UGrimBleedingEffect`(`Survival/GrimSurvivalTickEffect.h`, 겹치지 않는 GE — 상처마다 따로): `Status.Bleeding` 을 준다, 시간은 SetByCaller `Survival.Bleeding.Duration` = `Bleeding.WoundSeconds`(60, 0 이하면 아주 긴 시간 — 저절로 안 멎음). 상처 수 = 이 GE 개수(`UGrimSurvivalComponent::GetBleedWounds` — 서버 · 소유 클라이언트. ASC 가 Mixed 라 다른 사람은 태그만 본다).
+- **피해**: 생존 틱의 입력 `BleedWounds` → `FGrimSurvivalModel::ComputeTick` 이 상처마다 `DamagePerSecondPerWound`(0.5/초)를 굶주림 · 체온 피해에 더한다. 출혈 몫은 `MinHealth` 아래로 깎지 않는다 — 기본 0 = **출혈만으로도 쓰러질 수 있다**(1 로 두면 HP 1 에서 멈춘다, Q367 갈래). `bBlocksHealthRegen` 이면 피가 나는 동안 자연 회복이 멈춘다(피해가 0 이어도). 쓰러져 있으면 그대로(쓰러짐과 같은 규칙).
+- **상처를 내는 곳**: `UGrimSurvivalComponent::AddBleedWound`(서버) — 쓰러졌거나 슈퍼치트면 안 낸다. 상처가 `MaxWounds`(3)면 가장 먼저 멎을 상처를 지우고 새로 낸다(상처 수 그대로, 시간만 다시). 생물 공격(`UGrimCreatureAttackAbility`)이 피해를 넣은 뒤 `TryBleedFromAttack(대상, 종 ID, 공격 이름)` — `+BleedSources` 에 있으면 그 확률로(대상이 플레이어일 때만 — 생존 컴포넌트가 있는 쪽. 생물 · 길들인 생물 · 젬냥은 출혈에 걸리지 않는다 — 기본값, Q367 갈래). 사냥꾼(칼 · 화살)은 무기가 생기면 표에 더한다.
+- **멎게 하는 길** — 모두 `UGrimStopBleedingEffect`(즉시 GE, 에셋 태그 `Effect.Cure.Bleeding`, `Status.Bleeding` 을 주는 GE 를 지운다) 한 길:
+  - **붕대**: 아이템 표에서 `Groups` 에 `Bleeding.StopItemGroup`(`Bandage`)이 든 물약 — `UGrimInventoryComponent::DrinkPotion` 이 묶음을 보고 `StopBleeding()`. **HP 는 채우지 않는다**(Items.csv `HealthRestore` 0 — 회복 물약과 겹치지 않게). 피가 안 나면 감지 않는다(아이템 그대로, 알림 `NotBleeding` 「피가 나지 않는다 — 붕대 은(는) 출혈을 멎게 할 때 쓴다」), 감으면 알림 `Bandaged`(「붕대 을(를) 감았다 — 피가 멎었다(상처 n)」). 쓰러진 사람은 못 감는다(물약과 같다). 가방 설명 「출혈을 모두 멎게 한다 — 사용하면 감는다(피가 날 때만)」.
+  - **쿠라**(신성 3서클 — Q296): 정의의 `AllyEffects` 에 이 GE([마법 — 쿠라](./magic#쿠라-—-아군-치료-q296)).
+  - **붕대와 쿠라의 차이**: 같은 일(출혈 모두 멎음)을 붕대는 **마나 · 서클 없이 누구나 · 싸게**(솜씨앗 3), 쿠라는 **신성 3서클 · 마나 25** 로 하되 HP 조금 · 질병까지 함께 · 멀리 있는 아군에게. 아이템 설명 · 가방 도움말에 「마나 · 서클 없이」를 적었다.
+  - **저절로**: 상처마다 `WoundSeconds` 뒤. **쓰러지면** 모두 지운다(`EnterDowned` — 쓰러짐 시간이 따로 흐른다). 슈퍼치트면 틱마다 지운다.
+  - 잠은 멎게 하지 않는다(피가 나면 맞은 지 얼마 안 된 때라 전투 중 — 어차피 못 잔다).
+- **세이브**: 남기지 않는다(상처는 1분 안팎의 짧은 상태 — 다시 들어오면 멎어 있다).
+- **화면**: HUD 막대 아래 상태 줄 「출혈 ×2」(`UGrimUISettings::StatusLine` — 태그 · 이름 · 색 · 개수를 셀 GE, 질병 「배탈 · 감기 · 열병」도 같은 줄. `UGrimHUDWidget::DescribeStatuses`). 생존 디버그 글 · 덤프에 `Bleeding` · `Wounds=n`.
+- 콘솔: `grim.Survival.Bleed <n>`(상처 n 개, 0 = 모두 멎게 — 시험용).
+- 확인: `Grimoire.Survival.Bleeding.Model`(순수 — 상처당 피해 · 굶주림과 더함 · 회복 멈춤 · ini 값), `Grimoire.Survival.Bleeding.Wounds`(컴포넌트 — 상처 3 상한 · 60초 · 생물 공격 표 · 붕대 · 멎게 하는 GE · HUD 줄), 혼자 `Scripts\Survival\check_sickness.ps1`, 2인 `Scripts\Survival\net_check_bleeding.ps1`, [QA-SUR](../qa/survival).
 
 ## 먹기 · 요리
 
@@ -175,6 +197,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 ## 잠 · 밤 건너뛰기
 
+- **침낭은 아이템으로 바꾸는 것이 확정(Q297 「제안대로」 2026-12-02 — 다음 단계)**: 가방에서 꺼내 깔고 다시 걷는다 · 펼 때마다 닳는다, 튜토리얼에서 하나 주는 것도 그때. **지금은 건축 조각 그대로**(솜씨앗 8 · 재칼로프 털 1, 체력 50). 바꿀 때 눕는 자세 · 잠 카메라(곁잠 Q354 — `Survival/GrimSleepPose`)가 펼친 침낭에도 그대로 붙어야 한다.
 - **`AGrimBed`**(`Source/Grimoire/Survival/GrimBed.h`, 침대 · 침낭 겸용 — `bBedroll` 이면 납작, 엔진 기본 큐브 임시). 「마법으로 상호작용」의 예외: 로컬 플레이어가 `BedInteractRadius` 안이면 침대가 머리 위에 `[F] Sleep` 을 띄우고, 컨트롤러의 키 상태(`WasInputKeyJustPressed(BedInteractKey)`)를 직접 읽어 생존 컴포넌트의 서버 RPC(`ServerRequestSleep(Bed)` · `ServerRequestWake`)를 부른다. 캐릭터 입력을 고치지 않으려는 임시 길 — 캐릭터 상호작용 키가 생기면 그쪽에서 같은 RPC 를 부른다.
 - 서버 `StartSleeping`: 쓰러짐 · 이미 잠 · 거리(`BedInteractRadius` + 100) · **전투 중**(공용 전투 상태 `State.InCombat` — `EGrimSleepResult::InCombat`, 까닭 「가까이에 검은 개(9 m)」 · 「방금 싸웠다 — 조용히 n초 더」를 `ClientSleepResult(결과, 까닭)` 이 HUD 알림으로, Q339 ①) · 반경 `HostileBlockRadius` 안 적대(지금은 `IGrimTargetable` 종류 Enemy)를 보고 거부한다. 받아들이면 `Status.Sleeping`, 진행 중 능력 취소, 이동 ×0. **침대에서 자면 그 침대 옆(`RespawnOffset`)이 부활 지점**(생존 컴포넌트 = PlayerState 에 저장, 세이브에도 들어간다 — 아래 「세이브」). 결과는 `ClientSleepResult` → `OnSleepResult`.
 - 자다가 적이 다가오거나 전투가 시작되면(맞음) 깬다. 낮잠은 피곤함이 0 이 되면 저절로 깬다.

@@ -40,6 +40,10 @@ enum class EGrimItemNotice : uint8
 	DailyLimitReached,
 	/** 감기 · 열병 약(들꽃차 — Q190)을 먹어 남은 낫는 시간이 줄었다 — Count = 줄어든 초 */
 	Remedied,
+	/** 붕대를 감아 출혈이 멎었다(Q295) — Count = 멎은 상처 수 */
+	Bandaged,
+	/** 피가 나지 않아 붕대를 감지 않았다(Q295 — 아이템은 그대로) */
+	NotBleeding,
 };
 
 UENUM(BlueprintType)

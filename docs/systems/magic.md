@@ -31,18 +31,19 @@ ASC 는 **플레이어는 `AGrimPlayerState`**, **생물은 `AGrimCreature` 자�
 | `AbilityClass` | 비우면 공용 `UGrimSpellAbility` |
 | `ManaCost` · `ChannelManaPerSecond` · `Cooldown` · `CooldownTag` | 시전 비용 · 누르는 동안 초당 비용(Stream 만, Q19) · 쿨다운(`Cooldown.Spell.*`, 마법마다 달라야 서로 막지 않음) |
 | `CastMontage` · `CastWindup` · `bChanneled` | 시전 동작(연출 쪽이 Cast 큐에서 재생) · 입력부터 실제 발사까지 초(시전 시간 — 0.25초 아래는 즉발로 본다, 지침이면 그 이상만 ×1.3: `UGrimSpellAbility::GetCastTime`) · 누르고 있는 동안 지속 |
-| `Delivery` | `Bolt` · `Stream` · `Cone` · `Beam` · `Lob`(열거형만, Bolt 로 처리) — [투사체 · 시전 감각](./spell-feel#전달-방식-delivery-다시-정의) |
+| `Delivery` | `Bolt` · `Stream` · `Cone` · `Beam` · `Lob`(열거형만, Bolt 로 처리) · `Ally`(아군 하나 — 날아가지 않음, Q296 쿠라) — [투사체 · 시전 감각](./spell-feel#전달-방식-delivery-다시-정의) |
 | `Radius` · `Range` | 판정 반지름(Bolt 구 · Stream 구간 스윕 · Beam 스윕) · 사거리(조준 트레이스 · 락온 거리 · Bolt 수명) |
 | `ProjectileClass` · `BoltSpeed` · `HomingStrength` | Bolt: 비우면 `AGrimSpellProjectile` · 속도 · 락온 대상 유도(초당 최대 회전 각, 0 = 없음) |
 | `StreamLaunchSpeed` · `StreamGravityScale` · `StreamTickInterval` · `StreamSegments` · `StreamSplashRadius` · `StreamStimulusInterval` | Stream: 뿜는 속도 · 중력 배율 · 서버 판정 주기 · 포물선 구간 수 · 떨어진 곳 물보라 반지름 · 한 대상에 자극을 주는 간격 |
 | `ConeHalfAngle` · `ConeRange` · `ConeFalloff` | Cone: 반각 · 거리 · 거리별 자극 세기 `FGrimConeFalloff { NearDistance, NearIntensity, FarIntensity, Exponent }` |
 | `Damage` · `ImpactEffect` | 기본 피해(0 이면 피해 없음). 비우면 `UGrimGE_SpellDamage` |
+| `AllyHeal` · `AllyEffects` | Ally: 대상 HP 를 채우는 양(× 서클 위력 배율, 쓰러진 대상은 안 채움) · 대상에게 거는 GE 목록(쿠라 = `UGrimCureDiseaseEffect` · `UGrimStopBleedingEffect`) |
 | `Stimulus` | 사물에 주는 속성 자극 `FGrimElementalStimulus`(속성 · 세기 · 출처). Cone 은 세기를 `ConeFalloff` 로 바꾼다 |
 | `VisualSet` | 연출 묶음 `UGrimSpellVisualSet`(`Source/Grimoire/Core/GrimSpellFXTypes.h`). 연출 쪽(MagicFX) 큐 처리기가 읽는다. 비어도 게임은 돈다 |
 | `Color` | VisualSet 이 없을 때 투사체 임시 구 색(엔진 기본 구 + `BasicShapeMaterial` 의 `Color`). 스킬북 표지 색 |
 | `bTracksProficiency` · `ProficiencyProfile` · `ProficiencyExtraEffect` | 숙련도를 쌓는가(기본 공격 = false) · 경험 곡선 바꾸기 · 추가 효과 — [숙련도](#숙련도-q26) |
 
-- 에셋 `Content/Grimoire/Magic/Spells/DA_Spell_*` 은 스크립트가 만든다 — **스크립트가 수치의 정본**이다: `Scripts/Magic/make_spells.py`(플라미스 · 아쿠엘 · 벤투스 · 이그니스), `Scripts/Magic/make_basic_attack.py`(기본 공격), `Scripts/Magic/make_pactum_spells.py`(파크툼 6 — 목록 `Content/Grimoire/Data/PactumSpells.csv`, [생물 — 파크툼 주문](./creatures#파크툼-주문)). 파크툼 볼트는 `Source/Grimoire/Magic/GrimPactumProjectile.h` 의 `AGrimPactumProjectile`(생물에 맞으면 피해 대신 포획 판정).
+- 에셋 `Content/Grimoire/Magic/Spells/DA_Spell_*` 은 스크립트가 만든다 — **스크립트가 수치의 정본**이다: `Scripts/Magic/make_spells.py`(플라미스 · 아쿠엘 · 벤투스 · 이그니스 · 쿠라), `Scripts/Magic/make_basic_attack.py`(기본 공격), `Scripts/Magic/make_pactum_spells.py`(파크툼 6 — 목록 `Content/Grimoire/Data/PactumSpells.csv`, [생물 — 파크툼 주문](./creatures#파크툼-주문)). 파크툼 볼트는 `Source/Grimoire/Magic/GrimPactumProjectile.h` 의 `AGrimPactumProjectile`(생물에 맞으면 피해 대신 포획 판정).
 - 하나의 `UGrimSpellAbility` 클래스가 여러 마법을 낸다: 마법서가 `GiveAbility` 할 때 Spec 의 `SourceObject` 에 정의를 넣고, 어빌리티는 Spec 에서 정의를 꺼낸다.
 
 ### 시작 마법 (M1.5 제안값)
@@ -119,7 +120,7 @@ Magic 은 그리지 않고 `GrimCueTags`(`Source/Grimoire/Core/GrimSpellFXTypes.
 
 ### 디버그 · 2인 확인
 
-- 콘솔(`Source/Grimoire/Magic/GrimMagicDebug.cpp`) `Grim.Magic.Cast <마법 이름 일부> [대상 클래스|None] [누르는 초] [지연초]` — 로컬 플레이어가 원점에 가장 가까운 그 클래스 액터를 고정 조준해 시전(0.5초 뒤 누름). `Grim.Magic.Place <대상 클래스> <거리cm> [지연초]` — 서버가 원격 클라이언트 폰을 그 대상 −X 쪽에 두고 대상을 보게. `Grim.FX.Bolt <마법 정의 이름> <X> <Y> <Z> <요> [피치] [터질 거리cm]` — 시전 없이 그 자리에서 볼트 연출만(판정 없는 가짜 투사체 + 섬광, 거리를 주면 거기서 터짐 연출 — `Scripts/MagicFX/capture_bolt.ps1` 이 쓴다).
+- 콘솔(`Source/Grimoire/Magic/GrimMagicDebug.cpp`) `Grim.Magic.Cast <마법 이름 일부> [대상 클래스|None] [누르는 초] [지연초]` — 로컬 플레이어가 원점에 가장 가까운 그 클래스 액터를 고정 조준해 시전(0.5초 뒤 누름). 대상 「OtherPlayer」 = 나 말고 가장 가까운 다른 플레이어(아군 마법 — 쿠라 2인 점검). `Grim.Magic.Place <대상 클래스> <거리cm> [지연초]` — 서버가 원격 클라이언트 폰을 그 대상 −X 쪽에 두고 대상을 보게. `Grim.FX.Bolt <마법 정의 이름> <X> <Y> <Z> <요> [피치] [터질 거리cm]` — 시전 없이 그 자리에서 볼트 연출만(판정 없는 가짜 투사체 + 섬광, 거리를 주면 거기서 터짐 연출 — `Scripts/MagicFX/capture_bolt.ps1` 이 쓴다).
 - 헤드리스 확인 스크립트는 시작 마법이 있어야 하므로 `-GrimStartingSpells` 를 붙여 띄운다.
 - `Scripts/Integration/net_check_delivery.ps1` — 헤드리스 리슨 서버 + 클라이언트에서 원격 클라이언트가 불씨 → 먼 미풍 → 가까운 미풍 → 불씨 → 물줄기(1.5초)를 양초에 쏘고 양쪽 `Grim.Interaction.Dump` 를 비교한다. 결과 `Saved/NetCheck/delivery_*.log`.
 - 조작(실제 입력과 같은 길): `Grim.Input.Press <Basic|Slot1~4|Protego|Dodge> [대상 클래스|None] [누르는 초] [지연초] [횟수] [간격초]` · `Grim.Input.SlotSet <1부터> [지연초]` · `Grim.Input.Dump [지연초]`(플레이어마다 보이는 세트 · Spec 입력 태그 · 연타 번째). `Scripts/Integration/net_check_controls.ps1`(`-Shift 60` 선택) — 원격 클라이언트가 배우기 전 기본 공격 입력(= 주먹질) → 기본 공격 스킬북 읽기 → 슬롯 1(Bolt) → 기본 공격 4연타 → 슬롯 2(Stream) → 세트 2 의 빈 칸 → 세트 1 → 너무 빠른 연타를 하고 양쪽 로그를 비교한다. 결과 `Saved/NetCheck/controls_*.log`. 기기가 바빠 맵 로드가 늦으면 `-Shift` 로 시간표를 미룬다.
@@ -291,6 +292,18 @@ S,마스터,1500,0.75,0.80,1.0
 - 필사는 없다(Q5 미채택). 스킬북은 탑 · 던전 · 유적 · 전리품으로만 얻는다.
 - 시험용 스킬북 마법 `DA_Spell_Fireball`「화염구」(표시 이름 이그니스): 2서클 · 불 · Bolt 5000cm/s · 반지름 25 · 유도 40°/s · 마나 25 · 쿨 2초 · Windup 0.15 · 피해 30 · 자극 2.0 · 30m. 불씨를 수치만 키웠다(`Scripts/Magic/make_spells.py`, `GRIM_SPELLS=DA_Spell_Fireball` 로 그것만 다시 만든다). 시작 마법에는 없다. VisualSet 은 비어 있어 연출 쪽이 속성(불)으로 `VS_Ember` 를 고른다.
 - 콘솔: `Grim.Magic.SpawnSkillbook <마법 이름 일부> [앞cm] [지연초]`(서버 — 플레이어마다 앞에 책) · `Grim.Magic.ReadSkillbook [지연초]`(로컬 플레이어가 `ReadRadius` 안의 가장 가까운 책을 집는다 — 클라이언트면 `Server_PickUpSkillbook`).
+
+### 쿠라 — 아군 치료 (Q296)
+
+> 사용자 답(2026-12-02): 「제안대로. 써클이 올라갈수록 좋은 쿠라가 있을 수 있게 해줘.」 — 신성 3서클 「쿠라」(대상 하나 · HP 조금 + 질병 모두 나음), 독 · 저주는 4서클 정화(푸르가) 따로. 사다리는 [스킬북 목록 — 신성](../spec/skillbooks#신성-—-상투스-10).
+
+- **이름 · 식별자**: 마법 ID 는 뜻으로 `Cure`(에셋 `DA_Spell_Cure` · 책 `Skillbook_Cure` · 태그 `Spell.Cure` — 이름이 바뀌어도 그대로), 화면 이름 「쿠라」는 **ini 한 줄** `[/Script/Grimoire.GrimMagicSettings] SpellDisplayNames=(("Cure", "쿠라"))` 이 정한다(`UGrimSpellDefinition::GetDisplayName` — 마법서 · HUD · 그리모어가 이것을 쓴다, 스킬북 아이템 이름 「스킬북: 쿠라」도 따라온다 `FGrimItemDefinition::GetDisplayName`). 이름은 **「쿠라」 그대로**([Q366](../spec/decisions#q366) 2026-12-02 사용자 「Q366 쿠라 ㄱㄱ」 — 이름 규칙 R31 의 예외, 영어판을 낼 때 영어 표기는 다시 본다). 바꾸게 되면 그 줄만 바꾼다(주문 CURA · 스킬북 목록 표는 문서라 함께 고친다).
+- **정의** `DA_Spell_Cure`(`Scripts/Magic/make_spells.py` — `GRIM_SPELLS=DA_Spell_Cure` 로 그것만): 3서클 · `Element.Light.Holy`(새 네이티브 태그 — `Core/GrimGameplayTags`) · `Delivery = Ally` · 사거리 15m · 반지름 60 · 마나 25 · 쿨 6초 · Windup 0.1(즉발) · 피해 0 · `AllyHeal` 15 · `AllyEffects` = 질병 낫기 + 출혈 멎음. 연출은 이미 있는 빛 묶음 `VS_Light`(비어 있을 때만 스크립트가 넣는다 — 새 이펙트 없음). 태그 `Spell.Cure` · `Cooldown.Spell.Cure`.
+- **대상**(`UGrimSpellAbility::FindAllyTarget`, 서버): 아군 = 다른 플레이어 · **길들인 생물**(누구의 것이든 — 협동, 죽지 않은) · **젬냥**. 잡힌 대상이 아군이면 그것 → 아니면 시선(클라이언트 조준 — 서버가 검사한 것)을 따라 사거리만큼 폰 스윕(반지름 ≥ 60)해 처음 닿는 아군 → 없으면 **나**. 생물 · 젬냥에겐 HP 만 찬다(질병 · 출혈이 없다). 멀티플렉스가 길들인 생물을 포함하니 쿠라도 맞췄다(main 권고 2026-12-02).
+- **효과**(`ApplyAllyEffects`, 서버): HP +`AllyHeal` × 서클 위력 배율(`GetCirclePowerMultiplier` — 서클이 높을수록 조금 더), 생존 틱 GE(`UGrimSurvivalTickEffect` 의 `Survival.Health`)로 — 최대치로 자른다. 쓰러진 대상(`Status.Downed`)은 HP 를 채우지 않는다(일으키기는 사나 · 동료). 그다음 `AllyEffects` 를 차례로 건다. 대상 자리에 `GameplayCue.Spell.Impact`. 로그 「[Server] DA_Spell_Cure 아군 → <대상> HP a → b」.
+- **얻기**: `Items.csv` `Skillbook_Cure`(3서클이 되어야 읽는다), 스킬북 목록 출처 `TowerShop` · 300 솔 — 마법탑 서고지기 상점 목록에 저절로 붙는다(Q335). 푸르가는 3 → 4서클로 옮겼다(목록만 — 아직 없음).
+- 5서클 쿠라 멀티플렉스 · 7서클 쿠라 막시마는 목록에만 있다(그 서클 · 전달 방식 `Aura` 가 열릴 때).
+- 확인: `Grimoire.Magic.Cure`(효과 · 쓰러진 대상 · 상점 목록 · 에셋 값), 2인 `Scripts\Survival\net_check_bleeding.ps1`(호스트가 클라이언트에게 — 콘솔 `Grim.Magic.Cast Cure OtherPlayer`), [QA-MAG](../qa/magic).
 
 ## 서클
 

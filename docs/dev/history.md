@@ -16,6 +16,7 @@
 
 | 날짜 | 마일스톤 · 갈래 | 무엇을 | 합치기 |
 |---|---|---|---|
+| 12-02 | 출혈 · 붕대 · 쿠라 Q289 · Q295 · Q296 | 새 디버프 출혈(상처마다 GE · HP −0.5/초 · 3까지 · 60초 · 자연 회복 멈춤 · 검은 개 · 재칼로프 · 맨드레이크 공격 표), 붕대 = 출혈 멎음(HP +20 뺌 — 물약과 안 겹침), 신성 3서클 쿠라(새 전달 방식 Ally — HP 15 + 질병 · 출혈, 아군 = 플레이어 · 길들인 생물 · 젬냥, 이름은 ini 한 줄 · ID `Cure`), 사다리 5 · 7서클은 표만, 푸르가 4서클, HUD 상태 줄, 새 미결 Q366 · Q367 | [출혈 · 붕대 · 쿠라](#출혈-·-붕대-·-쿠라-2026-12-02-q289-·-q295-·-q296) · 브랜치 `claude/survival-tuning-3c9861` |
 | 11-04 | M0 셋업 | UE 5.8 C++ 뼈대 · Git LFS · 문서 사이트(VitePress + Netlify) · R01~R16 | `b87087b` `577af2d` |
 | 11-05 | 경로 이동 | 한글 · OneDrive 경로 빌드 실패 → `C:\Dev\Grimoire` | `3d6c8ae` |
 | 11-05 | M1 완드와 양초 (4갈래) | 캐릭터 · 마법 3개 · 속성 상호작용 · 낮밤 · 생존 | `ff12906`~`7772cf9`, 통합 `ba78ea6` |
@@ -343,7 +344,7 @@
   - **Q53 · Q61** `Enchants.csv` 의 `Satiety`(포만), `Skillbooks.csv` 의 `Skillbook_Custodia_Maxima` 줄을 지우고 스킬북 표를 다시 뽑았다(90권). 레스티투오 설명에 「하나씩 수리」(Q123)를 넣었다.
   - **Q123** 은 코드가 이미 그 규칙(Q121 때)이라 테스트만 더했다. **Q114** `SleepSkipRatio` 기본 1 을 테스트로 확인.
 - **어떻게**: 순수 계산은 `FGrimSurvivalModel`(`AccumulateExposureSickness` · `ComputeTiredMissChance` · `ComputeTiredCastTime`) · `GrimSpellDelivery::CalcLaunchStreakLength` · `GrimTamingMath::ResolveRequiredCircle` 로 떼어 자동화 테스트. 새 Niagara 는 사양 파일 `art/fx/specs/spell/bolt_accent.json` → `make_spell_fx.py`(`GRIM_FX_SPEC=bolt_accent`), 묶음은 `make_magicfx_assets.py`(`GRIM_FX_STEPS=visual_sets`). 화면은 `Grim.FX.Bolt … <당김초>`(새 인자) · `Scripts/Survival/capture_tired_fever.ps1`(새).
-- **확인**: 자동화 195/195(새 `Grimoire.MagicFX.VisualSet.Resolve` · `Grimoire.Survival.Tired` · `Grimoire.Magic.Tired.Miss` · `Grimoire.Taming.GiantPact` · `Grimoire.Base.Repair.Piece`, 고친 `Grimoire.Magic.Delivery.LaunchStreak` · `Grimoire.Survival.Disease` · `.Sleep` · `.Effects` · `Grimoire.MagicFX.Assets`), 화면 [QA — 이펙트](../qa/fx) 012 · 014, [QA — 생존](../qa/survival) 004 · 037 · 038.
+- **확인**: 자동화 195/195(새 `Grimoire.MagicFX.VisualSet.Resolve` · `Grimoire.Survival.Tired` · `Grimoire.Magic.Tired.Miss` · `Grimoire.Taming.GiantPact` · `Grimoire.Base.Repair.Piece`, 고친 `Grimoire.Magic.Delivery.LaunchStreak` · `Grimoire.Survival.Disease` · `.Sleep` · `.Effects` · `Grimoire.MagicFX.Assets`), 화면 [QA — 이펙트](../qa/fx) 012 · 014, [QA — 생존](../qa/survival) 004 · 066 · 067(그때 번호 037 · 038 — 밤 화면과 겹쳐 2026-12-02 에 다시 매김).
 - **함정**:
   - 투사체의 발사 빛줄기를 `BeginPlay` 에서만 그으면 서버(호스트 화면)는 `CatchUp` 전이라 틈이 늘 0 이다 — 서버 사본은 당긴 직후에 긋는다.
   - 새 워크트리는 LFS 파일이 포인터로만 있다 — 헤드리스 스크립트가 「Invalid value for PACKAGE_FILE_TAG」로 에셋을 못 연다. `git lfs checkout`(공유 저장소에서 꺼냄, 1.9 GB)부터.
@@ -533,7 +534,7 @@
   - `DefaultGame.ini` 끝 — 채집 `GrimDressingSettings` 와 미니맵 `GrimMapSettings` 절 둘 다.
 - **통합 때문에 고친 것**: 탑 층 지도(`Scripts/UI/make_map_data.py`)가 3판 평면의 문 없는 「대홀 창가」(`door=None`)에서 멈췄다 → 문이 없으면 회랑 고리벽을 열어 그린다. 3판 탑(바깥 반지름 19 m + 현관 4.6 m)이 그림 범위 ±22 m 를 넘어 ±25 m 로 넓혔다(범위는 JSON `HalfExtent` 로 게임에 간다). 다시 생성 — 새 층 `Tower_UP3` · `Tower_UP4`.
 - **확인**: 빌드 성공. 자동화 227/227. `run_all.ps1` 21 단계 — 판정 14 PASS(튜토리얼 L_Tower · 저장 · 접속 · 생물 · 길들이기 · 보관함 2인 · 오픈 베타 등), 판정 줄 없는 7 은 로그에 크래시 · 실패 없음. 따로: 튜토리얼 L_OpenBeta(`-RunSeconds 150`) · 연금 솥 · 음료(`check_drinks.ps1`) · 초원 2인(`net_check_meadow.ps1`) · 지도 2인(`net_check_map.ps1`) PASS, 벽 묻힘(`check_tower_embeds.py`) 장식 349 개 묻힘 0. 성능 [QA — 성능](../qa/perf) `integ-1130` — 모두 예산 안, 복제 객체 275 ~ 293 / 300(여유 7 — [성능 다음 할 일](../systems/performance#다음-할-일-계속-갱신) 맨 앞). 측정 · 2인 점검 직전마다 다른 언리얼 프로세스를 적어 두었다(측정 직전 없음).
-- **남은 것(통합 문제 아님)**: `GrimElementalObject.cpp:56` 델리게이트 중복 바인딩 ensure(반응 소품이 다시 스트리밍될 때 — 기존 코드, 미니맵 세션이 먼저 봄)가 오픈 베타 · 치트 점검 로그에 남는다. `docs/qa/survival.md` 의 QA-SUR-037 · 038 이 두 번 쓰인 것은 main 에 이미 있던 일이다.
+- **남은 것(통합 문제 아님)**: `GrimElementalObject.cpp:56` 델리게이트 중복 바인딩 ensure(반응 소품이 다시 스트리밍될 때 — 기존 코드, 미니맵 세션이 먼저 봄)가 오픈 베타 · 치트 점검 로그에 남는다. `docs/qa/survival.md` 의 QA-SUR-037 · 038 이 두 번 쓰인 것은 main 에 이미 있던 일(2026-12-02 뒤쪽 둘 — 지침 · MISS — 을 QA-SUR-066 · 067 로 다시 매겼다)이다.
 - **함정**: PowerShell 변수는 대소문자를 가리지 않는다 — 스크립트에서 `$S`(경로)와 `foreach ($s in …)` 가 같은 변수가 되어 경로가 덮였다. PS 5.1 로 도는 .ps1 을 Write 로 만들면 BOM 이 없어 한글이 깨진다 — BOM 을 붙여 다시 쓴다.
 
 ## 사용자 답 Q50 · Q151~Q169 · Q180 뒤 미결 정리 (2026-11-30)
@@ -874,6 +875,9 @@
   - 사용자 답을 적었다: Q289 · Q295(붕대 = 출혈 없앰) · Q296(서클이 오를수록 좋은 쿠라) · Q331 · Q332 · Q360(고양이 리깅 다시), Q330 은 정해진 둘(주인만 들음 · 본인 목소리 TTS)을 적고 조사 중으로 열린 채. 보류: Q225 · Q298(이펙트 보드 대기) · Q308 · Q323 · Q325.
   - 카드 플러그인(`questionCards.ts`)이 세 절의 표를 모두 카드로 바꾸고, `QuestionBoard` 는 `plain`(필터 줄 없음)으로. 앵커 `#q123` 은 절과 상관없이 같아 다른 문서 링크가 안 깨진다. 사이드바 「결정 기록 · 질문」 아래 세 절. `🔸`(방향만 답) 뱃지를 미결 → 답변됨으로 고침. QA-DOC-027.
 - **Q330 닫음 · 젬냥 목소리 질문 셋(2026-12-02)**: 조사 문서 `docs/dev/gemew-voice.md` 뒤 Q330 을 답한 질문으로(주인에게만 · 남에겐 가끔 냥냥 · 본인 목소리). 새 줄 Q363(만드는 길) · Q364(시범 내려받기 · 두는 자리)는 미결, Q365(출시 줄 TTS)는 보류(시범 10 줄 대기). 메인 기본값(냥냥 20 초에 한 번 · 몸짓 소리는 남에게도 · 성우 녹음 → 본인 목소리 · 높이는 시범에서)을 결정 기록에 적고 [젬냥 동행](../spec/companion#voice) 방식 · 멀티 줄을 고쳤다. 미결 2 · 보류 6 · 답한 279(Q 줄 287).
+- **Q363 답 · Q364 보류(2026-12-02)**: 사용자 「일단 섞는걸로 가보자. 근데 젬냥 대사는 pc 대사랑 같이 세트로 구성되는 대사들이 많을 것 같아서 녹음은 나중에 하자.」 → 길은 섞기(답한 질문), 시범 내려받기는 대사 세트 뒤로 보류, Q365 의 기다리는 것을 「녹음 · 시범 10 줄」로. 젬냥 동행 「목소리 · 대사」와 조사 문서 머리에 「대사 표는 PC 줄과 짝으로」 · 다음에 정할 것(지금 대사 표는 혼잣말 위주, PC 쪽 대사 · 목소리 미정). 미결 0 · 보류 7 · 답한 280.
+- **질문 답 다섯 · 날개 접기 다시(2026-12-02)**: 사용자 답을 `decisions.md` 에 — Q367 출혈 세부 「제안대로」(답한 질문, 구현 기본값 그대로), Q298 「볼트 전체」 + 어두운 곳 자동 노출(보류 → 답한 질문, 이펙트 세션), Q368 마법탑 비례 「다」(기단 Ø50 · 약 97 m, 넓어진 기단은 대홀에 — 마법탑 브랜치의 줄을 가져와 답한 질문으로), Q325 보류 그대로(기다리는 것 = 꾸밈을 넣은 둘째 시험 조각), Q366 은 미결로 두고 사용자 물음 「쿠라가 어디서 쓰이고있는데?」와 답(영어판 Cure → Cura → Curaga, 한국어판 케알라 — 웹 확인)을 적음. 결정 기록에 「날개는 구겨 접지 않는다 — 실제 새 조사 → 번개매 시범 → 사용자 확인 → 나머지, 통과시킨 접힌 날개 취소」. 생존 기획 · 설계의 출혈 「미결」 → 확정, 이펙트 보드 · 마법탑 리디자인 상태 줄. 미결 1 · 보류 6 · 답한 283.
+- **Q366 답 — 쿠라 그대로(2026-12-02)**: 사용자 「Q366 쿠라 ㄱㄱ」 → 답한 질문으로. 겹치는 것은 다른 작품 영어판의 Cura, 한국어판 표기(케알라)와는 겹치지 않음. 윗서클도 쿠라 멀티플렉스 · 쿠라 막시마. [스킬북 — 이름 짓는 법](../spec/skillbooks#이름-짓는-법-r31)에 예외 한 줄(영어판 표기는 그때 다시), 마법 설계의 이름 줄도 맞춤. 미결 0(동행 세션 Q369 대기) · 보류 6 · 답한 284.
 
 
 ## 젬냥 Q352 ~ Q356 답 반영 (2026-12-02)
@@ -886,3 +890,21 @@
 - **함정**: ① `PreSkinnedPosition` 은 정점 셰이더 전용 — 픽셀 쪽에서 쓰면 재질 컴파일이 실패해 **기본 재질(회색 얼룩)** 로 그려진다(정점 보간기로 넘겨야 함). 새 재질은 처음 셰이더 컴파일 동안에도 회색이라 촬영은 몇 초 기다린다. ② 언리얼이 블렌더 뼈 이름의 점을 밑줄로 바꿔 가져와(`spine.010` → `spine_010`) 몸 DataAsset 의 고개 뼈가 틀려 있었다 — 고개 돌리기가 소리 없이 빠짐. 자동화가 이제 잡는다. ③ `-ini:` 덮어쓰기는 쉼표에서 끊겨 구조체 여러 칸을 못 쓴다. 게다가 `SleepSkipRatio` 는 1 로 잘려 2.0 으로 올려도 혼자 자면 밤이 넘어간다 — 촬영은 `Sleep=(SkipFadeSeconds=120.0)` 한 칸(페이드를 그리는 UI 는 아직 없음). ④ 첫 만남 이름 창이 떠 있으면 F 메뉴가 안 열린다(일부러) — 점검 스크립트는 먼저 `NameWindow Later`.
 - **밤 색 구분(메인 검수 뒤)**: 밤에 평온 · 놀람 · 서운함이 흰빛으로 모였다 — 얼굴 시트 색이 옅어서. 색 값(사용자 몫)은 그대로 두고 발광에 칠할 때만 감정별로 채도(HSV S × `CrystalGlowSaturation`, 색상 그대로)와 세기(`CrystalGlowIntensity`)를 바꿨다(`GetCrystalGlow` — 평온 옅은 분홍 0.75 · 놀람 밝은 흰 푸름 1.5 · 서운함 어둡고 푸르게 0.35 · 애정 진한 분홍 1.35). 밤 여덟 칸이 갈려 색 값을 바꾸는 Q 는 올리지 않았다. [밤 줄 비교](/qa/gemew-crystal-night-compare.jpg).
 - **남은 것**: 누운 자세 동작 애셋 · 1인칭(지금 3인칭만), 원형 메뉴 · 이름 창 패드 조작 · UI 스킨, 더 좋은 선물(Q353 뒤로).
+
+## 출혈 · 붕대 · 쿠라 (2026-12-02, Q289 · Q295 · Q296)
+
+사용자 답: 「289 ㅇㅇ」 · 「295 붕대는 출혈이라는 디버프를 없애는데에 쓰자. 회복 물약이랑은 겹치지 않게.」 · 「296 제안대로. 써클이 올라갈수록 좋은 쿠라가 있을 수 있게 해줘.」
+
+- **Q289**: 감기 · 열병은 정상 체온일 때만 낫는다 — 지금대로, 코드 그대로.
+- **출혈(Q295)**: 상처 하나 = 겹치지 않는 GE 하나(`UGrimBleedingEffect` · `Status.Bleeding`) — 5.8 에서 GE 겹침 설정(`StackingType`)이 막혀 가는 중이라 개수로 센다. 피해는 생존 틱(`FGrimSurvivalModel`)이 굶주림처럼 더하고, 멎게 하는 길(붕대 · 쿠라 · 콘솔)은 모두 `UGrimStopBleedingEffect` 한 GE. 세부는 사용자가 정하지 않아 기본값(1분 뒤 멎음 · HP 0 까지 · 플레이어만 · 공격 셋)으로 넣고 고를 갈래를 Q367 로 — 값 하나로 바뀌게(`WoundSeconds` · `MinHealth` · `BleedSources`).
+- **붕대**: HP +20 을 빼고 출혈만 멎게 한다. 「마나 · 서클 없이 누구나」를 아이템 설명 · 가방 도움말에 적어 쿠라와의 차이를 드러냈다(main 확인). 피가 안 나면 감지 않는다(아이템 그대로). 튜토리얼 · 퀘스트 · 조리법에는 붕대 회복에 기대는 곳이 없었다.
+- **쿠라(Q296)**: 새 전달 방식 `Ally`(날아가지 않음 — 겨눈 아군, 없으면 나). 효과는 정의 데이터(`AllyHeal` · `AllyEffects` = 질병 낫기 GE + 출혈 멎음 GE). 아군 = 다른 플레이어 · 길들인 생물 · 젬냥(멀티플렉스와 맞춤). 이름 「쿠라」가 이름 규칙(R31 — 널리 알려진 치유 주문 피하기)과 부딪혀(main 이 짚음) 식별자는 뜻으로 `Cure`, 화면 이름은 ini `SpellDisplayNames` 한 줄(스킬북 아이템 이름도 따라옴) — 대안 이름 짝은 Q366. 연출은 이미 있는 `VS_Light`. `Element.Light.Holy` 네이티브 태그가 없어 새로 넣었다(스킬북 목록 · 문양은 이름만 쓰고 있었다).
+- **함정**: ① PowerShell 해시 표에 바꿀 쌍 하나만 넣으면 `@(@(a, b))` 가 펴져 `a`·`b` 글자 하나씩 바뀐다 — 문서 둘이 「대」→「안」으로 망가져 커밋에서 되살렸다(쌍이 하나여도 `,@(a, b)` 로 감싸거나 파이썬으로). ② 시험 월드는 생존 초기값을 넣지 않아 `MaxHealth` 0 — HP 를 정하기 전에 최대치부터. ③ `git commit -F -` 에 PowerShell 히어스트링을 넘기면 메시지가 경로로 읽힌다 — 메시지는 파일로(BOM 없이).
+- 확인: 자동화 262/262(main 02f08164 합친 뒤 — 그 전 한 번은 main 의 맨드레이크 시험이 0e849f64 로 깨져 있었다, 리깅 세션이 고침), 혼자 `check_sickness` 10/10, 2인 `net_check_bleeding` 9/9(쿠라 HP 47 → 62 · 붕대 상처 2 멎음 · 상처 수는 소유자만 · 다른 사람은 태그만) — [QA-SUR-062 ~ 065](../qa/survival) · [QA-MAG-070 · 071](../qa/magic).
+## 마법 이펙트 한눈에 — Q298 (2026-12-02)
+
+- **무엇을**: 사용자 「298 이펙트 보여줘봐. 지금까지 구현된 마법 이펙트 다 보여줘.」(메인 전달). 이펙트를 고치지 않고 구현된 것을 모두 같은 구도로 찍어 [마법 이펙트 한눈에](../systems/magic-fx-showcase)를 만들었다 — 목록 표, 전체 요약 보드(밝은 방 · 어두운 방 각 30 칸, 상태 띠 완성 · 임시 · 같은 이펙트 · 없음 · 자리만), 볼트 속성 견줌, Q298 바람 ↔ 빛(+ 물) 견줌, 장면별 보드 20 · GIF 19.
+- **어떻게**: 전용 맵 `L_FXShowcase`(`Scripts/MagicFX/build_fx_showcase_map.py` — L_Tower 수련실과 같은 거리, 방 빛 스포트라이트를 끄면 어두운 방). `Scripts/MagicFX/fx_showcase.py` 가 장면 목록을 시간표 파일로 만들어 게임 창(`-RenderOffscreen`)이 `exec` 로 읽고 `HighResShot … filename=` 으로 찍는다. 보드 · GIF 는 `Scripts/MagicFX/fx_showcase_boards.py`(PIL), 장 고르기 · 「본 것」 줄은 `Scripts/MagicFX/fx_showcase_picks.json`. 언리얼 동시 둘 규칙은 `Scripts/MagicFX/run_when_free.ps1`. 같은 묶음(이그니스 · 파크툼 이그니스 = 플라미스, 레스티투오 = 파크툼)은 한 번만 찍었다(메인 지시).
+- **확인**: [QA-FX-015 ~ 018](../qa/fx). 메인 세션이 밝은 방 초안의 구도 · 글자 크기를 보고 통과, 속성 견줌 · 어두운 방 요약 · 「본 것」 줄 · 벤투스 옆 칸을 더하라 해서 넣었다.
+- **본 것**: 밝은 방에서도 볼트 몸통이 흰빛에 가까워 속성 색이 꼬리 · 고리에서만 읽힌다. 어두운 방은 자동 노출로 더 바랜다. 바람 ↔ 빛은 색 · 줄 결이 조금 다를 뿐(Q298). 데칼은 그을음만 옅게. 마법 실패 · 양초 불꽃은 임시. 생물 · 플레이어 불붙음 · 젖음 겉모습 · 감전 없음, 파크툼 다섯 자리만.
+- **함정**: `exec <파일>` 은 경로 앞에 `../../Binaries/` 를 붙인다(엔진 Binaries 기준 상대 경로로) · 파이썬 `subprocess` 인자 목록은 `-ExecCmds=` 값을 망가뜨린다(문자열로) · `Grim.Magic.CircleUp` 은 인자 없으면 자격을 따진다(`1` = 강제) · 반지름 25 볼트는 연출만 띄울 때 표적에 먼저 닿는다 · PowerShell 5 는 BOM 없는 한글 .ps1 을 못 읽는다.

@@ -161,4 +161,14 @@ public:
 	/** 지침 빗나감 「MISS」 글(Q132). 확률 · 시전 시간은 생존 설정 Fatigue */
 	UPROPERTY(Config, EditAnywhere, Category = "Tired")
 	FGrimMissTextTuning MissText;
+
+	/**
+	 * 마법 표시 이름 바꾸기(Q296 — 이름이 정해지지 않은 마법). 마법 ID(DA_Spell_<ID> 의 <ID> = 스킬북 TeachesSpell) → 화면 이름.
+	 * 여기 한 줄이 마법 정의의 DisplayName 과 스킬북 아이템 이름(「스킬북: <이름>」)을 함께 바꾼다 — 에셋 · 아이템 표는 그대로.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Names")
+	TMap<FName, FString> SpellDisplayNames;
+
+	/** 바꾼 표시 이름(없으면 nullptr) */
+	const FString* FindSpellDisplayName(FName SpellId) const { return SpellId.IsNone() ? nullptr : SpellDisplayNames.Find(SpellId); }
 };
