@@ -228,7 +228,69 @@ def _tip_aim(s, sg, up_b, hand, w):
     LG.turn(up_b, ax, max(-TIP_AIM, min(TIP_AIM, ang)) * w)
 
 
-def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None):
+HINGE_DEG = float(opt("--hinge-deg", "50"))  # 펴기 첫 단계: 접힌 날개를 어깨 ↔ 첫째깃 끝 축 둘레로 돌려 손목만 들어 올림(끝은 꽁지 곁에 남음)
+TIPCHK = {}  # 동작 → [검사한 프레임, 끝이 손목보다 몸 축에서 먼 프레임]
+CUR_ACT = [""]
+
+
+def _fp_tip(s):
+    tips = []
+    for nm, beta, pre, idx in FEATHER[s]:
+        if pre != "fp":
+            continue
+        M = arm.matrix_world @ pb[nm].matrix
+        tips.append(M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length)
+    return sum(tips, Vector()) / len(tips) if tips else None
+
+
+def _hinge(s, sg, up_b, hand, h):
+    """흰머리수리 이륙 영상(VcwEVn8SJCk 3 ~ 9 s): 펴기 첫 단계에 손목이 위 · 밖으로 먼저 뜨고, 접힌 날개는 손목에 망토처럼 걸려 끝이 꽁지 곁에 남는다.
+    → 어깨 ↔ 첫째깃 끝 축 둘레로 위팔을 돌림(끝은 제자리, 손목이 오름). 몸 긴 축 둘레로 먼저 돌리면(내림 풀기) 끝이 문처럼 옆으로 열렸다(f2 · f34 — 메인)."""
+    LG.update()
+    # 축 = 어깨 ↔ 접힌 날개의 가장 낮은 깃 끝(둘째 · 셋째 · 첫째깃 중) — 어깨 ↔ 첫째깃 끝 축으로 돌리면 그 축 반대쪽(긴 둘째 · 셋째깃)이
+    # 내려가 땅을 30 cm 팠다(선 날갯짓 · 접기 차례 f2 ~ f4 — 바늘이 발 아래로). 가장 낮은 점을 축에 두면 나머지가 모두 오른다
+    low = None
+    for nm, beta, pre, idx in FEATHER[s]:
+        if pre not in ("fp", "fs", "ft"):
+            continue
+        M = arm.matrix_world @ pb[nm].matrix
+        p_ = M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length
+        if low is None or p_.z < low.z:
+            low = p_
+    tip = low if low is not None else _fp_tip(s)
+    if tip is None:
+        return
+    sh = LG.world_head(up_b)
+    ax = (tip - sh)
+    if ax.length < 1e-6:
+        return
+    ax.normalize()
+    wr = LG.world_head(hand) - sh
+    sgn = 1.0 if ax.cross(wr).z > 0 else -1.0  # 손목이 위로 가는 쪽
+    LG.turn(up_b, ax, sgn * HINGE_DEG * h)
+
+
+def _tip_check(s, hand):
+    """접힘 몫이 큰 프레임(> 0.7): 첫째깃 끝 가운데가 손목보다 몸 긴 축(spine.001 ↔ chest)에서 멀면 센다(끝이 몸에서 먼저 떨어짐 — 메인 검사)."""
+    LG.update()
+    tip = _fp_tip(s)
+    if tip is None or "chest" not in pb or "spine.001" not in pb:
+        return
+    a_, b_ = LG.world_head("spine.001"), LG.world_head("chest")
+    ax = (b_ - a_).normalized()
+
+    def dist(p_):
+        q = p_ - a_
+        return (q - ax * q.dot(ax)).length
+    c = TIPCHK.setdefault(CUR_ACT[0], [0, 0, 0.0])
+    c[0] += 1
+    over = dist(tip) - dist(LG.world_head(hand))
+    if over > 0.02:
+        c[1] += 1
+        c[2] = max(c[2], over)
+
+
+def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None, hinge=0.0):
     """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
     · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
     # 몸이 먼저 기운 동작(날기 — flight_body 가 뿌리를 40° 숙임)에서는 쉰 자세 월드 축이 날개 면 법선이 아니게 되어 아래팔이 면 밖으로 돌았다
@@ -286,12 +348,16 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None
             feathers(s, fp_)  # 부채 = 면 안 접기 몫(관절 각)
             if TIP_AIM and fd_ > 0.5:
                 _tip_aim(s, sg, up_b, hand, (fd_ - 0.5) / 0.5)
+            if hinge > 1e-4:
+                _hinge(s, sg, up_b, hand, hinge)
         if sweep:
             LG.turn(up_b, az, sg * sweep)
         if up:
             LG.turn(up_b, ay, -sg * up)
         if lag and not FEATHER[s]:  # 깃 날개는 손을 면 밖으로 늦추지 않음 — 손목을 건너 덮은 덮깃끼리 뚫었다(날갯짓 · 선 날갯짓 6 ~ 8 쌍)
             LG.turn(hand, ay, sg * lag)
+        if FEATHER[s] and max(fp_, fd_) > 0.7:
+            _tip_check(s, hand)
 
 
 def toe0(L):
@@ -461,10 +527,65 @@ def open_pose(s_):
     예전(v10)은 접기 몫 하나로 다 돌려 위팔이 옆으로 다 뻗은 채 손이 늘어진 「팔 벌리고 손 늘어뜨린」 프레임이 나왔다(사용자 · 메인 12-02).
     돌려주는 값: (면 안 접기, 내림, 올림 도)."""
     s_ = min(1.0, max(0.0, s_))
-    drop = 1.0 - rig_legs.smoothstep(min(1.0, s_ / 0.45))
-    plane = 1.0 - rig_legs.smoothstep(min(1.0, max(0.0, (s_ - 0.25) / 0.75)))
-    lift = OPEN_LIFT * math.sin(math.pi * min(1.0, s_ / 0.7) * 0.5)
-    return plane * REST_FOLD, drop * REST_FOLD, lift
+    ss = rig_legs.smoothstep
+    # 영상(흰머리수리 이륙 VcwEVn8SJCk): ① s 0 → 0.4 손목만 듦(끝은 꽁지 곁 — 어깨 ↔ 끝 축 둘레 돌림 hinge), ② s 0.3 → 1 손이 위로 펴지며
+    # 면이 옆구리에서 풀리고(내림) 위팔이 올라 높은 V. 끝이 옆으로 먼저 나가지 않는다
+    hinge = ss(min(1.0, s_ / 0.4)) * (1.0 - ss(min(1.0, max(0.0, (s_ - 0.4) / 0.6))))
+    drop = 1.0 - ss(min(1.0, max(0.0, (s_ - 0.3) / 0.7)))
+    plane = 1.0 - ss(min(1.0, max(0.0, (s_ - 0.35) / 0.65)))
+    lift = OPEN_LIFT * ss(min(1.0, max(0.0, (s_ - 0.3) / 0.7)))
+    return plane * REST_FOLD, drop * REST_FOLD, lift, hinge
+
+
+_WKEY = {}
+
+
+def _wing_bones():
+    out = []
+    for s_ in ("L", "R"):
+        if s_ in prof["wings"]:
+            out += list(prof["wings"][s_])
+        out += [nm for nm, *_ in FEATHER.get(s_, [])]
+    return out
+
+
+def _wing_keys():
+    """펴기 · 접기 열쇠 자세 셋(날개 뼈 로컬 돌림 — 부모 돌림과 무관): A 다 접힘 · B 손목만 든 접힘(끝은 꽁지 곁) · C 높이 든 편 날개.
+    흰머리수리 이륙 영상(VcwEVn8SJCk 2 ~ 14 s)의 차례 — 두 단계 사이를 마디마다 섞음(slerp). 몫 여럿을 돌림 차례로 쌓으면 중간에 끝이 문처럼
+    옆으로 열리거나(f2 · f34) 허리 높이에서 벌어졌다(f4 · f33 — 메인)."""
+    if _WKEY:
+        return _WKEY
+    WB = _wing_bones()
+    LG.reset()
+    base_pose()
+
+    def cap(**kw):
+        LG.reset(WB)
+        wings(**kw)
+        LG.update()
+        return {n: pb[n].rotation_quaternion.copy() for n in WB}
+    _WKEY["A"] = cap(fold=REST_FOLD)
+    _WKEY["B"] = cap(fold=REST_FOLD, hinge=1.0)
+    _WKEY["C"] = cap(fold=0.0, up=OPEN_LIFT)
+    LG.reset()
+    return _WKEY
+
+
+def _wing_blend(s_):
+    """s 0 = 다 접힘 → 1 = 높이 든 편 날개(접기는 거꾸로): A → B(s 0 ~ 0.4 — 손목 듦) → C(0.4 ~ 1 — 손이 위로 펴짐)."""
+    K = _wing_keys()
+    ss = rig_legs.smoothstep
+    if s_ < 0.4:
+        k0, k1, w = K["A"], K["B"], ss(s_ / 0.4)
+    else:
+        k0, k1, w = K["B"], K["C"], ss(min(1.0, (s_ - 0.4) / 0.6))
+    for n, q0 in k0.items():
+        pb[n].rotation_mode = "QUATERNION"
+        pb[n].rotation_quaternion = q0.slerp(k1[n], w)
+    if s_ < 0.35:  # 접힘 몫이 큰 쪽(메인 검사 — 끝이 손목보다 몸에서 먼저 떨어지면 안 됨)
+        for sd in ("L", "R"):
+            if FEATHER.get(sd):
+                _tip_check(sd, prof["wings"][sd][2])
 
 
 def wingflap(t):
@@ -477,16 +598,25 @@ def wingflap(t):
     if FEATHER["L"]:
         # 깃 날개: 펴기 · 접기는 open_pose 차례(손목 먼저 들고 팔을 나중에 폄), 치는 동안은 거의 편 채 — 올림에서 손목만 조금(WF_UP_FOLD)
         o = min(1.0, t / 0.2) if t < 0.5 else min(1.0, (1 - t) / 0.2)
-        pl, dr, lift = open_pose(o)
+        if not (0.2 <= t <= 0.8):
+            _wing_blend(o)
+            _flap_body(open_)
+            return
+        pl, dr, lift, hg = open_pose(o)
         if 0.2 <= t <= 0.8:
+            hg = 0.0
             pl = WF_UP_FOLD * (fold / max(UP_FOLD, 1e-6))
             dr, lift = 0.0, OPEN_LIFT
             up_ = OPEN_LIFT + FLAP_UP * 0.8 * (a - 1.0) * 0.8  # 위 끝 = 편 끝 자세(이음 없음), 아래 끝 = 40 − 51°
         else:
             up_ = lift
-        wings(fold=max(pl, dr), plane=pl, drop=dr, up=up_ if 0.2 <= t <= 0.8 else lift)
+        wings(fold=max(pl, dr), plane=pl, drop=dr, up=up_ if 0.2 <= t <= 0.8 else lift, hinge=hg)
     else:
         wings(fold=REST_FOLD * (1 - open_) + fold * open_, up=FLAP_UP * 0.8 * a * open_ + 10.0 * open_, lag=-10.0 * a * open_)
+    _flap_body(open_, a)
+
+
+def _flap_body(open_, a=1.0):
     for n in prof["spine"]:
         LG.turn(n, X, -6.0 * open_ / len(prof["spine"]))  # 가슴을 조금 들어 세움
     neck(pitch=4.0 * open_)
@@ -560,14 +690,14 @@ def foldseq(t):
     base_pose()
     legs_planted()
     if FEATHER["L"]:
-        pl, dr, lift = open_pose(1.0 - t)  # 편 → 접힘: 펴기 차례를 거꾸로(부채 · 팔을 먼저 접고 면을 나중에 옆구리로)
-        wings(fold=max(pl, dr), plane=pl, drop=dr, up=lift)
+        _wing_blend(1.0 - t)  # 편 → 접힘: 펴기 차례를 거꾸로(열쇠 자세 섞기)
     else:
         wings(fold=REST_FOLD * rig_legs.smoothstep(t))
     LG.update()
 
 
 def make(name, frames, fn, loop=True):
+    CUR_ACT[0] = name
     arm.animation_data.action = None
     poses = []
     for f in range(frames + 1):
@@ -586,6 +716,9 @@ def make(name, frames, fn, loop=True):
     act.use_fake_user = True
     arm.animation_data.action = None
     print(f"[bird_actions] {name}: {frames} 프레임 = {frames / FPS:.2f} s")
+    if name in TIPCHK:
+        c = TIPCHK[name]
+        print(f"[bird_actions] {name}: 접힘 > 0.7 프레임 {c[0]} 중 첫째깃 끝이 손목보다 몸 축에서 먼 프레임 {c[1]}(가장 큰 차 {c[2] * 100:.1f} cm)")
     return act
 
 

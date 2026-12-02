@@ -253,6 +253,13 @@ for key in ("bc", "rm", "n"):
         _hn.links.new(_tex_node_in_copy(key).outputs[0], _em.inputs["Color"])
         _hn.links.new(_em.outputs[0], _out.inputs["Surface"])
         bpy.ops.object.bake(type="EMIT")
+        if key == "rm":
+            _ra = float(opt("--rough-add", "0"))
+            if _ra:
+                # 거칠기(G) 더함: 카드는 평평해 하늘빛을 한 면으로 고르게 반사 — 울퉁불퉁한 원래 판보다 밝은 회색 판으로 보였다(나는 날갯짓 내리침 옆 — 메인)
+                _px = np.array(IMG["rm"].pixels[:], dtype=np.float32).reshape(-1, 4)
+                _px[:, 1] = np.clip(_px[:, 1] + _ra, 0, 1)
+                IMG["rm"].pixels.foreach_set(_px.ravel())
         if key == "bc":
             _gold_grow(IMG["bc"])
             _rachis(IMG["bc"])
