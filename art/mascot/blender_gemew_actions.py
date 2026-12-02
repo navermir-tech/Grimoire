@@ -405,7 +405,14 @@ TAIL_BASE = {"idle": dict(curl=12.0, up=4.0),
              # 쉰 꼬리의 S 자 끝(마지막 마디가 수직 위)은 curl −30 으로 펴 끝 1/4 만 위로(+43°). 더 들면(밑동 100° · 끝 −90) 꼬리가 물음표처럼 서고
              # 꼬리 늘음 3.24 — 시험 값은 리깅 가이드 #gemew-cat 날기 꼬리
              "fly": dict(curl=float(os.environ.get("GEMEW_FLY_TAIL_CURL", "-30")), up=4.0 + float(os.environ.get("GEMEW_FLY_TAIL_UP", "55")),
-                         spread=int(os.environ.get("GEMEW_FLY_TAIL_SPREAD", "7")), tip=float(os.environ.get("GEMEW_FLY_TAIL_TIP", "0")))}
+                         spread=int(os.environ.get("GEMEW_FLY_TAIL_SPREAD", "7")), tip=float(os.environ.get("GEMEW_FLY_TAIL_TIP", "0"))),
+             # 떠 있기(기준서 4-2 ④): 몸을 세운 채(HOVER_PITCH) 꼬리는 아래 뒤로 늘어뜨림 — 날갯짓마다 크게 앞뒤(HOVER_TP), 좌우 느린 균형(HOVER_TW)
+             "hover": dict(curl=float(os.environ.get("GEMEW_HOVER_TAIL_CURL", "-20")), up=4.0 + float(os.environ.get("GEMEW_HOVER_TAIL_UP", "20")),
+                           spread=int(os.environ.get("GEMEW_HOVER_TAIL_SPREAD", "6"))),
+             # 웅크려 겨눔(3-2 ⑧ · 4-2 ⑤ — 뛰어오르기 준비): 꼬리를 위 · 뒤로 둥글게
+             "aim": dict(curl=float(os.environ.get("GEMEW_AIM_TAIL_CURL", "20")), up=4.0 + float(os.environ.get("GEMEW_AIM_TAIL_UP", "24")), spread=5),
+             # 제동(4-2 ⑥ — 내려앉기 마지막 0.2 ~ 0.3 s): 몸을 들고 꼬리를 아래로 내려 폄
+             "brake": dict(curl=float(os.environ.get("GEMEW_BRAKE_TAIL_CURL", "-30")), up=4.0 + float(os.environ.get("GEMEW_BRAKE_TAIL_UP", "0")), spread=6)}
 WALK_FIN_FOLLOW = float(os.environ.get("GEMEW_WALK_FIN_FOLLOW", "0.25"))
 # ══ 걷기 값 끝 ══
 # ══ 트롯 · 갤럽 값(2 단계 — 걷기와 같은 원칙: 가만히 높이 · 곧은 앞다리 · 꼬리 바탕 + 흔들림 층) ══
@@ -444,8 +451,16 @@ for _k, _g in PLAN.items():
           + (f" — {_g['natural_note']}" if _g.get("natural_note") else ""))
 
 
+WALK_PRE = None  # 걷기에서 몸 높이를 잡은 뒤 · 다리를 딛기 전에 부르는 것(출발 · 멈춤의 숙임)
+GAIT_S = 1.0  # 걸음 세기(출발 · 멈춤 — 0 이면 쉰 자리에 디딤, 1 이면 걸음 그대로)
+WALK_AMP = 1.0  # 걷기 몸 흔들림 세기(출발 · 멈춤)
+
+
 def gait_legs(name, t):
     for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, PLAN[name], t, HIPG, HG).items():
+        if GAIT_S < 1.0:
+            target = LG.legs[leg]["toe0"].lerp(target, GAIT_S)
+            fp, tp, z = fp * GAIT_S, tp * GAIT_S, z * GAIT_S
         if sw:
             rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
         else:
@@ -544,7 +559,7 @@ def tail_base_layer(curl=12.0, up=4.0, spread=1, tip=0.0, tip_n=5):
     (트롯 꼬리 늘음 2.92 · 찢어짐 4, 갤럽 3.63 · 22).
     tip: 끝 tip_n 마디에 고르게 나눠 더하는 각(도) — 쉰 꼬리의 S 자 끝 말림만 펴기(curl 을 음수로 하면 밑동까지 처졌다 — 날기)."""
     n = len(TAIL)
-    extra = max(0.0, up - 4.0) if spread > 1 else 0.0
+    extra = (up - 4.0) if spread > 1 else 0.0  # 아래로 내리는 몫(제동)도 나눈다
     first = up - extra
     return [(first if i == 0 else 0.0) + (extra / spread if i < spread else 0.0) + curl * i * 6.0 / (n * (n - 1))
             + (tip / tip_n if i >= n - tip_n else 0.0) for i in range(n)]
@@ -611,21 +626,27 @@ def tail_walk(t, mood="idle"):
     tail_gait(t, mood, tail_walk_layer(t))
 
 
-def tail_gait(t, mood, layer):
+def tail_gait(t, mood, layer, mood2=None, w2=0.0):
     """걸음 꼬리 = 바탕 층 TAIL_BASE[mood] + 흔들림 층 layer(마디마다 (위아래, 좌우) 더하는 각). 지느러미 둘은 바탕 꼬리 때의 몸 기준 방향
-    + 꼬리 끝 좌우 돎의 WALK_FIN_FOLLOW 몫."""
+    + 꼬리 끝 좌우 돎의 WALK_FIN_FOLLOW 몫. mood2 · w2: 두 바탕 사이(이음 동작 — 뛰어오르기 · 내려앉기), 지느러미 방향도 함께 섞는다."""
     base = tail_base_layer(**TAIL_BASE[mood])
+    if mood2 is not None and w2 > 0.0:
+        b2 = tail_base_layer(**TAIL_BASE[mood2])
+        base = [a + (b - a) * w2 for a, b in zip(base, b2)]
+    else:
+        mood2, w2 = mood, 0.0
     for nm, b, (dp, dy) in zip(TAIL, base, layer):
         rot(nm, pitch=b + dp, yaw=dy)
     tail_volume(0.0)
-    d = (_tip_heading() - TIP_HEADING0[mood] + 180.0) % 360.0 - 180.0
+    h0 = TIP_HEADING0[mood] + ((TIP_HEADING0[mood2] - TIP_HEADING0[mood] + 180.0) % 360.0 - 180.0) * w2
+    d = (_tip_heading() - h0 + 180.0) % 360.0 - 180.0
     # 꼬리 끝 마디(지느러미 둘이 ±3.6 cm 에 붙은 대)의 좌우 방향을 바탕 꼬리 때로 되돌림 — 돌면 먼 쪽 지느러미 밑동이 뒤로 밀려
     # 가까운 판 옆으로 덩이처럼 비어져 나왔다. 끝 마디 자리(흔들림)는 그대로, 방향만(깃발대)
     _fin_turn(TAIL[-1], -(1.0 - WALK_FIN_FOLLOW) * d)
     for s_, sg in SIDES:
         n_ = f"tail_fin.{s_}"
         cur = _bone_q(n_)
-        want = _body_q() @ FIN_REL[mood][s_]
+        want = _body_q() @ FIN_REL[mood][s_].slerp(FIN_REL[mood2][s_], w2)
         b_ = pb[n_]
         b_.rotation_quaternion = b_.rotation_quaternion @ (cur.inverted() @ (want @ cur.inverted()) @ cur)
         _fin_turn(n_, WALK_FIN_FOLLOW * d)  # 꼬리 끝 좌우 돎을 이 몫만 함께
@@ -716,7 +737,7 @@ def scapula_slide(g, t):
         if not L["front"]:
             continue
         x = (target - L["toe0"]).dot(fwd) - g["center"][leg]
-        move(L["chain"][0], dy=-WALK_SLIDE * x)
+        move(L["chain"][0], dy=-WALK_SLIDE * x * GAIT_S)
 
 
 def Walk(t):
@@ -729,27 +750,29 @@ def Walk(t):
         TAIL_RSIGN = _tail_right_sign()
     _head_idle()
     g = PLAN["walk"]
-    hip_h = WALK_HIP_BOB * math.cos(4 * math.pi * (t - 0.35))
-    sh_h = -WALK_SH_DZ * HIPG + WALK_SH_BOB * math.cos(4 * math.pi * (t - WALK_SH_PH))
+    hip_h = WALK_AMP * WALK_HIP_BOB * math.cos(4 * math.pi * (t - 0.35))
+    sh_h = WALK_AMP * (-WALK_SH_DZ * HIPG + WALK_SH_BOB * math.cos(4 * math.pi * (t - WALK_SH_PH)))
     for nm, k in (("spine.005", 0.3), ("spine.006", 0.35), ("spine.007", 0.35)):
         rot(nm, pitch=WALK_LEVEL * k)
     for i, nm in enumerate(BACK):  # 등뼈 옆 휨 · 굴림(뒷다리가 앞으로 나오는 쪽으로 허리가 휨)
-        rot(nm, yaw=1.2 * wave(t, 1, 0.05 * i), roll=1.0 * wave(t, 1, 0.5 if i == len(BACK) - 1 else 0.0))
-    body_heights(hip_h, sh_h, roll=1.2 * wave(t, 1))
+        rot(nm, yaw=WALK_AMP * 1.2 * wave(t, 1, 0.05 * i), roll=WALK_AMP * 1.0 * wave(t, 1, 0.5 if i == len(BACK) - 1 else 0.0))
+    body_heights(hip_h, sh_h, roll=WALK_AMP * 1.2 * wave(t, 1))
+    if WALK_PRE is not None:
+        WALK_PRE()
     # 머리 높이(가만히 높이 + 오르내림): 목은 거의 수직이라 목 숙임으로는 1° 에 0.3 ~ 0.6 mm 밖에 안 움직인다 → 가슴 마디(spine.008)를 들고 숙여
     # 대부분을 맞추고(다리를 딛기 전에 — 앞발이 끌리지 않게), 남는 것만 목(head_height)으로. 머리 방향은 머리 뼈에서 되받음
-    head_t = HEAD_IDLE + WALK_HEAD_BOB * math.cos(4 * math.pi * (t - WALK_HEAD_PH))
+    head_t = HEAD_IDLE + WALK_AMP * WALK_HEAD_BOB * math.cos(4 * math.pi * (t - WALK_HEAD_PH))
     head_chest(head_t)  # 머리 방향 되받기 WALK_HEAD_KEEP(0 — 가슴을 따라 끄덕임), 어깨뼈 되돌림 WALK_SH_KEEP(어깨 박자 지킴)
     scapula_slide(g, t)
     legs_reach("walk", t)
     rot(NECK[0], pitch=WALK_NECK * 0.55)
     rot(NECK[1], pitch=WALK_NECK * 0.45)
     rot(HEAD, pitch=WALK_NOSE - WALK_NECK - WALK_LEVEL)
-    look(yaw=-1.5 * wave(t, 1, 0.1), tilt=2.0 * wave(t, 1, 0.3))
+    look(yaw=WALK_AMP * -1.5 * wave(t, 1, 0.1), tilt=WALK_AMP * 2.0 * wave(t, 1, 0.3))
     head_height(head_t, cap=4.0)
     ears(perk=0.2)
-    tail_walk(t)
-    wings_sweep(1.0, lift=2 * wave(t, 2, 0.3))
+    tail_gait(t, "idle", [(dp * WALK_AMP, dy * WALK_AMP) for dp, dy in tail_walk_layer(t)])
+    wings_sweep(1.0, lift=WALK_AMP * 2 * wave(t, 2, 0.3))
     whisk(t, 1.5)
 
 
@@ -1138,15 +1161,23 @@ def tail_fly_layer(t, beats, tp, tw, yaw_k=1):
     return out
 
 
+FLY_H = float(os.environ.get("GEMEW_FLY_H", "0.6"))  # 날 때 몸 높이(m) — 떠 있기 · 앞으로 날기 · 활공 · 뛰어오르기 끝 · 내려앉기 처음이 같게(게임 섞기 0.2 s)
+HOVER_PITCH = float(os.environ.get("GEMEW_HOVER_PITCH", "-22"))  # 떠 있기 몸 세움(뿌리 숙임 도, − = 코가 위) — 기준서 4-2 ④ +20 ~ 35°
+HOVER_TP = [float(x) for x in os.environ.get("GEMEW_HOVER_TP", "10,22,0.2,0.45").split(",")]  # 앞뒤(위아래) 밑동 · 끝 쌓인 폭 · 밑동 가장 위(박) · 끝 늦음(박)
+HOVER_TW = [float(x) for x in os.environ.get("GEMEW_HOVER_TW", "1.5,5,0.15").split(",")]  # 좌우 느린 균형 밑동 · 끝(도, 1 s 한 번) · 끝 늦음
+
+
 def Hover(t):
-    """떠 있기(1 s 되풀이): 날개 여섯이 1/3 박씩 엇갈려 초당 4 번, 몸이 박자마다 조금 오르내림, 다리 늘어뜨림, 꼬리로 균형."""
+    """떠 있기(1 s 되풀이 · 기준서 4-2 ④): 날개 여섯이 1/3 박씩 엇갈려 초당 4 번, 몸을 세우고(HOVER_PITCH) 머리는 앞을 봄,
+    다리 늘어뜨림, 꼬리는 아래 뒤로 늘어뜨려 날갯짓마다 크게 앞뒤로(내리치기에 위) · 좌우로 느리게 균형."""
+    _rs()
     beats = 4
-    body_air(t, beats, 0.45)
-    rot("spine.004", pitch=-10)
-    look(pitch=8, yaw=6 * wave(t, 1))
+    body_air(t, beats, FLY_H)
+    root(pitch=HOVER_PITCH)
+    look(pitch=-0.9 * HOVER_PITCH, yaw=6 * wave(t, 1))
     legs_hang()
     flap(t, beats, 34)
-    tail(t, curl=26, sway=8, up=-22, k=1, bounce=4, kb=beats, phb=0.3)
+    tail_gait(t, "hover", tail_fly_layer(t, beats, HOVER_TP, HOVER_TW))
     ears(perk=0.3)
     whisk(t, 2)
 
@@ -1161,7 +1192,7 @@ def FlyForward(t):
     if TAIL_RSIGN is None:
         TAIL_RSIGN = _tail_right_sign()
     beats = FLY_BEATS
-    body_air(t, beats, 0.6, bob=0.014)
+    body_air(t, beats, FLY_H, bob=0.014)
     rot("spine.004", pitch=10)
     look(pitch=-6)
     legs_tuck_fly()
@@ -1179,7 +1210,7 @@ def Glide(t):
     global TAIL_RSIGN
     if TAIL_RSIGN is None:
         TAIL_RSIGN = _tail_right_sign()
-    body_air(t, 1, 0.6, bob=0.01)
+    body_air(t, 1, FLY_H, bob=0.01)
     rot("spine.004", pitch=8)
     look(pitch=-10, tilt=-4 * wave(t, 1))
     rot("root", roll=6 * wave(t, 1))
@@ -1191,57 +1222,126 @@ def Glide(t):
     ears(back=0.5)
 
 
+def leg_mix(w_tuck, w_hang):
+    """다리 뼈만: 지금 자세(웅크려 디딤) → 날기 접음(legs_tuck_fly) 을 w_tuck, 그다음 떠 있기 늘어뜨림(legs_hang)을 w_hang 만큼 — 자세끼리 섞는다."""
+    if w_tuck <= 0 and w_hang <= 0:
+        return
+    cur = {n: pb[n].rotation_quaternion.copy() for n in LEG_BONES}
+    legs_tuck_fly(1.0)
+    tk = {n: pb[n].rotation_quaternion.copy() for n in LEG_BONES}
+    for n in LEG_BONES:
+        pb[n].rotation_quaternion = Quaternion()
+    legs_hang(1.0)
+    hg = {n: pb[n].rotation_quaternion.copy() for n in LEG_BONES}
+    for n in LEG_BONES:
+        q = cur[n].slerp(tk[n], w_tuck) if cur[n].dot(tk[n]) >= 0 else cur[n].slerp(-tk[n], w_tuck)
+        h = hg[n] if q.dot(hg[n]) >= 0 else -hg[n]
+        pb[n].rotation_quaternion = q.slerp(h, w_hang)
+
+
 def TakeOff(t):
-    """뛰어오르기(1 s 한 번): 웅크려 힘 모으기(0 ~ 0.25) → 뛰며 날개를 크게 내리침 → 떠 있기 높이(끝 = Hover 첫 자세)."""
-    crouch = seg(t, 0.0, 0.22) * (1 - seg(t, 0.22, 0.35))
+    """뛰어오르기(1 s 한 번 · 기준서 3-2 ⑧ · 4-2 ⑤): 웅크려 겨눔(0 ~ 0.25 — 꼬리를 위 · 뒤로 둥글게) → 박참(뒷다리 뒤로 뻗고 꼬리는 등 선을 이어
+    뒤로 곧게) → 첫 내리치기부터 날갯짓 · 꼬리 출렁 → 떠 있기(끝 = Hover 첫 자세). 처음 = 가만히 첫 자세."""
+    _rs()
+    I, H = pose_of("Idle"), pose_of("Hover")
+    crouch = seg(t, 0.0, 0.22) * (1 - seg(t, 0.22, 0.32))
     up = seg(t, 0.25, 1.0)
+    upright = seg(t, 0.3, 0.9)
     for s, sg in SIDES:
         rot(f"front_thigh.{s}", pitch=20 * crouch)
         rot(f"front_shin.{s}", pitch=-30 * crouch)
         rot(f"thigh.{s}", pitch=-25 * crouch)
         rot(f"shin.{s}", pitch=35 * crouch)
         rot(f"foot.{s}", pitch=-12 * crouch)
-    rot("spine.004", pitch=-10 * up)
-    look(pitch=8 * up - 6 * crouch)
-    legs_hang(up)
-    root(dz=-0.04 * crouch + 0.45 * ease(up))
-    plant_all(1.0 - seg(t, 0.25, 0.34))  # 발을 뗄 때까지 디딘 발 고정
+    x = min(1.0, max(0.0, (t - 0.30) / 0.62))
+    rise = 1.0 - (1.0 - x) ** 2.5  # 박차는 순간 가장 빠르고 떠 있기 높이에서 멈춤
+    root(dz=-0.03 * crouch + FLY_H * rise, pitch=4 * crouch + HOVER_PITCH * upright)
+    # 공중 접음 동안 허리(spine.004)를 앞으로 날기처럼 10° — 뒷다리 겨눔은 몸(root) 기준이라 허리를 안 굽히면 허벅지가 골반에 대해 10° 더 뒤로(찢어짐 4)
+    rot("spine.004", pitch=10 * seg(t, 0.38, 0.50) * (1 - seg(t, 0.58, 0.92)))
+    look(pitch=-6 * crouch - 0.9 * HOVER_PITCH * upright)
+    plant_all(1.0 - seg(t, 0.30, 0.36))  # 박찰 때까지 디딘 발 고정(다리가 펴지며 발끝으로 밂)
+    leg_mix(seg(t, 0.38, 0.50), seg(t, 0.58, 0.92))  # 발을 다 뗀 뒤(몸 6 cm 위)부터 뒷다리 접음 — 땅 가까이 쓸면 발끝이 13 mm 팠다
     if t < 0.25:
         wings_sweep(1.0 - 0.9 * seg(t, 0.0, 0.25), lift=20 * seg(t, 0.1, 0.25))
     else:
         flap(t, 3, 44 - 10 * up)
-    # 꼬리는 가만히 첫 자세(curl 12 · sway 7 · up 4 · tip 6)에서 떠 있기 꼬리로 넘어감 — 예전 처음부터 curl 26 이라 가만히 → 뛰어오르기 첫 프레임에서
-    # 꼬리 끝이 24 cm 튀었다(2 단계 이음 검사)
-    k = seg(t, 0.1, 0.5)
-    tail(t, curl=12 + 14 * k, sway=7 - 3 * k, up=4 * (1 - k) + (-22 * up + 10 * crouch) * k, tip=6 * (1 - k))
+    f = seg(t, 0.25, 0.6)  # 첫 내리치기부터 출렁
+    layer = tail_fly_layer(t, 3, [HOVER_TP[0] * f, HOVER_TP[1] * f, HOVER_TP[2], HOVER_TP[3]], [HOVER_TW[0] * f, HOVER_TW[1] * f, HOVER_TW[2]])
+    if t < 0.24:
+        tail_gait(t, "idle", layer, "aim", seg(t, 0.02, 0.2))
+    elif t < 0.5:
+        tail_gait(t, "aim", layer, "fly", seg(t, 0.24, 0.34))
+    else:
+        tail_gait(t, "fly", layer, "hover", seg(t, 0.5, 0.95))
     ears(perk=0.5)
+    put(I, 1.0 - seg(t, 0.0, 0.12))
+    put(H, seg(t, 0.88, 1.0))
+
+
+BRAKE_PITCH = float(os.environ.get("GEMEW_BRAKE_PITCH", "14"))  # 제동 때 떠 있기보다 더 세움(도) — 4-2 ⑥ 몸을 들어 +20 ~ 40°(떠 있기 22 + 14 = 36)
+LAND_KICK = [float(x) for x in os.environ.get("GEMEW_LAND_KICK", "10,24,2.0,0.4,0.1").split(",")]
+LAND_NOSE = float(os.environ.get("GEMEW_LAND_NOSE", "10"))  # 닿기 전 숙임(도, 코 아래) — 앞발이 먼저 닿게
+LAND_HIND_UP = float(os.environ.get("GEMEW_LAND_HIND_UP", "0.06"))  # 앞발이 닿을 때 뒷발이 남는 높이(m)  # 닿은 뒤 꼬리 위 · 뒤로 한 번 출렁(밑동 · 끝 도 · Hz · 감쇠비 · 끝 늦음 s)
+
+
+def plant_legs(front_w, hind_w, up=0.0, hind_up=0.0):
+    """앞 · 뒷다리를 따로 쉰 자리(위로 up · 뒷다리는 hind_up 더)에 고정(내려앉기 — 앞발 먼저)."""
+    for leg, L in LG.legs.items():
+        w = front_w if L["front"] else hind_w
+        if w <= 0:
+            continue
+        fk = {n: pb[n].rotation_quaternion.copy() for n in L["chain"]}
+        LG.plant(leg, L["toe0"] + Vector((0.0, 0.0, up + (0.0 if L["front"] else hind_up))))
+        if w < 1:
+            for n in L["chain"]:
+                pb[n].rotation_quaternion = fk[n].slerp(pb[n].rotation_quaternion, w)
 
 
 def Land(t):
-    """내려앉기(1.5 s 한 번): 떠 있기(끝 = Hover 첫 자세가 아니라 시작이 Hover) → 날갯짓으로 속도를 줄이며 내려와(0 ~ 0.7) 앞다리를 내밀고
-    닿을 때 살짝 눌렸다가(0.7 ~ 0.85) 날개를 쉬는 자세로 접는다(끝 = 가만히 첫 자세 근처)."""
-    down = ease(seg(t, 0.05, 0.72))
-    squash = seg(t, 0.7, 0.78) * (1 - seg(t, 0.78, 0.95))
-    air = 1 - seg(t, 0.66, 0.74)
-    root(dz=0.45 * (1 - down) + 0.012 * air * math.sin(2 * math.pi * (t * 6 - 0.1)) - 0.03 * squash)
-    rot("spine.004", pitch=-10 * air - 4 * squash)
-    look(pitch=8 * air + 6 * squash)
-    legs_hang(air * (1 - seg(t, 0.4, 0.68)))
-    for s, sg in SIDES:  # 닿기 전 앞다리를 아래 · 앞으로 뻗음
-        reach = seg(t, 0.4, 0.68) * air
-        rot(f"front_thigh.{s}", pitch=-14 * reach)
-        rot(f"front_shin.{s}", pitch=6 * reach)
+    """내려앉기(1.5 s 한 번 · 기준서 4-2 ⑥ · 3-2 ⑨): 떠 있기(처음 = Hover 첫 자세)로 날갯짓하며 내려와(0 ~ 0.66) 마지막에 몸을 더 세우고
+    꼬리를 아래로 내려 폄(제동 0.16 ~ 0.42, 높이에서), 몸을 숙여(코 아래) 앞다리를 디딜 자리 위로 뻗고 앞발 먼저(0.58) · 뒷발 0.1 s 뒤(0.68) 닿음, 눌렸다가
+    꼬리가 위 · 뒤로 한 번 출렁, 날개를 접고 가만히(끝 = 가만히 첫 자세)."""
+    _rs()
+    I, H = pose_of("Idle"), pose_of("Hover")
+    T = ACTIONS["Land"][0] / FPS
+    down = ease(seg(t, 0.0, 0.58))
+    brake = seg(t, 0.16, 0.28) * (1 - seg(t, 0.32, 0.42))
+    reach = seg(t, 0.40, 0.54)
+    squash = seg(t, 0.62, 0.72) * (1 - seg(t, 0.72, 0.92))
+    air = 1 - seg(t, 0.56, 0.68)
+    pitch = HOVER_PITCH * (1 - seg(t, 0.30, 0.44)) - BRAKE_PITCH * brake + LAND_NOSE * seg(t, 0.36, 0.50) * (1 - seg(t, 0.64, 0.86))
+    # 몸을 세우면(코 위) 뿌리(몸 가운데 아래) 뒤의 엉덩이 · 뒷발이 내려가 땅을 팠다(149 mm) — 세운 만큼 올림
+    lift = (Y_HIP - Y_ROOT + 0.03) * math.sin(math.radians(max(0.0, -pitch))) * air
+    hz = FLY_H * (1 - down) + lift
+    root(dz=hz + 0.012 * air * math.sin(2 * math.pi * (t * 6 - 0.1)) - 0.02 * squash, pitch=pitch)
+    look(pitch=-0.9 * pitch + 6 * squash)
+    legs_hang(air * (1 - reach))
+    for s, sg in SIDES:  # 닿으면 눌림
         rot(f"front_shin.{s}", pitch=-22 * squash)
         rot(f"thigh.{s}", pitch=-18 * squash)
         rot(f"shin.{s}", pitch=26 * squash)
-    if t < 0.74:
-        flap(t, 6, 34 + 10 * seg(t, 0.35, 0.65), open_=0.1)  # 처음은 떠 있기와 같은 34(예전 30 — 떠 있기 → 내려앉기 첫 프레임에서 날개 끝 11 cm 튐)
+    if t < 0.72:
+        flap(t, 6, 34 + 14 * brake, open_=0.1)
     else:
-        wings_sweep(seg(t, 0.74, 1.0), lift=8 * (1 - seg(t, 0.74, 1.0)))
-    tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=8 - 1 * seg(t, 0.0, 0.3), up=-22 * air + 4 * (1 - air), k=1, bounce=4 * air, kb=6, phb=0.3,
-         tip=6 * seg(t, 0.75, 1.0))  # 처음 = 떠 있기 꼬리(sway 8 · bounce 4 · phb 0.3), 끝 = 가만히 꼬리(curl 12 · sway 7 · up 4 · tip 6)
+        wings_sweep(seg(t, 0.72, 1.0), lift=8 * (1 - seg(t, 0.72, 1.0)))
+    f = 1 - seg(t, 0.45, 0.62)
+    layer = tail_fly_layer(t, 6, [HOVER_TP[0] * f, HOVER_TP[1] * f, HOVER_TP[2], HOVER_TP[3]], [HOVER_TW[0] * f, HOVER_TW[1] * f, HOVER_TW[2]], yaw_k=1)
+    if t < 0.34:
+        tail_gait(t, "hover", layer, "brake", seg(t, 0.16, 0.28))
+    else:  # 숙이며 꼬리를 들어 앞 쏠림을 받음(몸이 낮을 때 내린 꼬리는 땅을 판다)
+        tail_gait(t, "brake", layer, "idle", seg(t, 0.36, 0.60))
+    tail_kick((t - 0.60) * T, *LAND_KICK, k=1.0 - seg(t, 0.9, 1.0))
     ears(perk=0.3)
-    plant_all(seg(t, 0.68, 0.74))  # 닿은 뒤 발 고정
+    # 닿기 전 다리를 디딜 자리 바로 위로 뻗어 몸과 함께 수직으로 내려옴(앞으로 내밀었다 끌어오면 앞발이 닿은 뒤 4.4 cm 미끄러졌다) —
+    # 앞발 먼저 닿고(0.58) 뒷발은 LAND_HIND_UP 위에 남았다가 0.68
+    extra = 0.0
+    if t < 0.56:
+        extra = max(0.0, 0.003 - float(np.percentile(posed_points()[BODYV, 2], 0.05)))  # 다리 포함(lowest_z 는 마지막 grounded 의 몸통만)
+        if extra > 0:
+            root(dz=extra)
+    plant_legs(seg(t, 0.36, 0.50), seg(t, 0.36, 0.48), max(0.0, hz) + extra, LAND_HIND_UP * (1 - seg(t, 0.58, 0.68)))
+    put(H, 1.0 - seg(t, 0.0, 0.08))
+    put(I, seg(t, 0.86, 1.0))
 
 
 def Blink(t):
@@ -1263,7 +1363,7 @@ TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 =
 TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
 TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
 TAIL_SUB = 4
-TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide","Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "TurnL", "TurnR","Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
 TAIL_LOG = {}
 
 
@@ -1396,6 +1496,205 @@ def update_helpers():
         hb.rotation_quaternion = Hrel.inverted() @ Quaternion().slerp(D, HELP_K) @ Hrel
 
 
+# ══ 이음 동작(메인 12-03 — 출발 · 멈춤 · 제자리 돌기 · 뛰어오르기 · 내려앉기, 꼬리 규칙 3-2 ⑥ ⑦ ⑧ ⑨ · 4-2 ④ ⑤ ⑥) ══
+def _rs():
+    """꼬리 좌우 부호를 한 번 잰다(자세를 지우므로 동작 함수 맨 앞에서)."""
+    global TAIL_RSIGN
+    if TAIL_RSIGN is None:
+        TAIL_RSIGN = _tail_right_sign()
+
+
+def snap():
+    return {b.name: (b.rotation_quaternion.copy(), b.location.copy(), b.scale.copy()) for b in pb}
+
+
+def put(A, w, names=None):
+    """지금 자세를 스냅샷 A 쪽으로 w 만큼(0 = 그대로, 1 = A) — 이음 동작의 처음 · 끝을 이웃 동작 첫 자세에 맞춘다."""
+    if w <= 0.0:
+        return
+    for n in (names if names is not None else A.keys()):
+        b = pb[n]
+        qa, la, sa = A[n]
+        q = b.rotation_quaternion.copy()
+        if q.dot(qa) < 0:
+            qa = -qa
+        b.rotation_quaternion = q.slerp(qa, min(1.0, w))
+        b.location = b.location.lerp(la, min(1.0, w))
+        b.scale = b.scale.lerp(sa, min(1.0, w))
+
+
+SNAP = {}
+
+
+def pose_of(name):
+    """동작 name 의 첫 프레임 자세(구운 것과 같게 — 꼬리 사슬 · 네 발 고정까지) 스냅샷. 처음 부르면 자세를 지우므로 동작 함수 맨 앞에서."""
+    if name not in SNAP:
+        frames, fn, loop = ACTIONS[name]
+        sim = tail_simulate(name, frames, fn, loop) if TAIL_DYN and name not in TAIL_DYN_SKIP else None
+        reset()
+        fn(0.0)
+        if sim is not None:
+            tail_apply(sim[0])
+        if name in STAND:
+            plant_all()
+        bpy.context.view_layer.update()
+        SNAP[name] = snap()
+        reset()
+    return SNAP[name]
+
+
+def tail_kick(tau, amp_b, amp_t, f_hz=2.2, zeta=0.35, lag=0.1, yaw=False, k=1.0):
+    """한 번 받는 꼬리 출렁(3-2 ⑦ 멈춤 · 4-2 ⑥ 내려앉기): 받은 뒤 tau 초에 감쇠 진동 — 첫 꼭대기가 amp(밑동 → 끝), 끝은 lag 초 늦게.
+    쌓인 각의 차이로 마디마다 위아래(yaw 면 좌우, + = 오른쪽)."""
+    if k <= 0.0:
+        return
+    w = 2 * math.pi * f_hz
+    wd = w * math.sqrt(1 - zeta * zeta)
+    tpk = math.atan2(wd, zeta * w) / wd
+    norm = math.exp(-zeta * w * tpk) * math.sin(wd * tpk)
+    n = len(TAIL)
+    prev = 0.0
+    for i, nm in enumerate(TAIL):
+        u = i / (n - 1)
+        tt = tau - lag * u
+        a = 0.0 if tt <= 0 else k * (amp_b + (amp_t - amp_b) * u) * math.exp(-zeta * w * tt) * math.sin(wd * tt) / norm
+        if yaw:
+            rot(nm, yaw=TAIL_RSIGN * (a - prev))
+        else:
+            rot(nm, pitch=a - prev)
+        prev = a
+
+
+WALK_STOP_F = int(os.environ.get("GEMEW_STOP_F", "20"))  # 멈춤 0.83 s
+START_LEAN = float(os.environ.get("GEMEW_START_LEAN", "3"))  # 출발 앞 숙임(도) — 박차며 몸이 앞으로
+STOP_LEAN = float(os.environ.get("GEMEW_STOP_LEAN", "4"))  # 멈춤 앞 쏠림(도)
+START_KICK = [float(x) for x in os.environ.get("GEMEW_START_KICK", "-4,-8,2.0,0.4,0.1").split(",")]  # 가속 → 꼬리 조금 아래(밑동 · 끝 도 · Hz · 감쇠비 · 끝 늦음 s)
+STOP_KICK = [float(x) for x in os.environ.get("GEMEW_STOP_KICK", "10,24,2.2,0.35,0.1").split(",")]  # 급정지 → 꼬리 위로 받음, 0.2 s 뒤 제자리 · 끝 1 ~ 2 번 출렁
+DECOR = []
+
+
+def walk_mix(tp, s):
+    """걷기 시각 tp 를 세기 s 로: 발 보폭 · 들기 · 어깨뼈 미끄러짐 · 몸 흔들림 · 꼬리 흔들림을 s 배, 몸 밖 부위(꼬리 · 목 · 머리 · 귀 · 날개)는
+    가만히 첫 자세와 s 로 섞는다(s = 0 이면 가만히, 1 이면 걷기)."""
+    global GAIT_S, WALK_AMP
+    if not DECOR:
+        keep = set(LEG_BONES) | {"root", "spine.004", "spine.008"} | set(BACK)
+        DECOR.extend(b.name for b in pb if b.name not in keep)
+    GAIT_S, WALK_AMP = s, s
+    try:
+        Walk(tp)
+    finally:
+        GAIT_S, WALK_AMP = 1.0, 1.0
+    put(pose_of("Idle"), 1.0 - s, DECOR)
+
+
+def WalkStart(t):
+    """출발(한 걸음 주기 · 기준서 2 절 · 3-2 ⑦): 처음 = 가만히 첫 자세, 끝 = 걷기 첫 자세. 걸음 세기를 0 → 1(발 · 몸 · 꼬리 흔들림),
+    박차며 앞으로 조금 숙였다가 펴고, 꼬리는 가속에 조금 아래로 받는다."""
+    global WALK_PRE
+    _rs()
+    pose_of("Idle")
+    s = seg(t, 0.0, 0.8)
+    lean = math.sin(math.pi * min(1.0, t / 0.8))
+    WALK_PRE = lambda: root(pitch=START_LEAN * lean)
+    try:
+        walk_mix(t, s)
+    finally:
+        WALK_PRE = None
+    tail_kick(t * ACTIONS["WalkStart"][0] / FPS - 0.05, *START_KICK, k=1.0 - seg(t, 0.8, 1.0))
+    put(pose_of("Idle"), 1.0 - seg(t, 0.0, 0.06))
+
+
+def WalkStop(t):
+    """멈춤(0.83 s · 기준서 3-2 ⑦): 처음 = 걷기 첫 자세, 끝 = 가만히 첫 자세. 걸음 세기 1 → 0(0 ~ 0.6), 몸이 앞으로 쏠렸다가 돌아오고,
+    꼬리는 쏠림을 받아 위로 들었다가 0.2 s 뒤 제자리 · 끝이 늦게 1 ~ 2 번 출렁."""
+    global WALK_PRE
+    _rs()
+    pose_of("Idle")
+    T = WALK_STOP_F / FPS
+    s = 1.0 - seg(t, 0.0, 0.6)
+    lean = math.sin(math.pi * min(1.0, max(0.0, (t - 0.1) / 0.45)))
+    WALK_PRE = lambda: root(pitch=STOP_LEAN * lean)
+    try:
+        walk_mix(t * WALK_STOP_F / PLAN["walk"]["frames"], s)
+    finally:
+        WALK_PRE = None
+    tail_kick(t * T - 0.12, *STOP_KICK, k=1.0 - seg(t, 0.85, 1.0))
+    put(pose_of("Idle"), seg(t, 0.85, 1.0))
+
+
+TURN_F = int(os.environ.get("GEMEW_TURN_F", "28"))  # 제자리 돌기 1.17 s
+TURN_DEG = float(os.environ.get("GEMEW_TURN_DEG", "90"))  # 이 동작 동안 게임이 몸(액터)을 도는 각 — 다리는 제자리(몸 기준)에서 디딤
+TURN_CYC = 2  # 발마다 두 걸음
+TURN_BETA = 0.6
+TURN_PH = {"F_in": 0.0, "F_out": 0.25, "B_out": 0.5, "B_in": 0.75}  # 머리 → 어깨 → 엉덩이(안쪽 앞발 먼저)
+TURN_BEND = float(os.environ.get("GEMEW_TURN_BEND", "3"))  # 등뼈 마디마다 도는 쪽으로 휨(도)
+TURN_LOOK = float(os.environ.get("GEMEW_TURN_LOOK", "30"))  # 머리가 먼저 도는 쪽을 봄(도)
+TURN_TAIL = [float(x) for x in os.environ.get("GEMEW_TURN_TAIL", "35,25,0.08").split(",")]  # 꼬리 반대로 휘두름 · 안쪽 휨(끝 쌓인 각 도) · 끝 늦음(s)
+
+
+def turn_legs(t, sg, s):
+    """제자리 돌기 다리: 게임이 몸을 TURN_DEG 만큼 도는 동안 디딘 발은 몸 기준으로 반대로 돌아 밀리고(세상에서 제자리), 휘두르는 발은
+    도는 쪽으로 몸 가운데 둘레를 돌아 다시 딛는다. s: 걸음 세기(처음 · 끝 0 — 가만히 자리)."""
+    c = Vector((0.0, 0.5 * (Y_HIP + Y_SH), 0.0))
+    A = TURN_DEG / TURN_CYC * TURN_BETA
+    for leg, L in LG.legs.items():
+        inner = (L["toe0"].x > 0) == (sg > 0)  # 몸 왼쪽(+X)이 안쪽 = 왼돌기
+        key = ("F_" if L["front"] else "B_") + ("in" if inner else "out")
+        p = (TURN_CYC * t - TURN_PH[key]) % 1.0
+        q = None
+        if p < TURN_BETA:
+            a, z = A * (0.5 - p / TURN_BETA), 0.0
+        else:
+            q = (p - TURN_BETA) / (1 - TURN_BETA)
+            a = A * (-0.5 + rig_legs.smoothstep(q))
+            z = 0.06 * HG * math.sin(math.pi * q) ** 0.6
+        a = math.radians(sg * a * s)
+        z *= s
+        v = L["toe0"] - c
+        tgt = Vector((c.x + v.x * math.cos(a) - v.y * math.sin(a), c.y + v.x * math.sin(a) + v.y * math.cos(a), L["toe0"].z + z))
+        if q is not None and z > 1e-4:
+            fold = math.sin(math.pi * min(1.0, q * 1.3)) * s
+            rig_legs.plant_clear(LG, leg, tgt, (45.0 if L["front"] else 30.0) * fold, 25.0 * fold, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
+        else:
+            LG.plant(leg, tgt)
+
+
+def turn_core(t, sg):
+    """제자리 돌기(기준서 2 절 · 3-2 ⑥): 처음 · 끝 = 가만히 첫 자세. 머리가 먼저 도는 쪽을 보고, 등이 도는 쪽으로 휘고, 발이 머리 → 어깨 → 엉덩이
+    차례로 디뎌 돈다. 꼬리는 돌기 시작 0.1 ~ 0.15 s 에 반대쪽으로 한 번 휘두르고, 도는 동안 안쪽으로 휜 채 따라온다. sg = +1 왼쪽 · −1 오른쪽."""
+    _rs()
+    I = pose_of("Idle")
+    put(I, 1.0)
+    LG.reset(LEG_BONES)
+    s = seg(t, 0.0, 0.15) * (1.0 - seg(t, 0.85, 1.0))
+    lead = seg(t, 0.0, 0.25) * (1.0 - seg(t, 0.75, 1.0))
+    for nm in BACK:
+        rot(nm, yaw=sg * TURN_BEND * lead)
+    turn_legs(t, sg, s)
+    look(yaw=sg * TURN_LOOK * seg(t, 0.0, 0.2) * (1.0 - seg(t, 0.7, 1.0)))
+    T = TURN_F / FPS
+    n = len(TAIL)
+    prev = 0.0
+    for i, nm in enumerate(TAIL):
+        u = i / (n - 1)
+        tau = t * T - TURN_TAIL[2] * u
+        sw = math.sin(math.pi * min(1.0, max(0.0, (tau - 0.02) / 0.24)))  # 0.02 ~ 0.26 s 에 한 번(꼭대기 0.14 s)
+        inn = seg(tau / T, 0.2, 0.45) * (1.0 - seg(tau / T, 0.7, 0.9))
+        y = TAIL_RSIGN * sg * (TURN_TAIL[0] * sw - TURN_TAIL[1] * inn) * (0.3 + 0.7 * u)  # + = 오른쪽(왼돌기의 바깥)
+        rot(nm, yaw=y - prev)
+        prev = y
+    put(I, seg(t, 0.9, 1.0))
+
+
+def TurnL(t):
+    turn_core(t, 1.0)
+
+
+def TurnR(t):
+    turn_core(t, -1.0)
+
+
 # 이름 → (프레임 수, 함수, 되풀이)
 ACTIONS = {
     "Idle": (72, Idle, True), "Walk": (PLAN["walk"]["frames"], Walk, True), "Run": (RUN_FRAMES, Run, True), "Trot": (TROT_FRAMES, Trot, True),
@@ -1407,6 +1706,8 @@ ACTIONS = {
     "Greet": (36, Greet, False), "Startle": (24, Startle, False),
     "Hover": (24, Hover, True), "FlyForward": (16, FlyForward, True), "Glide": (48, Glide, True),
     "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
+    "WalkStart": (PLAN["walk"]["frames"], WalkStart, False), "WalkStop": (WALK_STOP_F, WalkStop, False),
+    "TurnL": (TURN_F, TurnL, False), "TurnR": (TURN_F, TurnR, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}
 # 네 발로 서서 몸 · 척추 · 고개만 움직이는 동작 — 네 발을 고정(IK)해 발이 끌리거나 땅에 묻히지 않게
@@ -1424,6 +1725,16 @@ reset()
 print(f"[act] 땅 맞춤 앉기 {SIT_DZ:.3f} · 웅크림 {SLEEP_DZ['curl']} · 배 위 {SLEEP_DZ['belly']:.3f} m")
 
 arm.animation_data_create()
+# --only 로 다 구운 SK_Gemew.blend 에서 다시 구울 때: NLA 트랙(모든 동작)이 동작을 바꾼 뒤 첫 갱신에 자세를 덮어 첫 프레임이 날기 높이로 떴다(이음 검사 —
+# 멈춤 · 돌기 첫 프레임 엉덩이 +60 cm, 출발의 머리 바탕 높이도 틀림) → 트랙을 끄고, 동작을 단 뒤 버리는 갱신을 한 번
+for _tr in arm.animation_data.nla_tracks:
+    _tr.mute = True
+arm.animation_data.action = None
+bpy.context.view_layer.update()
+_head_idle()
+pose_of("Idle")  # 이음 동작의 처음 · 끝 자세
+pose_of("Hover")
+reset()
 made = []
 for name, (frames, fn, loop) in ACTIONS.items():
     if ONLY and name not in ONLY:
@@ -1433,6 +1744,8 @@ for name, (frames, fn, loop) in ACTIONS.items():
     act = bpy.data.actions.new(f"Gemew_{name}")
     act.use_fake_user = True
     arm.animation_data.action = act
+    reset()
+    bpy.context.view_layer.update()  # 동작을 단 뒤 첫 갱신은 앞 자세를 돌려준다 — 버림
     last = max(frames, 1)
     SIM = tail_simulate(name, frames, fn, loop) if TAIL_DYN and name not in TAIL_DYN_SKIP else None
     for f in range(last + 1):
