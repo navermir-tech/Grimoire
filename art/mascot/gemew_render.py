@@ -33,7 +33,9 @@ AT = Vector(tuple(float(x) for x in opt("--at", "0,-0.02,0.34").split(",")))
 DIRS = {"side": Vector((-1, 0, 0)), "front": Vector((0, -1, 0)), "back": Vector((0, 1, 0)), "top": Vector((0, 0, 1)),
         "rside": Vector((1, 0, 0)), "q34": Vector((-1, -0.8, 0.6)), "q34l": Vector((-1, -1.0, 0.35)),
         # 보이는 모습 검사(메인 12-03): 게임 카메라(뒤 · 위 — 젬냥은 -Y 를 봄), 사람 눈높이 옆, 아래 45°(어깨 높이로 날 때 올려다봄) — --dist 로 거리
-        "game": Vector((0.25, 0.85, 0.5)), "eye": Vector((-1.5, 0, 1.2)), "below": Vector((-0.7, -0.15, -0.7))}
+        "game": Vector((0.25, 0.85, 0.5)), "eye": Vector((-1.5, 0, 1.2)), "below": Vector((-0.7, -0.15, -0.7)),
+        # 어깨 높이(1.4 m)로 나는 젬냥을 사람 눈높이(1.65 m)에서 옆 · 조금 뒤로 2 m — 위에서 7° 내려다봄(메인 12-03 날기 보고)
+        "shoulder": Vector((-0.94, 0.33, 0.12))}
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene
 arm = next(o for o in sc.objects if o.type == "ARMATURE")

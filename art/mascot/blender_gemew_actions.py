@@ -400,7 +400,12 @@ TW_PH = [float(x) for x in os.environ.get("GEMEW_TW_PH", "0.74,0.92").split(",")
 # Idle 의 tail(curl 12 · up 4)과 같은 모양. 기분별 바탕(세운 꼬리 · 낮은 꼬리)은 이 층만 바꾼다
 TAIL_BASE = {"idle": dict(curl=12.0, up=4.0),
              "trot": dict(curl=12.0, up=4.0 + float(os.environ.get("GEMEW_TROT_TAIL_UP", "36")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5"))),
-             "run": dict(curl=float(os.environ.get("GEMEW_RUN_TAIL_CURL", "-35")), up=4.0 + float(os.environ.get("GEMEW_RUN_TAIL_UP", "80")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5")))}
+             "run": dict(curl=float(os.environ.get("GEMEW_RUN_TAIL_CURL", "-35")), up=4.0 + float(os.environ.get("GEMEW_RUN_TAIL_UP", "80")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5"))),
+             # 날기(기준서 4-2 ①): 보이는 꼬리 선(뿌리 → 가운데)이 등 선을 이어 뒤로 — 든 각을 앞 7 마디에 나눔(메인 「밑동은 앞 여러 마디에」),
+             # 쉰 꼬리의 S 자 끝(마지막 마디가 수직 위)은 curl −30 으로 펴 끝 1/4 만 위로(+43°). 더 들면(밑동 100° · 끝 −90) 꼬리가 물음표처럼 서고
+             # 꼬리 늘음 3.24 — 시험 값은 리깅 가이드 #gemew-cat 날기 꼬리
+             "fly": dict(curl=float(os.environ.get("GEMEW_FLY_TAIL_CURL", "-30")), up=4.0 + float(os.environ.get("GEMEW_FLY_TAIL_UP", "55")),
+                         spread=int(os.environ.get("GEMEW_FLY_TAIL_SPREAD", "7")), tip=float(os.environ.get("GEMEW_FLY_TAIL_TIP", "0")))}
 WALK_FIN_FOLLOW = float(os.environ.get("GEMEW_WALK_FIN_FOLLOW", "0.25"))
 # ══ 걷기 값 끝 ══
 # ══ 트롯 · 갤럽 값(2 단계 — 걷기와 같은 원칙: 가만히 높이 · 곧은 앞다리 · 꼬리 바탕 + 흔들림 층) ══
@@ -533,14 +538,16 @@ def _tail_right_sign():
     return 1.0 if x1 < x0 else -1.0
 
 
-def tail_base_layer(curl=12.0, up=4.0, spread=1):
+def tail_base_layer(curl=12.0, up=4.0, spread=1, tip=0.0, tip_n=5):
     """꼬리 바탕 층: 마디마다 위아래 각(도) — tail() 의 말기 · 들기와 같은 식(가만히 꼬리 = curl 12 · up 4).
     spread > 1 이면 가만히 들기(4°)를 넘는 몫을 앞 spread 마디에 고르게 나눈다 — 첫 마디에 몰면 트롯 · 갤럽의 든 꼬리 밑동 털이 늘고 찢어졌다
-    (트롯 꼬리 늘음 2.92 · 찢어짐 4, 갤럽 3.63 · 22)."""
+    (트롯 꼬리 늘음 2.92 · 찢어짐 4, 갤럽 3.63 · 22).
+    tip: 끝 tip_n 마디에 고르게 나눠 더하는 각(도) — 쉰 꼬리의 S 자 끝 말림만 펴기(curl 을 음수로 하면 밑동까지 처졌다 — 날기)."""
     n = len(TAIL)
     extra = max(0.0, up - 4.0) if spread > 1 else 0.0
     first = up - extra
-    return [(first if i == 0 else 0.0) + (extra / spread if i < spread else 0.0) + curl * i * 6.0 / (n * (n - 1)) for i in range(n)]
+    return [(first if i == 0 else 0.0) + (extra / spread if i < spread else 0.0) + curl * i * 6.0 / (n * (n - 1))
+            + (tip / tip_n if i >= n - tip_n else 0.0) for i in range(n)]
 
 
 def tail_walk_layer(t, tip_amp=TW_AMP[1], base_amp=TW_AMP[0], ph_base=TW_PH[0], ph_tip=TW_PH[1], pitch_b=4.0, pitch_t=8.0, pitch_k=2, pitch_ph=0.13, pitch_lag=0.1):
@@ -1080,19 +1087,55 @@ def legs_hang(a=1.0):
         rot(f"foot.{s}", pitch=40 * a)
 
 
-HIND_BACK = float(os.environ.get("GEMEW_HIND_BACK", "0.0"))  # 날 때 뒷다리를 뒤로 뻗는 몫 — 2 단계 0(몸 밑에 접음): 1(예전)은 배 털이 허벅지 무게를 받아 끌려 앞으로 날기 늘음 4.61 → 0 에서 2.82. 무게(허벅지 기둥 좁히기 · 배 털 흐리기)로 고치면 다른 동작이 모두 나빠졌다
+# 날 때 뒷다리(기준서 4-2 ⑦ 「뒤로 뻗어 꼬리와 한 줄 — 수직에서 ≥ 45° 뒤」, 메인 12-03 「허벅지 30 ~ 35°」 → 찢어짐 0 이 먼저라 15°): 허벅지는 조금만 뒤로 돌리고 무릎 · 뒷발목을 펴서
+# 발끝을 더 뒤로 보낸다. 허벅지를 다 뒤로(예전 HIND_BACK 1)는 늘어진 배 털이 허벅지에 통째로 끌려 늘음 4.33, 반만(47°)도 3.58 이었다 —
+# 배 털을 끄는 것은 허벅지 돎이고 정강이 · 발은 털 밖이라 펴도 배가 덜 끌린다. 각은 수직 아래에서 뒤(+Y)로(도)
+FLY_THIGH = float(os.environ.get("GEMEW_FLY_THIGH", "15"))  # 30 · 27 · 24 는 허벅지 털 찢어짐 2 ~ 4(앞으로 날기 · 활공), 20 은 활공만 2, 15 에서 둘 다 0
+FLY_SHIN = float(os.environ.get("GEMEW_FLY_SHIN", "84"))
+FLY_FOOT = float(os.environ.get("GEMEW_FLY_FOOT", "80"))  # 정강이보다 작게(뒷발목 꼭지는 뒤 — 발이 정강이보다 위로 가면 반대 꺾임)
+
+
+def _back_dir(deg):
+    """몸(root) 기준 수직 아래에서 뒤로 deg — 활공은 몸을 ±6° 굴려, 세상 기준으로 겨누면 다리가 몸에 대해 비틀려 허벅지 털이 찢어졌다."""
+    r = math.radians(deg)
+    bpy.context.view_layer.update()
+    rb = pb["root"]
+    R = (arm.matrix_world @ rb.matrix @ rb.bone.matrix_local.inverted()).to_3x3()
+    return tuple(R @ Vector((0.0, math.sin(r), -math.cos(r))))
 
 
 def legs_tuck_fly(a=1.0):
-    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다(HIND_BACK 몫 — 작으면 몸 밑에 접어 둠)."""
-    hb = HIND_BACK
+    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗어 꼬리와 한 줄(허벅지 FLY_THIGH · 정강이 FLY_SHIN · 발 FLY_FOOT)."""
     for s, sg in SIDES:
         aim(f"front_thigh.{s}", (0, 0.45, -1), a)
         aim(f"front_shin.{s}", (0, -0.7, -0.5), a)   # 팔꿈치 꼭지는 뒤 — 아래팔은 앞 · 아래로 접는다(예전 뒤로 = 반대 꺾임 +29°)
         aim(f"front_foot.{s}", (0, 0.3, -1), a)      # 앞발목 굽힘 = 발이 뒤로
-        aim(f"thigh.{s}", (0, 0.2 + 0.8 * hb, -1 + 0.55 * hb), a)
-        aim(f"shin.{s}", (0, 0.3 + 0.7 * hb, -0.8 + 0.7 * hb), a)
-        aim(f"foot.{s}", (0, 1, -0.35), a)           # 뒷발목 꼭지는 뒤 — 발은 정강이보다 아래로(예전 위로 = 반대 꺾임 +14°)
+        aim(f"thigh.{s}", _back_dir(FLY_THIGH), a)
+        aim(f"shin.{s}", _back_dir(FLY_SHIN), a)
+        aim(f"foot.{s}", _back_dir(FLY_FOOT), a)
+        aim(f"toe.{s}", _back_dir(FLY_FOOT + 10), a)  # 발바닥이 뒤 · 위를 봄(고양이 도약 공중의 뻗은 뒷발)
+
+
+# 날기 꼬리(기준서 4-2 ① ② ⑧, 메인 12-03): 바탕 = 등 선을 이어 뒤로(밑동 −5 ~ +5°) · 끝 1/4 만 살짝 위, 든 각은 앞 여러 마디에 나눔(TAIL_BASE["fly"]).
+# 흔들림 층 = 날갯짓마다 몸과 반대로 — 내리치기(위 날개 0 ~ 0.4 박, 가운데 0.2)에 밑동 위로, 올려치기에 아래로, 끝은 1/4 박 늦게(물결),
+# 좌우는 한 바퀴에 한 번 작게(늘 같은 모양 아님 — ⑧). 사슬 흉내(TAIL_DYN)는 쓰지 않는다 — 예전 날기 꼬리는 사슬이 끝을 말아 꼬리 늘음 4.33
+FLY_TP = [float(x) for x in os.environ.get("GEMEW_FLY_TP", "7,16,0.2,0.3").split(",")]  # 위아래 밑동 · 끝 쌓인 폭(도) · 밑동 가장 위(박) · 끝 늦음(박)
+FLY_TW = [float(x) for x in os.environ.get("GEMEW_FLY_TW", "2,8,0.25").split(",")]  # 좌우 밑동 · 끝(도, 한 바퀴 한 번) · 끝 늦음(바퀴)
+GLIDE_TP = [float(x) for x in os.environ.get("GEMEW_GLIDE_TP", "2,6,0.0,0.25").split(",")]  # 활공 — 1 초 한 번 느린 위아래(⑧)
+
+
+def tail_fly_layer(t, beats, tp, tw, yaw_k=1):
+    """날기 꼬리 흔들림 층: 마디마다 (위아래, 좌우) 더하는 각(도) — 쌓인 각의 차이로(걷기 층과 같은 꼴)."""
+    n = len(TAIL)
+    out = []
+    prev_p, prev_y = 0.0, 0.0
+    for i in range(n):
+        u = i / (n - 1)
+        pa = (tp[0] + (tp[1] - tp[0]) * u ** 1.2) * math.cos(2 * math.pi * (beats * t - tp[2] - tp[3] * u))
+        yw = TAIL_RSIGN * (tw[0] + (tw[1] - tw[0]) * u ** 1.4) * math.cos(2 * math.pi * (yaw_k * t - tw[2] * u))
+        out.append((pa - prev_p, yw - prev_y))
+        prev_p, prev_y = pa, yw
+    return out
 
 
 def Hover(t):
@@ -1114,6 +1157,9 @@ FLY_BEATS = 3  # 2 단계: 16 f 에 세 번 = 초당 4.5 번(800 cm/s 기준 —
 def FlyForward(t):
     """앞으로 날기(16 f · 0.67 s 되풀이 · 초당 4.5 번 — 800 cm/s 기준): 몸은 거의 수평(코 조금 아래), 머리는 앞을 보고,
     앞다리는 가슴 밑으로 접어 발을 뒤로, 뒷다리는 뒤로 뻗음, 내리칠 때 몸이 오름, 꼬리는 뒤로 흐르는 방향타."""
+    global TAIL_RSIGN
+    if TAIL_RSIGN is None:
+        TAIL_RSIGN = _tail_right_sign()
     beats = FLY_BEATS
     body_air(t, beats, 0.6, bob=0.014)
     rot("spine.004", pitch=10)
@@ -1124,12 +1170,15 @@ def FlyForward(t):
         aim(f"front_shin.{s}", (0, -0.35, 0.55), ft)
         aim(f"front_foot.{s}", (0, 0.6, -0.2), ft)
     flap(t, beats, 36, open_=0.25, bias=0)  # 44 · bias 4 는 올려칠 때 위 날개가 머리 위에서 엇갈렸다
-    tail(t, curl=-8, sway=5, up=18, k=1, bounce=6, kb=beats, phb=0.4)
+    tail_gait(t, "fly", tail_fly_layer(t, beats, FLY_TP, FLY_TW))
     ears(back=0.4)
 
 
 def Glide(t):
     """활공(2 s 되풀이): 날개를 활짝 펴고 조금 위로(이면각), 아주 느린 흔들림 · 몸이 좌우로 살짝 기울음, 꼬리는 뒤로 곧게."""
+    global TAIL_RSIGN
+    if TAIL_RSIGN is None:
+        TAIL_RSIGN = _tail_right_sign()
     body_air(t, 1, 0.6, bob=0.01)
     rot("spine.004", pitch=8)
     look(pitch=-10, tilt=-4 * wave(t, 1))
@@ -1138,7 +1187,7 @@ def Glide(t):
     wings_sweep(0.0, lift=10 + 3 * wave(t, 2))
     for s, sg in SIDES:
         rot(f"ear_membrane.{s}", yaw=sg * 3 * wave(t, 3, 0.1))
-    tail(t, curl=-4, sway=3, up=14, k=1)
+    tail_gait(t, "fly", tail_fly_layer(t, 2, GLIDE_TP, [FLY_TW[0], FLY_TW[1] * 0.6, FLY_TW[2]]))
     ears(back=0.5)
 
 
@@ -1214,7 +1263,7 @@ TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 =
 TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
 TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
 TAIL_SUB = 4
-TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide","Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
 TAIL_LOG = {}
 
 
