@@ -68,8 +68,8 @@ SPECIES = {
     "Siren": dict(IridStrength=0.9, IridRange=2.0, IridOffset=0.55, RoughnessScale=0.6,
                   MaskHueCenter=0.62, MaskHueWidth=0.10, MaskMinSat=0.15, MaskMinVal=0.70, RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 1.0, 0.25),
                   GlowStrength=0.15, GlowTint=(0.8, 0.85, 1.0)),  # 은빛 비늘 · 오팔 시선각 색, 꼬리지느러미 은은한 빛
-    "ThunderHawk": dict(MaskHueCenter=0.075, MaskHueWidth=0.05, MaskMinSat=0.70, MaskMinVal=0.06, GlowStrength=2.5, GlowTint=(1.0, 0.85, 0.4), GlowPulse=0.35, GlowPulseSpeed=2.2,
-                        RegionMin=(0.0, 0.0, 0.30), RegionMax=(1.0, 1.0, 1.0)),  # 날개 금빛 번개 줄(노란 발은 아래 30 % 라 빼고) · 번쩍임 — 3판(12-02): 마스크는 선형 색으로 잰다 — 새 금빛은 선형 색상 0.068 · 채도 0.93 · 밝기 0.31(sRGB 0.096 · 0.74 · 0.58)이라 옛 값(0.12 · 0.50 · 0.50)이 날개 8 % · 뿔 깃 5 % 만 잡았다 → 0.075 · 0.70 · 0.06 이면 날개 94 % · 뿔 깃 98 % · 검은 깃 0.3 %, 기본색이 어두워 발광 2.5
+    "ThunderHawk": dict(MaskHueCenter=0.075, MaskHueWidth=0.05, MaskMinSat=0.70, MaskMinVal=0.06, GlowStrength=1.5, GlowTint=(1.0, 0.85, 0.4), GlowPulse=0.35, GlowPulseSpeed=2.2,
+                        RegionMin=(0.0, 0.0, 0.30), RegionMax=(1.0, 1.0, 1.0)),  # 날개 금빛 번개 줄(노란 발은 아래 30 % 라 빼고) · 번쩍임 — 3판(12-02): 마스크는 선형 색으로 잰다 — 새 금빛은 선형 색상 0.068 · 채도 0.93 · 밝기 0.31(sRGB 0.096 · 0.74 · 0.58)이라 옛 값(0.12 · 0.50 · 0.50)이 날개 8 % · 뿔 깃 5 % 만 잡았다 → 0.075 · 0.70 · 0.06 이면 날개 94 % · 뿔 깃 98 % · 검은 깃 0.3 %, 기본색 — 발광 2.5 는 낮에 노랗게 번져 1.5
     # 천둥새(12-02 메인 「밤에 눈만 빛나고 날개 금빛 번개 줄은 안 빛남」): 날개 금빛의 채도 중앙값이 0.44 라 앞 문턱(0.40 · 부드러운 계단)에 반쯤 걸렸다 → 0.22 · 밝기 0.35, 위 60 %(다리 빼고)
     "Thunderbird": dict(MaskHueCenter=0.11, MaskHueWidth=0.06, MaskMinSat=0.22, MaskMinVal=0.35, GlowStrength=2.2, GlowTint=(1.0, 0.85, 0.45), GlowPulse=0.35, GlowPulseSpeed=1.6,
                         RegionMin=(0.0, 0.0, 0.4), RegionMax=(1.0, 1.0, 1.0),
