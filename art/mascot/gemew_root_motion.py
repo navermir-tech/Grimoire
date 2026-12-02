@@ -7,6 +7,7 @@
 블렌더 몸은 -Y 를 보고(앞 = -Y, 왼쪽 = +X), yaw + 는 위에서 봐 시계 반대(왼돌기). 시각 t 는 동작 시간 몫(0 ~ 1).
 bpy 없이 읽힌다(순수 파이썬)."""
 import math
+import os
 
 FPS = 24
 # 걷기 땅 속도(m/s) — 걸음 계획(PLAN walk: 디딤 16.5 cm ÷ (β 0.69 × 26 f))의 값. 굽기가 걸음과 같은지 확인한다(rig_check 디딘 발 중앙값은 22.01)
@@ -34,9 +35,15 @@ WALK_F = 26  # 걷기 한 주기 프레임(blender_gemew_actions PLAN walk — �
 # 시작 시각은 첫 프레임에 거의 끝난 휘두름이 없게 고름(−0.5 는 뒷오른발이 남은 0.03 주기에 5 cm 를 옮겨 땅을 끌었다): 뒷오른발 첫 걸음 50 % 남음 · 앞오른발 곧 뗌
 # 멈춤: 0 → 32/26 주기(32 f · 1.33 s), s 는 0.54 s 에 1 → 0 — 남은 시간에 발을 한 번씩 모아 끝에 쉰 자리(마지막 디딤을 남은 거리만큼 앞에).
 # 첫 프레임에 휘두르던 앞왼발(디딤 0.18)은 걷던 대로 디뎌야 이음 0 이라 그 뒤 한 번 더 디딜 1.18 주기 넘게 둔다
+# 걷기 위상 진입 · 나옴(메인 12-03 「짧게 + 위상 진입」 안을 재 보기): GEMEW_START_END_F = 출발이 끝나는 걷기 프레임(0 이면 다음 주기 처음 = 1.0 주기),
+# GEMEW_STOP_FROM_F = 멈춤이 나오는 걷기 프레임. 출발 끝은 앞오른발(디딤 0.68)이 s = 1 로 디딘 뒤라야 네 발이 모두 걷기 자리(≥ 18)
+_START_END_F = int(os.environ.get("GEMEW_START_END_F", "0")) or WALK_F
+_STOP_FROM_F = int(os.environ.get("GEMEW_STOP_FROM_F", "0"))
+_SF = 17 + _START_END_F
 ROOT_BY = {
-    "Gemew_WalkStart": dict(frames=43, s=lambda t: seg(t, 0.0, 17.0 / 43.0), speed=WALK_V, tw0=-17.0 / WALK_F, tw1=1.0),
-    "Gemew_WalkStop": dict(frames=32, s=lambda t: 1.0 - seg(t, 0.0, 13.0 / 32.0), speed=WALK_V, tw0=0.0, tw1=32.0 / WALK_F),
+    "Gemew_WalkStart": dict(frames=_SF, s=lambda t: seg(t, 0.0, 17.0 / _SF), speed=WALK_V, tw0=-17.0 / WALK_F, tw1=_START_END_F / WALK_F),
+    "Gemew_WalkStop": dict(frames=32, s=lambda t: 1.0 - seg(t, 0.0, 13.0 / 32.0), speed=WALK_V, tw0=_STOP_FROM_F / WALK_F,
+                           tw1=(_STOP_FROM_F + 32.0) / WALK_F),
     "Gemew_TurnL": dict(frames=28, s=_turn_s, yaw=90.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
     "Gemew_TurnR": dict(frames=28, s=_turn_s, yaw=-90.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
 }
