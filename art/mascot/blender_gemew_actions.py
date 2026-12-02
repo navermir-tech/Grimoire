@@ -335,6 +335,8 @@ RUN_LEVEL = float(os.environ.get("GEMEW_RUN_LEVEL", "1.0"))  # 요추 굽힘을 
 RUN_COMP = float(os.environ.get("GEMEW_RUN_COMP", "0.2"))  # 척추 굽힘 합 중 뿌리를 반대로 기울이는 몫(머리 출렁임 줄이기)
 RUN_DZ = float(os.environ.get("GEMEW_RUN_DZ", "0.002"))  # 갤럽 몸 오르내림 폭(m) — 예전 0.012(머리 높이 폭 20 cm → 9.6 cm: 요추 굽힘 + 가슴 되돌림 1.0 + 뿌리 반대 기울임 0.2 + 오르내림 0.002)
 LG.base_follow = 0.75  # 어깨뼈가 위팔을 따라 도는 몫(공용 0.5 — 견갑 구름 10° → 12 ~ 15°, 고양이 걷기는 앞다리 보폭의 절반 넘게가 견갑 몫)
+# ══ 걷기 값 한곳(메인 12-02 — 사용자 지적이 오면 걷기부터 다시 보므로 걷기 값 · 환경 변수를 여기에 모은다) ══
+# 환경 변수 GEMEW_WALK_* · GEMEW_TW_* 로 바꿔 시험. 굽기 로그 첫머리에 지금 값을 모두 찍는다(「[act] 걷기 값」).
 # 걸음 다시(사용자 12-02 「젬냥 걷는거 개어색함… 고양이 걷는거 자료 찾아서 그거랑 똑같이」 — 조사 기준서 cat-gait-spec): 고양이 보통 걷기
 # 발 차례(왼뒤 0 · 왼앞 0.18 · 오른뒤 0.53 · 오른앞 0.68, 디딤 앞 0.75 · 뒤 0.63), 주기 ≥ 0.9 s(WALK_F), 닿는 폭이 모자라면 몸을 낮춰(WALK_DROP)
 # 보폭을 넓히고 그래도 모자라면 속도를 줄인다(박자를 올리지 않는다 — 예전 13 f 는 고양이의 두 배 박자 종종걸음)
@@ -358,14 +360,41 @@ WALK_REACH = {"F": WALK_REACH_F, "B": max(0.985, _cw["reach_leg"]["B"])}
 # 뒷발 자리(기준서 6 절 — 같은 쪽 앞발 자국에서 ≤ 0.3 다리 뒤): 뒷다리 디딤 가운데를 디딤 거리 × WALK_HIND_FWD 만큼 앞으로(뒷다리는 Z 라 닿는 폭이 남는다)
 WALK_HIND_FWD = float(os.environ.get("GEMEW_WALK_HIND_FWD", "0.25"))
 WALK_FRONT_FWD = float(os.environ.get("GEMEW_WALK_FRONT_FWD", "-0.1"))  # 앞다리 디딤 가운데를 뒤(−)로 — 앞발 자국이 뒷발 쪽으로
+# 휘두르는 앞발목 접기 45° × 2.1 = 94°(메인 2 차 — 90° 넘게 접어 발바닥이 뒤를 봄), 뒷발은 30° × 1.2
+WALK_FOLD_F = float(os.environ.get("GEMEW_WALK_FOLD", "2.1"))
+WALK_FOLD_B = float(os.environ.get("GEMEW_WALK_FOLD_B", "1.2"))
+WALK_LEVEL = float(os.environ.get("GEMEW_WALK_LEVEL", "0.0"))  # 가슴 숙임(도) — 2 차 0: 등은 가만히 자세 그대로(엉덩이 · 어깨 높이를 가만히와 같게)
+WALK_NECK = float(os.environ.get("GEMEW_WALK_NECK", "0.0"))  # 목 눕힘(도) — 2 차 0: 머리를 억지로 눕히지 않는다(메인 — 목 가죽을 늘리지 않음)
+WALK_NOSE = float(os.environ.get("GEMEW_WALK_NOSE", "0.0"))  # 코 숙임(도)
+WALK_HIP_BOB = 0.0065   # 엉덩이 오르내림 반폭(m) — 0.06 다리(기준서 1-5) = 1.3 cm 폭, 꼭대기 = 뒷다리 디딤 가운데 0.35 · 0.85
+WALK_SH_BOB = 0.0038    # 어깨 오르내림 반폭 — 0.034 다리 = 0.76 cm 폭, 꼭대기 = 앞다리 디딤 가운데(곧은 기둥 위로 넘어감) 0.03 · 0.53
+# 어깨 꼭대기 위상(목표) — 어깨뼈 미끄러짐 · 가슴 숙임(머리 맞춤)이 늦춰 굽은 결과가 고양이 실측 0.55 안팎이 되게 앞당긴 값
+WALK_SH_PH = float(os.environ.get("GEMEW_WALK_SH_PH", "0.5"))
+WALK_HEAD_BOB = float(os.environ.get("GEMEW_WALK_HEAD_BOB", "0.0075"))  # 머리 오르내림 반폭 — 1.5 cm 폭, 한 주기 두 번, 어깨를 1 프레임 늦게
+# 머리 가장 높음 위상(목표) — 굽은 결과 어깨 꼭대기는 f2 · f15(0.08 · 0.58 — 다리 · 어깨뼈 미끄러짐이 늦춤), 머리는 그보다 1 ~ 2 프레임 늦게 ·
+# 가장 낮음은 앞발 디딤 뒤 0.15 주기 안팎(고양이 실측 0.34 · 0.81 = 디딤 뒤 0.13 ~ 0.16)
+WALK_HEAD_KEEP = float(os.environ.get("GEMEW_WALK_HEAD_KEEP", "0.0"))  # 0: 머리를 가슴과 함께 끄덕임 — 1(코 방향 고정)은 머리 · 귀 밑 털이 늘었다(몸통 2.24 · 귀 1.88 → 2.06 · 1.58)
+WALK_SH_KEEP = float(os.environ.get("GEMEW_WALK_SH_KEEP", "0.5"))  # 어깨뼈 되돌림 몫(0.5 — 1 은 다리 늘음 2.36, 0.5 는 2.32 · 어깨 박자 같음)
+WALK_HEAD_PH = float(os.environ.get("GEMEW_WALK_HEAD_PH", "0.62"))
+WALK_SLIDE = float(os.environ.get("GEMEW_WALK_SLIDE", "0.3"))  # 어깨뼈 미끄러짐: 앞발 볼 앞뒤 자리(디딤 가운데 기준) × 이 몫만큼 어깨뼈를 몸 앞뒤로 옮김
+WALK_BASE_FOLLOW = float(os.environ.get("GEMEW_WALK_BASE_FOLLOW", "0.75"))  # 걷기 동안 어깨뼈가 위팔을 따라 도는 몫(공용 0.5 · 젬냥 기본 0.75)
+# 꼬리 좌우(얹는 층): 마디 쌓인 각의 밑동 · 끝 폭(도)과 오른쪽 최대 위상 — 끝의 옆 자리(밑동에서 본 각)가 끝 ±24° · 0.83 이 되게 맞춘 값
+TW_AMP = [float(x) for x in os.environ.get("GEMEW_TW_AMP", "8,45").split(",")]
+TW_PH = [float(x) for x in os.environ.get("GEMEW_TW_PH", "0.74,0.92").split(",")]
+# 꼬리 바탕 층(메인 2 차 — 「보통 걷기는 꼬리를 낮게 늘어뜨린다」는 거둠): 시트 · 가만히 자세의 든 꼬리(S 로 들려 지느러미가 위) =
+# Idle 의 tail(curl 12 · up 4)과 같은 모양. 기분별 바탕(세운 꼬리 · 낮은 꼬리)은 이 층만 바꾼다
+TAIL_BASE = {"idle": dict(curl=12.0, up=4.0)}
+WALK_FIN_FOLLOW = float(os.environ.get("GEMEW_WALK_FIN_FOLLOW", "0.25"))
+# ══ 걷기 값 끝 ══
+print("[act] 걷기 값 " + " · ".join(f"{k[5:] if k.startswith('WALK_') else k}={v}" for k, v in sorted(globals().items()) if k.startswith(("WALK_", "TW_")) and not callable(v) and k != "WALK_FRAMES"))
 PLAN = {"walk": rig_legs.plan_gait(LG, "catwalk", float(os.environ.get("GEMEW_WALK_V", "0.28")), FPS, HIPG, frames=WALK_F, hind_fwd=WALK_HIND_FWD, front_fwd=WALK_FRONT_FWD),
         "carry": rig_legs.plan_gait(LG, "walk", V_WALK, FPS, HIPG, frames=WALK_FRAMES),
         # 트롯(메인 승인 AS_Gemew_Trot — 속도 사다리 86 ~ 140 cm/s 를 메움): 대각 짝 β 0.45, 7 f · 120 cm/s(박자 ≥ 자연 0.75)
         "trot": rig_legs.plan_gait(LG, "trot", TROT_V, FPS, HIPG, frames=TROT_FRAMES),
         # 뛰기(Q360 1 단계): 회전 갤럽 8 f(고양이 갤럽 6 ~ 8 f) — 디딤은 닿는 폭 끝까지, 속도는 거기서 나옴
         "run": rig_legs.plan_gait(LG, "run", 3.0, FPS, HIPG, frames=RUN_FRAMES)}
-# 휘두르는 앞발목 접기 45° × 2.1 = 94°(메인 2 차 — 90° 넘게 접어 발바닥이 뒤를 봄), 뒷발은 30° × 1.2
-PLAN["walk"]["swing_fold_leg"] = {"F": float(os.environ.get("GEMEW_WALK_FOLD", "2.1")), "B": float(os.environ.get("GEMEW_WALK_FOLD_B", "1.2"))}
+# 휘두르는 발목 접기(걷기 값 한곳의 WALK_FOLD_F · _B)
+PLAN["walk"]["swing_fold_leg"] = {"F": WALK_FOLD_F, "B": WALK_FOLD_B}
 PLAN["trot"]["lift"] *= float(os.environ.get("GEMEW_TROT_LIFT", "1.0"))  # 트롯 발 들기 배수(다리 늘음 — 무릎 · 팔꿈치를 크게 접을수록 늘어남)
 PLAN["trot"]["swing_fold"] = float(os.environ.get("GEMEW_TROT_FOLD", "0.5"))  # 발목 접기 반 — 1.0 은 몸통 늘음 2.70(가슴 털이 앞다리 무게를 받음) · 0.5 는 2.33
 for _k, _g in PLAN.items():
@@ -451,29 +480,8 @@ HEAD_Z0 = None
 SWAY_PH = float(os.environ.get("GEMEW_SWAY_PH", "0.3"))  # 꼬리 흔들림을 골반 흔들림보다 늦게(끝이 4 f 안팎 늦게 — 고양이 「몸을 따라오는 꼬리」)
 
 
-WALK_LEVEL = float(os.environ.get("GEMEW_WALK_LEVEL", "0.0"))  # 가슴 숙임(도) — 2 차 0: 등은 가만히 자세 그대로(엉덩이 · 어깨 높이를 가만히와 같게)
-WALK_NECK = float(os.environ.get("GEMEW_WALK_NECK", "0.0"))  # 목 눕힘(도) — 2 차 0: 머리를 억지로 눕히지 않는다(메인 — 목 가죽을 늘리지 않음)
-WALK_NOSE = float(os.environ.get("GEMEW_WALK_NOSE", "0.0"))  # 코 숙임(도)
-WALK_HIP_BOB = 0.0065   # 엉덩이 오르내림 반폭(m) — 0.06 다리(기준서 1-5) = 1.3 cm 폭, 꼭대기 = 뒷다리 디딤 가운데 0.35 · 0.85
-WALK_SH_BOB = 0.0038    # 어깨 오르내림 반폭 — 0.034 다리 = 0.76 cm 폭, 꼭대기 = 앞다리 디딤 가운데(곧은 기둥 위로 넘어감) 0.03 · 0.53
-# 어깨 꼭대기 위상(목표) — 어깨뼈 미끄러짐 · 가슴 숙임(머리 맞춤)이 늦춰 굽은 결과가 고양이 실측 0.55 안팎이 되게 앞당긴 값
-WALK_SH_PH = float(os.environ.get("GEMEW_WALK_SH_PH", "0.5"))
-WALK_HEAD_BOB = float(os.environ.get("GEMEW_WALK_HEAD_BOB", "0.0075"))  # 머리 오르내림 반폭 — 1.5 cm 폭, 한 주기 두 번, 어깨를 1 프레임 늦게
-# 머리 가장 높음 위상(목표) — 굽은 결과 어깨 꼭대기는 f2 · f15(0.08 · 0.58 — 다리 · 어깨뼈 미끄러짐이 늦춤), 머리는 그보다 1 ~ 2 프레임 늦게 ·
-# 가장 낮음은 앞발 디딤 뒤 0.15 주기 안팎(고양이 실측 0.34 · 0.81 = 디딤 뒤 0.13 ~ 0.16)
-WALK_HEAD_KEEP = float(os.environ.get("GEMEW_WALK_HEAD_KEEP", "0.0"))  # 0: 머리를 가슴과 함께 끄덕임 — 1(코 방향 고정)은 머리 · 귀 밑 털이 늘었다(몸통 2.24 · 귀 1.88 → 2.06 · 1.58)
-WALK_SH_KEEP = float(os.environ.get("GEMEW_WALK_SH_KEEP", "0.5"))  # 어깨뼈 되돌림 몫(0.5 — 1 은 다리 늘음 2.36, 0.5 는 2.32 · 어깨 박자 같음)
-WALK_HEAD_PH = float(os.environ.get("GEMEW_WALK_HEAD_PH", "0.62"))
-WALK_SLIDE = float(os.environ.get("GEMEW_WALK_SLIDE", "0.3"))
-WALK_BASE_FOLLOW = float(os.environ.get("GEMEW_WALK_BASE_FOLLOW", "0.75"))  # 걷기 동안 어깨뼈가 위팔을 따라 도는 몫(공용 0.5 · 젬냥 기본 0.75)  # 어깨뼈 미끄러짐: 앞발 볼 앞뒤 자리(디딤 가운데 기준) × 이 몫만큼 어깨뼈를 몸 앞뒤로 옮김
 TAIL_RSIGN = None
 HEAD_IDLE = None
-# 꼬리 좌우(얹는 층): 마디 쌓인 각의 밑동 · 끝 폭(도)과 오른쪽 최대 위상 — 끝의 옆 자리(밑동에서 본 각)가 끝 ±24° · 0.83 이 되게 맞춘 값
-TW_AMP = [float(x) for x in os.environ.get("GEMEW_TW_AMP", "8,45").split(",")]
-TW_PH = [float(x) for x in os.environ.get("GEMEW_TW_PH", "0.74,0.92").split(",")]
-# 꼬리 바탕 층(메인 2 차 — 「보통 걷기는 꼬리를 낮게 늘어뜨린다」는 거둠): 시트 · 가만히 자세의 든 꼬리(S 로 들려 지느러미가 위) =
-# Idle 의 tail(curl 12 · up 4)과 같은 모양. 기분별 바탕(세운 꼬리 · 낮은 꼬리)은 이 층만 바꾼다
-TAIL_BASE = {"idle": dict(curl=12.0, up=4.0)}
 
 
 def _tail_right_sign():
@@ -513,20 +521,59 @@ def tail_walk_layer(t, tip_amp=TW_AMP[1], base_amp=TW_AMP[0], ph_base=TW_PH[0], 
     return out
 
 
-WALK_FIN_TRAIL = float(os.environ.get("GEMEW_WALK_FIN_TRAIL", "1.0"))
+def _tip_heading():
+    """꼬리 끝 마디(TAIL[-1])의 옆축(뼈 X)이 세상 위에서 본 방향(도) — 끝이 거의 서 있어도 흔들리지 않는 자."""
+    bpy.context.view_layer.update()
+    x = (arm.matrix_world.to_3x3() @ pb[TAIL[-1]].matrix.to_3x3()) @ Vector((1, 0, 0))
+    return math.degrees(math.atan2(x.y, x.x))
+
+
+def _fin_turn(n, deg):
+    """지느러미 뼈 n 을 세상 위축(Z) 둘레로 deg — 부모(꼬리 끝)를 따른 지금 자세 위에."""
+    b = pb[n]
+    Mq = (arm.matrix_world @ b.matrix).to_quaternion()
+    qw = Quaternion(Vector((0, 0, 1)), math.radians(deg))
+    b.rotation_quaternion = b.rotation_quaternion @ (Mq.inverted() @ qw @ Mq)
+
+
+def _body_q():
+    return (arm.matrix_world @ pb["root"].matrix).to_quaternion()
+
+
+def _bone_q(n):
+    bpy.context.view_layer.update()
+    return (arm.matrix_world @ pb[n].matrix).to_quaternion()
+
+
+reset()
+for _nm, _b in zip(TAIL, tail_base_layer(**TAIL_BASE["idle"])):
+    rot(_nm, pitch=_b)
+TIP_HEADING0 = _tip_heading()  # 바탕 층만 준 꼬리 끝 방향(지느러미가 따르는 몫의 기준)
+FIN_REL = {s_: _body_q().inverted() @ _bone_q(f"tail_fin.{s_}") for s_, _ in SIDES}  # 바탕 꼬리의 지느러미 방향(몸 기준)
+reset()
+# 지느러미(메인 12-02 2 차 검토 — f6 ~ f9 먼 쪽 지느러미가 털 뒤로 가려지고 가장자리만 투명한 조각으로 솟음): 꼬리 끝은 좌우 · 위아래로 돌아
+# 좌우만 되받으면 두 판이 겹쳐 먼 판 아래쪽이 덩이로 비어져 나왔다 → 두 지느러미를 가만히(바탕 꼬리) 때의 몸 기준 방향으로 통째 맞추고(벌어진 사이 각
+# 그대로 — 옆에서 두 부채), 꼬리 끝 좌우 돎은 WALK_FIN_FOLLOW 몫만 함께 따른다(살아 있게)
 
 
 def tail_walk(t, mood="idle"):
-    """걷기 꼬리 = 바탕 층(기분별 자세) + 흔들림 층(걸음 박자).
-    지느러미 둘은 꼬리 끝 좌우 흔들림(쌓인 각)의 WALK_FIN_TRAIL 몫을 거꾸로, 0.08 주기 늦게 받는다(깃발처럼 뒤따름) — 통째 돌면 옆에서
-    한쪽 판이 옆면으로 서서 꼬리 끝에 얇은 가시처럼 솟아 보였다(자체 검수 f6 ~ f16)."""
+    """걷기 꼬리 = 바탕 층(기분별 자세) + 흔들림 층(걸음 박자). 지느러미 둘은 몸 기준 가만히 방향 + 꼬리 끝 좌우 돎의 WALK_FIN_FOLLOW 몫."""
     base = tail_base_layer(**TAIL_BASE[mood])
     for nm, b, (dp, dy) in zip(TAIL, base, tail_walk_layer(t)):
         rot(nm, pitch=b + dp, yaw=dy)
     tail_volume(0.0)
-    tip_yaw = TAIL_RSIGN * TW_AMP[1] * math.cos(2 * math.pi * (t - 0.08 - TW_PH[1]))
+    d = (_tip_heading() - TIP_HEADING0 + 180.0) % 360.0 - 180.0
+    # 꼬리 끝 마디(지느러미 둘이 ±3.6 cm 에 붙은 대)의 좌우 방향을 바탕 꼬리 때로 되돌림 — 돌면 먼 쪽 지느러미 밑동이 뒤로 밀려
+    # 가까운 판 옆으로 덩이처럼 비어져 나왔다. 끝 마디 자리(흔들림)는 그대로, 방향만(깃발대)
+    _fin_turn(TAIL[-1], -(1.0 - WALK_FIN_FOLLOW) * d)
     for s_, sg in SIDES:
-        rot(f"tail_fin.{s_}", yaw=sg * 4 * wave(t, 1, -0.6) - WALK_FIN_TRAIL * tip_yaw)
+        n_ = f"tail_fin.{s_}"
+        cur = _bone_q(n_)
+        want = _body_q() @ FIN_REL[s_]
+        b_ = pb[n_]
+        b_.rotation_quaternion = b_.rotation_quaternion @ (cur.inverted() @ (want @ cur.inverted()) @ cur)
+        _fin_turn(n_, WALK_FIN_FOLLOW * d)  # 꼬리 끝 좌우 돎을 이 몫만 함께
+        rot(n_, yaw=sg * 3 * wave(t, 1, -0.6))  # 두 판이 살짝 엇갈려 펄럭(사이 각 ±3°)
 
 
 def head_height(z_t, cap=8.0):

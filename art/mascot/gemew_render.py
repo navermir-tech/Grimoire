@@ -31,7 +31,7 @@ _r = opt("--res", "340").lower().split("x")
 RES_X, RES_Y = int(_r[0]), int(_r[-1])  # "820x700" — 가로 · 세로(크기 SIZE 는 긴 쪽 폭)
 AT = Vector(tuple(float(x) for x in opt("--at", "0,-0.02,0.34").split(",")))
 DIRS = {"side": Vector((-1, 0, 0)), "front": Vector((0, -1, 0)), "back": Vector((0, 1, 0)), "top": Vector((0, 0, 1)),
-        "rside": Vector((1, 0, 0)), "q34": Vector((-1, -0.8, 0.6))}
+        "rside": Vector((1, 0, 0)), "q34": Vector((-1, -0.8, 0.6)), "q34l": Vector((-1, -1.0, 0.35))}
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene
 arm = next(o for o in sc.objects if o.type == "ARMATURE")
@@ -151,7 +151,7 @@ for part in SPEC.split(";"):
                 at.z = 0.12
             dist = 10 if cam.data.type == "ORTHO" else SIZE / (2 * math.tan(cam.data.angle / 2))
             cam.location = at + d * dist
-            if cam.data.type != "ORTHO":
+            if cam.data.type != "ORTHO" and "--cam-low" in argv and vw != "top":
                 at = AT.copy()
                 at.z = cam.location.z  # 원근도 수평으로(눈높이)
             fwd = (at - cam.location).normalized()
