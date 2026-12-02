@@ -855,6 +855,8 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 
 **4 차(메인 — 영상 프레임과 나란히, 진행 중)**: 글로 적은 단계로는 판정이 안 되어 맹금 펴기 영상 세 각도에서 열쇠 순간 화면을 뽑아(공유 노트 `wingfold-pilot/ref/` · 출처 `sources.md` — 저장소 · 사이트에 안 올림) 같은 카메라 각도(오른쪽 3/4 앞 · 앞 · 옆, `pilot_render.py` `v34 · frontlow · sidelow`)의 우리 렌더와 견줌판으로 본다. 세 각도가 같은 말을 한다: 손목은 몸 밖 옆 · 위로 오르고 접힌 손은 손목에 매달려 아래 · 뒤로(앞 88Z 1 ~ 3 s 괄호 꼴, 옆 GCb 9.5 ~ 10.8 s 꽁지 쪽으로 끌림), 옆에서는 펴는 내내 넓은 판(세로 막대 없음), 면이 앞으로 서는 것은 마지막 V. 검사 둘 더: ④ 손 열기 전 첫째깃 끝 높이 ≤ 손목, ⑤ 좌우 손목 사이 ≥ 어깨 너비 — 지금 판 ⑤ 가장 작은 −0.64(f4, 손목이 가운데 선을 넘음), ② 늘어난 38 cm 는 f1 · f2(접힌 날개가 등 뒤로 수평). 열쇠 도구: `wings(hang=, pitch=, elb=)`, `--kx` 이름:값 열쇠, `--key-search`(팔꿈치 · 손목 · 끝 과녁에 격자로 맞춤 — 팔꿈치가 손목 위로 솟으면 벌점), `_key_report`(열쇠마다 ⑤ · ④ · 손 아래 각). **걸림**: 이 메시는 어깨 관절이 몸 깊이 있어 위팔이 1 m 남짓으로 길다 — 접힌 날개째 손목을 들면 팔꿈치가 가시로 솟고(앞 「탑」), 몸 밖으로 기울이면 접힌 날개가 수평 「T」가 된다. B(손목 어깨 곁 · 손 늘어짐)와 아치의 앞 모습(옆으로 펴져 끝이 처짐)은 영상에 가까워졌고, B2(손목 머리 높이 · 손 매달림)는 아직 못 만듦.
 
+**5 차(메인 판정 (나) — 뼈대부터)**: 실제 맹금은 위팔 : 아래팔(자뼈) : 손 ≈ 1 : 1.15 : 0.8, 편 날개에서 손목이 어깨 ↔ 날개 끝의 절반 안팎이다. 새 맞춤(`blender_rig_bird.py`)은 팔꿈치 · 손목을 날개 뿌리 ↔ 끝의 35 · 60 % 에 둬 여섯 종 모두 위팔 : 아래팔 ≈ 1 : 0.65(땅닭 0.5)이고, 번개매는 깃 생성기가 어깨를 몸 안 22 cm 로 넣어 위팔 1.03 · 아래팔 0.51 m 가 됐다. 깃 생성기에 종별 값 `--arm-frac 0.22,0.48,0.66`(팔꿈치 · 손목 · 손 끝을 어깨 → 날개 끝 꺾은선 길이 몫으로)을 더해 번개매를 위팔 0.51 · 아래팔 0.61 · 손 0.42 m 로 — 손목이 안으로 와 첫째깃이 길어지며 끝이 바늘 빗이 되어 `--fp-aspect 0.12`(첫째깃 폭 ≥ 길이 × 0.12) · `--hand-root 0.6`. 편 날개 윤곽은 예전 카드 날개와 IoU 0.88 · 덮음 0.91 · 금빛 넓이 1.07. 열쇠: `_wrist_to` — 접힌 날개(면 안 Z 접힘 그대로)를 통째로 돌려 어깨 → 손목을 과녁 방향에, 날개 면이 그 방향과 「아래 · 뒤로 기운 매달림 방향」을 함께 품게 맞춘 뒤 손을 면 안에서 돌림(통째 · 면 안 돌림뿐 — 깃 뚫음 0). `--kw 이름:밖,앞,위,매달림,면고르기,팔꿈치엶,뒤기울기`. B = `0.8,0.1,0,−40,1,0,50`(손목 어깨 높이 · 몸 밖, 날개가 걸려 꽁지 쪽 아래로), B2 = `0.55,0.15,0.9,80,1,0,30`(손목 어깨 위 26 cm), 아치 = 면 안 반 펴기 + 몸 밖 기울임(`--kx O3:0.4,1,0,−80,−40,0,−60` — 앞에서 옆으로 펴져 끝 처짐). 남은 것: B2 손목이 영상(머리 높이)보다 낮음 — 팔꿈치를 열면 아래팔 · 둘째깃이 옆으로 막대처럼 뻗음, 아치가 옆 · 3/4 에서 얇음(영상은 뒤 · 위로 들림).
+
 나는 날갯짓 내리침의 밝은 회색 판: 텍스처 · 거칠기(0.73)는 몸과 같고 평평한 빛에서는 검다 — 내리침 끝에서 날개 윗면이 해 · 카메라 쪽으로 서는 자세라 밝게 비침(옛 세트는 같은 프레임에 날개 방향이 달랐음). 거칠기를 올려도(+0.15) 그대로. **메인 판정(12-02): 자세는 맞다 — 재질 문제(평평한 카드가 한 각도에서 한꺼번에 비침)로 언리얼 확인 항목**: 해 각도 셋에서 날개 · 몸 밝기 차를 재고 깃 재질의 스페큘러 · 법선 변화로 맞춘다(QA-RIG-071 열림).
 
 **바꾼 것**(`blender_bird_actions.py` — 깃 날개만):
@@ -879,7 +881,7 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 ```bash
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup -P art/tools/blender_feather_wing.py -- ThunderHawk_rig.glb TH_fw.glb --shape round \
-    --camber 12 --fp-fan 85 --hand-root 0.5 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # v10 — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
+    --camber 12 --fp-fan 85 --hand-root 0.6 --fp-aspect 0.12 --arm-frac 0.22,0.48,0.66 --body trial/SM_ThunderHawk_body.glb --wingref trial/SM_ThunderHawk_wingref.glb   # 5 차(맹금 팔 비율) — 깃 카드 · 쐐기 팔 관 · 앞 덮깃 세 줄 · 깃 텍스처 굽기
 "$B" -b --factory-startup -P art/tools/blender_bird_actions.py -- TH_fw.glb TH_set.glb --actions idle,walk,foldseq,wingflap,flap,glide,death \
     --wing-plane auto --tuck 0.25 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.06 --tip-aim 35 --fold-roll 25 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40
 "$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
