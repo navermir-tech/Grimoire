@@ -35,12 +35,18 @@ SLAB_T = 0.4                         # 층 바닥 두께(윗면 = 층 높이)
 
 # ─────────────── 대홀(0 ~ 14 m) ───────────────
 HALL_R = BASE_R - BASE_WALL          # 17.5 — 대홀 안쪽 면
-PILLARS = dict(bearings=[17.0, 50.0, 84.0, 118.0, 151.0, 197.0, 243.0, 289.0, 316.0, 343.0], r=17.8, size=1.6)
-# 기둥 고리를 회랑 앞 가장자리 밑으로(main 12-02 「기둥 숲」 → 홀 가운데를 비운다). 기둥 자리는 문턱 단 계단 꼭대기 눈에서 큰 창 셋이 고리를 지나는 방위
-# (약 174 · 220 · 266° — 고르게 36° 면 255° 창이 270° 기둥 뒤에 반 가렸다)와 정문 축(0°)을 비켜 놓았다. 아치 꼭대기는 모두 약 17 m(사이가 넓으면 아치가 낮게 시작)
-PILLAR_R0, PILLAR_R1 = 17.2, 18.4
-ARCADE_CROWN = 17.0                  # 기둥 사이 아치 꼭대기 높이(사이 폭마다 시작 높이가 다르다 — 위는 천장까지 벽)
-RIBS = dict(depth=1.0, width=0.6)    # 천장 갈빗대(기둥 머리 → 둥근 구멍 테) · 둥근 구멍 테 · 몸 벽 밑 고리 보 — 홀 가운데 기둥 대신 천장 쪽으로 받친다
+# 셋째 홀 배치(main 12-03, 사용자 「기둥이 가운데 있지 않고 벽면을 따라서」 · 「천장이랑 기둥이 곡선으로 이어지는 아치형」 — 원화 int-hall-r3 · int-mezz-r2):
+# 홀로 선 기둥 0. 기둥은 모두 바깥벽에서 안으로 내민 벽 기둥(벽과 한 덩이) — 큰 창 셋(175 · 215 · 255°) 사이 · 정문 칸(340 ~ 20°) 양옆, 회랑 칸 45°, 위층 계단 칸 65°.
+# 첫 판(r 11.5 ~ 12.5 몸 받침 고리) · 둘째 판(r 17.2 ~ 18.4 회랑 앞 기둥 열)은 지웠다 — docs/art/tower-redesign.md 「셋째 홀 배치」.
+PILLARS = dict(bearings=[20.0, 65.0, 110.0, 155.0, 195.0, 235.0, 275.0, 340.0], r=21.75, size=1.8)   # r = 가운데(그림 · 검사용), size = 폭
+PILLAR_R0, PILLAR_R1 = 20.0, BASE_R - BASE_WALL     # 벽 기둥 앞면 r 20 → 바깥벽 안쪽 면(3.5 m 내밂)
+PIER = dict(shaft_w=1.0, shaft_proud=0.35, corner=0.3, base_h=0.9, base_proud=0.2, cap_h=0.45, cap_proud=0.55, cap_w=1.4,
+            passage=dict(r=(20.25, 23.35), z0=0.0, spring=1.6))   # 묶음 기둥 덩어리: 앞 붙임 기둥(폭 1.0 = 갈빗대 폭) · 모서리 붙임 기둥 · 받침 · 머리 / 회랑 높이 아치 통로(회랑 바닥 + 1.6 에서 반원, 꼭대기 12.15 — 캡슐 어깨가 걸리지 않게)
+VAULT = dict(spring=12.45, crown=17.0, bay_crown=17.0, web=0.3, rib_depth=0.8)   # 벽 기둥 머리(= 큰 창 아치 시작) → 곡선 갈빗대 → 둥근 구멍 테(r 8, 17 m). 칸 둥근 천장(회랑 위 · 창 칸 위) 꼭대기 17 m
+ARCADE_CROWN = 8.4 - 0.5             # 회랑 밑 아치(벽 기둥 사이, 한 칸 한 아치) 꼭대기 — 회랑 바닥 9 m 밑
+ARCADE_SPRING = 1.6                  # 회랑 밑 아치 시작 높이(타원 — 45° 칸도 65° 계단 칸도 같은 시작 · 꼭대기)
+ARCADE_T = 0.6                       # 회랑 밑 아치 벽 두께(r 20 ~ 20.6)
+RIBS = dict(depth=VAULT["rib_depth"], width=PIER["shaft_w"])   # 갈빗대 폭 = 앞 붙임 기둥 폭 — 기둥과 갈빗대가 한 줄
 WELL_R = 4.5                         # 우물(지름 9) — 대홀 천장 14 m 부터 등실까지
 MAGIC_CIRCLE_R = 4.0                 # 대홀 바닥 여섯 속성 마법진(단순한 꼴)
 LIGHT_PILLAR_R = 0.7                 # 빛기둥(빛 재질 원통, 지하 1층 룬 기관 → 혼천의)
@@ -52,18 +58,19 @@ SIDE_WINDOWS = [330.0, 30.0]                            # 정문 옆 땅 쪽 창
 SIDE_WIN = dict(width=3.0, z0=1.0, spring=6.0)
 FRONT_STEPS = dict(width=8.0, rise=0.25, run=0.4)       # 정문 앞 계단(땅 −3 → 문턱 +1.5, 18 단 · 7.2 m)
 
-# 중이층(9 m) — 바깥벽을 따른 회랑(r 18 ~ 19.7, 홀 쪽 난간) + 방(19.7 ~ 23.5). r 18 안은 바닥부터 천장 18 m 까지 트였다(기둥 고리만).
-#   큰 창 셋 앞(WINDOW_BAY)은 회랑 · 방 없음 — 창이 바닥 가까이에서 천장 가까이까지 보인다. 안쪽 계단참 → 회랑은 공중 다리(MEZZ_BRIDGE)
+# 중이층(9 m) — 벽 기둥 사이 칸에 걸린 발코니(셋째 홀 배치): 난간이 벽 기둥 앞면(r 20)과 같은 줄, 바닥은 바깥벽까지(r 20 ~ 23.5).
+#   회랑 길은 벽 기둥에 뚫은 아치 통로로 칸끼리 잇는다. 방 벽 · 문은 없다 — 회랑 칸(촛불 공부방 · 상점 · 고치기)은 벽 쪽이 열린 칸(원화 int-mezz-r2).
+#   큰 창 셋 칸(WINDOW_BAY)은 회랑 없이 두 층 트임. 정문 칸 위는 바깥벽에 붙은 얇은 다리, 서쪽 칸(275 ~ 340°)은 위층 계단.
 MEZZ_Z = 9.0
-MEZZ_WALK_R = (18.4, 20.1)           # 기둥 고리 바로 뒤
-MEZZ_ROOM_R = (20.1, HALL_R)
-WINDOW_BAY = (164.0, 268.0)          # 큰 창 셋 앞(회랑이 끊긴다)
-ENTRY_BRIDGE = dict(r=(21.8, HALL_R), half=15.0)   # 정문 위는 회랑 길을 끊고 바깥벽에 붙은 얇은 다리(폭 1.7 m)로 서쪽 회랑과 잇는다 — 문턱 단 머리 위를 비운다
-MEZZ_ROOMS = [
-    dict(id="CandleRoom", ko="촛불 공부방", a0=20.0, a1=62.0, door=41.0),
-    dict(id="Shop", ko="상점 자리", a0=62.0, a1=113.0, door=88.0),
-    dict(id="Repair", ko="고치기 자리", a0=113.0, a1=164.0, door=138.0),
-    dict(id="UpperStair", ko="위층 계단(9 → 18 m 테라스)", a0=268.0, a1=340.0, door=278.0),
+MEZZ_WALK_R = (PILLAR_R0, 21.8)      # 회랑 길(난간 쪽) — 벽 기둥 통로를 지난다
+MEZZ_ROOM_R = (21.8, HALL_R)         # 회랑 칸 벽 쪽(작업대 · 진열대 자리)
+WINDOW_BAY = (155.0, 275.0)          # 큰 창 셋 칸(벽 기둥 155 ~ 275°) — 회랑 없음
+STAIR_BAY = (275.0, 340.0)           # 위층 계단 칸
+ENTRY_BRIDGE = dict(r=(21.8, HALL_R), half=20.0)   # 정문 칸(340 ~ 20°) 위 바깥벽에 붙은 얇은 다리(폭 1.7 m) — 벽 기둥 340 · 20° 통로로 이어진다
+MEZZ_ROOMS = [                       # 회랑 칸(문 = 칸 가운데 — 걷기 검사가 회랑 길에서 칸 벽 쪽까지 간다)
+    dict(id="CandleRoom", ko="촛불 공부방 칸", a0=20.0, a1=65.0, door=42.5),
+    dict(id="Shop", ko="상점 칸", a0=65.0, a1=110.0, door=87.5),
+    dict(id="Repair", ko="고치기 칸", a0=110.0, a1=155.0, door=132.5),
 ]
 
 # 대홀 계단(기둥 고리 안쪽 r 8.5 ~ 11, 폭 2.5): 지하 1층(−6) ← 약 223° ··· 153°(0 m) → 36°(9 m) 계단참 → 22° … 정문 위 … 약 276°(18 m)
@@ -72,7 +79,7 @@ STAIR_SLOPE = 0.5                    # 오름 / 걸음(26.6°) — 캐릭터 걷
 STEP_RISE = 0.25                     # 디딤 한 단(MaxStepHeight 0.45 안)
 HALL_STAIR_START = 120.0
 HALL_LANDING_DEG = 14.0              # 9 m 계단참(약 2.4 m)
-MEZZ_BRIDGE = (30.0, 42.0)           # 큰 계단 꼭대기 계단참 → 기둥 사이(18 · 54° 기둥 사이) → 회랑
+MEZZ_BRIDGE = (30.0, 42.0)           # 큰 계단 9 m 계단참 → 회랑 난간 틈(계단참이 회랑 앞면에 바로 붙는다)
 
 
 def hall_stair_rmid():
@@ -85,8 +92,8 @@ def span_deg(rise, r_mid, slope=STAIR_SLOPE):
 
 
 MEZZ_LANDING = (28.0, 45.0)          # 큰 계단 9 m 계단참
-GRAND_STAIR = dict(r=(14.4, 17.0), top=45.0)   # 대홀 → 9 m 회랑: 기둥 고리 안쪽을 따라 휘어 오르는 큰 계단(동쪽, 폭 2.6) — 원화 int-hall-r3 의 벽 따라 오르는 계단
-UPPER_STAIR = dict(r=(20.6, 23.1), bottom=284.0)   # 9 → 18 m: 서쪽 회랑 방 자리(바깥벽을 따라) — 꼭대기는 기단 지붕 테라스로 나온다(테라스 문 315° → 거실)
+GRAND_STAIR = dict(r=(17.0, 19.6), top=45.0)   # 대홀 → 9 m 회랑: 벽 기둥 앞면(붙임 기둥 r 19.65)을 따라 휘어 오르는 큰 계단(동쪽, 폭 2.6) — 원화 int-hall-r3 의 벽 따라 오르는 계단. 밑을 받치는 기둥 없음
+UPPER_STAIR = dict(r=(20.6, 23.1), bottom=334.0)   # 9 → 18 m: 서쪽 칸(275 ~ 340°) 바깥벽을 따라 남쪽으로 — 정문 위 다리에서 바로 오른다. 꼭대기(약 287°)는 기단 지붕 테라스(테라스 문 315° → 거실)
 B1_STAIR = dict(top=152.8, bottom=223.3)            # 지하 1층 계단(대홀 바닥 구멍 r 8.5 ~ 11)
 HALL_HUB_DEG = 11.0                  # 0 m 갈림(1층 줄 아래 끝 ~ 지하 1층 줄 위 끝, 대홀 바닥 높이 약 2 m)
 
@@ -96,7 +103,7 @@ def hall_flights():
     g = GRAND_STAIR
     g_bot = g["top"] + span_deg(MEZZ_Z, sum(g["r"]) / 2)
     u = UPPER_STAIR
-    u_top = u["bottom"] + span_deg(BASE_TOP - MEZZ_Z, sum(u["r"]) / 2)
+    u_top = u["bottom"] - span_deg(BASE_TOP - MEZZ_Z, sum(u["r"]) / 2)     # 셋째 배치: 남쪽(방위가 줄어드는 쪽)으로 오른다
     return [("B1", B1_STAIR["bottom"], B1_STAIR["top"], B1_Z, 0.0, HALL_STAIR_R),
             ("F1", g_bot, g["top"], 0.0, MEZZ_Z, g["r"]),
             ("M1", u["bottom"], u_top, MEZZ_Z, BASE_TOP, u["r"])]
@@ -254,13 +261,13 @@ GAMEPLAY = {
     "Trial3_Target": (*pxy(15.5, 285), -600 + 150, 0),
     # 대홀
     "Npc_Master": (*pxy(6.5, 20), 92, face_in(20)),
-    "QuestBoard": (*pxy(HALL_R - 0.6, 340), 100, face_in(340)),     # 다 안: 바깥벽 곁(정문 문턱 단 옆)
-    "Tut_Crop_0": (*pxy(20.0, 140), 30, 0),
-    "Tut_Crop_1": (*pxy(20.0, 150), 30, 0),
-    "Tut_Crop_2": (*pxy(20.0, 160), 30, 0),
+    "QuestBoard": (*pxy(HALL_R - 0.6, 320), 100, face_in(320)),     # 셋째 배치: 340° 는 벽 기둥 → 서쪽 칸 바깥벽(330° 는 정문 옆 창이라 320°)
+    "Tut_Crop_0": (*pxy(21.8, 125), 30, 0),     # 셋째 배치: 110 ~ 155° 회랑 밑 칸(벽 기둥 155° 를 비켜)
+    "Tut_Crop_1": (*pxy(21.8, 133), 30, 0),
+    "Tut_Crop_2": (*pxy(21.8, 141), 30, 0),
     # 중이층(7 m)
     "Tut_Candle": (*pxy(MEZZ_MID, 30), round(MEZZ_Z * 100) + 80, 0),                    # 촛불 공부방 — 문(41°) 길을 비켜
-    "Npc_Librarian": (*pxy(MEZZ_MID + 0.6, 74), round(MEZZ_Z * 100) + 92, face_in(74)),          # 서고지기(Q317) → 상점 자리(Q349) — 진열대 앞, 문(88°) 길을 비켜
+    "Npc_Librarian": (*pxy(MEZZ_MID - 0.3, 80), round(MEZZ_Z * 100) + 92, face_in(80)),          # 서고지기(Q317) → 상점 자리(Q349) — 진열대 앞, 문(88°) 길을 비켜
 }
 TRIAL3_MOVE = 250.0      # 움직이는 표적 진폭(cm) — 방 원호를 따라(접선)
 TRIAL3_ANGLE = 285.0
@@ -289,7 +296,7 @@ TUT_BEDS = {"Tut_Bed_0": 0, "Tut_Bed_1": 1}   # 튜토리얼 「잠」 = 기숙�
 STATIONS = [
     *[("/Script/Grimoire.GrimStorageChest", f"T3_Storage_{k}", *pxy(16.6, a), -600, face_in(a)) for k, a in enumerate((70, 85, 100))],
     ("/Script/Grimoire.GrimCreatureBox", "T3_CreatureBox", *pxy(16.4, 160), -600, face_in(160)),
-    *[("/Script/Grimoire.GrimWorkbench", f"T3_Workbench_{k}", *pxy(MEZZ_MID + 0.7, a), round(MEZZ_Z * 100), face_in(a)) for k, a in enumerate((125, 150))],   # 중이층 고치기 자리(main 12-02)
+    *[("/Script/Grimoire.GrimWorkbench", f"T3_Workbench_{k}", *pxy(HALL_R - 0.8, a), round(MEZZ_Z * 100), face_in(a)) for k, a in enumerate((125, 142))],   # 중이층 고치기 자리(main 12-02)
     ("/Script/Grimoire.GrimCampfire", "T3_Fireplace", *pxy(r_in(LEVEL_Z["S14"] + 0.5) - 0.9, 60), round(LEVEL_Z["S14"] * 100), face_in(60)),   # 거실 벽난로
     *[("/Script/Grimoire.GrimFarmPlot", f"T3_FarmPlot_{k}", *pxy(8.4, a), round(LEVEL_Z["S29"] * 100), a + 90) for k, a in enumerate((60, 120, 240, 300))],   # 온실
     *[("/Script/Grimoire.GrimBed", f"T3_Bed_Dorm{k + 1}", *pxy(bed_r(), a), round(DORM_Z * 100), a) for k, a in enumerate(BED_BEARINGS)],

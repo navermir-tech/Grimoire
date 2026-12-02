@@ -65,8 +65,12 @@ SHOTS.append(shot("int_B1", pol(6.5, 300, P.B1_Z + 1.7), pol(13, 120, P.B1_Z + 1
 SHOTS.append(shot("int_B1_stair_up", pol(7.6, 232, P.B1_Z + 1.7), pol(9.75, 175, -1.6)))                    # 지하 1층에서 대홀로 오르는 계단
 SHOTS.append(shot("int_F1_hall", pol(P.HALL_R - 1.2, 0, en["z"] + 1.7), pol(14.0, 195, 7.0), fov=85))        # 원화 int-hall-r3 각도(문턱 단 위)
 SHOTS.append(shot("int_hall_center_up", pol(3.0, 20, 1.7), pol(4.0, 200, bt + 30.0), fov=85))               # 홀 가운데에서 올려다봄(원화 견줌 — 둥근 구멍 · 우물 · 회랑)
-SHOTS.append(shot("int_M1_mezz", pol(sum(P.MEZZ_WALK_R) / 2, 330, mz + 1.7), pol(4.0, 190, 0.0), fov=85))    # 중이층 회랑에서 내려다봄
-SHOTS.append(shot("int_M1_bridge", pol(9.75, 29.5, mz + 1.7), pol(18.8, 29.5, mz + 1.2), fov=80))           # 공중 다리
+# 셋째 홀 배치(main 12-03): 사용자가 표시한 각도 — 회랑에서 내려다봄(둘째 판 330° 자리는 이제 위층 계단 칸이라 가장 가까운 정문 위 다리에서 같은 쪽을 본다)
+SHOTS.append(shot("int_M1_mezz_mark", pol(sum(P.ENTRY_BRIDGE["r"]) / 2, 352, mz + 1.7), pol(4.0, 190, 0.0), fov=85))
+SHOTS.append(shot("int_M1_mezz", pol(21.3, 58, mz + 1.7), pol(8.0, 178, 2.0), fov=85))                     # 원화 int-mezz-r2 각도: 동쪽 회랑 난간 곁에서 큰 창 · 빛기둥 쪽
+SHOTS.append(shot("int_M1_bridge", pol(18.3, 40, mz + 1.7), pol(20.6, 5, mz + 1.0), fov=85))               # 큰 계단 9 m 계단참 → 회랑(벽 기둥 20° 아치 통로 · 정문 위 다리 쪽)
+for nm, b in (("N", 0), ("E", 90), ("S", 180), ("W", 270)):                                                  # 홀 가운데에서 네 방향(기둥 · 천장 아치가 벽을 따라 도는지)
+    SHOTS.append(shot(f"int_center_{nm}", pol(3.0, b - 90, 1.7), pol(15.0, b, 7.0), fov=90))    # 빛기둥(가운데) 옆에서 — 뒤에 서면 빛기둥이 화면 가운데를 덮는다
 SHOTS.append(shot("int_well_up", pol(2.6, 200, 1.7), (0, 0, 60 + D), fov=80))                              # 대홀에서 올려다본 우물
 SHOTS.append(shot("int_S14_oculus_down", pol(8.7, 120, bt + 1.9), pol(1.5, 300, -1.0), fov=85))             # 거실 발코니에서 대홀로
 for lid, z, ko, rooms in P.LEVELS:
@@ -81,8 +85,8 @@ SHOTS.append(shot("int_S14_terrace_door", pol(10.2, 200, P.BASE_TOP + 1.7), pol(
 SHOTS.append(shot("ext_terrace", pol(21.0, 60, P.BASE_TOP + 1.7), pol(13.5, 15, P.BASE_TOP + 3.5)))
 SHOTS.append(shot("int_S70_lantern", pol(6.5, 90, P.GALLERY_FLOOR + 1.7), pol(6.5, 270, P.GALLERY_FLOOR + 1.0)))
 SHOTS.append(shot("int_S70_down", pol(4.9, 120, P.GALLERY_FLOOR + 1.9), (0, 0, 0), fov=70))              # 등실에서 내려다본 우물# 근접(돌 옆면 · 두께 면 — UV 늘어남을 눈으로)
-SHOTS.append(shot("cu_hall_stair_side", pol(7.6, 95, 1.2), pol(9.75, 80, 2.4), fov=60))
-SHOTS.append(shot("cu_hall_stair_under", pol(7.6, 15, 3.0), pol(9.75, 345, 11.5), fov=60))
+SHOTS.append(shot("cu_hall_stair_side", pol(15.5, 95, 1.2), pol(18.3, 80, 2.4), fov=60))
+SHOTS.append(shot("cu_hall_stair_under", pol(15.0, 62, 2.0), pol(18.3, 50, 7.5), fov=60))
 SHOTS.append(shot("cu_well_stair", pol(5.4, 100, 25.2 + D), pol(3.9, 60, 25.6 + D), fov=60))
 SHOTS.append(shot("cu_well_under", pol(5.2, 200, 24.5 + D), pol(3.9, 120, 27.2 + D), fov=60))
 SHOTS.append(shot("cu_slab_edge", pol(5.4, 60, 20.6 + D), pol(4.4, 20, 19.0 + D), fov=60))
@@ -91,8 +95,12 @@ SHOTS.append(shot("cu_grand_window", pol(20.5, 200, 4.0), pol(P.HALL_R + 0.7, 21
 SHOTS.append(shot("cu_front_steps", pol(P.BASE_R + 9.0, 18, -1.0), pol(P.BASE_R + 3.0, 0, -0.6), fov=55))
 SHOTS.append(shot("cu_talus", pol(P.TALUS_R0 + 4.0, 120, -2.0), pol(P.BASE_R + 0.5, 110, -1.0), fov=55))
 SHOTS.append(shot("cu_railing_gallery", pol(5.6, 300, 30.0 + D), pol(4.6, 260, 29.6 + D), fov=60))
-SHOTS.append(shot("cu_pillar", pol(15.5, 60, 1.7), pol(12.0, 45, 7.0), fov=60))                             # 굵은 기둥 · 높은 아치(다 안)
-SHOTS.append(shot("cu_bridge_under", pol(15.0, 42, 6.0), pol(14.0, 29.5, 8.8), fov=60))                     # 공중 다리 밑 · 옆
+SHOTS.append(shot("cu_pier", pol(17.0, 50, 9.0), pol(20.0, 65, 12.8), fov=60))                               # 벽 기둥 머리 → 갈빗대(한 줄로 이어지나)
+SHOTS.append(shot("cu_pier_base", pol(17.5, 225, 1.2), pol(19.8, 235, 0.6), fov=60))                       # 벽 기둥 받침 · 붙임 기둥
+SHOTS.append(shot("cu_arcade", pol(16.0, 120, 1.7), pol(20.3, 132.5, 6.5), fov=60))                        # 회랑 밑 아치(테가 계단 꼴이 아닌지)
+SHOTS.append(shot("cu_vault", pol(12.0, 215, 1.7), pol(19.0, 215, 14.5), fov=70))                          # 큰 창 위 칸 둥근 천장 · 갈빗대
+SHOTS.append(shot("cu_upper_stair", pol(22.3, 336, mz + 1.7), pol(21.85, 305, mz + 5.0), fov=70))          # 위층 계단(서쪽 칸) — 천장 구멍 둘레
+SHOTS.append(shot("cu_bridge_under", pol(16.0, 36, 6.0), pol(19.8, 36, 8.8), fov=60))                      # 계단참 → 회랑 짧은 다리 밑 · 옆
 SHOTS.append(shot("cu_entry_steps", pol(15.5, 15, 1.7), pol(18.5, 0, 0.8), fov=60))                        # 문턱 단 → 대홀 계단
 SHOTS.append(shot("cu_door_reveal", pol(5.25, 25, 25.7 + D), pol(6.2, 45, 25.4 + D), fov=60))
 # 체커 재질 한 벌(근접만): 탑 뼈대 메시와 탑 밖 키트(광장 · 앞마당 · 야영지 · 장작 헛간)에 M_Grim_UVChecker 를 잠깐 덮어씌운다 — 칸 25 cm, 늘어나면 동그라미가 타원
@@ -112,7 +120,8 @@ if ONLY:
     SHOTS = [s for s in SHOTS if s[0] in ONLY]
 if os.environ.get("GRIM_SHOT_SKIP_CHECKER") == "1":
     CHECKER_ALL = []
-RES = {"ext_concept": (1536, 1024), "ext_concept_eye": (1536, 1024), "int_entry_door": (1920, 1080), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
+RES = {"int_M1_mezz": (1536, 1024), "int_M1_mezz_mark": (1536, 1024), "int_center_N": (1536, 1024), "int_center_E": (1536, 1024), "int_center_S": (1536, 1024), "int_center_W": (1536, 1024),
+       "ext_concept": (1536, 1024), "ext_concept_eye": (1536, 1024), "int_entry_door": (1920, 1080), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "cam": None, "phase": "plain", "list": SHOTS, "checker": CHECKER_ALL, "chk": []}
 WARM_S, MOVE_S, TIMEOUT_S = 70.0, 4.0, 90.0
 

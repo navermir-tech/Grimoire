@@ -222,6 +222,17 @@ void AGrimTowerDisc::ApplyState()
 		Fence[k]->SetCollisionEnabled(bBlock ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	}
 	const bool bBridge = Stop && Stop->bBridge;
+#if !UE_BUILD_SHIPPING
+	// 점검(net_check_tower3.ps1)용: 상태가 바뀔 때만 — 서버 · 클라이언트 모두. 문 = 계단참마다 O 열림 · X 닫힘(막음) · - 다리 없는 곳, 보임 = 놋쇠 문 메시
+	FString GateText, VisualText;
+	for (int32 i = 0; i < Gates.Num(); ++i)
+	{
+		GateText += !Stops[i].bBridge ? TEXT("-") : (Gates[i]->GetCollisionEnabled() == ECollisionEnabled::NoCollision ? TEXT("O") : TEXT("X"));
+		VisualText += GateVisuals.IsValidIndex(i) && GateVisuals[i] ? (GateVisuals[i]->IsVisible() ? TEXT("X") : TEXT("O")) : TEXT("-");
+	}
+	UE_LOG(LogTemp, Display, TEXT("GrimTowerDisc[%s] 서는 곳 %d · 문 %s · 문 메시 %s · 빛 다리 %s"), HasAuthority() ? TEXT("Server") : TEXT("Client"),
+		Stopped, *GateText, *VisualText, bBridge ? TEXT("켬") : TEXT("끔"));
+#endif
 	BridgeMesh->SetVisibility(bBridge);
 	BridgeMesh->SetCollisionEnabled(bBridge ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	if (bBridge)

@@ -448,7 +448,7 @@ for a in actors:
 
 # 옛 그레이박스 방 빛(TowerSite/Tower/Lights) → 새 층 채움 빛(낮게). 꾸밈 조명은 다음 단계
 OLD_LIGHTS = {"Light_Hall": (0, 0, 900), "Light_Kitchen": (*P.pxy(P.B1_MID, 5), -350), "Light_TrialRoom": (*P.pxy(P.B1_MID, 260), -350),
-              "Light_StartRoom": (*P.pxy(P.MEZZ_MID, 41), 950), "Light_Library": (*P.pxy(P.MEZZ_MID, 304), 950), "Light_Dormitory": (*P.pxy(8.0, 90), 2200)}
+              "Light_StartRoom": (*P.pxy(P.MEZZ_MID, 41), 950), "Light_Library": (*P.pxy(P.MEZZ_MID, 80), 950), "Light_Dormitory": (*P.pxy(8.0, 90), 2200)}
 for label, (x, y, z) in OLD_LIGHTS.items():
     a = find(label)
     if a is None:

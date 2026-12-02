@@ -1,6 +1,7 @@
-﻿# 침대 없는 부활 2인 확인(Q242, 헤드리스): 리슨 서버 + 클라이언트를 -game -nullrhi 로 L_OpenBeta(탑 4층 방 PlayerStart TowerRoom1 ~ 8)에 띄우고
-# 두 사람이 번갈아 다섯 번씩 죽는다(grim.Survival.Die — 침대에서 잔 적 없음). 서버가 매번 4층 방 가운데 무작위로 고르고,
-# 양쪽 생존 덤프의 위치가 그 방이며 서로 같아야 한다.
+﻿# 침대 없는 부활 2인 확인(Q242, 헤드리스): 리슨 서버 + 클라이언트를 -game -nullrhi 로 L_OpenBeta(마법탑 기숙사 침대 곁 PlayerStart TowerDorm1 ~ 8 —
+# DefaultGame.ini TowerRoomTagPrefix)에 띄우고 두 사람이 번갈아 다섯 번씩 죽는다(grim.Survival.Die — 침대에서 잔 적 없음).
+# 서버가 매번 처음 깬 기숙사(침대 1 ~ 4 · 5 ~ 8, RespawnGroupSize) 안에서 무작위로 고르고, 양쪽 생존 덤프의 위치가 그 자리이며 서로 같아야 한다.
+# 2026-12-03 마법탑 3 단계: 로그 꼴이 「처음 깬 방 · 무리」를 더한 뒤(d833bee4)로 맞추고 「처음 깬 기숙사 안에서」 판정을 더했다.
 #
 #   powershell -File Scripts\Survival\net_check_respawn.ps1        # 끝 줄 RESPAWNCHECK_RESULT fail=0
 #
@@ -75,15 +76,20 @@ function Get-Stamp([string]$Line) {
 }
 
 "===== 서버 부활 자리"
-$Picks = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "\[Server\] 부활 자리: (\S+) → (\S+)\(탑 방 (\d+) 무작위, 후보 방 (\d+)\) at=(.*)$" | ForEach-Object {
-	[pscustomobject]@{ Time = (Get-Stamp $_.Line); Controller = $_.Matches[0].Groups[1].Value; Start = $_.Matches[0].Groups[2].Value; Room = [int]$_.Matches[0].Groups[3].Value; Candidates = [int]$_.Matches[0].Groups[4].Value; At = (Parse-Vec $_.Matches[0].Groups[5].Value) }
+$Picks = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "\[Server\] 부활 자리: (\S+) → (\S+)\(탑 방 (\d+) 무작위 — 처음 깬 방 (\d+) · 무리 (-?\d+), 후보 방 (\d+)\) at=(.*)$" | ForEach-Object {
+	$G = $_.Matches[0].Groups
+	[pscustomobject]@{ Time = (Get-Stamp $_.Line); Controller = $G[1].Value; Start = $G[2].Value; Room = [int]$G[3].Value; First = [int]$G[4].Value; Group = [int]$G[5].Value; Candidates = [int]$G[6].Value; At = (Parse-Vec $G[7].Value) }
 })
-$Picks | ForEach-Object { "  $($_.Time.ToString('HH:mm:ss.fff')) $($_.Controller) → 방 $($_.Room) ($($_.Start), 후보 $($_.Candidates))" }
+$Firsts = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "\[Server\] 시작 자리: (\S+) → (\S+)\(탑 방 (\d+), 후보 (\d+)" | ForEach-Object { [pscustomobject]@{ Controller = $_.Matches[0].Groups[1].Value; Room = [int]$_.Matches[0].Groups[3].Value } })
+$Firsts | ForEach-Object { "  처음 깬 자리 $($_.Controller) → 방 $($_.Room)" }
+$Picks | ForEach-Object { "  $($_.Time.ToString('HH:mm:ss.fff')) $($_.Controller) → 방 $($_.Room) ($($_.Start), 처음 깬 방 $($_.First) · 무리 $($_.Group), 후보 $($_.Candidates))" }
 $Respawns = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "부활 — 시작 지점").Count
 $BedRespawns = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "부활 — 마지막 침대").Count
 Check "열 번 부활(시작 지점) · 침대 아님" ($Respawns -ge 10 -and $BedRespawns -eq 0) "시작 지점 $Respawns · 침대 $BedRespawns"
 Check "열 번 모두 탑 방에서 무작위로 골랐다" ($Picks.Count -ge 10) "고름 $($Picks.Count)"
-Check "후보는 4층 방 여덟" ((@($Picks | Where-Object { $_.Candidates -ne 8 -or $_.Room -lt 1 -or $_.Room -gt 8 })).Count -eq 0) ""
+Check "후보는 기숙사 침대 여덟" ((@($Picks | Where-Object { $_.Candidates -ne 8 -or $_.Room -lt 1 -or $_.Room -gt 8 })).Count -eq 0) ""
+Check "두 사람이 처음 깬 자리가 서로 다른 방" ($Firsts.Count -ge 2 -and (@($Firsts | Select-Object -ExpandProperty Room -Unique)).Count -ge 2) "$(($Firsts | ForEach-Object { $_.Room }) -join ' · ')"
+Check "부활은 처음 깬 기숙사 안에서(침대 1 ~ 4 · 5 ~ 8)" ($Picks.Count -ge 10 -and (@($Picks | Where-Object { $_.First -lt 1 -or [Math]::Floor(($_.Room - 1) / 4) -ne [Math]::Floor(($_.First - 1) / 4) })).Count -eq 0) ""
 $ByPlayer = $Picks | Group-Object Controller
 foreach ($G in $ByPlayer) {
 	$Distinct = @($G.Group | Select-Object -ExpandProperty Room -Unique)
