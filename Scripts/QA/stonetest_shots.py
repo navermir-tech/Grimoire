@@ -13,7 +13,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 OUT = os.path.join(ROOT, "Saved", "StoneTestShots")
 K = "/Game/Grimoire/Environment/Tower3/StoneTest/{0}/StaticMeshes/{0}"
 CHECKER = "/Game/Grimoire/Environment/Materials/Dev/M_Grim_UVChecker"
-R = 19.0
+R = 25.0                                    # 다 안 기단 Ø50(art/tools/tower_kit/kit_stone_test.py 와 같은 값)
 subsys = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "actors": [], "chk": [], "light": None}
 
@@ -38,27 +38,28 @@ def cam(name, p, t, fov=60.0, tod=0.45, checker=False, night=False):
     return dict(name=name, p=p, yaw=math.degrees(math.atan2(dy, dx)), pitch=math.degrees(math.atan2(dz, math.hypot(dx, dy))), fov=fov, tod=tod, checker=checker, night=night)
 
 
+# 다 안 조각(반지름 25 · 12 × 21 m · 큰 창 7.5 m 가 s −0.6, 1 ~ 12.6 m · 층 띠 13.6 · 세로 창 s 4.2 · 까치발 s −4.4)
 BASE = [
-    cam("st_front", P(0, 5.0, 20.0), P(0, 5.0, 0), fov=45),
-    cam("st_oblique", P(-9.0, 4.0, 13.0), P(0.5, 5.2, 0), fov=50),
-    cam("st_far", P(-6.0, 3.0, 40.0), P(0, 5.0, 0), fov=35),
-    cam("st_grazing", P(5.0, 3.0, 9.0), P(-1.0, 4.0, 0), fov=55, tod=0.30),
-    cam("cu_arch_side", P(-4.6, 2.2, 3.2), P(-1.8, 4.2, 0), fov=55),
-    cam("cu_arch_top", P(-0.8, 3.8, 3.0), P(-0.8, 6.8, 0), fov=55),
-    cam("cu_seam_string", P(1.2, 7.4, 3.6), P(-0.5, 7.7, 0), fov=55),
-    cam("cu_slit", P(4.2, 9.3, 2.6), P(2.3, 9.6, 0), fov=55),
-    cam("cu_corbel", P(-2.0, 8.6, 2.2), P(-2.6, 10.4, 0.3), fov=60),
-    cam("cu_talus", P(2.5, -0.6, 3.2), P(0.5, -0.9, 0), fov=55),
-    cam("cu_rosette", P(-0.8, 4.6, 2.2), P(-0.8, 5.3, -0.7), fov=55),           # 2a 둘째 판: 놋쇠 창살 · 색유리 · 홍예 받침돌
-    cam("cu_pilaster", P(-4.4, 1.6, 2.4), P(-3.4, 2.6, 0), fov=55),             # 붙임 기둥 받침 · 창턱 띠 · 밑동 덩굴
+    cam("st_front", P(0, 8.5, 42.0), P(0, 8.5, 0), fov=45),
+    cam("st_oblique", P(14.0, 7.0, 20.0), P(-0.5, 8.5, 0), fov=50),          # 동쪽에서(서쪽 −s 는 탑 안으로 들어간다)
+    cam("st_far", P(-9.0, 5.0, 65.0), P(0, 8.5, 0), fov=35),
+    cam("st_grazing", P(8.0, 4.0, 12.0), P(-1.5, 6.5, 0), fov=55, tod=0.30),
+    cam("cu_arch_side", P(-7.5, 5.0, 4.5), P(-4.0, 8.0, 0), fov=55),
+    cam("cu_arch_top", P(-0.6, 8.5, 4.0), P(-0.6, 12.4, 0), fov=55),
+    cam("cu_seam_string", P(2.0, 13.3, 4.0), P(-0.5, 13.8, 0), fov=55),
+    cam("cu_slit", P(7.0, 16.5, 3.5), P(4.2, 16.9, 0), fov=55),
+    cam("cu_corbel", P(-3.4, 15.8, 2.4), P(-4.4, 17.7, 0.3), fov=60),
+    cam("cu_talus", P(3.5, -0.6, 4.0), P(1.0, -0.9, 0), fov=55),
+    cam("cu_rosette", P(-0.6, 10.8, 3.4), P(-0.6, 11.6, -0.7), fov=55),
+    cam("cu_pilaster", P(-7.6, 2.2, 3.0), P(-5.6, 3.4, 0), fov=55),
 ]
 BASE += [
     dict(cam("st_body_far", (ORIGIN.x + R * 100 + 6500.0, ORIGIN.y + 4500.0 - 2500.0, GROUND + 900.0), (ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND + 2000.0), fov=40)),
     dict(cam("st_body_grazing", (ORIGIN.x + R * 100 + 2600.0, ORIGIN.y + 4500.0 + 1400.0, GROUND + 300.0), (ORIGIN.x + R * 100, ORIGIN.y + 4500.0, GROUND + 1500.0), fov=55, tod=0.30)),
 ]
 SHOTS = BASE + [dict(c, name=c["name"] + "_chk", checker=True) for c in BASE if c["name"].startswith(("cu_", "st_oblique"))] + [
-    dict(cam("night_front", P(0, 5.0, 16.0), P(0, 5.0, 0), fov=50, tod=0.0), night=True),
-    dict(cam("night_oblique", P(-7.0, 4.0, 9.0), P(0, 5.0, 0), fov=55, tod=0.0), night=True),
+    dict(cam("night_front", P(0, 8.5, 34.0), P(0, 8.5, 0), fov=50, tod=0.0), night=True),
+    dict(cam("night_oblique", P(11.0, 6.0, 15.0), P(0, 8.5, 0), fov=55, tod=0.0), night=True),
 ]
 # 탑 뼈대: 등실(70 m)에서 우물을 내려다본 한 장(1 단계 다시 찍기 — 우물 가운데 위 r 2.6 m, 마법진까지)
 Z0 = GROUND + 300.0
@@ -170,8 +171,9 @@ for name in PIECES:
     STATE["actors"].append(a)
 # 물때 줄 · 바다 쪽 녹빛 얼룩(데칼): (s, 위 z, 아래 z, 폭, 재질). 데칼은 로컬 X 로 쏜다 — 겉면 바깥 방향, 상자 앞뒤 30 cm
 DECAL_ROLL = float(os.environ.get("GRIM_DECAL_ROLL", "0"))
-DECALS = [(-0.8, 0.70, -0.6, 4.4, "StreakDecal"), (-2.9, 7.48, 5.6, 2.4, "StreakDecal"), (0.2, 7.48, 6.2, 2.0, "StreakDecal"), (2.9, 7.48, 5.9, 2.2, "StreakDecal"),
-          (-2.6, 9.48, 8.0, 1.2, "StreakDecal"), (2.3, 8.18, 7.8, 1.4, "StreakDecal"), (-2.7, 2.6, -1.4, 2.6, "StreakDecalSea"), (3.1, 3.4, -1.4, 1.8, "StreakDecalSea")]
+DECALS = [(-0.6, 0.70, -0.8, 7.8, "StreakDecal"), (-4.3, 13.58, 11.2, 3.0, "StreakDecal"), (0.0, 13.58, 11.8, 2.6, "StreakDecal"), (4.4, 13.58, 11.5, 2.8, "StreakDecal"),
+          (-4.4, 16.78, 15.0, 1.4, "StreakDecal"), (4.2, 14.98, 13.9, 3.0, "StreakDecal"), (-5.0, 3.2, -1.4, 2.0, "StreakDecalSea"), (5.1, 3.8, -1.4, 1.8, "StreakDecalSea"),
+          (-4.9, 8.43, 6.0, 1.8, "StreakDecal"), (3.7, 8.43, 6.3, 1.8, "StreakDecal")]      # 마지막 둘: 홍예 받침돌 밑
 if unreal.EditorAssetLibrary.does_asset_exist("/Game/Grimoire/Environment/Materials/MI_GrimEnv_StreakDecal"):
     for s_, z_top, z_bot, wd, mat in DECALS:
         zc = (z_top + z_bot) / 2
@@ -196,15 +198,15 @@ col.static_mesh_component.set_static_mesh(unreal.load_asset(K.format("SM_StoneTe
 col.set_actor_label("ST_BodyColumn")
 STATE["actors"].append(col)
 # 사람 크기(1.8 m 기둥) — 비탈 앞 땅, 아치 창 아래
-person = subsys.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*P(-2.2, -1.5 + 0.9, 1.6)), unreal.Rotator(0, 0, 0))
+person = subsys.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*P(-2.2, -1.5 + 0.9, 2.6)), unreal.Rotator(0, 0, 0))
 person.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Cylinder"))
 person.set_actor_scale3d(unreal.Vector(0.45, 0.45, 1.8))
 person.set_actor_label("ST_Person_1_8m")
 # 빛 샘 시험: 뒤 닫힌 방 안 밝은 빛(밤 그림에서만)
-light = subsys.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*P(0, 6.0, -4.5)), unreal.Rotator(0, 0, 0))
+light = subsys.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*P(-0.6, 8.0, -4.5)), unreal.Rotator(0, 0, 0))
 lc = light.get_component_by_class(unreal.PointLightComponent)
 lc.set_intensity(12000.0)
-lc.set_attenuation_radius(1100.0)
+lc.set_attenuation_radius(1600.0)
 lc.set_editor_property("volumetric_scattering_intensity", 0.0)    # 첫 판: 안개 산란이 벽을 넘어 화면을 하얗게 덮었다
 lc.set_light_color(unreal.LinearColor(1.0, 0.75, 0.45, 1.0))
 lc.set_cast_shadows(True)

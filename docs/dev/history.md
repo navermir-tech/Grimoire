@@ -948,6 +948,7 @@
   - UV 0 넘음 · 이음 · 곡면 타일 · 밤 빛 샘 0(QA-LVL-140 ~ 142).
   - 아트 톤 점수는 통과선 밖(QA-LVL-143)이다. 풍화 · 색 폭 · 창 테 · 판타지 꾸밈이 남았다.
   - **둘째 판(꾸밈 — main 12-02)**: 두 겹 아치 테 · 홍예 받침돌 · 붙임 기둥 · 창턱 띠, 놋쇠 고딕 창살(`SM_StoneTest_Brass`) + 색유리(`M_GrimEnv_StainedGlass`), 돌마다 색(`MI_GrimEnv_StoneTint` — 정점 색) · 긴 돌 · 타일 다시 굽기(켜 높이 폭 · 긴 돌 · 돌 ID 색) + 10 m 로 늘려 깔기, 물때 데칼(`M_GrimEnv_StreakDecal`) · 담쟁이 · 어두운 밑동, 놋쇠 띠 룬. 재질 `Scripts/Environment/make_tower_deco_materials.py`, 텍스처 `art/tools/make_tower_deco_textures.py`. UV 0 넘음 · 밤 빛 샘 0 · 아트 톤 ✓ 5 · △ 2 · ✗ 0(QA-LVL-144 ~ 148), 세모 +30 %. [2a 둘째 판](../art/tower-redesign#build-2a-v2)
+  - **다 안 맞춤**(Q368 답 뒤): 같은 꾸밈을 반지름 25 m · 비탈 Ø54 · 큰 창 7.5 × 1 ~ 12.6 m · 12 × 21 m 조각으로. UV 0 넘음 · 밤 벽 포화 0(QA-LVL-149). [다 안 맞춤](../art/tower-redesign#build-2a-da)
   - 둘째 판 함정: `DecalActor` 의 데칼 컴포넌트는 상대 피치 −90 이라 방위만 주면 아래로 쏜다(컴포넌트 월드 회전을 준다) · 데칼 UV = (로컬 Z, 로컬 Y) · sRGB 끈 G8 은 `Linear Grayscale` 샘플러(아니면 엔진 기본 데칼) · 방금 가져온 텍스처는 촬영 에디터 데우기 180 초 · 반투명 유리를 얇은 띠 상자로 쌓으면 가로줄 · 곡면 위 긴 살은 끊어서.
 - **함정**:
   - ① 겉켜 뒤 셸을 24 cm 뒤에 두면 줄눈 · 테돌 둘레 틈이 깊은 그늘로 보인다. 줄눈 바탕(셸 겉면)을 돌 겉면 뒤 3.5 cm 로 둔다.

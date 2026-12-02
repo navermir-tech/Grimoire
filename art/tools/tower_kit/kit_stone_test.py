@@ -1,12 +1,13 @@
-"""마법탑 2a 곡면 시험 조각(Q327 · docs/art/tower-redesign.md 「2a」) — 약 8 m × 12 m, 반지름 19 m 곡면 한 장.
+"""마법탑 2a 곡면 시험 조각(Q327 · docs/art/tower-redesign.md 「2a」) — 다 안(Q368 — 기단 Ø50) 곡률 · 큰 창: 약 12 m × 21 m, 반지름 25 m 곡면 한 장.
+첫 · 둘째 판(반지름 19 · 창 4.2 m · 12 m 높이)은 커밋 8b7166ae · fbfb1bdd.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_tower_kit.py -- art/env/tower3-stone-test stonetest
 
 담는 것(아래 → 위):
-- 밑동 비탈(z −1.5 ~ 0, 반지름 20 → 19) — 큰 마름돌 겉켜(켜 0.75 m)
-- 손 닿는 띠(0 ~ 7.5 m) — 곡면 마름돌 겉켜 메시(켜 0.62 → 0.55), 대홀 큰 아치 창 하나(폭 4.2 · 1 ~ 6.5 m)의 문설주 · 쐐기돌 아치 · 문지방
-- 층 띠(7.5 ~ 7.8 m) — 돌림띠 프로필
-- 위 몸(7.8 ~ 12 m) — 속이 꽉 찬 셸 한 면 + 원통 UV(타일 마름돌 재질 MI_GrimEnv_AshlarTile — 굽기 art/tools/blender_ashlar_tile.py), 세로 유리창 한 칸(1.1 × 2.6 m)의 문설주 · 이맛돌, 까치발 셋 켜 + 작은 발코니 받침
+- 밑동 비탈(z −1.5 ~ 0, 반지름 27 → 25 — 다 안 비탈 Ø54) — 큰 마름돌 겉켜(켜 0.75 m)
+- 기단 겉켜(0 ~ 13.6 m) — 곡면 마름돌 겉켜 메시(켜 0.62 → 0.55), 대홀 큰 아치 창 하나(폭 7.5 · 1 ~ 12.6 m — 다 안)의 두 겹 테 · 받침돌 · 붙임 기둥 · 창턱 띠
+- 층 띠(13.6 ~ 13.9 m — 기단 꼭대기) — 돌림띠 프로필 + 놋쇠 띠 룬
+- 위(13.9 ~ 19.5 m — 타일 방식 시험) — 속이 꽉 찬 셸 한 면 + 원통 UV(타일 마름돌 재질 MI_GrimEnv_AshlarTile — 굽기 art/tools/blender_ashlar_tile.py), 세로 유리창 한 칸(1.1 × 2.6 m)의 문설주 · 이맛돌, 까치발 셋 켜 + 작은 발코니 받침
 - 뒤에 닫힌 방(빛 샘 시험 — 안에 빛을 두면 유리창으로만 빛이 나와야 한다)
 메시: SM_StoneTest_Ashlar(겉켜 · 테돌 — 돌 재질), SM_StoneTest_Shell(셸 — 아래는 겉켜 뒤에 숨고 위는 타일 재질), SM_StoneTest_Glass_Thin, SM_StoneTest_Room
 """
@@ -21,14 +22,14 @@ from kit_stone import PALETTE_BASE, PALETTE_BODY, Surface, arch_ring, ashlar, bl
 
 PALETTE_DRESSED = [((0.96, 0.87, 0.70), 0.5), ((0.93, 0.82, 0.64), 0.3), ((0.99, 0.92, 0.78), 0.2)]   # 테돌 — 고운 밝은 돌(Q324)
 
-R = 19.0
-SPAN = 8.0                 # 둘레 길이(m) — 가운데 0, −4 ~ +4
+R = 25.0                   # 다 안 기단 Ø50
+SPAN = 12.0                # 둘레 길이(m) — 가운데 0, −6 ~ +6
 WALL = 1.5
-WIN = dict(s=-0.8, w=4.2, z0=1.0, spring=4.4)          # 대홀 큰 아치 창(시험 조각에 맞게 낮춤 — 아치 꼭대기 6.5 m)
-SLIT = dict(s=2.3, w=1.1, z0=8.4, z1=11.0)              # 몸 세로 유리창
-STRING_Z = 7.5
-CORBEL = dict(s=-2.6, z=10.5)
-TOP = 12.0
+WIN = dict(s=-0.6, w=7.5, z0=1.0, spring=8.85)         # 대홀 큰 아치 창(다 안 — 폭 7.5 m, 1 ~ 12.6 m)
+SLIT = dict(s=4.2, w=2.4, z0=15.2, z1=18.6)             # 몸 세로 유리창(다 안 몸 유리창 폭 2.4 m)
+STRING_Z = 13.6            # 기단 꼭대기(14 m) 아래 층 띠
+CORBEL = dict(s=-4.4, z=17.8)
+TOP = 19.5
 TILE_M = 10.0             # 위 몸 타일 한 장이 덮는 둘레(m) — MI_GrimEnv_AshlarTile UVScale 0.2(1 UV = 2 m)와 맞춘다
 SEED = 20261202
 
@@ -154,13 +155,13 @@ def build_all():
     돌마다 색(StoneTint 정점 색) · 긴 돌 · 밑동은 어둡고 거친 큰 돌. 첫 판은 git 커밋 8b7166ae"""
     rng = random.Random(SEED)
     surf = Surface(R=R, b_center=0.0)
-    talus = Surface(b_center=0.0, R_of_z=lambda z: R + max(0.0, -z) / 1.5 * 1.0)
+    talus = Surface(b_center=0.0, R_of_z=lambda z: R + max(0.0, -z) / 1.5 * 2.0)     # 비탈 Ø54 → Ø50
     s0, s1 = -SPAN / 2, SPAN / 2
     ash = Kit("SM_StoneTest_Ashlar", seed=SEED)
     tile = Kit("SM_StoneTest_Shell", seed=SEED + 1)
     brass = Kit("SM_StoneTest_Brass", seed=SEED + 5)
     w, sc, zs_ = WIN["w"], WIN["s"], WIN["spring"]
-    ring_in, ring_out = 0.5, 0.32
+    ring_in, ring_out = 0.7, 0.45                  # 창 7.5 m 에 맞춰 굵게(둘째 판 4.2 m 창은 0.5 · 0.32)
     dressed = lambda: pick(PALETTE_DRESSED, rng)  # noqa: E731
     # ── 밑동 비탈 겉켜(어둡고 거친 큰 돌) ──
     zt = course_heights(-1.5, 0.0, 0.75, 0.75, rng)
@@ -169,7 +170,7 @@ def build_all():
     zc = course_heights(0.0, STRING_Z, 0.62, 0.55, rng)
     jlen = {i: (0.55 if i % 2 == 0 else 0.35) for i in range(len(zc) - 1)}
     sill_z = WIN["z0"] - 0.29                      # 창턱 띠(몰딩) — 조각 폭 전체, 윗면 = 창 밑(겉켜 앞에 붙는다 — 뒤 0.2 m 는 돌 속에 묻힘)
-    pil = 0.6                                       # 붙임 기둥은 창 가장자리에서 0.6 ~ 1.05 m
+    pil, pil_out = 0.75, 1.35                       # 붙임 기둥은 창 가장자리에서 0.75 ~ 1.35 m
     holes = []
     for i in range(len(zc) - 1):
         za, zb = zc[i], zc[i + 1]
@@ -184,7 +185,7 @@ def build_all():
         z += 0.1
 
     def chip_band(a, b, za, zb):
-        near = min(abs(a - (sc - w / 2 - 1.05)), abs(b - (sc + w / 2 + 1.05)), abs(a - s0), abs(b - s1))
+        near = min(abs(a - (sc - w / 2 - pil_out)), abs(b - (sc + w / 2 + pil_out)), abs(a - s0), abs(b - s1))
         return 0.1 + (0.3 if za < 1.2 else 0.0) + (0.15 if near < 0.6 else 0.0)
 
     n = ashlar(ash, surf, s0, s1, zc, rng, holes=holes, length=(0.8, 1.7), chip_of=chip_band, mat="StoneTint", palette=PALETTE_BODY, long_p=0.15)
@@ -206,18 +207,21 @@ def build_all():
     # 창 밑 문지방(창이 걸친 켜의 밑 ~ 창 밑, 그 켜 구멍 폭) — 앞은 창턱 띠가 덮고 윗면이 창 안쪽 턱
     i1 = next(i for i in range(len(zc) - 1) if zc[i] < WIN["z0"] < zc[i + 1])
     block(ash, surf, sc - w / 2 - jlen[i1] + 0.01, sc + w / 2 + jlen[i1] - 0.01, zc[i1] + 0.006, WIN["z0"], -0.75, 0.0, rng, mat="StoneTint", tint=dressed(), bevel=0.02)
-    # 두 겹 아치 테(안 쐐기돌 13 · 바깥 테 17 — 바깥이 더 나온다)
-    arch_ring(ash, surf, sc, zs_, w, rng, ring=ring_in, n=13, proud=0.045, mat="StoneTint", palette=PALETTE_DRESSED)
-    arch_ring(ash, surf, sc, zs_, w + 2 * (ring_in + 0.015), rng, ring=ring_out, n=17, proud=0.09, key_extra=0.0, mat="StoneTint", palette=PALETTE_DRESSED)
+    # 두 겹 아치 테(안 쐐기돌 19 · 바깥 테 25 — 바깥이 더 나온다)
+    arch_ring(ash, surf, sc, zs_, w, rng, ring=ring_in, n=19, proud=0.05, key_extra=0.2, mat="StoneTint", palette=PALETTE_DRESSED)
+    arch_ring(ash, surf, sc, zs_, w + 2 * (ring_in + 0.015), rng, ring=ring_out, n=25, proud=0.11, key_extra=0.0, mat="StoneTint", palette=PALETTE_DRESSED)
     for side in (-1, 1):
         e = sc + side * w / 2
-        a, b = (e - 1.15, e + 0.02) if side < 0 else (e - 0.02, e + 1.15)
-        block(ash, surf, a, b, zs_ - 0.3, zs_, -0.45, 0.13, rng, mat="StoneTint", tint=dressed(), bevel=0.03)          # 홍예 받침돌
+        a, b = (e - pil_out - 0.12, e + 0.02) if side < 0 else (e - 0.02, e + pil_out + 0.12)
+        block(ash, surf, a, b, zs_ - 0.4, zs_, -0.45, 0.15, rng, mat="StoneTint", tint=dressed(), bevel=0.03)          # 홍예 받침돌
         # 붙임 기둥(받침 · 몸 · 머리) — 문설주 바깥, 창턱 띠 위 ~ 받침돌 밑
-        pa, pb = (e - 1.05, e - pil) if side < 0 else (e + pil, e + 1.05)
-        block(ash, surf, pa - 0.07, pb + 0.07, sill_z + 0.29, sill_z + 0.55, -0.2, 0.16, rng, mat="StoneTint", tint=dressed(), bevel=0.025)
-        block(ash, surf, pa, pb, sill_z + 0.55, zs_ - 0.52, -0.2, 0.11, rng, mat="StoneTint", tint=dressed(), bevel=0.04)
-        block(ash, surf, pa - 0.07, pb + 0.07, zs_ - 0.52, zs_ - 0.3, -0.2, 0.16, rng, mat="StoneTint", tint=dressed(), bevel=0.025)
+        pa, pb = (e - pil_out, e - pil) if side < 0 else (e + pil, e + pil_out)
+        block(ash, surf, pa - 0.09, pb + 0.09, sill_z + 0.29, sill_z + 0.65, -0.2, 0.19, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
+        zp, z_cap = sill_z + 0.65, zs_ - 0.72
+        nd = max(1, round((z_cap - zp) / 1.3))           # 기둥 몸은 북 돌(약 1.3 m)로 쌓는다 — 8 m 한 덩이면 돌로 안 읽힌다
+        for k in range(nd):
+            block(ash, surf, pa, pb, zp + (z_cap - zp) * k / nd + 0.006, zp + (z_cap - zp) * (k + 1) / nd - 0.006, -0.2, 0.13, rng, mat="StoneTint", tint=dressed(), bevel=0.04)
+        block(ash, surf, pa - 0.09, pb + 0.09, z_cap, zs_ - 0.4, -0.2, 0.19, rng, mat="StoneTint", tint=dressed(), bevel=0.03)
     # ── 층 띠 + 놋쇠 상감 · 룬(과하지 않게 — 0.9 m 마다 작은 룬) ──
     string_course(ash, surf, s0, s1, STRING_Z, rng, mat="StoneTint", palette=PALETTE_DRESSED)
     block(brass, surf, s0 + 0.01, s1 - 0.01, STRING_Z + 0.13, STRING_Z + 0.17, 0.07, 0.112, rng, mat="Brass", bevel=0.004)
@@ -265,13 +269,14 @@ def build_all():
     glass_sheet(gl, surf, ws - ww / 2, ws + ww / 2, SLIT["z0"], lambda s: SLIT["z1"], -0.66, rng)
     # ── 놋쇠 창살(원화처럼 굵은 금빛 고딕 창살): 세로 살 셋 · 가로 살 둘 · 아치 테두리 · 반쪽 아치 둘(두 칸씩 묶음) · 위 장미(고리 + 여덟 살 + 별 꼭지 + 별 알) ──
     #   첫 촬영(살 4.5 cm · 장미가 가운데 낮게)은 원화 옆에서 가늘고 단조로웠다 → 7 cm · 반쪽 아치 · 장미를 아치 꼭대기 쪽으로
-    bw, d0, d1 = 0.07, -0.745, -0.69
+    bw, d0, d1 = 0.09, -0.745, -0.68
     sub_r = w / 4
     for k in (-1, 0, 1):
         sk = sc + k * w / 4
         bar(brass, surf, sk, WIN["z0"], sk, zs_ + (sub_r - 0.03 if k else 0.0), bw, d0, d1, rng)
     bar(brass, surf, sc - w / 2, zs_, sc + w / 2, zs_, bw, d0, d1, rng)
-    bar(brass, surf, sc - w / 2, WIN["z0"] + 1.2, sc + w / 2, WIN["z0"] + 1.2, bw, d0, d1, rng)
+    for zt_ in (WIN["z0"] + 2.6, WIN["z0"] + 5.2):          # 가로 살(창 7.5 m 높이 — 2.6 m 마다)
+        bar(brass, surf, sc - w / 2, zt_, sc + w / 2, zt_, bw, d0, d1, rng)
     r_ = w / 2 - 0.035
     for k in range(32):
         t0, t1 = math.pi * k / 32, math.pi * (k + 1) / 32
@@ -280,18 +285,19 @@ def build_all():
         for k in range(16):
             t0, t1 = math.pi * k / 16, math.pi * (k + 1) / 16
             bar(brass, surf, cx + sub_r * math.cos(t0), zs_ + sub_r * math.sin(t0), cx + sub_r * math.cos(t1), zs_ + sub_r * math.sin(t1), bw * 0.85, d0, d1, rng)
-    rc, rz, rr = sc, zs_ + sub_r + 0.5, 0.42
+    rr = 0.1 * w
+    rc, rz = sc, zs_ + sub_r + 0.1 + rr
     for k in range(24):
         t0, t1 = 2 * math.pi * k / 24, 2 * math.pi * (k + 1) / 24
         bar(brass, surf, rc + rr * math.cos(t0), rz + rr * math.sin(t0), rc + rr * math.cos(t1), rz + rr * math.sin(t1), bw, d0 - 0.01, d1 + 0.005, rng)
     for k in range(8):                                # 여덟 살(별) — 가운데 알에서 고리까지
         a = math.pi / 8 + math.pi / 4 * k
-        bar(brass, surf, rc + 0.08 * math.cos(a), rz + 0.08 * math.sin(a), rc + rr * math.cos(a), rz + rr * math.sin(a), bw * 0.6, d0 - 0.01, d1, rng)
+        bar(brass, surf, rc + 0.18 * rr * math.cos(a), rz + 0.18 * rr * math.sin(a), rc + rr * math.cos(a), rz + rr * math.sin(a), bw * 0.6, d0 - 0.01, d1, rng)
     for k in range(8):                                # 별 꼭지(고리 안 작은 마름모 꼴)
         a = math.pi / 4 * k
-        bar(brass, surf, rc + 0.09 * math.cos(a + 0.35), rz + 0.09 * math.sin(a + 0.35), rc + 0.3 * math.cos(a), rz + 0.3 * math.sin(a), bw * 0.5, d0 - 0.01, d1, rng)
-        bar(brass, surf, rc + 0.09 * math.cos(a - 0.35), rz + 0.09 * math.sin(a - 0.35), rc + 0.3 * math.cos(a), rz + 0.3 * math.sin(a), bw * 0.5, d0 - 0.01, d1, rng)
-    block(brass, surf, rc - 0.08, rc + 0.08, rz - 0.08, rz + 0.08, d0 - 0.02, d1 + 0.02, rng, mat="Rune", bevel=0.012)           # 가운데 별 알
+        bar(brass, surf, rc + 0.22 * rr * math.cos(a + 0.35), rz + 0.22 * rr * math.sin(a + 0.35), rc + 0.72 * rr * math.cos(a), rz + 0.72 * rr * math.sin(a), bw * 0.5, d0 - 0.01, d1, rng)
+        bar(brass, surf, rc + 0.22 * rr * math.cos(a - 0.35), rz + 0.22 * rr * math.sin(a - 0.35), rc + 0.72 * rr * math.cos(a), rz + 0.72 * rr * math.sin(a), bw * 0.5, d0 - 0.01, d1, rng)
+    block(brass, surf, rc - 0.15, rc + 0.15, rz - 0.15, rz + 0.15, d0 - 0.02, d1 + 0.02, rng, mat="Rune", bevel=0.012)           # 가운데 별 알
     bar(brass, surf, ws, SLIT["z0"], ws, SLIT["z1"], bw, -0.645, -0.60, rng)                                                       # 세로 창 살
     for zk in (SLIT["z0"] + 0.65, SLIT["z0"] + 1.3, SLIT["z0"] + 1.95):
         bar(brass, surf, ws - ww / 2, zk, ws + ww / 2, zk, bw, -0.645, -0.60, rng)
@@ -326,7 +332,7 @@ def build_ivy(talus, sill_z):
     def off(z):
         return 0.07 + (0.12 if sill_z - 0.08 < z < sill_z + 0.36 else 0.0) + max(0.0, -z) * 0.02
 
-    for s_base, top, wave in ((3.25, 3.3, 0.18), (2.75, 1.7, 0.12), (-3.35, 0.55, 0.1), (-0.2, -0.3, 0.15), (1.9, -0.6, 0.1)):
+    for s_base, top, wave in ((5.0, 3.6, 0.18), (4.55, 1.8, 0.12), (-5.7, 0.6, 0.1), (-0.3, -0.3, 0.15), (2.0, -0.6, 0.1), (-2.6, -0.5, 0.12)):
         z = -1.4
         prev = None
         while z < top:
