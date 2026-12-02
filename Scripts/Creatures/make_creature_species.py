@@ -316,8 +316,8 @@ MANDRAKE = dict(
     # Q300: 비명은 생물 · 마법사 모두 기절. Q301 · Q312: 10초 동안 맞지도 때리지도 않고 12 m 안에 위협이 없으면 전투 끝 → 30초 뒤 다시 묻힘
     burrow=dict(enabled=True, sink_ratio=0.78, emerge_seconds=0.6, scream_radius=400.0, stun_seconds=2.0, rebury_calm_seconds=30.0,
                 stun_creatures=True),
-    # 「전투 끝」 판정(Q338)은 종 데이터로 옮겨졌다(UGrimCreatureSpecies::CombatQuietSeconds · CombatClearRadius — BurrowTuning 에는 없음)
-    combat_quiet_seconds=10.0, combat_clear_radius=1200.0,
+    # 「전투 끝」 판정(Q312 · Q338)은 종 데이터 칸(UGrimCreatureSpecies::CombatQuietSeconds · CombatClearRadius — BurrowTuning 에는 없음)이지만
+    # 맨드레이크는 덮어쓰지 않고 공용 값(10 초 조용 · 12 m 비움 — GrimCombatSettings)을 쓴다 → 넣지 않음(0 = 공용). 시험 Grimoire.Creatures.Behavior.Assets
     work_tags=["Creature.Work.Handiwork.Farming"],
     dry_cap_scale=0.34,
 )
@@ -422,8 +422,10 @@ def apply(species, values):
     for key in ENUM_FIELDS + BOOL_FIELDS + LIST_FIELDS:
         species.set_editor_property(key, values[key])
     for key in FLOAT_FIELDS:
-        if key in values:  # 전투 끝 판정 두 값은 그 종만 덮어쓴다(없으면 공용 GrimCombatSettings)
+        if key in values:
             species.set_editor_property(key, float(values[key]))
+        elif key in ("combat_quiet_seconds", "combat_clear_radius"):  # 전투 끝 판정 두 값은 그 종만 덮어쓴다 — 없으면 0(공용 GrimCombatSettings)으로 되돌림
+            species.set_editor_property(key, 0.0)
     for key in INT_FIELDS:
         species.set_editor_property(key, int(values[key]))
     apply_behavior(species, values)
