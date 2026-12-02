@@ -117,6 +117,7 @@ for an in ACTS:
         lag = lag if lag <= n // 2 else lag - n
     r = {"frames": n, "ground_cm_s": abs(v) * 100,
          "head_range_cm": float(np.ptp(head_z) * 100),
+         "head_z_cm": [round(float((z - np.mean(head_z)) * 100), 2) for z in head_z],  # 머리 높이 궤적(평균 기준, 프레임마다)
          "scapula_deg": {s: float(np.ptp(sh[s])) for s in "LR"},
          "hind_in_fore_cm": [round(x, 1) for x in reg],
          "tail_lag_f": lag, "tail_tip_sway_cm": float(np.ptp(tip_yaw) * 100), "tail_base_sway_cm": float(np.ptp(base_yaw) * 100)}
