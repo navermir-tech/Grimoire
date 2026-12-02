@@ -71,6 +71,12 @@ STATIONS = [
 ] + [(f"{n}WalkSlow", [(f"{C}/{d}/Rig/SK_{d}_set", "setwalkslow")]) for n, d in (
     ("BlackDog", "BlackDog"), ("Fox", "FoxfireFox"), ("Jackalope", "Jackalope"), ("Baku", "Baku"), ("DryadStag", "DryadStag"),
     ("KudaFox", "KudaFox"), ("Raiju", "Raiju"), ("Otso", "Otso"), ("HiisiTortoise", "HiisiTortoise"), ("Afanc", "Afanc"))]
+# 리깅 품질 5 판 3 차 — 새 다섯(생물 3D 새 메시 c96612b2 위 세트): 가만히(겨눔 접기) · 걷기(할시온 깡충) · 선 날갯짓 · 날갯짓 · 활공. 이미 있는 자리 이름은 건너뜀
+_have = {n for n, _ in STATIONS}
+STATIONS += [(f"{d}{a.capitalize() if a != 'wingflap' else 'WingFlap'}", [(f"{C}/{d}/Rig/SK_{d}_set", f"set{a}")])
+             for d in ("ThunderHawk", "Thunderbird", "Halcyon", "Peryton", "KikimoraHeron", "Erdhenne")
+             for a in ("idle", "hop" if d == "Halcyon" else "walk", "wingflap") + (() if d == "Erdhenne" else ("flap", "glide"))  # 흙닭은 날지 않는 새
+             if f"{d}{a.capitalize() if a != 'wingflap' else 'WingFlap'}" not in _have]
 SPACING_Y = 1500.0
 FOV = 30.0
 
@@ -178,7 +184,9 @@ def main():
         cam34 = dict(x=-q, y=y - q * 0.75, z=h * 0.6 + q * 0.15, pitch=-8.0, yaw=37.0, fov=FOV)
         # 게임 거리: 3 인칭 기본 붐 270 cm(GrimPlayerCharacter) 뒤 + 생물까지 3 m — 사람 눈높이 170 cm 위 카메라, FOV 90
         game = dict(x=-(570.0 + ext.x), y=y - 120.0, z=170.0 + 60.0, pitch=-6.0, yaw=12.0, fov=90.0)
-        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game))
+        # 접힌 날개 근접(메인 — 접힌 날개 속 주름을 보려고): 3/4 앞에서 몸 높이 60 % 를 몸 크기 0.45 거리로
+        wing = dict(x=-dist * 0.45, y=y - dist * 0.22, z=h * 0.80, pitch=-6.0, yaw=24.0, fov=FOV)  # 몸 높이 80 % — 62 % / −12° 는 늪새 긴 다리만 찍혔다
+        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game, wing=wing))
         log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")
