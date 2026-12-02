@@ -87,7 +87,7 @@ AGrimGemew::AGrimGemew(const FObjectInitializer& ObjectInitializer)
 		Move->bOrientRotationToMovement = true;
 		Move->bUseControllerDesiredRotation = false;
 		Move->RotationRate = FRotator(0.f, 600.f, 0.f);
-		Move->MaxWalkSpeed = 260.f;
+		Move->MaxWalkSpeed = 28.f; // 설정 Follow 가 덮는다(속도 사다리)
 		Move->MaxFlySpeed = 650.f;
 		Move->BrakingDecelerationFlying = 1200.f;
 		Move->bCanWalkOffLedges = true; // 고양이는 작은 턱은 뛰어내린다 — 높으면 떨어지는 동안 활공으로 바꾼다
@@ -400,7 +400,18 @@ void AGrimGemew::OnRep_Speak()
 	const bool bMine = OwnerController && OwnerController->IsLocalController();
 	if (!bMine && IsSpeaking())
 	{
-		PlayNonVerbal(TEXT("Talk"));
+		// Q330: 남에게는 가끔 냥냥 소리만 — 같은 젬냥은 OthersTalkSoundSeconds 에 한 번
+		const UWorld* World = GetWorld();
+		const double Now = World ? World->GetTimeSeconds() : 0.0;
+		if (LastOthersTalkTime < 0.0 || Now - LastOthersTalkTime >= UGrimCompanionSettings::Get()->OthersTalkSoundSeconds)
+		{
+			LastOthersTalkTime = Now;
+			PlayNonVerbal(TEXT("Talk"));
+		}
+		else
+		{
+			UE_LOG(LogGrimCompanion, Log, TEXT("[%s] 젬냥(%s) 말 없는 소리 Talk 거름(%.0f 초 안)"), GrimGemewLocal::RoleName(this), *GetNameSafe(OwnerPlayerState), UGrimCompanionSettings::Get()->OthersTalkSoundSeconds);
+		}
 	}
 }
 
@@ -458,8 +469,13 @@ FString AGrimGemew::DescribeLocal() const
 	const APlayerController* OwnerController = OwnerPlayerState ? OwnerPlayerState->GetPlayerController() : nullptr;
 	const bool bMine = OwnerController && OwnerController->IsLocalController();
 	const UGrimGemewAnimInstance* Anim = GetMesh() ? Cast<UGrimGemewAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr;
-	return FString::Printf(TEXT("gemew owner=%s mine=%d state=%s fly=%s mood=%s carry=%s name=%s tag=%d anim=%s emote=%s"),
+	// 걸음: 복제된 속도로 애님과 같은 문턱(그리지 않는 기기는 애님이 없어 몸 DataAsset 기본값으로 — 2인 점검이 남의 기기 걸음을 본다)
+	const UGrimGemewBody* Body = Anim && Anim->GetBody() ? Anim->GetBody() : GetDefault<UGrimGemewBody>();
+	const float Speed = GetVelocity().Size2D();
+	const int32 Gait = Speed <= 15.f ? -1 : GrimCompanionMath::PickGaitAnim(Speed, 0, Body->TrotAnimMinSpeed, Body->RunAnimMinSpeed, 0.f, true);
+	return FString::Printf(TEXT("gemew owner=%s mine=%d state=%s fly=%s spd=%.0f gait=%s mood=%s carry=%s name=%s tag=%d anim=%s emote=%s"),
 		*GetNameSafe(OwnerPlayerState), bMine ? 1 : 0, GrimCompanionMath::StateName(State), GrimCompanionMath::FlyName(Fly),
+		Speed, Gait < 0 ? TEXT("-") : (Gait == 2 ? TEXT("Run") : (Gait == 1 ? TEXT("Trot") : TEXT("Walk"))),
 		*GrimCompanionMath::MoodName(Mood).ToString(), CarriedItem.IsNone() ? TEXT("-") : *CarriedItem.ToString(), PetName.IsEmpty() ? TEXT("-") : *PetName,
 		AbilitySystem && AbilitySystem->HasMatchingGameplayTag(GrimCompanionMath::MoodTag(Mood)) ? 1 : 0,
 		Anim ? UGrimGemewAnimInstance::ClipName(Anim->GetBodyClip()) : TEXT("-"), GrimGemewLocal::EmoteName(Emote));

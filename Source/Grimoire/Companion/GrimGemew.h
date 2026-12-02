@@ -214,6 +214,16 @@ private:
 	float FlyClimbZ = 0.f;
 	double EmoteHoverUntil = 0.0;
 	double PetHoldUntil = 0.0;
+	// 날아 따라가기(주인이 움직이는 동안 — 뜨고 내리기 머뭇거림)
+	float OwnerSpeedSmoothed = 0.f;
+	double OwnerMovingSince = -1.0;
+	double OwnerStillSince = 0.0;
+	FVector OwnerMoveStart = FVector::ZeroVector;
+	/** 날아 따라가기를 시작한 · 땅에 내린 때 */
+	double EscortSince = -1.0;
+	double GroundSince = 0.0;
+	/** 마지막 천장 검사(무거우니 판단 때만) */
+	bool bLowCeiling = false;
 	TWeakObjectPtr<APawn> FacePawn;
 
 	// 선물
@@ -258,6 +268,8 @@ private:
 
 	// 각 기기
 	double LastNonVerbalTime = -10.0;
+	/** 남의 기기 말 없는 Talk 소리(Q330 「가끔」) */
+	double LastOthersTalkTime = -1.0;
 
 	void InitServer(UGrimCompanionComponent* InCompanion, EGrimGemewState StartState);
 	void ApplyBodyLocal();
