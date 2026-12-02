@@ -122,12 +122,12 @@ bool FGrimAnswers2DataTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("다른 장비는 HP 회복 보너스 없음"), Base.FindEquipment(TEXT("FurHood")) ? Base.FindEquipment(TEXT("FurHood"))->Row.HealthRegenBonus : -1.f, 0.f);
 	TestTrue(TEXT("레시피: 들풀 반지 = 허브 · 들꽃잎"), HasInput(FindRecipe(Items, TEXT("WildgrassRing")), TEXT("Herb")) && HasInput(FindRecipe(Items, TEXT("WildgrassRing")), TEXT("WildPetal")));
 
-	// Q202: 솜씨앗 → 붕대(HP +20) · 침낭, 들꽃잎 → 들꽃차(감기 · 열병 약)
+	// Q202: 솜씨앗 → 붕대 · 침낭, 들꽃잎 → 들꽃차(감기 · 열병 약). 붕대는 Q295(2026-12-02)부터 HP 대신 출혈을 멎게 한다
 	const FGrimItemDefinition* Bandage = Items.Find(TEXT("Bandage"));
 	if (TestNotNull(TEXT("붕대"), Bandage))
 	{
-		TestTrue(TEXT("붕대: 쓰면 HP"), Bandage->IsPotion() && Bandage->Row.HealthRestore > 0.f);
-		TestTrue(TEXT("붕대 묶음(「감았다」 알림)"), Bandage->IsInGroup(TEXT("Bandage")));
+		TestTrue(TEXT("붕대: 쓰는 아이템 · HP 는 채우지 않음(Q295)"), Bandage->IsPotion() && Bandage->Row.HealthRestore == 0.f);
+		TestTrue(TEXT("붕대 묶음(출혈 멎음 — Bleeding.StopItemGroup)"), Bandage->IsInGroup(TEXT("Bandage")));
 	}
 	TestTrue(TEXT("레시피: 붕대 = 솜씨앗"), HasInput(FindRecipe(Items, TEXT("Bandage")), TEXT("WindCotton")));
 	TestTrue(TEXT("레시피: 들꽃차 = 들꽃잎"), HasInput(FindRecipe(Items, TEXT("PetalTea")), TEXT("WildPetal")));

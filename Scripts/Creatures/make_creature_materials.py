@@ -42,7 +42,8 @@ SPECIES = {
     "MirrorPond": dict(GlowStrength=0.0),
     "EmberThief": dict(MaskHueCenter=0.07, MaskHueWidth=0.05, MaskMinSat=0.60, MaskMinVal=0.50, GlowStrength=1.2, GlowTint=(1.0, 0.6, 0.3)),  # 목주머니 불씨
     "Wolpertinger": dict(MaskHueCenter=0.20, MaskHueWidth=0.06, MaskMinSat=0.30, MaskMinVal=0.45, GlowStrength=0.15, GlowTint=(0.8, 1.0, 0.6)),  # 비막 혈맥
-    "Erdhenne": dict(MaskHueCenter=0.08, MaskHueWidth=0.05, MaskMinSat=0.40, MaskMinVal=0.55, GlowStrength=0.0, UnmaskedTint=(0.42, 0.40, 0.38)),  # 3판(12-02): Tripo 가 밝은 갈색 — 콘셉트처럼 거의 검은 깃(마스크 밖 어둡게) + 금빛 깃 가장자리(마스크 = 밝은 금갈색 끝)
+    "Erdhenne": dict(MaskHueCenter=0.05, MaskHueWidth=0.04, MaskMinSat=0.60, MaskMinVal=0.18, GlowStrength=0.0, UnmaskedTint=(0.22, 0.21, 0.20),
+                     VariantHueShift=0.06, MaskValueScale=1.6),  # fix3 2 판(12-02): 콘셉트 거의 검은 깃 + 금빛 깃 끝 — 마스크는 선형 색(깃 색상 0.046 · 채도 0.86 · 밝기 중앙 0.107)이라 옛 값(0.08 · 밝기 0.55)은 0.2 % 만 잡았다 → 밝은 깃 끝 9 %(밝기 ≥ 0.18)를 금빛(색상 +0.06 · 밝기 1.6 배)으로, 나머지는 0.22 배로 어둡게(0.30 은 아직 밤색)
     "Barometz": dict(GlowStrength=0.0),
     # 2026-12-02 남은 16종 마법 층(메인 「② 마법 층 재질」): 낮엔 색 · 밤에 은은하게. UE 는 머리가 +Y(꼬리가 Y 0 쪽)
     # 맥(12-02 메인 「별 점이 너무 작다 · 은하 · 별 발광을 키우고 코 끝 보라 빛」): 텍스처 별 점 대신 절차 별(보라 털 안 — 3D 칸 10 cm 마다 하나, 반지름 ~2.5 cm) +

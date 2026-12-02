@@ -705,7 +705,17 @@ void UGrimInventoryWidget::RefreshBag()
 				{
 					Effects.Add(FString::Printf(TEXT("버프 %.0f초"), Def->Row.BuffSeconds));
 				}
-				Detail += TEXT("\n") + FString::Join(Effects, TEXT(" · ")) + TEXT(" — 사용하면 마신다");
+				// 붕대(Q295): 출혈을 멎게 한다 — 마시지 않고 감는다
+				const FName StopGroup = GetDefault<UGrimSurvivalSettings>()->Bleeding.StopItemGroup;
+				if (!StopGroup.IsNone() && Def->IsInGroup(StopGroup))
+				{
+					Effects.Add(TEXT("출혈을 모두 멎게 한다(마나 · 서클 없이 — 쿠라는 신성 3서클)"));
+					Detail += TEXT("\n") + FString::Join(Effects, TEXT(" · ")) + TEXT(" — 사용하면 감는다(피가 날 때만)");
+				}
+				else
+				{
+					Detail += TEXT("\n") + FString::Join(Effects, TEXT(" · ")) + TEXT(" — 사용하면 마신다");
+				}
 			}
 			if (Def->IsCookable())
 			{
@@ -857,18 +867,17 @@ FText UGrimInventoryWidget::DescribeNotice(EGrimItemNotice Notice, FName ItemId,
 		const FGrimFatigueDrink* Drink = GetDefault<UGrimSurvivalSettings>()->FindFatigueDrink(ItemId);
 		if (!Drink)
 		{
-			// 붕대(Q202)는 물약과 같은 길이지만 「감았다」
-			const FGrimItemDefinition* UsedDef = UGrimItemSettings::GetDatabase().Find(ItemId);
-			if (UsedDef && UsedDef->IsInGroup(TEXT("Bandage")))
-			{
-				return FText::Format(LOCTEXT("Bandaged", "{0} 을(를) 감았다 — HP 가 {1} 찼다"), Name, FText::AsNumber(FMath::RoundToInt(UsedDef->Row.HealthRestore)));
-			}
 			return FText::Format(LOCTEXT("Drank", "{0} 을(를) 마셨다"), Name);
 		}
 		return Drink->DailyLimit > 0
 			? FText::Format(LOCTEXT("DrankFatigue", "{0} 을(를) 마셨다 — 피곤함이 {1} 풀렸다(오늘 {2}/{3}잔)"), Name, FText::AsNumber(FMath::RoundToInt(Drink->FatigueRestore)), Count, Drink->DailyLimit)
 			: FText::Format(LOCTEXT("DrankNoLimit", "{0} 을(를) 마셨다 — 피곤함이 풀렸다"), Name);
 	}
+	case EGrimItemNotice::Bandaged:
+		// 붕대(Q295): HP 는 채우지 않는다 — 피만 멎게
+		return FText::Format(LOCTEXT("Bandaged", "{0} 을(를) 감았다 — 피가 멎었다(상처 {1})"), Name, Count);
+	case EGrimItemNotice::NotBleeding:
+		return FText::Format(LOCTEXT("NotBleeding", "피가 나지 않는다 — {0} 은(는) 출혈을 멎게 할 때 쓴다"), Name);
 	case EGrimItemNotice::Remedied:
 		return FText::Format(LOCTEXT("Remedied", "{0} 을(를) 마셨다 — 감기 · 열병이 {1}초 빨리 낫는다(정상 체온에서 낫는다)"), Name, Count);
 	case EGrimItemNotice::DailyLimitReached:

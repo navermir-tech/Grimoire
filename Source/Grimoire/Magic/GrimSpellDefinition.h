@@ -31,7 +31,9 @@ enum class EGrimSpellDelivery : uint8
 	/** 대상까지 이어지는 빛줄기(후속: 빛 속성). 구 스윕 */
 	Beam,
 	/** 호를 그려 떨어지는 덩어리(후속: 땅 속성). 아직 Bolt 로 처리 */
-	Lob
+	Lob,
+	/** 아군 하나(Q296 — 쿠라): 겨눈 곳(Range 안)의 다른 플레이어, 없으면 나. 날아가지 않고 바로 — AllyHeal · AllyEffects 를 건다 */
+	Ally
 };
 
 /**
@@ -48,6 +50,12 @@ public:
 	UGrimSpellDefinition();
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
+
+	/** 마법 ID — 에셋 이름에서 「DA_Spell_」을 뗀 것(스킬북 TeachesSpell 과 같다) */
+	FName GetSpellId() const;
+
+	/** 화면 이름: UGrimMagicSettings::SpellDisplayNames 에 있으면 그것(Q296 — 이름을 데이터 한 줄로 바꾼다), 없으면 DisplayName. UI 는 이것을 쓴다 */
+	FText GetDisplayName() const;
 
 	/** 이름으로 GameplayTag 를 찾는다 — 에디터 파이썬(Scripts/Magic)이 태그 속성을 채울 때 쓴다. */
 	UFUNCTION(BlueprintCallable, Category = "Grimoire|Magic")
@@ -177,6 +185,14 @@ public:
 	/** ASC 가 있는 대상에 적용할 GE. 비우면 UGrimGE_SpellDamage. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact")
 	TSubclassOf<UGameplayEffect> ImpactEffect;
+
+	/** Ally(Q296 — 쿠라 계열): 대상 HP 를 이만큼 채운다(서클 위력 배율을 곱한다). 0 = 채우지 않음 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Ally", meta = (ClampMin = "0", EditCondition = "Delivery == EGrimSpellDelivery::Ally"))
+	float AllyHeal = 0.f;
+
+	/** Ally: 대상에게 거는 GE(예: UGrimCureDiseaseEffect · UGrimStopBleedingEffect — 질병 낫기 · 출혈 멎음) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Ally", meta = (EditCondition = "Delivery == EGrimSpellDelivery::Ally"))
+	TArray<TSubclassOf<UGameplayEffect>> AllyEffects;
 
 	/** 사물에 주는 속성 자극 (R16). Cone 은 세기를 ConeFalloff 로 바꾼다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact")

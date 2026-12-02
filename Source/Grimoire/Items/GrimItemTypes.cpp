@@ -1,5 +1,7 @@
 #include "Items/GrimItemTypes.h"
 #include "Items/GrimItemSettings.h"
+#include "Survival/GrimSurvivalSettings.h"
+#include "Magic/GrimMagicSettings.h"
 #include "Engine/DataTable.h"
 #include "UObject/Package.h"
 
@@ -101,6 +103,14 @@ void FGrimItemInstance::Serialize(FArchive& Ar)
 
 FText FGrimItemDefinition::GetDisplayName() const
 {
+	// 이름을 바꾼 마법(UGrimMagicSettings::SpellDisplayNames — Q296)의 스킬북은 「스킬북: <바꾼 이름>」
+	if (Row.Kind == EGrimItemKind::Skillbook)
+	{
+		if (const FString* SpellName = UGrimMagicSettings::Get()->FindSpellDisplayName(Row.TeachesSpell))
+		{
+			return FText::FromString(FString::Printf(TEXT("스킬북: %s"), **SpellName));
+		}
+	}
 	return FText::FromString(Row.DisplayName.IsEmpty() ? Id.ToString() : Row.DisplayName);
 }
 
@@ -267,9 +277,12 @@ bool FGrimItemDatabase::BuildFromCSV(const FString& ItemsCSV, const FString& Rec
 		{
 			OutProblems.Add(FString::Printf(TEXT("아이템 %s: 음식인데 HungerRestore 가 0 이하"), *Id));
 		}
-		if (Def.Row.Kind == EGrimItemKind::Potion && Def.Row.HealthRestore <= 0.f && Def.Row.BuffSeconds <= 0.f && !Def.Row.bCuresDisease)
+		// 붕대(Q295 — 생존 설정 Bleeding.StopItemGroup 묶음)는 출혈을 멎게 하는 것이 효과다
+		const FName BleedStopGroup = GetDefault<UGrimSurvivalSettings>()->Bleeding.StopItemGroup;
+		const bool bStopsBleeding = !BleedStopGroup.IsNone() && Def.IsInGroup(BleedStopGroup);
+		if (Def.Row.Kind == EGrimItemKind::Potion && Def.Row.HealthRestore <= 0.f && Def.Row.BuffSeconds <= 0.f && !Def.Row.bCuresDisease && !bStopsBleeding)
 		{
-			OutProblems.Add(FString::Printf(TEXT("아이템 %s: 물약인데 효과가 없다(HealthRestore · BuffSeconds · bCuresDisease 중 하나)"), *Id));
+			OutProblems.Add(FString::Printf(TEXT("아이템 %s: 물약인데 효과가 없다(HealthRestore · BuffSeconds · bCuresDisease · 출혈 멎음 묶음 중 하나)"), *Id));
 		}
 		if (Def.Row.HealthRestore < 0.f)
 		{

@@ -33,6 +33,9 @@ public:
 	/** 위쪽 알림 한 줄 */
 	void ShowToast(const FText& Text, const FLinearColor& Color = FLinearColor::White);
 
+	/** 막대 아래 상태 줄 글(Q295 — UGrimUISettings::StatusLine): 「출혈 ×2 · 감기」. OutColor = 첫 상태의 색 */
+	static FText DescribeStatuses(const UAbilitySystemComponent* ASC, FLinearColor* OutColor = nullptr);
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
@@ -89,6 +92,7 @@ private:
 	UTextBlock* SetText = nullptr;
 	UTextBlock* ToastText = nullptr;
 	UTextBlock* PromptText = nullptr;
+	UTextBlock* StatusText = nullptr;
 
 	float ToastRemaining = 0.f;
 	float PromptTimer = 0.f;

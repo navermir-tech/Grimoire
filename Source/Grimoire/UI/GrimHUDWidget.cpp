@@ -96,6 +96,10 @@ void UGrimHUDWidget::BuildTree()
 		Widgets.Bar = Bar;
 		Widgets.Value = Value;
 	}
+	// 상태 줄(Q295 — 출혈 · 질병): UGrimUISettings::StatusLine, 걸린 것이 없으면 숨김
+	StatusText = GrimUIData::MakeText(WidgetTree, FText::GetEmpty(), 12, FLinearColor::White, true);
+	VitalBox->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+	StatusText->SetVisibility(ESlateVisibility::Collapsed);
 	Place(Canvas, VitalPanel, FVector2D(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(24.f, -24.f));
 
 	// ── 가운데 아래: 기본 공격 자리 + 슬롯 ──
@@ -333,6 +337,47 @@ void UGrimHUDWidget::RefreshVitals(UAbilitySystemComponent* ASC)
 			? FText::Format(LOCTEXT("ValueMax", "{0} / {1}"), ValueText, FText::AsNumber(FMath::RoundToInt(Max)))
 			: FText::Format(LOCTEXT("ValueUnit", "{0}{1}"), ValueText, FText::FromString(Config.Unit)));
 	}
+
+	// 상태 줄(Q295): 출혈 ×n · 질병 — 없으면 숨긴다
+	if (StatusText)
+	{
+		FLinearColor Color = FLinearColor::White;
+		const FText Line = DescribeStatuses(ASC, &Color);
+		StatusText->SetText(Line);
+		StatusText->SetColorAndOpacity(FSlateColor(Color));
+		StatusText->SetVisibility(Line.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+}
+
+FText UGrimHUDWidget::DescribeStatuses(const UAbilitySystemComponent* ASC, FLinearColor* OutColor)
+{
+	if (!ASC)
+	{
+		return FText::GetEmpty();
+	}
+	TArray<FString> Parts;
+	for (const FGrimStatusDisplay& Status : UGrimUISettings::Get()->StatusLine)
+	{
+		if (!Status.Tag.IsValid() || !ASC->HasMatchingGameplayTag(Status.Tag))
+		{
+			continue;
+		}
+		if (Parts.IsEmpty() && OutColor)
+		{
+			*OutColor = Status.Color;
+		}
+		int32 Count = 0;
+		if (Status.CountEffectClass.IsValid())
+		{
+			UClass* EffectClass = Status.CountEffectClass.ResolveClass();
+			if (EffectClass && EffectClass->IsChildOf(UGameplayEffect::StaticClass()))
+			{
+				Count = ASC->GetGameplayEffectCount(EffectClass, nullptr);
+			}
+		}
+		Parts.Add(Count >= 2 ? FString::Printf(TEXT("%s ×%d"), *Status.Label.ToString(), Count) : Status.Label.ToString());
+	}
+	return FText::FromString(FString::Join(Parts, TEXT(" · ")));
 }
 
 void UGrimHUDWidget::FillSlot(FSlotWidgets& SlotW, UAbilitySystemComponent* ASC, const UGrimSpellbookComponent* Spellbook, const UGrimSpellDefinition* Spell, bool bSelected)
@@ -352,7 +397,7 @@ void UGrimHUDWidget::FillSlot(FSlotWidgets& SlotW, UAbilitySystemComponent* ASC,
 	const FLinearColor ElementColor = GrimUIData::GetElementColor(Spell);
 	SlotW.Frame->SetBrushColor(bSelected ? SelectedColor : Darken(ElementColor, 0.6f, 0.9f));
 	SlotW.Inner->SetBrushColor(Darken(ElementColor, bSelected ? 0.55f : 0.3f, 0.9f));
-	SlotW.Name->SetText(Spell->DisplayName);
+	SlotW.Name->SetText(Spell->GetDisplayName());
 
 	const FGrimProficiencyView View = Spellbook ? Spellbook->GetProficiency(Spell) : FGrimProficiencyView();
 	SlotW.Grade->SetText(FGrimUIMath::GradeLabel(View.bTracked, View.Grade));
@@ -434,21 +479,21 @@ void UGrimHUDWidget::RefreshPrompt(const UGrimSpellbookComponent* Spellbook)
 	switch (Spellbook->PreviewSkillbook(Spell))
 	{
 	case EGrimLearnResult::Learned:
-		Text = FText::Format(LOCTEXT("PromptLearn", "스킬북 「{0}」 ({1}서클) — 집으면 배운다"), Spell->DisplayName, Spell->Circle);
+		Text = FText::Format(LOCTEXT("PromptLearn", "스킬북 「{0}」 ({1}서클) — 집으면 배운다"), Spell->GetDisplayName(), Spell->Circle);
 		break;
 	case EGrimLearnResult::ProficiencyGained:
-		Text = FText::Format(LOCTEXT("PromptXP", "스킬북 「{0}」 — 이미 아는 마법, 집으면 숙련도가 오른다"), Spell->DisplayName);
+		Text = FText::Format(LOCTEXT("PromptXP", "스킬북 「{0}」 — 이미 아는 마법, 집으면 숙련도가 오른다"), Spell->GetDisplayName());
 		break;
 	case EGrimLearnResult::AlreadyMastered:
-		Text = FText::Format(LOCTEXT("PromptMastered", "스킬북 「{0}」 — 이미 통달한 마법"), Spell->DisplayName);
+		Text = FText::Format(LOCTEXT("PromptMastered", "스킬북 「{0}」 — 이미 통달한 마법"), Spell->GetDisplayName());
 		break;
 	case EGrimLearnResult::CircleTooLow:
 		Text = Spellbook->IsSealed(Spell)
-			? FText::Format(LOCTEXT("PromptCircle", "스킬북 「{0}」 — {1}서클이 되어야 읽을 수 있다(이미 봉인된 책으로 기록됨)"), Spell->DisplayName, Spell->Circle)
-			: FText::Format(LOCTEXT("PromptSeal", "스킬북 「{0}」 ({1}서클) — 집으면 「봉인된 책」으로 그리모어에 기록한다"), Spell->DisplayName, Spell->Circle);
+			? FText::Format(LOCTEXT("PromptCircle", "스킬북 「{0}」 — {1}서클이 되어야 읽을 수 있다(이미 봉인된 책으로 기록됨)"), Spell->GetDisplayName(), Spell->Circle)
+			: FText::Format(LOCTEXT("PromptSeal", "스킬북 「{0}」 ({1}서클) — 집으면 「봉인된 책」으로 그리모어에 기록한다"), Spell->GetDisplayName(), Spell->Circle);
 		break;
 	default:
-		Text = FText::Format(LOCTEXT("PromptKnown", "스킬북 「{0}」"), Spell->DisplayName);
+		Text = FText::Format(LOCTEXT("PromptKnown", "스킬북 「{0}」"), Spell->GetDisplayName());
 		break;
 	}
 	PromptText->SetText(Text);
@@ -475,13 +520,13 @@ void UGrimHUDWidget::HandleGradeUp(UGrimSpellbookComponent* Spellbook, const UGr
 		return;
 	}
 	const FGrimProficiencyView View = Spellbook->GetProficiency(Spell);
-	ShowToast(FText::Format(LOCTEXT("GradeUp", "{0} 숙련도 {1} — {2}"), Spell->DisplayName, FText::FromName(View.Grade), View.GradeName),
+	ShowToast(FText::Format(LOCTEXT("GradeUp", "{0} 숙련도 {1} — {2}"), Spell->GetDisplayName(), FText::FromName(View.Grade), View.GradeName),
 		View.bMaxGrade ? UGrimUISettings::Get()->MasterColor : FLinearColor::White);
 }
 
 void UGrimHUDWidget::HandleLearnResult(UGrimSpellbookComponent* Spellbook, const UGrimSpellDefinition* Spell, EGrimLearnResult Result)
 {
-	const FText Name = Spell ? Spell->DisplayName : FText::GetEmpty();
+	const FText Name = Spell ? Spell->GetDisplayName() : FText::GetEmpty();
 	switch (Result)
 	{
 	case EGrimLearnResult::Learned:

@@ -248,6 +248,57 @@ struct GRIMOIRE_API FGrimDiseaseTuning
 	float FeverFatigueRateScale = 1.5f;
 };
 
+/**
+ * 출혈(Q295) — 생물에게 물리 · 베이면 걸리는 디버프. 상처 하나 = UGrimBleedingEffect 하나(Status.Bleeding), 상처마다 HP 가 준다.
+ * 붕대(아이템 묶음 StopItemGroup) · 신성 치료(쿠라 — UGrimStopBleedingEffect)가 모두 멎게 한다. 회복 물약과 겹치지 않게 HP 는 채우지 않는다.
+ */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimBleedingTuning
+{
+	GENERATED_BODY()
+
+	/** 상처 하나당 초당 HP 감소 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding", meta = (ClampMin = "0"))
+	float DamagePerSecondPerWound = 0.5f;
+
+	/** 한 번에 날 수 있는 상처 수. 넘으면 가장 오래된 상처를 새것으로 바꾼다(시간만 다시) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding", meta = (ClampMin = "1", ClampMax = "10"))
+	int32 MaxWounds = 3;
+
+	/** 상처 하나가 저절로 멎는 시간(초). 0 이하 = 저절로 멎지 않는다(붕대 · 치료로만) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding", meta = (Units = "s"))
+	float WoundSeconds = 60.f;
+
+	/** 출혈로는 HP 가 이 아래로 내려가지 않는다. 0 = 출혈만으로도 쓰러질 수 있다(기본), 1 = 1 에서 멈춘다(굶주림 · 체온 피해는 따로) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding", meta = (ClampMin = "0"))
+	float MinHealth = 0.f;
+
+	/** 피가 나는 동안 HP 자연 회복이 멈추는가 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding")
+	bool bBlocksHealthRegen = true;
+
+	/** 이 묶음(Items.csv Groups)의 아이템을 쓰면 출혈이 모두 멎는다 — 피가 안 나면 쓰지 않는다(아이템 그대로) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding")
+	FName StopItemGroup = TEXT("Bandage");
+};
+
+/** 출혈을 거는 공격 하나(Q295) — 종 ID + 공격 이름(종 데이터 FGrimCreatureAttack::AttackName) + 맞혔을 때 확률 */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimBleedSource
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding")
+	FName SpeciesId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding")
+	FName AttackName;
+
+	/** 피해가 들어갔을 때 상처가 날 확률(0~1) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bleeding", meta = (ClampMin = "0", ClampMax = "1"))
+	float Chance = 0.f;
+};
+
 /** 잠 · 밤 건너뛰기. */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimSleepTuning
@@ -337,6 +388,9 @@ struct GRIMOIRE_API FGrimSurvivalRules
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival")
 	FGrimDownedTuning Downed;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival")
+	FGrimBleedingTuning Bleeding;
 };
 
 /**
@@ -419,4 +473,15 @@ public:
 	TArray<FGrimSicknessRemedy> SicknessRemedies;
 
 	const FGrimSicknessRemedy* FindSicknessRemedy(FName ItemId) const;
+
+	/** 출혈(Q295) — 한 줄 Bleeding=(…) */
+	UPROPERTY(Config, EditAnywhere, Category = "Bleeding")
+	FGrimBleedingTuning Bleeding;
+
+	/** 출혈을 거는 생물 공격 — ini 에 +BleedSources=(SpeciesId=…,AttackName="…",Chance=…) 한 줄씩 */
+	UPROPERTY(Config, EditAnywhere, Category = "Bleeding")
+	TArray<FGrimBleedSource> BleedSources;
+
+	/** 종 · 공격으로 출혈 확률을 찾는다(없으면 0) */
+	float FindBleedChance(FName SpeciesId, FName AttackName) const;
 };

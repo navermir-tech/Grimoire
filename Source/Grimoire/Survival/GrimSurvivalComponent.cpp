@@ -311,6 +311,7 @@ void UGrimSurvivalComponent::SurvivalTick()
 	Inputs.bStomachSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Stomach);
 	Inputs.bColdSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Cold);
 	Inputs.bFeverSick = !bCheat && ASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Sick_Fever);
+	Inputs.BleedWounds = bCheat ? 0 : GetBleedWounds();
 	Inputs.HealthRegenBonus = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthRegenBonusAttribute());
 	const UGrimCombatStateComponent* Combat = UGrimCombatStateComponent::FindFor(GetOwner());
 	Inputs.RecoveryScale = Combat ? Combat->GetRecoveryScale() : 1.f;
@@ -356,6 +357,7 @@ void UGrimSurvivalComponent::SurvivalTick()
 	if (bCheat)
 	{
 		CureAllDiseases();
+		StopBleeding();
 		ColdExposureSeconds = 0.f;
 		HeatExposureSeconds = 0.f;
 	}
@@ -855,6 +857,101 @@ void UGrimSurvivalComponent::CureAllDiseases()
 	FeverRecoveryLeft = 0.f;
 }
 
+// ── 출혈(Q295) ──
+
+UGrimSurvivalComponent* UGrimSurvivalComponent::FindForActor(const AActor* Actor)
+{
+	const APlayerState* PlayerState = Cast<APlayerState>(Actor);
+	if (!PlayerState)
+	{
+		if (const APawn* Pawn = Cast<APawn>(Actor))
+		{
+			PlayerState = Pawn->GetPlayerState();
+		}
+		else if (const AController* Controller = Cast<AController>(Actor))
+		{
+			PlayerState = Controller->PlayerState;
+		}
+	}
+	return PlayerState ? PlayerState->FindComponentByClass<UGrimSurvivalComponent>() : nullptr;
+}
+
+int32 UGrimSurvivalComponent::GetBleedWounds() const
+{
+	const UAbilitySystemComponent* ASC = GetASC();
+	return ASC ? ASC->GetGameplayEffectCount(UGrimBleedingEffect::StaticClass(), nullptr) : 0;
+}
+
+bool UGrimSurvivalComponent::AddBleedWound()
+{
+	UAbilitySystemComponent* ASC = GetASC();
+	if (!ASC || !GetOwner()->HasAuthority() || IsDowned() || ASC->HasMatchingGameplayTag(GrimCheatTags::Cheat_Super))
+	{
+		return false;
+	}
+	const FGrimBleedingTuning& Tuning = GetDefault<UGrimSurvivalSettings>()->Bleeding;
+
+	// 상처가 가득이면 가장 먼저 멎을 상처를 지운다 — 새 상처가 그 자리를 채운다(상처 수는 그대로, 시간만 다시)
+	const FGameplayEffectQuery Query = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(GrimSurvivalTags::Status_Bleeding));
+	const TArray<FActiveGameplayEffectHandle> Wounds = ASC->GetActiveEffects(Query);
+	if (Wounds.Num() >= FMath::Max(1, Tuning.MaxWounds))
+	{
+		FActiveGameplayEffectHandle Oldest;
+		float OldestRemaining = TNumericLimits<float>::Max();
+		for (const FActiveGameplayEffectHandle& Handle : Wounds)
+		{
+			const FActiveGameplayEffect* Active = ASC->GetActiveGameplayEffect(Handle);
+			const float Remaining = Active ? Active->GetTimeRemaining(ASC->GetWorld()->GetTimeSeconds()) : 0.f;
+			if (Remaining < OldestRemaining)
+			{
+				OldestRemaining = Remaining;
+				Oldest = Handle;
+			}
+		}
+		ASC->RemoveActiveGameplayEffect(Oldest);
+	}
+
+	// 0 이하 = 저절로 멎지 않는다(붕대 · 치료로만) — 아주 긴 시간으로 둔다
+	const float Seconds = Tuning.WoundSeconds > 0.f ? Tuning.WoundSeconds : 1.0e8f;
+	const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UGrimBleedingEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
+	if (!Spec.IsValid())
+	{
+		return false;
+	}
+	Spec.Data->SetSetByCallerMagnitude(UGrimBleedingEffect::DurationMagnitudeName, Seconds);
+	ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	UE_LOG(LogGrimSurvival, Display, TEXT("[Server] %s 출혈 — 상처 %d"), *GetNameSafe(GetOwner()), GetBleedWounds());
+	return true;
+}
+
+int32 UGrimSurvivalComponent::StopBleeding()
+{
+	UAbilitySystemComponent* ASC = GetASC();
+	if (!ASC || !GetOwner()->HasAuthority())
+	{
+		return 0;
+	}
+	const int32 Wounds = GetBleedWounds();
+	if (Wounds > 0)
+	{
+		// 붕대 · 쿠라 · 콘솔이 한 길: 멎게 하는 GE 가 Status.Bleeding 을 주는 GE 를 지운다
+		ASC->ApplyGameplayEffectToSelf(GetDefault<UGrimStopBleedingEffect>(), 1.f, ASC->MakeEffectContext());
+		UE_LOG(LogGrimSurvival, Display, TEXT("[Server] %s 출혈 멎음 — 상처 %d"), *GetNameSafe(GetOwner()), Wounds);
+	}
+	return Wounds;
+}
+
+bool UGrimSurvivalComponent::TryBleedFromAttack(AActor* Target, FName SpeciesId, FName AttackName)
+{
+	const float Chance = GetDefault<UGrimSurvivalSettings>()->FindBleedChance(SpeciesId, AttackName);
+	UGrimSurvivalComponent* Survival = Chance > 0.f ? FindForActor(Target) : nullptr;
+	if (!Survival || FMath::FRand() >= Chance)
+	{
+		return false;
+	}
+	return Survival->AddBleedWound();
+}
+
 void UGrimSurvivalComponent::TickSicknessRecovery(UAbilitySystemComponent* ASC, float DeltaSeconds, const FGrimClimateExposure& Deficit)
 {
 	const TPair<FGameplayTag, float*> Sicknesses[] = {
@@ -1020,6 +1117,7 @@ void UGrimSurvivalComponent::EnterDowned()
 	}
 
 	StopSleeping();
+	StopBleeding(); // 쓰러지면 상처는 지운다 — 쓰러짐 시간은 따로 흐른다(Q295)
 	SetLooseTag(ASC, GrimSurvivalTags::Status_Downed, true);
 	ASC->CancelAllAbilities();
 
@@ -1176,6 +1274,18 @@ void UGrimSurvivalComponent::ServerDebugCommand_Implementation(const FString& Co
 	else if (Command == TEXT("Cure"))
 	{
 		CureAllDiseases();
+	}
+	else if (Command == TEXT("Bleed"))
+	{
+		// 출혈 상처 A 개(Q295) — 0 이하면 모두 멎게
+		if (A <= 0.f)
+		{
+			StopBleeding();
+		}
+		for (int32 Index = 0; Index < FMath::RoundToInt(A); ++Index)
+		{
+			AddBleedWound();
+		}
 	}
 	else if (Command == TEXT("Resist"))
 	{
@@ -1371,6 +1481,7 @@ void UGrimSurvivalComponent::DrawDebug(UCanvas* Canvas, APlayerController* Playe
 		{ GrimSurvivalTags::Status_Sick_Stomach, TEXT("Stomachache") },
 		{ GrimSurvivalTags::Status_Sick_Cold, TEXT("Cold") },
 		{ GrimSurvivalTags::Status_Sick_Fever, TEXT("Fever") },
+		{ GrimSurvivalTags::Status_Bleeding, TEXT("Bleeding") },
 		{ GrimTags::State_Wet, TEXT("Wet") },
 		{ GrimTags::State_Burning, TEXT("Burning") },
 	};

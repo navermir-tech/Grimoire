@@ -43,6 +43,29 @@ struct GRIMOIRE_API FGrimVitalBarConfig
 	FString Unit;
 };
 
+/**
+ * HUD 상태 줄 한 칸(Q295) — 막대 아래에 「출혈 ×2 · 감기」처럼 지금 걸린 상태를 글로 보인다. 태그가 있으면 보인다(복제 태그라 모두 같다).
+ * CountEffectClass 가 있으면 그 GE 개수(소유 클라이언트가 안다 — 출혈 상처 수)를 「×n」으로 붙인다(2 이상일 때).
+ */
+USTRUCT(BlueprintType)
+struct GRIMOIRE_API FGrimStatusDisplay
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD", meta = (Categories = "Status"))
+	FGameplayTag Tag;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FText Label;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FLinearColor Color = FLinearColor::White;
+
+	/** 개수를 셀 GE 클래스 경로(예 /Script/Grimoire.GrimBleedingEffect). 비우면 이름만 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FSoftClassPath CountEffectClass;
+};
+
 /** 속성 표시(이름 · 색) — 그리모어 필터 · 슬롯 테두리 */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimElementDisplay
@@ -90,6 +113,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "HUD", meta = (TitleProperty = "Label"))
 	TArray<FGrimVitalBarConfig> VitalBars;
+
+	/** 막대 아래 상태 줄(Q295 — 출혈 · 질병). 적은 차례대로 「 · 」로 잇는다. 걸린 것이 없으면 줄을 숨긴다 */
+	UPROPERTY(Config, EditAnywhere, Category = "HUD", meta = (TitleProperty = "Label"))
+	TArray<FGrimStatusDisplay> StatusLine;
 
 	/** 슬롯 줄 왼쪽에 숙련도 없는 항목(기본 공격, R26) 자리를 따로 둔다. 그런 항목은 슬롯에 넣지 않는다. */
 	UPROPERTY(Config, EditAnywhere, Category = "HUD")

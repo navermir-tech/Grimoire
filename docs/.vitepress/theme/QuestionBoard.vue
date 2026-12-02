@@ -3,11 +3,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vitepress'
 
 // 카드 자체는 빌드할 때 만들어져 슬롯으로 들어온다(../questionCards.ts). 여기는 필터만 한다.
+// plain: 절이 곧 상태라(미결 · 보류 · 답한 질문 — 2026-12-02) 필터 줄 없이 모두 보인다.
 type Filter = 'open' | 'done' | 'all'
 
-const props = defineProps<{ open: number; done: number }>()
+const props = defineProps<{ open: number; done: number; plain?: boolean }>()
 
-const filter = ref<Filter>('open')
+const filter = ref<Filter>(props.plain ? 'all' : 'open')
 const root = ref<HTMLElement>()
 
 const tabs = computed<{ key: Filter; label: string; count: number }[]>(() => [
@@ -47,7 +48,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="q-board" :data-filter="filter">
-    <div class="q-board__bar" role="group" aria-label="질문 상태로 거르기">
+    <div v-if="!plain" class="q-board__bar" role="group" aria-label="질문 상태로 거르기">
       <button
         v-for="tab in tabs"
         :key="tab.key"

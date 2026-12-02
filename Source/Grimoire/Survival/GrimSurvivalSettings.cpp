@@ -9,6 +9,7 @@ FGrimSurvivalRules UGrimSurvivalSettings::MakeRules() const
 	Rules.Disease = Disease;
 	Rules.Sleep = Sleep;
 	Rules.Downed = Downed;
+	Rules.Bleeding = Bleeding;
 	return Rules;
 }
 
@@ -28,4 +29,13 @@ const FGrimSicknessRemedy* UGrimSurvivalSettings::FindSicknessRemedy(FName ItemI
 		return nullptr;
 	}
 	return SicknessRemedies.FindByPredicate([ItemId](const FGrimSicknessRemedy& Remedy) { return Remedy.ItemId == ItemId; });
+}
+
+float UGrimSurvivalSettings::FindBleedChance(FName SpeciesId, FName AttackName) const
+{
+	const FGrimBleedSource* Source = BleedSources.FindByPredicate([SpeciesId, AttackName](const FGrimBleedSource& Row)
+	{
+		return Row.SpeciesId == SpeciesId && Row.AttackName == AttackName;
+	});
+	return Source ? FMath::Clamp(Source->Chance, 0.f, 1.f) : 0.f;
 }

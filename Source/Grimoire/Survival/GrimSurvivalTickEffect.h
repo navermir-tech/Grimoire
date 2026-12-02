@@ -112,6 +112,35 @@ public:
 };
 
 /**
+ * GE_Bleeding — 상처 하나(Q295). Status.Bleeding 을 준다. 시간은 SetByCaller Survival.Bleeding.Duration(설정 Bleeding.WoundSeconds,
+ * 0 이하면 아주 긴 시간 — 저절로 안 멎음). 겹치지 않는 GE 라 상처마다 따로 있고, 상처 수 = 이 GE 의 개수(UGrimSurvivalComponent::GetBleedWounds).
+ * HP 감소는 생존 틱이 상처 수로 센다(FGrimSurvivalModel — 굶주림과 같은 길).
+ */
+UCLASS()
+class GRIMOIRE_API UGrimBleedingEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UGrimBleedingEffect();
+
+	static const FName DurationMagnitudeName;
+};
+
+/**
+ * GE_StopBleeding — 출혈을 모두 멎게 한다(즉시, Q295). Status.Bleeding 을 주는 GE 를 지운다. 에셋 태그 Effect.Cure.Bleeding.
+ * 붕대는 UGrimSurvivalComponent::StopBleeding 으로, 신성 치료(쿠라)는 대상 ASC 에 이 GE 를 건다.
+ */
+UCLASS()
+class GRIMOIRE_API UGrimStopBleedingEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UGrimStopBleedingEffect();
+};
+
+/**
  * GE_ClimateResist — 더위 · 추위저항 가산(무한). 장비(M4) 전 시험용: 콘솔 grim.Survival.Resist.
  * 장비 · 인챈트 · 마법 버프도 같은 모양(HeatResist · ColdResist 에 더하는 GE)으로 만든다.
  */

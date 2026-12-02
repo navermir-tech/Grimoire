@@ -1,7 +1,8 @@
 """두 발 새 공용 뼈대(+ 날개 세트) — 할시온 물총새 · 번개매 · 천둥새 · 키키모라 늪새 · 흙닭 · 페리톤(사슴 다리 둘 + 굽) — docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rig_bird.py -- <메시.glb> <결과.glb>
-        [면 25000] [--legs bird|hoof] [--debug <뼈자리.png>]
+        [면 25000] [--legs bird|hoof] [--neck front|width] [--wing-no-tail 1] [--wing-above-hip 1] [--head-top 1] [--breast 1] [--debug <뼈자리.png>]
+    --neck width: 선 긴 목(페리톤) — 머리에서 아래로 앞뒤 두께를 재 목 밑동을 잡는다(기본 front = 코끝까지 비율)
 
 Rigify 에는 새 메타리그가 없다(가이드 조사) — 그래서 우리 뼈대를 만든다. 이름 · 위계(두 발 새 공용 계약 — 바꾸지 않는다):
   root → spine.001(골반 · 꼬리 밑동) → spine.002 → chest → neck.001 → neck.002 → neck.003 → head
@@ -255,6 +256,12 @@ for left, col in cols.items():
 body = V[(V[:, 2] > bz) & (np.abs(V[:, 0] - cx) < 1.6 * LEGX)]
 headv = V[V[:, 2] > z0 + 0.55 * HM]
 nose = Vector(V[np.argmin(np.where(V[:, 2] > bz, V[:, 1], 1e9))])
+if opt("--head-top", "0") == "1":
+    # 가슴이 부리보다 앞으로 나온 통통한 새(흙닭 — 닭 가슴)는 가장 앞 점이 가슴이라 목이 가슴 아래로 내려갔다(머리 z 0.26).
+    # 키 위 25 % 안에서 가장 앞 점을 코끝으로
+    _top = V[:, 2] > z0 + 0.75 * HM
+    nose = Vector(V[np.argmin(np.where(_top, V[:, 1], 1e9))])
+    print(f"[bird] 코끝(위 25 % 안) {tuple(round(v, 3) for v in nose)}")
 yb_front = float(np.percentile(body[:, 1], 3))
 yb_back = float(np.percentile(body[:, 1], 97))
 
@@ -271,6 +278,37 @@ P1 = spine_pt(hip_y - 0.30 * L)
 C0 = spine_pt(hip_y - 0.65 * L)
 N = spine_pt(yb_front + 0.10 * L)
 N.z = max(N.z, C0.z)
+if opt("--neck", "front") == "width":
+    # 긴 목 몸(페리톤 — 사슴 목, 5 판 2 차): 몸 앞 끝을 코끝(yb_front)으로 잡으면 가슴 뼈가 목 · 얼굴로 올라가 얼굴이 찢어졌다(chest 4 배).
+    # 선 목(사슴 목이 가슴 위로 곧게 섬)은 앞뒤로 재면 가슴 앞 끝과 코끝이 겹친다 — 머리에서 아래로 가운데 줄(날개 뺌) 앞뒤 두께를 재
+    # 목 두께의 1.8 배를 넘는 높이 = 가슴 위(목 밑동)
+    md = V[(np.abs(V[:, 0] - cx) < 0.5 * LEGX) & (V[:, 1] < hip_y)]
+    sk = Vector(np.mean(V[np.linalg.norm(V - np.array(nose), axis=1) < 0.25 * L], axis=0))
+    step = 0.02 * HM
+    zs = np.arange(sk.z, hipZ, -step)
+    dep, cy = [], []
+    for z_ in zs:
+        sl = md[np.abs(md[:, 2] - z_) < step]
+        dep.append(float(np.ptp(sl[:, 1])) if len(sl) > 5 else 0.0)
+        cy.append(float(np.mean(sl[:, 1])) if len(sl) else sk.y)
+    dep = np.array(dep)
+    print("[bird] 앞뒤 두께 " + " ".join(f"{z_:.2f}:{d_:.2f}" for z_, d_ in zip(zs[::3], dep[::3])))
+    front_t, nz = yb_front, None
+    k0 = int(np.argmax(zs < sk.z - 0.06 * HM)) if np.any(zs < sk.z - 0.06 * HM) else 0
+    if len(dep) > k0 + 2:
+        dneck = float(np.min(dep[k0:k0 + max(3, len(dep) // 4)]))
+        big = np.where((np.arange(len(dep)) > k0) & (dep > 1.8 * dneck))[0]
+        if len(big):
+            nz = float(zs[big[0]])
+            front_t = cy[big[0]]
+    Lt = max(abs(hip_y - front_t), 0.1 * HM)
+    P1 = spine_pt(hip_y - 0.35 * Lt)
+    C0 = spine_pt(hip_y - 0.75 * Lt)
+    N = spine_pt(front_t)
+    if nz is not None:
+        N = Vector((cx, front_t, nz))
+    N.z = max(N.z, C0.z)
+    print(f"[bird] 목 밑동(앞뒤 두께) y {front_t:.3f} — 코끝 {yb_front:.3f} · 엉덩이 {hip_y:.3f}, 몸통 길이 {Lt:.3f}(코끝까지 {L:.3f})")
 near = V[np.linalg.norm(V - np.array(nose), axis=1) < 0.25 * L]
 skull = Vector(near.mean(0)) if len(near) else nose
 neck = [N.lerp(skull, k / 3) for k in range(4)]  # neck.001 · .002 · .003 머리 + 머리 뼈 머리
@@ -283,6 +321,13 @@ else:
 # 날개: 몸통 폭 밖 · 배 위
 halfw = 1.25 * LEGX + 0.02 * HM
 wingv = V[(np.abs(V[:, 0] - cx) > halfw) & (V[:, 2] > bz + 0.1 * (tz - bz))]
+if opt("--wing-no-tail", "0") == "1":
+    # 꽁지 뭉치가 몸통 폭보다 넓은 메시(흙닭 fix3 — 둥근 꽁지 부채)는 꽁지가 날개 덩어리로 잡혀 날개 끝이 꽁지에 갔다(찢어짐 1400).
+    # 꽁지 밑동(꽁지 정점이 시작하는 곳) 뒤 정점은 날개에서 뺀다 — 접은 날개가 꽁지 위로 뻗은 메시(늪새)에는 쓰지 않는다
+    wingv = wingv[wingv[:, 1] < P0.y + 0.05 * L]
+if opt("--wing-above-hip", "0") == "1":
+    # 깃 바지가 몸통 폭보다 넓은 다리(흙닭)는 허벅지 깃이 날개로 잡혀 날개 끝이 허벅지(0.12 m)에 갔다 — 엉덩이 높이 위만 날개
+    wingv = wingv[wingv[:, 2] > hipZ]
 W = {}
 for left in (True, False):
     w = wingv[(wingv[:, 0] > cx) == left]
@@ -415,6 +460,14 @@ bone("chest", C0, N, "spine.002")
 for i, n in enumerate(("neck.001", "neck.002", "neck.003")):
     bone(n, neck[i], neck[i + 1], "chest" if i == 0 else f"neck.00{i}")
 bone("head", skull, nose, "neck.003")
+if opt("--breast", "0") == "1":
+    # 통통한 가슴 새(흙닭): 목을 머리 쪽으로 바로 맞추면 앞으로 나온 가슴 정점이 다리(정강이) · 위팔 무게를 받아 가만히에서도 찢어졌다(12 → 41).
+    # 가슴뼈(용골) 자리에 무게 받는 뼈 하나 — 가슴 뼈(chest) 자식, 동작은 키를 넣지 않아 몸통을 따라감
+    _bv = V[(V[:, 1] < C0.y) & (V[:, 2] > bz) & (V[:, 2] < C0.z) & (np.abs(V[:, 0] - cx) < LEGX)]
+    if len(_bv) > 20:
+        _bp = Vector(_bv.mean(0))
+        bone("breast", C0, Vector((cx, _bp.y, _bp.z)), "chest")
+        print(f"[bird] 가슴뼈 breast {tuple(round(v, 3) for v in C0)} → {tuple(round(v, 3) for v in _bp)}")
 bone("tail.001", P0, T[0], "spine.001")
 bone("tail.002", T[0], T[1], "tail.001")
 for s, sg in (("L", 1), ("R", -1)):

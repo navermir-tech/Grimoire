@@ -536,7 +536,7 @@ void UGrimGrimoireWidget::RebuildList(const AGrimPlayerState* PlayerState)
 
 		// 이름 · 속성 · 서클
 		UVerticalBox* NameBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		NameBox->AddChildToVerticalBox(GrimUIData::MakeText(WidgetTree, Spell->DisplayName, 15, InkColor, true));
+		NameBox->AddChildToVerticalBox(GrimUIData::MakeText(WidgetTree, Spell->GetDisplayName(), 15, InkColor, true));
 		NameBox->AddChildToVerticalBox(GrimUIData::MakeText(WidgetTree,
 			FText::Format(LOCTEXT("ElementCircle", "{0} · {1}서클"), ElementName(Spell->Element), Spell->Circle), 11, FaintInk));
 		Line->AddChildToHorizontalBox(GrimUIData::MakeSizeBox(WidgetTree, NameBox, 170.f, 0.f))->SetVerticalAlignment(VAlign_Center);
@@ -646,7 +646,7 @@ void UGrimGrimoireWidget::RefreshSlotEditor(const AGrimPlayerState* PlayerState)
 	{
 		const int32 SlotIndex = ActiveSet * PerSet + Index;
 		const UGrimSpellDefinition* Spell = SlotSpells.IsValidIndex(SlotIndex) ? SlotSpells[SlotIndex].Get() : nullptr;
-		SlotLabels[Index]->SetText(Spell ? FText::Format(LOCTEXT("SlotLabel", "{0}. {1}"), Index + 1, Spell->DisplayName)
+		SlotLabels[Index]->SetText(Spell ? FText::Format(LOCTEXT("SlotLabel", "{0}. {1}"), Index + 1, Spell->GetDisplayName())
 			: FText::Format(LOCTEXT("SlotEmpty", "{0}. —"), Index + 1));
 		SlotButtons[Index]->SetBackgroundColor(Spell ? GrimUIData::GetElementColor(Spell) : FLinearColor(0.4f, 0.4f, 0.4f, 0.35f));
 	}
@@ -715,7 +715,7 @@ void UGrimGrimoireWidget::RefreshCirclePage(const AGrimPlayerState* PlayerState)
 	{
 		if (Spell)
 		{
-			Lines.Add(FText::Format(LOCTEXT("SealedLine", "  · {0} — {1}서클 · {2}"), Spell->DisplayName, Spell->Circle, ElementName(Spell->Element)));
+			Lines.Add(FText::Format(LOCTEXT("SealedLine", "  · {0} — {1}서클 · {2}"), Spell->GetDisplayName(), Spell->Circle, ElementName(Spell->Element)));
 		}
 	}
 	CirclePageText->SetText(FText::Join(FText::FromString(TEXT("\n")), Lines));

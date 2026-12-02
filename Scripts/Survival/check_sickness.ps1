@@ -1,4 +1,4 @@
-﻿# 감기 · 열병 낫기 · 약 · 들풀 반지 · 붕대 확인(헤드리스, Q190 · Q163 · Q202): 혼자 하는 게임(-game -nullrhi), 맵 L_Tower.
+﻿# 감기 · 열병 낫기 · 약 · 들풀 반지 · 붕대(출혈 멎음) 확인(헤드리스, Q190 · Q163 · Q202 · Q295): 혼자 하는 게임(-game -nullrhi), 맵 L_Tower.
 # 추위는 시험 저항(grim.Survival.Resist 0 -3 → 추위 모자람 3)으로 만들고, 서버 로그 · 생존 덤프(Recover=감기/열병 남은 낫는 시간)로 본다.
 #
 #   powershell -File Scripts\Survival\check_sickness.ps1     # 끝 줄 SICKCHECK_RESULT fail=0
@@ -9,7 +9,7 @@
 #   44 저항 0(정상 체온) · 64 덤프(정상 20초 — 약 280)
 #   65 들꽃차 → 280 → 130 · 67 들꽃차 → 0 → 나음(「약」)
 #   69 덤프(감기 없음) · 70 반지 끼기 · 71 덤프(Regen=0.10)
-#   72 HP 50 · 73 붕대 → HP +20
+#   72 HP 50 · 출혈 상처 2 · 73 붕대 → 상처 2 멎음(HP 는 채우지 않음 — Q295)
 #   74 열병 걸기 · 75 해독 물약 → 바로 나음 · 76 덤프
 param(
 	[int]$RunSeconds = 110,
@@ -47,6 +47,7 @@ $Cmds = @(
 	"Grim.Items.At 70 Use 1",
 	"grim.Survival.At 71 Dump",
 	"grim.Survival.At 72 Health 50",
+	"grim.Survival.At 72.2 Bleed 2",
 	"Grim.Items.At 73 Use 2",
 	"grim.Survival.At 74 Sick 2",
 	"Grim.Items.At 75 Use 3",
@@ -82,8 +83,9 @@ $Tea | ForEach-Object { "  $_" }
 Check "들꽃차 한 잔 −150초" ($Tea.Count -ge 1 -and $Tea[0] -match "낫는 시간 (\d+) → (\d+)초" -and ([double]$Matches[1] - [double]$Matches[2]) -eq 150) $(if ($Tea.Count -ge 1) { $Tea[0] })
 Check "들꽃차 두 잔 — 감기 나음(약)" (@(Select-String -Path $Log -Pattern "Status\.Sick\.Cold 이\(가\) 나았다 — 약").Count -ge 1 -and -not ($D3 -match "Status\.Sick")) ""
 Check "들풀 반지 — HP 자연 회복 보너스 0.10" ([Math]::Abs((Field $D4 "Regen") - 0.1) -lt 0.001) "Regen=$(Field $D4 'Regen')"
-$Bandage = @(Select-String -Path $Log -Pattern "Bandage 을\(를\) 마셨다: HP ([\d.]+) → ([\d.]+)" | ForEach-Object { $_.Line })
-Check "붕대 HP +20" ($Bandage.Count -ge 1 -and $Bandage[0] -match "HP ([\d.]+) → ([\d.]+)" -and [Math]::Abs(([double]$Matches[2] - [double]$Matches[1]) - 20) -lt 0.6) $(if ($Bandage.Count -ge 1) { $Bandage[0] })
+$Bandage = @(Select-String -Path $Log -Pattern "Bandage 을\(를\) 감았다: 상처 (\d+) 멎음" | ForEach-Object { $_.Line })
+Check "붕대 — 출혈 상처 2 멎음(Q295)" ($Bandage.Count -ge 1 -and $Bandage[0] -match "상처 2 멎음") $(if ($Bandage.Count -ge 1) { $Bandage[0] })
+Check "붕대 뒤 덤프 — 상처 0 · 출혈 태그 없음" (($D5 -match "Wounds=0 ") -and -not ($D5 -match "Status\.Bleeding")) ""
 Check "해독 물약 — 열병 바로 나음" ((@(Select-String -Path $Log -Pattern "AntidotePotion 을\(를\) 마셨다.*질병 나음").Count -ge 1) -and -not ($D5 -match "Status\.Sick")) ""
 
 "SICKCHECK_RESULT fail=$Fail"

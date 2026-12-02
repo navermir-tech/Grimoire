@@ -32,4 +32,8 @@ namespace GrimSurvivalTags
 
 	// 질병 치료(Q190) — UGrimCureDiseaseEffect 의 에셋 태그. 신성 치료 마법 · 약이 이 GE 를 건다.
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Cure_Disease);
+
+	// 출혈(Q295) — UGrimBleedingEffect 가 준다(상처마다 하나). 멎게 하는 GE(UGrimStopBleedingEffect)의 에셋 태그는 Effect.Cure.Bleeding.
+	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Bleeding);
+	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Cure_Bleeding);
 }

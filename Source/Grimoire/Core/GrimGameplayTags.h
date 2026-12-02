@@ -11,6 +11,8 @@ namespace GrimTags
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Element_Wind);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Element_Earth);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Element_Light);
+	// 신성(빛 계열 — Q296 쿠라 · 사나 · 푸르가). 스킬북 목록 · 문양이 쓰던 이름을 태그로 둔다
+	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Element_Light_Holy);
 	GRIMOIRE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Element_Dark);
 
 	// 속성 상태 (R16) — 사물 · 생물 · 플레이어 공용

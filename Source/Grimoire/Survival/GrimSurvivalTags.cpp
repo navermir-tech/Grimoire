@@ -23,4 +23,7 @@ namespace GrimSurvivalTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick_Cold, "Status.Sick.Cold", "감기 — 추위 모자람 3 이상이 5분(R29 · Q115). 마나 회복 감소");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Sick_Fever, "Status.Sick.Fever", "열병 — 더위 모자람 3 이상이 5분(R29 · Q115). 마나 회복 감소 + 피곤함이 빨리 쌓임(Q190)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_Cure_Disease, "Effect.Cure.Disease", "질병을 모두 낫게 하는 GE(UGrimCureDiseaseEffect) — 해독 물약 · 신성 치료 마법(Q190)");
+
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Bleeding, "Status.Bleeding", "출혈(Q295) — 상처 하나마다 GE 하나(UGrimBleedingEffect), 상처마다 HP 가 준다. 붕대 · 신성 치료(쿠라)가 멎게 한다");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_Cure_Bleeding, "Effect.Cure.Bleeding", "출혈을 모두 멎게 하는 GE(UGrimStopBleedingEffect) — 붕대 · 쿠라(Q295 · Q296)");
 }
