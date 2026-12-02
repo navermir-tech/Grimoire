@@ -1,7 +1,8 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fold-in 0 --fold-in-arm 0] [--death-open 0] [--fps 24]
+        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fold aim|turn --fold-angles 70,125,115 --fold-drop 0 --fan-keep 0.06] [--fold-in 0 --fold-in-arm 0] [--death-open 0] [--fps 24]
+        깃 날개(blender_feather_wing.py 결과)는 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.02 · 동작 foldseq(편 → 다 접힘 판정 그림용) — 「날개 접기 — 실제 새」
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -46,6 +47,7 @@ FLAP_UP = float(opt("--flap-up", "40"))
 # 접을 때 위팔을 더 내리는 각(도) — 날개를 V 로 들어 뽑은 메시(번개매 t3 +20 ~ 30°)는 70° 뒤로 젖히고 15° 내리는 예전 접기로는
 # 다 접어도 날개가 어깨 옆으로 수평에 뻗어 「반쯤 편 채 서 있는」 모습이었다(메인 — 새 자세가 이상하다)
 FOLD_DROP = float(opt("--fold-drop", "0"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
+FOLD_ANG = [float(x) for x in opt("--fold-angles", "70,125,115").split(",")]  # turn 접기: 위팔 뒤 · 아래팔 앞 · 손 뒤(도, 날개 면 안). 깃 날개는 손이 아래팔과 거의 반대(실제 새 — 손이 아래팔 위로 포개짐)
 # 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
 GROUND_FEET = opt("--ground", "") == "feet"
@@ -131,6 +133,47 @@ if opt("--wing-plane", "flat") == "auto":
             print(f"[bird_actions] 날개 {_s} 면 법선 {tuple(round(x, 2) for x in _n)} — 수평에서 {math.degrees(math.acos(min(1.0, _n.z))):.0f}°")
 
 
+# 깃 부채(blender_feather_wing.py 깃 카드 — 깃마다 밑동 뼈, 로컬 Z = 날개 면 법선): 접기 몫만큼 깃을 제 밑동에서 날개 면 안으로만 돌려
+# 부채를 닫는다(실제 새 — 깃은 휘지 않고 이웃 밑으로 미끄러져 겹침, 손목 각에 1 차 — Matloff 2020). 접힌 방향:
+# 첫째깃 · 첫째 덮깃 = 손 축(손 끝 쪽), 둘째깃 · 둘째 덮깃 = 아래팔 축 반대(팔꿈치 쪽 — 접히면 뒤), 셋째깃 = 위팔 축(접히면 뒤)
+FEATHER = {"L": [], "R": []}
+_FPAR = {"fp": ("hand", 1), "gcp": ("hand", 1), "mcp": ("hand", 1), "fs": ("fore", -1), "gcs": ("fore", -1), "mcs": ("fore", -1), "ft": ("upper", 1)}
+FAN_KEEP = float(opt("--fan-keep", "0.06"))  # 다 접혀도 남기는 부채 몫(깃 끝이 한 줄로 겹치지 않게 조금 벌림)
+for _b in arm.data.bones:
+    _pre = _b.name.split(".")[0].rstrip("0123456789")
+    if _pre in _FPAR and _b.name[-2:] in (".L", ".R"):
+        _s = _b.name[-1]
+        _M = arm.matrix_world.to_3x3() @ _b.matrix_local.to_3x3()
+        _d, _n = (_M @ Vector((0, 1, 0))).normalized(), (_M @ Vector((0, 0, 1))).normalized()
+        _seg, _sgn = _FPAR[_pre]
+        _pb = arm.data.bones[f"wing_{_seg}.{_s}"]
+        _t = (arm.matrix_world @ _pb.tail_local - arm.matrix_world @ _pb.head_local) * _sgn
+        _t = (_t - _n * _t.dot(_n)).normalized()
+        _beta = math.atan2(_n.dot(_d.cross(_t)), _d.dot(_t))
+        _idx = int(_b.name.split(".")[0][len(_pre):] or 0)
+        FEATHER[_s].append((_b.name, _beta, _pre, _idx))
+if FEATHER["L"]:
+    print(f"[bird_actions] 깃 부채 뼈 L {len(FEATHER['L'])} · R {len(FEATHER['R'])}")
+    # 접는 축 = 깃 카드 면 법선(생성기가 지우기 전 날개 전체로 잰 면). 남은 앞 띠 정점만으로 잰 면은 몇 도 어긋나,
+    # 손을 아래팔 위로 165° 포갤 때 손 면이 기울어 첫째깃이 둘째깃 · 셋째깃을 뚫었다(41 ~ 91 쌍)
+    for _s in ("L", "R"):
+        _b = arm.data.bones[FEATHER[_s][0][0]]
+        _n = (arm.matrix_world.to_3x3() @ _b.matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()
+        if _n.z < 0:
+            _n = -_n
+        _q = Vector((0, 0, 1)).rotation_difference(_n)
+        WAX[_s] = (_n, (_q @ Vector((0, 1, 0))).normalized())
+        print(f"[bird_actions] 날개 {_s} 접는 축 = 깃 면 법선 {tuple(round(x, 2) for x in _n)}")
+
+
+def feathers(s, fold):
+    """깃 부채 닫기: 깃마다 로컬 Z(날개 면 법선) 둘레로 β × 접기 몫 × (1 − 남김). 바깥 깃일수록 남김을 조금 더(끝이 부채 꼴로 조금 벌어짐)."""
+    for nm, beta, pre, idx in FEATHER[s]:
+        keep = FAN_KEEP * (1 + 0.15 * idx)
+        pb[nm].rotation_mode = "QUATERNION"
+        pb[nm].rotation_quaternion = Quaternion((0, 0, 1), beta * fold * (1 - keep))
+
+
 def wz(s):
     return WAX[s][0] if s in WAX else Z
 
@@ -152,15 +195,29 @@ def _fold_dirs(sg):
 def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
     """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
     · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
+    # 몸이 먼저 기운 동작(날기 — flight_body 가 뿌리를 40° 숙임)에서는 쉰 자세 월드 축이 날개 면 법선이 아니게 되어 아래팔이 면 밖으로 돌았다
+    # (깃 날개 — 둘째깃 × 셋째깃 뚫음 39 쌍) → 축을 지금 몸 돌림만큼 돌려 쓴다
+    LG.update()
+    QB = LG._body_q()
     for s, sg in SIDES:
         if s not in prof["wings"]:
             continue
         up_b, fore, hand = prof["wings"][s]
+        QW = QB
+        _par = arm.data.bones[up_b].parent
+        if FEATHER[s] and _par is not None:
+            # 깃 날개: 축을 날개 부모 뼈(가슴) 돌림으로 — 가만히의 등 숨쉬기(0.8°)만으로도 손을 165° 포갤 때 면이 1 cm 넘게 기울어 덮깃 × 둘째깃이 뚫었다(4 쌍)
+            _R = (arm.matrix_world @ pb[_par.name].matrix).to_3x3().normalized()
+            _R0 = (arm.matrix_world @ _par.matrix_local).to_3x3().normalized()
+            QW = (_R @ _R0.inverted()).to_quaternion()
+        az, ay = (QW @ wz(s)).normalized(), (QW @ wy(s)).normalized()
         if fold > 1e-4 and (mode or FOLD_MODE) == "turn":
-            LG.turn(up_b, wz(s), sg * 70.0 * fold)
-            LG.turn(up_b, wy(s), sg * (15.0 + FOLD_DROP) * fold)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
-            LG.turn(fore, wz(s), -sg * 125.0 * fold)
-            LG.turn(hand, wz(s), sg * 115.0 * fold)
+            # 날개 면 안 Z 접힘(위팔 · 아래팔 · 손을 모두 날개 면 법선 둘레로) 뒤에 위팔을 앞뒤 축 둘레로 내려 접힌 날개를 통째로 옆구리에 붙임 —
+            # 내림을 먼저 하면 아래팔 · 손이 기울어진 면 밖으로 돌아 깃 층이 엇갈려 뚫었다(깃 날개 시범 — 둘째깃 × 셋째깃 75 ~ 99 쌍)
+            LG.turn(up_b, az, sg * FOLD_ANG[0] * fold)
+            LG.turn(fore, az, -sg * FOLD_ANG[1] * fold)
+            LG.turn(hand, az, sg * FOLD_ANG[2] * fold)
+            LG.turn(up_b, ay, sg * (15.0 + FOLD_DROP) * fold)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
         elif fold > 1e-4:
             chain = (up_b, fore, hand)
             for i, (n, r, d) in enumerate(zip(chain, WREST[s], _fold_dirs(sg))):
@@ -176,12 +233,14 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
             LG.update()
             ax = (LG.world_head(fore) - LG.world_head(up_b)).normalized()
             LG.turn(up_b, ax, sg * FOLD_ROLL * fold)
+        if FEATHER[s]:
+            feathers(s, fold)
         if sweep:
-            LG.turn(up_b, wz(s), sg * sweep)
+            LG.turn(up_b, az, sg * sweep)
         if up:
-            LG.turn(up_b, wy(s), -sg * up)
-        if lag:
-            LG.turn(hand, wy(s), sg * lag)
+            LG.turn(up_b, ay, -sg * up)
+        if lag and not FEATHER[s]:  # 깃 날개는 손을 면 밖으로 늦추지 않음 — 손목을 건너 덮은 덮깃끼리 뚫었다(날갯짓 · 선 날갯짓 6 ~ 8 쌍)
+            LG.turn(hand, ay, sg * lag)
 
 
 def toe0(L):
@@ -420,6 +479,14 @@ def death(t):
         LG.update()
 
 
+def foldseq(t):
+    """편 날개(메시 자세) → 다 접힘(쉼 접기) 한 번 — 접히는 차례를 보이는 시범 동작(깃 날개 판정 그림용)."""
+    base_pose()
+    legs_planted()
+    wings(fold=REST_FOLD * rig_legs.smoothstep(t))
+    LG.update()
+
+
 def make(name, frames, fn, loop=True):
     arm.animation_data.action = None
     poses = []
@@ -465,6 +532,8 @@ for a in ACTIONS:
         made.append(make("death", 36, death, loop=False))
     elif a == "glide":
         made.append(make("glide", 48, glide))
+    elif a == "foldseq":
+        made.append(make("foldseq", 24, foldseq, loop=False))
     else:
         raise SystemExit(f"모르는 동작 {a}")
 for tr in list(arm.animation_data.nla_tracks):
