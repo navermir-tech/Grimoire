@@ -72,6 +72,13 @@ AGrimSkyController::AGrimSkyController()
 	NightLook->bUnbound = true;
 	NightLook->BlendWeight = 0.f;
 
+	// 바탕 노출(Q298): 늘 걸린다. 밤 화면(우선순위 0) · 맵의 색 보정 볼륨(-1) · 탑 실내 볼륨(5)보다 아래라 그것들이 정한 값은 그대로 이긴다.
+	BaseLook = CreateDefaultSubobject<UPostProcessComponent>(TEXT("BaseLook"));
+	BaseLook->SetupAttachment(Root);
+	BaseLook->bUnbound = true;
+	BaseLook->Priority = -10.f;
+	BaseLook->BlendWeight = 1.f;
+
 	// 강수 이펙트: 카메라를 따라 월드 좌표로 옮긴다. 에셋은 BeginPlay 에 설정에서 넣는다.
 	auto MakePrecipitation = [this](const TCHAR* Name)
 	{
@@ -184,6 +191,7 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	// 달빛 · 밤 화면은 해가 지평선 아래로 내려간 뒤에 들어온다(해넘이 순간은 해질녘 그대로 — Q101).
 	const float MoonAlpha = FGrimTimeOfDayMath::GetNightBlend(static_cast<float>(SunDir.Z), HorizonFade);
 	// 실내(등불 켠 탑 안)에서는 밤 화면을 뺀다 — 실내 화면은 밤에도 예전 그대로(Q101).
+	ApplyBaseLook(IndoorAlpha);
 	ApplyNightLook(MoonAlpha * (1.f - IndoorAlpha));
 
 	// 노을빛: 해가 SunsetElevationDegrees 아래로 내려가면 높이 안개 해 쪽 산란을 노을 색으로(지평선에서 가장 세게, 밤에는 해와 함께 꺼진다)
@@ -211,6 +219,21 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	SkyLight->SetIntensity(FMath::Lerp(NightSkyLightIntensity, DaySkyLightIntensity, SunAlpha) * SunsetFill * WeatherSkyLightScale + Flash);
 }
 
+void AGrimSkyController::ApplyBaseLook(float IndoorBlend)
+{
+	// 바탕 노출(Q298 「어두운 곳의 자동 노출」): 불 없는 어두운 실내를 엔진 기본(-10)까지 끌어올리지 않고(실내 정도만큼),
+	// 불이 꺼지고 켜질 때 노출이 따라오는 속도를 정한다(어디서나). 바깥 하한은 엔진 그대로 — 낮 · 노을 화면을 바꾸지 않는다.
+	const UGrimEnvironmentSettings* Settings = GetDefault<UGrimEnvironmentSettings>();
+	FPostProcessSettings& Look = BaseLook->Settings;
+	Look.bOverride_AutoExposureMinBrightness = true;
+	Look.AutoExposureMinBrightness = FGrimTimeOfDayMath::GetIndoorExposureMin(FMath::Clamp(IndoorBlend, 0.f, 1.f), Settings->IndoorExposureMinEV100);
+	Look.bOverride_AutoExposureSpeedUp = true;
+	Look.AutoExposureSpeedUp = Settings->ExposureSpeedUp;
+	Look.bOverride_AutoExposureSpeedDown = true;
+	Look.AutoExposureSpeedDown = Settings->ExposureSpeedDown;
+	BaseLook->BlendWeight = 1.f;
+}
+
 void AGrimSkyController::ApplyNightLook(float NightBlend)
 {
 	// 밤 화면(Q101): 무한 범위 후처리. 낮 · 해넘이 순간(밤 섞임 0)에는 가중치 0 → 엔진이 아예 건너뛴다(낮 · 노을 화면 그대로).
@@ -233,6 +256,10 @@ void AGrimSkyController::ApplyNightLook(float NightBlend)
 	Look.ColorSaturationShadows = FVector4(ShadowSaturation, ShadowSaturation, ShadowSaturation, 1.0);
 	Look.bOverride_ColorCorrectionShadowsMax = true;
 	Look.ColorCorrectionShadowsMax = Settings->NightShadowsMax;
+
+	// 국소 노출: 불 곁처럼 한 곳만 밝은 자리의 하이라이트를 그 둘레만 누른다(장면 노출 · 밤 하한은 그대로) — Q298
+	Look.bOverride_LocalExposureHighlightContrastScale = true;
+	Look.LocalExposureHighlightContrastScale = FMath::Lerp(1.f, Settings->NightHighlightContrast, Blend);
 
 	NightLook->BlendWeight = Blend > 0.f ? 1.f : 0.f;
 }

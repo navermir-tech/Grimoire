@@ -21,7 +21,8 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 UE = r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 MAP = "/Game/Grimoire/Maps/L_FXShowcase"
-SAVED = os.path.join(ROOT, "Saved", "FXShowcase")
+# FXSHOW_TAG=before|after 면 Saved/FXShowcase-<tag>/ 에 따로 둔다(Q298 「볼트 전체」 전 · 후 견줌 — fx_showcase_compare.py)
+SAVED = os.path.join(ROOT, "Saved", "FXShowcase" + ("-" + os.environ["FXSHOW_TAG"] if os.environ.get("FXSHOW_TAG") else ""))
 OUT = os.path.join(ROOT, "docs", "public", "fx-showcase")
 RES = "1280x720"
 
@@ -92,7 +93,19 @@ SCENES = [
         ("바람 0.5 — 더 커짐", "Element.Wind 0.5"), ("돌풍 3 — 꺼짐", "Element.Wind 3"),
         ("불 1 → 물 1 — 꺼지고 젖음", "Element.Fire 1;Element.Water 1"), ("젖은 채 불 1 — 안 붙음", "Element.Fire 1"),
     ]),
+    # --- Q298 견줌용(기본 목록에는 없다 — --only 로): 노출 시간 흐름 · 여러 볼트 동시(성능)
+    # 노출: 양초 · 모닥불을 켜 6초 적응 → 돌풍으로 끄고 10초 → 다시 켜고 8초, 0.25초마다 한 장(평균 밝기로 몇 초 걸리는지 잰다)
+    dict(id="exposure", kind="timeline", cam=STATE_CAM, extra=True, cmds=[
+        (0.0, "Grim.Interaction.Stimulus Element.Fire 1"),
+        (7.0, "Grim.Interaction.Stimulus Element.Wind 3"),   # 돌풍으로 끈다 — 물로 끄면 젖어 다시 안 붙는다
+        (17.5, "Grim.Interaction.Stimulus Element.Fire 1"),
+    ], shots=(6.0, 0.25, 80)),
+    # 여러 명이 동시에: 속성 볼트 여덟을 0.3초마다 6초 — GPU 시간(Grim.Perf.Sample, 쏘기 전 · 쏘는 동안) · 화면 · 셰이더 복잡도 한 장씩
+    dict(id="volley", kind="timeline", extra=True, cmds=[], volley=True, shots=(0.0, 0.0, 0)),
 ]
+
+VOLLEY_SPELLS = ["DA_Spell_BasicAttack", "DA_Spell_Pactum", "DA_Spell_Ember", "DA_Spell_Pactum_Aqua",
+                 "DA_Spell_Pactum_Terra", "DA_Spell_Pactum_Ventus", "DA_Spell_Pactum_Umbra", "DA_Spell_Pactum@Element.Light"]
 
 
 def frame_dir(light, scene_id):
@@ -118,10 +131,17 @@ def build_commands(light, scenes):
         at(t + 1.0 + i * 0.8, f"Grim.Magic.SpawnSkillbook {name} 0")
         at(t + 1.4 + i * 0.8, "Grim.Magic.ReadSkillbook")
     t += 1.0 + len(learn) * 0.8 + 0.5
+    # FXSHOW_EXTRA="명령;명령" — 값을 바꿔 가며 볼 때(예: Grim.Sky.Set BaseExposureMinEV100 -4)
+    for k, extra in enumerate(x for x in os.environ.get("FXSHOW_EXTRA", "").split(";") if x.strip()):
+        at(t + k * 0.1, extra.strip())
     if light == "dark":
         at(t, "ShowFlag.SpotLights 0")
     # 처음 쓰는 Niagara 는 컴파일에 1~2초 걸려 첫 장을 놓친다 → 한 번씩 먼저 띄워 둔다(카메라 밖 아래 땅 속 아님 — 같은 자리, 정상 속도)
     for s in scenes:
+        if s.get("volley"):
+            for spell in VOLLEY_SPELLS:
+                at(t, f"Grim.FX.Bolt {spell} {BOLT_FROM}")
+                t += 0.4
         if s["kind"] == "bolt":
             at(t, s.get("cmd") or f"Grim.FX.Bolt {s['spell']} {BOLT_FROM}")
             t += 0.4
@@ -152,6 +172,28 @@ def build_commands(light, scenes):
                 n += 1
                 t += 0.6
             t += 1.0
+            continue
+        if s.get("volley"):
+            # 여덟 명이 함께 연타: 속성 볼트 여덟을 0.3초마다 6초(정상 속도). 쏘기 전 3초 · 쏘는 동안 4초의 GPU 시간(Grim.Perf.Sample → GrimPerf| 줄)
+            at(t, "Grim.Perf.Sample volley_idle 3 0")
+            t0 = t + 3.5
+            for k in range(20):
+                for i, spell in enumerate(VOLLEY_SPELLS):
+                    at(t0 + k * 0.3, f"Grim.FX.Bolt {spell} 30 {-140 + i * 40} {130 + (k % 2) * 45} 0 0 190")
+            at(t0 + 0.5, "Grim.Perf.Sample volley 4 0")       # 스크린숏(멈춤)이 섞이지 않게 찍기 전에 잰다
+            at(t0 + 4.7, f"HighResShot {RES} filename={d}/f_000")
+            at(t0 + 5.1, "viewmode shadercomplexity")
+            at(t0 + 5.5, f"HighResShot {RES} filename={d}/f_001")
+            at(t0 + 6.5, "viewmode lit")
+            t = t0 + 9.0
+            continue
+        if s["kind"] == "timeline":
+            for off, c in s["cmds"]:
+                at(t + off, c)
+            start, dt, count = s["shots"]
+            for k in range(count):
+                at(t + start + k * dt, f"HighResShot {RES} filename={d}/f_{k:03d}")
+            t += max([o for o, _ in s["cmds"]] + [start + count * dt]) + 3.0
             continue
         if s["kind"] == "bolt":
             triggers = [(0.0, s.get("cmd") or f"Grim.FX.Bolt {s['spell']} {BOLT_FROM}")]
@@ -193,7 +235,7 @@ def exec_path(path):
 
 
 def capture(light, only):
-    scenes = [s for s in SCENES if not only or s["id"] in only]
+    scenes = [s for s in SCENES if (s["id"] in only) if only] or [s for s in SCENES if not s.get("extra")]
     base = os.path.join(SAVED, light)
     os.makedirs(base, exist_ok=True)
     for s in scenes:
@@ -265,7 +307,7 @@ def main():
     if a.cmd == "capture":
         only = [x for x in a.only.split(",") if x]
         if a.dry:
-            cmds, total = build_commands(a.light, [s for s in SCENES if not only or s["id"] in only])
+            cmds, total = build_commands(a.light, [s for s in SCENES if (s["id"] in only) if only] or [s for s in SCENES if not s.get("extra")])
             print("\n".join(cmds))
             print(f"# 합계 {total:.0f} 초, 명령 {len(cmds)}")
             return 0
