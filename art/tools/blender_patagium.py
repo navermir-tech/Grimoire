@@ -551,9 +551,11 @@ def body_near(p, used):
 
 
 pieces = []
+grids = []
 stats = {}
 for key, s in (("L", 1), ("R", -1)):
     grid = side_patch(marks[key], s)
+    grids.append(grid)
     nrmg = normals(grid)
     topg = grid + nrmg * THICK / 2
     botg = grid - nrmg * THICK / 2
@@ -624,6 +626,47 @@ for key, s in (("L", 1), ("R", -1)):
     stats[key] = dict(spread_mid_x=spread_mid, outer_mid_x=float(abs(mid[-1, 0])), len_front_back=float(np.linalg.norm(grid[0, -1] - grid[0, 0])),
                       cell_u=du, cell_v=dv, uv_stretch=float((du / (0.48 / NU)) / (dv / (0.98 / NV))))
 
+# 막을 뚫는 몸 조각 지우기(--shards): 막 안쪽(가장자리에서 1.5 cm 넘게 떨어진) 겉면 2 cm 안의 몸 면은 옛 막 테가 남은 가는 조각이다 —
+# 막을 뚫고 나와 뒤 보기에서 어두운 줄 · 찢긴 자국으로 보였다(메인 12-02 3 판). 지운 뒤 열린 경계는 14 mm 안에서 붙인다.
+nshard = 0
+if "--shards" in argv:
+    from mathutils.bvhtree import BVHTree
+    mv, mf, edge_pts = [], [], []
+    for ob in pieces:
+        off = len(mv)
+        mv += [tuple(ob.matrix_world @ v.co) for v in ob.data.vertices]
+        mf += [tuple(off + i for i in p.vertices) for p in ob.data.polygons]
+    for g_ in grids:
+        for i in range(NU + 1):
+            edge_pts += [g_[i, 0], g_[i, NV]]
+        for j in range(NV + 1):
+            edge_pts += [g_[0, j], g_[NU, j]]
+    mb = BVHTree.FromPolygons(mv, mf)
+    ek = KDTree(len(edge_pts))
+    for k, q in enumerate(edge_pts):
+        ek.insert(Vector(q), k)
+    ek.balance()
+    bmb = bmesh.new()
+    bmb.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bmb, verts=bmb.verts, dist=1e-6)   # glTF 에서 UV 이음마다 갈라진 정점을 먼저 합쳐야 진짜 열린 경계만 남는다
+    nb_pre = sum(1 for e in bmb.edges if e.is_boundary)
+    kill = []
+    for f in bmb.faces:
+        c = f.calc_center_median()
+        loc, nrm_, fi, d = mb.find_nearest(c, 0.02)
+        if loc is None:
+            continue
+        if ek.find(loc)[2] > 0.015:
+            kill.append(f)
+    nshard = len(kill)
+    bmesh.ops.delete(bmb, geom=kill, context="FACES")
+    bmesh.ops.delete(bmb, geom=[v for v in bmb.verts if not v.link_faces], context="VERTS")
+    for _ in range(2):
+        bv = list({v for e in bmb.edges if e.is_boundary for v in e.verts})
+        bmesh.ops.remove_doubles(bmb, verts=bv, dist=0.014)
+    bmb.to_mesh(body.data)
+    bmb.free()
+    print(f"[patagium build] 막을 뚫는 몸 조각 {nshard} 면 지움 · 몸 열린 경계 {nb_pre} → {sum(1 for e in body.data.edges if False)}")
 bpy.ops.object.select_all(action="DESELECT")
 for ob in pieces:
     ob.select_set(True)
