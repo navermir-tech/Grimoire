@@ -590,7 +590,10 @@ def put(mask_idx, bone, f):
 WEIGHT_SMOOTH = 12
 # 아랫다리 뼈 무게는 그 다리 기둥(위에서 본 거리) 안에서만: 배 밑 털이 네 다리 정강이 무게를 나눠 갖고(뼈 열이 늘어진 털을 타고 흘러),
 # 정점마다 4 개로 자르면 이웃끼리 다른 다리를 가져 걷기에서 배가 5 cm 넘게 찢어졌다(12-01). 위에서 본 거리라 다리 털 두께는 남는다.
-COLUMN_R = {"thigh": 0.09, "front_thigh": 0.09, "shin": 0.065, "front_shin": 0.065, "foot": 0.06, "front_foot": 0.06, "toe": 0.06, "front_toe": 0.06}
+# 허벅지 · 위팔 기둥(2 단계에 좁혀 봄 — 나빠져 0.09 그대로): 0.09(× 1.5 까지 흐림)는 엉덩이 앞 20 cm 배 털까지 허벅지 무게(0.13 ~ 0.45)가 번져 날 때
+# 뒷다리를 뒤로 뻗으면 배 털이 끌려 늘음 4.8 · 벌어짐 93(앞으로 날기). GEMEW_COLUMN_THIGH 로 바꿔 시험
+_CT = float(os.environ.get("GEMEW_COLUMN_THIGH", "0.09"))  # 0.065 · 0.05 는 걷기 · 트롯 · 뛰기 · 날기 모두 더 나빠짐(무게 경계)
+COLUMN_R = {"thigh": _CT, "front_thigh": _CT, "shin": 0.065, "front_shin": 0.065, "foot": 0.06, "front_foot": 0.06, "toe": 0.06, "front_toe": 0.06}
 for s_ in "LR":
     for k_, r_ in COLUMN_R.items():
         nm_ = f"{k_}.{s_}"

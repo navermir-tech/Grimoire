@@ -335,12 +335,18 @@ RUN_LEVEL = float(os.environ.get("GEMEW_RUN_LEVEL", "1.0"))  # 요추 굽힘을 
 RUN_COMP = float(os.environ.get("GEMEW_RUN_COMP", "0.2"))  # 척추 굽힘 합 중 뿌리를 반대로 기울이는 몫(머리 출렁임 줄이기)
 RUN_DZ = float(os.environ.get("GEMEW_RUN_DZ", "0.002"))  # 갤럽 몸 오르내림 폭(m) — 예전 0.012(머리 높이 폭 20 cm → 9.6 cm: 요추 굽힘 + 가슴 되돌림 1.0 + 뿌리 반대 기울임 0.2 + 오르내림 0.002)
 LG.base_follow = 0.75  # 어깨뼈가 위팔을 따라 도는 몫(공용 0.5 — 견갑 구름 10° → 12 ~ 15°, 고양이 걷기는 앞다리 보폭의 절반 넘게가 견갑 몫)
-PLAN = {"walk": rig_legs.plan_gait(LG, "walkslow", 0.35, FPS, HIPG),
+# 걸음 다시(사용자 12-02 「젬냥 걷는거 개어색함… 고양이 걷는거 자료 찾아서 그거랑 똑같이」 — 조사 기준서 cat-gait-spec): 고양이 보통 걷기
+# 발 차례(왼뒤 0 · 왼앞 0.18 · 오른뒤 0.53 · 오른앞 0.68, 디딤 앞 0.75 · 뒤 0.63), 주기 ≥ 0.9 s(WALK_F), 닿는 폭이 모자라면 몸을 낮춰(WALK_DROP)
+# 보폭을 넓히고 그래도 모자라면 속도를 줄인다(박자를 올리지 않는다 — 예전 13 f 는 고양이의 두 배 박자 종종걸음)
+WALK_F = int(os.environ.get("GEMEW_WALK_F", "26"))
+rig_legs.GAITS["catwalk"]["drop"] = float(os.environ.get("GEMEW_WALK_DROP", "0.08"))
+PLAN = {"walk": rig_legs.plan_gait(LG, "catwalk", float(os.environ.get("GEMEW_WALK_V", "0.28")), FPS, HIPG, frames=WALK_F),
         "carry": rig_legs.plan_gait(LG, "walk", V_WALK, FPS, HIPG, frames=WALK_FRAMES),
         # 트롯(메인 승인 AS_Gemew_Trot — 속도 사다리 86 ~ 140 cm/s 를 메움): 대각 짝 β 0.45, 7 f · 120 cm/s(박자 ≥ 자연 0.75)
         "trot": rig_legs.plan_gait(LG, "trot", TROT_V, FPS, HIPG, frames=TROT_FRAMES),
         # 뛰기(Q360 1 단계): 회전 갤럽 8 f(고양이 갤럽 6 ~ 8 f) — 디딤은 닿는 폭 끝까지, 속도는 거기서 나옴
         "run": rig_legs.plan_gait(LG, "run", 3.0, FPS, HIPG, frames=RUN_FRAMES)}
+PLAN["walk"]["swing_fold"] = float(os.environ.get("GEMEW_WALK_FOLD", "1.2"))  # 휘두르는 앞발목 접기 45° × 1.2 = 54°(고양이 ≥ 45° — 발바닥이 뒤를 봄)
 PLAN["trot"]["lift"] *= float(os.environ.get("GEMEW_TROT_LIFT", "1.0"))  # 트롯 발 들기 배수(다리 늘음 — 무릎 · 팔꿈치를 크게 접을수록 늘어남)
 PLAN["trot"]["swing_fold"] = float(os.environ.get("GEMEW_TROT_FOLD", "0.5"))  # 발목 접기 반 — 1.0 은 몸통 늘음 2.70(가슴 털이 앞다리 무게를 받음) · 0.5 는 2.33
 for _k, _g in PLAN.items():
@@ -426,20 +432,81 @@ HEAD_Z0 = None
 SWAY_PH = float(os.environ.get("GEMEW_SWAY_PH", "0.3"))  # 꼬리 흔들림을 골반 흔들림보다 늦게(끝이 4 f 안팎 늦게 — 고양이 「몸을 따라오는 꼬리」)
 
 
+WALK_LEVEL = float(os.environ.get("GEMEW_WALK_LEVEL", "4.0"))  # 가슴을 앞으로 숙여 등을 수평으로(도, 요추 · 가슴 마디에 나눔) — 쉰 자세는 가슴이 엉덩이보다 9 cm 높다
+WALK_NECK = float(os.environ.get("GEMEW_WALK_NECK", "20.0"))  # 목을 앞으로 눕혀 머리를 내밂(도)
+WALK_NOSE = float(os.environ.get("GEMEW_WALK_NOSE", "24.0"))  # 코 숙임(도) — 고양이 10 ~ 30°
+TAIL_RSIGN = None
+# 꼬리 좌우: 마디 쌓인 각의 밑동 · 끝 폭(도)과 오른쪽 최대 위상 — 재 보니 끝의 옆 자리(밑동에서 본 각)는 쌓인 각보다 작고 가운데 마디가 끌어
+# 위상이 앞당겨져(쌓인 각 25° · 0.70 → 0.83 은 끝 ±13° · 0.77), 끝 ±25° · 0.83 이 되게 맞춘 값
+TW_AMP = [float(x) for x in os.environ.get("GEMEW_TW_AMP", "8,45").split(",")]
+TW_PH = [float(x) for x in os.environ.get("GEMEW_TW_PH", "0.74,0.92").split(",")]
+
+
+def _tail_right_sign():
+    """꼬리 yaw + 가 끝을 오른쪽(−X — 몸 왼쪽이 +X)으로 보내면 +1."""
+    reset()
+    bpy.context.view_layer.update()
+    x0 = (arm.matrix_world @ pb[TAIL[-1]].tail).x
+    rot(TAIL[0], yaw=10)
+    bpy.context.view_layer.update()
+    x1 = (arm.matrix_world @ pb[TAIL[-1]].tail).x
+    reset()
+    return 1.0 if x1 < x0 else -1.0
+
+
+def tail_walk(t, base=-30.0, curl=34.0, tip_amp=TW_AMP[1], base_amp=TW_AMP[0], ph_base=TW_PH[0], ph_tip=TW_PH[1], pitch_b=4.0, pitch_t=8.0):
+    """고양이 보통 걷기 꼬리(기준서 3-2): 밑동에서 아래 뒤로 늘어뜨리고(base) 끝 1/4 만 위로(curl), 한 주기에 한 번 좌우 —
+    끝 ±25° · 밑동 ±6°, 끝은 방금 디딘 앞발 쪽으로(0 = 왼뒷발 디딤: 끝 오른쪽 최대 0.83 · 왼쪽 0.33, 밑동 0.70 · 0.20 — 끝이 0.13 주기 늦음),
+    위아래는 엉덩이와 반대로 한 주기 두 번(엉덩이가 가장 낮은 0.13 · 0.63 에 밑동 +4°, 끝 +8° 를 0.1 주기 늦게). 각은 마디마다의 「쌓인 각」 차이로 준다."""
+    global TAIL_RSIGN
+    n = len(TAIL)
+    prev_y, prev_p = 0.0, 0.0
+    for i, nm in enumerate(TAIL):
+        u = i / (n - 1)
+        amp = base_amp + (tip_amp - base_amp) * u ** 1.4
+        ph = ph_base + (ph_tip - ph_base) * u
+        yw = TAIL_RSIGN * amp * math.cos(2 * math.pi * (t - ph))  # 오른쪽 최대가 ph 에
+        pa = (pitch_b + (pitch_t - pitch_b) * u) * math.cos(4 * math.pi * (t - 0.13 - 0.1 * u))
+        shape = base * (1 - u) ** 0.5 * (1.0 if i == 0 else 0.0) + curl * max(0.0, (u - 0.7) / 0.3) ** 1.5 / 3.0
+        rot(nm, pitch=shape + (pa - prev_p), yaw=yw - prev_y)
+        prev_y, prev_p = yw, pa
+    tail_volume(0.0)
+    for s_, sg in SIDES:
+        rot(f"tail_fin.{s_}", yaw=sg * 4 * wave(t, 1, -0.6))
+
+
 def Walk(t):
-    global HEAD_Z0
+    """고양이 보통 걷기(사용자 12-02 「고양이 걷는거 자료 찾아서 그거랑 똑같이」 — 조사 기준서 cat-gait-spec 1 · 3 · 6 절).
+    0 = 왼뒷발 디딤. 등 수평 · 목을 앞으로 눕혀 머리를 등 쪽으로 · 코 숙임, 엉덩이 오르내림 0.06 다리(꼭대기 0.35 · 0.82 = 뒷다리 디딤 가운데)
+    · 어깨는 0.18 늦게 작게(등 시소 ±1.5°), 머리 1.5 cm 한 주기 두 번(가장 낮음 = 앞발 디딤 직후 0.25 · 0.75)."""
+    global HEAD_Z0, TAIL_RSIGN
+    if TAIL_RSIGN is None:
+        TAIL_RSIGN = _tail_right_sign()
+    g = PLAN["walk"]
+    hip_h = 0.0065 * math.cos(4 * math.pi * (t - 0.35))
+    sh_h = 0.004 * math.cos(4 * math.pi * (t - 0.53))
+    seesaw = math.degrees(math.atan2(hip_h - sh_h, 0.26))
+    # 자세: 가슴을 숙여 등 수평(요추 둘 · 가슴 마디), 시소는 뿌리에서
+    for nm, k in (("spine.005", 0.3), ("spine.006", 0.35), ("spine.007", 0.35)):
+        rot(nm, pitch=WALK_LEVEL * k)
+    for i, nm in enumerate(BACK):
+        rot(nm, yaw=1.2 * wave(t, 1, 0.05 * i), roll=1.0 * wave(t, 1, 0.5 if i == len(BACK) - 1 else 0.0))
+    root(dz=0.5 * (hip_h + sh_h) - g["drop"] * HIPG, roll=1.2 * wave(t, 1), pitch=-seesaw)
+    gait_legs("walk", t)
     if HEAD_Z0 is None:
-        reset()
         bpy.context.view_layer.update()
-        HEAD_Z0 = (arm.matrix_world @ pb[HEAD].head).z - 0.004  # 걸을 때 머리를 조금 낮춤(살피는 걸음)
-        reset()
-    walk_core(t)
-    look(yaw=-1.5 * wave(t, 1, 0.1), pitch=-3)
-    steady_head(HEAD_Z0)
+    rot(NECK[0], pitch=WALK_NECK * 0.55)
+    rot(NECK[1], pitch=WALK_NECK * 0.45)
+    rot(HEAD, pitch=WALK_NOSE - WALK_NECK - WALK_LEVEL)  # 목 · 가슴 숙임을 머리에서 되받고 코만 숙임
+    look(yaw=-1.5 * wave(t, 1, 0.1), tilt=2.0 * wave(t, 1, 0.3))
+    bpy.context.view_layer.update()
+    hz = (arm.matrix_world @ pb[HEAD].head).z
+    if HEAD_Z0 is None:
+        HEAD_Z0 = hz - 0.5 * (hip_h + sh_h)  # 이 자세의 평균 머리 높이(첫 프레임에서 몸 오르내림을 뺀 값)
+    steady_head(HEAD_Z0 - 0.0075 * math.cos(4 * math.pi * (t - 0.25)), cap=12.0)
     ears(perk=0.2)
-    # 꼬리: 낮게 뒤로 뻗은 S(밑동 조금 내리고 끝만 말아 올림), 끝이 밑동보다 늦게 따라옴(마디 늦음 0.04 — 예전 0.08 은 끝이 9 f 늦음)
-    tail(t, curl=26, sway=5, up=-6, bounce=4, kb=2, phb=0.15, sway_lag=0.04, sway_ph=SWAY_PH)
-    wings_sweep(1.0, lift=3 * wave(t, 2, 0.3))
+    tail_walk(t)
+    wings_sweep(1.0, lift=2 * wave(t, 2, 0.3))
     whisk(t, 1.5)
 
 
@@ -753,14 +820,18 @@ def legs_hang(a=1.0):
         rot(f"foot.{s}", pitch=40 * a)
 
 
+HIND_BACK = float(os.environ.get("GEMEW_HIND_BACK", "0.0"))  # 날 때 뒷다리를 뒤로 뻗는 몫 — 2 단계 0(몸 밑에 접음): 1(예전)은 배 털이 허벅지 무게를 받아 끌려 앞으로 날기 늘음 4.61 → 0 에서 2.82. 무게(허벅지 기둥 좁히기 · 배 털 흐리기)로 고치면 다른 동작이 모두 나빠졌다
+
+
 def legs_tuck_fly(a=1.0):
-    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다."""
+    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다(HIND_BACK 몫 — 작으면 몸 밑에 접어 둠)."""
+    hb = HIND_BACK
     for s, sg in SIDES:
         aim(f"front_thigh.{s}", (0, 0.45, -1), a)
         aim(f"front_shin.{s}", (0, -0.7, -0.5), a)   # 팔꿈치 꼭지는 뒤 — 아래팔은 앞 · 아래로 접는다(예전 뒤로 = 반대 꺾임 +29°)
         aim(f"front_foot.{s}", (0, 0.3, -1), a)      # 앞발목 굽힘 = 발이 뒤로
-        aim(f"thigh.{s}", (0, 1, -0.45), a)
-        aim(f"shin.{s}", (0, 1, -0.1), a)
+        aim(f"thigh.{s}", (0, 0.2 + 0.8 * hb, -1 + 0.55 * hb), a)
+        aim(f"shin.{s}", (0, 0.3 + 0.7 * hb, -0.8 + 0.7 * hb), a)
         aim(f"foot.{s}", (0, 1, -0.35), a)           # 뒷발목 꼭지는 뒤 — 발은 정강이보다 아래로(예전 위로 = 반대 꺾임 +14°)
 
 
@@ -777,13 +848,21 @@ def Hover(t):
     whisk(t, 2)
 
 
+FLY_BEATS = 3  # 2 단계: 16 f 에 세 번 = 초당 4.5 번(800 cm/s 기준 — 날개 끝 쓸림 0.53 m 로 Strouhal 0.3, 650 ~ 950 은 재생 배율 0.81 ~ 1.19)
+
+
 def FlyForward(t):
-    """앞으로 날기(1 s 되풀이): 몸을 앞으로 숙이고 다리를 접고 뻗음, 날갯짓이 크게(초당 4 번), 꼬리는 뒤로 흐르며 물결."""
-    beats = 4
-    body_air(t, beats, 0.6, bob=0.018)
-    rot("spine.004", pitch=14)
-    look(pitch=-16)
+    """앞으로 날기(16 f · 0.67 s 되풀이 · 초당 4.5 번 — 800 cm/s 기준): 몸은 거의 수평(코 조금 아래), 머리는 앞을 보고,
+    앞다리는 가슴 밑으로 접어 발을 뒤로, 뒷다리는 뒤로 뻗음, 내리칠 때 몸이 오름, 꼬리는 뒤로 흐르는 방향타."""
+    beats = FLY_BEATS
+    body_air(t, beats, 0.6, bob=0.014)
+    rot("spine.004", pitch=10)
+    look(pitch=-6)
     legs_tuck_fly()
+    ft = float(os.environ.get("GEMEW_FRONT_TUCK", "0.0"))  # 아래팔을 가슴 밑으로 더 접기 — 늘음 2.82 → 2.90(0.5) · 3.10(1.0)이라 끔
+    for s, sg in SIDES:  # 앞발을 가슴 밑으로 — 아래팔을 위 · 뒤로 접어 발이 앞으로 늘어지지 않게(2 단계 — 예전 앞발이 앞 아래로 늘어짐)
+        aim(f"front_shin.{s}", (0, -0.35, 0.55), ft)
+        aim(f"front_foot.{s}", (0, 0.6, -0.2), ft)
     flap(t, beats, 36, open_=0.25, bias=0)  # 44 · bias 4 는 올려칠 때 위 날개가 머리 위에서 엇갈렸다
     tail(t, curl=-8, sway=5, up=18, k=1, bounce=6, kb=beats, phb=0.4)
     ears(back=0.4)
@@ -822,7 +901,10 @@ def TakeOff(t):
         wings_sweep(1.0 - 0.9 * seg(t, 0.0, 0.25), lift=20 * seg(t, 0.1, 0.25))
     else:
         flap(t, 3, 44 - 10 * up)
-    tail(t, curl=26, sway=4, up=-22 * up + 10 * crouch, ramp=lambda x: seg(x, 0.1, 0.6), lag=0.05)
+    # 꼬리는 가만히 첫 자세(curl 12 · sway 7 · up 4 · tip 6)에서 떠 있기 꼬리로 넘어감 — 예전 처음부터 curl 26 이라 가만히 → 뛰어오르기 첫 프레임에서
+    # 꼬리 끝이 24 cm 튀었다(2 단계 이음 검사)
+    k = seg(t, 0.1, 0.5)
+    tail(t, curl=12 + 14 * k, sway=7 - 3 * k, up=4 * (1 - k) + (-22 * up + 10 * crouch) * k, tip=6 * (1 - k))
     ears(perk=0.5)
 
 
@@ -844,10 +926,11 @@ def Land(t):
         rot(f"thigh.{s}", pitch=-18 * squash)
         rot(f"shin.{s}", pitch=26 * squash)
     if t < 0.74:
-        flap(t, 6, 30 + 14 * seg(t, 0.35, 0.65), open_=0.1)
+        flap(t, 6, 34 + 10 * seg(t, 0.35, 0.65), open_=0.1)  # 처음은 떠 있기와 같은 34(예전 30 — 떠 있기 → 내려앉기 첫 프레임에서 날개 끝 11 cm 튐)
     else:
         wings_sweep(seg(t, 0.74, 1.0), lift=8 * (1 - seg(t, 0.74, 1.0)))
-    tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=5, up=-22 * air + 4 * (1 - air), k=1, bounce=3 * air, kb=6)
+    tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=8 - 1 * seg(t, 0.0, 0.3), up=-22 * air + 4 * (1 - air), k=1, bounce=4 * air, kb=6, phb=0.3,
+         tip=6 * seg(t, 0.75, 1.0))  # 처음 = 떠 있기 꼬리(sway 8 · bounce 4 · phb 0.3), 끝 = 가만히 꼬리(curl 12 · sway 7 · up 4 · tip 6)
     ears(perk=0.3)
     plant_all(seg(t, 0.68, 0.74))  # 닿은 뒤 발 고정
 
@@ -855,6 +938,132 @@ def Land(t):
 def Blink(t):
     eyes(seg(t, 0.0, 0.4) - seg(t, 0.55, 1.0))
     base_idle(0)
+
+
+# ── 꼬리 균형(사용자 12-02 「날아갈때나 걸을때 꼬리로 중심을 잡는거야」) ─────────────────
+# 예전 꼬리는 제 박자의 사인 물결이라 몸과 따로 「덜렁」 움직였다. 이제 꼬리는 몸에 달린 무게 사슬이다:
+# 1) 동작 함수가 주는 꼬리 자세(tail() 의 말기 · 들기 · 감기)는 「꼬리가 가려는 모양」(과녁)이고,
+# 2) 꼬리 마디 끝점들을 질점 사슬로 흉내 내(마디마다 용수철 · 감쇠, 길이 고정) 엉덩이가 움직이고 돌고 흔들릴 때
+#    밑동 → 끝으로 늦게 퍼지는 물결 · 멈출 때 넘쳐 되돌아옴 · 돌 때 바깥으로 남음이 몸의 움직임에서 나오게 하고,
+# 3) 균형추: 몸(엉덩이 ↔ 가슴 가운데)이 옆으로 쏠리거나 기울면 꼬리 과녁을 반대쪽으로(TAIL_BAL) — 고양이가 꼬리로 무게 중심을 되받는 쓰임.
+# 되풀이 동작은 세 바퀴 돌려 자리 잡은 넷째 바퀴를 쓴다(첫 · 끝 프레임이 이어짐). 땅에 감는 꼬리(앉기 · 잠)는 그대로.
+TAIL_DYN = os.environ.get("GEMEW_TAIL_DYN", "1") != "0"
+TAIL_STIFF0 = float(os.environ.get("GEMEW_TAIL_STIFF0", "0.6"))  # 밑동 마디가 과녁 쪽으로 가는 몫(잔 걸음마다) — 끝으로 갈수록 TAIL_STIFF_TIP
+TAIL_STIFF_TIP = float(os.environ.get("GEMEW_TAIL_STIFF_TIP", "0.2"))
+TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 = 그대로 흔들림 · 1 = 관성 없음)
+TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
+TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
+TAIL_SUB = 4
+TAIL_DYN_SKIP = {"Walk", "Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_LOG = {}
+
+
+def tail_points():
+    bpy.context.view_layer.update()
+    mw = arm.matrix_world
+    return np.array([(mw @ pb[n].head)[:] for n in TAIL] + [(mw @ pb[TAIL[-1]].tail)[:]])
+
+
+def body_balance():
+    """몸 가운데(엉덩이 spine.004 머리 ↔ 가슴 spine.008 머리)의 옆 자리(m)와 등 옆 기울기(도) — 균형추 입력."""
+    mw = arm.matrix_world
+    h = mw @ pb["spine.004"].head
+    c = mw @ pb["spine.008"].head
+    side = Vector((1, 0, 0))
+    b = pb["spine.006"]
+    up_ = (mw.to_3x3() @ b.matrix.to_3x3() @ b.bone.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))).normalized()
+    roll = math.degrees(math.atan2(up_.x, up_.z))
+    return 0.5 * (h + c).dot(side), roll
+
+
+def _rotate_about_z(v, deg):
+    r = math.radians(deg)
+    c, s_ = math.cos(r), math.sin(r)
+    return np.array([c * v[0] - s_ * v[1], s_ * v[0] + c * v[1], v[2]])
+
+
+def _rot_between(a, b):
+    """a 를 b 로 돌리는 3 × 3(로드리게스)."""
+    a = a / (np.linalg.norm(a) + 1e-12)
+    b = b / (np.linalg.norm(b) + 1e-12)
+    v = np.cross(a, b)
+    c = float(np.dot(a, b))
+    if c < -0.9999:
+        return -np.eye(3)
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx / (1 + c)
+
+
+def tail_simulate(name, frames, fn, loop):
+    """동작의 프레임마다 꼬리 과녁 점(동작 함수가 준 꼬리 자세 + 균형추)을 모으고 질점 사슬로 흉내 낸 점을 돌려준다(프레임 → (n+1, 3))."""
+    last = max(frames, 1)
+    tgt = []
+    bal = []
+    reset()
+    bpy.context.view_layer.update()  # 새 동작을 단 뒤 첫 갱신은 앞 동작의 끝 자세를 돌려줬다(첫 프레임 꼬리 과녁이 45 cm 위 — 날기 높이)
+    bpy.context.view_layer.update()
+    for f in range(last + 1):
+        reset()
+        t = (f % frames) / frames if loop else f / last
+        fn(t)
+        bpy.context.view_layer.update()
+        tgt.append(tail_points())
+        bal.append(body_balance())
+    tgt = np.array(tgt)
+    if os.environ.get("GEMEW_TAIL_DUMP"):
+        np.save(os.path.join(os.environ["GEMEW_TAIL_DUMP"], f"tail_{name}.npy"), tgt)
+    x0 = np.mean([b[0] for b in bal])
+    r0 = np.mean([b[1] for b in bal])
+    # 균형추: 꼬리 밑동 둘레로 과녁 점들을 위축 둘레로 돌림(몸이 +X 로 쏠리면 꼬리는 −X 쪽 = 과녁을 반대로)
+    for f in range(len(tgt)):
+        dx, rl = bal[f][0] - x0, bal[f][1] - r0
+        ang = TAIL_BAL * dx * 100 + TAIL_BAL_ROLL * rl  # 꼬리는 몸 뒤(+Y)로 뻗음 — 위축 + 돌림이면 끝이 −X 로
+        base = tgt[f][0].copy()
+        tgt[f] = np.array([base + _rotate_about_z(pt - base, ang) for pt in tgt[f]])
+    # Verlet 사슬(게임 「다이내믹 본」 꼴 — 밑동부터 차례로): 관성(직전 이동 × (1 − 감쇠)) → 「흉내 낸 부모 방향에 붙인 과녁」 쪽으로
+    # 굳기 몫 → 길이 고정. 처음 판(마디마다 용수철 · 감쇠를 함께 적분)은 밑동 0.1 mm 흔들림에 끝이 7.5 cm 로 커져(불안정) 버렸다
+    n = tgt.shape[1] - 1
+    L = np.linalg.norm(tgt[0][1:] - tgt[0][:-1], axis=1)
+    u = np.arange(n + 1) / n
+    st = TAIL_STIFF0 + (TAIL_STIFF_TIP - TAIL_STIFF0) * u
+    x = tgt[0].copy()
+    xp = x.copy()
+    out = {}
+    nf = frames if loop else last + 1
+    cycles = 4 if loop else 1
+    for cy in range(cycles):
+        for f in range(nf):
+            fa = tgt[f % frames] if loop else tgt[f]
+            fb = tgt[(f + 1) % frames] if loop else tgt[min(f + 1, last)]
+            if cy == cycles - 1:
+                xx = x.copy()
+                xx[0] = fa[0]
+                out[f] = xx
+            for ss in range(TAIL_SUB):
+                a_ = (ss + 1) / TAIL_SUB
+                T = fa * (1 - a_) + fb * a_
+                x[0] = T[0]
+                for j in range(1, n + 1):
+                    vel = x[j] - xp[j]
+                    xp[j] = x[j].copy()
+                    x[j] = x[j] + vel * (1 - TAIL_DAMP)
+                    R = np.eye(3) if j == 1 else _rot_between(T[j - 1] - T[j - 2], x[j - 1] - x[j - 2])
+                    goal = x[j - 1] + R @ (T[j] - T[j - 1])
+                    x[j] = x[j] + (goal - x[j]) * st[j]
+                    d = x[j] - x[j - 1]
+                    x[j] = x[j - 1] + d / (np.linalg.norm(d) + 1e-12) * L[j - 1]
+    if loop:
+        out[frames] = out[0]
+    dev = max(float(np.max(np.linalg.norm(out[f] - tgt[f % frames if loop else f], axis=1))) for f in out)
+    tip = [out[f][-1] for f in sorted(out)]
+    TAIL_LOG[name] = dev
+    print(f"[act] {name} 꼬리 사슬: 과녁에서 가장 먼 끝 {dev * 100:.1f} cm · 끝 옆 폭 {np.ptp([p[0] for p in tip]) * 100:.1f} cm")
+    return out
+
+
+def tail_apply(pts):
+    for j, nm in enumerate(TAIL):
+        aim(nm, Vector(pts[j + 1] - pts[j]))
 
 
 # 이름 → (프레임 수, 함수, 되풀이)
@@ -866,7 +1075,7 @@ ACTIONS = {
     "MouthOpen": (1, MouthOpen, False), "MouthO": (1, MouthO, False), "MouthSmile": (1, MouthSmile, False),
     "Sulk": (48, Sulk, False), "WingFlap": (24, WingFlap, False), "Blink": (6, Blink, False),
     "Greet": (36, Greet, False), "Startle": (24, Startle, False),
-    "Hover": (24, Hover, True), "FlyForward": (24, FlyForward, True), "Glide": (48, Glide, True),
+    "Hover": (24, Hover, True), "FlyForward": (16, FlyForward, True), "Glide": (48, Glide, True),
     "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}
@@ -895,10 +1104,13 @@ for name, (frames, fn, loop) in ACTIONS.items():
     act.use_fake_user = True
     arm.animation_data.action = act
     last = max(frames, 1)
+    SIM = tail_simulate(name, frames, fn, loop) if TAIL_DYN and name not in TAIL_DYN_SKIP else None
     for f in range(last + 1):
         reset()
         t = (f % frames) / frames if loop else f / last
         fn(t)
+        if SIM is not None:
+            tail_apply(SIM[f])
         if name in STAND:
             plant_all()
         for b in pb:

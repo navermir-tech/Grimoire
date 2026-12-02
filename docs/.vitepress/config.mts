@@ -113,6 +113,7 @@ export default defineConfig({
             { text: '마스코트 후보', link: '/art/mascot-concepts' },
             { text: '젬냥 3D · 리깅 계획', link: '/art/mascot-3d' },
             { text: '생물 리깅 기준 · 자동 검사', link: '/art/rigging-guide' },
+            { text: '날개 접기 조사(해부 · 업계 · 곤충)', link: '/art/wing-fold-research' },
             { text: '마법탑 구역 아트 시범', link: '/art/tower-art' },
             { text: '마법탑 실내 레벨 디자인', link: '/art/tower-interior' },
             { text: '마법탑 둘레 꾸밈 계획', link: '/art/tower-surroundings' },

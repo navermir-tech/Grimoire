@@ -390,6 +390,10 @@ GAITS = {
     # 느린 걷기(풀 뜯기 · 살피기): 네 박 고른 걷기(singlefoot) — 같은 쪽 위상 0.25 · β 0.78(한 번에 한 발만 공중)
     "walkslow": dict(beta=0.78, beta_min=0.76, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}, stride=0.55, lift=0.10, v=35.0, drop=0.03, natural=True),
     # 빠른 걸음(트롯): 대각선 다리가 함께(뒷왼 · 앞오 / 뒷오 · 앞왼) — 개 · 여우가 걷기와 달리기 사이 속도에서 쓰는 걸음
+    # 고양이 보통 걷기(젬냥 2026-12-02 — 조사 기준서 cat-gait-spec 1-1: 5no0 옆 보기 실측): 왼뒤 0 · 왼앞 0.18 · 오른뒤 0.53 · 오른앞 0.68,
+    # 디딤 앞 0.75 > 뒤 0.63(beta_leg), 발 들기 앞 0.08 · 뒤 0.10 다리(lift_leg). 주기 ≥ 0.9 s 는 부르는 쪽이 frames 로 준다
+    "catwalk": dict(beta=0.69, beta_min=0.6, phase={"BL": 0.0, "FL": 0.18, "BR": 0.53, "FR": 0.68}, stride=1.4, lift=0.09, v=28.0, drop=0.03,
+                    beta_leg={"FL": 0.75, "FR": 0.75, "BL": 0.63, "BR": 0.63}, lift_leg={"F": 0.12, "B": 0.15}, lift_min=0.0),
     "trot": dict(beta=0.45, beta_min=0.35, phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}, stride=0.75, lift=0.14, v=250.0, drop=0.07),
     "run": dict(beta=0.28, beta_min=0.18, phase={"BL": 0.0, "BR": 0.10, "FR": 0.42, "FL": 0.52}, stride=0.80, lift=0.22, v=450.0, drop=0.07),
     "hop": dict(beta=0.30, beta_min=0.22, phase={"BL": 0.0, "BR": 0.04, "FL": 0.45, "FR": 0.52}, stride=0.55, lift=0.20, v=90.0, drop=0.05),
@@ -443,6 +447,8 @@ def plan_gait(LG, name, v, fps, hip, frames=None, hind_fwd=0.0, front_fwd=0.0, n
         else:  # 선 발(발가락 · 굽 보행)은 예전 식 그대로 — 바로 재면 검은 개 갤럽이 닿는 폭 41 → 31 cm 로 줄어 땅 속도가 686 이 됐다
             spans[leg] = (-R - b0, R - b0)
     width = min(hi - lo for lo, hi in spans.values())
+    if g.get("beta_leg"):  # 다리마다 디딤 비율이 다르면 가장 긴 디딤(앞다리)이 닿는 폭 안에 들게 평균 디딤 거리를 줄여 잰다
+        width *= g["beta"] / max(g["beta_leg"].values())
     natural = g.get("natural", False) if natural is None else natural
     v_ask, nat_note = v, ""
     if frames is None and natural:
@@ -499,13 +505,16 @@ def gait_targets(LG, g, t, hip, height):
     out = {}
     for leg, L in LG.legs.items():
         p = (t - g["phase"][leg]) % 1.0
-        if p < g["beta"]:
-            s = p / g["beta"]
-            x, z, fp, tp, sw = g["stance"] / 2 - g["stance"] * s, 0.0, 0.0, 0.0, False
+        b_ = g.get("beta_leg", {}).get(leg, g["beta"])  # 다리마다 디딤 비율(고양이 걷기 — 앞이 뒤보다 오래 디딤)
+        st_ = g["stance"] * b_ / g["beta"]  # 같은 땅 속도로 디딤 시간이 길면 디딤 거리도 김
+        lift_ = g.get("lift_leg", {}).get("F" if L["front"] else "B", g["lift"])
+        if p < b_:
+            s = p / b_
+            x, z, fp, tp, sw = st_ / 2 - st_ * s, 0.0, 0.0, 0.0, False
         else:
-            s = (p - g["beta"]) / (1 - g["beta"])
-            x = -g["stance"] / 2 + g["stance"] * smoothstep(s)
-            z = max(g["lift"] * hip, g.get("lift_min", 0.07) * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
+            s = (p - b_) / (1 - b_)
+            x = -st_ / 2 + st_ * smoothstep(s)
+            z = max(lift_ * hip, g.get("lift_min", 0.07) * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
             fold = math.sin(math.pi * min(1.0, s * 1.3))
             fp = (45.0 if L["front"] else 30.0) * fold * g.get("swing_fold", 1.0)  # 앞발목 굽힘(발이 뒤로 접힘) · 뒷발도 끌리듯 뒤로
             tp = 25.0 * fold * g.get("swing_fold", 1.0)
