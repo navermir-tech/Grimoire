@@ -292,10 +292,10 @@ def night_board(w=420):
     return path
 
 
-def campfire_board(tags=(("before", "전"), ("lc10", "국소 노출 1.0(끔)"), ("after", "0.6(정한 값)"), ("lc04", "0.4")), w=420):
+def campfire_board(tags=(("before", "전"), ("after", "국소 노출 0.6 만"), ("fireA", "0.6 + 불빛 70 cd · 7 m"), ("fireB", "0.6 + 불빛 50 cd · 6 m(정한 값)")), w=420):
     """모닥불 곁 하이라이트: 밤 국소 노출 하이라이트 대비(NightHighlightContrast) 값별 — 모닥불 · 밤 초원 · 불씨 · 탑 앞."""
     rows = []
-    for key, label in (("campfire", "밤 · 모닥불 곁"), ("meadow", "밤 초원"), ("ember-hit", "밤 · 불씨 터짐"), ("tower", "밤 · 탑 문 앞")):
+    for key, label in (("campfire", "밤 · 모닥불 곁"), ("meadow", "밤 초원"), ("tower", "밤 · 탑 문 앞")):
         tiles = []
         for tag, tag_name in tags:
             path = os.path.join(NIGHT, "night-%s-%s.jpg" % (key, tag))

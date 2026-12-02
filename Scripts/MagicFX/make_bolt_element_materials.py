@@ -41,6 +41,11 @@ SMOKE_LOOKS = {
     "GlowFlare": ("T_Bolt_Flare", 2.6, 0.95),
     "GlowStreak": ("T_Bolt_Streak", 2.6, 0.95),
     "GlowCrescent": ("T_BoltEl_Crescent", 2.6, 0.95),   # 바람: 앞으로 휘는 초승달 바람결(art/fx/bolt_el)
+    # 3 판(낮 가독성): 가운데가 넓게 꽉 찬 덩이 — 불덩이 · 불꽃 덩이 · 연기 덩이가 밝은 낮 배경을 넓게 가린다(Flare 는 심이 좁아 작은 점)
+    "GlowBlob": ("T_BoltEl_Blob", 2.6, 0.97),
+    "SmokeBlob": ("T_BoltEl_Blob", 0.6, 0.9),
+    # 바람 고리(나는 방향에 수직 — 뒤에서 보면 뚫고 나가는 동심원)
+    "GlowRing": ("T_Bolt_Ring", 2.6, 0.95),
 }
 
 
@@ -209,7 +214,7 @@ def import_own_textures():
 def main():
     import_own_textures()
     tex = {n: EAL.load_asset(TEX + n) for n in ("T_Bolt_Streak", "T_Bolt_Wisp", "T_Bolt_Spark", "T_Bolt_Ring", "T_Bolt_Flare", "T_Bolt_Burst",
-                                                 "T_BoltEl_Crescent")}
+                                                 "T_BoltEl_Crescent", "T_BoltEl_Blob")}
     missing = [k for k, v in tex.items() if v is None]
     if missing:
         raise RuntimeError("텍스처 없음 %s — make_bolt_fx.py 를 먼저" % missing)

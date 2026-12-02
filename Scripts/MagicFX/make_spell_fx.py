@@ -110,7 +110,7 @@ def main():
         if mi[key] is None:
             raise RuntimeError("머티리얼 인스턴스 없음 %s%s — make_bolt_fx.py 를 먼저 돌린다" % (BOLT_MI, key))
     # 속성 볼트(Q298)의 노출 되돌림 머티리얼 — 사양에서 "El_<이름>" (make_bolt_element_materials.py). 없으면 그 사양만 실패한다.
-    for key in ("Streak", "Wisp", "Spark", "Ring", "Flare", "Burst", "Smoke", "Chunk", "Drop", "Glow", "GlowFlare", "GlowStreak", "GlowCrescent", "Crescent"):
+    for key in ("Streak", "Wisp", "Spark", "Ring", "Flare", "Burst", "Smoke", "Chunk", "Drop", "Glow", "GlowFlare", "GlowStreak", "GlowCrescent", "Crescent", "GlowBlob", "SmokeBlob", "GlowRing"):
         el = EAL.load_asset(BOLT_MI.replace("MI_Bolt_", "MI_BoltEl_") + key)
         if el is not None:
             mi["El_" + key] = el

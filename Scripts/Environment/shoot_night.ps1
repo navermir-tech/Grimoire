@@ -22,7 +22,9 @@ param(
 	[int]$EmberCast = 2,
 	[int]$EmberHit = 4,
 	# 불씨 순간 고르기: 누른 뒤 2 · 4 · … · 20초에 하나씩 찍는다(이 장면들만)
-	[switch]$EmberProbe
+	[switch]$EmberProbe,
+	# 명령줄에 더할 인자(공백으로) — 설정값 덮어쓰기 -ini:Game:[/Script/Grimoire.GrimCampfire]:LightCandelaPerIntensity=60 등(Q298 모닥불 판 견줌)
+	[string]$ExtraArgs = ""
 )
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -96,6 +98,7 @@ $Cmds = $Cmds -join ","
 $Before = Get-Date
 $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-GrimStartingSpells", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
+if ($ExtraArgs) { $GameArgs += $ExtraArgs.Split(" ", [System.StringSplitOptions]::RemoveEmptyEntries) }
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[밤 화면] $($Scenes.Count) 장면, 약 $($T + 10) 초 뒤 끝남(PID $($Game.Id))"
 $Deadline = (Get-Date).AddSeconds([Math]::Max($RunSeconds, $T + 240))

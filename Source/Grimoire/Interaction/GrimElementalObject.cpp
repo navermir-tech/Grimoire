@@ -62,6 +62,10 @@ void AGrimElementalObject::BeginPlay()
 	// 스트리밍으로 같은 액터의 BeginPlay 가 다시 불리면 이미 묶여 있다 — AddUnique(AddDynamic 은 이중 바인딩 ensure)
 	ElementalState->OnStateChanged.AddUniqueDynamic(this, &AGrimElementalObject::HandleElementalStateChanged);
 
+	// 불빛 반경 · 색은 설정값(Config — DefaultGame.ini 종류별 절, 생성자 값이 기본)으로. 세기는 상태가 바뀔 때 LightCandelaPerIntensity 로.
+	FlameLight->SetAttenuationRadius(LightAttenuationRadius);
+	FlameLight->SetLightColor(LightColor);
+
 	// 맵에 놓인 것은 클라이언트도 맵에서 같은 모습으로 읽는다 — 바뀌기 전까지 보낼 것이 없다.
 	// 처음 상태(InitialStates)가 있으면 아래 컴포넌트 BeginPlay 가 바꾸기 전에 FlushNetDormancy 를 불러 DORM_DormantAll 로 돌아가 복제된다.
 	// 그 뒤 모든 변경도 같은 길(HandlePreStateChange · 반응 소품의 줍기 · 날림 · 세이브)로 먼저 깨운다.
@@ -139,7 +143,7 @@ AGrimCandle::AGrimCandle()
 	FlameScaleAtOne = FVector(0.03f, 0.03f, 0.07f);
 
 	FlameLight->SetRelativeLocation(FVector(0.f, 0.f, 30.f));
-	FlameLight->SetAttenuationRadius(500.f);
+	LightAttenuationRadius = 500.f;
 	LightCandelaPerIntensity = 15.f;
 
 	BodyColor = FLinearColor(0.95f, 0.92f, 0.8f);
@@ -158,7 +162,7 @@ AGrimCampfire::AGrimCampfire()
 	FlameScaleAtOne = FVector(0.4f, 0.4f, 0.6f);
 
 	FlameLight->SetRelativeLocation(FVector(0.f, 0.f, 80.f));
-	FlameLight->SetAttenuationRadius(1500.f);
+	LightAttenuationRadius = 1500.f;
 	LightCandelaPerIntensity = 120.f;
 
 	BodyColor = FLinearColor(0.3f, 0.18f, 0.08f);
@@ -179,7 +183,7 @@ AGrimDryGrass::AGrimDryGrass()
 	FlameScaleAtOne = FVector(0.6f, 0.6f, 0.4f);
 
 	FlameLight->SetRelativeLocation(FVector(0.f, 0.f, 50.f));
-	FlameLight->SetAttenuationRadius(800.f);
+	LightAttenuationRadius = 800.f;
 	LightCandelaPerIntensity = 60.f;
 
 	BodyColor = FLinearColor(0.75f, 0.65f, 0.3f);
