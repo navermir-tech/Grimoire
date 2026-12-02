@@ -1508,6 +1508,44 @@ Tripo 몸의 막은 옆구리 가까이 붙은 좁은 판(두께 4 mm)이라 리
 
 <a :href="withBase('/art/creatures-3d/wolp-membrane-seven.jpg')" target="_blank"><img src="/art/creatures-3d/wolp-membrane-seven.jpg" alt="볼퍼팅어 일곱 시점 — 지금(Tripo 좁은 막) ↔ 새 막"></a>
 
+### 날개를 뗀 몸 · 날개 참고 겉면(새 깃 날개 방식, 2026-12-02 — 번개매 시범) {#body-wingref}
+
+리깅 조사(공유 `wingfold-summary.md`)로 날개를 **깃 카드 하나하나 + 깃마다 밑동 뼈**로 다시 만들게 되었다(main 승인). 한 장으로 붙은 Tripo 날개 판은 접히지 않고 구겨지기 때문이다.
+그래서 이제 종마다 두 파일을 넘긴다.
+
+- **`SM_<종>_body`**: 날개를 통째로 뗀 깨끗한 몸. 옆구리 · 가슴 · 등은 원본 겉면 그대로 두고, 날개를 자르고 막던 손질(할시온 가슴 띠 같은 상처)은 쓰지 않는다.
+- **`SM_<종>_wingref`**: 편 날개 겉면. 좌 · 우 따로, 날개 면 법선으로 나눈 윗면 · 아랫면 네 조각(`WingRef_L_top` · `_L_bot` · `_R_top` · `_R_bot`)이다. 몸과 좌표 · UV · 재질이 같아, 리깅의 깃 생성기(`blender_feather_wing.py`)가 깃 윤곽 · 길이 · UV 를 여기서 가져온다.
+
+**차례**(번개매)
+
+1. ⓑ 편 메시 → `blender_bird_pitch.py --hip 1.25 --deg 3`.
+2. ③ 사타구니 가르기(키 3 %): `blender_cut_bridges.py --lr-only` → `blender_bird_pitch.py --split`.
+3. 리깅 맞춤 · 무게: `blender_rig_bird.py` → `blender_rig_weights.py --mode smooth`.
+4. **`art/tools/blender_wing_detach.py <메시> <무게> <폴더> --name ThunderHawk --wthresh 0.3 --xbody 0.55 --zmin 0.3`**.
+5. `glb_cap_fix.py`(막은 어깨 UV · 법선).
+
+**날개를 가르는 기준**
+
+- 날개 뼈 무게 합 > 0.3 인 정점.
+- 그리고 몸 반폭 0.55 m(펴기 `--body` 와 같은 값) 밖 · 키 30 % 위 정점. 어깨 뿌리 그루터기와 옆구리를 따라 늘어진 셋째깃 판은 무게가 어깨 · 척추라 무게로 못 가른다.
+- 가장 큰 무게만으로 가르면(생성기 기준) 어깨에 날개 그루터기가 남았다.
+
+**어깨 막기**
+
+- 날개를 뗀 자리에 닿은 경계 고리만 막는다. 사타구니 가르기 틈은 막으면 두 허벅지가 다시 붙어 둔다.
+- 막는 방법: 고리를 순서대로 따라 가운데 점 부채로 막고, 안을 잘게 나눠 이웃 평균으로 30 번 펴고, 고리 법선 쪽으로 반지름의 0.35 × 0.5 만큼 둥글게 부풀린다.
+- `holes_fill` 은 단순하지 않은 고리(한 꼭짓점에 경계 넷)를 못 막아 옆구리가 비쳤다.
+
+**결과**(번개매)
+
+- 날개 면 L 6,819 · R 7,781(wingref), 어깨 고리 5 막음.
+- body 열린 경계 86 은 사타구니 가르기 틈 하나로, 지금 정적 메시와 같다.
+- 블렌더 일곱 시점: 다리 2 · 날개 0 · 꽁지 1 · 뿔 깃 2. 어깨 근접(좌 · 우 · 앞 3/4 둘, 두 면)에 금 · 꺼진 띠 · 그루터기 없음.
+- 언리얼 확인은 새 날개가 붙은 판이 나올 때 한다.
+- 결과는 trial `SM_ThunderHawk_body.glb` · `SM_ThunderHawk_wingref.glb` 이다. 정적 메시는 새 날개가 붙은 판이 나올 때까지 그대로 둔다.
+
+<a :href="withBase('/art/creatures-3d/thunder-hawk-body-wingref.jpg')" target="_blank"><img src="/art/creatures-3d/thunder-hawk-body-wingref.jpg" alt="번개매 날개 뗀 몸 · 날개 참고 겉면 일곱 시점 + 어깨 근접"></a>
+
 ## 리깅 · 애니메이션 길 {#rigging}
 
 > **리깅 정본(2026-12-02)**: 관절 자리 · 가중치 · 꺾임 · 발 고정 · 자동 검사 기준값은 [리깅 품질 기준](./rigging-guide)이 정본이다. 새 종은 [새 종에 쓰는 법](./rigging-guide#new-species), 두 발 새 · 페리톤 · 날개 세트는 [두 발 새 공용 뼈대](./rigging-guide#bird-rig)를 따른다. 아래 조사는 그 전 기록이다.
