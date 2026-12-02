@@ -873,6 +873,132 @@ def Blink(t):
     base_idle(0)
 
 
+# ── 꼬리 균형(사용자 12-02 「날아갈때나 걸을때 꼬리로 중심을 잡는거야」) ─────────────────
+# 예전 꼬리는 제 박자의 사인 물결이라 몸과 따로 「덜렁」 움직였다. 이제 꼬리는 몸에 달린 무게 사슬이다:
+# 1) 동작 함수가 주는 꼬리 자세(tail() 의 말기 · 들기 · 감기)는 「꼬리가 가려는 모양」(과녁)이고,
+# 2) 꼬리 마디 끝점들을 질점 사슬로 흉내 내(마디마다 용수철 · 감쇠, 길이 고정) 엉덩이가 움직이고 돌고 흔들릴 때
+#    밑동 → 끝으로 늦게 퍼지는 물결 · 멈출 때 넘쳐 되돌아옴 · 돌 때 바깥으로 남음이 몸의 움직임에서 나오게 하고,
+# 3) 균형추: 몸(엉덩이 ↔ 가슴 가운데)이 옆으로 쏠리거나 기울면 꼬리 과녁을 반대쪽으로(TAIL_BAL) — 고양이가 꼬리로 무게 중심을 되받는 쓰임.
+# 되풀이 동작은 세 바퀴 돌려 자리 잡은 넷째 바퀴를 쓴다(첫 · 끝 프레임이 이어짐). 땅에 감는 꼬리(앉기 · 잠)는 그대로.
+TAIL_DYN = os.environ.get("GEMEW_TAIL_DYN", "1") != "0"
+TAIL_STIFF0 = float(os.environ.get("GEMEW_TAIL_STIFF0", "0.6"))  # 밑동 마디가 과녁 쪽으로 가는 몫(잔 걸음마다) — 끝으로 갈수록 TAIL_STIFF_TIP
+TAIL_STIFF_TIP = float(os.environ.get("GEMEW_TAIL_STIFF_TIP", "0.2"))
+TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 = 그대로 흔들림 · 1 = 관성 없음)
+TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
+TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
+TAIL_SUB = 4
+TAIL_DYN_SKIP = {"Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_LOG = {}
+
+
+def tail_points():
+    bpy.context.view_layer.update()
+    mw = arm.matrix_world
+    return np.array([(mw @ pb[n].head)[:] for n in TAIL] + [(mw @ pb[TAIL[-1]].tail)[:]])
+
+
+def body_balance():
+    """몸 가운데(엉덩이 spine.004 머리 ↔ 가슴 spine.008 머리)의 옆 자리(m)와 등 옆 기울기(도) — 균형추 입력."""
+    mw = arm.matrix_world
+    h = mw @ pb["spine.004"].head
+    c = mw @ pb["spine.008"].head
+    side = Vector((1, 0, 0))
+    b = pb["spine.006"]
+    up_ = (mw.to_3x3() @ b.matrix.to_3x3() @ b.bone.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))).normalized()
+    roll = math.degrees(math.atan2(up_.x, up_.z))
+    return 0.5 * (h + c).dot(side), roll
+
+
+def _rotate_about_z(v, deg):
+    r = math.radians(deg)
+    c, s_ = math.cos(r), math.sin(r)
+    return np.array([c * v[0] - s_ * v[1], s_ * v[0] + c * v[1], v[2]])
+
+
+def _rot_between(a, b):
+    """a 를 b 로 돌리는 3 × 3(로드리게스)."""
+    a = a / (np.linalg.norm(a) + 1e-12)
+    b = b / (np.linalg.norm(b) + 1e-12)
+    v = np.cross(a, b)
+    c = float(np.dot(a, b))
+    if c < -0.9999:
+        return -np.eye(3)
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx / (1 + c)
+
+
+def tail_simulate(name, frames, fn, loop):
+    """동작의 프레임마다 꼬리 과녁 점(동작 함수가 준 꼬리 자세 + 균형추)을 모으고 질점 사슬로 흉내 낸 점을 돌려준다(프레임 → (n+1, 3))."""
+    last = max(frames, 1)
+    tgt = []
+    bal = []
+    reset()
+    bpy.context.view_layer.update()  # 새 동작을 단 뒤 첫 갱신은 앞 동작의 끝 자세를 돌려줬다(첫 프레임 꼬리 과녁이 45 cm 위 — 날기 높이)
+    bpy.context.view_layer.update()
+    for f in range(last + 1):
+        reset()
+        t = (f % frames) / frames if loop else f / last
+        fn(t)
+        bpy.context.view_layer.update()
+        tgt.append(tail_points())
+        bal.append(body_balance())
+    tgt = np.array(tgt)
+    if os.environ.get("GEMEW_TAIL_DUMP"):
+        np.save(os.path.join(os.environ["GEMEW_TAIL_DUMP"], f"tail_{name}.npy"), tgt)
+    x0 = np.mean([b[0] for b in bal])
+    r0 = np.mean([b[1] for b in bal])
+    # 균형추: 꼬리 밑동 둘레로 과녁 점들을 위축 둘레로 돌림(몸이 +X 로 쏠리면 꼬리는 −X 쪽 = 과녁을 반대로)
+    for f in range(len(tgt)):
+        dx, rl = bal[f][0] - x0, bal[f][1] - r0
+        ang = TAIL_BAL * dx * 100 + TAIL_BAL_ROLL * rl  # 꼬리는 몸 뒤(+Y)로 뻗음 — 위축 + 돌림이면 끝이 −X 로
+        base = tgt[f][0].copy()
+        tgt[f] = np.array([base + _rotate_about_z(pt - base, ang) for pt in tgt[f]])
+    # Verlet 사슬(게임 「다이내믹 본」 꼴 — 밑동부터 차례로): 관성(직전 이동 × (1 − 감쇠)) → 「흉내 낸 부모 방향에 붙인 과녁」 쪽으로
+    # 굳기 몫 → 길이 고정. 처음 판(마디마다 용수철 · 감쇠를 함께 적분)은 밑동 0.1 mm 흔들림에 끝이 7.5 cm 로 커져(불안정) 버렸다
+    n = tgt.shape[1] - 1
+    L = np.linalg.norm(tgt[0][1:] - tgt[0][:-1], axis=1)
+    u = np.arange(n + 1) / n
+    st = TAIL_STIFF0 + (TAIL_STIFF_TIP - TAIL_STIFF0) * u
+    x = tgt[0].copy()
+    xp = x.copy()
+    out = {}
+    nf = frames if loop else last + 1
+    cycles = 4 if loop else 1
+    for cy in range(cycles):
+        for f in range(nf):
+            fa = tgt[f % frames] if loop else tgt[f]
+            fb = tgt[(f + 1) % frames] if loop else tgt[min(f + 1, last)]
+            if cy == cycles - 1:
+                xx = x.copy()
+                xx[0] = fa[0]
+                out[f] = xx
+            for ss in range(TAIL_SUB):
+                a_ = (ss + 1) / TAIL_SUB
+                T = fa * (1 - a_) + fb * a_
+                x[0] = T[0]
+                for j in range(1, n + 1):
+                    vel = x[j] - xp[j]
+                    xp[j] = x[j].copy()
+                    x[j] = x[j] + vel * (1 - TAIL_DAMP)
+                    R = np.eye(3) if j == 1 else _rot_between(T[j - 1] - T[j - 2], x[j - 1] - x[j - 2])
+                    goal = x[j - 1] + R @ (T[j] - T[j - 1])
+                    x[j] = x[j] + (goal - x[j]) * st[j]
+                    d = x[j] - x[j - 1]
+                    x[j] = x[j - 1] + d / (np.linalg.norm(d) + 1e-12) * L[j - 1]
+    if loop:
+        out[frames] = out[0]
+    dev = max(float(np.max(np.linalg.norm(out[f] - tgt[f % frames if loop else f], axis=1))) for f in out)
+    tip = [out[f][-1] for f in sorted(out)]
+    TAIL_LOG[name] = dev
+    print(f"[act] {name} 꼬리 사슬: 과녁에서 가장 먼 끝 {dev * 100:.1f} cm · 끝 옆 폭 {np.ptp([p[0] for p in tip]) * 100:.1f} cm")
+    return out
+
+
+def tail_apply(pts):
+    for j, nm in enumerate(TAIL):
+        aim(nm, Vector(pts[j + 1] - pts[j]))
+
+
 # 이름 → (프레임 수, 함수, 되풀이)
 ACTIONS = {
     "Idle": (72, Idle, True), "Walk": (PLAN["walk"]["frames"], Walk, True), "Run": (RUN_FRAMES, Run, True), "Trot": (TROT_FRAMES, Trot, True),
@@ -911,10 +1037,13 @@ for name, (frames, fn, loop) in ACTIONS.items():
     act.use_fake_user = True
     arm.animation_data.action = act
     last = max(frames, 1)
+    SIM = tail_simulate(name, frames, fn, loop) if TAIL_DYN and name not in TAIL_DYN_SKIP else None
     for f in range(last + 1):
         reset()
         t = (f % frames) / frames if loop else f / last
         fn(t)
+        if SIM is not None:
+            tail_apply(SIM[f])
         if name in STAND:
             plant_all()
         for b in pb:
