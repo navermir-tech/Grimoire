@@ -6,6 +6,7 @@
 #include "Magic/GrimMagicEffects.h"
 #include "Magic/GrimMagicTags.h"
 #include "Magic/GrimSpellAbility.h"
+#include "Survival/GrimSurvivalComponent.h"
 #include "AbilitySystemComponent.h"
 #include "GameFramework/Character.h"
 
@@ -46,6 +47,11 @@ void UGrimCreatureAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandl
 			Damage.Data->SetSetByCallerMagnitude(GrimMagicTags::SetByCaller_Damage, AppliedDamage);
 			Damage.Data->AddDynamicAssetTag(Attack->Element);
 			SourceASC->ApplyGameplayEffectSpecToTarget(*Damage.Data.Get(), TargetASC);
+			// 출혈(Q295): 물기 · 뿔 · 할퀴기처럼 표(BleedSources)에 있는 공격이면 확률로 플레이어에게 상처
+			if (AppliedDamage > 0.f && UGrimSurvivalComponent::TryBleedFromAttack(Target, Creature->GetInstance().SpeciesId, Attack->AttackName))
+			{
+				UE_LOG(LogGrimCreatures, Display, TEXT("[Server] 생물 공격 %s(%s) → %s 출혈"), *Creature->GetInstance().SpeciesId.ToString(), *Attack->AttackName.ToString(), *Target->GetName());
+			}
 		}
 	}
 

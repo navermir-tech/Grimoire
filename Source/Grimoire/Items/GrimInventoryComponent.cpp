@@ -480,6 +480,21 @@ EGrimItemUseResult UGrimInventoryComponent::DrinkPotion(int32 SlotIndex, const F
 		SendNotice(EGrimItemNotice::CannotUse, Def.Id, 1);
 		return EGrimItemUseResult::CannotUse;
 	}
+	// 붕대(Q295): HP 는 채우지 않고 출혈을 모두 멎게 한다 — 피가 안 나면 감지 않는다(아이템 그대로). 회복 물약과 쓰임이 겹치지 않는다
+	const FName StopGroup = GetDefault<UGrimSurvivalSettings>()->Bleeding.StopItemGroup;
+	if (!StopGroup.IsNone() && Def.IsInGroup(StopGroup))
+	{
+		const int32 Stopped = Survival ? Survival->StopBleeding() : 0;
+		if (Stopped <= 0)
+		{
+			SendNotice(EGrimItemNotice::NotBleeding, Def.Id, 0);
+			return EGrimItemUseResult::CannotUse;
+		}
+		RemoveFromSlot(SlotIndex, 1);
+		UE_LOG(LogGrimItems, Display, TEXT("[Server] %s 이(가) %s 을(를) 감았다: 상처 %d 멎음"), *GetNameSafe(GetOwner()), *Def.Id.ToString(), Stopped);
+		SendNotice(EGrimItemNotice::Bandaged, Def.Id, Stopped);
+		return EGrimItemUseResult::Eaten;
+	}
 	const float HealthBefore = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute());
 	UGrimItemStatics::ApplyFoodEffects(ASC, Def);
 	if (Def.Row.bCuresDisease && Survival)

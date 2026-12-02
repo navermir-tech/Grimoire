@@ -18,6 +18,11 @@
 #include "Core/GrimTargetingTypes.h"
 #include "Survival/GrimSurvivalModel.h"
 #include "Survival/GrimSurvivalSettings.h"
+#include "Survival/GrimSurvivalTags.h"
+#include "Survival/GrimSurvivalTickEffect.h"
+#include "Creatures/GrimCreature.h"
+#include "Creatures/GrimCreatureTamingComponent.h"
+#include "Companion/GrimGemew.h"
 #include "Survival/GrimVitalAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
@@ -65,6 +70,7 @@ namespace
 		case EGrimSpellDelivery::Cone: return TEXT("Cone");
 		case EGrimSpellDelivery::Beam: return TEXT("Beam");
 		case EGrimSpellDelivery::Lob: return TEXT("Lob");
+		case EGrimSpellDelivery::Ally: return TEXT("Ally");
 		default: return TEXT("?");
 		}
 	}
@@ -681,6 +687,9 @@ void UGrimSpellAbility::DeliverNow()
 		case EGrimSpellDelivery::Beam:
 			DeliverBeam(Definition, CastAim, CastDamageSpec);
 			break;
+		case EGrimSpellDelivery::Ally:
+			DeliverAlly(Definition, CastAim);
+			break;
 		case EGrimSpellDelivery::Stream:
 			// bChanneled 가 꺼진 Stream: 한 번만 판정
 			StreamTick();
@@ -1073,6 +1082,112 @@ void UGrimSpellAbility::DeliverCone(const UGrimSpellDefinition* Definition, cons
 		ExecuteSpellCue(SourceASC, GrimCueTags::Spell_Impact, Definition, Avatar, Hit.Point, -Launch.Direction);
 		UE_LOG(LogGrimMagic, Display, TEXT("[Cone] %s → %s 거리 %.0fcm 세기 %.2f"), *Definition->GetName(), *Hit.Actor->GetName(), Hit.Distance, Intensity);
 	}
+}
+
+// ── Ally(Q296 — 쿠라 계열) ──
+
+AActor* UGrimSpellAbility::FindAllyTarget(const UWorld* World, const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim, APawn* Caster)
+{
+	if (!Definition || !Caster)
+	{
+		return Caster;
+	}
+	const float Range = FMath::Max(0.f, Definition->Range);
+	// 아군 = 다른 플레이어 · 길들인 생물(누구의 것이든 — 협동) · 젬냥(Q296: 멀티플렉스가 길들인 생물을 포함하니 쿠라도 맞춘다)
+	const auto IsAllyPawn = [Caster, Range](const AActor* Actor)
+	{
+		const APawn* Pawn = Cast<APawn>(Actor);
+		if (!Pawn || Pawn == Caster || FVector::Dist(Pawn->GetActorLocation(), Caster->GetActorLocation()) > Range)
+		{
+			return false;
+		}
+		if (Cast<APlayerState>(Pawn->GetPlayerState()))
+		{
+			return true;
+		}
+		if (const AGrimCreature* Creature = Cast<AGrimCreature>(Pawn))
+		{
+			return !Creature->IsDead() && Creature->GetTaming() && Creature->GetTaming()->IsTamed();
+		}
+		return Pawn->IsA<AGrimGemew>();
+	};
+	// 잡힌 대상이 다른 플레이어면 그 사람
+	if (AActor* Locked = Aim.Target.Get(); IsAllyPawn(Locked))
+	{
+		return Locked;
+	}
+	// 시선 앞을 훑어 처음 닿는 다른 플레이어(아군 조준은 락온이 잡지 않으므로 — 조준점 쪽으로 사거리만큼)
+	if (World && Range > 0.f)
+	{
+		const FVector Direction = (Aim.AimPoint - Aim.ViewOrigin).GetSafeNormal();
+		if (!Direction.IsNearlyZero())
+		{
+			const FVector Start = Aim.ViewOrigin;
+			const FVector End = Start + Direction * (Range + FVector::Dist(Aim.ViewOrigin, Caster->GetActorLocation()));
+			TArray<FHitResult> Hits;
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimSpellAllyTarget), false, Caster);
+			World->SweepMultiByObjectType(Hits, Start, End, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn),
+				FCollisionShape::MakeSphere(FMath::Max(Definition->Radius, 60.f)), Params);
+			for (const FHitResult& Hit : Hits)
+			{
+				if (IsAllyPawn(Hit.GetActor()))
+				{
+					return Hit.GetActor();
+				}
+			}
+		}
+	}
+	return Caster;
+}
+
+void UGrimSpellAbility::ApplyAllyEffects(const UGrimSpellDefinition* Definition, UAbilitySystemComponent* SourceASC, UAbilitySystemComponent* TargetASC, float PowerScale)
+{
+	if (!Definition || !TargetASC || !TargetASC->GetOwnerActor() || !TargetASC->GetOwnerActor()->HasAuthority())
+	{
+		return;
+	}
+	UAbilitySystemComponent* Applier = SourceASC ? SourceASC : TargetASC;
+	FGameplayEffectContextHandle Context = Applier->MakeEffectContext();
+	Context.AddSourceObject(Definition);
+
+	// HP: 생존 틱 GE(즉시 · 베이스 가산 — 어트리뷰트 세트가 최대치로 자른다). 쓰러진 대상은 채우지 않는다(일으키기는 사나 · 동료 몫)
+	const float Heal = Definition->AllyHeal * FMath::Max(0.f, PowerScale);
+	if (Heal > 0.f && !TargetASC->HasMatchingGameplayTag(GrimSurvivalTags::Status_Downed))
+	{
+		const FGameplayEffectSpecHandle Spec = Applier->MakeOutgoingSpec(UGrimSurvivalTickEffect::StaticClass(), 1.f, Context);
+		if (Spec.IsValid())
+		{
+			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::HealthMagnitudeName, Heal);
+			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::HungerMagnitudeName, 0.f);
+			Spec.Data->SetSetByCallerMagnitude(UGrimSurvivalTickEffect::BodyTemperatureMagnitudeName, 0.f);
+			Applier->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+		}
+	}
+	// 질병 낫기 · 출혈 멎음 등(정의의 AllyEffects)
+	for (const TSubclassOf<UGameplayEffect>& EffectClass : Definition->AllyEffects)
+	{
+		if (EffectClass)
+		{
+			Applier->ApplyGameplayEffectToTarget(EffectClass->GetDefaultObject<UGameplayEffect>(), TargetASC, 1.f, Context);
+		}
+	}
+}
+
+void UGrimSpellAbility::DeliverAlly(const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim)
+{
+	UAbilitySystemComponent* SourceASC = GetAbilitySystemComponentFromActorInfo();
+	APawn* Caster = Cast<APawn>(GetAvatarActorFromActorInfo());
+	AActor* Target = FindAllyTarget(GetWorld(), Definition, Aim, Caster);
+	UAbilitySystemComponent* TargetASC = FindTargetASC(Target);
+	if (!SourceASC || !TargetASC)
+	{
+		return;
+	}
+	const float HealthBefore = TargetASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute());
+	ApplyAllyEffects(Definition, SourceASC, TargetASC, GetCirclePowerMultiplier(Definition, SourceASC));
+	ExecuteSpellCue(SourceASC, GrimCueTags::Spell_Impact, Definition, Caster, GetTargetPointOf(Target), FVector::UpVector);
+	UE_LOG(LogGrimMagic, Display, TEXT("[Server] %s 아군 → %s HP %.1f → %.1f"), *Definition->GetName(), *GetNameSafe(Target),
+		HealthBefore, TargetASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute()));
 }
 
 void UGrimSpellAbility::DeliverBeam(const UGrimSpellDefinition* Definition, const FGrimAimResult& Aim, const FGameplayEffectSpecHandle& DamageSpec)

@@ -100,6 +100,29 @@ SPELLS = [
         bolt_speed=5000.0,
         homing_strength=40.0,
     ),
+    # 신성 3서클 쿠라(Q296 — 치료): 아군 하나(겨눈 다른 플레이어, 없으면 나)의 HP 를 조금 채우고 질병을 낫게 하며 출혈을 멎게 한다.
+    # 날아가지 않는다(Ally). 연출은 이미 있는 빛 묶음 VS_Light(비어 있을 때만 넣는다 — 이펙트는 새로 만들지 않는다).
+    dict(
+        asset="DA_Spell_Cure",
+        name="쿠라",
+        description="아군 하나의 HP 를 조금 채우고 질병을 모두 낫게 하며 출혈을 멎게 한다. 겨눈 아군이 없으면 나에게. 3서클 스킬북으로 배운다.",
+        spell_tag="Spell.Cure",
+        element="Element.Light.Holy",
+        cooldown_tag="Cooldown.Spell.Cure",
+        delivery=unreal.GrimSpellDelivery.ALLY,
+        circle=3,
+        mana_cost=25.0,
+        cooldown=6.0,
+        cast_windup=0.1,
+        radius=60.0,
+        range=1500.0,
+        damage=0.0,
+        stimulus=0.0,
+        color=unreal.LinearColor(1.0, 0.92, 0.6, 1.0),     # 신성 옅은 금빛
+        ally_heal=15.0,
+        ally_effects=[unreal.GrimCureDiseaseEffect.static_class(), unreal.GrimStopBleedingEffect.static_class()],
+        default_visual_set="/Game/Grimoire/MagicFX/VisualSets/VS_Light",
+    ),
 ]
 
 # 일부만 다시 만들 때: 환경 변수 GRIM_SPELLS=DA_Spell_Fireball(쉼표로 여럿). 비우면 전부.
@@ -122,6 +145,9 @@ DEFAULTS = dict(
     cone_half_angle=30.0,
     cone_range=0.0,
     cone_falloff=dict(near_distance=0.0, near_intensity=1.0, far_intensity=1.0, exponent=1.0),
+    ally_heal=0.0,
+    ally_effects=[],
+    default_visual_set="",
 )
 
 
@@ -192,6 +218,14 @@ def main():
         spell.set_editor_property("damage", values["damage"])
         spell.set_editor_property("stimulus", stimulus)
         spell.set_editor_property("color", values["color"])
+        spell.set_editor_property("ally_heal", values["ally_heal"])
+        spell.set_editor_property("ally_effects", values["ally_effects"])
+        # 연출 묶음은 연출 갈래 몫 — 비어 있을 때만 기본값(이미 있는 묶음)을 넣는다
+        if values["default_visual_set"] and spell.get_editor_property("visual_set") is None:
+            visual = unreal.load_asset(values["default_visual_set"])
+            if visual is None:
+                raise RuntimeError("연출 묶음 없음: " + values["default_visual_set"])
+            spell.set_editor_property("visual_set", visual)
 
         if not unreal.EditorAssetLibrary.save_loaded_asset(spell, only_if_is_dirty=False):
             raise RuntimeError("저장 실패: " + values["asset"])
