@@ -38,7 +38,39 @@ STATIONS = [
     ("KudaFoxRun", [(f"{C}/KudaFox/Rig/SK_KudaFox_set", "setrun")]),
     ("RaijuWalk", [(f"{C}/Raiju/Rig/SK_Raiju_set", "setwalk")]),
     ("RaijuRun", [(f"{C}/Raiju/Rig/SK_Raiju_set", "setrun")]),
-]
+    # 리깅 품질 4 판 — 새 둘(천둥새 · 할시온, 종 데이터 없음) · 게(카르키노스). 할시온은 앉아 쉬는 새라 걷기 대신 깡충
+    ("ThunderbirdWalk", [(f"{C}/Thunderbird/Rig/SK_Thunderbird_set", "setwalk")]),
+    ("ThunderbirdFlap", [(f"{C}/Thunderbird/Rig/SK_Thunderbird_set", "setflap")]),
+    ("ThunderbirdGlide", [(f"{C}/Thunderbird/Rig/SK_Thunderbird_set", "setglide")]),
+    ("HalcyonIdle", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "setidle")]),
+    ("HalcyonHop", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "sethop")]),
+    ("HalcyonFlap", [(f"{C}/Halcyon/Rig/SK_Halcyon_set", "setflap")]),
+    ("KarkinosWalk", [(f"{C}/Karkinos/Rig/SK_Karkinos_set", "setwalk")]),
+    ("KarkinosAttack", [(f"{C}/Karkinos/Rig/SK_Karkinos_set", "setattack")]),
+    # 다리 없는 몸 셋(blender_rig_body.py) — 세이렌은 애님에 30 cm 떠 있음
+    ("SirenIdle", [(f"{C}/Siren/Rig/SK_Siren_set", "setidle")]),
+    ("SirenSwim", [(f"{C}/Siren/Rig/SK_Siren_set", "setswim")]),
+    ("LouCarcolhWalk", [(f"{C}/LouCarcolh/Rig/SK_LouCarcolh_set", "setwalk")]),
+    ("LouCarcolhAttack", [(f"{C}/LouCarcolh/Rig/SK_LouCarcolh_set", "setattack")]),
+    ("StormJellySwim", [(f"{C}/StormJelly/Rig/SK_StormJelly_set", "setswim")]),
+    ("StormJellyAttack", [(f"{C}/StormJelly/Rig/SK_StormJelly_set", "setattack")]),
+    # 생물 3D 새 메시 위 다시 맞춤(늪새 · 번개매 — 새, 아팡크 · 오초 — 선 자세 3 판)
+    ("KikimoraHeronWalk", [(f"{C}/KikimoraHeron/Rig/SK_KikimoraHeron_set", "setwalk")]),
+    ("ThunderHawkWalk", [(f"{C}/ThunderHawk/Rig/SK_ThunderHawk_set", "setwalk")]),
+    ("ThunderHawkFlap", [(f"{C}/ThunderHawk/Rig/SK_ThunderHawk_set", "setflap")]),
+    ("AfancWalk", [(f"{C}/Afanc/Rig/SK_Afanc_set", "setwalk")]),
+    ("AfancRun", [(f"{C}/Afanc/Rig/SK_Afanc_set", "setrun")]),
+    ("OtsoWalk", [(f"{C}/Otso/Rig/SK_Otso_set", "setwalk")]),
+    ("OtsoRun", [(f"{C}/Otso/Rig/SK_Otso_set", "setrun")]),
+    ("HiisiTortoiseWalk", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setwalk")]),
+    ("HiisiTortoiseRun", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setrun")]),
+    ("HiisiTortoiseDeath", [(f"{C}/HiisiTortoise/Rig/SK_HiisiTortoise_set", "setdeath")]),
+    # 리깅 품질 5 판 — 네발 보통 걷기(walk — 위 「…Walk」 자리) · 느린 걷기(walkslow). 검은 개 「BlackDogWalk」 는 게임 걷기 = 트롯
+    ("BlackDogWalkN", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "setwalk")]),
+    ("JackalopeWalk", [(f"{C}/Jackalope/Rig/SK_Jackalope_set", "setwalk")]),
+] + [(f"{n}WalkSlow", [(f"{C}/{d}/Rig/SK_{d}_set", "setwalkslow")]) for n, d in (
+    ("BlackDog", "BlackDog"), ("Fox", "FoxfireFox"), ("Jackalope", "Jackalope"), ("Baku", "Baku"), ("DryadStag", "DryadStag"),
+    ("KudaFox", "KudaFox"), ("Raiju", "Raiju"), ("Otso", "Otso"), ("HiisiTortoise", "HiisiTortoise"), ("Afanc", "Afanc"))]
 SPACING_Y = 1500.0
 FOV = 30.0
 
@@ -138,7 +170,7 @@ def main():
         size = max(ext.y * 2, ext.z * 2 * 1.6)
         dist = size / (2 * math.tan(math.radians(FOV / 2))) * 1.25
         h = ext.z * 2
-        if name.endswith(("Flap", "Glide")) and name.startswith("Peryton"):  # 두 발 새 날기는 뿌리가 키의 0.3 만큼 떠 있다(blender_bird_actions.flap · glide)
+        if name.endswith(("Flap", "Glide")):  # 두 발 새 날기는 뿌리가 키의 0.3 만큼 떠 있다(blender_bird_actions.flap · glide)
             dist *= 1.3
             h *= 1.6
         cam = dict(x=-dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)

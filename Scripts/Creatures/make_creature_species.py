@@ -490,6 +490,16 @@ RIG_BODY = {
         death=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setdeath",
         # 땅 속도(blender_quadruped_actions.py 로그 「땅 속도」 — 디딘 발이 미끄러지지 않는 속도) = 게임 이동 속도
         walk_anim_speed=300.0, run_anim_speed=800.0, run_min_speed=450.0, max_play_rate=3.0),
+    "Siren": dict(
+        # 다리 없는 몸(리깅 품질 4 판 — art/tools/blender_rig_body.py · blender_body_actions.py). 뜨는 높이는 게임이 정한다(hover — 캡슐을 80 cm 띄우고
+        # 메시 경계 바닥을 캡슐 바닥에 붙임) — 애님에는 굽지 않는다. 걷기 자리 = 헤엄, 달리기 자리 = 빨리 헤엄 —
+        # 발이 땅에 없어 미끄러짐이 없으므로 애님 속도 = 종 이동 속도(걷기 230 · 달리기 620)로 두어 재생 배율 1
+        mesh=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_set",
+        walk=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_setswim",
+        run=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_setswimfast",
+        idle=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_setidle",
+        death=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_setdeath",
+        walk_anim_speed=230.0, run_anim_speed=620.0, run_min_speed=450.0, max_play_rate=1.2),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)

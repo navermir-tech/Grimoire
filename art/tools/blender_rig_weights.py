@@ -37,6 +37,8 @@ def opt(name, default):
 REGION = opt("--region", "legs")
 RING = int(opt("--ring", "6"))  # 다시 칠한 부위 둘레로 섞는 고리 수
 REACH_IN, REACH_OUT = (float(x) for x in opt("--reach", "0.6,1.3" if "--mode" in argv and argv[argv.index("--mode") + 1] == "smooth" else "100,200").split(","))  # 위팔 · 허벅지 무게가 닿는 거리(뼈 길이 배수)
+MID_LOW = float(opt("--midline-low", "0"))  # 두 발 새: 정강이 사이 가운데 줄 무게를 몸으로(엉덩이 반폭 배수, 기본 끔)
+PLANT = opt("--foot", "") == "plant"  # 발바닥 보행 몸(blender_rigify_quadruped.py · blender_quadruped_actions.py --foot plant 와 같게): 모든 발에 발바닥 고정 — 높이 비로만 가르면 아팡크 · 오초 앞발(손목이 조금 높음)이 빠져 발바닥이 앞정강이 0.6 ~ 0.9 로 땅을 86 ~ 170 mm 팠다
 MODE = opt("--mode", "heat")  # heat = 대리 메시 뼈 열로 새로 / smooth = 있던 무게(Tripo)를 다리 기둥 · 섞임 끊기 · 매끄럽게만
 VOXEL = float(opt("--voxel", "0"))
 FACES = int(opt("--faces", "60000"))
@@ -224,6 +226,12 @@ for k, L in prof["legs"].items():
     below = co[:, 2] < heads[c[L["up"]]][2]
     f_up = np.where(below, np.clip((np.abs(co[:, 0]) - 0.15 * xl) / (0.45 * xl), 0, 1), 1.0)
     f_up = f_up * f_up * (3 - 2 * f_up)
+    if MID_LOW > 0:
+        # 아랫다리도 가운데 줄이면 몸으로(발목 ~ 엉덩이 높이, |x| < MID_LOW × 엉덩이 반폭에서 0 → 2 배에서 1) — 두 정강이 사이 깃 · 배 가죽이
+        # 양쪽 다리 무게라 걸을 때 4 ~ 5 배 늘었다(4 판 번개매 · 천둥새: 왼 ↔ 오 다리 모서리 28 · 25)
+        band = (co[:, 2] > heads[c[L["foot"]]][2]) & (co[:, 2] < heads[c[L["up"]]][2])
+        g = np.clip((np.abs(co[:, 0]) - MID_LOW * xl) / (MID_LOW * xl), 0, 1)
+        f_low = np.where(band, f_low * g * g * (3 - 2 * g), f_low)
     for cols, f in ((lc, f_low), (uc, f_up)):
         for j in cols:
             before = W_new[:, j].copy()
@@ -335,11 +343,65 @@ for n in _recv:
         BODY_SEGS.append((heads[n], np.array(arm.matrix_world @ arm.data.bones[n].tail_local)))
 
 
+# 덧 발가락(새 뒤발가락)은 땅 가까이만: 발 볼 높이 + 발목까지 높이 × 0.3 ~ 0.5 에서 줄어 그 위는 0 — 넘는 몫은 그 정점의 다리 밖 무게(꼬리 · 몸)
+# 비율대로, 없으면 가장 가까운 뼈(그 다리 부척골 · 척추 · 꼬리)로 — 늘 척추로 보내면 천둥새 부척골 뒤 가죽이 날 때 3 배, 늘 부척골로 보내면
+# 번개매 걷기가 2.3 → 2.9 로 늘었다. 맞춤 무게(뼈 열)가 뒤발가락 뼈 위로 늘어진 꽁지 깃 치마를 뒤발가락에 칠해(번개매 1130 정점,
+# 땅에서 0.43 m) 날 때 다리를 접으면 꼬리와 찢어졌다(4 판 — 15 → 1). 띠를 발 볼 ~ 0.25 로 낮추면 진짜 발가락까지 잘려 찢어짐 98
+XTOE = []
+_xrecv = [n for n in list(prof["spine"]) + list(prof["tail"]) if n in col]
+_xd = np.stack([seg_dist(co, heads[n], np.array(arm.matrix_world @ arm.data.bones[n].tail_local)) for n in _xrecv], 1) if _xrecv else np.full((NV, 1), np.inf)
+for k, L in prof["legs"].items():
+    c = L["chain"]
+    zb, za = heads[c[L["toe"]]][2], heads[c[L["foot"]]][2]
+    for n in L.get("extra_toes", []):
+        if n in col:
+            lo, hi = zb + 0.3 * (za - zb), zb + 0.5 * (za - zb)
+            nf = c[L["foot"]]
+            dfoot = seg_dist(co, heads[nf], np.array(arm.matrix_world @ arm.data.bones[nf].tail_local))
+            near = np.where(dfoot <= _xd.min(1), col[nf], np.array([col[x] for x in _xrecv] or [col[nf]])[np.argmin(_xd, 1)])
+            XTOE.append((col[n], near, 1 - np.clip((co[:, 2] - lo) / max(hi - lo, 1e-9), 0, 1)))
+_xoff = [col[n] for n in bones if n not in LEG_ALL and not any(n in L.get("extra_toes", []) for L in prof["legs"].values())]
+
+
+# 새 부위 끊기(--region-cut, 새 뼈대는 기본 켬): 꽁지(tail*) 무게가 0.4 넘는 정점은 다리 · 날개 무게를, 날개(wing*) 무게가 0.4 넘는 정점은
+# 꽁지 · 다리 무게를 0 으로(남은 무게 비율대로 나눔). 맞춤 무게가 다리 옆에 늘어진 꽁지 깃에 정강이 · 부척골(번개매 0.5), 날개 뒤 깃에 꽁지 부채를
+# 칠해 날 때 다리를 접으면 꽁지 깃이 3 배 찢어졌다(4 판 새 메시 — 번개매 · 천둥새)
+CUT_MODE = opt("--region-cut", "legs")  # legs(기본) = 꽁지 · 날개에서 다리 무게만 떼기 · 1 = 꽁지 ↔ 날개도(날개 끝이 꽁지 위에 얹힌 메시는 날개 ↔ 꽁지를 딱 자르면 날갯짓에 갈라짐)
+CUT_REG = prof["kind"] == "bird" and CUT_MODE in ("1", "legs")
+_tail_c = [col[n] for n in bones if n.startswith("tail")]
+_wing_c = [col[n] for n in bones if n.startswith("wing")]
+_leg_c = [col[n] for n in bones if n in LEG_ALL or any(n in L.get("extra_toes", []) for L in prof["legs"].values())]
+
+
+def region_cut(W):
+    if not CUT_REG:
+        return
+    pairs = ((_tail_c, _wing_c + _leg_c), (_wing_c, _tail_c + _leg_c)) if CUT_MODE == "1" else ((_tail_c, _leg_c), (_wing_c, _leg_c))
+    for own, others in pairs:
+        if not own or not others:
+            continue
+        m = W[:, own].sum(1) >= 0.4
+        if not m.any():
+            continue
+        take = W[np.ix_(m, others)].sum(1)
+        W[np.ix_(m, others)] = 0
+        keep = W[m].sum(1)
+        W[m] = W[m] * ((keep + take) / np.maximum(keep, 1e-9))[:, None]
+
+
 def limit_reach(W):
     for j, ju, f in CAP:
         take = W[:, j] * (1 - f)
         W[:, j] -= take
         W[:, ju] += take
+    for j, jf, f in XTOE:
+        take = W[:, j] * (1 - f)
+        W[:, j] -= take
+        rest = W[:, _xoff]
+        rs = rest.sum(1)
+        has = rs > 1e-6
+        W[np.ix_(has, _xoff)] += rest[has] / rs[has, None] * take[has, None]
+        np.add.at(W, (np.where(~has)[0], jf[~has]), take[~has])
     gone = np.zeros(NV)
     for j, f in REACH:
         before = W[:, j].copy()
@@ -352,6 +414,7 @@ def limit_reach(W):
             near = np.argmin(dd, 1)
             for i, nb in zip(idx, near):
                 W[i, BODY_COLS[nb]] += gone[i]
+    region_cut(W)
     return gone
 
 
@@ -368,17 +431,22 @@ for k, L in prof["legs"].items():
     za = heads[c[L["foot"]]][2]                          # 발목 높이
     top = zb + 0.35 * (za - zb)
     sel = W[:, pc].sum(1) >= 0.5
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행(뒤꿈치가 땅 가까이 — 곰 · 거북): 발바닥 전체를 발 뼈로
+    flat = PLANT or (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb)
+    if flat:  # 발바닥 보행(뒤꿈치가 땅 가까이 — 곰 · 거북): 발바닥 전체를 발 뼈로
         top = za + 0.25 * (za - zb)
         # 발바닥 높이 · 발 선(발목 → 발끝) 둘레의 정점은 지금 무게와 상관없이 — 오초 발바닥은 정강이 0.73 이라 고정에서 빠져 디딤 처음에 땅을 팠다
         tip = np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)
         leg_len = float(np.linalg.norm(heads[c[L["up"]]] - heads[c[L["foot"]]]))
         sel = sel | ((seg_dist(co, heads[c[L["foot"]]], tip) < 0.25 * leg_len) & (W[:, [col[n] for n in c if n in col]].sum(1) > 0.3))
+        if PLANT:
+            # --foot plant: 발 선에서 먼 발바닥도 — 굵은 기둥 다리(아팡크 · 오초)는 발 볼 · 손목이 발 앞 끝에 서서 발바닥 뒤(0.9 ~ 1.0 m)가
+            # 앞정강이 0.6 ~ 0.9 로 남아 걸을 때 땅을 86 ~ 170 mm 팠다(4 판). 그 다리 무게가 반 넘는 땅 높이 정점은 모두 고정
+            sel = sel | (W[:, [col[n] for n in c if n in col]].sum(1) > 0.5)
     m = sel & (co[:, 2] < top)
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):
+    if flat:
         m = sel & (co[:, 2] < zb + 0.6 * (za - zb))  # 발바닥 보행은 고정을 뒤꿈치 아래까지만 — 위로는 매끄럽게 이어지게(딱 자르면 손목이 4 배 늘었다)  # 땅에 닿는 발바닥 · 발가락만 고정(그 위는 매끄럽게 이어짐)
     W[np.ix_(m, oc)] = 0
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb) and L["toe"] < len(c) and m.any():
+    if flat and L["toe"] < len(c) and m.any():
         # 발바닥 보행: 고정한 발바닥의 발 · 발가락 몫을 자리로 다시 — 발 볼 뒤 = 발 뼈, 앞 = 발가락 뼈(발 볼 둘레 발 길이 30 % 에서 섞임).
         # 발 볼 앞인데 발 뼈 100 % 인 정점은 뒤꿈치를 들 때(발 뼈가 발 볼 둘레로 돎) 땅을 94 mm 팠다(4 판 아팡크 뒷발)
         hf = heads[c[L["foot"]]]

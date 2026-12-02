@@ -36,6 +36,7 @@ def opt(name, default):
 ACTS = [a for a in opt("--actions", "").split(",") if a]
 RATIO = float(opt("--ratio", "1.8"))
 ROUNDS = int(opt("--rounds", "6"))
+PLANT = opt("--foot", "") == "plant"  # blender_rig_weights.py --foot plant 와 같게 — 모든 발바닥 고정
 ITERS = int(opt("--iters", "8"))
 RING = int(opt("--ring", "3"))
 STEP = int(opt("--step", "1"))
@@ -125,10 +126,10 @@ for L in prof["legs"].values():
     toe_p = heads[c[L["toe"]]] if L["toe"] < len(c) else np.array(arm.matrix_world @ arm.data.bones[c[-1]].tail_local)  # 게: 발끝 = 끝 마디 꼬리
     zb, za = toe_p[2], heads[c[L["foot"]]][2]
     top = zb + 0.35 * (za - zb)
-    if (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행: 발바닥 전체(blender_rig_weights.py 와 같은 규칙)
+    if PLANT or (za - zb) < 0.12 * (heads[c[L["up"]]][2] - zb):  # 발바닥 보행: 발바닥 전체(blender_rig_weights.py 와 같은 규칙)
         top = zb + 0.6 * (za - zb)  # 뒤꿈치 아래까지만(blender_rig_weights.py 와 같음)
     paw.append((pc, top))
-leg_bones = [col[n] for L in prof["legs"].values() for n in L["chain"] if n in col]
+leg_bones = [col[n] for L in prof["legs"].values() for n in L["chain"] if n in col] + [col[n] for c in prof.get("chains", []) for n in c if n in col]
 
 
 def measure(W):
