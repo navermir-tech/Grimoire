@@ -1,0 +1,458 @@
+"""볼퍼팅어 비막(날다람쥐 활공 막)을 블렌더로 따로 만든다 — Tripo 몸의 좁은 막 띠를 떼고 좌 · 우 새 판을 붙인다(2026-12-02 메인).
+
+    B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+    # ① 떼기: 몸의 옛 막(옆구리 띠의 연두 혈맥 면 + 그 판 두께 6 mm 안 면)을 몸 겉면 속으로 눌러 숨긴다 → body_strip.glb (+ 랜드마크 json)
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- strip <SM_Wolpertinger.glb> <body_strip.glb>
+    # ② 붙이기: 좌 · 우 막 판(격자 --nu × --nv, 두께 --thick)을 만들어 몸과 한 파일로 → SM_Wolpertinger_b.glb (+ .blend)
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 14] [--thick 0.005] [--spur 0.04] [--aspur 0.025] [--bow 0.09] [--sag 0.028] [--droop 0.022]
+
+블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
+- 가장자리 넷(Coons 판): 안 = 옆구리 이음 줄(옛 막이 몸에 붙은 줄을 매끈히 — 겨드랑이 A → 사타구니 G), 앞 = A → 앞 손목 바깥 Wr,
+  뒤 = G → 뒷 발목 바깥 An, 바깥 = Wr → An 을 몸 쪽으로 휜 곡선(--bow, 콘셉트처럼 안으로 휨). 앞 모서리는 손목 밖 --spur(날다람쥐 손목 연골 가시),
+  뒤 모서리는 발목 밖 --aspur. 쉼 자세(다리 벌림 앞 28° · 뒤 41°) 그대로 다리 사이에 느슨히 걸린 판 — 가운데 --sag · 바깥 가장자리 가운데 --droop 만큼
+  처진다(접힌 주름 없음 — 리깅이 다리 뼈로 펴고 접는다). 다리가 짧아 연골 가시 없이는 막 폭이 쉼 10 % · 다 편 14 % 였다(기준 20 ~ 30 %).
+- 격자 고르게: 가로(몸 → 바깥) --nu 칸 · 세로(앞 → 뒤) --nv 칸 → 리깅이 다리 뼈 사이로 무게를 고르게 나눈다. 두께 --thick(윗면 · 아랫면 · 가장자리 띠).
+- 재질 슬롯 「WolpertingerMembrane」 + 텍스처 T_Wolpertinger_Membrane_BC · _N · _RM(1024², numpy):
+  아래 절반 V 0 ~ 0.5 = 윗면(연한 연녹 막 + 밝은 혈맥 + 바깥 · 앞 · 뒤 가장자리 털빛 띠), 위 절반 = 아랫면(더 옅은 막 + 혈맥 + 가는 털 가장자리).
+  UV: U = 앞 → 뒤, V = 몸 → 바깥(윗면 0 ~ 0.49 · 아랫면 0.51 ~ 1). 혈맥만 밝고(선형 명도 > 0.8) 막 바탕은 어둡게 — 언리얼 MI_Wolpertinger_Membrane 의
+  색 마스크(make_creature_materials.py SLOTS)가 혈맥만 골라 밤에 빛낸다.
+"""
+import json
+import math
+import os
+import random
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.kdtree import KDTree
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+MODE, SRC, OUT = argv[0], os.path.abspath(argv[1]), os.path.abspath(argv[2])
+
+
+def opt(name, default=None, cast=str):
+    return cast(argv[argv.index(name) + 1]) if name in argv else default
+
+
+def load(path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=path)
+    ms = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    return ms[0]
+
+
+def green_faces(o):
+    """몸 텍스처에서 연두 혈맥 막 색인 면(색상 0.12 ~ 0.30 · 채도 > 0.25 · 명도 > 0.45 — sRGB)."""
+    img = next(i for i in bpy.data.images if "basecolor" in i.name.lower() or i.name.lower().endswith("_bc"))
+    W, H = img.size
+    px = np.array(img.pixels[:], np.float32).reshape(H, W, 4)[..., :3]
+    me = o.data
+    uv = me.uv_layers.active.data
+    out = np.zeros(len(me.polygons), bool)
+    for p in me.polygons:
+        u = sum(uv[l].uv.x for l in p.loop_indices) / p.loop_total
+        v = sum(uv[l].uv.y for l in p.loop_indices) / p.loop_total
+        r, g, b = px[min(H - 1, max(0, int(v * H))), min(W - 1, max(0, int(u * W)))]
+        mx, mn = max(r, g, b), min(r, g, b)
+        if mx < 0.45 or (mx - mn) / max(mx, 1e-6) < 0.25:
+            continue
+        if mx == r:
+            h = ((g - b) / (mx - mn)) % 6
+        elif mx == g:
+            h = (b - r) / (mx - mn) + 2
+        else:
+            h = (r - g) / (mx - mn) + 4
+        h /= 6
+        out[p.index] = 0.12 < h < 0.30
+    return out
+
+
+# ------------------------------------------------------------------ ① 떼기
+if MODE == "strip":
+    o = load(SRC)
+    me = o.data
+    gf = green_faces(o)
+    cen = np.array([tuple(p.center) for p in me.polygons])
+    zmax = max(v.co.z for v in me.vertices)
+    gf &= (cen[:, 2] > 0.1 * zmax) & (cen[:, 2] < 0.55 * zmax) & (np.abs(cen[:, 0]) > 0.05)   # 옆구리 띠만(뿔 · 귀의 연두빛 면 제외)
+    gc = cen[gf]
+    # 막 판 = 연두 면 + 그 판 두께(6 mm) 안의 옆 면(가장자리 털빛 띠 · 막 테) — 몸통 옆(|x| > 몸 반폭 0.07)만
+    kd = KDTree(len(gc))
+    for i, c in enumerate(gc):
+        kd.insert(c, i)
+    kd.balance()
+    # 판 = 연두 면에서 이웃 면으로 번지되 「얇은 면」(면 안쪽으로 쏜 광선이 THIN 안에서 반대 겉면을 맞힘)만 — 막 판(4 mm)은 얇고 다리 · 몸은 두껍다.
+    # 옆구리 띠(높이 · |x|)로 한정해 귀 · 발가락 · 꼬리 털 끝은 안 번진다. (색만 보면 어두운 막 자리 · 털빛 테가 남았다)
+    from mathutils.bvhtree import BVHTree
+    THIN = float(argv[argv.index("--thin") + 1]) if "--thin" in argv else 0.012
+    bvh0 = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    thin = np.zeros(len(me.polygons), bool)
+    band = (cen[:, 2] > 0.06 * zmax) & (cen[:, 2] < 0.6 * zmax) & (np.abs(cen[:, 0]) > 0.055)
+    for p in me.polygons:
+        if not band[p.index]:
+            continue
+        n = p.normal
+        hit = bvh0.ray_cast(p.center - n * 1e-4, -n, THIN)
+        thin[p.index] = hit[0] is not None
+    adj = [[] for _ in me.polygons]
+    e2f = {}
+    for p in me.polygons:
+        for ek in p.edge_keys:
+            e2f.setdefault(ek, []).append(p.index)
+    for fs_ in e2f.values():
+        for a_ in fs_:
+            adj[a_] += [b_ for b_ in fs_ if b_ != a_]
+    plate = gf.copy()
+    st = list(np.where(gf)[0])
+    while st:
+        f_ = st.pop()
+        for g_ in adj[f_]:
+            if not plate[g_] and thin[g_] and band[g_]:
+                plate[g_] = True
+                st.append(g_)
+    # 랜드마크(쪽마다): 옛 막 안쪽 줄(몸에 붙은 줄) — y 조각마다 |x| 가장 작은 연두 면 가운데
+    marks = {}
+    P = np.array([tuple(v.co) for v in me.vertices])
+    for s in (1, -1):
+        g = gc[np.sign(gc[:, 0]) == s]
+        ys = np.linspace(g[:, 1].min(), g[:, 1].max(), 13)
+        seam = []
+        for a, b in zip(ys[:-1], ys[1:]):
+            sl = g[(g[:, 1] >= a) & (g[:, 1] <= b)]
+            if len(sl) < 3:
+                continue
+            k = np.argsort(np.abs(sl[:, 0]))[:max(3, len(sl) // 10)]
+            seam.append(sl[k].mean(0))
+        seam = np.array(seam)
+        # 발: 가장 낮은 정점 무리 — 앞(y < 몸 가운데) · 뒤
+        low = P[(P[:, 2] < 0.012) & (np.sign(P[:, 0]) == s)]
+        ymid = 0.5 * (P[:, 1].min() + P[:, 1].max())
+        fr, hd = low[low[:, 1] < ymid], low[low[:, 1] >= ymid]
+        fpaw, hpaw = fr.mean(0), hd.mean(0)
+
+        def leg_point(paw, zlo, zhi):
+            m = (np.sign(P[:, 0]) == s) & (P[:, 2] > zlo) & (P[:, 2] < zhi) & (np.hypot(P[:, 0] - paw[0], P[:, 1] - paw[1]) < 0.05)
+            q = P[m]
+            c = q.mean(0)
+            outer = q[np.argmax(s * q[:, 0])]
+            return np.array([outer[0], c[1], c[2]])
+        marks["L" if s > 0 else "R"] = dict(seam=seam.tolist(), wrist=leg_point(fpaw, 0.025, 0.045).tolist(), ankle=leg_point(hpaw, 0.025, 0.045).tolist(),
+                                          fpaw=fpaw.tolist(), hpaw=hpaw.tolist())
+    if "--mark" in argv:   # 확인용: 판 면 자홍 · 연두 면 노랑
+        for nm_, col_, sel_ in (("MarkPlate", (1, 0, 1, 1), plate & ~gf), ("MarkGreen", (1, 1, 0, 1), gf)):
+            mm = bpy.data.materials.new(nm_); mm.use_nodes = True
+            mm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = col_
+            me.materials.append(mm)
+            k_ = len(me.materials) - 1
+            for i_ in np.where(sel_)[0]:
+                me.polygons[i_].material_index = k_
+        bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+        sys.exit(0)
+    # 옛 막 판 면을 지우고, 판이 몸 · 다리에 붙어 있던 자리의 가는 틈(윗면 · 아랫면 붙은 줄 사이 ~ 4 mm)을 경계 정점끼리 붙여 닫는다.
+    # (구멍 막기는 옆구리 ↔ 다리 C 자 고리를 큰 평판으로 막았고, 판 정점을 겉면으로 누르면 한 면의 꼭짓점이 옆구리 · 다리로 갈라져 판이 그대로 걸쳤다)
+    WELD = float(argv[argv.index("--weld") + 1]) if "--weld" in argv else 0.006
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i_] for i_ in np.where(plate)[0]], context="FACES")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    nb0 = sum(1 for e in bm.edges if e.is_boundary)
+    for _ in range(3):
+        bv = list({v for e in bm.edges if e.is_boundary for v in e.verts})
+        bmesh.ops.remove_doubles(bm, verts=bv, dist=WELD)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    nb1 = sum(1 for e in bm.edges if e.is_boundary)
+    # 남은 작은 고리만 막기(둘레 < 6 cm)
+    filled = 0
+    seen_e = set()
+    for e in [e for e in bm.edges if e.is_boundary]:
+        if e in seen_e:
+            continue
+        loop, cur = [], e
+        stack = [e]
+        while stack:
+            x = stack.pop()
+            if x in seen_e:
+                continue
+            seen_e.add(x); loop.append(x)
+            for v in x.verts:
+                for y in v.link_edges:
+                    if y.is_boundary and y not in seen_e:
+                        stack.append(y)
+        per = sum(x.calc_length() for x in loop)
+        if per < 0.06:
+            r_ = bmesh.ops.holes_fill(bm, edges=loop, sides=0)
+            filled += len(r_["faces"])
+    nb2 = sum(1 for e in bm.edges if e.is_boundary)
+    bm.to_mesh(me)
+    bm.free()
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+    json.dump(marks, open(os.path.splitext(OUT)[0] + ".json", "w"), indent=1)
+    print(f"[patagium strip] 연두 막 면 {gf.sum()} · 판(얇은 면으로 번짐) {plate.sum()} 지움 — 경계 모서리 {nb0} → 틈 붙이기({WELD*1000:.0f} mm) {nb1} → 작은 고리 막기(면 {filled}) {nb2} → {OUT}")
+    for k, m in marks.items():
+        print(f"[patagium strip] {k}: 이음 줄 {len(m['seam'])} 점 y {m['seam'][0][1]:.3f} → {m['seam'][-1][1]:.3f} · 손목 {np.round(m['wrist'], 3)} · 발목 {np.round(m['ankle'], 3)}")
+    sys.exit(0)
+
+# ------------------------------------------------------------------ ② 붙이기
+NU, NV = opt("--nu", 10, int), opt("--nv", 14, int)
+THICK = opt("--thick", 0.005, float)
+BOW = opt("--bow", 0.09, float)       # 바깥 가장자리 안으로 휨(손목 ↔ 발목 길이 몫)
+SPUR = opt("--spur", 0.04, float)    # 손목 바깥 연골 가시(날다람쥐 styliform cartilage) — 막 앞 모서리를 손목 밖으로
+ASPUR = opt("--aspur", 0.025, float)  # 발목 쪽 모서리를 바깥으로
+SPREAD = opt("--spread", 40.0, float) # 다 편 다리 돌림(리깅 펴기 +40°) — 폭 예상용
+SAG = opt("--sag", 0.028, float)      # 가운데 처짐(m)
+DROOP = opt("--droop", 0.022, float)  # 바깥 가장자리 가운데가 늘어짐(m) — 느슨히 걸린 판
+INSET = opt("--inset", 0.003, float)  # 이음 줄을 옆구리 속으로
+marks = json.load(open(opt("--marks")))
+body = load(SRC)
+rnd = random.Random(5)
+
+
+def resample(pts, n):
+    pts = np.asarray(pts, float)
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    t = np.linspace(0, d[-1], n)
+    return np.stack([np.interp(t, d, pts[:, k]) for k in range(3)], 1)
+
+
+def smooth(pts, k=2):
+    p = np.asarray(pts, float).copy()
+    for _ in range(k):
+        q = p.copy()
+        q[1:-1] = 0.25 * p[:-2] + 0.5 * p[1:-1] + 0.25 * p[2:]
+        p = q
+    return p
+
+
+def side_patch(m, s):
+    seam = smooth(m["seam"], 3)
+    A, G = seam[0], seam[-1]
+    Wr, An = np.array(m["wrist"]), np.array(m["ankle"])
+    Wr = Wr + np.array([s * SPUR, 0.0, 0.004])   # 손목 연골 가시: 바깥으로 · 살짝 위
+    An = An + np.array([s * ASPUR, 0.0, 0.0])
+    S = resample(seam, NV + 1)
+    S[:, 0] -= s * INSET
+    F = np.stack([A + (Wr - A) * u for u in np.linspace(0, 1, NU + 1)])
+    K = np.stack([G + (An - G) * u for u in np.linspace(0, 1, NU + 1)])
+    vv = np.linspace(0, 1, NV + 1)
+    O = np.stack([Wr + (An - Wr) * v for v in vv])
+    L = np.linalg.norm(An - Wr)
+    inward = np.array([-s, 0.0, 0.0])
+    O += inward[None] * (BOW * L * np.sin(np.pi * vv))[:, None]
+    F[0] = S[0]; K[0] = S[-1]
+    grid = np.zeros((NU + 1, NV + 1, 3))
+    for i, u in enumerate(np.linspace(0, 1, NU + 1)):
+        for j, v in enumerate(vv):
+            c = (1 - u) * S[j] + u * O[j] + (1 - v) * F[i] + v * K[i] \
+                - ((1 - u) * (1 - v) * S[0] + u * (1 - v) * O[0] + (1 - u) * v * S[-1] + u * v * O[-1])
+            c[2] -= SAG * math.sin(math.pi * u) * math.sin(math.pi * v) + DROOP * u * u * math.sin(math.pi * v)
+            grid[i, j] = c
+    return grid
+
+
+def normals(grid):
+    du = np.gradient(grid, axis=0)
+    dv = np.gradient(grid, axis=1)
+    n = np.cross(du, dv)
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+    if n[..., 2].mean() < 0:      # 윗면이 위를 보게
+        n = -n
+    return n
+
+
+# ---------- 텍스처(1024², V 아래 절반 윗면 · 위 절반 아랫면) ----------
+TW = TH = 1024
+TEXDIR = os.path.join(os.path.dirname(OUT), "tex")
+yy, xx = np.mgrid[0:TH, 0:TW].astype(np.float32)
+U = xx / (TW - 1)                    # 앞 → 뒤
+Vh = (yy % (TH // 2)) / (TH // 2 - 1)  # 몸 → 바깥(반쪽 안)
+top = yy < TH // 2
+nrng = np.random.default_rng(7)
+
+
+def noise(scale, oct=3):
+    out = np.zeros((TH, TW), np.float32)
+    amp = 1.0
+    for o_ in range(oct):
+        k = int(scale * 2 ** o_)
+        g = nrng.random((k + 2, k + 2)).astype(np.float32)
+        xi, yi = xx / TW * k, yy / TH * k
+        x0, y0 = xi.astype(int), yi.astype(int)
+        tx, ty = xi - x0, yi - y0
+        a = g[y0, x0] * (1 - tx) + g[y0, x0 + 1] * tx
+        b = g[y0 + 1, x0] * (1 - tx) + g[y0 + 1, x0 + 1] * tx
+        out += amp * (a * (1 - ty) + b * ty)
+        amp *= 0.5
+    return out / out.max()
+
+
+n1 = noise(6)
+memb_top = np.array([0.70, 0.74, 0.40]) * (0.85 + 0.25 * n1[..., None])
+memb_bot = np.array([0.78, 0.80, 0.52]) * (0.88 + 0.2 * n1[..., None])
+bc = np.where(top[..., None], memb_top, memb_bot)
+# 혈맥: 이음 줄(V 0)에서 바깥으로 갈라지는 잎맥 — 반쪽마다 같은 무늬
+vein = np.zeros((TH // 2, TW), np.float32)
+
+
+def stroke(x, y, ang, length, w, depth):
+    steps = int(length)
+    for k in range(steps):
+        ang += rnd.gauss(0, 0.06)
+        x += math.cos(ang); y += math.sin(ang)
+        if not (0 <= x < TW and 0 <= y < TH // 2):
+            return
+        ww = max(1.0, w * (1 - k / steps))
+        r = int(math.ceil(ww))
+        xi, yi = int(x), int(y)
+        y0_, y1_, x0_, x1_ = max(0, yi - r), min(TH // 2, yi + r + 1), max(0, xi - r), min(TW, xi + r + 1)
+        gy, gx = np.mgrid[y0_:y1_, x0_:x1_]
+        dd = np.hypot(gx - x, gy - y)
+        vein[y0_:y1_, x0_:x1_] = np.maximum(vein[y0_:y1_, x0_:x1_], np.clip(ww - dd + 0.5, 0, 1))
+        if depth < 2 and k > 10 and rnd.random() < 0.035:
+            stroke(x, y, ang + rnd.choice((-1, 1)) * rnd.uniform(0.5, 0.9), (steps - k) * rnd.uniform(0.4, 0.7), ww * 0.7, depth + 1)
+
+
+for vi in np.linspace(0.06, 0.94, 8):
+    base = (vi - 0.5) * 0.9          # 앞 혈맥은 앞으로, 뒤 혈맥은 뒤로 퍼짐
+    stroke(vi * TW + rnd.uniform(-20, 20), 2.0, math.pi / 2 - base * 0.9, TH // 2 * rnd.uniform(0.85, 1.05), 5.0, 0)
+vein_full = np.vstack([vein, vein])
+glowc = np.array([0.80, 1.0, 0.62])
+halo = np.clip(vein_full * 1.0, 0, 1)
+bc = bc * (1 - halo[..., None]) + glowc[None, None] * halo[..., None]
+# 털빛 가장자리: 윗면 바깥(V > 0.88) · 앞(U < 0.05) · 뒤(U > 0.95), 아랫면은 바깥 가는 띠(V > 0.95)
+fur = np.array([0.66, 0.38, 0.19]) * (0.75 + 0.35 * noise(40, 2)[..., None])
+edge_top = np.clip((Vh - 0.93) / 0.04, 0, 1)
+edge_top = np.maximum(edge_top, np.clip((0.035 - U) / 0.025, 0, 1) * np.clip(Vh / 0.2, 0, 1))
+edge_top = np.maximum(edge_top, np.clip((U - 0.965) / 0.025, 0, 1) * np.clip(Vh / 0.2, 0, 1))
+edge_bot = np.clip((Vh - 0.94) / 0.04, 0, 1)
+ef = np.where(top, edge_top, edge_bot)
+ef = np.clip(ef + (noise(60, 1) - 0.5) * 0.5 * (ef > 0.02), 0, 1)
+bc = bc * (1 - ef[..., None]) + fur * ef[..., None]
+bc = np.clip(bc, 0, 1)
+hgt = vein_full * 0.6 + (noise(30, 2) - 0.5) * 0.15 + ef * noise(80, 1) * 0.4
+dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 2.0
+dy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 2.0
+nrm = np.stack([-dx, -dy, np.ones_like(hgt)], -1)
+nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+rm = np.stack([np.ones_like(hgt), 0.62 + 0.3 * ef, np.zeros_like(hgt)], -1)
+
+
+def save_img(name, arr, non_color):
+    os.makedirs(TEXDIR, exist_ok=True)
+    img = bpy.data.images.new(name, TW, TH, alpha=False)
+    if non_color:
+        img.colorspace_settings.name = "Non-Color"
+    px = np.ones((TH, TW, 4), np.float32)
+    px[..., :3] = arr                        # 행 0 = V 0(블렌더 그림은 아래 줄부터)
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw = os.path.join(TEXDIR, name + ".png")
+    img.file_format = "PNG"
+    img.save()
+    return img
+
+
+img_bc = save_img("T_Wolpertinger_Membrane_BC", bc, False)
+img_n = save_img("T_Wolpertinger_Membrane_N", nrm * 0.5 + 0.5, True)
+img_rm = save_img("T_Wolpertinger_Membrane_RM", rm, True)
+mat = bpy.data.materials.new("WolpertingerMembrane")
+mat.use_nodes = True
+nt = mat.node_tree
+bsdf = nt.nodes["Principled BSDF"]
+nbc, nn, nrmn = (nt.nodes.new("ShaderNodeTexImage") for _ in range(3))
+nbc.image, nn.image, nrmn.image = img_bc, img_n, img_rm
+sep = nt.nodes.new("ShaderNodeSeparateColor")
+nmap = nt.nodes.new("ShaderNodeNormalMap")
+nt.links.new(nbc.outputs["Color"], bsdf.inputs["Base Color"])
+nt.links.new(nrmn.outputs["Color"], sep.inputs["Color"])
+nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+nt.links.new(nn.outputs["Color"], nmap.inputs["Color"])
+nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+# ---------- 막 메시(좌 · 우) ----------
+pieces = []
+stats = {}
+for key, s in (("L", 1), ("R", -1)):
+    grid = side_patch(marks[key], s)
+    nrmg = normals(grid)
+    topg = grid + nrmg * THICK / 2
+    botg = grid - nrmg * THICK / 2
+    me = bpy.data.meshes.new(f"Membrane{key}")
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    vt = [[bm.verts.new(topg[i, j]) for j in range(NV + 1)] for i in range(NU + 1)]
+    vb = [[bm.verts.new(botg[i, j]) for j in range(NV + 1)] for i in range(NU + 1)]
+
+    def uvt(i, j, bottom):
+        u_, v_ = j / NV, i / NU
+        return (0.01 + 0.98 * u_, (0.51 if bottom else 0.01) + 0.48 * v_)
+
+    def quad(vs, uvs):
+        f = bm.faces.new(vs)
+        for l, uv in zip(f.loops, uvs):
+            l[uvl].uv = uv
+        return f
+    for i in range(NU):
+        for j in range(NV):
+            ids = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+            quad([vt[a][b] for a, b in ids], [uvt(a, b, False) for a, b in ids])
+            quad([vb[a][b] for a, b in ids[::-1]], [uvt(a, b, True) for a, b in ids[::-1]])
+    # 가장자리 띠: 앞(j=0) · 뒤(j=NV) · 바깥(i=NU) — 윗면 가장자리 털빛 UV
+    for i in range(NU):
+        for j in (0, NV):
+            uvs_ = [uvt(i, j, False), uvt(i + 1, j, False), uvt(i + 1, j, False), uvt(i, j, False)]
+            vs_ = [vt[i][j], vt[i + 1][j], vb[i + 1][j], vb[i][j]]
+            quad(vs_ if j == NV else vs_[::-1], uvs_ if j == NV else uvs_[::-1])
+    for j in range(NV):
+        vs_ = [vt[NU][j], vt[NU][j + 1], vb[NU][j + 1], vb[NU][j]]
+        uvs_ = [uvt(NU, j, False), uvt(NU, j + 1, False), uvt(NU, j + 1, False), uvt(NU, j, False)]
+        quad(vs_[::-1], uvs_[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(f"Membrane{key}", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mat)
+    for p in me.polygons:
+        p.use_smooth = True
+    pieces.append(ob)
+    # 막 폭: 몸통 반폭 밖으로 나온 가로 폭(앞 · 뒷다리 사이 가운데 세로 줄 — 바깥 끝 |x|)
+    mid = grid[:, NV // 2]
+    # UV 늘어남: 윗면 칸의 3D 가로 · 세로 길이 비 ÷ UV 비
+    du = np.linalg.norm(np.diff(grid, axis=0), axis=-1).mean()
+    dv = np.linalg.norm(np.diff(grid, axis=1), axis=-1).mean()
+    piv_x = s * 0.6 * 0.074
+    piv_z = float(np.mean([q[2] for q in marks[key]["seam"]]))
+    outer = grid[-1]
+    th = math.radians(SPREAD)
+    ox = []
+    for j_, q in enumerate(outer):
+        dx_, dz_ = q[0] - piv_x, q[2] - piv_z
+        # 앞에서 본 회전: 아래로 처진 다리를 바깥 · 위로(앞 · 뒤 같은 각)
+        r_ = math.hypot(dx_, dz_); ang0 = math.atan2(dz_, dx_ * s)
+        ox.append(abs(piv_x + s * r_ * math.cos(ang0 + th)))
+    spread_mid = float(ox[NV // 2])
+    stats[key] = dict(spread_mid_x=spread_mid, outer_mid_x=float(abs(mid[-1, 0])), len_front_back=float(np.linalg.norm(grid[0, -1] - grid[0, 0])),
+                      cell_u=du, cell_v=dv, uv_stretch=float((du / (0.48 / NU)) / (dv / (0.98 / NV))))
+
+bpy.ops.object.select_all(action="DESELECT")
+for ob in pieces:
+    ob.select_set(True)
+body.select_set(True)
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.join()
+bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.splitext(OUT)[0] + ".blend")
+P = np.array([tuple(v.co) for v in body.data.vertices])
+for k, st in stats.items():
+    BL, HW = 0.60, 0.074
+    print(f"[patagium build] {k}: 막 폭(몸통 반폭 {HW*100:.1f} cm 밖, 몸 길이 {BL*100:.0f} cm 몫) 쉼 {(st['outer_mid_x']-HW)*100:.1f} cm({(st['outer_mid_x']-HW)/BL*100:.0f} %) · "
+          f"다 편 예상(+{SPREAD:.0f}°) {(st['spread_mid_x']-HW)*100:.1f} cm({(st['spread_mid_x']-HW)/BL*100:.0f} %)")
+    print(f"[patagium build] {k}: 격자 {NU} × {NV} · 바깥 가장자리 가운데 |x| {st['outer_mid_x']*100:.1f} cm · 이음 줄 길이 {st['len_front_back']*100:.1f} cm · "
+          f"칸 {st['cell_u']*1000:.1f} × {st['cell_v']*1000:.1f} mm · UV 늘어남(가로 ÷ 세로) {st['uv_stretch']:.2f}")
+print(f"[patagium build] 정점 {len(P)} · 면 {len(body.data.polygons)} · 슬롯 {[m.name for m in body.data.materials]} → {OUT}")
