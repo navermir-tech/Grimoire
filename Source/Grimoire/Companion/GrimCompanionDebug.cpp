@@ -13,6 +13,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
@@ -499,6 +502,118 @@ namespace GrimCompanionDebugLocal
 		});
 	}
 
+	/**
+	 * Grim.Gemew.Grid [길이m=60] [폭m=16] [높이cm=40] — 서버: 첫 플레이어 발밑부터 앞으로 밝은 판을 깔고 0.5 m 마다 짙은 가로줄 · 1 m 마다 세로줄을 긋고(발 밀림을 보려고)
+	 * 그 위에 올린다. 판은 기본 도형 재질(BasicShapeMaterial)의 색만 바꾼다 — 엔진 격자 재질은 줄이 옅어 게임 화면에서 안 보였다.
+	 */
+	void Grid(const TArray<FString>& Args)
+	{
+		const float Length = (Args.IsValidIndex(0) ? FCString::Atof(*Args[0]) : 60.f) * 100.f;
+		const float Width = (Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 16.f) * 100.f;
+		const float Lift = Args.IsValidIndex(2) ? FCString::Atof(*Args[2]) : 40.f;
+		ForGameWorlds([&](UWorld* World)
+		{
+			APlayerController* Controller = World->GetNetMode() == NM_Client ? nullptr : World->GetFirstPlayerController();
+			APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			UMaterialInterface* Shape = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+			if (!Pawn || !Cube)
+			{
+				return;
+			}
+			const float Thickness = 6.f;
+			const FVector Feet = Pawn->GetActorLocation() - FVector(0.f, 0.f, Pawn->GetSimpleCollisionHalfHeight());
+			// 막힘 없는 방향을 고른다(지금 시선부터 15° 씩) — 이동 입력(Grim.Taming.Move)은 시선 기준이라 시선 · 몸도 그쪽으로 돌린다
+			FCollisionQueryParams Query(SCENE_QUERY_STAT(GemewGridClear), false, Pawn);
+			const float StartYaw = Controller->GetControlRotation().Yaw;
+			float BestYaw = StartYaw;
+			float BestClear = -1.f;
+			for (int32 Step = 0; Step < 24; ++Step)
+			{
+				const float TryYaw = StartYaw + (Step % 2 == 0 ? 1.f : -1.f) * 15.f * ((Step + 1) / 2);
+				const FVector Dir = FRotator(0.f, TryYaw, 0.f).Vector();
+				const FVector From = Feet + FVector(0.f, 0.f, Lift + 100.f);
+				FHitResult Hit;
+				const bool bHit = World->SweepSingleByChannel(Hit, From, From + Dir * (Length - 300.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(60.f, 80.f), Query);
+				const float Clear = bHit ? Hit.Distance : Length;
+				if (Clear > BestClear + 1.f)
+				{
+					BestClear = Clear;
+					BestYaw = TryYaw;
+				}
+				if (!bHit)
+				{
+					break;
+				}
+			}
+			Controller->SetControlRotation(FRotator(0.f, BestYaw, 0.f));
+			Pawn->SetActorRotation(FRotator(0.f, BestYaw, 0.f));
+			const FVector Forward = FRotator(0.f, BestYaw, 0.f).Vector();
+			const FVector Right = FVector::CrossProduct(FVector::UpVector, Forward);
+			const FRotator Yaw = Forward.Rotation();
+			const FVector Center = Feet + Forward * (Length * 0.5f - 300.f) + FVector(0.f, 0.f, Lift - Thickness * 0.5f);
+			const float TopZ = Center.Z + Thickness * 0.5f;
+			auto Box = [&](const FVector& At, const FVector& Size, const FLinearColor& Color, bool bCollide)
+			{
+				FActorSpawnParameters Params;
+				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				AStaticMeshActor* Actor = World->SpawnActor<AStaticMeshActor>(At, Yaw, Params);
+				if (!Actor)
+				{
+					return;
+				}
+				UStaticMeshComponent* Mesh = Actor->GetStaticMeshComponent();
+				Mesh->SetMobility(EComponentMobility::Movable);
+				Mesh->SetStaticMesh(Cube);
+				Mesh->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				if (Shape)
+				{
+					UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Shape, Actor);
+					Mid->SetVectorParameterValue(TEXT("Color"), Color);
+					Mesh->SetMaterial(0, Mid);
+				}
+				Actor->SetActorScale3D(Size / 100.f);
+				Actor->Tags.Add(TEXT("GemewGrid"));
+			};
+			Box(Center, FVector(Length, Width, Thickness), FLinearColor(0.62f, 0.6f, 0.55f), true);
+			// 가로줄(걷는 방향과 직각) 0.5 m 마다 — 1 m 줄은 굵게
+			const FVector Start = Center - Forward * (Length * 0.5f);
+			for (int32 i = 1; i < FMath::FloorToInt(Length / 50.f); ++i)
+			{
+				const bool bMeter = i % 2 == 0;
+				Box((Start + Forward * (i * 50.f)) * FVector(1, 1, 0) + FVector(0.f, 0.f, TopZ + 0.2f),
+					FVector(bMeter ? 4.f : 2.f, Width, 0.6f), bMeter ? FLinearColor(0.02f, 0.02f, 0.03f) : FLinearColor(0.12f, 0.12f, 0.14f), false);
+			}
+			// 세로줄 1 m 마다
+			for (int32 j = -FMath::FloorToInt(Width / 200.f); j <= FMath::FloorToInt(Width / 200.f); ++j)
+			{
+				Box(Center * FVector(1, 1, 0) + Right * (j * 100.f) + FVector(0.f, 0.f, TopZ + 0.2f), FVector(Length, 2.f, 0.6f), FLinearColor(0.12f, 0.12f, 0.14f), false);
+			}
+			Pawn->TeleportTo(Feet + FVector(0.f, 0.f, TopZ - Feet.Z + Pawn->GetSimpleCollisionHalfHeight() + 5.f), Pawn->GetActorRotation(), false, true);
+			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.Grid %.0f × %.0f m 격자 판 — 위 %.0f · 방향 %.0f° · 앞이 %.0f m 비었음"), Length / 100.f, Width / 100.f, TopZ, BestYaw, BestClear / 100.f);
+		});
+	}
+
+	/** Grim.Gemew.OwnerSpeed <cm/s|Reset> — 서버: 첫 플레이어 걷기 속도를 바꾼다(촬영 — 달리기 800 을 입력 없이). Reset = 클래스 기본값 */
+	void OwnerSpeed(const TArray<FString>& Args)
+	{
+		const bool bReset = !Args.IsValidIndex(0) || Args[0].Equals(TEXT("Reset"), ESearchCase::IgnoreCase);
+		const float Speed = bReset ? 0.f : FCString::Atof(*Args[0]);
+		ForGameWorlds([&](UWorld* World)
+		{
+			APlayerController* Controller = World->GetNetMode() == NM_Client ? nullptr : World->GetFirstPlayerController();
+			ACharacter* Character = Controller ? Cast<ACharacter>(Controller->GetPawn()) : nullptr;
+			UCharacterMovementComponent* Move = Character ? Character->GetCharacterMovement() : nullptr;
+			if (!Move)
+			{
+				return;
+			}
+			const ACharacter* Defaults = Character->GetClass()->GetDefaultObject<ACharacter>();
+			Move->MaxWalkSpeed = bReset && Defaults && Defaults->GetCharacterMovement() ? Defaults->GetCharacterMovement()->MaxWalkSpeed : Speed;
+			UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.OwnerSpeed %.0f cm/s"), Move->MaxWalkSpeed);
+		});
+	}
+
 	/** Grim.Gemew.Fire [앞cm=320] — 서버: 첫 플레이어 앞 땅에 불붙은 모닥불(초원에서 모닥불 장면을 찍으려고) */
 	void Fire(const TArray<FString>& Args)
 	{
@@ -559,6 +674,8 @@ namespace GrimCompanionDebugLocal
 
 	FAutoConsoleCommand GCam(TEXT("Grim.Gemew.Cam"), TEXT("내 젬냥 기준 카메라 <Front|Side|Back|Q34|Top|Off> [거리] [높이] [FOV] [Track 0|1]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
 	FAutoConsoleCommand GGoTo(TEXT("Grim.Gemew.GoTo"), TEXT("서버: 첫 플레이어를 가장 가까운 <Water|Campfire|Harvest|Bed> 곁에 [거리]"), FConsoleCommandWithArgsDelegate::CreateStatic(&GoTo));
+	FAutoConsoleCommand GGrid(TEXT("Grim.Gemew.Grid"), TEXT("서버: 첫 플레이어 발밑부터 앞으로 격자 판 [길이m=60] [폭m=16] — 발 밀림 보기"), FConsoleCommandWithArgsDelegate::CreateStatic(&Grid));
+	FAutoConsoleCommand GOwnerSpeed(TEXT("Grim.Gemew.OwnerSpeed"), TEXT("서버: 첫 플레이어 걷기 속도 <cm/s|Reset> — 촬영용 달리기"), FConsoleCommandWithArgsDelegate::CreateStatic(&OwnerSpeed));
 	FAutoConsoleCommand GLedge(TEXT("Grim.Gemew.Ledge"), TEXT("서버: 첫 플레이어 앞에 블록을 놓고 그 위로 <높이cm=200> [앞cm=300]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Ledge));
 
 	FAutoConsoleCommand GMeet(TEXT("Grim.Gemew.Meet"), TEXT("서버: 젬냥을 만난다. [Follow(기본)|Night] [All|Host|Client]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Meet));

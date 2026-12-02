@@ -129,6 +129,12 @@ bool FGrimNightBlendTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("밤 노출 하한이 묶여 있다"), Settings->NightExposureMinEV100 > -10.f && Settings->NightExposureMinEV100 < 10.f);
 	TestTrue(TEXT("해넘이 노출 하한 → 밤 노출 하한으로 오른다(어스름이 밤보다 밝게 끌어올려지지 않음)"),
 		Settings->TwilightExposureMinEV100 > -10.f && Settings->TwilightExposureMinEV100 <= Settings->NightExposureMinEV100);
+	// Q298 바탕 노출: 실내 하한은 엔진 기본보다 높고(어두운 방을 끝없이 끌어올리지 않음), 바깥(실내 정도 0)은 엔진 그대로 · 실내 1 은 설정값.
+	TestTrue(TEXT("실내 노출 하한이 묶여 있다"), Settings->IndoorExposureMinEV100 > FGrimTimeOfDayMath::EngineExposureMinEV100);
+	TestEqual(TEXT("바깥은 엔진 기본"), FGrimTimeOfDayMath::GetIndoorExposureMin(0.f, -3.f), FGrimTimeOfDayMath::EngineExposureMinEV100);
+	TestEqual(TEXT("실내는 설정값"), FGrimTimeOfDayMath::GetIndoorExposureMin(1.f, -3.f), -3.f);
+	TestEqual(TEXT("반쯤은 사이"), FGrimTimeOfDayMath::GetIndoorExposureMin(0.5f, -4.f), -7.f);
+	TestTrue(TEXT("노출 따라오는 속도"), Settings->ExposureSpeedUp > 0.f && Settings->ExposureSpeedDown > 0.f);
 	TestTrue(TEXT("밤 채도"), Settings->NightSaturation > 0.f && Settings->NightSaturation <= 1.f);
 	TestTrue(TEXT("밤 어두운 영역 채도가 전체보다 낮다"), Settings->NightShadowSaturation >= 0.f && Settings->NightShadowSaturation <= Settings->NightSaturation);
 	return true;

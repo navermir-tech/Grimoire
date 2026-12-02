@@ -76,6 +76,11 @@ float FGrimTimeOfDayMath::GetNightBlend(float SunHeightSin, float HorizonFade)
 	return FMath::SmoothStep(0.f, 2.f * Fade, -SunHeightSin);
 }
 
+float FGrimTimeOfDayMath::GetIndoorExposureMin(float IndoorBlend, float IndoorMin)
+{
+	return FMath::Lerp(EngineExposureMinEV100, IndoorMin, FMath::Clamp(IndoorBlend, 0.f, 1.f));
+}
+
 FVector FGrimTimeOfDayMath::GetMoonDirection(const FVector& SunDirection, float MinElevationDegrees)
 {
 	const FVector Opposite = -SunDirection.GetSafeNormal();

@@ -327,12 +327,22 @@ WALK_FRAMES = max(12, int(round(0.62 / rig_legs.GAITS["walk"]["beta"] * 24)))
 # 자연 보폭 · 주기로 — 닿는 폭이 모자라면 속도를 줄임), 대각 짝(walk 0.38 · 0.68)은 물어 오기(FetchCarry) 같은 빠른 걸음에만.
 # 빠른 걷기의 측대보(고양이 실측 0.06 ~ 0.19)는 쓰지 않는다 — 사용자 결정
 RUN_FRAMES = 8
+TROT_FRAMES = int(os.environ.get("GEMEW_TROT_FRAMES", "8"))
+TROT_V = float(os.environ.get("GEMEW_TROT_V", "1.0"))  # m/s — 1.2 · 7 f 는 디딤 15.8 cm 가 닿는 폭 끝이라 다리 늘음 3.01
 RUN_FLEX = float(os.environ.get("GEMEW_RUN_FLEX", "5.0"))
+RUN_MODE = os.environ.get("GEMEW_RUN_MODE", "lumbar")
+RUN_LEVEL = float(os.environ.get("GEMEW_RUN_LEVEL", "1.0"))  # 요추 굽힘을 가슴 마디에서 되돌리는 몫
+RUN_COMP = float(os.environ.get("GEMEW_RUN_COMP", "0.2"))  # 척추 굽힘 합 중 뿌리를 반대로 기울이는 몫(머리 출렁임 줄이기)
+RUN_DZ = float(os.environ.get("GEMEW_RUN_DZ", "0.002"))  # 갤럽 몸 오르내림 폭(m) — 예전 0.012(머리 높이 폭 20 cm → 9.6 cm: 요추 굽힘 + 가슴 되돌림 1.0 + 뿌리 반대 기울임 0.2 + 오르내림 0.002)
 LG.base_follow = 0.75  # 어깨뼈가 위팔을 따라 도는 몫(공용 0.5 — 견갑 구름 10° → 12 ~ 15°, 고양이 걷기는 앞다리 보폭의 절반 넘게가 견갑 몫)
 PLAN = {"walk": rig_legs.plan_gait(LG, "walkslow", 0.35, FPS, HIPG),
         "carry": rig_legs.plan_gait(LG, "walk", V_WALK, FPS, HIPG, frames=WALK_FRAMES),
+        # 트롯(메인 승인 AS_Gemew_Trot — 속도 사다리 86 ~ 140 cm/s 를 메움): 대각 짝 β 0.45, 7 f · 120 cm/s(박자 ≥ 자연 0.75)
+        "trot": rig_legs.plan_gait(LG, "trot", TROT_V, FPS, HIPG, frames=TROT_FRAMES),
         # 뛰기(Q360 1 단계): 회전 갤럽 8 f(고양이 갤럽 6 ~ 8 f) — 디딤은 닿는 폭 끝까지, 속도는 거기서 나옴
         "run": rig_legs.plan_gait(LG, "run", 3.0, FPS, HIPG, frames=RUN_FRAMES)}
+PLAN["trot"]["lift"] *= float(os.environ.get("GEMEW_TROT_LIFT", "1.0"))  # 트롯 발 들기 배수(다리 늘음 — 무릎 · 팔꿈치를 크게 접을수록 늘어남)
+PLAN["trot"]["swing_fold"] = float(os.environ.get("GEMEW_TROT_FOLD", "0.5"))  # 발목 접기 반 — 1.0 은 몸통 늘음 2.70(가슴 털이 앞다리 무게를 받음) · 0.5 는 2.33
 for _k, _g in PLAN.items():
     print(f"[act] 걸음 {_k}: 땅 속도 {_g['v'] * 100:.0f} cm/s · 디딤 {_g['stance'] * 100:.1f} cm(닿는 폭 {_g['width'] * 100:.1f}) · {_g['frames']} f"
           + (f" — {_g['natural_note']}" if _g.get("natural_note") else ""))
@@ -433,14 +443,39 @@ def Walk(t):
     whisk(t, 1.5)
 
 
+def Trot(t):
+    """트롯(대각 짝 — 뒷왼 · 앞오 / 뒷오 · 앞왼, β 0.45): 한 주기에 두 번 떴다 내림(공중 두 번), 척추는 거의 곧고 옆 흔들림 작게,
+    머리는 걷기처럼 수평(목 뿌리 되받기 없이 — 뿌리 오르내림을 작게), 꼬리는 낮은 S 로 늦게 따라옴. 곁 자리 잡기 · 다가가기 속도(86 ~ 140 cm/s)."""
+    for i, nm in enumerate(BACK):
+        rot(nm, yaw=0.8 * wave(t, 1, 0.05 * i))
+    root(dz=0.003 * wave(t, 2, 0.1) - PLAN["trot"]["drop"] * HIPG, roll=0.8 * wave(t, 1))
+    gait_legs("trot", t)
+    look(pitch=-4.0)
+    ears(perk=0.3)
+    tail(t, curl=18, sway=3, up=-4, bounce=4, kb=2, phb=0.2, sway_lag=0.04, sway_ph=SWAY_PH)
+    wings_sweep(1.0, lift=2 * wave(t, 2, 0.3))
+    whisk(t, 1.0)
+
+
 def Run(t):
     """회전 갤럽(공용 run — 뒷왼 0 · 뒷오 0.1 · 앞오 0.42 · 앞왼 0.52, β 0.28). 고양이 갤럽: 척추가 뒷다리 디딤 끝에 펴지고(뻗음)
     앞다리 디딤 끝 ~ 공중에서 접힌다(모음) — 합계 40 ~ 60°. 몸은 앞다리를 떼고 모은 공중(0.8 ~ 1.0)에서 가장 높고,
     네 발 사이 갈아 디딤(0.35 ~ 0.45)에서 가장 낮다 — 예전(가장 높음 0.7 = 앞다리 디딤 가운데)은 앞발이 땅에 닿지 못했다(디딤 0.08)."""
     flex = math.cos(2 * math.pi * (t - 0.85))  # +1 = 모음(공중), −1 = 뻗음(뒷다리 디딤 끝 ~ 0.35)
-    for nm in BACK + ["spine.004"]:
-        rot(nm, pitch=-RUN_FLEX * flex)  # 네 마디 × ±5° = 합 40°(6.5° = 52° 는 배 · 날개 뿌리 늘음 2.70 · 벌어짐 1)
-    root(dz=0.012 * (0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.9))) - 0.006 - PLAN["run"]["drop"] * HIPG)
+    if RUN_MODE == "lumbar":
+        # 고양이 갤럽은 허리(요추)가 굽고 펴지고 가슴은 거의 수평으로 간다 — 굽힘을 요추 둘(spine.004 · .005)에 모으고(합 40° 그대로)
+        # 가슴 마디(spine.007)에서 되돌려 앞몸 · 머리가 덜 들리게
+        for nm in ("spine.004", "spine.005"):
+            rot(nm, pitch=-2.0 * RUN_FLEX * flex)
+        rot("spine.007", pitch=RUN_LEVEL * 4.0 * RUN_FLEX * flex)
+    else:
+        for nm in BACK + ["spine.004"]:
+            rot(nm, pitch=-RUN_FLEX * flex)  # 네 마디 × ±5° = 합 40°(6.5° = 52° 는 배 · 날개 뿌리 늘음 2.70 · 벌어짐 1)
+    # 머리 출렁임(메인 — 머리 높이 폭 20 cm, 몸 높이 절반): 척추 굽힘이 엉덩이(spine.004)를 축으로 앞몸 전체를 들었다 내려 머리가 크게 움직였다.
+    # 굽힘 합의 RUN_COMP 몫을 뿌리에서 반대로 기울여 굽힘 축을 등 가운데로 옮기고(골반이 반대로 기욺 — 고양이 갤럽도 골반이 돈다),
+    # 몸 오르내림을 RUN_DZ 로 줄인다. 척추 굽힘 40° · 앞발 디딤은 그대로
+    root(dz=RUN_DZ * (0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.9))) - 0.5 * RUN_DZ - PLAN["run"]["drop"] * HIPG,
+         pitch=RUN_COMP * 4 * RUN_FLEX * flex)
     gait_legs("run", t)
     look(pitch=4.0 * flex - 4)  # 머리는 척추 굽힘을 되받아 앞을 봄
     ears(back=0.35)
@@ -824,7 +859,7 @@ def Blink(t):
 
 # 이름 → (프레임 수, 함수, 되풀이)
 ACTIONS = {
-    "Idle": (72, Idle, True), "Walk": (PLAN["walk"]["frames"], Walk, True), "Run": (RUN_FRAMES, Run, True),
+    "Idle": (72, Idle, True), "Walk": (PLAN["walk"]["frames"], Walk, True), "Run": (RUN_FRAMES, Run, True), "Trot": (TROT_FRAMES, Trot, True),
     "Sit": (72, Sit, True), "SleepCurl": (96, SleepCurl, True), "SleepBelly": (96, SleepBelly, True),
     "FetchPick": (36, FetchPick, False), "FetchCarry": (WALK_FRAMES, FetchCarry, True), "FetchDrop": (36, FetchDrop, False),
     "Alert": (36, Alert, False), "Talk": (48, Talk, True),
