@@ -45,7 +45,12 @@ UP_FOLD = float(opt("--up-fold", "0.35"))  # 올림 가운데 접기(0 ~ 1) — 
 FLIGHT_LEGS = opt("--flight-legs", "tuck")  # trail = 뒤로 뻗어 끔(맹금 · 왜가리), tuck = 몸 밑에 접음(작은 새)
 FLAP_UP = float(opt("--flap-up", "40"))
 OPEN_LIFT = float(opt("--open-lift", "40"))  # 깃 날개 펴기 · 접기 중 손목 올림(도) — 편 끝(선 날갯짓 시작 자세)의 위팔 높이
-WF_UP_FOLD = float(opt("--wf-up-fold", "0.18"))  # 선 날갯짓 올림의 손목 굽힘(면 안 접기 몫) — 치는 동안 날개는 거의 편 채
+WF_UP_FOLD = float(opt("--wf-up-fold", "0.18"))
+OPEN_F = float(opt("--open-frac", "0.25"))  # 깃 날개 선 날갯짓에서 펴기 · 접기 몫(앞 · 뒤 각각) — 0.25 × 36 f = 9 f(0.38 s, 영상 어림 0.3 ~ 0.4 s)
+KEY_RAISE = float(opt("--key-raise", "-70"))
+K5R = float(opt("--key5-raise", "0.4"))  # 열쇠 K5 의 raise 몫
+K4P = [float(x) for x in opt("--key4", "0.45,0.6,0.6,1.0,30").split(",")]  # 열쇠 K4(아치): 면 안 접기 · 내림 · 손목 듦 · raise 몫 · 올림 도  # 열쇠 B2: 손목을 머리 높이로(날개 면 안 위팔 돌림 도) — 손은 접힌 채
+KEY_K_UP = float(opt("--key-k-up", "55"))  # 열쇠 K4 · K5: 손이 펴지는 동안 위팔 높이  # 선 날갯짓 올림의 손목 굽힘(면 안 접기 몫) — 치는 동안 날개는 거의 편 채
 # 접을 때 위팔을 더 내리는 각(도) — 날개를 V 로 들어 뽑은 메시(번개매 t3 +20 ~ 30°)는 70° 뒤로 젖히고 15° 내리는 예전 접기로는
 # 다 접어도 날개가 어깨 옆으로 수평에 뻗어 「반쯤 편 채 서 있는」 모습이었다(메인 — 새 자세가 이상하다)
 FOLD_DROP = float(opt("--fold-drop", "0"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
@@ -290,7 +295,7 @@ def _tip_check(s, hand):
         c[2] = max(c[2], over)
 
 
-def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None, hinge=0.0):
+def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None, hinge=0.0, raise_=0.0):
     """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
     · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
     # 몸이 먼저 기운 동작(날기 — flight_body 가 뿌리를 40° 숙임)에서는 쉰 자세 월드 축이 날개 면 법선이 아니게 되어 아래팔이 면 밖으로 돌았다
@@ -323,9 +328,11 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None
                 fp_ = plane
             if drop is not None:
                 fd_ = drop
-            LG.turn(up_b, az, sg * FOLD_ANG[0] * fp_)
+            LG.turn(up_b, az, sg * (FOLD_ANG[0] * fp_ - raise_))
             LG.turn(fore, az, -sg * FOLD_ANG[1] * fp_)
-            LG.turn(hand, az, sg * FOLD_ANG[2] * fp_)
+            LG.turn(hand, az, sg * (FOLD_ANG[2] * fp_ + raise_))
+            # raise_: 접힌 날개에서 손목을 머리 쪽으로 — 위팔을 날개 면 안에서 앞 · 위로 돌리고 손은 그만큼 되돌려 접힌 채 아래로 늘어지게
+            # (흰머리수리 이륙 4.5 ~ 6.5 s). 면 밖 올림(up — 앞뒤 축)으로 들면 접힌 날개가 옆으로 문처럼 열렸다
             LG.turn(up_b, ay, sg * (15.0 + FOLD_DROP) * fd_)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
         elif fold > 1e-4:
             chain = (up_b, fore, hand)
@@ -564,21 +571,34 @@ def _wing_keys():
         wings(**kw)
         LG.update()
         return {n: pb[n].rotation_quaternion.copy() for n in WB}
-    _WKEY["A"] = cap(fold=REST_FOLD)
-    _WKEY["B"] = cap(fold=REST_FOLD, hinge=1.0)
-    _WKEY["C"] = cap(fold=0.0, up=OPEN_LIFT)
+    # 흰머리수리 이륙 영상(VcwEVn8SJCk)을 0.5 ~ 1 s 마다 멈춰 뽑은 차례(리깅 가이드 「선 날갯짓 다시」 표):
+    # A 다 접힘(3 s) → B 손목이 어깨 곁 · 밖으로(3.5 s) → B2 손목이 어깨 위 · 머리 높이, 손은 접혀 아래(4.5 ~ 6.5 s) →
+    # K4 손이 옆 · 위로 돌기 시작, 날개가 어깨 위 아치(7.5 s) → K5 반쯤 편 날개, 첫째깃이 밖 · 조금 위(8.5 ~ 9.5 s) → C 높이 든 V(12.5 s)
+    keys = [("A", dict(fold=REST_FOLD)),
+            ("B", dict(fold=REST_FOLD, hinge=1.0, raise_=0.5 * KEY_RAISE)),
+            ("B2", dict(fold=REST_FOLD, hinge=1.0, raise_=KEY_RAISE)),
+            ("K4", dict(fold=max(K4P[0], K4P[1]), plane=K4P[0], drop=K4P[1], hinge=K4P[2], raise_=K4P[3] * KEY_RAISE, up=K4P[4])),
+            ("K5", dict(fold=0.3, plane=0.3, drop=0.15, hinge=0.2, raise_=K5R * KEY_RAISE, up=KEY_K_UP)),
+            ("C", dict(fold=0.0, up=OPEN_LIFT))]
+    _use = opt("--wing-keys", "A,B,B2,K5,C").split(",")
+    keys = [kv for kv in keys if kv[0] in _use]
+    _WKEY["_order"] = [k for k, _ in keys]
+    for k, kw in keys:
+        _WKEY[k] = cap(**kw)
     LG.reset()
     return _WKEY
 
 
 def _wing_blend(s_):
-    """s 0 = 다 접힘 → 1 = 높이 든 편 날개(접기는 거꾸로): A → B(s 0 ~ 0.4 — 손목 듦) → C(0.4 ~ 1 — 손이 위로 펴짐)."""
+    """s 0 = 다 접힘 → 1 = 높이 든 편 날개(접기는 거꾸로): 열쇠 자세 사이를 고르게(구간마다 같은 몫) 마디마다 섞음 —
+    두 열쇠만 곧장 섞으니 B → C 사이가 「등 뒤로 수평 널빤지」를 지나고 두 프레임에 몰려 튀어 열렸다(2 차 — 메인)."""
     K = _wing_keys()
-    ss = rig_legs.smoothstep
-    if s_ < 0.4:
-        k0, k1, w = K["A"], K["B"], ss(s_ / 0.4)
-    else:
-        k0, k1, w = K["B"], K["C"], ss(min(1.0, (s_ - 0.4) / 0.6))
+    order = K["_order"]
+    s_ = min(1.0, max(0.0, s_))
+    x = s_ * (len(order) - 1)
+    i = min(int(x), len(order) - 2)
+    w = x - i
+    k0, k1 = K[order[i]], K[order[i + 1]]
     for n, q0 in k0.items():
         pb[n].rotation_mode = "QUATERNION"
         pb[n].rotation_quaternion = q0.slerp(k1[n], w)
@@ -588,29 +608,43 @@ def _wing_blend(s_):
                 _tip_check(sd, prof["wings"][sd][2])
 
 
+def wkeys(t):
+    """열쇠 자세만 한 프레임씩(판정 그림용)."""
+    base_pose()
+    legs_planted()
+    K = _wing_keys()
+    order = K["_order"]
+    k = K[order[min(len(order) - 1, int(round(t * (len(order) - 1))))]]
+    for n, q in k.items():
+        pb[n].rotation_mode = "QUATERNION"
+        pb[n].rotation_quaternion = q.copy()
+
+
 def wingflap(t):
     """선 날갯짓(땅에서 — 균형 · 위협 · 몸 털기): 두 발 고정, 날개를 쉰 접기에서 펴며 두 번 크게 치고 다시 접는다.
     몸은 조금 뒤로 젖혀 세우고(날개 칠 자리), 꽁지를 펼쳐 내린다. 한 번 도는 동안 처음 · 끝 20 % 는 접힘 ↔ 폄."""
     base_pose()
-    open_ = rig_legs.smoothstep(min(1.0, t / 0.2)) * rig_legs.smoothstep(min(1.0, (1 - t) / 0.2))
-    ph = (min(max((t - 0.2) / 0.6, 0.0), 1.0) * 2) % 1.0
-    a, fold = beat(ph) if 0.2 <= t <= 0.8 else (1.0, 0.0)
+    OF = OPEN_F if FEATHER["L"] else 0.2
+    open_ = rig_legs.smoothstep(min(1.0, t / OF)) * rig_legs.smoothstep(min(1.0, (1 - t) / OF))
+    ph = (min(max((t - OF) / (1 - 2 * OF), 0.0), 1.0) * 2) % 1.0
+    a, fold = beat(ph) if OF <= t <= 1 - OF else (1.0, 0.0)
     if FEATHER["L"]:
         # 깃 날개: 펴기 · 접기는 open_pose 차례(손목 먼저 들고 팔을 나중에 폄), 치는 동안은 거의 편 채 — 올림에서 손목만 조금(WF_UP_FOLD)
-        o = min(1.0, t / 0.2) if t < 0.5 else min(1.0, (1 - t) / 0.2)
-        if not (0.2 <= t <= 0.8):
+        o = min(1.0, t / OF) if t < 0.5 else min(1.0, (1 - t) / OF)
+        o = rig_legs.smoothstep(o) * 0.5 + o * 0.5  # 처음 · 끝만 조금 부드럽게, 가운데는 고르게
+        if not (OF <= t <= 1 - OF):
             _wing_blend(o)
             _flap_body(open_)
             return
         pl, dr, lift, hg = open_pose(o)
-        if 0.2 <= t <= 0.8:
+        if OF <= t <= 1 - OF:
             hg = 0.0
             pl = WF_UP_FOLD * (fold / max(UP_FOLD, 1e-6))
             dr, lift = 0.0, OPEN_LIFT
             up_ = OPEN_LIFT + FLAP_UP * 0.8 * (a - 1.0) * 0.8  # 위 끝 = 편 끝 자세(이음 없음), 아래 끝 = 40 − 51°
         else:
             up_ = lift
-        wings(fold=max(pl, dr), plane=pl, drop=dr, up=up_ if 0.2 <= t <= 0.8 else lift, hinge=hg)
+        wings(fold=max(pl, dr), plane=pl, drop=dr, up=up_ if OF <= t <= 1 - OF else lift, hinge=hg)
     else:
         wings(fold=REST_FOLD * (1 - open_) + fold * open_, up=FLAP_UP * 0.8 * a * open_ + 10.0 * open_, lag=-10.0 * a * open_)
     _flap_body(open_, a)
@@ -729,6 +763,8 @@ for a in ACTIONS:
         PLAN["walk2"] = g
         made.append(make("walk", g["frames"], walk))
         print(f"[bird_actions] walk: 땅 속도 {g['v'] * 100:.0f} cm/s · 디딤 {g['stance'] * 100:.1f} cm(닿는 폭 {g['width'] * 100:.1f}) — 종 데이터 이 속도에서 1 배")
+    elif a == "wkeys":
+        made.append(make("wkeys", len(_wing_keys()["_order"]) - 1, wkeys, loop=False))
     elif a == "hop":
         v = float(opt("--hop-speed", "25")) / 100.0
         frames = int(opt("--hop-frames", "12"))
