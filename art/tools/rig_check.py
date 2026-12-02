@@ -195,13 +195,25 @@ leg_w = bone_w(leg_bones)
 leg_e = (leg_w[ed[:, 0]] + leg_w[ed[:, 1]]) > 0.6
 # 종별 아래면 한도(이름에 든 낱말 → (아래면 노멀 z 문턱, 아래면 한도)): 젬냥은 늘어진 배 털 · 꼬리 아래면이 크게 도는 허벅지 · 든 꼬리에 끌려
 # 굽힘 자체로 늘어난다(무게 · 도움 뼈로 안 풀림 — 리깅 가이드 #gemew-cat 무게 손질 2 차). 메인 12-03: 「보이는 모습」(EEVEE 실제 텍스처 —
-# 게임 카메라 · 옆 눈높이 · 아래 45°)으로 받은 자리만 따로 — 쉰 자세 겉면이 아래를 보는(노멀 z < 문턱) 몸 정점의 모서리, 나머지는 STRETCH_P999 그대로
-UNDER_BY = {"gemew": (-0.35, float(os.environ.get("RIG_CHECK_UNDER_P999", "3.8")))}
+# 게임 카메라 · 옆 눈높이 · 아래 45°)으로 받은 자리만 따로 — 쉰 자세 겉면이 아래를 보는(노멀 z < 문턱) 몸 정점의 모서리
+UNDER_BY = {"gemew": -0.35}
 _ub = next((v for k, v in UNDER_BY.items() if k in NAME.lower()), None)
+# 종별 · 동작별 받은 늘음(메인 12-03 「늘 ❌ 가 뜨는 검사는 새로 나빠진 것을 가린다」): 보이는 모습 검사로 받은 동작의 (다리 p99.9 — 아래면 뺀, 아래면 p99.9)
+# 받은 값 × ACCEPT_MARGIN 이 그 동작의 한도. 표에 없는 동작은 둘 다 STRETCH_P999. 동작을 받을 때마다 여기에 더한다(근거 그림 · 까닭은 리깅 가이드 #gemew-cat)
+ACCEPT_MARGIN = 1.05
+ACCEPT_BY = {"gemew": {"Gemew_Walk": (2.019, 2.506), "Gemew_Trot": (2.422, 3.169), "Gemew_Run": (2.651, 4.322)}}
+_acc = next((v for k, v in ACCEPT_BY.items() if k in NAME.lower()), {})
+
+
+def stretch_limits(action):
+    a = _acc.get(action)
+    return (a[0] * ACCEPT_MARGIN, a[1] * ACCEPT_MARGIN) if a else (STRETCH_P999, STRETCH_P999)
+
+
 under_e = np.zeros(len(ed), bool)
 if _ub is not None:
     _vn = np.array([v.normal.z for v in me.vertices])
-    _uv = _vn < _ub[0]
+    _uv = _vn < _ub
     under_e = _uv[ed[:, 0]] & _uv[ed[:, 1]]
 ground_v = np.array([not (str(top[i]).startswith(NOT_GROUND) or str(top[i]) in TAIL_SET) for i in range(NV)])
 ground_v &= membrane_w < 0.5
@@ -413,14 +425,16 @@ for act in actions:
         r["p999"] = max(r["p999"], float(np.percentile(rr[body], 99.9)))
         if leg_e.any():
             lp = float(np.percentile(rr[leg_e & body & ~under_e], 99.9))
-            if lp > STRETCH_P999:
+            leg_lim, under_lim = stretch_limits(act.name)
+            if lp > leg_lim:
                 bad.setdefault(f, set()).add("다리 늘어남")
             r["leg_p999"] = max(r["leg_p999"], lp)
             if under_e.any():  # 종별 아래면(젬냥 배 밑 · 꼬리 아래면) — 다리 무게가 섞인 것만이 아니라 아래면 몸 모서리 모두
                 up_ = float(np.percentile(rr[under_e & body], 99.9))
-                if up_ > _ub[1]:
+                if up_ > under_lim:
                     bad.setdefault(f, set()).add("아래면 늘어남")
                 r["under_p999"] = max(r.get("under_p999", 0.0), up_)
+            r["leg_lim"], r["under_lim"] = leg_lim, under_lim
         if memb_e.any():
             r["memb_p999"] = max(r["memb_p999"], float(np.percentile(rr[memb_e], 99.9)))
         # 4. 반대 꺾임
@@ -520,6 +534,7 @@ for act in actions:
     print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 이음 {r['seam_mm']:.1f} mm · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
           f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm"
           + (f" · 아래면 p99.9 {r['under_p999']:.2f}" if r.get("under_p999") is not None else "")
+          + (f" (한도 다리 {r['leg_lim']:.2f} · 아래면 {r['under_lim']:.2f})" if r.get("leg_lim") not in (None, STRETCH_P999) else "")
           + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "")
           + (f" · 날개 벌림 {r['wing_spread']:.2f}" if r.get("wing_spread") is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
 
