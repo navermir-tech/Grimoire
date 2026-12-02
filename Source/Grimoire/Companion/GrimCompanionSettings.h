@@ -211,6 +211,17 @@ struct GRIMOIRE_API FGrimGemewMoodTuning
 	/** 감정별 결정 빛(얼굴 시트 — 평온 연분홍 · 기쁨 금빛 · 호기심 연초록 · 놀람 흰빛 · 졸림 보랏빛 · 경계 청록 · 서운함 푸른 회색 · 애정 분홍) */
 	UPROPERTY(Config, EditAnywhere, Category = "Mood")
 	TArray<FLinearColor> CrystalColors;
+
+	/**
+	 * 결정 빛(발광)에 쓸 때만 — 감정별 채도 배율(색상은 그대로, HSV 의 S × 이것, 1 넘게 = 더 진하게). 얼굴 시트 색은 옅어 밤에 흰빛으로 모인다.
+	 * 차례는 감정 차례(평온 · 기쁨 · 호기심 · 놀람 · 졸림 · 경계 · 서운함 · 애정), 비면 1.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Mood")
+	TArray<float> CrystalGlowSaturation;
+
+	/** 결정 빛 감정별 세기 배율(재질 CrystalGlowStrength 에 곱해짐 — 서운함은 어둡게, 놀람은 밝게), 비면 1 */
+	UPROPERTY(Config, EditAnywhere, Category = "Mood")
+	TArray<float> CrystalGlowIntensity;
 };
 
 /** 곁잠 · 모닥불(연출만 — 피곤함 · 체온 효과 없음) */
@@ -395,6 +406,9 @@ public:
 
 	/** 감정 → 결정 빛(설정 표가 비거나 모자라면 기본) */
 	FLinearColor GetCrystalColor(EGrimGemewMood InMood) const;
+
+	/** 재질 CrystalGlow 에 칠할 값 — 얼굴 시트 색에서 채도만 올리고(색상 그대로) 세기를 곱한 것 */
+	FLinearColor GetCrystalGlow(EGrimGemewMood InMood) const;
 
 	// ── 표 읽기(처음 한 번 · Grim.Gemew.Reload) ──
 

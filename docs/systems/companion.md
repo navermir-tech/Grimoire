@@ -156,7 +156,7 @@
 - 메시: 몸 DataAsset 의 `Mesh`(`SK_Gemew`) · `MeshRotation`(머리가 액터 +X) · 입 소켓 `MouthSocket` · 고개 뼈 `NeckBone` · `HeadBone`, 캡슐 반지름 22 · 반높이 24(설정). 동작 안에 날기 뿌리 높이가 있어 고정 경계를 1.8 배로.
 - 안 그려지면 뼈 계산을 안 하고(`OnlyTickPoseWhenRendered`) 멀면 듬성듬성(URO). 그리지 않는 프로세스(-nullrhi 점검 · 전용 서버)는 메시 · 애님을 싣지 않는다.
 - 꼬리 실시간 물리 · 꼬리 털 카드는 이번 범위 밖(사용자 확인 뒤).
-- **결정 빛(Q355)**: 기분이 바뀌면 `CrystalColorParameter`(`CrystalGlow`) 벡터를 몸 재질의 다이내믹 인스턴스에 칠한다(감정 여덟 색 `CrystalColors`). 결정 고리 · 매달린 구슬은 색 텍스처에만 그려져 있고(마스크 · 버텍스 색 없음, 털은 떨어진 다발 8천여 개) 메시는 리깅 세션 몫이라 **마스크 텍스처를 따로 굽는다**: `Scripts/Companion/bake_gemew_crystal_mask.py` 가 블렌더로 원본 glb 를 읽기만 해서 목 둘레 면 가운데 **거칠기(ORM G)가 0.5 아래인 면**(결정은 0.3 ~ 0.45, 털은 0.7 ~ 0.9)을 UV 로 그려 `T_Gemew_CrystalMask`(R = 결정, G = 둘레로 넓게 번진 값)를 만든다. `Scripts/Companion/make_gemew_crystal.py` 가 그것을 가져와 `M_Gemew_Body_S` 에 노드를 더한다 — 발광 = `CrystalGlow` × `CrystalGlowStrength` × 결정 밝기(기본색 회색조) × (R + G × `CrystalSpill` 5 %). 색은 기분 색만이 정한다(기본색에 곱하지 않음 — 분홍 결정 위에서도 여덟 색이 갈리게). 수치는 MI 에, 다시 돌리면 수치만 바뀐다. 메시 UV 가 바뀌면(리깅이 다시 들어와 UV 가 달라지면) 두 스크립트를 다시 돌린다. 비용: 마스크 텍스처 한 장(2048, BC 마스크) 표본 하나 · 산술 몇 개.
+- **결정 빛(Q355)**: 기분이 바뀌면 `CrystalColorParameter`(`CrystalGlow`) 벡터를 몸 재질의 다이내믹 인스턴스에 칠한다(감정 여덟 색 `CrystalColors`). 결정 고리 · 매달린 구슬은 색 텍스처에만 그려져 있고(마스크 · 버텍스 색 없음, 털은 떨어진 다발 8천여 개) 메시는 리깅 세션 몫이라 **마스크 텍스처를 따로 굽는다**: `Scripts/Companion/bake_gemew_crystal_mask.py` 가 블렌더로 원본 glb 를 읽기만 해서 목 둘레 면 가운데 **거칠기(ORM G)가 0.5 아래인 면**(결정은 0.3 ~ 0.45, 털은 0.7 ~ 0.9)을 UV 로 그려 `T_Gemew_CrystalMask`(R = 결정, G = 둘레로 넓게 번진 값)를 만든다. `Scripts/Companion/make_gemew_crystal.py` 가 그것을 가져와 `M_Gemew_Body_S` 에 노드를 더한다 — 발광 = `CrystalGlow` × `CrystalGlowStrength` × 결정 밝기(기본색 회색조) × (R + G × `CrystalSpill` 5 %). 색은 기분 색만이 정한다(기본색에 곱하지 않음 — 분홍 결정 위에서도 여덟 색이 갈리게). 칠하는 값은 `GetCrystalGlow` — 얼굴 시트 색(`CrystalColors`)에서 **색상은 그대로 두고 감정별로 채도(`CrystalGlowSaturation`)만 올리고 세기(`CrystalGlowIntensity`)를 곱한 것**(평온 옅은 분홍 0.75 · 놀람 밝은 흰 푸름 1.5 · 서운함 어둡고 푸르게 0.35 · 애정 진한 분홍 1.35 — 시트 색이 옅어 밤에 평온 · 놀람 · 서운함이 흰빛으로 모였다, 메인 검수). 수치는 MI 에, 다시 돌리면 수치만 바뀐다. 메시 UV 가 바뀌면(리깅이 다시 들어와 UV 가 달라지면) 두 스크립트를 다시 돌린다. 비용: 마스크 텍스처 한 장(2048, BC 마스크) 표본 하나 · 산술 몇 개.
 - 처음 한 번은 새 재질 셰이더를 컴파일하는 동안 기본 재질(회색 얼룩)로 그려질 수 있다 — 촬영 스크립트는 몇 초 기다렸다 찍는다. (첫 시도는 바인드 자세 위치 타원 × 채도로 재질만으로 가르려 했으나 흰 목털을 못 갈라 목털 전체가 빛났다 — 메인 검수 ✗ → 마스크 텍스처로 바꿈.)
 
 ## 데이터
@@ -168,7 +168,7 @@
 | `Content/Grimoire/Data/GemewMood.csv` | 기분 · 유대 사건 18 |
 | `Content/Grimoire/Creatures/Gemew/DA_Gemew_Body` | 몸 — 메시 · 동작 24 · 소켓 · 메시 자리 · 고개 뼈 · 동작 속도(`Scripts/Companion/make_gemew_body.py`). 지금 뼈 이름은 밑줄(`spine_010` — 리깅 판이 바뀌며 점이 밑줄로; 자동화가 이름을 메시와 맞춰 본다) |
 | `M_Gemew_Body_S` · `MI_Gemew_Body_Rig` · `T_Gemew_CrystalMask` | 결정 빛 노드 · 수치 · 마스크(`bake_gemew_crystal_mask.py` → `make_gemew_crystal.py`) |
-| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값) · `Rest`(`ChestOffset` 가슴 자리) · 쓰다듬기 · 조작(`MenuHoldSeconds` · `MenuDeadZone` · `MenuRadius`) · 첫 만남 · 말 |
+| `[/Script/Grimoire.GrimCompanionSettings]` | 몸 DataAsset 경로(`Body`) · 캡슐 · `Follow` · `Gift` · `Callout` · `Mood`(감정별 결정 빛 `CrystalColors` 는 비면 기본값, 발광용 채도 · 세기 `CrystalGlowSaturation` · `CrystalGlowIntensity`) · `Rest`(`ChestOffset` 가슴 자리) · 쓰다듬기 · 조작(`MenuHoldSeconds` · `MenuDeadZone` · `MenuRadius`) · 첫 만남 · 말 |
 
 세이브 `Companion.Gemew` v1(Player): 만남 · 따라옴 · 이름 · 기분 값 · 유대 · 함께 지낸 날 · 마지막으로 센 날 · 본 종 · 개체 씨앗.
 

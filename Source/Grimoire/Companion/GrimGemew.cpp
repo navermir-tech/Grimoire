@@ -330,7 +330,7 @@ void AGrimGemew::RefreshCrystal()
 	}
 	// 결정 빛 = 기분 색(얼굴 시트). 재질에 CrystalColorParameter 가 있는 슬롯만 칠한다 — 없으면 아무 일 없음(Q355: 재질 파라미터 요청)
 	const UGrimCompanionSettings* Settings = UGrimCompanionSettings::Get();
-	const FLinearColor Color = Settings->GetCrystalColor(Mood);
+	const FLinearColor Color = Settings->GetCrystalGlow(Mood); // 얼굴 시트 색 → 발광용(채도 · 세기만 감정별로)
 	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot)
 	{
 		UMaterialInterface* Material = Body->GetMaterial(Slot);
@@ -847,7 +847,7 @@ void AGrimGemew::ServerForceMood(EGrimGemewMood InMood, float Seconds)
 	ForcedMoodUntil = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, Seconds);
 	SetMoodTag(InMood);
 	UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 기분 붙잡음 %s %.0f 초 — 결정 빛 %s"), *GetNameSafe(OwnerPlayerState), *GrimCompanionMath::MoodName(InMood).ToString(), Seconds,
-		*UGrimCompanionSettings::Get()->GetCrystalColor(InMood).ToString());
+		*UGrimCompanionSettings::Get()->GetCrystalGlow(InMood).ToString());
 }
 
 void AGrimGemew::SetMoodTag(EGrimGemewMood NewMood)
