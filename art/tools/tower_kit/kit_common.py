@@ -328,7 +328,15 @@ class Kit:
             if len(loops) < 3:
                 continue
             idx = [base + loop.vert.index for loop in loops]
-            n = (normal_matrix @ f.normal).normalized()
+            # 면 방향은 옮긴 꼭짓점에서 다시 잰다(뉴웰) — faces.new 로 만든 조각(prism · lathe · ring_band)은 bmesh 면 법선이 0 이라
+            # 세로 면도 위에서 투영돼 UV 가 한 줄로 접혔다(리디자인 2026-12-02 「벽돌 옆면 늘어남」, art/tools/tower_uv_check.py 로 잼)
+            nw = Vector((0.0, 0.0, 0.0))
+            for k in range(len(loops)):
+                a_, b_ = world[loops[k].vert.index], world[loops[(k + 1) % len(loops)].vert.index]
+                nw.x += (a_.y - b_.y) * (a_.z + b_.z)
+                nw.y += (a_.z - b_.z) * (a_.x + b_.x)
+                nw.z += (a_.x - b_.x) * (a_.y + b_.y)
+            n = nw.normalized() if nw.length > 1e-12 else (normal_matrix @ f.normal).normalized()
             ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
             uvs, cols = [], []
             for loop in loops:
