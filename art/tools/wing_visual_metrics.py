@@ -15,13 +15,22 @@
 ⑯ 막대(손질 1 · 2 — 펴기 · 치기 · 접기 모든 프레임): 보기마다 평균 폭이 다 접힌 자세의 절반 아래로 내려간 프레임 0(날개 전체가 한꺼번에 날로 선 가는 막대 · 가시).
 ⑰ 가는 선(메인 10 차 비틀기 판): 손이 열린 프레임(팔꿈치 · 손목 열림 가운데 큰 쪽 30 % 넘음)에서 평균 폭이 0.2 m 아래 0.
    네 보기(앞 · 옆 · 3/4 · 반대 3/4)는 수평 둘레 여덟 방향(45° 간격)과 같다 — 한쪽 날개 실루엣은 마주 보는 두 방향에서 같은 그림자.
+⑰b 가는 가시(12-03 — 가만히 자세까지): 손이 접힌 프레임(⑰ 이 안 보는 쪽 — 가만히 · 걷기는 모든 프레임)에서 날개 실루엣에
+   폭 --spur(기본 4 cm) 아래로 가늘고 길이 --thin(0.2 m) 넘는 가시 0. 접힌 날개는 앞에서 원래 평균 폭 0.11 m 띠라 ⑰ 의 평균 폭 기준은
+   맞지 않는다 — 대신 띠에서 깃 하나가 날로 삐져나온 선을 잰다(1 cm 칸 실루엣을 폭 --spur 정사각으로 열기(opening)해 사라진 칸 덩이의 길이).
+   몸이 가리는 칸은 뺀다(덤프의 body_<보기> 점을 같은 칸에 찍고 5 cm 닫기로 메운 몸 실루엣 — 앞에서 접힌 첫째깃 끝은 몸 뒤로 0.3 m 선이다).
 ⑮ 날로 보이는 순간(넓이 곡선의 골 — 양 끝보다 3 % 넘게 낮은 사이 프레임 가운데 가장 낮은 곳)은 열림 50 % 뒤(접힌 채 날로 서지 않게).
 --reverse = 접기 차례(거꾸로 읽으면 펴기). --open-end N: 펴기 구간 끝 프레임(그 뒤 치기는 뺌).
 """
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")  # 콘솔이 CP949 면 ⑰ 같은 글자에서 print 가 죽는다
+except (AttributeError, ValueError):
+    pass
 
 argv = sys.argv[1:]
 D = np.load(argv[0])
@@ -36,6 +45,7 @@ frames = list(D["frames"])
 END = int(opt("--open-end", str(frames[-1])))
 RES = 0.01  # 칸 1 cm
 THIN = float(opt("--thin", "0.2"))  # ⑰ 가는 선 기준(m)
+SPUR = float(opt("--spur", "0.04"))  # ⑰b 가는 가시 폭(m)
 LABEL = opt("--label", "")
 
 
@@ -58,6 +68,51 @@ def raster(tri):
     w_, v_ = np.linalg.eigh(np.cov(c.T))
     t_ = c @ v_[:, -1]
     return area, float(t_.max() - t_.min()) + RES
+
+
+def spur(tri, body=None):
+    """⑰b — 실루엣을 폭 SPUR 정사각으로 열어(깎았다 다시 불림) 사라진 칸 덩이(4 이웃) 가운데 가장 긴 것의 길이(m)."""
+    lo = tri.reshape(-1, 2).min(0)
+    hi = tri.reshape(-1, 2).max(0)
+    k = max(3, int(round(SPUR / RES)) | 1)
+    w, h = (int((hi - lo)[0] / RES) + 2 * k + 4, int((hi - lo)[1] / RES) + 2 * k + 4)
+    im = Image.new("L", (w, h), 0)
+    dr = ImageDraw.Draw(im)
+    pts = ((tri - lo) / RES + k + 2).astype(np.float32)
+    for t in pts:
+        dr.polygon([tuple(p) for p in t], fill=255)
+    a = np.array(im) > 0
+    op = np.array(im.filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k))) > 0
+    thin = a & ~op
+    if body is not None:
+        q = np.round((body.astype(np.float32) - lo) / RES + k + 2).astype(int)
+        q = q[(q[:, 0] >= 0) & (q[:, 0] < w) & (q[:, 1] >= 0) & (q[:, 1] < h)]
+        bm = np.zeros((h, w), np.uint8)
+        bm[q[:, 1], q[:, 0]] = 255
+        c5 = max(3, int(round(0.05 / RES)) | 1)
+        bim = Image.fromarray(bm).filter(ImageFilter.MaxFilter(c5)).filter(ImageFilter.MinFilter(c5))
+        thin &= ~(np.array(bim) > 0)
+    seen = np.zeros_like(thin)
+    best = 0.0
+    for y0, x0 in zip(*np.nonzero(thin)):
+        if seen[y0, x0]:
+            continue
+        st, ys, xs = [(y0, x0)], [], []
+        seen[y0, x0] = True
+        while st:
+            y, x = st.pop()
+            ys.append(y); xs.append(x)
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < h and 0 <= xx < w and thin[yy, xx] and not seen[yy, xx]:
+                    seen[yy, xx] = True
+                    st.append((yy, xx))
+        c = np.stack([xs, ys], 1).astype(np.float64)
+        if len(c) > 2:
+            c -= c.mean(0)
+            v_ = np.linalg.eigh(np.cov(c.T))[1][:, -1]
+            t_ = c @ v_
+            best = max(best, float(t_.max() - t_.min() + 1) * RES)
+    return best
 
 
 def valleys(seq, tol):
@@ -101,7 +156,12 @@ res = {}
 VIEWS = [v for v in ("front", "side", "q34", "q34b") if v in D.files]
 for v in VIEWS:
     res[v] = [raster(D[v][i]) for i in range(len(frames))]
-fail = {"12_valley": [], "12_jump": [], "13_thin": [], "13_tip": [], "14_card": [], "14_spread": [], "15_edge": [], "16_stick": [], "17_line": []}
+fail = {"12_valley": [], "12_jump": [], "13_thin": [], "13_tip": [], "14_card": [], "14_spread": [], "15_edge": [], "16_stick": [], "17_line": [], "17_spur": []}
+spurs = {}
+for v in VIEWS:
+    bk = f"body_{v}" if f"body_{v}" in D.files else None  # 옛 덤프(몸 점 없음)는 몸 가림 없이
+    spurs[v] = {i: spur(D[v][i], D[bk][i] if bk else None) for i in range(len(frames)) if max(oe[i], ow[i]) < 0.3}
+    fail["17_spur"] += [(v, int(frames[i]), round(L, 2)) for i, L in spurs[v].items() if L > THIN]
 for v, rows in res.items():
     w0 = rows[i0][0] / max(rows[i0][1], 1e-9)
     fail["17_line"] += [(v, int(frames[i]), round(rows[i][0] / rows[i][1], 3)) for i in range(len(frames)) if max(oe[i], ow[i]) >= 0.3 and rows[i][0] / max(rows[i][1], 1e-9) < THIN]
@@ -135,10 +195,14 @@ print(f"[wvis{LABEL}] 열림(팔꿈치 · 손목 평균) " + " ".join(f"f{frames
 for v, rows in res.items():
     print(f"[wvis{LABEL}] {v} 넓이(m²) " + " ".join(f"f{frames[i]}:{rows[i][0]:.2f}" for i in order) + " · 평균 폭(m) " + " ".join(f"{rows[i][0] / rows[i][1]:.3f}" for i in order))
 print(f"[wvis{LABEL}] 뭉치 끝 떨어짐(m, 몸 길이 {blen:.2f} m × 15 % = {0.15 * blen:.2f}) " + " ".join(f"f{frames[i]}:{tipd[i]:.2f}" for i in order if i in folded))
+for v in VIEWS:
+    if spurs[v]:
+        print(f"[wvis{LABEL}] {v} ⑰b 손 접힌 {len(spurs[v])} 프레임 가는 가시(폭 {SPUR * 100:.0f} cm 아래) 가장 긴 길이 {max(spurs[v].values()):.2f} m")
 print(f"[wvis{LABEL}] 카드 돌림(평균 / 최대 °) " + " ".join(f"f{f}:{t_.mean():.0f}/{t_.max():.0f}" for f, t_ in turns) + f" · 돌림 80 % 를 덮는 프레임 {nspread}")
 names = {"12_valley": "⑫′ 골 둘 넘음(보기, 골 프레임)", "12_jump": "⑫′ 넓이 35 % 넘게 뜀(보기, 프레임)", "13_thin": "⑬′ 접힌 뭉치가 가늘어짐(보기, 프레임)",
          "13_tip": "⑬′ 뭉치 끝 떨어짐(프레임, m)", "14_card": "⑭′ 40° 넘게 돈 카드(프레임, 수)", "14_spread": "⑭′ 뒤집힘(돌림 합 80 %)이 다섯 프레임 아래(프레임 수)",
-         "15_edge": "⑮ 열림 50 % 전에 날로 섬(보기, 프레임, 열림)", "16_stick": "⑯ 막대 — 평균 폭이 다 접힘의 절반 아래(보기, 프레임, m)", "17_line": f"⑰ 가는 선 — 손이 열린 프레임에서 평균 폭 {THIN} m 아래(보기, 프레임, m)"}
+         "15_edge": "⑮ 열림 50 % 전에 날로 섬(보기, 프레임, 열림)", "16_stick": "⑯ 막대 — 평균 폭이 다 접힘의 절반 아래(보기, 프레임, m)", "17_line": f"⑰ 가는 선 — 손이 열린 프레임에서 평균 폭 {THIN} m 아래(보기, 프레임, m)",
+         "17_spur": f"⑰b 가는 가시 — 손이 접힌 프레임(가만히 포함)에서 폭 {SPUR} m 아래 · 길이 {THIN} m 넘음(보기, 프레임, m)"}
 for k, n in names.items():
     print(f"[wvis{LABEL}] {n} {fail[k]}")
 print(f"[wvis{LABEL}] 합계 실패 {sum(len(x) for x in fail.values())}")

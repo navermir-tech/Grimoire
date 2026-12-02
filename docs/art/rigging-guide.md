@@ -904,6 +904,7 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
     --wing-plane auto --tuck 0.25 --fold turn --fold-angles 100,160,170 --fold-drop 110 --rest-out 6 --fan-keep 0.06 --tip-aim 35 --fold-roll 25 --flight-legs trail --flap-hz 3 --up-fold 0.5 --flight-pitch 40 \
     --wing-keys A,T4,B2R,J4,C --kw "T4:0.6,0.1,-0.3,-40,1,0,50" --kx "B2R:1,1,0,-90,-10,0,-25,0,-90" --ki "J4:0.35,-0.05,0.75/0.7,-0.7,0/0.6,-0.3,-1/0.5" --open-lift 60 --wf-swing -30     --wf-twist -82 --wf-twist-fade 0.3 --open-frac 0.3 --simple-interp 0.15,0.85,0,0.45,0,1.0 --death-tail -30     --death-crouch 0.05 --death-flex 0,40,0 --death-release 0.3,0.65   # 10 차 — 단순 관절 보간(열쇠 A → C), 든 자세 면 밖 · 뒤. 죽기: 디딘 채 덜 앉고(무릎 85° → 150° 가 허벅지 가죽을 늘렸다) 발목만 접음
 "$B" -b --factory-startup -P art/tools/wing_visual_dump.py -- TH_set.glb vis_wf.npz --action wingflap   # 보이는 모습 검사 — 그다음 python art/tools/wing_visual_metrics.py vis_wf.npz --open-end 11 --plot wf.png
+#   가만히 · 걷기도 같은 두 줄(--action idle · walk) — ⑰b 가는 가시(손 접힌 프레임, 몸 실루엣 밖, --spur 0.04 · --thin 0.2)
 "$B" -b --factory-startup -P art/tools/feather_check.py -- TH_set.glb --actions rest,foldseq,idle,walk,wingflap,flap,glide,death --step 1
 "$B" -b --factory-startup -P art/tools/rig_check.py -- TH_set.glb out --name TH --shots 0
 ```
@@ -935,7 +936,7 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 | 3/4 | 3 장(50 ms) | 3 장 | f5 ~ f6 · f30 ~ f31 한 번 막대 |
 | 옆 | 0 | 0 | 0 |
 
-24 fps 로 1.2 ~ 1.6 프레임 — 블렌더 판정(10 차 손질 판의 남은 것)과 같다. 앞 보기 가만히에서 머리 뒤 양옆으로 보이는 가는 선은 접힌 첫째깃이 꽁지 쪽으로 곧게 뻗은 것이 원근으로 지평선 가까이 비친 것이다(옆 · 3/4 에선 꽁지 위 — 옛 날개도 같음).
+24 fps 로 1.2 ~ 1.6 프레임 — 블렌더 판정(10 차 손질 판의 남은 것)과 같다. 앞 보기 가만히에서 머리 뒤 양옆으로 보이던 가는 선은 새가 아니라 맵 탓이었다 — 아래 「깃 뼈 줄이기」의 「앞 보기 가는 선」(12-03 바로잡음: 처음엔 접힌 첫째깃이 원근으로 비친 것으로 읽었다).
 
 **성능(QA-RIG-076)**: `measure_rig.ps1 -Name <전|후> -Mesh … -Anim …setflap -CountList "1,3,6,136"`(`L_CreatureCheck`, 1920×1080, 폰 앞에 날갯짓하는 무리 `Grim.Perf.Crowd`). 같은 판 안 기준(0 마리)과의 차:
 
@@ -992,7 +993,7 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 
 **성능** — [성능 예산 「깃 날개 종의 마리당 값」](../systems/performance#feather-wing-cost): 「게임 몸」 무리(생물처럼 충돌 끔 · 고정 경계)로 LOD0 마리당 게임 스레드 0.014 ms(같은 날 238 뼈 0.022) · GPU 0.028(6 m 에 30 마리), 136 마리 0.014(238 뼈 0.020) — 목표 0.25 아래. 가까운 6 마리 + 30 m 너머 60 마리 = 게임 +1.0 · GPU +0.7 ms. 위 표(QA-RIG-076)의 0.53 ms 와 「뼈 수 비례」는 측정 무리(맨 `ASkeletalMeshActor` — 충돌 켬)의 물리 애셋 몸체가 매 프레임 애님을 따라간 값이었다(같은 날 238 뼈 0.572 · 80 뼈 0.348 ms) — 생물은 충돌을 꺼 이 몸체가 없다. 그래도 뼈 줄이기는 작업 스레드의 애님 평가 · 물리 애셋 크기를 줄인다.
 
-**앞 보기 가는 선**: 가만히 앞 보기에서 머리 뒤 양옆으로 나오는 가는 선은 80 뼈 판에도 남았다(조금 가늘어짐 — 언리얼 LOD0 거리라 자동 LOD 조각도 아님). 옛 날개(판 한 장)에도 같은 자리에 금빛 가장자리 판이 보여, 접힌 날개 끝이 몸 뒤에서 원근으로 머리 높이에 비친 것이다. 그런데 블렌더에서 같은 카메라(앞 8.21 m · 높이 2.3 m · 가로 90° · 숙임 5.1°, 새 높이 화소가 같음)로 찍으면 날개 끝이 몸에 가려 선이 없다 — 언리얼이 접힌 날개를 블렌더보다 조금 넓게 그린다(크기 키 0 · 뼈 이동 키 0 은 확인, 원인은 못 찾음). 첫째깃 끝을 안쪽 · 아래로 모으는 손질은 블렌더에서 이미 가려진 자리라 판정할 수 없어 하지 않았다 — 열린 항목(QA-RIG-080).
+**앞 보기 가는 선 — 원인은 뒤 자리 새(12-03 닫음)**: 가만히 앞 보기에서 머리 뒤 양옆으로 나오던 가는 선은 80 뼈 · 옛 날개 모두에 있었고, 블렌더 같은 카메라(앞 8.21 m · 높이 2.3 m · 가로 90° · 숙임 5.1°)에선 없었다. 메인이 준 차례로 가렸다 — (가) 키 없는 뼈 · (나) 압축 · (다) 가져오기 축 · 길이: 언리얼 `ThunderHawkIdle` 을 FBX 로 내보내(애님만 — 미리보기 메시를 같이 내보내면 커맨드렛이 `MeshObject` 단언으로 죽는다) 블렌더 원본 Idle 과 견주니 몸 뼈로 맞춘 뒤 뼈 머리 차 0.0 cm · 회전 차 0.0°(80 뼈 모두, f0 · 중간). (라) 카메라: 블렌더에서 같은 카메라로 정점을 화면에 찍어 줄마다 폭을 언리얼 그림과 견주니 y 280 ~ 290 줄(지평선 바로 위)만 달랐고, 그 줄의 가장 넓은 자리가 가만히 프레임을 따라 주기적으로(15 fps 로 다섯 장마다) 바뀌었다 — 가만히 새는 그만큼 움직이지 않는다. 한 종 맵 `L_RigCheckTH` 가 자리를 X = 0 한 줄(Y 로 15 m 간격 — 걷기 0 · 날갯짓 15 · 가만히 30 · 선 날갯짓 45 · 활공 60 m)에 두어, 앞 보기 카메라(−Y 를 봄)에 **15 m 뒤 날갯짓 자리 새의 펼친 날개**가 머리 뒤 양옆 지평선 가까이 가는 선으로 비친 것(선 날갯짓 앞 보기 뒤엔 접힌 가만히 새라 선이 짧았다). `build_rig_check_map.py` 가 한 종 맵(`GRIM_RIG_MAP`)의 자리를 X · Y 모두 30 m 씩 대각선으로 놓아(이웃은 앞 · 옆 보기에서 38° · 40 m — 새 둘레 자른 칸 밖, 3/4 보기 밖) 다시 찍으니 앞 머리 둘레 하늘 띠(y 240 ~ 300, x 480 ~ 800)의 가는 어두운 칸이 최대 121 · 중앙 50 → 27 · 17(남은 것은 뿔 · 머리 윤곽), 옆 · 3/4 는 전과 같음(22 · 58 — 원래 선 없음). 전 · 후 그림은 공유 노트 `thunderhawk-ue/lines/`. `shoot_rig_gif.ps1 -Dolly` 는 자리마다 x 가 다르니 새 가운데를 그 자리 `gfront.x` 로 잡는다. **검사 ⑰b**(가만히 자세까지): `wing_visual_metrics.py` 가 손이 접힌 프레임(가만히 · 걷기는 모두)에서 날개 실루엣의 폭 4 cm 아래 · 길이 0.2 m 넘는 가시를 몸 실루엣 밖에서만 센다(덤프가 몸 정점 `body_<보기>` 도 담음 — 앞에서 접힌 첫째깃 끝은 몸 뒤로 0.3 m 선이라 몸 가림 없이 재면 늘 걸림). 80 뼈 판 가만히 · 걷기 0(가장 긴 가시 앞 0.16 · 0.15 m), 선 날갯짓은 손 막 열리는 앞 f3 · f4 · f32 · f33 · 옆 f7 · f24 · f29 · 반대 3/4 f5 · f31 — 10 차 손질 판의 알려진 막대(QA-RIG-072)와 같은 프레임.
 
 ## 두 발 새 공용 뼈대 · 날개 세트 · 페리톤 {#bird-rig}
 

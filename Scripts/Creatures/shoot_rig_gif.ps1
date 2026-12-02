@@ -44,7 +44,6 @@ if ($Only) { $Names = $Only.Split(",") | ForEach-Object { $_.Trim() }; $Stations
 $Cmds = @("r.ScreenPercentage 100", "DisableAllScreenMessages", "r.Streaming.PoolSize 3000", "r.MotionBlurQuality 0")
 if ($Dolly) {
 	$D0, $D1, $DN = $Dolly.Split(",") | ForEach-Object { [double]$_ }
-	$Cx = $Stations[0].gfront.x
 }
 $T = $Start
 $Shots = @()
@@ -56,6 +55,7 @@ foreach ($S in $Stations) {
 	if ($Dolly) {
 		# 새 가운데 = (gfront.x, gside.y). 보기 방향(yaw) 반대로 물림 — 거리는 등비(가까이 촘촘)
 		$Pre = if ($Views.Count -gt 1) { "$($S.name)-$V" } else { $S.name }
+		$Cx = $S.gfront.x   # 새 가운데 x — 한 종 맵은 자리마다 x 가 다르다(대각선, build_rig_check_map.py)
 		$Yr = $C.yaw * [Math]::PI / 180
 		for ($i = 0; $i -lt $DN; $i++) {
 			$Dd = $D0 * [Math]::Pow($D1 / $D0, $i / [Math]::Max(1, $DN - 1))
