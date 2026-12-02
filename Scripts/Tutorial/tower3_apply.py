@@ -437,7 +437,8 @@ for label, c, e in (("Tower", (0, 0, -300), (2200, 2200, 700)), ("Steps", ((P.BA
 # ───── 8. 저장 ─────
 with open(MOVED_JSON, "w", encoding="utf-8") as f:
     json.dump({"_comment": "tower3_apply.py 가 옮긴 게임 액터의 옮기기 전 자리(x, y, z, yaw, 볼륨 반크기, 표적 진폭) — 되돌리기 GRIM_TOWER3_REVERT=1", **record}, f, ensure_ascii=False, indent=1)
-with open(REMOVED_JSON, "w", encoding="utf-8") as f:
+if removed or not os.path.exists(REMOVED_JSON):          # 다시 돌리면 걷을 옛 탑이 없다 — 처음 걷은 목록을 지키려고 덮어쓰지 않는다
+  with open(REMOVED_JSON, "w", encoding="utf-8") as f:
     json.dump({"_comment": "tower3_apply.py 가 지운 옛 탑(Tower2 태그) 액터 — 되살리기는 tower2_apply.py 다시 돌리기",
                "landscape_vertices_lowered": n_low, "foliage_removed": foliage_removed, "actors": removed}, f, ensure_ascii=False, indent=1)
 if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):

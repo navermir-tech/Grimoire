@@ -247,8 +247,8 @@ GAMEPLAY = {
     "Tut_Crop_1": (*pxy(14.8, 150), 30, 0),
     "Tut_Crop_2": (*pxy(14.8, 160), 30, 0),
     # 중이층(7 m)
-    "Tut_Candle": (*pxy(MEZZ_MID, 41), 700 + 80, 0),
-    "Npc_Librarian": (*pxy(14.4, 88), 700 + 92, face_in(88)),          # 서고지기(Q317) → 상점 자리(Q349)
+    "Tut_Candle": (*pxy(MEZZ_MID, 30), 700 + 80, 0),                    # 촛불 공부방 — 문(41°) 길을 비켜
+    "Npc_Librarian": (*pxy(16.2, 74), 700 + 92, face_in(74)),          # 서고지기(Q317) → 상점 자리(Q349) — 진열대 앞, 문(88°) 길을 비켜
 }
 TRIAL3_MOVE = 250.0      # 움직이는 표적 진폭(cm) — 방 원호를 따라(접선)
 TRIAL3_ANGLE = 285.0
