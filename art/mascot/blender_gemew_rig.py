@@ -647,12 +647,37 @@ for _ in range(WEIGHT_SMOOTH):
     np.add.at(acc, ed[:, 0], Ww[ed[:, 1]])
     np.add.at(acc, ed[:, 1], Ww[ed[:, 0]])
     Ww = 0.5 * Ww + 0.5 * acc / np.maximum(deg, 1)[:, None]
-WT[body] = Ww[wid[body]]
 log("몸 무게 겉면 매끄럽게", WEIGHT_SMOOTH, "번")
+# 5c. 이음 띠 무게 더 매끄럽게(2 단계 무게 손질 — 메인 12-03): 걷기 · 트롯 · 갤럽 · 날기에서 한도(2.0)를 넘는 모서리는 대부분 주 무게 뼈가
+# 같은 정점끼리(허벅지 ↔ 허벅지 · 몸통 spine.006 ↔ 같은 뼈 · 꼬리 spine ↔ 같은 뼈)였다 — 다리 ↔ 몸통, 꼬리 ↔ 몸통 무게가 섞이는 띠
+# (허벅지 앞 배 · 옆구리 털, 꼬리 밑동 아래 뒷다리 사이 털, 앞다리 사이 가슴 털)에서 둘째 무게가 짧은 거리에 가파르게 바뀌어 늘어났다
+# (gemew_stretch_where.py). 그 띠(다리 몫 또는 꼬리 몫이 MIX_LO ~ MIX_HI 인 정점 + MIX_RING 고리)만 이웃 평균을 MIX_SMOOTH 번 더 —
+# 띠 밖(다리 기둥 안쪽 · 몸통 가운데)은 그대로라 관절 굽힘은 바뀌지 않는다. GEMEW_MIX_SMOOTH=0 이면 손질 전 무게와 같다(되돌리기)
+MIX_SMOOTH = int(os.environ.get("GEMEW_MIX_SMOOTH", "80"))
+MIX_LO, MIX_HI = float(os.environ.get("GEMEW_MIX_LO", "0.04")), float(os.environ.get("GEMEW_MIX_HI", "0.96"))
+MIX_RING = int(os.environ.get("GEMEW_MIX_RING", "3"))
+if MIX_SMOOTH > 0:
+    _leg_cols = [col_of[f"{p}.{s}"] for s in "LR" for p in ("shoulder", "front_thigh", "front_shin", "front_foot", "front_toe", "thigh", "shin", "foot", "toe")]
+    _tail_cols = [col_of[nm] for nm in TAIL]
+    _head_cols = [col_of[nm] for nm in names if nm.startswith(("spine.009", "spine.010", "spine.011", "ear"))]
+    _lsum, _tsum, _hsum = Ww[:, _leg_cols].sum(1), Ww[:, _tail_cols].sum(1), Ww[:, _head_cols].sum(1)
+    _zone = (((_lsum > MIX_LO) & (_lsum < MIX_HI)) | ((_tsum > MIX_LO) & (_tsum < MIX_HI))) & (_hsum < 0.05)
+    for _ in range(MIX_RING):
+        _z2 = _zone.copy()
+        _z2[ed[_zone[ed[:, 0]], 1]] = True
+        _z2[ed[_zone[ed[:, 1]], 0]] = True
+        _zone = _z2 & (_hsum < 0.05)
+    for _ in range(MIX_SMOOTH):
+        acc = np.zeros_like(Ww)
+        np.add.at(acc, ed[:, 0], Ww[ed[:, 1]])
+        np.add.at(acc, ed[:, 1], Ww[ed[:, 0]])
+        Ww[_zone] = 0.5 * Ww[_zone] + 0.5 * (acc / np.maximum(deg, 1)[:, None])[_zone]
+    log("이음 띠 무게 더 매끄럽게", MIX_SMOOTH, "번 · 띠 정점(묶음)", int(_zone.sum()), "/", nw)
+WT[body] = Ww[wid[body]]
 
 # 꼬리 무게: 뼈 열이 준 꼬리 몫(합)은 그대로 두고, 꼬리 안에서는 꼬리 중심선을 따라 잰 거리(호 길이)로 마디마다 고르게 나눈다 —
 # 이웃 마디 둘 ~ 셋이 겹쳐 꺾이는 곳 없이 둥글게 휜다(뼈 열만으로는 마디 사이에서 꺾였다).
-TAIL_SPREAD = 1.35   # 마디 길이의 몇 배까지 이웃 마디와 겹치나
+TAIL_SPREAD = float(os.environ.get("GEMEW_TAIL_SPREAD", "2.0"))   # 마디 길이의 몇 배까지 이웃 마디와 겹치나(2 단계 1.35 → 2.0 — 든 꼬리 밑면 늘음 트롯 2.71 → 2.58)
 tcols = [col_of[nm] for nm in TAIL]
 tsum = WT[:, tcols].sum(1)
 ti = np.where(body & (tsum > 1e-3))[0]
