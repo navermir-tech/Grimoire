@@ -386,11 +386,28 @@ bool FGrimMagicFXAssetsTest::RunTest(const FString& Parameters)
 	const UGrimSpellVisualSet* Earth = UGrimMagicFXStatics::FindDefaultVisualSet(GrimTags::Element_Earth, true);
 	const UGrimSpellVisualSet* Dark = UGrimMagicFXStatics::FindDefaultVisualSet(FGameplayTag::RequestGameplayTag(TEXT("Element.Dark.Shadow")), true);
 	const UGrimSpellVisualSet* Arcane = UGrimMagicFXStatics::FindDefaultVisualSet(GrimMagicTags::Element_None, true);
+	// Q298 속성 볼트 틀(NS_BoltEl_<속성>_Trail)로 바뀐 묶음은 덧그림이 몸통 안에 들어가 TrailAccent 가 비고, 아직이면 예전 공용 몸통 + 덧그림
+	auto CheckAccent = [this](const UGrimSpellVisualSet* Set, const TCHAR* Label, const TCHAR* LegacyAccent)
+	{
+		if (GetNameSafe(Set->Trail).StartsWith(TEXT("NS_BoltEl_")))
+		{
+			TestNull(*FString::Printf(TEXT("%s 속성 틀 — 덧그림은 몸통 안"), Label), Set->TrailAccent.Get());
+			TestTrue(*FString::Printf(TEXT("%s 속성 틀 터짐"), Label), GetNameSafe(Set->Impact).StartsWith(TEXT("NS_BoltEl_")));
+		}
+		else if (LegacyAccent)
+		{
+			TestEqual(*FString::Printf(TEXT("%s 덧그림"), Label), GetNameSafe(Set->TrailAccent), FString(LegacyAccent));
+		}
+		else
+		{
+			TestNull(*FString::Printf(TEXT("%s 덧그림 없음"), Label), Set->TrailAccent.Get());
+		}
+	};
 	if (TestNotNull(TEXT("땅 묶음"), Earth) && TestNotNull(TEXT("어둠 묶음"), Dark) && TestNotNull(TEXT("무속성 묶음"), Arcane) && TestNotNull(TEXT("불 묶음"), Ember))
 	{
-		TestEqual(TEXT("흙 덧그림 = 돌가루"), GetNameSafe(Earth->TrailAccent), FString(TEXT("NS_Bolt_Dust")));
-		TestEqual(TEXT("어둠 덧그림 = 연기 가닥"), GetNameSafe(Dark->TrailAccent), FString(TEXT("NS_Bolt_Smoke")));
-		TestNull(TEXT("무속성은 덧그림 없음"), Arcane->TrailAccent.Get());
+		CheckAccent(Earth, TEXT("흙"), TEXT("NS_Bolt_Dust"));
+		CheckAccent(Dark, TEXT("어둠"), TEXT("NS_Bolt_Smoke"));
+		CheckAccent(Arcane, TEXT("무속성"), nullptr);
 		for (const UGrimSpellVisualSet* Set : { Earth, Dark, Arcane })
 		{
 			const FLinearColor D = Set->ElementColor - Ember->ElementColor;
@@ -404,7 +421,7 @@ bool FGrimMagicFXAssetsTest::RunTest(const FString& Parameters)
 		const UGrimSpellVisualSet* Set = UGrimMagicFXStatics::FindDefaultVisualSet(Case.Key, true);
 		if (TestNotNull(*FString::Printf(TEXT("%s 볼트 묶음"), *Case.Key.ToString()), Set) && Ember)
 		{
-			TestEqual(*FString::Printf(TEXT("%s 덧그림"), *Case.Key.ToString()), GetNameSafe(Set->TrailAccent), FString(Case.Value));
+			CheckAccent(Set, *Case.Key.ToString(), Case.Value);
 			TestTrue(*FString::Printf(TEXT("%s 볼트 꼬리(단색 구 아님)"), *Case.Key.ToString()), Set->Trail != nullptr && Set->bHideProjectileMesh);
 			const FLinearColor D = Set->ElementColor - Ember->ElementColor;
 			TestTrue(*FString::Printf(TEXT("%s 는 불과 다른 색"), *Set->GetName()), FVector(D.R, D.G, D.B).Size() > 0.15f);
@@ -586,3 +603,22 @@ bool FGrimBookSigilFlipTest::RunTest(const FString& Parameters)
 }
 
 #endif
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCircleVisualScaleTest, "Grimoire.MagicFX.CircleVisualScale", GrimMagicFXTestFlags)
+bool FGrimCircleVisualScaleTest::RunTest(const FString& Parameters)
+{
+	// 서클 사다리(Q298): 칸 = 서클 − 1, 넘치면 끝 칸, 빈 표 · 0 이하 값은 1, 기본 표는 서클이 오를수록 커진다
+	const TArray<float> Table = { 1.f, 1.27f, 1.64f };
+	TestEqual(TEXT("1 서클"), GrimMagicFXMath::CalcCircleVisualScale(1, Table), 1.f);
+	TestEqual(TEXT("3 서클"), GrimMagicFXMath::CalcCircleVisualScale(3, Table), 1.64f);
+	TestEqual(TEXT("표를 넘으면 끝 칸"), GrimMagicFXMath::CalcCircleVisualScale(9, Table), 1.64f);
+	TestEqual(TEXT("0 서클은 첫 칸"), GrimMagicFXMath::CalcCircleVisualScale(0, Table), 1.f);
+	TestEqual(TEXT("빈 표"), GrimMagicFXMath::CalcCircleVisualScale(4, TArray<float>()), 1.f);
+	TestEqual(TEXT("0 이하 값"), GrimMagicFXMath::CalcCircleVisualScale(1, TArray<float>{ 0.f }), 1.f);
+	const TArray<float>& Defaults = GetDefault<UGrimMagicFXSettings>()->CircleVisualScale;
+	for (int32 Index = 1; Index < Defaults.Num(); ++Index)
+	{
+		TestTrue(TEXT("기본 사다리는 오른다"), Defaults[Index] > Defaults[Index - 1]);
+	}
+	return true;
+}

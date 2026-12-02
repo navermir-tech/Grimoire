@@ -76,4 +76,19 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Cone", meta = (Units = "deg"))
 	float DefaultConeHalfAngle = 30.f;
+
+	/** 서클을 정의에서 읽는 필드 이름(UGrimSpellDefinition::Circle, int) */
+	UPROPERTY(Config, EditAnywhere, Category = "Circle")
+	FName CircleProperty = TEXT("Circle");
+
+	/**
+	 * 서클 사다리(Q298 「볼트 전체」, 잠정 확정 2026-12-02): 서클마다 연출 크기 배율 — 1 서클 = 1. 큐 처리기 · 투사체가 연출 묶음의
+	 * 배율(MuzzleFlashScale · ImpactScale)에 곱해 Niagara 컴포넌트 배율로 넘기고, 속성 볼트(NS_BoltEl_*)는 크기 · 터짐 속도 · 자리를
+	 * Engine.Owner.Scale 로 곱한다. 칸 = 서클 − 1, 넘으면 마지막 칸. 볼트 머리 55 · 70 · 90 · 110 · 135 · 160 · 190 · 220 cm ÷ 55.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Circle")
+	TArray<float> CircleVisualScale = { 1.f, 1.27f, 1.64f, 2.f, 2.45f, 2.9f, 3.45f, 4.f };
+
+	/** 정의의 서클에 맞는 연출 배율(정의 · 필드가 없으면 1) */
+	static float GetCircleVisualScale(const UObject* Definition);
 };

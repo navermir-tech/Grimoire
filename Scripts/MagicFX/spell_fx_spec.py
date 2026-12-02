@@ -6,7 +6,8 @@
 # 사용자 변수는 수(float) 또는 [x, y, z](vec3). User.Color 는 늘 있다(TintNiagara 가 마법 색으로 덮어쓴다).
 # 에미터(모두 선택 키, kind · name · mi 는 필수):
 #   kind      "burst"(한 번 터짐, OmnidirectionalBurst) · "still"(한 장 제자리) · "stream"(계속, Fountain)
-#   mi        머티리얼 인스턴스 MI_Bolt_<이름> (Streak · Wisp · Spark · Ring · Flare · Burst)
+#   mi        머티리얼 인스턴스 MI_Bolt_<이름> (Streak · Wisp · Spark · Ring · Flare · Burst),
+#             속성 볼트는 "El_<이름>" = MI_BoltEl_<이름>(노출 되돌림 — 가산 위 여섯 + 반투명 Smoke · Chunk · Drop, make_bolt_element_materials.py)
 #   aligned   속도 정렬(스프라이트 위 = 진행 방향, 크기 = (폭, 길이))
 #   count · rate · lifetime [a, b] · size [a, b]
 #   disable   [[단계, 모듈]]           단계: spawn · update · emitter_update
