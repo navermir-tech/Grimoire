@@ -2,7 +2,7 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cut_bridges.py -- <SM.glb> <뼈 무게가 든 SK.glb> \
         [--min 0.12] [--head-min 0.03] [--up-min 0.15] [--rip-gap 0.00075] [--lift-test <시험.glb>] [--label-x zmax --lr-min m] [--dry]
-        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only]]
+        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only] [--wing-tail-all]]
 
 - 날개 종(번개매 12-02, 리깅 요구서 7 판): `--wing-only --wing-cut <어깨 높이 − 키 7 %> --cap-uv single` — 새 뼈대 무게(wing*)로 날개 ↔ 옆구리 · 허벅지 · 꽁지 모서리를 그 높이 아래에서 자른다(셋째깃이 옆구리를 따라 붙어 날개 접기가 찢어짐).
 - 새(번개매 · 천둥새, 12-02): `--lr-only --lr-up --lr-min 0 --cap-uv single` — 새 뼈대(thigh · shin · tarsus · toe) 무게로 왼 · 오 다리(허벅지 포함) 사이 면만 자르고,
@@ -56,6 +56,8 @@ def part_of(bone):
         return "upH" + side
     if b.startswith("wing"):                              # 새 날개(wing_upper · fore · hand · sec · prim)
         return "wing" + side
+    if b.startswith("tail") and WCUT > -1e8:             # 새 꽁지(tail.001 · .002 · tail_fan) — 날개 자르기 때만 따로
+        return "btail"
     if b in ("spine.009", "spine.010", "spine.011") or "head" in b or "jaw" in b:
         return "head"
     if b in ("spine", "spine.001", "spine.002", "spine.003"):
@@ -88,6 +90,7 @@ CAPUV = opt("--cap-uv", "avg")   # avg: 둘레 정점 UV 평균(아팡크 · 오
 SCISSOR = "--scissor" in argv   # 벌림 대신 걷기 꼴(왼 앞 · 오른 뒤 20°)
 WCUT = float(opt("--wing-cut", "-1e9"))   # m(월드 높이): 날개 ↔ 몸 · 다리 · 꼬리 모서리를 이 높이 아래에서 자른다 — 셋째깃이 옆구리를 따라 붙은 새(번개매 12-02, 리깅: 어깨 − 키 7 % 아래 0)
 WONLY = "--wing-only" in argv   # 날개 자르기만(다른 짝 규칙은 끔)
+WTAIL = "--wing-tail-all" in argv   # 날개 ↔ 꽁지는 높이와 상관없이 자른다(날개 끝이 꽁지 위에 얹힌 새 — 페리톤 「날개 3」)
 
 
 def is_lr(a, b):
@@ -101,6 +104,8 @@ def is_lr(a, b):
 def is_wing_cut(a, b, z):
     """날개 ↔ 날개 아닌 부위(머리 빼고) 모서리, 가운데 높이가 --wing-cut 아래."""
     wa, wb = a.startswith("wing"), b.startswith("wing")
+    if wa != wb and WTAIL and "btail" in (a, b):
+        return True
     return wa != wb and "head" not in (a, b) and z < WCUT
 
 
@@ -204,6 +209,8 @@ for e0 in bnd:
             OPEN_WALKS.append(len(loop))
 def group_of(v):
     pp = part.get(v, "torso")
+    if pp.startswith("wing") and WCUT > -1e8:
+        return pp                                         # 날개는 자기 무리(왼 · 오)로 막는다 — 몸과 한 고리로 막으면 막이 다시 잇는다(늪새 · 페리톤 12-02)
     return "leg" + pp[3:] if pp.startswith("leg") else "head" if pp == "head" else "body"
 
 

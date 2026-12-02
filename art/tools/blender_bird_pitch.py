@@ -1,12 +1,13 @@
 """두 발 새 정적 메시: 몸을 엉덩이 둘레로 세우거나 눕힌다 — 무게중심을 두 발 위로(2026-12-02, 새 다시 뽑기 · 리깅 요구서 7 판).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_pitch.py -- <메시.glb> \
-        --hip <엉덩이 높이 m> --deg 10 [--blend 0.15] [--pivot-y <m>] [--out <결과.glb>]
+        --hip <엉덩이 높이 m> --deg 10 [--back 0] [--blend 0.15] [--pivot-y <m>] [--out <결과.glb>]
 
 - 엉덩이 높이(--hip) 위의 정점을 X 축(몸 옆) 둘레로 --deg 만큼 돌린다 — 양수 = 몸을 세움(가슴 · 머리가 위 · 뒤로, 꽁지가 아래로).
   --blend m 동안 부드럽게(아래는 다리 그대로). 돌림 축 y 는 --pivot-y(없으면 땅에 닿은 발 정점 y 평균 — 두 발 가운데).
 - 까닭: Tripo 새는 몸통이 발보다 앞에 쏠리기 쉽다(번개매 시험: 몸통 가운데가 발보다 몸 길이의 9 ~ 12 % 앞, 한도 5 %, 몸 축 41° — 맹금 50 ~ 70°).
   발을 앞으로 옮기면 정강이가 기울어 「거꾸로 무릎」이 틀어지므로 몸을 세운다 — 몸 축도 함께 맹금 범위로 들어간다.
+- --back m: 엉덩이 위를 뒤(+Y)로 m 만큼 민다 — 몸이 누운 종(페리톤 몸 축 10 ~ 30°)은 세우면 축이 넘쳐 미는 쪽으로 무게중심을 발 위에.
 - 날개 · 꽁지도 몸과 함께 돈다(날개 젖힘 · 깃 면이 deg 만큼 바뀜 — `bird_wing_metrics.py` 로 다시 잰다). 결과는 --out(없으면 덮어씀) + .blend.
 """
 import math
@@ -25,7 +26,7 @@ def opt(name, default=None, cast=float):
     return cast(argv[argv.index(name) + 1]) if name in argv else default
 
 
-HIP, DEG, BL = opt("--hip"), opt("--deg", 10.0), opt("--blend", 0.15)
+HIP, DEG, BL, BACK = opt("--hip"), opt("--deg", 10.0), opt("--blend", 0.15), opt("--back", 0.0)
 OUT = os.path.abspath(opt("--out", SRC, str))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -46,7 +47,7 @@ for v in V:
     w = 0.0 if t <= 0 else 1.0 if t >= 1 else t * t * (3 - 2 * t)
     if w:
         d = v.co - piv
-        v.co = piv + d.lerp(R @ d, w)
+        v.co = piv + d.lerp(R @ d, w) + Vector((0.0, BACK * w, 0.0))
 o.data.update()
 zmin = min(v.co.z for v in V)
 if zmin < z0 - 0.002:

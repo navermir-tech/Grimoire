@@ -1,7 +1,7 @@
 """날개 종 정적 메시: 날개를 어깨 둘레로 굳게 돌려 편다 — 뒤로 젖힌 날개를 앞으로, 세로로 선 깃 면을 눕힌다(2026-12-02, 새 다시 뽑기).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_wing_spread.py -- <메시.glb> \
-        --body 0.55 --wing 0.9 --forward 30 --lay 40 [--raise 0] [--drop 1.0 --drop-blend 0.6] [--keep-front -0.45 --keep-z 0.75 --keep-blend 0.15] [--root-len 0.5] [--out <결과.glb>]
+        --body 0.55 --wing 0.9 --forward 30 --lay 40 [--raise 0] [--drop 1.0 --drop-blend 0.6] [--keep-front -0.45 --keep-z 0.75 --keep-blend 0.15] [--root-len 0.5] [--wrist 0.7 --wrist-raise 60 --wrist-forward 0 --wrist-blend 0.08] [--out <결과.glb>]
 
 까닭: Tripo 멀티뷰 입력은 정면 · 왼쪽 · 뒤 · 오른쪽 정투영 넷뿐이라 수평으로 편 날개를 못 읽는다 — 시트를 「날개 V · 앞 가장자리 30° 들림」으로
 그려도 원본 메시 날개는 위에서 40 ~ 50° 뒤로 젖힌 세로 부채(깃 면 80° 남짓)로 나온다(번개매 시험 49° · 81°). 날개가 몸과 떨어져 어깨 둘레로만
@@ -14,8 +14,12 @@
 - --drop Z · --drop-blend B: 어깨보다 Z m 아래(옆구리를 따라 늘어진 셋째깃)는 몸에 남기고 B m 동안 부드럽게 — 엉덩이 옆 뾰족한 조각을 막는다.
 - --keep-front Y · --keep-z F · --keep-blend B: y < Y 이면서 높이가 키의 F 위(머리 · 뿔 — 머리 −Y 쪽)는 돌리지 않고 B m 동안 부드럽게, 어깨 띠도 그 밖에서만 잡는다(페리톤 뿔이 어깨 띠 높이 · 폭 안에 든다).
 - --root-len R: 몸 옆(날개 안쪽 1/4 폭 안)에서는 어깨 앞뒤 R m 안만 돌린다(0.3R 동안 부드럽게) — 몸이 누운 종(페리톤)은 옆구리 · 등 깃이 어깨 높이에 길게 있어 높이(--drop)로 못 가른다.
+- --wrist F · --wrist-raise D · --wrist-forward D2: 어깨 단계 뒤, 날개 반 폭의 F 바깥(손 · 첫째깃)을 손목(그 띠 앞 가장자리 — 높은 쪽 20 % 정점 평균) 둘레로
+  앞뒤 축 둘레 D° 들고(첫째깃이 손목 아래로 빗살처럼 늘어진 늪새 — 리깅: 손 뼈를 놓을 끝이 없어 펴기마다 덩어리째 돈다) 세로축 둘레 D2° 앞으로(위에서 본 갈고리).
+  --wrist-raise auto 면 손목 → 손 끝 방향을 바깥(뒤 --wrist-forward° · 아래 5°)으로 돌린다. --wrist-blend(반 폭 비) 동안 부드럽게.
 - 키의 25 % 아래(다리 · 발)는 건드리지 않는다. 결과는 --out(없으면 같은 이름 GLB 덮어씀) + .blend. 값은 `wing_metrics` 로 재어 고른다.
 """
+import math
 import os
 import sys
 
@@ -36,6 +40,9 @@ FWD, LAY, RAISE = opt("--forward", 30.0), opt("--lay", 40.0), opt("--raise", 0.0
 ZD, ZB = opt("--drop", 9.0), opt("--drop-blend", 1.0)
 KF, KB, KZ = opt("--keep-front", -1e9), opt("--keep-blend", 0.1), opt("--keep-z", 0.0)
 RL = opt("--root-len", 0.0)
+WF, WR, WFW, WB = opt("--wrist", 0.0), opt("--wrist-raise", 0.0, str), opt("--wrist-forward", 0.0), opt("--wrist-blend", 0.08)
+WAUTO = WR == "auto"
+WR = 0.0 if WAUTO else float(WR)
 OUT = os.path.abspath(opt("--out", SRC, str))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -80,6 +87,32 @@ for sg in (1, -1):
         v.co = piv + d.lerp(R @ d, w)
         n += 1
     print(f"[wing] {'왼' if sg > 0 else '오'} 어깨 {tuple(round(c, 2) for c in piv)} 날개 축 {tuple(round(c, 2) for c in span)} 정점 {n}")
+if WF > 0:
+    P = np.array([tuple(v.co) for v in V])
+    half = np.abs(P[:, 0]).max()
+    for sg in (1, -1):
+        x = sg * P[:, 0]
+        band = P[(x > (WF - 0.04) * half) & (x < (WF + 0.04) * half) & (P[:, 2] > 0.3 * H)]
+        top = band[band[:, 2] >= np.percentile(band[:, 2], 80)]
+        wp = Vector(top.mean(0))
+        R = Matrix.Rotation(np.radians(WFW) * -sg, 3, "Z") @ Matrix.Rotation(np.radians(WR) * -sg, 3, "Y")
+        if WAUTO:   # 손목 → 손 끝(손목에서 가장 먼 20 %) 방향을 바깥(뒤 WFW° · 아래 5°)으로
+            hand = P[(x > (WF - 0.02) * half) & (P[:, 2] > 0.25 * H)]
+            dist = np.linalg.norm(hand - np.array(wp), axis=1)
+            tip = Vector(hand[dist >= np.percentile(dist, 80)].mean(0)) - wp
+            tgt = Vector((sg * math.cos(math.radians(WFW)), math.sin(math.radians(WFW)), -0.09)).normalized()
+            R = tip.normalized().rotation_difference(tgt).to_matrix()
+            print(f"[wing] {'왼' if sg > 0 else '오'} 손 끝 방향 {tuple(round(c, 2) for c in tip.normalized())} → {tuple(round(c, 2) for c in tgt)}")
+        n = 0
+        for v in V:
+            t = (sg * v.co.x / half - WF) / WB
+            if t <= 0 or v.co.z < 0.25 * H:
+                continue
+            w = smooth(t)
+            d = v.co - wp
+            v.co = wp + d.lerp(R @ d, w)
+            n += 1
+        print(f"[wing] {'왼' if sg > 0 else '오'} 손목 {tuple(round(c, 2) for c in wp)} 정점 {n}")
 o.data.update()
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_texcoords=True, export_normals=True, export_materials="EXPORT")
