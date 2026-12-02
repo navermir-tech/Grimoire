@@ -35,6 +35,11 @@ struct GRIMOIRE_API FGrimTimeOfDayMath
 	 *  해가 막 진 뒤 · 뜨기 전에는 맞은편 달이 지평선에 붙어 빛이 땅을 스치기만 해서, 밤보다 해질녘이 더 캄캄해졌다(Q101). */
 	static FVector GetMoonDirection(const FVector& SunDirection, float MinElevationDegrees);
 
+	/** 엔진 기본 자동 노출 하한(EV100, r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange — 끝없이 끌어올림) */
+	static constexpr float EngineExposureMinEV100 = -10.f;
+	/** 실내 노출 하한(Q298): 실내 정도 0 = 엔진 기본(-10), 1 = IndoorMin. 그 사이는 선형(문을 드나드는 1초 동안 옮겨 감) */
+	static float GetIndoorExposureMin(float IndoorBlend, float IndoorMin);
+
 	/** 시간대 기온: Coldest 에서 Min, Warmest 에서 Max, 사이는 반 코사인. */
 	static float GetAmbientTemperature(float TimeOfDay, float MinTemperature, float MaxTemperature, float ColdestTimeOfDay, float WarmestTimeOfDay);
 };

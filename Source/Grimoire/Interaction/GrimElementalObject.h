@@ -17,7 +17,7 @@ class UStaticMeshComponent;
  * 메시는 엔진 기본 도형이라 에셋 없이 C++ 만으로 맵에 놓을 수 있다.
  * 소프트 락온 대상(IGrimTargetable, 종류 Object) — 조준점은 몸체 위쪽. 조회만 하므로 휴면을 깨우지 않는다.
  */
-UCLASS(Abstract)
+UCLASS(Abstract, Config = Game)
 class GRIMOIRE_API AGrimElementalObject : public AActor, public IGrimTargetable
 {
 	GENERATED_BODY()
@@ -58,9 +58,17 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual")
 	FVector FlameScaleAtOne = FVector(0.05f, 0.05f, 0.1f);
 
-	/** 불꽃 세기 1 당 빛 세기(cd) */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual", meta = (ClampMin = "0"))
+	/** 불꽃 세기 1 당 빛 세기(cd). 종류마다 DefaultGame.ini [/Script/Grimoire.GrimCampfire] 등에서 바꾼다(생성자 값이 기본) */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual", meta = (ClampMin = "0"))
 	float LightCandelaPerIntensity = 15.f;
+
+	/** 불빛이 닿는 반경(cm, 포인트 라이트 감쇠 반경) — 빛만. 생존의 열 반경(HeatSourceRadius) · 조리 판정과는 따로다(Q298 모닥불 곁) */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual", meta = (ClampMin = "0"))
+	float LightAttenuationRadius = 500.f;
+
+	/** 불빛 색 */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual")
+	FLinearColor LightColor = FLinearColor(1.f, 0.6f, 0.25f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual")
 	FLinearColor BodyColor = FLinearColor(0.9f, 0.85f, 0.7f);
