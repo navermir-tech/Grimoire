@@ -52,7 +52,8 @@ SPECIES = {
                  StarStrength=4.0, StarScale=0.1, StarSize=0.22, StarTint=(0.85, 0.85, 1.0), GalaxyStrength=0.12, StarHue=0.74, StarHueWidth=0.13),
     "DryadStag": dict(MaskHueCenter=0.08, MaskHueWidth=0.05, MaskMinSat=0.55, MaskMinVal=0.55, GlowStrength=1.0, GlowTint=(1.0, 0.7, 0.3), GlowPulse=0.2, GlowPulseSpeed=1.0),  # 가슴 · 다리 껍질 틈 호박 수액
     "KudaFox": dict(GlowStrength=0.0),  # 바람 리본은 따로 메시(SM_KudaFoxRibbon · M_GrimWindRibbon)
-    "KikimoraHeron": dict(GlowStrength=0.0),
+    "KikimoraHeron": dict(MaskHueCenter=0.20, MaskHueWidth=0.07, MaskMinSat=0.25, MaskMinVal=0.20, RegionMin=(0.30, 0.0, 0.38), RegionMax=(0.70, 1.0, 0.80),
+                          GlowStrength=0.6, GlowTint=(0.7, 1.0, 0.5), GlowPulse=0.2, GlowPulseSpeed=0.8),  # 3판(12-02): 목 · 가슴에 감긴 올리브 물풀 천 띠(마법 부위 — 새 메시에서 키 0.4 ~ 0.75 · 몸 가운데) 은은한 빛
     "HiisiTortoise": dict(MaskHueCenter=0.11, MaskHueWidth=0.04, MaskMinSat=0.55, MaskMinVal=0.70, GlowStrength=0.3, GlowTint=(1.0, 0.75, 0.35), GlowPulse=0.15, GlowPulseSpeed=0.8,
                           RegionMin=(0.0, 0.0, 0.70), RegionMax=(1.0, 1.0, 1.0)),  # 그루터기 나이테 · 버섯(위 30 %)
     # 12-02 메인 「낮에도 밝은 청록 유리 소용돌이가 비치게」: 안쪽 심(껍데기 청록)을 밝게 · 청록으로(색 바꿈), 빛은 1.5(2.5 는 밤에 바닥까지 비춤) · 무지갯빛은 줄여 얼룩 대신 맑게
@@ -62,13 +63,13 @@ SPECIES = {
                        IridStrength=0.8, IridMaskMix=1.0, IridRange=1.0, IridOffset=0.45, RoughnessScale=0.45,
                        VariantHueShift=0.05, MaskValueScale=1.9, MaskDesaturate=-0.2,   # 껍데기 청록(색상 0.46 · 밝기 0.39 로 어두움)을 맑은 청록(≈ 0.5) · 밝게 · 짙게 — 낮에 빛보다 이게 보인다
                        UnmaskedTint=(0.95, 1.12, 0.72)),  # 껍데기 속 물빛 · 시선각 무지갯빛 · 매끈, 몸은 연두 · 호박 쪽(불투명 재질의 근사 — 진짜 반투명은 따로 재질 일)
-    "Halcyon": dict(MaskHueCenter=0.50, MaskHueWidth=0.06, MaskMinSat=0.25, MaskMaxSat=0.6, MaskMinVal=0.75, RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.45, 0.45),
-                    GlowStrength=0.4, GlowTint=(0.6, 1.0, 1.0), GlowPulse=0.3, GlowPulseSpeed=1.2),  # 꼬리깃 끝 물결 무늬(꼬리 쪽 · 아래)
+    "Halcyon": dict(MaskHueCenter=0.50, MaskHueWidth=0.06, MaskMinSat=0.25, MaskMaxSat=0.6, MaskMinVal=0.75, RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 0.42, 0.42),
+                    GlowStrength=0.4, GlowTint=(0.6, 1.0, 1.0), GlowPulse=0.3, GlowPulseSpeed=1.2),  # 꼬리깃 끝 물결 무늬(꼬리 쪽 · 아래 — 3판 편 날개 아래 끝이 0.42 ~ 0.48 에 들어 0.42 로 줄임)
     "Siren": dict(IridStrength=0.9, IridRange=2.0, IridOffset=0.55, RoughnessScale=0.6,
                   MaskHueCenter=0.62, MaskHueWidth=0.10, MaskMinSat=0.15, MaskMinVal=0.70, RegionMin=(0.0, 0.0, 0.0), RegionMax=(1.0, 1.0, 0.25),
                   GlowStrength=0.15, GlowTint=(0.8, 0.85, 1.0)),  # 은빛 비늘 · 오팔 시선각 색, 꼬리지느러미 은은한 빛
-    "ThunderHawk": dict(MaskHueCenter=0.12, MaskHueWidth=0.05, MaskMinSat=0.50, MaskMinVal=0.50, GlowStrength=1.0, GlowTint=(1.0, 0.85, 0.4), GlowPulse=0.35, GlowPulseSpeed=2.2,
-                        RegionMin=(0.0, 0.0, 0.30), RegionMax=(1.0, 1.0, 1.0)),  # 날개 금빛 번개 줄(노란 발은 아래 30 % 라 빼고) · 번쩍임
+    "ThunderHawk": dict(MaskHueCenter=0.075, MaskHueWidth=0.05, MaskMinSat=0.70, MaskMinVal=0.06, GlowStrength=1.5, GlowTint=(1.0, 0.85, 0.4), GlowPulse=0.35, GlowPulseSpeed=2.2,
+                        RegionMin=(0.0, 0.0, 0.30), RegionMax=(1.0, 1.0, 1.0)),  # 날개 금빛 번개 줄(노란 발은 아래 30 % 라 빼고) · 번쩍임 — 3판(12-02): 마스크는 선형 색으로 잰다 — 새 금빛은 선형 색상 0.068 · 채도 0.93 · 밝기 0.31(sRGB 0.096 · 0.74 · 0.58)이라 옛 값(0.12 · 0.50 · 0.50)이 날개 8 % · 뿔 깃 5 % 만 잡았다 → 0.075 · 0.70 · 0.06 이면 날개 94 % · 뿔 깃 98 % · 검은 깃 0.3 %, 기본색 — 발광 2.5 는 낮에 노랗게 번져 1.5
     # 천둥새(12-02 메인 「밤에 눈만 빛나고 날개 금빛 번개 줄은 안 빛남」): 날개 금빛의 채도 중앙값이 0.44 라 앞 문턱(0.40 · 부드러운 계단)에 반쯤 걸렸다 → 0.22 · 밝기 0.35, 위 60 %(다리 빼고)
     "Thunderbird": dict(MaskHueCenter=0.11, MaskHueWidth=0.06, MaskMinSat=0.22, MaskMinVal=0.35, GlowStrength=2.2, GlowTint=(1.0, 0.85, 0.45), GlowPulse=0.35, GlowPulseSpeed=1.6,
                         RegionMin=(0.0, 0.0, 0.4), RegionMax=(1.0, 1.0, 1.0),
