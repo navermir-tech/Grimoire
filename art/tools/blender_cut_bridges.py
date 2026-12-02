@@ -2,7 +2,7 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cut_bridges.py -- <SM.glb> <뼈 무게가 든 SK.glb> \
         [--min 0.12] [--head-min 0.03] [--up-min 0.15] [--rip-gap 0.00075] [--lift-test <시험.glb>] [--label-x zmax --lr-min m] [--dry]
-        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only] [--wing-tail-all]]
+        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only] [--wing-tail-all] [--wing-w 0.3] [--wing-box zlo,zhi,xmax] [--tail-gap m]]
 
 - 날개 종(번개매 12-02, 리깅 요구서 7 판): `--wing-only --wing-cut <어깨 높이 − 키 7 %> --cap-uv single` — 새 뼈대 무게(wing*)로 날개 ↔ 옆구리 · 허벅지 · 꽁지 모서리를 그 높이 아래에서 자른다(셋째깃이 옆구리를 따라 붙어 날개 접기가 찢어짐).
 - 새(번개매 · 천둥새, 12-02): `--lr-only --lr-up --lr-min 0 --cap-uv single` — 새 뼈대(thigh · shin · tarsus · toe) 무게로 왼 · 오 다리(허벅지 포함) 사이 면만 자르고,
@@ -82,6 +82,7 @@ def bad_pair(a, b):
 
 
 LABEL_X = opt("--label-x", "")   # "zmax"(m): 뼈 무게 대신 땅에서 zmax 아래 정점을 x 부호로 왼 · 오 발(legHL · legHR), 나머지 몸통 — 두 발이 붙은 새(키키모라 늪새)
+LABEL_Y = opt("--label-y", "")   # "y0,y1"(m): --label-x 다리 라벨을 이 앞뒤 범위로만(사타구니 — 엉덩이 뒤 꽁지는 가르지 않는다)
 LRMIN = float(opt("--lr-min", str(MINLEN)))   # 왼 ↔ 오 다리 모서리 최소 길이(발가락끼리는 짧다)
 LRONLY = "--lr-only" in argv   # 왼 ↔ 오 짝만 자른다(새 — 다리 ↔ 몸통 · 꼬리 이음은 새 몸의 원래 이음이라 그대로)
 LRUP = "--lr-up" in argv   #왼 ↔ 오 에 허벅지(up)도 넣는다 — 두 허벅지 사이 배 가죽이 양쪽 다리 무게인 새(번개매 · 천둥새)
@@ -90,7 +91,11 @@ CAPUV = opt("--cap-uv", "avg")   # avg: 둘레 정점 UV 평균(아팡크 · 오
 SCISSOR = "--scissor" in argv   # 벌림 대신 걷기 꼴(왼 앞 · 오른 뒤 20°)
 WCUT = float(opt("--wing-cut", "-1e9"))   # m(월드 높이): 날개 ↔ 몸 · 다리 · 꼬리 모서리를 이 높이 아래에서 자른다 — 셋째깃이 옆구리를 따라 붙은 새(번개매 12-02, 리깅: 어깨 − 키 7 % 아래 0)
 WONLY = "--wing-only" in argv   # 날개 자르기만(다른 짝 규칙은 끔)
-WTAIL = "--wing-tail-all" in argv   # 날개 ↔ 꽁지는 높이와 상관없이 자른다(날개 끝이 꽁지 위에 얹힌 새 — 페리톤 「날개 3」)
+WTAIL = "--wing-tail-all" in argv
+WW = float(opt("--wing-w", "0"))   # 0 < w: 날개 뼈 무게 합이 w 넘으면 날개로(가장 큰 뼈 대신) — 어깨에서 이어진 깃 판 전체(셋째깃 끝이 몸통 무게인 자리, 번개매 엉덩이 위)
+WBOX = opt("--wing-box", "")   # "zlo,zhi,xmax"(m): 이 높이 띠 · 몸 가운데 |x| < xmax 에서도 날개 ↔ 몸 · 꽁지를 자른다(엉덩이 위 등 — 리깅 12-02)
+LEGGAP = float(opt("--leg-gap", "0"))   # m: 날개 정점 ↔ 허벅지 · 다리 정점도 같은 방식으로(천둥새 날개 안쪽 깃 끝 ↔ 허벅지 깃)
+TAILGAP = float(opt("--tail-gap", "0"))   # m: 자른 뒤 날개 정점이 꽁지 정점에 이보다 가까우면 그만큼 떨어뜨린다(날개 끝 ↔ 꽁지 실제 틈 — 키의 1 %)   # 날개 ↔ 꽁지는 높이와 상관없이 자른다(날개 끝이 꽁지 위에 얹힌 새 — 페리톤 「날개 3」)
 
 
 def is_lr(a, b):
@@ -101,10 +106,20 @@ def is_lr(a, b):
     return a.startswith(k) and b.startswith(k) and a[-1:] in ("L", "R") and b[-1:] in ("L", "R") and a[-1:] != b[-1:]
 
 
+_WB = [float(t) for t in WBOX.split(",")] if WBOX else None
+_XB = [0.0]   # 모서리 가운데 |x| — 고리에서 채움
+
+
+def _inbox(z):
+    return _WB[0] <= z <= _WB[1] and _XB[0] < _WB[2]
+
+
 def is_wing_cut(a, b, z):
     """날개 ↔ 날개 아닌 부위(머리 빼고) 모서리, 가운데 높이가 --wing-cut 아래."""
     wa, wb = a.startswith("wing"), b.startswith("wing")
     if wa != wb and WTAIL and "btail" in (a, b):
+        return True
+    if wa != wb and WBOX and "head" not in (a, b) and _inbox(z):
         return True
     return wa != wb and "head" not in (a, b) and z < WCUT
 
@@ -135,7 +150,13 @@ if not LABEL_X:
     for v in skm.data.vertices:
         kd.insert(skm.matrix_world @ v.co, v.index)
         best = max(v.groups, key=lambda g: g.weight, default=None)
-        skpart.append(part_of(gname[best.group]) if best else "torso")
+        pp = part_of(gname[best.group]) if best else "torso"
+        if WW > 0 and not pp.startswith("wing"):
+            wl = sum(g.weight for g in v.groups if gname[g.group].startswith("wing") and gname[g.group].endswith(".L"))
+            wr = sum(g.weight for g in v.groups if gname[g.group].startswith("wing") and gname[g.group].endswith(".R"))
+            if max(wl, wr) >= WW:
+                pp = "wingL" if wl >= wr else "wingR"
+        skpart.append(pp)
     kd.balance()
 _arm = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
 PIVOT = (_arm.matrix_world @ _arm.data.bones["front_thigh.L"].head_local) if _arm and "front_thigh.L" in _arm.data.bones else None
@@ -156,7 +177,8 @@ bm.verts.ensure_lookup_table()
 if LABEL_X:
     zmax = float(LABEL_X)
     z0 = min((mw @ v.co).z for v in bm.verts)
-    part = {v: (("legHL" if (mw @ v.co).x > 0 else "legHR") if (mw @ v.co).z < z0 + zmax else "torso") for v in bm.verts}
+    ly = [float(t) for t in LABEL_Y.split(",")] if LABEL_Y else [-1e9, 1e9]
+    part = {v: (("legHL" if (mw @ v.co).x > 0 else "legHR") if (mw @ v.co).z < z0 + zmax and ly[0] <= (mw @ v.co).y <= ly[1] else "torso") for v in bm.verts}
 else:
     part = {v: skpart[kd.find(mw @ v.co)[1]] for v in bm.verts}
 pairs = defaultdict(list)
@@ -164,6 +186,7 @@ bad_edges = []
 for e in bm.edges:
     L = (mw @ e.verts[0].co - mw @ e.verts[1].co).length
     a, b = part[e.verts[0]], part[e.verts[1]]
+    _XB[0] = abs(((mw @ e.verts[0].co).x + (mw @ e.verts[1].co).x) / 2)
     if is_bridge(a, b, L, ((mw @ e.verts[0].co).z + (mw @ e.verts[1].co).z) / 2):
         key = " ↔ ".join(sorted((a, b)))
         pairs[key].append(L)
@@ -313,11 +336,33 @@ for loop in loops:
                 RIPFACES.add(f)
             filled[g] += 1
 bm.normal_update()
+for GAP, KEYS in ((TAILGAP, ("btail",)), (LEGGAP, ("up", "leg"))):   # 날개 끝 ↔ 꽁지 · 다리 실제 틈: 그 부위 정점 KD 에서 가까운 날개 정점을 바깥으로
+    if GAP <= 0:
+        continue
+    TAILGAP = GAP
+    imw = mw.inverted()
+    tails = [v for v in bm.verts if part.get(v, "").startswith(KEYS)]
+    kdt = KDTree(len(tails))
+    for i, v in enumerate(tails):
+        kdt.insert(mw @ v.co, i)
+    kdt.balance()
+    moved_t = 0
+    for v in bm.verts:
+        if not part.get(v, "").startswith("wing"):
+            continue
+        p = mw @ v.co
+        q, _, d = kdt.find(p)
+        if q is not None and d < TAILGAP:
+            dirv = (p - q).normalized() if d > 1e-6 else Vector((0, 0, 1))
+            v.co = imw @ (p + dirv * (TAILGAP - d))
+            moved_t += 1
+    print(f"[bridges] 날개 ↔ {'꽁지' if KEYS[0] == 'btail' else '다리'} 틈 {TAILGAP * 100:.1f} cm: 옮긴 날개 정점 {moved_t}")
 openb = [e for e in bm.edges if e.is_boundary]
 post = defaultdict(list)
 for e in bm.edges:
     L = (mw @ e.verts[0].co - mw @ e.verts[1].co).length
     a, b = part.get(e.verts[0], "torso"), part.get(e.verts[1], "torso")
+    _XB[0] = abs(((mw @ e.verts[0].co).x + (mw @ e.verts[1].co).x) / 2)
     if is_bridge(a, b, L, ((mw @ e.verts[0].co).z + (mw @ e.verts[1].co).z) / 2):   # 자르기 전과 같은 규칙(12-02 늪새 전까지는 짧은 왼 ↔ 오 · 같은 쪽 위 ↔ 아래를 세지 않았다)
         post[" ↔ ".join(sorted((a, b)))].append(L)
 print(f"[bridges] 자른 뒤 남은 잇는 긴 모서리 {sum(len(v) for v in post.values())}(막은 가운데 점은 그 무리 부위로 셈) " +

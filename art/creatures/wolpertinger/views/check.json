@@ -1,9 +1,9 @@
 {
   "sheet": "wolp-clean.png",
   "background": [
-    180,
-    178,
-    178
+    186,
+    186,
+    187
   ],
   "cell_fallback_rows": [
     "cols1",
@@ -12,62 +12,62 @@
   "views": {
     "front": {
       "raw_h": 309,
-      "scale": 0.909,
-      "w": 365,
-      "h": 281,
-      "bottom": 368
+      "scale": 0.906,
+      "w": 362,
+      "h": 280,
+      "bottom": 367
     },
     "left": {
-      "raw_h": 269,
-      "scale": 1.045,
-      "w": 546,
-      "h": 281,
-      "bottom": 360
+      "raw_h": 263,
+      "scale": 1.065,
+      "w": 556,
+      "h": 280,
+      "bottom": 354
     },
     "back": {
       "raw_h": 293,
-      "scale": 0.959,
-      "w": 385,
-      "h": 281,
+      "scale": 0.956,
+      "w": 383,
+      "h": 280,
       "bottom": 352
     },
     "right": {
-      "raw_h": 269,
-      "scale": 1.045,
-      "w": 526,
-      "h": 281,
-      "bottom": 325
+      "raw_h": 267,
+      "scale": 1.049,
+      "w": 529,
+      "h": 280,
+      "bottom": 322
     },
     "top": {
-      "raw_h": 446,
-      "scale": 1.092,
-      "w": 365,
+      "raw_h": 447,
+      "scale": 1.088,
+      "w": 362,
       "h": 487,
-      "bottom": 446
+      "bottom": 447
     },
     "q-front": {
-      "raw_h": 305,
-      "scale": 0.921,
-      "w": 463,
-      "h": 281,
+      "raw_h": 306,
+      "scale": 0.915,
+      "w": 460,
+      "h": 280,
       "bottom": 343
     }
   },
   "check": {
-    "height_spread": 0.149,
-    "front_back_width": -0.052,
-    "side_width": 0.038,
-    "ground_spread_px": 43,
-    "left_right_iou": 0.798,
+    "height_spread": 0.175,
+    "front_back_width": -0.055,
+    "side_width": 0.051,
+    "ground_spread_px": 45,
+    "left_right_iou": 0.778,
     "cell_fallback_rows": [
       "cols1",
       "cols2"
     ],
-    "left_feet_spread": 1.25,
+    "left_feet_spread": 0.95,
     "left_feet_blobs": 2,
-    "left_wing_reach": 1.6,
-    "right_feet_spread": 1.193,
+    "left_wing_reach": 1.74,
+    "right_feet_spread": 0.864,
     "right_feet_blobs": 2,
-    "right_wing_reach": 1.51
+    "right_wing_reach": 1.58
   }
 }
