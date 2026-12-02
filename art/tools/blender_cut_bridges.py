@@ -2,8 +2,9 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_cut_bridges.py -- <SM.glb> <뼈 무게가 든 SK.glb> \
         [--min 0.12] [--head-min 0.03] [--up-min 0.15] [--rip-gap 0.00075] [--lift-test <시험.glb>] [--label-x zmax --lr-min m] [--dry]
-        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]]
+        [--lr-only] [--lr-up] [--cap-uv avg|single] [--spread-test <시험.glb> [--scissor]] [--wing-cut <높이 m> [--wing-only]]
 
+- 날개 종(번개매 12-02, 리깅 요구서 7 판): `--wing-only --wing-cut <어깨 높이 − 키 7 %> --cap-uv single` — 새 뼈대 무게(wing*)로 날개 ↔ 옆구리 · 허벅지 · 꽁지 모서리를 그 높이 아래에서 자른다(셋째깃이 옆구리를 따라 붙어 날개 접기가 찢어짐).
 - 새(번개매 · 천둥새, 12-02): `--lr-only --lr-up --lr-min 0 --cap-uv single` — 새 뼈대(thigh · shin · tarsus · toe) 무게로 왼 · 오 다리(허벅지 포함) 사이 면만 자르고,
   막은 UV 하나(깃 무늬 이음매 평균이 금빛 무늬를 집지 않게). `--spread-test` 는 두 다리를 15° 벌린, `--scissor` 를 더하면 걷기 꼴(왼 앞 · 오른 뒤 20°) 시험 메시.
 - 자르기 전 · 뒤 숫자는 같은 규칙(is_bridge)으로 센다.
@@ -53,6 +54,8 @@ def part_of(bone):
         return "upF" + side
     if b.startswith("thigh"):
         return "upH" + side
+    if b.startswith("wing"):                              # 새 날개(wing_upper · fore · hand · sec · prim)
+        return "wing" + side
     if b in ("spine.009", "spine.010", "spine.011") or "head" in b or "jaw" in b:
         return "head"
     if b in ("spine", "spine.001", "spine.002", "spine.003"):
@@ -83,6 +86,8 @@ LRUP = "--lr-up" in argv   #왼 ↔ 오 에 허벅지(up)도 넣는다 — 두 �
 SPREAD = opt("--spread-test", "")   # <결과.glb>: 자른 뒤 두 다리(허벅지 · 다리 아래 — 막 정점 포함)를 허벅지 뿌리 둘레로 15° 씩 밖으로 벌린 시험 메시
 CAPUV = opt("--cap-uv", "avg")   # avg: 둘레 정점 UV 평균(아팡크 · 오초 · 늪새) · single: 막 하나에 UV 하나(깃 무늬가 섬마다 다른 새)
 SCISSOR = "--scissor" in argv   # 벌림 대신 걷기 꼴(왼 앞 · 오른 뒤 20°)
+WCUT = float(opt("--wing-cut", "-1e9"))   # m(월드 높이): 날개 ↔ 몸 · 다리 · 꼬리 모서리를 이 높이 아래에서 자른다 — 셋째깃이 옆구리를 따라 붙은 새(번개매 12-02, 리깅: 어깨 − 키 7 % 아래 0)
+WONLY = "--wing-only" in argv   # 날개 자르기만(다른 짝 규칙은 끔)
 
 
 def is_lr(a, b):
@@ -93,8 +98,18 @@ def is_lr(a, b):
     return a.startswith(k) and b.startswith(k) and a[-1:] in ("L", "R") and b[-1:] in ("L", "R") and a[-1:] != b[-1:]
 
 
-def is_bridge(a, b, L):
+def is_wing_cut(a, b, z):
+    """날개 ↔ 날개 아닌 부위(머리 빼고) 모서리, 가운데 높이가 --wing-cut 아래."""
+    wa, wb = a.startswith("wing"), b.startswith("wing")
+    return wa != wb and "head" not in (a, b) and z < WCUT
+
+
+def is_bridge(a, b, L, z=1e9):
     """자를 모서리 — 자르기 전 · 뒤 같은 규칙으로 센다."""
+    if is_wing_cut(a, b, z):
+        return True
+    if WONLY:
+        return False
     same_side_up = ((a.startswith("up") and b.startswith("leg") and a[2:] == b[3:]) or (b.startswith("up") and a.startswith("leg") and b[2:] == a[3:]))
     head_leg = "head" in (a, b) and (a.startswith("leg") or b.startswith("leg"))
     lr = is_lr(a, b)
@@ -144,7 +159,7 @@ bad_edges = []
 for e in bm.edges:
     L = (mw @ e.verts[0].co - mw @ e.verts[1].co).length
     a, b = part[e.verts[0]], part[e.verts[1]]
-    if is_bridge(a, b, L):
+    if is_bridge(a, b, L, ((mw @ e.verts[0].co).z + (mw @ e.verts[1].co).z) / 2):
         key = " ↔ ".join(sorted((a, b)))
         pairs[key].append(L)
         bad_edges.append(e)
@@ -296,7 +311,7 @@ post = defaultdict(list)
 for e in bm.edges:
     L = (mw @ e.verts[0].co - mw @ e.verts[1].co).length
     a, b = part.get(e.verts[0], "torso"), part.get(e.verts[1], "torso")
-    if is_bridge(a, b, L):   # 자르기 전과 같은 규칙(12-02 늪새 전까지는 짧은 왼 ↔ 오 · 같은 쪽 위 ↔ 아래를 세지 않았다)
+    if is_bridge(a, b, L, ((mw @ e.verts[0].co).z + (mw @ e.verts[1].co).z) / 2):   # 자르기 전과 같은 규칙(12-02 늪새 전까지는 짧은 왼 ↔ 오 · 같은 쪽 위 ↔ 아래를 세지 않았다)
         post[" ↔ ".join(sorted((a, b)))].append(L)
 print(f"[bridges] 자른 뒤 남은 잇는 긴 모서리 {sum(len(v) for v in post.values())}(막은 가운데 점은 그 무리 부위로 셈) " +
       " · ".join(f"{k} {len(v)}({max(v) * 1000:.0f} mm)" for k, v in sorted(post.items(), key=lambda kv: -len(kv[1]))))
