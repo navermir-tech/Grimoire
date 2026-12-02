@@ -1,7 +1,7 @@
 ﻿# 리깅 몸을 모두 다시 가져온다(리깅 품질 — docs/art/rigging-guide.md 「언리얼 전 · 후」). import_creature_rig.py 를 몸마다 두 번(① 가져오기 ② LOD · 재질),
 # 젬냥은 gemew_rig_check.py import · setup. 성능 측정(measure.ps1)이 돌면 시작하지 않는다.
 #
-#   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew] [-Clean FoxRigify,FoxSet]
+#   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew] [-Clean HiisiTortoise,Afanc]
 #   -Clean: 그 몸의 가져오기 폴더를 먼저 지운다(뼈 위계가 달라져 스켈레톤 병합이 안 될 때 — delete_rig_folder.py)
 param([string]$Only = "", [string]$Clean = "")
 
@@ -19,7 +19,6 @@ $Bodies = @(
 	@{ Name = "Jackalope"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_set.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_Set" },
 	@{ Name = "JackalopeF"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_setF.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_SetF";
 		Share = "$C/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set_Skeleton" },
-	@{ Name = "FoxRigify"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_rigify.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Rig" },
 	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
 	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
 	@{ Name = "Peryton"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },

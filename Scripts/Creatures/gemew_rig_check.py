@@ -201,8 +201,8 @@ elif PHASE == "perf":
     gc.open_env("/Game/Grimoire/Maps/L_GemewPerf", False)
     sk = find(unreal.SkeletalMesh)[0]
     walk = next(a for a in find(unreal.AnimSequence) if a.get_name() == "AS_Gemew_Walk")
-    dog = eal.load_asset("/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk")
-    dog_walk = eal.load_asset("/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_walk/SkeletalMeshes/SK_BlackDog_walk_Anim")
+    dog = eal.load_asset("/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set")  # Q361 — 옛 SK_BlackDog_walk 대신 게임 몸
+    dog_walk = eal.load_asset("/Game/Grimoire/Creatures/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_settrot")  # 게임 걷기(트롯 150)
     for label, mesh, anim, y in (("Gemew", sk, walk, 8000.0), ("BlackDog", dog, dog_walk, -8000.0)):
         a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, y, 0), unreal.Rotator(0, 0, FRONT_YAW))
         c = a.skeletal_mesh_component

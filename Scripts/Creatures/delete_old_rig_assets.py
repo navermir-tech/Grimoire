@@ -15,6 +15,9 @@ OLD = [
     f"{C}/BlackDog/Q307Tripo",
     f"{C}/Shared/Retarget",                        # 리타깃 IK 릭 · 리타기터(세 길 견줌 ③)
 ]
+# 위 폴더의 옛 가져오기만 쓰던 재질 인스턴스(폴더 밖 — 애셋 하나씩)
+OLD_ASSETS = [f"{C}/BlackDog/MI_BlackDog_Q307High", f"{C}/BlackDog/MI_BlackDog_Q307Tripo", f"{C}/FoxfireFox/MI_FoxfireFox_Rig",
+              f"{C}/Jackalope/MI_Jackalope_Rig"]
 MODE = os.environ.get("GRIM_OLD_RIG_MODE", "list")
 eal = unreal.EditorAssetLibrary
 reg = unreal.AssetRegistryHelpers.get_asset_registry()
@@ -30,6 +33,7 @@ for d in OLD:
         assets += [a.split(".")[0] for a in eal.list_assets(d, recursive=True, include_folder=False)]
     else:
         log(f"없음 {d}")
+assets += [a for a in OLD_ASSETS if eal.does_asset_exist(a)]
 inside = set(assets)
 outside = {}
 opts = unreal.AssetRegistryDependencyOptions(include_soft_package_references=True, include_hard_package_references=True,
@@ -52,3 +56,6 @@ if MODE == "delete":
             if eal.does_directory_exist(d):
                 ok = eal.delete_directory(d)
                 log(f"지움 {d} {ok}")
+        for a in OLD_ASSETS:
+            if eal.does_asset_exist(a):
+                log(f"지움 {a} {eal.delete_asset(a)}")
