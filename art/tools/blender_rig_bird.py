@@ -293,8 +293,8 @@ for left in (True, False):
     # 어깨 = 몸에 가장 가까운 띠의 **위쪽**(5 판): 날개 안쪽 셋째깃이 옆구리를 따라 허벅지까지 몸에 붙은 메시(번개매 시험 — 1 m)는
     # 띠 평균이 엉덩이 높이(1.96 m, 가슴 2.81 m)로 내려가 접을 때 날개 ↔ 허벅지가 찢어졌다. 띠의 위 25 % 만 쓴다
     # 단 셋째깃이 옆구리에 붙은 채로 어깨만 위로 올리면 그 깃이 위팔 무게로 옆구리에서 뜯겨 더 찢어졌다(접기 · 날갯짓 찢어짐 5 → 16 ~ 44) —
-    # 그래서 기본은 띠 평균(예전), 셋째깃을 몸에서 뗀 메시에서 --shoulder top
-    if opt("--shoulder", "mean") == "top" and len(inner) > 8:
+    # 셋째깃을 몸에서 뗀 메시(새 기준 — 날개 자르기)는 top(기본), 붙은 옛 메시는 --shoulder mean
+    if opt("--shoulder", "top") == "top" and len(inner) > 8:  # 5 판 2 차 기본 top(날개를 어깨 아래에서 뗀 메시 기준 — 붙은 메시는 --shoulder mean)
         root = inner[inner[:, 2] >= np.quantile(inner[:, 2], 0.75)].mean(0)
     else:
         root = inner.mean(0)

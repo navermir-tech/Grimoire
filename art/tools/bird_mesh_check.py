@@ -109,9 +109,30 @@ r = dict(name=NAME, type=TYPE, height=H, body_length=L)
 p, n = head("spine.001"), head("neck.001")
 d = n - p
 r["axis_deg"] = math.degrees(math.atan2(d[2], math.hypot(d[0], d[1])))
+# ①′ 몸 축(메시): 몸통 정점(spine · chest 무게가 가장 큰)의 옆에서 본(y · z) 주성분 방향 — 긴 꽁지가 골반 뼈 자리를 끌어도 흔들리지 않게(천둥새 뼈 25° · 옆 정투영 52°)
+_t = co[grp == "torso"][:, 1:3] if (grp == "torso").any() else None
+if _t is not None and len(_t) > 20:
+    _v = np.linalg.svd(_t - _t.mean(0), full_matrices=False)[2][0]
+    r["axis_mesh_deg"] = abs(math.degrees(math.atan2(abs(_v[1]), abs(_v[0]))))
+else:
+    r["axis_mesh_deg"] = None
 # ② 날개 편 폭
 r["span"] = float(co[isw, 0].max() - co[isw, 0].min()) if isw.any() else 0.0
 r["span_ratio"] = r["span"] / L
+# 꽁지를 뺀 몸 길이(부리 ~ 꽁지 밑동) — 긴 꽁지(할시온 · 천둥새 · 페리톤)가 몸 길이를 키워 폭 비를 낮게 보이게 하지 않게(5 판, 메인)
+core = (~isw) & (grp != "tail")
+L_core = float(co[core, 1].max() - co[core, 1].min()) if core.any() else L
+r["body_length_core"] = L_core
+r["span_ratio_core"] = r["span"] / L_core
+# 좌우 다리 무게 번짐: 왼 다리 · 오른 다리 뼈 무게가 함께 0.1 넘는 정점 수(두 굽 · 발이 가까운 몸 — 페리톤 굽 사이 8 cm)
+mix = 0
+for o in meshes:
+    gi_ = {g.index: g.name for g in o.vertex_groups}
+    for v in o.data.vertices:
+        wl = sum(e.weight for e in v.groups if group(gi_.get(e.group)) == "leg.L")
+        wr = sum(e.weight for e in v.groups if group(gi_.get(e.group)) == "leg.R")
+        mix += (wl > 0.1 and wr > 0.1)
+r["leg_lr_mix"] = mix
 # ③ 무게중심 ↔ 발(앞뒤)
 torso = grp == "torso"
 feet = np.mean([head(f"toe.{s}") for s in "LR" if f"toe.{s}" in bones], axis=0)
@@ -163,10 +184,11 @@ for s, sg in (("L", 1), ("R", -1)):
                         sweep_deg=sweep, plane_tilt_deg=tilt,
                         elbow=float(np.linalg.norm(el - sh) / total), wrist=float((np.linalg.norm(el - sh) + np.linalg.norm(wr - el)) / total))
 fail = []
-if not STD["axis"][0] <= r["axis_deg"] <= STD["axis"][1]:
+_ax = r["axis_mesh_deg"] if r.get("axis_mesh_deg") is not None else r["axis_deg"]
+if not (STD["axis"][0] <= r["axis_deg"] <= STD["axis"][1] or STD["axis"][0] <= _ax <= STD["axis"][1]):  # 뼈 · 메시 둘 중 하나가 기준 안이면
     fail.append(f"몸 축 {r['axis_deg']:.0f}° (기준 {STD['axis'][0]} ~ {STD['axis'][1]})")
 lo, hi = STD["span"][0] * SPREAD[0], STD["span"][1] * SPREAD[1]
-if not lo <= r["span_ratio"] <= hi:
+if not (lo <= r["span_ratio"] <= hi or lo <= r["span_ratio_core"] * 0.85 <= hi):  # 꽁지가 긴 몸은 밑동 기준 폭 비(× 0.85 — 꽁지 몫 어림)로 들어도 통과
     fail.append(f"날개 폭 비 {r['span_ratio']:.2f} (기준 {lo:.2f} ~ {hi:.2f} — 다 편 {STD['span'][0]} ~ {STD['span'][1]} × 0.65 ~ 1)")
 if r["com_dy"] is not None and abs(r["com_dy"]) > COM_MAX:
     fail.append(f"무게중심 ↔ 발 {r['com_dy'] * 100:+.0f} % (±{COM_MAX * 100:.0f})")
@@ -177,6 +199,8 @@ for k, v in r["edges"].items():
         fail.append(f"붙은 모서리 {k} {v} (≤ {EDGE_MAX[k]})")
 if far:
     fail.append(f"날개가 어깨 밖에서 몸통에 붙음 {far}")
+if mix > 20:
+    fail.append(f"좌우 다리 무게 번짐 정점 {mix}")
 for s, w in r["wing"].items():
     if not WING_UP[0] <= w["up_deg"] <= WING_UP[1] or w["out"] < 0.7:
         fail.append(f"날개 {s} 안 펴짐(든 각 {w['up_deg']:.0f}° · 옆으로 {w['out']:.2f})")
@@ -187,7 +211,7 @@ for s, w in r["wing"].items():
 r["fail"] = fail
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 json.dump(r, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-print(f"[bird_mesh_check] {NAME}({TYPE}): 몸 축 {r['axis_deg']:.0f}° · 날개 폭 비 {r['span_ratio']:.2f} · 무게중심 ↔ 발 "
+print(f"[bird_mesh_check] {NAME}({TYPE}): 몸 축 뼈 {r['axis_deg']:.0f}° · 메시 {r['axis_mesh_deg'] or 0:.0f}° · 날개 폭 비 {r['span_ratio']:.2f}(꽁지 밑동까지 {r['span_ratio_core']:.2f}) · 좌우 다리 번짐 {r['leg_lr_mix']} · 무게중심 ↔ 발 "
       f"{(r['com_dy'] or 0) * 100:+.0f} % · 꽁지 틈 {(r['tail_clear'] or 0) * 100:.1f} % · 모서리 {r['edges']} · 어깨 밖 {far} · "
       + " · ".join(f"날개 {s} 든 {w['up_deg']:.0f}° 젖힘 {w['sweep_deg']:.0f}° 면 {w['plane_tilt_deg']:.0f}° 옆 {w['out']:.2f} 팔꿈치 {w['elbow']:.2f} 손목 {w['wrist']:.2f}" for s, w in r['wing'].items())
       + f" → {' · '.join(fail) or '통과'}")

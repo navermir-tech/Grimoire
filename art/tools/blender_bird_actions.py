@@ -42,14 +42,17 @@ TUCK = float(opt("--tuck", "1.0"))
 FLAP_HZ = float(opt("--flap-hz", "2"))  # 초당 날갯짓 — 날갯짓 동작은 두 번 치는 고리(프레임 = 2 × FPS ÷ 박자)
 UP_FOLD = float(opt("--up-fold", "0.35"))  # 올림 가운데 접기(0 ~ 1) — 둥근 날개 「접는 올림」은 손목을 크게 굽힌다(60 ~ 110°, 추정 — 0.6 안팎)
 FLIGHT_LEGS = opt("--flight-legs", "tuck")  # trail = 뒤로 뻗어 끔(맹금 · 왜가리), tuck = 몸 밑에 접음(작은 새)
-FLAP_UP = float(opt("--flap-up", "40"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
+FLAP_UP = float(opt("--flap-up", "40"))
+# 접을 때 위팔을 더 내리는 각(도) — 날개를 V 로 들어 뽑은 메시(번개매 t3 +20 ~ 30°)는 70° 뒤로 젖히고 15° 내리는 예전 접기로는
+# 다 접어도 날개가 어깨 옆으로 수평에 뻗어 「반쯤 편 채 서 있는」 모습이었다(메인 — 새 자세가 이상하다)
+FOLD_DROP = float(opt("--fold-drop", "0"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
 # 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
 GROUND_FEET = opt("--ground", "") == "feet"
 TAIL_LIFT = float(opt("--tail-lift", "0"))
 LEAN = float(opt("--lean", "0"))
 TAIL_BEND = float(opt("--tail-bend", "0"))  # 꽁지 가운데(밑동 다음 마디와 꽁지 부채)를 더 듦 — 밑동에서만 많이 들면 엉덩이가 찢어진다  # 발 기준 땅: 몸을 앞으로 숙이는 각(도) — 꽁지를 밑동에서만 들면 엉덩이가 찢어져(할시온 30° 찢어짐 4) 몸 숙임과 나눈다  # 날 때 다리 접기 배수 — 다리가 깃 속에 짧게 숨은 새(할시온)는 90° 접으면 배 깃이 늘어난다
-FOLD_MODE = opt("--fold", "turn")  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
+FOLD_MODE = opt("--fold", "aim")  # 5 판 2 차 기본 aim — 쉼 = 겨눔 접기 1.0(날개 굽이가 가슴 옆 어깨 높이 · 첫째깃 끝이 꽁지 위, 메인 12-02). turn 은 4 판까지 구운 세트 재현용  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
@@ -147,7 +150,7 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0):
         up_b, fore, hand = prof["wings"][s]
         if fold > 1e-4 and FOLD_MODE == "turn":
             LG.turn(up_b, wz(s), sg * 70.0 * fold)
-            LG.turn(up_b, wy(s), sg * 15.0 * fold)
+            LG.turn(up_b, wy(s), sg * (15.0 + FOLD_DROP) * fold)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
             LG.turn(fore, wz(s), -sg * 125.0 * fold)
             LG.turn(hand, wz(s), sg * 115.0 * fold)
         elif fold > 1e-4:

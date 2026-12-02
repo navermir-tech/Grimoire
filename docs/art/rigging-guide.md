@@ -153,6 +153,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 | 반대 꺾임 | 옆에서 본 굽힘 각(꼭지 앞 = +, 부모 뼈 옆축 둘레 — 몸이 굴러도 같은 뜻) | 곧게 편 자리(쉰 자세가 이미 젖혀졌으면 그 자리)를 넘어 꼭지 반대로 허용각(관절 지도) 넘게 |
 | 발 미끄러짐 | 디딤(발 정점이 땅 위 키의 2 % 안) 시작 때 가장 낮은 발 정점들을 고정해, 그 정점들이 땅에 닿아 있는 동안 땅 속도 밖으로 움직인 가장 큰 거리. 몸이 30° 넘게 기울면(쓰러짐 · 구름) 재지 않는다 | 2 cm 와 키의 3 % 중 큰 값 넘음 |
 | 땅 파고듦 | 몸 정점(꼬리 · 막 빼고) 가장 낮은 높이 ↔ 땅(쉰 자세 가장 낮은 높이) | 키의 1 % 넘게 아래 |
+| 날개 벌림(5 판 2 차, 새 가만히) | 첫 프레임 앞에서 본 전체 폭 ÷ 날개(wing 무게 > 0.5) 뺀 몸 폭 | **1.6** 넘음 — 반쯤 벌린 날개(십자 실루엣). [쉼 자세 기준](#bird-standard) |
 | 같은 쪽 함께 듦(5 판) | 네발 걷기 · 트롯: 같은 쪽 앞 · 뒤 두 발이 함께 공중이고 다른 쪽 두 발로만 선 프레임 비율(옆 지지). 디딤 = 발 정점 키 2 % 안 · 앞으로 가지 않음 | 주기의 **5 %** 넘음 — [네발 걸음](#quad-gait) |
 | 가중치 | 빈 정점 · 합 ≠ 1 · 정점마다 뼈 수 · 다리 둘 넘게 섞인 정점 | 빈 정점 · 합 ≠ 1 이 있음, 5 뼈 넘음(젬냥 9 넘음) |
 
@@ -475,6 +476,23 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 <a :href="withBase('/art/rigging/gait5-after.jpg')" target="_blank"><img src="/art/rigging/gait5-after.jpg" alt="고친 뒤 — 네발 열 종 보통 걷기 · 느린 걷기 · 검은 개 트롯 발 디딤 그림과 옆모습 8 장"></a>
 
+**언리얼(2026-12-02 — QA-RIG-055)**: 열 종 세트를 `import_rig_bodies.ps1`(그루터기거북 · 아팡크는 뼈 자리가 바뀌어 `-Clean`)로 다시 넣고, 확인 맵 `L_RigCheck`(+ `_Night`)에 자리 12 를 더해(58) 걷기 둘을 옆에서 찍었다 — 종마다 「보통 걷기 | 느린 걷기」(검은 개는 게임 트롯도) GIF, 밤은 한 장 보드. 확인 맵 스크립트는 한 번 돌리면 옛 맵을 지우고 다음 번에 만든다(두 번 연달아 돌리면 다시 지워진 채 끝남 — 맵 파일이 없을 때 한 번).
+
+<div class="sheet-grid">
+<figure><img :src="withBase('/art/rigging/gait5-BlackDog.gif')" alt="검은 개 — 게임 트롯 · 보통 걷기 · 느린 걷기"><figcaption>검은 개 — 트롯 300 · 보통 63 · 느린 24 cm/s</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-Baku.gif')" alt="맥 — 보통 · 느린 걷기"><figcaption>꿈먹이 맥 — 122 · 47</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-DryadStag.gif')" alt="사슴 — 보통 · 느린 걷기"><figcaption>드라이아드 사슴 — 115 · 67</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-Otso.gif')" alt="오초 — 보통 · 느린 걷기"><figcaption>오초 — 131 · 45</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-Raiju.gif')" alt="라이쥬 — 보통 · 느린 걷기"><figcaption>라이쥬 — 59 · 37</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-KudaFox.gif')" alt="대롱여우 — 보통 · 느린 걷기"><figcaption>대롱여우 — 29 · 25</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-HiisiTortoise.gif')" alt="그루터기거북 — 보통 · 느린 걷기"><figcaption>그루터기거북 — 30 · 30(오른 앞다리 거울)</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-Afanc.gif')" alt="아팡크 — 보통 · 느린 걷기"><figcaption>아팡크(곱추 고친 메시) — 95 · 36</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-Fox.gif')" alt="불씨여우 — 보통 · 느린 걷기"><figcaption>불씨여우 — 33 · 18</figcaption></figure>
+<figure><img :src="withBase('/art/rigging/gait5-Jackalope.gif')" alt="재칼로프 — 보통 · 느린 걷기"><figcaption>재칼로프 — 31 · 30(게임은 뜀)</figcaption></figure>
+</div>
+
+<a :href="withBase('/art/rigging/gait5-night.jpg')" target="_blank"><img src="/art/rigging/gait5-night.jpg" alt="밤 — 걷기 자리 열둘"></a>
+
 ```powershell
 $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 # 걸음 그림 · 옆모습 8 장(왼쪽 옆 — 왼 앞 빨강 · 왼 뒤 주황 · 오른 앞 파랑 · 오른 뒤 하늘)
@@ -570,6 +588,13 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더>
 | 할시온(물총새) | 24° | −11° | 110 | 37 | −5 % | **−40 %** | ❌ 앉은 자세 · 꽁지가 발 아래 |
 | 늪새(왜가리) | 26° | 접음(폭 비 0.49) | **545** | 77 | **−14 %** | 37 % | ❌ 접은 날개가 옆구리에 붙음(어깨 밖 80) |
 | 페리톤 | 33° | +14 ~ 19° | 35 | 32 | −9 % | 2.4 % | △ 날개는 됨 — 무게중심 · 꽁지만 |
+
+**새 메시 다시 뽑기(5 판 2 차 — 생물 3D 「ⓑ 펴기」)**: 번개매 시험 메시로 손질 규칙을 잡았다 — Tripo 원본(몸 60° · 날개 들림 +36° 는 좋으나 젖힘 49° · 깃 면 81°)을 블렌더에서 어깨 둘레로 펴(ⓑ — 폭 비 2.25 · 젖힘 +2° · 깃 면 43°) 날갯짓 · 활공이 됐다(늘음 2.02 · 1.99). 접기는 셋째깃이 옆구리 · 허벅지에 1 m 붙어 찢어져(5 ~ 144) **날개 자르기**(어깨 − 키 7 % 아래 날개 ↔ 몸 모서리를 자르고 막음 — 생물 3D `blender_cut_bridges.py --wing-only`)를 더하자 날개 ↔ 몸 모서리 0, 다리를 안 움직이면 날갯짓 · 활공 찢어짐 0(1.04 · 1.00), 반 접기에서 가만히 · 선 날갯짓 0. **편 날개 메시는 반 접기(`--rest-fold 0.5`)가 한도** — 다 접기는 찢어짐 24, 다 접은 모습이 필요하면 접은 날개 모프. 남은 것은 다리 · 사타구니(두 다리 사이 모서리 73 — 걷기 늘음 2.39 · 날 때 다리 접기 찢어짐)라 허벅지 깃 바지 사이 떼기를 생물 3D 에 넘겼다. 늪새는 첫째깃이 손목 아래 0.63 m 로 빗살처럼 늘어져 리깅으로 못 펴(손 뼈 0.21 m · 날갯짓 찢어짐 69) — 손목에서 한 번 더 펴기(메시). 검사 `bird_mesh_check.py` 에 꽁지 밑동까지 폭 비(긴 꽁지 — 할시온 1.20 → 2.30)와 좌우 다리 무게 번짐(페리톤 굽 사이 8 cm → 0, 벌리지 않음)을 더했다. 맞춤 `blender_rig_bird.py --shoulder top`(붙은 날개 띠의 위쪽을 어깨로) · `--hints` 의 `shoulder`.
+
+**쉼 자세 기준(메인 12-02 결정)**: **쉼 = 겨눔 접기 1.0** — 날개 굽이(손목)가 가슴 옆 어깨 높이, 첫째깃 끝이 꽁지 위에서 한 방향으로 모임. 가만히 · 걷기 · 선 날갯짓의 처음과 끝이 이 쉼에서 시작한다(`blender_bird_actions.py` 기본 `--fold aim --rest-fold 1.0`, 맞춤 기본 `--shoulder top`). **접기 0.5 는 날개 말리기 · 위협(맨틀링) 동작용** — 가만히에 쓰지 않는다. 자동 검사 `rig_check.py` 7 번 **날개 벌림** = 가만히 첫 프레임 앞 폭 ÷ 날개 뺀 몸 폭 ≤ 1.6(겨눔 접기 번개매 t3 1.27, 예전 접기 0.5 · 1.0 은 3.54 · 2.92 — 십자 실루엣). 남은 일: 접힌 첫째깃이 근접에서 손가락처럼 갈라져 아래 뒤로 흩어진다(메인) — 새 메시에서 첫째깃 끝이 꽁지 위에 모이는지 보고, 안 모이면 손 뼈 겨눔 각이나 교정 모프.
+
+**가만히 설 때 날개(메인 — 「새 자세가 이상하다」)**: 번개매 t3 를 접기 0.5 · 0.75 · 1.0 으로 앞 · 옆 · 3/4 · 게임 거리 · 근접 그림(공유 노트 `birds-redo/rig-hawk-t3-*.jpg`)으로 봤다. 예전 접기(`--fold turn` — 위팔을 70° 뒤로 젖히고 15° 내림)는 1.0 에서도 **위팔이 어깨 옆으로 수평에 뻗은 「날개를 벌리고 선」 모습**(앞에서 십자 실루엣 — 맨틀링 · 날개 말리기에 가까움)이고, 위팔을 더 내리면(`--fold-drop`) 날개가 옆으로 처질 뿐이었다. **마디마다 접은 방향을 겨누는 접기(`--fold aim`) + 어깨를 붙은 날개 띠의 위쪽(`--shoulder top`)** 으로 바꾸자 날개가 몸 옆에 붙고 첫째깃이 꽁지 위로 가 앉아 쉬는 맹금 모습이 됐다(늘음 1.91). 남은 찢어짐 24 는 아래 등 · 엉덩이 위(키의 40 ~ 50 %)에서 자른 셋째깃 끝 ↔ 등 깃 — 메시에서 떼면 될 자리(생물 3D 에 넘김). 덜 접으면(0.8 · 0.9) 오히려 25 · 32. 다 접기로 가는 다른 길(깃 부채 뼈 · 교정 모프 · 땅 / 하늘 메시 바꿔 끼우기)은 지금 필요 없다 — 남으면 교정 모프가 다음(바꿔 끼우기는 땅에서도 날갯짓이 필수라 안 됨).
+**맞춤의 몸 축 · 척추는 눕은 새 기준이다**(알고 둔 것): 척추 · 목 밑동을 몸 앞뒤 길이 비율 자리에서 위 · 아래 윤곽 가운데로 잡아, 선 새(맹금 50 ~ 70°)는 목 밑동이 낮게 잡혀 뼈로 잰 몸 축이 19 ~ 37° 로 낮다(생물 3D 옆 정투영 「꼬리 밑동 → 목 밑동」 천둥새 52°). 몸 축 기준은 옆 정투영 값을 정본으로 쓰고, 선 새 척추 맞춤은 다음 판에서 고친다. 페리톤 e2e88875 판은 비스듬히 선 앞다리를 다리 기둥으로 못 골라 맞춤이 실패했다(다리 사슬이 가슴으로 올라감) — 두 다리를 몸 밑에 곧게 세운 메시로 다시.
 
 **선 날갯짓(`wingflap`) 시험**(지금 메시, 블렌더 `rig_check.py`): 페리톤 ✅(찢어짐 0 · 다리 1.37) · 할시온 ❌(찢어짐 2 · 파고듦 21 mm) · 천둥새 ❌(찢어짐 5) · 번개매 ❌(찢어짐 50 · 처진 날개 끝이 땅 351 mm) · 늪새 ❌(찢어짐 1358 · 접은 날개) — 메시 자세 숫자와 같은 줄로 갈린다. 새 메시가 오면 다섯 모두 `idle,walk|hop,flap,glide,wingflap` 를 위 표 인자로 굽는다.
 

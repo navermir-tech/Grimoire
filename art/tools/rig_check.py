@@ -19,6 +19,7 @@
    닿은 동안 앞뒤 · 옆으로 움직인 거리 − (제자리 이동 동작이면 땅 속도 × 시간) = 미끄러짐(발 한 번 디딤마다 cm).
    땅 속도는 --speed 로 주거나(cm/s — RigBody.WalkAnimSpeed 와 같은 값), 없으면 닿은 발들의 가운데 속도.
    땅 파고듦 = 몸 정점(꼬리 · 날개 막 빼고) 가장 낮은 점이 땅 아래 키의 1 % 넘게.
+7. 날개 벌림(새 가만히): 첫 프레임 앞에서 본 전체 폭 ÷ 날개 뺀 몸 폭이 1.6 넘으면 실패(반쯤 벌린 날개 = 십자 실루엣).
 6. 같은 쪽 함께 듦(네발 걷기 · 트롯): 같은 쪽 앞 · 뒤 두 발이 함께 공중이고 다른 쪽 두 발로만 선 시간(옆 지지 — 측대보 꼴)이 주기의 5 % 넘으면 실패.
    실제 네발 걷기는 「뒷발 디딤 ≈ 같은 쪽 앞발 듦」(디딤 비율 0.75 · 같은 쪽 위상 0.25)이라 0 — docs/art/rigging-guide.md 「네발 걸음」.
 """
@@ -181,6 +182,8 @@ face_w = bone_w(STRETCH_OK) if STRETCH_OK else np.zeros(NV)
 face_e = (face_w[ed[:, 0]] + face_w[ed[:, 1]]) > 0.2
 membrane_w = bone_w(("wing", "ear_membrane", "tail_fin")) if GEMEW else np.zeros(NV)
 memb_e = (membrane_w[ed[:, 0]] + membrane_w[ed[:, 1]]) > 1.0  # 막(날개 · 귀 · 지느러미)은 늘어나는 것이 원래 — 따로 센다
+WING_V = bone_w(("wing",)) > 0.5 if PROFILE == "bird" else np.zeros(NV, bool)  # 새 날개 정점(가만히 날개 벌림 검사)
+WING_SPREAD_MAX = 1.6  # 가만히 첫 프레임 앞 폭 ÷ 몸 폭 한도 — 겨눔 접기 1.0 번개매 t3 를 재서 정함(아래 기준 문서)
 leg_bones = tuple(b for chain in LEGS.values() for b in chain) + tuple(b for c in _prof.get("chains", []) for b in c)  # 다리 없는 몸은 사슬(꼬리 · 촉수)
 leg_w = bone_w(leg_bones)
 leg_e = (leg_w[ed[:, 0]] + leg_w[ed[:, 1]]) > 0.6
@@ -339,9 +342,17 @@ for act in actions:
     foot_track = {leg: [] for leg in LEGS}
     minz_frames = []
     bend_seen = {lab: [999.0, -999.0] for lab in REST_BEND}
+    r["wing_spread"] = None
     for f in frames:
         scene.frame_set(f)
         co = mesh_co()
+        # 7. 새 가만히 날개 벌림(5 판 2 차 — 메인 「십자 실루엣」): 첫 프레임 앞에서 본 전체 폭 ÷ 날개 뺀 몸 폭.
+        #    접은 날개는 몸 옆에 붙어 1.3 안팎, 반쯤 벌린 날개(예전 접기 0.5 ~ 1.0)는 2 넘게
+        if f == frames[0] and PROFILE == "bird" and "idle" in act.name.lower() and WING_V.any():
+            body_w = float(np.ptp(co[~WING_V, 0])) if (~WING_V).any() else 1.0
+            r["wing_spread"] = float(np.ptp(co[:, 0]) / max(body_w, 1e-6))
+            if r["wing_spread"] > WING_SPREAD_MAX:
+                bad.setdefault(f, set()).add("날개 벌림")
         # 1. 뼈 마디 길이 · 크기
         for s in SEGS:
             d = abs((head_pose(s[1]) - head_pose(s[0])).length / SEG0[s] - 1)
@@ -480,7 +491,8 @@ for act in actions:
     results.append(r)
     print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 이음 {r['seam_mm']:.1f} mm · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
           f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm"
-          + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
+          + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "")
+          + (f" · 날개 벌림 {r['wing_spread']:.2f}" if r.get("wing_spread") is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
                rest_bend={k: round(v, 1) for k, v in REST_BEND.items()},
