@@ -132,11 +132,35 @@ def board():
                 im.save(os.path.join(OUT, f"gemew-{name.replace('_', '-')}-{tag}.jpg"), quality=84)
 
 
+def append_night(prev_path, label):
+    """지난 보드 아래에 지금 밤 줄을 한 줄 더(같은 자리 · 같은 자르기) — gemew-crystal-night-compare.jpg"""
+    prev = Image.open(prev_path).convert("RGB")
+    cw, ch, label_h = 240, 240, 26
+    row = Image.new("RGB", (prev.width, 44 + label_h + ch + 10), BG)
+    d = ImageDraw.Draw(row)
+    d.text((10, 10), label, font=font(18), fill=(255, 226, 240))
+    for c, (m, k) in enumerate(MOODS):
+        x = 10 + c * (cw + 6)
+        im = shot("night", f"crystal_{m}")
+        if im is not None:
+            row.paste(crop_center(im, 0.5, 0.9, 0.0).resize((cw, ch)), (x, 44 + label_h))
+        d.text((x + 4, 44 + 3), f"{k} · 밤(새)", font=font(15), fill=(255, 226, 240))
+    out = Image.new("RGB", (prev.width, prev.height + row.height), BG)
+    out.paste(prev, (0, 0))
+    out.paste(row, (0, prev.height))
+    path = os.path.join(OUT, "gemew-crystal-night-compare.jpg")
+    out.save(path, quality=86)
+    print("→", path)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", choices=["day", "night"])
     ap.add_argument("--board", action="store_true")
+    ap.add_argument("--append-night", help="지난 보드 그림 — 그 아래에 지금 밤 줄을 붙인다")
     a = ap.parse_args()
+    if a.append_night:
+        append_night(a.append_night, "▼ 고친 밤 줄 — 발광만 감정별 채도 · 세기(색상은 얼굴 시트 그대로): 평온 옅은 분홍 · 놀람 밝은 흰 푸름 · 서운함 어둡고 푸르게 · 애정 진한 분홍")
     if a.map:
         map_shots(a.map)
     if a.board:

@@ -314,6 +314,17 @@ bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 			TestTrue(*FString::Printf(TEXT("입 소켓 %s"), *Body->MouthSocket.ToString()), Ref.FindBoneIndex(Body->MouthSocket) != INDEX_NONE || Mesh->FindSocket(Body->MouthSocket) != nullptr);
 		}
 	}
+	// 결정 빛 발광 — 얼굴 시트 색에서 색상은 그대로, 채도 · 세기만 감정별로(Q355)
+	for (EGrimGemewMood Each : TEnumRange<EGrimGemewMood>())
+	{
+		const FLinearColor Sheet = UGrimCompanionSettings::Get()->GetCrystalColor(Each).LinearRGBToHSV();
+		const FLinearColor Glow = UGrimCompanionSettings::Get()->GetCrystalGlow(Each).LinearRGBToHSV();
+		if (Sheet.G > 0.02f && Glow.B > 0.01f)
+		{
+			const float HueDiff = FMath::Abs(FMath::Fmod(Sheet.R - Glow.R + 540.f, 360.f) - 180.f);
+			TestTrue(*FString::Printf(TEXT("결정 빛 색상 유지 %s"), *GrimCompanionMath::MoodName(Each).ToString()), HueDiff < 2.f);
+		}
+	}
 	for (const FName Food : UGrimCompanionSettings::Get()->FavoriteFoods)
 	{
 		TestTrue(*FString::Printf(TEXT("좋아하는 먹이 %s 는 아이템 표에"), *Food.ToString()), UGrimItemStatics::IsKnownItem(Food));
