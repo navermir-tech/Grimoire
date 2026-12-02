@@ -1,6 +1,6 @@
 """막은 면(UV 넓이 0 삼각형) UV · 법선 다시 맞춤 — glb 를 직접 고쳐 정점 수 · 순서 · 위치 · 인덱스는 그대로(2026-12-02, 할시온 목 뒤 흰 조각 · 가슴 이음 선).
 
-    python art/tools/glb_cap_fix.py <in.glb> <out.glb> [--r 0.025] [--patch 0.05] [--white 0.7] [--medoid] [--nocont] [--orient] [--noray] [--nosurfn]
+    python art/tools/glb_cap_fix.py <in.glb> <out.glb> [--r 0.025] [--patch 0.05] [--white 0.7] [--medoid] [--nocont] [--orient] [--noray] [--nosurfn] [--mirror-x]
 
 - 대상: `blender_hole_fill.py` 가 막은 면 · Tripo 의 막 면처럼 세 꼭짓점 UV 가 한 점인 삼각형(대개 자기 정점만 씀 — glTF 가 UV 가 다른 자리에서 정점을 나눠 둠).
   그 정점들의 TEXCOORD_0 · NORMAL 값만 바꾼다(--orient 면 안을 보는 막은 면의 감김도 — 한 면 재질 엔진용). 진짜 면 정점 UV 는 안 건드린다(검산 출력 `real-vertex uv max change 0.0`).
@@ -325,6 +325,19 @@ if "--nosurfn" not in sys.argv:
         N[vs_] = ns
         SURF += 1
 print(f"[capfix] surface normals set for {SURF} cap groups")
+# --mirror-x(12-03 볼퍼팅어 4 판): x < 0 쪽 막은 면 정점 UV 를 x > 0 쪽 거울 자리 가장 가까운 막은 면 정점 UV 로 — 한쪽이 고른 털빛이
+# 둘레와 안 맞을 때(오른 뒷다리 안쪽 크림 띠) 좌우를 같은 빛으로.
+cv_ = np.array([v for v in np.unique(I[fill]) if v not in shared_real], int)
+if len(cv_):
+    for side_, sel_ in (("x>0", P[cv_, 0] > 0), ("x<0", P[cv_, 0] < 0)):
+        if sel_.any():
+            print(f"[capfix] {side_} 막은 면 정점 {sel_.sum()} · 평균 색(sRGB) {np.round(col(UV[cv_[sel_]]).mean(0), 3)}")
+if "--mirror-x" in sys.argv and len(cv_):
+    Lv_, Rv_ = cv_[P[cv_, 0] > 0], cv_[P[cv_, 0] < 0]
+    mp_ = P[Rv_] * np.array([-1.0, 1.0, 1.0])
+    near_ = np.array([np.argmin(((P[Lv_] - q) ** 2).sum(1)) for q in mp_])
+    UV[Rv_] = UV[Lv_[near_]]
+    print(f"[capfix] --mirror-x: x<0 막은 면 정점 {len(Rv_)} 의 UV 를 거울 자리 x>0 정점 UV 로 · 평균 색 {np.round(col(UV[Rv_]).mean(0), 3)}")
 dcs = np.array(dcs)
 print(f"[capfix] white candidates dropped in {nowhite[0]} groups")
 print(f"[capfix] verts {len(P)} tris {len(I)} cap-tris {len(fill)} groups {len(comp)} -> uv changed {changed} (color diff > 0.15: {(dcs > 0.15).sum()}) normals {len(fv)} skipped {skipped}")
