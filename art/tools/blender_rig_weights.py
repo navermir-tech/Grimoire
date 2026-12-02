@@ -389,6 +389,35 @@ def region_cut(W):
         W[m] = W[m] * ((keep + take) / np.maximum(keep, 1e-9))[:, None]
 
 
+# 날개 뿌리 한정(--wing-root k, 새 뼈대 기본 0.6 — 5 판 2 차): 몸통 정점(척추 · 가슴 무게 0.4 넘음)은 어깨(wing_upper 머리)에서 위팔 길이 × k
+# 안에서만 날개 무게를 받는다. 날개를 어깨 아래에서 뗀 메시도 맞춤 무게가 아래 등 · 옆구리 가죽에 날개 위팔을 칠해, 쉼(겨눔 접기 1.0)에서
+# 날개 위팔 ↔ spine.001 이 3 ~ 4 배 찢어졌다(번개매 66 · 할시온 15)
+WING_ROOT = float(opt("--wing-root", "0.6" if prof["kind"] == "bird" else "0"))
+_torso_c = [col[n] for n in bones if n.startswith(("spine", "chest"))]
+
+
+def wing_root(W):
+    if WING_ROOT <= 0 or not _wing_c or not _torso_c:
+        return
+    far = np.zeros(len(co), bool)
+    for s_ in ("L", "R"):
+        n = f"wing_upper.{s_}"
+        if n not in arm.data.bones:
+            continue
+        sh = np.array(arm.matrix_world @ arm.data.bones[n].head_local)
+        ul = np.linalg.norm(np.array(arm.matrix_world @ arm.data.bones[n].tail_local) - sh)
+        side = (co[:, 0] > 0) == (sh[0] > 0)
+        far |= side & (np.linalg.norm(co - sh, axis=1) > WING_ROOT * ul)
+    m = far & (W[:, _torso_c].sum(1) >= 0.4)
+    if not m.any():
+        return
+    take = W[np.ix_(m, _wing_c)].sum(1)
+    W[np.ix_(m, _wing_c)] = 0
+    keep = W[m].sum(1)
+    W[m] = W[m] * ((keep + take) / np.maximum(keep, 1e-9))[:, None]
+    print(f"[weights] 날개 뿌리 한정: 몸통 정점 {int(m.sum())} 에서 날개 무게 뗌(위팔 × {WING_ROOT})")
+
+
 def limit_reach(W):
     for j, ju, f in CAP:
         take = W[:, j] * (1 - f)
@@ -415,6 +444,7 @@ def limit_reach(W):
             for i, nb in zip(idx, near):
                 W[i, BODY_COLS[nb]] += gone[i]
     region_cut(W)
+    wing_root(W)
     return gone
 
 
