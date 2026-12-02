@@ -55,7 +55,10 @@ TAIL_BEND = float(opt("--tail-bend", "0"))  # 꽁지 가운데(밑동 다음 마
 # 겨눔 접기에서 아래팔 · 손을 몸 쪽으로 더 붙이는 정도(0 ~ 1) — 깃 부채가 넓은 메시(할시온 · 페리톤)는 다 접어도 첫째깃 끝이 옆으로 나와
 # 정면 폭 비가 한도 1.6 을 넘었다(1.63 · 1.93). 손 방향의 바깥 몫을 안쪽으로 돌린다
 FOLD_IN = float(opt("--fold-in", "0"))
-FOLD_IN_ARM = float(opt("--fold-in-arm", "0"))  # 위팔도 몸 쪽으로(0 ~ 1) — 붙일수록 어깨 깃이 늘어난다(페리톤 1.0 에서 찢어짐 5 → 11)
+FOLD_IN_ARM = float(opt("--fold-in-arm", "0"))
+# 접은 손(첫째깃 부채)을 아래로 더 숙여 둘째깃 뒤 · 아래로 넣는 몫 — 늪새는 첫째깃 판의 어두운 아랫면이 접힌 날개 밑으로 드러나 「어두운 주머니」였다(메인 12-02)
+HAND_TUCK = float(opt("--hand-tuck", "0"))
+FOLD_ROLL = float(opt("--fold-roll", "0"))  # 접은 날개 위팔 축 굴림(도, × 접기 몫)  # 위팔도 몸 쪽으로(0 ~ 1) — 붙일수록 어깨 깃이 늘어난다(페리톤 1.0 에서 찢어짐 5 → 11)
 DEATH_OPEN = float(opt("--death-open", "0"))  # 죽기 끝에 날개를 쉼 접기에서 푸는 몫 — 기본 0(겨눔 접기 중간 자세는 어깨 깃이 늘어나 페리톤 26 → 6 · 번개매 35 → 27 · 천둥새 18 → 8). 할시온만 0.3(18 → 9)
 FOLD_MODE = opt("--fold", "aim")  # 5 판 2 차 기본 aim — 쉼 = 겨눔 접기 1.0(날개 굽이가 가슴 옆 어깨 높이 · 첫째깃 끝이 꽁지 위, 메인 12-02). turn 은 4 판까지 구운 세트 재현용  # turn = 월드 축 각도(기본 — 페리톤 반 접기에서 찢어짐 0) · aim = 마디마다 접은 방향 겨눔(날개를 든 메시도 몸 옆으로 다 접히나 편 날개 메시는 깃 판이 크게 늘어남)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -142,7 +145,7 @@ def _fold_dirs(sg):
     out = side * sg
     d1 = (-fwd * 0.80 + out * (0.15 - 0.15 * FOLD_IN_ARM) - up * 0.55).normalized()
     d2 = (fwd * 0.95 + out * (0.10 - 0.15 * FOLD_IN) + up * 0.15).normalized()
-    d3 = (-fwd * 1.00 + out * (0.06 - 0.30 * FOLD_IN) - up * 0.20).normalized()
+    d3 = (-fwd * 1.00 + out * (0.06 - 0.30 * FOLD_IN) - up * (0.20 + HAND_TUCK)).normalized()
     return d1, d2, d3
 
 
@@ -168,6 +171,11 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
                 LG.update()
                 end = LG.world_head(chain[i + 1]) if i < 2 else arm.matrix_world @ pb[n].tail  # 마디 끝 = 다음 관절(glTF 꼬리는 어림)
                 LG.aim(n, LG.world_head(n) + w.normalized() * r.length, end=end)
+        if FOLD_ROLL and fold > 1e-4:
+            # 접은 날개를 위팔 축 둘레로 굴려 세로 깃 부채를 몸 옆에 눕힘(페리톤 — 접힌 날개 깃이 등 위로 가시처럼 섰다, 메인 12-02)
+            LG.update()
+            ax = (LG.world_head(fore) - LG.world_head(up_b)).normalized()
+            LG.turn(up_b, ax, sg * FOLD_ROLL * fold)
         if sweep:
             LG.turn(up_b, wz(s), sg * sweep)
         if up:
