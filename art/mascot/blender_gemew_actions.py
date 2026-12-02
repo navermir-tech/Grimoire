@@ -753,14 +753,18 @@ def legs_hang(a=1.0):
         rot(f"foot.{s}", pitch=40 * a)
 
 
+HIND_BACK = float(os.environ.get("GEMEW_HIND_BACK", "0.0"))  # 날 때 뒷다리를 뒤로 뻗는 몫 — 2 단계 0(몸 밑에 접음): 1(예전)은 배 털이 허벅지 무게를 받아 끌려 앞으로 날기 늘음 4.61 → 0 에서 2.82. 무게(허벅지 기둥 좁히기 · 배 털 흐리기)로 고치면 다른 동작이 모두 나빠졌다
+
+
 def legs_tuck_fly(a=1.0):
-    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다."""
+    """앞으로 날 때: 앞다리를 가슴 밑으로 접고, 뒷다리를 뒤로 뻗는다(HIND_BACK 몫 — 작으면 몸 밑에 접어 둠)."""
+    hb = HIND_BACK
     for s, sg in SIDES:
         aim(f"front_thigh.{s}", (0, 0.45, -1), a)
         aim(f"front_shin.{s}", (0, -0.7, -0.5), a)   # 팔꿈치 꼭지는 뒤 — 아래팔은 앞 · 아래로 접는다(예전 뒤로 = 반대 꺾임 +29°)
         aim(f"front_foot.{s}", (0, 0.3, -1), a)      # 앞발목 굽힘 = 발이 뒤로
-        aim(f"thigh.{s}", (0, 1, -0.45), a)
-        aim(f"shin.{s}", (0, 1, -0.1), a)
+        aim(f"thigh.{s}", (0, 0.2 + 0.8 * hb, -1 + 0.55 * hb), a)
+        aim(f"shin.{s}", (0, 0.3 + 0.7 * hb, -0.8 + 0.7 * hb), a)
         aim(f"foot.{s}", (0, 1, -0.35), a)           # 뒷발목 꼭지는 뒤 — 발은 정강이보다 아래로(예전 위로 = 반대 꺾임 +14°)
 
 
@@ -777,13 +781,21 @@ def Hover(t):
     whisk(t, 2)
 
 
+FLY_BEATS = 3  # 2 단계: 16 f 에 세 번 = 초당 4.5 번(800 cm/s 기준 — 날개 끝 쓸림 0.53 m 로 Strouhal 0.3, 650 ~ 950 은 재생 배율 0.81 ~ 1.19)
+
+
 def FlyForward(t):
-    """앞으로 날기(1 s 되풀이): 몸을 앞으로 숙이고 다리를 접고 뻗음, 날갯짓이 크게(초당 4 번), 꼬리는 뒤로 흐르며 물결."""
-    beats = 4
-    body_air(t, beats, 0.6, bob=0.018)
-    rot("spine.004", pitch=14)
-    look(pitch=-16)
+    """앞으로 날기(16 f · 0.67 s 되풀이 · 초당 4.5 번 — 800 cm/s 기준): 몸은 거의 수평(코 조금 아래), 머리는 앞을 보고,
+    앞다리는 가슴 밑으로 접어 발을 뒤로, 뒷다리는 뒤로 뻗음, 내리칠 때 몸이 오름, 꼬리는 뒤로 흐르는 방향타."""
+    beats = FLY_BEATS
+    body_air(t, beats, 0.6, bob=0.014)
+    rot("spine.004", pitch=10)
+    look(pitch=-6)
     legs_tuck_fly()
+    ft = float(os.environ.get("GEMEW_FRONT_TUCK", "0.0"))  # 아래팔을 가슴 밑으로 더 접기 — 늘음 2.82 → 2.90(0.5) · 3.10(1.0)이라 끔
+    for s, sg in SIDES:  # 앞발을 가슴 밑으로 — 아래팔을 위 · 뒤로 접어 발이 앞으로 늘어지지 않게(2 단계 — 예전 앞발이 앞 아래로 늘어짐)
+        aim(f"front_shin.{s}", (0, -0.35, 0.55), ft)
+        aim(f"front_foot.{s}", (0, 0.6, -0.2), ft)
     flap(t, beats, 36, open_=0.25, bias=0)  # 44 · bias 4 는 올려칠 때 위 날개가 머리 위에서 엇갈렸다
     tail(t, curl=-8, sway=5, up=18, k=1, bounce=6, kb=beats, phb=0.4)
     ears(back=0.4)
@@ -822,7 +834,10 @@ def TakeOff(t):
         wings_sweep(1.0 - 0.9 * seg(t, 0.0, 0.25), lift=20 * seg(t, 0.1, 0.25))
     else:
         flap(t, 3, 44 - 10 * up)
-    tail(t, curl=26, sway=4, up=-22 * up + 10 * crouch, ramp=lambda x: seg(x, 0.1, 0.6), lag=0.05)
+    # 꼬리는 가만히 첫 자세(curl 12 · sway 7 · up 4 · tip 6)에서 떠 있기 꼬리로 넘어감 — 예전 처음부터 curl 26 이라 가만히 → 뛰어오르기 첫 프레임에서
+    # 꼬리 끝이 24 cm 튀었다(2 단계 이음 검사)
+    k = seg(t, 0.1, 0.5)
+    tail(t, curl=12 + 14 * k, sway=7 - 3 * k, up=4 * (1 - k) + (-22 * up + 10 * crouch) * k, tip=6 * (1 - k))
     ears(perk=0.5)
 
 
@@ -844,10 +859,11 @@ def Land(t):
         rot(f"thigh.{s}", pitch=-18 * squash)
         rot(f"shin.{s}", pitch=26 * squash)
     if t < 0.74:
-        flap(t, 6, 30 + 14 * seg(t, 0.35, 0.65), open_=0.1)
+        flap(t, 6, 34 + 10 * seg(t, 0.35, 0.65), open_=0.1)  # 처음은 떠 있기와 같은 34(예전 30 — 떠 있기 → 내려앉기 첫 프레임에서 날개 끝 11 cm 튐)
     else:
         wings_sweep(seg(t, 0.74, 1.0), lift=8 * (1 - seg(t, 0.74, 1.0)))
-    tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=5, up=-22 * air + 4 * (1 - air), k=1, bounce=3 * air, kb=6)
+    tail(t, curl=26 - 14 * seg(t, 0.6, 1.0), sway=8 - 1 * seg(t, 0.0, 0.3), up=-22 * air + 4 * (1 - air), k=1, bounce=4 * air, kb=6, phb=0.3,
+         tip=6 * seg(t, 0.75, 1.0))  # 처음 = 떠 있기 꼬리(sway 8 · bounce 4 · phb 0.3), 끝 = 가만히 꼬리(curl 12 · sway 7 · up 4 · tip 6)
     ears(perk=0.3)
     plant_all(seg(t, 0.68, 0.74))  # 닿은 뒤 발 고정
 
@@ -866,7 +882,7 @@ ACTIONS = {
     "MouthOpen": (1, MouthOpen, False), "MouthO": (1, MouthO, False), "MouthSmile": (1, MouthSmile, False),
     "Sulk": (48, Sulk, False), "WingFlap": (24, WingFlap, False), "Blink": (6, Blink, False),
     "Greet": (36, Greet, False), "Startle": (24, Startle, False),
-    "Hover": (24, Hover, True), "FlyForward": (24, FlyForward, True), "Glide": (48, Glide, True),
+    "Hover": (24, Hover, True), "FlyForward": (16, FlyForward, True), "Glide": (48, Glide, True),
     "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}
