@@ -1,7 +1,7 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide|hop] [--walk-speed 60] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
+        [--actions idle,walk,flap,glide,wingflap|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--hop-speed 25] [--ground feet --tail-lift 38] [--fps 24]
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -9,6 +9,11 @@
 - 걷기: 한 발씩(두 발 디딤 ↔ 한 발 디딤), 머리를 앞으로 내밀었다 멈추는 까딱(목 뼈 돌림 — 늘이지 않음), 날개 접음.
 - 날갯짓: 내리칠 때 펴고 올릴 때 접어 들어 올림(손목 먼저 접힘), 다리는 몸 밑으로 접어 붙임, 몸이 박자마다 조금 오르내림.
 - 활공: 날개를 펴 조금 위로(이면각), 아주 느린 흔들림.
+- 선 날갯짓(wingflap, 5 판): 두 발을 땅에 둔 채 날개를 펴 친다 — 날지 않는 새도 균형 · 위협 · 몸 털기로 날갯짓을 한다(사용자 12-02
+  「날개가 있는 애들은 무조건 날개짓 모션이 필요함」, 타조 선회 균형 Schaller 2010 · 맹금 맨틀링). 날개 있는 모든 새 · 페리톤에 굽는다.
+- 날갯짓 박자(5 판 — docs/art/rigging-guide.md 「새 자세 · 날갯짓 기준」): --flap-hz(초당 날갯짓 — 큰왜가리 2.1 · 말똥가리 2.6 실측,
+  물총새 10 ~ 12 는 24 fps 에 담기지 않아 6 으로 줄임), 내리침 45 % · 올림 55 %(비둘기 0.45 — Spedding 1984), 올릴 때 손목 접기 --up-fold
+  (둥근 날개 「접는 올림」 — Crandell & Tobalske 2015), 날 때 다리 --flight-legs trail(맹금 · 왜가리 · 섭금 — 뒤로 뻗어 끔) | tuck(작은 새).
 """
 import math
 import os
@@ -34,6 +39,9 @@ FPS = int(opt("--fps", "24"))
 # 서 있을 때 날개 접기 정도(1 = 몸 옆에 다 접음). 편 날개로 만든 메시(Tripo)는 다 접으면 깃 판이 크게 늘어난다 — 페리톤 0.x(docs 「두 발 새」)
 REST_FOLD = float(opt("--rest-fold", "1.0"))
 TUCK = float(opt("--tuck", "1.0"))
+FLAP_HZ = float(opt("--flap-hz", "2"))  # 초당 날갯짓 — 날갯짓 동작은 두 번 치는 고리(프레임 = 2 × FPS ÷ 박자)
+UP_FOLD = float(opt("--up-fold", "0.35"))  # 올림 가운데 접기(0 ~ 1) — 둥근 날개 「접는 올림」은 손목을 크게 굽힌다(60 ~ 110°, 추정 — 0.6 안팎)
+FLIGHT_LEGS = opt("--flight-legs", "tuck")  # trail = 뒤로 뻗어 끔(맹금 · 왜가리), tuck = 몸 밑에 접음(작은 새)
 FLAP_UP = float(opt("--flap-up", "40"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
 # 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
@@ -163,6 +171,20 @@ def legs_tucked(a=1.0):
         LG.flex(leg, "toe", 40.0 * a)
 
 
+def legs_trailed(a=1.0):
+    """날 때 다리를 뒤로 뻗어 끈다(맹금 · 왜가리 · 섭금 — Shepard & Meyers SICB, Townsend 1909): 허벅지 뒤로, 무릎 · 발목 펴서
+    부척골이 꽁지 밑으로, 발가락은 오므림."""
+    for leg in LG.legs:
+        LG.flex(leg, "up", 40.0 * a)     # 허벅지 뒤로
+        LG.flex(leg, "mid", 10.0 * a)
+        LG.flex(leg, "ank", -25.0 * a)   # 발목 펴기(부척골을 뒤로 잇기)
+        LG.flex(leg, "toe", 45.0 * a)
+
+
+def flight_legs(a=1.0):
+    (legs_trailed if FLIGHT_LEGS == "trail" else legs_tucked)(a)
+
+
 def neck(pitch=0.0, yaw=0.0):
     for n in prof["head"]:
         if pitch:
@@ -254,14 +276,36 @@ def flap(t):
     base_pose(ground=False)
     beats = 2
     ph = (t * beats) % 1.0
-    down = ph < 0.45  # 내리침 45 % · 올림 55 %
-    a = math.cos(math.pi * ph / 0.45) if down else -math.cos(math.pi * (ph - 0.45) / 0.55)  # 1 위 → -1 아래 → 1 위
-    fold = 0.0 if down else 0.35 * math.sin(math.pi * (ph - 0.45) / 0.55)  # 올릴 때 반쯤 접어 끌어올림
+    a, fold = beat(ph)
     wings(fold=fold, up=FLAP_UP * a, lag=-12.0 * a * FLAP_UP / 40.0)
-    root_up(0.30 * H + 0.02 * H * math.sin(2 * math.pi * (t * beats - 0.15)))
+    root_up(0.30 * H + 0.03 * H * math.sin(2 * math.pi * (t * beats - 0.15)))  # 내리칠 때 몸이 오름(몸 길이의 3 ~ 8 % — 추정)
     neck(pitch=-6.0)
     tail(pitch=4.0 * a)
-    legs_tucked(TUCK)
+    flight_legs(TUCK)
+
+
+def beat(ph):
+    """날갯짓 한 번(ph 0 ~ 1): 내리침 45 % · 올림 55 %. 돌려주는 값: 위팔 높이(1 위 → -1 아래 → 1 위) · 접기(올림 가운데 UP_FOLD)."""
+    down = ph < 0.45
+    a = math.cos(math.pi * ph / 0.45) if down else -math.cos(math.pi * (ph - 0.45) / 0.55)
+    fold = 0.0 if down else UP_FOLD * math.sin(math.pi * (ph - 0.45) / 0.55)
+    return a, fold
+
+
+def wingflap(t):
+    """선 날갯짓(땅에서 — 균형 · 위협 · 몸 털기): 두 발 고정, 날개를 쉰 접기에서 펴며 두 번 크게 치고 다시 접는다.
+    몸은 조금 뒤로 젖혀 세우고(날개 칠 자리), 꽁지를 펼쳐 내린다. 한 번 도는 동안 처음 · 끝 20 % 는 접힘 ↔ 폄."""
+    base_pose()
+    open_ = rig_legs.smoothstep(min(1.0, t / 0.2)) * rig_legs.smoothstep(min(1.0, (1 - t) / 0.2))
+    ph = (min(max((t - 0.2) / 0.6, 0.0), 1.0) * 2) % 1.0
+    a, fold = beat(ph) if 0.2 <= t <= 0.8 else (1.0, 0.0)
+    wings(fold=REST_FOLD * (1 - open_) + fold * open_, up=FLAP_UP * 0.8 * a * open_ + 10.0 * open_, lag=-10.0 * a * open_)
+    for n in prof["spine"]:
+        LG.turn(n, X, -6.0 * open_ / len(prof["spine"]))  # 가슴을 조금 들어 세움
+    neck(pitch=4.0 * open_)
+    tail(pitch=-5.0 * open_)
+    root_up(0.01 * H * open_ * max(0.0, a))
+    legs_planted()
 
 
 def glide(t):
@@ -271,7 +315,7 @@ def glide(t):
     root_up(0.30 * H + 0.01 * H * s)
     LG.turn(prof["root"], Y, 5.0 * s)
     neck(pitch=-4.0)
-    legs_tucked(TUCK)
+    flight_legs(TUCK)
 
 
 def make(name, frames, fn, loop=True):
@@ -312,7 +356,9 @@ for a in ACTIONS:
     elif a == "idle":
         made.append(make("idle", 48, idle))
     elif a == "flap":
-        made.append(make("flap", 24, flap))
+        made.append(make("flap", max(8, int(round(2 * FPS / FLAP_HZ))), flap))
+    elif a == "wingflap":
+        made.append(make("wingflap", 36, wingflap))
     elif a == "glide":
         made.append(make("glide", 48, glide))
     else:

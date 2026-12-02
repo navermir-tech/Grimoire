@@ -19,6 +19,8 @@
    닿은 동안 앞뒤 · 옆으로 움직인 거리 − (제자리 이동 동작이면 땅 속도 × 시간) = 미끄러짐(발 한 번 디딤마다 cm).
    땅 속도는 --speed 로 주거나(cm/s — RigBody.WalkAnimSpeed 와 같은 값), 없으면 닿은 발들의 가운데 속도.
    땅 파고듦 = 몸 정점(꼬리 · 날개 막 빼고) 가장 낮은 점이 땅 아래 키의 1 % 넘게.
+6. 같은 쪽 함께 듦(네발 걷기 · 트롯): 같은 쪽 앞 · 뒤 두 발이 함께 공중이고 다른 쪽 두 발로만 선 시간(옆 지지 — 측대보 꼴)이 주기의 5 % 넘으면 실패.
+   실제 네발 걷기는 「뒷발 디딤 ≈ 같은 쪽 앞발 듦」(디딤 비율 0.75 · 같은 쪽 위상 0.25)이라 0 — docs/art/rigging-guide.md 「네발 걸음」.
 """
 import json
 import math
@@ -59,6 +61,8 @@ SLIDE_CM = 2.0           # 디딤 한 번 미끄러짐 한도(cm) — 키의 3 %
 SLIDE_H = 0.03
 SINK_H = 0.01            # 땅 파고듦 한도(키의 1 %)
 LOCO = ("walk", "run", "hop", "trot", "gallop", "carry", "hopfast")  # 제자리 이동 동작(이름에 들어 있으면)
+LAT_GAITS = ("walk", "trot", "carry")  # 같은 쪽 함께 듦을 재는 걸음(갤럽 · 뜀은 모으고 펴는 걸음이라 뺌)
+LAT_MAX = 0.05           # 옆 지지(같은 쪽 두 발만 공중) 한도 — 주기 비율. 실제 걷기(β 0.75 · 위상 0.25)와 트롯은 0
 
 # ── 프로필: 뼈 이름 → 다리 사슬 · 관절 해부 — art/tools/rig_legs.py(공용 동작 스크립트와 같은 표) ──────────
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -449,6 +453,23 @@ for act in actions:
     if loco:
         r["float_mm"] = float(min(minz_frames) - GROUND) * 1000
     r["bend_range"] = {k: [round(a, 1), round(b, 1)] for k, (a, b) in bend_seen.items()}
+    # 6. 같은 쪽 앞 · 뒷다리가 함께 듦(5 판 — 사용자 12-02 「같은 쪽 앞발 + 뒷다리를 함께 움직이지 않아」): 네발 걷기 · 트롯에서
+    #    같은 쪽 두 발이 함께 공중이고 다른 쪽 두 발로만 선(옆 지지 — 측대보 꼴) 시간이 주기의 LAT_MAX 넘으면 실패.
+    #    디딤 = 발 정점 가장 낮은 점이 땅 위 키의 2 % 안이고 앞(-Y)으로 가지 않음(제자리 걸음에서 디딘 발은 뒤로) — art/tools/rig_footfall.py 와 같은 뜻.
+    r["lateral_support"] = None
+    nm_ = act.name.lower()
+    if loco and AX == 1 and sorted(foot_track) == ["BL", "BR", "FL", "FR"] and any(k in nm_ for k in LAT_GAITS):
+        cont = {}
+        for leg, tr in foot_track.items():
+            tr_ = tr[:-1] if len(tr) > 2 and tr[-1][0] == f1 else tr  # 고리: 마지막 = 처음
+            z = np.array([float(c[:, 2].min()) for _, c in tr_]) - GROUND
+            y = np.array([float(c[np.argsort(c[:, 2])[:max(3, len(c) // 50)], AX].mean()) for _, c in tr_])  # 가장 낮은 발 정점들의 앞뒤 자리
+            cont[leg] = (z < CONTACT_H * H) & ((np.roll(y, -1) - y) >= -0.002 * H)
+        lat = (~cont["BL"] & ~cont["FL"] & cont["BR"] & cont["FR"]) | (~cont["BR"] & ~cont["FR"] & cont["BL"] & cont["FL"])
+        r["lateral_support"] = float(lat.mean())
+        if r["lateral_support"] > LAT_MAX:
+            for ff in [foot_track["BL"][i][0] for i in np.where(lat)[0]]:
+                bad.setdefault(ff, set()).add("같은 쪽 함께 듦")
     for k_ in ("seg_max", "scale_max", "p999", "leg_p999", "memb_p999", "sink_mm", "slide_cm", "ground_speed", "seam_mm"):
         r[k_] = float(r[k_])
     r["slide_limit_cm"] = lim
@@ -458,7 +479,8 @@ for act in actions:
     frame_bad[act.name] = {f: sorted(s) for f, s in bad.items()}
     results.append(r)
     print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 이음 {r['seam_mm']:.1f} mm · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
-          f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm → {', '.join(r['fail']) or '통과'}")
+          f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm"
+          + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
                rest_bend={k: round(v, 1) for k, v in REST_BEND.items()},
