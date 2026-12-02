@@ -373,6 +373,49 @@ bool AGrimGemew::MoveToward(const FVector& TargetFeet, float StopDistance, APawn
 	In.BlockedSeconds = BlockedSeconds;
 	In.bMoving = LastMove != EGrimGemewMove::Stay;
 
+	// 날아 따라가기 입력: 주인 움직임(평활 속도 · 움직인 · 멈춘 시간 · 옮긴 거리), 날던 · 땅에 있던 시간, 천장, 싸움, 물고 있나
+	const FGrimGemewFollowTuning& Follow = Settings->Follow;
+	const float OwnerSpeedNow = OwnerPawn ? OwnerPawn->GetVelocity().Size2D() : 0.f;
+	OwnerSpeedSmoothed = FMath::Lerp(OwnerSpeedSmoothed, OwnerSpeedNow, 0.5f);
+	if (OwnerSpeedSmoothed >= Follow.OwnerMoveSpeed)
+	{
+		if (OwnerMovingSince < 0.0)
+		{
+			OwnerMovingSince = Now;
+			OwnerMoveStart = OwnerPawn->GetActorLocation();
+		}
+		OwnerStillSince = -1.0;
+	}
+	else
+	{
+		OwnerMovingSince = -1.0;
+		if (OwnerSpeedSmoothed <= Follow.OwnerStillSpeed)
+		{
+			OwnerStillSince = OwnerStillSince < 0.0 ? Now : OwnerStillSince;
+		}
+		else
+		{
+			OwnerStillSince = -1.0;
+		}
+	}
+	In.bTargetIsOwner = bTargetIsOwner;
+	In.OwnerMovingSeconds = OwnerMovingSince >= 0.0 ? static_cast<float>(Now - OwnerMovingSince) : 0.f;
+	In.OwnerTravel = OwnerMovingSince >= 0.0 && OwnerPawn ? FVector::Dist2D(OwnerPawn->GetActorLocation(), OwnerMoveStart) : 0.f;
+	In.OwnerStillSeconds = OwnerStillSince >= 0.0 ? static_cast<float>(Now - OwnerStillSince) : 0.f;
+	In.bEscorting = LastMove == EGrimGemewMove::Escort;
+	In.EscortSeconds = In.bEscorting && EscortSince >= 0.0 ? static_cast<float>(Now - EscortSince) : 0.f;
+	In.GroundSeconds = static_cast<float>(Now - GroundSince);
+	In.bCombat = IsOwnerInCombat(OwnerPawn);
+	In.bCarrying = !CarriedItem.IsNone();
+	if (Follow.bEscortEnabled && Follow.CeilingCheck > 0.f)
+	{
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(GemewCeiling), false, this);
+		Params.AddIgnoredActor(OwnerPawn);
+		const FVector Head = GetActorLocation();
+		bLowCeiling = GetWorld()->LineTraceTestByChannel(Head, Head + FVector(0.f, 0.f, Follow.CeilingCheck), ECC_Visibility, Params);
+	}
+	In.bLowCeiling = bLowCeiling;
+
 	// 떨어지는 중(주인 · 젬냥 자신이 턱에서 미끄러짐) → 활공
 	float FallSeconds = 0.f;
 	const ACharacter* OwnerCharacter = Cast<ACharacter>(OwnerPawn);
@@ -397,6 +440,25 @@ bool AGrimGemew::MoveToward(const FVector& TargetFeet, float StopDistance, APawn
 	In.bWater = IsWaterBelow(GetActorLocation(), SurfaceZ) || (bTargetIsOwner && OwnerMove && OwnerMove->IsSwimming());
 
 	EGrimGemewMove Decision = GrimCompanionMath::DecideFollowMove(In, Tuning);
+	if ((Decision == EGrimGemewMove::Escort) != In.bEscorting)
+	{
+		if (Decision == EGrimGemewMove::Escort)
+		{
+			EscortSince = Now;
+		}
+		else
+		{
+			GroundSince = Now;
+		}
+		UE_LOG(LogGrimCompanion, Display, TEXT("[Server] 젬냥(%s) 날아 따라가기 %s — 주인 %.0f cm/s · 움직임 %.1f 초 · %.0f cm · 멈춤 %.1f 초 · 거리 %.0f cm%s%s%s"),
+			*GetNameSafe(OwnerPlayerState), Decision == EGrimGemewMove::Escort ? TEXT("뜸") : *FString::Printf(TEXT("끝(%s)"), GrimCompanionMath::MoveName(Decision)),
+			OwnerSpeedSmoothed, In.OwnerMovingSeconds, In.OwnerTravel, In.OwnerStillSeconds, In.Distance2D,
+			In.bLowCeiling ? TEXT(" · 천장 낮음") : TEXT(""), In.bCombat ? TEXT(" · 싸움") : TEXT(""), In.bCarrying ? TEXT(" · 물고") : TEXT(""));
+	}
+	if (Decision != LastMove && Decision != EGrimGemewMove::Escort && !In.bEscorting)
+	{
+		UE_LOG(LogGrimCompanion, Verbose, TEXT("[Server] 젬냥(%s) 걸음 %s → %s(거리 %.0f)"), *GetNameSafe(OwnerPlayerState), GrimCompanionMath::MoveName(LastMove), GrimCompanionMath::MoveName(Decision), In.Distance2D);
+	}
 	ApplyMove(Decision, TargetFeet, Now);
 	LastMove = Decision;
 	return Decision == EGrimGemewMove::Stay;
@@ -433,6 +495,7 @@ void AGrimGemew::ApplyMove(EGrimGemewMove Move, const FVector& TargetFeet, doubl
 		break;
 
 	case EGrimGemewMove::Walk:
+	case EGrimGemewMove::Trot:
 	case EGrimGemewMove::Run:
 		BeginLanding();
 		if (Fly == EGrimGemewFly::TakeOff)
@@ -441,9 +504,51 @@ void AGrimGemew::ApplyMove(EGrimGemewMove Move, const FVector& TargetFeet, doubl
 			FlyPhaseUntil = Now + Tuning.LandSeconds;
 			Movement->SetMovementMode(MOVE_Falling);
 		}
-		Movement->MaxWalkSpeed = Move == EGrimGemewMove::Run ? Tuning.RunSpeed : Tuning.WalkSpeed;
-		DesiredInput = Flat.GetSafeNormal();
+		// 속도 사다리 — 애님 땅 속도와 같은 값(발 안 밀림). 내려앉는 중엔 걷지 않는다(착지 애님이 끝나고 걸음으로)
+		Movement->MaxWalkSpeed = GrimCompanionMath::GroundGaitSpeed(Move, !CarriedItem.IsNone(), Tuning);
+		DesiredInput = Fly == EGrimGemewFly::Land ? FVector::ZeroVector : Flat.GetSafeNormal();
 		break;
+
+	case EGrimGemewMove::Escort:
+	{
+		// 날아 따라가기 — 주인 어깨 옆 뒤 높이에서, 주인 속도에 맞춰(따라잡기). 주인이 멈추면 맴돌며 낮춘다
+		if (Fly == EGrimGemewFly::None || Fly == EGrimGemewFly::Land)
+		{
+			SetFly(EGrimGemewFly::TakeOff);
+			FlyPhaseUntil = Now + Tuning.TakeOffSeconds;
+			Movement->SetMovementMode(MOVE_Flying);
+		}
+		if (Fly == EGrimGemewFly::TakeOff && Now >= FlyPhaseUntil)
+		{
+			SetFly(EGrimGemewFly::Forward);
+		}
+		else if (Fly != EGrimGemewFly::TakeOff)
+		{
+			// 거의 제자리면 맴돌기(Hover), 아니면 앞으로 날기
+			SetFly(Dist2D < Tuning.StopDistance * 0.6f && OwnerSpeedSmoothed < Tuning.OwnerMoveSpeed ? EGrimGemewFly::Hover : EGrimGemewFly::Forward);
+		}
+		if (!Movement->IsFlying())
+		{
+			Movement->SetMovementMode(MOVE_Flying);
+		}
+		const bool bCombatNow = OwnerPlayerState && IsOwnerInCombat(OwnerPlayerState->GetPawn());
+		const float StillSeconds = OwnerStillSince >= 0.0 ? static_cast<float>(Now - OwnerStillSince) : 0.f;
+		float Height = bCombatNow ? Tuning.CombatEscortHeight : Tuning.EscortHeight;
+		if (!bCombatNow && StillSeconds >= Tuning.DescendAfterOwnerStillSeconds)
+		{
+			Height = Tuning.HoverClearance; // 곧 내려앉는다 — 미리 낮춘다
+		}
+		const float WantZ = TargetFeet.Z + Height;
+		const float Vertical = FMath::Clamp((WantZ - Feet.Z) / 120.f, -1.f, 1.f);
+		// 목표 앞 25 cm 안이면 앞으로는 멈춘다. 속도는 주인 속도 + 남은 거리 따라잡기
+		const float Ahead = FMath::Max(0.f, Dist2D - 25.f);
+		Movement->MaxFlySpeed = GrimCompanionMath::CalcEscortSpeed(OwnerSpeedSmoothed, Ahead, Tuning);
+		const float Forward = Dist2D < 25.f ? 0.f : (Fly == EGrimGemewFly::TakeOff ? 0.25f : 1.f);
+		// 뛰어오르기도 목표 높이까지만(빠른 날기 속도에 0.9 를 그대로 주면 3 m 넘게 솟는다)
+		const float Up = Fly == EGrimGemewFly::TakeOff ? FMath::Clamp(Vertical, 0.2f, 0.9f) : Vertical;
+		DesiredInput = Flat.GetSafeNormal() * Forward + FVector(0.f, 0.f, Up);
+		break;
+	}
 
 	case EGrimGemewMove::Fly:
 	case EGrimGemewMove::HoverWater:

@@ -66,10 +66,49 @@
 - **실내는 뺀다**: 카메라 위가 막혔고(날씨의 지붕 판정 `IsSheltered` 와 같은 30 m 위 트레이스) 둘레 수평 `IndoorProbeDirections`(8) 방향 중 `IndoorWallsRequired`(6) 이상이 `IndoorProbeDistance`(40 m) 안에서 막히면 실내 — 밤 섞임에 (1 − 실내 정도)를 곱한다. 판정은 `IndoorProbeIntervalSeconds`(0.25초)마다, 실내 정도는 `IndoorBlendSeconds`(1초) 동안 옮겨 간다(문을 드나들 때 튀지 않게). 처음엔 실내도 묶여 등불 켠 탑 홀이 밤에 어두워졌다(평균 밝기 154 → 138, 낮은 158 그대로) — 홀의 장면 노출이 밤 하한(−2)보다 조금 낮았다. 나무 아래는 지붕은 있어도 둘레가 트여 바깥으로 남는다. 트레이스는 로컬 화면에서만(전용 서버 없음) 1초에 9 × 4 번.
 - **달빛 최저 높이** `MoonMinElevationDegrees`(하늘 컨트롤러, 기본 30°): 달은 해의 맞은편이지만 이보다 낮으면 같은 방위에서 이 높이로 비춘다(`FGrimTimeOfDayMath::GetMoonDirection`). 해가 막 진 뒤 · 뜨기 전에는 맞은편 달이 지평선에 붙어 빛이 땅을 스치기만 해서, 노출 하한을 묶자 해질녘이 한밤보다 훨씬 캄캄해졌다(시험 그림 평균 밝기 2.5 대 42). 달 원반도 그 높이에 보인다.
 - 달빛 · 밤 하늘빛 세기(`MoonIntensity` 0.4 lux · `NightSkyLightIntensity` 0.25)와 안개는 바꾸지 않았다 — 밤 밝기는 노출 하한으로 맞춘다.
-- **불빛**: 모닥불(120 cd) · 마른 풀(60 cd) · 양초(15 cd)(`Source/Grimoire/Interaction/GrimElementalObject.cpp`)는 값 그대로다. 예전에는 자동 노출이 밤 장면을 낮만큼 올려 불빛이 하얗게 날아갔고, 이제는 어두운 둘레 속에서 불 곁만 밝다.
+- **불빛**: 마른 풀(60 cd) · 양초(15 cd)는 값 그대로, 모닥불은 Q298 에서 50 cd · 6 m 로 낮췄다(아래 「바탕 노출 · 밤 국소 노출 · 모닥불 불빛」 — 120 cd 는 곁 땅이 하얗게 날아갔다). 예전에는 자동 노출이 밤 장면을 낮만큼 올려 불빛이 하얗게 날아갔고, 이제는 어두운 둘레 속에서 불 곁만 밝다.
 - 복제 없음(클라이언트 화면 전용). 전용 서버에서는 값만 들고 아무 일도 없다.
 - 값 고르기: 콘솔 `Grim.Sky.Set <속성> <값>`(개발 빌드, 이 프로세스에만) — 환경 설정의 속성이면 거기에, 아니면 하늘 컨트롤러 속성(`MoonIntensity` 등)에 넣는다. 화면은 `Scripts/Environment/shoot_night.ps1`(낮 · 해질녘 넷 · 밤 · 불씨 · 탑 앞 · 모닥불 · 탑 안 밤 · 낮을 같은 자리에서, `-Tag` 로 전후를 나눠 · `-ExtraCmds` 로 값을 바꿔 · 장면마다 평균 밝기를 출력). 노출 값은 `-ExtraCmds "ShowFlag.VisualizeHDR 1"` 로 그림에 찍힌다 — [QA — 생존](../qa/survival#밤-화면-q101).
 - 테스트 `Grimoire.Environment.Sky.NightBlend`: 낮 · 해넘이 순간 0 · 밤 1 · 하루를 0.6초 간격으로 걸어 섞임이 한 번에 5 % 넘게 튀지 않음 · 낮은 달 최저 높이로 올림 · 해넘이 노출 하한 ≤ 밤 노출 하한 · 노출 하한이 엔진 기본보다 높음.
+
+### 바탕 노출 · 밤 국소 노출 · 모닥불 불빛 (Q298 「어두운 곳의 자동 노출」, 2026-12-02)
+
+사용자 「어두운 곳의 자동 노출도 같이봐.」(메인 전달). 이펙트 한눈에 보드([마법 이펙트 한눈에](./magic-fx-showcase))의 어두운 방에서 본 것: 불 없는 방을 자동 노출이 끌어올려 화면이 **푸른 회색**으로 밝아지고(이펙트가 하얗게 바램), 불이 꺼지면 노출이 따라올 때까지 **몇 초 새까맣다가**, 다시 켜면 몇 초 **하얗게 날아갔다**. 밤 모닥불 곁은 땅이 모래색 투광등처럼 날아갔다.
+
+- **어디서 정해지나(고치기 전)**: 밤 바깥만 위 `NightLook` 이 하한을 걸었다. 낮 · 실내(밤 화면을 빼는 그 판정)는 **엔진 기본** — 하한 EV100 −10(끝없이 끌어올림) · 따라오는 속도 밝아질 때 3 · 어두워질 때 1 EV/초. 탑 실내만 맵 볼륨(하한 −1.2, `Scripts/Tutorial/tower2_apply.py`). 맵은 건드리지 않았다(L_OpenBeta 저장 안 함) — 코드와 ini 로 푼다.
+- **바탕 노출** `AGrimSkyController::BaseLook`(무한 범위 후처리, 우선순위 −10 — 밤 화면 · 맵 색 보정 볼륨(−1) · 탑 실내 볼륨(5)이 정한 값은 그대로 이긴다), 틱마다 `ApplyBaseLook(실내 정도)`:
+  - **실내 노출 하한** `IndoorExposureMinEV100` = −4 를 **실내 정도만큼** 건다(`FGrimTimeOfDayMath::GetIndoorExposureMin` — 바깥 0 = 엔진 −10, 실내 1 = −4). 바깥에도 걸면 해넘이 장면(EV100 약 −5.3)이 어두워져 노을 화면이 바뀌어(하한 −5.5 로도 어두운 방은 여전히 푸른 회색이었다) 실내에만 걸었다. −3 은 꺼진 방이 평균 밝기 8 로 거의 캄캄, −4 는 20 으로 윤곽이 보인다.
+  - **따라오는 속도** `ExposureSpeedUp` 4 · `ExposureSpeedDown` 3(EV/초, 어디서나). 3 · 6 판도 견줬다 — 6 은 불씨 섬광 같은 짧은 빛에 화면이 덜컥이기 쉬워 4 로.
+- **밤 국소 노출** `NightHighlightContrast` = 0.6: 밤 화면(`NightLook`)에 `LocalExposureHighlightContrastScale` 을 밤 섞임만큼(1 → 0.6). 장면 전체 노출 · 밤 하한은 그대로라 달빛 장면의 어둡기는 바뀌지 않고, 불 곁처럼 한 곳만 아주 밝은 자리만 누른다. 1.0(끔)은 고치기 전과 같은 숫자, 0.4 는 불 곁이 납작해 0.6.
+- **모닥불 불빛**: 원인은 노출이 아니라 빛 — 120 cd · 감쇠 15 m 라 1 m 앞 땅이 달빛의 약 300 배였다. 빛 값을 데이터로 뺐다: `AGrimElementalObject`(`UCLASS(Config = Game)`)의 `LightCandelaPerIntensity` · `LightAttenuationRadius` · `LightColor`(`Config`, 종류별 절 — 생성자 값이 기본, `BeginPlay` 에서 반경 · 색을 건다). `[/Script/Grimoire.GrimCampfire]` 50 cd · 600 cm · (1, 0.36, 0.08). **빛만**이다 — 생존의 열 반경 `HeatSourceRadius`(600) · 조리 판정과는 따로. 양초 · 마른 풀은 그대로.
+
+| 거는 값(`Config/DefaultGame.ini`) | 값 | 뜻 |
+|---|---|---|
+| `IndoorExposureMinEV100` | −4 | 실내 노출 하한 — 불 없는 어두운 방 · 동굴을 끝없이 끌어올리지 않는다. 낮추면 꺼진 방이 밝아진다 |
+| `ExposureSpeedUp` · `ExposureSpeedDown` | 4 · 3 | 노출이 따라오는 속도(EV/초) — 밝은 데로 · 어두운 데로 |
+| `NightHighlightContrast` | 0.6 | 밤 국소 노출 하이라이트 대비(1 = 그대로) |
+| `[/Script/Grimoire.GrimCampfire]` `LightCandelaPerIntensity` · `LightAttenuationRadius` · `LightColor` | 50 · 600 · (1, 0.36, 0.08) | 모닥불 빛 세기(불꽃 세기 1 당 cd) · 닿는 반경(cm) · 색 |
+
+| 측정(어두운 방 — `Scripts/MagicFX/fx_showcase.py` 의 `exposure` 장면, 0.25초마다 한 장) | 전 | 후 |
+|---|---|---|
+| 불을 끈 뒤 최종 밝기 ±10 % 안에 들기까지 | 10.5초(3초 새까맣다가 푸른 회색으로) | 2.25초 |
+| 꺼진 방 평균 밝기(0~255) | 121(켰을 때 59 보다 밝다) | 20 |
+| 다시 켤 때 하얗게 날아가는 동안 | 2.0초(가장 밝을 때 253) | 1.0초 |
+
+| 측정(L_OpenBeta, 저장 안 함 — `shoot_night.ps1`) | 전 | 후 |
+|---|---|---|
+| 낮 큰길 · 해넘이 · 어스름 · 밤 초원 · 불씨 · 탑 앞 · 탑 안 밤/낮 평균 밝기 | 161 · 131 · 68 · 76 · 76 · 101 · 85 · 92 | 161 · 131 · 67 · 75 · 75 · 100 · 85 · 92(±1) |
+| 밤 모닥불 곁: 평균 밝기 · 날아간 화소(밝기 ≥ 250, HUD 줄 뺌) | 149 · 14.4 % | 0.6 만 140 · 3.1 % → 0.6 + 불빛 121 · 0.3 % |
+
+![어두운 방 — 불을 끄고 켤 때 평균 밝기(전 · 후)](/fx-showcase/q298-fix/exposure.jpg)
+
+![모닥불 곁 — 전 · 국소 노출 0.6 만 · 0.6 + 불빛 두 판](/fx-showcase/q298-fix/campfire.jpg)
+
+![실제 장면 아홉 — 전 · 후(밤 기준 그대로)](/fx-showcase/q298-fix/night-scenes.jpg)
+
+- 값 고르기: `Grim.Sky.Set IndoorExposureMinEV100 -3` 등(환경 설정 속성, 이 프로세스에만). 모닥불 빛은 실행 인자 `-ini:Game:[/Script/Grimoire.GrimCampfire]:LightCandelaPerIntensity=70` — `shoot_night.ps1 -ExtraArgs "…"`.
+- 테스트 `Grimoire.Environment.Sky.NightBlend` 에 더함: 실내 노출 하한이 엔진 기본보다 높다 · 바깥(실내 0)은 엔진 −10 · 실내 1 은 설정값 · 반쯤은 사이 · 따라오는 속도는 양수.
+- QA [QA-SUR-071 ~ 075](../qa/survival#어두운-곳의-자동-노출-q298).
 
 ## 기후 지역 `AGrimClimateRegionVolume` + 기후 표
 

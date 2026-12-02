@@ -12,7 +12,9 @@ EGrimGemewMove GrimCompanionMath::DecideFollowMove(const FGrimGemewFollowInput& 
 		return EGrimGemewMove::Teleport;
 	}
 	// 주인이 떨어지거나 활공한다 · 주인이 한참 아래(절벽 아래로 내려갔다) — 따라 활공
-	if (In.OwnerFallingSeconds >= Tuning.OwnerFallGlideSeconds || (In.HeightDiff < -Tuning.GlideDownHeight && In.Distance2D > Tuning.StopDistance))
+	// 날아 따라가는 중엔 일부러 주인보다 높이 있다 — 그 높이만큼 문턱을 내린다(제 높이로 활공에 걸리지 않게)
+	const float GlideBelow = Tuning.GlideDownHeight + (In.bEscorting ? FMath::Max(Tuning.EscortHeight, Tuning.CombatEscortHeight) : 0.f);
+	if (In.OwnerFallingSeconds >= Tuning.OwnerFallGlideSeconds || (In.HeightDiff < -GlideBelow && In.Distance2D > Tuning.StopDistance))
 	{
 		return EGrimGemewMove::Glide;
 	}
@@ -27,6 +29,31 @@ EGrimGemewMove GrimCompanionMath::DecideFollowMove(const FGrimGemewFollowInput& 
 	{
 		return EGrimGemewMove::Fly;
 	}
+	// 날아 따라가기 — 발로는 주인(걷기 500 · 달리기 800)을 못 따라간다(젬냥 갤럽 위 한도 240). 뜨고 내리기에 머뭇거림을 둔다
+	if (Tuning.bEscortEnabled && !In.bLowCeiling)
+	{
+		const bool bFar = In.Distance2D > Tuning.FlyDistance;
+		bool bEscort;
+		if (In.bCarrying)
+		{
+			// 물고 돌아오기: 멀면 문 채 날고, 주인 앞 가까이에서 내려 걸어 온다(땅에서 다시 뜨는 문턱은 80 cm 더 — 경계에서 뜨고 내리기 반복 막기)
+			bEscort = In.Distance2D > Tuning.CarryFlyDistance + (In.bEscorting ? 0.f : 80.f);
+		}
+		else if (In.bEscorting)
+		{
+			const bool bOwnerSettled = !In.bTargetIsOwner || In.OwnerStillSeconds >= Tuning.LandAfterOwnerStillSeconds;
+			bEscort = In.EscortSeconds < Tuning.MinFlySeconds || In.bCombat || !bOwnerSettled || In.Distance2D > Tuning.EscortLandDistance;
+		}
+		else
+		{
+			const bool bOwnerGoing = In.bTargetIsOwner && In.OwnerMovingSeconds >= Tuning.FlyAfterOwnerMoveSeconds && In.OwnerTravel >= Tuning.ShortMoveDistance;
+			bEscort = bFar || (bOwnerGoing && In.GroundSeconds >= Tuning.MinGroundSeconds);
+		}
+		if (bEscort)
+		{
+			return EGrimGemewMove::Escort;
+		}
+	}
 	if (In.Distance2D <= StopAt)
 	{
 		return EGrimGemewMove::Stay;
@@ -36,12 +63,63 @@ EGrimGemewMove GrimCompanionMath::DecideFollowMove(const FGrimGemewFollowInput& 
 	{
 		return EGrimGemewMove::Fly;
 	}
-	return In.Distance2D > Tuning.RunDistance ? EGrimGemewMove::Run : EGrimGemewMove::Walk;
+	return PickGroundGait(In.Distance2D - StopAt, Tuning);
+}
+
+EGrimGemewMove GrimCompanionMath::PickGroundGait(float Remaining, const FGrimGemewFollowTuning& Tuning)
+{
+	// 남은 거리로 걸음을 고른다 — 멀면 갤럽, 다가가며 트롯, 마지막 몇 발은 한 발씩 걷기(빈 속도대 31 ~ 86 · 120 ~ 180 은 목표로 쓰지 않는다)
+	if (Remaining <= Tuning.WalkRemaining)
+	{
+		return EGrimGemewMove::Walk;
+	}
+	return Remaining <= Tuning.TrotRemaining ? EGrimGemewMove::Trot : EGrimGemewMove::Run;
+}
+
+float GrimCompanionMath::GroundGaitSpeed(EGrimGemewMove Move, bool bCarrying, const FGrimGemewFollowTuning& Tuning)
+{
+	if (bCarrying)
+	{
+		return Tuning.CarrySpeed; // 물고는 천천히(나르기 애님 하나)
+	}
+	switch (Move)
+	{
+	case EGrimGemewMove::Trot: return Tuning.TrotSpeed;
+	case EGrimGemewMove::Run: return Tuning.RunSpeed;
+	default: return Tuning.WalkSpeed;
+	}
+}
+
+float GrimCompanionMath::CalcEscortSpeed(float OwnerSpeed, float Distance2D, const FGrimGemewFollowTuning& Tuning)
+{
+	const float Want = OwnerSpeed + FMath::Max(0.f, Distance2D) * Tuning.EscortCatchUpPerCm;
+	return FMath::Clamp(Want, Tuning.EscortMinSpeed, FMath::Max(Tuning.EscortMinSpeed, Tuning.FlyMaxSpeed));
+}
+
+int32 GrimCompanionMath::PickGaitAnim(float Speed, int32 Current, float TrotMinSpeed, float RunMinSpeed, float Hysteresis, bool bHasTrot)
+{
+	// 0 걷기 · 1 트롯 · 2 갤럽 — 문턱 위로 넘을 때와 내려올 때를 Hysteresis 만큼 갈라 문턱에서 깜빡이지 않게
+	const float TrotUp = bHasTrot ? TrotMinSpeed : TNumericLimits<float>::Max();
+	const float TrotDown = bHasTrot ? TrotMinSpeed - Hysteresis : TNumericLimits<float>::Max();
+	const float RunUp = RunMinSpeed;
+	const float RunDown = RunMinSpeed - Hysteresis;
+	switch (Current)
+	{
+	case 2:
+		if (Speed >= RunDown) return 2;
+		return Speed >= TrotDown ? 1 : 0;
+	case 1:
+		if (Speed >= RunUp) return 2;
+		return Speed >= TrotDown ? 1 : 0;
+	default:
+		if (Speed >= RunUp) return 2;
+		return Speed >= TrotUp ? 1 : 0;
+	}
 }
 
 bool GrimCompanionMath::IsFlyingMove(EGrimGemewMove Move)
 {
-	return Move == EGrimGemewMove::Fly || Move == EGrimGemewMove::HoverWater || Move == EGrimGemewMove::Glide;
+	return Move == EGrimGemewMove::Fly || Move == EGrimGemewMove::Escort || Move == EGrimGemewMove::HoverWater || Move == EGrimGemewMove::Glide;
 }
 
 FVector GrimCompanionMath::CalcFollowSpot(const FVector& OwnerFeet, float OwnerYaw, const FVector2D& Offset, bool bRightSide)
@@ -368,8 +446,10 @@ const TCHAR* GrimCompanionMath::MoveName(EGrimGemewMove Move)
 	{
 	case EGrimGemewMove::Stay: return TEXT("Stay");
 	case EGrimGemewMove::Walk: return TEXT("Walk");
+	case EGrimGemewMove::Trot: return TEXT("Trot");
 	case EGrimGemewMove::Run: return TEXT("Run");
 	case EGrimGemewMove::Fly: return TEXT("Fly");
+	case EGrimGemewMove::Escort: return TEXT("Escort");
 	case EGrimGemewMove::HoverWater: return TEXT("HoverWater");
 	case EGrimGemewMove::Glide: return TEXT("Glide");
 	case EGrimGemewMove::Teleport: return TEXT("Teleport");

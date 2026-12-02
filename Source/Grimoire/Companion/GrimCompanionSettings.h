@@ -24,7 +24,7 @@ struct GRIMOIRE_API FGrimGemewFollowTuning
 	UPROPERTY(Config, EditAnywhere, Category = "Follow", meta = (ClampMin = "0"))
 	float StopDistance = 170.f;
 
-	/** 이보다 멀면 뛴다 */
+	/** 「기다려」 중 주인이 이보다 멀면 혼자 둠 셈을 시작(cm). 걸음 고르기는 WalkRemaining · TrotRemaining(속도 사다리) */
 	UPROPERTY(Config, EditAnywhere, Category = "Follow", meta = (ClampMin = "0"))
 	float RunDistance = 650.f;
 
@@ -70,18 +70,106 @@ struct GRIMOIRE_API FGrimGemewFollowTuning
 	UPROPERTY(Config, EditAnywhere, Category = "Fly", meta = (ClampMin = "0", Units = "s"))
 	float EmoteHoverSeconds = 1.2f;
 
+	/**
+	 * 땅 걸음 속도(cm/s) — 젬냥 속도 사다리(Q360 · Q362: 재생 배율 1 근처 · 발 안 밀림). 몸 DataAsset 의 애님 땅 속도와 맞춘다:
+	 * 한 발씩 걷기 ≤ 31(애님 28) · 트롯 86 ~ 120(애님 100) · 갤럽 180 ~ 240(애님 180) · 나르기(애님 18).
+	 * 플레이어 걷기 500 · 달리기 800 은 발로 못 따라간다 → 주인이 움직이는 동안은 날아서 따라간다(Escort).
+	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
-	float WalkSpeed = 260.f;
+	float WalkSpeed = 28.f;
 
-	/** 플레이어 달리기보다 조금 빨라야 따라잡는다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
-	float RunSpeed = 720.f;
+	float TrotSpeed = 105.f;
 
+	/** 갤럽(Run) */
+	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
+	float RunSpeed = 200.f;
+
+	/** 물고 나르기(GiftReturn 마지막 몇 발) */
+	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
+	float CarrySpeed = 18.f;
+
+	/** 목표 자리까지 남은 거리(멈춤 거리 밖, cm)가 이 안이면 한 발씩 걷기 · 이 안이면 트롯 · 넘으면 갤럽 */
+	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
+	float WalkRemaining = 40.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
+	float TrotRemaining = 350.f;
+
+	/** 걸어 갈 곳이 아닌 데(높이 · 막힘)로 나는 속도 */
 	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
 	float FlySpeed = 650.f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))
 	float GlideSpeed = 600.f;
+
+	// ── 날아 따라가기(Escort — 주인이 움직이는 동안) ──
+
+	/** 끄면 주인이 움직여도 땅 걸음으로만(갤럽 + 멀면 순간 이동) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort")
+	bool bEscortEnabled = true;
+
+	/** 주인 땅 속도가 이보다 빠르면 「움직이는 중」, 이보다 느리면 「멈춤」(cm/s) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float OwnerMoveSpeed = 240.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float OwnerStillSpeed = 40.f;
+
+	/** 주인이 이만큼 움직이고(초) 이만큼 옮겨야(cm) 뜬다 — 짧게 몇 걸음은 땅 걸음으로 따라붙는다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0", Units = "s"))
+	float FlyAfterOwnerMoveSeconds = 0.5f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float ShortMoveDistance = 250.f;
+
+	/** 목표가 이보다 멀면(cm) 주인이 서 있어도 날아간다(갤럽으로는 너무 오래) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float FlyDistance = 500.f;
+
+	/** 날던 중 목표가 이 안이고 주인이 멈춘 지 LandAfterOwnerStillSeconds 지났으면 내려앉는다(cm) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float EscortLandDistance = 250.f;
+
+	/** 주인이 멈춘 뒤 맴도는 시간(초) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0", Units = "s"))
+	float LandAfterOwnerStillSeconds = 1.8f;
+
+	/** 이 초 뒤부터 맴돌며 낮춘다(내려앉기 전에 높이를 줄여 착지가 짧게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0", Units = "s"))
+	float DescendAfterOwnerStillSeconds = 0.9f;
+
+	/** 한 번 뜨면 · 내리면 최소 이만큼(초) — 뜨고 내리기가 잦지 않게(멀거나 막힘 · 턱이면 무시) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0", Units = "s"))
+	float MinFlySeconds = 2.5f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0", Units = "s"))
+	float MinGroundSeconds = 1.f;
+
+	/** 날아 따라갈 때 높이(캡슐 바닥이 주인 발에서, cm) · 전투 중 높이 */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float EscortHeight = 70.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float CombatEscortHeight = 130.f;
+
+	/** 나는 속도 = 주인 속도 + 남은 거리 × 이것(1/s) — FlySpeedMin ~ FlyMaxSpeed 로 자른다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float EscortCatchUpPerCm = 1.5f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float EscortMinSpeed = 120.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float FlyMaxSpeed = 950.f;
+
+	/** 머리 위 이만큼(cm) 안에 막힘(실내 · 낮은 천장)이면 날아 따라가지 않는다(턱 · 막힘 날기는 그대로) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float CeilingCheck = 220.f;
+
+	/** 물고 돌아올 때: 주인 앞 자리까지 이보다 멀면 문 채 날아 오고, 이 안에서 내려 걸어 온다(cm) */
+	UPROPERTY(Config, EditAnywhere, Category = "Escort", meta = (ClampMin = "0"))
+	float CarryFlyDistance = 120.f;
 };
 
 /** 선물 물어 오기(Q260 ①) */
@@ -399,6 +487,10 @@ public:
 	/** 말 없는 소리 자리표시(골골 · 하품 · 「흥」 — 모두에게). 비면 소리 없음(Q330 미결 — 녹음 · 합성 방식 정하지 않음) */
 	UPROPERTY(Config, EditAnywhere, Category = "Voice")
 	TMap<FName, FSoftObjectPath> NonVerbalSounds;
+
+	/** 남의 기기에서 젬냥이 말할 때 나는 말 없는 소리(Talk) — 같은 젬냥은 이 초에 한 번만(Q330 「다른 사람에게는 가끔 냥냥」) */
+	UPROPERTY(Config, EditAnywhere, Category = "Voice", meta = (ClampMin = "0", Units = "s"))
+	float OthersTalkSoundSeconds = 20.f;
 
 	/** 몸짓 · 말 없는 소리를 듣는 거리(cm) */
 	UPROPERTY(Config, EditAnywhere, Category = "Voice", meta = (ClampMin = "0"))
