@@ -1,12 +1,12 @@
 """흙닭 「떠 도는 돌 셋」 — 몸과 따로인 조각(2026-12-02, 흙닭 fix3 2 판 정적 메시 교체).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_erdhenne_stones.py -- <몸 SM_Erdhenne.glb> <결과 SM_ErdhenneStones.glb> [--seed 7]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_erdhenne_stones.py -- <몸 SM_Erdhenne.glb> <결과 SM_ErdhenneStones.glb> [--seed 7] [--glow 2.0]
 
 - 콘셉트 · 마법 층 표: 머리 위를 도는 납작한 흙빛 돌 셋(울 때 빨라짐 · 금빛 금이 은은히 빛남). Tripo 몸에서는 빼고(시트 규칙 — 떠 있는 부위는 따로)
   블렌더로 만든다. **리깅에 걸리지 않게 몸과 다른 파일**이고, 원점은 몸과 같다(확인 맵 `build_creature_check_map.py` 의 PARTS 로 몸과 같은 자리에 놓임).
 - 자리: 몸 메시에서 머리(키 85 % 위 · 앞쪽 정점)의 가운데를 찾아, 그 위 키 12 % 높이 · 반지름 키 22 % 고리에 120° 마다 하나(높이 ± 키 3 % 엇갈림).
   게임에서 돌리려면 이 고리 가운데(출력 `[stones] 고리 가운데`)에 피벗을 두는 회전 컴포넌트를 머리 소켓에 붙인다 — 그 일은 게임 · 리깅 몫.
-- 돌: 이코구 2 단계를 납작하게(1 : 0.8 : 0.45) · 정점 흔들기, 너비 키의 11 ~ 14 %. 텍스처는 numpy 로 그린 512 px 흙빛 얼룩 + 금빛 금(기본색 하나 — glTF 재질 그대로 가져옴).
+- 돌: 이코구 2 단계를 납작하게(1 : 0.8 : 0.45) · 정점 흔들기, 너비 키의 11 ~ 14 %. 텍스처는 numpy 로 그린 512 px 흙빛 얼룩 + 금빛 금(기본색 + 금만 빛나는 발광 텍스처 · 세기 --glow — glTF 재질 그대로 가져옴).
 """
 import math
 import os
@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 argv = sys.argv[sys.argv.index("--") + 1:]
 BODY, OUT = os.path.abspath(argv[0]), os.path.abspath(argv[1])
 SEED = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 7
+GLOW = float(argv[argv.index("--glow") + 1]) if "--glow" in argv else 2.0
 random.seed(SEED)
 rng = np.random.default_rng(SEED)
 
@@ -72,6 +73,20 @@ tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
 tex.image = im
 mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 bsdf.inputs["Roughness"].default_value = 0.85
+# 밤에 금빛 금이 은은히 빛나게(메인 12-02 「콘셉트는 돌 둘레 금빛 고리 · 금 간 빛」) — 금만 금빛인 발광 텍스처, 세기 GLOW.
+# 고리 빛 · 울 때 밝아짐 · 회전은 게임 몫(머리 소켓 + 회전 컴포넌트 · 머티리얼 매개 변수).
+emi = np.zeros((N, N, 4))
+emi[..., 3] = 1.0
+emi[crack, :3] = np.array([1.0, 0.72, 0.28])
+ei = bpy.data.images.new("T_ErdhenneStones_E", N, N)
+ei.pixels[:] = emi.astype(np.float32).ravel()
+ei.filepath_raw = os.path.splitext(OUT)[0] + "_E.png"
+ei.file_format = "PNG"
+ei.save()
+etex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+etex.image = ei
+mat.node_tree.links.new(etex.outputs["Color"], bsdf.inputs["Emission Color"])
+bsdf.inputs["Emission Strength"].default_value = GLOW
 
 objs = []
 for k in range(3):
