@@ -18,6 +18,9 @@ from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import rig_legs  # noqa: E402 — 공용 다리(해부 굽힘 · 늘이기 없는 IK · 발 고정 · 걸음) art/tools/rig_legs.py
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gemew_root_motion  # noqa: E402 — 제자리 동작의 액터 움직임(루트 곡선) 표 — rig_check · 언리얼 곡선과 같은 숫자
+ROOT_SPEC = {k.replace("Gemew_", ""): v for k, v in gemew_root_motion.ROOT_BY.items()}
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT = argv[0]
@@ -452,6 +455,9 @@ PLAN["trot"]["swing_fold_leg"] = {"F": TROT_FOLD[0], "B": TROT_FOLD[1]}  # 1 단
 for _k, _g in PLAN.items():
     print(f"[act] 걸음 {_k}: 땅 속도 {_g['v'] * 100:.0f} cm/s · 디딤 {_g['stance'] * 100:.1f} cm(닿는 폭 {_g['width'] * 100:.1f}) · {_g['frames']} f"
           + (f" — {_g['natural_note']}" if _g.get("natural_note") else ""))
+# 루트 곡선 표(gemew_root_motion)의 걷기 속도 · 주기가 걸음과 같아야 출발 끝 · 멈춤 처음이 걷기와 이어지고 디딘 발이 서 있다
+print(f"[act] 루트 곡선 표 걷기 {gemew_root_motion.WALK_V * 100:.3f} cm/s · {gemew_root_motion.WALK_F} f ↔ 걸음 {PLAN['walk']['v'] * 100:.3f} cm/s · {PLAN['walk']['frames']} f"
+      + (" ✅" if abs(gemew_root_motion.WALK_V - PLAN["walk"]["v"]) < 2e-4 and gemew_root_motion.WALK_F == PLAN["walk"]["frames"] else " ❌ 표를 고칠 것"))
 
 
 WALK_PRE = None  # 걷기에서 몸 높이를 잡은 뒤 · 다리를 딛기 전에 부르는 것(출발 · 멈춤의 숙임)
@@ -459,7 +465,114 @@ GAIT_S = 1.0  # 걸음 세기(출발 · 멈춤 — 0 이면 쉰 자리에 디딤
 WALK_AMP = 1.0  # 걷기 몸 흔들림 세기(출발 · 멈춤)
 
 
+ANCHOR = None  # 출발 · 멈춤: 디딘 발을 세상에 붙임(anchored_targets) — dict(act, tw0, tw1, pre, settle)
+# 이만큼(걷기 디딤 길이 몫) 넘게 옮기는 걸음은 걷기만큼 든다 — 출발 첫 걸음(보폭 0.65)을 보폭만큼 낮게 들면 발이 1.4 cm 로 끌리듯 떴다.
+# 그보다 작은 걸음(멈춤에서 발 모으기)만 옮기는 길이에 비례해 낮게
+ANCHOR_FULL_LIFT = float(os.environ.get("GEMEW_ANCHOR_FULL_LIFT", "0.15"))
+ANCHOR_FIRST_STEP = 0.4  # 출발 첫 프레임에 남은 휘두름 몫이 이보다 작으면 서 있던 것으로(anchored_targets)
+
+
+def anchored_targets(tw):
+    """출발 · 멈춤 다리(메인 12-03 ② — 「액터 움직임을 넣고 잰다」): 걸음 시각 tw(주기, ANCHOR tw0 ~ tw1)에서 다리마다 (목표, 발 각, 발가락 각, 휘두름?, 높이).
+    게임이 액터를 루트 곡선 표(gemew_root_motion)대로 미는 동안 디딘 발은 세상에 서 있다 — 몸 기준으로 디딘 자리에서 간 거리만큼 뒤로.
+    디딜 자리: 그 디딤 동안 몸이 갈 거리의 반만큼 디딤 가운데(걷기 디딤 가운데 × s) 앞 — 디딤이 걷기처럼 가운데를 사이에 두고 앞뒤 같게
+    (s = 1 이면 걷기 디딜 자리 그대로). 쉰 자리에서 걷기 자리로 단순히 섞으면 빨라지는 동안 발이 걷기보다 뒤까지 끌려 허벅지가 늘었다(2.42).
+    멈춤의 마지막 디딤은 남은 거리만큼 앞에(끝에 쉰 자리). 출발 때 쉰 자리에 서 있던 발은 걷기 뗄 자리까지 끌리면 일찍 뗀다(첫 걸음).
+    휘두름은 뗀 자리 → 디딜 자리, 들기 · 발 접기는 걸음 그대로(옮기는 길이가 걷기 디딤의 ANCHOR_FULL_LIFT 아래면 그 비만큼 — 작은 걸음은 조금 든다).
+    pre: tw0 전 — "rest"(출발: 쉰 자리에 서 있었음) · "walk"(멈춤: 걷던 그대로)."""
+    A = ANCHOR
+    g = PLAN["walk"]
+    back = Vector((0.0, 1.0, 0.0))
+    tw0, tw1 = A["tw0"], A["tw1"]
+    cyc = tw1 - tw0
+    s_t = ROOT_SPEC[A["act"]]["s"]
+    t_of = lambda tau: min(1.0, max(0.0, (tau - tw0) / cyc))
+    s_of = lambda tau: s_t(t_of(tau))
+    VT = ROOT_SPEC[A["act"]]["speed"] * g["frames"] / FPS  # 한 주기에 가는 거리(s = 1)
+    D1 = gemew_root_motion.dist(A["act"], 1.0)
+
+    def d_of(tau):  # 액터가 간 거리 — 끝 뒤는 끝 s 로 이어 감(출발 끝에 디딘 발의 디딤 길이를 걷기와 같게)
+        if tau > tw1:
+            return D1 + (tau - tw1) * VT * s_t(1.0)
+        return gemew_root_motion.dist(A["act"], t_of(tau))
+
+    W = lambda tau: rig_legs.gait_targets(LG, g, tau % 1.0, HIPG, HG)
+    out = {}
+    for leg, L in LG.legs.items():
+        toe0, ph = L["toe0"], g["phase"][leg]
+        b_ = g.get("beta_leg", {}).get(leg, g["beta"])
+        st_ = g["stance"] * b_ / g["beta"]
+        cen = g["center"][leg]
+        td_last = ph + math.floor(tw1 - ph + 1e-6)  # tw1 까지 마지막 디딤
+
+        def place(td):
+            w = W(td)[leg][0]
+            if A["pre"] == "walk" and td - (1.0 - b_) < tw0 - 1e-6:  # 첫 프레임에 이미 휘두르던 발은 걷던 대로 디딤(이음 0) — 마지막 디딤보다 먼저
+                return w
+            if A["settle"] and abs(td - td_last) < 1e-6:
+                return toe0 - back * (d_of(tw1) - d_of(td))
+            s = s_of(td)
+            half = 0.5 * (d_of(td + b_) - d_of(td))
+            return Vector((toe0.x + (w.x - toe0.x) * s, toe0.y, toe0.z)) - back * (cen * s + half)
+
+        # 출발 첫 프레임에 휘두르던 발: 남은 휘두름이 ANCHOR_FIRST_STEP 넘으면 쉰 자리에서 떼는 첫 걸음, 아니면 서 있던 것으로 다음 디딤과 합침
+        # (남은 0.03 주기에 5 cm 를 옮기면 한 프레임에 땅을 끌었다 — 출발 미끄러짐 5.7 cm)
+        p0 = (tw0 - ph) % 1.0
+        merged = tw0 - p0 + 1.0 if A["pre"] == "rest" and p0 >= b_ and (1.0 - p0) / (1.0 - b_) < ANCHOR_FIRST_STEP else None
+
+        def init(td):  # 출발: 쉰 자리에 처음부터 서 있던 디딤
+            return A["pre"] == "rest" and (td < tw0 - 1e-6 or (merged is not None and abs(td - merged) < 1e-6))
+
+        def stance_pos(td, tau):
+            if init(td):
+                return toe0 + back * (d_of(max(tau, tw0)) - d_of(tw0))
+            if td < tw0 - 1e-6:  # 멈춤: tw0 전에 디딘 발은 걷던 그대로(tw0 전에 뗐으면 걷기 자리)
+                return W(min(tau, tw0))[leg][0] + back * (d_of(max(tau, tw0)) - d_of(tw0))
+            return place(td) + back * (d_of(tau) - d_of(td))
+
+        def lift_at(td, lo):  # 출발 때 쉰 자리에 서 있던 발: 걷기 뗄 자리(디딤 가운데 − 반 디딤)까지 끌리면 뗀다
+            if not init(td):
+                return lo
+            lim = max(0.25 * st_, 0.5 * st_ - cen)
+            for i in range(1, 201):
+                tau = tw0 + (lo - tw0) * i / 200
+                if d_of(tau) - d_of(tw0) >= lim:
+                    return tau
+            return lo
+
+        p = (tw - ph) % 1.0
+        td = tw - p  # 지금(또는 방금 끝난) 디딤의 시작
+        if merged is not None and p >= b_ and abs(td + 1.0 - merged) < 1e-6:
+            td = merged  # 서 있던 것으로 합친 휘두름
+        lo_s = td + b_
+        lo = lift_at(td, lo_s)
+        if tw < lo:
+            out[leg] = (stance_pos(td, tw), 0.0, 0.0, False, 0.0)
+            continue
+        td_next = td + 1.0  # (일찍 뗀 발도) 정한 디딤까지 휘두름
+        if A["pre"] == "rest" and lo_s < tw0 - 1e-6:  # 첫 걸음: tw0 에 쉰 자리에서 떼어 남은 시간에
+            a_, lo = toe0, tw0
+        else:
+            a_ = stance_pos(td, lo)
+        q = (tw - lo) / max(1e-6, td_next - lo)
+        tw_w = lo_s + q * (1.0 - b_)  # 걷기 모양(옆 둥글게 · 들기 · 접기)을 같은 몫에서
+        b2 = place(td_next)
+        ss = rig_legs.smoothstep(q)
+        wt = W(tw_w)[leg]
+        off = wt[0] - W(lo_s)[leg][0].lerp(W(td_next)[leg][0], ss)
+        k = min(1.0, (b2 - a_).length / (ANCHOR_FULL_LIFT * st_))
+        out[leg] = (a_.lerp(b2, ss) + off * k, wt[1] * k, wt[2] * k, k > 1e-3, wt[4] * k)
+    return out
+
+
 def gait_legs(name, t):
+    if ANCHOR is not None and name == "walk":
+        for leg, (target, fp, tp, sw, z) in anchored_targets(ANCHOR["tw"]).items():
+            if sw:
+                rig_legs.plant_clear(LG, leg, target, fp, tp, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
+            else:
+                LG.plant(leg, target, foot_pitch=fp, toe_pitch=tp)
+        return
     for leg, (target, fp, tp, sw, z) in rig_legs.gait_targets(LG, PLAN[name], t, HIPG, HG).items():
         if GAIT_S < 1.0:
             target = LG.legs[leg]["toe0"].lerp(target, GAIT_S)
@@ -741,9 +854,14 @@ def scapula_slide(g, t):
     """어깨뼈 미끄러짐(고양이 — 앞다리 보폭의 큰 몫이 견갑골이 가슴 옆을 미끄러지는 것): 앞발 볼이 디딤 가운데에서 앞(+)·뒤(−)로 간 만큼
     × WALK_SLIDE 를 어깨뼈(shoulder.L · R)에 몸 앞뒤로 옮긴다 — 곧은 기둥 앞다리가 몸을 낮추지 않고 닿게."""
     fwd = Vector((0, -1, 0))
-    for leg, (target, _fp, _tp, _sw, _z) in rig_legs.gait_targets(LG, g, t, HIPG, HG).items():
+    anch = ANCHOR is not None and g is PLAN["walk"]
+    tg = anchored_targets(ANCHOR["tw"]) if anch else rig_legs.gait_targets(LG, g, t, HIPG, HG)
+    for leg, (target, _fp, _tp, _sw, _z) in tg.items():
         L = LG.legs[leg]
         if not L["front"]:
+            continue
+        if anch:  # 세상에 붙인 발(출발 · 멈춤): 실제 발 자리에서 — s 배 디딤 가운데를 뺌(예전 식 x × s 와 같은 뜻)
+            move(L["chain"][0], dy=-WALK_SLIDE * ((target - L["toe0"]).dot(fwd) - GAIT_S * g["center"][leg]))
             continue
         x = (target - L["toe0"]).dot(fwd) - g["center"][leg]
         move(L["chain"][0], dy=-WALK_SLIDE * x * GAIT_S)
@@ -1585,7 +1703,7 @@ def tail_kick(tau, amp_b, amp_t, f_hz=2.2, zeta=0.35, lag=0.1, yaw=False, k=1.0)
         prev = a
 
 
-WALK_STOP_F = int(os.environ.get("GEMEW_STOP_F", "20"))  # 멈춤 0.83 s
+WALK_STOP_F = ROOT_SPEC["WalkStop"]["frames"]  # 멈춤 1.33 s(s 1 → 0 0.54 s + 발 모으기) — 루트 곡선 표
 START_LEAN = float(os.environ.get("GEMEW_START_LEAN", "3"))  # 출발 앞 숙임(도) — 박차며 몸이 앞으로
 STOP_LEAN = float(os.environ.get("GEMEW_STOP_LEAN", "4"))  # 멈춤 앞 쏠림(도)
 START_KICK = [float(x) for x in os.environ.get("GEMEW_START_KICK", "-4,-8,2.0,0.4,0.1").split(",")]  # 가속 → 꼬리 조금 아래(밑동 · 끝 도 · Hz · 감쇠비 · 끝 늦음 s)
@@ -1609,18 +1727,24 @@ def walk_mix(tp, s):
 
 
 def WalkStart(t):
-    """출발(한 걸음 주기 · 기준서 2 절 · 3-2 ⑦): 처음 = 가만히 첫 자세, 끝 = 걷기 첫 자세. 걸음 세기를 0 → 1(발 · 몸 · 꼬리 흔들림),
+    """출발(1.5 걸음 주기 · 기준서 2 절 · 3-2 ⑦): 처음 = 가만히 첫 자세, 끝 = 걷기 첫 자세. 걸음 시각 −0.5 → 1, 걸음 세기 s 는 루트 곡선 표
+    (gemew_root_motion — 앞 0.54 s 에 0 → 1)대로 발 · 몸 · 꼬리 흔들림에, 디딘 발은 액터가 간 만큼 세상에 붙임(anchored_targets).
+    반 주기 더 걷는 까닭: 끝에 디딘 발 넷이 모두 s = 1 에서 디뎌야 걷기 첫 자세와 이음이 0 이 된다.
     박차며 앞으로 조금 숙였다가 펴고, 꼬리는 가속에 조금 아래로 받는다."""
-    global WALK_PRE
+    global WALK_PRE, ANCHOR
     _rs()
     pose_of("Idle")
-    s = seg(t, 0.0, 0.8)
-    lean = math.sin(math.pi * min(1.0, t / 0.8))
+    sp = ROOT_SPEC["WalkStart"]
+    s = sp["s"](t)
+    tw = sp["tw0"] + (sp["tw1"] - sp["tw0"]) * t
+    tsec = t * sp["frames"] / FPS
+    lean = math.sin(math.pi * min(1.0, tsec / 0.7))
     WALK_PRE = lambda: root(pitch=START_LEAN * lean)
+    ANCHOR = dict(act="WalkStart", tw=tw, tw0=sp["tw0"], tw1=sp["tw1"], pre="rest", settle=False)
     try:
-        walk_mix(t, s)
+        walk_mix(tw % 1.0, s)
     finally:
-        WALK_PRE = None
+        WALK_PRE, ANCHOR = None, None
     tail_kick(t * ACTIONS["WalkStart"][0] / FPS - 0.05, *START_KICK, k=1.0 - seg(t, 0.8, 1.0))
     put(pose_of("Idle"), 1.0 - seg(t, 0.0, 0.06))
 
@@ -1628,17 +1752,21 @@ def WalkStart(t):
 def WalkStop(t):
     """멈춤(0.83 s · 기준서 3-2 ⑦): 처음 = 걷기 첫 자세, 끝 = 가만히 첫 자세. 걸음 세기 1 → 0(0 ~ 0.6), 몸이 앞으로 쏠렸다가 돌아오고,
     꼬리는 쏠림을 받아 위로 들었다가 0.2 s 뒤 제자리 · 끝이 늦게 1 ~ 2 번 출렁."""
-    global WALK_PRE
+    global WALK_PRE, ANCHOR
     _rs()
     pose_of("Idle")
+    sp = ROOT_SPEC["WalkStop"]
     T = WALK_STOP_F / FPS
-    s = 1.0 - seg(t, 0.0, 0.6)
-    lean = math.sin(math.pi * min(1.0, max(0.0, (t - 0.1) / 0.45)))
+    s = sp["s"](t)  # 루트 곡선 표 — 0.54 s 에 1 → 0
+    tw = sp["tw0"] + (sp["tw1"] - sp["tw0"]) * t
+    lean = math.sin(math.pi * min(1.0, max(0.0, (t * T - 0.08) / 0.38)))
     WALK_PRE = lambda: root(pitch=STOP_LEAN * lean)
+    # 디딘 발을 세상에 붙이고, 마지막 디딤은 남은 거리만큼 앞에 — 멈춘 뒤 발을 한 번씩 모아 끝에 네 발이 쉰 자리(고양이가 서며 발을 고쳐 딛음)
+    ANCHOR = dict(act="WalkStop", tw=tw, tw0=sp["tw0"], tw1=sp["tw1"], pre="walk", settle=True)
     try:
-        walk_mix(t * WALK_STOP_F / PLAN["walk"]["frames"], s)
+        walk_mix(tw % 1.0, s)
     finally:
-        WALK_PRE = None
+        WALK_PRE, ANCHOR = None, None
     tail_kick(t * T - 0.12, *STOP_KICK, k=1.0 - seg(t, 0.85, 1.0))
     put(pose_of("Idle"), seg(t, 0.85, 1.0))
 
@@ -1654,27 +1782,57 @@ TURN_TAIL = [float(x) for x in os.environ.get("GEMEW_TURN_TAIL", "35,25,0.08").s
 
 
 def turn_legs(t, sg, s):
-    """제자리 돌기 다리: 게임이 몸을 TURN_DEG 만큼 도는 동안 디딘 발은 몸 기준으로 반대로 돌아 밀리고(세상에서 제자리), 휘두르는 발은
-    도는 쪽으로 몸 가운데 둘레를 돌아 다시 딛는다. s: 걸음 세기(처음 · 끝 0 — 가만히 자리)."""
-    c = Vector((0.0, 0.5 * (Y_HIP + Y_SH), 0.0))
-    A = TURN_DEG / TURN_CYC * TURN_BETA
+    """제자리 돌기 다리(메인 12-03 ② — 액터 회전을 넣고 잼): 게임이 액터를 루트 곡선 표(gemew_root_motion — 90° · 도는 빠르기 ∝ s)대로 도는 동안
+    디딘 발은 세상에 서 있다 — 몸 기준으로 디딘 각에서 액터가 돈 각만큼 반대로. 디딜 각 = 그 디딤 동안 돌 각의 반(디딤 가운데가 몸 기준 0),
+    마지막 디딤은 끝까지 남은 각(끝에 쉰 자리). 휘두르는 발은 뗀 각 → 디딜 각으로 몸 가운데(표의 pivot) 둘레를 돌고, 들기 · 접기는
+    출발 · 멈춤과 같은 규칙(ANCHOR_FULL_LIFT — 작은 걸음만 조금 든다). 처음에 휘두르던 발은 0 에서 떼어 남은 시간에. s 는 쓰지 않음(표에 있음).
+    예전 식(디딘 각 × s)은 s 가 바뀌는 동안 디딘 발이 몸 기준으로 따라 움직여 세상에서 6 cm 미끄러졌고, 돈 각이 ∫s × 90 = 76.5° 였다."""
+    name = "TurnL" if sg > 0 else "TurnR"
+    sp = ROOT_SPEC[name]
+    c = Vector((0.0, _rest_y(list(sp["pivot"])), 0.0))
+    Y = lambda u: gemew_root_motion.yaw(name, min(1.0, max(0.0, u)))  # 액터가 돈 각(도, 왼 +)
+    A_step = abs(sp["yaw"]) * gemew_root_motion.yaw_rate_k(name) / TURN_CYC * TURN_BETA  # 다 걸을 때 한 디딤 동안 도는 각
     for leg, L in LG.legs.items():
         inner = (L["toe0"].x > 0) == (sg > 0)  # 몸 왼쪽(+X)이 안쪽 = 왼돌기
         key = ("F_" if L["front"] else "B_") + ("in" if inner else "out")
-        p = (TURN_CYC * t - TURN_PH[key]) % 1.0
+        ph = TURN_PH[key]
+        u = TURN_CYC * t  # 걸음 시각(주기)
+        u1 = float(TURN_CYC)
+        td_last = ph + math.floor(u1 - ph + 1e-6)
+
+        def place(td):  # 디딜 각(몸 기준, 도)
+            if abs(td - td_last) < 1e-6:
+                return Y(1.0) - Y(td / TURN_CYC)
+            lo_ = td + TURN_BETA
+            return 0.5 * (Y(lo_ / TURN_CYC) - Y(td / TURN_CYC))
+
+        def stance_a(td, uu):
+            if td < 1e-6:  # 처음부터 디딘 발: 0 에서
+                return -(Y(uu / TURN_CYC) - Y(0.0))
+            return place(td) - (Y(uu / TURN_CYC) - Y(td / TURN_CYC))
+
+        p = (u - ph) % 1.0
         q = None
         if p < TURN_BETA:
-            a, z = A * (0.5 - p / TURN_BETA), 0.0
+            a, z, k = stance_a(u - p, u), 0.0, 0.0
         else:
-            q = (p - TURN_BETA) / (1 - TURN_BETA)
-            a = A * (-0.5 + rig_legs.smoothstep(q))
-            z = 0.06 * HG * math.sin(math.pi * q) ** 0.6
-        a = math.radians(sg * a * s)
-        z *= s
+            lo = u - (p - TURN_BETA)
+            td_next = lo + (1.0 - TURN_BETA)
+            q = (p - TURN_BETA) / (1.0 - TURN_BETA)
+            if lo < 1e-6:  # 처음에 휘두르던 발: 0 에서 떼어 남은 시간에
+                a0 = 0.0
+                q = u / max(1e-6, td_next)
+            else:
+                a0 = stance_a(lo - TURN_BETA, lo)
+            a1 = place(td_next) if td_next <= u1 + 1e-6 else 0.0  # 끝 뒤에 디딜 발 — 남은 각 0
+            a = a0 + (a1 - a0) * rig_legs.smoothstep(q)
+            k = min(1.0, abs(a1 - a0) / max(1e-6, ANCHOR_FULL_LIFT * A_step))  # 출발 · 멈춤과 같은 들기 규칙
+            z = 0.06 * HG * math.sin(math.pi * q) ** 0.6 * k
+        a = math.radians(a)
         v = L["toe0"] - c
         tgt = Vector((c.x + v.x * math.cos(a) - v.y * math.sin(a), c.y + v.x * math.sin(a) + v.y * math.cos(a), L["toe0"].z + z))
         if q is not None and z > 1e-4:
-            fold = math.sin(math.pi * min(1.0, q * 1.3)) * s
+            fold = math.sin(math.pi * min(1.0, q * 1.3)) * k
             rig_legs.plant_clear(LG, leg, tgt, (45.0 if L["front"] else 30.0) * fold, 25.0 * fold, z, mesh, FOOTV[leg], FOOT_LOW0[leg])
         else:
             LG.plant(leg, tgt)
@@ -1726,7 +1884,7 @@ ACTIONS = {
     "Greet": (36, Greet, False), "Startle": (24, Startle, False),
     "Hover": (24, Hover, True), "FlyForward": (16, FlyForward, True), "Glide": (48, Glide, True),
     "TakeOff": (24, TakeOff, False), "Land": (36, Land, False),
-    "WalkStart": (PLAN["walk"]["frames"], WalkStart, False), "WalkStop": (WALK_STOP_F, WalkStop, False),
+    "WalkStart": (ROOT_SPEC["WalkStart"]["frames"], WalkStart, False), "WalkStop": (WALK_STOP_F, WalkStop, False),
     "TurnL": (TURN_F, TurnL, False), "TurnR": (TURN_F, TurnR, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}

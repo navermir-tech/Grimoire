@@ -202,8 +202,34 @@ _ub = next((v for k, v in UNDER_BY.items() if k in NAME.lower()), None)
 # 받은 값 × ACCEPT_MARGIN 이 그 동작의 한도. 표에 없는 동작은 둘 다 STRETCH_P999. 동작을 받을 때마다 여기에 더한다(근거 그림 · 까닭은 리깅 가이드 #gemew-cat)
 ACCEPT_MARGIN = 1.05
 ACCEPT_BY = {"gemew": {"Gemew_Walk": (2.019, 2.506), "Gemew_Trot": (2.422, 3.169), "Gemew_Run": (2.651, 4.322),
-                       "Gemew_FlyForward": (2.72, 3.81), "Gemew_Glide": (2.79, 3.96)}}
+                       "Gemew_FlyForward": (2.72, 3.81), "Gemew_Glide": (2.79, 3.96),
+                       # 뛰어오르기(메인 12-03 받음): 근거 그림 공유 노트 gemew-s4/visible-moves.jpg f12 — 게임 카메라 · 어깨 높이 · 아래 45° 에서 배 털 결만 늘고 띠 · 꺾임 없음
+                       "Gemew_TakeOff": (2.72, 3.81)}}
 _acc = next((v for k, v in ACCEPT_BY.items() if k in NAME.lower()), {})
+# 종별 루트 곡선 표(메인 12-03 ②): 제자리로 구운 이음 동작(출발 · 멈춤 · 제자리 돌기)은 게임이 액터를 밀고 돌린다. 표가 있는 동작은
+# 그 곡선을 루트에 걸어 발 자리를 세상 좌표로 옮기고 디딘 발 미끄러짐을 땅 속도 0 으로 잰다(한계는 걷기와 같은 값). 표는 굽기 · 언리얼 곡선과 같은 파일
+ROOT_MOTION_BY = {"gemew": os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mascot", "gemew_root_motion.py")}
+# 옆 지지 검사에서 걸음 세기 s 가 이 값 아래인 프레임은 뺀다(메인 12-03 ②): 출발 · 멈춤에서 s 가 0 ↔ 1 로 바뀌는 동안은 발 차례가 모이고
+# 펴지는 몫이라 걸음 꼴(측대보)이 아니다. s ≥ 0.9 구간은 걷기와 같은 한계
+S_LAT_MIN = 0.9
+_rm = None
+_rmp = next((v for k, v in ROOT_MOTION_BY.items() if k in NAME.lower()), None)
+if _rmp and os.path.exists(_rmp):
+    import importlib.util
+    _rms = importlib.util.spec_from_file_location("root_motion", _rmp)
+    _rm = importlib.util.module_from_spec(_rms)
+    _rms.loader.exec_module(_rm)
+
+
+def to_world(name, t, c, piv):
+    """몸 기준 발 정점 c(N × 3)를 액터가 t 까지 간 거리 · 돈 각만큼 옮긴 세상 좌표로(앞 = -Y, yaw + = 위에서 시계 반대, piv 둘레)."""
+    a = math.radians(_rm.yaw(name, t))
+    d = _rm.dist(name, t)
+    x, y = c[:, 0] - piv[0], c[:, 1] - piv[1]
+    out = c.copy()
+    out[:, 0] = piv[0] + x * math.cos(a) - y * math.sin(a)
+    out[:, 1] = piv[1] + x * math.sin(a) + y * math.cos(a) - d
+    return out
 
 
 def stretch_limits(action):
@@ -462,6 +488,13 @@ for act in actions:
         for leg, idx in FOOT.items():
             if len(idx):
                 foot_track[leg].append((f, co[idx].copy() if upright else co[idx].copy() + np.array([0, 0, 10.0])))
+    rspec = _rm.spec(act.name) if _rm else None
+    if rspec:  # 액터 움직임을 걸어 세상 좌표로(위 ROOT_MOTION_BY)
+        pv = rspec.get("pivot")
+        piv = (0.0, float(np.mean([(arm.matrix_world @ arm.data.bones[b].head_local).y for b in pv]))) if pv else (0.0, 0.0)
+        for leg in foot_track:
+            foot_track[leg] = [(f, to_world(act.name, (f - f0) / max(1, f1 - f0), c, piv)) for f, c in foot_track[leg]]
+        r["root_motion"] = dict(dist_cm=round(_rm.dist(act.name, 1.0) * 100, 2), yaw_deg=round(_rm.yaw(act.name, 1.0), 2), pivot_y=round(piv[1], 4))
     # 미끄러짐: 디딤이 시작될 때 가장 낮은 발 정점들을 골라(고정) 디딤이 끝날 때까지 그 정점들이 땅 속도 밖으로 움직인 가장 큰 거리
     loco = is_loco(act.name)
     on = lambda fc: float(fc[:, 2].min()) - GROUND < CONTACT_H * H
@@ -474,6 +507,8 @@ for act in actions:
     v = speed_for(act.name)
     if v is None:
         v = float(np.median(vs)) if (loco and vs) else 0.0
+    if rspec:
+        v = 0.0  # 세상 좌표 — 디딘 발은 서 있어야 한다
     r["ground_speed"] = v * 100
     lim = max(SLIDE_CM, SLIDE_H * H * 100)
     for leg, tr in foot_track.items():
@@ -519,6 +554,15 @@ for act in actions:
         lat = lat_r | lat_l
         r["lateral_support"] = float(lat.mean())
         r["lateral_side"] = [round(float(lat_l.mean()), 3), round(float(lat_r.mean()), 3)]
+        if rspec and rspec.get("s"):  # 걸음 세기 s < S_LAT_MIN 프레임은 뺀다(위 S_LAT_MIN)
+            trb = foot_track["BL"]
+            trb = trb[:-1] if len(trb) > 2 and trb[-1][0] == f1 else trb
+            m_ = np.array([rspec["s"]((f - f0) / max(1, f1 - f0)) >= S_LAT_MIN for f, _ in trb])
+            lat_r, lat_l = lat_r & m_, lat_l & m_
+            lat = lat_r | lat_l
+            r["lateral_support"] = float(lat[m_].mean()) if m_.any() else 0.0
+            r["lateral_side"] = [round(float(lat_l[m_].mean()), 3), round(float(lat_r[m_].mean()), 3)] if m_.any() else [0.0, 0.0]
+            r["lateral_frames"] = int(m_.sum())
         side_lim = next((v for k, v in LAT_MAX_SIDE_BY.items() if k in NAME.lower()), None)
         over = max(r["lateral_side"]) > side_lim if side_lim is not None else r["lateral_support"] > LAT_MAX
         if over:
@@ -538,6 +582,10 @@ for act in actions:
           + (f" (한도 다리 {r['leg_lim']:.2f} · 아래면 {r['under_lim']:.2f})" if r.get("leg_lim") not in (None, STRETCH_P999) else "")
           + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "")
           + (f" · 날개 벌림 {r['wing_spread']:.2f}" if r.get("wing_spread") is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
+    if r.get("root_motion"):
+        rm_ = r["root_motion"]
+        print(f"[rig_check] {NAME} {act.name}: 액터 움직임 걸고 세상 좌표로 잼 — 앞 {rm_['dist_cm']:.1f} cm · 돌기 {rm_['yaw_deg']:.0f}° · 미끄러짐 한도 {lim:.1f} cm"
+              + (f" · 옆 지지는 s ≥ {S_LAT_MIN} 인 {r['lateral_frames']} 프레임만" if r.get("lateral_frames") is not None else ""))
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
                rest_bend={k: round(v, 1) for k, v in REST_BEND.items()},
