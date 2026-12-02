@@ -1,5 +1,5 @@
 # 젬냥 몸 DataAsset(DA_Gemew_Body — UGrimGemewBody)을 만든다 / 고친다 — docs/systems/companion 「애님」.
-# 리깅 메시 · 동작 24(자리 이름 → AS_Gemew_<자리>) · 소켓 · 메시 자리 · 동작 속도. 코드는 에셋 경로 · 이름을 모르고 이 에셋만 본다 —
+# 리깅 메시 · 동작 25(자리 이름 → AS_Gemew_<자리>) · 소켓 · 메시 자리 · 동작 속도. 코드는 에셋 경로 · 이름을 모르고 이 에셋만 본다 —
 # 리깅 · 동작이 다시 들어오면(같은 이름) 이 에셋은 그대로 맞고, 이름 · 폴더가 바뀌면 아래 RIG · ANIMS 만 고쳐 다시 돌린다.
 #
 # 실행(에디터를 닫고, 저장소 루트에서):
@@ -13,7 +13,8 @@ ANIMS = f"{ROOT}/Rig/Anims"
 PREFIX = "AS_Gemew_"
 # 동작 자리(UGrimGemewAnimInstance 의 차례와 같은 이름)
 SLOTS = ["Idle", "Walk", "Run", "Sit", "SleepCurl", "SleepBelly", "FetchPick", "FetchCarry", "FetchDrop", "Alert", "Talk", "MouthOpen", "MouthO",
-         "MouthSmile", "Sulk", "WingFlap", "Blink", "Greet", "Startle", "Hover", "FlyForward", "Glide", "TakeOff", "Land"]
+         "MouthSmile", "Sulk", "WingFlap", "Blink", "Greet", "Startle", "Hover", "FlyForward", "Glide", "TakeOff", "Land",
+         "Trot"]
 VALUES = {
     "mesh_offset": unreal.Vector(0.0, 0.0, 0.0),
     "mesh_rotation": unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0),  # 요 -90: 머리(+Y)가 액터 +X
@@ -21,9 +22,20 @@ VALUES = {
     "mouth_socket": "mouth_socket",
     "neck_bone": "spine_010",
     "head_bone": "spine_011",
-    "walk_anim_speed": 110.0,
-    "run_anim_speed": 420.0,
-    "run_anim_min_speed": 380.0,
+    # 속도 사다리(Q360 — 리깅 795fe021 이 구운 땅 속도, 재생 배율 1): 걷기 28 · 트롯 100 · 갤럽 180 · 나르기 18
+    "walk_anim_speed": 28.0,
+    "trot_anim_speed": 100.0,
+    "run_anim_speed": 180.0,
+    "carry_anim_speed": 18.0,
+    # 문턱은 빈 속도대 안(걷기 ↔ 트롯 45 / 33 · 트롯 ↔ 갤럽 150 / 138)
+    "trot_anim_min_speed": 45.0,
+    "run_anim_min_speed": 150.0,
+    "gait_hysteresis": 12.0,
+    "min_gait_rate": 0.75,
+    "max_gait_rate": 1.33,
+    "fly_anim_speed": 650.0,
+    "min_fly_rate": 0.85,
+    "max_fly_rate": 1.4,
 }
 
 eal = unreal.EditorAssetLibrary

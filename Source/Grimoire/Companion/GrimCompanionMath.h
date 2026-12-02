@@ -22,6 +22,25 @@ struct FGrimGemewFollowInput
 	float BlockedSeconds = 0.f;
 	/** 지금 움직이는 중(멈춤 ↔ 걷기 사이 머뭇거림 막기 — 움직이는 중이면 StopDistance 까지 간다) */
 	bool bMoving = false;
+
+	// ── 날아 따라가기(Escort) ──
+	/** 목표가 주인 곁 자리인가(선물 자리면 주인 움직임은 보지 않는다) */
+	bool bTargetIsOwner = false;
+	/** 주인이 「움직이는 중」으로 이어진 시간(초, 멈춰 있으면 0) · 그동안 옮긴 거리(cm) */
+	float OwnerMovingSeconds = 0.f;
+	float OwnerTravel = 0.f;
+	/** 주인이 「멈춤」으로 이어진 시간(초, 움직이면 0) */
+	float OwnerStillSeconds = 0.f;
+	/** 지금 날아 따라가는 중 · 그 시간(초) / 땅에 있은 시간(초) */
+	bool bEscorting = false;
+	float EscortSeconds = 0.f;
+	float GroundSeconds = 1e6f;
+	/** 머리 위가 낮다(실내) */
+	bool bLowCeiling = false;
+	/** 주인이 싸우는 중 */
+	bool bCombat = false;
+	/** 물건을 물고 있다(돌아오는 중) */
+	bool bCarrying = false;
 };
 
 /**
@@ -30,8 +49,20 @@ struct FGrimGemewFollowInput
  */
 namespace GrimCompanionMath
 {
-	/** 따라오기: 멈춤 · 걷기 · 뛰기 · 날기 · 물 위 · 활공 · 옮김 */
+	/** 따라오기: 멈춤 · 걷기 · 트롯 · 갤럽 · 날기 · 날아 따라가기 · 물 위 · 활공 · 옮김 */
 	GRIMOIRE_API EGrimGemewMove DecideFollowMove(const FGrimGemewFollowInput& In, const FGrimGemewFollowTuning& Tuning);
+
+	/** 땅 걸음: 목표 자리까지 남은 거리(멈춤 거리 밖) → 걷기 · 트롯 · 갤럽 */
+	GRIMOIRE_API EGrimGemewMove PickGroundGait(float Remaining, const FGrimGemewFollowTuning& Tuning);
+
+	/** 땅 걸음의 이동 속도(MaxWalkSpeed — 속도 사다리) */
+	GRIMOIRE_API float GroundGaitSpeed(EGrimGemewMove Move, bool bCarrying, const FGrimGemewFollowTuning& Tuning);
+
+	/** 날아 따라가기 속도: 주인 속도 + 남은 거리 따라잡기, EscortMinSpeed ~ FlyMaxSpeed */
+	GRIMOIRE_API float CalcEscortSpeed(float OwnerSpeed, float Distance2D, const FGrimGemewFollowTuning& Tuning);
+
+	/** 걸음 애님(0 걷기 · 1 트롯 · 2 갤럽) — 지금 걸음에서 문턱 머뭇거림. 트롯 애님이 없으면 0 · 2 만 */
+	GRIMOIRE_API int32 PickGaitAnim(float Speed, int32 Current, float TrotMinSpeed, float RunMinSpeed, float Hysteresis, bool bHasTrot);
 
 	/** 날기가 필요한 이동인가(태그 Companion.Ability.Fly) */
 	GRIMOIRE_API bool IsFlyingMove(EGrimGemewMove Move);

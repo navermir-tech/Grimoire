@@ -21,7 +21,6 @@ namespace GrimCompanionTestsLocal
 		FGrimGemewFollowTuning T;
 		T.StartDistance = 300.f;
 		T.StopDistance = 170.f;
-		T.RunDistance = 650.f;
 		T.TeleportDistance = 4000.f;
 		T.TeleportStuckSeconds = 6.f;
 		T.MaxStepUp = 100.f;
@@ -57,7 +56,7 @@ bool FGrimCompanionFollowTest::RunTest(const FString& Parameters)
 	In.Distance2D = 160.f;
 	TestEqual(TEXT("멈춤 거리 안 — 선다"), DecideFollowMove(In, T), EGrimGemewMove::Stay);
 	In.Distance2D = 900.f;
-	TestEqual(TEXT("멀면 뛴다"), DecideFollowMove(In, T), EGrimGemewMove::Run);
+	TestEqual(TEXT("멀면(FlyDistance 넘게) 날아간다"), DecideFollowMove(In, T), EGrimGemewMove::Escort);
 	In.Distance2D = 5000.f;
 	TestEqual(TEXT("너무 멀면 옮긴다"), DecideFollowMove(In, T), EGrimGemewMove::Teleport);
 
@@ -86,12 +85,140 @@ bool FGrimCompanionFollowTest::RunTest(const FString& Parameters)
 	In.Distance2D = 400.f;
 	In.HeightDiff = -400.f;
 	TestEqual(TEXT("주인이 절벽 아래 — 활공해 내려간다"), DecideFollowMove(In, T), EGrimGemewMove::Glide);
-	TestTrue(TEXT("날기 이동 표시"), IsFlyingMove(EGrimGemewMove::HoverWater) && IsFlyingMove(EGrimGemewMove::Glide) && !IsFlyingMove(EGrimGemewMove::Run));
+	TestTrue(TEXT("날기 이동 표시"), IsFlyingMove(EGrimGemewMove::HoverWater) && IsFlyingMove(EGrimGemewMove::Glide) && IsFlyingMove(EGrimGemewMove::Escort) && !IsFlyingMove(EGrimGemewMove::Run) && !IsFlyingMove(EGrimGemewMove::Trot));
 
 	const FVector Right = CalcFollowSpot(FVector::ZeroVector, 0.f, FVector2D(-120.f, 110.f), true);
 	const FVector Left = CalcFollowSpot(FVector::ZeroVector, 90.f, FVector2D(-120.f, 110.f), false);
 	TestTrue(TEXT("오른쪽 뒤"), Right.Equals(FVector(-120.f, 110.f, 0.f), 0.1f));
 	TestTrue(TEXT("주인이 +Y 를 보면 왼쪽 뒤 = (110, -120)"), Left.Equals(FVector(110.f, -120.f, 0.f), 0.1f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCompanionGaitTest, "Grimoire.Companion.Math.Gait", GrimCompanionTestsLocal::PureFlags)
+bool FGrimCompanionGaitTest::RunTest(const FString& Parameters)
+{
+	// 속도 사다리(Q360): 남은 거리 → 걷기 · 트롯 · 갤럽, 걸음 속도, 걸음 애님 문턱 머뭇거림
+	using namespace GrimCompanionMath;
+	FGrimGemewFollowTuning T = GrimCompanionTestsLocal::Tuning();
+	T.bEscortEnabled = false;
+	FGrimGemewFollowInput In;
+	In.bMoving = true;
+	In.Distance2D = 200.f;
+	TestEqual(TEXT("마지막 몇 발(남은 30) — 한 발씩 걷기"), DecideFollowMove(In, T), EGrimGemewMove::Walk);
+	In.Distance2D = 400.f;
+	TestEqual(TEXT("남은 230 — 트롯"), DecideFollowMove(In, T), EGrimGemewMove::Trot);
+	In.Distance2D = 900.f;
+	TestEqual(TEXT("남은 730 — 갤럽(날아 따라가기 꺼짐)"), DecideFollowMove(In, T), EGrimGemewMove::Run);
+	TestEqual(TEXT("걷기 속도 28"), GroundGaitSpeed(EGrimGemewMove::Walk, false, T), 28.f);
+	TestEqual(TEXT("트롯 속도 105(애님 100 · 쓸 수 있는 86 ~ 120)"), GroundGaitSpeed(EGrimGemewMove::Trot, false, T), 105.f);
+	TestEqual(TEXT("갤럽 속도 200(애님 180 ~ 240)"), GroundGaitSpeed(EGrimGemewMove::Run, false, T), 200.f);
+	TestEqual(TEXT("물고는 나르기 속도"), GroundGaitSpeed(EGrimGemewMove::Run, true, T), 18.f);
+
+	// 걸음 애님 — 트롯 45 / 33, 갤럽 150 / 138(머뭇거림 12)
+	TestEqual(TEXT("걷기 40 → 걷기"), PickGaitAnim(40.f, 0, 45.f, 150.f, 12.f, true), 0);
+	TestEqual(TEXT("걷기 50 → 트롯"), PickGaitAnim(50.f, 0, 45.f, 150.f, 12.f, true), 1);
+	TestEqual(TEXT("트롯 36 → 트롯(머뭇거림)"), PickGaitAnim(36.f, 1, 45.f, 150.f, 12.f, true), 1);
+	TestEqual(TEXT("트롯 30 → 걷기"), PickGaitAnim(30.f, 1, 45.f, 150.f, 12.f, true), 0);
+	TestEqual(TEXT("트롯 145 → 트롯"), PickGaitAnim(145.f, 1, 45.f, 150.f, 12.f, true), 1);
+	TestEqual(TEXT("트롯 155 → 갤럽"), PickGaitAnim(155.f, 1, 45.f, 150.f, 12.f, true), 2);
+	TestEqual(TEXT("갤럽 140 → 갤럽(머뭇거림)"), PickGaitAnim(140.f, 2, 45.f, 150.f, 12.f, true), 2);
+	TestEqual(TEXT("갤럽 130 → 트롯"), PickGaitAnim(130.f, 2, 45.f, 150.f, 12.f, true), 1);
+	TestEqual(TEXT("트롯 애님 없음 — 100 은 걷기"), PickGaitAnim(100.f, 0, 45.f, 150.f, 12.f, false), 0);
+	TestEqual(TEXT("트롯 애님 없음 — 155 는 갤럽"), PickGaitAnim(155.f, 0, 45.f, 150.f, 12.f, false), 2);
+	TestTrue(TEXT("문턱이 빈 속도대 안(31 ~ 86 · 120 ~ 180)"), 45.f > 31.f && 45.f - 12.f > 31.f && 45.f < 86.f && 150.f > 120.f && 150.f - 12.f > 120.f && 150.f < 180.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCompanionEscortTest, "Grimoire.Companion.Math.Escort", GrimCompanionTestsLocal::PureFlags)
+bool FGrimCompanionEscortTest::RunTest(const FString& Parameters)
+{
+	// 날아 따라가기 — 언제 뜨고 언제 내리나(머뭇거림 · 최소 시간 · 예외)
+	using namespace GrimCompanionMath;
+	const FGrimGemewFollowTuning T = GrimCompanionTestsLocal::Tuning();
+	FGrimGemewFollowInput Base;
+	Base.bTargetIsOwner = true;
+	Base.bMoving = true;
+	Base.Distance2D = 250.f;
+
+	FGrimGemewFollowInput In = Base;
+	In.OwnerMovingSeconds = 0.3f;
+	In.OwnerTravel = 150.f;
+	TestEqual(TEXT("주인이 막 움직임(0.3 초) — 뜨지 않고 트롯"), DecideFollowMove(In, T), EGrimGemewMove::Trot);
+	In.OwnerMovingSeconds = 0.8f;
+	In.OwnerTravel = 200.f;
+	TestEqual(TEXT("짧게 몇 걸음(200 cm) — 뜨지 않음"), DecideFollowMove(In, T), EGrimGemewMove::Trot);
+	In.OwnerTravel = 300.f;
+	TestEqual(TEXT("0.5 초 넘게 · 250 cm 넘게 움직임 — 뜬다"), DecideFollowMove(In, T), EGrimGemewMove::Escort);
+	In.GroundSeconds = 0.5f;
+	TestEqual(TEXT("막 내려앉았다(땅 1 초 안) — 아직 안 뜬다"), DecideFollowMove(In, T), EGrimGemewMove::Trot);
+	In.GroundSeconds = 0.5f;
+	In.Distance2D = 700.f;
+	TestEqual(TEXT("그래도 멀면(500 넘게) 뜬다"), DecideFollowMove(In, T), EGrimGemewMove::Escort);
+	In = Base;
+	In.OwnerMovingSeconds = 2.f;
+	In.OwnerTravel = 900.f;
+	In.bLowCeiling = true;
+	TestEqual(TEXT("천장이 낮으면(실내) 뜨지 않음"), DecideFollowMove(In, T), EGrimGemewMove::Trot);
+
+	FGrimGemewFollowInput Fly = Base;
+	Fly.bEscorting = true;
+	Fly.EscortSeconds = 4.f;
+	Fly.Distance2D = 100.f;
+	Fly.OwnerStillSeconds = 1.f;
+	TestEqual(TEXT("주인이 멈춘 지 1 초 — 맴돈다"), DecideFollowMove(Fly, T), EGrimGemewMove::Escort);
+	Fly.OwnerStillSeconds = 2.f;
+	TestEqual(TEXT("멈춘 지 1.8 초 넘음 — 내려앉는다"), DecideFollowMove(Fly, T), EGrimGemewMove::Stay);
+	Fly.EscortSeconds = 1.f;
+	TestEqual(TEXT("뜬 지 2.5 초 안 — 아직 난다"), DecideFollowMove(Fly, T), EGrimGemewMove::Escort);
+	Fly.EscortSeconds = 4.f;
+	Fly.bCombat = true;
+	TestEqual(TEXT("싸움 중 — 내려앉지 않고 맴돈다"), DecideFollowMove(Fly, T), EGrimGemewMove::Escort);
+	Fly.bCombat = false;
+	Fly.Distance2D = 400.f;
+	TestEqual(TEXT("멈췄어도 아직 멀다(250 넘게) — 날아 다가간다"), DecideFollowMove(Fly, T), EGrimGemewMove::Escort);
+	Fly.Distance2D = 100.f;
+	Fly.OwnerStillSeconds = 0.f;
+	Fly.bLowCeiling = true;
+	TestEqual(TEXT("날다가 실내 — 내린다"), DecideFollowMove(Fly, T), EGrimGemewMove::Stay);
+	Fly.bLowCeiling = false;
+	Fly.Distance2D = 400.f;
+	Fly.OwnerStillSeconds = 0.f;
+	Fly.HeightDiff = -300.f;
+	TestEqual(TEXT("날아 따라가는 높이(주인보다 3 m 위)로는 활공에 걸리지 않음"), DecideFollowMove(Fly, T), EGrimGemewMove::Escort);
+	Fly.HeightDiff = -500.f;
+	TestEqual(TEXT("주인이 정말 한참 아래(5 m) — 활공"), DecideFollowMove(Fly, T), EGrimGemewMove::Glide);
+	Fly.HeightDiff = 0.f;
+
+	// 선물 자리(주인 아님) — 주인 움직임은 보지 않는다
+	FGrimGemewFollowInput Gift;
+	Gift.bMoving = true;
+	Gift.Distance2D = 800.f;
+	TestEqual(TEXT("먼 선물 자리 — 날아간다"), DecideFollowMove(Gift, T), EGrimGemewMove::Escort);
+	Gift.Distance2D = 300.f;
+	TestEqual(TEXT("가까운 선물 자리 — 땅 걸음"), DecideFollowMove(Gift, T), EGrimGemewMove::Trot);
+	Gift.bEscorting = true;
+	Gift.EscortSeconds = 3.f;
+	Gift.Distance2D = 240.f;
+	TestEqual(TEXT("날아 와서 선물 자리 가까이(250 안) — 내린다"), DecideFollowMove(Gift, T), EGrimGemewMove::Trot);
+
+	// 물고 돌아오기 — 멀면 문 채 날고 주인 앞 120 cm 안에서 내려 걷는다(땅에서 다시 뜨는 문턱 200)
+	FGrimGemewFollowTuning TC = T;
+	TC.StopDistance = 60.f; // GiftReturn 은 주인 앞 60 cm 까지
+	FGrimGemewFollowInput Carry = Base;
+	Carry.bCarrying = true;
+	Carry.Distance2D = 300.f;
+	TestEqual(TEXT("물고 멀다 — 날아 온다"), DecideFollowMove(Carry, TC), EGrimGemewMove::Escort);
+	Carry.Distance2D = 150.f;
+	TestEqual(TEXT("물고 땅에서 150 — 걸어 온다(속도는 나르기)"), DecideFollowMove(Carry, TC), EGrimGemewMove::Trot);
+	Carry.bEscorting = true;
+	TestEqual(TEXT("물고 날다 150 — 아직 난다"), DecideFollowMove(Carry, TC), EGrimGemewMove::Escort);
+	Carry.Distance2D = 100.f;
+	TestNotEqual(TEXT("물고 날다 100 — 내린다"), DecideFollowMove(Carry, TC), EGrimGemewMove::Escort);
+
+	// 나는 속도 — 주인 속도 + 따라잡기, 120 ~ 950
+	TestEqual(TEXT("주인 달리기 800 · 200 뒤 — 950 까지"), CalcEscortSpeed(800.f, 200.f, T), 950.f);
+	TestEqual(TEXT("주인 걷기 500 · 붙어 있음 — 500"), CalcEscortSpeed(500.f, 0.f, T), 500.f);
+	TestEqual(TEXT("주인 멈춤 · 붙어 있음 — 맴돌기 최소 120"), CalcEscortSpeed(0.f, 0.f, T), 120.f);
 	return true;
 }
 
@@ -292,13 +419,13 @@ bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 	{
 		TestNotNull(*FString::Printf(TEXT("기분 사건 %s"), Event), Mood->FindRow<FGrimGemewMoodEventRow>(Event, TEXT("test"), false));
 	}
-	// 몸 DataAsset — 메시 · 동작 24 자리 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
+	// 몸 DataAsset — 메시 · 동작 25 자리(트롯 포함) 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
 	const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
 	if (TestNotNull(TEXT("몸 DataAsset(설정 Body)"), Body))
 	{
 		TestNotNull(TEXT("메시"), Body->Mesh.LoadSynchronous());
 		const TArray<FSoftObjectPath> Paths = UGrimGemewAnimInstance::GetClipPaths(Body);
-		TestEqual(TEXT("동작 자리 24"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
+		TestEqual(TEXT("동작 자리 25"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
 		for (int32 i = 0; i < Paths.Num(); ++i)
 		{
 			const TCHAR* Slot = UGrimGemewAnimInstance::ClipName(static_cast<EGrimGemewClip>(i));
