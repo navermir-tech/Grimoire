@@ -411,8 +411,11 @@ TAIL_BASE = {"idle": dict(curl=12.0, up=4.0),
                            spread=int(os.environ.get("GEMEW_HOVER_TAIL_SPREAD", "6"))),
              # 웅크려 겨눔(3-2 ⑧ · 4-2 ⑤ — 뛰어오르기 준비): 꼬리를 위 · 뒤로 둥글게
              "aim": dict(curl=float(os.environ.get("GEMEW_AIM_TAIL_CURL", "20")), up=4.0 + float(os.environ.get("GEMEW_AIM_TAIL_UP", "24")), spread=5),
-             # 제동(4-2 ⑥ — 내려앉기 마지막 0.2 ~ 0.3 s): 몸을 들고 꼬리를 아래로 내려 폄
-             "brake": dict(curl=float(os.environ.get("GEMEW_BRAKE_TAIL_CURL", "-30")), up=4.0 + float(os.environ.get("GEMEW_BRAKE_TAIL_UP", "0")), spread=6)}
+             # 제동(4-2 ⑥ — 메인 12-03 고침 「제동 때 꼬리는 내리되 곧게 펴지 않는다 — 중심 잡는 꼬리로 읽혀야 한다」): 밑동은 떠 있기만큼만
+             # 내리고(보이는 꼬리 선 − 등 선 ≥ −25°) 끝 1/3 은 뒤 · 위로 말아 S 자(끝 1/4 − 꼬리 선 ≥ 30°). 예전 값(curl −30 · up 4)은 줄처럼 곧게 늘어져
+             # 「죽은 무게」로 읽혔다
+             "brake": dict(curl=float(os.environ.get("GEMEW_BRAKE_TAIL_CURL", "0")), up=4.0 + float(os.environ.get("GEMEW_BRAKE_TAIL_UP", "16")), spread=6,
+                           tip=float(os.environ.get("GEMEW_BRAKE_TAIL_TIP", "40")), tip_n=5)}
 WALK_FIN_FOLLOW = float(os.environ.get("GEMEW_WALK_FIN_FOLLOW", "0.25"))
 # ══ 걷기 값 끝 ══
 # ══ 트롯 · 갤럽 값(2 단계 — 걷기와 같은 원칙: 가만히 높이 · 곧은 앞다리 · 꼬리 바탕 + 흔들림 층) ══
@@ -630,7 +633,13 @@ def tail_gait(t, mood, layer, mood2=None, w2=0.0):
     """걸음 꼬리 = 바탕 층 TAIL_BASE[mood] + 흔들림 층 layer(마디마다 (위아래, 좌우) 더하는 각). 지느러미 둘은 바탕 꼬리 때의 몸 기준 방향
     + 꼬리 끝 좌우 돎의 WALK_FIN_FOLLOW 몫. mood2 · w2: 두 바탕 사이(이음 동작 — 뛰어오르기 · 내려앉기), 지느러미 방향도 함께 섞는다."""
     base = tail_base_layer(**TAIL_BASE[mood])
-    if mood2 is not None and w2 > 0.0:
+    if isinstance(w2, (list, tuple)):  # 마디마다 섞는 몫(밑동이 먼저 · 끝이 늦게 — 「밑동이 끝을 이끈다」), 지느러미는 끝 마디 몫
+        b2 = tail_base_layer(**TAIL_BASE[mood2])
+        base = [a + (b - a) * w for a, b, w in zip(base, b2, w2)]
+        w2 = w2[-1]
+        if w2 <= 0.0:
+            mood2, w2 = mood, 0.0
+    elif mood2 is not None and w2 > 0.0:
         b2 = tail_base_layer(**TAIL_BASE[mood2])
         base = [a + (b - a) * w2 for a, b in zip(base, b2)]
     else:
@@ -1278,10 +1287,19 @@ def TakeOff(t):
     put(H, seg(t, 0.88, 1.0))
 
 
-BRAKE_PITCH = float(os.environ.get("GEMEW_BRAKE_PITCH", "14"))  # 제동 때 떠 있기보다 더 세움(도) — 4-2 ⑥ 몸을 들어 +20 ~ 40°(떠 있기 22 + 14 = 36)
-LAND_KICK = [float(x) for x in os.environ.get("GEMEW_LAND_KICK", "10,24,2.0,0.4,0.1").split(",")]
+# 제동 때 떠 있기보다 더 세움(도). 메인 12-03: 14(떠 있기 22 + 14 = 36 — 머리 ~ 꼬리 끝이 한 줄로 서 「공중에 막대처럼 선 고양이」) → 6.
+# 검사(gemew_join_check [pose]): 보이는 등 선 ≤ 떠 있기 + 8° · 프레임당 기울기 변화 ≤ 10° · 머리 ~ 꼬리 끝 직선이 수직에서 ≥ 35°
+BRAKE_PITCH = float(os.environ.get("GEMEW_BRAKE_PITCH", "6"))
+LAND_KICK = [float(x) for x in os.environ.get("GEMEW_LAND_KICK", "10,24,2.0,0.4,0.1").split(",")]  # 닿은 뒤 꼬리 위 · 뒤로 한 번 출렁(밑동 · 끝 도 · Hz · 감쇠비 · 끝 늦음 s)
 LAND_NOSE = float(os.environ.get("GEMEW_LAND_NOSE", "10"))  # 닿기 전 숙임(도, 코 아래) — 앞발이 먼저 닿게
-LAND_HIND_UP = float(os.environ.get("GEMEW_LAND_HIND_UP", "0.06"))  # 앞발이 닿을 때 뒷발이 남는 높이(m)  # 닿은 뒤 꼬리 위 · 뒤로 한 번 출렁(밑동 · 끝 도 · Hz · 감쇠비 · 끝 늦음 s)
+LAND_HIND_UP = float(os.environ.get("GEMEW_LAND_HIND_UP", "0.06"))  # 앞발이 닿을 때 뒷발이 남는 높이(m)
+LAND_TAIL_LAG = float(os.environ.get("GEMEW_LAND_TAIL_LAG", "0.08"))  # 꼬리 바탕을 바꿀 때 끝이 밑동보다 늦는 몫(동작 시간 몫) — 밑동이 끝을 이끈다
+
+
+def lagged(t, a, b, lag):
+    """마디마다 섞는 몫 — 밑동은 a ~ b, 끝 마디는 lag 만큼 늦게."""
+    n = len(TAIL)
+    return [seg(t, a + lag * i / (n - 1), b + lag * i / (n - 1)) for i in range(n)]
 
 
 def plant_legs(front_w, hind_w, up=0.0, hind_up=0.0):
@@ -1299,17 +1317,18 @@ def plant_legs(front_w, hind_w, up=0.0, hind_up=0.0):
 
 def Land(t):
     """내려앉기(1.5 s 한 번 · 기준서 4-2 ⑥ · 3-2 ⑨): 떠 있기(처음 = Hover 첫 자세)로 날갯짓하며 내려와(0 ~ 0.66) 마지막에 몸을 더 세우고
-    꼬리를 아래로 내려 폄(제동 0.16 ~ 0.42, 높이에서), 몸을 숙여(코 아래) 앞다리를 디딜 자리 위로 뻗고 앞발 먼저(0.58) · 뒷발 0.1 s 뒤(0.68) 닿음, 눌렸다가
+    꼬리를 내리되 끝은 말아 둠(제동 0.08 ~ 0.40, 높이에서), 몸을 천천히 숙여(코 아래 — 프레임당 10° 안) 앞다리를 디딜 자리 위로 뻗고 앞발 먼저(0.58) ·
+    뒷발 0.1 s 뒤(0.68) 닿음, 눌렸다가
     꼬리가 위 · 뒤로 한 번 출렁, 날개를 접고 가만히(끝 = 가만히 첫 자세)."""
     _rs()
     I, H = pose_of("Idle"), pose_of("Hover")
     T = ACTIONS["Land"][0] / FPS
     down = ease(seg(t, 0.0, 0.58))
-    brake = seg(t, 0.16, 0.28) * (1 - seg(t, 0.32, 0.42))
+    brake = seg(t, 0.08, 0.22) * (1 - seg(t, 0.26, 0.40))
     reach = seg(t, 0.40, 0.54)
     squash = seg(t, 0.62, 0.72) * (1 - seg(t, 0.72, 0.92))
     air = 1 - seg(t, 0.56, 0.68)
-    pitch = HOVER_PITCH * (1 - seg(t, 0.30, 0.44)) - BRAKE_PITCH * brake + LAND_NOSE * seg(t, 0.36, 0.50) * (1 - seg(t, 0.64, 0.86))
+    pitch = HOVER_PITCH * (1 - seg(t, 0.24, 0.48)) - BRAKE_PITCH * brake + LAND_NOSE * seg(t, 0.34, 0.52) * (1 - seg(t, 0.64, 0.86))
     # 몸을 세우면(코 위) 뿌리(몸 가운데 아래) 뒤의 엉덩이 · 뒷발이 내려가 땅을 팠다(149 mm) — 세운 만큼 올림
     lift = (Y_HIP - Y_ROOT + 0.03) * math.sin(math.radians(max(0.0, -pitch))) * air
     hz = FLY_H * (1 - down) + lift
@@ -1324,12 +1343,13 @@ def Land(t):
         flap(t, 6, 34 + 14 * brake, open_=0.1)
     else:
         wings_sweep(seg(t, 0.72, 1.0), lift=8 * (1 - seg(t, 0.72, 1.0)))
-    f = 1 - seg(t, 0.45, 0.62)
+    # 날갯짓 출렁은 제동에 들며 반으로(꼬리를 균형추로 잡고 있음), 숙일 때 사라짐
+    f = (1 - 0.5 * seg(t, 0.0, 0.16)) * (1 - seg(t, 0.30, 0.46))
     layer = tail_fly_layer(t, 6, [HOVER_TP[0] * f, HOVER_TP[1] * f, HOVER_TP[2], HOVER_TP[3]], [HOVER_TW[0] * f, HOVER_TW[1] * f, HOVER_TW[2]], yaw_k=1)
-    if t < 0.34:
-        tail_gait(t, "hover", layer, "brake", seg(t, 0.16, 0.28))
+    if t < 0.32:  # 제동: 밑동이 먼저 · 끝이 늦게(LAND_TAIL_LAG)
+        tail_gait(t, "hover", layer, "brake", lagged(t, 0.06, 0.22, LAND_TAIL_LAG))
     else:  # 숙이며 꼬리를 들어 앞 쏠림을 받음(몸이 낮을 때 내린 꼬리는 땅을 판다)
-        tail_gait(t, "brake", layer, "idle", seg(t, 0.36, 0.60))
+        tail_gait(t, "brake", layer, "idle", lagged(t, 0.34, 0.56, LAND_TAIL_LAG))
     tail_kick((t - 0.60) * T, *LAND_KICK, k=1.0 - seg(t, 0.9, 1.0))
     ears(perk=0.3)
     # 닿기 전 다리를 디딜 자리 바로 위로 뻗어 몸과 함께 수직으로 내려옴(앞으로 내밀었다 끌어오면 앞발이 닿은 뒤 4.4 cm 미끄러졌다) —

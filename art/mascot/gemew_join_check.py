@@ -118,5 +118,78 @@ for a, b in GAITS:
     ok = "✅" if abs(j["hip_cm"]) <= 1.0 and abs(j["chest_cm"]) <= 1.0 else "⚠"
     print(f"[join] 걸음 {a} ~ {b}(한 주기 평균): 엉덩이 {j['hip_cm']:+} · 가슴 {j['chest_cm']:+} cm · 등 선 {j['back_deg']:+}° · 꼬리 선 {j['tail_deg']:+}° · "
           f"꼬리 끝 높이 {j['tipz_cm']:+} cm {ok}")
+# 4. 뛰어오르기 · 내려앉기 자세(메인 12-03 내려앉기 제동 검토 — 「공중에 막대처럼 선 고양이」 · 줄처럼 늘어진 꼬리 · 두 프레임에 50° 눕기):
+#    등 선 기울기(수평에서, 코가 위 +) ≤ 떠 있기 평균 + 8°(메인 「떠 있기 22° + 8°」 — 22° 는 뿌리 숙임이고 보이는 등 선은 떠 있기에서 이미 30° 안팎이라
+#    떠 있기에서 잰 값에 8° 를 더함), 프레임 사이 기울기 변화 ≤ 10°, 머리 ~ 꼬리 끝 직선이 수직에서 35° 안으로 들어오는 프레임 0.
+#    내려앉기 공중 프레임(앞발이 땅 위 1 cm 넘음): 보이는 꼬리 선(뿌리 → 8 째 마디) − 등 선 ≥ −25°, 꼬리 휨(끝 1/4 − 보이는 꼬리 선) ≥ 30°(S 자),
+#    뒷다리 무릎(허벅지 ↔ 정강이) · 뒷발목(정강이 ↔ 발) 굽힘이 떠 있기 평균보다 10° 넘게 펴지지 않음.
+HEAD_B = "spine.011"
+
+
+def bend(a, b):
+    u = (W(a, True) - W(a)).normalized()
+    v = (W(b, True) - W(b)).normalized()
+    return math.degrees(math.acos(max(-1.0, min(1.0, u.dot(v)))))
+
+
+def pose_rows(name):
+    e = ends(name)
+    if not e or use(name) is None:
+        return []
+    rows = []
+    for f in range(e[0], e[1] + 1):
+        sc.frame_set(f)
+        hip, chest = W("spine.004"), W("spine.008")
+        bl = elev_back(hip - chest)
+        mid = elev_back(W(TAIL[7]) - W(TAIL[0]))
+        tq = elev_back(W(TAIL[-1], True) - W(TAIL[9]))
+        ht = W(TAIL[-1], True) - W(HEAD_B, True)
+        vert = math.degrees(math.atan2(math.hypot(ht.x, ht.y), abs(ht.z)))
+        knee = [bend(f"thigh.{s}", f"shin.{s}") for s in ("L", "R")]
+        ankle = [bend(f"shin.{s}", f"foot.{s}") for s in ("L", "R")]
+        ftoe = min(W(f"front_toe.{s}", True).z for s in ("L", "R"))
+        rows.append(dict(f=f, tilt=-bl, mid=mid - bl, bendt=tq - mid, vert=vert, knee=knee, ankle=ankle, ftoe=ftoe))
+    return rows
+
+
+out["pose"] = {}
+hv = pose_rows("Hover")
+if hv:
+    hv = hv[:-1]
+    H_TILT = float(np.mean([r["tilt"] for r in hv]))
+    H_KNEE = float(np.mean([np.mean(r["knee"]) for r in hv]))
+    H_ANK = float(np.mean([np.mean(r["ankle"]) for r in hv]))
+    print(f"[pose] 떠 있기 기준: 등 선 기울기 평균 {H_TILT:.1f}° → 한도 {H_TILT + 8:.1f}° · 무릎 굽힘 {H_KNEE:.1f}° · 뒷발목 {H_ANK:.1f}°")
+    for name in ("TakeOff", "Land"):
+        rows = pose_rows(name)
+        if not rows:
+            continue
+        bad_tilt = [r["f"] for r in rows if r["tilt"] > H_TILT + 8]
+        rate = [abs(b["tilt"] - a["tilt"]) for a, b in zip(rows, rows[1:])]
+        bad_rate = [rows[i + 1]["f"] for i, d in enumerate(rate) if d > 10]
+        bad_vert = [r["f"] for r in rows if r["vert"] < 35]
+        res = dict(tilt_max=round(max(r["tilt"] for r in rows), 1), rate_max=round(max(rate), 1), vert_min=round(min(r["vert"] for r in rows), 1),
+                   bad_tilt=bad_tilt, bad_rate=bad_rate, bad_vert=bad_vert)
+        line = (f"[pose] {name}: 등 선 기울기 최대 {res['tilt_max']}°(한도 {H_TILT + 8:.1f}) · 프레임당 변화 최대 {res['rate_max']}°(한도 10) · "
+                f"머리 ~ 꼬리 끝 직선 수직에서 최소 {res['vert_min']}°(한도 35)")
+        ok = not (bad_tilt or bad_rate or bad_vert)
+        if name == "Land":
+            air = [r for r in rows if r["ftoe"] > 0.01]
+            bad_mid = [r["f"] for r in air if r["mid"] < -25]
+            bad_bend = [r["f"] for r in air if r["bendt"] < 30]
+            bad_knee = [r["f"] for r in air if min(r["knee"]) < H_KNEE - 10 or min(r["ankle"]) < H_ANK - 10]
+            res.update(air=len(air), mid_min=round(min(r["mid"] for r in air), 1), bend_min=round(min(r["bendt"] for r in air), 1),
+                       knee_min=round(min(min(r["knee"]) for r in air), 1), ankle_min=round(min(min(r["ankle"]) for r in air), 1),
+                       bad_mid=bad_mid, bad_bend=bad_bend, bad_knee=bad_knee)
+            line += (f"\n[pose]   공중 {len(air)} 프레임: 꼬리 선 − 등 선 최소 {res['mid_min']}°(≥ −25) · 꼬리 휨 최소 {res['bend_min']}°(≥ 30) · "
+                     f"무릎 굽힘 최소 {res['knee_min']}°(≥ {H_KNEE - 10:.1f}) · 뒷발목 최소 {res['ankle_min']}°(≥ {H_ANK - 10:.1f})")
+            ok = ok and not (bad_mid or bad_bend or bad_knee)
+        out["pose"][name] = res
+        bads = {k: v for k, v in res.items() if k.startswith("bad_") and v}
+        print(line + (" ✅" if ok else f" ❌ {bads}"))
+        if "--rows" in argv:
+            for r in rows:
+                print(f"[pose]   {name} f{r['f']:02d} 기울기 {r['tilt']:6.1f} · 꼬리 선 {r['mid']:6.1f} · 휨 {r['bendt']:6.1f} · 수직에서 {r['vert']:5.1f} · "
+                      f"무릎 {min(r['knee']):5.1f} · 발목 {min(r['ankle']):5.1f} · 앞발 {r['ftoe'] * 100:5.1f} cm")
 if OUTJ:
     json.dump(out, open(OUTJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
