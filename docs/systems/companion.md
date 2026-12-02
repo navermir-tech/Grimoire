@@ -83,7 +83,7 @@
 | 트롯 | `TrotSpeed` 105 | `Trot`(리깅 795fe021 에서 새로) | `TrotAnimSpeed` 100 | 다가가기 · 짧게 몇 걸음 따라붙기 |
 | 갤럽 | `RunSpeed` 200 | `Run` | `RunAnimSpeed` 180 | 멀리 떨어진 땅 · 실내 |
 | 나르기 | `CarrySpeed` 18 | `FetchCarry` | `CarryAnimSpeed` 18 | 물고 마지막 몇 발 |
-| 날아 따라가기 | 주인 속도 + 남은 거리 × `EscortCatchUpPerCm` → `EscortMinSpeed` 120 ~ `FlyMaxSpeed` 950 | `FlyForward` · `Hover` | 날갯짓 박자 = 속도 / `FlyAnimSpeed` 650(0.85 ~ 1.4 배) | 주인이 움직이는 동안 · 먼 목표 |
+| 날아 따라가기 | 주인 속도 + 남은 거리 × `EscortCatchUpPerCm` → `EscortMinSpeed` 120 ~ `FlyMaxSpeed` 950 | `FlyForward` · `Hover` | 날갯짓 박자 = 속도 / `FlyAnimSpeed` 710(0.81 ~ 1.19 배 — 리깅 기준 800 cm/s 에 4.5 Hz, 지금 옛 날기 애님 4 Hz 라 710 · 리깅 2 단계 새 날기가 들어오면 800) | 주인이 움직이는 동안 · 먼 목표 |
 
 - 애님은 실제 속도로 고른다(`GrimCompanionMath::PickGaitAnim`) — 트롯은 45 부터(내려올 때 33), 갤럽은 150 부터(내려올 때 138). 문턱은 빈 속도대(31 ~ 86 · 120 ~ 180) 안에 있어 목표 속도에서는 깜빡이지 않고, 재생 배율은 `MinGaitRate` 0.75 ~ `MaxGaitRate` 1.33 로 자른다(가감속 중에만 1 에서 벗어남). 걸음끼리 바뀔 때는 같은 주기 위상에서 이어 받는다.
 - **뜨기**: 주인 땅 속도(0.25 초 평활)가 `OwnerMoveSpeed` 240 넘게 `FlyAfterOwnerMoveSeconds` 0.5 초 이어지고 그동안 `ShortMoveDistance` 250 cm 넘게 옮겼을 때 — 짧게 몇 걸음은 뜨지 않고 트롯 · 갤럽으로 따라붙는다. 목표가 `FlyDistance` 500 넘게 멀면 주인이 서 있어도 뜬다. 내려앉은 뒤 `MinGroundSeconds` 1 초는 다시 뜨지 않는다(멀면 무시).
@@ -169,7 +169,7 @@
 
 | 층 | 무엇 | 뼈 |
 |---|---|---|
-| 몸 | 상태 · 날기 단계 · 몸짓 · 속도 → 동작 하나(0.2 초 교차 섞기). 걷기 · 트롯 · 갤럽 · 나르기는 실제 속도로 고르고(문턱 머뭇거림) 재생 배율 = 속도 ÷ 몸 DataAsset 의 애님 땅 속도(`WalkAnimSpeed` 28 · `TrotAnimSpeed` 100 · `RunAnimSpeed` 180 · `CarryAnimSpeed` 18 — 0.75 ~ 1.33 배로 자름), 걸음끼리 바뀔 때는 주기 위상을 이어 받음. 앞으로 날기는 날갯짓 박자 = 속도 ÷ `FlyAnimSpeed` 650(0.85 ~ 1.4 배) — 위 「속도 사다리」 | 모두 |
+| 몸 | 상태 · 날기 단계 · 몸짓 · 속도 → 동작 하나(0.2 초 교차 섞기). 걷기 · 트롯 · 갤럽 · 나르기는 실제 속도로 고르고(문턱 머뭇거림) 재생 배율 = 속도 ÷ 몸 DataAsset 의 애님 땅 속도(`WalkAnimSpeed` 28 · `TrotAnimSpeed` 100 · `RunAnimSpeed` 180 · `CarryAnimSpeed` 18 — 0.75 ~ 1.33 배로 자름), 걸음끼리 바뀔 때는 주기 위상을 이어 받음. 앞으로 날기는 날갯짓 박자 = 속도 ÷ `FlyAnimSpeed` 710(0.81 ~ 1.19 배 — 650 → 3.7 Hz · 950 → 5.4 Hz 꼴, 활공 · 떠 있기 · 뛰어오르기 · 내려앉기는 1) — 위 「속도 사다리」 | 모두 |
 | 얼굴 — 감정 | 기쁨 · 애정 = `MouthSmile`, 호기심 · 경계 = `Alert` 귀 · 눈, 놀람 = `Startle`, 서운함 = `Sulk` 귀 · 눈(고정 시각), 졸림 · 애정 = 눈꺼풀 반 | 입 · 눈꺼풀 · 귀 |
 | 얼굴 — 깜빡임 · 말하기 | 2.5 ~ 6 초마다 `Blink`, 말하는 동안 `Talk`(턱 · 입꼬리 · 볼) | 눈꺼풀 · 입 |
 | 날개 | 펴기(경계 · 놀람 · 호기심 — `Alert` 1.4 초 자세) · 날갯짓 한 번(털 털기 · 반가움) | `wing*` |

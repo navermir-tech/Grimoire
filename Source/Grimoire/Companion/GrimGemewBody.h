@@ -82,15 +82,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
 	float MaxGaitRate = 1.33f;
 
-	/** 앞으로 날기 날갯짓 박자: 이 속도(cm/s)에서 1배속, 속도에 비례해 MinFlyRate ~ MaxFlyRate */
+	/**
+	 * 앞으로 날기 날갯짓 박자: 재생 배율 = 나는 속도 ÷ 이 기준 속도(cm/s), MinFlyRate ~ MaxFlyRate 로 자른다(활공 · 떠 있기 · 뛰어오르기 · 내려앉기는 1).
+	 * 리깅 기준: 800 cm/s 에서 초당 4.5 번(날개 끝 쓸림 0.53 m · Strouhal 0.3). 지금 FlyForward 는 옛 판(24 f · 4 Hz)이라 4 Hz 가 800 에서 4.5 Hz 가 되는 710,
+	 * 리깅 2 단계의 새 FlyForward(800 cm/s 기준 16 f 에 세 번)가 들어오면 800 으로 이 한 칸만 바꾼다.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
-	float FlyAnimSpeed = 650.f;
+	float FlyAnimSpeed = 710.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
-	float MinFlyRate = 0.85f;
+	float MinFlyRate = 0.81f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
-	float MaxFlyRate = 1.4f;
+	float MaxFlyRate = 1.19f;
 
 	/** 이 에셋이 가리키는 메시 · 동작 경로(미리 싣기) */
 	TArray<FSoftObjectPath> GetAssetPaths() const;

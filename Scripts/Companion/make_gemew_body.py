@@ -33,9 +33,10 @@ VALUES = {
     "gait_hysteresis": 12.0,
     "min_gait_rate": 0.75,
     "max_gait_rate": 1.33,
-    "fly_anim_speed": 650.0,
-    "min_fly_rate": 0.85,
-    "max_fly_rate": 1.4,
+    # 날갯짓 배율 = 나는 속도 ÷ 기준(리깅 기준 800 cm/s 에 4.5 Hz). 지금 FlyForward 는 옛 판 4 Hz → 710. 리깅 2 단계 새 FlyForward 가 들어오면 800
+    "fly_anim_speed": 710.0,
+    "min_fly_rate": 0.81,
+    "max_fly_rate": 1.19,
 }
 
 eal = unreal.EditorAssetLibrary
