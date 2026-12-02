@@ -296,15 +296,25 @@ SUMMARY = [
 ]
 
 
+# 칸 하나를 방에 따라 바꾼다: frame = 그 장면의 장 번호(고른 장 대신), note = 칸 아래 띠 글자(메인 검토 2026-12-02)
+CELL_OVERRIDE = {
+    ("양초 · 모닥불 젖음", "dark"): {"frame": 6, "note": "불이 꺼진 뒤 노출이 늦게 따라와 어둡다 — 젖은 몸 색은 밝은 방 칸"},
+    ("적중 데칼", "dark"): {"note": "이 표적(흰 구)에서는 자국이 안 보임"},
+    ("적중 데칼", "bright"): {"note": "그을음이 구 왼쪽에 옅게 — 땅 · 물 자국은 안 보임"},
+}
+
+
 def summary_tile(saved, picks, light, cell, w, size=26):
     title, sub, status, src = cell
     h = w * 9 // 16
+    over = CELL_OVERRIDE.get((title, light), {})
     if src:
         scene, stage = src
         fs = frames(saved, light, scene)
         if fs:
             idx = pick(picks, scene, light, len(fs))
-            img = open_frame(fs[idx[min(stage, len(idx) - 1)]], scene, (w, h))
+            i = over.get("frame", idx[min(stage, len(idx) - 1)])
+            img = open_frame(fs[min(i, len(fs) - 1)], scene, (w, h))
         else:
             img = Image.new("RGB", (w, h), (45, 45, 52))
     else:
@@ -318,6 +328,19 @@ def summary_tile(saved, picks, light, cell, w, size=26):
     tw = dr.textlength(status, font=f)
     dr.rectangle([w - tw - 22, 0, w, size + 8], fill=STATUS_COLOR[status] + (230,))
     dr.text((w - tw - 11, 2), status, font=f, fill=(255, 255, 255))
+    if over.get("note"):
+        nf = font(size - 8, False)
+        lines, cur = [], ""
+        for word in over["note"].split(" "):
+            if dr.textlength(cur + word, font=nf) > w - 20:
+                lines.append(cur)
+                cur = ""
+            cur += word + " "
+        lines.append(cur)
+        top = h - len(lines) * (size - 2) - 10
+        dr.rectangle([0, top, w, h], fill=(0, 0, 0, 185))
+        for k, line in enumerate(lines):
+            dr.text((10, top + 5 + k * (size - 2)), line, font=nf, fill=(255, 225, 150))
     bar = Image.new("RGB", (w, size * 2 + 18), (20, 20, 26))
     bd = ImageDraw.Draw(bar)
     bd.text((10, 4), title, font=font(size), fill=(240, 240, 240))
