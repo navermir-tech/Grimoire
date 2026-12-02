@@ -54,7 +54,15 @@ export default defineConfig({
             { text: '하우징 · 거점', link: '/spec/housing' },
             { text: '세력 · 서사', link: '/spec/factions' },
             { text: '멀티플레이', link: '/spec/multiplayer' },
-            { text: '결정 기록 · 미결 질문', link: '/spec/decisions' },
+            {
+              text: '결정 기록 · 질문',
+              link: '/spec/decisions',
+              items: [
+                { text: '미결 질문', link: '/spec/decisions#미결-질문' },
+                { text: '보류', link: '/spec/decisions#보류' },
+                { text: '답한 질문', link: '/spec/decisions#답한-질문' },
+              ],
+            },
             { text: '레퍼런스 조사', link: '/spec/references' },
           ],
         },
