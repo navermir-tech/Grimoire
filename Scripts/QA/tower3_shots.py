@@ -1,0 +1,261 @@
+# 마법탑 리디자인 1 단계 보고 그림 + 걸어서 통과 검사(에디터 창 — 맵 저장 없음).
+#   UnrealEditor.exe "<프로젝트>" /Game/Grimoire/Maps/L_OpenBeta -ExecutePythonScript="<이 파일>" -unattended -nop4 -nosplash
+#   결과: Saved/Tower3Shots/<이름>.png, Saved/QA/tower3_walk.md, 끝나면 Saved/Tower3Shots/DONE(부른 쪽이 그 PID 를 끈다)
+# 찍는 것: 바깥 네 방향 · 원화 외관 A 와 견줄 땅 쪽 3/4 조감 · 층마다 한 장(실내) · 근접(계단 옆 · 밑면 · 층 바닥 모서리 · 창 두께 면 · 난간 · 기단).
+# 틱 상태 기계는 Scripts/Environment/tower_mock_35.py 와 같다(데움 → 걷기 검사 → 자리 옮김 → 고해상 스크린숏 → 기다림).
+import json
+import math
+import os
+import sys
+import time
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "Scripts", "Tutorial"))
+import tower3_plan as P  # noqa: E402
+
+OUT = os.path.join(ROOT, "Saved", "Tower3Shots")
+subsys = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+W0 = 4800.0          # 탑 기준 0 의 월드 Z — 시작에 Tut_Yard 로 다시 잰다
+
+
+def log(msg):
+    unreal.log(f"tower3_shots: {msg}")
+
+
+def wv(x_m, y_m, z_m):
+    return unreal.Vector(x_m * 100, y_m * 100, W0 + z_m * 100)
+
+
+def pol(r, b, z):
+    a = math.radians(b)
+    return (r * math.cos(a), r * math.sin(a), z)
+
+
+def look(p, t):
+    dx, dy, dz = t[0] - p[0], t[1] - p[1], t[2] - p[2]
+    return math.degrees(math.atan2(dy, dx)), math.degrees(math.atan2(dz, math.hypot(dx, dy)))
+
+
+def shot(name, p, t, fov=75.0, tod=0.45):
+    yaw, pitch = look(p, t)
+    return (name, p, yaw, pitch, fov, tod)
+
+
+SHOTS = []
+# 바깥 네 방향(방위 = 카메라가 선 쪽) — 탑 가운데 35 m 를 본다
+for nm, b in (("ext_N", 0), ("ext_E", 90), ("ext_S", 180), ("ext_W", 270)):
+    SHOTS.append(shot(nm, pol(240, b, 40), (0, 0, 44), fov=40))
+# 원화 외관 A(ext-a2) 와 견줌: 바다 쪽(남서 215°)에서 내려다봄 — 큰 아치 창 셋이 보이고 망루(150°)가 오른쪽. 탑 전체(땅 −3 ~ 혼천의 92 m), 3:2
+SHOTS.append(shot("ext_concept", pol(175, 215, 70), (0, 0, 42), fov=48))
+# 실내 — 지하 1층 · 대홀 · 중이층
+SHOTS.append(shot("int_B1", pol(6.5, 300, P.B1_Z + 1.7), pol(13, 120, P.B1_Z + 1.5)))
+SHOTS.append(shot("int_B1_stair_up", pol(7.4, 214, P.B1_Z + 1.7), pol(10.25, 160, -1.6)))                # 지하 1층에서 대홀로 오르는 계단
+SHOTS.append(shot("int_F1_hall", pol(16.4, 0, 2.6), pol(10.0, 195, 4.5), fov=85))                         # 정문 안(바닥 +3 m 계단 위) → 큰 창 175 · 215 · 255°(int-hall-r3 각도) — 빛기둥 보이는 판
+SHOTS.append(shot("int_M1_mezz", pol(13.1, 330, P.MEZZ_Z + 1.7), pol(15.5, 215, P.MEZZ_Z + 2.0)))
+SHOTS.append(shot("int_well_up", pol(2.6, 200, 1.7), (0, 0, 60), fov=80))                                # 대홀에서 올려다본 우물
+# 몸 층마다 두 장: 방 안에서 문 쪽(문 구멍 너머 회랑 · 우물 난간 · 맞은편) · 회랑에서 계단참 쪽(계단참 · 원판 다리 틈 · 계단 · 방 문)
+for lid, z, ko, rooms in P.LEVELS:
+    lb, _lh = P.well_landing(z)
+    doors = [r[4] for r in rooms if r[4] is not None] or [45.0, 135.0, 225.0, 315.0]
+    d = min(doors, key=lambda b: abs(((b - (lb + 180)) + 180) % 360 - 180))
+    if lid == "S14":
+        d = lb + 180
+    SHOTS.append(shot(f"int_{lid}_room", pol(P.r_in(z + 1) - 0.7, d, z + 1.7), (0, 0, z + 1.2), fov=85))
+    SHOTS.append(shot(f"int_{lid}_gal", pol(5.3, lb - 45, z + 1.7), pol(4.0, lb + 5, z + 0.6), fov=80))
+SHOTS.append(shot("int_S14_terrace_door", pol(9.6, 200, P.BASE_TOP + 1.7), pol(17.0, 200, P.BASE_TOP + 1.2), fov=75))
+SHOTS.append(shot("ext_terrace", pol(16.5, 60, P.BASE_TOP + 1.7), pol(12.8, 20, P.BASE_TOP + 2.5)))
+SHOTS.append(shot("int_S70_lantern", pol(6.5, 90, P.GALLERY_FLOOR + 1.7), pol(6.5, 270, P.GALLERY_FLOOR + 1.0)))
+SHOTS.append(shot("int_S70_down", pol(4.9, 120, P.GALLERY_FLOOR + 1.9), (0, 0, 0), fov=70))              # 등실에서 내려다본 우물# 근접(돌 옆면 · 두께 면 — UV 늘어남을 눈으로)
+SHOTS.append(shot("cu_hall_stair_side", pol(8.0, 95, 1.2), pol(10.25, 80, 2.4), fov=60))
+SHOTS.append(shot("cu_hall_stair_under", pol(8.2, 15, 3.0), pol(10.25, 345, 8.6), fov=60))
+SHOTS.append(shot("cu_well_stair", pol(5.4, 100, 25.2), pol(3.9, 60, 25.6), fov=60))
+SHOTS.append(shot("cu_well_under", pol(5.2, 200, 24.5), pol(3.9, 120, 27.2), fov=60))
+SHOTS.append(shot("cu_slab_edge", pol(5.4, 60, 20.6), pol(4.4, 20, 19.0), fov=60))
+SHOTS.append(shot("cu_window_reveal", pol(14.0, 30, 26.5), pol(11.0, 22, 26.3), fov=50))
+SHOTS.append(shot("cu_grand_window", pol(15.0, 200, 4.0), pol(18.2, 215, 6.0), fov=60))
+SHOTS.append(shot("cu_front_steps", pol(27.0, 20, -1.0), pol(20.5, 0, -1.2), fov=55))
+SHOTS.append(shot("cu_talus", pol(25.0, 120, -2.0), pol(19.5, 110, -1.0), fov=55))
+SHOTS.append(shot("cu_railing_gallery", pol(5.6, 300, 30.0), pol(4.6, 260, 29.6), fov=60))
+SHOTS.append(shot("cu_door_reveal", pol(5.25, 25, 25.7), pol(6.2, 45, 25.4), fov=60))
+# 체커 재질 한 벌(근접만): 탑 뼈대 메시와 탑 밖 키트(광장 · 앞마당 · 야영지 · 장작 헛간)에 M_Grim_UVChecker 를 잠깐 덮어씌운다 — 칸 25 cm, 늘어나면 동그라미가 타원
+CHECKER = [(f"{s[0]}_chk",) + s[1:] for s in SHOTS if s[0].startswith("cu_") and s[0] not in ("cu_front_steps", "cu_talus")]
+CHECKER += [("cu_front_steps_chk",) + next(s for s in SHOTS if s[0] == "cu_front_steps")[1:], ("cu_talus_chk",) + next(s for s in SHOTS if s[0] == "cu_talus")[1:]]
+# 탑 밖 키트(액터 자리 기준 — 이름, 메시, 카메라 오프셋 m, 볼 곳 오프셋 m, FOV)
+KIT_SHOTS = [("kit_plaza_chk", "SM_Tower2_Plaza", (12.6, 3.0, 1.1), (10.3, 0.0, 0.05), 55), ("kit_court_chk", "SM_Tower_Court", (11.2, 2.6, 1.1), (8.8, 0.0, 0.0), 55),
+             ("kit_waystone_chk", "SM_Camp_Waystone", (1.7, 1.2, 1.1), (0.0, 0.0, 0.6), 50), ("kit_woodshed_chk", "SM_Tower_WoodShed", (3.6, 3.4, 2.1), (0.0, 0.0, 1.2), 55),
+             ("kit_altar_chk", "SM_Tower2_FireAltar", (2.4, 2.0, 1.4), (0.0, 0.0, 0.5), 55), ("kit_well_chk", "SM_Tower2_Well", (2.1, 2.0, 1.5), (0.0, 0.0, 0.6), 55)]
+CHECKER_MAT = "/Game/Grimoire/Environment/Materials/Dev/M_Grim_UVChecker"
+ONLY = [s for s in os.environ.get("GRIM_SHOT_ONLY", "").split(",") if s]
+
+CHECKER_ALL = CHECKER + [(n, "kit", m, off, tgt, fov) for n, m, off, tgt, fov in KIT_SHOTS]
+if ONLY:
+    CHECKER_ALL = [s for s in CHECKER_ALL if s[0] in ONLY]
+if ONLY:
+    SHOTS = [s for s in SHOTS if s[0] in ONLY]
+if os.environ.get("GRIM_SHOT_SKIP_CHECKER") == "1":
+    CHECKER_ALL = []
+RES = {"ext_concept": (1536, 1024)}       # 원화와 같은 화면 비(3:2)
+STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "cam": None, "phase": "plain", "list": SHOTS, "checker": CHECKER_ALL, "chk": []}
+WARM_S, MOVE_S, TIMEOUT_S = 70.0, 4.0, 90.0
+
+
+def sky_time(tod):
+    for a in subsys.get_all_level_actors():
+        if a and a.get_class().get_name().startswith("GrimSky"):
+            a.set_editor_property("preview_time_of_day", tod)
+
+
+def kit_actor(mesh_name):
+    for a in subsys.get_all_level_actors():
+        if a and isinstance(a, unreal.StaticMeshActor) and a.static_mesh_component.static_mesh and a.static_mesh_component.static_mesh.get_name() == mesh_name:
+            return a
+    return None
+
+
+def set_checker(on):
+    """탑 뼈대(Tower3 태그) · 탑 밖 키트 메시에 체커 재질을 덮거나 되돌린다(맵 저장 없음)"""
+    if on:
+        chk = unreal.load_asset(CHECKER_MAT)
+        names = {k[1] for k in KIT_SHOTS}
+        for a in subsys.get_all_level_actors():
+            if not (a and isinstance(a, unreal.StaticMeshActor)):
+                continue
+            sm = a.static_mesh_component.static_mesh
+            if not sm or "_Thin" in sm.get_name() or "Collision" in sm.get_name():
+                continue
+            if not (a.actor_has_tag("Tower3") or sm.get_name() in names):
+                continue
+            comp = a.static_mesh_component
+            STATE["chk"].append((comp, [comp.get_material(i) for i in range(comp.get_num_materials())]))
+            for i in range(comp.get_num_materials()):
+                comp.set_material(i, chk)
+        log(f"체커 덮음 {len(STATE['chk'])}")
+    else:
+        for comp, mats in STATE["chk"]:
+            for i, m in enumerate(mats):
+                comp.set_material(i, m)
+        STATE["chk"] = []
+
+
+def current():
+    return STATE["list"][STATE["i"]]
+
+
+def start_shot():
+    s = current()
+    for a in STATE.get("pillar", []):          # 빛기둥(덧셈 빛)은 실내 그림에서 하얗게 날려 숨긴다 — 바깥 · 대홀 그림만 보인다
+        a.set_is_temporarily_hidden_in_editor(s[0].startswith(("int_S", "int_B1", "int_well", "cu_")))
+    if s[1] == "kit":
+        _, _, mesh_name, off, tgt, fov = s
+        a = kit_actor(mesh_name)
+        base = a.get_actor_location() if a else unreal.Vector(0, 0, 0)
+        tod = 0.45
+        p = ((base.x / 100 + off[0]), (base.y / 100 + off[1]), (base.z - W0) / 100 + off[2])
+        t = ((base.x / 100 + tgt[0]), (base.y / 100 + tgt[1]), (base.z - W0) / 100 + tgt[2])
+        yaw, pitch = look(p, t)
+        n = s[0]
+    else:
+        n, p, yaw, pitch, fov, tod = s
+    sky_time(tod)
+    loc, rot = wv(*p), unreal.Rotator(0, pitch, yaw)
+    unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(loc, rot)
+    cam = STATE["cam"]
+    cam.set_actor_location_and_rotation(loc, rot, False, True)
+    cam.camera_component.set_editor_property("field_of_view", fov)
+    return n
+
+
+def finish(msg):
+    STATE["finished"] = True
+    unreal.unregister_slate_post_tick_callback(STATE["handle"])
+    STATE["log"].append(msg)
+    with open(os.path.join(OUT, "DONE"), "w", encoding="utf-8") as f:
+        json.dump(STATE["log"], f, ensure_ascii=False, indent=1)
+    log(f"끝: {msg}")
+
+
+def tick(dt):
+    if STATE.get("busy") or STATE.get("finished"):
+        return
+    STATE["busy"] = True
+    try:
+        _tick()
+    except Exception as ex:   # noqa: BLE001
+        log(f"오류: {ex}")
+        finish(f"오류 {ex}")
+    finally:
+        STATE["busy"] = False
+
+
+def _tick():
+    now = time.time()
+    st = STATE["step"]
+    if st == "warm":
+        if now - STATE["t"] > WARM_S:
+            if os.environ.get("GRIM_SHOT_SKIP_WALK") != "1":
+                os.environ["GRIM_WALK_INPLACE"] = "1"
+                try:
+                    with open(os.path.join(HERE, "check_tower3_walk.py"), encoding="utf-8") as f:
+                        exec(compile(f.read(), "check_tower3_walk.py", "exec"), {"__file__": os.path.join(HERE, "check_tower3_walk.py"), "__name__": "walk"})
+                    STATE["log"].append("걷기 검사 끝 — Saved/QA/tower3_walk.md")
+                except Exception as ex:   # noqa: BLE001
+                    STATE["log"].append(f"걷기 검사 오류 {ex}")
+                    log(f"걷기 검사 오류 {ex}")
+            if not STATE["list"]:
+                finish("찍을 것 없음")
+                return
+            STATE["step"], STATE["t"] = "move", now
+            STATE["name"] = start_shot()
+    elif st == "move":
+        if now - STATE["t"] > MOVE_S:
+            path = os.path.join(OUT, f"{STATE['name']}.png")
+            STATE["task"] = unreal.AutomationLibrary.take_high_res_screenshot(*RES.get(STATE["name"], (1600, 900)), path, STATE["cam"], False, False, unreal.ComparisonTolerance.LOW, "", 0.0, True)
+            STATE["step"], STATE["t"] = "wait", now
+    elif st == "wait":
+        task = STATE["task"]
+        done = task is None or not task.is_valid_task() or task.is_task_done()
+        if done or now - STATE["t"] > TIMEOUT_S:
+            STATE["log"].append(f"{STATE['name']}: {'찍음' if done else '시간 넘김'}")
+            STATE["i"] += 1
+            if STATE["i"] < len(STATE["list"]):
+                STATE["step"], STATE["t"] = "move", now
+                STATE["name"] = start_shot()
+            elif STATE["phase"] == "plain" and STATE["checker"]:
+                STATE["phase"], STATE["list"], STATE["i"] = "checker", STATE["checker"], 0
+                set_checker(True)
+                STATE["step"], STATE["t"] = "settle", now
+            else:
+                set_checker(False)
+                finish("다 찍음")
+    elif st == "settle":
+        if now - STATE["t"] > 20.0:
+            STATE["step"], STATE["t"] = "move", now
+            STATE["name"] = start_shot()
+
+
+unreal.EditorPythonScripting.set_keep_python_script_alive(True)
+os.makedirs(OUT, exist_ok=True)
+for f_ in os.listdir(OUT):
+    os.remove(os.path.join(OUT, f_))
+world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+wpbl = unreal.WorldPartitionBlueprintLibrary
+d_ = wpbl.get_actor_descs()
+wpbl.load_actors([x.guid for x in (d_[1] if isinstance(d_, tuple) else d_)])
+yard = next((a for a in subsys.get_all_level_actors() if a and a.get_actor_label() == "Tut_Yard"), None)
+if yard:
+    W0 = yard.get_actor_location().z - P.GROUND_Z * 100
+for cmd in ("r.HighResScreenshotDelay 40", "Grim.DevLabels 0", "r.ScreenPercentage 100", "r.ViewDistanceScale 4", "foliage.LODDistanceScale 4"):
+    unreal.SystemLibrary.execute_console_command(world, cmd)
+for a in subsys.get_all_level_actors():
+    if a and (a.get_class().get_name() == "GrimDevLabel" or a.get_editor_property("hidden")):
+        a.set_is_temporarily_hidden_in_editor(True)
+cam = subsys.spawn_actor_from_class(unreal.CameraActor, unreal.Vector(0, 0, 20000), unreal.Rotator(0, 0, 0))
+cam.camera_component.set_editor_property("constrain_aspect_ratio", False)
+cam.camera_component.set_editor_property("aspect_ratio", 16.0 / 9.0)
+STATE["cam"] = cam
+STATE["pillar"] = [a for a in subsys.get_all_level_actors() if a and "LightPillar" in a.get_actor_label()]
+log(f"탑 기준 0 = {W0:.0f}, 찍을 것 {len(SHOTS)}")
+STATE["handle"] = unreal.register_slate_post_tick_callback(tick)

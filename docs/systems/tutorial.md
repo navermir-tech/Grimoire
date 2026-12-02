@@ -111,6 +111,15 @@
 - 콘솔: `Grim.Quest.Run SpawnNpc <NPC> [거리]`(맵에 없는 NPC 를 첫 플레이어 앞에), `Grim.Shop.SetSellSol <아이템> <솔>`(이 프로세스의 팔 값 — 시험용), `Grim.Shop.Dump`(솔 · 가방 · 오늘 판 수 · 목록).
 - 확인: 자동화 `Grimoire.Shop.Math` · `.Data` · `.Trade`, 2인 `Scripts/Factions/net_check_shop.ps1`.
 
+## 마법탑 구조(리디자인)
+
+> L_OpenBeta 의 탑은 리디자인 1 단계 회색 뼈대다(2026-12-02 — [마법탑 리디자인 · 구현](../art/tower-redesign#build)). L_Tower 는 옛 그레이박스 구조 그대로(빠른 시험 맵).
+
+- **층**: 지하 1층(−6 m, 주방 · 저장 · 사육 · 수련) · 대홀(0 m, 여섯 속성 마법진 · 기둥 고리) · 중이층(7 m, 촛불 공부방 · 상점 자리 · 고치기 자리 · 서고 회랑) · 몸 14 ~ 64 m(14 m 거실 · 19 m 기숙사 · 24 연금실 · 29 온실 · 34 공부방 · 기록실 · 39 빈 층 · 44 옛 스승들 · 49 서고 위층 · 54 서재 · 59 스승의 방 · 봉인실 · 64 공방) · 70 m 등실. 높이 0 = 대홀 바닥 = 곶 평지 + 3 m. 자리 자료는 `Scripts/Tutorial/tower3_plan.py`(옛 2 · 3판은 `tower2_plan.py`).
+- **게임 액터 자리**: 튜토리얼 표의 라벨 · 태그는 그대로이고 자리만 옮겼다 — 주방 · 수련실 → 지하 1층, 마렌 · 게시판 · 작물 → 대홀, 양초 · 서고지기 → 중이층, 튜토리얼 침대 → 19 m 기숙사 1. 표는 [구현](../art/tower-redesign#build-1).
+- **떠오르는 원판**(Q347): `Source/Grimoire/World/GrimTowerDisc.h` 의 `AGrimTowerDisc`. 서버가 정하고 출발 · 도착 번호와 서버 시각만 복제해 모든 기계가 같은 높이를 계산한다. 원판 위에서 F 는 위 층(내려다보면 아래 층), 계단참에서 F 는 「원판 부르기」(상호작용 `IGrimInteractable`). 서 있을 때만 빛 다리가 켜지고 그 계단참 난간 틈의 보이지 않는 문이 열린다. 콘솔 `Grim.Tower.Disc <번호>`, 테스트 `Grimoire.World.TowerDisc.Math`.
+- **첫 스폰 태그**: 기숙사 침대 여덟 곁 PlayerStart `TowerDorm1 ~ 8`, 설정 `[/Script/Grimoire.GrimSpawnSettings] TowerRoomTagPrefix=TowerDorm`(12-02). 「처음 깬 기숙사 침대 가운데 무작위」 부활(기숙사 묶음 1 ~ 4 · 5 ~ 8)은 3 단계 — 계획. 그 전까지는 지금 규칙(탑 방 = 기숙사 침대 여덟 가운데 무작위).
+
 ## 맵 L_Tower
 
 `Scripts/Tutorial/build_tower_map.py`(헤드리스 파이썬, 다시 돌려도 같은 결과). 배치(좌표 · 방 · 태그)는 `Scripts/Tutorial/tower_greybox.py` 에 있고, L_OpenBeta(`Scripts/Terrain/build_openbeta.py`)도 같은 함수로 탑을 짓는다. +X = 동쪽.

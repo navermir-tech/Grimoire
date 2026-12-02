@@ -874,3 +874,35 @@
 - **함정**: ① `PreSkinnedPosition` 은 정점 셰이더 전용 — 픽셀 쪽에서 쓰면 재질 컴파일이 실패해 **기본 재질(회색 얼룩)** 로 그려진다(정점 보간기로 넘겨야 함). 새 재질은 처음 셰이더 컴파일 동안에도 회색이라 촬영은 몇 초 기다린다. ② 언리얼이 블렌더 뼈 이름의 점을 밑줄로 바꿔 가져와(`spine.010` → `spine_010`) 몸 DataAsset 의 고개 뼈가 틀려 있었다 — 고개 돌리기가 소리 없이 빠짐. 자동화가 이제 잡는다. ③ `-ini:` 덮어쓰기는 쉼표에서 끊겨 구조체 여러 칸을 못 쓴다. 게다가 `SleepSkipRatio` 는 1 로 잘려 2.0 으로 올려도 혼자 자면 밤이 넘어간다 — 촬영은 `Sleep=(SkipFadeSeconds=120.0)` 한 칸(페이드를 그리는 UI 는 아직 없음). ④ 첫 만남 이름 창이 떠 있으면 F 메뉴가 안 열린다(일부러) — 점검 스크립트는 먼저 `NameWindow Later`.
 - **밤 색 구분(메인 검수 뒤)**: 밤에 평온 · 놀람 · 서운함이 흰빛으로 모였다 — 얼굴 시트 색이 옅어서. 색 값(사용자 몫)은 그대로 두고 발광에 칠할 때만 감정별로 채도(HSV S × `CrystalGlowSaturation`, 색상 그대로)와 세기(`CrystalGlowIntensity`)를 바꿨다(`GetCrystalGlow` — 평온 옅은 분홍 0.75 · 놀람 밝은 흰 푸름 1.5 · 서운함 어둡고 푸르게 0.35 · 애정 진한 분홍 1.35). 밤 여덟 칸이 갈려 색 값을 바꾸는 Q 는 올리지 않았다. [밤 줄 비교](/qa/gemew-crystal-night-compare.jpg).
 - **남은 것**: 누운 자세 동작 애셋 · 1인칭(지금 3인칭만), 원형 메뉴 · 이름 창 패드 조작 · UI 스킨, 더 좋은 선물(Q353 뒤로).
+
+## 마법탑 리디자인 구현 1 단계 — 회색 뼈대 · 돌 옆면 UV 늘어남 (2026-12-02)
+
+- **무엇을**: 사용자 「구현 시작. 특히 벽돌 측면에 질감이 잔뜩 늘어나서 오류처럼 보이는거 없게 확인하면서 해줘. 실내 꾸밈은 일단 최소화 하고 구조부터」. [구현](../art/tower-redesign#build).
+  - 안 1-나 구조도대로 전 층 회색 뼈대: 지하 1층 −6 m ~ 등실 70 m · 지붕 84 · 혼천의 92 m.
+  - 떠오르는 원판(자리 · 움직임만), 게임 액터 새 자리, 스폰 태그 `TowerDorm1 ~ 8`.
+  - 옛 탑 590 액터를 걷었다.
+- **UV 늘어남 원인**: 키트 공용 `Kit.add` 의 면 상자 투영이 bmesh 면 법선(`faces.new` 조각은 0)을 썼다. 그래서 세로 면을 위에서 투영해 UV 가 한 줄로 접혔다.
+  - 고침: 꼭짓점에서 다시 잰 뉴웰 법선 + 휜 다각형은 세모로 나눠 투영.
+  - 검사 `art/tools/tower_uv_check.py`: 밀도 + 늘어남 비(야코비안 특이값 비).
+  - 같은 버그였던 키트 넷을 모두 다시 내보냈다. 탑 2판 18,650 m² → 새 뼈대 0 · 둘레 · 야영지 40.2 → 0 · 1판 220.8 → 0.
+- **어떻게**:
+  - `Scripts/Tutorial/tower3_plan.py`(평면 자료) → `art/tools/tower_kit/kit_tower3.py`(이어진 셸 · 충돌 메시 따로) → `tower_art_import.py`(`GRIM_TOWER3` · `GRIM_TOWER_KEEP_MAT`) → `Scripts/Tutorial/tower3_apply.py`(L_OpenBeta).
+  - `AGrimTowerDisc`(`Source/Grimoire/World/GrimTowerDisc.h`). 서버 시각으로 높이를 계산하고, 빛 다리 · 계단참 문 · 울타리를 둔다. `Grim.Tower.Disc`.
+  - `GrimTerrainEditorLibrary.LowerLandscapeInCircle`(지하 자리 땅 1,201 정점).
+  - 촬영 · 걷기 검사 `Scripts/QA/tower3_shots.py` · `Scripts/QA/check_tower3_walk.py`, 체커 재질 `Scripts/Environment/make_uv_checker_material.py`, 평면 그림 `art/tower-redesign/make_tower3_plans.py`.
+- **확인**:
+  - UV 검사 0(QA-LVL-131 · 132)
+  - 걸어서 통과 81 / 81 · 난간 33 / 33(QA-LVL-133 · 134)
+  - 체커 근접 17 장 · 층마다 그림 · 평면 15 층 · 원화 견줌(QA-LVL-138)
+  - 빌드 성공
+- **함정**:
+  - ① 커맨드렛(`-run=pythonscript`)에서는 새로 가져온 충돌 메시가 물리 장면에 안 들어와 쏘기가 땅만 맞았다. 에디터 창이 70 초 틱한 뒤 검사를 돌린다.
+  - ② 선 쏘기가 조각 이음 · 세모 모서리에 정확히 떨어지면 빠진다. 구 쏘기 · 꼭짓점 비킴 · 3 cm 옆 다시 쏘기로 잰다.
+  - ③ UE 파이썬은 `bBridge` 를 `bridge` 로 부른다.
+  - ④ `tower3_apply.py` 를 다시 돌리면 걷을 옛 탑이 없어 걷은 목록을 빈 것으로 덮어썼다. 이제 지킨다.
+  - ⑤ 빛기둥(덧셈 빛, 세기 2)이 실내에서 하얗게 날린다. 실내 그림은 숨겼고, 세기는 2 단계에서 맞춘다.
+- **남은 것**:
+  - 2a 곡면 시험 조각(Q327)
+  - 2b 돌 쌓기 · 재질(Q325), 큰 유리창 줄(Q345), 고리 굵기 · 룬 빛
+  - 3 단계 스폰 · 튜토리얼 · 오픈 베타 점검(`check_openbeta.ps1` 의 첫 스폰 자리 등) · 「처음 깬 기숙사」 부활 C++ · 2 인 · 원판 게임 확인 · `measure.ps1` 성능
+  - 원화보다 가늘고 높아 보이는 비례(기단 ↔ 몸) — main · 사용자 판단
