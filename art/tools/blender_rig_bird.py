@@ -1,7 +1,7 @@
 """두 발 새 공용 뼈대(+ 날개 세트) — 할시온 물총새 · 번개매 · 천둥새 · 키키모라 늪새 · 흙닭 · 페리톤(사슴 다리 둘 + 굽) — docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rig_bird.py -- <메시.glb> <결과.glb>
-        [면 25000] [--legs bird|hoof] [--neck front|width] [--wing-no-tail 1] [--wing-above-hip 1] [--debug <뼈자리.png>]
+        [면 25000] [--legs bird|hoof] [--neck front|width] [--wing-no-tail 1] [--wing-above-hip 1] [--head-top 1] [--breast 1] [--debug <뼈자리.png>]
     --neck width: 선 긴 목(페리톤) — 머리에서 아래로 앞뒤 두께를 재 목 밑동을 잡는다(기본 front = 코끝까지 비율)
 
 Rigify 에는 새 메타리그가 없다(가이드 조사) — 그래서 우리 뼈대를 만든다. 이름 · 위계(두 발 새 공용 계약 — 바꾸지 않는다):
@@ -256,6 +256,12 @@ for left, col in cols.items():
 body = V[(V[:, 2] > bz) & (np.abs(V[:, 0] - cx) < 1.6 * LEGX)]
 headv = V[V[:, 2] > z0 + 0.55 * HM]
 nose = Vector(V[np.argmin(np.where(V[:, 2] > bz, V[:, 1], 1e9))])
+if opt("--head-top", "0") == "1":
+    # 가슴이 부리보다 앞으로 나온 통통한 새(흙닭 — 닭 가슴)는 가장 앞 점이 가슴이라 목이 가슴 아래로 내려갔다(머리 z 0.26).
+    # 키 위 25 % 안에서 가장 앞 점을 코끝으로
+    _top = V[:, 2] > z0 + 0.75 * HM
+    nose = Vector(V[np.argmin(np.where(_top, V[:, 1], 1e9))])
+    print(f"[bird] 코끝(위 25 % 안) {tuple(round(v, 3) for v in nose)}")
 yb_front = float(np.percentile(body[:, 1], 3))
 yb_back = float(np.percentile(body[:, 1], 97))
 
@@ -454,6 +460,14 @@ bone("chest", C0, N, "spine.002")
 for i, n in enumerate(("neck.001", "neck.002", "neck.003")):
     bone(n, neck[i], neck[i + 1], "chest" if i == 0 else f"neck.00{i}")
 bone("head", skull, nose, "neck.003")
+if opt("--breast", "0") == "1":
+    # 통통한 가슴 새(흙닭): 목을 머리 쪽으로 바로 맞추면 앞으로 나온 가슴 정점이 다리(정강이) · 위팔 무게를 받아 가만히에서도 찢어졌다(12 → 41).
+    # 가슴뼈(용골) 자리에 무게 받는 뼈 하나 — 가슴 뼈(chest) 자식, 동작은 키를 넣지 않아 몸통을 따라감
+    _bv = V[(V[:, 1] < C0.y) & (V[:, 2] > bz) & (V[:, 2] < C0.z) & (np.abs(V[:, 0] - cx) < LEGX)]
+    if len(_bv) > 20:
+        _bp = Vector(_bv.mean(0))
+        bone("breast", C0, Vector((cx, _bp.y, _bp.z)), "chest")
+        print(f"[bird] 가슴뼈 breast {tuple(round(v, 3) for v in C0)} → {tuple(round(v, 3) for v in _bp)}")
 bone("tail.001", P0, T[0], "spine.001")
 bone("tail.002", T[0], T[1], "tail.001")
 for s, sg in (("L", 1), ("R", -1)):

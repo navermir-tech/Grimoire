@@ -409,6 +409,32 @@ for (s, k), vi in order.items():
     add(nm + ".002", pts[2], pts[3], nm + ".001")
     add(f"wing{k}_fan.{s}", root, root + (trail - root) * 0.66, "spine.008")
     WINGB[(s, k)] = (root, tip, trail)
+# 옷 자리(Q332 「제안대로」 2026-12-02) — 옷 = 같은 뼈대를 따르는 작은 메시(모자 · 목도리 · 리본 · 망토 · 방울). 변형 없는 뼈 넷(이름에 점 없음 —
+# 언리얼이 점을 밑줄로 바꾸므로 붙일 컴포넌트가 이름 그대로 쓰게). 젬냥 뼈 이름 90 은 그대로 두고 더하기만 한다. 날개 여섯 · 결정 고리를 가리지 않는 자리:
+#   outfit_hat  — 머리 위(두 귀 밑동 사이 정수리 겉면), 부모 spine.011
+#   outfit_neck — 목 둘레 가운데(목도리 · 리본 · 방울 고리 가운데), 부모 spine.009
+#   outfit_back — 등 겉면, 날개 뿌리(가장 뒤 뿌리)보다 7 cm 뒤 — 망토 뿌리, 부모 그 자리 척추 마디
+#   outfit_tail — 꼬리 둘째 마디 머리(리본), 부모 spine.002
+# 망토처럼 몸을 따라 휘어야 하는 옷은 이 뼈에 붙이지 않고 젬냥 메시처럼 무게를 받는다: 망토 = spine.005 · spine.006 · spine.007(등) + 끝자락 spine.003(꼬리 밑동).
+def _top(y, w=0.02):
+    m = body & (np.abs(co[:, 0]) < w) & (np.abs(co[:, 1] - y) < w)
+    return float(co[m, 2].max()) if m.sum() else None
+
+
+_hy = float(np.mean([EAR[k][0][1] for k in EAR]))  # 두 귀 밑동 사이(정수리) — 머리 뼈 끝(이마)은 앞에 치우쳤다
+_hz = _top(_hy, 0.012)
+hat = np.array([0.0, _hy, _hz if _hz else B["spine.011"][1][2]])
+add("outfit_hat", hat, hat + [0, 0, 0.04], "spine.011", False)
+_n = B["spine.009"][1]
+add("outfit_neck", [0.0, _n[1], _n[2]], [0.0, _n[1] - 0.04, _n[2] - 0.01], "spine.009", False)
+_wy = max(r[1] for r, _t, _tr in WINGB.values()) + 0.07  # 날개 뿌리(가장 뒤)보다 7 cm 뒤 — 3 cm 는 위 날개 뿌리 위였다
+_bz = _top(_wy)
+_par = min(("spine.005", "spine.006", "spine.007", "spine.008"), key=lambda n: abs(0.5 * (B[n][0][1] + B[n][1][1]) - _wy))
+back = np.array([0.0, _wy, _bz if _bz else 0.33])
+add("outfit_back", back, back + [0, 0.04, 0], _par, False)
+_t = B["spine.002"][0]
+add("outfit_tail", [0.0, _t[1], _t[2]], [0.0, _t[1] + 0.03, _t[2]], "spine.002", False)
+log("옷 자리", {n: tuple(np.round(np.array(B[n][0]), 3)) for n in ("outfit_hat", "outfit_neck", "outfit_back", "outfit_tail")}, "· 망토 뿌리 부모", _par)
 for s, vi in EARM.items():
     P = co[vi]
     base, tipp = EAR[s]
