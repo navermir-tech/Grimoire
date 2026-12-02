@@ -187,7 +187,8 @@ def tail_volume(puff=0.0):
     for i, nm in enumerate(TAIL):
         b = pb[nm]
         bend = math.degrees(b.rotation_quaternion.angle) if i > 0 else 0.0
-        want = 1.0 if i == n - 1 else 1.0 + puff * (0.6 + 0.4 * math.sin(math.pi * i / (n - 1))) + 0.003 * min(bend, 40.0)
+        # 둘째 마디(spine.002)는 휜 굵기를 더하지 않음 — 그 자식 옷 자리 뼈 outfit_tail 이 굵기를 물려받아 「뼈 크기」에 걸렸다(든 꼬리를 앞 마디에 나눠 줄 때)
+        want = 1.0 if i == n - 1 else 1.0 + puff * (0.6 + 0.4 * math.sin(math.pi * i / (n - 1))) + (0.0 if i == 1 else 0.003 * min(bend, 40.0))
         f = want / prev
         b.scale = Vector((f, 1.0, f))
         prev = want
@@ -359,8 +360,17 @@ WALK_REACH = {"F": WALK_REACH_F, "B": max(0.985, _cw["reach_leg"]["B"])}
 # 트롯 · 갤럽(2 단계): 공용 trot · run 꼴에 걷기와 같은 종별 닿음 · 어깨뼈 미끄러짐 · 발 줄을 얹은 젬냥 몫(공용 값은 그대로)
 rig_legs.GAITS["gemtrot"] = dict(rig_legs.GAITS["trot"], drop=float(os.environ.get("GEMEW_TROT_DROP", "0.0")), reach_leg=dict(_cw["reach_leg"]),
                                  span_extra=dict(_cw["span_extra"]), hip_dz=dict(_cw["hip_dz"]), mid_x={"F": 0.08, "B": 0.14}, swing_out={"F": 0.05, "B": 0.03})
+# 갤럽 발 차례(2 단계 — 고양이 실측 cat-gait/trot-gallop.md: Muybridge dcTn · 100 fps XVO9 두 영상이 거의 같음): 뒷발 둘 0 · 0.08 → 뒷발 뗌 →
+# 네 발 다 뜬 펼친 공중 0.32 → 앞발 둘 0.76 · 0.86 → 앞발이 뜨기 전에 뒷발이 다시 디딤(웅크린 공중 없음). 디딤 비율 뒤 0.3 · 앞 0.2.
+# 1 단계(공용 run: 앞발 0.42 · 0.52, 웅크린 공중 0.8 ~ 1.0)는 고양이와 반대였다
 rig_legs.GAITS["gemrun"] = dict(rig_legs.GAITS["run"], drop=float(os.environ.get("GEMEW_RUN_DROP", "0.02")), reach_leg=dict(_cw["reach_leg"]),
-                                span_extra=dict(_cw["span_extra"]), hip_dz=dict(_cw["hip_dz"]), mid_x={"F": 0.09, "B": 0.15}, swing_out={"F": 0.04, "B": 0.03})
+                                span_extra=dict(_cw["span_extra"]), hip_dz=dict(_cw["hip_dz"]), mid_x={"F": 0.09, "B": 0.15}, swing_out={"F": 0.04, "B": 0.03},
+                                phase={"BL": 0.0, "BR": 0.08, "FR": 0.76, "FL": 0.86}, beta=0.3,
+                                beta_leg={"BL": 0.3, "BR": 0.3, "FR": 0.26, "FL": 0.26},  # 앞 0.26 — 8 f 에서 두 프레임(0.2 는 한 프레임으로 잘림)
+                                # 휘두름 뻗기(고양이 펼친 공중 — 앞다리 앞으로 · 뒷다리 뒤로 쭉): 0.35 · 0.4 엉덩이 높이로 시험하니 다리 늘음 3.72 · 몸통 3.54 — 젬냥 짧은 다리 ·
+                                # 두꺼운 털이 받지 못해 끔(0). 무게 손질 뒤 다시
+                                swing_ext={"F": tuple(float(x) for x in os.environ.get("GEMEW_RUN_EXT_F", "0,0").split(",")),
+                                           "B": tuple(float(x) for x in os.environ.get("GEMEW_RUN_EXT_B", "0,0").split(","))})
 # 뒷발 자리(기준서 6 절 — 같은 쪽 앞발 자국에서 ≤ 0.3 다리 뒤): 뒷다리 디딤 가운데를 디딤 거리 × WALK_HIND_FWD 만큼 앞으로(뒷다리는 Z 라 닿는 폭이 남는다)
 WALK_HIND_FWD = float(os.environ.get("GEMEW_WALK_HIND_FWD", "0.25"))
 WALK_FRONT_FWD = float(os.environ.get("GEMEW_WALK_FRONT_FWD", "-0.1"))  # 앞다리 디딤 가운데를 뒤(−)로 — 앞발 자국이 뒷발 쪽으로
@@ -388,8 +398,8 @@ TW_PH = [float(x) for x in os.environ.get("GEMEW_TW_PH", "0.74,0.92").split(",")
 # 꼬리 바탕 층(메인 2 차 — 「보통 걷기는 꼬리를 낮게 늘어뜨린다」는 거둠): 시트 · 가만히 자세의 든 꼬리(S 로 들려 지느러미가 위) =
 # Idle 의 tail(curl 12 · up 4)과 같은 모양. 기분별 바탕(세운 꼬리 · 낮은 꼬리)은 이 층만 바꾼다
 TAIL_BASE = {"idle": dict(curl=12.0, up=4.0),
-             "trot": dict(curl=12.0, up=4.0 + float(os.environ.get("GEMEW_TROT_TAIL_UP", "32"))),
-             "run": dict(curl=float(os.environ.get("GEMEW_RUN_TAIL_CURL", "0")), up=4.0 + float(os.environ.get("GEMEW_RUN_TAIL_UP", "48")))}
+             "trot": dict(curl=12.0, up=4.0 + float(os.environ.get("GEMEW_TROT_TAIL_UP", "36")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5"))),
+             "run": dict(curl=float(os.environ.get("GEMEW_RUN_TAIL_CURL", "0")), up=4.0 + float(os.environ.get("GEMEW_RUN_TAIL_UP", "55")), spread=int(os.environ.get("GEMEW_TAIL_UP_SPREAD", "5")))}
 WALK_FIN_FOLLOW = float(os.environ.get("GEMEW_WALK_FIN_FOLLOW", "0.25"))
 # ══ 걷기 값 끝 ══
 # ══ 트롯 · 갤럽 값(2 단계 — 걷기와 같은 원칙: 가만히 높이 · 곧은 앞다리 · 꼬리 바탕 + 흔들림 층) ══
@@ -398,15 +408,18 @@ TROT_DROP = float(os.environ.get("GEMEW_TROT_DROP", "0.0"))  # 몸 낮춤(엉덩
 TROT_BOB = float(os.environ.get("GEMEW_TROT_BOB", "0.005"))  # 몸 오르내림 반폭(m) — 두 번(대각 짝 디딤 가운데 0.225 · 0.725 에 가장 낮고 공중에 가장 높음)
 TROT_HEAD_BOB = float(os.environ.get("GEMEW_TROT_HEAD_BOB", "0.004"))
 TROT_FOLD = [float(x) for x in os.environ.get("GEMEW_TROT_FOLD", "1.2,1.0").split(",")]  # 휘두르는 발목 접기 앞 · 뒤 배수(45° · 30° 의)
-TROT_TAIL_UP = float(os.environ.get("GEMEW_TROT_TAIL_UP", "32"))  # 꼬리 밑동을 가만히보다 더 듦(도) — 「꼬리가 속도와 함께 들림」
+TROT_TAIL_UP = float(os.environ.get("GEMEW_TROT_TAIL_UP", "36"))  # 꼬리 밑동을 가만히보다 더 듦(도) — 「꼬리가 속도와 함께 들림」
 TROT_TW = [float(x) for x in os.environ.get("GEMEW_TROT_TW", "6,30,0.06,0.24").split(",")]  # 좌우 쌓인 각 밑동 · 끝, 오른쪽 최대 위상 밑동 · 끝
 TROT_TP = [float(x) for x in os.environ.get("GEMEW_TROT_TP", "5,10,0.225").split(",")]  # 위아래 밑동 · 끝 · 가장 들림 위상(몸이 가장 낮을 때) — 두 번
 RUN_V = float(os.environ.get("GEMEW_RUN_V", "3.0"))
 RUN_DROP = float(os.environ.get("GEMEW_RUN_DROP", "0.02"))
-RUN_TAIL_UP = float(os.environ.get("GEMEW_RUN_TAIL_UP", "48"))  # 갤럽 꼬리는 뒤 45° 이상으로 들림(VBCX — 빨라질수록 수직 쪽)
+RUN_TAIL_UP = float(os.environ.get("GEMEW_RUN_TAIL_UP", "55"))  # 갤럽 꼬리는 뒤 45° 이상으로 들림(VBCX — 빨라질수록 수직 쪽)
 RUN_TW = [float(x) for x in os.environ.get("GEMEW_RUN_TW", "3,12,0.1,0.25").split(",")]
-RUN_TP = [float(x) for x in os.environ.get("GEMEW_RUN_TP", "4,14,0.0").split(",")]  # 위아래 한 번 — 척추 모음(공중 0.85)을 따라 들고 끝이 늦게
-RUN_TP_LAG = float(os.environ.get("GEMEW_RUN_TP_LAG", "0.2"))  # 끝이 밑동보다 늦는 주기
+RUN_NOSE = float(os.environ.get("GEMEW_RUN_NOSE", "18"))  # 앞발 디딤 가운데에 몸 앞 숙임(도) — 고양이 앞발 디딤 0.72 ~ 0.95 에 몸이 앞으로 숙음. 없으면 몸을 모을 때 가슴이 들려 앞발이 2.7 cm 떠 있었다
+RUN_NOSE_PH = float(os.environ.get("GEMEW_RUN_NOSE_PH", "0.97"))
+RUN_FLEX_PH = float(os.environ.get("GEMEW_RUN_FLEX_PH", "0.06"))  # 척추가 가장 둥근(모음) 위상 — 고양이: 뒷발 디딤(0 · 0.08) 무렵, 가장 곧음 = +0.5(펼친 공중)
+RUN_TP = [float(x) for x in os.environ.get("GEMEW_RUN_TP", "10,24,0.0").split(",")]  # 위아래 한 번 — 등이 둥글 때 밑동이 섬(고양이 XVO9: 밑동 꼭대기 0 ~ 0.14), 끝 폭 크게(끝 높이 폭 ≈ 몸 높이 0.5)
+RUN_TP_LAG = float(os.environ.get("GEMEW_RUN_TP_LAG", "0.25"))  # 끝이 밑동보다 늦는 주기(고양이 XVO9 약 0.25 — 끝 꼭대기 0.40 · 바닥 0.90)
 # ══ 트롯 · 갤럽 값 끝 ══
 print("[act] 트롯 · 갤럽 값 " + " · ".join(f"{k}={v}" for k, v in sorted(globals().items()) if k.startswith(("TROT_", "RUN_")) and not callable(v)))
 print("[act] 걷기 값 " + " · ".join(f"{k[5:] if k.startswith('WALK_') else k}={v}" for k, v in sorted(globals().items()) if k.startswith(("WALK_", "TW_")) and not callable(v) and k != "WALK_FRAMES"))
@@ -519,10 +532,14 @@ def _tail_right_sign():
     return 1.0 if x1 < x0 else -1.0
 
 
-def tail_base_layer(curl=12.0, up=4.0):
-    """꼬리 바탕 층: 마디마다 위아래 각(도) — tail() 의 말기 · 들기와 같은 식(가만히 꼬리 = curl 12 · up 4)."""
+def tail_base_layer(curl=12.0, up=4.0, spread=1):
+    """꼬리 바탕 층: 마디마다 위아래 각(도) — tail() 의 말기 · 들기와 같은 식(가만히 꼬리 = curl 12 · up 4).
+    spread > 1 이면 가만히 들기(4°)를 넘는 몫을 앞 spread 마디에 고르게 나눈다 — 첫 마디에 몰면 트롯 · 갤럽의 든 꼬리 밑동 털이 늘고 찢어졌다
+    (트롯 꼬리 늘음 2.92 · 찢어짐 4, 갤럽 3.63 · 22)."""
     n = len(TAIL)
-    return [(up if i == 0 else 0.0) + curl * i * 6.0 / (n * (n - 1)) for i in range(n)]
+    extra = max(0.0, up - 4.0) if spread > 1 else 0.0
+    first = up - extra
+    return [(first if i == 0 else 0.0) + (extra / spread if i < spread else 0.0) + curl * i * 6.0 / (n * (n - 1)) for i in range(n)]
 
 
 def tail_walk_layer(t, tip_amp=TW_AMP[1], base_amp=TW_AMP[0], ph_base=TW_PH[0], ph_tip=TW_PH[1], pitch_b=4.0, pitch_t=8.0, pitch_k=2, pitch_ph=0.13, pitch_lag=0.1):
@@ -774,7 +791,8 @@ def Run(t):
     global TAIL_RSIGN
     if TAIL_RSIGN is None:
         TAIL_RSIGN = _tail_right_sign()
-    flex = math.cos(2 * math.pi * (t - 0.85))  # +1 = 모음(공중), −1 = 뻗음(뒷다리 디딤 끝 ~ 0.35)
+    # 척추(고양이 실측): 뒷발이 배 밑 앞쪽에 디딜 때(0.0 ~ 0.14) 등이 가장 둥글고(모음), 네 발 다 뜬 펼친 공중(0.40 ~ 0.72)에 가장 곧게 폄
+    flex = math.cos(2 * math.pi * (t - RUN_FLEX_PH))  # +1 = 모음, −1 = 뻗음
     if RUN_MODE == "lumbar":
         for nm in ("spine.004", "spine.005"):
             rot(nm, pitch=-2.0 * RUN_FLEX * flex)
@@ -782,14 +800,14 @@ def Run(t):
     else:
         for nm in BACK + ["spine.004"]:
             rot(nm, pitch=-RUN_FLEX * flex)
-    root(dz=RUN_DZ * (0.5 + 0.5 * math.cos(2 * math.pi * (t - 0.9))) - 0.5 * RUN_DZ - PLAN["run"]["drop"] * HIPG,
-         pitch=RUN_COMP * 4 * RUN_FLEX * flex)
+    root(dz=RUN_DZ * (0.5 + 0.5 * math.cos(2 * math.pi * (t - RUN_FLEX_PH - 0.5))) - 0.5 * RUN_DZ - PLAN["run"]["drop"] * HIPG,
+         pitch=RUN_COMP * 4 * RUN_FLEX * flex + RUN_NOSE * max(0.0, math.cos(2 * math.pi * (t - RUN_NOSE_PH))) ** 2)  # 앞발 디딤에 몸이 앞으로 숙음(고양이 0.72 ~ 0.95)
     scapula_slide(PLAN["run"], t)
     legs_reach("run", t)
     look(pitch=4.0 * flex - 4)  # 머리는 척추 굽힘을 되받아 앞을 봄
     ears(back=0.35)
     tail_gait(t, "run", tail_walk_layer(t, tip_amp=RUN_TW[1], base_amp=RUN_TW[0], ph_base=RUN_TW[2], ph_tip=RUN_TW[3],
-                                        pitch_b=RUN_TP[0], pitch_t=RUN_TP[1], pitch_k=1, pitch_ph=0.85 + RUN_TP[2], pitch_lag=RUN_TP_LAG))
+                                        pitch_b=RUN_TP[0], pitch_t=RUN_TP[1], pitch_k=1, pitch_ph=RUN_FLEX_PH + RUN_TP[2], pitch_lag=RUN_TP_LAG))
     wings(fold=1.0, lift=4 * flex)
 
 

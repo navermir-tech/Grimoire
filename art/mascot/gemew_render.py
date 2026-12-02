@@ -101,6 +101,8 @@ sc.world.color = (0.62, 0.64, 0.68)
 if "--eevee" in argv:
     # 언리얼에 가까운 빛(막 양면 · 해 + 하늘) — 워크벤치는 막 한쪽 판을 검게 칠했다
     sc.render.engine = "BLENDER_EEVEE"
+    if "--samples" in argv:  # 표본 수 낮춤(재부팅 전 EEVEE 렌더가 접근 위반으로 죽었다 — GPU 를 여러 세션이 함께 쓸 때 짐 줄이기)
+        sc.eevee.taa_render_samples = int(opt("--samples", "16"))
     sc.world.use_nodes = True
     bg = sc.world.node_tree.nodes.get("Background")
     bg.inputs[0].default_value = (0.62, 0.64, 0.68, 1)

@@ -530,6 +530,11 @@ def gait_targets(LG, g, t, hip, height):
         else:
             s = (p - b_) / (1 - b_)
             x = -st_ / 2 + st_ * smoothstep(s)
+            ext = g.get("swing_ext", {}).get("F" if L["front"] else "B")
+            if ext:
+                # 휘두름 뻗기(고양이 갤럽 — 펼친 공중에서 뒷다리는 뗀 자리 너머 뒤로, 앞다리는 디딜 자리 너머 앞으로 쭉 뻗음): 휘두름 처음 · 끝에
+                # 엉덩이 높이 × (뒤, 앞) 만큼 더 — 공중이라 닿지 않으면 다리가 곧게 그쪽을 향한다
+                x += hip * (-ext[0] * math.exp(-((s - 0.18) / 0.16) ** 2) + ext[1] * math.exp(-((s - 0.78) / 0.16) ** 2))
             z = max(lift_ * hip, g.get("lift_min", 0.07) * height) * math.sin(math.pi * s) ** 0.6  # 빨리 떼고 늦게 내림 · 작은 몸도 넉넉히
             fold = math.sin(math.pi * min(1.0, s * 1.3))
             sf = g.get("swing_fold_leg", {}).get("F" if L["front"] else "B", g.get("swing_fold", 1.0))  # 앞 · 뒤 따로(고양이 앞발목 ≥ 90° — 젬냥)
