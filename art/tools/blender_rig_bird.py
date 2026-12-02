@@ -1,7 +1,8 @@
 """두 발 새 공용 뼈대(+ 날개 세트) — 할시온 물총새 · 번개매 · 천둥새 · 키키모라 늪새 · 흙닭 · 페리톤(사슴 다리 둘 + 굽) — docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rig_bird.py -- <메시.glb> <결과.glb>
-        [면 25000] [--legs bird|hoof] [--debug <뼈자리.png>]
+        [면 25000] [--legs bird|hoof] [--neck front|width] [--debug <뼈자리.png>]
+    --neck width: 선 긴 목(페리톤) — 머리에서 아래로 앞뒤 두께를 재 목 밑동을 잡는다(기본 front = 코끝까지 비율)
 
 Rigify 에는 새 메타리그가 없다(가이드 조사) — 그래서 우리 뼈대를 만든다. 이름 · 위계(두 발 새 공용 계약 — 바꾸지 않는다):
   root → spine.001(골반 · 꼬리 밑동) → spine.002 → chest → neck.001 → neck.002 → neck.003 → head
@@ -271,6 +272,37 @@ P1 = spine_pt(hip_y - 0.30 * L)
 C0 = spine_pt(hip_y - 0.65 * L)
 N = spine_pt(yb_front + 0.10 * L)
 N.z = max(N.z, C0.z)
+if opt("--neck", "front") == "width":
+    # 긴 목 몸(페리톤 — 사슴 목, 5 판 2 차): 몸 앞 끝을 코끝(yb_front)으로 잡으면 가슴 뼈가 목 · 얼굴로 올라가 얼굴이 찢어졌다(chest 4 배).
+    # 선 목(사슴 목이 가슴 위로 곧게 섬)은 앞뒤로 재면 가슴 앞 끝과 코끝이 겹친다 — 머리에서 아래로 가운데 줄(날개 뺌) 앞뒤 두께를 재
+    # 목 두께의 1.8 배를 넘는 높이 = 가슴 위(목 밑동)
+    md = V[(np.abs(V[:, 0] - cx) < 0.5 * LEGX) & (V[:, 1] < hip_y)]
+    sk = Vector(np.mean(V[np.linalg.norm(V - np.array(nose), axis=1) < 0.25 * L], axis=0))
+    step = 0.02 * HM
+    zs = np.arange(sk.z, hipZ, -step)
+    dep, cy = [], []
+    for z_ in zs:
+        sl = md[np.abs(md[:, 2] - z_) < step]
+        dep.append(float(np.ptp(sl[:, 1])) if len(sl) > 5 else 0.0)
+        cy.append(float(np.mean(sl[:, 1])) if len(sl) else sk.y)
+    dep = np.array(dep)
+    print("[bird] 앞뒤 두께 " + " ".join(f"{z_:.2f}:{d_:.2f}" for z_, d_ in zip(zs[::3], dep[::3])))
+    front_t, nz = yb_front, None
+    k0 = int(np.argmax(zs < sk.z - 0.06 * HM)) if np.any(zs < sk.z - 0.06 * HM) else 0
+    if len(dep) > k0 + 2:
+        dneck = float(np.min(dep[k0:k0 + max(3, len(dep) // 4)]))
+        big = np.where((np.arange(len(dep)) > k0) & (dep > 1.8 * dneck))[0]
+        if len(big):
+            nz = float(zs[big[0]])
+            front_t = cy[big[0]]
+    Lt = max(abs(hip_y - front_t), 0.1 * HM)
+    P1 = spine_pt(hip_y - 0.35 * Lt)
+    C0 = spine_pt(hip_y - 0.75 * Lt)
+    N = spine_pt(front_t)
+    if nz is not None:
+        N = Vector((cx, front_t, nz))
+    N.z = max(N.z, C0.z)
+    print(f"[bird] 목 밑동(앞뒤 두께) y {front_t:.3f} — 코끝 {yb_front:.3f} · 엉덩이 {hip_y:.3f}, 몸통 길이 {Lt:.3f}(코끝까지 {L:.3f})")
 near = V[np.linalg.norm(V - np.array(nose), axis=1) < 0.25 * L]
 skull = Vector(near.mean(0)) if len(near) else nose
 neck = [N.lerp(skull, k / 3) for k in range(4)]  # neck.001 · .002 · .003 머리 + 머리 뼈 머리
