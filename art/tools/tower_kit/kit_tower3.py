@@ -227,14 +227,42 @@ def rail_arc(kit, r, a0, a1, z, h=RAIL_H, t=RAIL_T, mat="StoneIn", gaps=()):
         c = (s + e) / 2
         if any(angdiff(c, g0) > 0 and angdiff(g1, c) > 0 for g0, g1 in gaps):
             if len(run) > 1:
-                kit.add(arc_block(run, z, z + h, r - t / 2, r + t / 2), mat=mat)
+                _rail_run(kit, run, r, z, h, t, mat)
             run = []
             continue
         if not run:
             run = [s]
         run.append(e)
     if len(run) > 1:
+        _rail_run(kit, run, r, z, h, t, mat)
+
+
+def _rail_run(kit, run, r, z, h, t, mat):
+    """난간 한 줄. 충돌 키트는 통 벽, 보이는 키트는 원화 난간 비례(BALUSTRADE — 받침 · 갓돌 · 기둥머리, 사이 얇은 판 = 꾸밈 단계 난간동자 자리)"""
+    if "Collision" in kit.name or not hasattr(P, "BALUSTRADE"):
         kit.add(arc_block(run, z, z + h, r - t / 2, r + t / 2), mat=mat)
+        return
+    bd = P.BALUSTRADE
+    w, ph, ch = bd["w"], bd["plinth_h"], bd["coping_h"]
+    kit.add(arc_block(run, z, z + ph, r - w / 2, r + w / 2), mat=mat)
+    kit.add(arc_block(run, z + h - ch, z + h, r - w / 2, r + w / 2), mat=mat)
+    a_s, a_e = run[0], run[-1]
+    hd = math.degrees(bd["post_w"] / 2 / r)
+    posts = []
+    if a_e - a_s >= 2 * hd:
+        n = max(1, int(round(math.radians(a_e - a_s) * r / bd["pitch"])))
+        for i in range(n + 1):
+            ac = min(max(a_s + (a_e - a_s) * i / n, a_s + hd), a_e - hd)
+            posts.append(ac)
+            kit.add(arc_block(grid(ac - hd, ac + hd, COARSE), z + ph, z + h - ch, r - bd["post_w"] / 2, r + bd["post_w"] / 2), mat=mat)
+    # 사이: 네모 막대(자리 — 깎은 난간동자는 꾸밈 단계). 막대 사이가 비어 통 벽으로 읽히지 않는다
+    hb = math.degrees(bd["bar"] / 2 / r)
+    m = max(1, int(round(math.radians(a_e - a_s) * r / bd["bar_pitch"])))
+    for i in range(1, m):
+        ac = a_s + (a_e - a_s) * i / m
+        if any(abs(ac - q) < hd + hb for q in posts):
+            continue
+        kit.add(arc_block([ac - hb, ac + hb], z + ph, z + h - ch, r - bd["bar"] / 2, r + bd["bar"] / 2), mat=mat)
 
 
 def radial_wall(kit, r0, r1, b, z0, z1, t=0.4, mat="StoneIn"):
@@ -275,8 +303,10 @@ def helix_block(kit, r0, r1, a0, a1, zb0, zb1, h, mat="StoneIn", step=COARSE):
         kit.add(bm, mat=mat)
 
 
-def flight(vis, col, r0, r1, a_bot, a_top, z_bot, z_top, rails=("in", "out"), mat="StoneIn"):
-    """나선 계단 한 줄: 보이는 디딤(단마다 고리 조각, 밑은 톱니) + 충돌 비탈 + 난간(안 · 밖)"""
+def flight(vis, col, r0, r1, a_bot, a_top, z_bot, z_top, rails=("in", "out"), mat="StoneIn", z_floor=None):
+    """나선 계단 한 줄: 보이는 디딤(단마다 고리 조각) + 충돌 비탈 + 난간(안 · 밖).
+    z_floor 를 주면 계단 덩어리(STAIR_MASS — main 12-03 「얇은 판으로 떠 있다」): 디딤 밑 매끈한 두꺼운 밑면 + 양 옆판,
+    밑면이 바닥 위 clear 안인 낮은 쪽은 바닥까지 채운다(충돌도)"""
     n = max(1, int(round(abs(z_top - z_bot) / P.STEP_RISE)))
     rise = (z_top - z_bot) / n
     for k in range(n):
@@ -286,10 +316,59 @@ def flight(vis, col, r0, r1, a_bot, a_top, z_bot, z_top, rails=("in", "out"), ma
         top = z_bot + rise * (k + 1)
         vis.add(arc_block(grid(lo, hi, COARSE), top - rise - 0.35, top, r0, r1), mat=mat)
     helix_block(col, r0, r1, a_bot, a_top, z_bot + rise / 2 - 0.3, z_top - 0.3, 0.3)
+    if z_floor is not None:
+        _stair_mass(vis, col, r0, r1, a_bot, a_top, z_bot, z_top, z_floor, mat)
     for side in rails:
         rr = r0 + RAIL_T / 2 if side == "in" else r1 - RAIL_T / 2
-        for k in (vis, col):
-            helix_block(k, rr - RAIL_T / 2, rr + RAIL_T / 2, a_bot, a_top, z_bot + rise, z_top, RAIL_H, mat=mat)
+        helix_block(col, rr - RAIL_T / 2, rr + RAIL_T / 2, a_bot, a_top, z_bot + rise, z_top, RAIL_H, mat=mat)
+        if hasattr(P, "BALUSTRADE"):                  # 보이는 난간: 받침 · 갓돌 · 사이 얇은 판(평지 난간과 같은 비례)
+            bd = P.BALUSTRADE
+            w = bd["w"]
+            helix_block(vis, rr - w / 2, rr + w / 2, a_bot, a_top, z_bot + rise, z_top, bd["plinth_h"], mat=mat)
+            helix_block(vis, rr - w / 2, rr + w / 2, a_bot, a_top, z_bot + rise + RAIL_H - bd["coping_h"], z_top + RAIL_H - bd["coping_h"], bd["coping_h"], mat=mat)
+            hb = math.degrees(bd["bar"] / 2 / rr)
+            m = max(1, int(round(math.radians(abs(a_top - a_bot)) * rr / bd["bar_pitch"])))
+            for i in range(1, m):                     # 네모 막대(받침 → 갓돌, 계단 기울기 따라)
+                t = i / m
+                ac = a_bot + (a_top - a_bot) * t
+                zb_ = z_bot + rise + (z_top - z_bot - rise) * t + bd["plinth_h"] - 0.05
+                vis.add(arc_block([ac - hb, ac + hb], zb_, zb_ + RAIL_H - bd["plinth_h"] - bd["coping_h"] + 0.1, rr - bd["bar"] / 2, rr + bd["bar"] / 2), mat=mat)
+        else:
+            helix_block(vis, rr - RAIL_T / 2, rr + RAIL_T / 2, a_bot, a_top, z_bot + rise, z_top, RAIL_H, mat=mat)
+
+
+def _stair_mass(vis, col, r0, r1, a_bot, a_top, z_bot, z_top, z_floor, mat):
+    sm = P.STAIR_MASS
+    so, st, drop, clear = sm["soffit"], sm["stringer_t"], sm["stringer_drop"], sm["clear"]
+    dz = z_top - z_bot
+
+    def ang(t):
+        return a_bot + (a_top - a_bot) * t
+
+    def zl(t):                                         # 디딤 앞 끝 선
+        return z_bot + dz * t
+
+    def tz(z):
+        return min(1.0, max(0.0, (z - z_bot) / dz))
+    ri, ro = r0 - (st - 0.2), r1 + (st - 0.2)          # 옆판 바깥 면(디딤 끝보다 0.12 밖)
+    # 밑면(밑이 바닥 위에 있는 곳부터)
+    t0 = tz(z_floor + so)
+    if t0 < 1.0:
+        helix_block(vis, r0, r1, ang(t0), a_top, zl(t0) - so, z_top - so, so - 0.3, mat=mat)
+    # 양 옆판
+    t1 = tz(z_floor + so + drop)
+    if t1 < 1.0:
+        for a_, b_ in ((ri, r0 + 0.2), (r1 - 0.2, ro)):
+            helix_block(vis, a_, b_, ang(t1), a_top, zl(t1) - so - drop, z_top - so - drop, so + drop - 0.02, mat=mat)
+    # 낮은 쪽: 바닥까지 채움(밑면이 바닥 위 clear 안)
+    tf = tz(z_floor + so + drop + clear)
+    if tf > 0.0:
+        m = max(1, int(math.ceil(abs(ang(tf) - a_bot) / COARSE)))
+        for i in range(m):
+            ta, tb = tf * i / m, tf * (i + 1) / m
+            for k in (vis, col):
+                k.add(_slant_block(ang(ta), ang(tb), z_floor - 0.02, z_floor - 0.02, max(z_floor, zl(ta) - 0.3), max(z_floor, zl(tb) - 0.3),
+                                   lambda z: ri, lambda z: ro), mat=mat)
 
 
 class Pair:
@@ -538,16 +617,20 @@ def build_hall():
     vh = tuple(sorted((u_top + (-0.3 if u_top < u_bot else 0.3), u_open + (1.5 if u_top < u_bot else -1.5))))   # 볼트 구멍(바닥 구멍보다 1.5° 더 — 볼트 밑 머리 높이)
     _vault(vis, piers, vh, u_r)
     # 갈빗대: 벽 기둥 머리 → 둥근 구멍 테 — 앞 붙임 기둥 앞면(r 20 − 0.35)에서 접선이 이어진다
+    # 두 켜(main 12-03 「갈빗대가 약하다 — 기둥과 같은 급으로」): 안 켜 = 앞 붙임 기둥 폭 · 내밂, 바깥 켜 = 벽 기둥 몸 폭
     n = 24
+    rb = P.RIBS
     for b in piers:
         prof = [_vault_profile(sp, th) for th in [math.pi / 2 * i / n for i in range(n + 1)]]
-        for i in range(n):
-            (r0_, z0_, nr0, nz0), (r1_, z1_, nr1, nz1) = prof[i], prof[i + 1]
-            pp, dd = pr["shaft_proud"], vt["rib_depth"] - pr["shaft_proud"]
-            prism_rz(vis, b, pr["shaft_w"] / 2, [(r0_ + nr0 * pp, z0_ + nz0 * pp), (r1_ + nr1 * pp, z1_ + nz1 * pp),
-                                                (r1_ - nr1 * dd, z1_ - nz1 * dd), (r0_ - nr0 * dd, z0_ - nz0 * dd)])
+        for hw_, pp in ((rb["width"] / 2, pr["shaft_proud"]), (rb["outer_w"] / 2, rb["outer_proud"])):
+            dd = vt["rib_depth"] - pr["shaft_proud"]
+            for i in range(n):
+                (r0_, z0_, nr0, nz0), (r1_, z1_, nr1, nz1) = prof[i], prof[i + 1]
+                prism_rz(vis, b, hw_, [(r0_ + nr0 * pp, z0_ + nz0 * pp), (r1_ + nr1 * pp, z1_ + nz1 * pp),
+                                       (r1_ - nr1 * dd, z1_ - nz1 * dd), (r0_ - nr0 * dd, z0_ - nz0 * dd)])
+    _bay_arches(vis, piers)
     zt = P.BASE_TOP - P.SLAB_T
-    vis.add(ring_band(oc, oc + 1.0, vt["crown"] - pr["shaft_proud"] - 0.25, zt, 128), mat="Stone")       # 둥근 구멍 테(갈빗대가 닿는다)
+    vis.add(ring_band(oc, oc + 1.4, vt["crown"] - pr["shaft_proud"] - 0.3, zt, 128), mat="Stone")       # 둥근 구멍 테(갈빗대가 닿는다)
 
     # ── 지하 1층 계단(바닥 구멍) + 둘레 난간 ──
     flight(vis, col, br0, br1, b1_bot, b1_top, P.B1_Z, 0.0)
@@ -558,10 +641,10 @@ def build_hall():
         radial_wall(k, br0 - RAIL_T, br1 + RAIL_T, max(b1_bot, b1_top) + 0.6, 0.0, RAIL_H, t=RAIL_T)
     # ── 큰 계단(대홀 → 9 m): 벽 기둥 앞면을 따라 → 계단참이 회랑 난간 틈에 붙는다 ──
     g0, g1 = g_r
-    flight(vis, col, g0, g1, g_bot, g_top, 0.0, mz)
+    flight(vis, col, g0, g1, g_bot, g_top, 0.0, mz, z_floor=0.0)
     la0, la1 = P.MEZZ_LANDING
     for k in (vis, col):
-        k.add(arc_block(grid(la0, la1), mz - 0.6, mz, g0, g1), mat="StoneIn")
+        k.add(arc_block(grid(la0, la1), mz - P.STAIR_MASS["soffit"], mz, g0 - 0.12, g1 + 0.12), mat="StoneIn")    # 계단참도 계단과 같은 두께
         rail_arc(k, g0 + RAIL_T / 2, la0, la1, mz)
         rail_arc(k, g1 - RAIL_T / 2, la0, la1, mz, gaps=[P.MEZZ_BRIDGE])
         radial_wall(k, g0, g1, la0 + 0.6, mz, mz + RAIL_H, t=RAIL_T)
@@ -580,7 +663,7 @@ def build_hall():
         rail_arc(k, eb["r"][0] + RAIL_T / 2, 340.0 + hw_pier_deg - 0.5, 380.0 - hw_pier_deg + 0.5, mz)
     # ── 위층 계단(9 → 18 m): 서쪽 칸 바깥벽을 따라 남쪽으로 — 머리 높이를 못 지키는 곳부터 천장(테라스 바닥)을 연다 ──
     u0, u1 = u_r
-    flight(vis, col, u0, u1, u_bot, u_top, mz, P.BASE_TOP, rails=("in",))
+    flight(vis, col, u0, u1, u_bot, u_top, mz, P.BASE_TOP, rails=("in",), z_floor=mz)
     h_lo, h_hi = sorted((u_open, u_top + (0.3 if u_top > u_bot else -0.3)))
     top_hole = (u0 - 0.05, u1 + 0.05, h_lo, h_hi)
     p.both(lambda k: slab_ring(k, oc, P.BASE_R, P.BASE_TOP, P.SLAB_T, holes=[top_hole], mat="Flagstone"))
@@ -642,6 +725,24 @@ def _bay_spring(a, piers):
                     return vt["spring"]
                 return vt["spring"] + (vt["bay_crown"] - vt["spring"]) * math.sqrt(1.0 - u * u)
     return vt["spring"]
+
+
+def _bay_arches(kit, piers):
+    """칸 사이 가로 아치(벽 기둥 머리 ↔ 다음 벽 기둥 머리): 칸 둥근 천장 앞 가장자리를 따라 도는 띠 — 앞면 = 붙임 기둥 앞면 줄,
+    밑(속 테)은 기둥 머리 12.45 → 칸 꼭대기 − 깊이. 갈빗대와 같은 무게로(main 12-03)"""
+    vt, ba = P.VAULT, P.BAY_ARCH
+    hw = math.degrees(P.PILLARS["size"] / 2 / P.PILLAR_R0)
+    for k in range(len(piers)):
+        q0, q1 = piers[k], piers[(k + 1) % len(piers)] + (360.0 if k == len(piers) - 1 else 0.0)
+        mid, half = (q0 + q1) / 2, (q1 - q0) / 2 - hw
+        m = 32
+        us = [math.sin(-math.pi / 2 + math.pi * i / m) for i in range(m + 1)]
+        for ua, ub in zip(us[:-1], us[1:]):
+            zi_a = vt["spring"] + (vt["bay_crown"] - ba["depth"] - vt["spring"]) * math.sqrt(max(0.0, 1 - ua * ua))
+            zi_b = vt["spring"] + (vt["bay_crown"] - ba["depth"] - vt["spring"]) * math.sqrt(max(0.0, 1 - ub * ub))
+            aa, ab = mid + half * ua, mid + half * ub
+            kit.add(_slant_block(aa, ab, zi_a, zi_b, _bay_spring(aa % 360.0, piers) + 0.3, _bay_spring(ab % 360.0, piers) + 0.3,
+                                 lambda z: ba["front"], lambda z: ba["back"]), mat="Stone")
 
 
 def _vault(kit, piers, vh, u_r):

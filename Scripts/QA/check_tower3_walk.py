@@ -460,7 +460,7 @@ for zz in (4.0, 6.0):
     for bb in range(0, 360):
         lo_g, hi_g = sorted((g_bot, g_top))
         gz = P.MEZZ_Z * (g_bot - bb) / (g_bot - g_top) if lo_g <= bb <= hi_g else None
-        if gz is not None and gz - 0.8 <= zz <= gz + RAIL_H_CHECK:
+        if gz is not None and gz - (P.STAIR_MASS["soffit"] + P.STAIR_MASS["stringer_drop"] + 0.15) <= zz <= gz + RAIL_H_CHECK:   # 계단 덩어리(밑면 · 옆판) 아래까지
             continue
         s_, e_ = V(*pol(2.0, bb, zz)), V(*pol(19.3, bb, zz))
         skip = list(ignore + DISC)

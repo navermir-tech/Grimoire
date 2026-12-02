@@ -40,13 +40,16 @@ HALL_R = BASE_R - BASE_WALL          # 17.5 — 대홀 안쪽 면
 # 첫 판(r 11.5 ~ 12.5 몸 받침 고리) · 둘째 판(r 17.2 ~ 18.4 회랑 앞 기둥 열)은 지웠다 — docs/art/tower-redesign.md 「셋째 홀 배치」.
 PILLARS = dict(bearings=[20.0, 65.0, 110.0, 155.0, 195.0, 235.0, 275.0, 340.0], r=21.75, size=1.8)   # r = 가운데(그림 · 검사용), size = 폭
 PILLAR_R0, PILLAR_R1 = 20.0, BASE_R - BASE_WALL     # 벽 기둥 앞면 r 20 → 바깥벽 안쪽 면(3.5 m 내밂)
-PIER = dict(shaft_w=1.0, shaft_proud=0.35, corner=0.3, base_h=0.9, base_proud=0.2, cap_h=0.45, cap_proud=0.55, cap_w=1.4,
-            passage=dict(r=(20.25, 23.35), z0=0.0, spring=1.6))   # 묶음 기둥 덩어리: 앞 붙임 기둥(폭 1.0 = 갈빗대 폭) · 모서리 붙임 기둥 · 받침 · 머리 / 회랑 높이 아치 통로(회랑 바닥 + 1.6 에서 반원, 꼭대기 12.15 — 캡슐 어깨가 걸리지 않게)
-VAULT = dict(spring=12.45, crown=17.0, bay_crown=17.0, web=0.3, rib_depth=0.8)   # 벽 기둥 머리(= 큰 창 아치 시작) → 곡선 갈빗대 → 둥근 구멍 테(r 8, 17 m). 칸 둥근 천장(회랑 위 · 창 칸 위) 꼭대기 17 m
+PIER = dict(shaft_w=1.2, shaft_proud=0.6, corner=0.3, base_h=0.9, base_proud=0.2, cap_h=0.5, cap_proud=0.9, cap_w=2.1,
+            passage=dict(r=(20.25, 23.35), z0=0.0, spring=1.6))   # 묶음 기둥 덩어리: 앞 붙임 기둥(폭 1.2 · 0.6 내밂 = 갈빗대 안 켜, main 12-03 「갈빗대를 기둥과 같은 급으로」) · 모서리 붙임 기둥 · 받침 · 머리 / 회랑 높이 아치 통로(회랑 바닥 + 1.6 에서 반원, 꼭대기 12.15 — 캡슐 어깨가 걸리지 않게)
+VAULT = dict(spring=12.45, crown=17.0, bay_crown=17.0, web=0.3, rib_depth=1.05)   # 벽 기둥 머리(= 큰 창 아치 시작) → 곡선 갈빗대 → 둥근 구멍 테(r 8, 17 m). 칸 둥근 천장(회랑 위 · 창 칸 위) 꼭대기 17 m
 ARCADE_CROWN = 8.4 - 0.5             # 회랑 밑 아치(벽 기둥 사이, 한 칸 한 아치) 꼭대기 — 회랑 바닥 9 m 밑
 ARCADE_SPRING = 1.6                  # 회랑 밑 아치 시작 높이(타원 — 45° 칸도 65° 계단 칸도 같은 시작 · 꼭대기)
 ARCADE_T = 0.6                       # 회랑 밑 아치 벽 두께(r 20 ~ 20.6)
-RIBS = dict(depth=VAULT["rib_depth"], width=PIER["shaft_w"])   # 갈빗대 폭 = 앞 붙임 기둥 폭 — 기둥과 갈빗대가 한 줄
+RIBS = dict(depth=VAULT["rib_depth"], width=PIER["shaft_w"], outer_w=PILLARS["size"], outer_proud=0.3)   # 갈빗대 두 켜: 안 켜 = 앞 붙임 기둥(폭 1.2 · 볼트 면에서 0.6), 바깥 켜 = 벽 기둥 몸 폭(1.8 · 0.3) — 기둥 머리 → 갈빗대 → 둥근 구멍 테가 한 덩어리 줄
+BAY_ARCH = dict(front=PILLAR_R0 - PIER["shaft_proud"], back=PILLAR_R0 + 0.45, depth=0.75)   # 칸 사이 가로 아치(벽 기둥 ↔ 벽 기둥, 칸 둥근 천장 앞 가장자리) — 앞면은 붙임 기둥 앞면 줄, 깊이 0.75
+STAIR_MASS = dict(soffit=1.1, stringer_t=0.32, stringer_drop=0.25, clear=2.2)   # 큰 계단 · 위층 계단 덩어리(main 12-03 「얇은 판으로 떠 있다」): 디딤 밑 두께 1.1 m 매끈한 밑면 + 양 옆판(0.32, 밑면보다 0.25 더), 밑면이 바닥 위 2.2 m 안인 곳은 바닥까지 채움
+BALUSTRADE = dict(plinth_h=0.2, coping_h=0.14, w=0.34, post_w=0.42, pitch=2.6, bar=0.12, bar_pitch=0.3)   # 보이는 난간 비례(원화 int-mezz-r2 난간 — 받침 · 손 얹는 갓돌 · 기둥머리, 사이는 네모 막대 0.12 m · 0.3 m 간격 = 꾸밈 단계에 깎은 난간동자로). 충돌은 통 벽 그대로
 WELL_R = 4.5                         # 우물(지름 9) — 대홀 천장 14 m 부터 등실까지
 MAGIC_CIRCLE_R = 4.0                 # 대홀 바닥 여섯 속성 마법진(단순한 꼴)
 LIGHT_PILLAR_R = 0.7                 # 빛기둥(빛 재질 원통, 지하 1층 룬 기관 → 혼천의)
@@ -92,7 +95,7 @@ def span_deg(rise, r_mid, slope=STAIR_SLOPE):
 
 
 MEZZ_LANDING = (28.0, 45.0)          # 큰 계단 9 m 계단참
-GRAND_STAIR = dict(r=(17.0, 19.6), top=45.0)   # 대홀 → 9 m 회랑: 벽 기둥 앞면(붙임 기둥 r 19.65)을 따라 휘어 오르는 큰 계단(동쪽, 폭 2.6) — 원화 int-hall-r3 의 벽 따라 오르는 계단. 밑을 받치는 기둥 없음
+GRAND_STAIR = dict(r=(16.6, 19.35), top=45.0)   # 대홀 → 9 m 회랑: 벽 기둥 앞면(붙임 기둥 r 19.4)을 따라 휘어 오르는 큰 계단(동쪽, 폭 2.75) — 원화 int-hall-r3 의 벽 따라 오르는 계단. 밑은 기둥 없이 두꺼운 덩어리 · 낮은 곳은 바닥까지 채움(STAIR_MASS)
 UPPER_STAIR = dict(r=(20.6, 23.1), bottom=334.0)   # 9 → 18 m: 서쪽 칸(275 ~ 340°) 바깥벽을 따라 남쪽으로 — 정문 위 다리에서 바로 오른다. 꼭대기(약 287°)는 기단 지붕 테라스(테라스 문 315° → 거실)
 B1_STAIR = dict(top=152.8, bottom=223.3)            # 지하 1층 계단(대홀 바닥 구멍 r 8.5 ~ 11)
 HALL_HUB_DEG = 11.0                  # 0 m 갈림(1층 줄 아래 끝 ~ 지하 1층 줄 위 끝, 대홀 바닥 높이 약 2 m)
