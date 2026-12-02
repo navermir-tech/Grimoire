@@ -264,7 +264,10 @@ yf = (FEET[(True, "L")][0][1] + FEET[(True, "R")][0][1]) / 2    # 앞발 가운�
 yh = (FEET[(False, "L")][0][1] + FEET[(False, "R")][0][1]) / 2   # 뒷발 가운데 y
 hips = np.array([0, yh + 0.085, 0.26])
 chest = np.array([0, yf + 0.085, 0.30])
-sp = [hips + (chest - hips) * k / 4 + [0, 0, 0.012 * math.sin(math.pi * k / 4)] for k in range(5)]  # 등이 살짝 둥글게
+# 척추 마디 자리(Q360 1 단계 — 고양이 요추가 길다: L7 이 흉추 뒤쪽보다 길어 허리가 크게 굽는다). 엉덩이 → 가슴을 같은 간격 넷이 아니라
+# 요추 둘(spine.004 · .005)이 56 %, 흉추 둘이 44 % — 걷기 옆 굽힘 · 갤럽 접고 폄이 허리에서 일어나게
+SPF = [0.0, 0.30, 0.56, 0.79, 1.0]
+sp = [hips + (chest - hips) * f + [0, 0, 0.012 * math.sin(math.pi * f)] for f in SPF]  # 등이 살짝 둥글게
 neck0 = np.array([0, yf - 0.005, 0.37])
 headc = np.array([0, eye_c[1] + 0.055, eye_c[2] - 0.01])
 neck2 = np.array([0, eye_c[1] + 0.04, eye_c[2] - 0.045])
