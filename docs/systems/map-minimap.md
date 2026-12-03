@@ -37,7 +37,7 @@
 
 - 어긋남 검사: 자동화 테스트 `Grimoire.World.Map.DataMatchesLayout` — 표식이 레이아웃 `Landmarks` + `Pois` 와 하나씩 맞는지, 그림 파일이 있는지, 원점이 구역 표와 같은지, 탑 층이 틈 없이 이어지는지.
 - **새 마법탑(2026-12-03)**: 층 지도는 `tower3_plan.py` 에서 나온다 — 지하 1층(−6 m) · 대홀 · 회랑(9 m) · 거실(18 m) … 꼭대기 유리 등실(74 m), 모두 15 층. 층 이름은 탑 평면의 이름 그대로(괄호 설명 · 「 · 」 뒤는 뗀다)라 안내 글과 같다. 평면이 바뀌면 `python Scripts/UI/make_map_data.py` 한 번 → 그림 · 높이 · 방 이름표가 따라오고, 없어진 층 그림은 지운다.
-- **기숙사(23 m)는 바깥 틀만** 그린다([Q385](../spec/decisions#미결-질문) — 안쪽 구조를 고르기 전). `tower3_plan.py` 의 `S19_PLAN` 기본값이 정해지면 같은 명령을 다시 돌려 방 · 칸막이 · 창까지 나온다(`make_map_data.py` 의 `outline_only`).
+- **기숙사(23 m)**: 방 넷 · 침대 칸막이 · 침대 · 작은 창까지 그린다([Q385](../spec/decisions#q385) 「나」 안, 12-04).
 - `GroundZ` = 대홀 바닥(레이아웃 `TowerHill.Height` + 3 m = 4,800 cm).
 
 ### `OpenBeta.json` 모양

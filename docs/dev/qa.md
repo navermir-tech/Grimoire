@@ -71,6 +71,7 @@ powershell -File Scripts\QA\shoot_qa.ps1
 - 빌드 · 테스트는 **자기 워크트리**에서(`Build.bat` PowerShell, 백그라운드, `Result:` · `exit=` 줄 확인). 다른 세션이 `Build.bat` 을 돌리는 중이면 `Build.bat is already running, waiting` 으로 기다린다 — 그대로 둔다.
 - **새 워크트리는 에셋이 LFS 포인터다** — 맵을 열면 `Invalid value for PACKAGE_FILE_TAG` · `The summary for the package ... is invalid` 로 빈 월드가 뜨고 모든 시나리오가 실패한다. 처음에 한 번 `git lfs checkout`(공용 `.git/lfs/objects` 에서 채움, 내려받기 없음 · 1분 안쪽).
 - 언리얼 프로세스는 **자기가 띄운 PID 로만** 끈다(`Start-Process -PassThru` → `Stop-Process -Id`). 이름으로 끄면(`Stop-Process -Name` · `taskkill /IM`) 다른 세션의 측정 · 점검이 같이 죽는다.
+- 언리얼을 띄우는 명령 바깥에 `timeout` 을 걸지 않는다. 시간이 되면 언리얼까지 한꺼번에 잘리는데, 2026-12-04 에 맵을 막 다 연 에디터가 그렇게 잘린 뒤 그래픽 드라이버 안에서 스레드 하나가 계속 돌아 강제 종료도 안 들었다(PC 재시작 말고는 풀 길이 없어 다른 세션의 언리얼까지 모두 멈춤). 오래 걸리는 실행은 백그라운드로 돌리고 스크립트 스스로 끝내게 한다.
 - 튜토리얼 동선은 두 맵에서 돈다: `tutorial`(L_Tower — 시험 맵, 그대로 둔다) · `tutorial_openbeta`(L_OpenBeta — 마탑 아트를 고치는 원래 레벨, Q237 · 2026-12-01).
 - `check_tutorial.ps1` 기본 실행 시간은 130 초다(2026-12-01, 95 → 130). 실제 시간으로 게임을 끄므로 로드가 늦으면 뒤쪽 단계가 잘린다 — 「사냥꾼 첫 등장」 · 「정화 의식 응답」만 FAIL 이면 먼저 로그 끝 시각을 본다.
 - 점검 스크립트 포트는 스크립트마다 다르다(17777~17799). 여러 세션이 같이 돌리면 `-Port` 를 바꾼다 — `run_all.ps1` 은 18700 부터 쓴다.

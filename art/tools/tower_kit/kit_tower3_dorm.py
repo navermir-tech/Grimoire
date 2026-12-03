@@ -31,14 +31,8 @@ def ribs():
 
 def windows():
     """칸마다 작은 아치 창 — 망루가 붙은 곳은 뺀다(망루는 밖에서 벽에 붙어 선다)"""
-    w, bt = P.DORM["win"], P.BARTIZAN
-    half = math.degrees((bt["r"] + w["w"] / 2 + 0.2) / bt["c"])
-    out = []
-    for b in ribs():
-        a = (b + P.DORM["step"] / 2) % 360.0
-        if abs(K.angdiff(a, bt["bearing"])) > half:
-            out.append(dict(b=a, w=w["w"], z0=Z + w["z0"], spring=Z + w["spring"], rise=w["rise"]))
-    return out
+    w = P.DORM["win"]
+    return [dict(b=a, w=w["w"], z0=Z + w["z0"], spring=Z + w["spring"], rise=w["rise"]) for a in P.dorm_window_bearings()]
 
 
 def doors():
