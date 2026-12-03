@@ -4,7 +4,7 @@ docs/art/rigging-guide.md 「볼퍼팅어 막 옆구리 뼈」.
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_membrane_bones.py -- <세트.glb> <결과.glb>
         [--slot WolpertingerMembrane] [--bones 3] [--tuck-angle -70] [--tuck-scale 0.4] [--glide-angle 0] [--glide-scale 1.0]
         [--tuck-actions idle,walk,walkslow,run,death,membrane_idle] [--spread-action spread] [--fold-action fold] [--glide-action glide]
-        [--reach-limbs 0] [--span 0.12] [--root-band 0] [--end-fit 0]
+        [--reach-limbs 0] [--span 0.12] [--root-band 0] [--end-fit 0] [--tuck-front "각,길이"] [--tuck-back "각,길이"] [--tuck-slide "앞 m,뒤 m"]
 
 입력은 blender_patagium_actions.py 가 낸 세트(다리 벌림 · 몸 동작은 그대로 둔다). 막은 생물 3D 판(뿌리 줄을 몸에 6 mm 꽂은 닫힌 껍질,
 뿌리 → 바깥 곧은 줄 25 개 · 12 cm)이라 다리와 따로 논다 — 예전 판(막을 다리 무게로 섞음)과 다름.
@@ -19,6 +19,9 @@ docs/art/rigging-guide.md 「볼퍼팅어 막 옆구리 뼈」.
   뼈마다 과녁 = 같은 쪽 앞 손목(앞발 뼈 머리) ↔ 뒷발목(뒷발 뼈 머리)을 그 뼈 앞뒤 자리 몫으로 이은 점, 뼈 축(몸 앞뒤) 둘레로 과녁 쪽 각 +
   길이 크기(과녁까지 거리 ÷ 뼈 길이). 바깥 가장자리가 손목 · 발목 선에 놓여 모서리가 들리지 않는다(고정 0° 에선 앞뒤 끝 L 10° · R 6° 들림).
   펴기 · 접기는 걷음 ↔ 이 자세를 섞는다.
+- --tuck-front · --tuck-back "각,길이"(12-03 메인 「5 판」): 땅 동작에서 앞 · 뒤 끝 뼈만 따로 접는다 — 끝 지느러미가 앞 · 뒤 보기에서 몸 · 다리
+  실루엣 밖으로 삐져나오지 않게. --tuck-slide "앞,뒤"(m)는 그 끝 뼈를 막 가운데 쪽으로 민다(겨드랑이 · 사타구니 모서리를 다리 뒤로).
+  셋 다 걷음 몫만큼만 먹는다 — 활공에선 0, 펴기 · 접기에선 섞임. 음수 각을 넘길 땐 앞에 빈칸을 둔다(" -150,0.5" — 옵션으로 읽히지 않게).
 """
 import math
 import sys
@@ -53,6 +56,9 @@ SPAN = float(opt("--span", "0.12"))  # 끝 뼈를 막 앞뒤 끝에서 이 몫 �
 TUCK_ACTS = opt("--tuck-actions", "idle,walk,walkslow,run,death,membrane_idle").split(",")
 A_SPREAD, A_FOLD, A_GLIDE = opt("--spread-action", "spread"), opt("--fold-action", "fold"), opt("--glide-action", "glide")
 BINS = int(opt("--bins", "25"))
+# 끝 뼈 따로 접기(메인 12-03 5 판 ①): 땅 동작에서 앞 · 뒤 끝 뼈만 "각,길이" 로 — 끝 지느러미가 앞 · 뒤 보기 몸 실루엣 밖으로 나오지 않게
+END_TUCK = {k: tuple(float(x) for x in opt(f"--tuck-{k}", "").split(",")) for k in ("front", "back") if opt(f"--tuck-{k}", "")}
+SLIDE = [float(x) for x in opt("--tuck-slide", "0,0").split(",")]  # 땅 동작에서 앞 · 뒤 끝 뼈를 막 가운데 쪽으로 미는 거리(m) — 겨드랑이 · 사타구니 모서리가 다리 밖으로 삐져나오지 않게(늘어진 가죽이 모임)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -252,17 +258,35 @@ def pose(nm, ang, s):
     pb.scale = (1.0, s, 1.0)
 
 
-def key(act, f, ang, s, reach=0.0):
-    """reach > 0(--reach-limbs): 활공 자세를 손목 · 발목 과녁으로 — 걷음(ang · s) ↔ 과녁 자세를 reach 몫으로 섞음."""
+def end_of(nm):
+    side = nm.split(".")[-1]
+    names = plan[side][3]
+    return "front" if nm == names[0] else ("back" if nm == names[-1] else None)
+
+
+def key(act, f, ang, s, reach=0.0, tw=None):
+    """reach > 0(--reach-limbs): 활공 자세를 손목 · 발목 과녁으로 — 걷음(ang · s) ↔ 과녁 자세를 reach 몫으로 섞음.
+    tw = 걷음 몫(1 = 다 접음, 0 = 활공) — --tuck-front/back 끝 뼈를 이 몫만큼 따로 접음. None 이면 1 − reach."""
     tgt = reach_pose() if reach > 0 else {}
+    tw = (1.0 - reach) if tw is None else tw
     for nm in PAT:
-        pose(nm, ang, s)
+        a_, s_ = ang, s
+        e = END_TUCK.get(end_of(nm))
+        if e:
+            a_, s_ = ang + (e[0] - TUCK_ANG) * tw, s + (e[1] - TUCK_S) * tw
+        pose(nm, a_, s_)
         pb = arm.pose.bones[nm]
+        if any(SLIDE):
+            e_ = end_of(nm)
+            d_ = {"front": SLIDE[0], "back": -SLIDE[1]}.get(e_, 0.0)  # 세계 +Y = 뒤
+            ax_ = (arm.matrix_world.to_3x3() @ arm.data.bones[nm].matrix_local.to_3x3()).col[0]
+            pb.location = (d_ * tw * (1 if ax_.y > 0 else -1), 0, 0)
+            pb.keyframe_insert("location", frame=f, group=nm)
         if nm in tgt:
-            th0 = (ang - ALPHA[nm]) * SIGN[nm]
+            th0 = (a_ - ALPHA[nm]) * SIGN[nm]
             th, sc = tgt[nm]
             pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(th0 + (th - th0) * reach))
-            pb.scale = (1.0, s + (sc - s) * reach, 1.0)
+            pb.scale = (1.0, s_ + (sc - s_) * reach, 1.0)
         pb.keyframe_insert("rotation_quaternion", frame=f, group=nm)
         pb.keyframe_insert("scale", frame=f, group=nm)
 
@@ -325,9 +349,9 @@ for act in list(bpy.data.actions):
             key(act, f, TUCK_ANG, TUCK_S, reach=a)
         elif base == A_SPREAD or base == A_FOLD:
             a = smooth(u) if base == A_SPREAD else 1 - smooth(u)
-            key(act, f, TUCK_ANG + (GLIDE_ANG - TUCK_ANG) * a, TUCK_S + (GLIDE_S - TUCK_S) * a)
+            key(act, f, TUCK_ANG + (GLIDE_ANG - TUCK_ANG) * a, TUCK_S + (GLIDE_S - TUCK_S) * a, tw=1 - a)
         elif base == A_GLIDE:
-            key(act, f, GLIDE_ANG + 3 * math.sin(2 * math.pi * u), GLIDE_S)
+            key(act, f, GLIDE_ANG + 3 * math.sin(2 * math.pi * u), GLIDE_S, tw=0.0)
         elif base == "membrane_idle":
             key(act, f, TUCK_ANG + 3 * math.sin(2 * math.pi * u), TUCK_S)
         else:
