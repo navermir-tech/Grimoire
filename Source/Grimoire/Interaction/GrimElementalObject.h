@@ -54,9 +54,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UGrimElementalStateComponent> ElementalState;
 
-	/** 불꽃 세기 1 일 때 원뿔 크기. 세기가 커지면 √세기 배로 자란다 */
+	/** 불꽃 세기 1 일 때 불꽃 크기(X = 폭 · Z = 높이, m). 세기가 커지면 √세기 배로 자란다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual")
 	FVector FlameScaleAtOne = FVector(0.05f, 0.05f, 0.1f);
+
+	/** 불꽃 폭(m)이 이보다 넓으면 촛불 대신 모닥불 꼴로 그린다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual", meta = (ClampMin = "0"))
+	float WideFlameWidth = 0.2f;
 
 	/** 불꽃 세기 1 당 빛 세기(cd). 종류마다 DefaultGame.ini [/Script/Grimoire.GrimCampfire] 등에서 바꾼다(생성자 값이 기본) */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Elemental|Visual", meta = (ClampMin = "0"))

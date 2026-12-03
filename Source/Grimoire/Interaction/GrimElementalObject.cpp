@@ -43,8 +43,12 @@ AGrimElementalObject::AGrimElementalObject()
 	FlameMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FlameMesh->SetCastShadow(false);
 	FlameMesh->SetHiddenInGame(true);
-	static UStaticMesh* const ConeMesh = FindBasicShape(TEXT("/Engine/BasicShapes/Cone.Cone"));
-	FlameMesh->SetStaticMesh(ConeMesh);
+	// 불꽃 = 판 한 장 + 불꽃 재질(Scripts/Interaction/make_flame_material.py) — 재질이 판을 카메라 쪽으로 세우고 컴포넌트 크기만큼 펼친다
+	static UStaticMesh* const PlaneMesh = FindBasicShape(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	FlameMesh->SetStaticMesh(PlaneMesh);
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> FlameMaterialFinder(TEXT("/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame"));
+	FlameMesh->SetMaterial(0, FlameMaterialFinder.Object);
+	FlameMesh->SetBoundsScale(4.f);	// 눕힌 판의 경계로는 세운 불꽃이 화면 끝에서 사라진다
 
 	FlameLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("FlameLight"));
 	FlameLight->SetupAttachment(Root);
@@ -81,6 +85,8 @@ void AGrimElementalObject::BeginPlay()
 		if (FlameMaterial)
 		{
 			FlameMaterial->SetVectorParameterValue(ColorParameterName, FlameColor);
+			// 넓은 불(모닥불 · 마른 풀)은 모닥불 꼴
+			FlameMaterial->SetScalarParameterValue(TEXT("Wide"), FlameScaleAtOne.X >= WideFlameWidth ? 1.f : 0.f);
 		}
 	}
 
@@ -126,6 +132,7 @@ void AGrimElementalObject::RefreshElementalVisuals()
 		const float Wet = ElementalState->GetStateIntensity(GrimTags::State_Wet);
 		Color = FLinearColor::LerpUsingHSV(Color, WetColor, FMath::Clamp(Wet / WetIntensityForFullColor, 0.f, 1.f));
 		BodyMaterial->SetVectorParameterValue(ColorParameterName, Color);
+		BodyMaterial->SetScalarParameterValue(TEXT("Glow"), FMath::Min(Burning, 1.f));	// 양초(M_Grim_Wax)만 쓴다
 	}
 }
 
@@ -137,6 +144,9 @@ AGrimCandle::AGrimCandle()
 	BodyMesh->SetStaticMesh(CylinderMesh);
 	// 기본 도형은 100cm, 가운데가 원점 → 지름 6cm · 높이 20cm 양초가 바닥에 서도록 올린다.
 	BodyMesh->SetRelativeScale3D(FVector(0.06f, 0.06f, 0.2f));
+	// 밀랍: 불이 켜지면 위쪽이 비쳐 밝다(빛이 바로 위라 옆면은 직접 빛을 못 받는다)
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> WaxMaterialFinder(TEXT("/Game/Grimoire/Environment/FX/M_Grim_Wax.M_Grim_Wax"));
+	BodyMesh->SetMaterial(0, WaxMaterialFinder.Object);
 	BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, 10.f));
 
 	FlameMesh->SetRelativeLocation(FVector(0.f, 0.f, 24.f));
@@ -161,7 +171,7 @@ AGrimCampfire::AGrimCampfire()
 	FlameMesh->SetRelativeLocation(FVector(0.f, 0.f, 45.f));
 	FlameScaleAtOne = FVector(0.4f, 0.4f, 0.6f);
 
-	FlameLight->SetRelativeLocation(FVector(0.f, 0.f, 80.f));
+	FlameLight->SetRelativeLocation(FVector(0.f, 0.f, 150.f));	// 불꽃 위 — 낮으면 화로 그릇 · 둘레 돌이 하얗게 탄다
 	LightAttenuationRadius = 1500.f;
 	LightCandelaPerIntensity = 120.f;
 
