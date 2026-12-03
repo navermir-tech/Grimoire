@@ -1,7 +1,7 @@
-"""정문 칸 견줌(사용자 12-03) — 안 하나의 기단 · 대홀을 다시 만들어 같은 카메라 · 같은 빛으로 찍고, 문 아치 가림 픽셀과 걷는 길을 잰다.
+"""정문 칸 확인(사용자 12-03 「정문 아치가 윗 발코니에 가려진다」) — 기단 · 대홀을 지금 평면 자료로 다시 만들어 같은 카메라 · 같은 빛으로 찍고,
+문 아치를 가리는 발코니 픽셀과 걷는 길을 잰다. 언리얼 없이 블렌더만.
 
-    set GRIM_GATE=1a    (tower3_plan.GATES — 없으면 지금 판)
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/tower_gate_options.py -- <결과 폴더> [--measure-only] [--cams=center,south]
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/tower_gate_check.py -- <결과 폴더> [--measure-only] [--cams=center,south]
 
 나머지 메시(몸 · 꼭대기)는 art/env/tower3-kit/TowerKit_tower3.blend 에서 가져온다. 키트 폴더 · 맵은 건드리지 않는다.
 """
@@ -23,7 +23,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(argv[0])
 CAMS = next((a[7:].split(",") for a in argv if a.startswith("--cams=")), None)
 os.makedirs(OUT, exist_ok=True)
-NAME = os.environ.get("GRIM_GATE", "now")
+NAME = "new"
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(ROOT, "art", "env", "tower3-kit", "TowerKit_tower3.blend"))
 for o in [o for o in bpy.data.objects if o.type == "MESH" and any(k in o.name for k in ("_Base", "_Hall"))]:
@@ -70,7 +70,7 @@ RES = (1200, 800)
 def door_shape(x, z):
     """벽 안쪽 면 위 점(x = 바깥면 호 길이, z)이 문 아치(테 포함) 안인가"""
     d = P.DOOR
-    f = P.GATE.get("frame", 0.0)
+    f = P.DOOR["frame"]
     hw = d["width"] / 2 + f
     sp = d["top"] - d["width"] / 2
     if abs(x) > hw or z < d["sill"]:
@@ -168,8 +168,8 @@ def routes(tree):
 vis, _ = bvh(meshes(False))
 col, _ = bvh(meshes(True))
 d = P.DOOR
-m = dict(gate=NAME, door_w=d["width"], door_h=d["top"] - d["sill"], arch_top=d["top"], frame_top=d["top"] + P.GATE.get("frame", 0.0),
-         balcony_under=None if P.GATE.get("cut") else P.MEZZ_Z - P.SLAB_T,
+m = dict(gate=NAME, door_w=d["width"], door_h=d["top"] - d["sill"], arch_top=d["top"], frame_top=d["top"] + d["frame"],
+         balcony_under=P.MEZZ_Z - P.SLAB_T,
          occ={k: occlusion(vis, *EYES[k]) for k in ("center", "south", "landing")}, routes=routes(col))
 json.dump(m, open(os.path.join(OUT, f"gate_{NAME}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("GATE", json.dumps(m, ensure_ascii=False))
