@@ -4,6 +4,7 @@
 #   powershell -File Scripts\Creatures\import_local_body.ps1 -Species ThunderHawk -Glb C:\...\SK_ThunderHawk_local.glb -Tint "0.22,0.24,0.30"
 #   -SetupOnly : 가져오기는 건너뛰고 재질 · 데이터 에셋만 다시(색 곱을 바꿀 때)
 #   -As Jackalope : 데이터 에셋만 다른 종 이름으로 만든다(가져오기는 건너뜀 — 이미 가져온 -Species 몸을 그 종이 쓰게). 지우려면 그 종 폴더를 지운다
+#   -BoundsExt "210,130" : 메시 경계를 가로 ±210 · 위 +130 cm 넓힌다(나는 동작이 쉰 자세 상자 밖으로 나가는 만큼 — 블렌더에서 잰다. 아래는 안 넓힘)
 #   -DonorSlots "feather,body" · -BodyMI /Game/…/MI_ThunderHawk · -Anims "idle=idle;walk=walk;…" · -WalkSpeed 150
 param(
 	[Parameter(Mandatory = $true)][string]$Species,
@@ -14,7 +15,8 @@ param(
 	[string]$DonorSlots = "feather,body",
 	[string]$BodyMI = "",
 	[string]$Anims = "",
-	[string]$WalkSpeed = ""
+	[string]$WalkSpeed = "",
+	[string]$BoundsExt = ""
 )
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -26,12 +28,13 @@ $Busy = @(Get-Process | Where-Object { $_.ProcessName -match '^UnrealEditor' })
 if ($Busy.Count) { Write-Output "[import_local_body] 언리얼이 돈다(PID $($Busy.Id -join ', ')) — 멈춤"; exit 2 }
 if (-not (Test-Path $Glb)) { Write-Output "[import_local_body] GLB 없음 $Glb"; exit 1 }
 
-foreach ($k in "GRIM_LOCAL_GLB", "GRIM_LOCAL_SPECIES", "GRIM_LOCAL_AS", "GRIM_LOCAL_PHASE", "GRIM_LOCAL_TINT", "GRIM_LOCAL_DONOR_SLOTS", "GRIM_LOCAL_BODY_MI", "GRIM_LOCAL_ANIMS", "GRIM_LOCAL_WALK_SPEED") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+foreach ($k in "GRIM_LOCAL_GLB", "GRIM_LOCAL_SPECIES", "GRIM_LOCAL_AS", "GRIM_LOCAL_PHASE", "GRIM_LOCAL_TINT", "GRIM_LOCAL_DONOR_SLOTS", "GRIM_LOCAL_BODY_MI", "GRIM_LOCAL_ANIMS", "GRIM_LOCAL_WALK_SPEED", "GRIM_LOCAL_BOUNDS_EXT") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 $env:GRIM_LOCAL_GLB = (Resolve-Path $Glb).Path; $env:GRIM_LOCAL_SPECIES = $Species; $env:GRIM_LOCAL_TINT = $Tint; $env:GRIM_LOCAL_DONOR_SLOTS = $DonorSlots
 if ($As) { $env:GRIM_LOCAL_AS = $As }
 if ($BodyMI) { $env:GRIM_LOCAL_BODY_MI = $BodyMI }
 if ($Anims) { $env:GRIM_LOCAL_ANIMS = $Anims }
 if ($WalkSpeed) { $env:GRIM_LOCAL_WALK_SPEED = $WalkSpeed }
+if ($BoundsExt) { $env:GRIM_LOCAL_BOUNDS_EXT = $BoundsExt }
 $Phases = if ($As -or $SetupOnly) { @("setup") } else { @("import", "setup") }
 New-Item -ItemType Directory -Force (Join-Path $Root "Saved\QA") | Out-Null
 $Bad = 0
