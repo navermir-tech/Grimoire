@@ -12,6 +12,7 @@
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimTamerComponent.h"
 #include "Creatures/GrimTamingTypes.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
 #include "AbilitySystemGlobals.h"
 #include "AbilitySystemComponent.h"
@@ -22,7 +23,10 @@
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Magic/GrimSpellAbility.h"
 #include "AbilitySystemComponent.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/AnimationAsset.h"
 #include "Components/BoxComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Containers/Ticker.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
@@ -283,6 +287,7 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 	 * Grim.Creature.Act <Wake|Sing|Guard|Cry|Rebury|Stun|AfterRain> [종 id|*] [지연초] [값] — 서버: 종 행동(docs/spec/creature-behaviors).
 	 * Wake = 묻힌 것을 깨움(첫 플레이어가 깨운 것으로) · Sing = 혼란 노래 · Guard = 방범 노래 · Cry = 울음 · Rebury = 다시 묻힘 · Stun = 값 초 기절 ·
 	 * Tame = 첫 플레이어의 생물로 하고 기다리기(방범 장면) ·
+	 * Fly = 나는 종이 바로 뜨거나(땅) 내려앉는다(공중) ·
 	 * AfterRain = 비 온 뒤를 값(1 · 0, -1 = 날씨대로)으로
 	 */
 	void ActCommand(const TArray<FString>& Args)
@@ -325,6 +330,13 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 				{
 					It->StartSong(true);
 				}
+				else if (Action.Equals(TEXT("Fly"), ESearchCase::IgnoreCase))
+				{
+					if (AGrimCreatureAIController* AI = It->GetController<AGrimCreatureAIController>())
+					{
+						AI->SkipFlightPhase();
+					}
+				}
 				else if (Action.Equals(TEXT("Cry"), ESearchCase::IgnoreCase))
 				{
 					It->Cry();
@@ -351,7 +363,7 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 				}
 				else
 				{
-					UE_LOG(LogGrimCreatures, Warning, TEXT("사용: Grim.Creature.Act <Wake|Sing|Guard|Cry|Rebury|Stun|Tame|AfterRain> [종 id|*] [지연초] [값]"));
+					UE_LOG(LogGrimCreatures, Warning, TEXT("사용: Grim.Creature.Act <Wake|Sing|Guard|Cry|Rebury|Stun|Tame|Fly|AfterRain> [종 id|*] [지연초] [값]"));
 					return;
 				}
 				++Count;
@@ -411,8 +423,20 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 					Creature->GetHealth(), Creature->GetMaxHealth(), Creature->IsDead() ? 1 : 0, Creature->IsShadowHidden() ? 1 : 0,
 					*Creature->GetDeath().KillerName, *Drops);
 				// AI 상태는 판단 주기 차이로 순간 다를 수 있어 따로 찍는다(비교에서 뺀다).
-				UE_LOG(LogGrimCreatures, Display, TEXT("[%s] ai seed=%d state=%s seeds=%d"), NetModeName(World), Instance.Seed,
-					StateEnum ? *StateEnum->GetNameStringByValue(static_cast<int64>(Creature->GetAIState())) : TEXT("?"), Creature->GetSeedSpreadCount());
+				const UCharacterMovementComponent* Move = Creature->GetCharacterMovement();
+				FString Anim = TEXT("-"); // 리깅 몸이 지금 트는 동작
+				TInlineComponentArray<USkeletalMeshComponent*> Meshes(Creature);
+				for (const USkeletalMeshComponent* Mesh : Meshes)
+				{
+					UAnimSingleNodeInstance* Node = Mesh->GetSingleNodeInstance();
+					if (Node && Node->GetCurrentAsset())
+					{
+						Anim = Node->GetCurrentAsset()->GetName();
+					}
+				}
+				UE_LOG(LogGrimCreatures, Display, TEXT("[%s] ai seed=%d state=%s seeds=%d move=%s anim=%s yaw=%.0f pos=%s vel=%s"), NetModeName(World), Instance.Seed,
+					StateEnum ? *StateEnum->GetNameStringByValue(static_cast<int64>(Creature->GetAIState())) : TEXT("?"), Creature->GetSeedSpreadCount(),
+					Move ? *Move->GetMovementName() : TEXT("?"), *Anim, Creature->GetActorRotation().Yaw, *Creature->GetActorLocation().ToCompactString(), *Creature->GetVelocity().ToCompactString());
 			}
 			// 이 프로세스가 아는 플레이어의 생물 소리 상태(기절 · 혼란 — docs/spec/creature-behaviors) · 위치. 혼란이면 씨드(서버 · 소유 기기가 같아야 한다) · 먹먹함(로컬)
 			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
@@ -433,6 +457,45 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 					PlayerPawn->GetActorLocation().X, PlayerPawn->GetActorLocation().Y);
 			}
 		});
+	}
+
+	/** Grim.Creature.Cam <종 id|*|Off> [거리=900] [높이=150] [FOV=50] [둘레 각=90(옆)] — 이 종 첫 마리를 따라가며 본다(나는 종 촬영) */
+	void CamCommand(const TArray<FString>& Args)
+	{
+		static FTSTicker::FDelegateHandle Handle;
+		if (Handle.IsValid())
+		{
+			FTSTicker::GetCoreTicker().RemoveTicker(Handle);
+			Handle.Reset();
+		}
+		const FString Filter = Args.IsValidIndex(0) ? Args[0] : FString();
+		if (Filter.Equals(TEXT("Off"), ESearchCase::IgnoreCase))
+		{
+			RunInGameWorlds(0.f, [](UWorld* World) { GEngine->Exec(World, TEXT("Grim.Cam")); });
+			return;
+		}
+		const float Distance = ArgFloat(Args, 1, 900.f);
+		const float Height = ArgFloat(Args, 2, 150.f);
+		const float Fov = ArgFloat(Args, 3, 50.f);
+		const float Around = ArgFloat(Args, 4, 90.f);
+		Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Filter, Distance, Height, Fov, Around](float)
+		{
+			RunInGameWorlds(0.f, [&](UWorld* World)
+			{
+				for (TActorIterator<AGrimCreature> It(World); It; ++It)
+				{
+					if (MatchesSpecies(*It, Filter))
+					{
+						const FVector Offset = FRotator(0.f, It->GetActorRotation().Yaw + Around, 0.f).Vector() * Distance + FVector(0.f, 0.f, Height);
+						const FVector At = It->GetActorLocation() + Offset;
+						const FRotator Look = (-Offset).Rotation();
+						GEngine->Exec(World, *FString::Printf(TEXT("Grim.Cam %.0f %.0f %.0f %.1f %.1f %.0f"), At.X, At.Y, At.Z, Look.Pitch, Look.Yaw, Fov));
+						break;
+					}
+				}
+			});
+			return true;
+		}));
 	}
 
 	/** Grim.Creature.Eco [지연초] — 서버: 서식 구역 개체군 */
@@ -617,9 +680,10 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 	FAutoConsoleCommand GDamageCommand(TEXT("Grim.Creature.Damage"), TEXT("서버: 첫 플레이어가 쏜 마법 피해. <양> [지연초] [종 id|*] [Element.*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&DamageCommand));
 	FAutoConsoleCommand GStimulusCommand(TEXT("Grim.Creature.Stimulus"), TEXT("서버: 생물에 속성 자극. <Element.*> <세기> [지연초] [종 id|*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&StimulusCommand));
 	FAutoConsoleCommand GKillCommand(TEXT("Grim.Creature.Kill"), TEXT("서버: 첫 플레이어가 죽인 것으로. [지연초] [종 id|*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&KillCommand));
-	FAutoConsoleCommand GActCommand(TEXT("Grim.Creature.Act"), TEXT("서버: 종 행동. <Wake|Sing|Guard|Cry|Rebury|Stun|Tame|AfterRain> [종 id|*] [지연초] [값]"), FConsoleCommandWithArgsDelegate::CreateStatic(&ActCommand));
+	FAutoConsoleCommand GActCommand(TEXT("Grim.Creature.Act"), TEXT("서버: 종 행동. <Wake|Sing|Guard|Cry|Rebury|Stun|Tame|Fly|AfterRain> [종 id|*] [지연초] [값]"), FConsoleCommandWithArgsDelegate::CreateStatic(&ActCommand));
 	FAutoConsoleCommand GTimeCommand(TEXT("Grim.Creature.Time"), TEXT("서버: 시각 0~1(0 자정 · 0.5 정오). [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&TimeCommand));
 	FAutoConsoleCommand GDumpCommand(TEXT("Grim.Creature.Dump"), TEXT("이 프로세스에서 본 생물. [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&DumpCommand));
+	FAutoConsoleCommand GCamCommand(TEXT("Grim.Creature.Cam"), TEXT("생물을 따라가는 카메라. <종 id|*|Off> [거리] [높이] [FOV] [둘레 각]"), FConsoleCommandWithArgsDelegate::CreateStatic(&CamCommand));
 	FAutoConsoleCommand GEcoCommand(TEXT("Grim.Creature.Eco"), TEXT("서버: 서식 구역 개체군. [지연초]"), FConsoleCommandWithArgsDelegate::CreateStatic(&EcoCommand));
 }
 

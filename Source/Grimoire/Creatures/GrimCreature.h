@@ -326,6 +326,10 @@ private:
 	/** 리깅 몸(Q253 — Species->RigBody). 있으면 BodyPartMeshes 는 비어 있다 */
 	UPROPERTY(Transient)
 	TObjectPtr<USkeletalMeshComponent> RigBodyMesh;
+
+	/** 리깅 몸의 메시 · 동작을 붙들어 둔다 — 종 데이터는 부드러운 참조라, 안 붙들면 지금 안 트는 동작이 가비지 수집에 치워져 다시 못 튼다(죽어도 날갯짓하던 새) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UObject>> RigBodyAssets;
 	/** 지금 애님(-1 없음 · 0 멈춤 · 1 걷기 · 2 달리기 · 3 죽음 · 4 날갯짓 · 5 활공 · 6 이륙 · 7 착지) */
 	int8 RigAnimMode = -1;
 	/** 나는 동작 상태(GrimCreatureMath::CalcRigFlightMode — -1 처음) · 이륙 · 착지 한 번 재생이 끝나는 시각(월드 초) */

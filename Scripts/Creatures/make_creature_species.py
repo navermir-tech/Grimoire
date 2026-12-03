@@ -390,7 +390,57 @@ SIREN = dict(
     work_tags=["Creature.Work.Guard"],
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN]
+# ───────────────────────── 번개매 ─────────────────────────
+# 3번 지역의 큰 매(Q382 ① — docs/spec/creature-roster). 날개 폭 5 m. 주 빛(깃의 번개) · 부 바람(날갯짓). 낮, 혼자.
+# 지금은 「보고 나는 것」까지: 떠오름 → 돌아다님 → 내려앉음 → 땅에서 쉼 · 걷기(flight). 공격이 비어 있어 먼저 덤비지 않고, 맞으면 떠서 달아난다.
+# 싸움 · 사냥 · 비행 탈것 · 서식지 · 전리품(번개 깃 — 아이템이 아직 없다) · 고유 능력은 나중.
+THUNDER_HAWK = dict(
+    asset="DA_Creature_ThunderHawk",
+    species_id="ThunderHawk",
+    display_name="번개매",
+    origin="창작 — 천둥새(북미 원주민 전승)의 혈통을 이은 큰 매",
+    primary_element="Element.Light",
+    secondary_element="Element.Wind",
+    size_class=unreal.GrimCreatureSizeClass.LARGE,
+    ability_tags=[],
+    # 걷기 188 = 걷기 동작의 땅 속도(디딘 발가락 속도) → 재생 배율 1
+    max_health=220.0, power=1.8, walk_speed=188.0, run_speed=370.0,
+    temperament=unreal.GrimCreatureTemperament.AGGRESSIVE,
+    perception_radius=2000.0, aggro_radius=0.0, flee_health_ratio=0.2,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.CARNIVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=1,
+    habitat_tags=["Habitat.Coast"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("깃", ["#5A4632", "#6B5238", "#4A3A2C", "#7A6244"]),
+        region("번개 무늬", ["#F2D060", "#E8C040", "#F8E090"]),
+        region("눈", ["#F0C030", "#E8A820"], jitter=False),
+    ],
+    mutant_palette=palette("#F0F0F5", "#2A2E40", "#7AB8F0"),
+    male_ratio=0.5, giant_chance=0.02,
+    # 몸통만 감싼다(접은 날개 폭 2.1 m · 키 3.1 m) — 편 날개는 판정이 없다
+    capsule_radius=70.0, capsule_half_height=130.0,
+    body_parts=[
+        part("몸통", Shape.SPHERE, (0, 0, 10), (1.5, 0.9, 1.1), 0),
+        part("머리", Shape.SPHERE, (70, 0, 85), (0.5, 0.45, 0.5), 0),
+        part("부리", Shape.CONE, (100, 0, 82), (0.16, 0.16, 0.3), 1, rot=(-100, 0, 0)),
+        part("날개L", Shape.CUBE, (-10, -70, 25), (1.0, 0.12, 0.8), 1),
+        part("날개R", Shape.CUBE, (-10, 70, 25), (1.0, 0.12, 0.8), 1),
+        part("다리L", Shape.CYLINDER, (0, -25, -85), (0.14, 0.14, 0.9), 0),
+        part("다리R", Shape.CYLINDER, (0, 25, -85), (0.14, 0.14, 0.9), 0),
+    ],
+    tameable=True, taming_circle=7, preferred_pact_element="Element.Light", mountable=False,
+    # 값의 뜻 · 기본값은 FGrimCreatureFlightTuning(GrimCreatureFlight.h)
+    flight=dict(enabled=True, cruise_height=750.0, fly_speed=700.0, slow_speed=220.0, climb_speed=260.0, descend_speed=260.0, touchdown_speed=45.0,
+                height_rate=1.2, turn_degrees_per_second=80.0, wander_radius=2500.0, goal_radius=600.0, approach_slope=0.45,
+                ground_seconds=unreal.Vector2D(10.0, 20.0), air_seconds=unreal.Vector2D(18.0, 30.0), stuck_seconds=25.0),
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -437,6 +487,7 @@ BEHAVIOR_STRUCTS = (
     ("hover", unreal.GrimCreatureHoverTuning),
     ("song", unreal.GrimCreatureSongTuning),
     ("watch", unreal.GrimCreatureWatchTuning),
+    ("flight", unreal.GrimCreatureFlightTuning),
 )
 
 
@@ -458,6 +509,7 @@ REAL_MESH = {
     "Kelpie": "/Game/Grimoire/Creatures/Kelpie/SM_Kelpie/StaticMeshes/SM_Kelpie",
     "BlackDog": "/Game/Grimoire/Creatures/BlackDog/SM_BlackDog/StaticMeshes/SM_BlackDog",
     "Mandrake": "/Game/Grimoire/Creatures/Mandrake/SM_Mandrake/StaticMeshes/SM_Mandrake",
+    "ThunderHawk": "/Game/Grimoire/Creatures/ThunderHawk/SM_ThunderHawk/StaticMeshes/SM_ThunderHawk",
 }
 
 
@@ -506,6 +558,15 @@ RIG_BODY = {
         idle=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_setidle",
         death=f"{D}/Siren/Rig/SK_Siren_set/SkeletalMeshes/SK_Siren_setdeath",
         walk_anim_speed=230.0, run_anim_speed=620.0, run_min_speed=450.0, max_play_rate=1.2),
+    "ThunderHawk": dict(
+        # 걷기 땅 속도 188 cm/s(디딘 발가락 속도). 달리기 동작은 없다 — 달아날 때는 떠서 난다. 이륙 · 착지 칸은 비움(전용 동작이 없다 — 바로 날갯짓 · 땅 동작)
+        mesh=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_set",
+        walk=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setwalk",
+        idle=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setidle",
+        death=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setdeath",
+        flap=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setflap",
+        glide=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setglide",
+        walk_anim_speed=188.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
@@ -525,7 +586,8 @@ def apply_mesh_look(species, values):
         body.set_editor_property("walk_anim", unreal.load_asset(rig["walk"]))
         body.set_editor_property("walk_anim_speed", rig["walk_anim_speed"])
         body.set_editor_property("max_play_rate", rig.get("max_play_rate", 2.5))
-        for key, prop in (("run", "run_anim"), ("idle", "idle_anim"), ("death", "death_anim"), ("female_mesh", "female_mesh")):
+        for key, prop in (("run", "run_anim"), ("idle", "idle_anim"), ("death", "death_anim"), ("female_mesh", "female_mesh"),
+                          ("flap", "flap_anim"), ("glide", "glide_anim"), ("takeoff", "takeoff_anim"), ("land", "land_anim")):
             if rig.get(key):
                 body.set_editor_property(prop, unreal.load_asset(rig[key]))
         for key in ("run_anim_speed", "run_min_speed"):

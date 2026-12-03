@@ -450,6 +450,8 @@ void AGrimCreature::BuildRigBody()
 		UE_LOG(LogGrimCreatures, Warning, TEXT("[%s] 리깅 몸을 못 실음 %s"), *GetName(), *Rig.Mesh.ToString());
 		return;
 	}
+	RigBodyAssets = { Rig.Mesh.Get(), Rig.FemaleMesh.Get(), Rig.WalkAnim.Get(), Rig.IdleAnim.Get(), Rig.RunAnim.Get(), Rig.DeathAnim.Get(),
+		Rig.FlapAnim.Get(), Rig.GlideAnim.Get(), Rig.TakeoffAnim.Get(), Rig.LandAnim.Get() };
 	RigBodyMesh = NewObject<USkeletalMeshComponent>(this, TEXT("RigBody"));
 	RigBodyMesh->SetupAttachment(BodyRoot);
 	RigBodyMesh->SetSkeletalMeshAsset(RigMesh);
