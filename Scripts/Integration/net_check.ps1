@@ -7,7 +7,7 @@
 # 50 양초 바람(세기 변화) → 60 양초 물(불 꺼짐 = 항목 제거, 젖음 추가). 45 · 55 · 70 에 양쪽 덤프 — 같은 줄이 나와야 한다.
 param(
 	[int]$Port = 17777,
-	[int]$RunSeconds = 90,
+	[int]$RunSeconds = 120,
 	# 더 볼 로그 예: -LogCmds "LogNetDormancy Verbose"
 	[string]$LogCmds = ""
 )
@@ -20,7 +20,6 @@ $OutDir = Join-Path $Root "Saved\NetCheck"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "server.log"
 $ClientLog = Join-Path $OutDir "client.log"
-Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 
 $Common = @()
 if ($LogCmds) { $Common += "-LogCmds=`"$LogCmds`"" }
@@ -44,12 +43,16 @@ $ClientCmds = @(
 	"Grim.Magic.DumpWands 58"
 ) -join ","
 
-$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-Start-Sleep -Seconds 12
-$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate -Map L_M1_Sandbox
+try {
+	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+	Start-Sleep -Seconds 12
+	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
 
-Start-Sleep -Seconds $RunSeconds
-foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+	Start-Sleep -Seconds $RunSeconds
+} finally { Exit-UnrealGate $Client, $Server }
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"

@@ -24,7 +24,6 @@ $OutDir = Join-Path $Root "Saved\NetCheckStorage"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "server.log"
 $ClientLog = Join-Path $OutDir "client.log"
-Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 
 $Common = @()
 if ($LogCmds) { $Common += "-LogCmds=`"$LogCmds`"" }
@@ -85,16 +84,20 @@ $ClientCmds = Join-Schedule @(
 	"47 Grim.Taming.Dump"
 )
 
-$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-# 서버 맵이 뜰 때까지 기다린 뒤 클라이언트를 띄우고, 클라이언트가 붙은 뒤 RunSeconds 동안 돌린다.
-$Waited = 0
-while ($Waited -lt 240 -and -not ((Test-Path $ServerLog) -and (Select-String -Path $ServerLog -Pattern 'Bringing World' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
-Start-Sleep -Seconds 2
-$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-$Waited = 0
-while ($Waited -lt 240 -and -not ((Test-Path $ClientLog) -and (Select-String -Path $ClientLog -Pattern 'Welcomed by server' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
-Start-Sleep -Seconds $RunSeconds
-foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate -Map $Map
+try {
+	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+	# 서버 맵이 뜰 때까지 기다린 뒤 클라이언트를 띄우고, 클라이언트가 붙은 뒤 RunSeconds 동안 돌린다.
+	$Waited = 0
+	while ($Waited -lt 240 -and -not ((Test-Path $ServerLog) -and (Select-String -Path $ServerLog -Pattern 'Bringing World' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
+	Start-Sleep -Seconds 2
+	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+	$Waited = 0
+	while ($Waited -lt 240 -and -not ((Test-Path $ClientLog) -and (Select-String -Path $ClientLog -Pattern 'Welcomed by server' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
+	Start-Sleep -Seconds $RunSeconds
+} finally { Exit-UnrealGate $Client, $Server }
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"

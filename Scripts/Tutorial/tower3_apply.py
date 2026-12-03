@@ -28,6 +28,7 @@ MAP_PATH = "/Game/Grimoire/Maps/L_OpenBeta"
 TAG, OLD_TAG = "Tower3", "Tower2"
 K3 = "/Game/Grimoire/Environment/Tower3/{0}/StaticMeshes/{0}"
 K2 = "/Game/Grimoire/Environment/Tower2/{0}/StaticMeshes/{0}"
+PEDESTAL = "/Game/Grimoire/Environment/Tower/SM_TowerIn_Pedestal/StaticMeshes/SM_TowerIn_Pedestal"
 MOVED_JSON = os.path.join(HERE, "tower3_moved.json")
 REMOVED_JSON = os.path.join(HERE, "tower3_removed.json")
 INVENTORY = os.environ.get("GRIM_TOWER3_INVENTORY") == "1"
@@ -368,6 +369,9 @@ for label, (x, y, z, yaw) in P.GAMEPLAY.items():
     a.modify()
     a.set_actor_location_and_rotation(W(x, y, z), unreal.Rotator(0, 0, yaw), False, True)
     count("Moved")
+for label in P.GAMEPLAY_PEDESTALS:               # 양초 받침돌(윗면 80 cm = 양초 밑)
+    x, y, z, _ = P.GAMEPLAY[label]
+    place(PEDESTAL, x, y, z - 80, folder="Props", label=f"T3_Pedestal_{label}").static_mesh_component.set_collision_profile_name("BlockAll")
 t = P.tangent(P.TRIAL3_ANGLE)
 find("Trial3_Target").modify()
 find("Trial3_Target").set_editor_property("move_amplitude", unreal.Vector(t[0] * P.TRIAL3_MOVE, t[1] * P.TRIAL3_MOVE, 0))

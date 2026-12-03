@@ -17,7 +17,6 @@ $OutDir = Join-Path $Root "Saved\QA"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "netmap_server.log"
 $ClientLog = Join-Path $OutDir "netmap_client.log"
-Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $Map = "/Game/Grimoire/Maps/L_OpenBeta"
 
@@ -28,15 +27,19 @@ function Timeline([string[]]$Items) { ($Items | ForEach-Object { $P = $_ -split 
 $ServerCmds = Timeline @("2 Grim.Map Pin 1180 1500", "7 Grim.Map Where")
 $ClientCmds = Timeline @("4 Grim.Map Pin 1300 1600", "6 Grim.Map Where")
 
-$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-$Waited = 0
-while ($Waited -lt 240 -and -not ((Test-Path $ServerLog) -and (Select-String -Path $ServerLog -Pattern 'Bringing World' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
-Start-Sleep -Seconds 2
-$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-$Waited = 0
-while ($Waited -lt 240 -and -not ((Test-Path $ClientLog) -and (Select-String -Path $ClientLog -Pattern 'Welcomed by server' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
-Start-Sleep -Seconds $RunSeconds
-foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate -Map $Map
+try {
+	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+	$Waited = 0
+	while ($Waited -lt 240 -and -not ((Test-Path $ServerLog) -and (Select-String -Path $ServerLog -Pattern 'Bringing World' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
+	Start-Sleep -Seconds 2
+	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+	$Waited = 0
+	while ($Waited -lt 240 -and -not ((Test-Path $ClientLog) -and (Select-String -Path $ClientLog -Pattern 'Welcomed by server' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
+	Start-Sleep -Seconds $RunSeconds
+} finally { Exit-UnrealGate $Client, $Server }
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"

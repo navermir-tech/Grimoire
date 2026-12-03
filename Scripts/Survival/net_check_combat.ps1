@@ -52,20 +52,23 @@ $ClientCmds = Join-Schedule @(
 )
 
 if (-not $SkipRun) {
-	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
-	while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
-	"[전투 상태 2인] 포트 $Port"
-	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-	Start-Sleep -Seconds 12
-	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-	"[전투 상태 2인] 서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
-	$Deadline = (Get-Date).AddSeconds($RunSeconds)
-	while ((Get-Date) -lt $Deadline) {
-		Start-Sleep -Seconds 5
-		$C = @(Select-String -Path $ClientLog -Encoding UTF8 -Pattern "\[SurvivalDump Client\]" -ErrorAction SilentlyContinue).Count
-		if ($C -ge 8) { Start-Sleep -Seconds 2; break }
-	}
-	foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+	. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+	Enter-UnrealGate -Map $Map
+	try {
+		Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+		while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
+		"[전투 상태 2인] 포트 $Port"
+		$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+		Start-Sleep -Seconds 12
+		$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+		"[전투 상태 2인] 서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
+		$Deadline = (Get-Date).AddSeconds($RunSeconds)
+		while ((Get-Date) -lt $Deadline) {
+			Start-Sleep -Seconds 5
+			$C = @(Select-String -Path $ClientLog -Encoding UTF8 -Pattern "\[SurvivalDump Client\]" -ErrorAction SilentlyContinue).Count
+			if ($C -ge 8) { Start-Sleep -Seconds 2; break }
+		}
+	} finally { Exit-UnrealGate $Client, $Server }
 }
 
 $Fail = 0

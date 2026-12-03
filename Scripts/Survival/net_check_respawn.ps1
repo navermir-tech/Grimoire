@@ -36,23 +36,26 @@ $ServerCmds = Join-Schedule (@("6 grim.Survival.Die", "16 grim.Survival.Die", "2
 $ClientCmds = Join-Schedule (@("11 grim.Survival.Die", "21 grim.Survival.Die", "31 grim.Survival.Die", "41 grim.Survival.Die", "51 grim.Survival.Die") + ($DumpTimes | ForEach-Object { "$_ grim.Survival.At 0 Dump" }))
 
 if (-not $SkipRun) {
-	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
-	# 다른 세션이 같은 포트로 점검을 돌리면 클라이언트가 그쪽 서버에 붙는다 — 빈 포트로 옮긴다
-	while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
-	"[부활 2인] 포트 $Port · 맵 $Map"
-	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-	Start-Sleep -Seconds 12
-	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-	"[부활 2인] 서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
-	# 두 사람이 모이고 마지막 덤프(74초)가 양쪽에 남으면 일찍 끝낸다
-	$Deadline = (Get-Date).AddSeconds($RunSeconds)
-	while ((Get-Date) -lt $Deadline) {
-		Start-Sleep -Seconds 5
-		$S = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "\[SurvivalDump Server\]" -ErrorAction SilentlyContinue).Count
-		$C = @(Select-String -Path $ClientLog -Encoding UTF8 -Pattern "\[SurvivalDump Client\]" -ErrorAction SilentlyContinue).Count
-		if ($S -ge 28 -and $C -ge 28) { Start-Sleep -Seconds 2; break }
-	}
-	foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+	. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+	Enter-UnrealGate -Map $Map
+	try {
+		Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+		# 다른 세션이 같은 포트로 점검을 돌리면 클라이언트가 그쪽 서버에 붙는다 — 빈 포트로 옮긴다
+		while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
+		"[부활 2인] 포트 $Port · 맵 $Map"
+		$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+		Start-Sleep -Seconds 12
+		$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+		"[부활 2인] 서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
+		# 두 사람이 모이고 마지막 덤프(74초)가 양쪽에 남으면 일찍 끝낸다
+		$Deadline = (Get-Date).AddSeconds($RunSeconds)
+		while ((Get-Date) -lt $Deadline) {
+			Start-Sleep -Seconds 5
+			$S = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "\[SurvivalDump Server\]" -ErrorAction SilentlyContinue).Count
+			$C = @(Select-String -Path $ClientLog -Encoding UTF8 -Pattern "\[SurvivalDump Client\]" -ErrorAction SilentlyContinue).Count
+			if ($S -ge 28 -and $C -ge 28) { Start-Sleep -Seconds 2; break }
+		}
+	} finally { Exit-UnrealGate $Client, $Server }
 }
 
 $Fail = 0

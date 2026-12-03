@@ -199,7 +199,7 @@ struct GRIMOIRE_API FGrimReactivePropRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fire")
 	FVector FlameOffset = FVector(0.f, 0.f, 30.f);
 
-	/** 불꽃 세기 1 일 때 원뿔 크기 */
+	/** 불꽃 세기 1 일 때 불꽃 크기(X = 폭 · Z = 높이, m) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fire")
 	FVector FlameScale = FVector(0.05f, 0.05f, 0.1f);
 
