@@ -67,3 +67,27 @@ powershell -File Scripts\Terrain\add_pack_assets.ps1           # 그 파일만 g
 | `__ExternalActors__/Scene_Saloon` | — | 위 팩 가운데 하나의 예시 맵(`Scene_Saloon`) 배치 데이터 | — |
 
 이름만 있는 행은 Fab 「내 라이브러리」에서 정확한 목록 이름을 확인해 링크를 채운다.
+
+## 동물 갈래별 애니메이션 바탕 에셋 {#animal-anim}
+
+사용자가 갈래마다 지정한 Fab 에셋(2026-12-03, [결정 기록](../spec/decisions#결정-기록)). 새 동물의 동작은 같은 갈래의 에셋을 바탕으로 만든다. 모두 사용자 Fab 라이브러리에 있고, 아래 칸은 메인이 2026-12-03 에 Fab 페이지에서 읽은 것이다.
+
+| 갈래 | 에셋(판매자) | 형식 | 라이선스 | AI 사용 허용 | AI 로 생성 |
+|---|---|---|---|---|---|
+| 새 전부 | [Eurasian Robin ( Free download )](https://www.fab.com/listings/41a8352b-d3cf-49bc-9364-8e8862ac1998)(Nestaeric) | Blender · FBX · GLB | Standard | 아니요 | — |
+| 늑대 · 개과 | [German Shepherd 3D Dog Model](https://www.fab.com/listings/5ffcabde-3356-4d75-b98e-580825f15e47)(RetroStyle Games) | Unity · Unreal · FBX | Standard | 아니요 | 아니요 |
+| 늑대 · 개과 | [Realistic Labrador - Rigged & Animated](https://www.fab.com/listings/8da333bc-5ebc-47c6-a6ab-aa711a8f36d3)(FeralMotion) | Unity · Blender · FBX(애니메이션 19) | Standard | 아니요 | 예 |
+| 와이번류 | [Prowler Dragon Variant Rig](https://www.fab.com/listings/ffa5098e-a41f-45d0-873b-de7230b28d78)(DM-913) | Blender · GLB | **CC-BY** | 예 | 아니요 |
+| 게 | [Blue Crab Rig](https://www.fab.com/listings/1052db15-4f9a-4015-b5db-7af049ef688e)(Kirene) | Blender · FBX · GLB | Standard | 아니요 | 아니요 |
+| 페어리 · 나비 날개 | [Butterflies](https://www.fab.com/listings/d3d80956-31a2-4395-959f-c592002c83c7)(Riada) | FBX · GLB | **CC-BY** | 예 | 아니요 |
+| 랩터류 공룡 | [PBR Velociraptor (Animated)](https://www.fab.com/listings/5d5fa3d3-4459-4677-be46-c686f733908c)(Ferocious Industries) | FBX · GLB | Standard | 예 | 아니요 |
+| 큰 초식 공룡 | [PBR Stegasaurus (Animated)](https://www.fab.com/listings/b8168028-5a5a-4775-823f-f65db06a5f9f)(Ferocious Industries) | FBX · GLB | Standard | 예 | 아니요 |
+| 원숭이류 | [Monkey_B2](https://www.fab.com/listings/789189cd-1a61-47c1-bb54-71443a8cbf4a)(Animated3D) | Blender · FBX | Standard | 예 | 아니요 |
+| 사슴류 | [Fawn_A1](https://www.fab.com/listings/ef3f1277-fdb7-43b7-ad33-fd07257c2868)(Assets Animated) | FBX · GLB | **CC-BY** | 예 | 아니요 |
+| 고양이류 · 젬냥 | [Animal - Cat \| Free Bundle](https://www.fab.com/listings/bb864687-9852-4c54-a160-4cb28ce3e2ea)(CocainClub) | Unreal 에셋 패키지 5.6 ~ 5.7(애니메이션 10 + 로코모션) | Standard | 아니요 | 예 |
+
+- **하는 일은 옮기기만**: 뼈 · 키를 스크립트 · 리타깃으로 우리 메시에 옮긴다. 원본 · 파생 모두 Tripo · GPT 이미지 등 생성형 도구에 넣지 않는다 — 「AI 사용 허용」이 「예」인 것도 같은 규칙이다(메인 결정).
+- **로컬 전용**: 원본은 저장소 밖에 두고, 파생 파일(GLB · FBX · uasset)도 커밋하지 않는다. 커밋하는 것은 스크립트 · 문서뿐이다([Q377](../spec/decisions#q377) ①).
+- **CC-BY 셋**(Prowler Dragon · Butterflies · Fawn_A1)은 쓰면 크레딧에 저작자 표시가 필요하다 — [크레딧 「쓸 때 넣을 것」](../art/credits#when-used).
+- **통과 기준은 플레이 검증**이다. 퀄업은 나중에 한다.
+- 젬냥은 고양이 에셋으로 **고칠 애니메이션이 있는지 검토**하는 것이 먼저다.

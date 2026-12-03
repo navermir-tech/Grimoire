@@ -41,6 +41,10 @@
 
 <!-- credits:end -->
 
+## 쓸 때 넣을 것(아직 게임에 없음) {#when-used}
+
+- [동물 갈래별 애니메이션 바탕 에셋](../dev/market-assets#animal-anim) 가운데 **CC-BY** 셋 — Prowler Dragon Variant Rig(DM-913) · Butterflies(Riada) · Fawn_A1(Assets Animated). 게임에 넣는 커밋에서 위 「한 줄 더하는 법」대로 더한다.
+
 ## 스캔 재질 · 무료 팩(Fab Standard — 표기 의무 없음, 기록만)
 
 [아트 방향 「예외 — 표면 재질」](../spec/art-direction#리소스-만드는-길-—-자체-제작-gpt-·-tripo-·-블렌더)(2026-11-30)에 따라 빌려 쓰는 표면 재질 · 바닥 소품. 표기 의무는 없지만 어디서 왔는지 남긴다. 팩은 로컬에만 두고 레벨이 쓰는 파일만 `git add -f`([마켓 에셋](../dev/market-assets)).
