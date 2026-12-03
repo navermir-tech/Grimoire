@@ -446,6 +446,9 @@ SLOTS = {
     # 라이쥬 꼬리(art/tools/blender_tail_rebuild.py): 회색 털 + 옆 윤곽 · 결의 금빛 — 금빛만 골라 맥박 발광, 끝으로 짙게(UE 꼬리 끝은 Y 0 · 위)
     "Raiju": {"Tail": dict(MaskHueCenter=0.12, MaskHueWidth=0.06, MaskMinSat=0.45, MaskMinVal=0.5, GlowStrength=2.0, GlowTint=(1.0, 0.85, 0.35),
                            GlowPulse=0.45, GlowPulseSpeed=3.0, GlowGradAxis=(0.0, -1.0, 0.5), GlowGradPow=0.8)},
+    # 볼퍼팅어 비막(art/tools/blender_patagium.py, 12-02): 막 바탕(선형 색상 0.18 · 명도 0.45 ~ 0.67)은 빼고 밝은 혈맥(0.27 · 명도 1)만 — 혈맥 95 % · 바탕 0.2 %
+    "Wolpertinger": {"Membrane": dict(MaskHueCenter=0.26, MaskHueWidth=0.07, MaskMinSat=0.35, MaskMinVal=0.75, GlowStrength=0.6, GlowTint=(0.8, 1.0, 0.6),
+                                      GlowPulse=0.25, GlowPulseSpeed=1.2)},
 }
 
 # 반투명 유리 부위(따로 메시 — 반투명은 나나이트가 못 그린다): 종 → (메시 이름, MI 값). 몸 텍스처 T_<종>_BC 를 옅게 쓴다.
