@@ -1,5 +1,5 @@
 {
- "_comment": "생성물 — 고치지 말 것. 정본은 Scripts/Terrain/openbeta_layout.json(땅 · 표식)과 Scripts/Tutorial/tower2_plan.py(탑 층). python Scripts/UI/make_map_data.py (docs/systems/map-minimap.md)",
+ "_comment": "생성물 — 고치지 말 것. 정본은 Scripts/Terrain/openbeta_layout.json(땅 · 표식)과 Scripts/Tutorial/tower3_plan.py(탑 층). python Scripts/UI/make_map_data.py (docs/systems/map-minimap.md)",
  "Map": "L_OpenBeta",
  "Image": "OpenBeta_Terrain.jpg",
  "MapMin": {
@@ -536,299 +536,305 @@
     "X": 0,
     "Y": 0
    },
-   "GroundZ": 4500,
+   "GroundZ": 4800.0,
    "Floors": [
     {
-     "Id": "F1",
-     "Label": "1층",
-     "Title": "1층 — 대홀 · 생활",
-     "Z0": 0.0,
-     "Z1": 9.0,
-     "Radius": 19.2,
-     "Image": "Tower_F1.png",
-     "HalfExtent": 25.0,
+     "Id": "B1",
+     "Label": "지하 1층",
+     "Title": "지하 1층",
+     "Z0": -6.0,
+     "Z1": 0.0,
+     "Radius": 18.5,
+     "Image": "Tower_B1.png",
+     "HalfExtent": 27.5,
      "Rooms": [
-      {
-       "Label": "현관 통로",
-       "X": 0.0,
-       "Y": 13.95
-      },
       {
        "Label": "주방 · 식당",
-       "X": 9.86,
-       "Y": 9.86
-      },
-      {
-       "Label": "촛불 공부방",
-       "X": 13.9,
-       "Y": -1.22
-      },
-      {
-       "Label": "견습생 침실",
-       "X": 9.86,
-       "Y": -9.86
-      },
-      {
-       "Label": "대홀 창가(큰 아치 창)",
-       "X": 0.0,
-       "Y": -13.95
-      },
-      {
-       "Label": "서고",
-       "X": -10.69,
-       "Y": -8.97
-      },
-      {
-       "Label": "수련실 · 시험의 방",
-       "X": -12.08,
-       "Y": 6.98
-      },
-      {
-       "Label": "대홀",
-       "X": 0.0,
-       "Y": 0.0
-      },
-      {
-       "Label": "현관",
-       "X": 0.0,
-       "Y": 21.2
-      }
-     ]
-    },
-    {
-     "Id": "F2",
-     "Label": "2층",
-     "Title": "2층 — 배움 · 보관",
-     "Z0": 9.0,
-     "Z1": 14.0,
-     "Radius": 21.6,
-     "Image": "Tower_F2.png",
-     "HalfExtent": 25.0,
-     "Rooms": [
-      {
-       "Label": "전망 휴게실",
-       "X": 0.0,
-       "Y": 14.1
+       "X": 1.26,
+       "Y": 14.44
       },
       {
        "Label": "저장고",
-       "X": 8.58,
-       "Y": 11.19
-      },
-      {
-       "Label": "공부방",
-       "X": 14.05,
-       "Y": -1.23
-      },
-      {
-       "Label": "서고 위층",
-       "X": -2.45,
-       "Y": -13.89
+       "X": 14.44,
+       "Y": 1.26
       },
       {
        "Label": "사육실",
-       "X": -12.51,
-       "Y": 6.51
+       "X": 4.96,
+       "Y": -13.63
+      },
+      {
+       "Label": "수련실 · 시험의 방",
+       "X": -14.28,
+       "Y": -2.52
       }
      ]
     },
     {
-     "Id": "F3",
-     "Label": "3층",
-     "Title": "3층 — 만들기 · 기르기",
-     "Z0": 14.0,
-     "Z1": 19.0,
-     "Radius": 20.6,
-     "Image": "Tower_F3.png",
-     "HalfExtent": 25.0,
+     "Id": "F1",
+     "Label": "대홀",
+     "Title": "대홀",
+     "Z0": 0.0,
+     "Z1": 9.0,
+     "Radius": 25.0,
+     "Image": "Tower_F1.png",
+     "HalfExtent": 27.5,
      "Rooms": [
       {
-       "Label": "공방",
-       "X": 6.8,
-       "Y": 11.78
+       "Label": "대홀",
+       "X": 0.0,
+       "Y": -7.0
       },
+      {
+       "Label": "정문",
+       "X": 0.0,
+       "Y": 21.4
+      }
+     ]
+    },
+    {
+     "Id": "M1",
+     "Label": "회랑",
+     "Title": "회랑 · 9 m",
+     "Z0": 9.0,
+     "Z1": 18.0,
+     "Radius": 25.0,
+     "Image": "Tower_M1.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
+      {
+       "Label": "촛불 공부방 칸",
+       "X": 19.46,
+       "Y": 21.23
+      },
+      {
+       "Label": "상점 칸",
+       "X": 28.77,
+       "Y": 1.26
+      },
+      {
+       "Label": "고치기 칸",
+       "X": 21.23,
+       "Y": -19.46
+      }
+     ]
+    },
+    {
+     "Id": "S14",
+     "Label": "견습생 거실",
+     "Title": "견습생 거실 · 18 m",
+     "Z0": 18.0,
+     "Z1": 23.0,
+     "Radius": 25.0,
+     "Image": "Tower_S14.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
+      {
+       "Label": "견습생 거실",
+       "X": -9.07,
+       "Y": 5.24
+      },
+      {
+       "Label": "테라스",
+       "X": 0.0,
+       "Y": 19.5
+      }
+     ]
+    },
+    {
+     "Id": "S19",
+     "Label": "기숙사",
+     "Title": "기숙사 · 23 m",
+     "Z0": 23.0,
+     "Z1": 28.0,
+     "Radius": 13.95,
+     "Image": "Tower_S19.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
+      {
+       "Label": "기숙사",
+       "X": 0.0,
+       "Y": 8.58
+      }
+     ]
+    },
+    {
+     "Id": "S24",
+     "Label": "연금실",
+     "Title": "연금실 · 28 m",
+     "Z0": 28.0,
+     "Z1": 33.0,
+     "Radius": 13.67,
+     "Image": "Tower_S24.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
       {
        "Label": "연금실",
-       "X": 7.8,
-       "Y": -11.14
-      },
-      {
-       "Label": "온실",
-       "X": -13.55,
-       "Y": -1.19
+       "X": 0.0,
+       "Y": 9.18
       }
      ]
     },
     {
-     "Id": "F4",
-     "Label": "4층",
-     "Title": "4층 — 견습생 방(내 방 · 첫 스폰)",
-     "Z0": 19.0,
-     "Z1": 24.0,
-     "Radius": 20.6,
-     "Image": "Tower_F4.png",
-     "HalfExtent": 25.0,
+     "Id": "S29",
+     "Label": "온실",
+     "Title": "온실 · 33 m",
+     "Z0": 33.0,
+     "Z1": 38.0,
+     "Radius": 13.38,
+     "Image": "Tower_S29.png",
+     "HalfExtent": 27.5,
      "Rooms": [
       {
-       "Label": "내 방(첫 스폰)",
+       "Label": "온실",
        "X": 0.0,
-       "Y": 13.6
-      },
+       "Y": 9.04
+      }
+     ]
+    },
+    {
+     "Id": "S34",
+     "Label": "공부방",
+     "Title": "공부방 · 38 m",
+     "Z0": 38.0,
+     "Z1": 43.0,
+     "Radius": 13.09,
+     "Image": "Tower_S34.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
       {
-       "Label": "견습생 방 2",
-       "X": 9.62,
-       "Y": 9.62
-      },
-      {
-       "Label": "견습생 방 3",
-       "X": 13.6,
+       "Label": "공부방",
+       "X": 8.89,
        "Y": 0.0
       },
       {
-       "Label": "견습생 방 4",
-       "X": 9.62,
-       "Y": -9.62
-      },
-      {
-       "Label": "견습생 방 5",
-       "X": 0.0,
-       "Y": -13.6
-      },
-      {
-       "Label": "견습생 방 6",
-       "X": -9.62,
-       "Y": -9.62
-      },
-      {
-       "Label": "견습생 방 7",
-       "X": -13.6,
+       "Label": "기록실",
+       "X": -8.89,
        "Y": -0.0
-      },
-      {
-       "Label": "견습생 방 8",
-       "X": -9.62,
-       "Y": 9.62
       }
      ]
     },
     {
-     "Id": "F5",
-     "Label": "5층",
-     "Title": "5층 — 모임 · 기록",
-     "Z0": 24.0,
-     "Z1": 29.0,
-     "Radius": 19.6,
-     "Image": "Tower_F5.png",
-     "HalfExtent": 25.0,
+     "Id": "S39",
+     "Label": "빈 층",
+     "Title": "빈 층 · 43 m",
+     "Z0": 43.0,
+     "Z1": 48.0,
+     "Radius": 12.8,
+     "Image": "Tower_S39.png",
+     "HalfExtent": 27.5,
      "Rooms": [
       {
-       "Label": "기록실",
+       "Label": "빈 층",
        "X": 0.0,
-       "Y": 13.1
-      },
-      {
-       "Label": "벽난로 거실",
-       "X": 11.34,
-       "Y": -6.55
-      },
-      {
-       "Label": "옛 스승들의 방",
-       "X": -11.34,
-       "Y": -6.55
+       "Y": 8.75
       }
      ]
     },
     {
-     "Id": "F6",
-     "Label": "6층",
-     "Title": "6층 — 스승의 층",
-     "Z0": 29.0,
-     "Z1": 34.0,
-     "Radius": 19.6,
-     "Image": "Tower_F6.png",
-     "HalfExtent": 25.0,
+     "Id": "S44",
+     "Label": "옛 스승들의 방",
+     "Title": "옛 스승들의 방 · 48 m",
+     "Z0": 48.0,
+     "Z1": 53.0,
+     "Radius": 12.51,
+     "Image": "Tower_S44.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
+      {
+       "Label": "옛 스승들의 방",
+       "X": 0.0,
+       "Y": 8.61
+      }
+     ]
+    },
+    {
+     "Id": "S49",
+     "Label": "서고 위층",
+     "Title": "서고 위층 · 53 m",
+     "Z0": 53.0,
+     "Z1": 58.0,
+     "Radius": 12.22,
+     "Image": "Tower_S49.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
+      {
+       "Label": "서고 위층",
+       "X": 0.0,
+       "Y": 8.46
+      }
+     ]
+    },
+    {
+     "Id": "S54",
+     "Label": "스승의 서재",
+     "Title": "스승의 서재 · 58 m",
+     "Z0": 58.0,
+     "Z1": 63.0,
+     "Radius": 13.53,
+     "Image": "Tower_S54.png",
+     "HalfExtent": 27.5,
      "Rooms": [
       {
        "Label": "스승의 서재",
-       "X": 6.55,
-       "Y": 11.34
-      },
+       "X": 0.0,
+       "Y": 8.32
+      }
+     ]
+    },
+    {
+     "Id": "S59",
+     "Label": "스승의 방",
+     "Title": "스승의 방 · 63 m",
+     "Z0": 63.0,
+     "Z1": 68.0,
+     "Radius": 11.65,
+     "Image": "Tower_S59.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
       {
        "Label": "스승의 방",
-       "X": 3.39,
-       "Y": -12.65
+       "X": 8.05,
+       "Y": -1.42
       },
       {
        "Label": "봉인실",
-       "X": -12.65,
-       "Y": -3.39
+       "X": -8.05,
+       "Y": 1.42
       }
      ]
     },
     {
-     "Id": "UP1",
-     "Label": "윗탑 1",
-     "Title": "윗탑 1 — 옥상 테라스",
-     "Z0": 34.0,
-     "Z1": 40.0,
-     "Radius": 17.2,
-     "Image": "Tower_UP1.png",
-     "HalfExtent": 25.0,
+     "Id": "S64",
+     "Label": "공방",
+     "Title": "공방 · 68 m",
+     "Z0": 68.0,
+     "Z1": 74.0,
+     "Radius": 11.36,
+     "Image": "Tower_S64.png",
+     "HalfExtent": 27.5,
      "Rooms": [
       {
-       "Label": "옥상 테라스",
-       "X": 11.86,
-       "Y": 6.85
-      }
-     ]
-    },
-    {
-     "Id": "UP2",
-     "Label": "윗탑 2",
-     "Title": "윗탑 2",
-     "Z0": 40.0,
-     "Z1": 46.0,
-     "Radius": 10.7,
-     "Image": "Tower_UP2.png",
-     "HalfExtent": 25.0,
-     "Rooms": []
-    },
-    {
-     "Id": "UP3",
-     "Label": "윗탑 3",
-     "Title": "윗탑 3",
-     "Z0": 46.0,
-     "Z1": 52.0,
-     "Radius": 13.1,
-     "Image": "Tower_UP3.png",
-     "HalfExtent": 25.0,
-     "Rooms": []
-    },
-    {
-     "Id": "UP4",
-     "Label": "윗탑 4",
-     "Title": "윗탑 4",
-     "Z0": 52.0,
-     "Z1": 58.0,
-     "Radius": 13.1,
-     "Image": "Tower_UP4.png",
-     "HalfExtent": 25.0,
-     "Rooms": []
-    },
-    {
-     "Id": "OBS",
-     "Label": "관측층",
-     "Title": "관측층",
-     "Z0": 58.0,
-     "Z1": 64.0,
-     "Radius": 12.5,
-     "Image": "Tower_OBS.png",
-     "HalfExtent": 25.0,
-     "Rooms": [
-      {
-       "Label": "관측실",
+       "Label": "공방",
        "X": 0.0,
-       "Y": 4.5
+       "Y": 8.03
+      }
+     ]
+    },
+    {
+     "Id": "TOP",
+     "Label": "꼭대기 유리 등실",
+     "Title": "꼭대기 유리 등실 · 74 m",
+     "Z0": 74.0,
+     "Z1": 81.0,
+     "Radius": 13.3,
+     "Image": "Tower_TOP.png",
+     "HalfExtent": 27.5,
+     "Rooms": [
+      {
+       "Label": "꼭대기 유리 등실",
+       "X": 0.0,
+       "Y": 6.3
       }
      ]
     }

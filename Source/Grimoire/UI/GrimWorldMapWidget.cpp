@@ -395,7 +395,7 @@ int32 UGrimWorldMapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& 
 		for (const FGrimMapRoomLabel& Room : Floor.Rooms)
 		{
 			GrimMapDraw::DrawLabel(OutDrawElements, ++Layer, AllottedGeometry, Room.Label.ToString(), MapToScreen(Room.Local, View),
-				FMath::RoundToInt32(FMath::Clamp(Ppm * 0.55f, 9.f, 16.f)), FLinearColor(0.20f, 0.13f, 0.08f), true, 0.f);
+				FMath::RoundToInt32(FMath::Clamp(Ppm * 0.8f, 14.f * Scale, 18.f * Scale)), FLinearColor(0.035f, 0.02f, 0.01f), true, 0.f);
 		}
 	}
 
@@ -505,7 +505,7 @@ int32 UGrimWorldMapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& 
 	for (const FGrimMapIcon& Icon : Icons)
 	{
 		// 층 지도에서는 그 층 높이에 있는 것만
-		if (bInteriorView && (Icon.World.Z < FloorZ0 - 50.f || Icon.World.Z > FloorZ1 + 150.f))
+		if (bInteriorView && (Icon.World.Z < FloorZ0 - 50.f || Icon.World.Z > FloorZ1 + 20.f))
 		{
 			continue;
 		}

@@ -8,6 +8,7 @@
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "Net/UnrealNetwork.h"
+#include "World/GrimMapSubsystem.h"
 
 // ───── 순수 계산 ─────
 
@@ -48,6 +49,23 @@ int32 FGrimTowerDiscMath::NextStop(int32 Current, int32 NumStops, float ViewPitc
 		return Current - 1;
 	}
 	return bDown ? Current - 1 : Current + 1;
+}
+
+FString FGrimTowerDiscMath::RidePrompt(const TArray<FString>& Floors, int32 Current, int32 Next)
+{
+	if (!Floors.IsValidIndex(Current) || !Floors.IsValidIndex(Next))
+	{
+		return FString();
+	}
+	const bool bUp = Next > Current;
+	FString Text = FString::Printf(TEXT("원판 %s — %s"), bUp ? TEXT("위 층으로") : TEXT("아래 층으로"), *Floors[Next]);
+	// 가운데 층에서는 다른 쪽으로 가는 법도 같이 알린다 — 글이 없으면 처음 온 사람은 앞을 본 채 눌러 위로만 간다
+	const int32 Other = bUp ? Current - 1 : Current + 1;
+	if (Floors.IsValidIndex(Other))
+	{
+		Text += FString::Printf(TEXT(" (%s %s)"), bUp ? TEXT("발밑을 내려다보면 아래 층") : TEXT("앞을 보면 위 층"), *Floors[Other]);
+	}
+	return Text;
 }
 
 // ───── 액터 ─────
@@ -296,10 +314,17 @@ bool AGrimTowerDisc::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffe
 		{
 			return false;
 		}
-		const bool bUp = Next > Stopped;
+		// 층 이름은 지도의 층 이름 그대로(미니맵 · 큰 지도와 같은 말) — 지도가 없는 맵이면 높이
+		const UGrimMapSubsystem* Map = GetWorld()->GetSubsystem<UGrimMapSubsystem>();
+		TArray<FString> Floors;
+		for (const FGrimTowerDiscStop& Stop : Stops)
+		{
+			const FGrimMapInteriorHit Hit = Map ? Map->FindInteriorAt(GetActorLocation() + FVector(0.f, 0.f, Stop.Height + 50.f)) : FGrimMapInteriorHit();
+			Floors.Add(Hit.IsValid() ? Map->GetMapData().Interiors[Hit.Interior].Floors[Hit.Floor].Label.ToString() : FString::Printf(TEXT("%.0f m"), Stop.Height / 100.f));
+		}
 		OutOffer.Token = Next;
 		OutOffer.Distance = 50.f;
-		OutOffer.Prompt = FText::FromString(FString::Printf(TEXT("원판 %s — %.0f m"), bUp ? TEXT("위 층으로") : TEXT("아래 층으로"), Stops[Next].Height / 100.f));
+		OutOffer.Prompt = FText::FromString(FGrimTowerDiscMath::RidePrompt(Floors, Stopped, Next));
 		return true;
 	}
 	float Dist = 0.f;

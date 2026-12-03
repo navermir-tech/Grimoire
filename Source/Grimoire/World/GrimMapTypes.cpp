@@ -236,7 +236,8 @@ int32 FGrimMapMath::FindFloorByHeight(const FGrimMapInteriorDef& Interior, float
 	}
 	for (int32 Index = Interior.Floors.Num() - 1; Index >= 0; --Index)
 	{
-		if (HeightAboveGround >= Interior.Floors[Index].Z0)
+		// 바닥에 선 발이 몇 cm 낮게 재어져도 그 층(대홀에서 지하 1층으로 튀지 않게)
+		if (HeightAboveGround + 0.3f >= Interior.Floors[Index].Z0)
 		{
 			return Index;
 		}
@@ -251,8 +252,8 @@ FGrimMapInteriorHit FGrimMapMath::FindInterior(const FGrimMapData& Data, const F
 	{
 		const FGrimMapInteriorDef& Interior = Data.Interiors[Index];
 		const float Height = (FeetWorld.Z - Interior.GroundZ) / 100.f;
-		// 1층 바닥보다 1 m 넘게 낮으면(탑 아래 땅 · 굴) 밖
-		if (Height < -1.f)
+		// 맨 아래층 바닥보다 1 m 넘게 낮으면(탑 아래 땅 · 굴) 밖 — 지하층이 있으면 그 바닥부터
+		if (Interior.Floors.Num() == 0 || Height < Interior.Floors[0].Z0 - 1.f)
 		{
 			continue;
 		}

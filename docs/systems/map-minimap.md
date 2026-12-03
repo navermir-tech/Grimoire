@@ -31,12 +31,14 @@
 | 무엇 | 정본(고치는 곳) | 생성물 | 만드는 것 |
 |---|---|---|---|
 | 땅 크기 · 원점 · 큰 지물 · 흥미지점 | `Scripts/Terrain/openbeta_layout.json`(`Landmarks` · `Pois`) | `OpenBeta.json` 의 `Markers` | `make_map_data.py` |
-| 마법탑 층 · 방 · 계단 · 창 · 발코니 | `Scripts/Tutorial/tower2_plan.py` | `OpenBeta.json` 의 `Interiors` · `Tower_<층>.png` | `make_map_data.py` |
+| 마법탑 층 · 방 · 계단 · 창 · 우물 | `Scripts/Tutorial/tower3_plan.py` | `OpenBeta.json` 의 `Interiors` · `Tower_<층>.png` | `make_map_data.py` |
 | 땅 모양 · 물 · 큰길 · 숲 | 레이아웃(지형 생성기) | `OpenBeta_Terrain.jpg` | `bake_world_map.py` |
 | 구역 이름 · 경계 | 레이아웃 `Sections` | `WorldZones.json` | `Scripts/Terrain/export_zones.py`([구역](./world-zones)) |
 
 - 어긋남 검사: 자동화 테스트 `Grimoire.World.Map.DataMatchesLayout` — 표식이 레이아웃 `Landmarks` + `Pois` 와 하나씩 맞는지, 그림 파일이 있는지, 원점이 구역 표와 같은지, 탑 층이 틈 없이 이어지는지.
-- **마법탑 3판**이 들어오면: `tower2_plan.py` 가 바뀐 뒤 `python Scripts/UI/make_map_data.py` 한 번 → 층 그림 · 층 높이 · 방 이름표가 따라온다. 1층 바닥 높이(`GroundZ`)는 레이아웃 `TowerHill.Height`(m × 100) — 탑 자리가 옮겨지면 레이아웃에서 고친다.
+- **새 마법탑(2026-12-03)**: 층 지도는 `tower3_plan.py` 에서 나온다 — 지하 1층(−6 m) · 대홀 · 회랑(9 m) · 거실(18 m) … 꼭대기 유리 등실(74 m), 모두 15 층. 층 이름은 탑 평면의 이름 그대로(괄호 설명 · 「 · 」 뒤는 뗀다)라 안내 글과 같다. 평면이 바뀌면 `python Scripts/UI/make_map_data.py` 한 번 → 그림 · 높이 · 방 이름표가 따라오고, 없어진 층 그림은 지운다.
+- **기숙사(23 m)는 바깥 틀만** 그린다([Q385](../spec/decisions#미결-질문) — 안쪽 구조를 고르기 전). `tower3_plan.py` 의 `S19_PLAN` 기본값이 정해지면 같은 명령을 다시 돌려 방 · 칸막이 · 창까지 나온다(`make_map_data.py` 의 `outline_only`).
+- `GroundZ` = 대홀 바닥(레이아웃 `TowerHill.Height` + 3 m = 4,800 cm).
 
 ### `OpenBeta.json` 모양
 
@@ -44,26 +46,26 @@
 { "Map": "L_OpenBeta", "Image": "OpenBeta_Terrain.jpg",
   "MapMin": { "X": 0, "Y": 0 }, "MapMax": { "X": 2032, "Y": 4064 }, "WorldOrigin": { "X": 1000, "Y": 380 },
   "Markers": [ { "Id": "Poi_Yard_Brazier", "Kind": "Puzzle", "Icon": "Poi", "Label": "꺼진 화로 제단", "X": 1060, "Y": 470 } ],
-  "Interiors": [ { "Id": "Tower", "Label": "마법탑", "CenterWorld": { "X": 0, "Y": 0 }, "GroundZ": 4500,
-    "Floors": [ { "Id": "F1", "Label": "1층", "Title": "1층 — 대홀 · 생활", "Z0": 0, "Z1": 7, "Radius": 16.7,
-                  "Image": "Tower_F1.png", "HalfExtent": 22, "Rooms": [ { "Label": "주방 · 식당", "X": 8.6, "Y": 8.6 } ] } ] } ] }
+  "Interiors": [ { "Id": "Tower", "Label": "마법탑", "CenterWorld": { "X": 0, "Y": 0 }, "GroundZ": 4800,
+    "Floors": [ { "Id": "B1", "Label": "지하 1층", "Title": "지하 1층", "Z0": -6, "Z1": 0, "Radius": 18.5,
+                  "Image": "Tower_B1.png", "HalfExtent": 27.5, "Rooms": [ { "Label": "주방 · 식당", "X": 1.3, "Y": 14.4 } ] } ] } ] }
 ```
 
-- 좌표: 지도(m) U = 동 · V = 북(구역 표와 같다). 월드(cm) X = 북 · Y = 동. 층 그림은 실내 가운데에서 ±`HalfExtent` m, 위 = 북. 탑 평면의 (x, y) 는 월드 (X, Y) 그대로(탑은 원점 · 돌리지 않음 — `tower2_apply.py` 의 `W()`). 그래서 정문(평면 0°)이 지도 위쪽(북)이다.
-- 층의 `Radius` 는 그 층에서 「실내」로 치는 반지름 — 발코니(벽 밖 2.6 m) · 옥상 테라스(14.6 m) · 관측층 고리 발코니(10.8 m)까지. 1층은 벽까지만(앞마당은 바깥 지도).
+- 좌표: 지도(m) U = 동 · V = 북(구역 표와 같다). 월드(cm) X = 북 · Y = 동. 층 그림은 실내 가운데에서 ±`HalfExtent` m, 위 = 북. 탑 평면의 (x, y) 는 월드 (X, Y) 그대로(탑은 원점 · 돌리지 않음 — `tower3_apply.py` 의 `W()`). 그래서 정문(평면 0°)이 지도 위쪽(북)이다.
+- 층의 `Radius` 는 그 층에서 「실내」로 치는 반지름 — 대홀 · 회랑은 기단(25 m), 거실은 기단 지붕 테라스까지(25 m), 꼭대기는 바깥 회랑까지(13.3 m), 나머지 층은 몸 바깥벽까지.
 
 ## 실내 판정
 
 ```
 발 자리(캡슐 아래 끝) ─▶ FGrimMapMath::FindInterior
     실내마다: 바닥 위 높이 = (발 Z − GroundZ) / 100
-      −1 m 보다 낮으면 밖(탑 아래 땅) · 맨 위 층 천장보다 높으면 밖(지붕 위)
-      층 = Z0 ≤ 높이인 가장 높은 층(1층 아래 1 m 까지는 1층)
+      맨 아래층 바닥(지하 1층 −6 m) − 1 m 보다 낮으면 밖(탑 아래 땅) · 맨 위 층 천장보다 높으면 밖(지붕 위)
+      층 = Z0 ≤ 높이 + 0.3 m 인 가장 높은 층
       가운데에서 거리 ≤ 그 층 Radius 면 그 층
 ```
 
 - 볼륨 액터를 맵에 놓지 않는다(`L_OpenBeta` 를 고치지 않으려고) — 평면 자료에서 나온 원기둥 층들로 판정한다. **Q293(2026-12-01)**: 층 지도는 마법탑만. 작은 집 · 굴 · 거점 건물은 같은 `Interiors` 에 **다각형**(월드 XY 꼭짓점)과 높이 범위만 두고 층 그림 없이 「실내」만 띄운다 — 첫 건물이 생길 때 할 일: `FGrimMapInteriorDef` 에 `Polygon` 을 더하고 `FindInterior` 에 다각형 안 판정, 층이 없는 실내는 미니맵이 바깥 지도를 흐리게 깔고 위쪽에 「실내」, 아래 띠에 건물 이름. 던전은 따로(가 본 방만).
-- 미니맵: 실내면 반지름 20 m, 바깥 지도를 55 % 어둡게 깔고 그 위에 층 그림, 다른 층(높이 차 3.5 m 넘음)의 아이콘은 그리지 않는다. 위쪽에 「3층」, 아래 띠에 「마법탑 · 3층」.
+- 미니맵: 실내면 반지름 20 m, 바깥 지도를 55 % 어둡게 깔고 그 위에 층 그림, 다른 층(높이 차 3.5 m 넘음)의 아이콘은 그리지 않는다. 위쪽에 「대홀」, 아래 띠에 「마법탑 · 대홀」. 그래서 퀘스트 목표도 **다른 층에 있으면 미니맵에 안 나온다**(큰 지도에서 그 층을 열면 보인다).
 
 ## 표시 대상 · 아이콘(Q169)
 
