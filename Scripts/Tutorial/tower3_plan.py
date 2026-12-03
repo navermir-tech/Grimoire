@@ -7,6 +7,7 @@
 # 좌표: 탑 가운데 원점, **+X = 북(정문) · +Y = 동**(L_OpenBeta 월드 그대로, 탑 Yaw 0). 각 = **나침반 방위**(0 = 북, 90 = 동, 180 = 남 = 바다, 270 = 서).
 #   점(r, 방위) = (r cos 방위, r sin 방위). z = 탑 기준 높이 — **0 = 대홀 바닥 = 곶 평지 + 3 m**(월드 Z 4,800 cm, main 승인 2026-12-02).
 import math
+import os
 
 # ─────────────── 기준 ───────────────
 GROUND_Z = -3.0          # 곶 평지(탑 기준) — 대홀 바닥이 3 m 위(Q351)
@@ -53,7 +54,19 @@ BALUSTRADE = dict(plinth_h=0.2, coping_h=0.14, w=0.34, post_w=0.42, pitch=2.6, b
 WELL_R = 4.5                         # 우물(지름 9) — 대홀 천장 14 m 부터 등실까지
 MAGIC_CIRCLE_R = 4.0                 # 대홀 바닥 여섯 속성 마법진(단순한 꼴)
 LIGHT_PILLAR_R = 0.7                 # 빛기둥(빛 재질 원통, 지하 1층 룬 기관 → 혼천의)
-DOOR = dict(bearing=0.0, width=6.0, top=10.0, sill=1.5)  # 정문(아치 폭 6 · 문턱 +1.5 ~ 꼭대기 10)
+# 정문 칸 견줌(사용자 12-03 「정문 아치가 윗 발코니에 가려진다」 — docs/art/tower-redesign.md 「정문 칸 세 안」). 환경 변수 GRIM_GATE 로 고른다(없으면 지금 판).
+#   w · top = 문 폭 · 아치 꼭대기, frame = 안쪽 테돌 폭, window = 발코니 위 큰 창 + 바깥 큰 문 테, cut = 정문 칸 발코니를 자름, west = 잘린 길을 잇는 서쪽 큰 계단
+GATES = {
+    "now": dict(w=6.0, top=10.0),
+    "1a": dict(w=6.0, top=7.8, frame=0.4),
+    "1b": dict(w=4.8, top=7.8, frame=0.4),
+    "2": dict(w=4.8, top=7.8, frame=0.4, window=True),
+    "3": dict(w=6.0, top=10.0, frame=0.4, cut=True),
+    "3w": dict(w=6.0, top=10.0, frame=0.4, cut=True, west=True),
+}
+GATE = GATES[os.environ.get("GRIM_GATE", "now")]
+GATE_WINDOW = dict(width=7.5, z0=10.0, spring=12.45, ring=0.9, proud=0.35)      # 안 2 — 폭 · 아치 시작 = 남쪽 큰 창과 같다
+DOOR = dict(bearing=0.0, width=GATE["w"], top=GATE["top"], sill=1.5)  # 정문(아치 폭 6 · 문턱 +1.5 ~ 꼭대기 10)
 ENTRY = dict(r0=15.5, width=8.4, z=1.5, step_run=0.5)   # 정문 안 문턱 단(r 15.5 ~ 23.5, +1.5 m — 기둥 고리 사이를 지나 회랑 가장자리보다 안쪽까지) → 대홀로 내려가는 계단(r 12.5 ~ 15.5)
 GRAND_WINDOWS = [175.0, 215.0, 255.0]                   # 큰 아치 창(바다 · 해안 · 서쪽 들) — 정문에서 마주 본다
 GRAND_WIN = dict(width=7.5, z0=1.0, spring=12.45)       # 다 안 큰 창 7.5 m — 아치 꼭대기 = spring + 폭/2 = 16.2(천장 18 m 바로 밑)
@@ -96,7 +109,8 @@ def span_deg(rise, r_mid, slope=STAIR_SLOPE):
 
 MEZZ_LANDING = (28.0, 45.0)          # 큰 계단 9 m 계단참
 GRAND_STAIR = dict(r=(16.6, 19.35), top=45.0)   # 대홀 → 9 m 회랑: 벽 기둥 앞면(붙임 기둥 r 19.4)을 따라 휘어 오르는 큰 계단(동쪽, 폭 2.75) — 원화 int-hall-r3 의 벽 따라 오르는 계단. 밑은 기둥 없이 두꺼운 덩어리 · 낮은 곳은 바닥까지 채움(STAIR_MASS)
-UPPER_STAIR = dict(r=(20.6, 23.1), bottom=334.0)   # 9 → 18 m: 서쪽 칸(275 ~ 340°) 바깥벽을 따라 남쪽으로 — 정문 위 다리에서 바로 오른다. 꼭대기(약 287°)는 기단 지붕 테라스(테라스 문 315° → 거실)
+WEST_STAIR = dict(r=GRAND_STAIR["r"], top=326.0, landing=(326.0, 338.0), bridge=(329.5, 336.5))   # 안 3w 에만
+UPPER_STAIR = dict(r=(20.6, 23.1), bottom=328.0 if GATE.get("west") else 334.0)   # 9 → 18 m: 서쪽 칸(275 ~ 340°) 바깥벽을 따라 남쪽으로 — 정문 위 다리에서 바로 오른다. 꼭대기(약 287°)는 기단 지붕 테라스(테라스 문 315° → 거실)
 B1_STAIR = dict(top=152.8, bottom=223.3)            # 지하 1층 계단(대홀 바닥 구멍 r 8.5 ~ 11)
 HALL_HUB_DEG = 11.0                  # 0 m 갈림(1층 줄 아래 끝 ~ 지하 1층 줄 위 끝, 대홀 바닥 높이 약 2 m)
 

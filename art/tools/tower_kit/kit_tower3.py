@@ -406,15 +406,19 @@ def build_base():
     p.col.add(lathe(prof + [prof[0]], 90), mat="Stone")
     # 기단 벽(지하 1층 바닥 밑 −6.4 ~ 테라스 14) — 정문 · 큰 아치 창 셋 · 정문 옆 창 둘
     d = P.DOOR
-    ops = [arch(d["bearing"], d["width"], d.get("sill", 0.0), d["top"] - d["width"] / 2)]
+    ops = [arch(d["bearing"], d["width"], d.get("sill", 0.0) - 0.2, d["top"] - d["width"] / 2)]
     ops += [arch(b, P.GRAND_WIN["width"], P.GRAND_WIN["z0"], P.GRAND_WIN["spring"]) for b in P.GRAND_WINDOWS]
     ops += [arch(b, P.SIDE_WIN["width"], P.SIDE_WIN["z0"], P.SIDE_WIN["spring"]) for b in P.SIDE_WINDOWS]
+    if P.GATE.get("window"):
+        gw = P.GATE_WINDOW
+        ops.append(arch(d["bearing"], gw["width"], gw["z0"], gw["spring"]))
     p.both(lambda k: wall_ring(k, P.HALL_R, P.BASE_R, P.B1_Z - P.SLAB_T, P.BASE_TOP - P.SLAB_T, ops, mat="Stone"))
     # 흉벽(테라스 가장자리) — 보이는 것은 난간(받침 · 동자 · 갓돌, main 12-02 「테라스 난간」), 충돌은 막힌 벽 그대로
     wall_ring(p.col, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.BASE_TOP + P.PARAPET_H, (), mat="Stone")
     _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_H)
     # 큰 아치 창 바깥 테(밖에서도 크게 읽히게 — 테돌 두께 · 창턱) + 색유리(벽 바깥쪽 가까이)
     _window_frames(p)
+    _gate_frames(p)
     # 정문 문턱 · 앞 계단(다 안: 땅 −3 → 문턱 +1.5, 18 단, 북쪽 바깥으로)
     st = P.FRONT_STEPS
     sill = d.get("sill", 0.0)
@@ -425,11 +429,11 @@ def build_base():
         x_in = P.BASE_R - 0.2
         for kit in (p.vis,):
             kit.add(_box_x(x_in, x_out, -st["width"] / 2, st["width"] / 2, g - 0.5, top), mat="Flagstone")
-    p.vis.add(_box_x(P.HALL_R - 0.05, P.BASE_R, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
+    p.vis.add(_box_x(P.HALL_R + 0.05, P.BASE_R - 0.2, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
     # 계단 충돌 = 비탈(코 끝을 이은 선 + 반 단)
     x_far = P.BASE_R + st["run"] * n
     _ramp_x(p.col, P.BASE_R, x_far, -st["width"] / 2, st["width"] / 2, sill, g + st["rise"] / 2)
-    p.col.add(_box_x(P.HALL_R - 0.05, P.BASE_R, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
+    p.col.add(_box_x(P.HALL_R + 0.05, P.BASE_R - 0.2, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
     # 계단 옆 낮은 담(비탈 위)
     for side in (-1, 1):
         y = side * (st["width"] / 2 + 0.2)
@@ -488,6 +492,40 @@ def _window_frames(p):
         glass_sheet(p.vis, surf, -w / 2, w / 2, z0, lambda s: sp + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)), -0.35, rng,
                     ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
         p.vis.thin = False
+
+
+def _arch_band(kit, b, w, z0, spring, ring, r0, r1, mat="Stone"):
+    """아치 구멍 둘레 테(문설주 + 아치 띠, 폭 ring) — 벽면에서 r0 ~ r1. 각은 구멍과 같이 바깥면(BASE_R) 호 길이로 잰다"""
+    R = P.BASE_R
+    hi, ho = w / 2 - 0.03, w / 2 + ring           # 구멍 옆면보다 3 cm 안 — 벽과 같은 평면이 되지 않게
+    xs = {round(-ho * math.cos(math.pi * i / 40), 5) for i in range(41)} | {-hi, hi}
+    xs = sorted(xs)
+    for a, c in zip(xs[:-1], xs[1:]):
+        out = abs((a + c) / 2) >= hi
+
+        def lo(x):
+            return z0 if out else spring + math.sqrt(max(0.0, hi * hi - x * x))
+
+        def up(x):
+            return spring + math.sqrt(max(0.0, ho * ho - x * x))
+        kit.add(_slant_block(b + math.degrees(a / R), b + math.degrees(c / R), lo(a), lo(c), up(a), up(c), lambda z: r0, lambda z: r1), mat=mat)
+
+
+def _gate_frames(p):
+    """정문 칸 견줌(P.GATE): 안 · 밖 문 테, 안 2 는 발코니 위 큰 창 · 바깥 큰 문 테(문 + 위 창을 한 테에)"""
+    d, g = P.DOOR, P.GATE
+    if not g.get("frame"):
+        return
+    sp = d["top"] - d["width"] / 2
+    for r0, r1 in ((P.HALL_R - 0.2, P.HALL_R + 0.1), (P.BASE_R - 0.1, P.BASE_R + 0.2)):
+        _arch_band(p.vis, d["bearing"], d["width"], d["sill"], sp, g["frame"], r0, r1)
+    if g.get("window"):
+        gw = P.GATE_WINDOW
+        _arch_band(p.vis, d["bearing"], gw["width"], d["sill"], gw["spring"], gw["ring"], P.BASE_R - 0.1, P.BASE_R + gw["proud"])
+        _arch_band(p.vis, d["bearing"], gw["width"], gw["z0"], gw["spring"], g["frame"], P.HALL_R - 0.2, P.HALL_R + 0.1)
+        hd = math.degrees(gw["width"] / 2 / P.BASE_R)
+        for r0, r1 in ((P.HALL_R - 0.2, P.HALL_R + 0.1), (P.BASE_R - 0.1, P.BASE_R + 0.3)):      # 창턱 띠
+            p.vis.add(arc_block(grid(-hd, hd), gw["z0"] - 0.45, gw["z0"], r0, r1), mat="Stone")
 
 
 def _box_x(x0, x1, y0, y1, z0, z1):
@@ -596,7 +634,7 @@ def build_hall():
         c = pr["corner"]
         for s in (-1, 1):
             prism_rz(vis, b, c / 2, [(R0 - c * 0.6, pr["base_h"]), (R0 + 0.05, pr["base_h"]), (R0 + 0.05, sp - cap_h), (R0 - c * 0.6, sp - cap_h)],
-                     shift=s * (hw_body - c / 2))
+                     shift=s * (hw_body - c / 2 + 0.02))          # 몸 옆면보다 2 cm 밖(같은 평면이 겹치지 않게)
         prism_rz(vis, b, pr["cap_w"] / 2, [(R0 - pr["cap_proud"], sp - cap_h), (R0 + 0.3, sp - cap_h), (R0 + 0.3, sp), (R0 - pr["cap_proud"], sp)])
 
     # ── 회랑 밑 아치(벽 기둥 사이, 한 칸 한 아치) ──
@@ -655,12 +693,27 @@ def build_hall():
     # ── 회랑(9 m): 동쪽 칸(20 ~ 155°) · 서쪽 칸(275 ~ 340°) · 정문 칸 위 얇은 다리 ──
     eb = P.ENTRY_BRIDGE
     hw_pier_deg = math.degrees(hw_body / R0)
-    door_hole = (R0 - 0.01, eb["r"][0], 340.0 + hw_pier_deg, 380.0 - hw_pier_deg)
+    door_hole = (R0 - 0.01, P.HALL_R + 0.01 if P.GATE.get("cut") else eb["r"][0], 340.0 + hw_pier_deg, 380.0 - hw_pier_deg)
     for k in (vis, col):
         slab_ring(k, R0, P.HALL_R, mz, P.SLAB_T, a0=P.STAIR_BAY[0], a1=155.0 + 360.0, holes=[door_hole], mat="Wood")
         rail_arc(k, R0 + RAIL_T / 2, 20.0, 155.0, mz, gaps=[P.MEZZ_BRIDGE])
-        rail_arc(k, R0 + RAIL_T / 2, P.STAIR_BAY[0], P.STAIR_BAY[1], mz)
-        rail_arc(k, eb["r"][0] + RAIL_T / 2, 340.0 + hw_pier_deg - 0.5, 380.0 - hw_pier_deg + 0.5, mz)
+        rail_arc(k, R0 + RAIL_T / 2, P.STAIR_BAY[0], P.STAIR_BAY[1], mz, gaps=[P.WEST_STAIR["bridge"]] if P.GATE.get("west") else ())
+        if P.GATE.get("cut"):                         # 안 3: 정문 칸 발코니 없음 — 벽 기둥 통로 끝을 난간으로 막는다
+            for b, s in ((340.0, 1), (20.0, -1)):
+                radial_wall(k, pr["passage"]["r"][0], pr["passage"]["r"][1], b + s * (math.degrees(hw_body / P.HALL_R) - 0.3), mz, mz + RAIL_H, t=RAIL_T)
+        else:
+            rail_arc(k, eb["r"][0] + RAIL_T / 2, 340.0 + hw_pier_deg - 0.5, 380.0 - hw_pier_deg + 0.5, mz)
+    if P.GATE.get("west"):                            # 안 3w: 잘린 길을 잇는 서쪽 큰 계단(대홀 → 9 m 서쪽 회랑, 동쪽 계단의 맞은편)
+        ws = P.WEST_STAIR
+        w0, w1 = ws["r"]
+        la0, la1 = ws["landing"]
+        flight(vis, col, w0, w1, ws["top"] - P.span_deg(mz, (w0 + w1) / 2), ws["top"], 0.0, mz, z_floor=0.0)
+        for k in (vis, col):
+            k.add(arc_block(grid(la0, la1), mz - P.STAIR_MASS["soffit"], mz, w0 - 0.12, w1 + 0.12), mat="StoneIn")
+            rail_arc(k, w0 + RAIL_T / 2, la0, la1, mz)
+            rail_arc(k, w1 - RAIL_T / 2, la0, la1, mz, gaps=[ws["bridge"]])
+            radial_wall(k, w0, w1, la1 - 0.6, mz, mz + RAIL_H, t=RAIL_T)
+            k.add(arc_block(grid(*ws["bridge"], 0.5), mz - 0.5, mz, w1 - 0.05, R0 + 0.05), mat="StoneIn")
     # ── 위층 계단(9 → 18 m): 서쪽 칸 바깥벽을 따라 남쪽으로 — 머리 높이를 못 지키는 곳부터 천장(테라스 바닥)을 연다 ──
     u0, u1 = u_r
     flight(vis, col, u0, u1, u_bot, u_top, mz, P.BASE_TOP, rails=("in",), z_floor=mz)
