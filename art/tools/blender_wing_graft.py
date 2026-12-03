@@ -5,6 +5,8 @@
 #       [--lock "flap=1" --lock "takeoff=0>1"]   # 날개를 기증자의 세계 방향에 잠그는 정도(0 = 우리 가슴을 따라감, 1 = 기증자와 같은 세계 방향). a>b 는 처음 → 끝
 #       [--tilt "idle=8" --tilt "takeoff=8>0"]   # 접힌 날개를 어깨 가운데를 축으로 뒤 · 위로 드는 고정 각(도) — 접힌 깃 끝이 땅에 닿을 때
 #       [--repeat "flap=2"] [--stretch "wingflap=2"]   # 우리 몸 키를 n 번 되풀이 / 배로 느리게 깔아 동작 길이를 기증자 박자에 맞춘다
+#       [--cap-holes]                          # 펴진 채 빚어진 날개(천둥새 · 할시온 · 늪새): 날개를 잘라 낸 어깨 구멍을 면으로 메운다
+#       [--stray-wing "head:2.1"]              # 날개 뼈 무게가 잘못 묻은 덩어리(페리톤 뿔 — 높이 2.1 m 위로 올라가고 날개 길이 40 % 밖으로 안 나가는 것)를 그 뼈로 옮긴다
 #       [--keep-arm-tube --bake-our-fold "idle:0"]   # 몸에 빚어진 날개(흙닭): 지우지 않고 우리 세트의 접힌 자세로 굳혀 몸에 붙여 둔다(밑이 뚫려 있어 지우면 구멍)
 #       [--scale K | --scale-mul 1.0] [--pitch 도] [--dx m] [--dy m] [--dz m] [--tex-dir <텍스처 폴더>] [--report out.json]
 #       [--donor-meshes "robin_wings,robin_body"] [--wing-prefix wing] [--chest "Spine.003.Chest"] [--our-wing "^(wing_|f[tsp]\d\d)"] [--feather-mat Feathers] [--influences 8]
@@ -181,6 +183,48 @@ gi = {g.index: g.name for g in body.vertex_groups}
 bm = bmesh.new()
 bm.from_mesh(body.data)
 dl = bm.verts.layers.deform.verify()
+# --stray-wing "head:2.1": 날개 뼈 무게가 잘못 묻은 덩어리(페리톤 뿔 — 자동 무게가 뿔 가지를 wing_upper 에 묶어 두었다)를 날개로 보지 않는다.
+#   날개 뼈가 가장 센 정점끼리 이어진 덩어리 가운데 「날개 길이의 40 % 밖으로 안 나가고 · 높이 2.1 m(세계 z) 위로 올라가는」 것은 날개가 아니다 →
+#   날개 뼈 무게를 그 뼈(head)로 옮긴다. 안 그러면 날개와 함께 지워진다. 메시는 UV 이음매로 갈려 있어 자리로 묶어 잇는다.
+STRAY = opt("--stray-wing")
+if STRAY:
+    s_bone, s_z = STRAY.split(":")
+    s_z = float(s_z)
+    Wb = body.matrix_world
+    major = {}
+    for v in bm.verts:
+        ws = v[dl]
+        if ws and OUR_WING.search(gi[max(ws.items(), key=lambda kv: kv[1])[0]]):
+            major[v] = Wb @ v.co
+    pk = lambda v: tuple(round(c, 5) for c in v.co)
+    par = {}
+
+    def sfind(k):
+        while par.setdefault(k, k) != k:
+            par[k] = par[par[k]]
+            k = par[k]
+        return k
+
+    for e in bm.edges:
+        if e.verts[0] in major and e.verts[1] in major:
+            par[sfind(pk(e.verts[0]))] = sfind(pk(e.verts[1]))
+    comps = {}
+    for v in major:
+        comps.setdefault(sfind(pk(v)), []).append(v)
+    tip_x = max(abs(c.x) for c in major.values())
+    reach = abs(our_sh[0].x) + 0.4 * (tip_x - abs(our_sh[0].x))
+    s_gi = body.vertex_groups[s_bone].index
+    n_stray = n_comp = 0
+    for vs in comps.values():
+        if max(abs(major[v].x) for v in vs) < reach and max(major[v].z for v in vs) > s_z:
+            n_comp += 1
+            for v in vs:
+                ws = v[dl]
+                for k in [k for k in ws.keys() if OUR_WING.search(gi[k])]:
+                    ws[s_gi] = ws.get(s_gi, 0.0) + ws[k]
+                    del ws[k]
+                n_stray += 1
+    log(f"날개 뼈 무게가 잘못 묻은 덩어리 {n_comp} 개(정점 {n_stray})를 {s_bone} 로 옮김 — 날개 덩어리 {len(comps) - n_comp} · 닿는 한계 |x| {reach:.2f} m · 높이 {s_z} m")
 kill = set()
 for f in bm.faces:
     if f.material_index in fi:
@@ -192,9 +236,68 @@ for v in bm.verts:
         if OUR_WING.search(gi[k]) and "--keep-arm-tube" not in argv:
             kill.add(v)
 n_kill = len(kill)
+CAP = "--cap-holes" in argv
+vkey = lambda v: tuple(round(c, 5) for c in v.co)
+ekey = lambda e: tuple(sorted((vkey(e.verts[0]), vkey(e.verts[1]))))
+
+
+def open_edges():
+    # 메시가 UV 이음매마다 갈려 있어(같은 자리에 정점 둘) 그냥 세면 이음매가 다 열린 가장자리다 → 자리로 묶어 면이 하나뿐인 가장자리만 고른다
+    cnt = {}
+    for e in bm.edges:
+        k = ekey(e)
+        cnt[k] = cnt.get(k, 0) + len(e.link_faces)
+    return {k for k, c in cnt.items() if c == 1}
+
+
+pre_open = open_edges() if CAP else set()          # 처음부터 열려 있던 가장자리는 메우지 않는다
 bmesh.ops.delete(bm, geom=list(kill), context="VERTS")
-n_kill = len(kill)
-bmesh.ops.delete(bm, geom=list(kill), context="VERTS")
+if CAP:
+    # --cap-holes: 날개를 잘라 낸 자리(어깨)에 생긴 구멍을 메운다 — 펴진 채 빚어진 날개(천둥새 · 할시온 · 늪새)는 뿌리 단면이 커서 이식 날개가 다 못 가리고,
+    # 뚫린 채로 두면 게임에서 몸속이 들여다보인다. 잘린 가장자리를 이어진 것끼리 · 왼쪽 오른쪽으로 묶고, 묶음마다 가운데 점 하나에 부채꼴 면을 단다.
+    # 새 면의 UV 는 그 가장자리의 UV(가운데 점은 두 끝의 중간) — 가장자리 깃 색이 가운데로 늘어난다. 날개 밑에 가려지는 자리다.
+    uvl = bm.loops.layers.uv.verify()
+    now_open = open_edges() - pre_open
+    cut = [e for e in bm.edges if len(e.link_faces) == 1 and ekey(e) in now_open]
+    par = {}
+
+    def find(k):
+        while par.setdefault(k, k) != k:
+            par[k] = par[par[k]]
+            k = par[k]
+        return k
+
+    for e in cut:
+        par[find(vkey(e.verts[0]))] = find(vkey(e.verts[1]))
+    groups = {}
+    for e in cut:
+        sx = (A @ ((e.verts[0].co + e.verts[1].co) / 2)).x >= 0
+        groups.setdefault((find(vkey(e.verts[0])), sx), []).append(e)
+    n_cap = 0
+    for es in groups.values():
+        if len(es) < 3:
+            continue
+        vs = {v for e in es for v in e.verts}
+        cen = bm.verts.new(sum((v.co for v in vs), Vector((0, 0, 0))) / len(vs))
+        acc = {}
+        for v in vs:
+            for k, w in v[dl].items():
+                acc[k] = acc.get(k, 0.0) + w / len(vs)
+        for k, w in acc.items():
+            cen[dl][k] = w
+        for e in es:
+            l = e.link_loops[0]                     # 남은 면에서 이 가장자리는 l.vert → 다음 정점으로 돈다 — 새 면은 거꾸로 돌아야 겉이 맞는다
+            v1, v2 = l.vert, l.link_loop_next.vert
+            uv1, uv2 = l[uvl].uv.copy(), l.link_loop_next[uvl].uv.copy()
+            f = bm.faces.new((v2, v1, cen))
+            f.material_index = l.face.material_index
+            f.smooth = True
+            for fl, uv in zip(f.loops, (uv2, uv1, (uv1 + uv2) / 2)):
+                fl[uvl].uv = uv
+            n_cap += 1
+    big = sorted((len(es) for es in groups.values()), reverse=True)[:4]
+    log(f"잘라 낸 자리 메움: 잘린 가장자리 {len(cut)} · 묶음 {len(groups)}(큰 것 {big}) → 부채꼴 면 {n_cap}")
+    bm.verts.ensure_lookup_table()
 chest_i = body.vertex_groups["chest"].index
 moved = 0
 for v in bm.verts:
