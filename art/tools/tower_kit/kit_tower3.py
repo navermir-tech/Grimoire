@@ -418,8 +418,8 @@ def build_base():
         hd = half_deg(o, P.BASE_R) + 0.4
         p.col.add(arc_block(grid(o["b"] - hd, o["b"] + hd), o["z0"] - 0.1, o["spring"] + o["w"] / 2 + 0.1, P.BASE_R - 0.45, P.BASE_R - 0.25), mat="Stone")
     for sd in (-1, 1):                                # 정문 테 기둥(kit_tower3_stone — 앞 계단참에서 손이 닿는다): 기둥을 뚫고 지나가지 않게
-        a0, a1 = sorted(d["bearing"] + sd * math.degrees(v / P.BASE_R) for v in (d["width"] / 2 + 0.55, d["width"] / 2 + 1.36))
-        p.col.add(arc_block(grid(a0, a1), d["sill"] - 0.3, d["top"] - d["width"] / 2, P.BASE_R - 0.1, P.BASE_R + 0.5), mat="Stone")
+        a0, a1 = sorted(d["bearing"] + sd * math.degrees(v / P.BASE_R) for v in (d["width"] / 2 + 0.3, d["width"] / 2 + 1.28))
+        p.col.add(arc_block(grid(a0, a1), d["sill"] - 0.3, d["top"] - d["width"] / 2, P.BASE_R - 0.1, P.BASE_R + 0.8), mat="Stone")
     # 흉벽(테라스 가장자리) — 보이는 것은 난간(받침 · 동자 · 갓돌, main 12-02 「테라스 난간」), 충돌은 막힌 벽 그대로
     wall_ring(p.col, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.BASE_TOP + P.PARAPET_H, (), mat="Stone")
     _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_H)
@@ -480,14 +480,13 @@ def _balustrade(kit, r_in, r_out, z, h, pitch=1.0):
 
 
 def _window_frames(p):
-    """큰 아치 창 셋 색유리(벽 바깥에서 0.35 m 안). 바깥 테돌은 kit_tower3_stone(2b)"""
+    """큰 아치 창 셋 · 정문 옆 창 둘 색유리(벽 바깥에서 0.35 m 안). 바깥 테돌은 kit_tower3_stone(2b)"""
     import random
     from kit_stone import Surface
     from kit_stone_test import glass_sheet
     rng = random.Random(20261202)
-    gw = P.GRAND_WIN
-    w, z0, sp = gw["width"], gw["z0"], gw["spring"]
-    for b in P.GRAND_WINDOWS:
+    for b, gw in [(b, P.GRAND_WIN) for b in P.GRAND_WINDOWS] + [(b, P.SIDE_WIN) for b in P.SIDE_WINDOWS]:
+        w, z0, sp = gw["width"], gw["z0"], gw["spring"]
         surf = Surface(R=P.BASE_R, b_center=b)
         p.vis.thin = True
         glass_sheet(p.vis, surf, -w / 2, w / 2, z0, lambda s: sp + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)), -0.35, rng,

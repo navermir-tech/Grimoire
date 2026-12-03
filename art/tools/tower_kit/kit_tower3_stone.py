@@ -8,7 +8,9 @@
 import math
 import random
 
-from kit_common import Kit
+import bmesh
+
+from kit_common import Kit, T, lathe
 from kit_stone import (PALETTE_BASE, PALETTE_BODY, PALETTE_DRESSED, STYLE, Surface, arch_ring, block, course_heights, pick, stone,
                        string_course)
 
@@ -94,11 +96,11 @@ def skin(kit, s0, s1, zs, rng, length, palette, chip_of, holes=(), long_p=0.0, l
 class Window:
     """아치 구멍 둘레 돌 한 벌(큰 창 · 옆 창 · 정문) — 안에서 밖으로 문설주 두 단 · 버팀 기둥, 위는 세 겹 아치 테. 치수는 tower_style.json frame.base_* × k"""
 
-    def __init__(self, b, w, z0, spring, k, foot=None):
+    def __init__(self, b, w, z0, spring, k, foot=None, rings=None, pier=None):
         self.b, self.w, self.z0, self.spring, self.k = b, w - 0.06, z0, spring, k     # 테 안쪽은 뼈대 구멍보다 3 cm 안(면이 겹치지 않게)
         self.sc = s_of(b)
-        self.rings = [(a * k, n, p * k) for a, n, p in FR["base_rings"]]
-        self.pier = [v * k for v in FR["base_pier"]]
+        self.rings = rings or [(a * k, n, p * k) for a, n, p in FR["base_rings"]]
+        self.pier = pier or [v * k for v in FR["base_pier"]]
         self.foot = foot                                     # 버팀 기둥 밑(None = 밑동 비탈 속까지)
         self.out = sum(r[0] + 0.015 for r in self.rings)     # 아치 테 바깥 가장자리
 
@@ -138,7 +140,7 @@ class Window:
                 for za, zb in zip(cuts[:-1], cuts[1:]):
                     put(side * (w / 2 + a), side * (w / 2 + b - 0.006), za + 0.005, zb - 0.005, -0.45, d, 0.015)
         # 버팀 기둥: 밑동 → 받침돌로 갈수록 들어간다. 홀수 켜는 두 돌로 나눈다
-            z_lo = self.foot if self.foot is not None else -1.6
+            z_lo = self.foot - 0.7 if self.foot is not None else -1.6          # 정문 기둥은 앞 계단 속까지
             plinth = (0.35 if self.foot is None else self.foot + 0.45 * k)
             pa, pb = side * (w / 2 + p0), side * (w / 2 + p1)
             e = side * 0.07 * k
@@ -224,7 +226,7 @@ def build_base_stone():
     wins += [Window(b if b > sb["seam"] else b + 360.0, sw["width"], sw["z0"], sw["spring"], sb["side_k"]) for b in P.SIDE_WINDOWS]
     gb = d["bearing"] + 360.0
     outer = Window(gb, gate["width"], d["sill"] - 0.5, gate["spring"], 1.0)                     # 문과 윗창을 함께 두르는 큰 테
-    door = Window(gb, d["width"], d["sill"], d["top"] - d["width"] / 2, sb["door_k"], foot=d["sill"])
+    door = Window(gb, d["width"], d["sill"], d["top"] - d["width"] / 2, sb["door_k"], foot=d["sill"], rings=[tuple(r) for r in FR["door_rings"]], pier=FR["door_pier"])
     gs, st = s_of(gb), P.FRONT_STEPS
     steps = (gs - st["width"] / 2 + 0.3, gs + st["width"] / 2 - 0.3)                      # 앞 계단 속은 비운다
     zt = course_heights(P.GROUND_Z - 0.35, 0.0, ST["base_course"], ST["base_course"], rng)
@@ -253,7 +255,8 @@ def build_base_stone():
         put(a + 0.004, b - 0.004, zs - 0.45, zs - 0.2, -0.5, 0.18)
         put(a + 0.004, b - 0.004, zs - 0.2, zs + 0.01, -0.5, 0.34)
     for s in (-1.15, 1.15):                                                               # 까치발 둘 — 깃대를 문다
-        put(s - 0.17, s + 0.17, zs - 1.0, zs - 0.45, -0.2, 0.16, d1_top=0.5)
+        put(s - 0.17, s + 0.17, zs - 1.0, zs - 0.45, -0.2, 0.16, d1_top=FR["door_banner"][2] + 0.1)
+    gate_lamps(kit, gb, d["width"] / 2 + (FR["door_pier"][0] + FR["door_pier"][1]) / 2, FR["door_pier"][2])
     # ── 띠: 창턱 띠(창 밑) · 층 띠(윗면 = 아치 시작) · 처마 띠(테라스 바닥 밑) ──
     def spans(ws, pad):
         return [(w.sc - w.w / 2 - w.pier[1] + pad, w.sc + w.w / 2 + w.pier[1] - pad, -99.0, 99.0) for w in ws]
@@ -265,10 +268,54 @@ def build_base_stone():
     for w in wins:
         bars(kit, w.b, w.w, w.z0, w.spring, rng)
     bars(kit, gb, gate["width"] - 0.06, gate["z0"], gate["spring"], rng)
-    bar(kit, surf, -1.35, zs - 0.62, 1.35, zs - 0.62, 0.07, 0.38, 0.45, rng, mat="Gilt")
+    bw, bl, bd = FR["door_banner"]
+    bar(kit, surf, -1.35, zs - 0.62, 1.35, zs - 0.62, 0.07, bd, bd + 0.07, rng, mat="Gilt")
+    gate_banner(kit, surf, bw, bl, zs - 0.6, bd + 0.035)
     kit.thin = False
     print(f"[tower3 돌] 기단 마름돌 {n}")
     return [m for m in kit.build_split(smooth_angle=30.0) if m]
+
+
+def gate_banner(kit, surf, w, h, z, d):
+    """정문 깃발(원화 ext-a2-land): 깃대에서 쐐기돌 앞으로 내려와 문 아치 머리를 조금 덮는 뾰족 끝 — 그림은 SM_Tower_Banner 와 같은 한 장(폭 : 길이 = 1 : 2)"""
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    nx, nz = 8, 20
+    g = {}
+    for i in range(nx + 1):
+        for j in range(nz + 1):
+            u, v = i / nx, j / nz
+            vz = v * (1.0 - 0.18 * abs(u - 0.5) * 2)                                    # 옆이 짧고 가운데가 뾰족
+            g[i, j] = (bm.verts.new(surf.point((u - 0.5) * w, z - vz * h, d + 0.05 * math.sin(u * 2 * math.pi + v * 2.2) * v)), (u, 1 - vz))
+    for i in range(nx):
+        for j in range(nz):
+            q = [g[i, j], g[i, j + 1], g[i + 1, j + 1], g[i + 1, j]]
+            f = bm.faces.new([p[0] for p in q])
+            for loop, p in zip(f.loops, q):
+                loop[uvl].uv = p[1]
+    out = (surf.point(0.0, z, 1.0) - surf.point(0.0, z, 0.0)).normalized()
+    bm.normal_update()
+    if sum((f.normal.dot(out) for f in bm.faces)) < 0:
+        for f in bm.faces:
+            f.normal_flip()
+    back = bm.copy()
+    for f in back.faces:
+        f.normal_flip()
+    bmesh.ops.translate(back, verts=back.verts, vec=-0.02 * out)
+    kit.add(bm, mat="Banner", keep_uv=True, smooth=True)
+    kit.add(back, mat="Banner", keep_uv=True, smooth=True)
+
+
+def gate_lamps(kit, b, s, d):
+    """정문 양옆 등 자리(회색 덩이 — 벽등 메시가 아직 없다): 바깥 기둥 앞, 여섯모 등 + 벽에 문 팔"""
+    w, h, zc = FR["door_lamp"]
+    r = w / 2
+    for q in (-s, s):
+        surf = Surface(R=FACE, b_center=b + b_of(q))
+        c = surf.point(0.0, zc, d + r + 0.08)
+        prof = [(0.0, -h / 2), (0.05, -h * 0.42), (r * 0.55, -h * 0.3), (r * 0.72, -h * 0.26), (r * 0.85, h * 0.16), (r, h * 0.18), (r * 0.5, h * 0.32), (0.05, h * 0.4), (0.0, h / 2)]
+        kit.add(lathe(prof, 6), T(*c), "StoneDark")
+        block(kit, surf, -0.04, 0.04, zc + h * 0.36, zc + h * 0.42, d - 0.1, d + r + 0.12, random.Random(1), mat="StoneDark", bevel=0.005)
 
 
 def panel(kit, b, hw, zs, rng, holes):

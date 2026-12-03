@@ -70,6 +70,14 @@ SHOTS.append(shot("gt_near", pol(40.0, 12, P.GROUND_Z + 1.7), pol(24.0, 0, 8.0),
 for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
     SHOTS.append(shot("gt_front" + tn, pol(66.5, 7, P.GROUND_Z + 1.7), (0, 0, 11.5), fov=58, tod=tod))
     SHOTS.append(shot("st_sea" + tn, pol(72.0, 215, 13.0), (0, 0, 12.0), fov=55, tod=tod))
+# 정문 양옆 창(사용자 12-03 「연구안 크기로」 — 블렌더 견줌과 같은 카메라): 바깥 셋 · 안 일곱 자리를 낮 · 해질녘 · 밤으로
+SW_CAMS = {"front": ((66.0, 0.0, P.GROUND_Z + 1.7), (0, 0, 11.2), 44), "quarter": (pol(56, 27, P.GROUND_Z + 1.7), pol(20, 9, 6.6), 50),
+           "near": (pol(42.0, 0, P.GROUND_Z + 1.7), pol(25.0, 0, 5.6), 62),
+           "center": (pol(3.0, -90, 1.7), pol(15.0, 0, 7.0), 90), "win_E": (pol(P.HALL_R - 6.0, 30, 1.7), pol(P.HALL_R, 30, 4.4), 85), "win_W": (pol(P.HALL_R - 6.0, 330, 1.7), pol(P.HALL_R, 330, 4.4), 85),
+           "landing": (pol(17.0, 30.2, mz + 1.7), pol(23.5, 335, 5.5), 88), "sill_E": (pol(en["r0"] + 0.5, 0, en["z"] + 1.7), pol(22.0, 30, 3.6), 85), "sill_W": (pol(en["r0"] + 0.5, 0, en["z"] + 1.7), pol(22.0, 330, 3.6), 85),
+           "south": (pol(21.5, 180, 1.7), pol(23.5, 0, 6.0), 62)}
+for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
+    SHOTS += [shot(f"sw_{k}{tn}", *c[:2], fov=c[2], tod=tod) for k, c in SW_CAMS.items()]
 SHOTS.append(shot("st_window", pol(42.0, 205, 3.0), pol(25.0, 215, 8.5), fov=60))
 SHOTS.append(shot("st_side", pol(36.0, 44, 1.0), pol(25.0, 30, 4.5), fov=55))
 # 실내 — 지하 1층 · 대홀 · 중이층
@@ -135,6 +143,7 @@ if os.environ.get("GRIM_SHOT_SKIP_CHECKER") == "1":
 RES = {"int_M1_mezz": (1536, 1024), "int_M1_mezz_mark": (1536, 1024), "int_center_N": (1536, 1024), "int_center_E": (1536, 1024), "int_center_S": (1536, 1024), "int_center_W": (1536, 1024),
        "ext_concept": (1536, 1024), **{n: (1536, 1024) for n in ("gt_south", "gt_landing", "gt_approach", "gt_inside", "gt_bridge", "gt_near")},
        **{n + t: (1536, 1024) for n in ("gt_front", "st_sea") for t in ("", "_sunset", "_night")}, "st_window": (1536, 1024), "st_side": (1536, 1024), "ext_concept_eye": (1536, 1024), "int_entry_door": (1920, 1080), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
+RES.update({s[0]: (1536, 1024) for s in SHOTS if s[0].startswith("sw_")})
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "cam": None, "phase": "plain", "list": SHOTS, "checker": CHECKER_ALL, "chk": []}
 WARM_S, MOVE_S, TIMEOUT_S = 70.0, 4.0, 90.0
 
