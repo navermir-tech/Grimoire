@@ -34,7 +34,8 @@ $P = Start-Process -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", $Map
 if (-not $P.WaitForExit(420000)) { Stop-Process -Id $P.Id -Force; "시간 넘김 — 멈춤" }
 $Pngs = @(Get-ChildItem (Join-Path $Root "Saved\Screenshots") -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 $N = 0
-foreach ($F in $Pngs) { Move-Item $F.FullName "$OutDir\client\client_$('{0:D2}' -f $N).png" -Force; $N++ }
+# HighResShot 은 한 번에 두 장을 남긴다 — 먼저 에디터 화면, 다음이 손님 화면
+for ($i = 1; $i -lt $Pngs.Count; $i += 2) { Move-Item $Pngs[$i].FullName "$OutDir\client\client_$('{0:D2}' -f $N).png" -Force; $N++ }
 "손님 스크린숏 $N"
 
 # 한 번의 덤프는 서버 월드 · 손님 월드 줄을 잇달아 찍는다 — 차례대로 짝짓는다

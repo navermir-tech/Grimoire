@@ -265,7 +265,9 @@ Q382 ①(2026-12-03). 새를 게임에서 보려는 최소 행동이다: **떠�
 - **움직임**: 새는 보는 쪽으로만 나아간다 — 매 프레임 몸을 목표로 조금 돌리고(`TurnDegreesPerSecond`) 그쪽으로 속도를 바로 준다(이동 입력은 쓰지 않는다). 높이는 아래 땅(물이면 수면)과 1초 앞 땅 가운데 높은 쪽에서 잰다.
 - **공중에서 죽으면** 이동을 끄는 대신 떨어진다(`HandleDied`). 전리품은 몸에서 10 m 아래까지만 땅을 찾으므로 순항 높이는 그보다 낮게 둔다 — 낭떠러지 위에서 죽으면 공중에 남을 수 있다.
 - **콘솔**: `Grim.Creature.Spawn ThunderHawk` 로 불러내고 `Grim.Creature.Act Fly ThunderHawk` 로 바로 뜨거나 내려앉힌다.
-- **테스트** `Grimoire.Creatures.Flight.Math`(단계 차례 · 높이 · 내려앉는 길 · 돌기).
+- **따라가는 카메라**: `Grim.Creature.Cam <종> [거리] [높이] [FOV] [둘레 각]`. `Grim.Creature.Dump` 의 ai 줄에 이동 모드 · 동작 · 자리 · 속도가 나온다.
+- **동작 붙들기**(`AGrimCreature::RigBodyAssets`): 종 데이터는 부드러운 참조라, 비동기로 불러온 메시 · 동작을 액터가 붙들지 않으면 지금 안 트는 동작이 가비지 수집에 치워진다(공중에서 죽어도 날갯짓하던 까닭). 리깅 몸이 있는 모든 종에 해당한다.
+- **테스트** `Grimoire.Creatures.Flight.Math`(단계 차례 · 높이 · 내려앉는 길 · 돌기) · `Flight.World`(실제 월드에서 뜨고 내려앉기). 촬영 `shoot_creature_flight.ps1`, 2인 확인 `pie_creature_flight.ps1`(언리얼 하나) — [QA-CRE-173 ~ 177](../qa/creatures).
 
 ## 생태계 (R14)
 
