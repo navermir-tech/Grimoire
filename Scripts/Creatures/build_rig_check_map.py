@@ -4,6 +4,7 @@
 #  - 자리 좌표 · 카메라(옆 · 3/4)는 Saved/RigCheck/stations.json — Scripts/Creatures/shoot_rig_gif.ps1 이 읽는다.
 #   $env:GRIM_CHECK_NIGHT = "1"(밤 판)
 #   $env:GRIM_RIG_MAP = "L_RigCheckTH"(다른 맵 이름 — 자리 표는 Saved/RigCheck/stations-<이름>.json) · $env:GRIM_RIG_ONLY = "ThunderHawk"(이 글로 시작하는 자리만)
+#   $env:GRIM_RIG_EXTRA = "LocalTHFlap=/Game/FabDerived/ThunderHawk/Rig|SK_ThunderHawk_localflap;…"(자리 덧붙임 — 로컬 전용 몸)
 #   한 종만 언리얼에 넣어 볼 때(번개매 깃 날개 — rigging-guide 「번개매 언리얼」): 공용 맵 L_RigCheck 를 건드리지 않는다
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\build_rig_check_map.py" -unattended -nop4 -nosplash -nullrhi
 import json
@@ -84,6 +85,9 @@ STATIONS += [(f"{d}{a.capitalize() if a != 'wingflap' else 'WingFlap'}", [(f"{C}
 # 볼퍼팅어(비막 네발 — blender_patagium_actions.py): 가만히 · 걷기 · 막 펴기 · 접기 · 활공 · 막 가만히
 STATIONS += [(f"Wolpertinger{k}", [(f"{C}/Wolpertinger/Rig/SK_Wolpertinger_set", f"set{a}")])
              for k, a in (("Idle", "idle"), ("Walk", "walk"), ("Spread", "spread"), ("Fold", "fold"), ("Glide", "glide"), ("MembraneIdle", "membrane_idle"))]
+# 덧붙이는 자리(GRIM_RIG_EXTRA="이름=폴더|애님 이름;…") — 저장소 밖 몸을 볼 때(로컬 전용 리깅 몸 /Game/FabDerived/… — import_local_body.py).
+# 이 맵은 그 PC 에만 있는 에셋을 가리키므로 커밋하지 않는다(GRIM_RIG_MAP 으로 다른 이름을 준다)
+STATIONS += [(e.split("=")[0], [tuple(e.split("=")[1].split("|"))]) for e in os.environ.get("GRIM_RIG_EXTRA", "").split(";") if "=" in e]
 if ONLY:
     STATIONS = [s for s in STATIONS if any(s[0].startswith(o) for o in ONLY)]
 SPACING_Y = 1500.0

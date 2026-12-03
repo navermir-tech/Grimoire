@@ -339,6 +339,64 @@ bool FGrimCreatureMeshLookTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 리깅 몸 나는 동작 칸(날갯짓 · 활공 · 이륙 · 착지) · 로컬 전용 리깅 몸(순수 — docs/systems/creatures 「리깅 몸 나는 동작」 · 「로컬 전용 리깅 몸」).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureRigFlightTest, "Grimoire.Creatures.RigFlight", CreatureTestFlags)
+bool FGrimCreatureRigFlightTest::RunTest(const FString& Parameters)
+{
+	// 칸이 다 비면 무엇을 넣어도 0 — 땅 규칙만 돈다(넣기 전과 같음). 세이렌처럼 Flying 으로 떠 있는 종도 그대로
+	bool bAllZero = true;
+	for (int32 Prev = -1; Prev <= 4; ++Prev)
+	{
+		for (int32 Bits = 0; Bits < 8; ++Bits)
+		{
+			bAllZero &= GrimCreatureMath::CalcRigFlightMode(Prev, (Bits & 1) != 0, (Bits & 2) ? 500.f : -500.f, 100.f, (Bits & 4) != 0, false, false, false, false) == 0;
+		}
+	}
+	TestTrue(TEXT("나는 칸이 다 비면 언제나 0(땅 규칙 그대로)"), bAllZero);
+	const FGrimCreatureRigBody Empty;
+	TestFalse(TEXT("기본 리깅 몸은 나는 칸이 비어 있다"), Empty.HasFlightAnims());
+
+	// 네 칸이 다 있을 때: 땅 → 이륙(한 번) → 날갯짓 ↔ 활공 → 착지(한 번) → 땅
+	auto Mode = [](int32 Prev, bool bAir, float Descend, bool bDone) { return GrimCreatureMath::CalcRigFlightMode(Prev, bAir, Descend, 100.f, bDone, true, true, true, true); };
+	TestEqual(TEXT("땅에서는 0"), Mode(0, false, 0.f, true), 0);
+	TestEqual(TEXT("땅 → 공중이면 이륙"), Mode(0, true, -200.f, true), 3);
+	TestEqual(TEXT("이륙이 안 끝났으면 이륙 그대로"), Mode(3, true, -200.f, false), 3);
+	TestEqual(TEXT("이륙이 끝나면 날갯짓"), Mode(3, true, -200.f, true), 1);
+	TestEqual(TEXT("내려오는 속도가 문턱을 넘으면 활공"), Mode(1, true, 150.f, true), 2);
+	TestEqual(TEXT("활공은 문턱의 절반까지 이어진다"), Mode(2, true, 60.f, true), 2);
+	TestEqual(TEXT("그 아래로 느려지면 다시 날갯짓"), Mode(2, true, 40.f, true), 1);
+	TestEqual(TEXT("공중 → 땅이면 착지"), Mode(1, false, 0.f, true), 4);
+	TestEqual(TEXT("활공하다 내려앉아도 착지"), Mode(2, false, 0.f, true), 4);
+	TestEqual(TEXT("착지가 안 끝났으면 착지 그대로"), Mode(4, false, 0.f, false), 4);
+	TestEqual(TEXT("착지가 끝나면 땅 규칙"), Mode(4, false, 0.f, true), 0);
+	TestEqual(TEXT("이륙하다 바로 내려앉으면 착지"), Mode(3, false, 0.f, false), 4);
+	TestEqual(TEXT("착지하다 다시 뜨면 이륙"), Mode(4, true, -100.f, false), 3);
+	TestEqual(TEXT("처음부터 공중이면 이륙 없이 날갯짓"), Mode(-1, true, 0.f, true), 1);
+	TestEqual(TEXT("처음부터 땅이면 착지 없이 0"), Mode(-1, false, 0.f, true), 0);
+	// 칸이 일부만 있을 때
+	TestEqual(TEXT("이륙 칸이 없으면 바로 날갯짓"), GrimCreatureMath::CalcRigFlightMode(0, true, 0.f, 100.f, true, true, true, false, true), 1);
+	TestEqual(TEXT("착지 칸이 없으면 바로 땅 규칙"), GrimCreatureMath::CalcRigFlightMode(1, false, 0.f, 100.f, true, true, true, true, false), 0);
+	TestEqual(TEXT("활공 칸이 없으면 내려와도 날갯짓"), GrimCreatureMath::CalcRigFlightMode(1, true, 500.f, 100.f, true, true, false, false, false), 1);
+	TestEqual(TEXT("날갯짓 칸이 없고 활공만 있으면 공중은 활공"), GrimCreatureMath::CalcRigFlightMode(1, true, -500.f, 100.f, true, false, true, false, false), 2);
+
+	// 로컬 전용 리깅 몸 경로 — 뿌리 · 종 id 규칙
+	TestEqual(TEXT("로컬 몸 경로"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT("/Game/FabDerived"), TEXT("ThunderHawk")),
+		FString(TEXT("/Game/FabDerived/ThunderHawk/DA_ThunderHawk_LocalBody.DA_ThunderHawk_LocalBody")));
+	TestEqual(TEXT("뿌리 끝의 / · 빈칸은 떼어 낸다"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT(" /Game/FabDerived/ "), TEXT("Kelpie")),
+		FString(TEXT("/Game/FabDerived/Kelpie/DA_Kelpie_LocalBody.DA_Kelpie_LocalBody")));
+	TestTrue(TEXT("뿌리가 비면 끔"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT(""), TEXT("Kelpie")).IsEmpty());
+	TestTrue(TEXT("/ 로 시작하지 않는 뿌리는 끔"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT("Game/FabDerived"), TEXT("Kelpie")).IsEmpty());
+	TestTrue(TEXT("종 id 가 없으면 끔"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT("/Game/FabDerived"), NAME_None).IsEmpty());
+
+	// 로컬 몸이 없으면(없는 종 id — 그리지 않는 점검 프로세스도 마찬가지) 종 데이터의 몸 그대로
+	UGrimCreatureSpecies* Species = NewObject<UGrimCreatureSpecies>();
+	Species->SpeciesId = TEXT("GrimTestNoLocalBody");
+	Species->RigBody.WalkAnimSpeed = 321.f;
+	TestTrue(TEXT("로컬 몸이 없으면 GetRigBody 는 종 데이터의 RigBody"), &Species->GetRigBody() == &Species->RigBody);
+	TestTrue(TEXT("두 번째 호출도 같다(한 번만 찾음)"), &Species->GetRigBody() == &Species->RigBody && FMath::IsNearlyEqual(Species->GetRigBody().WalkAnimSpeed, 321.f));
+	return true;
+}
+
 // 활동 시간 · AI 판단(순수).
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureAIDecideTest, "Grimoire.Creatures.AIDecide", CreatureTestFlags)
 bool FGrimCreatureAIDecideTest::RunTest(const FString& Parameters)

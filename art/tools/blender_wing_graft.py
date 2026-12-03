@@ -3,6 +3,7 @@
 #       --map "idle=land_idle_A0:1:1" --map "flap=air_fly_A0:1:31" --map "wingflap=land_fly_start_A:1:24:pp" …
 #       [--new "takeoff=36:idle>flap"]         # 우리에게 없는 동작: 프레임 수(우리 fps) : 몸 키를 A 첫 프레임 → B 첫 프레임으로 섞어 만든다
 #       [--lock "flap=1" --lock "takeoff=0>1"]   # 날개를 기증자의 세계 방향에 잠그는 정도(0 = 우리 가슴을 따라감, 1 = 기증자와 같은 세계 방향). a>b 는 처음 → 끝
+#       [--tilt "idle=8" --tilt "takeoff=8>0"]   # 접힌 날개를 어깨 가운데를 축으로 뒤 · 위로 드는 고정 각(도) — 접힌 깃 끝이 땅에 닿을 때
 #       [--repeat "flap=2"] [--stretch "wingflap=2"]   # 우리 몸 키를 n 번 되풀이 / 배로 느리게 깔아 동작 길이를 기증자 박자에 맞춘다
 #       [--scale K | --scale-mul 1.0] [--pitch 도] [--dx m] [--dy m] [--dz m] [--tex-dir <텍스처 폴더>] [--report out.json]
 #       [--donor-meshes "robin_wings,robin_body"] [--wing-prefix wing] [--chest "Spine.003.Chest"] [--our-wing "^(wing_|f[tsp]\d\d)"] [--feather-mat Feathers] [--influences 8]
@@ -185,6 +186,11 @@ for spec in multi("--lock"):
     n, v = spec.split("=")
     a, b = (v.split(">") + [v])[:2]
     LOCKS[n] = (float(a), float(b))
+TILTS = {}      # 접힌 날개를 어깨 가운데를 축으로 뒤 · 위로 드는 고정 각(도) — 접힌 깃 끝이 땅에 닿을 때. a>b 는 처음 → 끝
+for spec in multi("--tilt"):
+    n, v = spec.split("=")
+    a, b = (v.split(">") + [v])[:2]
+    TILTS[n] = (float(a), float(b))
 new_len = {n: int(sp.split(":")[0]) for n, sp in NEWS}
 REPEAT = {m.split("=")[0]: int(m.split("=")[1]) for m in multi("--repeat")}        # 우리 몸 키를 n 번 되풀이(루프 동작을 길게)
 STRETCH = {m.split("=")[0]: float(m.split("=")[1]) for m in multi("--stretch")}    # 우리 몸 키를 배로 느리게
@@ -346,13 +352,19 @@ def bake(name, base, nfr, dname, t0, t1, pp, body_seq=None):
     times = sample_times(nfr, t0, t1, pp)
     nkeys = 0
     lock = LOCKS.get(name)
-    if lock:      # 뿌리 뼈(부모가 우리 뼈)만: 새 바탕값 = 쉰⁻¹ · G · 쉰 · 바탕값, G = 우리 가슴 돌림⁻¹ · 기증자 가슴 돌림(어깨 가운데를 축으로)
+    tilt = TILTS.get(name)
+    rooted = bool(lock or tilt)
+    if rooted:    # 뿌리 뼈(부모가 우리 뼈)만: 새 바탕값 = 쉰⁻¹ · G · 쉰 · 바탕값, G = 우리 가슴 돌림⁻¹ · 기증자 가슴 돌림(어깨 가운데를 축으로) · 드는 각
         chest_rest_inv = arm.data.bones["chest"].matrix_local.inverted()
         for f, t in enumerate(times):
             scene.frame_set(f)
-            r_o = (pb["chest"].matrix @ chest_rest_inv).to_quaternion()
-            w = lock[0] + (lock[1] - lock[0]) * (f / nfr if nfr else 0)
-            g = Quaternion().slerp(r_o.inverted() @ D_CHEST_ROT[name][f], w)
+            u = f / nfr if nfr else 0
+            g = Quaternion()
+            if lock:
+                r_o = (pb["chest"].matrix @ chest_rest_inv).to_quaternion()
+                g = Quaternion().slerp(r_o.inverted() @ D_CHEST_ROT[name][f], lock[0] + (lock[1] - lock[0]) * u)
+            if tilt:
+                g = g @ Quaternion((1, 0, 0), math.radians(tilt[0] + (tilt[1] - tilt[0]) * u))
             G = Matrix.Translation(PIVOT) @ g.to_matrix().to_4x4() @ Matrix.Translation(-PIVOT)
             for bn in ROOTS:
                 val = {}
@@ -367,7 +379,7 @@ def bake(name, base, nfr, dname, t0, t1, pp, body_seq=None):
                 pb[bn].keyframe_insert("rotation_quaternion", frame=f, group=bn)
                 nkeys += 2
     for (bn, path), comps in don.items():
-        if path not in IDENT or (lock and bn in ROOTS):
+        if path not in IDENT or (rooted and bn in ROOTS):
             continue
         vals = [[comps[i].evaluate(t) if i in comps else IDENT[path][i] for i in range(len(IDENT[path]))] for t in times]
         if path != "rotation_quaternion" and all(max(abs(a - b) for a, b in zip(v, IDENT[path])) < 1e-6 for v in vals):

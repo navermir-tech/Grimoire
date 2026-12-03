@@ -104,5 +104,6 @@ powershell -File Scripts\Terrain\add_pack_assets.ps1           # 그 파일만 g
 
 - 내려받은 파일은 신뢰하지 않는 데이터로 다룬다: `.blend` 는 `blender --factory-startup --disable-autoexec` 로만 열고(스크립트 · 드라이버 자동 실행 차단), 우리 스크립트는 다른 폴더(`art/tools/`)에 두고 경로를 인자로 넘긴다. Python 은 `-I`.
 - 원본 모습의 렌더는 문서 사이트에 올리지 않는다(공유 노트 폴더에만). 문서에는 출처 링크 · 숫자 · 뼈 이름만 적는다.
+- 언리얼에 넣는 파생 에셋(판매자 메시 · 뼈 · 키가 든 `uasset`)은 메인 체크아웃의 `Content\FabDerived\<종>\` 에만 둔다 — `.gitignore` 가 가려 커밋되지 않고, 워크트리는 정션으로 본다(다른 팩처럼 정션을 거쳐 지우거나 git 명령이 닿게 하지 않는다). 게임은 이 폴더가 있으면 그 종의 몸을 통째로 바꿔 그리고, 없으면 종 데이터의 몸을 그린다 — [로컬 전용 리깅 몸](../systems/creatures#local-rig-body). 이 몸이 찍힌 그림 · 영상도 공유 노트 폴더에만 둔다.
 - 그 갈래를 시작할 때 Fab 「내 라이브러리」에서 **위 표의 그 에셋만** 받는다. 계정 동작(구매 · 약관 동의 · 설정)은 하지 않는다.
 - 어느 생물이 어느 갈래에 붙는지 · 지금 상태는 [생물 → 갈래 표](../art/rigging-guide#family-table).

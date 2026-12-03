@@ -6,6 +6,8 @@
 #include "Creatures/GrimCreatureTypes.h"
 #include "GrimCreatureSpecies.generated.h"
 
+class UGrimCreatureLocalBody;
+
 /**
  * 생물 종 정의(R35 도감 확장 룰 · R23 개체 차이). 에셋 DA_Creature_<종> — Scripts/Creatures/make_creature_species.py 가 만든다.
  * 모델은 엔진 기본 도형 조합(BodyParts) · 진짜 메시 부위(CustomMesh) · 리깅 몸(RigBody — Q253). 기본 도형은 부위마다 다이내믹 머티리얼 Color,
@@ -153,9 +155,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	TArray<FGrimCreatureBodyPart> BodyParts;
 
-	/** 리깅 몸(Q253) — 있으면 BodyParts 대신 이 스켈레탈 메시 하나 + 걷기 */
+	/** 리깅 몸(Q253) — 있으면 BodyParts 대신 이 스켈레탈 메시 하나 + 걷기. 그릴 때는 GetRigBody() 를 쓴다(로컬 몸이 있으면 그것) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	FGrimCreatureRigBody RigBody;
+
+	/**
+	 * 그릴 리깅 몸 — 이 PC 에 로컬 몸(UGrimCreatureLocalBody, 설정 LocalRigBodyRoot)이 있으면 그것, 없으면 RigBody.
+	 * 종마다 처음 한 번 찾고 로그 한 줄을 남긴다. 그리지 않는 프로세스(전용 서버 · -nullrhi)는 찾지 않는다. 게임 스레드에서만 부른다
+	 */
+	const FGrimCreatureRigBody& GetRigBody() const;
 
 	/** 진짜 메시 몸(CustomMesh · RigBody)의 개체 색 · 성별 부위(Q254) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variation")
@@ -218,4 +226,25 @@ public:
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
 #endif
+
+private:
+	/** GetRigBody 가 찾아 둔 로컬 몸(없으면 nullptr) */
+	UPROPERTY(Transient)
+	TObjectPtr<UGrimCreatureLocalBody> LocalBody;
+
+	bool bLocalBodyResolved = false;
+};
+
+/**
+ * 로컬 전용 리깅 몸 — 저장소에 올리지 않는 폴더(설정 LocalRigBodyRoot)에 종마다 하나 둔다. 종 데이터의 RigBody 를 통째로(메시 + 동작 한 묶음) 바꿔 그린다.
+ * 남의 에셋에서 나온 메시 · 뼈 · 키(갈래별 바탕 에셋 — docs/dev/market-assets)를 커밋하지 않고 이 PC 에서만 보려는 것. 보이는 것만 담는다.
+ */
+UCLASS(BlueprintType)
+class GRIMOIRE_API UGrimCreatureLocalBody : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	FGrimCreatureRigBody RigBody;
 };

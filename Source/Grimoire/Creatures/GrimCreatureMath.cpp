@@ -101,6 +101,50 @@ int32 GrimCreatureMath::CalcRigGait(float Speed, float IdleSpeed, float RunMinSp
 	return (bHasRunAnim && Speed >= FMath::Max(IdleSpeed, RunMinSpeed)) ? 2 : 1;
 }
 
+int32 GrimCreatureMath::CalcRigFlightMode(int32 Prev, bool bAirborne, float DescendSpeed, float GlideDescendSpeed, bool bOneShotDone,
+	bool bHasFlap, bool bHasGlide, bool bHasTakeoff, bool bHasLand)
+{
+	if (!bHasFlap && !bHasGlide && !bHasTakeoff && !bHasLand)
+	{
+		return 0;
+	}
+	if (bAirborne)
+	{
+		// 막 떴거나(땅 · 착지 중이었다) 이륙이 아직 안 끝났다
+		if (bHasTakeoff && (Prev == 3 ? !bOneShotDone : (Prev == 0 || Prev == 4)))
+		{
+			return 3;
+		}
+		const float Threshold = FMath::Max(0.f, GlideDescendSpeed) * (Prev == 2 ? 0.5f : 1.f);
+		if (bHasGlide && (DescendSpeed >= Threshold || !bHasFlap))
+		{
+			return 2;
+		}
+		return bHasFlap ? 1 : 0;
+	}
+	// 막 내려앉았거나(공중이었다) 착지가 아직 안 끝났다
+	if (bHasLand && (Prev == 4 ? !bOneShotDone : (Prev == 1 || Prev == 2 || Prev == 3)))
+	{
+		return 4;
+	}
+	return 0;
+}
+
+FString GrimCreatureMath::MakeLocalRigBodyPath(const FString& Root, FName SpeciesId)
+{
+	FString Clean = Root.TrimStartAndEnd();
+	while (Clean.EndsWith(TEXT("/")))
+	{
+		Clean.LeftChopInline(1);
+	}
+	if (Clean.Len() < 2 || !Clean.StartsWith(TEXT("/")) || SpeciesId.IsNone())
+	{
+		return FString();
+	}
+	const FString Id = SpeciesId.ToString();
+	return FString::Printf(TEXT("%s/%s/DA_%s_LocalBody.DA_%s_LocalBody"), *Clean, *Id, *Id, *Id);
+}
+
 const TArray<FLinearColor>& GrimCreatureMath::GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex)
 {
 	if (Sex == EGrimCreatureSex::Male && !Region.MalePalette.IsEmpty())
