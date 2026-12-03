@@ -381,7 +381,7 @@ S,마스터,1500,0.75,0.80,1.0
 | `FGrimElementalReactionLibrary` | 규칙 조회 · 적용 · 시간 진행. 액터 · 월드를 모르는 순수 로직(테스트가 직접 부른다) |
 | `UGrimElementalPropagationSubsystem` | 전파 스케줄러(TickableWorldSubsystem, 게임 · PIE 월드). 출처가 없으면 틱하지 않는다 |
 | `UGrimInteractionSettings` | 전역 예산 · 상한(`DefaultGame.ini` 의 `[/Script/Grimoire.GrimInteractionSettings]` — 지금 ini 에 섹션이 없어 C++ 기본값) |
-| `AGrimElementalObject` → `AGrimCandle` · `AGrimCampfire` · `AGrimDryGrass` | `Source/Grimoire/Interaction/GrimElementalObject.h`. 엔진 기본 도형 + 상태 컴포넌트 + 불꽃(원뿔) + 포인트 라이트. 튜토리얼 밭 `AGrimCropPlot`(`Source/Grimoire/Quest/GrimTutorialProps.h`)도 이 자식 |
+| `AGrimElementalObject` → `AGrimCandle` · `AGrimCampfire` · `AGrimDryGrass` | `Source/Grimoire/Interaction/GrimElementalObject.h`. 엔진 기본 도형 + 상태 컴포넌트 + 불꽃(판 + `M_Grim_Flame`, 만들기 `Scripts/Interaction/make_flame_material.py`) + 포인트 라이트. 튜토리얼 밭 `AGrimCropPlot`(`Source/Grimoire/Quest/GrimTutorialProps.h`)도 이 자식 |
 | `GrimInteractionTags` | `Material.Flammable / Consumable / Conductive / Absorbent`, `State.Charred` |
 
 - 자극은 기반의 `FGrimElementalStimulus { Element, Intensity, Source }` 하나. 마법 · 날씨는 `UGrimElementalStatics::ApplyStimulusToActor` 로만 보낸다(구현체를 몰라도 된다).

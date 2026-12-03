@@ -28,7 +28,7 @@
    - `DriftState`(책장 State.Blown)가 새로 생기면 가장 가까운 플레이어 반대쪽(대개 시전자)으로 `DriftDistance` 만큼 옮기고 바닥에 앉힌다.
    - `ResetRule` = `Respawn` 이면 처음과 달라진 뒤 게임 시간 `ResourceRespawnGameDays`(3일) 뒤에 처음 상태로(자원 — Q153), `Dawn` 이면 해 뜸(`UGrimTimeOfDaySubsystem::OnNightEnd` — 등잔), `Seconds` 면 처음과 달라진 뒤 `ResetSeconds`(나비).
 2. 모두(서버 · 클라이언트): `AltState` 가 있으면 `AltMesh` · `AltMaterial` · `AltScale` · `AltRotation` · `bAltHidesBody`, 덧붙은 메시는 `AccentShow`(Always · Default · Alt), 고리 이펙트는 `LoopFXWhen`(Always · Day · Night · Alt) 이고 `LoopFXHideState` 가 있으면 끈다. `BurstState` 가 새로 생기면 `BurstFX` 한 번, `KickState` 면 몸이 튀어 올랐다 돌아온다(그 1.2초만 틱).
-3. 불(State.Burning)은 공통 액터의 원뿔 불꽃 · 점광(그림자 끔 · `LightMaxDrawDistance` 30 m). 불 붙은 소품은 생존의 열원 규칙(둘레 불)과 요리(픽업 곁 불)에 그대로 잡힌다.
+3. 불(State.Burning)은 공통 액터의 불꽃 · 점광(그림자 끔 · `LightMaxDrawDistance` 30 m). 불 붙은 소품은 생존의 열원 규칙(둘레 불)과 요리(픽업 곁 불)에 그대로 잡힌다.
 
 ### 반응 규칙(ElementalReactions.csv 에 더한 일곱 행)
 

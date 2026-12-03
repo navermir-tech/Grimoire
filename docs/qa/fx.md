@@ -31,6 +31,7 @@
 | QA-FX-023 | Q298 | 서클 사다리: 같은 속성 1 · 3 · 5 서클이 눈에 보이게 커진다, 배율 표 계산 | ① `Grimoire.MagicFX.CircleVisualScale` · ③ `fx_showcase.py capture --only ladder_*`(`Grim.FX.Bolt <정의>#<서클>`) → `--only ladder` | 통과 · 1 < 3 < 5 | ✅ 12-03 — 자동화 통과, 불 · 물 · 빛 모두 머리 · 터짐이 차례로 커짐(메인 「눈에 보인다」) | `q298-fix/ladder.jpg` |
 | QA-FX-024 | — | 연출 에셋: 속성 틀 묶음은 덧그림이 없고 몸통 · 터짐이 `NS_BoltEl_*`, 아직이면 예전 덧그림, 모든 Niagara 가 `EFT_Grim_Spell` | ① `Grimoire.MagicFX.Assets`(Q298 에 맞춰 고침) · `Grimoire.MagicFX.*` | 통과 | ✅ 12-03 — `Grimoire.MagicFX` 13 / 13 | 자동화 |
 | QA-FX-025 | Q298 · 성능 24 | 8 명 연타(여덟 속성을 0.3 초마다 6 초): GPU 가 늘지 않는다, 볼트 하나 입자 ≤ 2,000 | ③ `fx_showcase.py capture --only volley`(쏘기 전 3 초 · 쏘는 동안 4 초 `Grim.Perf.Sample`) — 캐시가 데워진 실행 · `bolt_elements.py` 입자 어림 | GPU 차 잡음 안 · 입자 ≤ 2,000 | ⚠️ 12-03 — GPU 3.62 → 3.60 · 3.37 → 3.32 ms(전 +0.26 · +0.10), 게임 스레드 +0.8(전 +1.4 · +0.5), 입자 최대 바람 738. 끊김이 한 번 55 · 57 ms(전 0) — 원인 따로. 조립 직후 첫 실행은 Niagara 첫 컴파일로 수백 ms | `q298-fix/volley.jpg` |
+| QA-FX-026 | main 12-03 | 양초 · 모닥불 · 화로 불꽃이 고깔이 아니라 불로 보인다(낮 · 저녁 · 밤 · 실내), 새 탑 양초 다섯이 받침돌 위에 선다 | ③ `L_OpenBeta` 게임: `Grim.Perf.Goto 9350 5650 135 -18`(화로) · `1750 1150 -5 -10 0 5700`(회랑) · `-1188 -832 -29 -10 0 4200`(시험의 방) → `Grim.Interaction.Stimulus Element.Fire 1 0` | 불꽃이 흔들리고 낮에는 주황 · 노랑, 밤에는 밝은 노랑(심지는 흰색 가까움), 양초가 공중에 뜨지 않음 | ✅ 12-03 — 자동화 271/271. 시험의 방은 방 조명이 아직 없어 어둡다(새 실내 등은 뒤로 미룸) | [그림](/art/tower-redesign/t3-fix-2-flame.jpg) |
 
 ## 그림
 
