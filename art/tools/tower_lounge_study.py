@@ -16,9 +16,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.dont_write_bytecode = True
 for d in (("art", "tools", "tower_kit"), ("Scripts", "Tutorial")):
     sys.path.insert(0, os.path.join(ROOT, *d))
+OUT, VAR, WANT = (sys.argv[sys.argv.index("--") + 1:] + ["", ""])[:3]
+os.environ["GRIM_S14_PLAN"] = {"now": "", "d": "da"}.get(VAR, "ga")       # now = 12-03 앞의 옛 뼈대 · d = 지금 맵(Q375 다)
 import tower3_plan as P  # noqa: E402
 
-OUT, VAR, WANT = (sys.argv[sys.argv.index("--") + 1:] + ["", ""])[:3]
 os.makedirs(OUT, exist_ok=True)
 FOOT = dict(a=12.5, b=14.0, c=15.5, d=14.0)            # d = 곧은 빗면(원화 ext-a2)
 if VAR == "now":
@@ -33,7 +34,7 @@ else:
         q = [float(x) for x in os.environ["GRIM_SEA"].split(",")]
         P.LOUNGE["sea"] = dict(P.LOUNGE["sea"], w=q[0], spring=q[1], rise=q[2])
 if os.environ.get("GRIM_PARAPET"):
-    P.PARAPET_H = float(os.environ["GRIM_PARAPET"])
+    P.PARAPET_VIS = float(os.environ["GRIM_PARAPET"])
 TAG = os.environ.get("GRIM_TAG", VAR)
 import kit_tower3 as K  # noqa: E402
 from kit_common import set_stone_detail  # noqa: E402
@@ -122,7 +123,7 @@ def walk():
     doors = [float(b) for b in P.TERRACE_DOORS]
     ring = sum(near((P.OCULUS_R + ri) / 2 - 0.2, b) for b in range(0, 360, 5))
     bz = P.BARTIZAN
-    return dict(doors={f"{b:.0f}": near(ro + 1.0, b) and near(ri - 1.0, b) for b in doors}, ring=f"{ring}/72", bartizan=near(P.SHAFT_R + bz["r"], bz["bearing"], 0.6), terrace=near(20.0, 100), cells=len(pts),
+    return dict(doors={f"{b:.0f}": near(ro + 1.0, b) and near(ri - 1.0, b) for b in doors}, ring=f"{ring}/72", bartizan=near(bz["c"], bz["bearing"], 0.6), terrace=near(20.0, 100), cells=len(pts),
                 bridge_w=round(sum(abs(pol(r, b).x - 6.4) < 0.13 and abs(pol(r, b).y) < 2 for r, b in pts) * st, 2), drop=sorted(set(drop))[:6], drops=len(drop))
 
 

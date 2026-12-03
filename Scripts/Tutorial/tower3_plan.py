@@ -20,10 +20,11 @@ DZ = 4.0
 TALUS_R0, TALUS_R1 = 27.0, 25.0      # 밑동 비탈 반지름(땅 → 대홀 바닥 높이) — 비탈 Ø54
 BASE_R, BASE_WALL = 25.0, 1.5        # 기단 바깥 반지름 · 벽 두께(안쪽 면 23.5 — 대홀 Ø47)
 BASE_TOP = 18.0                      # 기단 지붕 = 테라스 바닥 = 대홀 천장
-PARAPET_H, PARAPET_T = 1.2, 0.45     # 흉벽(테라스 · 회랑)
-# 거실층 안 고르기(사용자 답 대기, docs/art/tower-redesign.md 「18 m 거실층 구조안」) — 이 값 하나만 바꾼다:
-#   None = 지금 맵(옛 뼈대) · "ga" = 몸 밑동 Ø25 그대로 + 새 거실 구조 · "da" = Ø28 에서 70 m 까지 곧게 좁아짐 + 새 거실 구조
-S14_PLAN = os.environ.get("GRIM_S14_PLAN") or None
+PARAPET_H, PARAPET_T = 1.2, 0.45     # 흉벽(테라스 · 회랑) — 떨어짐 막이(충돌) 높이
+PARAPET_VIS = 1.0                    # 테라스에서 보이는 난간 높이(main 12-03 — 거실에서 바다 수평선이 보이게, 충돌은 그대로)
+# 거실층 안(Q375 사용자 12-03 「추천대로」 = 다, docs/art/tower-redesign.md 「18 m 거실층 구조」) — 이 값 하나만 바꾼다(환경 변수 GRIM_S14_PLAN= 로 잠깐 옛 값):
+#   None = 12-03 앞의 옛 뼈대 · "ga" = 몸 밑동 Ø25 그대로 + 새 거실 구조 · "da" = Ø28 에서 70 m 까지 곧게 좁아짐 + 새 거실 구조
+S14_PLAN = os.environ.get("GRIM_S14_PLAN", "da") or None
 SHAFT_R_FOOT, SHAFT_R, SHAFT_WALL = (14.0 if S14_PLAN == "da" else 12.5), 11.0, 1.0   # 몸 바깥 반지름(14 m 에서 12.5 → 24 m 에서 11, 등대 곡선)
 FLARE_TOP = (66.0 if S14_PLAN == "da" else 24.0) + DZ
 TAPER = "linear" if S14_PLAN == "da" else "flare"                      # "flare" = 밑동만 벌어진 등대 곡선(지금 맵) · "linear" = 밑동 → FLARE_TOP 곧은 빗면(원화 ext-a2, 거실층 구조안)
@@ -172,6 +173,11 @@ def r_out(z):
 
 def r_in(z):
     return r_out(z) - SHAFT_WALL
+
+
+# 몸에 딸린 것은 몸 반지름을 따라간다: 망루 가운데(윗끝에서 몸 벽에 0.6 m 묻힘) · 떠 있는 고리(몸에서 떨어진 거리 그대로)
+BARTIZAN["c"] = r_out(BARTIZAN["z1"]) + BARTIZAN["r"] - 0.6
+RINGS = [(z, round(r + r_out(z) - SHAFT_R, 2), tilt) for z, r, tilt in RINGS]
 
 
 # id, 바닥 높이, 이름, 방(a0, a1, id, 한글, 문 방위 또는 None)

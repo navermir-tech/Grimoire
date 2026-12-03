@@ -152,7 +152,7 @@ paths.append((f"테라스 → {td:.0f}° 문 → 거실 → 우물 계단참", l
               + line_path(pol(16.0, td, bt), pol(rm, td, bt)) + arc_path(rm, td, 360, bt, bt) + line_path(pol(rm, 0, bt), pol(3.85, 0, bt))))
 for b in P.TERRACE_DOORS:
     paths.append((f"18 m 테라스 문 {b:.0f}°", line_path(pol(10.0, b, bt), pol(16.0, b, bt))))
-paths.append(("18 m 거실 → 망루", line_path(pol(10.0, P.BARTIZAN["bearing"], bt), pol(P.SHAFT_R + P.BARTIZAN["r"] - 0.6, P.BARTIZAN["bearing"], bt))))
+paths.append(("18 m 거실 → 망루", line_path(pol(10.0, P.BARTIZAN["bearing"], bt), pol(P.BARTIZAN["c"], P.BARTIZAN["bearing"], bt))))
 paths.append(("18 m 테라스 한 바퀴(r 19.5)", arc_path(19.5, 0, 359, bt, bt)))
 wr = sum(P.WELL_STAIR_R) / 2
 for lo, hi, a0, a1 in P.well_flights():
