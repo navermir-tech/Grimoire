@@ -11,6 +11,7 @@
 #   $env:GRIM_LOCAL_GLB="C:\...\SK_ThunderHawk_local.glb"; $env:GRIM_LOCAL_SPECIES="ThunderHawk"; $env:GRIM_LOCAL_PHASE="import"   (그다음 "setup")
 #   GRIM_LOCAL_AS="Jackalope": 데이터 에셋을 다른 종 이름으로(이 몸을 그 종이 쓰게 — 종 데이터가 없는 새를 게임에서 볼 때 · 확인용)
 #   GRIM_LOCAL_ANIMS="idle=idle;walk=walk;death=death;flap=flap;glide=glide;takeoff=takeoff;land=land"(칸=GLB 동작 이름) · GRIM_LOCAL_WALK_SPEED=150
+#   GRIM_LOCAL_OWN_SLOTS="ErdhenneStones=/Game/…/M_ErdhenneStones": 따로 리깅한 부위 슬롯은 그 재질의 자식으로(몸 MI 아님)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_local_body.py" -unattended -nop4 -nosplash -nullrhi
 import os
 
@@ -86,6 +87,16 @@ else:
     donor = [s.strip().lower() for s in os.environ.get("GRIM_LOCAL_DONOR_SLOTS", "feather,body").split(",") if s.strip()]
     tint = [float(x) for x in os.environ.get("GRIM_LOCAL_TINT", "1,1,1").split(",")]
     body_mi = eal.load_asset(os.environ.get("GRIM_LOCAL_BODY_MI") or f"{CREATURES}/{species}/MI_{species}")
+    # GRIM_LOCAL_OWN_SLOTS="<슬롯>=<재질 에셋 경로>;…": 그 종에만 있는 따로 리깅한 부위(흙닭 뜬 돌 — 제 UV · 제 텍스처)는 몸 MI 대신 그 재질의 자식으로
+    # (import_creature_rig.py 의 GRIM_RIG_OWN_SLOTS 와 같은 뜻 — 2026-12-04)
+    own_slots = {}
+    for pair in os.environ.get("GRIM_LOCAL_OWN_SLOTS", "").split(";"):
+        if "=" in pair:
+            k, v = pair.split("=", 1)
+            a = eal.load_asset(v.strip())
+            if a is None:
+                raise RuntimeError(f"GRIM_LOCAL_OWN_SLOTS 재질이 없음: {v}")
+            own_slots[k.strip().lower()] = a
     done = []
     for slot in mesh.get_editor_property("materials"):
         mi = slot.get_editor_property("material_interface")
@@ -107,6 +118,10 @@ else:
                 raise RuntimeError(f"{sname}: 바탕색 곱 값을 못 찾음 — 벡터 값 {[str(n) for n in mel.get_vector_parameter_names(mi)]}")
             mel.set_material_instance_vector_parameter_value(mi, name, unreal.LinearColor(tint[0], tint[1], tint[2], 1.0))
             done.append(f"{sname}: {ppath.split('/')[-1]} · {name} × {tint}")
+        elif sname.lower() in own_slots:
+            mel.set_material_instance_parent(mi, own_slots[sname.lower()])
+            mel.clear_all_material_instance_parameters(mi)
+            done.append(f"{sname}: {own_slots[sname.lower()].get_name()} 의 자식(제 재질)")
         else:
             if body_mi is None:
                 raise RuntimeError(f"몸 재질 없음 — GRIM_LOCAL_BODY_MI 또는 {CREATURES}/{species}/MI_{species}")
@@ -141,12 +156,19 @@ else:
         used.append(f"{key}={a.get_name()}({a.get_play_length():.2f} s)")
     body.set_editor_property("walk_anim_speed", float(os.environ.get("GRIM_LOCAL_WALK_SPEED", "150")))
     # 자리 · 방향: 대상 종의 종 데이터에서(리깅 몸이 걸려 있으면 그 값, 아니면 캡슐 반 높이만큼 아래) — 없으면 0(발은 게임이 땅에 붙인다)
+    # 속도 값도 같다(2026-12-04): 로컬 몸의 다리 · 몸 키는 우리 세트 것이라 애님 땅 속도가 종 데이터의 리깅 몸과 같다 — 걷기 · 달리기 애님 속도,
+    # 달리기로 넘어가는 속도, 재생 배율 상한을 그대로 옮긴다(GRIM_LOCAL_WALK_SPEED 를 주면 걷기만 그 값). 수치를 여기 적지 않는다.
     loc, rot = unreal.Vector(0, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=-90)
     sp = eal.load_asset(f"{CREATURES}/Species/DA_Creature_{target}") if eal.does_asset_exist(f"{CREATURES}/Species/DA_Creature_{target}") else None
+    speeds = "기본"
     if sp is not None:
         own = sp.get_editor_property("rig_body")
         if eal.does_asset_exist(own.get_editor_property("mesh").get_path_name().split(".")[0] or "/x"):
             loc, rot = own.get_editor_property("location"), own.get_editor_property("rotation")
+            keys = ["run_anim_speed", "run_min_speed", "max_play_rate"] + ([] if os.environ.get("GRIM_LOCAL_WALK_SPEED") else ["walk_anim_speed"])
+            for k in keys:
+                body.set_editor_property(k, own.get_editor_property(k))
+            speeds = "종 데이터에서 " + " · ".join(f"{k} {body.get_editor_property(k):g}" for k in ["walk_anim_speed", "run_anim_speed", "run_min_speed", "max_play_rate"])
         else:
             loc = unreal.Vector(0, 0, -float(sp.get_editor_property("capsule_half_height")))
     body.set_editor_property("location", loc)
@@ -160,6 +182,6 @@ else:
         da = unreal.AssetToolsHelpers.get_asset_tools().create_asset(da_name, da_dir, unreal.GrimCreatureLocalBody, factory)
     da.set_editor_property("rig_body", body)
     eal.save_loaded_asset(da, False)
-    log(f"데이터 에셋 {da_dir}/{da_name} — 메시 {mesh.get_name()} · 동작 {used} · 자리 {loc} · 종 데이터 {'있음' if sp else '없음'}")
+    log(f"데이터 에셋 {da_dir}/{da_name} — 메시 {mesh.get_name()} · 동작 {used} · 자리 {loc} · 속도 {speeds} · 종 데이터 {'있음' if sp else '없음'}")
 
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

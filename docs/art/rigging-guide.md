@@ -753,7 +753,7 @@ powershell -File Scripts\Creatures\import_rig_bodies.ps1 -Only Wolpertinger -Cle
 
 - **옛 정적 메시 폴더를 안 지우고 가져오면 텍스처가 안 바뀐다.** 새 몸 텍스처(`wolpertinger_t3_raw_*`)가 옛 `T_Wolpertinger_*` 옆에 따로 생기고, 이름 바꾸기가 「이미 있음」으로 실패해 `MI_Wolpertinger` 가 옛 t3 텍스처를 계속 가리킨다. 처음 한 번 이렇게 됐다 — 지우기 단계가 로그 한 줄 없이 끝났고(까닭은 못 찾음) 재질 단계가 종료 코드 1 로 알려 줬다. 같은 지우기를 다시 돌리니 지워졌고(파일 하나가 남아 `지움 False` 로 적혔지만 가져오기가 그 파일을 덮었다), 그 뒤 ② ③ 을 다시 해서 맞췄다. 재질 단계의 `RenameAsset failed` 를 본다.
 - `make_creature_materials.py` 는 돌 때마다 마스터 재질 셋(`M_GrimCreature` · `M_GrimGlass` · `M_GrimWindRibbon`)을 다시 만들어 저장한다. 마스터 그래프를 안 고쳤으면 그 셋은 커밋하지 않는다(이번에는 되돌림).
-- **정적 메시 확인 그림 · 원본(12-03 뒤처리)**: `L_CreatureCheck` · `L_CreatureCheck_Night` 의 볼퍼팅어 자리만 다시 찍어 생물 3D 문서의 그림 넷(`check-Wolpertinger` · `-close` · `-night` · `-close-night`)을 7 판으로 바꿨다(`shoot_creature_check.ps1 -Only Wolpertinger` · `-Night`) — [확인 맵 그림](creature-3d#check-map). 돌린 넷에서 보이는 수(메시 값 다리 4 · 뿔 2 · 귀 2 · 꼬리 1 · 막 2): 옆 둘 다리 3(먼 쪽 뒷다리는 막에 가림) · 뿔 2 · 귀 2(겹침) · 꼬리 1 · 막 1, 앞 4 · 2 · 2 · 꼬리 가림 · 막 2, 뒤 다리 2(앞다리는 몸에 가림) · 2 · 2 · 1 · 막 2(가장자리). 밤에는 막의 혈맥만 빛난다. 맵은 그대로다 — 같은 에셋 경로라 새 메시가 뜨고, 카메라 자리(`stations.json`)만 새 크기(42 × 60 × 30 cm)로 다시 계산됐다. `build_creature_check_map.py` 는 이번에 맵을 다시 만들지 못했다(지우기 뒤 `NewLevel` 이 「이미 있음」 — 로그는 「저장」이라 찍지만 `.umap` 은 안 바뀜. 자리 계산은 끝까지 돌아 `stations.json` 은 나온다). 고치지 않고 메인에 알림.
+- **정적 메시 확인 그림 · 원본(12-03 뒤처리)**: `L_CreatureCheck` · `L_CreatureCheck_Night` 의 볼퍼팅어 자리만 다시 찍어 생물 3D 문서의 그림 넷(`check-Wolpertinger` · `-close` · `-night` · `-close-night`)을 7 판으로 바꿨다(`shoot_creature_check.ps1 -Only Wolpertinger` · `-Night`) — [확인 맵 그림](creature-3d#check-map). 돌린 넷에서 보이는 수(메시 값 다리 4 · 뿔 2 · 귀 2 · 꼬리 1 · 막 2): 옆 둘 다리 3(먼 쪽 뒷다리는 막에 가림) · 뿔 2 · 귀 2(겹침) · 꼬리 1 · 막 1, 앞 4 · 2 · 2 · 꼬리 가림 · 막 2, 뒤 다리 2(앞다리는 몸에 가림) · 2 · 2 · 1 · 막 2(가장자리). 밤에는 막의 혈맥만 빛난다. 맵은 그대로다 — 같은 에셋 경로라 새 메시가 뜨고, 카메라 자리(`stations.json`)만 새 크기(42 × 60 × 30 cm)로 다시 계산됐다. `build_creature_check_map.py` 는 이번에 맵을 다시 만들지 못했다(지우기 뒤 `NewLevel` 이 「이미 있음」 — 로그는 「저장」이라 찍지만 `.umap` 은 안 바뀜. 자리 계산은 끝까지 돌아 `stations.json` 은 나온다). 고치지 않고 메인에 알림. **12-04: 그 스크립트를 고쳤다 — 있는 맵을 열어 비우고 다시 놓으며, 저장이 안 되면 예외로 멈춘다([QA-RIG-143](../qa/rigging)).**
 - **정적 메시 원본**: `SM_Wolpertinger.blend` · `SM_Wolpertinger_preview.png` 를 커밋된 7 판 GLB 에서 다시 만들었다 — `art/tools/blender_glb_preview.py -- <glb> <폴더> <이름>`(가져온 그대로 저장 · 미리보기만 — 합치기 · 크기 맞추기 · GLB 다시 내보내기를 하는 `blender_cleanup.py` 와 달리 GLB 는 안 건드린다). 로그: 42.3 × 60.0 × 30.1 cm · 바닥 z 0 · 면 19,678 · 슬롯 둘(몸 + `WolpertingerMembrane`) — 언리얼 정적 메시 크기와 같다. `t3/` 의 옛 3 판 `.blend` · `.glb` 는 기록으로 그대로.
 - 볼퍼팅어는 아직 종 데이터가 없어 게임 화면에는 안 나온다. 로컬 확인용 몸(`Content\FabDerived\Wolpertinger\` · `L_RigCheckLocalWOLP`)은 같은 세트가 커밋돼 이제 쓸모가 없다(이 PC 에 남아 있음).
 
@@ -1964,6 +1964,13 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
    - 죽을 때 약 1 초 다리가 땅 밑으로 들어간다.
    - 페리톤 이식 날개가 몸보다 조금 잿빛, 늪새 편 날개 뿌리에 어둡고 흰 조각.
 
+10. **흙닭 게임 종에서 남긴 것**([흙닭 게임 종](#erdhenne-game), 12-04):
+   - 숫자 기준 미달 그대로: 찢어짐 `idle` 6 · `walk` 9 · `run` 12 · `death` 20(빚어진 날개 뿌리), 다리 늘음 `walk` 2.15 · `run` 2.85 · `death` 3.10, `death` 발 미끄러짐 2.2 cm.
+   - 뜬 돌이 `idle`(고리를 돎) ↔ `walk` · `run`(제자리 흔들림) 으로 바뀔 때 자리가 튄다 — 한 가지 동작으로 맞추거나 게임 쪽에서 섞는다.
+   - `run` 은 `walk` 를 180 cm/s 로 다시 구운 것(주기 0.25 s — 종종걸음)이라 달리는 몸짓(몸 숙임 · 날개 벌림)이 없다.
+   - 우는 동작 칸이 리깅 몸에 없다 → 경보 울음 때 `wingflap` 을 못 튼다(생물 행동 쪽 일).
+   - 걷기 36 cm/s 는 느리다 — 빠르게 하려면 `walk` 를 그 속도로 다시 굽는다.
+
 ### 새 바탕 — Eurasian Robin 살펴보기 {#robin-base}
 
 [Eurasian Robin ( Free download )](https://www.fab.com/listings/41a8352b-d3cf-49bc-9364-8e8862ac1998)(Nestaeric, Fab Standard License, 「AI 사용 허용: 아니요」 — 사용자 답 「그대로 진행」 = 스크립트로만 다룸). 원본 · 파생 파일은 저장소 밖 로컬 전용(`C:\Dev\Grimoire-local\fab\eurasian-robin\`), 원본 렌더는 공유 노트 폴더 `bird-base-robin\` 에만 둔다(Q377 ①). 아래는 숫자 · 이름뿐이다.
@@ -2134,7 +2141,7 @@ blender -b --factory-startup --disable-autoexec -P art/tools/blender_wing_graft.
 | 위 | 날개 2 · 다리는 몸 아래에 가림 | 날개 2 · 다리는 몸 아래에 가림 |
 | 3/4 | 날개 2 · 다리 2 | 날개 2 · 다리 2 |
 
-게임에는 흙닭 종 데이터가 아직 없고, 선 날갯짓(`wingflap`)을 트는 칸도 리깅 몸에 없다(나는 칸 넷은 `MOVE_Flying` 일 때만) — 종 데이터 · 날갯짓을 언제 트는지는 생물 행동 쪽 몫이다. 남긴 것은 [퀄업 6](#later-polish).
+흙닭 종 데이터는 12-04 에 생겼다([흙닭 게임 종](#erdhenne-game)). 선 날갯짓(`wingflap`)을 트는 칸은 리깅 몸에 여전히 없다(나는 칸 넷은 `MOVE_Flying` 일 때만) — 언제 트는지는 생물 행동 쪽 몫이다. 남긴 것은 [퀄업 6](#later-polish).
 
 ### 이식 결과 — 천둥새 · 할시온 · 늪새 · 페리톤(블렌더 · 언리얼) {#robin-graft-spread}
 
@@ -2232,7 +2239,7 @@ Scripts\Creatures\import_local_body.ps1 -Species <종> -Glb <…>\SK_<종>_local
 | 천둥새 | 32 | 같은 여섯 | `MI_Thunderbird` 자식 | 830, 530 | 2/6 | 깃 카드 날개 · LOD 없음(빚어진 날개 메시 그대로) |
 | 할시온 | 32 | 여섯 — 걷기 대신 `hop` | `MI_Halcyon` 자식 | 20, 25 | 1/6 | 걷기 칸에 `hop` 을 꽂는다. 깃 카드 · LOD 없음 |
 | 늪새 | 32 | 같은 여섯 | `MI_KikimoraHeron` 자식 | 75, 55 | 1/6 | 깃 카드 · LOD 없음 |
-| 에르트헨네 | 34(`breast` · `stone_ring` 더함) | `idle` · `walk` · `death` · `wingflap`(날지 않는 새) | `MI_Erdhenne` 자식 | 35, 5 | 0/4 | 나는 동작 없음 — 일부러 |
+| 에르트헨네 | 34(`breast` · `stone_ring` 더함) | `idle` · `walk` · `death` · `wingflap`(날지 않는 새) | `MI_Erdhenne` 자식 | 35, 5 | 0/4 | 나는 동작 없음 — 일부러 | <!-- 12-04: 뼈 37(`stone_1 ~ 3`) · `run` 더함 — #erdhenne-game -->
 | 페리톤 | 30 | 같은 여섯 | `MI_Peryton` 자식 | 85, 120 | 2/6 | 굽 다리 · 뿔([뿔 무게](#peryton-antler)). 깃 카드 · LOD 없음 |
 
 - 같은 것: 날개 뼈 이름과 차례(`wing_upper` → `wing_fore` → `wing_hand` → `wing_prim` + `wing_sec`, 좌우 다섯씩) · 다리 `thigh.L/R` 부터 · 동작 이름과 길이 규칙(`idle` 2.0 s · `glide` 2.0 s · `death` 1.5 s · `wingflap` 1.5 s, `flap` 은 몸집에 맞춘 빠르기) · 가져오는 길(`import_rig_bodies.ps1` 한 줄 — `SpeciesMI` · `BoundsExt`).
@@ -2270,9 +2277,76 @@ Scripts\Creatures\import_local_body.ps1 -Species <종> -Glb <…>\SK_<종>_local
 
 **남긴 것**(플레이 검증을 막지 않음 — 메인 · 종 데이터 쪽 일):
 
-- 다섯 종은 **종 데이터가 없다** → 게임에 스스로 나오지 않는다. 만들 때 `make_creature_species.py` 의 `RIG_BODY` 에 번개매 줄처럼 `mesh · walk · idle · death · flap · glide` 를 넣는다(할시온은 `walk` 자리에 `…sethop`, 에르트헨네는 `flap` · `glide` 없이). 로컬 몸은 종 Id 만 맞으면 저절로 걸린다.
-- 에르트헨네 로컬 몸은 게임에서 안 봤다(날지 않는 새라 번개매 자리에 걸면 뜻이 없다). 확인 맵 클립까지만([이식 결과 — 흙닭](#robin-graft-erd)).
+- 다섯 종은 **종 데이터가 없다** → 게임에 스스로 나오지 않는다. 만들 때 `make_creature_species.py` 의 `RIG_BODY` 에 번개매 줄처럼 `mesh · walk · idle · death · flap · glide` 를 넣는다(할시온은 `walk` 자리에 `…sethop`, 에르트헨네는 `flap` · `glide` 없이). 로컬 몸은 종 Id 만 맞으면 저절로 걸린다. **12-04: 흙닭 에르트헨은 종 데이터가 생겨 스스로 나온다([흙닭 게임 종](#erdhenne-game)). 나머지 넷은 그대로다.**
+- 에르트헨네 로컬 몸(5 판)은 게임에서 안 봤다. 12-04 에 새 세트(뜬 돌 · 달리기)에서 다시 이식한 GLB 를 만들었고 가져오기 · 게임 확인이 남았다([로컬 몸](#erdhenne-local)).
 - 우리 몸의 이륙 · 착지 동작, 숫자 기준 미달(찢어짐 · 다리 늘음), 깃 카드 · LOD → [퀄업 목록](#later-polish).
+
+### 흙닭 게임 종 — 뜬 돌을 따로 리깅(2026-12-04, Q386) {#erdhenne-game}
+
+사용자(Q386): 「당장 1지역에 나오는 애로 넣어봐. 번개매의 날개와 리소스를 참고해서 만들고 모델링에 따라 독특한 파츠는 따로 리깅해줘야해.」 리깅해 둔 새 다섯 가운데 1 번 지역 종은 흙닭 에르트헨 하나다. 종 데이터 · 서식지는 [설계 — 흙닭 에르트헨](../systems/creatures#erdhenne), 여기는 몸(뼈 · 무게 · 동작)이다.
+
+**번개매에서 가져다 쓴 것**: 공용 새 뼈대의 날개 뼈 이름(`wing_upper → wing_fore → wing_hand → wing_prim · wing_sec`) · 종 데이터의 리깅 몸 줄 짜임(`RIG_BODY`) · 가져오기 표(`import_rig_bodies.ps1`) · [경계 넓힘](#bounds-ext) · 게임 촬영 스크립트(`shoot_creature_flight.ps1` → 땅 종용 `shoot_creature_ground.ps1`) · 이 PC 의 로컬 몸은 번개매와 같은 [Robin 날개 이식](#robin-graft-erd).
+
+#### 메시에서 센 부위 — 어떤 것을 따로 잡았나 {#erdhenne-parts}
+
+커밋된 세트 `art/creatures/erdhenne/rig/SK_Erdhenne_set.glb`(뼈 37 · 정점 19,141 · 재질 슬롯 둘 · 동작 `idle` · `walk` · `run` · `death` · `wingflap`).
+
+| 부위 | 메시에서 센 수 | 뼈 사슬 | 따로 잡았나 |
+|---|---|---|---|
+| 다리 | 2 | `thigh → shin → tarsus → toe` · `toe_back`(L · R) | 공용 새 뼈대 그대로 |
+| 날개 | 2 — 몸에 빚어진 덩어리(깃 판 없음) | `wing_upper → wing_fore → wing_hand → wing_prim` · `wing_sec`(L · R) | 공용(번개매와 같은 팔 뼈 이름). 깃 뼈는 없다 |
+| 꽁지 부채 | 1 | `tail.001 → tail.002` · `tail_fan.L` · `tail_fan.R` | 공용 |
+| 가슴 | 1 | `breast`(`chest` 자식) | 이 종에만 — 전에 더한 것 그대로 |
+| **머리 위 뜬 돌** | **3**(몸에서 떨어진 조각 — 각 240 정점) | `stone_ring`(`head` 자식) → **`stone_1` · `stone_2` · `stone_3`** | **따로 — 이번에**. 돌마다 뼈 하나 · 무게 1.0 · 제 키 · 제 재질 슬롯 `ErdhenneStones` |
+| 머리 · 목의 돌 비늘 | 조각 아님(몸 텍스처의 무늬) | — | 뼈 없음 — 머리 · 목 뼈를 따라간다 |
+| 볏 · 턱볏 · 며느리발톱 | 0 — 이 메시에 없다 | — | — |
+
+- 전에는 세트에 돌이 없었다(`stone_ring` 뼈만 있고 돌은 정적 메시 `SM_ErdhenneStones` 로 따로) → 리깅 몸으로 그리는 게임에서는 돌 없는 닭이 됐을 것이다. 번개매 뼈대에는 이 부위에 맞는 뼈가 없으므로 억지로 얹지 않고 새 뼈를 달았다.
+- 돌 동작(동작마다 굽는다): `idle` · `wingflap` 고리를 따라 한 바퀴 돎(`orbit:1` — 되풀이 이음매 없음) · `walk` · `run` 제자리에서 위아래 1.2 cm 흔들림(`bob`) · `death` 땅에 떨어져 구르다 멈춤(`drop` — 돌 모양으로 바닥 높이를 계산해 땅 위 3 mm 에 놓는다).
+
+```bash
+# 따로 리깅할 부위(딱딱한 조각)를 세트에 더한다 — 조각마다 뼈 하나 · 무게 1 · 재질 슬롯 하나. 달리기 클립도 여기서 붙인다
+blender -b --factory-startup -P art/tools/blender_rig_rigid_parts.py -- <세트.glb> art/creatures/erdhenne/SM_ErdhenneStones.glb <결과.glb> \
+  --parent stone_ring --prefix stone --slot ErdhenneStones \
+  --motion idle=orbit:1,wingflap=orbit:1,walk=bob,run=bob,death=drop --add-action run=<walk 를 180 cm/s 로 구운 세트.glb>:walk
+# 달리기 = 걷기를 180 cm/s 로 다시 구운 클립(6 프레임 0.25 s): blender_bird_actions.py --actions walk --walk-speed 180
+python -I art/tools/rig_check.py <결과.glb> --speed walk=36,run=180 --rigid-parts stone_   # 돌 뼈는 위치 키로 움직인다 — 「뼈 길이」 검사에서 뺀다
+```
+
+| 동작 | 프레임 | 뼈 길이 % | 찢어짐 | 다리 늘음 p99.9 | 파고듦 mm | 미끄러짐 cm |
+|---|---|---|---|---|---|---|
+| `idle` | 49 | 0.00 | 6 | 1.59 | 0 | 0.0 |
+| `walk` | 17 | 0.00 | 9 | 2.15 | 1 | 0.2 |
+| `run`(새로) | 7 | 0.00 | 12 | 2.85 | 1 | 0.2 |
+| `death` | 37 | 0.00 | 20 | 3.10 | 0 | 2.2 |
+| `wingflap` | 37 | 0.00 | 8 | 1.60 | 0 | 0.0 |
+
+숫자 기준(찢어짐 0 · 다리 늘음 2.0)은 돌을 더하기 전과 같이 미달이다 — 찢어짐은 모두 빚어진 날개 뿌리(`wing_upper.R` 3.7 ~ 4.0 배), 다리 늘음은 `death` · `walk` · `run`. 돌 때문에 늘어난 실패는 없다(돌은 무게 1 인 딱딱한 조각이라 찢어질 모서리가 없다). [플레이 검증](#play-bar)으로 넘기고 [퀄업 10](#later-polish)에 남긴다.
+
+**언리얼**: `import_rig_bodies.ps1 -Only Erdhenne -Clean Erdhenne`. 몸 표의 새 칸 `OwnSlots = "<슬롯>=<재질 에셋 경로>"`(→ `GRIM_RIG_OWN_SLOTS`)가 따로 리깅한 부위의 슬롯을 몸 재질이 아닌 제 재질의 자식으로 만든다 — 안 주면 돌에 몸 텍스처가 입혀진다. 결과: 슬롯 `MI_Erdhenne_Set` · `MI_ErdhenneStones_Set`(부모 `M_ErdhenneStones`), 경계 넓힘 35 · 5 cm(상자 반크기 64 × 63 × 38 cm), LOD 넷(19,156 · 7,778 · 4,871 · 2,824 정점), 동작 다섯.
+
+#### 게임에서 본 것 — 보기마다 부위 수 {#erdhenne-game-count}
+
+`shoot_creature_ground.ps1 -Species Erdhenne -Tag erd -Pre "Grim.Creature.LocalRigBody 0"`(확인 맵 `L_CreatureCheck` — 커밋된 몸). 47 장. 로그: 한가함 `Wander`(`setwalk`, 36 cm/s) · `Idle`(`setidle`) → 피해 1 → `Flee`(`setrun`, 180 cm/s) → 죽임 → `Dead`(`setdeath`). 재생 배율 1.
+
+<a :href="withBase('/art/rigging/erdhenne-game.jpg')" target="_blank"><img src="/art/rigging/erdhenne-game.jpg" alt="흙닭 에르트헨 게임 루프 — 한가함 · 달아남 · 죽음을 옆 · 앞 · 3/4 에서(커밋된 몸, 머리 위 뜬 돌 셋)"></a>
+
+| 보기 | 다리(메시 2) | 날개(메시 2) | 꽁지 부채(1) | 뜬 돌(3) | 그림자 |
+|---|---|---|---|---|---|
+| 옆(한가함 · 달아남) | 2 | 1 — 가까운 쪽(몸 옆 돋을새김), 먼 쪽은 몸에 가림 | 1 | 3 | 몸 1 + 돌 그림자 점 ≤ 3 |
+| 앞 | 2 | 2(양 어깨 윤곽) | 가림(몸 뒤) | 2 ~ 3 — 돌이 고리를 돌다 하나가 다른 돌 뒤에 겹치는 프레임에 2 | 몸 1 + 점 ≤ 3 |
+| 3/4 | 2 | 1 + 먼 쪽 가림 | 1 | 2 ~ 3(같은 까닭) | 몸 1 + 점 ≤ 3 |
+| 죽음(옆 · 앞 · 3/4) | 누운 몸 아래로 접힘 — 0 ~ 1 보임 | 1(위쪽) | 1 | 3 — 모두 땅에 떨어져 있음 | 몸 1 + 돌 3 |
+
+- 몸에서 떨어진 그림자는 **뜬 돌의 그림자 점뿐**이다(돌이 실제로 떠 있다) — 깨진 조각 그림자 0. 그림의 흰 고리는 조준 HUD 의 가리킴 고리(생물 조각이 아니다).
+- `L_OpenBeta` 탑 둘레 서식지에 스스로 나온 세 마리도 같은 수로 보인다 — [설계 문서 그림](../systems/creatures#erdhenne).
+- **남긴 것**: ① 돌은 클립마다 구운 키라 `idle`(돎) ↔ `walk`(제자리) 로 바뀌는 순간 자리가 튄다. ② 우는 동작 칸이 없어 `wingflap` 은 게임에 안 나온다. ③ 죽는 동안 다리가 잠깐 땅 밑으로(다른 새와 같다). → [퀄업 10](#later-polish).
+
+#### 로컬 몸(이 PC — 커밋 안 함) {#erdhenne-local}
+
+이 PC 에 걸린 `DA_Erdhenne_LocalBody` 는 종 데이터가 생기기 전(12-03)에 만든 [이식 5 판](#robin-graft-erd)이다 — 뜬 돌 · 달리기가 없고 걷기 애님 속도가 기본값(150)이라, 지금 이 PC 화면의 흙닭은 그 몸으로 보인다(커밋된 몸은 `Grim.Creature.LocalRigBody 0`).
+
+새 세트에서 다시 이식한 GLB 는 만들었다(블렌더까지): 같은 명령에 `--map "run=land_idle_A0:1:1"` 하나를 더해 뼈 37 − 10 + 282 = **309** · 정점 25,755 · 재질 슬롯 넷(우리 몸 · `ErdhenneStones` · `feather` · `body`) · 동작 다섯. 돌 뼈의 위치 키는 이식 뒤에도 그대로다(`idle` 고리 지름 27 cm 를 돎 · `death` 에서 떨어짐). 🟡 **언리얼 가져오기 · 게임 확인은 아직**([QA-RIG-144](../qa/rigging)) — `import_local_body.ps1` 에 `-OwnSlots`(돌 슬롯을 제 재질로)와 「속도 값은 종 데이터의 리깅 몸에서 옮김」을 넣어 두었고 같이 확인한다.
 
 ### 생물 → 갈래 에셋 표 {#family-table}
 
@@ -2286,7 +2360,7 @@ Scripts\Creatures\import_local_body.ps1 -Species <종> -Glb <…>\SK_<종>_local
 | `kelpie` | 사슴류(Fawn_A1) — 해석(말) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음(스태틱 메시) | |
 | `black-dog`(검은 개) | **개과**(German Shepherd · Labrador) | ✅ 통과 | 달리기 p99.9 2.08 은 알려진 값 |
 | `wolpertinger` | 없음(몸) · 날개 막은 따로 | ✅ [막 7 판 세트](#patagium-v7)가 게임 에셋 자리에 들어감([바꾸기](#wolp-swap) — 정적 메시 · 텍스처 · 막 MI · 세트) | 아홉 동작 안 깨져 보임(플레이 검증 통과 — 메인 12-03). 숫자는 못 넘음 — 걷기 찢어짐 6 · 2.58, 활공 24(옛 세트 28 · 127) → [퀄업 8](#later-polish) |
-| `erdhenne` | **새**(Eurasian Robin) | 🟡 [이식 5 판](#robin-graft-erd)을 블렌더 · 언리얼 확인 맵에서 봄(로컬 전용 몸 — 게임에서는 종 데이터가 생긴 뒤) | 선 날갯짓의 몸 옆 구멍 없어짐. 죽음 다리 3.10 은 그대로 |
+| `erdhenne` | **새**(Eurasian Robin) | ✅ 게임 종(12-04, Q386) — 커밋된 몸(뜬 돌 셋 따로 리깅)을 게임 루프 · `L_OpenBeta` 에서 봄([흙닭 게임 종](#erdhenne-game)). 🟡 로컬 이식 몸은 새 세트로 다시 만드는 중 | 걷기 · 대기 · 달리기 · 죽기 안 깨짐. 숫자 기준 미달은 퀄업 10 |
 | `barometz` | 사슴류 — 해석(양) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음 | |
 | `wisp-moth` | 페어리 · 나비 날개(Butterflies) — 해석 · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❔ 모름 | 뼈 없이 재질 WPO 로 침 |
 | `mandrake` | 원숭이류(Monkey_B2) — 해석(두 발로 선 몸) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음 | |
