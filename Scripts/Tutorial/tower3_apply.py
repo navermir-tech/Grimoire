@@ -290,13 +290,13 @@ def hide_visuals(actor):
         comp.set_visibility(False, False)
 
 
-def light(label, x, y, z, intensity, radius, color=(1.0, 0.8, 0.6)):
+def light(label, x, y, z, intensity, radius, color=(1.0, 0.8, 0.6), shadows=False):
     actor = actor_subsystem.spawn_actor_from_class(unreal.PointLight, W(x, y, z), unreal.Rotator(0, 0, 0))
     comp = actor.get_component_by_class(unreal.PointLightComponent)
     comp.set_mobility(unreal.ComponentMobility.MOVABLE)
     comp.set_intensity(intensity)
     comp.set_attenuation_radius(radius)
-    comp.set_cast_shadows(False)
+    comp.set_cast_shadows(shadows)
     comp.set_light_color(unreal.LinearColor(color[0], color[1], color[2], 1.0))
     actor.set_actor_label(f"T3_Light_{label}")
     actor.set_folder_path("Tower3/Lights")
@@ -464,24 +464,26 @@ for label, (x, y, z) in OLD_LIGHTS.items():
     a.set_actor_location(W(x, y, z), False, True)
     comp = a.get_component_by_class(unreal.PointLightComponent)
     comp.modify()
-    comp.set_cast_shadows(False)
+    comp.set_cast_shadows(label == "Light_Hall")
     comp.set_attenuation_radius(1600.0)
-    comp.set_intensity(8.0)
+    comp.set_intensity(P.HALL_LAMPS["center"] if label == "Light_Hall" else 8.0)
     count("Moved")
 for lid, z, *_ in P.LEVELS:
     for k, b in enumerate((90.0, 270.0, 0.0, 180.0) if lid == "S19" else (90.0, 270.0)):      # 기숙사는 칸막이 방이 넷 — 빛이 안 닿는 방이 까맣게 얼룩졌다
         x, y = P.pxy(8.2, b)
-        light(f"{lid}_{k}", x, y, z * 100 + 330, 6.0, 1100.0)
+        light(f"{lid}_{k}", x, y, z * 100 + 330, P.LOUNGE_LAMP if lid == "S14" else 6.0, 1100.0, shadows=lid == "S14")
 light("B1_Core", 0, 0, -350, 8.0, 1400.0, color=(0.8, 0.85, 1.0))
 for b in P.GRAND_WINDOWS:                         # 큰 창 안쪽 따뜻한 빛(밖에서 창이 크게 읽히게 — main 12-02)
     x, y = P.pxy(P.HALL_R - 3.0, b)
-    light(f"HallWindow_{b:.0f}", x, y, 800, 10.0, 1800.0, color=(1.0, 0.78, 0.5))
+    light(f"HallWindow_{b:.0f}", x, y, 800, P.HALL_LAMPS["window"], 1800.0, color=(1.0, 0.78, 0.5), shadows=True)
+for b, power in P.HALL_LAMPS["fills"].items():                   # 회랑 밑 칸 채움(창 빛이 안 닿아 까맣다)
+    x, y = P.pxy(P.HALL_LAMPS["fill_r"], b)
+    light(f"HallFill_{b:.0f}", x, y, 500, power, P.HALL_LAMPS["fill_radius"])
 light("Lantern", 0, 0, P.LANTERN_Z0 * 100 + 400, 6.0, 1200.0, color=(0.85, 0.9, 1.0))
 
 
-def lounge_look():
-    """거실층 안에만 걸리는 노출(값 P.LOUNGE_LOOK). 둥근 방을 긴 상자 넷(45° 씩)으로 덮는다 — 모서리가 벽 밖으로 나가지 않는다"""
-    r, z0, z1 = P.r_in(P.BASE_TOP + 1.0), P.BASE_TOP - 0.2, P.BASE_TOP + P.FLOOR_H - P.SLAB_T
+def room_look(name, values, r, z0, z1):
+    """방 하나 안에만 걸리는 노출. 둥근 방을 긴 상자 넷(45° 씩)으로 덮는다 — 모서리가 벽 밖으로 나가지 않는다"""
     for k in range(4):
         v = actor_subsystem.spawn_actor_from_class(unreal.PostProcessVolume, W(0, 0, (z0 + z1) * 50), unreal.Rotator(0, 0, 45.0 * k))
         v.set_actor_scale3d(unreal.Vector(r * 0.92, r * 0.38, (z1 - z0) / 2.0))                # 기본 브러시 200 cm 상자
@@ -489,11 +491,11 @@ def lounge_look():
         v.set_editor_property("blend_radius", 60.0)
         v.set_editor_property("unbound", False)
         st = v.get_editor_property("settings")
-        for prop, value in P.LOUNGE_LOOK.items():
+        for prop, value in values.items():
             st.set_editor_property("override_" + prop, True)
             st.set_editor_property(prop, value)
         v.set_editor_property("settings", st)
-        v.set_actor_label(f"T3_LoungeLook_{k}")
+        v.set_actor_label(f"T3_{name}Look_{k}")
         v.set_folder_path("Tower3/Lights")
         v.set_editor_property("tags", [unreal.Name(TAG)])
         v.set_editor_property("is_spatially_loaded", False)
@@ -501,7 +503,8 @@ def lounge_look():
 
 
 if P.LOUNGE:
-    lounge_look()
+    room_look("Lounge", P.LOUNGE_LOOK, P.r_in(P.BASE_TOP + 1.0), P.BASE_TOP - 0.2, P.BASE_TOP + P.FLOOR_H - P.SLAB_T)
+room_look("Hall", P.HALL_LOOK, P.HALL_R * 1.05, -0.2, P.BASE_TOP - P.SLAB_T)
 
 # 풀 막기(탑 발자국 + 정문 계단)
 cls = unreal.load_class(None, "/Script/Grimoire.GrimGrassExclusionVolume")

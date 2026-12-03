@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 from mathutils import noise as mnoise
 
 UV_M = 2.0
-MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft", "AshlarTile", "StoneTint", "StainedGlass", "RuneInlay", "Gilt"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
+MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft", "AshlarTile", "StoneTint", "StainedGlass", "RuneInlay", "Gilt", "TerracePave"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
 DIRECT_COLOR = {"Leaf", "Cloth", "LightShaft"}
 
 
@@ -31,7 +31,7 @@ def ensure_materials():
                 "Cloth": (0.6, 0.6, 0.6, 1), "Banner": (0.12, 0.15, 0.40, 1), "Rug": (0.15, 0.17, 0.38, 1),
                 "Leaf": (0.25, 0.45, 0.20, 1), "Soil": (0.22, 0.16, 0.11, 1), "Rune": (0.85, 0.65, 0.30, 1),
                 "GlassClear": (0.55, 0.62, 0.70, 1), "StoneIn": (0.80, 0.72, 0.60, 1), "RuneBlue": (0.30, 0.50, 1.0, 1),
-                "LightShaft": (0.70, 0.78, 0.92, 1), "AshlarTile": (0.78, 0.70, 0.56, 1), "StoneTint": (0.85, 0.75, 0.6, 1), "StainedGlass": (0.9, 0.6, 0.3, 1), "RuneInlay": (0.40, 0.60, 1.0, 1), "Gilt": (0.80, 0.50, 0.16, 1),
+                "LightShaft": (0.70, 0.78, 0.92, 1), "AshlarTile": (0.78, 0.70, 0.56, 1), "StoneTint": (0.85, 0.75, 0.6, 1), "StainedGlass": (0.9, 0.6, 0.3, 1), "RuneInlay": (0.40, 0.60, 1.0, 1), "Gilt": (0.80, 0.50, 0.16, 1), "TerracePave": (0.74, 0.64, 0.48, 1),
             }[name]
 
 

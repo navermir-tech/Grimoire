@@ -157,9 +157,14 @@ LOUNGE_DRAFT = dict(
 )
 LOUNGE = LOUNGE_DRAFT if S14_PLAN else None
 # 거실층 노출(main 12-03 「벽난로 앞에서 아치 너머 바다가 보이게」): 밝은 쪽(화면에서 밝기 85 ~ 98 %)에 맞춰 재고, 어두운 실내는 국소 노출로 끌어올린다.
-# 하한 · 상한을 묶지 않아 낮 · 해질녘 · 밤에 같은 값이 통한다. 놓는 곳은 tower3_apply.lounge_look
-LOUNGE_LOOK = {"auto_exposure_low_percent": 85.0, "auto_exposure_high_percent": 98.0,
+# 하한 · 상한을 묶지 않아 낮 · 해질녘 · 밤에 같은 값이 통한다. 놓는 곳은 tower3_apply.room_look
+LOUNGE_LOOK = {"auto_exposure_min_brightness": -1.0, "auto_exposure_low_percent": 85.0, "auto_exposure_high_percent": 98.0,
                "local_exposure_highlight_contrast_scale": 0.6, "local_exposure_shadow_contrast_scale": 0.5}
+# 대홀 빛(2026-12-03): 등불이 10 이던 때는 자동 노출이 어둠에 맞춰 하한까지 올라가, 창 밖 밤하늘이 낮처럼 파랗고 낮 창은 하얗게 날아갔다. 등불을 바깥 밤하늘보다 밝게 두고 노출 하한을 올린다
+HALL_LAMPS = dict(window=120.0, center=120.0,
+                  fills={0.0: 9.0, 42.0: 45.0, 88.0: 45.0, 132.0: 45.0, 308.0: 45.0}, fill_r=16.5, fill_radius=900.0)     # 창 셋 안쪽 · 가운데(그림자 켬 — 벽 · 천장 너머로 새지 않게), 회랑 밑 채움 다섯(벽에 못 미치는 반경)
+LOUNGE_LAMP = 60.0         # 거실 채움 빛(6 이던 때는 대홀과 같은 까닭으로 바다 문 밖 밤하늘이 낮처럼 보였다) — 그림자 켬
+HALL_LOOK = {"auto_exposure_min_brightness": -0.3, "local_exposure_shadow_contrast_scale": 0.75}
 FIRE_AT = (0.45, LOUNGE["fire"]["b"]) if LOUNGE else (0.9, 60.0)      # 벽난로 불 자리(바깥벽에서 안으로 m, 방위) — 새 구조면 화덕 구멍 속
 
 
