@@ -10,6 +10,7 @@
    움직일 때 이음이 열려 뒤가 비친다(2026-12-02 언리얼 털에 흰 줄 — 모서리 검사로는 못 잡았다).
 1. 뼈 길이 · 크기: 부모 머리 ↔ 자식 머리 거리(마디 길이)와 뼈 크기가 쉰 자세에서 1 % 넘게 달라지면 실패.
    일부러 늘이는 뼈는 프로필의 STRETCH_OK(이름 앞부분)에만 — 젬냥 얼굴 눈꺼풀 · 입 · 꼬리 부피.
+   몸에서 떨어져 떠 있는 단단한 부위의 뼈(자리 키로 움직임)는 `--rigid-parts <이름 앞부분,…>` 로 길이 검사에서만 뺀다.
 2. 메시 모서리: 늘음 비(지금 ÷ 쉰 자세) — 「찢어짐」 = 비 2.5 넘고 키의 1 % 넘게 늘어난 모서리, 「늘어남」 = 다리 · 몸 모서리 99.9 백분위 비.
 3. 관절 자리: 관절(자식 뼈 머리)이 메시 관절 단면 가운데에서 얼마나 벗어났나(다리 굵기 반지름 대비) ·
    부모 ↔ 자식 무게가 반반인 자리(가중치 이음)가 관절에서 뼈 방향으로 얼마나 떨어졌나(짧은 마디 길이 대비). 쉰 자세 한 번.
@@ -106,6 +107,9 @@ JOINTS = rig_legs.joints(_prof)
 ROOT = _prof["root"]
 # 일부러 늘이는 뼈(이름 앞부분) — 젬냥 얼굴(눈꺼풀 · 눈 · 입꼬리 · 볼은 자리 옮김) · 꼬리 부피(굵기만, 길이 축 Y 는 1)
 STRETCH_OK = ("lid.", "eye.", "lips.", "cheek.") if GEMEW else ()
+# 몸에서 떨어져 떠 있는 단단한 부위(예: 흙닭의 뜬 돌 `stone_`)는 제 뼈가 자리 키로 움직인다 — `--rigid-parts stone_` 로 준 이름 앞부분의 뼈는
+# 「뼈 길이」(부모 ↔ 자식 머리 거리)에서만 뺀다. 가중치가 1 인 단단한 조각이라 찢어짐 · 파고듦 검사는 그대로 받는다. 기본은 빈 값(아무 것도 안 뺌).
+RIGID_OK = tuple(p for p in opt("--rigid-parts", "").split(",") if p)
 # 꼬리 부피는 마디마다 X · Z 만 키운다(Y = 길이 1). 블렌더는 부모의 고르지 않은 크기를 자식에 비틀어(shear) 물려 꼬리 끝 · 지느러미 길이가
 # 1 ~ 2 % 달라져 보이지만, 언리얼(FTransform)은 크기를 자식 제 축으로만 곱해 비틀림이 없다 — 꼬리 사슬과 그 자식은 예외로 둔다.
 _TAIL = {"spine.003", "spine.002", "spine.001", "spine"}
@@ -359,7 +363,7 @@ for par, ch, lab, apex, tol in JOINTS:
     rom[lab]["bad"] = bool(rom[lab]["p99"] > ROM_P99 or rom[lab]["tear"])
 mesh_co()
 # 마디 길이(부모 머리 ↔ 자식 머리) — 뿌리 · 이름 없는 보조 뼈 포함 모든 변형 뼈
-SEGS = [(b.parent.name, b.name) for b in arm.data.bones if b.parent and b.parent.name != ROOT and not b.name.startswith(STRETCH_OK or ("\0",))
+SEGS = [(b.parent.name, b.name) for b in arm.data.bones if b.parent and b.parent.name != ROOT and not b.name.startswith((STRETCH_OK + RIGID_OK) or ("\0",))
         and not (scale_ok(b.name) or scale_ok(b.parent.name))]
 SEG0 = {s: (head_pose(s[1]) - head_pose(s[0])).length for s in SEGS}
 SEGS = [s for s in SEGS if SEG0[s] > 1e-4]

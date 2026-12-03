@@ -144,6 +144,16 @@ if mesh and species and USE_SPECIES_MI:
         if isinstance(a, unreal.StaticMesh):
             for sm_slot in a.get_editor_property("static_materials"):
                 sm_map[str(sm_slot.get_editor_property("material_slot_name")).lower()] = sm_slot.get_editor_property("material_interface")
+    # GRIM_RIG_OWN_SLOTS="<슬롯>=<재질 에셋 경로>;…": 그 종에만 있는 따로 리깅한 부위(흙닭 뜬 돌 — 제 UV · 제 텍스처)는 몸 MI 를 물려받으면
+    # 몸 텍스처가 입혀진다 → 이름이 같은 슬롯은 적어 준 재질(그 부위 정적 메시의 재질)을 부모로 하고 MI_<슬롯>_Set 으로 둔다(12-03).
+    own = {}
+    for pair in os.environ.get("GRIM_RIG_OWN_SLOTS", "").split(";"):
+        if "=" in pair:
+            k, v = pair.split("=", 1)
+            a = eal.load_asset(v.strip())
+            if a is None:
+                raise RuntimeError(f"GRIM_RIG_OWN_SLOTS 재질이 없음: {v}")
+            own[k.strip().lower()] = (k.strip(), a)
     done = []
     keep = set()  # 깃 텍스처 — 이름 바꾼 MI 의 참조를 자산 레지스트리가 아직 몰라 아래 「안 가리키면 지움」에 걸린다(12-03 번개매)
     for sk_slot in mesh.get_editor_property("materials"):
@@ -155,6 +165,9 @@ if mesh and species and USE_SPECIES_MI:
         if parent is None or not parent.get_name().startswith(f"MI_{species}"):
             parent = base_mi
         mi_path = f"{ROOT}/{species}/{parent.get_name()}_Set"
+        if sname in own:
+            parent = own[sname][1]
+            mi_path = f"{ROOT}/{species}/MI_{own[sname][0]}_Set"
         mel.set_material_instance_parent(slot_mi, parent)
         mel.clear_all_material_instance_parameters(slot_mi)
         if sname == "feathers":

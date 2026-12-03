@@ -6,6 +6,7 @@
 import json
 import math
 import os
+import time
 
 import unreal
 
@@ -85,10 +86,31 @@ def spawn_mesh(mesh, loc, yaw, label, folder):
     return a
 
 
-def main():
+def open_empty_level():
+    """확인 맵을 비운 채로 연다 — 있으면 열어서 액터를 모두 지우고, 없으면 새로 만든다.
+
+    예전에는 delete_asset → new_level 이었는데, 같은 프로세스에서는 지운 패키지가 메모리에 남아 new_level 이 「An asset already exists at this location」
+    으로 실패하고 save_current_level 도 「doesn't have a filename」 으로 실패했다 — 그런데도 끝까지 돌아 「저장」이라 찍고 stations.json 만 새로 썼다
+    (2026-12-03 볼퍼팅어 그림 다시 찍을 때 — .umap 은 그대로). 지우지 않고 그 맵을 열어 비우면 한 번에 다시 만들어진다.
+    """
     if unreal.EditorAssetLibrary.does_asset_exist(MAP):
-        unreal.EditorAssetLibrary.delete_asset(MAP)
-    les.new_level(MAP)
+        if not les.load_level(MAP):
+            raise RuntimeError(f"맵을 열지 못함: {MAP}")
+        gone = 0
+        for actor in list(eas.get_all_level_actors()):
+            if eas.destroy_actor(actor):
+                gone += 1
+        left = [a.get_actor_label() for a in eas.get_all_level_actors()]
+        log(f"옛 맵을 열어 액터 {gone} 지움 · 남은 것 {left}")
+        if left:
+            raise RuntimeError(f"옛 액터가 남음(겹쳐 놓이게 된다): {left}")
+    elif not les.new_level(MAP):
+        raise RuntimeError(f"새 맵을 만들지 못함: {MAP}")
+
+
+def main():
+    started = time.time()
+    open_empty_level()
 
     # 빛 · 하늘 · 바닥 · 노출
     sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1000), unreal.Rotator(0, -38, -35))
@@ -209,12 +231,17 @@ def main():
     span = (out[-1]["cam"]["y"] if out else 0) + 20000
     floor.set_actor_location(unreal.Vector(0, span / 2 - 10000, 0), False, False)
     floor.set_actor_scale3d(unreal.Vector(400, max(400, (span + 20000) / 100), 1))
-    les.save_current_level()
+    # 저장이 안 됐는데 「저장」이라 찍지 않는다 — 돌려준 값과 디스크의 .umap 시각을 둘 다 본다(안 됐으면 예외 → 커맨드렛 종료 코드 0 이 아님)
+    disk = os.path.join(os.path.abspath(unreal.Paths.project_content_dir()), MAP.replace("/Game/", "") + ".umap")
+    if not les.save_current_level():
+        raise RuntimeError(f"맵 저장 실패: {MAP} — stations.json 은 쓰지 않았다")
+    if not os.path.exists(disk) or os.path.getmtime(disk) < started - 1.0:
+        raise RuntimeError(f"맵 파일이 안 바뀜: {disk} — stations.json 은 쓰지 않았다")
     saved = os.path.join(unreal.Paths.project_saved_dir(), "CreatureCheck")
     os.makedirs(saved, exist_ok=True)
     with open(os.path.join(saved, "stations.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
-    log(f"저장 {MAP} · stations.json {len(out)}")
+    log(f"저장 {MAP}(.umap {os.path.getsize(disk)} 바이트) · stations.json {len(out)}")
 
 
 main()
