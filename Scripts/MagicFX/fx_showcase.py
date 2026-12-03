@@ -102,6 +102,10 @@ SCENES = [
     ], shots=(6.0, 0.25, 80)),
     # 여러 명이 동시에: 속성 볼트 여덟을 0.3초마다 6초 — GPU 시간(Grim.Perf.Sample, 쏘기 전 · 쏘는 동안) · 화면 · 셰이더 복잡도 한 장씩
     dict(id="volley", kind="timeline", extra=True, cmds=[], volley=True, shots=(0.0, 0.0, 0)),
+    # 서클 사다리(Q298): 같은 속성 1 · 3 · 5 서클을 같은 자리에서 차례로(Grim.FX.Bolt 「정의#서클」) — 기본 목록에는 없다
+    *[dict(id=f"ladder_{key}_{c}", kind="bolt", extra=True, spell=spell.format(c=c))
+      for key, spell in (("fire", "DA_Spell_Ember#{c}"), ("water", "DA_Spell_Pactum_Aqua#{c}"), ("light", "DA_Spell_Pactum#{c}@Element.Light"))
+      for c in (1, 3, 5)],
 ]
 
 VOLLEY_SPELLS = ["DA_Spell_BasicAttack", "DA_Spell_Pactum", "DA_Spell_Ember", "DA_Spell_Pactum_Aqua",

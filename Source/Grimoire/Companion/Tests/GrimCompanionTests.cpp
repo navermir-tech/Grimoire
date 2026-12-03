@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Companion/GrimCompanionMath.h"
+#include "Companion/GrimGemewTail.h"
 #include "Companion/GrimCompanionSettings.h"
 #include "Companion/GrimCompanionTags.h"
 #include "Companion/GrimGemewAnimInstance.h"
@@ -113,6 +114,16 @@ bool FGrimCompanionGaitTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("트롯 속도 105(애님 100 · 쓸 수 있는 86 ~ 120)"), GroundGaitSpeed(EGrimGemewMove::Trot, false, T), 105.f);
 	TestEqual(TEXT("갤럽 속도 200(애님 180 ~ 240)"), GroundGaitSpeed(EGrimGemewMove::Run, false, T), 200.f);
 	TestEqual(TEXT("물고는 나르기 속도"), GroundGaitSpeed(EGrimGemewMove::Run, true, T), 18.f);
+
+	// 출발 · 멈춤 — 루트 곡선 읽기 · 걷기 위상 지남
+	const TArray<float> Frames = { 0.f, 1.f, 4.f };
+	TestEqual(TEXT("곡선 처음"), SampleFrames(Frames, 2.f, 0.f), 0.f);
+	TestEqual(TEXT("곡선 사이"), SampleFrames(Frames, 2.f, 1.5f), 2.5f);
+	TestEqual(TEXT("곡선 끝 뒤"), SampleFrames(Frames, 2.f, 9.f), 4.f);
+	TestTrue(TEXT("위상 0 지남(한 바퀴)"), CrossedPhase(0.98f, 0.01f, 0.f));
+	TestTrue(TEXT("위상 0.54 지남"), CrossedPhase(0.52f, 0.55f, 0.5385f));
+	TestFalse(TEXT("아직"), CrossedPhase(0.3f, 0.33f, 0.5385f));
+	TestFalse(TEXT("안 움직임"), CrossedPhase(0.5f, 0.5f, 0.5f));
 
 	// 걸음 애님 — 트롯 45 / 33, 갤럽 150 / 138(머뭇거림 12)
 	TestEqual(TEXT("걷기 40 → 걷기"), PickGaitAnim(40.f, 0, 45.f, 150.f, 12.f, true), 0);
@@ -375,6 +386,86 @@ bool FGrimCompanionRulesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCompanionTailTest, "Grimoire.Companion.Math.Tail", GrimCompanionTestsLocal::PureFlags)
+bool FGrimCompanionTailTest::RunTest(const FString& Parameters)
+{
+	// 런타임 꼬리 — 몸이 돌고 멈추는 데 대한 반응(좌우 + = 끝이 오른쪽, 위아래 + = 위)
+	FGrimGemewTailTuning T;
+	T.Hz = { 6.f, 5.f, 3.8f, 2.8f };
+	T.Damping = { 0.5f, 0.45f, 0.35f, 0.25f };
+	T.Share = { 0.2f, 0.25f, 0.3f, 0.25f };
+	T.TurnHold = 0.25f;
+	T.TurnKick = 0.2f;
+	T.Brake = 0.22f;
+	T.Side = 0.15f;
+	struct FRun
+	{
+		FVector2f Min = FVector2f(1e6f, 1e6f);
+		FVector2f Max = FVector2f(-1e6f, -1e6f);
+		FVector2f End = FVector2f::ZeroVector;
+		/** 밑동 · 끝 마디가 가장 크게 오른 때(초) */
+		float BasePeak = 0.f;
+		float TipPeak = 0.f;
+	};
+	const float Dt = 1.f / 60.f;
+	auto Run = [&](TFunctionRef<float(float)> Turn, TFunctionRef<float(float)> Forward, float From, float To, float StepSeconds)
+	{
+		FGrimGemewTailState State;
+		FGrimGemewTailInput In;
+		In.Weight = 1.f;
+		FRun Out;
+		float BaseBest = -1e6f;
+		float TipBest = -1e6f;
+		for (float Time = -1.f; Time < To; Time += StepSeconds)
+		{
+			In.TurnRate = Turn(Time);
+			In.Velocity.X = Forward(Time);
+			State.Tick(In, T, StepSeconds);
+			if (Time < From)
+			{
+				continue;
+			}
+			const FVector2f Tip = State.GetTip();
+			Out.Min = FVector2f(FMath::Min(Out.Min.X, Tip.X), FMath::Min(Out.Min.Y, Tip.Y));
+			Out.Max = FVector2f(FMath::Max(Out.Max.X, Tip.X), FMath::Max(Out.Max.Y, Tip.Y));
+			Out.End = Tip;
+			if (State.Nodes[0].Angle.Y > BaseBest) { BaseBest = State.Nodes[0].Angle.Y; Out.BasePeak = Time; }
+			if (State.Nodes.Last().Angle.Y > TipBest) { TipBest = State.Nodes.Last().Angle.Y; Out.TipPeak = Time; }
+		}
+		return Out;
+	};
+	auto Zero = [](float) { return 0.f; };
+	auto Walk = [](float) { return 100.f; };
+	auto TurnRight = [](float Time) { return Time >= 0.f ? 200.f : 0.f; };
+	TestTrue(TEXT("오른쪽으로 돌기 시작 — 먼저 왼쪽으로 휘두름"), Run(TurnRight, Walk, 0.f, 0.15f, Dt).Min.X < -3.f);
+	TestTrue(TEXT("도는 동안 — 안쪽(오른쪽)으로 휨"), Run(TurnRight, Walk, 0.f, 1.2f, Dt).End.X > 15.f);
+	TestTrue(TEXT("도는 동안 좌우 한도 안(출렁 포함 +20 %)"), Run(TurnRight, Walk, 0.f, 2.f, Dt).Max.X < T.MaxYaw * 1.2f);
+	const FRun Left = Run([&](float Time) { return -TurnRight(Time); }, Walk, 0.f, 1.2f, Dt);
+	TestNearlyEqual(TEXT("왼쪽 돌기는 거울"), Left.End.X, -Run(TurnRight, Walk, 0.f, 1.2f, Dt).End.X, 0.01f);
+
+	auto Stop = [](float Time) { return 204.f * FMath::Clamp(1.f - Time / 0.15f, 0.f, 1.f); };
+	const FRun Braked = Run(Zero, Stop, 0.f, 1.2f, Dt);
+	TestTrue(TEXT("급정지 — 위로 듦"), Braked.Max.Y > 10.f);
+	TestTrue(TEXT("급정지 — 끝이 밑동보다 늦게"), Braked.TipPeak > Braked.BasePeak);
+	TestTrue(TEXT("멈춘 뒤 가라앉음"), FMath::Abs(Braked.End.Y) < 1.f);
+	const FRun Started = Run(Zero, [](float Time) { return Time >= 0.f ? 100.f : 0.f; }, 0.f, 1.2f, Dt);
+	TestTrue(TEXT("출발 — 조금 아래(땅에 안 닿게 한도)"), Started.Min.Y < -2.f && Started.Min.Y > -T.MaxDown * 1.4f);
+	TestNearlyEqual(TEXT("프레임이 느려도 같은 모양(20 fps)"), Run(Zero, Stop, 0.f, 1.2f, 0.05f).Max.Y, Braked.Max.Y, 3.f);
+
+	FGrimGemewTailState Still;
+	FGrimGemewTailInput In;
+	In.Weight = 1.f;
+	for (int32 i = 0; i < 60; ++i) { Still.Tick(In, T, Dt); }
+	TestNearlyEqual(TEXT("가만히면 더하지 않음"), Still.GetTip().Size(), 0.f, 0.001f);
+	In.TurnRate = 200.f;
+	In.Weight = 0.f;
+	for (int32 i = 0; i < 60; ++i) { Still.Tick(In, T, Dt); }
+	TestNearlyEqual(TEXT("앉기 · 잠(세기 0)이면 더하지 않음"), Still.GetTip().Size(), 0.f, 0.001f);
+	Still.Tick(In, T, 5.f);
+	TestNearlyEqual(TEXT("오래 멈췄다 돌면 새로 시작"), Still.Nodes.Last().Angle.Size(), 0.f, 0.001f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCompanionDataTest, "Grimoire.Companion.Data", GrimCompanionTestsLocal::PureFlags)
 bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 {
@@ -419,13 +510,13 @@ bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 	{
 		TestNotNull(*FString::Printf(TEXT("기분 사건 %s"), Event), Mood->FindRow<FGrimGemewMoodEventRow>(Event, TEXT("test"), false));
 	}
-	// 몸 DataAsset — 메시 · 동작 25 자리(트롯 포함) 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
+	// 몸 DataAsset — 메시 · 동작 30 자리(트롯 포함) 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
 	const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
 	if (TestNotNull(TEXT("몸 DataAsset(설정 Body)"), Body))
 	{
 		TestNotNull(TEXT("메시"), Body->Mesh.LoadSynchronous());
 		const TArray<FSoftObjectPath> Paths = UGrimGemewAnimInstance::GetClipPaths(Body);
-		TestEqual(TEXT("동작 자리 25"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
+		TestEqual(TEXT("동작 자리 30"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
 		for (int32 i = 0; i < Paths.Num(); ++i)
 		{
 			const TCHAR* Slot = UGrimGemewAnimInstance::ClipName(static_cast<EGrimGemewClip>(i));

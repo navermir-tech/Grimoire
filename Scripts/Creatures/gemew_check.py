@@ -148,6 +148,7 @@ def make_material(name, base, orm, nrm, kind, noise=None):
         mel.connect_material_expressions(one, "", aol, "A")
         mel.connect_material_expressions(tr, "R", aol, "B")
         mel.connect_material_expressions(scalar(m, "AOStrength", float(os.environ.get("GRIM_GEMEW_AO", "0.25")), -900, -100), "", aol, "Alpha")
+        m.set_editor_property("two_sided", True)  # 한 면이면 털 다발 밑면 틈으로 그늘진 몸속이 검은 점으로 보인다(12-03)
         m1 = expr(m, unreal.MaterialExpressionMultiply, -600, -200)
         mel.connect_material_expressions(tb, "RGB", m1, "A")
         mel.connect_material_expressions(aol, "", m1, "B")
@@ -176,7 +177,11 @@ def make_material(name, base, orm, nrm, kind, noise=None):
         mel.connect_material_expressions(flat, "", nflat, "A")
         mel.connect_material_expressions(tn, "RGB", nflat, "B")
         mel.connect_material_expressions(scalar(m, "NormalStrength", float(os.environ.get("GRIM_GEMEW_NORMAL", "0.15")), -900, 180), "", nflat, "Alpha")
-        mel.connect_material_property(nflat, "", P.MP_NORMAL)
+        # 몸 노멀은 매끄러운 대리 메시에서 옮긴 바깥 방향 — 양면 재질이 뒷면에서 뒤집으면 털 틈이 빛을 등져 검은 점이 된다 → 뒤집기를 되돌린다
+        nsign = expr(m, unreal.MaterialExpressionMultiply, -250, 180)
+        mel.connect_material_expressions(nflat, "", nsign, "A")
+        mel.connect_material_expressions(expr(m, unreal.MaterialExpressionTwoSidedSign, -450, 300), "", nsign, "B")
+        mel.connect_material_property(nsign, "", P.MP_NORMAL)
         mel.connect_material_property(tr, "R", P.MP_AMBIENT_OCCLUSION)
         if kind == "fuzz":
             # 솜털 껍질: 점 잡음 × 가장자리(프레넬) → 마스크 — 실루엣에만 보송한 털

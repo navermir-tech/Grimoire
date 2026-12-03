@@ -55,6 +55,12 @@ namespace GrimCompanionMath
 	/** 땅 걸음: 목표 자리까지 남은 거리(멈춤 거리 밖) → 걷기 · 트롯 · 갤럽 */
 	GRIMOIRE_API EGrimGemewMove PickGroundGait(float Remaining, const FGrimGemewFollowTuning& Tuning);
 
+	/** 같은 간격 프레임 값(누적)을 시각으로 읽기(끝은 잘라냄) */
+	GRIMOIRE_API float SampleFrames(const TArray<float>& Frames, float Seconds, float Time);
+
+	/** 되풀이 위상(0 ~ 1)이 Before → Now 로 가며 Target 을 지났나(한 바퀴 넘김 포함) */
+	GRIMOIRE_API bool CrossedPhase(float Before, float Now, float Target);
+
 	/** 땅 걸음의 이동 속도(MaxWalkSpeed — 속도 사다리) */
 	GRIMOIRE_API float GroundGaitSpeed(EGrimGemewMove Move, bool bCarrying, const FGrimGemewFollowTuning& Tuning);
 

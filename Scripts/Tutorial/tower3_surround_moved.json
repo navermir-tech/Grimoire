@@ -1,0 +1,545 @@
+{
+ "_comment": "tower3_apply.py 가 다 안(기단 Ø50)에 맞춰 반지름으로 물린 탑 둘레 꾸밈의 옮기기 전 자리(cm) — 액터 경로 → [x, y, z, 라벨, 폴더]",
+ "dr_m": 6.0,
+ "actors": {
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.PointLight_UAID_10FFE069D845CF1903_1425998670": [
+   2600.0,
+   500.0,
+   4660.0,
+   "TA_Light_OrbLamp_0",
+   "TowerArt/Lights"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425988664": [
+   3560.0,
+   0.0,
+   4500.0,
+   "TA_Tower_FlowerBed_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426030688": [
+   2170.0,
+   1180.0,
+   4545.0,
+   "TA_Block_Barrel_2",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimGrassExclusionVolume_UAID_10FFE069D8451B1A03_1628835042": [
+   3000.0,
+   400.0,
+   4800.0,
+   "TowerSurround_NoGrass_Plaza1",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579157229": [
+   3500.0,
+   2500.0,
+   4950.0,
+   "Tree_1_Crown",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579175243": [
+   1200.0,
+   -2900.0,
+   4950.0,
+   "Tree_8_Crown",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426038693": [
+   2450.0,
+   -1600.0,
+   4500.0,
+   "TA_Tower_Well_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579170239": [
+   -2600.0,
+   -2200.0,
+   4950.0,
+   "Tree_6_Crown",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426006671": [
+   2600.0,
+   -500.0,
+   4500.0,
+   "TA_Tower_OrbLamp_01",
+   "TowerArt/Yard/Lamps"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579114199": [
+   3120.0,
+   300.0,
+   4515.0,
+   "Yard_CampStone_1",
+   "TowerSite/Meadow/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimDryGrass_UAID_10FFE069D8455F1303_1579120203": [
+   3600.0,
+   -500.0,
+   4500.0,
+   "Meadow_DryGrass_2",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579172241": [
+   1000.0,
+   2800.0,
+   4950.0,
+   "Tree_7_Crown",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426025684": [
+   2245.0,
+   1250.0,
+   4545.0,
+   "TA_Block_Barrel_0",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579132210": [
+   3820.0,
+   1320.0,
+   4650.0,
+   "Shelter_Post_0",
+   "TowerSite/Meadow/Shelter"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579126206": [
+   2600.0,
+   1000.0,
+   4530.0,
+   "Meadow_CandleStone_0",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426029687": [
+   2170.0,
+   1180.0,
+   4500.0,
+   "TA_Tower_Barrel_02",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425989665": [
+   3560.0,
+   0.0,
+   4500.0,
+   "TA_Tower_FlowerBed_01",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426048697": [
+   2950.0,
+   520.0,
+   4500.0,
+   "TA_CampStone_2",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426019680": [
+   4000.0,
+   1500.0,
+   4500.0,
+   "TA_Tower_Shelter_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579166236": [
+   -2500.0,
+   2500.0,
+   4650.0,
+   "Tree_5_Trunk",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579116200": [
+   2950.0,
+   520.0,
+   4515.0,
+   "Yard_CampStone_2",
+   "TowerSite/Meadow/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579137214": [
+   4000.0,
+   1500.0,
+   4810.0,
+   "Shelter_Roof",
+   "TowerSite/Meadow/Shelter"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579134212": [
+   3820.0,
+   1680.0,
+   4650.0,
+   "Shelter_Post_2",
+   "TowerSite/Meadow/Shelter"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimGrassExclusionVolume_UAID_10FFE069D8451B1A03_1628831041": [
+   3000.0,
+   400.0,
+   4800.0,
+   "TowerSurround_NoGrass_Plaza0",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426035691": [
+   2225.0,
+   -665.0,
+   4500.0,
+   "TA_Tower_Barrel_04",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426028686": [
+   2315.0,
+   1185.0,
+   4545.0,
+   "TA_Block_Barrel_1",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425993667": [
+   3560.0,
+   0.0,
+   4500.0,
+   "TA_Tower_FlowerBed_03",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579174242": [
+   1200.0,
+   -2900.0,
+   4650.0,
+   "Tree_8_Trunk",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579168238": [
+   -2600.0,
+   -2200.0,
+   4650.0,
+   "Tree_6_Trunk",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579133211": [
+   4180.0,
+   1320.0,
+   4650.0,
+   "Shelter_Post_1",
+   "TowerSite/Meadow/Shelter"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579129208": [
+   2600.0,
+   1300.0,
+   4530.0,
+   "Meadow_CandleStone_1",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579156228": [
+   3500.0,
+   2500.0,
+   4650.0,
+   "Tree_1_Trunk",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimDryGrass_UAID_10FFE069D8455F1303_1579123204": [
+   3600.0,
+   -600.0,
+   4500.0,
+   "Meadow_DryGrass_3",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426032689": [
+   2160.0,
+   -600.0,
+   4500.0,
+   "TA_Tower_Barrel_03",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426045695": [
+   2900.0,
+   280.0,
+   4500.0,
+   "TA_CampStone_0",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425996669": [
+   2600.0,
+   500.0,
+   4585.0,
+   "TA_Block_OrbLamp_0",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579167237": [
+   -2500.0,
+   2500.0,
+   4950.0,
+   "Tree_5_Crown",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.TargetPoint_UAID_10FFE069D8455F1303_1579111197": [
+   3000.0,
+   650.0,
+   4500.0,
+   "Tut_CampSite",
+   "TowerSite/Markers"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimCampfire_UAID_10FFE069D8455F1303_1579110196": [
+   3000.0,
+   400.0,
+   4500.0,
+   "Tut_Campfire",
+   "TowerSite/Meadow/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426007672": [
+   2600.0,
+   -500.0,
+   4585.0,
+   "TA_Block_OrbLamp_1",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426033690": [
+   2160.0,
+   -600.0,
+   4545.0,
+   "TA_Block_Barrel_3",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426043694": [
+   2450.0,
+   -1600.0,
+   4550.0,
+   "TA_Block_Well",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579113198": [
+   2900.0,
+   280.0,
+   4515.0,
+   "Yard_CampStone_0",
+   "TowerSite/Meadow/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426046696": [
+   3120.0,
+   300.0,
+   4500.0,
+   "TA_CampStone_1",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.TargetPoint_UAID_10FFE069D8455F1303_1579107194": [
+   2600.0,
+   0.0,
+   4500.0,
+   "Tut_Yard",
+   "TowerSite/Markers"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426036692": [
+   2225.0,
+   -665.0,
+   4545.0,
+   "TA_Block_Barrel_4",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425984663": [
+   3560.0,
+   0.0,
+   4500.0,
+   "TA_Tower_Court_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579154226": [
+   2500.0,
+   -1800.0,
+   4650.0,
+   "Tree_0_Trunk",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426023683": [
+   2245.0,
+   1250.0,
+   4500.0,
+   "TA_Tower_Barrel_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426021681": [
+   1989.3,
+   927.6,
+   4500.0,
+   "TA_Tower_WoodShed_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426051699": [
+   2600.0,
+   1300.0,
+   4500.0,
+   "TA_TowerIn_Pedestal_01",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimGrassExclusionVolume_UAID_10FFE069D845CF1903_1426096716": [
+   3560.0,
+   0.0,
+   4600.0,
+   "TA_NoGrass_Court",
+   "TowerArt/Grass"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimDryGrass_UAID_10FFE069D8455F1303_1579117201": [
+   3600.0,
+   -300.0,
+   4500.0,
+   "Meadow_DryGrass_0",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimCandle_UAID_10FFE069D8455F1303_1579130209": [
+   2600.0,
+   1300.0,
+   4560.0,
+   "Meadow_Candle_1",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426026685": [
+   2315.0,
+   1185.0,
+   4500.0,
+   "TA_Tower_Barrel_01",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.TargetPoint_UAID_10FFE069D8455F1303_1579109195": [
+   3300.0,
+   -700.0,
+   4500.0,
+   "Tut_CreatureSpot",
+   "TowerSite/Markers"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426022682": [
+   1989.3,
+   927.6,
+   4620.0,
+   "TA_Block_WoodShed",
+   "TowerArt/Collision"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579155227": [
+   2500.0,
+   -1800.0,
+   4950.0,
+   "Tree_0_Crown",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimCandle_UAID_10FFE069D8455F1303_1579127207": [
+   2600.0,
+   1000.0,
+   4560.0,
+   "Meadow_Candle_0",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimDryGrass_UAID_10FFE069D8455F1303_1579124205": [
+   3600.0,
+   -700.0,
+   4500.0,
+   "Meadow_DryGrass_4",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8455F1303_1579171240": [
+   1000.0,
+   2800.0,
+   4650.0,
+   "Tree_7_Trunk",
+   "TowerSite/Meadow/Trees"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.GrimDryGrass_UAID_10FFE069D8455F1303_1579119202": [
+   3600.0,
+   -400.0,
+   4500.0,
+   "Meadow_DryGrass_1",
+   "TowerSite/Meadow"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425991666": [
+   3560.0,
+   0.0,
+   4500.0,
+   "TA_Tower_FlowerBed_02",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1425994668": [
+   2600.0,
+   500.0,
+   4500.0,
+   "TA_Tower_OrbLamp_00",
+   "TowerArt/Yard/Lamps"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.PointLight_UAID_10FFE069D845CF1903_1426009673": [
+   2600.0,
+   -500.0,
+   4660.0,
+   "TA_Light_OrbLamp_1",
+   "TowerArt/Lights"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D845CF1903_1426050698": [
+   2600.0,
+   1000.0,
+   4500.0,
+   "TA_TowerIn_Pedestal_00",
+   "TowerArt/Yard"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628845044": [
+   3923.7,
+   933.3,
+   4500.0,
+   "TowerSurround_Bench",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628841043": [
+   4030.2,
+   676.0,
+   4500.0,
+   "TowerSurround_Bench",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628881050": [
+   0.0,
+   2290.0,
+   4499.9,
+   "TowerSurround_FlowerBed",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628876049": [
+   1313.5,
+   -1875.9,
+   4500.0,
+   "TowerSurround_FlowerBed",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628810040": [
+   3000.0,
+   400.0,
+   4499.0,
+   "TowerSurround_FireAltar",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628861047": [
+   2177.9,
+   -707.6,
+   4500.0,
+   "TowerSurround_FlowerBed",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628869048": [
+   1313.5,
+   1875.9,
+   4499.9,
+   "TowerSurround_FlowerBed",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628888051": [
+   0.0,
+   -2290.0,
+   4500.0,
+   "TowerSurround_FlowerBed",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628854046": [
+   1736.6,
+   1216.0,
+   4500.0,
+   "TowerSurround_Woodpile",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628802039": [
+   3000.0,
+   400.0,
+   4498.0,
+   "TowerSurround_Plaza",
+   "Tower2/Surround"
+  ],
+  "/Game/Grimoire/Maps/L_OpenBeta.L_OpenBeta:PersistentLevel.StaticMeshActor_UAID_10FFE069D8451B1A03_1628849045": [
+   3000.0,
+   1746.5,
+   4499.9,
+   "TowerSurround_Well",
+   "Tower2/Surround"
+  ]
+ }
+}

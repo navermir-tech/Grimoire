@@ -77,6 +77,20 @@ elif PHASE == "setup":
             m.set_editor_property("used_with_skeletal_mesh", True)
             mel.recompile_material(m)
             eal.save_loaded_asset(m, False)
+        # 털 다발 밑면이 뒷면이라 버려지면 그 틈으로 그늘진 몸속이 검은 점으로 보였다(눕거나 휘면 — main 12-03) → 털도 양면
+        if kind == "Body":
+            node = mel.get_material_property_input_node(m, unreal.MaterialProperty.MP_NORMAL)
+            signed = isinstance(node, unreal.MaterialExpressionMultiply)
+            if not signed or not m.get_editor_property("two_sided"):
+                m.set_editor_property("two_sided", True)
+                if not signed:  # 옮겨 온 바깥 노멀을 뒷면에서 뒤집지 않는다(gemew_check.py 와 같게)
+                    mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -250, 180)
+                    mel.connect_material_expressions(node, "", mul, "A")
+                    mel.connect_material_expressions(mel.create_material_expression(m, unreal.MaterialExpressionTwoSidedSign, -450, 300), "", mul, "B")
+                    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_NORMAL)
+                mel.recompile_material(m)
+                eal.save_loaded_asset(m, False)
+                log(f"양면 {path} · 노멀 {type(node).__name__} × TwoSidedSign")
     keep = []
     for slot in sk.get_editor_property("materials"):
         name = str(slot.get_editor_property("material_slot_name"))

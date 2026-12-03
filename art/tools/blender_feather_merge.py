@@ -1,4 +1,4 @@
-"""깃 날개 세트의 덮깃 뼈를 날개깃 · 팔 뼈에 합친다 — 게임 스레드 비용이 뼈 수에 비례해서(QA-RIG-076, docs/art/rigging-guide.md 「깃 뼈 줄이기」).
+"""깃 날개 세트의 덮깃 뼈를 날개깃 · 팔 뼈에 합친다 — 게임 스레드 비용이 뼈 수에 비례해서(QA-RIG-109, docs/art/rigging-guide.md 「깃 뼈 줄이기」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_feather_merge.py -- <세트.glb> <결과.glb>
         [--merge lc,gc,mc] [--fs-group 1] [--fp-group 1] [--ft-group 1] [--drop lc,mc,gc] [--decimate 1.0] [--step 1]

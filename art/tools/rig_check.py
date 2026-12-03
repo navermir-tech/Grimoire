@@ -72,6 +72,12 @@ SINK_H = 0.01            # 땅 파고듦 한도(키의 1 %)
 LOCO = ("walk", "run", "hop", "trot", "gallop", "carry", "hopfast")  # 제자리 이동 동작(이름에 들어 있으면)
 LAT_GAITS = ("walk", "trot", "carry")  # 같은 쪽 함께 듦을 재는 걸음(갤럽 · 뜀은 모으고 펴는 걸음이라 뺌)
 LAT_MAX = 0.05           # 옆 지지(같은 쪽 두 발만 공중) 한도 — 주기 비율. 실제 걷기(β 0.75 · 위상 0.25)와 트롯은 0
+# 종별 한도(이름에 든 낱말 → 쪽마다 한도): 고양이 걷기 실측(기준서 cat-gait-spec 1-1 — 5no0 왼쪽만 10 % · 오른쪽만 6 %)은 같은 쪽 위상 0.15 ~ 0.18 이라
+# 한쪽 두 발만 디딘 구간이 생긴다(함께 내딛지는 않음 — 측대보 아님). 메인 12-02 결정: 젬냥은 실측을 따라 쪽마다 10 % 까지. 다른 네발은 LAT_MAX(합) 그대로
+LAT_MAX_SIDE_BY = {"gemew": 0.10}
+# 종별로 옮겨도 되는 뼈(이름에 든 낱말 → 뼈 이름 앞머리): 고양이 견갑골은 쇄골이 없어 가슴 옆을 미끄러진다 — 젬냥 걷기는 어깨뼈(shoulder.L · R)를
+# 몸 앞뒤로 옮겨 곧은 앞다리 보폭을 낸다(메인 12-02 2 차 「어깨뼈 미끄러짐」). 그 뼈로 가는 마디만 「뼈 길이」에서 뺀다
+SLIDE_OK_BY = {"gemew": "shoulder."}
 
 # ── 프로필: 뼈 이름 → 다리 사슬 · 관절 해부 — art/tools/rig_legs.py(공용 동작 스크립트와 같은 표) ──────────
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -197,6 +203,62 @@ WING_SPREAD_MAX = 1.6  # 가만히 첫 프레임 앞 폭 ÷ 몸 폭 한도 — �
 leg_bones = tuple(b for chain in LEGS.values() for b in chain) + tuple(b for c in _prof.get("chains", []) for b in c)  # 다리 없는 몸은 사슬(꼬리 · 촉수)
 leg_w = bone_w(leg_bones)
 leg_e = (leg_w[ed[:, 0]] + leg_w[ed[:, 1]]) > 0.6
+# 종별 아래면 한도(이름에 든 낱말 → (아래면 노멀 z 문턱, 아래면 한도)): 젬냥은 늘어진 배 털 · 꼬리 아래면이 크게 도는 허벅지 · 든 꼬리에 끌려
+# 굽힘 자체로 늘어난다(무게 · 도움 뼈로 안 풀림 — 리깅 가이드 #gemew-cat 무게 손질 2 차). 메인 12-03: 「보이는 모습」(EEVEE 실제 텍스처 —
+# 게임 카메라 · 옆 눈높이 · 아래 45°)으로 받은 자리만 따로 — 쉰 자세 겉면이 아래를 보는(노멀 z < 문턱) 몸 정점의 모서리
+UNDER_BY = {"gemew": -0.35}
+_ub = next((v for k, v in UNDER_BY.items() if k in NAME.lower()), None)
+# 종별 · 동작별 받은 늘음(메인 12-03 「늘 ❌ 가 뜨는 검사는 새로 나빠진 것을 가린다」): 보이는 모습 검사로 받은 동작의 (다리 p99.9 — 아래면 뺀, 아래면 p99.9)
+# 받은 값 × ACCEPT_MARGIN 이 그 동작의 한도. 표에 없는 동작은 둘 다 STRETCH_P999. 동작을 받을 때마다 여기에 더한다(근거 그림 · 까닭은 리깅 가이드 #gemew-cat)
+ACCEPT_MARGIN = 1.05
+ACCEPT_BY = {"gemew": {"Gemew_Walk": (2.019, 2.506), "Gemew_Trot": (2.422, 3.169), "Gemew_Run": (2.651, 4.322),
+                       "Gemew_FlyForward": (2.72, 3.81), "Gemew_Glide": (2.79, 3.96),
+                       # 뛰어오르기(메인 12-03 받음): 근거 그림 공유 노트 gemew-s4/visible-moves.jpg f12 — 게임 카메라 · 어깨 높이 · 아래 45° 에서 배 털 결만 늘고 띠 · 꺾임 없음
+                       "Gemew_TakeOff": (2.72, 3.81),
+                       # 제자리 돌기(메인 12-03 받음 — 디딘 발 세상에 붙인 판): gemew-s4/visible-root.jpg 돌기 왼 f7 · f21, 털 결만 늘고 띠 · 꺾임 없음
+                       "Gemew_TurnL": (1.85, 2.70), "Gemew_TurnR": (1.84, 2.77),
+                       # 출발 · 멈춤 · 멈춤 R(v17 짧게 + 위상 진입, 메인 12-03 — 그림 보고 아니면 되돌림): visible-root.jpg 출발 f2 · f27, 멈춤 · 멈춤 R f20 — 털 결만 늘고 띠 · 꺾임 없음
+                       "Gemew_WalkStart": (1.93, 2.62), "Gemew_WalkStop": (2.05, 2.85), "Gemew_WalkStopR": (1.88, 2.90)}}
+_acc = next((v for k, v in ACCEPT_BY.items() if k in NAME.lower()), {})
+# 종별 루트 곡선 표(메인 12-03 ②): 제자리로 구운 이음 동작(출발 · 멈춤 · 제자리 돌기)은 게임이 액터를 밀고 돌린다. 표가 있는 동작은
+# 그 곡선을 루트에 걸어 발 자리를 세상 좌표로 옮기고 디딘 발 미끄러짐을 땅 속도 0 으로 잰다(한계는 걷기와 같은 값). 표는 굽기 · 언리얼 곡선과 같은 파일
+ROOT_MOTION_BY = {"gemew": os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mascot", "gemew_root_motion.py")}
+# 옆 지지 검사에서 걸음 세기 s 가 이 값 아래인 프레임은 뺀다(메인 12-03 ②): 출발 · 멈춤에서 s 가 0 ↔ 1 로 바뀌는 동안은 발 차례가 모이고
+# 펴지는 몫이라 걸음 꼴(측대보)이 아니다. s ≥ 0.9 구간은 걷기와 같은 한계.
+# 그 창도 끝에서부터 온 주기(LAT_CYCLE_F) 단위로만 잰다(메인 12-03 ③): 한 주기보다 짧거나 남는 조각은 한쪽 두 발만 디딘 구간을
+# 한 번 더 · 덜 세어 비율이 흔들린다(1.1 주기 창 → 0.103). 창이 한 주기보다 짧으면 재지 않고 「이어지는 걷기에서 잰다」
+S_LAT_MIN = 0.9
+LAT_CYCLE_F = {"gemew": 26}  # 종별 걷기 한 주기 프레임
+_rm = None
+_rmp = next((v for k, v in ROOT_MOTION_BY.items() if k in NAME.lower()), None)
+if _rmp and os.path.exists(_rmp):
+    import importlib.util
+    _rms = importlib.util.spec_from_file_location("root_motion", _rmp)
+    _rm = importlib.util.module_from_spec(_rms)
+    _rms.loader.exec_module(_rm)
+
+
+def to_world(name, t, c, piv):
+    """몸 기준 발 정점 c(N × 3)를 액터가 t 까지 간 거리 · 돈 각만큼 옮긴 세상 좌표로(앞 = -Y, yaw + = 위에서 시계 반대, piv 둘레)."""
+    a = math.radians(_rm.yaw(name, t))
+    d = _rm.dist(name, t)
+    x, y = c[:, 0] - piv[0], c[:, 1] - piv[1]
+    out = c.copy()
+    out[:, 0] = piv[0] + x * math.cos(a) - y * math.sin(a)
+    out[:, 1] = piv[1] + x * math.sin(a) + y * math.cos(a) - d
+    return out
+
+
+def stretch_limits(action):
+    a = _acc.get(action)
+    return (a[0] * ACCEPT_MARGIN, a[1] * ACCEPT_MARGIN) if a else (STRETCH_P999, STRETCH_P999)
+
+
+under_e = np.zeros(len(ed), bool)
+if _ub is not None:
+    _vn = np.array([v.normal.z for v in me.vertices])
+    _uv = _vn < _ub
+    under_e = _uv[ed[:, 0]] & _uv[ed[:, 1]]
 ground_v = np.array([not (str(top[i]).startswith(NOT_GROUND) or str(top[i]) in TAIL_SET) for i in range(NV)])
 ground_v &= membrane_w < 0.5
 FOOT = {}
@@ -367,6 +429,8 @@ for act in actions:
                 bad.setdefault(f, set()).add("날개 벌림")
         # 1. 뼈 마디 길이 · 크기
         for s in SEGS:
+            if any(k in NAME.lower() and s[1].startswith(p) for k, p in SLIDE_OK_BY.items()):
+                continue  # 종별로 옮겨도 되는 뼈(젬냥 어깨뼈 미끄러짐)
             d = abs((head_pose(s[1]) - head_pose(s[0])).length / SEG0[s] - 1)
             if d > r["seg_max"]:
                 r["seg_max"], r["seg_where"] = d, f"f{f} {s[0]} → {s[1]}"
@@ -406,10 +470,17 @@ for act in actions:
             bad.setdefault(f, set()).add("찢어짐")
         r["p999"] = max(r["p999"], float(np.percentile(rr[body], 99.9)))
         if leg_e.any():
-            lp = float(np.percentile(rr[leg_e & body], 99.9))
-            if lp > STRETCH_P999:
+            lp = float(np.percentile(rr[leg_e & body & ~under_e], 99.9))
+            leg_lim, under_lim = stretch_limits(act.name)
+            if lp > leg_lim:
                 bad.setdefault(f, set()).add("다리 늘어남")
             r["leg_p999"] = max(r["leg_p999"], lp)
+            if under_e.any():  # 종별 아래면(젬냥 배 밑 · 꼬리 아래면) — 다리 무게가 섞인 것만이 아니라 아래면 몸 모서리 모두
+                up_ = float(np.percentile(rr[under_e & body], 99.9))
+                if up_ > under_lim:
+                    bad.setdefault(f, set()).add("아래면 늘어남")
+                r["under_p999"] = max(r.get("under_p999", 0.0), up_)
+            r["leg_lim"], r["under_lim"] = leg_lim, under_lim
         if memb_e.any():
             r["memb_p999"] = max(r["memb_p999"], float(np.percentile(rr[memb_e], 99.9)))
         # 4. 반대 꺾임
@@ -445,6 +516,13 @@ for act in actions:
         for leg, idx in FOOT.items():
             if len(idx):
                 foot_track[leg].append((f, co[idx].copy() if upright else co[idx].copy() + np.array([0, 0, 10.0])))
+    rspec = _rm.spec(act.name) if _rm else None
+    if rspec:  # 액터 움직임을 걸어 세상 좌표로(위 ROOT_MOTION_BY)
+        pv = rspec.get("pivot")
+        piv = (0.0, float(np.mean([(arm.matrix_world @ arm.data.bones[b].head_local).y for b in pv]))) if pv else (0.0, 0.0)
+        for leg in foot_track:
+            foot_track[leg] = [(f, to_world(act.name, (f - f0) / max(1, f1 - f0), c, piv)) for f, c in foot_track[leg]]
+        r["root_motion"] = dict(dist_cm=round(_rm.dist(act.name, 1.0) * 100, 2), yaw_deg=round(_rm.yaw(act.name, 1.0), 2), pivot_y=round(piv[1], 4))
     # 미끄러짐: 디딤이 시작될 때 가장 낮은 발 정점들을 골라(고정) 디딤이 끝날 때까지 그 정점들이 땅 속도 밖으로 움직인 가장 큰 거리
     loco = is_loco(act.name)
     on = lambda fc: float(fc[:, 2].min()) - GROUND < CONTACT_H * H
@@ -457,6 +535,8 @@ for act in actions:
     v = speed_for(act.name)
     if v is None:
         v = float(np.median(vs)) if (loco and vs) else 0.0
+    if rspec:
+        v = 0.0  # 세상 좌표 — 디딘 발은 서 있어야 한다
     r["ground_speed"] = v * 100
     lim = max(SLIDE_CM, SLIDE_H * H * 100)
     for leg, tr in foot_track.items():
@@ -497,9 +577,36 @@ for act in actions:
             z = np.array([float(c[:, 2].min()) for _, c in tr_]) - GROUND
             y = np.array([float(c[np.argsort(c[:, 2])[:max(3, len(c) // 50)], AX].mean()) for _, c in tr_])  # 가장 낮은 발 정점들의 앞뒤 자리
             cont[leg] = (z < CONTACT_H * H) & ((np.roll(y, -1) - y) >= -0.002 * H)
-        lat = (~cont["BL"] & ~cont["FL"] & cont["BR"] & cont["FR"]) | (~cont["BR"] & ~cont["FR"] & cont["BL"] & cont["FL"])
+        lat_r = ~cont["BL"] & ~cont["FL"] & cont["BR"] & cont["FR"]  # 오른쪽 두 발만 디딤
+        lat_l = ~cont["BR"] & ~cont["FR"] & cont["BL"] & cont["FL"]
+        lat = lat_r | lat_l
         r["lateral_support"] = float(lat.mean())
-        if r["lateral_support"] > LAT_MAX:
+        r["lateral_side"] = [round(float(lat_l.mean()), 3), round(float(lat_r.mean()), 3)]
+        if rspec and rspec.get("s"):  # 걸음 세기 s < S_LAT_MIN 프레임은 뺀다(위 S_LAT_MIN)
+            trb = foot_track["BL"]
+            trb = trb[:-1] if len(trb) > 2 and trb[-1][0] == f1 else trb
+            m_ = np.array([rspec["s"]((f - f0) / max(1, f1 - f0)) >= S_LAT_MIN for f, _ in trb])
+            cyc = next((v for k, v in LAT_CYCLE_F.items() if k in NAME.lower()), 0)
+            if cyc:  # 끝에서부터 온 주기만
+                idx = np.where(m_)[0]
+                n_ = (len(idx) // cyc) * cyc
+                m_ = np.zeros_like(m_)
+                if n_:
+                    m_[idx[-n_:]] = True
+                r["lateral_window"] = int(len(idx))
+            lat_r, lat_l = lat_r & m_, lat_l & m_
+            lat = lat_r | lat_l
+            r["lateral_support"] = float(lat[m_].mean()) if m_.any() else 0.0
+            r["lateral_side"] = [round(float(lat_l[m_].mean()), 3), round(float(lat_r[m_].mean()), 3)] if m_.any() else [0.0, 0.0]
+            r["lateral_frames"] = int(m_.sum())
+            if not m_.any():  # 창 < 1 주기 — 재지 않음
+                r["lateral_support"], r["lateral_side"] = None, None
+        side_lim = next((v for k, v in LAT_MAX_SIDE_BY.items() if k in NAME.lower()), None)
+        if r["lateral_support"] is None:
+            over = False
+        else:
+            over = max(r["lateral_side"]) > side_lim if side_lim is not None else r["lateral_support"] > LAT_MAX
+        if over:
             for ff in [foot_track["BL"][i][0] for i in np.where(lat)[0]]:
                 bad.setdefault(ff, set()).add("같은 쪽 함께 듦")
     for k_ in ("seg_max", "scale_max", "p999", "leg_p999", "memb_p999", "sink_mm", "slide_cm", "ground_speed", "seam_mm"):
@@ -512,9 +619,17 @@ for act in actions:
     results.append(r)
     print(f"[rig_check] {NAME} {act.name}: 뼈 {r['seg_max'] * 100:.2f} % · 크기 {r['scale_max'] * 100:.2f} % · 이음 {r['seam_mm']:.1f} mm · 찢어짐 {r['tear']} · 다리 p99.9 {r['leg_p999']:.2f} · "
           f"반대 꺾임 {len(r['reverse'])} · 파고듦 {r['sink_mm']:.0f} mm · 미끄러짐 {r['slide_cm']:.1f} cm"
+          + (f" · 아래면 p99.9 {r['under_p999']:.2f}" if r.get("under_p999") is not None else "")
+          + (f" (한도 다리 {r['leg_lim']:.2f} · 아래면 {r['under_lim']:.2f})" if r.get("leg_lim") not in (None, STRETCH_P999) else "")
           + (f" · 옆 지지 {r['lateral_support']:.2f}" if r["lateral_support"] is not None else "")
           + (f" · 날개 벌림 {r['wing_spread']:.2f}" if r.get("wing_spread") is not None else "")
           + (f" · 발 벌림 {r['stance_max']:.2f}({r.get('stance_where', '')})" if r.get("stance_max") is not None else "") + f" → {', '.join(r['fail']) or '통과'}")
+    if r.get("root_motion"):
+        rm_ = r["root_motion"]
+        print(f"[rig_check] {NAME} {act.name}: 액터 움직임 걸고 세상 좌표로 잼 — 앞 {rm_['dist_cm']:.1f} cm · 돌기 {rm_['yaw_deg']:.0f}° · 미끄러짐 한도 {lim:.1f} cm"
+              + ((f" · 옆 지지는 s ≥ {S_LAT_MIN} 창 {r.get('lateral_window', r['lateral_frames'])} 프레임 중 끝에서 온 주기 {r['lateral_frames']} 프레임만"
+                  if r["lateral_frames"] else f" · 옆 지지 안 잼 — s ≥ {S_LAT_MIN} 창 {r.get('lateral_window', 0)} 프레임 < 1 주기, 이어지는 걷기에서 잰다")
+                 if r.get("lateral_frames") is not None else ""))
 
 summary = dict(name=NAME, source=SRC, profile=PROFILE, height_m=H, ground_z=GROUND, weights=weights, pivots=pivots, rom=rom,
                rest_bend={k: round(v, 1) for k, v in REST_BEND.items()},

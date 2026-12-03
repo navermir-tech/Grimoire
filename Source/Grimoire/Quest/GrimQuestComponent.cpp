@@ -3,6 +3,9 @@
 #include "Quest/GrimQuestSettings.h"
 #include "Quest/GrimQuestSubsystem.h"
 #include "Quest/GrimQuestTrackerWidget.h"
+#include "Base/GrimBaseSubsystem.h"
+#include "Base/GrimBaseTypes.h"
+#include "Base/GrimBuilderComponent.h"
 #include "Factions/GrimFactionTypes.h"
 #include "Factions/GrimShopSettings.h"
 #include "Factions/GrimTowerNPC.h"
@@ -56,6 +59,7 @@ namespace GrimQuestComponentLocal
 			}
 			case EGrimQuestObjectiveType::ReachLocation: return QueryLocation(Objective);
 			case EGrimQuestObjectiveType::Attribute: return QueryAttribute(Objective);
+			case EGrimQuestObjectiveType::Event: return QueryLastingEvent(Objective);
 			default: return 0;
 			}
 		}
@@ -128,6 +132,19 @@ namespace GrimQuestComponentLocal
 				}
 			}
 			return 0;
+		}
+
+		/** 결과가 세계에 남는 이벤트: 단계가 시작되기 전에 이미 이뤘는가. 거점 핵은 플레이어당 하나라 먼저 놓은 사람은 신호를 다시 못 받는다. */
+		int32 QueryLastingEvent(const FGrimQuestObjectiveDef& Objective) const
+		{
+			if (Objective.Target != GrimBaseEvents::CorePlaced)
+			{
+				return 0;
+			}
+			const UGrimBaseSubsystem* Bases = UGrimBaseSubsystem::Get(World);
+			const UGrimBuilderComponent* Builder = UGrimBuilderComponent::FindForActor(PlayerState);
+			const FString OwnerKey = Builder ? Builder->GetOwnerKey() : FString();
+			return Bases && !OwnerKey.IsEmpty() ? Bases->CountCoresOwnedBy(OwnerKey) : 0;
 		}
 
 		int32 QueryAttribute(const FGrimQuestObjectiveDef& Objective) const

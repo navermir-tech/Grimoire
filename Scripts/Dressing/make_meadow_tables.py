@@ -1,11 +1,13 @@
-# 초원 꾸밈 표 셋을 만든다(사람이 고치기 쉽게 — 값을 바꾸면 이 파일을 고치고 다시 돌린다. CSV 를 손으로 고쳐도 된다).
-#   python Scripts/Dressing/make_meadow_tables.py
+# 초원 꾸밈 표 셋의 첫 판을 만든 스크립트. 이제 정본은 표(CSV)다 — 값은 메이크 툴이나 CSV 에서 고친다(2026-12-03 결정).
+#   python Scripts/Dressing/make_meadow_tables.py               없는 표만 만든다
+#   python Scripts/Dressing/make_meadow_tables.py --overwrite   있는 표도 덮어쓴다(툴에서 고친 값이 사라진다)
 #   → Content/Grimoire/Data/ReactiveProps.csv · HarvestNodes.csv · Journal.csv (게임이 런타임에 읽는다 — UGrimDressingSettings)
 # 줍기 · 재생 · 불 번짐은 확정(2026-11-30 — Q151 · Q153 · Q154: 손 채집은 바로 가방, 공격 채집은 땅에 → 저절로 줍기, 자원은 게임 3일 뒤 · 세계 공유,
 # 수집품은 사람별 한 번). 보상 수 · 쪽 보상은 아직 잠정(Q152 · Q155~Q157 — docs/spec/meadow-dressing.md).
 import csv
 import io
 import os
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 DATA = os.path.join(ROOT, "Content", "Grimoire", "Data")
@@ -177,6 +179,9 @@ def cell(value):
 
 
 def write(name, cols, rows):
+    if os.path.exists(os.path.join(DATA, name)) and "--overwrite" not in sys.argv:
+        print(f"{name}: 이미 있어 그대로 둔다(정본은 표)")
+        return
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow(cols)

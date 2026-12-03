@@ -7,6 +7,7 @@
 		"docs:dev": "vitepress dev docs",
 		"docs:build": "vitepress build docs",
 		"docs:check": "node Scripts/Docs/check_docs.mjs",
+		"make-tool": "npm --prefix Tools/MakeTool run open",
 		"docs:preview": "vitepress preview docs"
 	},
 	"devDependencies": {

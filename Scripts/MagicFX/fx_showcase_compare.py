@@ -69,6 +69,9 @@ def elements_board(pk, gray=False, w=420):
                 if gray:
                     img = ImageOps.grayscale(img).convert("RGB")
                 pair.append(tag_tile(img, which))
+            if len(pair) == 1:   # 아직 안 고친 속성(다음 묶음) — 칸 크기를 맞추는 자리표
+                blank = Image.new("RGB", (w, w * 9 // 16), (40, 40, 46))
+                pair.append(tag_tile(blank, "후 — 다음 묶음", color=(170, 170, 180)))
             if pair:
                 tiles.append(B.tile_with_caption(B.stack(pair, gap=3), s, w, 24))
         if tiles:
@@ -226,23 +229,16 @@ def settle_stats(c, dt, start):
     return {"off": off, "on": on, "off_darkest": round(off_lo, 1), "on_brightest": round(on_hi, 1), "off_final": round(c[int((17.0 - start) / dt)], 1)}
 
 
-GPU_PAT = re.compile(r"^\s*([\d.]+)%\s+([\d.]+)ms\s+(.*?)\s*$")
-
-
-def profile_gpu(log):
-    """ProfileGPU 로그에서 반투명 · Niagara · 전체 시간(ms)."""
-    if not os.path.exists(log):
-        return {}
+def perf_samples(log):
+    """Grim.Perf.Sample 줄(GrimPerf|name=volley_idle|…|gpu_ms=…) → {이름: {game_ms, gpu_ms, frame_ms, hitches, max_ms}}."""
     out = {}
+    if not os.path.exists(log):
+        return out
     for line in open(log, encoding="utf-8", errors="replace"):
-        body = line.split("LogRHI: ", 1)[-1]
-        m = GPU_PAT.match(body)
-        if not m:
+        if "GrimPerf|name=" not in line:
             continue
-        ms, name = float(m.group(2)), m.group(3)
-        for key, pat in (("frame", r"^FRAME"), ("translucency", r"^Translucency"), ("niagara", r"Niagara"), ("postprocess", r"^PostProcessing")):
-            if re.search(pat, name) and key not in out:
-                out[key] = ms
+        kv = dict(x.split("=", 1) for x in line.strip().split("GrimPerf|", 1)[1].split("|") if "=" in x)
+        out[kv["name"]] = {k: float(kv[k]) for k in ("frame_ms", "game_ms", "gpu_ms", "max_ms", "hitches") if k in kv}
     return out
 
 
@@ -252,7 +248,7 @@ def volley_board(w=600):
     for which, saved in SIDES:
         for light, light_name in B.LIGHTS:
             fs = B.frames(saved, light, "volley")
-            gpu[(which, light)] = profile_gpu(os.path.join(saved, light, "capture.log"))
+            gpu[(which, light)] = perf_samples(os.path.join(saved, light, "capture.log"))
             if len(fs) >= 2:
                 a = tag_tile(B.open_frame(fs[0], "volley", (w, w * 9 // 16)), "%s · %s" % (which, light_name), size=22)
                 b = tag_tile(B.open_frame(fs[1], "volley", (w, w * 9 // 16)), "셰이더 복잡도", size=22)
@@ -313,6 +309,29 @@ def campfire_board(tags=(("before", "전"), ("after", "국소 노출 0.6 만"), 
     return path
 
 
+def ladder_board(fly_i=5, impact_i=14, w=380):
+    """서클 사다리(Q298): 같은 속성 1 · 3 · 5 서클 — 날아감 · 터짐 두 장씩(밝은 방, 같은 카메라). 장 번호는 bolt 장면 시간표 그대로."""
+    rows = []
+    for key, name in (("fire", "불(플라미스)"), ("water", "물(파크툼 아쿠아)"), ("light", "빛")):
+        tiles = []
+        for c in (1, 3, 5):
+            fs = B.frames(AFTER, "bright", f"ladder_{key}_{c}")
+            if not fs:
+                continue
+            for i, label in ((fly_i, "날아감"), (impact_i, "터짐")):
+                img = B.open_frame(fs[min(i, len(fs) - 1)], "basic", (w, w * 9 // 16))
+                tiles.append(tag_tile(img, "%s · %d서클 · %s" % (name, c, label), size=18))
+        if tiles:
+            rows.append(B.grid(tiles, len(tiles), gap=4))
+    if not rows:
+        return None
+    head = B.title_bar(rows[0].width, "서클 사다리 — 같은 속성 1 · 3 · 5 서클(Grim.FX.Bolt 「정의#서클」)",
+                       "CircleVisualScale 1 · 1.64 · 2.45 — 머리 55 · 90 · 135 cm, 터짐 반지름 80 · 125 · 180 cm(크기 · 터짐 속도 · 자리)", 26)
+    path = os.path.join(OUT, "ladder.jpg")
+    B.stack([head] + rows, gap=6).save(path, quality=85)
+    return path
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser()
@@ -340,6 +359,8 @@ def main():
         print(path, json.dumps(stats, ensure_ascii=False))
     if want("night"):
         print(night_board())
+    if want("ladder"):
+        print(ladder_board())
     if want("campfire"):
         print(campfire_board())
     if want("volley"):

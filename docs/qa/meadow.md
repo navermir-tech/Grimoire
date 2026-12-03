@@ -9,7 +9,7 @@ $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cm
 # 1) 에셋(블렌더 · PIL → 언리얼)
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P art/tools/blender_meadow_kit.py -- "$PWD\Saved\MeadowKit"
 python art/tools/make_meadow_textures.py
-python Scripts/Dressing/make_meadow_tables.py
+python Scripts/Dressing/make_meadow_tables.py   # 없는 표만 만든다(정본은 표 — 2026-12-03)
 & $Cmd "$PWD\Grimoire.uproject" -run=pythonscript -script="$PWD\Scripts\Dressing\make_meadow_assets.py" -unattended -nop4 -nosplash -AllowCommandletRendering
 # 2) 배치(다시 돌려도 같은 결과)
 & $Cmd "$PWD\Grimoire.uproject" -run=pythonscript -script="$PWD\Scripts\Dressing\meadow_place.py" -unattended -nop4 -nosplash -AllowCommandletRendering
