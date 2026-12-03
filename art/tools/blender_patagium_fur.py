@@ -1,15 +1,26 @@
 # -*- coding: utf-8 -*-
-"""볼퍼팅어 6 판(12-03 — 메인 B · C · D): 왼 사타구니 살 채우기 + 새로 만든 다리 면을 바깥 털 빛으로 다시 그리기.
+"""볼퍼팅어 7 판(12-03 — 6 판 불합격 둘: 왼 엉덩이 겉면 · 아랫면 빛): 왼 사타구니 빠진 살만 채우기 + 다리 뿌리 면을 법선 갈래(바깥 털 / 크림)로 다시 그리기.
 
-    blender -b --factory-startup -P art/tools/blender_patagium_fur.py -- <body_capfix.glb> <out.glb> --ref <막 손대기 전 원본.glb> [--nogroin] [--rough-min 0.48] [--cut 0.012] [--zkeep 0.083] [--feather 0.008]
+    blender -b --factory-startup -P art/tools/blender_patagium_fur.py -- <body_capfix.glb> <out.glb> --ref <막 손대기 전 원본.glb>
+        [--nogroin] [--geomonly] [--dump] [--rough-min 0.48] [--zkeep 0.083] [--feather 0.008]
+        [--grow 0.012] [--taper 0.008] [--s0 0.0015] [--s1 0.005] [--s0-orig 0.004] [--sink 0.002] [--relax 12]
+        [--nsmooth 8] [--cz 0.25] [--cx 0.30] [--cd 0.20] [--grain 0.08]
 
 입력은 blender_patagium.py legs → glb_cap_fix.py 를 지난 몸(옆에 같은 이름 .json — legs 가 적은 다리 축 · UV 섬 자리 "_legs").
-① 살 채우기: 4 판 close 가 왼쪽만 허벅지 안쪽 살을 잃어 폭 5 cm 홈이 났다(원본 · 오른쪽은 차 있음). 몸을 좌우로 비춘 사본을 사타구니 상자로 잘라 불리언으로 합친다.
-② 빛: 원본 다리 겉면을 축 둘레로 펴 보면 바깥 털(밤색) 띠가 90 도뿐이고 그 옆이 크림 줄 · 옛 막(올리브)이다. 5 판은 가장 가까운 원본 점을 옮겨 크림 · 올리브가 안쪽에 묻었다.
-   이제 새 면의 텍셀은 (축 높이 t, 각 φ)에서 φ 를 띠 가운데 ±45 도 안으로 접어(주기 180 도 세모 물결 — 이음 없음) 그 자리 원본 털을 옮긴다.
-   남긴 원본 면(배 크림 · 몸 털)과 맞닿은 8 mm(--feather)는 원본 빛으로 번지게 섞는다. 늘어난 면(방향 비 > 2.5)과 다리 뿌리 둘레는 작은 새 UV 조각으로 다시 펼친다.
-③ 잼(출력 [fur]): 다리마다 새 면 ↔ 같은 높이 원본 바깥 털 고리 Lab ΔE, 크림 · 막 빛에 더 가까운 면 수, 새 면 UV 방향 비. 같은 값이 <out>.json "_fur" 에 남는다.
---cut: 살을 바꾸는 평면(왼 뒷다리 축에서 바깥으로 m) · --zkeep: 이 높이 아래 정점은 이음 펴기에서 뺀다(정강이 굵기 = 5 판 그대로).
+① 살 채우기: 4 판 close 가 왼쪽만 허벅지 안쪽 살을 잃어 폭 5 cm 홈이 났다(원본 · 오른쪽은 차 있음).
+   6 판은 사타구니 상자 절반을 통째로 거울 사본으로 바꿔 밖에서 보이는 왼 엉덩이 · 허벅지 겉면(원본 텍셀)까지 새 면이 됐다 — 불합격.
+   7 판은 3 mm 칸으로 「거울 몸에는 있고 왼 몸에는 없는」 덩이만 찾아(열기 → 가장 큰 덩이 → 볼록 껍질, --grow 만큼 부풀림) 그 안의 거울 몸만 마개로 자르고,
+   마개 겉이 왼 겉면에 붙는 곳(--s0, 원본 겉면이면 --s0-orig)과 마개 가장자리(--taper)는 왼 겉면 속으로 --sink 만큼 묻은 뒤 UNION 만 한다(DIFFERENCE 없음).
+   그래서 원본 왼 겉면의 형상 · UV · 텍셀은 그대로 남고 새 면은 오목한 사타구니 안쪽에만 생긴다. 이음은 마개 정점만 펴고(--relax, 원본 면 · 다리 섬 · --zkeep 아래는 고정) 법선을 다시 잇는다.
+② 빛: 6 판은 다리 뿌리 새 면을 모두 바깥 털 띠로 접어 아랫면까지 밤색이 됐다 — 불합격.
+   7 판은 고른 정점 법선(--nsmooth)을 텍셀마다 보간해 갈래를 정한다: 아래를 보거나(n.z < −cz) 몸 가운데를 보는(−n.x·좌우 > max(cx, 0.9·|n.y|)) 면 → 크림, 나머지 → 바깥 털.
+   경계는 폭 2·cd 의 smoothstep 에 털 밝기 결(--grain)을 얹어 털 결 따라 번진다. 털 빛은 6 판 방식(축 높이 t · 각 φ 를 바깥 털 띠 안으로 접어 원본 털을 광선으로 옮김),
+   크림 빛은 원본 그 자리 크림(원본의 아래 보는 면 가운데 올리브 아닌 크림 점 구름 → 가우스 평균, 좌우 거울)에 털 밝기 결만 곱한다 — 옛 막 올리브는 들어오지 않는다.
+   채운 살(cap)은 오른쪽 거울 자리의 다 그린 빛 · 법선 맵을 옮기고, 갈래가 법선 규칙과 어긋나는 텍셀만 규칙 빛으로 섞는다.
+   남긴 원본 면과 맞닿은 8 mm(--feather)는 원본 빛으로 번지게 섞는다. 늘어난 면(방향 비 > 2.5)과 다리 뿌리 둘레는 작은 새 UV 조각으로 다시 펼친다.
+③ 잼(출력 [fur]): 다리마다 털 갈래 ↔ 같은 높이 원본 바깥 털 고리 ΔE, 크림 갈래 ↔ 원본 그 자리 크림 ΔE, 채운 살 ↔ 거울 ΔE, 올리브 빛 면 수, 새 면 UV 방향 비. 같은 값이 <out>.json "_fur" 에 남는다.
+--geomonly: 살 채우기까지만 하고 내보낸다(형상 확인) · --dump: 다시 그린 면 가운데 · 갈래를 <out>_cls.npz 로 · --zkeep: 이 높이 아래 정점은 펴기에서 뺀다(정강이 굵기 = 5 판 그대로).
+불리언 · 다시 막기 순서 때문에 같은 입력에서도 몸 정점 수가 몇 개 다를 수 있다(9,839 ~ 9,845) — 낸 파일은 한 번 돌린 결과 하나로 맞춘다.
 블렌더 좌표(머리 -Y · 위 +Z · 왼쪽 +X).
 """
 import json
@@ -37,8 +48,14 @@ ROUGH_MIN = opt("--rough-min", 0.48, float)
 BAND = {"hind": (math.radians(30), math.radians(45)), "front": (math.radians(-60), math.radians(45))}   # 바깥 털 띠 가운데 · 반폭(12-03 원본을 펴서 잼)
 BOX = {"hind": ((0.030, -0.030, 0.060), (0.160, 0.090, 0.165)), "front": ((0.030, -0.225, 0.055), (0.145, -0.110, 0.135))}   # 다리 뿌리 둘레(왼쪽 기준)
 ZKEEP = opt("--zkeep", 0.083, float)
-CUT = opt("--cut", 0.012, float)        # 자르는 평면: 다리 축에서 바깥쪽으로(음수 = 안쪽)
-GV = ((0.030, -0.012, 0.084), (0.150, 0.082, 0.185))    # 살 채우기 상자(왼쪽)
+MB = ((0.030, -0.010, 0.070), (0.140, 0.080, 0.160))    # 빠진 살을 재는 상자(왼쪽 사타구니)
+GROW = opt("--grow", 0.012, float)      # 빠진 덩이 볼록 껍질을 이만큼 부풀려 마개를 자른다
+RELAX = opt("--relax", 12, int)         # 마개 고르기 횟수
+NSM = opt("--nsmooth", 8, int)           # 갈래용 법선 고르기 횟수(울퉁불퉁한 사타구니에서 밤색 · 크림이 얼룩지지 않게)
+TAPER = opt("--taper", 0.008, float)    # 마개 가장자리(자른 껍질에서 이 거리 안)는 왼 겉면 속으로 잦아든다
+S0O = opt("--s0-orig", 0.004, float)    # 가장 가까운 왼 겉면이 원본 겉면이면 이만큼 떠 있어도 묻는다(원본 겉면이 이긴다)
+S0, S1, SINK = opt("--s0", 0.0015, float), opt("--s1", 0.005, float), opt("--sink", 0.002, float)   # 마개 겉이 왼 겉면에서 S0 안쪽이면 SINK 만큼 묻고 S1 밖이면 그대로
+CZ, CX, CD, GA = opt("--cz", 0.25, float), opt("--cx", 0.30, float), opt("--cd", 0.20, float), opt("--grain", 0.08, float)   # 크림 갈래: 법선 z < -CZ 또는 몸 가운데 쪽 x < -CX, 번짐 반폭 CD, 털 결 흔들림 GA
 
 
 def load(path):
@@ -151,6 +168,50 @@ def ref_ok(loc, fi):
     return u, v
 
 
+def is_olive(c):
+    """옛 막 빛(올리브): Lab a < 4 · b > 22(원본 배 크림은 a 9 ~ 20 이라 안 걸린다) 또는 초록."""
+    l = lab(c)
+    return bool((l[1] < 4 and l[2] > 22) or is_green(c))
+
+
+# 크림 바탕: 원본 아랫면의 크림(올리브는 빼고)을 좌우로 비춰 모은 점 구름 → 자리마다 둘레 1.5 cm 가우스 평균
+from mathutils.kdtree import KDTree
+_cp, _cc = [], []
+for f in rb.faces:
+    if len(f.verts) != 3 or f.normal.z > 0.2 or f.calc_center_median().z > 0.2:
+        continue
+    U_ = [l[ruv].uv for l in f.loops]
+    cs = [bilinear(RI["bc"], *(U_[0] * a + U_[1] * b + U_[2] * (1 - a - b)))[:3] for a, b in ((1 / 3, 1 / 3), (0.6, 0.2), (0.2, 0.6), (0.2, 0.2))]
+    m_ = np.mean(cs, 0); l_ = lab(m_)
+    if l_[0] > 52 and 8.5 < l_[1] < 15 and l_[2] < 30 and not any(is_olive(q) for q in cs):      # 배 크림(a 9 ~ 20 · b 22 ~ 32)만 — 막 옆의 누런 크림(a < 8.5 · b > 30)은 뺀다
+        _cp.append(f.calc_center_median()); _cc.append(m_)
+CKD = KDTree(2 * len(_cp))
+for i, p_ in enumerate(_cp):
+    CKD.insert(p_, i); CKD.insert(Vector((-p_.x, p_.y, p_.z)), i)
+CKD.balance()
+_cc = np.array(_cc); CBC = {}
+print(f"[fur] 원본 크림 점 {len(_cp)}(좌우로 비춰 {2 * len(_cp)}) · 가운데 빛 {np.round(np.median(_cc, 0), 3)}")
+
+
+def _cb(k):
+    if k not in CBC:
+        hs = CKD.find_n(Vector(k) * 0.005, 24)
+        w = np.array([math.exp(-(h[2] / 0.015) ** 2) + 1e-6 for h in hs])
+        CBC[k] = (_cc[[h[1] for h in hs]] * w[:, None]).sum(0) / w.sum()
+    return CBC[k]
+
+
+def cream_base(P):
+    """자리 P 의 크림 빛(5 mm 격자 값을 세 방향으로 이어 계단 없이)."""
+    g = [P[i] / 0.005 for i in range(3)]; b = [math.floor(x) for x in g]; f = [g[i] - b[i] for i in range(3)]
+    r = 0.0
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                r = r + _cb((b[0] + dx, b[1] + dy, b[2] + dz)) * ((f[0] if dx else 1 - f[0]) * (f[1] if dy else 1 - f[1]) * (f[2] if dz else 1 - f[2]))
+    return r
+
+
 def aniso(f, uvl):
     """면 UV 늘어남: 3D → UV 자코비안 특이값 비(삼각형 가운데 가장 큰 값)."""
     r = 1.0; L_ = list(f.loops)
@@ -169,6 +230,7 @@ def aniso(f, uvl):
 
 # ------------------------------------------------------------------ 몸
 o = load(SRC)
+BC0 = pixels(images()["bc"]).copy()
 marks = json.load(open(os.path.splitext(SRC)[0] + ".json"))
 LEG = {}
 for name, L in marks["_legs"].items():
@@ -214,10 +276,83 @@ if "--nogroin" not in argv:
     mv_ = [(v.co - p0[v]).length * 1000 for v in vs]
     print(f"[fur] 오른 사타구니 닫기 자국 정점 {len(vs)} 펴기 — 옮김 가운데 {np.median(mv_):.1f} · 최대 {max(mv_):.1f} mm")
     bm.to_mesh(o.data)
+    # 7 판: 빠진 살(오른쪽 거울에는 있고 왼쪽에는 없는 부피)을 재서 그 덩이 둘레에서만 채운다.
+    # 왼 몸은 자르지 않고 합치기만 한다 — 원본 겉면(엉덩이 · 허벅지 바깥)의 형상 · 텍셀이 그대로 남는다
+    TL = BVHTree.FromBMesh(bm)
     m = bm.copy()
     for v in m.verts:
         v.co.x = -v.co.x
     bmesh.ops.reverse_faces(m, faces=m.faces)
+    TM = BVHTree.FromBMesh(m)
+    DR = Vector((0.321, 0.547, 0.773)).normalized()
+
+    def inside(t, p):
+        k_ = 0; q = p
+        while True:
+            h = t.ray_cast(q, DR, 1.0)
+            if h[0] is None:
+                return k_ % 2 == 1
+            k_ += 1; q = h[0] + DR * 1e-6
+    ST = 0.003
+    AX = [np.arange(MB[0][i], MB[1][i], ST) for i in range(3)]
+    MISS = np.zeros([len(a_) for a_ in AX], bool)
+    for i, x in enumerate(AX[0]):
+        for j, y in enumerate(AX[1]):
+            for k, z in enumerate(AX[2]):
+                p = Vector((x, y, z))
+                MISS[i, j, k] = inside(TM, p) and not inside(TL, p)
+
+    def morph(A, grow):
+        B = A.copy()
+        for ax in range(3):
+            a_ = np.swapaxes(A, 0, ax); b_ = np.swapaxes(B, 0, ax)
+            if grow:
+                b_[1:] |= a_[:-1]; b_[:-1] |= a_[1:]
+            else:
+                b_[1:] &= a_[:-1]; b_[:-1] &= a_[1:]; b_[0] = False; b_[-1] = False
+        return B
+    core = morph(morph(MISS, False), True)          # 얇은 껍질(좌우 겉면이 1 ~ 3 mm 다른 곳)은 빼고 덩이만
+    seen_ = np.zeros(core.shape, bool); best = []
+    for s0 in zip(*np.nonzero(core)):
+        if seen_[s0]:
+            continue
+        st = [s0]; seen_[s0] = True; comp = []
+        while st:
+            c_ = st.pop(); comp.append(c_)
+            for ax in range(3):
+                for dd in (-1, 1):
+                    q = list(c_); q[ax] += dd; q = tuple(q)
+                    if 0 <= q[ax] < core.shape[ax] and core[q] and not seen_[q]:
+                        seen_[q] = True; st.append(q)
+        if len(comp) > len(best):
+            best = comp
+    pts = np.array([[AX[i][c_[i]] for i in range(3)] for c_ in best])
+    print(f"[fur] 빠진 살: 칸 {ST * 1000:.0f} mm · 거울에만 있는 칸 {int(MISS.sum())}({MISS.sum() * ST ** 3 * 1e6:.1f} cm³) · 덩이 {len(best)}({len(best) * ST ** 3 * 1e6:.1f} cm³) "
+          f"x {pts[:, 0].min() * 100:.1f} ~ {pts[:, 0].max() * 100:.1f} · y {pts[:, 1].min() * 100:.1f} ~ {pts[:, 1].max() * 100:.1f} · z {pts[:, 2].min() * 100:.1f} ~ {pts[:, 2].max() * 100:.1f} cm")
+
+    def hull(P):
+        hb = bmesh.new()
+        for p in P:
+            hb.verts.new(p)
+        r = bmesh.ops.convex_hull(hb, input=hb.verts)
+        bmesh.ops.delete(hb, geom=list({g for g in r["geom_interior"] + r["geom_unused"] if isinstance(g, bmesh.types.BMVert)}), context="VERTS")
+        return hb
+    hb = hull(pts)
+    dirs = [Vector((a_, b_, c_)).normalized() for a_ in (-1, 0, 1) for b_ in (-1, 0, 1) for c_ in (-1, 0, 1) if (a_, b_, c_) != (0, 0, 0)]
+    hp = [v.co + d_ * GROW for v in hb.verts for d_ in dirs]; hb.free()
+    hb = hull(hp)
+    bmesh.ops.recalc_face_normals(hb, faces=hb.faces)
+    TC = BVHTree.FromBMesh(hb)
+    xm = bpy.data.meshes.new("cut"); hb.to_mesh(xm); hb.free()
+    bm.faces.ensure_lookup_table()
+    ORIG = {}
+
+    def orig_face(fi):          # 이 왼 면이 원본(막 전) 겉면 그대로인가
+        if fi not in ORIG:
+            f = bm.faces[fi]; loc, nn, ri, dist = RB.find_nearest(f.calc_center_median())
+            ORIG[fi] = dist < 0.0012 and nn.dot(f.normal) > 0.2
+        return ORIG[fi]
+    cut = bpy.data.objects.new("cut", xm)
     mt = m.faces.layers.int["grn"]
     for f in m.faces:
         f[mt] = 1
@@ -226,19 +361,7 @@ if "--nogroin" not in argv:
         pm.attributes.remove(pm.attributes["custom_normal"])
     plug = bpy.data.objects.new("plug", pm); plug.matrix_world = o.matrix_world
 
-    def cutter(name, grow):
-        """살 채우기 덩이: 상자 중 다리 축 평면(앞뒤로 누운) 안쪽 절반. grow 만큼 사방으로 부풀림."""
-        L = LEG["hind.L"]
-        bx = bmesh.new(); bmesh.ops.create_cube(bx, size=1.0)
-        for v in bx.verts:
-            v.co = Vector([(GV[0][i] - grow) + (v.co[i] + 0.5) * (GV[1][i] - GV[0][i] + 2 * grow) for i in range(3)])
-        r = bmesh.ops.bisect_plane(bx, geom=list(bx.verts) + list(bx.edges) + list(bx.faces), plane_co=L["c0"] + L["out"] * (CUT + grow), plane_no=L["out"], clear_outer=True)
-        bmesh.ops.holes_fill(bx, edges=[e for e in bx.edges if e.is_boundary], sides=0)
-        bmesh.ops.recalc_face_normals(bx, faces=bx.faces)
-        xm = bpy.data.meshes.new(name); bx.to_mesh(xm); bx.free()
-        return bpy.data.objects.new(name, xm)
-    box, box2 = cutter("box", 0.0), cutter("box2", 0.0008)
-    for x in (plug, box, box2):
+    for x in (plug, cut):
         bpy.context.scene.collection.objects.link(x)
 
     def boolean(x, y, op):
@@ -246,10 +369,28 @@ if "--nogroin" not in argv:
         dg = bpy.context.evaluated_depsgraph_get()
         nm = bpy.data.meshes.new_from_object(x.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
         x.modifiers.clear(); x.data = nm
-    boolean(plug, box2, "INTERSECT")        # 오른쪽 살의 거울(사방 0.8 mm 크게 — 남긴 몸에 물려 합쳐지게)
-    boolean(o, box, "DIFFERENCE")           # 왼쪽 안쪽 절반을 들어내고
-    boolean(o, plug, "UNION")
-    for x in (plug, box, box2):
+    boolean(plug, cut, "INTERSECT")         # 오른쪽 살의 거울 중 빠진 덩이 둘레만
+    # 마개 겉이 왼 겉면과 거의 겹치는 곳(좌우 겉면 차 S0 안)은 SINK 만큼 속으로 묻는다 — 합칠 때 왼 원본 겉면이 이기고, 마개는 살이 정말 빠진 자리에서만 겉으로 나온다
+    pb = bmesh.new(); pb.from_mesh(plug.data)
+    bmesh.ops.triangulate(pb, faces=pb.faces)
+    nsk = 0; mxs = 0.0
+    for v in pb.verts:
+        loc, nn, fi, dist = TL.find_nearest(v.co)
+        ins = inside(TL, v.co); sd = -dist if ins else dist
+        if sd <= -SINK:
+            continue
+        a0 = S0O if orig_face(fi) else S0; a1 = a0 + (S1 - S0)
+        tg = -SINK if sd <= a0 else sd if sd >= a1 else -SINK + (sd - a0) / (a1 - a0) * (a1 + SINK)
+        tp = min(1.0, TC.find_nearest(v.co)[3] / TAPER); tp = tp * tp * (3 - 2 * tp)
+        tg = -SINK + (tg + SINK) * tp
+        if tg >= sd - 1e-6:
+            continue
+        dv = v.co - loc
+        v.co = loc + (nn if dv.length < 1e-7 else dv.normalized() * (-1.0 if ins else 1.0)) * tg; nsk += 1; mxs = max(mxs, sd - tg)
+    print(f"[fur] 마개 면 {len(pb.faces)} · 정점 {len(pb.verts)} 중 왼 겉면 속으로 묻은 것 {nsk}(가장 많이 {mxs * 1000:.1f} mm)")
+    pb.to_mesh(plug.data); pb.free()
+    boolean(o, plug, "UNION")               # 자르지 않고 합치기만
+    for x in (plug, cut):
         bpy.data.objects.remove(x)
     bm = bmesh.new(); bm.from_mesh(o.data)
     tag = bm.faces.layers.int["grn"]
@@ -348,14 +489,41 @@ if "--nogroin" not in argv:
     rings = [sv_]
     for _ in range(3):
         rings.append({e.other_vert(v) for v in rings[-1] for e in v.link_edges} | rings[-1])
-    wt_ = {v: w for r_, w in zip(reversed(rings), (0.12, 0.3, 0.5, 0.6)) for v in r_ if v.co.z > ZKEEP}      # 정강이(5 판 굵기)는 안 건드림
+    # 7 판: 마개 정점만 움직인다(원본 면에 닿은 정점 · 정강이는 그대로 — 왼 겉면 형상을 지킨다)
+    wt_ = {v: w for r_, w in zip(reversed(rings), (0.12, 0.3, 0.5, 0.6)) for v in r_ if v.co.z > ZKEEP and all(f[tag] for f in v.link_faces)}
     q0 = {v: v.co.copy() for v in wt_}
     for _ in range(6):
         nw = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), w) for v, w in wt_.items()}
         for v, q in nw.items():
             d_ = q - q0[v]
-            v.co = q0[v] + (d_ if d_.length < 0.0015 else d_ * (0.0015 / d_.length))      # 1.5 mm 안에서만 — 겉선은 그대로
-    print(f"[fur] 자른 자리 정점 {len(wt_)} 펴기(최대 1.5 mm)")
+            v.co = q0[v] + (d_ if d_.length < 0.0025 else d_ * (0.0025 / d_.length))      # 2.5 mm 안에서만
+    print(f"[fur] 이음 둘레 마개 정점 {len(wt_)} 펴기(최대 2.5 mm · 원본 정점 0)")
+    # 마개 전체를 고르게(각진 면이 겉에서 안 보이게): 마개 정점 + 이음 둘레 두 고리 안의 원본 아닌(닫기 자국) 왼 정점. 원본 겉면 · 다리 섬 정점은 그대로
+    uq = bm.loops.layers.uv.active
+
+    def keep_face(f):           # 형상을 지킬 면: 원본 겉면이거나 다리 섬(굵기 = 5 판)
+        if f[tag]:
+            return False
+        u = sum((l[uq].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        if any(r[0] <= u.x <= r[0] + r[2] and r[1] <= u.y <= r[1] + r[3] for r in REC):
+            return True
+        loc, nn, ri, dist = RB.find_nearest(f.calc_center_median())
+        return dist < 0.0012 and nn.dot(f.normal) > 0.2
+    bm.normal_update()
+    near2 = rings[2]
+    mv2 = {}
+    for v in {v for f in bm.faces if f[tag] for v in f.verts} | near2:
+        if not v.is_valid or v.co.z <= ZKEEP or any(keep_face(f) for f in v.link_faces):
+            continue
+        mv2[v] = 0.004 if all(f[tag] for f in v.link_faces) else 0.002
+    q0 = {v: v.co.copy() for v in mv2}
+    for _ in range(RELAX):
+        nw = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.5) for v in mv2}
+        for v, q in nw.items():
+            d_ = q - q0[v]
+            v.co = q0[v] + (d_ if d_.length < mv2[v] else d_ * (mv2[v] / d_.length))
+    mm_ = [(v.co - q0[v]).length * 1000 for v in mv2]
+    print(f"[fur] 마개 고르기: 정점 {len(mv2)}(마개 {sum(w > 0.003 for w in mv2.values())} · 닫기 자국 {sum(w < 0.003 for w in mv2.values())}) · 옮김 가운데 {np.median(mm_):.2f} · 최대 {max(mm_):.2f} mm")
     bmesh.ops.remove_doubles(bm, verts=list({v for f in bm.faces if f[tag] for v in f.verts}), dist=2e-6)
     refill()            # 펴다가 다시 생긴 실 면 · 겹친 정점(내보내면 열린 변이 된다)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -377,6 +545,21 @@ else:
     tag = bm.faces.layers.int["grn"]
 uvl = bm.loops.layers.uv.active
 bm.normal_update()
+if "--geomonly" in argv:           # 형상만 보기(빛은 그대로)
+    touch = {v for f in bm.faces if f[tag] for v in f.verts}
+    reset = np.array([l.vert in touch for f in bm.faces for l in f.loops])
+    bm.to_mesh(o.data); bm.free(); me = o.data
+    cn = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get("vector", cn); cn = cn.reshape(-1, 3)
+    vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi)
+    VN = np.zeros((len(me.vertices), 3))
+    for f in me.polygons:
+        for v in f.vertices:
+            VN[v] += np.array(f.normal) * f.area
+    VN /= np.maximum(np.linalg.norm(VN, axis=1, keepdims=True), 1e-12)
+    cn[reset] = VN[vi[reset]]
+    me.normals_split_custom_set([tuple(x) for x in cn])
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+    print(f"[fur] 형상만 → {OUT}"); sys.exit(0)
 
 
 # ------------------------------------------------------------------ 어느 면을 다시 그리나
@@ -389,10 +572,19 @@ def rect_of(f):
     return None
 
 
+def olive_face(f):
+    U_ = [l[uvl].uv for l in f.loops][:3]
+    return any(is_olive(bilinear(BC0, *(U_[0] * a + U_[1] * b + U_[2] * (1 - a - b)))) for a, b in ((1 / 3, 1 / 3), (0.7, 0.15), (0.15, 0.7), (0.15, 0.15)))
+
+
 SETS = {n: set() for n in LEG}                       # 다리 섬(UV 그대로, 텍셀만 다시)
 FLAP = {n: set() for n in LEG}                       # 다리 뿌리 둘레 — 새 UV 섬
+CAP = set()                                          # 채운 살(오른쪽 거울에서 온 면) — 빛도 오른쪽을 비춘다
+NOL = {n: 0 for n in LEG}
 for f in bm.faces:
     c = f.calc_center_median()
+    if f[tag] == 1:
+        CAP.add(f); continue
     if f[tag]:
         FLAP["hind.L"].add(f); continue
     n = rect_of(f)
@@ -406,6 +598,8 @@ for f in bm.faces:
         loc, nn, fi, dist = RB.find_nearest(c)
         if dist > 0.0012 or nn.dot(f.normal) < 0.2 or ref_ok(loc, fi) is None:
             FLAP[n].add(f)
+        elif olive_face(f):                 # 원본 면이지만 옛 막 빛이 묻은 자리(오른 사타구니 얼룩 등)
+            FLAP[n].add(f); NOL[n] += 1
         break
 
 
@@ -418,14 +612,14 @@ for n in LEG:       # 톱니 줄이기: 이웃 셋 중 둘 넘게 같은 쪽
     for _ in range(8):
         add = set()
         for f in {g for f in FLAP[n] for e in f.edges for g in e.link_faces}:
-            if f in FLAP[n] or any(f in SETS[k] for k in LEG):
+            if f in FLAP[n] or f in CAP or any(f in SETS[k] or f in FLAP[k] for k in LEG):
                 continue
             nb = [g for e in f.edges for g in e.link_faces if g is not f]
             if sum(g in FLAP[n] or g in SETS[n] for g in nb) >= 2:
                 add.add(f)
         FLAP[n] |= add
     # 새 털 면에 둘러싸인 작은 원본 조각(넓이 3 cm² 아래)도 같이
-    S_ = set().union(*SETS.values(), *FLAP.values()); seen = set()
+    S_ = set().union(CAP, *SETS.values(), *FLAP.values()); seen = set()
     for f0 in {g for f in FLAP[n] for e in f.edges for g in e.link_faces if g not in S_}:
         if f0 in seen or not f0.is_valid:
             continue
@@ -440,16 +634,19 @@ for n in LEG:       # 톱니 줄이기: 이웃 셋 중 둘 넘게 같은 쪽
         if not st and ar < 3e-4:
             FLAP[n] |= comp
             print(f"[fur] {n}: 둘러싸인 원본 조각 {len(comp)} 면({ar * 1e4:.2f} cm²) 같이 다시")
-    print(f"[fur] {n}: 다리 섬 면 {len(SETS[n])} · 뿌리 둘레 다시 펼칠 면 {len(FLAP[n])}({sum(f.calc_area() for f in FLAP[n]) * 1e4:.1f} cm²)")
+    print(f"[fur] {n}: 다리 섬 면 {len(SETS[n])} · 뿌리 둘레 다시 펼칠 면 {len(FLAP[n])}({sum(f.calc_area() for f in FLAP[n]) * 1e4:.1f} cm²) · 그중 옛 막 빛이 묻은 원본 면 {NOL[n]}")
+print(f"[fur] 채운 살(거울) 면 {len(CAP)}({sum(f.calc_area() for f in CAP) * 1e4:.1f} cm²)")
 
 # ------------------------------------------------------------------ 뿌리 둘레 새 UV 섬
 bm.faces.index_update()
 gi = {n: sorted(f.index for f in FLAP[n]) for n in LEG}
 si = {n: sorted(f.index for f in SETS[n]) for n in LEG}
+gi["cap"] = sorted(f.index for f in CAP); si["cap"] = []
+NAMES = list(LEG) + ["cap"]
 bm.to_mesh(o.data); bm.free()
 bpy.context.view_layer.objects.active = o; o.select_set(True)
 UV = {}
-for n in LEG:
+for n in NAMES:
     if not gi[n]:
         continue
     bpy.ops.object.mode_set(mode="EDIT")
@@ -475,7 +672,7 @@ uvl = bm.loops.layers.uv.active; tag = bm.faces.layers.int["grn"]
 IM = images(); ARR = {k: pixels(im) for k, im in IM.items()}
 TH, TW = ARR["bc"].shape[:2]
 MN = 512
-flapall = {i for n in LEG for i in gi[n]}
+flapall = {i for n in NAMES for i in gi[n]}
 occ = np.zeros((MN, MN), bool)
 dens = []
 for f in bm.faces:
@@ -590,15 +787,14 @@ def sample(L, P):
     return None
 
 
-an = np.array([(aniso(bm.faces[i], uvl), bm.faces[i].calc_area()) for n in LEG for i in si[n] + gi[n]])
+an = np.array([(aniso(bm.faces[i], uvl), bm.faces[i].calc_area()) for n in NAMES for i in si[n] + gi[n]])
 big = an[an[:, 1] > 1e-6]
-for a_, i_ in sorted(((aniso(bm.faces[i], uvl), i) for n in LEG for i in si[n] + gi[n] if bm.faces[i].calc_area() > 1e-6), reverse=True)[:6]:
+for a_, i_ in sorted(((aniso(bm.faces[i], uvl), i) for n in NAMES for i in si[n] + gi[n] if bm.faces[i].calc_area() > 1e-6), reverse=True)[:6]:
     f_ = bm.faces[i_]
     print(f"[fur]   늘어난 면 {a_:.1f} · 넓이 {f_.calc_area() * 1e6:.2f} mm² · 가장 짧은 높이 {2 * f_.calc_area() / max(e.calc_length() for e in f_.edges) * 1000:.3f} mm · {tuple(round(x, 3) for x in f_.calc_center_median())}")
 print(f"[fur] 새 면 UV 방향 비(1 mm² 넘는 면 {len(big)}): 가운데 {np.median(big[:, 0]):.2f} · 99 % {np.percentile(big[:, 0], 99):.2f} · 최대 {big[:, 0].max():.2f}")
 FEATH = opt("--feather", 0.008, float)
-ALLN = {i for n in LEG for i in si[n] + gi[n]}
-from mathutils.kdtree import KDTree
+ALLN = {i for n in NAMES for i in si[n] + gi[n]}
 EP, EC = [], []
 for e in bm.edges:
     lf = e.link_faces
@@ -639,15 +835,69 @@ for f in bm.faces:
         r = raster(CL.shape, [us[0], us[j], us[j + 1]])
         if r:
             CL[r[1]:r[1] + r[2].shape[0], r[0]:r[0] + r[2].shape[1]] |= r[2]
-JOBS = [(n, si[n], "섬") for n in LEG] + [(n, gi[n], "뿌리") for n in place]
+JOBS = [(n, si[n], "섬") for n in LEG] + [(n, gi[n], "뿌리") for n in place if n in LEG] + [(n, gi[n], "거울") for n in place if n == "cap"]
 SR = {k: v.copy() for k, v in RI.items()}
+# 고르게 편 정점 법선(갈래 = 면이 어디를 보나). 면마다가 아니라 정점에서 이어 받아 경계가 계단 지지 않는다
+bm.verts.index_update()
+SVN = np.zeros((len(bm.verts), 3))
+for f in bm.faces:
+    for v in f.verts:
+        SVN[v.index] += np.array(f.normal) * f.calc_area()
+SVN /= np.maximum(np.linalg.norm(SVN, axis=1, keepdims=True), 1e-12)
+_ed = np.array([(e.verts[0].index, e.verts[1].index) for e in bm.edges])
+for _ in range(NSM):
+    acc = SVN.copy()
+    np.add.at(acc, _ed[:, 0], SVN[_ed[:, 1]]); np.add.at(acc, _ed[:, 1], SVN[_ed[:, 0]])
+    SVN = acc / np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-12)
+FMC = {}
+
+
+def fur_mean(n, t):
+    """다리 n 의 높이 t 에서 원본 바깥 털 띠의 평균 빛(RGB)."""
+    L = LEG[n]; pc, A = BAND[L["kind"]]
+    b = int(round(min(max(t, 0.0), L["Lax"] + 0.02) / 0.004))
+    if (n, b) not in FMC:
+        cs = []
+        for tt in (b * 0.004 - 0.004, b * 0.004, b * 0.004 + 0.004):
+            for a in np.linspace(-A * 0.72, A * 0.72, 13):
+                dr = L["out"] * math.cos(pc + a) + L["fwd"] * math.sin(pc + a)
+                h = RB.ray_cast(L["c0"] + L["d"] * tt, dr, 0.09)
+                if h[0] is not None and (uv := ref_ok(h[0], h[2])):
+                    cs.append(bilinear(RI["bc"], *uv)[:3])
+        FMC[(n, b)] = np.mean(cs, 0) if cs else np.array([0.35, 0.22, 0.12])
+    return FMC[(n, b)]
+
+
+def cream_w(nv, s, gr):
+    """크림 갈래 무게 0 ~ 1: 아래를 보거나(법선 z < -CZ) 몸 가운데를 보는(x·s < -CX) 면. 경계는 반폭 CD 로 번지고 털 결 gr 로 흔들린다."""
+    sc = max(-nv[2] - CZ, -nv[0] * s - max(CX, 0.9 * abs(nv[1])))       # 뒤 · 앞을 더 많이 보는 면은 몸 가운데 쪽이어도 털(뒤 보기에서 허벅지 뒤가 밤색으로 남는다)
+    w = min(1.0, max(0.0, (sc + gr * GA) / (2 * CD) + 0.5))
+    return w * w * (3 - 2 * w)
+
+
+def put_normal(px, S3, F):
+    """원본 자리 접선 틀 S3(새 자리로 옮긴 것)의 노멀맵 값을 새 면 틀 F 로 돌린다."""
+    Ts, Bs, Ns = S3; Tt, Bt, Nt = F
+    hs = 1.0 if Ns.cross(Ts).dot(Bs) >= 0 else -1.0
+    ht = 1.0 if Nt.cross(Tt).dot(Bt) >= 0 else -1.0
+    T2 = Ts - Nt * Nt.dot(Ts)
+    ph = math.atan2(T2.dot(Nt.cross(Tt)), T2.dot(Tt))
+    nx, ny, nz = (px[:3] * 2 - 1)
+    px[:3] = ((nx * math.cos(ph) - ny * hs * math.sin(ph)) * 0.5 + 0.5, (nx * math.sin(ph) + ny * hs * math.cos(ph)) * ht * 0.5 + 0.5, nz * 0.5 + 0.5)
+
+
+capset = set(gi["cap"])
+MF = [f for f in bm.faces if f.index not in capset and len(f.verts) == 3]
+MIR = BVHTree.FromPolygons([v.co.copy() for v in bm.verts], [[v.index for v in f.verts] for f in MF])
+MFD = {}
+mirv = lambda a: Vector((-a.x, a.y, a.z))
 for n, idx, what in JOBS:
-    L = LEG[n]
+    L = LEG[n] if n in LEG else LEG["hind.L"]
     us = np.array([l[uvl].uv[:] for i in idx for l in bm.faces[i].loops])
     X0, Y0 = max(0, int(us[:, 0].min() * TW) - 10), max(0, int(us[:, 1].min() * TH) - 10)
     X1, Y1 = min(TW, int(us[:, 0].max() * TW) + 11), min(TH, int(us[:, 1].max() * TH) + 11)
     h, w = Y1 - Y0, X1 - X0
-    PM = np.zeros((h, w, 3)); NF = np.full((h, w), -1, int); fr = {}
+    PM = np.zeros((h, w, 3)); NP_ = np.zeros((h, w, 3)); NF = np.full((h, w), -1, int); fr = {}
     for i in idx:
         lp = list(bm.faces[i].loops)
         for j in range(1, len(lp) - 1):
@@ -661,29 +911,56 @@ for n, idx, what in JOBS:
             V = [np.array(l.vert.co) for l in tr]
             sub = (slice(y0, y0 + ins.shape[0]), slice(x0, x0 + ins.shape[1]))
             PM[sub][ins] = (a[..., None] * V[0] + b_[..., None] * V[1] + c_[..., None] * V[2])[ins]; NF[sub][ins] = i
+            W_ = [SVN[l.vert.index] for l in tr]
+            NP_[sub][ins] = (a[..., None] * W_[0] + b_[..., None] * W_[1] + c_[..., None] * W_[2])[ins]
     out = {k: np.zeros((h, w, 4), np.float32) for k in ARR}; ok = np.zeros((h, w), bool)
     for y, x in np.argwhere(NF >= 0):
-        F = fr.get(NF[y, x])
-        g = sample(L, Vector(PM[y, x]))
+        F = fr.get(NF[y, x]); P = Vector(PM[y, x])
+        if what == "거울":            # 채운 살: 오른쪽 같은 자리(다 그린 뒤)의 빛 · 결을 그대로 비춘다
+            loc, nrm, mi, dist = MIR.find_nearest(mirv(P))
+            if mi not in MFD:
+                lp_ = list(MF[mi].loops)
+                MFD[mi] = ([l.vert.co.copy() for l in lp_], [Vector((l[uvl].uv.x, l[uvl].uv.y, 0)) for l in lp_], MF[mi].normal.copy())
+                MFD[mi] += (frame(MFD[mi][0], MFD[mi][1], MFD[mi][2]),)
+            P3, U3, N3, S = MFD[mi]
+            q = barycentric_transform(loc, *P3, *U3)
+            for k in ARR:
+                out[k][y, x] = bilinear(ARR[k], q.x, q.y)
+            # 좌우 형상이 달라 거울 자리의 갈래가 이 면과 어긋나면(아래 보는 면에 허벅지 뒤 밤색이 오는 따위) 그만큼 갈래 규칙 빛으로 바꾼다
+            g = sample(L, P)
+            if g is not None:
+                cm = out["bc"][y, x, :3].astype(float); cf = bilinear(SR["bc"], *g[0])[:3].astype(float); fm = fur_mean("hind.L", (P - L["c0"]).dot(L["d"]))
+                nv = NP_[y, x] / max(np.linalg.norm(NP_[y, x]), 1e-9)
+                wc = cream_w(nv, L["s"], float(np.clip((cf.sum() / max(fm.sum(), 1e-6) - 1.0) * 3.0, -1, 1)))
+                cr = cf * (1 - wc) + np.clip(cream_base(P) * (1 + 0.6 * (cf.sum() / max(fm.sum(), 1e-3) - 1)), 0, 1) * wc
+                lm = lab(cm); cn_ = min(1.0, max(0.0, (lm[0] - 44) / 14)) * min(1.0, max(0.0, (20 - lm[1]) / 6))
+                mm = abs(wc - cn_); mm = mm * mm * (3 - 2 * mm)
+                out["bc"][y, x, :3] = cm * (1 - mm) + cr * mm
+            out["bc"][y, x], out["rm"][y, x], _t = feather(P, out["bc"][y, x].copy(), out["rm"][y, x].copy())
+            if F is not None and S is not None:
+                put_normal(out["n"][y, x], (mirv(S[0]), mirv(S[1]), mirv(S[2])), F)
+            ok[y, x] = True
+            continue
+        g = sample(L, P)
         if g is None:
             continue
         uv, fi, rh, qh, rs, qs = g
         for k in ARR:
             out[k][y, x] = bilinear(SR[k], *uv)
-        out["bc"][y, x], out["rm"][y, x], _t = feather(Vector(PM[y, x]), out["bc"][y, x].copy(), out["rm"][y, x].copy())
+        # 갈래: 밖 · 위 · 앞 · 뒤를 보는 면 = 바깥 털 그대로, 아래 · 몸 가운데를 보는 면 = 그 자리 크림(털 결은 살린다)
+        cf = out["bc"][y, x, :3].astype(float); fm = fur_mean(n, (P - L["c0"]).dot(L["d"]))
+        nv = NP_[y, x] / max(np.linalg.norm(NP_[y, x]), 1e-9)
+        wc = cream_w(nv, L["s"], float(np.clip((cf.sum() / max(fm.sum(), 1e-6) - 1.0) * 3.0, -1, 1)))
+        if wc > 0:
+            cc = np.clip(cream_base(P) * (1 + 0.6 * (cf.sum() / max(fm.sum(), 1e-3) - 1)), 0, 1)
+            out["bc"][y, x, :3] = cf * (1 - wc) + cc * wc
+        out["bc"][y, x], out["rm"][y, x], _t = feather(P, out["bc"][y, x].copy(), out["rm"][y, x].copy())
         if fi not in RFRM:
             RFRM[fi] = frame(*RTRI[fi])
         S = RFRM[fi]
         if F is not None and S is not None:
             mv = lambda a: L["d"] * a.dot(L["d"]) + rh * a.dot(rs) + qh * a.dot(qs)      # 원본 자리 → 새 자리(축 둘레 돌림 · 접힘)
-            Ts, Bs, Ns = mv(S[0]), mv(S[1]), mv(S[2])
-            Tt, Bt, Nt = F
-            hs = 1.0 if Ns.cross(Ts).dot(Bs) >= 0 else -1.0
-            ht = 1.0 if Nt.cross(Tt).dot(Bt) >= 0 else -1.0
-            T2 = Ts - Nt * Nt.dot(Ts)
-            ph = math.atan2(T2.dot(Nt.cross(Tt)), T2.dot(Tt))
-            nx, ny, nz = (out["n"][y, x, :3] * 2 - 1)
-            out["n"][y, x, :3] = ((nx * math.cos(ph) - ny * hs * math.sin(ph)) * 0.5 + 0.5, (nx * math.sin(ph) + ny * hs * math.cos(ph)) * ht * 0.5 + 0.5, nz * 0.5 + 0.5)
+            put_normal(out["n"][y, x], (mv(S[0]), mv(S[1]), mv(S[2])), F)
         ok[y, x] = True
     miss = int(((NF >= 0) & ~ok).sum())
     cover = ok.copy()
@@ -705,20 +982,26 @@ for n, idx, what in JOBS:
         ARR[k][Y0:Y1, X0:X1][cover] = out[k][cover]
     print(f"[fur] {n} {what}: {w}×{h} 텍셀 · 면 위 {int((NF >= 0).sum())} · 못 찾음 {miss}")
 
-# ------------------------------------------------------------------ 잼: 새 면 ↔ 같은 높이 원본 바깥 털 고리 Lab 빛 차
+# ------------------------------------------------------------------ 잼: 갈래마다 과녁 빛(털 = 같은 높이 원본 바깥 털 고리, 크림 = 그 자리 크림 바탕)과 Lab 빛 차
 belly = [f for f in rb.faces if f.normal.z < -0.7 and abs(f.calc_center_median().x) < 0.04 and len(f.verts) == 3]
 CREAM = np.median([lab(bilinear(RI["bc"], *np.mean([l[ruv].uv[:] for l in f.loops], 0))) for f in belly], 0)
-olive = []
-for f in rb.faces:
-    c = bilinear(RI["bc"], *np.mean([l[ruv].uv[:] for l in f.loops], 0))
-    if is_green(c):
-        olive.append(lab(c))
-OLIVE = np.median(olive, 0); MEMB = lab(np.array([0.70, 0.74, 0.40]))
-print(f"[fur] 나쁜 빛 기준 Lab — 배 크림 {np.round(CREAM, 0)} · 옛 막 {np.round(OLIVE, 0)} · 새 막 {np.round(MEMB, 0)}")
+print(f"[fur] 원본 배 크림 Lab {np.round(CREAM, 0)}")
+if "--dump" in argv:          # 다시 그린 면 가운데 · 갈래(살펴보기용)
+    np.savez(os.path.splitext(OUT)[0] + "_cls.npz", **{f"{w}_{n}": np.array([bm.faces[i].calc_center_median()[:] for i in d_[n]]).reshape(-1, 3) for w, d_ in (("isl", si), ("flap", gi)) for n in NAMES})
 REP = {}
-SEP = 12.0          # 원본 바깥 털 고리가 크림 · 막 기준과 이만큼도 안 떨어진 높이에서는 "어느 쪽에 더 가까운가" 가 판정이 못 된다
-for n in LEG:
-    L = LEG[n]; pc, A = BAND[L["kind"]]
+
+
+def face_lab(f):
+    lp = list(f.loops); cs = []
+    for wb in ((1 / 3,) * 3, (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
+        for j in range(1, len(lp) - 1):
+            u = sum((l[uvl].uv * q for l, q in zip((lp[0], lp[j], lp[j + 1]), wb)), Vector((0, 0)))
+            cs.append(lab(bilinear(ARR["bc"], u.x, u.y)))
+    return np.mean(cs, 0)
+
+
+for n in NAMES:
+    L = LEG[n] if n in LEG else LEG["hind.L"]; pc, A = BAND[L["kind"]]
     ring = {}
 
     def ring_at(t):
@@ -733,26 +1016,32 @@ for n in LEG:
                         cs.append(lab(bilinear(RI["bc"], *uv)))
             ring[b] = np.mean(cs, 0)
         return ring[b]
-    dE, bad, wt, edge_, ebad, pale = [], [], [], 0, 0, []
+    fur_, crm_, mix, olv, edge_, mirr = [], [], 0, 0, 0, []
     for i in si[n] + gi[n]:
-        f = bm.faces[i]; lp = list(f.loops); cs = []
-        for wb in ((1 / 3,) * 3, (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
-            for j in range(1, len(lp) - 1):
-                u = sum((l[uvl].uv * q for l, q in zip((lp[0], lp[j], lp[j + 1]), wb)), Vector((0, 0)))
-                cs.append(lab(bilinear(ARR["bc"], u.x, u.y)))
-        m = np.mean(cs, 0); g = ring_at((f.calc_center_median() - L["c0"]).dot(L["d"]))
-        e = np.linalg.norm(m - g)
-        if KD.find(f.calc_center_median())[2] < FEATH:          # 남긴 원본 털 · 배와 잇는 번짐 띠 — 따로 센다
-            edge_ += 1; ebad += min(np.linalg.norm(m - q) for q in (CREAM, OLIVE, MEMB)) < e
-            continue
-        dE.append(e); wt.append(f.calc_area())
-        if min(np.linalg.norm(m - q) for q in (CREAM, OLIVE, MEMB)) < e and min(np.linalg.norm(g - q) for q in (CREAM, OLIVE, MEMB)) < SEP:
-            pale.append(round(float(min(np.linalg.norm(g - q) for q in (CREAM, OLIVE, MEMB))), 1))
-        elif min(np.linalg.norm(m - q) for q in (CREAM, OLIVE, MEMB)) < e:
-            bad.append(tuple(round(x, 3) for x in f.calc_center_median()) + (round(float(e), 1), round(float(min(np.linalg.norm(m - q) for q in (CREAM, OLIVE, MEMB))), 1), round(float(min(np.linalg.norm(g - q) for q in (CREAM, OLIVE, MEMB))), 1)))
-    dE = np.array(dE)
-    REP[n] = dict(faces=len(dE), mean=float(dE.mean()), area_mean=float(np.average(dE, weights=wt)), p95=float(np.percentile(dE, 95)), max=float(dE.max()), bad=len(bad), pale=len(pale), pale_ring=[min(pale), max(pale)] if pale else None)
-    print(f"[fur] {n}: 새 면 {len(dE)} · 같은 높이 바깥 털 고리와 ΔE 평균 {dE.mean():.1f}(넓이 평균 {REP[n]['area_mean']:.1f}) · 95 % {REP[n]['p95']:.1f} · 최대 {dE.max():.1f} · 크림 · 막 빛에 더 가까운 면 {len(bad)} {bad[:4]} | 원본 바깥 털 고리부터 크림과 ΔE {SEP:.0f} 안인 높이의 면 {len(pale)}{f"(고리 ↔ 크림 {min(pale)} ~ {max(pale)})" if pale else ""} | 번짐 띠 면 {edge_}(그중 크림 쪽 {ebad})")
+        f = bm.faces[i]; c = f.calc_center_median(); m = face_lab(f)
+        olv += bool(m[1] < 4 and m[2] > 22)
+        if KD.find(c)[2] < FEATH:               # 남긴 원본 면과 잇는 번짐 띠 — 따로 센다
+            edge_ += 1; continue
+        if n == "cap":                          # 채운 살 ↔ 오른쪽 같은 자리
+            loc, nrm, mi, dist = MIR.find_nearest(mirv(c)); g = MF[mi]
+            mirr.append((float(np.linalg.norm(m - face_lab(g))), f.calc_area())); continue
+        nv = np.mean([SVN[v.index] for v in f.verts], 0); nv /= max(np.linalg.norm(nv), 1e-9)
+        sc = max(-nv[2] - CZ, -nv[0] * L["s"] - max(CX, 0.9 * abs(nv[1])))
+        if sc < -CD:
+            fur_.append((float(np.linalg.norm(m - ring_at((c - L["c0"]).dot(L["d"])))), f.calc_area()))
+        elif sc > CD:
+            crm_.append((float(np.linalg.norm(m - lab(cream_base(c)))), f.calc_area()))
+        else:
+            mix += 1
+
+    def st_(v):
+        if not v:
+            return dict(faces=0)
+        a = np.array(v)
+        return dict(faces=len(a), mean=float(a[:, 0].mean()), area_mean=float(np.average(a[:, 0], weights=a[:, 1])), p95=float(np.percentile(a[:, 0], 95)), max=float(a[:, 0].max()))
+    REP[n] = dict(fur=st_(fur_), cream=st_(crm_), mirror=st_(mirr), mixed=mix, feather=edge_, olive=int(olv))
+    fm_ = lambda d: f"{d['faces']} 면" + (f" ΔE 평균 {d['mean']:.1f}(넓이 {d['area_mean']:.1f}) · 95 % {d['p95']:.1f} · 최대 {d['max']:.1f}" if d["faces"] else "")
+    print(f"[fur] {n}: 털 갈래 {fm_(REP[n]['fur'])} | 크림 갈래 {fm_(REP[n]['cream'])} | 거울 {fm_(REP[n]['mirror'])} | 경계 띠 {mix} · 번짐 띠 {edge_} · 올리브 빛 면 {olv}")
 
 # ------------------------------------------------------------------ 내보내기
 td = os.path.splitext(OUT)[0] + "_tex"; os.makedirs(td, exist_ok=True)

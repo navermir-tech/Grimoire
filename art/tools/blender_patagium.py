@@ -15,6 +15,7 @@
     $B -b --factory-startup -P art/tools/blender_patagium.py -- legs <body_closed.glb> <body_legs.glb> --ref <SM_Wolpertinger_b_before_membrane.glb> [--ns 16] [--nr 14] [--rdel 0.030] [--zlo 0.026] [--zhi-hind 0.12] [--zhi-front 0.10] [--rough-min 0.48] [--snap-tol 0.001]
     # 5 판(12-03): 4 판 body_closed → legs → glb_cap_fix.py --medoid --mirror-x → (json 복사) → build --seamtop --plug 0.006
     # 6 판(12-03): … → glb_cap_fix.py → (json 복사) → blender_patagium_fur.py(왼 사타구니 살 채우기 · 새 다리 면 바깥 털 빛) → build --seamtop --plug 0.006 --rear-match 8
+    # 7 판(12-03): 6 판과 같은 차례 · 같은 옵션 — blender_patagium_fur.py 가 왼 사타구니 빠진 살만 채우고(원본 겉면은 그대로) 다리 뿌리 면을 법선 갈래(바깥 털 / 크림)로 그린다
     #   legs 는 json 에 "_legs"(다리 축 c0 · d · 길이 · UV 섬 자리)를 적어 blender_patagium_fur.py 가 읽는다.
     #   --rear-match N: 좌우 막의 뒤 뿌리 끝(사타구니 G)이 5 mm 넘게 다르면 몸 쪽으로 더 들어간 쪽의 뒤 뿌리 모서리(가로 N 칸 · 뒤 8 줄)를 반대쪽 거울로 맞추고,
     #   좌우 모두 뒤 가장자리 3 줄에서 몸 겉면을 스치는 점(−4 ~ +6 mm)을 4 mm 묻는다.
