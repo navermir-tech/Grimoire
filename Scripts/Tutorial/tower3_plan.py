@@ -22,6 +22,7 @@ BASE_TOP = 18.0                      # 기단 지붕 = 테라스 바닥 = 대홀
 PARAPET_H, PARAPET_T = 1.2, 0.45     # 흉벽(테라스 · 회랑)
 SHAFT_R_FOOT, SHAFT_R, SHAFT_WALL = 12.5, 11.0, 1.0   # 몸 바깥 반지름(14 m 에서 12.5 → 24 m 에서 11, 등대 곡선)
 FLARE_TOP = 24.0 + DZ
+TAPER = "flare"                      # "flare" = 밑동만 벌어진 등대 곡선(지금 맵) · "linear" = 밑동 → FLARE_TOP 곧은 빗면(원화 ext-a2, 거실층 구조안)
 CORBEL_Z0, CORBEL_Z1 = 66.0 + DZ, 68.0 + DZ    # 까치발 띠
 GALLERY_FLOOR = 70.0 + DZ            # 바깥 회랑 바닥(= 등실 바닥)
 GALLERY_R = 13.0                     # 바깥 회랑 반지름(지름 26)
@@ -137,6 +138,20 @@ DOOR_W, DOOR_H = 1.6, 2.6
 WIN_W, WIN_Z0, WIN_Z1 = 2.4, 1.0, 3.6   # 몸 세로 창(방마다) — 다 안 몸 유리창 줄 폭 2.4 m
 OCULUS_R = 8.0                       # 대홀 천장(= 거실층 바닥)의 둥근 구멍 Ø16 — 우물(Ø9)보다 크게, 거실은 그 둘레 발코니(r 8 ~ 11.5)
 
+# 18 m 거실층 구조안(main 12-03 「대홀과 같은 수준으로 구조부터」) — 통과하면 LOUNGE = LOUNGE_DRAFT 로 켠다. 그 전까지 키트 · 맵은 옛 뼈대.
+#   벽 기둥 열둘(15 + 30k°) → 갈빗대 → 우물 테. 칸 열둘: 바다 쪽 큰 아치 문(210°) · 문 셋(0 · 90 · 270°) · 망루(150°) · 벽난로(240°) · 창 여섯. 높이는 바닥에서
+LOUNGE_DRAFT = dict(
+    piers=[15.0 + 30.0 * k for k in range(12)],
+    pier=dict(w=1.0, proud=0.4, shaft_w=0.6, shaft=0.22, base_h=0.55, cap_h=0.35),
+    vault=dict(spring=2.5, bay=4.15, crown=4.42, ring_r=5.0),
+    sea=dict(b=210.0, w=5.0, spring=2.0, rise=1.8),
+    doors=[0.0, 90.0, 270.0], door=dict(w=2.2, spring=2.0, rise=1.1),
+    windows=[30.0, 60.0, 120.0, 180.0, 300.0, 330.0], window=dict(w=2.6, z0=0.9, spring=2.3, rise=1.2),
+    fire=dict(b=240.0, w=3.2, d=0.9, h=2.0, hole=1.7),
+    bridge=dict(w=2.4, drop=0.75),
+)
+LOUNGE = None
+
 
 def r_out(z):
     """몸 바깥 반지름 — 14 m 에서 12.5, 24 m 에서 11(등대 곡선, 사인 이징)"""
@@ -145,6 +160,8 @@ def r_out(z):
     if z >= FLARE_TOP:
         return SHAFT_R
     t = (z - BASE_TOP) / (FLARE_TOP - BASE_TOP)
+    if TAPER == "linear":
+        return SHAFT_R_FOOT + (SHAFT_R - SHAFT_R_FOOT) * t
     return SHAFT_R + (SHAFT_R_FOOT - SHAFT_R) * (0.5 + 0.5 * math.cos(math.pi * t))
 
 

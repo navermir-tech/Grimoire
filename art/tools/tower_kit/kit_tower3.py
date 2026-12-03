@@ -156,7 +156,10 @@ def wall_ring(kit, r_in, r_out, z0, z1, openings=(), mat="Stone", a0=0.0, a1=360
             if len(ivs) == len(ive) == len(iv):
                 for (sa, sb), (ea, eb) in zip(ivs, ive):
                     if max(sb - sa, eb - ea) > 0.01:
-                        kit.add(_slant_block(s, e, sa, ea, sb, eb, rin, rout), mat=mat)
+                        m = 1 if max_dz is None else max(1, int(math.ceil(max(sb - sa, eb - ea) / max_dz)))     # 등대 곡선 벽: 옆 조각과 같은 간격으로 나눈다(안 나누면 아치 위가 얇게 벌어진다)
+                        for i in range(m):
+                            t0, t1 = i / m, (i + 1) / m
+                            kit.add(_slant_block(s, e, sa + (sb - sa) * t0, ea + (eb - ea) * t0, sa + (sb - sa) * t1, ea + (eb - ea) * t1, rin, rout), mat=mat)
                 runs.append((None, None, True))      # 끊음 표 — 구멍 양옆의 막힌 벽 조각이 구멍을 건너 한 덩이로 이어지지 않게
                 continue
         key = tuple((round(a, 4), round(b, 4)) for a, b in iv if b - a > 0.01)
@@ -711,7 +714,7 @@ def build_hall():
         rail_arc(k, u0 - 0.05 - RAIL_T / 2, h_lo, h_hi, P.BASE_TOP)
         rail_arc(k, u1 + 0.05 + RAIL_T / 2, h_lo, h_hi, P.BASE_TOP)
         radial_wall(k, u0 - 0.2, u1 + 0.2, u_open + (-0.3 if u_top > u_bot else 0.3), P.BASE_TOP, P.BASE_TOP + RAIL_H, t=RAIL_T)
-    if oc > P.WELL_R + 0.1:                           # 우물 계단참(북) → 거실 발코니 다리
+    if oc > P.WELL_R + 0.1 and not getattr(P, "LOUNGE", None):     # 우물 계단참(북) → 거실 발코니 다리(LOUNGE 가 있으면 kit_tower3_lounge 가 짓는다)
         lb, _lh = P.well_landing(P.BASE_TOP)
         hd = 8.0
         for k in (vis, col):
@@ -845,6 +848,13 @@ def _vault(kit, piers, vh, u_r):
 def build_level(lid, z, rooms):
     p = Pair(f"Level_{lid}")
     zt = z + P.FLOOR_H if lid != "S64" else P.GALLERY_FLOOR
+    if lid == "S14" and getattr(P, "LOUNGE", None):    # 거실층은 구조가 따로(벽 기둥 · 곡선 천장 · 큰 아치 문 · 다리)
+        import kit_tower3_lounge
+        kit_tower3_lounge.build(p)
+        lb, lh = P.well_landing(z)
+        _landing(p, z, lb, lh, first=True, last=False)
+        _well_stairs(p, z)
+        return p.build()
     # 바닥(우물 가장자리 ~ 바깥벽) — 14 m 는 build_hall 이 깔았다
     if lid != "S14":
         p.both(lambda k: slab_ring(k, P.WELL_R, P.r_out(z), z, P.SLAB_T, mat="Flagstone"))
@@ -856,7 +866,7 @@ def build_level(lid, z, rooms):
         ops.append(arch(P.STUDY_BALCONY["bearing"], P.DOOR_W, z, z + P.DOOR_H - P.DOOR_W / 2))
     if lid == P.BARTIZAN.get("level", "S59"):
         ops.append(arch(P.BARTIZAN["bearing"], 1.4, z, z + 2.4 - 0.7))
-    curved = z < P.FLARE_TOP
+    curved = z < P.FLARE_TOP and P.TAPER != "linear"     # 곧은 빗면은 한 조각으로 정확하다
     p.both(lambda k: wall_ring(k, P.r_in, P.r_out, z - P.SLAB_T, zt - P.SLAB_T, ops, mat="Stone", max_dz=1.0 if curved else None))
     # 방 벽(r 6) · 칸막이 — 거실(14 m)은 트인 한 방
     single = len(rooms) == 1
@@ -877,10 +887,7 @@ def build_level(lid, z, rooms):
         p.both(lambda k: rail_arc(k, P.WELL_R + RAIL_T / 2, 0.0, 360.0, z, gaps=[(lb - lh, lb + lh)]))
     # 계단참(r 3.2 ~ 4.5) + 우물 쪽 난간(원판 빛 다리 자리 1.2 m 만 튼다 — 원판이 없을 때는 원판 액터가 막는다)
     _landing(p, z, lb, lh, first=(lid == "S14"), last=False)
-    # 우물 안 계단: 이 층 → 다음 층
-    for lo, hi, a0, a1 in P.well_flights():
-        if abs(lo - z) < 1e-6:
-            flight(p.vis, p.col, *P.WELL_STAIR_R, a0, a1, lo, hi)
+    _well_stairs(p, z)
     # 서재 발코니 받침 판(Q323 — 뼈대엔 하나)
     if lid == P.STUDY_BALCONY["level"]:
         sb = P.STUDY_BALCONY
@@ -892,6 +899,13 @@ def build_level(lid, z, rooms):
             for s in (-1, 1):
                 radial_wall(k, P.r_out(z), ro, sb["bearing"] + s * (hd - 0.3), z, z + RAIL_H, t=RAIL_T)
     return p.build()
+
+
+def _well_stairs(p, z):
+    """우물 안 계단: 이 층 → 다음 층"""
+    for lo, hi, a0, a1 in P.well_flights():
+        if abs(lo - z) < 1e-6:
+            flight(p.vis, p.col, *P.WELL_STAIR_R, a0, a1, lo, hi)
 
 
 def _landing(p, z, lb, lh, first, last):
@@ -947,11 +961,16 @@ def build_top():
         if bt["z0"] > P.BASE_TOP + 0.5:               # 몸에 매달린 망루는 받침 원뿔(다 안은 테라스 위에 선다)
             k.add(lathe([(0.3, bt["z0"] - 2.5), (bt["r"], bt["z0"]), (0.0, bt["z0"])], 48), C, "Stone")
         k.add(cylinder(bt["r"] - 0.1, 0.4, 48), C @ T(0, 0, floor_z - 0.4), "Flagstone")
-    theta_in = -math.radians(bt["bearing"] + 180.0)   # 망루 가운데에서 탑 가운데 쪽(블렌더 각 = −방위) — 그 쪽 120° 는 몸 벽이라 비운다
-    for k in (p.vis, p.col):
-        bm = lathe([(bt["r"] - 0.3, bt["z0"]), (bt["r"], bt["z0"]), (bt["r"], bt["z1"]), (bt["r"] - 0.3, bt["z1"]), (bt["r"] - 0.3, bt["z0"])], 40,
-                   arc=math.radians(240), start=theta_in + math.radians(60))
-        k.add(bm, C, "Stone")
+    # 둥근 벽: 몸 벽 속에서 시작해 몸 벽 속에서 끝난다 — 몸이 위로 가늘어지는 만큼 높이마다 더 감싼다(한 각으로 두면 위쪽에서 몸과 벌어진다, 12-03)
+    theta_in = -math.radians(bt["bearing"] + 180.0)   # 망루 가운데에서 탑 가운데 쪽(블렌더 각 = −방위)
+    cr = P.SHAFT_R + bt["r"] - 0.6
+    zt = min(P.FLARE_TOP, bt["z1"] - 1.0)
+    zs = [bt["z0"] + 1.0 * i for i in range(int(zt - bt["z0"]) + 1)] + [bt["z1"]]
+    for za, zb in zip(zs[:-1], zs[1:]):
+        body = P.r_out(za) - 0.45
+        ph = math.acos(max(-1.0, min(1.0, (cr * cr + bt["r"] ** 2 - body * body) / (2 * cr * bt["r"]))))
+        for k in (p.vis, p.col):
+            k.add(lathe([(bt["r"] - 0.3, za), (bt["r"], za), (bt["r"], zb), (bt["r"] - 0.3, zb), (bt["r"] - 0.3, za)], 40, arc=2 * (math.pi - ph), start=theta_in + ph), C, "Stone")
     p.vis.add(lathe([(bt["r"] + 0.3, bt["z1"]), (0.0, bt["roof"])], 48), C, "Slate", uv_scale=1.5)
     p.col.add(lathe([(bt["r"] + 0.3, bt["z1"]), (0.0, bt["roof"])], 24), C, "Slate")
     return p.build()
