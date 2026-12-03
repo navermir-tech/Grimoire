@@ -7,7 +7,7 @@
 # 장면 = 이름, 찍는 초, 앞서 칠 명령(쉼표 없이 ; 로 — 1초 간격으로 차례로). 맵 로드(10~40초)를 넉넉히 둔다.
 param(
 	# Main = 기본 장면들, Pose = 시작 자리 앞 고정 카메라로 완드 · 그리모어 앞모습과 시전 순간(R21)
-	[ValidateSet("Main", "Pose", "Fizzle", "Circle", "Creator", "Bag", "Zones", "MenuCredits", "Map")]
+	[ValidateSet("Main", "Pose", "Fizzle", "Circle", "Creator", "Bag", "Zones", "MenuCredits", "Map", "MapTower")]
 	[string]$Set = "Main",
 	[int]$Start = 45,
 	[int]$ResX = 1600,
@@ -98,16 +98,29 @@ if ($Set -eq "MenuCredits") { $Scenes = $MenuCreditScenes }
 # 지도 · 미니맵(Q167 ~ Q169 — docs/qa/map.md): 탑 1층 층 지도(미니맵 · 큰 지도) → 4층 층 지도 → 앞마당에서 미니맵(NPC · 적 · 마법 생물)
 # (마법 생물 표시를 비교용으로 켬 — Q290 기본은 끔) → 기본(끔) → 고목에 다녀온 뒤 큰 지도(가 본 곳 · 안 가 본 곳) → 가까이. 적(사냥꾼)은 아직 없어 시험 표식(Grim.Map Spawn)으로
 $MapScenes = @(
-	@("qa-map-tower-minimap", "Grim.Weather.Set All Clear 0;Grim.Creature.Time 0.45;GrimSuperCheat 1;Grim.Map Where", 3),
-	@("qa-map-tower-big-f1", "Grim.UI.Map 1", 2),
-	@("qa-map-tower-big-f4", "Grim.Map Floor 0 3", 2),
-	@("qa-minimap-day", "Grim.UI.Map 0;Grim.Map Creatures 1;Grim.Go Tut_Yard;Grim.Spawn Jack 3 22;Grim.Spawn BlackDog 2 40;Grim.Map Spawn Enemy 70 -35 사냥꾼;Grim.Map Spawn Enemy 88 25 사냥꾼;Grim.Map Spawn Npc 30 28 상인;Grim.Map Where", 4),
+	@("qa-minimap-day", "Grim.Weather.Set All Clear 0;Grim.Creature.Time 0.45;GrimSuperCheat 1;Grim.Map Creatures 1;Grim.Go Tut_Yard;Grim.Spawn Jack 3 22;Grim.Spawn BlackDog 2 40;Grim.Map Spawn Enemy 70 -35 사냥꾼;Grim.Map Spawn Enemy 88 25 사냥꾼;Grim.Map Spawn Npc 30 28 상인;Grim.Map Where", 4),
 	@("qa-minimap-creatures-off", "Grim.Map Creatures 0;Grim.Map Where", 2),
 	@("qa-minimap-north", "Grim.Map North 1", 2),
 	@("qa-map-world", "Grim.Map North -1;Grim.Go GiantTree;Grim.At 4 Grim.Go Tut_Yard;Grim.At 7 Grim.Map Pin 1180 1500;Grim.At 8 Grim.UI.Map 1;Grim.At 9 Grim.Map Span 4300;Grim.At 10 Grim.Map Where", 13),
 	@("qa-map-world-near", "Grim.Map Span 900", 2)
 )
 if ($Set -eq "Map") { $Scenes = $MapScenes }
+# 마법탑 층 지도(tower3_plan) — 미니맵: 기숙사 · 거실 · 회랑 · 대홀 · 지하 1층(발 높이까지 정해 선다), 큰 지도: 지하 1층 · 대홀 · 기숙사(바깥 틀만 — Q385)
+$MapTowerScenes = @(
+	@("qa-map-tower-dorm", "Grim.Weather.Set All Clear 0;Grim.Creature.Time 0.45;GrimSuperCheat 1;Grim.Perf.Goto 0 900 -90 -10 0 7100;Grim.Map Where", 6),
+	@("qa-map-tower-lounge", "Grim.Perf.Goto 0 1050 -90 -10 0 6600;Grim.Map Where", 5),
+	@("qa-map-tower-gallery", "Grim.Perf.Goto 1700 1280 40 -10 0 5700;Grim.Map Where", 5),
+	@("qa-map-tower-hall", "Grim.Perf.Goto -700 0 0 -10 0 4800;Grim.Map Where", 5),
+	@("qa-map-tower-b1", "Grim.Perf.Goto -250 -1420 180 -10 0 4200;Grim.Map Where", 5),
+	@("qa-map-tower-big-b1", "Grim.UI.Map 1", 2),
+	@("qa-map-tower-big-hall", "Grim.Map Floor 0 1", 2),
+	@("qa-map-tower-big-dorm", "Grim.Map Floor 0 4", 2),
+	# 튜토리얼 5 단계(회랑 양초) — 양초 자리를 알려 주는 표시: 대홀에서 · 회랑에서 · 큰 지도
+	@("qa-map-candle-hall", "Grim.UI.Map 0;Grim.Quest.Run Skip;Grim.Quest.Run Skip;Grim.Quest.Run Skip;Grim.Quest.Run Skip;Grim.Perf.Goto 900 900 45 -5 0 4800;Grim.Quest.Dump", 5),
+	@("qa-map-candle-gallery", "Grim.Perf.Goto 1550 1500 -42 -10 0 5700", 5),
+	@("qa-map-candle-big", "Grim.UI.Map 1", 2)
+)
+if ($Set -eq "MapTower") { $Scenes = $MapTowerScenes }
 
 $Cmds = @("r.ScreenPercentage 100")
 $T = $Start

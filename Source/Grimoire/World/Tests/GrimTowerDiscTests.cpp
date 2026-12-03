@@ -23,6 +23,11 @@ bool FGrimTowerDiscMathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("내려다보면 아래로"), FGrimTowerDiscMath::NextStop(5, 13, -45.f), 4);
 	TestEqual(TEXT("서는 곳 하나면 없음"), FGrimTowerDiscMath::NextStop(0, 1, 0.f), INDEX_NONE);
 	TestEqual(TEXT("범위 밖"), FGrimTowerDiscMath::NextStop(13, 13, 0.f), INDEX_NONE);
+	// 안내 글: 가운데 층에서는 위 · 아래 두 길이 다 나온다(기숙사에서 대홀로 내려가는 법을 글로 알린다)
+	const TArray<FString> Floors = { TEXT("대홀"), TEXT("견습생 거실"), TEXT("기숙사"), TEXT("연금실") };
+	TestEqual(TEXT("기숙사 · 앞을 볼 때"), FGrimTowerDiscMath::RidePrompt(Floors, 2, 3), FString(TEXT("원판 위 층으로 — 연금실 (발밑을 내려다보면 아래 층 견습생 거실)")));
+	TestEqual(TEXT("거실 · 내려다볼 때"), FGrimTowerDiscMath::RidePrompt(Floors, 1, 0), FString(TEXT("원판 아래 층으로 — 대홀 (앞을 보면 위 층 기숙사)")));
+	TestEqual(TEXT("대홀 — 위만"), FGrimTowerDiscMath::RidePrompt(Floors, 0, 1), FString(TEXT("원판 위 층으로 — 견습생 거실")));
 	return true;
 }
 

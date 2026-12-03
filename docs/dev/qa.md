@@ -53,7 +53,7 @@
 |---|---|---|---|
 | ① | **자동화 테스트** | 순수 로직 · 표 · 직렬화 · 계산 | `Automation RunTests Grimoire`(아래 명령). 새 테스트는 `Source/Grimoire/<시스템>/Tests/`, 이름 `Grimoire.<시스템>.*` |
 | ② | **헤드리스 시나리오** | 월드 · 액터 · 흐름(맵 로드, 스폰, 퀘스트 단계) | `-game -nullrhi` 단독 게임 + `-ExecCmds` 에 `Grim.At <초> <명령>` 연쇄, 판정은 로그 줄. 스크립트는 `Scripts/<시스템>/check_*.ps1`, 끝에 `PASS` / `FAIL` |
-| ③ | **화면 확인** | 크기 · 색 · 글꼴 · UI 배치 · 이펙트 — 눈으로만 알 수 있는 것 | RHI 를 켠 단독 게임(`-game -RenderOffscreen`)에서 `Grim.At <초> shot showui`(UI 포함) 또는 `HighResShot`(장면만). JPG 로 줄여 `docs/public/qa/` 에 두고 항목에 그림을 단다. 에디터 PIE 가 꼭 필요한 것(에디터 단축키 등)만 에디터를 띄운다 |
+| ③ | **화면 확인** | 크기 · 색 · 글꼴 · UI 배치 · 이펙트 — 눈으로만 알 수 있는 것 | RHI 를 켠 단독 게임(`-game -RenderOffscreen`)에서 `Grim.At <초> shot showui`(UI 포함) 또는 `HighResShot`(장면만). JPG 로 줄여 `docs/public/qa/` 에 두고 항목에 그림을 단다. 에디터 PIE 가 꼭 필요한 것(에디터 단축키 등)만 에디터를 띄운다 「사람이 콘솔 없이 되는가」는 `Scripts/QA/play_run.ps1` — 각본(`Scripts/QA/play/*.txt`)대로 W · 마우스 · F 입력만 넣어 걷고 누른다 |
 | ④ | **2인 멀티(서버 권위)** | 복제 · RPC · 소유자 · 서버만 바꾸는 값 | 헤드리스 리슨 서버 + 클라이언트(`-game -nullrhi`, 같은 PC), 양쪽 덤프를 비교. 스크립트 `Scripts/<시스템>/net_check_*.ps1`, 끝에 `NETCHECK_RESULT fail=0` |
 
 ```powershell
