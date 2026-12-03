@@ -61,6 +61,9 @@ namespace GrimCompanionMath
 	/** 되풀이 위상(0 ~ 1)이 Before → Now 로 가며 Target 을 지났나(한 바퀴 넘김 포함) */
 	GRIMOIRE_API bool CrossedPhase(float Before, float Now, float Target);
 
+	/** 위상 출처(시간 ↔ 애님)가 바뀐 프레임의 앞 위상 — 건너뛰었으면 Now 를 돌려 그 사이를 지난 것으로 세지 않는다 */
+	GRIMOIRE_API float PhaseBefore(float Before, float Now, bool bSourceChanged);
+
 	/** 땅 걸음의 이동 속도(MaxWalkSpeed — 속도 사다리) */
 	GRIMOIRE_API float GroundGaitSpeed(EGrimGemewMove Move, bool bCarrying, const FGrimGemewFollowTuning& Tuning);
 
