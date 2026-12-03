@@ -221,7 +221,7 @@ BodyTemp += (목표 − BodyTemp) × (1 − exp(−dt / 120초))                
 
 - `Health ≤ 0`(어트리뷰트 변화 · 틱) → `Status.Downed` `DownedSeconds`(60초), 진행 중 능력 취소, 이동 ×0.25, HP 회복 · 피해 멈춤. 남은 시간은 `GetDownedSecondsRemaining()`(복제).
 - 그 안에 `Revive()` → MaxHealth × 0.3 으로 일어난다. 지금은 콘솔 `grim.Survival.Revive` — 동료의 빛 마법 치료가 생기면 그쪽이 부른다.
-- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 **탑 4층 방 가운데 무작위**(Q242 확정 2026-12-01 — 서버 `AGrimGameMode::ChooseRespawnStart`: 태그 `TowerRoom<번호>` PlayerStart 가운데 `[/Script/Grimoire.GrimSpawnSettings] RespawnRoomNumbers`(비면 모두 — 지금 1 ~ 8 모두 4층 견습 방)에 든 것을 고르게 하나. 사람이 서 있는 방도 후보다 — 캡슐이 밀어낸다. `bRandomRespawnRoom=False` 면 처음 깬 방(엔진 StartSpot). 탑 방이 없는 맵(L_Tower · 샌드박스)은 `FindPlayerStart` — [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. 로그 `[Server] 부활 자리: <컨트롤러> → <PlayerStart>(탑 방 n 무작위, 후보 방 n) at=<위치>`. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
+- 시간이 끝나면 사망(`OnDied` — 가방 일부 드롭은 M4. 가방 기초는 M3 에 들어갔다) → 부활: 마지막 침대 옆, 없으면 **탑 기숙사 침대 가운데 무작위**(Q242 확정 2026-12-01 — 서버 `AGrimGameMode::ChooseRespawnStart`: 태그 `TowerDorm<번호>` PlayerStart 가운데 `[/Script/Grimoire.GrimSpawnSettings] RespawnRoomNumbers`(비면 모두 — 지금 1 ~ 8 모두 기숙사 침대)에 든 것을 고르게 하나. 사람이 서 있는 방도 후보다 — 캡슐이 밀어낸다. `bRandomRespawnRoom=False` 면 처음 깬 방(엔진 StartSpot). 탑 방이 없는 맵(L_Tower · 샌드박스)은 `FindPlayerStart` — [튜토리얼 — 시작 자리](./tutorial#시작-자리-q230-·-q234)), 그것도 없으면 제자리. 로그 `[Server] 부활 자리: <컨트롤러> → <PlayerStart>(탑 방 n 무작위, 후보 방 n) at=<위치>`. **폰을 새로 만들지 않고 옮긴다**(PlayerState · 마법서 유지). HP = MaxHealth × 0.5, 체온 정상, 배고픔 최소 30. `OnRespawned`.
 - 거점 핵 · 마법탑 부활 지점 고르기는 거점 시스템 뒤.
 
 ## 세이브

@@ -155,7 +155,7 @@
 | 명령 | 효과 |
 |---|---|
 | `grim.Survival.Sleep` · `grim.Survival.Wake` | 눕기(반경 안 침대가 있으면 그 침대 = 부활 지점) · 일어나기 |
-| `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 탑 4층 방 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활 |
+| `grim.Survival.Down` · `grim.Survival.Revive` · `grim.Survival.Die` | 쓰러짐(`Status.Downed`) · 일으키기 · 바로 사망 → 마지막 침대(없으면 탑 기숙사 침대 가운데 무작위 — Q242, 탑 방이 없는 맵은 PlayerStart)에서 부활 |
 | `grim.Survival.Health <값>` | HP 를 값으로(물약 · 쿠라 확인, 2026-11-30) |
 | `grim.Survival.Bleed <n>` | 출혈 상처 n 개(Q295 — 상처 3까지), 0 = 모두 멎게(2026-12-02) |
 | `grim.Survival.Fight` | 싸운 셈 — 공용 전투 상태가 전투 중이 된다(`State.InCombat` · 잠 거부 시험, Q338). 상대가 없으니 조용한 10초 뒤 끝나고 1분 동안 회복 ×1.5. 덤프 `Fight=` · `Rest=`(서버만) |
