@@ -440,7 +440,55 @@ THUNDER_HAWK = dict(
                 ground_seconds=unreal.Vector2D(10.0, 20.0), air_seconds=unreal.Vector2D(18.0, 30.0), stuck_seconds=25.0),
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK]
+# ───────────────────────── 흙닭 에르트헨 ─────────────────────────
+# 1번 지역(마법탑 · 온난 지대) 종(Q386 — 로스터: 소형 키 0.6 m · 온순 · 경보 · 밭 / 탑 둘레 · 낮 · 흔함). 날지 않는 새 — 비행(flight)은 꺼 둔다.
+# 주 땅(머리 위에 뜬 돌 셋 · 돌 비늘) · 부 풀(밭에서 씨 · 벌레를 쫀다). 공격이 없어 맞으면 달아난다(달리기 동작).
+# 경보 = 야생 경고 울음(watch.warn_radius — 가까이 오면 울고 그만큼 물러난다). 길들인 뒤의 「밤 습격 전에 운다」 · 알(목축) · 전리품은 아직 없다
+# (아이템 · 거점 습격 쪽이 먼저 — docs/systems/creatures 「흙닭 에르트헨」).
+ERDHENNE = dict(
+    asset="DA_Creature_Erdhenne",
+    species_id="Erdhenne",
+    display_name="흙닭 에르트헨",
+    origin="창작 — 독일어 Erde(흙) + Henne(암탉). 머리 위에 작은 돌을 띄우고 다니는 밭의 닭",
+    primary_element="Element.Earth",
+    secondary_element="Element.Earth.Plant",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=[],
+    # 걷기 36 = 걷기 동작의 땅 속도(디딘 발 속도 — 쪼며 어슬렁), 달리기 180 = 달리기 동작의 땅 속도 → 둘 다 재생 배율 1
+    max_health=20.0, power=0.5, walk_speed=36.0, run_speed=180.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=1000.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.HERBIVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=2, herd_size_max=4,
+    habitat_tags=["Habitat.Field", "Habitat.Meadow"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("깃", ["#7A5C3E", "#8A6A48", "#6B5238", "#9A7A56"]),
+        region("돌 비늘 · 뜬 돌", ["#8E8A80", "#7C786E", "#A09A8C"]),
+        region("눈", ["#2A1C12", "#1C1410"], jitter=False),
+    ],
+    mutant_palette=palette("#F2EEE4", "#2E2A26", "#C8A040"),
+    male_ratio=0.5, giant_chance=0.02,
+    # 몸통만 감싼다(키 0.62 m · 접은 날개 폭 0.36 m · 몸길이 0.56 m) — 뜬 돌은 판정이 없다
+    capsule_radius=20.0, capsule_half_height=30.0,
+    body_parts=[
+        part("몸통", Shape.SPHERE, (0, 0, -4), (0.44, 0.32, 0.36), 0),
+        part("머리", Shape.SPHERE, (16, 0, 22), (0.16, 0.14, 0.16), 0),
+        part("부리", Shape.CONE, (26, 0, 21), (0.05, 0.05, 0.08), 1, rot=(-90, 0, 0)),
+        part("꼬리", Shape.CUBE, (-22, 0, 8), (0.1, 0.22, 0.3), 0),
+        part("다리L", Shape.CYLINDER, (0, -7, -22), (0.04, 0.04, 0.16), 1),
+        part("다리R", Shape.CYLINDER, (0, 7, -22), (0.04, 0.04, 0.16), 1),
+    ],
+    tameable=True, taming_circle=1, preferred_pact_element="Element.Earth", mountable=False,
+    # 경보: 4.5 m 안에 들어오면 5 초마다 울고 그만큼 거리를 둔다(값의 뜻은 FGrimCreatureWatchTuning). 방범(guard_radius)은 꺼 둠
+    watch=dict(warn_radius=450.0, warn_cry_interval=5.0),
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -510,6 +558,7 @@ REAL_MESH = {
     "BlackDog": "/Game/Grimoire/Creatures/BlackDog/SM_BlackDog/StaticMeshes/SM_BlackDog",
     "Mandrake": "/Game/Grimoire/Creatures/Mandrake/SM_Mandrake/StaticMeshes/SM_Mandrake",
     "ThunderHawk": "/Game/Grimoire/Creatures/ThunderHawk/SM_ThunderHawk/StaticMeshes/SM_ThunderHawk",
+    "Erdhenne": "/Game/Grimoire/Creatures/Erdhenne/SM_Erdhenne/StaticMeshes/SM_Erdhenne",  # 몸만 — 뜬 돌(SM_ErdhenneStones)은 리깅 몸에만 있다
 }
 
 
@@ -567,6 +616,16 @@ RIG_BODY = {
         flap=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setflap",
         glide=f"{D}/ThunderHawk/Rig/SK_ThunderHawk_set/SkeletalMeshes/SK_ThunderHawk_setglide",
         walk_anim_speed=188.0, max_play_rate=2.0),
+    "Erdhenne": dict(
+        # 날지 않는 새(Q386 — 리깅 가이드 「흙닭 게임 종」). 걷기 땅 속도 36 cm/s(16 프레임 · 디딤 14.9 cm), 달리기 180 cm/s(6 프레임 · 디딤 22.5 cm —
+        # art/tools/blender_bird_actions.py --walk-speed 180 으로 구운 걷기를 달리기 자리에). 날갯짓(wingflap) 동작은 세트에 있지만 게임에 넣을 칸이 없다.
+        # 머리 위 뜬 돌 셋은 같은 메시의 따로 리깅한 부위(뼈 stone_1 ~ 3 · 슬롯 ErdhenneStones — art/tools/blender_rig_rigid_parts.py)
+        mesh=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_set",
+        walk=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_setwalk",
+        run=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_setrun",
+        idle=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_setidle",
+        death=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_setdeath",
+        walk_anim_speed=36.0, run_anim_speed=180.0, run_min_speed=100.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
