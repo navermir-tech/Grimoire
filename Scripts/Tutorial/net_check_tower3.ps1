@@ -53,21 +53,24 @@ $ServerCmds = Join-Schedule @(
 $ClientCmds = Join-Schedule @("1 grim.Survival.At 0 Dump", "2 Grim.Tower.Disc", "9 grim.Survival.At 0 Dump", "22 grim.Survival.At 0 Dump", "32 grim.Survival.At 0 Dump", "34 Grim.Tower.Disc")
 
 if (-not $SkipRun) {
-	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
-	while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
-	"[마법탑 2인] 포트 $Port · 맵 $Map"
-	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-	Start-Sleep -Seconds 12
-	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-	"[마법탑 2인] 서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
-	$Deadline = (Get-Date).AddSeconds($RunSeconds)
-	while ((Get-Date) -lt $Deadline) {
-		Start-Sleep -Seconds 5
-		$S = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "AfterJoin \+33\.0s" -ErrorAction SilentlyContinue).Count
-		$C = @(Select-String -Path $ClientLog -Encoding UTF8 -Pattern "AfterJoin \+34\.0s" -ErrorAction SilentlyContinue).Count
-		if ($S -ge 1 -and $C -ge 1) { Start-Sleep -Seconds 3; break }
-	}
-	foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+	. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+	Enter-UnrealGate
+	try {
+		Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+		while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
+		"[마법탑 2인] 포트 $Port · 맵 $Map"
+		$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+		Start-Sleep -Seconds 12
+		$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+		"[마법탑 2인] 서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
+		$Deadline = (Get-Date).AddSeconds($RunSeconds)
+		while ((Get-Date) -lt $Deadline) {
+			Start-Sleep -Seconds 5
+			$S = @(Select-String -Path $ServerLog -Encoding UTF8 -Pattern "AfterJoin \+33\.0s" -ErrorAction SilentlyContinue).Count
+			$C = @(Select-String -Path $ClientLog -Encoding UTF8 -Pattern "AfterJoin \+34\.0s" -ErrorAction SilentlyContinue).Count
+			if ($S -ge 1 -and $C -ge 1) { Start-Sleep -Seconds 3; break }
+		}
+	} finally { Exit-UnrealGate $Client, $Server }
 }
 
 $Fail = 0

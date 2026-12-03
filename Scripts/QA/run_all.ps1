@@ -6,7 +6,7 @@
 #
 # 한 번에 하나씩 돈다 — 헤드리스 에디터 여럿을 같이 띄우면 접속 · 맵 로드가 늦어 시간표가 어긋난다.
 # 포트는 PortBase 부터 하나씩(다른 세션의 점검 스크립트 기본 포트 17777~17799 와 겹치지 않게).
-# 판정: PASS / FAIL / 「검토」(스크립트가 판정 줄을 내지 않음 — 요약을 사람이 · Claude 가 docs/qa/ 의 기대 결과와 맞춰 본다).
+# 판정: PASS / FAIL / 「검토」(스크립트가 판정 줄을 내지 않음 — 요약을 사람이 · Claude 가 docs/qa/ 의 기대 결과와 맞춰 본다) / 건너뜀(문지기 unreal_gate.ps1 이 2 인 점검을 띄우지 않음).
 param(
 	[string[]]$Only = @(),
 	[int]$PortBase = 18700
@@ -75,7 +75,8 @@ foreach ($Step in $Steps) {
 		$Cmd = "& '$Script' $ArgText"
 		powershell -NoProfile -ExecutionPolicy Bypass -Command $Cmd *>&1 | Out-File -Encoding utf8 $Out
 		$Body = Get-Content $Out -Raw -Encoding utf8
-		$Verdict = if (-not $Step[3]) { "검토" }
+		$Verdict = if ($Body -match "(?m)^\[문지기\] 띄우지 않음") { "건너뜀(문지기)" }
+			elseif (-not $Step[3]) { "검토" }
 			elseif ($Step[4] -and $Body -match "(?m)$($Step[4])") { "FAIL" }
 			elseif ($Body -match "(?m)$($Step[3])") { "PASS" }
 			else { "FAIL(판정 줄 없음)" }

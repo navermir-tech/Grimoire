@@ -20,7 +20,6 @@ $OutDir = Join-Path $Root "Saved\NetCheckCastFail"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "server.log"
 $ClientLog = Join-Path $OutDir "client.log"
-Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 
 $Common = @("-game", "-GrimStartingSpells", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=320", "-ResY=240")
 $Common += "-ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnectTimeout=240,[/Script/OnlineSubsystemUtils.IpNetDriver]:ConnectionTimeout=240"
@@ -55,15 +54,19 @@ $ClientCmds = Join-Schedule @(
 	"30 Grim.Base.Dump"
 )
 
-$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-$Waited = 0
-while ($Waited -lt 240 -and -not ((Test-Path $ServerLog) -and (Select-String -Path $ServerLog -Pattern 'Bringing World' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
-Start-Sleep -Seconds 2
-$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-$Waited = 0
-while ($Waited -lt 240 -and -not ((Test-Path $ClientLog) -and (Select-String -Path $ClientLog -Pattern 'Welcomed by server' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
-Start-Sleep -Seconds $RunSeconds
-foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate
+try {
+	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+	$Waited = 0
+	while ($Waited -lt 240 -and -not ((Test-Path $ServerLog) -and (Select-String -Path $ServerLog -Pattern 'Bringing World' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
+	Start-Sleep -Seconds 2
+	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+	$Waited = 0
+	while ($Waited -lt 240 -and -not ((Test-Path $ClientLog) -and (Select-String -Path $ClientLog -Pattern 'Welcomed by server' -Quiet))) { Start-Sleep -Seconds 1; $Waited++ }
+	Start-Sleep -Seconds $RunSeconds
+} finally { Exit-UnrealGate $Client, $Server }
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"

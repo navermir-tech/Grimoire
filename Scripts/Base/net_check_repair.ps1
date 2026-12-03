@@ -17,7 +17,6 @@ $OutDir = Join-Path $Root "Saved\NetCheckRepair"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "server.log"
 $ClientLog = Join-Path $OutDir "client.log"
-Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 
 $Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=320", "-ResY=240")
 $Common += "-ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnectTimeout=240,[/Script/OnlineSubsystemUtils.IpNetDriver]:ConnectionTimeout=240"
@@ -59,12 +58,16 @@ function Wait-Log([string]$Path, [string]$Pattern, [int]$Timeout) {
 	return $false
 }
 
-$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-if (-not (Wait-Log $ServerLog "Bringing World /Game/Grimoire/Maps/L_M1_Sandbox" $BootTimeout)) { "서버 맵이 뜨지 않았다" }
-$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-if (-not (Wait-Log $ClientLog "Welcomed by server" $BootTimeout)) { "클라이언트가 들어오지 못했다" }
-Start-Sleep -Seconds $RunSeconds
-foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate
+try {
+	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+	if (-not (Wait-Log $ServerLog "Bringing World /Game/Grimoire/Maps/L_M1_Sandbox" $BootTimeout)) { "서버 맵이 뜨지 않았다" }
+	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+	if (-not (Wait-Log $ClientLog "Welcomed by server" $BootTimeout)) { "클라이언트가 들어오지 못했다" }
+	Start-Sleep -Seconds $RunSeconds
+} finally { Exit-UnrealGate $Client, $Server }
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"

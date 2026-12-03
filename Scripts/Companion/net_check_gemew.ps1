@@ -24,7 +24,6 @@ $OutDir = Join-Path $Root "Saved\NetCheckGemew"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "server.log"
 $ClientLog = Join-Path $OutDir "client.log"
-Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=320", "-ResY=240")
@@ -86,18 +85,22 @@ $ClientCmds = Join-Schedule @(
 
 while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
 "[젬냥 2인] 포트 $Port"
-$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
-Start-Sleep -Seconds 12
-$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
-"서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate
+try {
+	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)
+	Start-Sleep -Seconds 12
+	$Client = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$ClientLog`"", "-ExecCmds=`"$ClientCmds`"") + $Common)
+	"서버 PID $($Server.Id) · 클라이언트 PID $($Client.Id)"
 
-# 두 사람이 모인 뒤 93 초면 끝난다 — 클라이언트 덤프 마지막 줄을 기다리되 RunSeconds 를 넘기지 않는다
-$Deadline = (Get-Date).AddSeconds($RunSeconds + 60)
-while ((Get-Date) -lt $Deadline) {
-	Start-Sleep -Seconds 3
-	if ((Test-Path $ClientLog) -and (@(Select-String -Path $ClientLog -Encoding UTF8 -Pattern 'gemew-local count=').Count -ge 9)) { Start-Sleep -Seconds 2; break }
-}
-foreach ($P in @($Client, $Server)) { if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force } }
+	# 두 사람이 모인 뒤 93 초면 끝난다 — 클라이언트 덤프 마지막 줄을 기다리되 RunSeconds 를 넘기지 않는다
+	$Deadline = (Get-Date).AddSeconds($RunSeconds + 60)
+	while ((Get-Date) -lt $Deadline) {
+		Start-Sleep -Seconds 3
+		if ((Test-Path $ClientLog) -and (@(Select-String -Path $ClientLog -Encoding UTF8 -Pattern 'gemew-local count=').Count -ge 9)) { Start-Sleep -Seconds 2; break }
+	}
+} finally { Exit-UnrealGate $Client, $Server }
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"
