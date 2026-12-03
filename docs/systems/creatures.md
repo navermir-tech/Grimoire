@@ -245,7 +245,7 @@
 ### 런타임 서식 구역 · 비 온 뒤
 
 - 맵 파일(`L_OpenBeta` — 마법탑 세션 몫)을 고치지 않고 생물을 놓으려고, 서버가 맵을 시작할 때(`OnWorldBeginPlay`) `CreatureHabitats.csv`(`FGrimCreatureHabitatRow` — 맵 · 종 · 가운데 · 반크기 · 상한 · 태그 · 씨앗)에서 그 맵 줄마다 `AGrimHabitatVolume` 을 스폰한다(`SpawnRuntimeHabitats`). 지금 줄 다섯: 맨드레이크 서쪽 연못 갈대(상한 3) · 작은 농가 밭(3), 세이렌 탑 곶 남서 바닷가(2), 흙닭 에르트헨 작은 농가 밭(4) · 탑 둘레 북동 기슭(3 — [흙닭 에르트헨](#erdhenne)). 성능 측정 자리(`Scripts/Perf/measure.ps1`)에서 110 m 넘게 떨어뜨렸다(펼침 반경 60 m).
-- **함정 — 줄의 가운데 Z**: 펼칠 때 땅은 기록 자리의 Z + `GroundTraceUp`(10 m)에서 Z − `GroundTraceDown`(50 m)까지만 찾는다(`FindGround`). 땅이 그 창보다 높으면 땅속에서 쏘게 되어 「바닥이 없다」로 기록이 접힌 채 남는다 — 구역은 생기고 개체군도 차 있는데 아무것도 안 나오고, `Grim.Creature.Eco` 에 「펼침 0 · 접힘 N」 이 찍힌다. 2026-12-04 에 작은 농가 밭이 그랬다: 가운데 Z 3000 인데 땅은 41 ~ 47 m(지형 스냅숏에서 읽음 — 탑 둘레 줄은 Z 3500 · 땅 38 m 라 펼쳐졌다) → 에르트헨 밭 줄은 Z 4400 으로 올렸다([QA-CRE-180](../qa/creatures)). 같은 자리의 맨드레이크 밭 줄(`OpenBeta_Mandrake_SmallFarm`, Z 3000)은 같은 모습으로 접힌 채이고 **고치지 않았다**(생물 행동 쪽 일로 알림). 새 줄은 가운데 Z 를 그 자리 땅 높이 언저리에 둔다.
+- **함정 — 줄의 가운데 Z**: 펼칠 때 땅은 기록 자리의 Z + `GroundTraceUp`(10 m)에서 Z − `GroundTraceDown`(50 m)까지만 찾는다(`FindGround`). 땅이 그 창보다 높으면 땅속에서 쏘게 되어 「바닥이 없다」로 기록이 접힌 채 남는다 — 구역은 생기고 개체군도 차 있는데 아무것도 안 나오고, `Grim.Creature.Eco` 에 「펼침 0 · 접힘 N」 이 찍힌다. 2026-12-04 에 작은 농가 밭이 그랬다: 가운데 Z 3000 인데 땅은 41 ~ 47 m(지형 스냅숏에서 읽음 — 탑 둘레 줄은 Z 3500 · 땅 38 m 라 펼쳐졌다) → 에르트헨 밭 줄은 Z 4400 으로 올렸다([QA-CRE-180](../qa/creatures)). 같은 자리의 맨드레이크 밭 줄(`OpenBeta_Mandrake_SmallFarm`)도 같은 까닭으로 접힌 채였다 — 같은 날 Z 3000 → 4400 으로 올렸다(🟡 게임에서 다시 보기는 아직 — [QA-CRE-183](../qa/creatures)). 새 줄은 가운데 Z 를 그 자리 땅 높이 언저리에 둔다.
 - 비 온 뒤: `DryCapScale` < 1 종이 있는 구역은 갱신마다 `UGrimWeatherSubsystem::GetRainAmountAt(구역)` 이 0.2 이상이면 마지막 비 시각을 적고, `IsAfterRain`(지금 비 · 그친 뒤 1200초)이면 상한 그대로 · 돋는 시간 ÷4, 아니면 상한 × 0.34(최소 1). 마른 날 넘친 수는 회복 시간마다 접힌 기록 하나씩 줄인다(펼친 것은 건드리지 않는다).
 - 복제 객체: 서식 구역은 복제하지 않는다. 생물은 그대로 전역 상한 `MaxActiveCreatures`(40) 안이고, 새 복제 값은 울음 수 하나.
 
@@ -290,6 +290,22 @@ Q386(2026-12-04 — 사용자 「당장 1지역에 나오는 애로 넣어봐. �
 - **확인**: `shoot_creature_ground.ps1 -Species Erdhenne …`(확인 맵에 불러내거나 `-Map L_OpenBeta -Go "Grim.Go Habitat.Erdhenne"` 로 스스로 나온 것을) — [QA-CRE-178 ~ 182](../qa/creatures).
 
 <img src="/art/rigging/erdhenne-openbeta.jpg" alt="L_OpenBeta 탑 둘레 서식지에 스스로 나온 흙닭 에르트헨 — 옆 · 앞 · 3/4 · 죽음(커밋된 몸)">
+
+### 비막 활공 — 볼퍼팅어(준비 중) {#wolpertinger}
+
+Q389 ①(2026-12-03 — 사용자 「389 ① 바로 넣음」). 볼퍼팅어도 1 번 지역 게임 종으로 넣는다. 🟡 **지금은 준비까지다** — 종 값은 `make_creature_species.py` 의 `WOLPERTINGER` · `RIG_BODY["Wolpertinger"]` 에 적어 두었고, 종 에셋(`DA_Creature_Wolpertinger`) · 설정 `+Species=` · 서식지 줄 · 자동화 테스트의 종 수(8)는 언리얼을 띄울 수 있을 때 같이 넣는다(12-04 — 다른 세션의 멈춘 에디터가 PC 전체를 막고 있었다). 아래 값은 **게임에서 보기 전**의 것이다. 새 게임 코드는 없다.
+
+| 무엇 | 값 · 자리 | 왜 |
+|---|---|---|
+| 종 데이터 | 바람 · 땅, 소형, 겁 많음(알아챔 9 m), 낮, 초식, 무리 2 ~ 3, 체력 15, 걷기 22 · 달리기 135 cm/s, 캡슐 반지름 15 · 반 높이 15 cm(키 0.3 m · 꼬리까지 0.6 m), 공격 없음, 길들이기 1 서클 · 벤투스, 전리품 없음 | 로스터의 「경계」 에 맞는 기질 값이 없다(`Timid` · `Docile` · `Aggressive`) → 겁 많음으로 두고 알아채는 거리를 재칼로프(14 m)보다 줄였다 — 더 가까이 가야 달아난다 |
+| 리깅 몸 | `SK_Wolpertinger_set`(뼈 41 · 슬롯 몸 + 막 — [리깅 기준 — 비막](../art/rigging-guide#patagium)) + `walk` · `run` · `idle` · `death`. 애님 땅 속도 = 이동 속도(21.8 · 135.2 → 재생 배율 1), 달리기로 넘어가는 속도 70, 멈춤 문턱 `IdleSpeed` 8(기본 15 — 걷기 22 가 문턱 바로 위라 낮춤) | 세트 클립을 `rig_check.py` 로 잰 땅 속도 |
+| 활공 | [나는 종](#flight) 짜임을 낮고 짧게 쓴다: `Flight` 순항 높이 2.5 m · 속도 380 · 오름 300 · 내림 150 cm/s · 도는 빠르기 120°/s · 돌아다니는 반경 12 m · 땅 25 ~ 45 초 · 공중 3 ~ 6 초. 나는 칸 = 이륙 `spread`(막 펴기 0.5 초 한 번) · 날갯짓 `glide`(되풀이) · 착지 `fold`(막 접기 0.5 초 한 번). 활공 칸은 비운다 | 메인 「활공을 AI 가 언제 쓰는지는 지금 있는 행동 짜임 안에서 가장 단순한 것으로」. 같은 클립을 날갯짓 · 활공 두 칸에 넣으면 내려오기 시작할 때 칸이 바뀌며 처음부터 다시 돈다 |
+| 서식지(초안 — 아직 표에 없다) | `OpenBeta_Wolpertinger_HerbPatch` — 서쪽 풀밭 허브 자리 곁(지도 905 · 585, 월드 X 20500 · Y −9500), 땅 36.6 ~ 40.6 m → 가운데 Z 3900, 반경 12 m, 상한 3, `Habitat.Meadow`. 성능 측정 자리에서 119 m 넘게 떨어짐(door 190 · path200 119 · pond 220 · toweryard 181 · tower 225 m) | 로스터의 「고목 · 숲 가장자리」 에 맞는 태그가 없다(서식지 태그는 C++ 네이티브 — 새 태그는 Source 변경) → 풀밭으로 |
+
+- **알고 넣는 것**: `Flight` 가 켜진 종은 달아날 때 달리지 않고 바로 뜬다(번개매와 같다) — 야생 볼퍼팅어의 `run` 은 날 수 없을 때(길들인 뒤 따라오기)만 나온다. 땅에서 2.5 m 까지 스스로 떠오르는 것도 날다람쥐답지는 않다(높은 데서 뛰어내려 미끄러지는 것이 맞다) — 나무를 타는 행동이 생기면 바꾼다.
+- **칸이 없는 동작**: 세트의 느린 걷기(`walkslow`) · 막 가만히(`membrane_idle`)는 게임에 넣을 칸이 리깅 몸에 없다.
+- **없는 것**: 도토리 저장고(굴을 파면 씨앗 · 견과) · 전리품(비막 조각) · 먹이 사슬 줄.
+- **확인(할 것 — [QA-CRE-185 ~ 189](../qa/creatures))**: `shoot_creature_ground.ps1 -Species Wolpertinger -Fly 22`(뜨기 → 내려앉기 장면) · 밤(`-Map L_CreatureCheck_Night -Time 0.02`) · `L_OpenBeta` 서식지. 달리기 클립은 `GRIM_CREATURE_NO_FLIGHT=1` 로 종 에셋을 한 번 나는 짜임 없이 저장해 찍고 되돌린다(시험용 — 그 에셋은 커밋하지 않는다).
 
 ## 생태계 (R14)
 
@@ -575,7 +591,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 - 테스트 `Grimoire.Creatures.Behavior.*`(종 행동): `Math`(판단 우선순위 · 불빛 가장자리 · 노래 · 소리 · 혼란 시간 · 비틀거림(같은 씨드 · 같은 초 = 같은 입력, 크기, 부드러움) · 전투 끝 · 다시 묻힘 · 비 온 뒤 · 유영 높이 · 꼬리 물결 · 일 적성 글) · `Assets`(두 종 · 사용자 답 값 · 아이템 · 소리 넷 · 서식 구역 표 · 기절이 시전을 막음) · `Mandrake`(묻힘 → 맞음 → 비명 기절 → 다 나옴 → 다시 묻힘 → 맞은 뒤 38초엔 그대로 · 41.5초엔 다시 묻힘) · `Confuse`(혼란 GE → 태그 · 씨드 · 경과 · 같은 흔들림 → 3초 뒤 풀림) · `Siren`(Flying · 뜨는 높이 · 방범 노래 → 적대 생물만 붙잡힘 · 맞으면 끊김 · 울음) · `Guard`(길들여 기다리기 → 겁 많은 생물엔 가만, 검은 개가 오면 울음 · 노래로 붙잡음) · `GuardBase`(거점 안이면 방범 반경 밖 거점 영역의 검은 개도 · `Faction.Intruder` 폰 · 주인을 때린 상대 기록 10초) · `LampAvoid`(켜진 등잔 빛 안으로 들어가지 않음 → 꺼지면 덤빔).
 - `Scripts/Creatures/import_local_body.ps1` · `.py` — [로컬 전용 리깅 몸](#local-rig-body)을 가져오고 `DA_<종>_LocalBody` 를 만든다(결과는 `Content\FabDerived` 에만 — 커밋되지 않는다).
 - `Scripts/Creatures/shoot_rig_ingame_seq.ps1 -Species <종> -OutDir <폴더> [-Pre "<콘솔 명령>"]` — `L_CreatureCheck` 에 그 종을 놓고 살아 있는 동안 · 죽인 뒤를 이어 찍고, 「리깅 몸 = 」 로그 줄을 보여 준다(로컬 몸 확인용).
-- `Scripts/Creatures/shoot_creature_ground.ps1 -Species <종> -OutDir <폴더> [-Map L_OpenBeta -Go "Grim.Go Habitat.<종>" -Start 60] [-Pre "<콘솔 명령>"]` — 땅 종 게임 루프 촬영: 한가함(대기 · 걷기) → 맞고 달아남(달리기) → 죽음을 따라가는 카메라(`Grim.Creature.Cam`)로 옆 · 앞 · 3/4 에서 잇달아 찍고, 로그에서 리깅 몸 · 서식 구역 · ai 줄을 뽑아 준다. `-Go` 를 주면 불러내지 않고 그 명령으로 서식 구역 곁에 가서 스스로 나온 것을 찍는다(같은 종 구역이 여럿이면 `Grim.Go` 는 첫 줄 — 다른 줄은 `-Go "BugItGo <X> <Y> <Z> 0 0 0"`).
+- `Scripts/Creatures/shoot_creature_ground.ps1 -Species <종> -OutDir <폴더> [-Map L_OpenBeta -Go "Grim.Go Habitat.<종>" -Start 60] [-Pre "<콘솔 명령>"] [-Time <0~1>] [-Fly <장 수>] [-KeepHud]` — 땅 종 게임 루프 촬영: 한가함(대기 · 걷기) → 맞고 달아남(달리기) → 죽음을 따라가는 카메라(`Grim.Creature.Cam`)로 옆 · 앞 · 3/4 에서 잇달아 찍고, 로그에서 리깅 몸 · 서식 구역 · ai 줄을 뽑아 준다. `-Go` 를 주면 불러내지 않고 그 명령으로 서식 구역 곁에 가서 스스로 나온 것을 찍는다(같은 종 구역이 여럿이면 `Grim.Go` 는 첫 줄 — 다른 줄은 `-Go "BugItGo <X> <Y> <Z> 0 0 0"`). `-Fly <장 수>` 는 나는 종에 보기마다 「뜨기(`Grim.Creature.Act Fly`) → 내려앉기」 장면을 더하고, `-Time` 은 시각(밤 그림은 밤 맵과 같이)이다. 그림에 개발용 표식이 안 찍히게 기본으로 HUD(`Grim.UI.HUD 0`)와 소프트 락온의 흰 고리(`Grim.Targeting.SoftLock 0`)를 끄고, 불러낸 뒤 플레이어를 옆 · 위로 치운다(`ghost` + `BugItGo` — `-KeepHud` 로 그대로 둠). 언리얼을 시간제한으로 끊지 않고 끝날 때까지 기다린다(12-04 — 맵을 여는 도중에 끊긴 에디터가 프로세스로 남아 PC 전체를 막았다). 🟡 12-04 에 고친 것(HUD 끄기 · `-Time` · `-Fly` · 끊지 않기)은 아직 언리얼에서 돌려 보지 않았다([QA-CRE-184](../qa/creatures)).
 - `Scripts/Creatures/make_creature_sounds.py` — 생물 소리 셋을 코드로 합성(파이썬 `wave`)해 `/Game/Grimoire/Creatures/Sounds` 로 가져온다.
 - 테스트 `Grimoire.Creatures.*`: `Roll`(개체 굴림) · `DualAffinity`(Q35 식 · 주 · 부 가리기 · 실제 GE) · `Loot` · `AIDecide`(활동 시간 · 판단) · `Population`(회복 · 접기 · 펼치기 · 무리) · `SpeciesAssets`(3종 에셋 · 먹이 관계 표 · 설정) · `Actor`(스폰 → 태그 · 체력 · 재질 → 약해짐 → 죽음 · 전리품 이벤트) · `Ecosystem`(구역 등록 · 접힌 기록).
 

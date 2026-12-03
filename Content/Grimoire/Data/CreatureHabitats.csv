@@ -1,6 +1,6 @@
 Name,Note,Map,Species,Center,Extent,MaxCount,Tags,Seed
 OpenBeta_Mandrake_PondReeds,"서쪽 연못 갈대 군락 둘레의 축축한 흙(지도 650 · 610) — 맨드레이크. 측정 자리 pond 에서 116 m",L_OpenBeta,Mandrake,"(X=23000,Y=-35000,Z=3000)","(X=1800,Y=1800,Z=3000)",3,Habitat.MoistSoil;Habitat.Waterside,3101
-OpenBeta_Mandrake_SmallFarm,"작은 농가 밭(지도 1180 · 562) — 맨드레이크. 측정 자리 path200 에서 167 m",L_OpenBeta,Mandrake,"(X=18200,Y=18000,Z=3000)","(X=1500,Y=1500,Z=3000)",3,Habitat.MoistSoil;Habitat.Field,3102
+OpenBeta_Mandrake_SmallFarm,"작은 농가 밭(지도 1180 · 562) — 맨드레이크. 측정 자리 path200 에서 167 m. 땅 41 ~ 47 m — Z 3000 에서는 땅을 못 찾아 접힌 채였다(2026-12-04 Z 4400)",L_OpenBeta,Mandrake,"(X=18200,Y=18000,Z=4400)","(X=1500,Y=1500,Z=3000)",3,Habitat.MoistSoil;Habitat.Field,3102
 OpenBeta_Siren_SouthBeach,"탑 곶 남서쪽 바닷가(지도 760 · 255) — 세이렌(3번 지역 종을 미리 옮김, Q303). 측정 자리 door 에서 291 m",L_OpenBeta,Siren,"(X=-12500,Y=-24000,Z=1000)","(X=2500,Y=2500,Z=2500)",2,Habitat.Coast,3103
 OpenBeta_Erdhenne_SmallFarm,"작은 농가 밭(지도 1180 · 562) — 흙닭 에르트헨(1번 지역 종, Q386). 측정 자리 path200 에서 167 m · door 에서 229 m. 땅 41 ~ 47 m — 가운데 Z 는 땅보다 10 m 넘게 낮으면 안 된다(FindGround 가 Z + 10 m 에서 아래로 쏜다)",L_OpenBeta,Erdhenne,"(X=18200,Y=18000,Z=4400)","(X=1500,Y=1500,Z=3000)",4,Habitat.Field,3104
 OpenBeta_Erdhenne_TowerSide,"탑 둘레 — 탑 언덕 북동 기슭, 탑 길 동쪽 담 바깥(지도 1120 · 460) — 흙닭 에르트헨. 측정 자리 door 에서 126 m · toweryard 에서 130 m · 탑 가운데에서 144 m",L_OpenBeta,Erdhenne,"(X=8000,Y=12000,Z=3500)","(X=1200,Y=1200,Z=3000)",3,Habitat.Field;Habitat.Meadow,3105
