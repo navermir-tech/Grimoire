@@ -28,7 +28,7 @@ $ServerCmds = Timeline @("2 Grim.Map Pin 1180 1500", "7 Grim.Map Where")
 $ClientCmds = Timeline @("4 Grim.Map Pin 1300 1600", "6 Grim.Map Where")
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
-Enter-UnrealGate
+Enter-UnrealGate -Map $Map
 try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)

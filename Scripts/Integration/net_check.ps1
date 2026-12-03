@@ -7,7 +7,7 @@
 # 50 양초 바람(세기 변화) → 60 양초 물(불 꺼짐 = 항목 제거, 젖음 추가). 45 · 55 · 70 에 양쪽 덤프 — 같은 줄이 나와야 한다.
 param(
 	[int]$Port = 17777,
-	[int]$RunSeconds = 90,
+	[int]$RunSeconds = 120,
 	# 더 볼 로그 예: -LogCmds "LogNetDormancy Verbose"
 	[string]$LogCmds = ""
 )
@@ -44,7 +44,7 @@ $ClientCmds = @(
 ) -join ","
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
-Enter-UnrealGate
+Enter-UnrealGate -Map L_M1_Sandbox
 try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)

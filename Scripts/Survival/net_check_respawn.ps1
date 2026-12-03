@@ -37,7 +37,7 @@ $ClientCmds = Join-Schedule (@("11 grim.Survival.Die", "21 grim.Survival.Die", "
 
 if (-not $SkipRun) {
 	. "$PSScriptRoot\..\QA\unreal_gate.ps1"
-	Enter-UnrealGate
+	Enter-UnrealGate -Map $Map
 	try {
 		Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 		# 다른 세션이 같은 포트로 점검을 돌리면 클라이언트가 그쪽 서버에 붙는다 — 빈 포트로 옮긴다

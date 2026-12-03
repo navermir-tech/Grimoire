@@ -3,10 +3,10 @@
 # 아니면 이유를 찍고 종료 코드 3 으로 끝난다(아무것도 띄우지 않음 — 점검 실패가 아니다).
 #
 #   . "$PSScriptRoot\..\QA\unreal_gate.ps1"
-#   Enter-UnrealGate
+#   Enter-UnrealGate -Map $Map
 #   try { $Server = Start-Process ...; $Client = Start-Process ... } finally { Exit-UnrealGate $Client, $Server }
 #
-# 문턱(GB)은 아래 기본값 한 곳. 한 번만 바꾸려면 환경 변수 GRIM_UNREAL_MIN_FREE_GB 나 -MinFreeGb.
+# 문턱(GB)은 Enter-UnrealGate 한 곳: 화면 없이 L_M1_Sandbox 를 여는 점검만 10, 나머지와 -Map 을 안 넘긴 것은 12(Q390). 한 번만 바꾸려면 환경 변수 GRIM_UNREAL_MIN_FREE_GB 나 -MinFreeGb.
 # 점으로 불러 쓰므로 함수 밖에 변수를 두지 않는다 — 부른 스크립트의 변수를 덮는다.
 
 function Get-UnrealGateRefusal([double]$MinFreeGb, [string]$LockPath) {
@@ -24,9 +24,26 @@ function Get-UnrealLockText([string]$LockPath) {
 	"$([int]((Get-Date) - $Lock.LastWriteTime).TotalMinutes) 분 전(" + "$(Get-Content $LockPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim() + ")"
 }
 
+# 점검이 도는 동안 1 초마다 PC 의 남은 메모리를 적는다 — 끝날 때 처음 · 최저를 찍으려고.
+function Start-UnrealMemoryWatch {
+	$Seen = [hashtable]::Synchronized(@{ First = 0; Min = 0; On = $true })
+	$Shell = [powershell]::Create().AddScript({
+		param($Seen)
+		while ($Seen.On) {
+			$Free = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+			if (-not $Seen.First) { $Seen.First = $Seen.Min = $Free }
+			$Seen.Min = [Math]::Min($Seen.Min, $Free)
+			Start-Sleep -Seconds 1
+		}
+	}).AddArgument($Seen)
+	$Shell.BeginInvoke() | Out-Null
+	@{ Seen = $Seen; Shell = $Shell }
+}
+
 function Enter-UnrealGate {
 	param(
-		$MinFreeGb = $(if ($env:GRIM_UNREAL_MIN_FREE_GB) { $env:GRIM_UNREAL_MIN_FREE_GB } else { 12 }),
+		[string]$Map = "",
+		$MinFreeGb = $(if ($env:GRIM_UNREAL_MIN_FREE_GB) { $env:GRIM_UNREAL_MIN_FREE_GB } elseif ($Map -match '(^|/)L_M1_Sandbox$') { 10 } else { 12 }),
 		[string]$LockPath = "C:\Dev\Grimoire-local\locks\unreal.lock",
 		[int]$StaleMinutes = 30
 	)
@@ -50,8 +67,10 @@ function Enter-UnrealGate {
 		}
 		# 살핀 뒤 잠그기 전에 누가 띄웠을 수 있다 — 잠근 채로 한 번 더 본다
 		if (-not $Refusal) {
-			$Refusal = Get-UnrealGateRefusal $MinFreeGb $LockPath
-			if ($Refusal) { Exit-UnrealGate }
+			try {
+				$Refusal = Get-UnrealGateRefusal $MinFreeGb $LockPath
+				if ($Refusal) { Exit-UnrealGate } else { $script:UnrealGate.Watch = Start-UnrealMemoryWatch }
+			} catch { Exit-UnrealGate; throw }
 		}
 	}
 	if ($Refusal) {
@@ -67,8 +86,14 @@ function Exit-UnrealGate([object[]]$Started) {
 	try {
 		# 문을 지난 뒤에 뜬 것만 — 부른 쪽 셸에 남아 있던 같은 이름의 변수를 잡지 않는다
 		$Mine = @($Started | Where-Object { $_ -and -not $_.HasExited -and $_.StartTime -ge $Gate.Since })
+		$PeakGb = @($Mine | ForEach-Object { $_.Refresh(); [Math]::Round($_.PeakWorkingSet64 / 1GB, 1) })
 		foreach ($P in $Mine) { Stop-Process -Id $P.Id -Force -ErrorAction SilentlyContinue }
 		foreach ($P in $Mine) { $P.WaitForExit(20000) | Out-Null }
+		if ($Gate.Watch) {
+			$Seen = $Gate.Watch.Seen
+			$Seen.On = $false
+			"[문지기] 메모리 — PC 남은 메모리 $([Math]::Round($Seen.First, 1)) → 최저 $([Math]::Round($Seen.Min, 1)) GB · 언리얼 최고 $($PeakGb -join ' + ') GB · $([int]((Get-Date) - $Gate.Since).TotalSeconds) 초"
+		}
 	} finally {
 		if ("$(Get-Content $Gate.LockPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim() -eq $Gate.Owner) { Remove-Item $Gate.LockPath }
 		$script:UnrealGate = $null
