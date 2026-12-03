@@ -1,0 +1,127 @@
+{
+	"//": "C++ 헤더(FTableRowBase)에서 읽을 수 없는 것만 적는다. 열의 종류 · 설명 · enum 값은 헤더가 정본이다. 문법은 lib/grammar.mjs, 설명은 docs/dev/make-tool.md 「표 더하기」.",
+	"groups": ["퀘스트 · 대사", "아이템 · 제작", "마법 · 성장", "생물 · 젬냥", "세계 · 꾸밈", "외형"],
+	"tables": {
+		"Quests": {
+			"label": "퀘스트", "group": "퀘스트 · 대사", "struct": "FGrimQuestRow", "title": "Title", "reload": ["Grim.Quest.Reload"],
+			"columns": {
+				"Title": { "label": "제목" }, "Summary": { "label": "요약", "multiline": true }, "Kind": { "label": "종류" },
+				"AutoStart": { "label": "저절로 시작" }, "TrialCircle": { "label": "시험 서클" }, "RequireCircleConditions": { "label": "승급 조건 필요" },
+				"RequiresQuest": { "label": "먼저 할 퀘스트", "ref": "Quests" }, "RequiresStep": { "label": "그 퀘스트의 단계" },
+				"RewardXP": { "label": "보상 경험치", "min": 0 }, "RewardSpell": { "label": "보상 마법", "ref": "@spell" },
+				"NextQuest": { "label": "이어지는 퀘스트", "ref": "Quests" }, "RewardSol": { "label": "보상 솔", "min": 0 },
+				"RewardItems": { "label": "보상 아이템", "grammar": "idCount", "ref": "Items" }
+			}
+		},
+		"QuestSteps": {
+			"label": "퀘스트 단계", "group": "퀘스트 · 대사", "struct": "FGrimQuestStepRow", "title": "Text", "reload": ["Grim.Quest.Reload"],
+			"sequence": { "by": "Quest", "column": "Step", "from": 0 },
+			"columns": {
+				"Quest": { "label": "퀘스트", "ref": "Quests", "required": true }, "Step": { "label": "단계" }, "Text": { "label": "설명", "multiline": true, "required": true },
+				"TimeLimitSeconds": { "label": "제한 시간(초)", "min": 0 },
+				"TimeOfDayOnStart": { "label": "시작 때 시각", "pattern": "^$|^(Dusk|Dawn|Noon|Midnight)([+-]\\d+(\\.\\d+)?)?$|^\\d+(\\.\\d+)?$" },
+				"PropsTag": { "label": "시험 소품 태그", "suggest": true }, "Give": { "label": "주는 것", "grammar": "give" }
+			}
+		},
+		"QuestObjectives": {
+			"label": "퀘스트 목표", "group": "퀘스트 · 대사", "struct": "FGrimQuestObjectiveRow", "title": "Text", "reload": ["Grim.Quest.Reload"],
+			"columns": {
+				"Quest": { "label": "퀘스트", "ref": "Quests", "required": true }, "Step": { "label": "단계" }, "Type": { "label": "종류" },
+				"Target": {
+					"label": "대상", "suggest": true,
+					"when": { "column": "Type", "cases": {
+						"KnowSpell": { "ref": "@spell", "required": true }, "ProficiencyGrade": { "ref": "@spell", "required": true },
+						"TalkToNpc": { "ref": "TowerNpcs", "required": true }, "CompleteQuest": { "ref": "Quests", "required": true },
+						"Event": { "grammar": "event", "required": true },
+						"ElementalState": { "required": true }, "ReachLocation": { "required": true }, "HitTarget": { "required": true }, "BreakTarget": { "required": true }, "Attribute": { "required": true }
+					} }
+				},
+				"State": { "label": "상태 태그", "ref": "@tag", "when": { "column": "Type", "cases": { "ElementalState": { "ref": "@tag", "required": true } } } },
+				"Compare": { "label": "견줌" }, "Value": { "label": "값" }, "Count": { "label": "몇 개", "min": 1 }, "Text": { "label": "추적 창 글" }
+			}
+		},
+		"TowerNpcs": {
+			"label": "NPC", "group": "퀘스트 · 대사", "struct": "FGrimNpcRow", "title": "DisplayName", "reload": ["Grim.Quest.Reload"],
+			"columns": { "DisplayName": { "label": "이름" }, "Title": { "label": "직함" }, "Services": { "label": "하는 일" }, "ServiceLabels": { "label": "단추 글" } }
+		},
+		"TowerDialogue": {
+			"label": "대사", "group": "퀘스트 · 대사", "struct": "FGrimDialogueRow", "title": "Lines", "reload": ["Grim.Quest.Reload"],
+			"columns": {
+				"Npc": { "label": "NPC", "ref": "TowerNpcs" },
+				"Context": { "label": "맥락", "required": true, "suggest": true },
+				"Quest": { "label": "퀘스트", "ref": "Quests" }, "Step": { "label": "단계(-1 진행 중 · -2 끝냄)", "min": -2 }, "Priority": { "label": "우선" },
+				"Lines": { "label": "대사", "multiline": true, "lines": "|", "required": true }
+			}
+		},
+
+		"Items": {
+			"label": "아이템", "group": "아이템 · 제작", "struct": "FGrimItemRow", "title": "DisplayName", "reload": ["Grim.Items.Reload", "Grim.Base.Reload"],
+			"columns": {
+				"DisplayName": { "label": "이름", "required": true }, "Description": { "label": "설명", "multiline": true }, "Kind": { "label": "종류" }, "MaxStack": { "label": "한 칸 최대", "min": 1 },
+				"Weight": { "label": "무게", "min": 0 }, "Groups": { "label": "묶음" }, "HungerRestore": { "label": "배고픔 회복" }, "bRaw": { "label": "날것" },
+				"DiseaseChance": { "label": "질병 확률(-1 = 기본)", "min": -1, "max": 1 }, "HealthRestore": { "label": "체력 회복" }, "bCuresDisease": { "label": "질병 치료" },
+				"CookResult": { "label": "구우면", "ref": "Items" }, "CookSeconds": { "label": "굽는 시간(초)", "min": 0 }, "TeachesSpell": { "label": "배우는 마법", "grammar": "spellOrSkill" }, "SellSol": { "label": "파는 값(솔)", "min": 0 }
+			}
+		},
+		"Recipes": {
+			"label": "조리법 · 제작", "group": "아이템 · 제작", "struct": "FGrimRecipeRow", "title": "DisplayName", "reload": ["Grim.Items.Reload"],
+			"columns": {
+				"DisplayName": { "label": "이름" }, "Station": { "label": "어디서", "values": ["CookingPot", "Cauldron", "Workbench"], "required": true },
+				"Inputs": { "label": "재료", "grammar": "idCount", "ref": "Items", "groups": "Items.Groups", "required": true },
+				"Output": { "label": "결과", "ref": "Items", "required": true }, "OutputCount": { "label": "몇 개", "min": 1 }, "CookSeconds": { "label": "걸리는 시간(초)", "min": 0 }
+			}
+		},
+		"Equipment": {
+			"label": "장비", "group": "아이템 · 제작", "struct": "FGrimEquipmentRow", "reload": ["Grim.Base.Reload"], "nameRef": "Items",
+			"columns": { "RepairItem": { "label": "수리 재료", "ref": "Items" }, "MaxDurability": { "label": "내구도" }, "Slot": { "label": "칸" } }
+		},
+		"Crops": {
+			"label": "작물", "group": "아이템 · 제작", "struct": "FGrimCropRow", "title": "DisplayName", "reload": ["Grim.Base.Reload"],
+			"columns": { "DisplayName": { "label": "이름" }, "SeedItem": { "label": "씨앗", "ref": "Items", "required": true }, "HarvestItem": { "label": "수확", "ref": "Items", "required": true } }
+		},
+		"BuildPieces": {
+			"label": "건축 조각", "group": "아이템 · 제작", "struct": "FGrimBuildPieceRow", "title": "DisplayName", "reload": ["Grim.Base.Reload"],
+			"columns": { "DisplayName": { "label": "이름" }, "Description": { "label": "설명", "multiline": true }, "Cost": { "label": "재료", "grammar": "idCount", "ref": "Items", "required": true }, "RepairItem": { "label": "수리 재료", "ref": "Items" } }
+		},
+		"HunterLoot": { "label": "사냥꾼 전리품", "group": "아이템 · 제작", "unused": "게임이 아직 읽지 않는다(기획 데이터)", "reload": [], "columns": {} },
+
+		"Skillbooks": {
+			"label": "스킬북", "group": "마법 · 성장", "title": "DisplayName", "unused": "게임은 이름 · 출처 · 값(솔)만 읽는다. 다시 읽기 명령이 없어 다음 실행부터 반영된다", "reload": [],
+			"columns": { "DisplayName": { "label": "이름" }, "Epithet": { "label": "별칭" }, "Effect": { "label": "효과", "multiline": true }, "Incantation": { "label": "주문" }, "PriceSol": { "label": "값(솔)" } }
+		},
+		"PactumSpells": { "label": "파크툼 주문", "group": "마법 · 성장", "title": "DisplayName", "unused": "Scripts/Magic/make_pactum_spells.py 가 읽어 주문 에셋을 만든다", "reload": [], "columns": { "Description": { "multiline": true } } },
+		"Enchants": { "label": "인챈트", "group": "마법 · 성장", "title": "DisplayName", "unused": "게임이 아직 읽지 않는다(기획 데이터)", "reload": [], "columns": { "Description": { "multiline": true } } },
+		"EnchantLevels": { "label": "인챈트 단계", "group": "마법 · 성장", "title": "DisplayName", "unused": "게임이 아직 읽지 않는다(기획 데이터)", "reload": [], "columns": {} },
+		"Circles": { "label": "서클", "group": "마법 · 성장", "struct": "FGrimCircleRow", "title": "UnlockText", "reload": ["Grim.Magic.ReloadCircles"], "columns": { "PromotionGrades": { "grammar": "idCount", "ref": "ProficiencyGrades", "refColumn": "Grade" } } },
+		"ProficiencyGrades": { "label": "숙련도 등급", "group": "마법 · 성장", "struct": "FGrimProficiencyGradeRow", "title": "DisplayName", "reload": ["Grim.Magic.ReloadProficiency"], "columns": {} },
+		"SkillTreeNodes": { "label": "성장 트리", "group": "마법 · 성장", "struct": "FGrimSkillTreeNodeRow", "title": "DisplayName", "reload": ["Grim.Tree.Reload"], "columns": { "DisplayName": { "label": "이름" }, "Description": { "label": "설명", "multiline": true }, "Prerequisites": { "label": "먼저 찍을 것", "grammar": "idList", "ref": "SkillTreeNodes" } } },
+		"LevelCurve": { "label": "레벨 곡선", "group": "마법 · 성장", "struct": "FGrimLevelRow", "reload": ["Grim.Level.Reload"], "columns": {} },
+		"ElementalReactions": { "label": "속성 반응", "group": "마법 · 성장", "struct": "FGrimElementalReactionRow", "title": "Note", "ordered": true, "reload": ["Grim.Interaction.ReloadReactions"], "columns": {} },
+
+		"CreatureHabitats": { "label": "생물 서식지", "group": "생물 · 젬냥", "struct": "FGrimCreatureHabitatRow", "title": "Note", "unused": "맵을 시작할 때 읽는다(다시 읽기 명령 없음)", "reload": [], "columns": { "Species": { "label": "종", "ref": "@species" } } },
+		"CreatureEcology": { "label": "먹이 관계", "group": "생물 · 젬냥", "struct": "FGrimCreatureEcologyRow", "title": "Note", "unused": "맵을 시작할 때 읽는다(다시 읽기 명령 없음)", "reload": [], "columns": { "Predator": { "label": "포식자", "ref": "@species" }, "Prey": { "label": "먹이", "ref": "@species" } } },
+		"GemewLines": { "label": "젬냥 대사", "group": "생물 · 젬냥", "struct": "FGrimGemewLineRow", "title": "Text", "reload": ["Grim.Gemew.Reload"], "columns": { "Text": { "label": "글", "required": true }, "Branch": { "label": "갈래", "required": true, "suggest": true } } },
+		"GemewGifts": { "label": "젬냥 선물", "group": "생물 · 젬냥", "struct": "FGrimGemewGiftRow", "title": "Note", "reload": ["Grim.Gemew.Reload"], "columns": { "Item": { "label": "아이템", "ref": "Items", "required": true } } },
+		"GemewMood": { "label": "젬냥 기분", "group": "생물 · 젬냥", "struct": "FGrimGemewMoodEventRow", "title": "Note", "reload": ["Grim.Gemew.Reload"], "columns": {} },
+
+		"HarvestNodes": { "label": "채집 노드", "group": "세계 · 꾸밈", "struct": "FGrimHarvestNodeRow", "title": "DisplayName", "warning": "Scripts/Dressing/make_meadow_tables.py 를 돌리면 이 표가 통째로 다시 쓰인다", "reload": ["Grim.Meadow Reload"], "columns": { "Item": { "label": "아이템", "ref": "Items" }, "Note": { "label": "메모", "multiline": true } } },
+		"ReactiveProps": { "label": "반응 소품", "group": "세계 · 꾸밈", "struct": "FGrimReactivePropRow", "title": "DisplayName", "warning": "Scripts/Dressing/make_meadow_tables.py 를 돌리면 이 표가 통째로 다시 쓰인다", "reload": ["Grim.Meadow Reload"], "columns": { "Rewards": { "label": "보상(하나)", "grammar": "reward", "ref": "Items" }, "BonusRewards": { "label": "보상(모두)", "grammar": "reward", "ref": "Items" }, "JournalId": { "label": "도감", "ref": "Journal" }, "Note": { "label": "메모", "multiline": true } } },
+		"Journal": { "label": "도감", "group": "세계 · 꾸밈", "struct": "FGrimJournalRow", "title": "Title", "warning": "Scripts/Dressing/make_meadow_tables.py 를 돌리면 이 표가 통째로 다시 쓰인다", "reload": ["Grim.Meadow Reload"], "columns": { "Title": { "label": "제목" }, "Text": { "label": "글", "multiline": true } } },
+		"ClimateRegions": { "label": "기후 지역", "group": "세계 · 꾸밈", "struct": "FGrimClimateRow", "title": "Note", "unused": "다시 읽기 명령이 없어 다음 실행부터 반영된다", "reload": [], "columns": {} },
+
+		"AppearanceParts": { "label": "외형 조각", "group": "외형", "struct": "FGrimAppearancePartRow", "title": "DisplayName", "reload": ["Grim.Appearance.Reload"], "columns": {} },
+		"AppearancePieces": { "label": "외형 소품", "group": "외형", "struct": "FGrimAppearancePieceRow", "reload": ["Grim.Appearance.Reload"], "columns": { "Part": { "label": "조각", "ref": "AppearanceParts" } } },
+		"AppearancePalettes": { "label": "색", "group": "외형", "struct": "FGrimAppearancePaletteRow", "title": "DisplayName", "ordered": true, "reload": ["Grim.Appearance.Reload"], "columns": { "Hex": { "label": "색", "pattern": "^#?[0-9A-Fa-f]{6}$" } } },
+		"AppearanceMorphs": { "label": "얼굴 슬라이더", "group": "외형", "struct": "FGrimAppearanceMorphRow", "title": "DisplayName", "ordered": true, "reload": ["Grim.Appearance.Reload"], "columns": {} },
+		"NpcAppearanceRules": { "label": "NPC 외형 규칙", "group": "외형", "struct": "FGrimNpcAppearanceRuleRow", "title": "DisplayName", "reload": ["Grim.Appearance.Reload"], "columns": {} },
+		"NpcAppearance": { "label": "NPC 외형", "group": "외형", "struct": "FGrimNpcAppearanceRow", "reload": ["Grim.Appearance.Reload"], "columns": { "Rule": { "label": "규칙", "ref": "NpcAppearanceRules" } } }
+	},
+	"events": {
+		"//": "게임이 실제로 보내는 퀘스트 이벤트(NotifyQuestEvent). 새 이벤트를 코드에 더하면 여기에도 더한다.",
+		"exact": ["UI.Inventory.Opened", "Food.Eaten", "Potion.Drunk", "Cooking.IngredientsAdded", "Cooking.Completed", "Alchemy.IngredientsAdded", "Alchemy.Completed", "Base.CorePlaced"],
+		"prefix": {
+			"Item.Obtained.": "Items+Items.Groups", "Item.Crafted.": "Items", "Crop.Harvested.": "Crops",
+			"Creature.Killed.": "", "Creature.Weakened.": "", "Creature.Tamed.": "", "Base.Placed.": ""
+		}
+	}
+}

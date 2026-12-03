@@ -1,0 +1,33 @@
+{
+	"//": "메이크 툴 설정. 서버 · CLI · 언리얼 플러그인(Plugins/GrimMakeTool)이 같이 읽는다. 이 PC 에만 있는 폴더는 local.config.json 에.",
+	"server": { "host": "127.0.0.1", "port": 5190 },
+	"dataDir": "Content/Grimoire/Data",
+	"historyKeep": 200,
+	"engine": {
+		"tablePollSeconds": 0.5,
+		"sourcePollSeconds": 2.0,
+		"autoReimport": true,
+		"autoReimportExclude": ["art/creatures/", "art/mascot/", "art/rigcheck/"],
+		"consoleAllow": ["Grim."]
+	},
+	"resources": {
+		"roots": [
+			{ "id": "art", "label": "원화 · 3D 원본", "path": "art" },
+			{ "id": "docs", "label": "문서 그림", "path": "docs/public" },
+			{ "id": "game", "label": "게임 에셋", "path": "Content/Grimoire" },
+			{ "id": "packs", "label": "마켓 팩", "path": "Content", "fromMain": true, "localOnly": true,
+				"exclude": ["Grimoire", "__ExternalActors__", "__ExternalObjects__", "Collections", "Developers", "Python"] }
+		],
+		"skipDirs": ["node_modules", "__pycache__", "logs", "prompts", ".git", ".vitepress"],
+		"kinds": {
+			"image": ["png", "jpg", "jpeg", "webp", "tga", "psd", "svg"],
+			"gif": ["gif"],
+			"model": ["glb", "gltf", "fbx", "blend"],
+			"sound": ["wav", "mp3", "ogg"],
+			"video": ["mp4", "webm", "mov"],
+			"asset": ["uasset", "umap"]
+		},
+		"thumbnailSize": 320,
+		"aliases": { "젬냥": "gemew", "마법탑": ["tower"], "마탑": ["tower"], "나무": ["tree", "oak"], "주문": "spell", "그리모어": "grimoire", "양초": "candle", "검은개": "black-dog" }
+	}
+}

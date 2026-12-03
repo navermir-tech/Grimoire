@@ -1,0 +1,17 @@
+{
+	"name": "grimoire-make-tool",
+	"private": true,
+	"type": "module",
+	"description": "그리모리 콘텐츠 제작 툴(메이크 툴). 설계 docs/systems/make-tool.md · 쓰는 법 docs/dev/make-tool.md",
+	"scripts": {
+		"start": "node server.mjs",
+		"test": "node --test"
+	},
+	"engines": {
+		"node": ">=20"
+	},
+	"dependencies": {
+		"sharp": "0.35.6",
+		"three": "0.187.0"
+	}
+}
