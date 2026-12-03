@@ -1180,8 +1180,8 @@ def Sit(t):
 # 앞다리는 팔꿈치를 어깨 뒤 아래 · 아래팔을 땅에 앞으로 눕히고 앞발을 가지런히 앞으로. 잘 때 고개는 목 밑동부터 앞 · 아래로 숙여 턱이 앞발 위에 —
 # 머리만 크게 숙이면 귀 · 목 털이 찢어졌다. 앞발을 가슴 밑으로 말아 넣는 식빵(첫 시험)은 아래팔 털이 땅을 21 mm 파고 앞발이 서 있는 것처럼 보였다.
 LOAF_PITCH = float(os.environ.get("GEMEW_LOAF_PITCH", "-2"))  # 몸 기울기(− = 앞 듦)
-LOAF_NECK = float(os.environ.get("GEMEW_LOAF_NECK", "34"))  # 목 밑동 세상 기울기(+ = 앞으로 숙임)
-LOAF_HEAD = float(os.environ.get("GEMEW_LOAF_HEAD", "22"))  # 머리 세상 기울기(+ = 코를 아래로)
+LOAF_NECK = float(os.environ.get("GEMEW_LOAF_NECK", "62"))  # 목 밑동 세상 기울기(+ = 앞으로 숙임)
+LOAF_HEAD = float(os.environ.get("GEMEW_LOAF_HEAD", "35"))  # 머리 세상 기울기(+ = 코를 아래로)
 LOAF_ELBOW_Z = float(os.environ.get("GEMEW_LOAF_ELBOW_Z", "0.055"))  # 팔꿈치 · 손목 뼈 높이 — 아래팔 털 반지름(약 5.5 cm, 0.042 는 12 mm 파고듦)
 LOAF_HIND_FWD = float(os.environ.get("GEMEW_LOAF_HIND_FWD", "0.15"))
 LOAF_HIND_LIFT = float(os.environ.get("GEMEW_LOAF_HIND_LIFT", "0.034"))  # 접은 뒷발 볼을 쉰 높이보다 올림(m) — 발등을 눕힌 만큼 발 털 반지름(0.02 는 19 mm 파고듦)
@@ -1189,6 +1189,7 @@ LOAF_FOOT = float(os.environ.get("GEMEW_LOAF_FOOT", "-70"))  # 접은 뒷발 발
 LOAF_SQUASH = float(os.environ.get("GEMEW_LOAF_SQUASH", "0.002"))  # 배 털이 눌리는 깊이(m)
 LOAF_TAIL_SIDE = float(os.environ.get("GEMEW_LOAF_TAIL_SIDE", "-1"))  # 꼬리를 감는 쪽(+1 = 왼쪽 · +X)
 LOAF_TAIL = [float(x) for x in os.environ.get("GEMEW_LOAF_TAIL", "0.20,0.24,130,0.55").split(",")]  # 땅 닿는 자리(밑동 뒤 m) · 원 반지름(m) · 감는 각(도) · 내림 곡선
+LOAF_WING = float(os.environ.get("GEMEW_LOAF_WING", "-62"))  # 날개 눕힘(목을 숙이면 같이 서므로 더 눕힌다)
 LOAF = None
 
 
@@ -1268,7 +1269,7 @@ def belly_pose(t):
     fins_flat()
     ears(droop=0.8)
     eyes(1.0)
-    wings(fold=1.0, lift=-30)
+    wings(fold=1.0, lift=LOAF_WING)
     mouth(smile=0.35)
 
 
@@ -1285,10 +1286,10 @@ CURL_ROLL = float(os.environ.get("GEMEW_CURL_ROLL", "-8"))  # 몸 굴림(− = �
 CURL_SIDE = float(os.environ.get("GEMEW_CURL_SIDE", "-36"))  # 등 옆 휨 바탕(도, − = 오른쪽으로 말림) — −13 은 찢어짐 0 이지만 앞에서 보면 말린 자세가 아니었다
 CURL_DIST = [float(x) for x in os.environ.get("GEMEW_CURL_DIST", "1.5,1.1,0.6,0.5").split(",")]  # 휨 나눔(spine.005 · 006 · 007 · 008)
 CURL_SH = [float(x) for x in os.environ.get("GEMEW_CURL_SH", "25,0").split(",")]  # 바깥(왼) 어깨뼈 되돌림: 옆 · 앞뒤(도)
-CURL_NECK = float(os.environ.get("GEMEW_CURL_NECK", "46"))  # 목 밑동 숙임
+CURL_NECK = float(os.environ.get("GEMEW_CURL_NECK", "66"))  # 목 밑동 숙임
 CURL_HEAD = [float(x) for x in os.environ.get("GEMEW_CURL_HEAD", "20,-62,-10").split(",")]  # 고개 숙임 · 돌림 · 기울임
 CURL_SQUASH = float(os.environ.get("GEMEW_CURL_SQUASH", "0.002"))
-CURL_WING = [float(x) for x in os.environ.get("GEMEW_CURL_WING", "-75,0").split(",")]  # 접은 날개 눌러 내림 · 왼(위) 날개 더 내림(도) — 가슴이 숙여(CURL_NECK) 날개가 같이 들려 −30 은 부채처럼 섰다, −75 는 몸을 덮음
+CURL_WING = [float(x) for x in os.environ.get("GEMEW_CURL_WING", "-95,0").split(",")]  # 접은 날개 눌러 내림 · 왼(위) 날개 더 내림(도) — 가슴이 숙여(CURL_NECK) 날개가 같이 들려 −30 은 부채처럼 섰다, −75 는 몸을 덮음
 CURL_BREATH_K = 1.0  # 72 f(3 s) 에 한 번 = 20 회/분(잠 중앙값 21 회/분 — 되풀이 길이 안에 정수 번)
 CURL = None
 
