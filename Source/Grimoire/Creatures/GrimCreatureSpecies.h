@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Creatures/GrimCreatureFlight.h"
 #include "Creatures/GrimCreatureTypes.h"
 #include "GrimCreatureSpecies.generated.h"
 
@@ -202,6 +203,10 @@ public:
 	/** 경계 울음 · 방범(세이렌) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior")
 	FGrimCreatureWatchTuning Watch;
+
+	/** 나는 종(번개매 — Q382) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior")
+	FGrimCreatureFlightTuning Flight;
 
 	/** 일 적성(Creature.Work.*) — 생물 메뉴에 보인다. 작업 보드는 M5 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behavior", meta = (Categories = "Creature.Work"))
