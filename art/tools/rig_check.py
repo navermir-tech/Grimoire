@@ -23,6 +23,8 @@
 7. 날개 벌림(새 가만히): 첫 프레임 앞에서 본 전체 폭 ÷ 날개 뺀 몸 폭이 1.6 넘으면 실패(반쯤 벌린 날개 = 십자 실루엣).
 6. 같은 쪽 함께 듦(네발 걷기 · 트롯): 같은 쪽 앞 · 뒤 두 발이 함께 공중이고 다른 쪽 두 발로만 선 시간(옆 지지 — 측대보 꼴)이 주기의 5 % 넘으면 실패.
    실제 네발 걷기는 「뒷발 디딤 ≈ 같은 쪽 앞발 듦」(디딤 비율 0.75 · 같은 쪽 위상 0.25)이라 0 — docs/art/rigging-guide.md 「네발 걸음」.
+9. 나는 날갯짓 · 활공(--flight-checks 줄 때만 — 안 주면 출력이 그대로): 새 flap · glide 를 실제 맹금 기준 F1 ~ F12 · G1 ~ G4 로(art/tools/flap_checks.py).
+   --flight-L 날개 길이 m · --flight-actions flap,glide. <이름>.md 끝에 표, <이름>_flight.json · <이름>_flight.npz(같은 점 — flap_checks.py 로 다시 읽음).
 """
 import json
 import math
@@ -546,6 +548,93 @@ for r in results:
                         r["keyed_loc"] and f"위치 키 {r['keyed_loc'][:6]}", r["keyed_scale"] and f"크기 키 {r['keyed_scale'][:6]}") if x]
     if bits:
         md.append(f"- {r['action']}: " + " / ".join(bits))
+# ── 9. 나는 날갯짓 · 활공(--flight-checks 줄 때만): 검사 F1 ~ F12 · G1 ~ G4 — art/tools/flap_checks.py(블렌더 없이 도는 판정) ──────────
+#    점은 blender_wing_path.py 와 같은 16 개(같은 끝 · 뒤 가장자리 정점 고르기)에 몸 아랫선(spine.001 · tail.001 정점 중 가장 배 쪽) ·
+#    발 끝(toe* 뼈 꼬리)을 덧붙여 <이름>_flight.npz 로 남긴다 — `python art/tools/flap_checks.py 이름=<이름>_flight.npz --L …` 가 같은 표를 낸다.
+#    --flight-L 날개 길이(m, 0 = 동작 안 최대) · --flight-actions flap,glide(이름 차례 = 날갯짓, 활공)
+if "--flight-checks" in argv:
+    import flap_checks  # noqa: E402
+    FL_L = float(opt("--flight-L", "0"))
+    FL_ACTS = [x for x in opt("--flight-actions", "flap,glide").split(",") if x]
+    _fme = max((o for o in scene.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))  # blender_wing_path.py 와 같은 메시
+    _fgi = {g.index: g.name for g in _fme.vertex_groups}
+
+    def _fl_side_bone(n):
+        b = arm.data.bones.get(n)
+        while b and b.name.split(".")[0] not in ("wing_upper", "wing_fore", "wing_hand"):
+            b = b.parent
+        return b.name if b else ""
+
+    arm.animation_data.action = None
+    for b in pb:
+        b.rotation_quaternion, b.location, b.scale = (1, 0, 0, 0), (0, 0, 0), (1, 1, 1)
+    bpy.context.view_layer.update()
+    _dg = bpy.context.evaluated_depsgraph_get()
+    _oe = _fme.evaluated_get(_dg)
+    _m = _oe.to_mesh()
+    _FR = np.empty(len(_m.vertices) * 3)
+    _m.vertices.foreach_get("co", _FR)
+    _FR = _FR.reshape(-1, 3) @ np.array(_oe.matrix_world)[:3, :3].T + np.array(_oe.matrix_world)[:3, 3]
+    _oe.to_mesh_clear()
+    _fown = np.array([_fl_side_bone(_fgi.get(max(v.groups, key=lambda e: e.weight).group, "")) if v.groups else "" for v in _fme.data.vertices])
+    _fpick = {}
+    if all(f"wing_upper.{s}" in pb and f"wing_hand.{s}" in pb for s in ("L", "R")):
+        for s in ("L", "R"):
+            sh = np.array(arm.matrix_world @ arm.data.bones[f"wing_upper.{s}"].head_local)
+            wr = np.array(arm.matrix_world @ arm.data.bones[f"wing_hand.{s}"].head_local)
+            h = np.nonzero(_fown == f"wing_hand.{s}")[0]
+            fo = np.nonzero(_fown == f"wing_fore.{s}")[0]
+            u = (wr - sh) / np.linalg.norm(wr - sh)
+            dd = _FR[fo] - sh
+            _fpick[s] = (h[np.argmax(np.linalg.norm(_FR[h] - sh, axis=1))], fo[np.argmax(np.linalg.norm(dd - np.outer(dd @ u, u), axis=1))])
+    _ftop = np.array([_fgi.get(max(v.groups, key=lambda e: e.weight).group, "") if v.groups else "" for v in _fme.data.vertices])
+    _ftorso = np.nonzero(np.isin(_ftop, ["spine.001", "tail.001"]))[0]  # 몸 아랫선 = 골반 ~ 꽁지 밑동
+    _ffeet = [n for n in pb.keys() if n.startswith("toe")]
+    _fz = {}
+    for act in bpy.data.actions:
+        base = next((n for n in FL_ACTS if act.name.split("|")[-1].lower() == n), None)
+        if not base or not _fpick:
+            continue
+        arm.animation_data.action = act
+        if getattr(act, "slots", None):
+            arm.animation_data.action_slot = act.slots[0]
+        f0, f1 = (int(round(x)) for x in act.frame_range)
+        rows, belly, feet = [], [], []
+        for f in range(f0, f1 + 1):
+            scene.frame_set(f)
+            bpy.context.view_layer.update()
+            _oe = _fme.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            _m = _oe.to_mesh()
+            P = np.empty(len(_m.vertices) * 3)
+            _m.vertices.foreach_get("co", P)
+            P = P.reshape(-1, 3) @ np.array(_oe.matrix_world)[:3, :3].T + np.array(_oe.matrix_world)[:3, 3]
+            _oe.to_mesh_clear()
+            M = arm.matrix_world
+
+            def _hd(n):
+                return list(M @ pb[n].head)
+            row = []
+            for s in ("L", "R"):
+                row += [_hd(f"wing_upper.{s}"), _hd(f"wing_fore.{s}"), _hd(f"wing_hand.{s}"), list(P[_fpick[s][0]]), list(P[_fpick[s][1]])]
+            row += [_hd("spine.001"), _hd("neck.001"), _hd("head"), [0, 0, float(P[:, 2].min())]]
+            row += [_hd(n) if n in pb else [0, 0, 0] for n in ("toe.L", "toe.R")]
+            rows.append(row)
+            bx = np.array(row[11]) - np.array(row[10])
+            bx[0] = 0
+            bx /= max(np.linalg.norm(bx), 1e-9)
+            dors = np.array([0, bx[2], -bx[1]])
+            if len(_ftorso):
+                belly.append(P[_ftorso[np.argmin(P[_ftorso] @ dors)]])
+            feet.append([list(M @ pb[n].tail) for n in _ffeet])
+        _fz[base] = np.array(rows)
+        if len(_ftorso) and _ffeet:
+            _fz[f"{base}__belly"], _fz[f"{base}__feet"] = np.array(belly), np.array(feet)
+    _fz["fps"] = np.array(FPS)
+    np.savez(os.path.join(OUT, f"{NAME}_flight.npz"), **_fz)
+    _fres = flap_checks.evaluate(_fz, FL_L, "L", FL_ACTS[0] if FL_ACTS else "flap", FL_ACTS[1] if len(FL_ACTS) > 1 else "glide")
+    md += [""] + flap_checks.markdown(NAME, _fres)
+    with open(os.path.join(OUT, f"{NAME}_flight.json"), "w", encoding="utf-8") as fp:
+        json.dump(dict(name=NAME, L=FL_L, info=_fres["info"], checks=flap_checks.rows_json(_fres)), fp, ensure_ascii=False, indent=1)
 with open(os.path.join(OUT, f"{NAME}.md"), "w", encoding="utf-8") as fp:
     fp.write("\n".join(md) + "\n")
 print("\n".join(md))

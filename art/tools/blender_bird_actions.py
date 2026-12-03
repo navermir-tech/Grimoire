@@ -230,6 +230,7 @@ def _fold_dirs(sg):
     return d1, d2, d3
 
 
+TIP_SIDE = float(opt("--tip-side", "0.07"))  # 끝을 겨누는 자리: 꽁지 가운데에서 옆으로(m) — 지붕처럼 얹은 접힘(내림 30)은 0.07 이면 두 날개가 엉덩이 위에서 X 로 깊게 엇갈린다
 TIP_AIM = float(opt("--tip-aim", "0"))  # 다 접힘에서 첫째깃 끝을 꽁지 위로 모으는 손 돌림 한도(도, 0 = 끔)
 
 
@@ -249,7 +250,7 @@ def _tip_aim(s, sg, up_b, hand, w):
     t0 = LG.world_head(prof["tail"][0])
     t1 = arm.matrix_world @ pb[prof["tail"][-1]].tail
     fwd, side, up_ = LG.body_axes()
-    target = t0.lerp(t1, 0.6) + side * sg * 0.07 - fwd * 0.06
+    target = t0.lerp(t1, 0.6) + side * sg * TIP_SIDE - fwd * 0.06
     wr = LG.world_head(up_b)  # 접힌 날개를 통째로(어깨에서) — 손만 면 밖으로 돌리면 손 덮깃 × 둘째깃이 뚫었다(141 쌍)
     a_, b_ = (tip - wr), (target - wr)
     if a_.length < 1e-6 or b_.length < 1e-6:
@@ -1745,8 +1746,15 @@ WF_WT = [float(x) for x in opt("--wf-weights", "3,1,0.002").split(",")]  # 끝 �
 WF_NECK = float(opt("--wf-neck", "0.7"))  # 숙인 각 가운데 목이 되세우는 몫(머리는 앞을 본 채)
 WF_TAIL = float(opt("--wf-tail", "-6"))  # 가장 숙였을 때 꽁지를 몸 축 아래로(도)
 WF_TAIL_FAN = float(opt("--wf-tail-fan", "0"))  # 가장 숙였을 때 꽁지 부채 뼈(tail_fan.L/R)를 밖으로 벌리는 각(도) — 기준서 「꽁지는 부채로 펴진다(폭 1.5 ~ 2 배)」.
-# 기본 0: 번개매(TH_fw14)는 tail_fan.L · R 이 한 자리에 겹쳐 위를 보고 무게도 좌우로 안 나뉘어(둘 다 x −0.66 ~ +0.66) 돌려도 폭이 그대로다(1.33 m → 1.33 m).
-# 부채 뼈가 좌우로 놓이고 무게가 쪽마다 나뉜 새에서만 준다.
+# 기본 0: blender_rig_bird.py 가 놓은 그대로(TH_fw14 까지)는 tail_fan.L · R 이 한 자리에 겹쳐 위를 보고 무게도 좌우로 안 나뉘어 돌려도 폭이 그대로다(1.33 m → 1.33 m).
+# 부채 뼈를 꽁지 뿌리로 옮기고 무게를 쪽마다 가른 메시(blender_tail_fan_fix.py — 번개매 TH_fw15)에서 준다: 20° 에 1.33 → 2.02 m(1.52 배).
+# 올림 손 돌림(12 차): 단계: 몫(0 ~ 1) — 그 단계에서 위팔 · 아래팔 · 손의 깃 면을 저마다 「제 뼈 줄과 앞뒤 축을 품은 면」(뒷전이 꽁지 쪽 — 옆에서 넓고
+# 앞에서 좁다)으로 굴린다(_wfs_sweep). 면 안 접기만으로는 올림 중간(단계 5 · 6 · 10)의 날개가 앞에서 둥근 주걱 · 옆에서 날이었다(11 차 — 실제와 반대, 검사 13).
+# 어깨 · 팔꿈치 · 손목 · 끝 자리는 안 바뀐다. 안 주면 11 차 그대로. 단계 사이는 끝 넘지 않는 3 차 보간 × --wf-sweep-gain(1 넘으면 단계 사이 프레임도 다 굴림).
+WF_SWEEP = {int(k): float(v) for k, v in (x.split(":") for x in opt("--wf-sweep", "").split(",") if x)}
+WF_SWEEP_GAIN = float(opt("--wf-sweep-gain", "1"))
+WF_SWEEP_FAN = float(opt("--wf-sweep-fan", "0"))  # 굴린 몫만큼 둘째깃 부채를 편다(0 ~ 1) — 접힌 부채는 팔꿈치에서 위팔 깃과 겹쳐, 면이 갈라지면 서로 뚫는다
+WF_SWEEP_ARM = float(opt("--wf-sweep-arm", "1"))  # 위팔 깃(셋째깃 · 위팔 덮깃)을 굴리는 몫 — 0 이면 아래팔 · 손만
 WF_HEAVE = float(opt("--wf-heave", "0.012"))  # 내리칠 때 몸이 오르는 높이(키 비)
 WF_HIP_BACK = float(opt("--wf-hip-back", "0.02"))  # 숙일 때 엉덩이를 뒤로(키 비 — 무게중심을 발 위에)
 _WFS = {}
@@ -1855,6 +1863,66 @@ def _feathers2(s, fh, ff):
         pb[nm].rotation_quaternion = Quaternion((0, 0, 1), beta * (fh if _FPAR[pre][0] == "hand" else ff) * (1 - keep))
 
 
+def _bone_normal(sd, i):
+    """날개 마디 i(0 위팔 · 1 아래팔 · 2 손)의 겉면 법선(월드) — 쉰 편 날개 면 법선(wz)에 그 뼈의 쉰 자세 대비 돌림."""
+    nm = prof["wings"][sd][i]
+    m3 = arm.matrix_world.to_3x3()
+    d = pb[nm].matrix.to_3x3() @ arm.data.bones[nm].matrix_local.to_3x3().inverted()
+    return (m3 @ d @ m3.inverted() @ wz(sd)).normalized()
+
+
+def _wfs_sweep(s, sg, q):
+    """올림 손 돌림(--wf-sweep): 위팔 · 아래팔 · 손을 저마다 제 뼈 줄 둘레로 굴려 깃 면을 「그 뼈 줄과 앞뒤 축을 품은 면」으로(몫 q) — 뒷전이 꽁지 쪽.
+    어깨 · 팔꿈치 · 손목 · 끝 자리는 그대로다(굴림은 제 줄 둘레, 아래팔 굴림에 딸려 간 끝은 손목에서 가장 짧게 되돌린다).
+    손은 접혀 아래팔과 겹칠 때(반대 방향) 아래팔 면과 같은 쪽 법선을 고른다 — 반대쪽을 고르면 손 깃 다발이 180° 뒤집혀 둘째깃을 뚫는다(시험 311 쌍).
+    → (위팔 · 아래팔 · 손 굴림 각, 손 무게)."""
+    up_b, fore, hand = prof["wings"][s]
+    mw = arm.matrix_world
+    back = Vector((0.0, 1.0, 0.0))  # 꽁지 쪽(세계 수평 — 앞 카메라가 보는 축)
+    sgn = lambda a_, b_, ax_: math.degrees(math.atan2(ax_.dot(a_.cross(b_)), a_.dot(b_)))
+    ss = lambda x_: rig_legs.smoothstep(min(1.0, max(0.0, x_)))
+
+    def roll_to(i, axis):
+        n_ = _bone_normal(s, i)
+        n_ = n_ - axis * n_.dot(axis)
+        t_ = axis.cross(back) * sg  # 편 왼 날개(줄 = +X): X × Y = +Z(윗면이 위, 뒷전이 뒤)
+        if n_.length < 1e-6 or t_.length < 1e-3:
+            return 0.0, 0.0
+        return sgn(n_.normalized(), t_.normalized(), axis), ss((t_.length - 0.25) / 0.25)  # 줄이 앞뒤를 향하면 면이 안 정해진다 — 안 굴림
+    LG.update()
+    S, E, W, T = mw @ pb[up_b].head, mw @ pb[fore].head, mw @ pb[hand].head, _wfs_tip(s)
+    uv, fv, hv = (E - S).normalized(), (W - E).normalized(), (T - W).normalized()
+    ru, wu = roll_to(0, uv)
+    a0 = ru * q * wu * WF_SWEEP_ARM
+    if abs(a0) > 1e-3:
+        LG.turn(up_b, uv, a0)
+        LG.turn(fore, uv, -a0)  # 아래팔은 되돌림 — 위팔 깃(셋째깃 · 덮깃)만 굴린다
+    LG.update()
+    rf, wf = roll_to(1, fv)
+    a1 = rf * q * wf
+    if abs(a1) > 1e-3:
+        LG.turn(fore, fv, a1)
+        LG.update()
+        a_, b_ = _wfs_tip(s) - W, T - W
+        ax_ = a_.cross(b_)
+        if ax_.length > 1e-9:
+            LG.turn(hand, ax_.normalized(), math.degrees(a_.angle(b_)))  # 끝을 제자리로(손목에서 가장 짧은 돌림)
+    LG.update()
+    nf = _bone_normal(s, 1)
+    p_ = nf - hv * nf.dot(hv)
+    nh = _bone_normal(s, 2)
+    nh = (nh - hv * nh.dot(hv)).normalized()
+    th = hv.cross(back) * sg
+    rh = wh = 0.0
+    if th.length > 1e-3 and p_.length > 1e-6:
+        d_ = th.normalized().dot(p_.normalized())
+        wh = ss((th.length - 0.25) / 0.25) * ss((abs(d_) - 0.2) / 0.3)  # 아래팔 면과 수직에 가까우면(어느 쪽인지 안 정해짐) 안 굴림
+        rh = sgn(nh, th.normalized() * (1.0 if d_ >= 0 else -1.0), hv)
+        if abs(rh * q * wh) > 1e-3:
+            LG.turn(hand, hv, rh * q * wh)
+    return ru, rf, rh, wh
+
+
 def _wfs_init():
     import json
     G = _WFS
@@ -1939,7 +2007,8 @@ def _wfs_init():
     mx = max(max(lean), 1e-6)
     hv = {3: 0.0, 4: 1.0, 5: 0.5, 6: 0.0, 7: -0.3, 8: 0.3, 9: 1.0, 10: 0.5, 11: -0.2}
     G.update(fr=fr, Tb=Tb, Wb=Wb, sh=np.array(sh_), phi=np.array(phi), ang=np.stack([el, wr], 1), lean=np.array(lean), leanmax=mx,
-             heave=np.array([hv.get(k, 0.0) for k in range(K)]), names=[s_["stage"] for s_ in st])
+             heave=np.array([hv.get(k, 0.0) for k in range(K)]), names=[s_["stage"] for s_ in st],
+             swq=np.array([WF_SWEEP.get(k, 0.0) for k in range(K)]))
 
     def target(f):
         c = _unit(_pchip(fr, Tb, f))
@@ -2016,7 +2085,8 @@ def _wfs_pose(t):
         az = ((_R @ _R0.inverted()).to_quaternion() @ wz(s)).normalized()
         LG.turn(fore, az, -sg * e)
         LG.turn(hand, az, sg * w)
-        _feathers2(s, min(1.0, w / G["WM"]), min(1.0, e / G["EM"]))
+        qs = min(float(G["swq"].max()), max(0.0, WF_SWEEP_GAIN * float(_pchip(fr, G["swq"], f)))) if WF_SWEEP else 0.0  # 가장 큰 단계 몫을 넘지 않게
+        _feathers2(s, min(1.0, w / G["WM"]), min(1.0, e / G["EM"]) * (1.0 - WF_SWEEP_FAN * qs))
         LG.update()
         S = mw @ pb[up_b].head
         c1 = (_wfs_tip(s) - S).normalized()
@@ -2030,6 +2100,10 @@ def _wfs_pose(t):
         ax, ang = q.to_axis_angle()
         if abs(ang) > 1e-6:
             LG.turn(up_b, ax, math.degrees(ang))
+        if WF_SWEEP:
+            sw_ = _wfs_sweep(s, sg, qs)
+            if s == "L":
+                print(f"[bird_actions] wf-sweep f{f:.1f} 몫 {qs:.2f} · 굴림 위팔 {sw_[0]:+.0f}° · 아래팔 {sw_[1]:+.0f}° · 손 {sw_[2]:+.0f}°(무게 {sw_[3]:.2f})")
     legs_planted()
 
 
@@ -2324,6 +2398,17 @@ def make(name, frames, fn, loop=True):
     return act
 
 
+# --flight-fold "내림,끝 옆": flap · glide 를 구울 때만 쓰는 --fold-drop · --tip-side 값. 쉰 접힘을 고쳐도(12 차 — 내림 110 → 30) 나는 동작의 키가 안 바뀌게
+# (올림에서 반쯤 접을 때 내림 몫이 쓰인다 — 나는 동작은 따로 검토한 뒤 고친다). 안 주면 쉰 접힘과 같은 값.
+_FLT_FOLD = [float(x) for x in opt("--flight-fold", "").split(",") if x]
+_REST_FOLD_VALS = (FOLD_DROP, TIP_SIDE)
+
+
+def _use_flight_fold(on):
+    global FOLD_DROP, TIP_SIDE
+    FOLD_DROP, TIP_SIDE = ((_FLT_FOLD[0], _FLT_FOLD[1] if len(_FLT_FOLD) > 1 else TIP_SIDE) if on and _FLT_FOLD else _REST_FOLD_VALS)
+
+
 made = []
 for a in ACTIONS:
     if a == "walk":
@@ -2342,13 +2427,17 @@ for a in ACTIONS:
     elif a == "idle":
         made.append(make("idle", 48, idle))
     elif a == "flap":
+        _use_flight_fold(True)
         made.append(make("flap", max(8, int(round(2 * FPS / FLAP_HZ))), flap))
+        _use_flight_fold(False)
     elif a == "wingflap":
         made.append(make("wingflap", WF_LEN if WF_SPEC and FEATHER["L"] else 36, wingflap))
     elif a == "death":
         made.append(make("death", 36, death, loop=False))
     elif a == "glide":
+        _use_flight_fold(True)
         made.append(make("glide", 48, glide))
+        _use_flight_fold(False)
     elif a == "foldseq":
         made.append(make("foldseq", 24, foldseq, loop=False))
     else:

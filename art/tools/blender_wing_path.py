@@ -5,6 +5,8 @@
 - 세트는 앞이 -Y, 위가 +Z. 동작에 루트 이동이 있어도 어깨 기준으로 견주므로 그대로 둔다.
 - 날개 끝 = 쉼(편 메시)에서 어깨에서 가장 먼 손 쪽 정점 하나(모든 프레임 같은 정점). 뒤 가장자리 = 아래팔 쪽에서 어깨 → 손목 줄에서 가장 먼 정점.
 - 표 · 그림은 wing_path_report.py 가 만든다(블렌더 없이).
+- 넓이(<동작>_area, 프레임 × 왼 · 오른 × 3): 날개(위팔 · 아래팔 · 손 + 그 깃) 면의 넓이 벡터 절댓값 합 — x = 옆 카메라, y = 앞 카메라, z = 위 카메라에 비친 넓이(m², 가림은 안 뺌).
+  손 면 법선(<동작>_handn, 프레임 × 왼 · 오른 × 3): 손 + 첫째깃 정점의 가장 얇은 방향(단위 벡터) — 선 날갯짓 검사 13(wingflap_checks.py).
 - 점 차례(프레임마다 16): 왼 어깨 · 팔꿈치 · 손목 · 끝 · 뒤 가장자리, 오른 다섯, spine.001 · neck.001 · head, 가장 낮은 z, 왼 · 오른 발 볼(toe).
 """
 import sys
@@ -61,7 +63,25 @@ for s in ("L", "R"):
     d = R[f] - sh
     te = f[np.argmax(np.linalg.norm(d - np.outer(d @ u, u), axis=1))]
     PICK[s] = (tip, te)
+    PICK[s + "hand"] = h
     print(f"[wing_path] {s} 끝 정점 {tip} {np.round(R[tip], 2)} · 뒤 가장자리 {te} {np.round(R[te], 2)} · 어깨 {np.round(sh, 2)}")
+me.data.calc_loop_triangles()
+TRI = np.empty(len(me.data.loop_triangles) * 3, dtype=np.int64)
+me.data.loop_triangles.foreach_get("vertices", TRI)
+TRI = TRI.reshape(-1, 3)
+WTRI = {s: TRI[np.all(np.isin(own[TRI], [f"wing_upper.{s}", f"wing_fore.{s}", f"wing_hand.{s}"]), axis=1)] for s in ("L", "R")}  # 세 꼭짓점이 다 그 날개인 세모
+
+
+def wing_area(P, s):
+    t = WTRI[s]
+    return np.abs(0.5 * np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])).sum(0)
+
+
+def hand_normal(P, s):
+    q = P[PICK[s + "hand"]]
+    return np.linalg.svd(q - q.mean(0), full_matrices=False)[2][2]
+
+
 arm.data.pose_position = "POSE"
 out = {}
 for act in bpy.data.actions:
@@ -73,7 +93,7 @@ for act in bpy.data.actions:
     if act.slots:
         arm.animation_data.action_slot = act.slots[0]
     f0, f1 = (int(round(x)) for x in act.frame_range)
-    rows = []
+    rows, areas, hns = [], [], []
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
         bpy.context.view_layer.update()
@@ -88,7 +108,11 @@ for act in bpy.data.actions:
         row += [hd("spine.001"), hd("neck.001"), hd("head"), [0, 0, float(P[:, 2].min())]]
         row += [hd(n) if n in arm.pose.bones else [0, 0, 0] for n in ("toe.L", "toe.R")]  # 발 볼(선 날갯짓 발 고정 검사 — wingflap_checks.py)
         rows.append(row)
+        areas.append([wing_area(P, s) for s in ("L", "R")])
+        hns.append([hand_normal(P, s) for s in ("L", "R")])
     out[base] = np.array(rows)
+    out[base + "_area"] = np.array(areas)
+    out[base + "_handn"] = np.array(hns)
     print(f"[wing_path] {base}: {len(rows)} 프레임")
 out["fps"] = np.array(sc.render.fps / sc.render.fps_base)
 np.savez(OUT, **out)

@@ -9,6 +9,7 @@
   틀은 그래도 동작 전체(정수 프레임 전부)로 잡아 띠(모든 프레임)와 크기가 같다.
 - --tight: 틀을 보기마다 그 보기에서 실제로 보이는 크기(모든 프레임의 정점을 화면에 비춘 범위)에 맞춘다 — 새가 칸을 채운다.
   (없으면 동작 전체 상자의 여덟 모서리로 잡아 보기 넷이 같은 배율.)
+- --drop "<정규식>": 진단용 — 가장 큰 무게의 뼈 이름이 맞는 정점만으로 된 면을 지우고 굽는다(예: "^lc[abc]" = 작은덮깃, "^wing_" = 팔 관).
 - --no-spec: 워크벤치 반사광을 끈다(어두운 깃이 카메라 각에 따라 회색으로 번쩍이는 것을 막는다 — 단계 판 · 띠 용).
 """
 import json
@@ -40,6 +41,18 @@ for o in sc.objects:
         o.hide_render = True  # 뼈 모양 공
 bones = arm.data.bones
 gi = {g.index: g.name for g in me.vertex_groups}
+if "--drop" in a:  # 진단용: 가장 큰 무게의 뼈 이름이 정규식에 맞는 정점만으로 된 면을 지우고 굽는다(어느 깃 카드가 뭉치인지 가를 때). 정점 번호는 그대로.
+    import re as _re
+    import bmesh as _bm
+    _pat = _re.compile(opt("--drop", ""))
+    _hit = {v.index for v in me.data.vertices if v.groups and _pat.search(gi[max(v.groups, key=lambda e: e.weight).group])}
+    _b = _bm.new()
+    _b.from_mesh(me.data)
+    _fs = [f for f in _b.faces if all(v.index in _hit for v in f.verts)]
+    _bm.ops.delete(_b, geom=_fs, context="FACES_ONLY")
+    _b.to_mesh(me.data)
+    _b.free()
+    print(f"[wing_compare] --drop {_pat.pattern}: 면 {len(_fs)} 지움")
 
 
 def wing_bone(n):

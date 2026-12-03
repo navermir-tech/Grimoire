@@ -11,6 +11,11 @@
 - 구간: 펴기 = 처음 ~ dist(어깨 ↔ 끝) 가 처음 90 을 넘는 프레임. 그 뒤 dors 의 극소 = 바닥 · 극대 = 꼭대기(오르내림 15 % 넘는 것만).
   치기 = 펴기 끝 ~ 마지막 바닥, 접기 = 마지막 바닥 뒤 ~ 끝(10 번의 접기 길이만 마지막 dors 극대 ~ 끝).
 - 5 번은 마지막 바닥 뒤 0.1 s 를 뺀다 — 기준서 값도 바닥(손목 등축 −5)에서 0.06 s 에 +31 로 오른다(글자대로면 실제 새가 걸림).
+- 13 번(올림 면 — 12 차에 더함): 올림 프레임(바닥과 다음 꼭대기 사이 — --stage-frames 를 주면 단계 4 ~ 7 · 9 ~ 11 사이의 정수 프레임) 전부에서
+  옆 카메라에 비친 날개 넓이 ÷ 앞 카메라 넓이 ≥ 1.5, 그 가운데 올림 중간(단계 5 · 10 의 프레임 — 손이 손목 아래로 늘어진 때, 표에 * 표)은
+  손 면 법선의 옆 성분 ≥ 0.82(손 부채 면이 정중면 ± 35° 안)도. 손이 옆으로 펴지는 프레임(V 로 튕겨 펴는 f17 · f26)은 손 줄이 옆을 향해 법선이 옆일 수 없다
+  — 그 프레임은 넓이 비만 본다(법선 값은 적어 둔다). 넓이 · 법선은 blender_wing_path.py 의
+  <동작>_area · <동작>_handn(가림은 안 뺀 넓이 벡터 합). 실제 새의 올림은 옆에서 넓은 면(망토), 앞에서 좁고 높은 아치다 — 11 차는 반대(앞에서 둥근 주걱)였다.
 - 발 · 머리 점이 없는 npz(옛 판) · 기준서 막대 모형은 그 칸이 「-」.
 """
 import json
@@ -64,6 +69,9 @@ def series_npz(z, act=ACT, side=SIDE, L=0.0):
         tipw=T / L, head_drop=100 * (head[0, 2] - head[:, 2]) / L, head_side=100 * np.abs(head[:, 0] - head[0, 0]) / L)
     if A.shape[1] >= 16:  # 발 점(blender_wing_path.py 가 덧붙임)
         d["foot"] = 100 * np.max([np.linalg.norm(A[:, i] - A[0, i], axis=1) for i in (14, 15)], axis=0) / L
+    if act + "_area" in z:  # 날개 넓이 벡터 · 손 면 법선(검사 13)
+        ar, hn = z[act + "_area"][:, 0 if side == "L" else 1], z[act + "_handn"][:, 0 if side == "L" else 1]
+        d["ar_side"], d["ar_front"], d["hn_lat"] = ar[:, 0], ar[:, 1], np.abs(hn[:, 0])
     return d
 
 
@@ -257,13 +265,33 @@ def checks(d):
     else:
         txt += " / 발 -"
     add(12, "몸", "치는 동안 몸 축이 쉼보다 10 … 25° 작게 · 머리 5 … 15 % 낮게 · 머리 옆 ≤ 3 % · 발 ≤ 2 %", txt, ok)
+    # 13 올림 면: 옆에서 넓게 · 앞에서 좁게
+    lim13 = "올림 프레임 전부: 옆 넓이 ÷ 앞 넓이 ≥ 1.5 · 올림 중간(*)은 손 면 법선 옆 성분 ≥ 0.82(정중면 ± 35°)도"
+    if "ar_side" in d:
+        if len(SF) >= 12:
+            ups = [f for f in range(n) if SF[4] < f < SF[7] or SF[9] < f < SF[11]]
+            mids = {int(round(SF[5])), int(round(SF[10]))}
+        else:
+            nxt = sorted(tops + [g["fold_top"]])
+            ups = [f for b_ in bots for f in range(b_ + 1, next((x for x in nxt if x > b_), b_))]
+            mids = {f for f in ups if d["up"][f] < d["wr_up"][f]}  # 손이 늘어진(끝이 손목보다 낮은) 프레임
+        if ups:
+            ra = d["ar_side"][ups] / np.maximum(d["ar_front"][ups], 1e-9)
+            hl = d["hn_lat"][ups]
+            bad = [f"f{f}" for f, r_, h_ in zip(ups, ra, hl) if r_ < 1.5 or (f in mids and h_ < 0.82)]
+            txt = " · ".join(f"f{f}{chr(42) if f in mids else str()} {r_:.2f}({h_:.2f})" for f, r_, h_ in zip(ups, ra, hl)) + f" — 넓이 비(법선 옆 성분), 걸린 프레임 {len(bad)} ÷ {len(ups)}"
+            add(13, "올림은 옆에서 넓은 면", lim13, txt, not bad)
+        else:
+            add(13, "올림은 옆에서 넓은 면", lim13, "올림 프레임 없음", False)
+    else:
+        add(13, "올림은 옆에서 넓은 면", lim13, "-(넓이 없음)", None)
     return R, g
 
 
 REAL = {1: "등축 −44 … −53 · 끝 각 −3 … −39°", 2: "끝 각 +34 … +35° · 등축 +59 … +73", 3: "꼭대기 69 … 81 · 바닥 78 – 79 · 수평 ≥ 91", 4: "접기 중간 72(팔꿈치 77 – 80°) · 펴기 중간 47 – 69",
         5: "손목 위 22 – 37 % 를 0.33 s 지킴 · 손목 옆 36 → 9 – 14", 6: "손목 꼭대기 28.67 s → 손 펴짐 28.70 – 28.77 s", 7: "폭 45 – 57 % · 손목이 끝보다 60 – 90 위 · 손목 각 33 – 42°(모형)",
         8: "≥ 108 – 110 %(하한)", 9: "재지 못함(35 – 50° 로 계산됨)", 10: "한 번 0.25 – 0.33 s · 몫 50 – 63 % · 펴기 0.37 – 0.47 s · 접기 0.6 – 0.85 s", 11: "가장 빠른 곳 0.48 L(손이 튕겨 펴질 때)",
-        12: "몸 축 43° → 22 – 28° · 머리 9 – 12 % 낮아짐 · 좌우 ± 2 % · 발 ± 1.2 %"}
+        12: "몸 축 43° → 22 – 28° · 머리 9 – 12 % 낮아짐 · 좌우 ± 2 % · 발 ± 1.2 %", 13: "재지 못함 — 눈으로: 옆 넓은 망토 · 앞 좁고 높은 아치(손목 위 · 손 늘어짐)"}
 
 
 def stage_table(d, J, sf):
@@ -298,9 +326,9 @@ if __name__ == "__main__":
     for nm, d, R, g in res:
         u = "단계" if d.get("stage") else "f"
         print(f"- {nm}: 길이 {d['t'][-1]:.2f} s · L {d['L']:.3f} · 펴기 끝 {u}{g['open_end']}" + ("" if g["opened"] else "(90 못 넘음)") + f" · 바닥 {g['bots']} · 꼭대기 {g['tops']} · 접기 시작 꼭대기 {u}{g['fold_top']}")
-    print("\n## 검사 열둘\n")
+    print("\n## 검사 열둘 + 13(올림 면)\n")
     print("| # | 이름 | 한도 | 실제 새(잰 범위) | " + " | ".join(nm for nm, *_ in res) + " |\n|" + "---|" * (4 + len(res)))
-    for i in range(12):
+    for i in range(len(res[0][2])):
         no, name, lim = res[0][2][i][:3]
         cells = [("✅ " if r[2][i][4] else "— " if r[2][i][4] is None else "❌ ") + r[2][i][3] for r in res]
         print(f"| {no} | {name} | {lim} | {REAL[no]} | " + " | ".join(cells) + " |")
