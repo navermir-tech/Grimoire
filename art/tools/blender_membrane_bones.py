@@ -5,6 +5,7 @@ docs/art/rigging-guide.md 「볼퍼팅어 막 옆구리 뼈」.
         [--slot WolpertingerMembrane] [--bones 3] [--tuck-angle -70] [--tuck-scale 0.4] [--glide-angle 0] [--glide-scale 1.0]
         [--tuck-actions idle,walk,walkslow,run,death,membrane_idle] [--spread-action spread] [--fold-action fold] [--glide-action glide]
         [--reach-limbs 0] [--span 0.12] [--root-band 0] [--end-fit 0] [--tuck-front "각,길이"] [--tuck-back "각,길이"] [--tuck-slide "앞 m,뒤 m"]
+        [--tuck-lens "길이,길이,…"] [--tuck-angs "각,각,…"]
 
 입력은 blender_patagium_actions.py 가 낸 세트(다리 벌림 · 몸 동작은 그대로 둔다). 막은 생물 3D 판(뿌리 줄을 몸에 6 mm 꽂은 닫힌 껍질,
 뿌리 → 바깥 곧은 줄 25 개 · 12 cm)이라 다리와 따로 논다 — 예전 판(막을 다리 무게로 섞음)과 다름.
@@ -22,6 +23,9 @@ docs/art/rigging-guide.md 「볼퍼팅어 막 옆구리 뼈」.
 - --tuck-front · --tuck-back "각,길이"(12-03 메인 「5 판」): 땅 동작에서 앞 · 뒤 끝 뼈만 따로 접는다 — 끝 지느러미가 앞 · 뒤 보기에서 몸 · 다리
   실루엣 밖으로 삐져나오지 않게. --tuck-slide "앞,뒤"(m)는 그 끝 뼈를 막 가운데 쪽으로 민다(겨드랑이 · 사타구니 모서리를 다리 뒤로).
   셋 다 걷음 몫만큼만 먹는다 — 활공에선 0, 펴기 · 접기에선 섞임. 음수 각을 넘길 땐 앞에 빈칸을 둔다(" -150,0.5" — 옵션으로 읽히지 않게).
+- --tuck-lens · --tuck-angs(12-03 메인 「7 판 — 옆 잎 꼴」): 땅 동작의 접는 길이 · 각을 뼈마다 다르게(앞 → 뒤 값 목록 — 수가 뼈 수와 다르면
+  막 앞뒤 자리 몫으로 선형 보간). 가운데는 길고 앞뒤 끝은 짧게 주면 옆에서 아래 가장자리가 팔꿈치에서 내려왔다 무릎으로 올라가는 잎 꼴이 된다
+  (모두 같은 길이면 네모 판). --tuck-front · --tuck-back 을 같이 주면 끝 뼈는 그 값이 이긴다. 활공에선 0(걷음 몫만큼).
 """
 import math
 import sys
@@ -58,6 +62,8 @@ A_SPREAD, A_FOLD, A_GLIDE = opt("--spread-action", "spread"), opt("--fold-action
 BINS = int(opt("--bins", "25"))
 # 끝 뼈 따로 접기(메인 12-03 5 판 ①): 땅 동작에서 앞 · 뒤 끝 뼈만 "각,길이" 로 — 끝 지느러미가 앞 · 뒤 보기 몸 실루엣 밖으로 나오지 않게
 END_TUCK = {k: tuple(float(x) for x in opt(f"--tuck-{k}", "").split(",")) for k in ("front", "back") if opt(f"--tuck-{k}", "")}
+TUCK_LENS = [float(x) for x in opt("--tuck-lens", "").split(",") if x.strip()]  # 뼈마다 접는 길이(앞 → 뒤) — 옆 잎 꼴
+TUCK_ANGS = [float(x) for x in opt("--tuck-angs", "").split(",") if x.strip()]  # 뼈마다 접는 각(앞 → 뒤)
 SLIDE = [float(x) for x in opt("--tuck-slide", "0,0").split(",")]  # 땅 동작에서 앞 · 뒤 끝 뼈를 막 가운데 쪽으로 미는 거리(m) — 겨드랑이 · 사타구니 모서리가 다리 밖으로 삐져나오지 않게(늘어진 가죽이 모임)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -264,6 +270,15 @@ def end_of(nm):
     return "front" if nm == names[0] else ("back" if nm == names[-1] else None)
 
 
+def _per_bone(vals, nm, base):
+    """앞 → 뒤 값 목록에서 이 뼈의 값(막 앞뒤 자리 몫으로 선형 보간). 목록이 없으면 base."""
+    if not vals:
+        return base
+    if len(vals) == 1:
+        return vals[0]
+    return float(np.interp(FRAC[nm], np.linspace(0.0, 1.0, len(vals)), vals))
+
+
 def key(act, f, ang, s, reach=0.0, tw=None):
     """reach > 0(--reach-limbs): 활공 자세를 손목 · 발목 과녁으로 — 걷음(ang · s) ↔ 과녁 자세를 reach 몫으로 섞음.
     tw = 걷음 몫(1 = 다 접음, 0 = 활공) — --tuck-front/back 끝 뼈를 이 몫만큼 따로 접음. None 이면 1 − reach."""
@@ -271,6 +286,9 @@ def key(act, f, ang, s, reach=0.0, tw=None):
     tw = (1.0 - reach) if tw is None else tw
     for nm in PAT:
         a_, s_ = ang, s
+        if TUCK_LENS or TUCK_ANGS:  # 뼈마다 다른 접기 — 걷음 몫만큼(활공에선 0)
+            a_ = ang + (_per_bone(TUCK_ANGS, nm, TUCK_ANG) - TUCK_ANG) * tw
+            s_ = s + (_per_bone(TUCK_LENS, nm, TUCK_S) - TUCK_S) * tw
         e = END_TUCK.get(end_of(nm))
         if e:
             a_, s_ = ang + (e[0] - TUCK_ANG) * tw, s + (e[1] - TUCK_S) * tw
