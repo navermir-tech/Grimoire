@@ -92,5 +92,6 @@ powershell -File Scripts\Terrain\add_pack_assets.ps1           # 그 파일만 g
 - **로컬 전용**: 원본은 저장소 밖에 두고, 파생 파일(GLB · FBX · uasset)도 커밋하지 않는다. 커밋하는 것은 스크립트 · 문서뿐이다([Q377](../spec/decisions#q377) ①). 저장소가 공개라 올리면 누구나 내려받으므로 더 중요하다. 이미 올라가 있는 팩 에셋(Megascans 등)에도 적용할지는 **미정**이다.
 - **CC-BY 넷**(Prowler Dragon · Butterflies · Fawn_A1 · Snake Cobra)은 쓰면 크레딧에 저작자 표시가 필요하다 — [크레딧 「쓸 때 넣을 것」](../art/credits#when-used).
 - **통과 기준은 플레이 검증**이다. 퀄업은 나중에 한다.
+- **표에 갈래가 없는 종**(켈피 · 바로메츠 양 · 구릉 멧돼지 · 맨드레이크 · 위스프 나방)은 지금 붙이지 않고 그대로 둔다. 나중에 그 종을 작업할 때 비슷한 갈래 에셋이 있으면 먼저 검토하고, 없으면 그대로 둔다([Q381](../spec/decisions#q381)).
 - 젬냥은 고양이 에셋으로 **고칠 애니메이션이 있는지 검토**했다(12-03): **고칠 것 없음** — 팩 걷기는 같은 쪽 두 발이 함께 나가는 낙타 걸음이고 꼬리가 위아래로만 움직인다([QA-GEM-011](../qa/rigging)).
 - 팩 살피기: `Scripts/Creatures/dump_pack_anims.py` — 뼈 · 동작 길이 · 블렌드스페이스 · 애님 BP 를 `Saved/PackAnims/` 에 뽑고 견줌용 FBX 를 내보낸다(로컬 전용). 새 팩은 `GRIM_PACK` 만 바꾼다.

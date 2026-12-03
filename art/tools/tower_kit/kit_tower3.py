@@ -425,7 +425,7 @@ def build_base():
         p.col.add(arc_block(grid(a0, a1), d["sill"] - 0.3, d["top"] - d["width"] / 2, P.BASE_R - 0.1, P.BASE_R + 0.8), mat="Stone")
     # 흉벽(테라스 가장자리) — 보이는 것은 난간(받침 · 동자 · 갓돌, main 12-02 「테라스 난간」), 충돌은 막힌 벽 그대로
     wall_ring(p.col, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.BASE_TOP + P.PARAPET_H, (), mat="Stone")
-    _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_H)
+    _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_VIS)
     # 큰 아치 창 색유리(벽 바깥쪽 가까이) — 바깥 테돌은 SM_Tower3_BaseStone
     _window_frames(p)
     _gate_frames(p)
@@ -954,16 +954,16 @@ def build_top():
     p.vis.add(sphere(0.6, 24, 12), T(0, 0, P.ARMIL_Z), "Brass", smooth=True)
     # 망루(150°): 받침 원뿔(55.5 → 58) · 둥근 벽(58 → 72, 몸 안쪽 면 비움) · 바닥 59 · 원뿔 지붕(72 → 78)
     bt = P.BARTIZAN
-    c = pol(P.SHAFT_R + bt["r"] - 0.6, bt["bearing"])
+    c = pol(bt["c"], bt["bearing"])
     C = T(c.x, c.y, 0)
     floor_z = P.LEVEL_Z[bt.get("level", "S59")]
     for k in (p.vis, p.col):
-        if bt["z0"] > P.BASE_TOP + 0.5:               # 몸에 매달린 망루는 받침 원뿔(다 안은 테라스 위에 선다)
+        if bt["z0"] > P.BASE_TOP + 0.5:               # 몸에 매달린 망루는 받침 원뿔 · 바닥(다 안은 테라스 위에 서고 바닥도 테라스 바닥 그대로 — 따로 깔면 같은 높이에서 지글거린다)
             k.add(lathe([(0.3, bt["z0"] - 2.5), (bt["r"], bt["z0"]), (0.0, bt["z0"])], 48), C, "Stone")
-        k.add(cylinder(bt["r"] - 0.1, 0.4, 48), C @ T(0, 0, floor_z - 0.4), "Flagstone")
+            k.add(cylinder(bt["r"] - 0.1, 0.4, 48), C @ T(0, 0, floor_z - 0.4), "Flagstone")
     # 둥근 벽: 몸 벽 속에서 시작해 몸 벽 속에서 끝난다 — 몸이 위로 가늘어지는 만큼 높이마다 더 감싼다(한 각으로 두면 위쪽에서 몸과 벌어진다, 12-03)
     theta_in = -math.radians(bt["bearing"] + 180.0)   # 망루 가운데에서 탑 가운데 쪽(블렌더 각 = −방위)
-    cr = P.SHAFT_R + bt["r"] - 0.6
+    cr = bt["c"]
     zt = min(P.FLARE_TOP, bt["z1"] - 1.0)
     zs = [bt["z0"] + 1.0 * i for i in range(int(zt - bt["z0"]) + 1)] + [bt["z1"]]
     for za, zb in zip(zs[:-1], zs[1:]):
