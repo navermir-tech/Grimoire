@@ -76,6 +76,24 @@ EGrimGemewMove GrimCompanionMath::PickGroundGait(float Remaining, const FGrimGem
 	return Remaining <= Tuning.TrotRemaining ? EGrimGemewMove::Trot : EGrimGemewMove::Run;
 }
 
+float GrimCompanionMath::SampleFrames(const TArray<float>& Frames, float Seconds, float Time)
+{
+	if (Frames.Num() < 2 || Seconds <= 0.f)
+	{
+		return 0.f;
+	}
+	const float At = FMath::Clamp(Time / Seconds, 0.f, 1.f) * (Frames.Num() - 1);
+	const int32 Index = FMath::Min(FMath::FloorToInt32(At), Frames.Num() - 2);
+	return FMath::Lerp(Frames[Index], Frames[Index + 1], At - Index);
+}
+
+bool GrimCompanionMath::CrossedPhase(float Before, float Now, float Target)
+{
+	const float Moved = FMath::Fractional(Now - Before + 1.f);
+	const float ToTarget = FMath::Fractional(Target - Before + 1.f);
+	return Moved > 0.f && Moved < 0.5f && ToTarget > 0.f && ToTarget <= Moved;
+}
+
 float GrimCompanionMath::GroundGaitSpeed(EGrimGemewMove Move, bool bCarrying, const FGrimGemewFollowTuning& Tuning)
 {
 	if (bCarrying)

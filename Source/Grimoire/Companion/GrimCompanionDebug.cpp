@@ -6,6 +6,7 @@
 #include "Companion/GrimCompanionMath.h"
 #include "Companion/GrimCompanionSettings.h"
 #include "Companion/GrimGemew.h"
+#include "Companion/GrimGemewAnimInstance.h"
 #include "Core/GrimInteractable.h"
 #include "Core/GrimElementalTypes.h"
 #include "Core/GrimGameplayTags.h"
@@ -24,6 +25,7 @@
 #include "Dressing/GrimHarvestCell.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PhysicsVolume.h"
 #include "Interaction/GrimElementalObject.h"
@@ -291,6 +293,12 @@ namespace GrimCompanionDebugLocal
 		return Any;
 	}
 
+	FString GemewClip(const USkeletalMeshComponent* Mesh)
+	{
+		const UGrimGemewAnimInstance* Anim = Cast<UGrimGemewAnimInstance>(Mesh->GetAnimInstance());
+		return Anim ? FString::Printf(TEXT("%s,%.3f"), UGrimGemewAnimInstance::ClipName(Anim->GetBodyClip()), Anim->GetWalkPhase()) : FString(TEXT("-"));
+	}
+
 	struct FCamTrack
 	{
 		TWeakObjectPtr<UWorld> World;
@@ -371,6 +379,44 @@ namespace GrimCompanionDebugLocal
 					return true;
 				}));
 			}
+		});
+	}
+
+	/** Grim.Gemew.Trace <초=10> — 매 프레임 액터 · 동작 · 발끝 뼈 자리를 로그로(발 밀림 · 튐 재기, 걸음 표는 Scripts/Companion/read_gemew_trace.py) */
+	void Trace(const TArray<FString>& Args)
+	{
+		static FDelegateHandle Handle;
+		static double Until = 0.0;
+		ForGameWorlds([&](UWorld* World)
+		{
+			Until = World->GetTimeSeconds() + (Args.IsValidIndex(0) ? FCString::Atod(*Args[0]) : 10.0);
+		});
+		if (Handle.IsValid())
+		{
+			return;
+		}
+		Handle = FWorldDelegates::OnWorldPostActorTick.AddLambda([](UWorld* World, ELevelTick, float DeltaSeconds)
+		{
+			const AGrimGemew* Gemew = World && World->IsGameWorld() ? FindLocalGemew(World) : nullptr;
+			const USkeletalMeshComponent* Mesh = Gemew ? Gemew->GetMesh() : nullptr;
+			if (!Mesh || World->GetTimeSeconds() > Until)
+			{
+				return;
+			}
+			FString Feet;
+			for (int32 Bone = 0; Bone < Mesh->GetNumBones(); ++Bone)
+			{
+				const FString Name = Mesh->GetBoneName(Bone).ToString();
+				if (Name.StartsWith(TEXT("toe")) || Name.StartsWith(TEXT("front_toe")) || Name == TEXT("head") || Name == TEXT("hips"))
+				{
+					const FVector At = Mesh->GetBoneLocation(Mesh->GetBoneName(Bone));
+					Feet += FString::Printf(TEXT(" %s=%.2f,%.2f,%.2f"), *Name, At.X, At.Y, At.Z);
+				}
+			}
+			const FVector At = Gemew->GetActorLocation();
+			UE_LOG(LogGrimCompanion, Display, TEXT("gemew-trace t=%.3f dt=%.4f state=%d fly=%d step=%d clip=%s at=%.2f,%.2f,%.2f yaw=%.1f speed=%.1f%s"), World->GetTimeSeconds(), DeltaSeconds,
+				static_cast<int32>(Gemew->GetState()), static_cast<int32>(Gemew->GetFly()), static_cast<int32>(Gemew->GetStep()), *GemewClip(Mesh), At.X, At.Y, At.Z,
+				Gemew->GetActorRotation().Yaw, Gemew->GetVelocity().Size2D(), *Feet);
 		});
 	}
 
@@ -673,6 +719,7 @@ namespace GrimCompanionDebugLocal
 	}));
 
 	FAutoConsoleCommand GCam(TEXT("Grim.Gemew.Cam"), TEXT("내 젬냥 기준 카메라 <Front|Side|Back|Q34|Top|Off> [거리] [높이] [FOV] [Track 0|1]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
+	FAutoConsoleCommand GTrace(TEXT("Grim.Gemew.Trace"), TEXT("이 기기: 젬냥 액터 · 동작 · 발끝 자리를 매 프레임 로그로 <초=10>"), FConsoleCommandWithArgsDelegate::CreateStatic(&Trace));
 	FAutoConsoleCommand GGoTo(TEXT("Grim.Gemew.GoTo"), TEXT("서버: 첫 플레이어를 가장 가까운 <Water|Campfire|Harvest|Bed> 곁에 [거리]"), FConsoleCommandWithArgsDelegate::CreateStatic(&GoTo));
 	FAutoConsoleCommand GGrid(TEXT("Grim.Gemew.Grid"), TEXT("서버: 첫 플레이어 발밑부터 앞으로 격자 판 [길이m=60] [폭m=16] — 발 밀림 보기"), FConsoleCommandWithArgsDelegate::CreateStatic(&Grid));
 	FAutoConsoleCommand GOwnerSpeed(TEXT("Grim.Gemew.OwnerSpeed"), TEXT("서버: 첫 플레이어 걷기 속도 <cm/s|Reset> — 촬영용 달리기"), FConsoleCommandWithArgsDelegate::CreateStatic(&OwnerSpeed));

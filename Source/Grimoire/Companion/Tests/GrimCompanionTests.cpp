@@ -114,6 +114,16 @@ bool FGrimCompanionGaitTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("갤럽 속도 200(애님 180 ~ 240)"), GroundGaitSpeed(EGrimGemewMove::Run, false, T), 200.f);
 	TestEqual(TEXT("물고는 나르기 속도"), GroundGaitSpeed(EGrimGemewMove::Run, true, T), 18.f);
 
+	// 출발 · 멈춤 — 루트 곡선 읽기 · 걷기 위상 지남
+	const TArray<float> Frames = { 0.f, 1.f, 4.f };
+	TestEqual(TEXT("곡선 처음"), SampleFrames(Frames, 2.f, 0.f), 0.f);
+	TestEqual(TEXT("곡선 사이"), SampleFrames(Frames, 2.f, 1.5f), 2.5f);
+	TestEqual(TEXT("곡선 끝 뒤"), SampleFrames(Frames, 2.f, 9.f), 4.f);
+	TestTrue(TEXT("위상 0 지남(한 바퀴)"), CrossedPhase(0.98f, 0.01f, 0.f));
+	TestTrue(TEXT("위상 0.54 지남"), CrossedPhase(0.52f, 0.55f, 0.5385f));
+	TestFalse(TEXT("아직"), CrossedPhase(0.3f, 0.33f, 0.5385f));
+	TestFalse(TEXT("안 움직임"), CrossedPhase(0.5f, 0.5f, 0.5f));
+
 	// 걸음 애님 — 트롯 45 / 33, 갤럽 150 / 138(머뭇거림 12)
 	TestEqual(TEXT("걷기 40 → 걷기"), PickGaitAnim(40.f, 0, 45.f, 150.f, 12.f, true), 0);
 	TestEqual(TEXT("걷기 50 → 트롯"), PickGaitAnim(50.f, 0, 45.f, 150.f, 12.f, true), 1);
@@ -419,13 +429,13 @@ bool FGrimCompanionDataTest::RunTest(const FString& Parameters)
 	{
 		TestNotNull(*FString::Printf(TEXT("기분 사건 %s"), Event), Mood->FindRow<FGrimGemewMoodEventRow>(Event, TEXT("test"), false));
 	}
-	// 몸 DataAsset — 메시 · 동작 25 자리(트롯 포함) 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
+	// 몸 DataAsset — 메시 · 동작 30 자리(트롯 포함) 모두 채워져 있고 실린다(경로 · 이름은 코드가 모른다)
 	const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
 	if (TestNotNull(TEXT("몸 DataAsset(설정 Body)"), Body))
 	{
 		TestNotNull(TEXT("메시"), Body->Mesh.LoadSynchronous());
 		const TArray<FSoftObjectPath> Paths = UGrimGemewAnimInstance::GetClipPaths(Body);
-		TestEqual(TEXT("동작 자리 25"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
+		TestEqual(TEXT("동작 자리 30"), Paths.Num(), UGrimGemewAnimInstance::GetClipCount());
 		for (int32 i = 0; i < Paths.Num(); ++i)
 		{
 			const TCHAR* Slot = UGrimGemewAnimInstance::ClipName(static_cast<EGrimGemewClip>(i));

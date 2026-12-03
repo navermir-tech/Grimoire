@@ -16,7 +16,7 @@ namespace GrimGemewAnimLocal
 		TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Sit"), TEXT("SleepCurl"), TEXT("SleepBelly"), TEXT("FetchPick"), TEXT("FetchCarry"),
 		TEXT("FetchDrop"), TEXT("Alert"), TEXT("Talk"), TEXT("MouthOpen"), TEXT("MouthO"), TEXT("MouthSmile"), TEXT("Sulk"), TEXT("WingFlap"),
 		TEXT("Blink"), TEXT("Greet"), TEXT("Startle"), TEXT("Hover"), TEXT("FlyForward"), TEXT("Glide"), TEXT("TakeOff"), TEXT("Land"),
-		TEXT("Trot")
+		TEXT("Trot"), TEXT("WalkStart"), TEXT("WalkStop"), TEXT("WalkStopR"), TEXT("TurnL"), TEXT("TurnR")
 	};
 	static_assert(UE_ARRAY_COUNT(ClipNames) == static_cast<int32>(EGrimGemewClip::Count), "동작 이름 수");
 
@@ -43,6 +43,16 @@ namespace GrimGemewAnimLocal
 	bool IsSleepClip(EGrimGemewClip Clip)
 	{
 		return Clip == EGrimGemewClip::SleepCurl || Clip == EGrimGemewClip::SleepBelly;
+	}
+
+	bool IsRestClip(EGrimGemewClip Clip)
+	{
+		return IsSleepClip(Clip) || Clip == EGrimGemewClip::Sit;
+	}
+
+	bool IsStepClip(EGrimGemewClip Clip)
+	{
+		return Clip >= EGrimGemewClip::WalkStart && Clip <= EGrimGemewClip::TurnR;
 	}
 
 	EGrimGemewClip EmoteToClip(EGrimGemewEmote Emote)
@@ -171,8 +181,22 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		break;
 	case EGrimGemewFly::Hover: Next.Body = EGrimGemewClip::Hover; break;
 	case EGrimGemewFly::Glide: Next.Body = EGrimGemewClip::Glide; break;
-	case EGrimGemewFly::Land: Next.Body = EGrimGemewClip::Land; Next.bBodyLoop = false; break;
+	case EGrimGemewFly::Land:
+		LandStart = LastBody == EGrimGemewClip::Land ? LandStart : Now;
+		Next.Body = EGrimGemewClip::Land;
+		Next.bBodyLoop = false;
+		break;
 	default:
+		if (Gemew->GetStep() != EGrimGemewStep::None)
+		{
+			// 출발 · 멈춤 · 제자리 돌기 — 서버가 같은 곡선으로 액터를 민다
+			const int32 StepIndex = static_cast<int32>(Gemew->GetStep()) - static_cast<int32>(EGrimGemewStep::Start);
+			Next.Body = static_cast<EGrimGemewClip>(static_cast<int32>(EGrimGemewClip::WalkStart) + StepIndex);
+			Next.bBodyLoop = false;
+			Next.BodyRate = Next.Body >= EGrimGemewClip::TurnL || !BodyAsset ? 1.f : BodyAsset->GetWalkRate(Settings->Follow.WalkSpeed);
+			IdleSince = Now;
+			break;
+		}
 		switch (Gemew->GetState())
 		{
 		case EGrimGemewState::FirstNight:
@@ -232,13 +256,31 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			}
 			else
 			{
-				Next.Body = EGrimGemewClip::Idle;
+				const int32 LandIndex = static_cast<int32>(EGrimGemewClip::Land);
+				const UAnimSequence* Land = LoadedClips.IsValidIndex(LandIndex) ? LoadedClips[LandIndex].Get() : nullptr;
+				const bool bLanding = LastBody == EGrimGemewClip::Land && Land && Now - LandStart < Land->GetPlayLength() - 0.05;
+				Next.Body = bLanding ? EGrimGemewClip::Land : EGrimGemewClip::Idle;
+				Next.bBodyLoop = !bLanding;
 			}
 			break;
 		}
 		break;
 	}
 	const bool bAsleep = IsSleepClip(Next.Body);
+	Next.WalkStartEndPhase = BodyAsset ? BodyAsset->WalkStartEndPhase : 0.f;
+	if (IsRestClip(LastBody) && IsStepClip(Next.Body))
+	{
+		Next.BlendSeconds = BodyAsset ? BodyAsset->RiseBlendSeconds : Next.BlendSeconds;
+	}
+	else if (IsRestClip(Next.Body) || IsRestClip(LastBody))
+	{
+		Next.BlendSeconds = BodyAsset ? BodyAsset->RestBlendSeconds : Next.BlendSeconds; // 눕고 일어나기는 천천히
+	}
+	else if (IsStepClip(Next.Body) || IsStepClip(LastBody))
+	{
+		Next.BlendSeconds = 0.1f; // 이음 자세가 같다
+	}
+	LastBody = Next.Body;
 
 	// ── 얼굴 덧칠(감정 — 얼굴 시트) ──
 	if (!bAsleep && !(bEmote && Next.Body == EmoteClip))
@@ -389,6 +431,7 @@ void FGrimGemewAnimProxy::Update(float DeltaSeconds)
 	{
 		const bool bRestart = In.Body != Body || !In.bBodyLoop;
 		// 걸음끼리(걷기 · 트롯 · 갤럽 · 나르기) 바뀔 때는 같은 주기 위상에서 이어 받는다 — 발이 튀지 않게
+		const bool bFromStart = Body == EGrimGemewClip::WalkStart && In.Body == EGrimGemewClip::Walk;
 		const bool bGaitSwap = IsGaitClip(Body) && IsGaitClip(In.Body) && In.Body != Body;
 		const float Phase = bGaitSwap ? FMath::Fractional(BodyTime / FMath::Max(0.01f, ClipLength(Body))) : 0.f;
 		if (In.Body != Body)
@@ -404,7 +447,7 @@ void FGrimGemewAnimProxy::Update(float DeltaSeconds)
 		BodySerial = In.BodySerial;
 		if (bRestart)
 		{
-			BodyTime = bGaitSwap ? Phase * ClipLength(Body) : 0.f;
+			BodyTime = bGaitSwap ? Phase * ClipLength(Body) : (bFromStart ? In.WalkStartEndPhase * ClipLength(Body) : 0.f);
 		}
 	}
 	bBodyLoop = In.bBodyLoop;
@@ -456,6 +499,15 @@ void FGrimGemewAnimProxy::Update(float DeltaSeconds)
 		{
 			BlinkTime = 0.f;
 		}
+	}
+}
+
+void FGrimGemewAnimProxy::PostUpdate(UAnimInstance* InAnimInstance) const
+{
+	FAnimInstanceProxy::PostUpdate(InAnimInstance);
+	if (UGrimGemewAnimInstance* Instance = Cast<UGrimGemewAnimInstance>(InAnimInstance))
+	{
+		Instance->SetWalkPhase(Body == EGrimGemewClip::Walk ? FMath::Fractional(BodyTime / FMath::Max(0.01f, ClipLength(Body))) : -1.f);
 	}
 }
 

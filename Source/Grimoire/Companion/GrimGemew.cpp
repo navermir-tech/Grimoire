@@ -215,6 +215,7 @@ void AGrimGemew::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(AGrimGemew, OwnerPlayerState);
 	DOREPLIFETIME(AGrimGemew, State);
 	DOREPLIFETIME(AGrimGemew, Fly);
+	DOREPLIFETIME(AGrimGemew, Step);
 	DOREPLIFETIME(AGrimGemew, Mood);
 	DOREPLIFETIME(AGrimGemew, Emote);
 	DOREPLIFETIME(AGrimGemew, EmoteSerial);

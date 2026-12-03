@@ -9,13 +9,15 @@ class UAnimSequence;
 class AGrimGemew;
 class UGrimGemewBody;
 
-/** 젬냥 동작 24(docs/art/mascot-3d #rig-actions — 에셋 AS_Gemew_<이름>) */
+/** 젬냥 동작 30(docs/art/mascot-3d #rig-actions — 에셋 AS_Gemew_<이름>) */
 enum class EGrimGemewClip : uint8
 {
 	Idle, Walk, Run, Sit, SleepCurl, SleepBelly, FetchPick, FetchCarry, FetchDrop, Alert, Talk, MouthOpen, MouthO, MouthSmile,
 	Sulk, WingFlap, Blink, Greet, Startle, Hover, FlyForward, Glide, TakeOff, Land,
 	/** 트롯(Q360 — 걷기와 갤럽 사이, 리깅 795fe021) */
 	Trot,
+	/** 걷기 출발 · 멈춤 · 제자리 돌기(EGrimGemewStep 차례) */
+	WalkStart, WalkStop, WalkStopR, TurnL, TurnR,
 	Count
 };
 
@@ -58,6 +60,8 @@ struct FGrimGemewAnimInput
 	/** 날개 펴기 세기 · 날갯짓 한 번 번호 */
 	float WingSpread = 0.f;
 	uint32 WingFlapSerial = 0;
+	/** 출발이 끝날 때 걷기에 들어가는 위상 */
+	float WalkStartEndPhase = 0.f;
 	/** 깜빡임 켬(잠 · 눈 감은 표정이면 끔) */
 	bool bBlink = true;
 
@@ -79,6 +83,7 @@ struct GRIMOIRE_API FGrimGemewAnimProxy : public FAnimInstanceProxy
 	virtual void Initialize(UAnimInstance* InAnimInstance) override;
 	virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
 	virtual void Update(float DeltaSeconds) override;
+	virtual void PostUpdate(UAnimInstance* InAnimInstance) const override;
 	virtual bool Evaluate(FPoseContext& Output) override;
 
 	/** 동작 에셋(인스턴스가 UPROPERTY 로 붙잡는다) */
@@ -149,10 +154,14 @@ public:
 
 	const TArray<TObjectPtr<UAnimSequence>>& GetLoadedClips() const { return LoadedClips; }
 
+	/** 지금 튼 걷기 위상(0 ~ 1, 걷기가 아니면 -1) — 서버가 멈춤을 낼 때를 고른다 */
+	float GetWalkPhase() const { return WalkPhase; }
+	void SetWalkPhase(float InPhase) { WalkPhase = InPhase; }
+
 	/** 몸 DataAsset 의 동작 경로(동작 자리 차례 — 빠진 자리는 빈 경로) */
 	static TArray<FSoftObjectPath> GetClipPaths(const UGrimGemewBody* InBody);
 
-	/** 동작 자리 수(24) */
+	/** 동작 자리 수(30) */
 	static int32 GetClipCount();
 
 	const UGrimGemewBody* GetBody() const { return BodyAsset; }
@@ -178,7 +187,11 @@ private:
 	uint32 BodySerial = 0;
 	uint32 WingFlapSerial = 0;
 	double IdleSince = 0.0;
+	/** 내려앉기 동작을 튼 때 — 서버의 내려앉기(LandSeconds)가 먼저 끝나도 서 있으면 끝까지 */
+	double LandStart = -100.0;
 	bool bWasMoving = false;
+	float WalkPhase = -1.f;
+	EGrimGemewClip LastBody = EGrimGemewClip::Idle;
 	/** 걸음 애님 0 걷기 · 1 트롯 · 2 갤럽(문턱 머뭇거림 — GrimCompanionMath::PickGaitAnim) */
 	int32 GaitAnim = 0;
 	bool bClipsLoaded = false;

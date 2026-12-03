@@ -1,10 +1,16 @@
 # 젬냥 몸 DataAsset(DA_Gemew_Body — UGrimGemewBody)을 만든다 / 고친다 — docs/systems/companion 「애님」.
-# 리깅 메시 · 동작 25(자리 이름 → AS_Gemew_<자리>) · 소켓 · 메시 자리 · 동작 속도. 코드는 에셋 경로 · 이름을 모르고 이 에셋만 본다 —
+# 리깅 메시 · 동작 30(자리 이름 → AS_Gemew_<자리>) · 소켓 · 메시 자리 · 동작 속도. 코드는 에셋 경로 · 이름을 모르고 이 에셋만 본다 —
 # 리깅 · 동작이 다시 들어오면(같은 이름) 이 에셋은 그대로 맞고, 이름 · 폴더가 바뀌면 아래 RIG · ANIMS 만 고쳐 다시 돌린다.
 #
 # 실행(에디터를 닫고, 저장소 루트에서):
 #   & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" -run=pythonscript -script="$PWD\Scripts\Companion\make_gemew_body.py" -unattended -nop4 -nosplash -nullrhi
+import os
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.join(os.path.abspath(unreal.Paths.project_dir()), "art", "mascot"))
+import gemew_root_motion as grm  # noqa: E402 — 출발 · 멈춤 · 돌기의 액터 움직임 표(블렌더 · rig_check 와 같은 숫자)
 
 ROOT = "/Game/Grimoire/Creatures/Gemew"
 ASSET = "DA_Gemew_Body"
@@ -14,7 +20,7 @@ PREFIX = "AS_Gemew_"
 # 동작 자리(UGrimGemewAnimInstance 의 차례와 같은 이름)
 SLOTS = ["Idle", "Walk", "Run", "Sit", "SleepCurl", "SleepBelly", "FetchPick", "FetchCarry", "FetchDrop", "Alert", "Talk", "MouthOpen", "MouthO",
          "MouthSmile", "Sulk", "WingFlap", "Blink", "Greet", "Startle", "Hover", "FlyForward", "Glide", "TakeOff", "Land",
-         "Trot"]
+         "Trot", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR"]
 VALUES = {
     "mesh_offset": unreal.Vector(0.0, 0.0, 0.0),
     "mesh_rotation": unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0),  # 요 -90: 머리(+Y)가 액터 +X
@@ -56,6 +62,19 @@ for slot in SLOTS:
     else:
         missing.append(slot)
 body.set_editor_property("anims", anims)
+motions = {}
+for slot in ("WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR"):
+    rows = grm.curves(slot)
+    m = unreal.GrimGemewRootMotion()
+    m.set_editor_property("seconds", (len(rows) - 1) / grm.FPS)
+    m.set_editor_property("dist", [float(r[1]) for r in rows])
+    m.set_editor_property("yaw", [-float(r[2]) for r in rows])  # 블렌더 + = 왼쪽, 언리얼 + = 오른쪽
+    motions[slot] = m
+    unreal.log(f"make_gemew_body: 루트 곡선 {slot} {len(rows)} 프레임 · 거리 {rows[-1][1]} cm · 돌기 {-rows[-1][2]}°")
+body.set_editor_property("root_motion", motions)
+body.set_editor_property("walk_cycle_seconds", grm.WALK_F / grm.FPS)
+body.set_editor_property("walk_start_end_phase", grm.spec("WalkStart")["walk_to"] / grm.WALK_F)
+body.set_editor_property("walk_stop_r_phase", grm.spec("WalkStopR")["walk_from"] / grm.WALK_F)
 for key, value in VALUES.items():
     body.set_editor_property(key, value)
 eal.save_loaded_asset(body, False)

@@ -2,10 +2,29 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Companion/GrimCompanionTypes.h"
 #include "GrimGemewBody.generated.h"
 
 class USkeletalMesh;
 class UAnimSequence;
+
+/** 제자리 동작의 액터 움직임(프레임마다 값 — art/mascot/gemew_root_motion.py 표를 make_gemew_body.py 가 넣는다) */
+USTRUCT(BlueprintType)
+struct FGrimGemewRootMotion
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RootMotion")
+	float Seconds = 0.f;
+
+	/** 앞으로 간 거리(cm, 누적) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RootMotion")
+	TArray<float> Dist;
+
+	/** 돈 각(도, 누적 — 언리얼 부호: + = 오른쪽) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RootMotion")
+	TArray<float> Yaw;
+};
 
 /**
  * 젬냥 몸(리깅 메시 · 동작 · 소켓 · 메시 자리) — 에셋 DA_Gemew_Body(`Scripts/Companion/make_gemew_body.py` 가 만든다).
@@ -94,6 +113,49 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
 	float MaxFlyRate = 1.19f;
+
+	/** 동작 자리 이름(WalkStart · WalkStop · WalkStopR · TurnL · TurnR) → 액터 움직임. 비면 예전처럼 바로 걷고 바로 선다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step")
+	TMap<FName, FGrimGemewRootMotion> RootMotion;
+
+	/** 걷기 한 주기(초) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0.1"))
+	float WalkCycleSeconds = 1.0833f;
+
+	/** 출발이 끝날 때의 걷기 위상 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0", ClampMax = "1"))
+	float WalkStartEndPhase = 0.6923f;
+
+	/** 오른발 멈춤이 나오는 걷기 위상 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0", ClampMax = "1"))
+	float WalkStopRPhase = 0.5385f;
+
+	/** 이 각 넘게 돌아야 하면 제자리 돌기 동작 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0"))
+	float TurnInPlaceMinYaw = 45.f;
+
+	/** 웅크려 잘 때 얼굴이 액터 앞에서 돌아가 있는 각 — 모닥불을 볼 때 이만큼 돌려 눕는다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step")
+	float SleepCurlFaceYaw = 180.f;
+
+	/** 앉기 · 잠으로 들고 나는 섞기(초) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0.05"))
+	float RestBlendSeconds = 0.6f;
+
+	/** 제자리 돌기 축 — 액터 원점에서 앞으로(cm, art/mascot/gemew_root_motion.py 의 pivot = 허벅지 · 앞허벅지 머리 가운데) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step")
+	float TurnPivotX = 15.3f;
+
+	/** 뛰어오르기에서 웅크려 박찰 때까지(초) — 그동안 액터는 제자리(뛰어오르기 24 프레임 중 발이 떨어지는 때) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0"))
+	float TakeOffPushSeconds = 0.33f;
+
+	/** 앉기 · 잠에서 일어나 걷기 시작할 때 섞기(초) — 길면 일어나기 전에 몸이 나아가 발이 밀린다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0.05"))
+	float RiseBlendSeconds = 0.35f;
+
+	const FGrimGemewRootMotion* FindRootMotion(EGrimGemewStep Step) const;
+	float GetWalkRate(float Speed) const { return FMath::Clamp(Speed / FMath::Max(1.f, WalkAnimSpeed), MinGaitRate, MaxGaitRate); }
 
 	/** 이 에셋이 가리키는 메시 · 동작 경로(미리 싣기) */
 	TArray<FSoftObjectPath> GetAssetPaths() const;
