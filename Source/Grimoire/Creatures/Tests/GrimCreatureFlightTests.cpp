@@ -129,7 +129,7 @@ bool FGrimCreatureFlightWorldTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	const FGrimCreatureFlightTuning& Tuning = GrimCreatureFlight::GetTuning(*Species);
+	const FGrimCreatureFlightTuning& Tuning = Species->Flight;
 	TestTrue(TEXT("나는 종"), Tuning.bEnabled);
 	AGrimCreature* Hawk = AGrimCreature::SpawnCreature(Test.World, Species, GrimCreatureMath::RollInstance(*Species, 7, UGrimCreatureSettings::Get()->Roll), FVector::ZeroVector, 0.f);
 	AGrimCreatureAIController* AI = Hawk ? Hawk->GetController<AGrimCreatureAIController>() : nullptr;

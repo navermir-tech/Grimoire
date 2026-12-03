@@ -4,7 +4,6 @@
 #include "GrimCreatureFlight.generated.h"
 
 class AGrimCreature;
-class UGrimCreatureSpecies;
 
 /** 나는 종(번개매)의 단계 — 서버만 안다. 손님 화면은 복제된 이동 모드(Flying)와 속도로 같은 동작을 고른다. */
 UENUM(BlueprintType)
@@ -97,12 +96,6 @@ struct FGrimCreatureFlightInput
 	/** 발이 땅에 닿았나(걷기 이동 모드) */
 	bool bGrounded = true;
 };
-
-/** 종의 나는 값 */
-namespace GrimCreatureFlight
-{
-	const FGrimCreatureFlightTuning& GetTuning(const UGrimCreatureSpecies& Species);
-}
 
 /** 순수 계산 — Grimoire.Creatures.Flight.Math */
 namespace GrimCreatureFlightMath

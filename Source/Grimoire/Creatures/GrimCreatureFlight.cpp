@@ -9,13 +9,6 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PhysicsVolume.h"
 
-const FGrimCreatureFlightTuning& GrimCreatureFlight::GetTuning(const UGrimCreatureSpecies& Species)
-{
-	// 종 데이터 칸(UGrimCreatureSpecies::Flight)은 리깅 세션 변경이 합쳐진 뒤에 넣는다 — 그때까지 모든 종이 꺼짐
-	static const FGrimCreatureFlightTuning Off;
-	return Off;
-}
-
 // ───────────────────────── 순수 계산 ─────────────────────────
 
 EGrimCreatureFlightPhase GrimCreatureFlightMath::NextPhase(EGrimCreatureFlightPhase Phase, const FGrimCreatureFlightInput& In, const FGrimCreatureFlightTuning& Tuning)

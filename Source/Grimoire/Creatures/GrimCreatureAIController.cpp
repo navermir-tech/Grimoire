@@ -79,7 +79,7 @@ void AGrimCreatureAIController::Tick(float DeltaSeconds)
 		AGrimCreature* Creature = Cast<AGrimCreature>(MyPawn);
 		if (Creature && Creature->GetSpecies() && !Creature->IsDead())
 		{
-			Flight.Tick(*Creature, GrimCreatureFlight::GetTuning(*Creature->GetSpecies()), DeltaSeconds);
+			Flight.Tick(*Creature, Creature->GetSpecies()->Flight, DeltaSeconds);
 		}
 		return;
 	}
@@ -482,7 +482,7 @@ bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
 
 bool AGrimCreatureAIController::ThinkFlight(AGrimCreature* Creature, bool bMayFly, bool bFlee)
 {
-	const FGrimCreatureFlightTuning& Tuning = GrimCreatureFlight::GetTuning(*Creature->GetSpecies());
+	const FGrimCreatureFlightTuning& Tuning = Creature->GetSpecies()->Flight;
 	if (!Tuning.bEnabled)
 	{
 		return false;
