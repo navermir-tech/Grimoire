@@ -1,10 +1,15 @@
 """새 동작을 정한 카메라로 모든 프레임 렌더 + 어깨 · 팔꿈치 · 손목 · 날개 끝의 화면 자리(json) — 실제 영상과 나란히 놓는 판의 재료.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_wing_compare.py -- <세트.glb> <out 폴더> \
-        [--action wingflap] [--views "front:0:0,side:90:0,q34:40:10,back:180:0"] [--size 480] [--frames 0-36]
+        [--action wingflap] [--views "front:0:0,side:90:0,q34:40:10,back:180:0"] [--size 480] [--frames 0-36]         [--at "0,5,9,11,15,16,16.8,…"] [--no-spec] [--tight]
 
 - 보기 = 이름:방위각:올려봄각(도). 방위각 0 = 새 정면, 90 = 새 왼쪽 옆(오른쪽을 봄 → 화면에서 머리가 왼쪽), 180 = 뒤. 영상 카메라에 맞춰 고른다.
 - 정사영, 한 보기의 모든 프레임이 같은 틀(동작 전체가 담기는 크기). 판 짓기: wing_compare_board.py(블렌더 없이).
+- --at: 정수 프레임 대신 적은 자리(소수 프레임도 됨 — 기준서 단계 시각)만 굽는다. 파일 = <동작>_<보기>_s<차례 두 자리>.png, json 의 "at" 에 그 자리.
+  틀은 그래도 동작 전체(정수 프레임 전부)로 잡아 띠(모든 프레임)와 크기가 같다.
+- --tight: 틀을 보기마다 그 보기에서 실제로 보이는 크기(모든 프레임의 정점을 화면에 비춘 범위)에 맞춘다 — 새가 칸을 채운다.
+  (없으면 동작 전체 상자의 여덟 모서리로 잡아 보기 넷이 같은 배율.)
+- --no-spec: 워크벤치 반사광을 끈다(어두운 깃이 카메라 각에 따라 회색으로 번쩍이는 것을 막는다 — 단계 판 · 띠 용).
 """
 import json
 import math
@@ -76,17 +81,32 @@ FR = list(range(f0, f1 + 1))
 if "--frames" in a:
     x, y = opt("--frames", "").split("-")
     FR = [f for f in FR if int(x) <= f - f0 <= int(y)]
+AT = [float(x) for x in opt("--at", "").split(",") if x.strip()]
+
+
+def goto(f):
+    """정수 · 소수 프레임(동작 첫 프레임에서 센 자리)."""
+    g = f0 + f
+    sc.frame_set(int(math.floor(g + 1e-9)), subframe=max(0.0, g - math.floor(g + 1e-9)))
+    bpy.context.view_layer.update()
+
+
 lo, hi = np.full(3, 9e9), np.full(3, -9e9)
+ALLP = []
 for f in FR:
     sc.frame_set(f)
     P = points()
     lo, hi = np.minimum(lo, P.min(0)), np.maximum(hi, P.max(0))
+    if "--tight" in a:
+        ALLP.append(P[::3])
 CEN = Vector((lo + hi) / 2)
 CORN = [Vector((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
 sc.render.engine = "BLENDER_WORKBENCH"
 sh = sc.display.shading
 sh.light, sh.color_type = "STUDIO", "TEXTURE"
 sh.show_cavity = True
+if "--no-spec" in a:
+    sh.show_specular_highlight = False
 sc.world = bpy.data.worlds.new("w")
 sc.world.color = (0.75, 0.8, 0.86)
 sc.view_settings.view_transform = "Standard"
@@ -97,6 +117,8 @@ sc.collection.objects.link(cam)
 sc.camera = cam
 cam.data.type = "ORTHO"
 INFO = dict(action=ACT, fps=sc.render.fps / sc.render.fps_base, first=f0, frames=[f - f0 for f in FR], size=SIZE, views={})
+if AT:
+    INFO["frames"], INFO["at"] = list(range(len(AT))), AT
 for name, az, el in VIEWS:
     A, E = math.radians(az), math.radians(el)
     d = Vector((math.sin(A) * math.cos(E), -math.cos(A) * math.cos(E), math.sin(E)))  # 새에서 카메라 쪽(정면 = -Y, 90 = 새 왼쪽 +X)
@@ -107,22 +129,33 @@ for name, az, el in VIEWS:
     sx = [(c - CEN).dot(Rt) for c in CORN]
     sy = [(c - CEN).dot(Up) for c in CORN]
     cam.data.ortho_scale = 2.06 * max(max(map(abs, sx)), max(map(abs, sy)))
+    C = CEN
+    if ALLP:
+        Q = np.concatenate(ALLP) - np.array(CEN)
+        qx, qy = Q @ np.array(Rt), Q @ np.array(Up)
+        C = CEN + Rt * float((qx.min() + qx.max()) / 2) + Up * float((qy.min() + qy.max()) / 2)
+        cam.location = C + d * 20
+        cam.data.ortho_scale = 1.06 * float(max(qx.max() - qx.min(), qy.max() - qy.min()))
+        bpy.context.view_layer.update()
     sc_ = SIZE / cam.data.ortho_scale
 
     def px(p):
-        v = Vector(p) - CEN
+        v = Vector(p) - C
         return [round(SIZE / 2 + v.dot(Rt) * sc_, 1), round(SIZE / 2 - v.dot(Up) * sc_, 1)]
     rows = []
-    for f in FR:
-        sc.frame_set(f)
-        bpy.context.view_layer.update()
+    for k, f in enumerate(AT if AT else FR):
+        if AT:
+            goto(f)
+        else:
+            sc.frame_set(f)
+            bpy.context.view_layer.update()
         P = points()
         row = {}
         for s in ("L", "R"):
             row[s] = [px(arm.matrix_world @ arm.pose.bones[f"{b}.{s}"].head) for b in ("wing_upper", "wing_fore", "wing_hand")] + [px(P[TIP[s]])]
         rows.append(row)
-        sc.render.filepath = os.path.join(OUT, f"{ACT}_{name}_{f - f0:03d}.png")
+        sc.render.filepath = os.path.join(OUT, f"{ACT}_{name}_s{k:02d}.png" if AT else f"{ACT}_{name}_{f - f0:03d}.png")
         bpy.ops.render.render(write_still=True)
     INFO["views"][name] = dict(az=az, el=el, joints=rows, px_per_m=sc_)
-    print(f"[wing_compare] {name}: {len(FR)} 장")
+    print(f"[wing_compare] {name}: {len(AT) if AT else len(FR)} 장")
 json.dump(INFO, open(os.path.join(OUT, f"{ACT}.json"), "w", encoding="utf-8"), ensure_ascii=False)

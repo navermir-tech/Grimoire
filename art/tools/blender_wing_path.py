@@ -5,6 +5,7 @@
 - 세트는 앞이 -Y, 위가 +Z. 동작에 루트 이동이 있어도 어깨 기준으로 견주므로 그대로 둔다.
 - 날개 끝 = 쉼(편 메시)에서 어깨에서 가장 먼 손 쪽 정점 하나(모든 프레임 같은 정점). 뒤 가장자리 = 아래팔 쪽에서 어깨 → 손목 줄에서 가장 먼 정점.
 - 표 · 그림은 wing_path_report.py 가 만든다(블렌더 없이).
+- 점 차례(프레임마다 16): 왼 어깨 · 팔꿈치 · 손목 · 끝 · 뒤 가장자리, 오른 다섯, spine.001 · neck.001 · head, 가장 낮은 z, 왼 · 오른 발 볼(toe).
 """
 import sys
 import bpy
@@ -85,6 +86,7 @@ for act in bpy.data.actions:
         for s in ("L", "R"):
             row += [hd(f"wing_upper.{s}"), hd(f"wing_fore.{s}"), hd(f"wing_hand.{s}"), list(P[PICK[s][0]]), list(P[PICK[s][1]])]
         row += [hd("spine.001"), hd("neck.001"), hd("head"), [0, 0, float(P[:, 2].min())]]
+        row += [hd(n) if n in arm.pose.bones else [0, 0, 0] for n in ("toe.L", "toe.R")]  # 발 볼(선 날갯짓 발 고정 검사 — wingflap_checks.py)
         rows.append(row)
     out[base] = np.array(rows)
     print(f"[wing_path] {base}: {len(rows)} 프레임")

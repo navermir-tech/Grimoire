@@ -1731,9 +1731,314 @@ def wkeys(t):
         pb[n].rotation_quaternion = q.copy()
 
 
+# ── 선 날갯짓 11 차(12-03): 기준서 단계 표를 그대로 따름(--wf-spec stages.json — docs/art/rigging-guide.md 「선 날갯짓 — 기준서」) ──
+# 과녁 = 단계마다 손목 · 끝 자리(몸 기준, L 의 %). 각은 따라 나온다. 깃 날개는 면 안에서만 접히므로(면 밖으로 꺾으면 깃이 뚫음)
+#   ① 팔꿈치 · 손목 접기 각(e · w)을 「어깨 ↔ 끝 길이 · 손목이 그 줄에서 떨어진 자리」가 과녁 세모와 가장 가깝게 고르고(표에서 찾기, 블렌더 계산 없음)
+#   ② 접힌 날개를 어깨에서 통째 돌려 끝 방향과 날개 면(법선)을 과녁에 놓는다. 끝 방향은 정확히, 손목은 가장 가깝게.
+# 면 법선 = 어깨 · 손목 · 끝 세모의 법선(손목이 앞 가장자리 쪽) — 손목이 줄 위에 있는 편 단계는 「끝 줄 + 몸 축」 면(등 쪽이 윗면)과 섞는다.
+# 단계 0 · 15(쉼)은 리그의 쉰 접기를 그대로 잰 값. 단계 사이는 끝 넘지 않는 3 차 보간(끝 방향 · 길이 · 세모 · 면 돌림 각 따로).
+WF_SPEC = opt("--wf-spec", "")
+WF_LEN = int(opt("--wf-len", "48"))  # 프레임(24 fps 에 2.0 s — 기준서 길이)
+WF_FR = [float(x) for x in opt("--wf-frames", "").split(",") if x]  # 단계 16 의 프레임(안 주면 초 × fps)
+WF_ROLL = {int(k): float(v) for k, v in (x.split(":") for x in opt("--wf-roll", "").split(",") if x)}  # 단계: 면을 끝 줄 둘레로 더 돌림(도)
+WF_WT = [float(x) for x in opt("--wf-weights", "3,1,0.002").split(",")]  # 끝 길이 · 손목 자리 · 관절 각 무게
+WF_NECK = float(opt("--wf-neck", "0.7"))  # 숙인 각 가운데 목이 되세우는 몫(머리는 앞을 본 채)
+WF_TAIL = float(opt("--wf-tail", "-6"))  # 가장 숙였을 때 꽁지를 몸 축 아래로(도)
+WF_TAIL_FAN = float(opt("--wf-tail-fan", "0"))  # 가장 숙였을 때 꽁지 부채 뼈(tail_fan.L/R)를 밖으로 벌리는 각(도) — 기준서 「꽁지는 부채로 펴진다(폭 1.5 ~ 2 배)」.
+# 기본 0: 번개매(TH_fw14)는 tail_fan.L · R 이 한 자리에 겹쳐 위를 보고 무게도 좌우로 안 나뉘어(둘 다 x −0.66 ~ +0.66) 돌려도 폭이 그대로다(1.33 m → 1.33 m).
+# 부채 뼈가 좌우로 놓이고 무게가 쪽마다 나뉜 새에서만 준다.
+WF_HEAVE = float(opt("--wf-heave", "0.012"))  # 내리칠 때 몸이 오르는 높이(키 비)
+WF_HIP_BACK = float(opt("--wf-hip-back", "0.02"))  # 숙일 때 엉덩이를 뒤로(키 비 — 무게중심을 발 위에)
+_WFS = {}
+
+
+def _pchip(xs, ys, x):
+    """끝 넘지 않는 3 차 보간(Fritsch–Carlson, 양 끝 기울기 0 — 쉼에서 멈춰 시작 · 끝). ys (n,) 또는 (n, k) → x 에서의 값."""
+    xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+    one = ys.ndim == 1
+    if one:
+        ys = ys[:, None]
+    h = np.diff(xs)
+    d = np.diff(ys, axis=0) / h[:, None]
+    m = np.zeros_like(ys)
+    for i in range(1, len(xs) - 1):
+        ok = d[i - 1] * d[i] > 0
+        w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            m[i] = np.where(ok, (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]), 0.0)
+    i = int(np.clip(np.searchsorted(xs, x, side="right") - 1, 0, len(xs) - 2))
+    t = min(1.0, max(0.0, (x - xs[i]) / h[i]))
+    v = ((2 * t ** 3 - 3 * t ** 2 + 1) * ys[i] + (t ** 3 - 2 * t ** 2 + t) * h[i] * m[i]
+         + (-2 * t ** 3 + 3 * t ** 2) * ys[i + 1] + (t ** 3 - t ** 2) * h[i] * m[i + 1])
+    return float(v[0]) if one else v
+
+
+def _rotv(v, ax, th):
+    """v(…, 3)를 축 ax 둘레로 th(rad, 퍼짐) — 로드리게스."""
+    th = np.asarray(th, float)[..., None]
+    return v * np.cos(th) + np.cross(ax, v) * np.sin(th) + ax * (v * ax).sum(-1, keepdims=True) * (1 - np.cos(th))
+
+
+def _unit(v):
+    return v / max(float(np.linalg.norm(v)), 1e-9)
+
+
+def _wfs_tip(s):
+    nm, loc = _WFS["tipb"][s]
+    return arm.matrix_world @ (pb[nm].matrix @ loc)
+
+
+def _wfs_axes():
+    """몸 축(지금 자세): 머리축 = spine.001 → neck.001(옆 성분 뺌), 등축 = 그 수직(등 쪽) — wing_path_report 와 같은 뜻."""
+    p0, p1 = LG.world_head(prof["spine"][0]), LG.world_head(prof["head"][0])
+    b = Vector((0.0, p1.y - p0.y, p1.z - p0.z)).normalized()
+    return b, Vector((0.0, b.z, -b.y))
+
+
+def _wfs_fk(e, w):
+    """왼 날개 면 안 접기(아래팔 −e · 손 +w 도, 부채 = 손목 몫) → 손목 · 끝(어깨 기준, 쉰 자세 세계 축, m). e · w 는 퍼지는 배열."""
+    G = _WFS
+    e, w = np.asarray(e, float), np.asarray(w, float)
+    th = G["beta"] * np.clip(w / FOLD_ANG[2], 0, 1) * (1 - G["keep"])
+    T1 = G["P0"] + _rotv(G["T0"] - G["P0"], G["nf"], th)
+    T2 = G["W0"] + _rotv(T1 - G["W0"], G["az"], np.radians(w))
+    T3 = G["E0"] + _rotv(T2 - G["E0"], G["az"], -np.radians(e + 0 * w))
+    W3 = G["E0"] + _rotv(G["W0"] - G["E0"], G["az"], -np.radians(e + 0 * w))
+    return W3 - G["S0"], T3 - G["S0"]
+
+
+def _wfs_shape(Wv, Tv):
+    """손목 · 끝 벡터 → 어깨 ↔ 끝 길이 d · 손목의 그 줄 위 자리 a · 줄에서 앞 가장자리 쪽으로 떨어진 거리 h."""
+    az = _WFS["az"]
+    d = np.linalg.norm(Tv, axis=-1)
+    c = Tv / np.maximum(d, 1e-9)[..., None]
+    a = (Wv * c).sum(-1)
+    h = ((Wv - a[..., None] * c) * -np.cross(az, c)).sum(-1)
+    return d, a, h
+
+
+def _wfs_solve(tg, prev=None):
+    """과녁 세모(d · a · h, L 단위) · 관절 각(도) → 접기 각 e · w(도). 1° 표에서 찾고 0.05° 로 다듬는다."""
+    G = _WFS
+    d, a, h, el, wr = tg
+
+    def cost(D, A, Hh, EL, WR, Eg, Wg):
+        c = WF_WT[0] * (D - d) ** 2 + WF_WT[1] * ((A - a) ** 2 + (Hh - h) ** 2) + WF_WT[2] * (np.radians(EL - el) ** 2 + np.radians(WR - wr) ** 2)
+        if prev is not None:
+            c = c + 1e-7 * ((Eg - prev[0]) ** 2 + (Wg - prev[1]) ** 2)
+        return c
+    C = cost(G["D"], G["A"], G["H"], G["EL"], G["WR"], G["Eg"], G["Wg"])
+    i, j = np.unravel_index(int(np.argmin(C)), C.shape)
+    es = np.clip(G["Eg"][i, 0] + np.arange(-1, 1.001, 0.05), 0, G["EM"])[:, None]
+    ws = np.clip(G["Wg"][0, j] + np.arange(-1, 1.001, 0.05), 0, G["WM"])[None, :]
+    C2 = cost(*_wfs_tab(es, ws), es, ws)
+    i2, j2 = np.unravel_index(int(np.argmin(C2)), C2.shape)
+    return float(es[i2, 0]), float(ws[0, j2])
+
+
+def _wfs_tab(e, w):
+    L_ = _WFS["L"]
+    Wv, Tv = _wfs_fk(e, w)
+    d, a, h = _wfs_shape(Wv, Tv)
+    S0, E0 = _WFS["S0"], _WFS["E0"]
+
+    def ang(u, v):
+        return np.degrees(np.arccos(np.clip((u * v).sum(-1) / np.maximum(np.linalg.norm(u, axis=-1) * np.linalg.norm(v, axis=-1), 1e-9), -1, 1)))
+    return d / L_, a / L_, h / L_, ang(S0 - E0, Wv + S0 - E0), ang(E0 - S0 - Wv, Tv - Wv)
+
+
+def _feathers2(s, fh, ff):
+    """깃 부채를 관절마다: 첫째깃 · 첫째 덮깃 = 손목 접힌 몫, 둘째깃 · 셋째깃 · 그 덮깃 = 팔꿈치 접힌 몫."""
+    for nm, beta, pre, idx in FEATHER[s]:
+        keep = FAN_KEEP * (1 + 0.15 * idx)
+        pb[nm].rotation_mode = "QUATERNION"
+        pb[nm].rotation_quaternion = Quaternion((0, 0, 1), beta * (fh if _FPAR[pre][0] == "hand" else ff) * (1 - keep))
+
+
+def _wfs_init():
+    import json
+    G = _WFS
+    J = json.load(open(WF_SPEC, encoding="utf-8"))
+    st = J["stages"]
+    K = len(st)
+    mw = arm.matrix_world
+    LG.reset()
+    LG.update()
+    up_b, fore, hand = prof["wings"]["L"]
+    hb = lambda n: np.array(mw @ arm.data.bones[n].head_local)
+    S0, E0, W0 = hb(up_b), hb(fore), hb(hand)
+    # 날개 끝 = 쉼(편 메시)에서 어깨에서 가장 먼 손 쪽 정점(blender_wing_path.py 와 같은 정점) — 그 정점을 쥔 깃 뼈로 따라간다
+    gi = {g.index: g.name for g in mesh.vertex_groups}
+    Bn = arm.data.bones
+
+    def owner(n):
+        b = Bn.get(n)
+        while b and b.name.split(".")[0] not in ("wing_upper", "wing_fore", "wing_hand"):
+            b = b.parent
+        return b.name if b else ""
+    dom = [gi.get(max(v.groups, key=lambda g_: g_.weight).group, "") if v.groups else "" for v in mesh.data.vertices]
+    G["tipb"] = {}
+    for s in ("L", "R"):
+        sh = hb(prof["wings"][s][0])
+        idx = [i for i, n in enumerate(dom) if owner(n) == prof["wings"][s][2]]
+        ti = idx[int(np.argmax(np.linalg.norm(REST[idx] - sh, axis=1)))]
+        G["tipb"][s] = (dom[ti], Bn[dom[ti]].matrix_local.inverted() @ (mw.inverted() @ Vector(REST[ti])))
+        if s == "L":
+            T0, tipn = np.array(REST[ti]), dom[ti]
+    fe = next((x for x in FEATHER["L"] if x[0] == tipn), None)
+    G.update(S0=S0, E0=E0, W0=W0, T0=T0, az=np.array(wz("L")), L=float(np.linalg.norm(T0 - S0)),
+             P0=hb(tipn), nf=np.array((mw.to_3x3() @ Bn[tipn].matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()) if fe else np.array(wz("L")),
+             beta=fe[1] if fe else 0.0, keep=FAN_KEEP * (1 + 0.15 * fe[3]) if fe else 0.0, EM=FOLD_ANG[1] * REST_FOLD, WM=FOLD_ANG[2] * REST_FOLD)
+    L_ = G["L"]
+    G["Eg"], G["Wg"] = np.meshgrid(np.arange(0, G["EM"] + 0.5), np.arange(0, G["WM"] + 0.5), indexing="ij")
+    G["D"], G["A"], G["H"], G["EL"], G["WR"] = _wfs_tab(G["Eg"], G["Wg"])
+    # 쉰 접기(리그 그대로)를 몸 기준으로 잰다 — 단계 0 · 15
+    base_pose()
+    wings(fold=REST_FOLD)
+    LG.update()
+    b, dv = _wfs_axes()
+    rh = lambda v: np.array([v.x, -v.dot(b), v.dot(dv)])  # 몸 기준 오른손 축(옆 · 꽁지 쪽 · 등 쪽)
+    S = mw @ pb[up_b].head
+    Wr, Tr, nr = rh(mw @ pb[hand].head - S) / L_, rh(_wfs_tip("L") - S) / L_, rh(_wing_normal("L"))
+    dm, am, hm = np.linalg.norm(Tr), float(Wr @ _unit(Tr)), float(np.linalg.norm(Wr - (Wr @ _unit(Tr)) * _unit(Tr)))
+    print(f"[bird_actions] wf-spec: L {L_:.3f} m · 쉰 접기 손목(옆 · 머리축 · 등축 %) {100 * Wr[0]:+.0f} {-100 * Wr[1]:+.0f} {100 * Wr[2]:+.0f} · 끝 {100 * Tr[0]:+.0f} {-100 * Tr[1]:+.0f} {100 * Tr[2]:+.0f}"
+          f" · 풀이 표와의 차(끝 길이 · 손목 줄 위 · 줄 밖 % L) {100 * (dm - G['D'][-1, -1]):+.1f} {100 * (am - G['A'][-1, -1]):+.1f} {100 * (hm - abs(G['H'][-1, -1])):+.1f}")
+    LG.reset()
+    Wb = np.array([[s_["wrist_body"][0], -s_["wrist_body"][1], s_["wrist_body"][2]] for s_ in st])
+    Tb = np.array([[s_["tip_body"][0], -s_["tip_body"][1], s_["tip_body"][2]] for s_ in st])
+    Wb[0] = Wb[-1] = Wr
+    Tb[0] = Tb[-1] = Tr
+    dors, caud = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0])
+    sh_, phi, wgts = [], [], []
+    for k in range(K):
+        c = _unit(Tb[k])
+        a = float(Wb[k] @ c)
+        l = Wb[k] - a * c
+        h = float(np.linalg.norm(l))
+        if k in (0, K - 1):
+            n, wgt = _unit(nr - (nr @ c) * c), 1.0
+        else:
+            n = _unit(np.cross(c, -l))
+            pri = np.cross(c, caud)
+            wgt = rig_legs.smoothstep(min(1.0, max(0.0, (h - 0.04) / 0.10))) if np.linalg.norm(pri) > 0.3 else 1.0
+            if wgt < 1.0:
+                n = _unit(_unit(pri) * (1 - wgt) + n * wgt)
+            if k in WF_ROLL:
+                n = _rotv(n, c, math.radians(WF_ROLL[k]))
+        u = _unit(dors - (dors @ c) * c)
+        phi.append(math.degrees(math.atan2(float(n @ np.cross(c, u)), float(n @ u))))
+        wgts.append(wgt)
+        # 쉼(0 · 15)의 세모는 풀이 표의 다 접힌 칸 그대로 — 잰 값과 1 % 달라 풀이가 쉰 접기(e · w 최대)에서 2° 벗어났다
+        sh_.append((float(G["D"][-1, -1]), float(G["A"][-1, -1]), float(G["H"][-1, -1])) if k in (0, K - 1) else (float(np.linalg.norm(Tb[k])), a, h))
+    el = [float(s_["elbow"]) for s_ in st]
+    wr = [float(s_["wrist"]) for s_ in st]
+    el[0] = el[-1] = float(G["EL"][-1, -1])
+    wr[0] = wr[-1] = float(G["WR"][-1, -1])
+    fr = WF_FR if len(WF_FR) == K else [s_["t"] * WF_LEN / st[-1]["t"] for s_ in st]
+    lean = [60.0 - s_["axis_lean"] for s_ in st]
+    mx = max(max(lean), 1e-6)
+    hv = {3: 0.0, 4: 1.0, 5: 0.5, 6: 0.0, 7: -0.3, 8: 0.3, 9: 1.0, 10: 0.5, 11: -0.2}
+    G.update(fr=fr, Tb=Tb, Wb=Wb, sh=np.array(sh_), phi=np.array(phi), ang=np.stack([el, wr], 1), lean=np.array(lean), leanmax=mx,
+             heave=np.array([hv.get(k, 0.0) for k in range(K)]), names=[s_["stage"] for s_ in st])
+
+    def target(f):
+        c = _unit(_pchip(fr, Tb, f))
+        d, a, h = _pchip(fr, G["sh"], f)
+        ph = math.radians(_pchip(fr, G["phi"], f))
+        u = _unit(dors - (dors @ c) * c)
+        n = math.cos(ph) * u + math.sin(ph) * np.cross(c, u)
+        e_, w_ = _pchip(fr, G["ang"], f)
+        return c, n, (d, a, h, e_, w_)
+    G["target"] = target
+    # 프레임마다 차례로 풀기(앞 프레임 곁에서 — 튀지 않게). 처음 = 쉰 접기(e · w 최대)
+    sol, prev = [], (G["EM"], G["WM"])
+    for f in range(WF_LEN + 1):
+        prev = _wfs_solve(target(float(f))[2], prev)
+        sol.append(prev)
+    G["sol"] = sol
+    print(f"[bird_actions] wf-spec: 끝 프레임 풀이 e {sol[-1][0]:.1f}° w {sol[-1][1]:.1f}°(쉰 접기 {G['EM']:.0f} · {G['WM']:.0f}) · 프레임별 e/w " + " ".join(f"{f}:{e_:.0f}/{w_:.0f}" for f, (e_, w_) in enumerate(sol)))
+    print("[bird_actions] wf-spec 단계 | f | e° w° | 면 섞기 · 면 각 | 끝 길이 차 · 손목 차(% L, 풀이 값) | 팔꿈치 · 손목 안쪽 각(기준서)")
+    for k in range(K):
+        c, n, tg = target(fr[k])
+        e_, w_ = _wfs_solve(tg, sol[int(round(fr[k]))])
+        d2, a2, h2, el2, wr2 = (float(x) for x in _wfs_tab(np.array(e_), np.array(w_)))
+        lead = -np.cross(n, c)
+        wv = a2 * c + h2 * lead
+        print(f"[bird_actions] wf-spec {G['names'][k][:22]:<22} | {fr[k]:5.1f} | {e_:5.1f} {w_:5.1f} | {wgts[k]:.2f} · {phi[k]:+5.0f}° | {100 * (d2 - tg[0]):+5.1f} · {100 * np.linalg.norm(wv - Wb[k]):4.1f} | {el2:.0f}({el[k]:.0f}) · {wr2:.0f}({wr[k]:.0f})")
+    return G
+
+
+def _wfs_pose(t):
+    """기준서 선 날갯짓 한 프레임(t 0 ~ 1). 몸(숙임 · 목 · 꽁지 · 오르내림 · 두 발 고정) 먼저, 그 위에 날개."""
+    G = _WFS if _WFS else _wfs_init()
+    f = t * WF_LEN
+    fr = G["fr"]
+    lean = _pchip(fr, G["lean"], f)
+    base_pose()
+    if lean > 1e-4:
+        hips = [prof_leg["chain"][0] for prof_leg in LG.legs.values()]
+        LG.update()
+        h0 = sum((LG.world_head(n) for n in hips), Vector()) / len(hips)
+        LG.turn(prof["root"], X, lean)  # + = 앞으로 숙임(엉덩이 관절 둘레가 되게 뿌리를 되옮긴다)
+        LG.update()
+        h1 = sum((LG.world_head(n) for n in hips), Vector()) / len(hips)
+        R0 = (arm.matrix_world @ arm.data.bones[prof["root"]].matrix_local).to_3x3().normalized()
+        k_ = lean / G["leanmax"]
+        ROOT.location = ROOT.location + R0.inverted() @ (h0 - h1 + Vector((0, WF_HIP_BACK * H * k_, WF_HEAVE * H * _pchip(fr, G["heave"], f))))
+        neck(pitch=-lean * WF_NECK)
+        tail(pitch=WF_TAIL * k_)
+        if WF_TAIL_FAN:
+            LG.update()
+            mw_ = arm.matrix_world
+            for n in TAIL_KIDS:
+                if "fan" not in n:
+                    continue
+                d_ = ((mw_ @ pb[prof["tail"][0]].tail) - (mw_ @ pb[prof["tail"][0]].head)).normalized()  # 꽁지 방향
+                a_ = X.cross(d_).normalized()  # 꽁지 면에 수직
+                side_ = 1.0 if n.endswith(".L") else -1.0  # 왼쪽 = +X
+                sg_ = 1.0 if a_.cross(d_).x * side_ > 0 else -1.0  # 꽁지 끝 쪽이 제 쪽 밖으로 가는 방향
+                LG.turn(n, a_, sg_ * WF_TAIL_FAN * k_)
+    if f < 1e-6 or f > WF_LEN - 1e-6:
+        wings(fold=REST_FOLD)
+        legs_planted()
+        return
+    c, n, tg = G["target"](f)
+    i = int(f)
+    e, w = G["sol"][i] if abs(f - i) < 1e-6 else _wfs_solve(tg, G["sol"][i])
+    LG.update()
+    b, dv = _wfs_axes()
+    mw = arm.matrix_world
+    for s, sg in SIDES:
+        up_b, fore, hand = prof["wings"][s]
+        _par = arm.data.bones[up_b].parent
+        _R = (mw @ pb[_par.name].matrix).to_3x3().normalized()
+        _R0 = (mw @ _par.matrix_local).to_3x3().normalized()
+        az = ((_R @ _R0.inverted()).to_quaternion() @ wz(s)).normalized()
+        LG.turn(fore, az, -sg * e)
+        LG.turn(hand, az, sg * w)
+        _feathers2(s, min(1.0, w / G["WM"]), min(1.0, e / G["EM"]))
+        LG.update()
+        S = mw @ pb[up_b].head
+        c1 = (_wfs_tip(s) - S).normalized()
+        n1 = _wing_normal(s)
+        n1 = (n1 - c1 * n1.dot(c1)).normalized()
+        wv = lambda v: X * (sg * v[0]) - b * v[1] + dv * v[2]
+        c2 = wv(c).normalized()
+        n2 = wv(n)
+        n2 = (n2 - c2 * n2.dot(c2)).normalized()
+        q = (Matrix((c2, n2, c2.cross(n2))).transposed() @ Matrix((c1, n1, c1.cross(n1)))).to_quaternion()
+        ax, ang = q.to_axis_angle()
+        if abs(ang) > 1e-6:
+            LG.turn(up_b, ax, math.degrees(ang))
+    legs_planted()
+
+
 def wingflap(t):
     """선 날갯짓(땅에서 — 균형 · 위협 · 몸 털기): 두 발 고정, 날개를 쉰 접기에서 펴며 두 번 크게 치고 다시 접는다.
+    --wf-spec 을 주면(11 차) 기준서 단계 표를 따른다 — 몸을 앞으로 숙이고 머리를 낮춘다(_wfs_pose). 아래는 그 전(10 차까지)의 길:
     몸은 조금 뒤로 젖혀 세우고(날개 칠 자리), 꽁지를 펼쳐 내린다. 한 번 도는 동안 처음 · 끝 20 % 는 접힘 ↔ 폄."""
+    if WF_SPEC and FEATHER["L"]:
+        return _wfs_pose(t)
     base_pose()
     OF = OPEN_F if FEATHER["L"] else 0.2
     open_ = rig_legs.smoothstep(min(1.0, t / OF)) * rig_legs.smoothstep(min(1.0, (1 - t) / OF))
@@ -2039,7 +2344,7 @@ for a in ACTIONS:
     elif a == "flap":
         made.append(make("flap", max(8, int(round(2 * FPS / FLAP_HZ))), flap))
     elif a == "wingflap":
-        made.append(make("wingflap", 36, wingflap))
+        made.append(make("wingflap", WF_LEN if WF_SPEC and FEATHER["L"] else 36, wingflap))
     elif a == "death":
         made.append(make("death", 36, death, loop=False))
     elif a == "glide":
