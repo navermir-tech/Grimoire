@@ -93,3 +93,6 @@ art/mascot/gemew/T_Gemew_*
 
 # 나무 검수 뼈대(art/tools/oak_check.py — blender_oak.py 가 다시 만든다)
 art/trees/check/
+
+# 메이크 툴 — 이 PC 에만 있는 폴더 목록(docs/dev/make-tool.md)
+Tools/MakeTool/local.config.json

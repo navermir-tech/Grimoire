@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "그리모리 메이크 툴",
+	"Description": "콘텐츠 제작 툴(Tools/MakeTool)과 떠 있는 에디터를 잇는다. 파이썬만 들어 있고 에디터에서만 돈다. 설계 docs/systems/make-tool.md",
+	"Category": "Grimoire",
+	"CreatedBy": "navermir",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"EditorOnly": true,
+	"Installed": false,
+	"Plugins": [
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		}
+	]
+}
