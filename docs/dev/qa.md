@@ -80,6 +80,16 @@ powershell -File Scripts\QA\shoot_qa.ps1
 
 - 로그 · 요약(`Saved\QA\` · `Saved\NetCheck*\` · `Saved\Perf\`)은 커밋하지 않는다 — 판정에 쓴 줄을 QA 항목의 「증거」 칸에 옮겨 적는다. 커밋하는 것은 `docs/qa/*.md` · `docs/public/qa/*.jpg` · 스크립트뿐.
 
+## 언리얼 문지기(2 인 점검)
+
+이 PC 는 램 31 GB 라 언리얼은 PC 전체에서 한 번에 하나다. 예외는 2 인 점검(`Scripts/<시스템>/net_check*.ps1`)의 둘뿐이고, 이 스크립트들은 띄우기 직전에 공용 문지기 `Scripts/QA/unreal_gate.ps1` 을 거친다([Q383](../spec/decisions#q383)).
+
+- **차례로 봄**: ① 다른 `UnrealEditor*` 프로세스가 없는가 ② 남은 물리 메모리가 12 GB 이상인가 ③ 잠금 파일 `C:\Dev\Grimoire-local\locks\unreal.lock` 을 잡을 수 있는가(30 분 넘었고 언리얼이 없으면 낡은 잠금이라 지우고 잡음).
+- **하나라도 아니면** 이유 한 줄(`[문지기] 띄우지 않음: …` — PID · 남은 메모리 · 잠금 나이)을 찍고 **종료 코드 3**. 아무것도 안 띄우고 앞 실행의 로그도 그대로 둔다. 점검 실패가 아니니 나중에 다시 돌린다. `run_all.ps1` 은 「건너뜀(문지기)」로 적는다.
+- **문턱 바꾸기**: 기본값은 `unreal_gate.ps1` 한 곳. 한 번만 바꾸려면 `$env:GRIM_UNREAL_MIN_FREE_GB = "14"`.
+- **끝날 때**(오류 · Ctrl+C 포함) 자기가 띄운 PID 만 끄고, 다 꺼진 뒤 자기 잠금만 지운다.
+- 새 2 인 점검 스크립트는 문지기 파일 머리의 세 줄(`Enter-UnrealGate` → `try` → `Exit-UnrealGate`)로 감싼다.
+
 ## 실패 처리
 
 - [버그 목록](../qa/bugs)에 한 줄: `BUG-<번호>` · 발견 날짜 · QA ID · 증상 · **재현 절차**(명령 그대로) · 기대 · 실제 · 증거 · **고칠 세션**(그 파일을 소유한 갈래 — `docs/systems/m*-plan.md` 의 소유 표) · 상태(열림 · 고침 · 확인됨).
