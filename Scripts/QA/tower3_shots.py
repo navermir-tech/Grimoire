@@ -181,8 +181,25 @@ def current():
     return STATE["list"][STATE["i"]]
 
 
+def swap_glass(path):
+    """색유리를 다른 재질로 덮어 찍는다(맑은 유리 견줌 — 맵 저장 없음)"""
+    m, n = unreal.load_asset(path), 0
+    for a in subsys.get_all_level_actors():
+        if not (a and isinstance(a, unreal.StaticMeshActor)):
+            continue
+        c = a.static_mesh_component
+        for i, slot in enumerate(c.get_material_slot_names()):
+            if str(slot).startswith("StainedGlass"):
+                c.set_material(i, m)
+                n += 1
+    log(f"유리 바꿔 덮음 {n}: {path}")
+
+
 def start_shot():
     s = current()
+    if os.environ.get("GRIM_SHOT_GLASS") and not STATE.get("glass"):
+        STATE["glass"] = True
+        swap_glass(os.environ["GRIM_SHOT_GLASS"])
     for a in STATE.get("pillar", []):          # 빛기둥(덧셈 빛)은 실내 그림에서 하얗게 날려 숨긴다 — 바깥 · 대홀 그림만 보인다
         a.set_is_temporarily_hidden_in_editor(s[0].startswith(("int_S", "int_B1", "int_well", "cu_")))
     if s[1] == "kit":

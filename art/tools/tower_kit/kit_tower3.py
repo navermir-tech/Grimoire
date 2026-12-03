@@ -24,6 +24,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, "Scripts", "Tutorial"))
 import tower3_plan as P  # noqa: E402
 
+Kit.EVEN = ("Stone", "StoneIn")
+
 COARSE = 2.0          # 곡면 조각(도)
 FINE = 0.5            # 구멍 · 아치 둘레 조각(도)
 RAIL_H, RAIL_T = 1.05, 0.16
@@ -415,6 +417,9 @@ def build_base():
     for o in ops[1:]:                                 # 창 유리 자리 충돌(뛰어넘어 나가지 못하게 — 특히 10 m 발코니 윗창). 구멍보다 조금 넓게, 벽 속으로
         hd = half_deg(o, P.BASE_R) + 0.4
         p.col.add(arc_block(grid(o["b"] - hd, o["b"] + hd), o["z0"] - 0.1, o["spring"] + o["w"] / 2 + 0.1, P.BASE_R - 0.45, P.BASE_R - 0.25), mat="Stone")
+    for sd in (-1, 1):                                # 정문 테 기둥(kit_tower3_stone — 앞 계단참에서 손이 닿는다): 기둥을 뚫고 지나가지 않게
+        a0, a1 = sorted(d["bearing"] + sd * math.degrees(v / P.BASE_R) for v in (d["width"] / 2 + 0.55, d["width"] / 2 + 1.36))
+        p.col.add(arc_block(grid(a0, a1), d["sill"] - 0.3, d["top"] - d["width"] / 2, P.BASE_R - 0.1, P.BASE_R + 0.5), mat="Stone")
     # 흉벽(테라스 가장자리) — 보이는 것은 난간(받침 · 동자 · 갓돌, main 12-02 「테라스 난간」), 충돌은 막힌 벽 그대로
     wall_ring(p.col, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.BASE_TOP + P.PARAPET_H, (), mat="Stone")
     _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_H)
@@ -428,9 +433,9 @@ def build_base():
     for k in range(n):
         top = g + st["rise"] * (k + 1)
         x_out = P.BASE_R + st["run"] * (n - k)
-        x_in = P.BASE_R - 0.2
+        x_in = P.BASE_R - 0.2 if k == n - 1 else x_out - st["run"]      # 단마다 제 디딤판만 — 겹쳐 쌓으면 옆면이 한 평면에서 지글거린다(12-03)
         for kit in (p.vis,):
-            kit.add(_box_x(x_in, x_out, -st["width"] / 2, st["width"] / 2, g - 0.5, top), mat="Flagstone")
+            kit.add(_box_x(x_in, x_out, -st["width"] / 2, st["width"] / 2, g - 0.5, top), mat="Flagstone", uv_offset=(0.0, 0.0), variation=0.5)    # 옆면 무늬가 단마다 끊기지 않게
     p.vis.add(_box_x(P.HALL_R + 0.05, P.BASE_R - 0.2, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
     # 계단 충돌 = 비탈(코 끝을 이은 선 + 반 단)
     x_far = P.BASE_R + st["run"] * n
@@ -508,20 +513,17 @@ def _arch_band(kit, b, w, z0, spring, ring, r0, r1, mat="Stone"):
 
 
 def _gate_frames(p):
-    """정문 칸(사용자 12-03 안 2): 문 테(안 · 밖) + 발코니 위 큰 창(안 테 · 유리 · 창턱 띠) + 문과 윗창을 함께 두르는 바깥 큰 문 테"""
+    """정문 칸(사용자 12-03 안 2): 홀 쪽 문 테 + 발코니 위 큰 창(안 테 · 유리 · 창턱 띠). 바깥 테돌은 kit_tower3_stone"""
     import random
     from kit_stone import Surface
     from kit_stone_test import glass_sheet
     d, gw = P.DOOR, P.GATE_WINDOW
     b, w, f = d["bearing"], gw["width"], d["frame"]
-    inner, outer = (P.HALL_R - 0.2, P.HALL_R + 0.1), (P.BASE_R - 0.1, P.BASE_R + 0.2)
-    for r0, r1 in (inner, outer):
-        _arch_band(p.vis, b, d["width"], d["sill"], d["top"] - d["width"] / 2, f, r0, r1)
-    _arch_band(p.vis, b, w, d["sill"], gw["spring"], gw["ring"], P.BASE_R - 0.1, P.BASE_R + gw["proud"])
+    inner = (P.HALL_R - 0.2, P.HALL_R + 0.1)
+    _arch_band(p.vis, b, d["width"], d["sill"], d["top"] - d["width"] / 2, f, *inner)
     _arch_band(p.vis, b, w, gw["z0"], gw["spring"], f, *inner)
     hd = math.degrees(w / 2 / P.BASE_R)
-    for r0, r1 in (inner, (P.BASE_R - 0.1, P.BASE_R + 0.3)):                  # 창턱 띠
-        p.vis.add(arc_block(grid(b - hd, b + hd), gw["z0"] - 0.45, gw["z0"], r0, r1), mat="Stone")
+    p.vis.add(arc_block(grid(b - hd, b + hd), gw["z0"] - 0.45, gw["z0"], *inner), mat="Stone")      # 창턱 띠
     p.vis.thin = True
     glass_sheet(p.vis, Surface(R=P.BASE_R, b_center=b), -w / 2, w / 2, gw["z0"], lambda s: gw["spring"] + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)),
                 -0.35, random.Random(20261203), ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
@@ -611,7 +613,8 @@ def build_hall():
     for b in piers:
         def body(k, b=b):
             if walk_through(b):
-                prism_rz(k, b, hw_body, [(R0, 0.0), (R1 + 0.05, 0.0), (R1 + 0.05, mz), (R0, mz)])
+                zt_ = mz - 0.02 if k is vis else mz                    # 회랑 나무 바닥과 같은 평면이면 통로 바닥이 지글거린다(12-03)
+                prism_rz(k, b, hw_body, [(R0, 0.0), (R1 + 0.05, 0.0), (R1 + 0.05, zt_), (R0, zt_)])
                 prism_rz(k, b, hw_body, [(R0, mz), (ps["r"][0], mz), (ps["r"][0], sp), (R0, sp)])          # 앞
                 prism_rz(k, b, hw_body, [(ps["r"][1], mz), (R1 + 0.05, mz), (R1 + 0.05, sp), (ps["r"][1], sp)])   # 벽 쪽
                 rc, rad = sum(ps["r"]) / 2, (ps["r"][1] - ps["r"][0]) / 2

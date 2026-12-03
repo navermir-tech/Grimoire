@@ -309,7 +309,7 @@ def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45,
         kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
 
 
-def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=0.02):
+def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=0.02, d1_top=None):
     """곧은 테돌(문지방 · 문설주 · 이맛돌 · 까치발 한 켜): 둘레 s0 ~ s1, 높이 z0 ~ z1, 겉면에서 d0(속) ~ d1(겉)"""
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
@@ -317,7 +317,7 @@ def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=
     n = max(2, int(math.ceil((s1 - s0) / 0.2)))
     ss = [s0 + (s1 - s0) * i / n for i in range(n + 1)]
     fb = [bm.verts.new(surf.point(s, z0, d1)) for s in ss]
-    ft = [bm.verts.new(surf.point(s, z1, d1)) for s in ss]
+    ft = [bm.verts.new(surf.point(s, z1, d1 if d1_top is None else d1_top)) for s in ss]     # d1_top: 위로 갈수록 들어가는 버팀 기둥
     bb = [bm.verts.new(surf.point(s, z0, d0)) for s in ss]
     bt = [bm.verts.new(surf.point(s, z1, d0)) for s in ss]
     for i in range(n):

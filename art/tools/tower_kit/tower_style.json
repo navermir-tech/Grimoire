@@ -2,9 +2,9 @@
  "_comment": "마법탑 돌 · 꾸밈 값 한 곳(Q325 확정 — 사용자 「나중에 수정할 수도 있지?」). 값을 바꾸고 docs/art/tower-redesign.md 「바꾸는 곳 표」의 스크립트를 다시 돌린다. 에디터에서 재질 인스턴스를 손으로 고쳤으면 먼저 Scripts/Environment/tower_style_pull.py 로 이 파일에 되받는다(다시 돌리기가 덮지 않게).",
  "stone": {
   "_comment": "겉켜 마름돌(kit_stone · kit_stone_test). 색 = [R, G, B] 선형, 무게 = 고를 확률",
-  "palette_body": [[[0.9, 0.78, 0.6], 0.4], [[0.91, 0.77, 0.57], 0.2], [[0.86, 0.75, 0.58], 0.18], [[0.93, 0.81, 0.64], 0.14], [[0.85, 0.71, 0.53], 0.08]],
-  "palette_base": [[[0.66, 0.57, 0.44], 0.4], [[0.61, 0.53, 0.41], 0.25], [[0.7, 0.6, 0.46], 0.2], [[0.58, 0.51, 0.41], 0.15]],
-  "palette_dressed": [[[0.94, 0.84, 0.67], 0.5], [[0.92, 0.81, 0.63], 0.3], [[0.96, 0.87, 0.71], 0.2]],
+  "palette_body": [[[0.70, 0.52, 0.335], 0.4], [[0.72, 0.525, 0.325], 0.2], [[0.665, 0.50, 0.33], 0.18], [[0.74, 0.56, 0.37], 0.14], [[0.645, 0.47, 0.30], 0.08]],
+  "palette_base": [[[0.50, 0.375, 0.25], 0.4], [[0.465, 0.35, 0.235], 0.25], [[0.54, 0.405, 0.265], 0.2], [[0.44, 0.34, 0.235], 0.15]],
+  "palette_dressed": [[[0.76, 0.59, 0.40], 0.5], [[0.74, 0.565, 0.375], 0.3], [[0.78, 0.615, 0.43], 0.2]],
   "brightness": [0.94, 1.04],
   "band_course_bottom_top": [0.62, 0.55],
   "band_length": [0.8, 1.7],
@@ -17,6 +17,9 @@
  },
  "frame": {
   "_comment": "창 둘레 테돌 · 놋쇠 창살(kit_stone_test — 시험 조각, 2b 탑 전체도 같은 값)",
+  "_base_comment": "기단 큰 창(kit_tower3_stone, 원화 ext-a2): 세 겹 아치 테 [폭, 쐐기돌 수, 내민 거리] 안 → 밖, 버팀 기둥 [안 가장자리, 밖 가장자리, 받침돌 높이 내밂, 밑동 내밂, 북 돌 높이]",
+  "base_rings": [[0.45, 19, 0.05], [0.42, 23, 0.18], [0.50, 27, 0.32]],
+  "base_pier": [0.88, 1.88, 0.38, 0.80, 0.95],
   "ring_in": 0.7,
   "ring_in_count": 19,
   "ring_in_proud": 0.05,
@@ -60,8 +63,18 @@
  },
  "materials": {
   "_comment": "재질 인스턴스 값(make_ashlar_tile_material · make_tower_deco_materials 가 넣는다 — 지우지 않고 값만 고친다). 스칼라는 수, 색은 [R, G, B]",
-  "MI_GrimEnv_StoneTint": {"UseVertexColor": 1.0, "VariationAmount": 0.0, "MossAmount": 0.3, "MacroStrength": 0.55, "MacroScale": 650.0, "GrimeAmount": 0.85, "GrimeHeight": 2.5, "MossColor": [0.62, 0.72, 0.48]},
+  "MI_GrimEnv_StoneTint": {
+   "AOTint": [0.80, 0.72, 0.64],"UseVertexColor": 1.0, "VariationAmount": 0.0, "MossAmount": 0.12, "MacroStrength": 0.3, "MacroScale": 900.0, "GrimeAmount": 0.5, "GrimeHeight": 1.6, "MossColor": [0.62, 0.72, 0.48]},
   "MI_GrimEnv_AshlarTile": {"UVScale": 0.2, "ScanTiles": 20.0, "NormalStrength": 1.0, "VariationAmount": 0.0, "MacroStrength": 0.55, "MacroScale": 650.0, "MossAmount": 0.3, "Tint": [0.9, 0.84, 0.72], "MossColor": [0.62, 0.72, 0.48]},
+  "MI_GrimEnv_Gilt": {
+   "_copy_of": "MI_GrimEnv_Brass",
+   "_comment": "금빛 창살 · 깃대 — 금속 놋쇠는 하늘을 비쳐 희게, 그늘에선 검게 보였다(12-03). 반쯤만 금속 + 옅은 속빛",
+   "MetallicScale": 0.35,
+   "RoughnessScale": 1.1,
+   "Tint": [0.9, 0.5, 0.13],
+   "EmissiveColor": [1.0, 0.55, 0.14],
+   "EmissiveStrength": 0.06
+  },
   "MI_GrimEnv_RuneInlay": {"EmissiveStrength": 0.7},
   "MI_GrimEnv_StainedGlass": {"BaseDim": 0.45, "GlowStrength": 0.2, "OpacityScale": 1.0, "GlowColor": [1.0, 0.78, 0.5]},
   "MI_GrimEnv_StreakDecal": {"Amount": 2.0, "StreakColor": [0.13, 0.12, 0.1]},
