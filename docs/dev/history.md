@@ -16,6 +16,7 @@
 
 | 날짜 | 마일스톤 · 갈래 | 무엇을 | 합치기 |
 |---|---|---|---|
+| 12-03 | 리깅 품질 — 페리톤 뿔 무게 · 16 종 표 다시 잼 | 커밋된 페리톤 세트는 자동 무게가 뿔을 날개 뼈에 묶어 날개를 움직이면 뿔이 따라 처지고 휘었다. `art/tools/blender_stray_weights.py` 로 뿔 덩어리에 밑동 이웃 무게(목 뼈)를 주고 둘레에 번진 날개 무게를 뺐다 — `head` 뼈로 통째 옮기면 뿔이 머리통과 어긋난다(머리통 가죽이 목 뼈를 따르는 뼈대). 언리얼 전 · 후 확인. 「새 16 종 리깅 정리」 표는 지금 세트를 다시 재서 고쳤다(새 다섯이 옛 값이었음) — [페리톤 뿔 무게](../art/rigging-guide#peryton-antler) | 브랜치 `claude/rigging-quality-b9cae4` |
 | 12-03 | 리깅 품질 — 새 여섯 세트 경계 넓히기(그림자 조각) | 게임에서 커밋된 번개매 세트가 날고 · 내려앉고 · 죽을 때 바닥에 그림자 조각이 남던 것 — 고정 경계(쉰 자세 상자) 밖으로 동작이 나가서였다. `art/tools/rig_pose_bounds.py` 로 세트마다 재고 `import_rig_bodies.ps1` 의 `BoundsExt`(가로 · 위, 아래는 안 넓힘)로 여섯 종에 걸었다(`-BoundsOnly`). 번개매는 게임 화면 전 · 후로 확인 — [경계 넓히기](../art/rigging-guide#bounds-ext) | 브랜치 `claude/rigging-quality-b9cae4` |
 | 12-03 | 나는 종 첫 판 — 번개매 (Q382 ①) | 콘솔로 불러낸 번개매가 떠오름 → 돌아다님 → 내려앉음 → 땅을 되풀이. 서버만 단계를 알고 손님은 복제된 이동 모드 · 속도로 같은 동작을 고름. 함정: 비동기로 불러온 동작을 붙들지 않아 공중에서 죽어도 날갯짓함. 싸움 · 사냥 · 서식지 · 비행 탈것은 없음 — [나는 종](../systems/creatures#flight) | 브랜치 `claude/thunderhawk-species-a5ab79` |
 | 12-03 | 튜토리얼 마지막 단계(거점) | 24 단계가 아무도 안 보내는 `Base.Founded` 를 기다려 끝나지 않던 것을 거점 코드가 보내는 `Base.CorePlaced` 로 이음 · 빈 보상이던 `Item:BaseCore` 는 핵을 놓을 재료로 · 핵을 먼저 놓은 사람도 끝남 — [튜토리얼 흐름](../systems/tutorial#튜토리얼-흐름-tutorial) | 브랜치 `claude/tutorial-base-step-b026c8` |
