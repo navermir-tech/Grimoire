@@ -3,7 +3,8 @@
 #
 #   powershell -File Scripts\Creatures\import_rig_bodies.ps1 [-Only BlackDog,Gemew] [-Clean HiisiTortoise,Afanc]
 #   -Clean: 그 몸의 가져오기 폴더를 먼저 지운다(뼈 위계가 달라져 스켈레톤 병합이 안 될 때 — delete_rig_folder.py)
-param([string]$Only = "", [string]$Clean = "")
+#   -BoundsOnly: 다시 가져오지 않고 이미 가져온 몸의 경계만 표의 BoundsExt("가로,위" cm — art/tools/rig_pose_bounds.py 가 낸 값)로 다시 넓힌다(LOD 거리도 다시 셈)
+param([string]$Only = "", [string]$Clean = "", [switch]$BoundsOnly)
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -21,32 +22,32 @@ $Bodies = @(
 		Share = "$C/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set_Skeleton" },
 	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
 	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
-	@{ Name = "Peryton"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Peryton"; BoundsExt = "85,120"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },
 	# 남은 16종 네발(생물 3D 2026-12-02 — rigging-guide #new-species) — 성별 정점 마스크 없음, 종 데이터 아직 없음. SpeciesMI 가 슬롯마다 같은 이름의 정적 메시 MI 를 부모로(라이쥬 꼬리 = MI_Raiju_Tail — rig_extra_slots.py 는 이제 안 씀, 리깅 품질 4 판)
 	@{ Name = "Baku"; Glb = "art\creatures\baku\rig\SK_Baku_set.glb"; Dest = "Baku/Rig"; Species = "Baku"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "DryadStag"; Glb = "art\creatures\dryad-stag\rig\SK_DryadStag_set.glb"; Dest = "DryadStag/Rig"; Species = "DryadStag"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "KudaFox"; Glb = "art\creatures\kuda-fox\rig\SK_KudaFox_set.glb"; Dest = "KudaFox/Rig"; Species = "KudaFox"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; Puff = "0"; SpeciesMI = "1" },
 	# 리깅 품질 4 판 — 천둥새 · 할시온(새, 종 데이터 없음) · 카르키노스(게) — RigBody 에 걸지 않음
-	@{ Name = "Thunderbird"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; Puff = "0"; SpeciesMI = "1" },
-	@{ Name = "Halcyon"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Thunderbird"; BoundsExt = "790,530"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Halcyon"; BoundsExt = "20,25"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Karkinos"; Glb = "art\creatures\karkinos\rig\SK_Karkinos_set.glb"; Dest = "Karkinos/Rig"; Species = "Karkinos"; Puff = "0"; SpeciesMI = "1" },
 	# 다리 없는 몸 셋(blender_rig_body.py) — 유리 겉껍질(SM_LouCarcolhShell · SM_StormJellyBell)은 shell · bell 뼈 소켓에 붙인다(종 BP 몫)
 	@{ Name = "Siren"; Glb = "art\creatures\siren\rig\SK_Siren_set.glb"; Dest = "Siren/Rig"; Species = "Siren"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "LouCarcolh"; Glb = "art\creatures\lou-carcolh\rig\SK_LouCarcolh_set.glb"; Dest = "LouCarcolh/Rig"; Species = "LouCarcolh"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "StormJelly"; Glb = "art\creatures\storm-jelly\rig\SK_StormJelly_set.glb"; Dest = "StormJelly/Rig"; Species = "StormJelly"; Puff = "0"; SpeciesMI = "1" },
 	# 생물 3D 새 메시(0eb4b426 — 늪새 발가락 · 번개매 정강이 사이 떼기, 아팡크 · 오초 선 자세 3 판) 위에 다시 맞춤
-	@{ Name = "KikimoraHeron"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
-	@{ Name = "ThunderHawk"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1"; FeatherTint = "0.45"; FeatherRough = "1.35"; Lods = "art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod1.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod2.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod3.glb"; LodDist = "12,30,60" },  # 깃 카드 회색 곱(QA-RIG-071 — rigging-guide 「번개매 언리얼」)
-	@{ Name = "Erdhenne"; Glb = "art\creatures\erdhenne\rig\SK_Erdhenne_set.glb"; Dest = "Erdhenne/Rig"; Species = "Erdhenne"; Puff = "0"; SpeciesMI = "1" },  # 흙닭(5 판 3 차) — 머리 자식 stone_ring(떠 도는 돌 고리 가운데, 변형 없음) · breast(가슴뼈)
+	@{ Name = "KikimoraHeron"; BoundsExt = "75,55"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "ThunderHawk"; BoundsExt = "130,125"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1"; FeatherTint = "0.45"; FeatherRough = "1.35"; Lods = "art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod1.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod2.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod3.glb"; LodDist = "12,30,60" },  # 깃 카드 회색 곱(QA-RIG-071 — rigging-guide 「번개매 언리얼」)
+	@{ Name = "Erdhenne"; BoundsExt = "35,5"; Glb = "art\creatures\erdhenne\rig\SK_Erdhenne_set.glb"; Dest = "Erdhenne/Rig"; Species = "Erdhenne"; Puff = "0"; SpeciesMI = "1" },  # 흙닭(5 판 3 차) — 머리 자식 stone_ring(떠 도는 돌 고리 가운데, 변형 없음) · breast(가슴뼈)
 	@{ Name = "Wolpertinger"; Glb = "art\creatures\wolpertinger\rig\SK_Wolpertinger_set.glb"; Dest = "Wolpertinger/Rig"; Species = "Wolpertinger"; Puff = "0"; SpeciesMI = "1" },  # 볼퍼팅어(비막 네발 — 벌린 다리 맞춤 --splay · 막 펴기 · 접기 · 활공)
 	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "HiisiTortoise"; Glb = "art\creatures\hiisi-tortoise\rig\SK_HiisiTortoise_set.glb"; Dest = "HiisiTortoise/Rig"; Species = "HiisiTortoise"; Puff = "0"; SpeciesMI = "1" }
 )
-function Invoke-Py([string]$Script) {
+function Invoke-Py([string]$Script, [string]$Pattern = "import_creature_rig:|gemew_rig_check:|Error.*\.py|Traceback") {
 	& $Cmd $Project -run=pythonscript -script="$Root\Scripts\Creatures\$Script" -unattended -nop4 -nosplash -nullrhi 2>&1 |
-		Select-String "import_creature_rig:|gemew_rig_check:|Error.*\.py|Traceback" | Select-Object -Last 6 | ForEach-Object { "  $_" }
+		Select-String $Pattern | Select-Object -Last 6 | ForEach-Object { "  $_" }
 }
 if ($Clean) {
 	$Del = @($Bodies | Where-Object { $Clean.Split(",") -contains $_.Name } | ForEach-Object { "$C/$($_.Dest)/" + [IO.Path]::GetFileNameWithoutExtension($_.Glb) })
@@ -57,7 +58,7 @@ if ($Clean) {
 foreach ($B in $Bodies) {
 	if ($Only -and -not ($Only.Split(",") -contains $B.Name)) { continue }
 	Write-Output "[import_rig_bodies] $($B.Name)"
-	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF", "GRIM_RIG_SPECIES_MI", "GRIM_RIG_FEATHER_TINT", "GRIM_RIG_FEATHER_ROUGH", "GRIM_RIG_LODS", "GRIM_RIG_LOD_DIST") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF", "GRIM_RIG_SPECIES_MI", "GRIM_RIG_FEATHER_TINT", "GRIM_RIG_FEATHER_ROUGH", "GRIM_RIG_BOUNDS_EXT", "GRIM_RIG_BOUNDS_ONLY", "GRIM_RIG_LODS", "GRIM_RIG_LOD_DIST") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 	$env:GRIM_RIG_GLB = Join-Path $Root $B.Glb; $env:GRIM_RIG_DEST = $B.Dest; $env:GRIM_RIG_SPECIES = $B.Species; $env:GRIM_RIG_MI = $B.MI
 	if ($B.Puff) { $env:GRIM_RIG_PUFF = $B.Puff }
 	if ($B.SpeciesMI) { $env:GRIM_RIG_SPECIES_MI = "1" }  # 슬롯 MI = MI_<종> 의 자식(같은 SM_<종>.glb · 같은 UV — 리깅 품질 몸)
@@ -65,12 +66,19 @@ foreach ($B in $Bodies) {
 	if ($B.FeatherRough) { $env:GRIM_RIG_FEATHER_ROUGH = $B.FeatherRough }
 	if ($B.Lods) { $env:GRIM_RIG_LODS = (($B.Lods.Split(";") | ForEach-Object { Join-Path $Root $_ }) -join ";") }  # 블렌더 LOD 메시(깃 뼈 덜기 — rigging-guide 「깃 뼈 줄이기」)
 	if ($B.LodDist) { $env:GRIM_RIG_LOD_DIST = $B.LodDist }
+	if ($B.BoundsExt) { $env:GRIM_RIG_BOUNDS_EXT = $B.BoundsExt }  # 나는 · 죽는 동작이 쉰 자세 상자 밖으로 나가는 만큼(그림자 조각 — rigging-guide 「경계 넓히기」)
+	if ($BoundsOnly) {
+		if (-not $B.BoundsExt) { Write-Output "  BoundsExt 없음 — 건너뜀"; continue }
+		$env:GRIM_RIG_SKIP_IMPORT = "1"; $env:GRIM_RIG_BOUNDS_ONLY = "1"
+		Invoke-Py "import_creature_rig.py" "import_creature_rig: (경계|LOD 거리)|Error.*\.py|Traceback"
+		continue
+	}
 	Invoke-Py "import_creature_rig.py"
 	$env:GRIM_RIG_SKIP_IMPORT = "1"
 	if ($B.Share) { $env:GRIM_RIG_SHARE_SKELETON = $B.Share }
 	Invoke-Py "import_creature_rig.py"
 }
-if (-not $Only -or ($Only.Split(",") -contains "Gemew")) {
+if (-not $BoundsOnly -and (-not $Only -or ($Only.Split(",") -contains "Gemew"))) {
 	Write-Output "[import_rig_bodies] Gemew"
 	foreach ($ph in "import", "setup") { $env:GRIM_GEMEW_RIG_PHASE = $ph; Invoke-Py "gemew_rig_check.py" }
 }

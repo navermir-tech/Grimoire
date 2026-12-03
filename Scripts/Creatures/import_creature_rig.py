@@ -62,6 +62,30 @@ for p in paths:
 if mesh and not SKIP_IMPORT:
     log("가져옴 — LOD · 재질은 GRIM_RIG_SKIP_IMPORT=1 로 한 번 더")
     mesh = None
+# 경계 넓히기 GRIM_RIG_BOUNDS_EXT="가로,위"(cm): 게임은 고정 경계(쉰 자세 상자 — GrimCreature 의 bComponentUseFixedSkelBounds)를 쓴다.
+# 나는 · 죽는 동작에서 몸이 그 상자 밖으로 나가면 그림자 캐시가 못 따라가 바닥에 옛 그림자 조각이 남는다(번개매 12-03 — 착지 · 죽은 뒤).
+# 값은 art/tools/rig_pose_bounds.py 가 동작 전부를 재서 낸다. 아래쪽은 넓히지 않는다(경계 바닥이 발을 땅에 붙이는 기준).
+# GRIM_RIG_BOUNDS_ONLY=1(+ GRIM_RIG_SKIP_IMPORT=1): 이미 가져온 몸에 경계만 다시(LOD 거리는 새 반지름으로 다시 셈, 재질 · LOD 메시는 그대로)
+BOUNDS_ONLY = os.environ.get("GRIM_RIG_BOUNDS_ONLY") == "1"
+ext = [float(x) for x in os.environ.get("GRIM_RIG_BOUNDS_EXT", "").split(",") if x.strip()]
+if mesh and (len(ext) == 2 or BOUNDS_ONLY):
+    ext = ext if len(ext) == 2 else [0.0, 0.0]
+    before = mesh.get_bounds()
+    mesh.set_editor_property("positive_bounds_extension", unreal.Vector(ext[0], ext[0], ext[1]))
+    mesh.set_editor_property("negative_bounds_extension", unreal.Vector(ext[0], ext[0], 0))
+    after = mesh.get_bounds()
+    eal.save_loaded_asset(mesh, False)
+    log(f"경계 넓힘 가로 ±{ext[0]:.0f} · 위 +{ext[1]:.0f} cm — 상자 반크기 ({before.box_extent.x:.0f}, {before.box_extent.y:.0f}, {before.box_extent.z:.0f}) → "
+        f"({after.box_extent.x:.0f}, {after.box_extent.y:.0f}, {after.box_extent.z:.0f}) · 반지름 {before.sphere_radius:.0f} → {after.sphere_radius:.0f} · "
+        f"바닥 z {before.origin.z - before.box_extent.z:.1f} → {after.origin.z - after.box_extent.z:.1f}")
+if mesh and BOUNDS_ONLY:
+    if os.environ.get("GRIM_RIG_LODS"):  # LOD 거리 표는 반지름으로 화면 크기를 센다 — 넓힌 반지름으로 다시
+        sys.path.insert(0, os.path.join(unreal.SystemLibrary.get_project_directory(), "Scripts", "Creatures"))
+        import rig_lod_settings
+        dist = [float(x) for x in os.environ.get("GRIM_RIG_LOD_DIST", "12,30,60").split(",")]
+        sizes, radius = rig_lod_settings.apply(mesh, dist)
+        log(f"LOD 거리 다시 — 반지름 {radius:.0f} cm · 화면 크기 {sizes} (거리 {dist} m)")
+    mesh = None
 # 같은 뼈대 몸(암컷 몸 — Q342): 메시의 스켈레톤은 파이썬에서 못 바꾼다(읽기 전용) → 두 스켈레톤을 서로 「호환 스켈레톤」으로 묶어
 # 수컷 애님을 암컷 몸에서 그대로 돌린다. 가져오기가 만든 암컷 애님은 지운다(같은 동작이 둘이 되지 않게)
 SHARE = os.environ.get("GRIM_RIG_SHARE_SKELETON", "")
