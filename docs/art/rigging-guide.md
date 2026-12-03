@@ -1747,7 +1747,6 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
    - `feather_check.py`(깃 관통)는 우리 옛 깃 이름만 봐서 이식 날개에 안 돌렸다 — 이름 규칙을 넓혀야 한다.
    - LOD 없음(뼈 304 · 정점 15,136 그대로) — 무리로 놓기 전에 깃 뼈 덜기([깃 뼈 줄이기](#feather-bones)) 같은 단계가 필요하다.
    - 날개가 짧고 둥근 참새 꼴(사용자 「독수리가 아닌데도 일단 이걸로」).
-   - 확인 맵의 이륙 · 날갯짓 · 착지에서 몸에서 떨어진 그림자 조각(메시는 안 보임). 블렌더 쪽 메시 · 무게 · 변환 합성은 이상 없음 — 고정 경계가 편 날개를 못 덮는 것이 의심된다([언리얼에서 본 결과](#robin-ue)).
 
 ### 새 바탕 — Eurasian Robin 살펴보기 {#robin-base}
 
@@ -1867,7 +1866,7 @@ blender -b --factory-startup --disable-autoexec -P art/tools/blender_wing_graft.
 파생 GLB 는 [로컬 전용 리깅 몸](../systems/creatures#local-rig-body)으로 넣는다 — 메인 체크아웃의 `Content\FabDerived\ThunderHawk\`(`.gitignore` 가 `Content\Grimoire\` 밖을 다 가려 커밋되지 않는다). 커밋되는 종 데이터는 지금 몸을 그대로 가리키고, 이 폴더가 있는 PC 에서만 메시 + 동작이 **한 묶음으로** 바뀐다. 언리얼에서 찍은 그림도 판매자 날개가 보이므로 공유 노트(`bird-base-robin\ue\`)에만 둔다.
 
 ```powershell
-Scripts\Creatures\import_local_body.ps1 -Species ThunderHawk -Glb <로컬 전용>\SK_ThunderHawk_local.glb -Tint "0.22,0.24,0.30"
+Scripts\Creatures\import_local_body.ps1 -Species ThunderHawk -Glb <로컬 전용>\SK_ThunderHawk_local.glb -Tint "0.22,0.24,0.30" -BoundsExt "210,130"
 ```
 
 | | 결과(2026-12-03) |
@@ -1877,7 +1876,7 @@ Scripts\Creatures\import_local_body.ps1 -Species ThunderHawk -Glb <로컬 전용
 | 색 | 날개가 몸과 같은 어두운 숯빛 — **한 마리로 읽힌다**. 곱 하나뿐이라 몸의 금빛 무늬 · 밤 빛 층은 날개에 없다([퀄업 5](#later-polish)) |
 | 확인 맵 `L_RigCheckLocal` | 여덟 동작 × 앞 · 옆 · 3/4, 8 fps — 405 / 405 장. 여덟 동작 모두 재생되고 접힌 날개에 지느러미 · 솟은 판이 없다. 세 보기 모두 날개 2 · 다리 2(옆은 먼 쪽 날개가 몸 뒤에 가림) |
 | 게임 `L_CreatureCheck` | 새 종 데이터가 아직 없어, 같은 로컬 몸을 재칼로프(땅) · 세이렌(늘 나는 종) 이름으로 잠깐 걸어 장치를 봤다(`-As`). 재칼로프 자리: 서기 · 걷기 · 죽음. 세이렌 자리: 나는 동안 날갯짓 · 죽음. 게임 카메라 보기에서 날개 2 · 다리 2. 로그 「[Jackalope] 리깅 몸 = 로컬 …」. 끄면(`Grim.Creature.LocalRigBody 0`) · 시험 데이터 에셋을 지우면 · 폴더가 없으면 원래 재칼로프가 나온다 — 확인 뒤 시험 에셋은 지웠고 폴더에는 `ThunderHawk` 만 남겼다 |
-| 남은 것 | 확인 맵의 `takeoff` · `flap` · `land` 에서 **몸에서 떨어진 그림자 조각**이 바닥에 보인다(보이는 메시는 없고 그림자만 — `idle` · `glide` 에서는 못 봄). 블렌더 쪽은 이상 없음: 무게 없는 정점 0 · 뜬 조각 0 · 언리얼식 변환 합성과 3 cm 넘게 다른 정점 0. 고정 경계(쉰 자세 경계)가 편 날개를 못 덮는 것이 의심된다 — [퀄업 5](#later-polish) |
+| 떨어진 그림자 조각(고침) | 처음에는 확인 맵의 `takeoff` · `flap` · `land` 에서 **몸에서 떨어진 그림자 조각**이 바닥에 남았다(메시는 없고 그림자만). 블렌더 쪽은 이상 없음(무게 없는 정점 0 · 뜬 조각 0 · 언리얼식 변환 합성과 3 cm 넘게 다른 정점 0) — 까닭은 **고정 경계**다: 게임은 쉰 자세 상자를 경계로 쓰는데, 나는 동작에서 몸이 앞으로 숙고 날개를 펴면 메시가 그 상자 밖으로 앞뒤로 최대 1.96 m · 위로 1.23 m 나간다(블렌더에서 동작 전부를 재서 견줌). 밖으로 나간 부분은 그림자 캐시가 따라가지 못해 옛 그림자가 남는다. **한 번만** 고침: 메시 경계를 가로 ±210 · 위 +130 cm 넓힘(`-BoundsExt` — 아래는 안 넓힌다, 경계 바닥이 발을 땅에 붙이는 기준이라서. 바닥 z 0.0 → 0.0). 다시 찍은 `takeoff` · `flap` · `land` 62 장(3/4 보기)에 조각 0 |
 
 네 나는 동작이 어떤 상태값으로 골라지는지는 [리깅 몸 나는 동작](../systems/creatures#rig-flight).
 
