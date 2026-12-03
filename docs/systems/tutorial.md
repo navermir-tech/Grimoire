@@ -3,7 +3,7 @@
 > 기획: [세력 · 서사 — 마법탑](../spec/factions#마법탑-r08)(튜토리얼 흐름 R31). 작업 분할: [M2 후반](./m2b-plan) 갈래 T.
 > 코드: `Source/Grimoire/Quest/`(퀘스트) · `Source/Grimoire/Factions/`(마법탑 NPC · 시험 표적 · 전투 금지 볼륨 · 상점). 표: `Content/Grimoire/Data/`. 맵: `Content/Grimoire/Maps/L_Tower`(튜토리얼 맵 — 게임 기본 맵은 `Content/Grimoire/Maps/L_MainMenu`, 메뉴에서 시작하는 게임 맵은 `[/Script/Grimoire.GrimOnlineSettings] GameMap` = L_OpenBeta — 그 안의 탑에서도 같은 튜토리얼이 돈다). 튜토리얼은 설정 `AutoStartMaps`(L_Tower · L_OpenBeta)에서 저절로 시작한다.
 >
-> 상태: 구현됨. 거점(`Base.Founded`) 단계만 판정할 시스템이 없다(M4).
+> 상태: 구현됨. 0 ~ 24 단계 모두 게임 시스템이 판정한다.
 
 ## 한눈에
 
@@ -38,7 +38,7 @@
 | `Event` | 신호 — 다른 시스템이 `UGrimQuestComponent::NotifyQuestEvent(플레이어, 이벤트 ID)` | 이벤트 ID |
 
 - 새 단계는 **다음 주기부터** 조회한다 — 단계 시작의 세계 쪽 일(소품 되돌리기)이 끝난 뒤에 보려고(되돌리기 전의 켜진 양초로 시험이 바로 끝나지 않게).
-- **Give**(단계 시작에 주는 것, `|` 로 여럿): `Skillbook:<마법 ID>`(**가방에 스킬북 아이템 `Skillbook_<마법 ID>` 를 넣는다** — 아이템 표에 그 행이 없을 때만 예전처럼 월드에 책을 놓는다, 태그 `Given_Skillbook_<ID>`), `Bedroll`(침낭, 태그 `Given_Bedroll`), `Item:<ID>`(플레이어 가방에 하나 — `UGrimItemStatics::GiveItem`, 표에 없는 아이템(거점 핵 M4)은 기록만). 뒤에 `@<태그>` 를 붙이면 그 액터 곁, 없으면 플레이어 앞 1.5m. 마법 정의(`DA_Spell_<ID>`, 설정 `SpellAssetDirectory`)가 없는 마법은 경고만 하고 넘어간다 — 지금은 튜토리얼 마법 모두(`BasicAttack` · `Ember` · `WaterJet` · `Breeze` · `Pactum`) 정의가 있다.
+- **Give**(단계 시작에 주는 것, `|` 로 여럿): `Skillbook:<마법 ID>`(**가방에 스킬북 아이템 `Skillbook_<마법 ID>` 를 넣는다** — 아이템 표에 그 행이 없을 때만 예전처럼 월드에 책을 놓는다, 태그 `Given_Skillbook_<ID>`), `Bedroll`(침낭, 태그 `Given_Bedroll`), `Item:<ID>`(플레이어 가방에 하나 — `UGrimItemStatics::GiveItem`. ID 가 아이템이 아니라 건축 조각이면 — 지금은 거점 핵 `BaseCore` — 그것을 놓을 재료를 건축 표 `Cost` 만큼 준다. 둘 다 아니면 기록만). 뒤에 `@<태그>` 를 붙이면 그 액터 곁, 없으면 플레이어 앞 1.5m. 마법 정의(`DA_Spell_<ID>`, 설정 `SpellAssetDirectory`)가 없는 마법은 경고만 하고 넘어간다 — 지금은 튜토리얼 마법 모두(`BasicAttack` · `Ember` · `WaterJet` · `Breeze` · `Pactum`) 정의가 있다.
 
 ### 이벤트(다른 시스템이 부르는 신호)
 
@@ -51,7 +51,7 @@
 | `Creature.Tamed.Small` | 파크툼(길들이기) 성공 — `UGrimTamingSubsystem`(`TamedEventPrefix`) | 있음(M3 갈래 C) |
 | `Cooking.IngredientsAdded` · `Cooking.Completed` · `Food.Eaten` | 아궁이 위 냄비(`Tut_CookingPot`, `AGrimCookingPot`)에 재료를 넣음 · 요리 완성(넣은 사람들) · 음식을 먹음 | 있음(갈래 I) |
 | `Alchemy.IngredientsAdded` · `Alchemy.Completed` · `Potion.Drunk` | 연금 솥(`AGrimCauldron`, Q231)에 약초를 넣음 · 물약 완성(넣은 사람들) · 물약을 마심. 튜토리얼 요리 단계(`Cooking.*`)와 섞이지 않게 이름을 나눴다 | 있음(쓰는 퀘스트는 아직 없음) |
-| `Base.Founded` | 거점 핵으로 첫 거점을 세움 | 미구현(M4) |
+| `Base.CorePlaced` | 거점 핵을 놓은 플레이어 — `UGrimBuilderComponent::PlacePiece`(이름 `GrimBaseEvents::CorePlaced`) | 있음(M4) |
 
 없는 신호는 콘솔 `Grim.Quest.At <초> Event <ID>` 로 채운다.
 
@@ -77,10 +77,14 @@
 | 19 | 스승에게(체온 · 피로 소개) | TalkToNpc | 진짜 |
 | 20 | (해넘이로) 앞마당 모닥불 피우기 — 곁에 침낭(Give `Bedroll@Tut_CampSite`) | ElementalState Tut_Campfire | 진짜 |
 | 21 | 침낭에서 밤 넘기기 · 피로 풀기 | SleepThroughNight + Attribute Fatigue ≤ 10 | 진짜 |
-| 22 | 아침 — 스승에게(거점 핵, 이제 승급 시험을 청할 수 있다) | TalkToNpc | 진짜 |
-| 23 · 24 | 거점 세울 곳으로(Item BaseCore) · 첫 거점 | ReachLocation Tut_BaseSite · Event Base.Founded | 진짜 · M4 |
+| 22 | 아침 — 스승에게(거점 핵 재료, 이제 승급 시험을 청할 수 있다) | TalkToNpc | 진짜 |
+| 23 · 24 | 거점 세울 곳으로(Give `Item:BaseCore` → 돌 5 · 나무 5) · 건축(B)에서 거점 핵을 놓기 | ReachLocation Tut_BaseSite · Event `Base.CorePlaced` | 진짜 |
 
 - **0단계 글**(Q234 답 2026-11-30): 추적 창 「1층 홀의 스승 마렌에게 다가가 말을 건다(F) — 4층 「내 방」에서 깨어났다면 아트리움의 대계단을 따라 내려간다」, 마렌의 첫 대사 「깨어났구나 … 네가 깬 견습 방은 모두가 함께 쓰는 잠자리다 — 지치면 거기 침대에서 쉬어라」. 1층 하나뿐인 L_Tower(홀 곁 시작 방에서 깬다)에서도 맞게 「깨어났다면」으로 적었다. 「내 방에 가 보라」 단계 · 상자 열쇠 보상은 두지 않는다(Q234 답) — 단계 번호 · 목표는 그대로라 `check_tutorial.ps1` · `Grimoire.Quest.TutorialFlow` 가 바뀌지 않는다.
+- **23 · 24 단계(거점)**: 표가 기다리던 `Base.Founded` 를 보내는 코드가 없어 튜토리얼이 끝나지 않았다(2026-12-03 고침). 거점 코드에 새 이벤트를 더하지 않고 **표를 코드가 이미 보내는 `Base.CorePlaced` 로 맞췄다** — 거점 핵은 플레이어당 하나라 「핵을 놓음」이 곧 「첫 거점」이고, 「첫 거점」을 따로 쓰는 업적 · 퀘스트가 없다.
+  - **먼저 놓은 사람**: 24 단계 전에 핵을 놓으면 하나 제한 때문에 신호를 다시 받을 길이 없다. 그래서 이 이벤트는 조회로도 채운다 — 내가 주인인 핵이 서 있으면 24 단계가 시작되고 다음 주기에 끝난다(`FGrimQuestModel::Advance` + `GrimQuestComponent.cpp` 의 `QueryLastingEvent`). 옛 이름 때문에 24 단계에 멈춘 세이브도 이것으로 풀린다.
+  - **멀티**: 핵을 놓은 사람의 퀘스트만 넘어간다. 핵끼리 50 m(`CoreSpacing`) 떨어져야 하므로 둘째 사람은 돌판이 아닌 다른 곳에 놓아야 한다 — 24 단계는 자리를 보지 않는다.
+  - 끝나면 경험치 100 · 솔 30. 이어지는 퀘스트(`NextQuest`)는 없고 사냥꾼 첫 등장이 열린다.
 - **승급 시험**(튜토리얼 밖, 스승의 서비스 「서클 승급 시험」 — 첫 밤 뒤): `Trial_Circle2` = 시험의 방으로 → 40초 안에 양초 셋(소품 `Trial2_Prop` 을 처음 상태로), 보상 이그니스 스킬북. `Trial_Circle3` = 60초 안에 움직이는 표적 세 번 + 젖은 양초(젖음 2) 말려 켜기. 통과 = `UGrimProgressionComponent::TryCircleUp(강제)`. 시험을 청할 때 승급 자격(Q122 — 2서클 = 숙련도 C 이상 마법 둘, 3서클 = B 이상 둘, 그중 지금 서클 마법 하나 이상)을 본다(`RequireCircleConditions = True`). 모자라면 스승 대사 `Trial.NotReady` + HUD 위쪽 까닭 한 줄(마법 실패 알림 `PromotionGrade` · `PromotionCurrentCircle`) — [마법 — 서클](./magic#승급-—-숙련도-자격-시험-q122).
 - **사냥꾼 첫 등장**(`Hunter_FirstEncounter`): 튜토리얼을 끝낸 뒤 사냥꾼 거점의 발동 볼륨에 들어가면 시작 → 거점 살펴보기 → 스승에게 알리기. 이야기는 다음 묶음에서.
 
@@ -144,5 +148,5 @@
 ## 콘솔 · 확인
 
 - `Grim.Quest.Dump` · `Grim.Quest.Run <명령> …` · `Grim.Quest.At <초> <명령> …` — 명령: `Dump`, `Talk <NPC>`, `Service <NPC> <서비스>`, `Teleport <태그|NPC> [거리]`(대상 높이 + 1 m 에 놓는다 — 2026-11-30 전엔 폰 높이를 써서 언덕 많은 L_OpenBeta 에서 낮은 곳에 갔다 오면 탑 바닥 밑에 놓였다), `Stimulus <태그> <Element.X> [세기]`(마법 자극, 쏜 쪽 = 첫 플레이어), `Start <퀘스트>`, `Skip [퀘스트]`(지금 단계를 채움), `Fail <퀘스트>`, `Event <ID> [수]`. `Grim.Quest.Reload` — 표 다시 읽기.
-- `Scripts/Tutorial/check_tutorial.ps1` — 헤드리스 단독 게임으로 튜토리얼 · 시험 둘 · 사냥꾼 퀘스트를 끝까지 밟고 PASS/FAIL. 기본 공격 · 파크툼 스킬북 단계는 `Skip`, 생물 · 요리 · 거점 단계는 `Event` 로 넘긴다(정의 · 시스템이 생기기 전에 짠 그대로 — 스크립트 머리 주석도 옛 사정).
-- 자동화 테스트: `Grimoire.Quest.Table`(저장소 표 검사) · `TableProblems` · `TimeOfDay` · `Model` · `Timeout` · `Dialogue` · `Save` · `TutorialFlow`(저장소 표로 처음부터 끝까지).
+- `Scripts/Tutorial/check_tutorial.ps1` — 헤드리스 단독 게임으로 튜토리얼 · 시험 둘 · 사냥꾼 퀘스트를 끝까지 밟고 PASS/FAIL. 기본 공격 · 파크툼 스킬북 단계는 `Skip`, 생물 · 요리 단계는 `Event` 로 넘긴다. 거점 단계는 받은 재료로 핵을 실제로 놓는다(`Grim.Base.At … Core`)(정의 · 시스템이 생기기 전에 짠 그대로 — 스크립트 머리 주석도 옛 사정).
+- 자동화 테스트: `Grimoire.Quest.Table`(저장소 표 검사) · `TableProblems` · `TimeOfDay` · `Model` · `Timeout` · `Dialogue` · `Save` · `BaseStep`(마지막 단계의 이벤트 이름 = 거점 코드가 보내는 이름, 핵 재료 지급) · `TutorialFlow`(저장소 표로 처음부터 끝까지).

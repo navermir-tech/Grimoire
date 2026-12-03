@@ -3,7 +3,7 @@
 #
 #   powershell -File Scripts\Tutorial\check_tutorial.ps1     # 결과: Saved\NetCheck\tutorial.log 의 요약, 끝에 PASS/FAIL
 #
-# 아직 없는 것은 대신한다: 기본 공격 · 파크툼 정의(갈래 K · M3)가 없어 그 스킬북 단계는 Skip, 생물 · 요리 · 거점(M3 · M4)은 Event.
+# 아직 없는 것은 대신한다: 기본 공격 · 파크툼 정의(갈래 K · M3)가 없어 그 스킬북 단계는 Skip, 생물 · 요리(M3)는 Event.
 # 시작 마법 지급(UGrimMagicSettings::StartingSpells)이 아직 켜져 있으면 플라미스 · 아쿠엘 · 벤투스 단계는 시작하자마자 채워진다.
 #
 # 시간표(시작 기준 초) — 기대:
@@ -12,7 +12,7 @@
 #   27 앞마당(Zone.NoCombat 뗌) → 10 · 28 사냥 · 28.5 고기 → 12(파크툼) → 29 Skip → 13 · 29.5 30% · 30 길들임 → 15
 #   31 주방(Zone.NoCombat 붙임) → 16 · 32 아궁이 불 → 17 · 33~33.5 재료 · 완성 → 18 · 34 먹기 → 19
 #   35~36 스승 → 대화 → 20(해넘이, 모닥불 곁 침낭) · 37 모닥불 → 21 · 38 침낭 곁 → 39 눕기 → (페이드 3초) 밤 건너뜀, 피로 0 → 22 · 45 덤프
-#   46~47 스승 → 대화 → 23 · 48 거점 자리 → 24 · 49 거점 이벤트 → Tutorial 완료(경험치) · 50 덤프
+#   46~47 스승 → 대화 → 23 · 48 거점 자리 → 24 · 49 받은 재료로 거점 핵을 실제로 놓음(Base.CorePlaced) → Tutorial 완료(경험치) · 50 덤프
 #   51 시험 양초 미리 켬 → 52 스승 → 52.1 시험 청함: 자격 모자람(Trial.NotReady + PromotionGrade 알림, Q122) → 52.3 플라미스 · 아쿠엘 숙련도 채움 → 52.5~53 시험 → 시험의 방: 양초를 처음 상태로(새로 놓음) → 53.5 포기(실패) → 54~55 다시 → 56 양초 셋 → 통과, 서클 2, 이그니스
 #   57.3 3서클 시험 청함: 자격 모자람(B 이상 2개 중 지금 서클 마법) → 57.5 이그니스 숙련도 채움 → 58~59 3서클 시험 → 60~61 표적 세 번 · 62~63 젖은 양초에 불 셋 → 통과, 서클 3 · 64 덤프
 #   65 사냥꾼 거점(발동 볼륨) → 사냥꾼 퀘스트 → 66~67 스승 → 대화 → 완료 · 68 정화 의식(노말) · 69 덤프
@@ -69,7 +69,7 @@ $Cmds = @(
 	"Grim.Quest.At 46 Teleport Npc_Master 150",
 	"Grim.Quest.At 47 Talk Master",
 	"Grim.Quest.At 48 Teleport Tut_BaseSite 0",
-	"Grim.Quest.At 49 Event Base.Founded",
+	"Grim.Base.At 49 Core 250",
 	"Grim.Quest.At 50 Dump",
 	"Grim.Quest.At 51 Stimulus Trial2_Candle Element.Fire 1",
 	"Grim.Quest.At 52 Teleport Npc_Master 150",
@@ -120,6 +120,8 @@ $Checks = [ordered]@{
 	"스킬북 가방에" = "스킬북 Skillbook_Ember 를 가방에 넣었다"
 	"침낭 놓음" = "침낭을 놓았다"
 	"첫 밤 신호" = "밤을 건너뛰었다"
+	"거점 핵 재료 받음" = "BaseCore 재료 Stone 지급 5/5"
+	"거점 핵 놓음" = "신호 Event Base.CorePlaced"
 	"튜토리얼 완료" = "퀘스트 완료: Tutorial"
 	"퀘스트 경험치" = "퀘스트 경험치 100"
 	"시험 소품 되돌림" = "처음 상태로"

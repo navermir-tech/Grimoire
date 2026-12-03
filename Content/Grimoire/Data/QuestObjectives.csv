@@ -29,7 +29,7 @@ Tutorial_21_Sleep,Tutorial,21,SleepThroughNight,None,None,AtLeast,0,1,"잠들어
 Tutorial_21_Rested,Tutorial,21,Attribute,Fatigue,None,AtMost,10,1,"피로 풀기"
 Tutorial_22_Talk,Tutorial,22,TalkToNpc,Master,None,AtLeast,0,1,"스승과 대화"
 Tutorial_23_Site,Tutorial,23,ReachLocation,Tut_BaseSite,None,AtLeast,600,1,"거점 세울 곳"
-Tutorial_24_Base,Tutorial,24,Event,Base.Founded,None,AtLeast,0,1,"첫 거점 세우기"
+Tutorial_24_Base,Tutorial,24,Event,Base.CorePlaced,None,AtLeast,0,1,"첫 거점 세우기"
 Trial_Circle2_00_Room,Trial_Circle2,0,ReachLocation,Trial_Room,None,AtLeast,600,1,"시험의 방"
 Trial_Circle2_01_Candles,Trial_Circle2,1,ElementalState,Trial2_Candle,State.Burning,AtLeast,1,3,"양초 켜기"
 Trial_Circle3_00_Room,Trial_Circle3,0,ReachLocation,Trial_Room,None,AtLeast,600,1,"시험의 방"

@@ -19,6 +19,7 @@
 #include "Creatures/GrimCreatureSpecies.h"
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Save/GrimPlayerIdentity.h"
+#include "Base/GrimBaseSettings.h"
 #include "Base/GrimEquipmentComponent.h"
 #include "Interaction/GrimElementalObject.h"
 #include "Magic/GrimMagicAttributeSet.h"
@@ -234,7 +235,7 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 		}
 	}
 
-	// 튜토리얼 단계의 Item:<ID> 는 거점 핵(M4) 말고 모두 표에 있다.
+	// 튜토리얼 단계의 Item:<ID> 는 아이템 표에 있거나 건축 조각(거점 핵 — 놓을 재료를 준다)이다.
 	const FGrimQuestDatabase& Quests = UGrimQuestSettings::GetQuestDatabase();
 	for (const FGrimQuestDef& Quest : Quests.Quests)
 	{
@@ -242,7 +243,7 @@ bool FGrimItemsTableTest::RunTest(const FString& Parameters)
 		{
 			for (const FGrimQuestGive& Give : Step.Gives)
 			{
-				if (Give.Kind == FGrimQuestGive::EKind::Item && Give.Id != FName(TEXT("BaseCore")))
+				if (Give.Kind == FGrimQuestGive::EKind::Item && !UGrimBaseSettings::GetDatabase().FindPiece(Give.Id))
 				{
 					TestNotNull(*FString::Printf(TEXT("퀘스트 %s 의 지급 아이템 %s"), *Quest.Id.ToString(), *Give.Id.ToString()), Database.Find(Give.Id));
 				}

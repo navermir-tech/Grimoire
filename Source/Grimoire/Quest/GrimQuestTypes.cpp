@@ -533,7 +533,9 @@ bool FGrimQuestModel::Advance(const FGrimQuestDatabase& Database, FGrimQuestLog&
 			for (int32 Index = 0; Index < Step.Objectives.Num(); ++Index)
 			{
 				const FGrimQuestObjectiveDef& Objective = Step.Objectives[Index];
-				if (Objective.IsSignalDriven() || IsObjectiveMet(Objective, Progress.Counts[Index]))
+				// 이벤트는 신호로 세지만, 결과가 세계에 남는 것(놓은 거점 핵)은 조회로도 채운다.
+				const bool bSignalOnly = Objective.IsSignalDriven() && Objective.Type != EGrimQuestObjectiveType::Event;
+				if (bSignalOnly || IsObjectiveMet(Objective, Progress.Counts[Index]))
 				{
 					continue;
 				}
