@@ -265,6 +265,10 @@ private:
 	double ForcedMoodUntil = -1.0;
 	bool bOwnerWasSleeping = false;
 	double OwnerIdleSince = 0.0;
+	/** 서버: 제자리에 선 때 — SitAfterSeconds 넘게 서 있었으면 앉아 있다고 본다 */
+	double StillSince = 0.0;
+	/** 서버: 쓰다듬기로 앉아 있는 동안 */
+	double PurrUntil = 0.0;
 	FVector OwnerLastLocation = FVector::ZeroVector;
 	TWeakObjectPtr<AActor> CampfireActor;
 	double WaitSince = 0.0;

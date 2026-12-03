@@ -13,12 +13,14 @@
 namespace GrimGemewAnimLocal
 {
 	TAutoConsoleVariable<int32> CVarTail(TEXT("Grim.Gemew.Tail"), 1, TEXT("젬냥 런타임 꼬리 · 날며 기울기(이 기기): 1 켬 · 0 끔(견줌용)"));
+	TAutoConsoleVariable<int32> CVarClip(TEXT("Grim.Gemew.Clip"), -1, TEXT("젬냥 몸 동작을 붙잡음(이 기기 · 촬영용) — EGrimGemewClip 차례(잠 웅크림 4 · 식빵 5), -1 = 평소대로"), ECVF_Cheat);
 
 	const TCHAR* const ClipNames[] = {
 		TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Sit"), TEXT("SleepCurl"), TEXT("SleepBelly"), TEXT("FetchPick"), TEXT("FetchCarry"),
 		TEXT("FetchDrop"), TEXT("Alert"), TEXT("Talk"), TEXT("MouthOpen"), TEXT("MouthO"), TEXT("MouthSmile"), TEXT("Sulk"), TEXT("WingFlap"),
 		TEXT("Blink"), TEXT("Greet"), TEXT("Startle"), TEXT("Hover"), TEXT("FlyForward"), TEXT("Glide"), TEXT("TakeOff"), TEXT("Land"),
-		TEXT("Trot"), TEXT("WalkStart"), TEXT("WalkStop"), TEXT("WalkStopR"), TEXT("TurnL"), TEXT("TurnR")
+		TEXT("Trot"), TEXT("WalkStart"), TEXT("WalkStop"), TEXT("WalkStopR"), TEXT("TurnL"), TEXT("TurnR"),
+		TEXT("TurnL60"), TEXT("TurnR60"), TEXT("TurnL30"), TEXT("TurnR30"), TEXT("SitUp"), TEXT("SitDown")
 	};
 	static_assert(UE_ARRAY_COUNT(ClipNames) == static_cast<int32>(EGrimGemewClip::Count), "동작 이름 수");
 
@@ -54,7 +56,7 @@ namespace GrimGemewAnimLocal
 
 	bool IsStepClip(EGrimGemewClip Clip)
 	{
-		return Clip >= EGrimGemewClip::WalkStart && Clip <= EGrimGemewClip::TurnR;
+		return Clip >= EGrimGemewClip::WalkStart && Clip <= EGrimGemewClip::SitDown;
 	}
 
 	EGrimGemewClip EmoteToClip(EGrimGemewEmote Emote)
@@ -167,7 +169,7 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Next.BodySerial = BodySerial;
 	const float Speed = Gemew->GetGroundSpeed();
 	const bool bMoving = Speed > 15.f;
-	if (bMoving != bWasMoving)
+	if (bMoving != bWasMoving || IdleSince <= 0.0 || Gemew->GetFly() != EGrimGemewFly::None)
 	{
 		bWasMoving = bMoving;
 		IdleSince = Now;
@@ -251,7 +253,7 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 					Next.BodyRate = FMath::Clamp(Speed / AnimSpeed, B.MinGaitRate, B.MaxGaitRate);
 				}
 			}
-			else if (Emote == EGrimGemewEmote::Purr || Now - IdleSince > 10.0)
+			else if (Emote == EGrimGemewEmote::Purr || Now - IdleSince > (BodyAsset ? BodyAsset->SitAfterSeconds : 10.f))
 			{
 				// 쓰다듬기 · 오래 서 있으면 앉는다
 				Next.Body = EGrimGemewClip::Sit;
@@ -268,9 +270,47 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		}
 		break;
 	}
+	// 앉기 ↔ 서기: 뒷발을 한 발씩 옮기는 동작을 끼운다(자세를 섞기만 하면 발이 9 cm 쓸렸다). 서버가 일어서기(Rise)를 걸면 그대로 탄다
+	{
+		const auto LengthOf = [this](EGrimGemewClip Clip)
+		{
+			const int32 Index = static_cast<int32>(Clip);
+			const UAnimSequence* Sequence = LoadedClips.IsValidIndex(Index) ? LoadedClips[Index].Get() : nullptr;
+			return Sequence ? Sequence->GetPlayLength() : 0.f;
+		};
+		const bool bStand = Next.Body == EGrimGemewClip::Idle || Next.Body == EGrimGemewClip::SitUp;
+		const bool bUp = bStand && (LastBody == EGrimGemewClip::Sit || (LastBody == EGrimGemewClip::SitUp && Now - SitMoveStart < LengthOf(EGrimGemewClip::SitUp) - 0.03f));
+		const bool bDown = Next.Body == EGrimGemewClip::Sit
+			&& (LastBody == EGrimGemewClip::Idle || (LastBody == EGrimGemewClip::SitDown && Now - SitMoveStart < LengthOf(EGrimGemewClip::SitDown) - 0.03f));
+		const EGrimGemewClip MoveClip = bUp ? EGrimGemewClip::SitUp : EGrimGemewClip::SitDown;
+		if ((bUp || bDown) && LengthOf(MoveClip) > 0.f)
+		{
+			SitMoveStart = LastBody == MoveClip ? SitMoveStart : Now;
+			Next.Body = MoveClip;
+			Next.bBodyLoop = false;
+			Next.BodyRate = 1.f;
+		}
+		else if (Next.Body == EGrimGemewClip::SitUp)
+		{
+			Next.Body = EGrimGemewClip::Idle; // 앉아 있지 않던 기기(막 들어온 사람)
+			Next.bBodyLoop = true;
+		}
+	}
+#if !UE_BUILD_SHIPPING
+	if (const int32 Forced = CVarClip.GetValueOnGameThread(); Forced >= 0 && Forced < static_cast<int32>(EGrimGemewClip::Count))
+	{
+		Next.Body = static_cast<EGrimGemewClip>(Forced);
+		Next.bBodyLoop = true;
+		Next.BodyRate = 1.f;
+	}
+#endif
 	const bool bAsleep = IsSleepClip(Next.Body);
 	Next.WalkStartEndPhase = BodyAsset ? BodyAsset->WalkStartEndPhase : 0.f;
-	if (IsRestClip(LastBody) && IsStepClip(Next.Body))
+	if (Next.Body == EGrimGemewClip::SitUp || Next.Body == EGrimGemewClip::SitDown)
+	{
+		Next.BlendSeconds = 0.1f; // 이음 자세가 같다
+	}
+	else if (IsRestClip(LastBody) && IsStepClip(Next.Body))
 	{
 		Next.BlendSeconds = BodyAsset ? BodyAsset->RiseBlendSeconds : Next.BlendSeconds;
 	}

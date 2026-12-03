@@ -13,7 +13,7 @@ namespace GrimGemewStepLocal
 {
 	bool IsTurn(EGrimGemewStep Step)
 	{
-		return Step == EGrimGemewStep::TurnL || Step == EGrimGemewStep::TurnR;
+		return Step >= EGrimGemewStep::TurnL && Step <= EGrimGemewStep::TurnR30;
 	}
 
 	bool IsStop(EGrimGemewStep Step)
@@ -47,14 +47,21 @@ bool AGrimGemew::TryTurn(float WantYaw)
 	{
 		return false;
 	}
-	const EGrimGemewStep Turn = Delta > 0.f ? EGrimGemewStep::TurnR : EGrimGemewStep::TurnL;
+	// 30° · 60° · 90° 판 중 돌 각에 가까운 쪽 — 판과 다른 만큼 디딘 발이 쓸린다
+	const bool bSmall = FMath::Abs(Delta) < 45.f;
+	EGrimGemewStep Turn = Delta > 0.f ? (bSmall ? EGrimGemewStep::TurnR30 : EGrimGemewStep::TurnR60) : (bSmall ? EGrimGemewStep::TurnL30 : EGrimGemewStep::TurnL60);
+	if (FMath::Abs(Delta) > 75.f || !Body->FindRootMotion(Turn))
+	{
+		Turn = Delta > 0.f ? EGrimGemewStep::TurnR : EGrimGemewStep::TurnL;
+	}
 	const FGrimGemewRootMotion* Motion = Body->FindRootMotion(Turn);
 	const float Full = Motion && Motion->Yaw.Num() > 0 ? FMath::Abs(Motion->Yaw.Last()) : 0.f;
 	if (Full <= 0.f)
 	{
 		return false;
 	}
-	SetStep(Turn, FMath::Min(1.f, FMath::Abs(Delta) / Full)); // 한 번에 다 못 돌면(90° 넘음) 끝나고 다시
+	const float MaxScale = Full < 45.f ? 1.5f : Full < 75.f ? 1.25f : 1.1f;
+	SetStep(Turn, FMath::Min(MaxScale, FMath::Abs(Delta) / Full)); // 한 번에 다 못 돌면(90° 넘음) 끝나고 다시
 	return true;
 }
 
@@ -74,6 +81,13 @@ bool AGrimGemew::TickStep(float DeltaSeconds)
 	const bool bWalkState = State == EGrimGemewState::Follow || State == EGrimGemewState::GiftGo;
 	const bool bWalk = bWant && bWalkState && LastMove == EGrimGemewMove::Walk && CarriedItem.IsNone();
 
+	const double Now = GetWorld()->GetTimeSeconds();
+	const bool bSitting = Now - StillSince > Body->SitAfterSeconds || Now < PurrUntil;
+	if (Step != EGrimGemewStep::None || !bGround || GetGroundSpeed() > 15.f)
+	{
+		StillSince = Now;
+	}
+
 	if (Step != EGrimGemewStep::None)
 	{
 		const FGrimGemewRootMotion* Motion = Body->FindRootMotion(Step);
@@ -83,8 +97,12 @@ bool AGrimGemew::TickStep(float DeltaSeconds)
 		if (!bAbort)
 		{
 			const float Before = StepTime;
-			StepTime += DeltaSeconds * (IsTurn(Step) ? 1.f : Rate);
-			if (IsTurn(Step))
+			StepTime += DeltaSeconds * (IsTurn(Step) || Step == EGrimGemewStep::Rise ? 1.f : Rate);
+			if (Step == EGrimGemewStep::Rise)
+			{
+				Move->MaxWalkSpeed = 1.f; // 제자리에서 일어선다
+			}
+			else if (IsTurn(Step))
 			{
 				const float Turned = GrimCompanionMath::SampleFrames(Motion->Yaw, Motion->Seconds, StepTime);
 				RotateAboutBody(StepStartYaw + Turned * StepYawScale);
@@ -132,6 +150,11 @@ bool AGrimGemew::TickStep(float DeltaSeconds)
 	{
 		if (!bStepWalking && GetGroundSpeed() < 8.f)
 		{
+			if (bSitting && Body->FindRootMotion(EGrimGemewStep::Rise))
+			{
+				SetStep(EGrimGemewStep::Rise);
+				return true;
+			}
 			if (!TryTurn(DesiredInput.Rotation().Yaw) && Body->FindRootMotion(EGrimGemewStep::Start))
 			{
 				SetStep(EGrimGemewStep::Start);
@@ -193,7 +216,7 @@ void AGrimGemew::TickFace(float DeltaSeconds)
 	{
 		// 큰 돌기는 눕기 전에 끝났다 — 남은 몫은 눕는 동안(RestBlendSeconds) 천천히 맞춘다
 		const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
-		const float Speed = Body ? Body->TurnInPlaceMinYaw / FMath::Max(0.05f, Body->RestBlendSeconds) : 75.f;
+		const float Speed = Body ? Body->TurnInPlaceMinYaw / FMath::Max(0.05f, Body->RestBlendSeconds) : 30.f;
 		SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, GetCurlYaw(Fire), 0.f), DeltaSeconds, Speed));
 	}
 }

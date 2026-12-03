@@ -554,7 +554,7 @@ namespace GrimCompanionDebugLocal
 	}
 
 	/**
-	 * Grim.Gemew.Grid [길이m=60] [폭m=16] [높이cm=40] — 서버: 첫 플레이어 발밑부터 앞으로 밝은 판을 깔고 0.5 m 마다 짙은 가로줄 · 1 m 마다 세로줄을 긋고(발 밀림을 보려고)
+	 * Grim.Gemew.Grid [길이m=60] [폭m=16] [높이cm=40] [방향°] — 서버: 첫 플레이어 발밑부터 앞으로 밝은 판을 깔고 0.5 m 마다 짙은 가로줄 · 1 m 마다 세로줄을 긋고(발 밀림을 보려고)
 	 * 그 위에 올린다. 판은 기본 도형 재질(BasicShapeMaterial)의 색만 바꾼다 — 엔진 격자 재질은 줄이 옅어 게임 화면에서 안 보였다.
 	 */
 	void Grid(const TArray<FString>& Args)
@@ -576,7 +576,7 @@ namespace GrimCompanionDebugLocal
 			const FVector Feet = Pawn->GetActorLocation() - FVector(0.f, 0.f, Pawn->GetSimpleCollisionHalfHeight());
 			// 막힘 없는 방향을 고른다(지금 시선부터 15° 씩) — 이동 입력(Grim.Taming.Move)은 시선 기준이라 시선 · 몸도 그쪽으로 돌린다
 			FCollisionQueryParams Query(SCENE_QUERY_STAT(GemewGridClear), false, Pawn);
-			const float StartYaw = Controller->GetControlRotation().Yaw;
+			const float StartYaw = Args.IsValidIndex(3) ? FCString::Atof(*Args[3]) : Controller->GetControlRotation().Yaw; // 방향을 주면 해가 늘 같은 쪽
 			float BestYaw = StartYaw;
 			float BestClear = -1.f;
 			for (int32 Step = 0; Step < 24; ++Step)
@@ -745,7 +745,7 @@ namespace GrimCompanionDebugLocal
 	FAutoConsoleCommand GCam(TEXT("Grim.Gemew.Cam"), TEXT("내 젬냥 기준 카메라 <Front|Side|Back|Q34|Top|Off> [거리] [높이] [FOV] [Track 0|1]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
 	FAutoConsoleCommand GTrace(TEXT("Grim.Gemew.Trace"), TEXT("이 기기: 젬냥 액터 · 동작 · 발끝 자리를 매 프레임 로그로 <초=10>"), FConsoleCommandWithArgsDelegate::CreateStatic(&Trace));
 	FAutoConsoleCommand GGoTo(TEXT("Grim.Gemew.GoTo"), TEXT("서버: 첫 플레이어를 가장 가까운 <Water|Campfire|Harvest|Bed> 곁에 [거리]"), FConsoleCommandWithArgsDelegate::CreateStatic(&GoTo));
-	FAutoConsoleCommand GGrid(TEXT("Grim.Gemew.Grid"), TEXT("서버: 첫 플레이어 발밑부터 앞으로 격자 판 [길이m=60] [폭m=16] — 발 밀림 보기"), FConsoleCommandWithArgsDelegate::CreateStatic(&Grid));
+	FAutoConsoleCommand GGrid(TEXT("Grim.Gemew.Grid"), TEXT("서버: 첫 플레이어 발밑부터 앞으로 격자 판 [길이m=60] [폭m=16] [높이cm=40] [방향°] — 발 밀림 보기"), FConsoleCommandWithArgsDelegate::CreateStatic(&Grid));
 	FAutoConsoleCommand GOwnerSpeed(TEXT("Grim.Gemew.OwnerSpeed"), TEXT("서버: 첫 플레이어 걷기 속도 <cm/s|Reset> — 촬영용 달리기"), FConsoleCommandWithArgsDelegate::CreateStatic(&OwnerSpeed));
 	FAutoConsoleCommand GLedge(TEXT("Grim.Gemew.Ledge"), TEXT("서버: 첫 플레이어 앞에 블록을 놓고 그 위로 <높이cm=200> [앞cm=300]"), FConsoleCommandWithArgsDelegate::CreateStatic(&Ledge));
 

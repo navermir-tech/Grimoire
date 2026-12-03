@@ -44,10 +44,12 @@ START_END_F = int(os.environ.get("GEMEW_START_END_F", "18"))
 STOP_FROM_F = int(os.environ.get("GEMEW_STOP_FROM_F", "14"))  # WalkStopR 이 나오는 걷기 프레임
 _SF = 17 + START_END_F
 STOP_F = 32
+TURN30_F = int(os.environ.get("GEMEW_TURN30_F", "16"))
+STOP_SLOW_F = float(os.environ.get("GEMEW_STOP_SLOW_F", "10"))  # 걸음이 잦아드는 프레임 — 멈추며 더 가는 거리
 
 
 def _stop(f_from):
-    return dict(frames=STOP_F, s=lambda t: 1.0 - seg(t, 0.0, 13.0 / STOP_F), speed=WALK_V, tw0=f_from / WALK_F,
+    return dict(frames=STOP_F, s=lambda t: 1.0 - seg(t, 0.0, STOP_SLOW_F / STOP_F), speed=WALK_V, tw0=f_from / WALK_F,
                 tw1=(f_from + float(STOP_F)) / WALK_F, walk_from=f_from)
 
 
@@ -58,6 +60,12 @@ ROOT_BY = {
     "Gemew_WalkStopR": _stop(STOP_FROM_F),
     "Gemew_TurnL": dict(frames=28, s=_turn_s, yaw=90.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
     "Gemew_TurnR": dict(frames=28, s=_turn_s, yaw=-90.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
+    # 45 ~ 75° 돌기 — 90° 판을 줄여 쓰면 디딘 발이 남은 각만큼 쓸렸다(46° 5 cm · 59° 3.5 cm)
+    "Gemew_TurnL60": dict(frames=28, s=_turn_s, yaw=60.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
+    "Gemew_TurnR60": dict(frames=28, s=_turn_s, yaw=-60.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
+    # 20 ~ 45° — 돌지 않고 바로 걸어 나가면 발이 14 cm 쓸렸다. 작은 돌기라 짧게
+    "Gemew_TurnL30": dict(frames=TURN30_F, s=_turn_s, yaw=30.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
+    "Gemew_TurnR30": dict(frames=TURN30_F, s=_turn_s, yaw=-30.0, pivot=("thigh.L", "thigh.R", "front_thigh.L", "front_thigh.R")),
 }
 SUB = 16  # 적분 잘게 나눔(프레임마다)
 

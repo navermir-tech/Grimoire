@@ -10,7 +10,7 @@ class UAnimSequence;
 class AGrimGemew;
 class UGrimGemewBody;
 
-/** 젬냥 동작 30(docs/art/mascot-3d #rig-actions — 에셋 AS_Gemew_<이름>) */
+/** 젬냥 동작 34(docs/art/mascot-3d #rig-actions — 에셋 AS_Gemew_<이름>) */
 enum class EGrimGemewClip : uint8
 {
 	Idle, Walk, Run, Sit, SleepCurl, SleepBelly, FetchPick, FetchCarry, FetchDrop, Alert, Talk, MouthOpen, MouthO, MouthSmile,
@@ -18,7 +18,9 @@ enum class EGrimGemewClip : uint8
 	/** 트롯(Q360 — 걷기와 갤럽 사이, 리깅 795fe021) */
 	Trot,
 	/** 걷기 출발 · 멈춤 · 제자리 돌기(EGrimGemewStep 차례) */
-	WalkStart, WalkStop, WalkStopR, TurnL, TurnR,
+	WalkStart, WalkStop, WalkStopR, TurnL, TurnR, TurnL60, TurnR60, TurnL30, TurnR30,
+	/** 일어서기(EGrimGemewStep::Rise 와도 같은 차례) · 앉기 — 뒷발을 한 발씩 옮긴다 */
+	SitUp, SitDown,
 	Count
 };
 
@@ -201,6 +203,8 @@ private:
 	double IdleSince = 0.0;
 	/** 내려앉기 동작을 튼 때 — 서버의 내려앉기(LandSeconds)가 먼저 끝나도 서 있으면 끝까지 */
 	double LandStart = -100.0;
+	/** 앉기 · 일어서기 동작을 튼 때 */
+	double SitMoveStart = -100.0;
 	bool bWasMoving = false;
 	float WalkPhase = -1.f;
 	FVector3f TailTip = FVector3f::ZeroVector;

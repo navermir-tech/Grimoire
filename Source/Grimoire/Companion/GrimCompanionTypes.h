@@ -76,7 +76,14 @@ enum class EGrimGemewStep : uint8
 	/** 걷기 뒷오른발 디딤에서 멈춤 */
 	StopR,
 	TurnL,
-	TurnR
+	TurnR,
+	/** 60° 판(45 ~ 75°) */
+	TurnL60,
+	TurnR60,
+	TurnL30,
+	TurnR30,
+	/** 앉았다 일어서기 — 걷기 전에 제자리 */
+	Rise
 };
 
 /** 한 번 하는 몸짓(복제 — 번호가 바뀌면 각 기기가 한 번 튼다) */

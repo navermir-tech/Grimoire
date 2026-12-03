@@ -30,6 +30,8 @@ _WT = _rm.spec("WalkStart").get("walk_to", 0)
 ONE = [("Idle", "WalkStart"), ("WalkStart", f"Walk@{_WT}"), ("Walk@0", "WalkStop"), ("WalkStop", "Idle"),
        (f"Walk@{_rm.spec('WalkStopR')['walk_from']}", "WalkStopR"), ("WalkStopR", "Idle"),
        ("Idle", "TurnL"), ("TurnL", "Idle"), ("Idle", "TurnR"), ("TurnR", "Idle"),
+       ("Idle", "TurnL60"), ("TurnL60", "Idle"), ("Idle", "TurnR60"), ("TurnR60", "Idle"), ("Idle", "TurnL30"), ("TurnL30", "Idle"), ("Idle", "TurnR30"), ("TurnR30", "Idle"),
+       ("Sit", "SitUp"), ("SitUp", "Idle"), ("Idle", "SitDown"), ("SitDown", "Sit"),
        ("Idle", "TakeOff"), ("TakeOff", "Hover"), ("Hover", "Land"), ("Land", "Idle")]
 LOOPS = ["Idle", "Walk", "Trot", "Run", "Hover", "FlyForward", "Glide"]
 GAITS = [("Walk", "Trot"), ("Trot", "Run"), ("Idle", "Walk"), ("Hover", "FlyForward"), ("FlyForward", "Glide")]

@@ -25,7 +25,7 @@ Remove-Item $Log -ErrorAction SilentlyContinue
 
 $Cmds = New-Object System.Collections.ArrayList
 $Shots = New-Object System.Collections.ArrayList
-$Start = 16.0
+$Start = 26.0 # 만난 뒤 10 초 넘게 서 있어 앉은 다음
 function Real([double]$G) { return $Start + $G / $Slomo }
 function At([double]$RealT, [string]$Cmd) { [void]$Cmds.Add(("Grim.At {0:F2} {1}" -f $RealT, $Cmd)) }
 function AtG([double]$G, [string]$Cmd) { At (Real $G) $Cmd }
@@ -37,7 +37,7 @@ function Shots([string]$Scene, [double]$From, [double]$To, [double]$Step) {
 
 At 2 "Grim.Creature.Time 0.42 0"
 At 2.5 "Grim.Weather.Set All Clear 0"
-At 5 "Grim.Gemew.Grid 60 16"
+At 5 "Grim.Gemew.Grid 60 30 900 75"
 At 7 "Grim.Gemew.Meet Follow"
 At 8 "Grim.Gemew.NameWindow Later"
 At 10 "Grim.Gemew.Cam Side 230 45 40 1"

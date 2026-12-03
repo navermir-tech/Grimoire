@@ -1401,20 +1401,23 @@ def carry_head(a=1.0):
     ears(perk=0.3 * a)
 
 
+HEAD_DOWN = [float(x) for x in os.environ.get("GEMEW_HEAD_DOWN", "47,0.08,-0.18,-0.35,-0.03,7").split(",")]  # 가슴 숙임(도) · 목 세 마디 아래 기울기 · 몸 내림(m) · 허리 숙임
+STARTLE_TAIL = [float(x) for x in os.environ.get("GEMEW_STARTLE_TAIL", "0.1,0.4,0.5,0.0").split(",")]  # 밑동 들기 · 가운데 더 들기 · 부풀림 · 마디 늦음
+
+
 def head_down(a):
     """입이 앞발 앞 땅에 닿게: 앞다리를 굽혀 가슴을 낮추고 목을 앞 · 아래로 뻗는다(목을 숙이기만 하면 턱이 가슴에 묻힌다)."""
-    rot("spine.004", pitch=10 * a)
-    rot("spine.008", pitch=30 * a)
-    aim("spine.009", (0, -1, -0.45), a)
-    aim("spine.010", (0, -1, -0.6), a)
-    aim("spine.011", (0, -1, -0.25), a)
+    rot("spine.004", pitch=HEAD_DOWN[5] * a)
+    rot("spine.008", pitch=HEAD_DOWN[0] * a)
+    for nm, z in zip(("spine.009", "spine.010", "spine.011"), HEAD_DOWN[1:4]):
+        aim(nm, (0, -1, z), a)
     for s, sg in SIDES:
         rot(f"front_thigh.{s}", pitch=42 * a)
         rot(f"front_shin.{s}", pitch=-62 * a)
         rot(f"front_foot.{s}", pitch=18 * a)
         rot(f"thigh.{s}", pitch=-12 * a)
         rot(f"shin.{s}", pitch=10 * a)
-    root(dz=-0.06 * a)
+    root(dz=HEAD_DOWN[4] * a)
 
 
 def FetchPick(t):
@@ -1563,8 +1566,8 @@ def Startle(t):
     n = len(TAIL)
     for i, nm in enumerate(TAIL):  # 위로 둥글게 휜 「병솔」 꼬리
         u = i / (n - 1)
-        aim(nm, (0.0, 0.85 - 1.3 * u, 0.55 + 0.6 * math.sin(math.pi * min(u * 1.2, 1.0))), seg(t - 0.02 * i * TK, 0.0, 0.2))
-    tail_volume(0.6 * a)
+        aim(nm, (0.0, 0.85 - 1.3 * u, STARTLE_TAIL[0] + STARTLE_TAIL[1] * math.sin(math.pi * min(u * 1.2, 1.0))), seg(t - STARTLE_TAIL[3] * i * TK, 0.0, 0.2))
+    tail_volume(STARTLE_TAIL[2] * a)
     for nm in BACK:
         rot(nm, pitch=-5 * a)
     rot("spine.004", pitch=4 * a)
@@ -1871,7 +1874,7 @@ TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 =
 TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
 TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
 TAIL_SUB = 4
-TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR", "Sit", "SleepCurl", "SleepBelly", "Greet", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR", "TurnL60", "TurnR60", "TurnL30", "TurnR30", "SitDown", "SitUp", "Sit", "SleepCurl", "SleepBelly", "Greet", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
 TAIL_LOG = {}
 
 
@@ -2156,13 +2159,12 @@ TURN_LOOK = float(os.environ.get("GEMEW_TURN_LOOK", "30"))  # 머리가 먼저 �
 TURN_TAIL = [float(x) for x in os.environ.get("GEMEW_TURN_TAIL", "35,25,0.08").split(",")]  # 꼬리 반대로 휘두름 · 안쪽 휨(끝 쌓인 각 도) · 끝 늦음(s)
 
 
-def turn_legs(t, sg, s):
+def turn_legs(t, sg, s, name):
     """제자리 돌기 다리(메인 12-03 ② — 액터 회전을 넣고 잼): 게임이 액터를 루트 곡선 표(gemew_root_motion — 90° · 도는 빠르기 ∝ s)대로 도는 동안
     디딘 발은 세상에 서 있다 — 몸 기준으로 디딘 각에서 액터가 돈 각만큼 반대로. 디딜 각 = 그 디딤 동안 돌 각의 반(디딤 가운데가 몸 기준 0),
     마지막 디딤은 끝까지 남은 각(끝에 쉰 자리). 휘두르는 발은 뗀 각 → 디딜 각으로 몸 가운데(표의 pivot) 둘레를 돌고, 들기 · 접기는
     출발 · 멈춤과 같은 규칙(ANCHOR_FULL_LIFT — 작은 걸음만 조금 든다). 처음에 휘두르던 발은 0 에서 떼어 남은 시간에. s 는 쓰지 않음(표에 있음).
     예전 식(디딘 각 × s)은 s 가 바뀌는 동안 디딘 발이 몸 기준으로 따라 움직여 세상에서 6 cm 미끄러졌고, 돈 각이 ∫s × 90 = 76.5° 였다."""
-    name = "TurnL" if sg > 0 else "TurnR"
     sp = ROOT_SPEC[name]
     c = Vector((0.0, _rest_y(list(sp["pivot"])), 0.0))
     Y = lambda u: gemew_root_motion.yaw(name, min(1.0, max(0.0, u)))  # 액터가 돈 각(도, 왼 +)
@@ -2213,7 +2215,7 @@ def turn_legs(t, sg, s):
             LG.plant(leg, tgt)
 
 
-def turn_core(t, sg):
+def turn_core(t, sg, name):
     """제자리 돌기(기준서 2 절 · 3-2 ⑥): 처음 · 끝 = 가만히 첫 자세. 머리가 먼저 도는 쪽을 보고, 등이 도는 쪽으로 휘고, 발이 머리 → 어깨 → 엉덩이
     차례로 디뎌 돈다. 꼬리는 돌기 시작 0.1 ~ 0.15 s 에 반대쪽으로 한 번 휘두르고, 도는 동안 안쪽으로 휜 채 따라온다. sg = +1 왼쪽 · −1 오른쪽."""
     _rs()
@@ -2224,9 +2226,9 @@ def turn_core(t, sg):
     lead = seg(t, 0.0, 0.25) * (1.0 - seg(t, 0.75, 1.0))
     for nm in BACK:
         rot(nm, yaw=sg * TURN_BEND * lead)
-    turn_legs(t, sg, s)
-    look(yaw=sg * TURN_LOOK * seg(t, 0.0, 0.2) * (1.0 - seg(t, 0.7, 1.0)))
-    T = TURN_F / FPS
+    turn_legs(t, sg, s, name)
+    look(yaw=sg * TURN_LOOK * abs(ROOT_SPEC[name]["yaw"]) / 90.0 * seg(t, 0.0, 0.2) * (1.0 - seg(t, 0.7, 1.0)))
+    T = ROOT_SPEC[name]["frames"] / FPS
     n = len(TAIL)
     prev = 0.0
     for i, nm in enumerate(TAIL):
@@ -2241,11 +2243,62 @@ def turn_core(t, sg):
 
 
 def TurnL(t):
-    turn_core(t, 1.0)
+    turn_core(t, 1.0, "TurnL")
 
 
 def TurnR(t):
-    turn_core(t, -1.0)
+    turn_core(t, -1.0, "TurnR")
+
+
+def TurnL60(t):
+    turn_core(t, 1.0, "TurnL60")
+
+
+def TurnR60(t):
+    turn_core(t, -1.0, "TurnR60")
+
+
+def TurnL30(t):
+    turn_core(t, 1.0, "TurnL30")
+
+
+def TurnR30(t):
+    turn_core(t, -1.0, "TurnR30")
+
+
+SIT_F = int(os.environ.get("GEMEW_SIT_F", "18"))  # 앉기 · 일어서기 0.75 s
+SIT_TAIL = [float(x) for x in os.environ.get("GEMEW_SIT_TAIL", "0.0,0.3,0.1").split(",")]  # 꼬리를 푸는 때(처음 · 끝) · 몸을 일으키기 시작하는 때
+SIT_STEP = [float(x) for x in os.environ.get("GEMEW_SIT_STEP", "0.9,0.35,0.65,0.63,0.93,0.03").split(",")]  # 몸이 다 일어서는 때 · 뒷왼발 떼고 딛는 때 · 뒷오른발 · 발 들기(m)
+
+
+def sit_move(t):
+    """앉은 자세(t 0) → 선 자세(t 1): 몸은 두 자세를 잇고 앞발은 제자리, 뒷발은 한 발씩 떼어 옮긴다 — 자세를 섞기만 하면 뒷발이 9 cm 쓸렸다."""
+    _rs()
+    I, A = pose_of("Idle"), pose_of("Sit")
+    toe = {}
+    for P, k in ((A, 0), (I, 1)):
+        put(P, 1.0)
+        bpy.context.view_layer.update()
+        for s, _ in SIDES:
+            toe[k, s] = arm.matrix_world @ pb[f"toe.{s}"].head
+    put(A, 1.0)
+    put(I, seg(t, SIT_TAIL[2], SIT_STEP[0]), [n for n in I if n not in TAIL])
+    put(I, seg(t, SIT_TAIL[0], SIT_TAIL[1]), TAIL)
+    if 0.0 < t < 1.0:
+        for s, _ in SIDES:
+            LG.plant("F" + s, LG.legs["F" + s]["toe0"])
+            a, b = SIT_STEP[1:3] if s == "L" else SIT_STEP[3:5]
+            q = min(1.0, max(0.0, (t - a) / (b - a)))
+            tgt = toe[0, s].lerp(toe[1, s], rig_legs.smoothstep(q)) + Vector((0.0, 0.0, SIT_STEP[5] * math.sin(math.pi * q)))
+            LG.plant("B" + s, tgt, foot_pitch=SIT_FOOT * (1.0 - seg(t, a, b)))
+
+
+def SitUp(t):
+    sit_move(t)
+
+
+def SitDown(t):
+    sit_move(1.0 - t)
 
 
 # 이름 → (프레임 수, 함수, 되풀이)
@@ -2262,6 +2315,9 @@ ACTIONS = {
     "WalkStart": (ROOT_SPEC["WalkStart"]["frames"], WalkStart, False), "WalkStop": (WALK_STOP_F, WalkStop, False),
     "WalkStopR": (ROOT_SPEC["WalkStopR"]["frames"], WalkStopR, False),
     "TurnL": (TURN_F, TurnL, False), "TurnR": (TURN_F, TurnR, False),
+    "TurnL60": (TURN_F, TurnL60, False), "TurnR60": (TURN_F, TurnR60, False),
+    "TurnL30": (ROOT_SPEC["TurnL30"]["frames"], TurnL30, False), "TurnR30": (ROOT_SPEC["TurnR30"]["frames"], TurnR30, False),
+    "SitDown": (SIT_F, SitDown, False), "SitUp": (SIT_F, SitUp, False),
 }
 DUR = {k: v[0] for k, v in ACTIONS.items()}
 # 네 발로 서서 몸 · 척추 · 고개만 움직이는 동작 — 네 발을 고정(IK)해 발이 끌리거나 땅에 묻히지 않게

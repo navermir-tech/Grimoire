@@ -37,7 +37,7 @@ function Shots([string]$Scene, [double]$From, [double]$To) {
 
 At 2 "Grim.Creature.Time 0.42 0"
 At 2.5 "Grim.Weather.Set All Clear 0"
-At 5 "Grim.Gemew.Grid 80 80 900"
+At 5 "Grim.Gemew.Grid 80 80 900 75"
 At 7 "Grim.Gemew.Meet Follow"
 At 8 "Grim.Gemew.NameWindow Later"
 if ($Off) { At 9 "Grim.Gemew.Tail 0" }

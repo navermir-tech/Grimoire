@@ -115,7 +115,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
 	float MaxFlyRate = 1.19f;
 
-	/** 동작 자리 이름(WalkStart · WalkStop · WalkStopR · TurnL · TurnR) → 액터 움직임. 비면 예전처럼 바로 걷고 바로 선다 */
+	/** 동작 자리 이름(WalkStart · WalkStop · WalkStopR · Turn* · SitUp) → 액터 움직임. 비면 예전처럼 바로 걷고 바로 선다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step")
 	TMap<FName, FGrimGemewRootMotion> RootMotion;
 
@@ -131,6 +131,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0", ClampMax = "1"))
 	float WalkStopRPhase = 0.5385f;
 
+	/** 서서 이만큼 지나면 앉는다(초) — 서버도 같은 값으로 일어서기를 먼저 튼다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "1"))
+	float SitAfterSeconds = 10.f;
+
 	/** 움직이며 도는 빠르기: 남은 각 × 이 값(도/초), MaxTurnRate 까지 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0.5"))
 	float TurnSharpness = 6.f;
@@ -140,7 +144,7 @@ public:
 
 	/** 이 각 넘게 돌아야 하면 제자리 돌기 동작 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0"))
-	float TurnInPlaceMinYaw = 45.f;
+	float TurnInPlaceMinYaw = 20.f;
 
 	/** 웅크려 잘 때 얼굴이 액터 앞에서 돌아가 있는 각 — 모닥불을 볼 때 이만큼 돌려 눕는다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step")
