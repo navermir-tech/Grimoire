@@ -8,8 +8,11 @@
 #   암컷 몸(Q342): GRIM_RIG_SHARE_SKELETON=<수컷 스켈레톤 경로> — 둘째 판에서 두 스켈레톤을 호환으로 묶고 제 애님을 지움(수컷 애님을 같이 씀)
 #   GRIM_RIG_SPECIES_MI=1: 슬롯 MI = MI_<종> 의 자식(덮어쓴 값 없음 — 같은 GLB · 같은 UV, 리깅 품질 몸). 견줌(Q307)용: GRIM_RIG_MI=MI_<이름>(기본 MI_<종>_Rig) · GRIM_RIG_NANITE=1(나나이트 켬 · LOD 안 만듦) · GRIM_RIG_PUFF=0(성별 부풀림 WPO 끔 —
 #   나나이트에서 WPO 는 느린 프로그래머블 래스터로 간다)
+#   GRIM_RIG_LODS="<LOD1.glb>;<LOD2.glb>;<LOD3.glb>": 자동 LOD 대신 블렌더가 만든 LOD 메시(art/tools/blender_feather_merge.py — 깃 날개 덮깃 줄 · 뼈 덜기)를
+#   ImportLOD 로 넣는다(그 LOD 가 무게 준 뼈만 평가 — 게임 스레드). GRIM_RIG_LOD_DIST="12,30,60": LOD 가 바뀌는 거리(m, 가로 90° 시야 · 16:9 화면 크기로 바꿔 넣음)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
 import os
+import sys
 
 import unreal
 
@@ -83,6 +86,20 @@ if mesh and NANITE:
     mesh.set_editor_property("nanite_settings", ns)
     eal.save_loaded_asset(mesh, False)
     log(f"나나이트 켬 — {mesh.get_editor_property('nanite_settings').get_editor_property('enabled')}")
+elif mesh and os.environ.get("GRIM_RIG_LODS"):
+    sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    files = [f for f in os.environ["GRIM_RIG_LODS"].split(";") if f]
+    if sub.get_lod_count(mesh) > 1:
+        sub.remove_lods(mesh, list(range(1, sub.get_lod_count(mesh))))
+    for i, f in enumerate(files, 1):
+        r = sub.import_lod(mesh, i, f)
+        log(f"LOD{i} 가져옴 {r} ← {os.path.basename(f)}")
+    # 바뀌는 거리(m) — 설정 에셋 LODS_<메시> 로(임시 객체로는 값이 안 옮겨졌다, rig_lod_settings.py)
+    dist = [float(x) for x in os.environ.get("GRIM_RIG_LOD_DIST", "12,30,60").split(",")]
+    sys.path.insert(0, os.path.join(unreal.SystemLibrary.get_project_directory(), "Scripts", "Creatures"))
+    import rig_lod_settings
+    sizes, radius = rig_lod_settings.apply(mesh, dist)
+    log(f"LOD {len(files)} 단 가져옴 — 반지름 {radius:.0f} cm · 화면 크기 {sizes} (거리 {dist} m)")
 elif mesh:
     sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     ok = sub.regenerate_lod(mesh, LOD_COUNT, True, False)
@@ -104,6 +121,7 @@ if mesh and species and USE_SPECIES_MI:
             for sm_slot in a.get_editor_property("static_materials"):
                 sm_map[str(sm_slot.get_editor_property("material_slot_name")).lower()] = sm_slot.get_editor_property("material_interface")
     done = []
+    keep = set()  # 깃 텍스처 — 이름 바꾼 MI 의 참조를 자산 레지스트리가 아직 몰라 아래 「안 가리키면 지움」에 걸린다(12-03 번개매)
     for sk_slot in mesh.get_editor_property("materials"):
         slot_mi = sk_slot.get_editor_property("material_interface")
         if not isinstance(slot_mi, unreal.MaterialInstanceConstant):
@@ -128,8 +146,19 @@ if mesh and species and USE_SPECIES_MI:
             for k, t in ftex.items():
                 if k != "?":
                     mel.set_material_instance_texture_parameter_value(slot_mi, k, t)
+                    keep.add(t.get_path_name().split(".")[0])
+            # QA-RIG-071: 평평한 깃 카드는 해를 고르게 받아 털(어두운 결이 구워진 몸 텍스처)보다 밝다 — 마스크 밖(회색) 색만 부모 값 × GRIM_RIG_FEATHER_TINT
+            ftint = float(os.environ.get("GRIM_RIG_FEATHER_TINT", "1") or "1")
+            if ftint != 1.0:
+                pv = mel.get_material_instance_vector_parameter_value(parent, "UnmaskedTint")
+                mel.set_material_instance_vector_parameter_value(slot_mi, "UnmaskedTint", unreal.LinearColor(pv.r * ftint, pv.g * ftint, pv.b * ftint, pv.a))
+            # 평평한 카드의 비낀 반사(스페큘러)는 색 곱으로 안 준다 — 거칠기 곱(GRIM_RIG_FEATHER_ROUGH)을 부모 값 × 로
+            frough = float(os.environ.get("GRIM_RIG_FEATHER_ROUGH", "1") or "1")
+            if frough != 1.0:
+                rv = mel.get_material_instance_scalar_parameter_value(parent, "RoughnessScale")
+                mel.set_material_instance_scalar_parameter_value(slot_mi, "RoughnessScale", rv * frough)
             mi_path = f"{ROOT}/{species}/MI_{species}_Feathers"
-            log(f"깃 슬롯 텍스처 {[(k, t.get_name()) for k, t in ftex.items()]}")
+            log(f"깃 슬롯 텍스처 {[(k, t.get_name()) for k, t in ftex.items()]} · 회색 곱 {ftint} · 거칠기 곱 {frough}")
         mel.update_material_instance(slot_mi)
         eal.save_loaded_asset(slot_mi, False)
         old_path = slot_mi.get_path_name().split(".")[0]
@@ -150,6 +179,8 @@ if mesh and species and USE_SPECIES_MI:
             continue
         for p in eal.list_assets(d, recursive=True):
             pp = p.split(".")[0]
+            if pp in keep:
+                continue
             if not eal.find_package_referencers_for_asset(pp, False):
                 eal.delete_asset(pp)
                 gone.append(pp.split("/")[-1])

@@ -360,6 +360,8 @@ class Legs:
             self.aim(n, self.world_head(n) + td)
             if column and n in L["up0"]:
                 self._unroll(n, Qb @ L["up0"][n])
+            elif n in L.get("flat_up", {}):  # 모은 다리(gather_stance): 발가락 판은 쉼 자세 위 그대로 — 다리 판 돌림만큼 발바닥이 옆으로 기울어 땅을 팠다
+                self._unroll(n, Qb @ L["flat_up"][n])
         for n, d0 in zip(L.get("extra_toes", []), L.get("extra_dirs0", [])):
             td = Quaternion(side, math.radians(toe_pitch)) @ d0
             self.update()
@@ -608,6 +610,112 @@ def body_vertices(mesh, exclude_prefixes):
         if best is None or not best.startswith(tuple(exclude_prefixes)):
             keep.append(v.index)
     return np.array(keep, np.int64)
+
+
+def torso_halfwidth(mesh, LG, band=0.25):
+    """쉰 자세 몸통 반폭 — 앞 = 어깨 ↔ 엉덩이 사이 앞 band 몫, 뒤 = 뒤 band 몫 앞뒤 띠에서 몸통 뼈(척추 · 골반 · 뿌리)가 가장 큰 무게인 정점의
+    |x − 가운데| 90 백분위. 막 슬롯(이름에 Membrane) · 다리 · 꼬리 · 머리 정점은 뺀다(벌린 다리 메시는 엉덩이 단면 옆을 허벅지가 차지해
+    그 높이만 재면 몸통이 5 cm 로 좁게 나온다 — 볼퍼팅어). 땅 동작 발 옆 거리의 기준(볼퍼팅어 다리 모으기 —
+    rigging-guide 「볼퍼팅어 비막」 · blender_quadruped_actions.py --stance · rig_check.py --stance-max)."""
+    prof = LG.prof
+    torso = set(prof["spine"]) | {prof["root"], "spine.004"}
+    g = {v.index: v.name for v in mesh.vertex_groups}
+    memb = set()
+    ms = [i for i, s in enumerate(mesh.material_slots) if s.material and "membrane" in s.material.name.lower()]
+    if ms:
+        for p in mesh.data.polygons:
+            if p.material_index in ms:
+                memb.update(p.vertices)
+    rest = mesh_points(mesh)
+    keep = np.zeros(len(rest), bool)
+    for v in mesh.data.vertices:
+        if v.index in memb:
+            continue
+        best = max(v.groups, key=lambda e: e.weight, default=None)
+        keep[v.index] = best is not None and g.get(best.group) in torso
+    yf = float(np.mean([L["hip0"].y for L in LG.legs.values() if L["front"]] or [0.0]))
+    yb = float(np.mean([L["hip0"].y for L in LG.legs.values() if not L["front"]] or [0.0]))
+    out = {}
+    for key, front in (("front", True), ("hind", False)):
+        Ls = [L for L in LG.legs.values() if L["front"] == front]
+        if not Ls:
+            continue
+        y0, y1 = (yf, yf + band * (yb - yf)) if front else (yb - band * (yb - yf), yb)
+        cx = float(np.mean([L["hip0"].x for L in Ls]))
+        sel = keep & (rest[:, 1] >= min(y0, y1)) & (rest[:, 1] <= max(y0, y1))
+        out[key] = float(np.percentile(np.abs(rest[sel, 0] - cx), 90)) if sel.sum() > 10 else float(np.mean([abs(L["hip0"].x - cx) for L in Ls]))
+    return out
+
+
+def gather_stance(LG, mesh, k):
+    """땅 동작 발 옆 자리 모음(볼퍼팅어 — 쉼 메시는 막을 펴려고 다리를 옆으로 벌렸지만 시트는 발이 몸 옆선 바로 밑):
+    발 볼 디딤 자리(L["toe0"])의 x 를 몸통 반폭(torso_halfwidth)의 k 배 안으로 당기고, 다리 판을 통째로 엉덩이 · 어깨에서 안으로
+    돌린다(앞뒤 축) — 발 볼만 옮기면 발 · 발가락 쉼 방향이 바깥을 그대로 가리켜 뒷발목이 옆으로 꺾였다(rig_check 반대 꺾임 +137 ~ +179°,
+    12-03 시험). 발 · 허벅지 · 무릎 꼭지 · 발 뼈 위 방향을 같은 돌림으로, 발가락은 땅에 누운 기울기(쉼 z)를 지킨다.
+    L["gather_deg"] 에 돌린 각(바깥 + → 안, 도)을 둔다. 로그 줄들을 돌려준다.
+    여러 번 불러도 된다(동작마다 k 가 다를 때 — stance_spec): 처음 부를 때 쉼 자리를 L["_stance0"] 에 두고, 그 뒤엔 늘 그 쉼 자리에서
+    다시 모은다(k ≤ 0 = 쉼 자리로 되돌림만)."""
+    keys = ("toe0", "foot_dir0", "thigh_dir0", "apex0", "toe_dirs0", "extra_dirs0", "up0")
+    for L in LG.legs.values():
+        if "_stance0" not in L:
+            L["_stance0"] = {key: _stance_copy(L.get(key)) for key in keys}
+        else:
+            for key, v in L["_stance0"].items():
+                L[key] = _stance_copy(v)
+        L.pop("flat_up", None)
+        L["gather_deg"] = 0.0
+    if k <= 0:
+        return []
+    # 반폭은 처음 한 번(쉼 자세)만 잰다 — 동작마다 다시 재면 앞 동작이 남긴 자세의 메시로 재져 동작마다 7.2 ~ 7.5 cm 로 흔들렸다
+    hw = getattr(LG, "_stance_hw", None) or torso_halfwidth(mesh, LG)
+    LG._stance_hw = hw
+    out = []
+    for n, L in LG.legs.items():
+        pair = [M for M in LG.legs.values() if M["front"] == L["front"]]
+        cx = float(np.mean([M["hip0"].x for M in pair]))
+        d = L["toe0"].x - cx
+        lim = k * hw["front" if L["front"] else "hind"]
+        L["gather_deg"] = 0.0
+        c = L["chain"]
+        if abs(d) <= lim:
+            continue
+        v0 = L["toe0"] - L["hip0"]
+        L["toe0"].x = cx + math.copysign(lim, d)
+        v1 = L["toe0"] - L["hip0"]
+        q = Vector((v0.x, 0, v0.z)).normalized().rotation_difference(Vector((v1.x, 0, v1.z)).normalized())
+        for key in ("foot_dir0", "thigh_dir0", "apex0"):
+            if L.get(key) is not None:
+                L[key] = q @ L[key]
+        for key in ("toe_dirs0", "extra_dirs0"):
+            L[key] = [Vector(((q @ u).x, (q @ u).y, 0)).normalized() * math.sqrt(max(0.0, 1 - u.z * u.z)) + Vector((0, 0, u.z)) for u in L.get(key, [])]
+        L["flat_up"] = {b: u.copy() for b, u in L["up0"].items() if b in c[L["toe"]:]}
+        L["up0"] = {b: q @ u for b, u in L["up0"].items()}
+        L["gather_deg"] = math.degrees(q.angle)
+        out.append(f"발 옆 자리 {n}: |x| {abs(d) * 100:.1f} → {lim * 100:.1f} cm(몸통 반폭 {hw['front' if L['front'] else 'hind'] * 100:.1f} cm × {k}) · 다리 판 {L['gather_deg']:.0f}° 안으로")
+    return out
+
+
+def _stance_copy(v):
+    if v is None:
+        return None
+    if isinstance(v, dict):
+        return {a: b.copy() for a, b in v.items()}
+    if isinstance(v, list):
+        return [u.copy() for u in v]
+    return v.copy()
+
+
+def stance_spec(text):
+    """--stance 값 읽기: "1.0"(모든 땅 동작) · "idle=1.0,walk=1.1,run=1.2"(동작마다) · "1.0,run=1.2"(기본 + 덮어쓰기).
+    돌려줌: 동작 이름 → k 를 주는 함수(없으면 기본, 기본 없으면 0 = 끔)."""
+    base, per = 0.0, {}
+    for part in [p.strip() for p in str(text).split(",") if p.strip()]:
+        if "=" in part:
+            a, v = part.split("=", 1)
+            per[a.strip()] = float(v)
+        else:
+            base = float(part)
+    return lambda action: per.get(action, base)
 
 
 def smoothstep(x):

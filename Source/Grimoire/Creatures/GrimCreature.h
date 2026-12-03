@@ -326,8 +326,11 @@ private:
 	/** 리깅 몸(Q253 — Species->RigBody). 있으면 BodyPartMeshes 는 비어 있다 */
 	UPROPERTY(Transient)
 	TObjectPtr<USkeletalMeshComponent> RigBodyMesh;
-	/** 지금 애님(-1 없음 · 0 멈춤 · 1 걷기) */
+	/** 지금 애님(-1 없음 · 0 멈춤 · 1 걷기 · 2 달리기 · 3 죽음 · 4 날갯짓 · 5 활공 · 6 이륙 · 7 착지) */
 	int8 RigAnimMode = -1;
+	/** 나는 동작 상태(GrimCreatureMath::CalcRigFlightMode — -1 처음) · 이륙 · 착지 한 번 재생이 끝나는 시각(월드 초) */
+	int8 RigFlightMode = -1;
+	float RigOneShotEnd = 0.f;
 
 	/** BodyPartMeshes 와 같은 순서의 종 부위 번호 */
 	TArray<int32> BodyPartIndices;

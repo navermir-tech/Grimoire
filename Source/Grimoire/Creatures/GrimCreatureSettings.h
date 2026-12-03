@@ -349,6 +349,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Body", meta = (ClampMin = "0", ClampMax = "0.5"))
 	float DeadMeshSinkRatio = 0.2f;
 
+	/**
+	 * 로컬 전용 리깅 몸 뿌리(예: /Game/FabDerived — 저장소에 없는 폴더, docs/dev/market-assets 「동물 갈래별 애니메이션 바탕 에셋」).
+	 * <뿌리>/<종 id>/DA_<종 id>_LocalBody 가 이 PC 에 있으면 그 종의 리깅 몸(메시 + 동작 한 묶음)을 그것으로 바꿔 그린다. 없으면 종 데이터 그대로.
+	 * 보이는 것만 바뀐다 — 캡슐 · 속도 · 판정은 종 데이터에서만 온다. 비우면 끔
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Body")
+	FString LocalRigBodyRoot;
+
 	/** 이 체력 비율 이하로 처음 내려가면 「약해짐」(튜토리얼 · 다음 묶음의 포획 확률) */
 	UPROPERTY(Config, EditAnywhere, Category = "Quest", meta = (ClampMin = "0", ClampMax = "1"))
 	float WeakenedHealthRatio = 0.3f;

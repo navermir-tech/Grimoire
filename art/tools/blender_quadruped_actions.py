@@ -88,6 +88,14 @@ pb = arm.pose.bones
 ROOT = pb[prof["root"]]
 SPINE, HEAD, TAIL = prof["spine"], prof["head"], prof["tail"]
 LEGS = LG.legs
+# 땅 동작 발 옆 자리 모음(볼퍼팅어 — 쉼 메시는 막을 펴려고 다리를 옆으로 벌렸지만 시트는 발이 몸 옆선 바로 밑):
+# --stance K 면 발 볼 디딤 자리를 몸통 반폭(어깨 · 엉덩이 띠)의 K 배 안으로 당기고 다리 판을 안으로 돌린다(rig_legs.gather_stance).
+# 막 동작(blender_patagium_actions.py --stance 같은 값)은 활공만 쉼 자리 그대로 벌리고 펴기 시작 · 접기 끝 · 막 가만히는 이 자리. 기본 0 = 끔
+# 동작마다 다른 값도 받는다: --stance "1.0,run=1.2" · "idle=1.0,walk=1.1"(rig_legs.stance_spec) — 동작을 만들기 직전에 쉼 자리에서 다시 모은다
+STANCE = rig_legs.stance_spec(opt("--stance", "0"))
+STANCE_ON = any(STANCE(a) > 0 for a in ACTIONS)
+if STANCE_ON:
+    LG._stance_hw = rig_legs.torso_halfwidth(mesh, LG)  # 쉼 자세에서 한 번 — 동작 사이 남은 자세로 재지 않게
 REST = rig_legs.mesh_points(mesh)
 H = float(REST[:, 2].max() - REST[:, 2].min())
 GROUND = float(REST[:, 2].min())
@@ -393,6 +401,9 @@ def make(name, frames, fn, loop=True):
 
 made = []
 for a in ACTIONS:
+    if STANCE_ON:
+        for _line in rig_legs.gather_stance(LG, mesh, STANCE(a)):
+            print(f"[actions] {a} {_line}")
     if a in rig_legs.GAITS:
         g, v, stance, n = gait_frames(a)
         made.append(make(a, n, lambda t, a=a, g=g, stance=stance: gait_pose(a, t, g, stance)))

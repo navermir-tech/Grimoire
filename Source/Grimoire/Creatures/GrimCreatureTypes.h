@@ -392,6 +392,28 @@ struct GRIMOIRE_API FGrimCreatureRigBody
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
 	TSoftObjectPtr<UAnimSequence> DeathAnim;
 
+	// ── 나는 동작(새 — docs/systems/creatures 「리깅 몸 나는 동작」). 네 칸이 다 비면 땅 규칙만 돈다(넣기 전과 같다) ──
+
+	/** 나는 중(이동 모드 Flying) 되풀이 — 날갯짓 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig|Flight")
+	TSoftObjectPtr<UAnimSequence> FlapAnim;
+
+	/** 나는 중 내려올 때(내림 속도 ≥ GlideDescendSpeed) 되풀이 — 활공. 없으면 날갯짓 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig|Flight")
+	TSoftObjectPtr<UAnimSequence> GlideAnim;
+
+	/** 땅 → 공중으로 바뀔 때 한 번 — 이륙. 끝나면 날갯짓 · 활공 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig|Flight")
+	TSoftObjectPtr<UAnimSequence> TakeoffAnim;
+
+	/** 공중 → 땅으로 바뀔 때 한 번 — 착지. 끝나면 땅 규칙(멈춤 · 걷기 · 달리기) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig|Flight")
+	TSoftObjectPtr<UAnimSequence> LandAnim;
+
+	/** 나는 중 아래로 이 속도 이상 내려오면 활공(이 값의 절반 아래로 느려지면 다시 날갯짓) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig|Flight", meta = (ClampMin = "0", Units = "cm/s"))
+	float GlideDescendSpeed = 100.f;
+
 	/** 캡슐 가운데 기준 자리(크기 1, cm) — 발은 RefreshPose 가 땅에 붙인다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
 	FVector Location = FVector::ZeroVector;
@@ -404,6 +426,7 @@ struct GRIMOIRE_API FGrimCreatureRigBody
 	float Scale = 1.f;
 
 	bool IsSet() const { return !Mesh.IsNull(); }
+	bool HasFlightAnims() const { return !FlapAnim.IsNull() || !GlideAnim.IsNull() || !TakeoffAnim.IsNull() || !LandAnim.IsNull(); }
 };
 
 /**
