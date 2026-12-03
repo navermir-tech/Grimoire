@@ -680,6 +680,52 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더> [--actions walk,trot] [-
 & $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <rig0.glb> <rig.glb> --mode smooth --region all --smooth 80 --joint-cap 0.5
 & $B -b --factory-startup -P art/tools/blender_membrane_bones.py -- <p.glb> <SK_Wolpertinger_set.glb> --glide-scale 1.2 --reach-limbs 1 --bones 5 --span 0.02 --end-fit 3 `
     --tuck-angle -115 --tuck-scale 0.6 --root-band 0.3 --tuck-front " -150,0.5" --tuck-back " -150,0.5" --tuck-slide 0.03,0.03
+# 막 7 판(12-03 4 차 — 지금 원본 SM_Wolpertinger_b.glb → SK_Wolpertinger_b_set.glb): 무게만 바뀜, 나머지 줄은 위와 같다
+& $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <rig0.glb> <rig.glb> --mode smooth --region all --smooth 60 --joint-cap 0.5
+```
+
+### 막 7 판 — 기준 메시 바꿈 · 무게 다시 고름 {#patagium-v7}
+
+12-03 4 차(블렌더 + 언리얼 로컬 확인 — [플레이 검증 기준](#play-bar)). 메인이 생물 3D 막 7 판을 통과시켜 원본을 바꿨다 — `art/creatures/wolpertinger/rig/SM_Wolpertinger_b.glb` = 7 판(공유 노트 `birds-redo/trial/SM_Wolpertinger_b7.glb`, md5 `d9fd5618…`, 정점 9,845 · 면 19,678 — 몸 텍스처를 다시 칠하고 사타구니 · 막 뿌리를 메운 판). 5 판 값(`--smooth 80 --joint-cap 0.5`)을 그대로 돌리면 걷기 찢어짐 1 → 8 · 다리 늘음 p99.9 2.04 → 2.94 로 나빠져 무게 값 아홉을 다시 봤다(칸 = 찢어짐 수 · 다리 늘음 p99.9, 막 값은 5 판 그대로):
+
+| `--smooth` · `--joint-cap` | 가만히 | 걷기 | 뛰기 | 죽기 | 활공 |
+|---|---|---|---|---|---|
+| 80 · 0.5(5 판 값) | 3 · 1.96 | 8 · 2.94 | 11 · 3.22 | 11 · 3.22 | 26 · 2.75 |
+| 20 · 0.3(2 차 값) | 11 · 2.13 | 17 · 2.99 | 22 · 3.38 | 20 · 3.55 | 28 · 2.81 |
+| 40 · 0.5 | 1 · 1.85 | 6 · 2.54 | 10 · 3.05 | 11 · 3.03 | 29 · 2.69 |
+| **60 · 0.5(고름)** | 3 · 1.84 | 6 · 2.58 | 8 · 2.94 | 10 · 3.00 | 24 · 2.66 |
+| 40 · 0.3 | 3 · 2.00 | 6 · 2.67 | 9 · 3.20 | 11 · 3.28 | 26 · 2.65 |
+| 80 · 0.3 | 5 · 1.99 | 6 · 2.78 | 8 · 2.99 | 11 · 3.06 | 23 · 2.70 |
+| 160 · 0.5 · 240 · 0.5 · 160 · 0.7 | 걷기 11 ~ 14 · 4.4 ~ 4.6 — 더 나쁨 | | | | |
+
+숫자 기준(찢어짐 0 · 다리 늘음 ≤ 2.0)은 어느 값도 못 넘는다 — 넓히면 다리 무게가 몸통으로 번져 더 늘고, 좁히면 가만히부터 찢긴다. 값 고르기는 두 번 · 아홉 값에서 멈췄다(되돌이 3 회 한도). 남은 자리(쉼 길이의 3 배 · 6 mm 넘게 늘어난 모서리): 걷기 f11 여섯 — 오른 팔꿈치 옆 `front_shin.R` ↔ `spine.007` 3.4 → 18.7 mm(5 판부터 있던 자리 · 활공에서는 50 mm)와 왼 무릎 바깥 `thigh.L` 14.8 mm(7 판이 메운 사타구니 곁 — 새로 생김), 뛰기 f4 여덟(`shin.L` ↔ `thigh.L` 21.6 mm), 죽기 f10 열(`thigh.R` ↔ `shin.R` 25 mm). 가까이 찍으면 뒷무릎에 접힌 가죽 주름이 보이고(`v7-tears.jpg`), 다섯 보기 420 px · GIF 360 px 에서는 안 보인다.
+
+고른 판에서 잰 것: 발 벌림 1.00 ~ 1.08(≤ 1.3 ✅) · 땅 파고듦 0 · 펴기 발 미끄러짐 0.7 cm · 실루엣 밖(앞 · 뒤) 가만히 0.4 · 막 가만히 0.6 · 걷기 · 천천히 0.6 · 뛰기 0.8 · 죽기 0.0 cm(≤ 1 ✅) · 막 최저 − 발 가만히 5.8 · 걷기 5.4 · 뛰기 3.8 · 죽기 2.3 cm(막이 땅에 안 닿음) · 걸음 순서(`rig_footfall.py`) 걷기 · 천천히 같은 쪽 동시 스윙 0.00 ✅(뛰기는 뜀 걸음이라 기준 없음). **못 맞춘 것**(메인 7 판 기준 셋 가운데 둘): ① 옆에서 잎 꼴 — 뼈마다 길이 · 각을 따로 주는 `--tuck-lens` · `--tuck-angs`(뼈 5 · 7 개)로 세 판을 구웠으나 실루엣 밖이 1.0 ~ 1.8 cm 로 늘고 막이 다리 위로 비치는 곳이 가만히 245 ~ 296 으로 늘어 버렸다(5 판 값 유지 — 옆에서 막은 네모에 가까운 판으로 보인다). ③ 보이는 흠 0 — 여덟 시점 × 모든 프레임(1 px = 1.25 mm 확대)에서 막이 다리 위로 비치는 곳이 가만히 38(가장 큰 것 24 px) · 걷기 20(79 px) · 뛰기 29(218 px), 막 위 털 얼룩이 걷기 15(276 px). 뿌리 줄이 모은 넓적다리 속을 지나는 것은 7 판도 같다(다리 속 막 정점 ⅓ 표본 32 · 53 · 77) — ② 실루엣 밖 ≤ 1 cm 를 지키는 한 ① · ③ 은 같이 못 맞춘다.
+
+**활공 아래 보기(메인 「추가」 — 960 px)**: 바로 아래 · 아래 45°(앞 · 옆 · 뒤). 막 뿌리 세모 톱니는 한쪽 옆구리에 두세 개가 6 ~ 8 px 로 보이고(3 배 확대해야 세모로 읽힘), 배 크림 계단 무늬는 배 가운데에는 안 보이고 사타구니 구석 양쪽에 희미한 계단 한 줄씩이다 — 게임 크기에서는 눈에 걸리지 않는다고 봤다(`v7-under-glide.jpg` · `v7-under-glide-zoom.jpg`).
+
+**판정([플레이 검증](#play-bar))**: 서기 · 걷기 · 천천히 · 뛰기 · 죽기 · 펴기 · 활공 · 접기 · 막 가만히 아홉 동작이 다섯 보기 · GIF 에서 안 깨져 보인다 → 통과로 봄. 숫자 기준 미달 · ① · ③ 은 [퀄업 8](#later-polish). 센 수(메시에서 — 다리 4 · 뿔 2 · 귀 2 · 꼬리 1 · 막 2):
+
+| 보기 | 다리 | 뿔 | 귀 | 꼬리 | 막 |
+|---|---|---|---|---|---|
+| 앞 | 4(앞다리 2 + 그 뒤로 뒷발 2) | 2 | 2 | 가림 | 2(옆구리 가장자리) |
+| 옆 | 4 | 2 | 2(겹침) | 1 | 1(보는 쪽) |
+| 뒤 | 4(뒷다리 2 + 옆으로 앞발 2) | 2 | 2 | 1 | 가림 |
+| 위 | 4(발끝) | 2 | 2 | 1 | 가림(활공에서는 2) |
+| 3/4 | 4 | 2 | 2 | 1 | 1 |
+| 활공 바로 아래 | 4 | 가림 | 가림 | 1 | 2 |
+| 활공 아래 45° 앞 | 4 | 2 | 2 | 1 | 2 |
+
+세트는 `art/creatures/wolpertinger/rig/SK_Wolpertinger_b_set.glb`(뼈 41 · 동작 9 · 슬롯 둘 — 몸 + `WolpertingerMembrane`). **게임의 볼퍼팅어 리깅 에셋(`Content/Grimoire/Creatures/Wolpertinger/Rig`, 원본 `SK_Wolpertinger_set.glb` — t3 메시 · 뼈 31 · 막 슬롯 없음)은 아직 옛 세트 그대로다**: 7 판은 몸 텍스처가 다시 칠해졌고 막 슬롯이 따로라, `import_rig_bodies.ps1` 의 지금 줄(`SpeciesMI = 1` — `MI_Wolpertinger` 의 t3 텍스처를 물려받음)로 넣으면 색이 어긋나고 막에 몸 텍스처가 입혀진다. 생물 3D 가 7 판을 정적 메시 · `T_Wolpertinger_*` · `MI_Wolpertinger_Membrane`(`make_creature_materials.py` 에 값은 있음)으로 올린 뒤 `SK_Wolpertinger_b_set.glb` 를 `SK_Wolpertinger_set.glb` 자리에 놓고 가져온다.
+
+**언리얼 로컬 확인**: 그때까지는 [로컬 전용 리깅 몸](../systems/creatures#local-rig-body) 길로 GLB 의 텍스처 그대로 넣어 본다(`Content\FabDerived\Wolpertinger\` — 커밋 안 됨, 볼퍼팅어는 종 데이터가 없어 게임 화면은 안 바뀐다). 확인 맵 `L_RigCheckLocalWOLP`(자리 아홉 × 옆 · 앞 · 3/4 · 위, 8 fps) 328 / 328 장: 뼈 41 · 동작 아홉이 모두 들어와 재생되고(막 뼈의 길이 키 포함 — 접은 막이 블렌더와 같은 폭), 몸은 7 판 텍스처 · 막은 초록 혈맥 재질(양면)로 한 마리로 읽힌다. 펴기 · 활공에서 막 둘이 손목 ~ 발목까지 펴지고, 그림자는 몸에 붙어 있다(떨어진 조각 없음). 뒷무릎 주름 · 막 비침은 이 거리에서 안 보인다.
+
+```powershell
+# 볼퍼팅어 7 판 세트를 로컬 전용 몸으로(두 슬롯 모두 GLB 재질 그대로 — 이름은 슬롯 이름 그대로 소문자)
+Scripts\Creatures\import_local_body.ps1 -Species Wolpertinger -Glb art\creatures\wolpertinger\rig\SK_Wolpertinger_b_set.glb `
+    -DonorSlots "tripo_material_1a9bd8e2-d383-476a-8ec5-561943c12014,wolpertingermembrane" -Tint "1,1,1" -BoundsExt "15,10" -Anims "idle=idle;walk=walk;run=run;death=death;glide=glide"
+# 확인 맵: GRIM_RIG_MAP=L_RigCheckLocalWOLP · GRIM_RIG_ONLY=Local · GRIM_RIG_EXTRA="LocalWOLP<동작>=/Game/FabDerived/Wolpertinger/Rig|SK_Wolpertinger_b_set<동작>;…"(아홉 자리)
+Scripts\Creatures\shoot_rig_gif.ps1 -Tag localwolp -Map L_RigCheckLocalWOLP -Only <아홉 자리> -View cam,front,cam34,top -Fps 8
 ```
 
 ## 새 종에 쓰는 법(공용 스크립트) {#new-species}
@@ -1762,6 +1808,12 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
    - 종마다 달랐던 날개 생김새(천둥새의 번개 깃 · 할시온의 무늬)는 없어지고 색 곱 하나만 남았다. LOD 없음(뼈 302 ~ 304).
    - 자동 기울기는 `tail.001` 대신 `tail.002`(더 뒤 뼈)를 보도록 고치면 손으로 주는 `--pitch` 가 필요 없을 것이다(해 보지 않음).
 
+8. **볼퍼팅어 막 7 판 세트에서 남긴 것**([막 7 판](#patagium-v7)):
+   - 찢어짐 걷기 6 · 뛰기 8 · 죽기 10 · 활공 24, 다리 늘음 p99.9 걷기 2.58 · 뛰기 2.94 · 죽기 3.00(기준 0 · 2.0) — 뒷무릎 가죽이 접힘, 오른 팔꿈치 옆 모서리 하나는 활공에서 50 mm. 무게 값으로는 더 안 줄어든다(아홉 값) → 메시(왼 사타구니 메운 자리 · 오른 팔꿈치 옆 모서리)나 무릎 무게를 손으로.
+   - 접은 막이 옆에서 잎 꼴이 아니라 네모 판, 막이 다리 위로 비치는 곳(가만히 38 · 걷기 20 · 뛰기 29 — 확대 기준). 뿌리 줄이 넓적다리 속을 지나는 한 실루엣 밖 ≤ 1 cm 와 같이 못 맞춘다.
+   - 활공 아래에서 막 뿌리 톱니 두세 개(6 ~ 8 px) · 사타구니 구석 계단 무늬(메시 · 텍스처 쪽).
+   - 게임 에셋은 아직 옛 세트 — 7 판을 정적 메시 · 텍스처 · 막 MI 로 올린 뒤 가져온다.
+
 ### 새 바탕 — Eurasian Robin 살펴보기 {#robin-base}
 
 [Eurasian Robin ( Free download )](https://www.fab.com/listings/41a8352b-d3cf-49bc-9364-8e8862ac1998)(Nestaeric, Fab Standard License, 「AI 사용 허용: 아니요」 — 사용자 답 「그대로 진행」 = 스크립트로만 다룸). 원본 · 파생 파일은 저장소 밖 로컬 전용(`C:\Dev\Grimoire-local\fab\eurasian-robin\`), 원본 렌더는 공유 노트 폴더 `bird-base-robin\` 에만 둔다(Q377 ①). 아래는 숫자 · 이름뿐이다.
@@ -2029,7 +2081,7 @@ Scripts\Creatures\import_local_body.ps1 -Species <종> -Glb <…>\SK_<종>_local
 | `jackalope` | 없음(토끼 — 맞는 갈래 없음) | ✅ 통과 | 4 차 세트 5 ÷ 5 |
 | `kelpie` | 사슴류(Fawn_A1) — 해석(말) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음(스태틱 메시) | |
 | `black-dog`(검은 개) | **개과**(German Shepherd · Labrador) | ✅ 통과 | 달리기 p99.9 2.08 은 알려진 값 |
-| `wolpertinger` | 없음(몸) · 날개 막은 따로 | ❌ 못 넘음 | 게임에 옛 세트 — 걷기 찢어짐 28 · 활공 127. v7 메시로 다시 구워야 함 |
+| `wolpertinger` | 없음(몸) · 날개 막은 따로 | 🟡 [막 7 판 세트](#patagium-v7)를 블렌더 · 언리얼 확인 맵에서 봄(로컬 전용 몸 — 게임 에셋은 옛 세트 그대로) | 아홉 동작 안 깨져 보임. 숫자는 못 넘음 — 걷기 찢어짐 6 · 2.58, 활공 24(옛 세트 28 · 127). 7 판 정적 메시 · 텍스처 · 막 MI 가 올라온 뒤 게임 에셋을 바꾼다 |
 | `erdhenne` | **새**(Eurasian Robin) | 🟡 [이식 5 판](#robin-graft-erd)을 블렌더 · 언리얼 확인 맵에서 봄(로컬 전용 몸 — 게임에서는 종 데이터가 생긴 뒤) | 선 날갯짓의 몸 옆 구멍 없어짐. 죽음 다리 3.10 은 그대로 |
 | `barometz` | 사슴류 — 해석(양) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음 | |
 | `wisp-moth` | 페어리 · 나비 날개(Butterflies) — 해석 · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❔ 모름 | 뼈 없이 재질 WPO 로 침 |
@@ -2053,7 +2105,7 @@ Scripts\Creatures\import_local_body.ps1 -Species <종> -Glb <…>\SK_<종>_local
 | `shatterling` · `bubble-snout` · `mirror-pond` | 맞는 갈래 없음 | ❌ 뼈대 없음 |
 
 - **뱀류**(Snake Cobra)에 붙는 생물은 지금 목록에 없다. **와이번류 · 랩터 · 큰 초식 공룡**도 아직 없다.
-- 순서: `thunder-hawk` → `erdhenne` → 나머지 새 · `peryton` 날개 → `wolpertinger`(v7 메시). 새 · 페리톤 날개까지 했고 다음은 `wolpertinger` 다. 새 뒤로는 **플레이 검증을 못 넘는 생물만** 다시 한다. 뼈대 없는 1번 지역 생물(`kelpie` · `hill-boar` · `barometz` · `mandrake`) · `wisp-moth` 는 Q381 대로 그 종 차례에 먼저 검토한다. `afanc` 는 눈으로 보기.
+- 순서: `thunder-hawk` → `erdhenne` → 나머지 새 · `peryton` 날개 → `wolpertinger`(v7 메시). `wolpertinger` 까지 한 바퀴 돌았다(볼퍼팅어는 게임 에셋 바꾸기가 남음 — [막 7 판](#patagium-v7)). 새 뒤로는 **플레이 검증을 못 넘는 생물만** 다시 한다. 뼈대 없는 1번 지역 생물(`kelpie` · `hill-boar` · `barometz` · `mandrake`) · `wisp-moth` 는 Q381 대로 그 종 차례에 먼저 검토한다. `afanc` 는 눈으로 보기.
 
 ## 다시 재기 {#reproduce}
 
