@@ -66,6 +66,6 @@ export async function historyView(view) {
 	view.className = 'page'
 	const undo = (entry) => post('/api/undo', { id: entry.id }).then(() => { toast('되돌렸다'); bus.dispatchEvent(new Event('refresh')) }, fail)
 	view.replaceChildren(h('h1', '고친 기록'), h('p.note', '이 PC 에만 남는 기록이다. 커밋은 하지 않는다 — 다음 커밋 때 다른 파일과 함께 올라간다.'),
-		list.length ? h('ul.list.history', list.map((entry) => h('li', h('time', new Date(entry.time).toLocaleString('ko')), h('small', entry.who), h('span', entry.summary.slice(0, 4).join(' · ') + (entry.summary.length > 4 ? ` 외 ${entry.summary.length - 4}` : '')), h('button.quiet', { type: 'button', onclick: () => undo(entry) }, '되돌리기'))))
+		list.length ? h('ul.list.history', list.map((entry) => h('li', h('time', new Date(entry.time).toLocaleString('ko')), h('small', entry.who), h('span', entry.summary.slice(0, 4).join(' · ') + (entry.summary.length > 4 ? ` 외 ${entry.summary.length - 4}` : '')), h('button.quiet', { type: 'button', onclick: () => undo(entry), ariaLabel: `되돌리기: ${entry.summary[0] ?? ''}` }, '되돌리기'))))
 			: h('p', '아직 고친 것이 없다. 데이터나 퀘스트 화면에서 저장하면 여기에 쌓인다.'))
 }

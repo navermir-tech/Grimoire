@@ -40,7 +40,7 @@ export function h(spec, ...rest) {
 export function toast(message, { kind = '', action, label, time = 5000 } = {}) {
 	const box = h(`div.toast${kind ? '.' + kind : ''}`, h('span', message))
 	const close = () => box.remove()
-	if (action) box.append(h('button', { type: 'button', onclick: () => { close(); action() } }, label))
+	if (action) box.append(h('button', { type: 'button', onclick: () => { close(); action() }, ariaLabel: `${label}: ${message}` }, label))
 	document.getElementById('toasts').append(box)
 	setTimeout(close, kind === 'error' ? 9000 : time)
 	return box

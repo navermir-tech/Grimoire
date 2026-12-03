@@ -108,7 +108,7 @@ export async function rowEditor({ table, row, onsaved, onclosed }) {
 		const changed = dirty()
 		panel.dataset.dirty = changed.length ? '1' : ''
 		bar.hidden = !changed.length
-		bar.replaceChildren(h('span', `${changed.length}칸 바뀜`), h('button', { type: 'button', onclick: () => { panel.dataset.dirty = ''; onsaved?.() } }, '취소'), h('button.primary', { type: 'button', onclick: submit, title: 'Ctrl+S' }, '저장'))
+		bar.replaceChildren(h('span', `${changed.length}칸 바뀜`), h('button', { type: 'button', onclick: () => { panel.dataset.dirty = ''; onsaved?.() }, ariaLabel: '고친 칸 취소' }, '취소'), h('button.primary', { type: 'button', onclick: submit, title: '저장 (Ctrl+S)', ariaLabel: '고친 칸 저장' }, '저장'))
 	}
 	panel.addEventListener('keydown', (event) => { if ((event.ctrlKey || event.metaKey) && event.key === 's') { event.preventDefault(); submit() } })
 
