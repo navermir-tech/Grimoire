@@ -7,6 +7,7 @@
 # 좌표: 탑 가운데 원점, **+X = 북(정문) · +Y = 동**(L_OpenBeta 월드 그대로, 탑 Yaw 0). 각 = **나침반 방위**(0 = 북, 90 = 동, 180 = 남 = 바다, 270 = 서).
 #   점(r, 방위) = (r cos 방위, r sin 방위). z = 탑 기준 높이 — **0 = 대홀 바닥 = 곶 평지 + 3 m**(월드 Z 4,800 cm, main 승인 2026-12-02).
 import math
+import os
 
 # ─────────────── 기준 ───────────────
 GROUND_Z = -3.0          # 곶 평지(탑 기준) — 대홀 바닥이 3 m 위(Q351)
@@ -19,10 +20,14 @@ DZ = 4.0
 TALUS_R0, TALUS_R1 = 27.0, 25.0      # 밑동 비탈 반지름(땅 → 대홀 바닥 높이) — 비탈 Ø54
 BASE_R, BASE_WALL = 25.0, 1.5        # 기단 바깥 반지름 · 벽 두께(안쪽 면 23.5 — 대홀 Ø47)
 BASE_TOP = 18.0                      # 기단 지붕 = 테라스 바닥 = 대홀 천장
-PARAPET_H, PARAPET_T = 1.2, 0.45     # 흉벽(테라스 · 회랑)
-SHAFT_R_FOOT, SHAFT_R, SHAFT_WALL = 12.5, 11.0, 1.0   # 몸 바깥 반지름(14 m 에서 12.5 → 24 m 에서 11, 등대 곡선)
-FLARE_TOP = 24.0 + DZ
-TAPER = "flare"                      # "flare" = 밑동만 벌어진 등대 곡선(지금 맵) · "linear" = 밑동 → FLARE_TOP 곧은 빗면(원화 ext-a2, 거실층 구조안)
+PARAPET_H, PARAPET_T = 1.2, 0.45     # 흉벽(테라스 · 회랑) — 떨어짐 막이(충돌) 높이
+PARAPET_VIS = 1.0                    # 테라스에서 보이는 난간 높이(main 12-03 — 거실에서 바다 수평선이 보이게, 충돌은 그대로)
+# 거실층 안(Q375 사용자 12-03 「추천대로」 = 다, docs/art/tower-redesign.md 「18 m 거실층 구조」) — 이 값 하나만 바꾼다(환경 변수 GRIM_S14_PLAN= 로 잠깐 옛 값):
+#   None = 12-03 앞의 옛 뼈대 · "ga" = 몸 밑동 Ø25 그대로 + 새 거실 구조 · "da" = Ø28 에서 70 m 까지 곧게 좁아짐 + 새 거실 구조
+S14_PLAN = os.environ.get("GRIM_S14_PLAN", "da") or None
+SHAFT_R_FOOT, SHAFT_R, SHAFT_WALL = (14.0 if S14_PLAN == "da" else 12.5), 11.0, 1.0   # 몸 바깥 반지름(14 m 에서 12.5 → 24 m 에서 11, 등대 곡선)
+FLARE_TOP = (66.0 if S14_PLAN == "da" else 24.0) + DZ
+TAPER = "linear" if S14_PLAN == "da" else "flare"                      # "flare" = 밑동만 벌어진 등대 곡선(지금 맵) · "linear" = 밑동 → FLARE_TOP 곧은 빗면(원화 ext-a2, 거실층 구조안)
 CORBEL_Z0, CORBEL_Z1 = 66.0 + DZ, 68.0 + DZ    # 까치발 띠
 GALLERY_FLOOR = 70.0 + DZ            # 바깥 회랑 바닥(= 등실 바닥)
 GALLERY_R = 13.0                     # 바깥 회랑 반지름(지름 26)
@@ -138,19 +143,20 @@ DOOR_W, DOOR_H = 1.6, 2.6
 WIN_W, WIN_Z0, WIN_Z1 = 2.4, 1.0, 3.6   # 몸 세로 창(방마다) — 다 안 몸 유리창 줄 폭 2.4 m
 OCULUS_R = 8.0                       # 대홀 천장(= 거실층 바닥)의 둥근 구멍 Ø16 — 우물(Ø9)보다 크게, 거실은 그 둘레 발코니(r 8 ~ 11.5)
 
-# 18 m 거실층 구조안(main 12-03 「대홀과 같은 수준으로 구조부터」) — 통과하면 LOUNGE = LOUNGE_DRAFT 로 켠다. 그 전까지 키트 · 맵은 옛 뼈대.
+# 18 m 거실층 구조안(main 12-03 「대홀과 같은 수준으로 구조부터」) — S14_PLAN 으로 켠다. 그 전까지 키트 · 맵은 옛 뼈대.
 #   벽 기둥 열둘(15 + 30k°) → 갈빗대 → 우물 테. 칸 열둘: 바다 쪽 큰 아치 문(210°) · 문 셋(0 · 90 · 270°) · 망루(150°) · 벽난로(240°) · 창 여섯. 높이는 바닥에서
 LOUNGE_DRAFT = dict(
     piers=[15.0 + 30.0 * k for k in range(12)],
     pier=dict(w=1.0, proud=0.4, shaft_w=0.6, shaft=0.22, base_h=0.55, cap_h=0.35),
-    vault=dict(spring=2.5, bay=4.15, crown=4.42, ring_r=5.0),
-    sea=dict(b=210.0, w=5.0, spring=2.0, rise=1.8),
+    vault=dict(spring=2.5, bay=4.42, crown=4.5, ring_r=5.0),
+    sea=dict(b=210.0, w=5.0, spring=1.9, rise=2.2),
     doors=[0.0, 90.0, 270.0], door=dict(w=2.2, spring=2.0, rise=1.1),
     windows=[30.0, 60.0, 120.0, 180.0, 300.0, 330.0], window=dict(w=2.6, z0=0.9, spring=2.3, rise=1.2),
     fire=dict(b=240.0, w=3.2, d=0.9, h=2.0, hole=1.7),
     bridge=dict(w=2.4, drop=0.75),
 )
-LOUNGE = None
+LOUNGE = LOUNGE_DRAFT if S14_PLAN else None
+FIRE_AT = (0.45, LOUNGE["fire"]["b"]) if LOUNGE else (0.9, 60.0)      # 벽난로 불 자리(바깥벽에서 안으로 m, 방위) — 새 구조면 화덕 구멍 속
 
 
 def r_out(z):
@@ -167,6 +173,11 @@ def r_out(z):
 
 def r_in(z):
     return r_out(z) - SHAFT_WALL
+
+
+# 몸에 딸린 것은 몸 반지름을 따라간다: 망루 가운데(윗끝에서 몸 벽에 0.6 m 묻힘) · 떠 있는 고리(몸에서 떨어진 거리 그대로)
+BARTIZAN["c"] = r_out(BARTIZAN["z1"]) + BARTIZAN["r"] - 0.6
+RINGS = [(z, round(r + r_out(z) - SHAFT_R, 2), tilt) for z, r, tilt in RINGS]
 
 
 # id, 바닥 높이, 이름, 방(a0, a1, id, 한글, 문 방위 또는 None)
@@ -187,7 +198,7 @@ LEVELS = [
 LEVEL_Z = {lid: z for lid, z, _, _ in LEVELS}
 TOP_LEVEL = ("S70", LANTERN_Z0, "꼭대기 유리 등실(관측)")
 STUDY_BALCONY = dict(level="S54", bearing=200.0, depth=1.6, width=2.4)   # Q323 — 뼈대엔 54 m 서재 발코니 하나(문 구멍 + 받침 판)
-TERRACE_DOORS = [20.0, 110.0, 200.0, 315.0]                              # 다 안: 290° 는 대홀 계단 끝 구멍(약 276 ~ 295°) 위라 315° 로                              # 14 m 거실 → 기단 지붕 테라스
+TERRACE_DOORS = [20.0, 110.0, 200.0, 315.0] if not S14_PLAN else [0.0, 90.0, 210.0, 270.0]                              # 다 안: 290° 는 대홀 계단 끝 구멍(약 276 ~ 295°) 위라 315° 로                              # 14 m 거실 → 기단 지붕 테라스
 
 
 def windows(lid):
@@ -320,7 +331,7 @@ STATIONS = [
     *[("/Script/Grimoire.GrimStorageChest", f"T3_Storage_{k}", *pxy(16.6, a), -600, face_in(a)) for k, a in enumerate((70, 85, 100))],
     ("/Script/Grimoire.GrimCreatureBox", "T3_CreatureBox", *pxy(16.4, 160), -600, face_in(160)),
     *[("/Script/Grimoire.GrimWorkbench", f"T3_Workbench_{k}", *pxy(HALL_R - 0.8, a), round(MEZZ_Z * 100), face_in(a)) for k, a in enumerate((125, 142))],   # 중이층 고치기 자리(main 12-02)
-    ("/Script/Grimoire.GrimCampfire", "T3_Fireplace", *pxy(r_in(LEVEL_Z["S14"] + 0.5) - 0.9, 60), round(LEVEL_Z["S14"] * 100), face_in(60)),   # 거실 벽난로
+    ("/Script/Grimoire.GrimCampfire", "T3_Fireplace", *pxy(r_in(LEVEL_Z["S14"] + 0.5) - FIRE_AT[0], FIRE_AT[1]), round(LEVEL_Z["S14"] * 100), face_in(FIRE_AT[1])),   # 거실 벽난로
     *[("/Script/Grimoire.GrimFarmPlot", f"T3_FarmPlot_{k}", *pxy(8.4, a), round(LEVEL_Z["S29"] * 100), a + 90) for k, a in enumerate((60, 120, 240, 300))],   # 온실
     *[("/Script/Grimoire.GrimBed", f"T3_Bed_Dorm{k + 1}", *pxy(bed_r(), a), round(DORM_Z * 100), a) for k, a in enumerate(BED_BEARINGS)],
     *[("/Script/Grimoire.GrimStorageChest", f"T3_Chest_Dorm{k + 1}", *pxy(bed_r() - 0.2, a + 11), round(DORM_Z * 100), face_in(a + 11)) for k, a in enumerate(BED_BEARINGS)],
