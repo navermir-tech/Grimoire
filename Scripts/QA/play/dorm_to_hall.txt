@@ -17,14 +17,19 @@ walk -120 0 60
 look 0 0
 wait 0.5
 shot Saved/QA/play/d3_on_disc.png
-pitch -45
-wait 0.3
-shot Saved/QA/play/d4_look_down.png
+walk 0 -95 40
+look -90 -5
+wait 0.5
+shot Saved/QA/play/d4_down_button.png
 key F
-wait 2
+wait 2.5
 key F
-wait 4.5
+wait 3
+shot Saved/QA/play/d4b_gallery.png
+key F
+wait 3
 shot Saved/QA/play/d5_hall.png
+walk 250 60 60
 walk 560 200 80
 wait 0.5
 shot Saved/QA/play/d6_master.png

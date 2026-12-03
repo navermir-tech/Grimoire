@@ -114,6 +114,11 @@ bool FGrimMapMathTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("원 안은 그대로"), Near(FGrimMapMath::ClampToCircle(FVector2D(3, 4), 10.f, 9.f, bClamped), FVector2D(3, 4)) && !bClamped);
 	TestTrue(TEXT("원 밖은 테두리로"), Near(FGrimMapMath::ClampToCircle(FVector2D(30, 40), 10.f, 9.f, bClamped), FVector2D(5.4, 7.2)) && bClamped);
 
+	// 다른 층 목표의 위 · 아래
+	TestEqual(TEXT("같은 층"), FGrimMapMath::FloorDirection(4890.0, 4800.0), 0);
+	TestEqual(TEXT("기숙사에서 본 대홀 = 아래"), FGrimMapMath::FloorDirection(7190.0, 4892.0), -1);
+	TestEqual(TEXT("대홀에서 본 회랑 = 위"), FGrimMapMath::FloorDirection(4890.0, 5780.0), 1);
+
 	// 핀
 	const TArray<FVector2D> Pins = { FVector2D(0, 0), FVector2D(10, 0), FVector2D(10.5, 0) };
 	TestEqual(TEXT("가장 가까운 핀"), FGrimMapMath::FindPinNear(Pins, FVector2D(10.4, 0), 3.f), 2);

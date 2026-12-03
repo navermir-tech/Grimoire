@@ -178,6 +178,8 @@ paths.append(("등실 → 바깥 회랑(서 문)", line_path(pol(5.3, 270, P.GAL
 paths.append(("0 m 갈림 → 지하 1층", arc_path(rm, hub, b1_top, 0, 0) + arc_path(rm, b1_top, b1_bot, 0, P.B1_Z) + arc_path(rm, b1_bot, b1_bot + 6, P.B1_Z, P.B1_Z)))
 for r in P.B1_ROOMS:
     paths.append((f"지하 1층 문 · {r['ko']}", line_path(pol(7.6, r["door"], P.B1_Z), pol(13.5, r["door"], P.B1_Z))))
+for r in P.B1_ROOMS:                      # 룬 기관 둘레 벽의 방 문 쪽 틈 → 원판 가장자리(Q387)
+    paths.append((f"지하 1층 룬 기관 틈 {r['door']:.0f}°", line_path(pol(7.6, r["door"], P.B1_Z), pol(3.2, r["door"], P.B1_Z))))
 paths.append(("지하 1층 계단 홀 한 바퀴(r 7.6)", arc_path(7.6, 0, 360, P.B1_Z, P.B1_Z)))
 
 # ───── 게임 자리(3 단계 게임 연결): 스폰 · NPC · 상호작용 · 시설 — 맵의 실제 액터 자리에서 ─────

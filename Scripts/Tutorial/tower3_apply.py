@@ -326,14 +326,18 @@ place(K3.format("SM_Tower3_LightPillar_Thin"), folder="Shell", shadow=False)
 # 떠오르는 원판(Q347)
 disc = spawn("/Script/Grimoire.GrimTowerDisc", 0, 0, 0, 0, "T3_Disc", "Disc")
 for comp in disc.get_components_by_class(unreal.StaticMeshComponent):
-    comp.set_static_mesh(mesh(K3.format("SM_Tower3_Disc") if comp.get_name() == "DiscMesh" else K3.format("SM_Tower3_DiscBridge")))
+    comp.set_static_mesh(mesh(K3.format({"DiscMesh": "SM_Tower3_Disc", "BridgeMesh": "SM_Tower3_DiscBridge", "CoverMesh": "SM_Tower3_DiscCover",
+                                         "UpButtonMesh": "SM_Tower3_DiscButtonUp", "DownButtonMesh": "SM_Tower3_DiscButtonDown"}[comp.get_name()])))
 stops = []
-for z, b in P.disc_stops():
+for z, b, r in P.disc_stops():
     s = unreal.GrimTowerDiscStop()
     s.set_editor_property("height", z * 100)
     s.set_editor_property("bridge_yaw", b if b is not None else 0.0)
     s.set_editor_property("bridge", b is not None)       # C++ bBridge — 파이썬은 b 를 뗀다
+    s.set_editor_property("landing_radius", r * 100)
     stops.append(s)
+disc.set_editor_property("start_stop", 1)        # 대홀
+disc.set_editor_property("cover_stop", 1)
 disc.set_editor_property("stops", stops)
 disc.set_editor_property("disc_radius", P.DISC["radius"] * 100)
 disc.set_editor_property("landing_radius", P.WELL_STAIR_R[0] * 100)
@@ -476,7 +480,8 @@ for lid, z, *_ in P.LEVELS:
     for k, b in enumerate((90.0, 270.0, 0.0, 180.0) if lid == "S19" else (90.0, 270.0)):      # 기숙사는 칸막이 방이 넷 — 빛이 안 닿는 방이 까맣게 얼룩졌다
         x, y = P.pxy(8.2, b)
         light(f"{lid}_{k}", x, y, z * 100 + 330, P.LOUNGE_LAMP if lid == "S14" else 6.0, 1100.0, shadows=lid == "S14")
-light("B1_Core", 0, 0, -350, 8.0, 1400.0, color=(0.8, 0.85, 1.0))
+for b in (45.0, 135.0, 225.0, 315.0):             # 지하 1층 계단 홀 — 가운데 한 등은 원판 위 사람 머리맡이라 하얗게 탔다(Q387), 둘레 넷으로 나눔
+    light(f"B1_Core_{b:.0f}", *P.pxy(7.6, b), -230, 2.5, 1200.0, color=(0.8, 0.85, 1.0))
 for b in P.GRAND_WINDOWS:                         # 큰 창 안쪽 따뜻한 빛(밖에서 창이 크게 읽히게 — main 12-02)
     x, y = P.pxy(P.HALL_R - 3.0, b)
     light(f"HallWindow_{b:.0f}", x, y, 800, P.HALL_LAMPS["window"], 1800.0, color=(1.0, 0.78, 0.5), shadows=True)

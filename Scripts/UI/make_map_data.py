@@ -179,6 +179,7 @@ def draw_b1(img, d):
         arc_line(d, r0, r["door"] - half, r["door"] + half, PAPER, 8)
     stair(d, *P.HALL_STAIR_R, P.B1_STAIR["top"], P.B1_STAIR["bottom"])
     disc(d, P.RUNE_ENGINE_R, fill=PAPER, outline=GOLD, width=3 * SS)      # 룬 기관
+    disc(d, P.DISC["radius"], outline=GOLD, width=2 * SS)                   # 떠오르는 원판이 앉는 자리
     disc(d, r1 + 0.8, outline=INK, width=3 * SS)
 
 

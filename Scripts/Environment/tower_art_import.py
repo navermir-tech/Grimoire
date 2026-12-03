@@ -541,12 +541,17 @@ def make_light_shaft():
     mel.connect_material_expressions(gain, "", mul1, "B")
     df = mel.create_material_expression(m, unreal.MaterialExpressionDepthFade, -480, 220)
     df.set_editor_property("fade_distance_default", 120.0)
-    # 카메라 가까이서 사라지기: 픽셀 깊이(cm)를 400 cm 에 걸쳐 0 → 1 (판을 지나갈 때 벽처럼 보이지 않게)
-    pd = mel.create_material_expression(m, unreal.MaterialExpressionPixelDepth, -700, 360)
+    # 카메라 가까이서 사라지기: 350 cm 안은 0, 그 뒤 900 cm 에 걸쳐 1 — 탑 빛기둥 안(떠오르는 원판)에 서면 화면이 하얘져 버튼이 안 보였다(Q387)
+    pd0 = mel.create_material_expression(m, unreal.MaterialExpressionPixelDepth, -960, 360)
+    k350 = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -960, 460)
+    k350.set_editor_property("r", 350.0)
+    pd = mel.create_material_expression(m, unreal.MaterialExpressionSubtract, -830, 360)
+    mel.connect_material_expressions(pd0, "", pd, "A")
+    mel.connect_material_expressions(k350, "", pd, "B")
     cdf0 = mel.create_material_expression(m, unreal.MaterialExpressionDivide, -560, 360)
     mel.connect_material_expressions(pd, "", cdf0, "A")
     k400 = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -700, 460)
-    k400.set_editor_property("r", 400.0)
+    k400.set_editor_property("r", 900.0)
     mel.connect_material_expressions(k400, "", cdf0, "B")
     cdf = mel.create_material_expression(m, unreal.MaterialExpressionSaturate, -480, 360)
     mel.connect_material_expressions(cdf0, "", cdf, "")
@@ -564,6 +569,8 @@ def make_light_shaft():
 
 
 if KEEP_MAT:
+    if os.environ.get("GRIM_TOWER_SHAFT") == "1":      # 빛줄기 재질만 다시
+        make_light_shaft()
     if os.environ.get("GRIM_TOWER_MASTER") == "1":     # 마스터 그래프만 다시(텍스처 · 인스턴스 값은 그대로)
         make_master({p.split("/")[-1].split(".")[0]: eal.load_asset(p) for p in eal.list_assets(TEX_DIR, recursive=False, include_folder=False)}, import_scans())
     mis = {}

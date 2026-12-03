@@ -277,12 +277,18 @@ def lantern_landing():
 DISC = dict(radius=2.6, thickness=0.3, speed=6.0, bridge=0.6)    # 지름 5.2 m · 초당 6 m · 빛 다리 0.6 m(원판 가장자리 → 계단참 r 3.2)
 
 
+DISC_HOLE_R = 2.65                   # 대홀 바닥 구멍(원판이 지하 1층으로 내려간다 — 평소에는 원판이나 덮개가 막는다, Q387)
+DISC_GALLERY_B = 33.5                # 9 m 회랑: 큰 계단 계단참 안쪽 난간 틈(긴 빛 다리)
+DISC_GALLERY_GAP = (30.9, 36.1)      # 그 난간 틈 1.5 m
+
+
 def disc_stops():
-    """[(z, 빛 다리 방위 또는 None)] — 대홀(마법진 가운데, 다리 없음) · 몸 층마다 · 등실"""
-    out = [(0.0, None)]
+    """[(z, 빛 다리 방위 또는 None, 계단참 안쪽 반지름)] — 낮은 곳부터: 지하 1층(룬 기관) · 대홀(마법진) · 9 m 회랑 · 몸 층마다 · 등실"""
+    r = WELL_STAIR_R[0]
+    out = [(B1_Z + DISC["thickness"] + 0.02, None, r), (0.0, None, r), (MEZZ_Z, DISC_GALLERY_B, GRAND_STAIR["r"][0])]
     for _, z, _, _ in LEVELS:
-        out.append((z, well_landing(z)[0]))
-    out.append((LANTERN_Z0, lantern_landing()[0]))
+        out.append((z, well_landing(z)[0], r))
+    out.append((LANTERN_Z0, lantern_landing()[0], r))
     return out
 
 
