@@ -312,6 +312,8 @@ for part in PARTS:
     if eal.does_asset_exist(K3.format(f"SM_Tower3_{part}_Thin")):
         place(K3.format(f"SM_Tower3_{part}_Thin"), folder="Shell", shadow=False)
     place(K3.format(f"SM_Tower3_Collision_{part}"), folder="Collision", collision_only=True)
+if eal.does_asset_exist(K3.format("SM_Tower3_BaseStone")):      # 2b 기단 바깥 돌(보이는 것만 — 충돌은 Collision_Base)
+    place(K3.format("SM_Tower3_BaseStone"), folder="Shell")
 place(K3.format("SM_Tower3_Rings"), folder="Shell")
 place(K3.format("SM_Tower3_MagicCircle"), folder="Shell", shadow=False)
 place(K3.format("SM_Tower3_LightPillar_Thin"), folder="Shell", shadow=False)

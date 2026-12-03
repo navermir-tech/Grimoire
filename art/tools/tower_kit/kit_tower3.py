@@ -418,7 +418,7 @@ def build_base():
     # 흉벽(테라스 가장자리) — 보이는 것은 난간(받침 · 동자 · 갓돌, main 12-02 「테라스 난간」), 충돌은 막힌 벽 그대로
     wall_ring(p.col, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.BASE_TOP + P.PARAPET_H, (), mat="Stone")
     _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_H)
-    # 큰 아치 창 바깥 테(밖에서도 크게 읽히게 — 테돌 두께 · 창턱) + 색유리(벽 바깥쪽 가까이)
+    # 큰 아치 창 색유리(벽 바깥쪽 가까이) — 바깥 테돌은 SM_Tower3_BaseStone
     _window_frames(p)
     _gate_frames(p)
     # 정문 문턱 · 앞 계단(다 안: 땅 −3 → 문턱 +1.5, 18 단, 북쪽 바깥으로)
@@ -475,21 +475,15 @@ def _balustrade(kit, r_in, r_out, z, h, pitch=1.0):
 
 
 def _window_frames(p):
-    """큰 아치 창 셋 바깥 테돌(아치 테 · 문설주 · 창턱 — kit_stone 테돌 · tower_style.json 「frame」) + 색유리(벽 바깥에서 0.35 m 안)"""
+    """큰 아치 창 셋 색유리(벽 바깥에서 0.35 m 안). 바깥 테돌은 kit_tower3_stone(2b)"""
     import random
-    from kit_stone import Surface, arch_ring, block
+    from kit_stone import Surface
     from kit_stone_test import glass_sheet
     rng = random.Random(20261202)
     gw = P.GRAND_WIN
     w, z0, sp = gw["width"], gw["z0"], gw["spring"]
-    ring, proud = 0.9, 0.35
     for b in P.GRAND_WINDOWS:
         surf = Surface(R=P.BASE_R, b_center=b)
-        arch_ring(p.vis, surf, 0.0, sp, w, rng, ring=ring, n=21, depth=0.6, proud=proud, mat="Stone")
-        for side in (-1, 1):
-            a0, a1 = (-w / 2 - ring, -w / 2) if side < 0 else (w / 2, w / 2 + ring)
-            block(p.vis, surf, a0, a1, z0 - 0.3, sp, -0.5, proud, rng, mat="Stone", bevel=0.04)
-        block(p.vis, surf, -w / 2 - ring - 0.25, w / 2 + ring + 0.25, z0 - 0.75, z0 - 0.3, -0.5, proud + 0.15, rng, mat="Stone", bevel=0.04)   # 창턱
         p.vis.thin = True
         glass_sheet(p.vis, surf, -w / 2, w / 2, z0, lambda s: sp + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)), -0.35, rng,
                     ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
@@ -1026,6 +1020,8 @@ def build_all():
     set_stone_detail(0)
     objs = []
     objs += build_base()
+    from kit_tower3_stone import build_base_stone
+    objs += build_base_stone()                        # 2b 차례 1 — 기단 바깥 돌(보이는 것만)
     objs += build_b1()
     objs += build_hall()
     for lid, z, _ko, rooms in P.LEVELS:
