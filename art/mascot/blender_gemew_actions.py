@@ -197,28 +197,22 @@ def tail_volume(puff=0.0):
         prev = want
 
 
-def tail_on_ground(side=1.0, a=1.0):
-    """앉기 꼬리: 엉덩이에서 땅으로 내려와 몸 옆을 돌아 앞발 앞까지 감는다(고양이 앉기). side 1 = 왼쪽(+X)."""
-    n = len(TAIL)
-    for i, nm in enumerate(TAIL):  # 방향을 마디마다 조금씩(꺾이면 털이 찢어졌다 — 처음 판 90° 꺾임에서 406 모서리)
-        u = i / (n - 1)
-        vz = -1.0 + 0.94 * ease(u / 0.35)
-        th = math.radians(185 * ease((u - 0.05) / 0.95))
-        h = math.sqrt(max(0.0, 1 - vz * vz))
-        aim(nm, (side * math.sin(th) * h, math.cos(th) * h + 0.3 * (1 - ease(u / 0.35)), vz), a)
-
-
 def whisk(t, amt=3.0):
     for s, sg in SIDES:
         rot(f"whisker.{s}", roll=sg * amt * wave(t, 1, 0.1))
         rot(f"brow_whisker.{s}", roll=sg * amt * 0.6 * wave(t, 1, 0.3))
 
 
-def breathe(t, amt=1.0, k=1.0):
-    s = wave(t, k)
+def breathe(t, amt=1.0, k=1.0, lift=False):
+    """숨 — 등 마디를 둥글렸다 폈다. lift: 엎드린 잠(식빵 · 웅크림)은 쉰 자세(t=0)에서 가슴을 들어 올리는 쪽으로만 쉰다
+    (가운데가 0 인 사인은 반 주기 동안 가슴을 8 mm 더 눌러 앞다리 털이 땅을 팠다)."""
+    s = -SLEEP_BREATH * 0.5 * (1 - math.cos(2 * math.pi * k * t)) if lift else wave(t, k)
     for nm in BACK:
         rot(nm, pitch=0.6 * amt * s)
     rot("spine.008", pitch=-0.8 * amt * s)
+
+
+SLEEP_BREATH = float(os.environ.get("GEMEW_SLEEP_BREATH", "1.4"))  # 엎드린 잠 숨 깊이(사인 진폭 몫)
 
 
 def look(yaw=0.0, pitch=0.0, tilt=0.0):
@@ -262,30 +256,6 @@ def aim(name, direction, amt=1.0):
     qw = Quaternion().slerp(qw, amt)
     Mq = M.to_quaternion()
     b.rotation_quaternion = b.rotation_quaternion @ (Mq.inverted() @ qw @ Mq)
-
-
-def legs_tucked(front=1.0, hind=1.0):
-    for s, sg in SIDES:
-        # 앞다리(스핑크스): 위팔은 아래로 조금 뒤 · 아래팔과 앞발은 앞으로 땅에 눕힘
-        aim(f"front_thigh.{s}", (sg * 0.05, 0.8, -1), front)
-        aim(f"front_shin.{s}", (sg * 0.03, -1, -0.12), front)
-        aim(f"front_foot.{s}", (0, -1, -0.05), front)
-        aim(f"front_toe.{s}", (0, -1, 0), front)
-        # 뒷다리(식빵): 허벅지 앞으로 · 정강이 뒤로 접고 · 발허리는 몸 밑 땅에서 앞으로
-        aim(f"thigh.{s}", (sg * 0.15, -1, -0.45), hind)
-        aim(f"shin.{s}", (sg * 0.05, 1, -0.35), hind)
-        aim(f"foot.{s}", (sg * 0.05, -1, -0.08), hind)
-        aim(f"toe.{s}", (0, -1, 0), hind)
-
-
-def legs_sit(a=1.0):
-    for s, sg in SIDES:
-        rot(f"thigh.{s}", pitch=-60 * a, yaw=sg * 5 * a)
-        rot(f"shin.{s}", pitch=100 * a)
-        rot(f"foot.{s}", pitch=-62 * a)
-        rot(f"front_thigh.{s}", pitch=(SIT_TILT + 6 + 4) * a)   # 몸 기울기를 되돌려 앞다리를 곧게 세움
-        rot(f"front_shin.{s}", pitch=-6 * a)
-        rot(f"front_foot.{s}", pitch=-4 * a)
 
 
 # ── 땅 맞추기 ─────────────────────────────────────
@@ -596,21 +566,6 @@ def plant_all(w=1.0):
     if w < 1:
         for n in LEG_BONES:
             pb[n].rotation_quaternion = fk[n].slerp(pb[n].rotation_quaternion, w)
-
-
-def grounded(fn, t_probe=0.0, torso=False, center=False):
-    """fn 자세의 가장 낮은 몸 정점이 땅(0)에 닿게 뿌리를 올리고 내리는 값 — 한 번 재서 모든 프레임에.
-    torso: 몸통(쉰 자세 높이 12 cm 위)만 잰다 — 누운 자세는 배가 땅에 닿고 접은 다리 털은 조금 묻혀도 된다.
-    center: 몸통 가운데를 쉰 자세 가운데(앞뒤 · 좌우)로 되돌리는 옮김도 — 몸을 크게 만 자세가 한쪽으로 쏠리지 않게."""
-    global GROUNDV
-    GROUNDV = TORSOV if torso else BODYV
-    reset()
-    fn(t_probe)
-    co = posed_points()
-    z = float(np.percentile(co[GROUNDV, 2], 0.05))
-    d = _rest[TORSOV].mean(0) - co[TORSOV].mean(0) if center else np.zeros(3)
-    reset()
-    return (-z, float(d[0]), float(d[1])) if center else -z
 
 
 # ── 동작 ────────────────────────────────────────
@@ -969,65 +924,306 @@ def Run(t):
     wings(fold=1.0, lift=4 * flex)
 
 
-SIT_DZ = None
+# ── 쉼 자세: 앉기 · 식빵 · 잠(2026-12-03 다시 — 고양이 쉼 자세, 조사 노트 cat-gait/rest-poses.md · 리깅 가이드 「쉼 자세」) ──────────
+# 예전 판은 다리를 FK 각으로 접고 몸통만 땅에 맞춰 접은 다리 털이 땅에 5 ~ 7 cm 묻혔고(Q360), 고개를 크게 숙여 귀 · 목 털이 찢어졌다.
+# 이제 몸(골반 · 등 · 목)을 먼저 놓고 다리 아닌 몸 정점으로 땅 높이를 잰 뒤, 다리는 공용 IK(rig_legs.plant · aim)로 땅 위 정한 자리에 디딘다.
+# 꼬리는 땅 위 길(엉덩이 뒤로 내려와 몸 옆을 도는 원호)을 마디 길이대로 따라 눕힌다 — 마디마다 고르게 휘어 털이 찢어지지 않게.
+_RS = {}
 
 
-SIT_TILT = 26.0
+def rest_sets():
+    """다리 아닌 몸 정점(가장 무거운 무게가 다리 뼈 · 다리 도움 뼈가 아닌 몸 정점 — 어깨뼈는 몸), 꼬리 마디 길이 · 털 반지름. 한 번 잰다."""
+    if not _RS:
+        vg = [g.name for g in mesh.vertex_groups]
+        legs = {n for n in LEG_BONES if not n.startswith("shoulder.")}
+        legs |= {h for h, e in HELP.items() if e in legs}
+        dom = np.full(len(mesh.data.vertices), -1, np.int32)
+        for v in mesh.data.vertices:
+            if len(v.groups):
+                dom[v.index] = max(v.groups, key=lambda g: g.weight).group
+        legi = [i for i, n in enumerate(vg) if n in legs]
+        tailg = [i for i, n in enumerate(vg) if n in TAIL[1:]]  # 꼬리(밑동 spine.003 빼고)는 땅 위 길을 따로 따른다 — 몸 높이에서 뺌
+        body = BODYV[~np.isin(dom[BODYV], tailg)]
+        isleg = np.isin(dom[body], legi)
+        _RS["nonleg"], _RS["leg"] = body[~isleg], body[isleg]
+        # 앉는 자리 · 배: 아랫다리(정강이 · 발 · 발가락, 앞은 아래팔부터) 정점만 뺀 몸 — 엉덩이 털은 허벅지 무게가 커서(허벅지 정점 4.8 천) 넣어야 한다
+        lowi = [i for i, n in enumerate(vg) if n.split(".")[0] in ("shin", "foot", "toe", "front_shin", "front_foot", "front_toe")]
+        _RS["seat"] = body[~np.isin(dom[body], lowi)]
+        _RS["all"] = body
+        W = arm.matrix_world
+        heads = [W @ arm.data.bones[n].head_local for n in TAIL] + [W @ arm.data.bones[TAIL[-1]].tail_local]
+        _RS["tail_len"] = [(heads[i + 1] - heads[i]).length for i in range(len(TAIL))]
+        rr = []
+        for i, nm in enumerate(TAIL):
+            idx = np.where(dom == vg.index(nm))[0] if nm in vg else np.array([], int)
+            idx = idx[mmat[idx] == 0] if len(idx) else idx
+            if len(idx) < 8:
+                rr.append(rr[-1] if rr else 0.03)
+                continue
+            h, e = np.array(heads[i]), np.array(heads[i + 1])
+            ax = (e - h) / max(np.linalg.norm(e - h), 1e-6)
+            d = _rest[idx] - h
+            rr.append(float(np.percentile(np.linalg.norm(d - np.outer(d @ ax, ax), axis=1), 80)))
+        _RS["tail_r"] = rr
+        print(f"[act] 쉼 자세 몸 정점 {len(_RS['nonleg'])} · 다리 {len(_RS['leg'])} · 꼬리 길이 {sum(_RS['tail_len']) * 100:.1f} cm · "
+              f"털 반지름 {' '.join(f'{r * 100:.1f}' for r in rr)} cm")
+    return _RS
 
 
-def sit_pose(t, a=1.0):
-    rot("spine.004", pitch=-SIT_TILT * a)
-    for nm in BACK:
-        rot(nm, pitch=-2 * a)
-    legs_sit(a)
-    look(pitch=(SIT_TILT + 2) * a)
-    tail_on_ground(1.0, a)  # 꼬리가 엉덩이 밑으로 말려 몸을 받치면 「꼬리 때문에 몸이 뜸」(사용자 12-01) — 땅에 눕혀 옆으로 감는다
+def low_z(idx):
+    return float(np.percentile(posed_points()[idx, 2], 0.05))
+
+
+def place_dz(body, legs, key="seat", sink=0.0, dz0=0.0):
+    """몸(body) → 뿌리 높이 → 다리(legs, IK)를 되풀이해 key 정점 가장 낮은 점이 −sink(배 털 눌림)에 오게 하는 뿌리 높이. 자세를 지운다."""
+    idx = rest_sets()[key]
+    dz = dz0
+    for _ in range(6):
+        reset()
+        body()
+        move("root", dz=dz)
+        legs()
+        z = low_z(idx) + sink
+        dz -= z
+        if abs(z) < 0.0005:
+            break
+    reset()
+    return dz
+
+
+def bez(p0, p1, p2, p3, n=24):
+    return [p0 * (1 - u) ** 3 + p1 * 3 * (1 - u) ** 2 * u + p2 * 3 * (1 - u) * u * u + p3 * u ** 3 for u in (k / n for k in range(n + 1))]
+
+
+def tail_follow(path):
+    """꼬리 마디를 밑동부터 차례로 겨눠 마디 끝이 길(path — 월드 점 목록, 촘촘히) 위에 오게 한다."""
+    L = rest_sets()["tail_len"]
+    j = 1
+    for i, nm in enumerate(TAIL):
+        bpy.context.view_layer.update()
+        h = arm.matrix_world @ pb[nm].head
+        while j < len(path) - 1 and (path[j] - h).length < L[i]:
+            j += 1
+        aim(nm, tuple(path[j] - h))
+
+
+def tail_ground_path(Q0, C, side, phi_end=320.0, drop_k=0.45, h_k=0.9, tip_up=0.0):
+    """엉덩이 뒤 땅(Q0)으로 내려와 가운데 C 둘레 원호로 몸 옆(side +1 = 왼쪽 +X)을 돌아 앞으로 가는 꼬리 길.
+    밑동 → Q0 는 지금 밑동 방향에서 원호 첫 방향(옆)으로 휘는 베지어. 땅 높이는 마디 털 반지름 × h_k(털이 눌림)."""
+    rs = rest_sets()
+    bpy.context.view_layer.update()
+    P0 = arm.matrix_world @ pb[TAIL[0]].head
+    d0 = ((arm.matrix_world @ pb[TAIL[0]].tail) - P0).normalized()
+    R = (Q0 - C).length
+    zr = float(np.median(rs["tail_r"][2:8])) * h_k
+    Q0 = Vector((Q0.x, Q0.y, zr))
+    k = drop_k * (Q0 - P0).length
+    a0 = math.atan2(Q0.x - C.x, Q0.y - C.y)
+    t1 = Vector((side * math.cos(a0), -side * math.sin(a0), 0.0))  # 원호 첫 방향
+    path = bez(P0, P0 + d0 * k, Q0 - t1 * k, Q0)
+    n = 90
+    for m in range(1, n + 1):
+        ph = a0 + side * math.radians(phi_end) * m / n
+        u = m / n
+        path.append(Vector((C.x + R * math.sin(ph), C.y + R * math.cos(ph), zr + tip_up * max(0.0, u - 0.7) / 0.3)))
+    return path
+
+
+# 앉기(고양이 실측 — rest-poses.md): 골반을 크게 세워 엉덩이(궁둥뼈)로 땅을 딛고 허리를 둥글게 해 가슴은 덜 세운다.
+# 앞다리는 어깨 바로 밑에 곧은 기둥, 뒷다리는 허벅지가 앞 · 위로 접히고 발허리를 땅에 눕혀 발끝이 앞발 곁까지 온다(뒤꿈치가 땅).
+# 꼬리는 엉덩이 뒤로 내려와 몸 옆을 돌아 앞발 앞을 감는다. 골반 각은 앞다리가 닿는 만큼(닿음 SIT_FRONT_REACH)으로 풀어 구한다.
+SIT_PELVIS_MAX = float(os.environ.get("GEMEW_SIT_PELVIS_MAX", "70"))
+SIT_ROUND = [float(x) for x in os.environ.get("GEMEW_SIT_ROUND", "9,9,7").split(",")]  # 등 세 마디 둥글게(+ = 앞 마디를 숙임)
+SIT_NECK = float(os.environ.get("GEMEW_SIT_NECK", "-16"))  # 목 밑동(spine.008) 세상 기울기 — 쉰 자세에서 −(듦)
+SIT_HEAD = float(os.environ.get("GEMEW_SIT_HEAD", "-2"))  # 머리 세상 기울기 — 앞을 봄
+SIT_FRONT_REACH = float(os.environ.get("GEMEW_SIT_FRONT_REACH", "0.965"))
+SIT_SH_BACK = float(os.environ.get("GEMEW_SIT_SH_BACK", "0.01"))  # 어깨 관절을 앞발 볼보다 뒤로(m)
+SIT_HIND_FWD = float(os.environ.get("GEMEW_SIT_HIND_FWD", "0.11"))  # 뒷발 볼을 엉덩이 관절보다 앞으로(m)
+SIT_HIND_OUT = float(os.environ.get("GEMEW_SIT_HIND_OUT", "0.012"))  # 뒷발을 쉰 자리보다 바깥으로(m)
+SIT_FOOT = float(os.environ.get("GEMEW_SIT_FOOT", "0"))  # 뒷발허리 기울기(도, 쉰 방향에서) — 발허리 털 반지름이 5 cm 넘어 쉰 기울기 그대로(−40 은 21 mm · −24 는 16 · −8 은 9 mm 파고듦)
+SIT_TAIL_SIDE = 1.0
+SIT = None
+
+
+def sit_body(pel):
+    rot("spine.004", pitch=-pel)
+    for nm, r in zip(BACK, SIT_ROUND):
+        rot(nm, pitch=r)
+    chest = -pel + sum(SIT_ROUND)
+    rot("spine.008", pitch=SIT_NECK - chest)
+    look(pitch=SIT_HEAD - SIT_NECK)
+
+
+def _sit_place(pel):
+    reset()
+    sit_body(pel)
+    W = arm.matrix_world
+    bpy.context.view_layer.update()
+    sh = W @ pb["front_thigh.L"].head
+    L = LG.legs["FL"]
+    dy = L["toe0"].y + SIT_SH_BACK - sh.y
+    dz = place_dz(lambda: (sit_body(pel), move("root", dy=dy)), sit_legs)
+    A = L["toe0"] - L["foot_dir0"] * L["lf"]
+    reach = (A - (sh + Vector((0, dy, dz)))).length / (L["l1"] + L["l2"])
+    return dict(pel=pel, dy=dy, dz=dz, reach=reach)
+
+
+def sit_solve():
+    """앞다리 닿음이 SIT_FRONT_REACH 가 되는 골반 각(이분법). 몸 높이는 다리 아닌 몸 정점(엉덩이)이 땅에 닿게."""
+    lo, hi = 10.0, SIT_PELVIS_MAX
+    best = _sit_place(hi)
+    if best["reach"] > SIT_FRONT_REACH:
+        for _ in range(14):
+            m = (lo + hi) / 2
+            r = _sit_place(m)
+            if r["reach"] > SIT_FRONT_REACH:
+                hi = m
+            else:
+                lo, best = m, r
+    reset()
+    sit_body(best["pel"])
+    move("root", dy=best["dy"], dz=best["dz"])
+    sit_legs()
+    hip = arm.matrix_world @ pb["thigh.L"].head
+    knee = arm.matrix_world @ pb["shin.L"].head
+    print(f"[act] 앉기 골반 {best['pel']:.1f}° · 가슴 {best['pel'] - sum(SIT_ROUND):.1f}° · 앞다리 닿음 {best['reach']:.3f} · "
+          f"몸 옮김 앞 {best['dy'] * 100:.1f} · 위 {best['dz'] * 100:.1f} cm · 엉덩이 관절 높이 {hip.z * 100:.1f} · 무릎 {knee.z * 100:.1f} cm")
+    reset()
+    return best
+
+
+def sit_legs():
+    W = arm.matrix_world
+    for s, sg in SIDES:
+        LG.plant("F" + s, LG.legs["F" + s]["toe0"])
+        bpy.context.view_layer.update()
+        hip = W @ pb[f"thigh.{s}"].head
+        t0 = LG.legs["B" + s]["toe0"]
+        LG.plant("B" + s, Vector((t0.x + sg * SIT_HIND_OUT, hip.y - SIT_HIND_FWD, t0.z)), foot_pitch=SIT_FOOT)
+
+
+def sit_pose(t):
+    global SIT
+    if SIT is None:
+        SIT = sit_solve()
+    sit_body(SIT["pel"])
+    breathe(t, 1.0, 2)
+    look(yaw=8 * wave(t, 0.5), pitch=-1.5 * wave(t, 1))
+    move("root", dy=SIT["dy"], dz=SIT["dz"])
+    sit_legs()
+    sit_tail(t)
+
+
+def sit_tail(t):
+    """엉덩이 뒤 땅으로 내려와 몸 옆을 돌아 앞발 앞까지 — 원은 엉덩이 뒤 ↔ 앞발 앞을 지름으로."""
+    W = arm.matrix_world
+    bpy.context.view_layer.update()
+    P0 = W @ pb[TAIL[0]].head
+    fy = LG.legs["FL"]["toe0"].y - 0.05
+    Q0 = Vector((0.0, P0.y + 0.03, 0.0))
+    C = Vector((0.0, (Q0.y + fy) / 2, 0.0))
+    tail_follow(tail_ground_path(Q0, C, SIT_TAIL_SIDE, phi_end=330))
+    for i, nm in enumerate(TAIL[-3:]):  # 끝만 살랑
+        rot(nm, yaw=3.0 * wave(t, 1, -0.15 * i))
+    tail_volume(0.0)
 
 
 def Sit(t):
     sit_pose(t)
-    breathe(t, 1.0, 2)
-    look(yaw=8 * wave(t, 0.5), pitch=-1.5 * wave(t, 1))
     ears(perk=0.1)
-    tail_on_ground(1.0)
-    for i, nm in enumerate(TAIL[-3:]):  # 끝만 살랑
-        rot(nm, yaw=3.0 * wave(t, 1, -0.15 * i))
-    tail_volume(0.0)
     wings_sweep(1.0, lift=2 * wave(t, 1))
     eyes(seg(t, 0.55, 0.58) - seg(t, 0.60, 0.64))
     whisk(t, 1.5)
-    root(dz=SIT_DZ or 0.0)
 
 
-SLEEP_DZ = {}
+# 식빵(배 깔고 자기 — 침대 · 주인 가슴 위, 스핑크스 꼴): 몸통은 수평으로 접은 다리 위에 얹고, 뒷다리는 앉기와 같이 발허리를 땅에 눕혀 배 밑 앞으로,
+# 앞다리는 팔꿈치를 어깨 뒤 아래 · 아래팔을 땅에 앞으로 눕히고 앞발을 가지런히 앞으로. 잘 때 고개는 목 밑동부터 앞 · 아래로 숙여 턱이 앞발 위에 —
+# 머리만 크게 숙이면 귀 · 목 털이 찢어졌다. 앞발을 가슴 밑으로 말아 넣는 식빵(첫 시험)은 아래팔 털이 땅을 21 mm 파고 앞발이 서 있는 것처럼 보였다.
+LOAF_PITCH = float(os.environ.get("GEMEW_LOAF_PITCH", "-2"))  # 몸 기울기(− = 앞 듦)
+LOAF_NECK = float(os.environ.get("GEMEW_LOAF_NECK", "34"))  # 목 밑동 세상 기울기(+ = 앞으로 숙임)
+LOAF_HEAD = float(os.environ.get("GEMEW_LOAF_HEAD", "22"))  # 머리 세상 기울기(+ = 코를 아래로)
+LOAF_ELBOW_Z = float(os.environ.get("GEMEW_LOAF_ELBOW_Z", "0.055"))  # 팔꿈치 · 손목 뼈 높이 — 아래팔 털 반지름(약 5.5 cm, 0.042 는 12 mm 파고듦)
+LOAF_HIND_FWD = float(os.environ.get("GEMEW_LOAF_HIND_FWD", "0.10"))
+LOAF_HIND_LIFT = float(os.environ.get("GEMEW_LOAF_HIND_LIFT", "0.0025"))  # 접은 뒷발 볼을 쉰 높이보다 올림(m) — 0 은 발 털이 10 mm 파고, 0.01 은 무릎을 반대로 꺾었다(-171°)
+LOAF_SQUASH = float(os.environ.get("GEMEW_LOAF_SQUASH", "0.002"))  # 배 털이 눌리는 깊이(m)
+LOAF_TAIL_SIDE = float(os.environ.get("GEMEW_LOAF_TAIL_SIDE", "-1"))  # 꼬리를 감는 쪽(+1 = 왼쪽 · +X)
+LOAF_TAIL = [float(x) for x in os.environ.get("GEMEW_LOAF_TAIL", "0.16,0.24,130,0.7").split(",")]  # 땅 닿는 자리(밑동 뒤 m) · 원 반지름(m) · 감는 각(도) · 내림 곡선
+LOAF = None
 
 
-def curl_pose(t):
-    legs_tucked(1.0, 1.0)
-    for i, nm in enumerate(["spine.004"] + BACK + ["spine.008"]):
-        rot(nm, yaw=-28)
-    rot("spine.008", pitch=22)
-    look(yaw=-85, pitch=48, tilt=-35)
-    tail(t, curl=0, sway=0, up=-14, wrap=-36)
-    ears(droop=1.0)
-    eyes(1.0)
-    wings(fold=1.0, lift=-30)
-    mouth(smile=0.3)
-    rot("root", roll=-28)
+def loaf_body(t):
+    rot("spine.004", pitch=LOAF_PITCH)
+    breathe(t, 2.2, 1, lift=True)
+    rot("spine.008", pitch=LOAF_NECK - LOAF_PITCH)
+    look(pitch=LOAF_HEAD - LOAF_NECK, yaw=4, tilt=4)
 
 
-def SleepCurl(t):
-    curl_pose(t)
-    breathe(t, 2.2, 1)
-    dz, dx, dy = SLEEP_DZ.get("curl", (0.0, 0.0, 0.0))
-    move("root", dx=dx, dy=dy, dz=dz)
+def heading(a, b):
+    """뼈 a 머리 → b 머리의 땅 위 방향(단위)."""
+    bpy.context.view_layer.update()
+    v = (arm.matrix_world @ pb[b].head) - (arm.matrix_world @ pb[a].head)
+    v.z = 0.0
+    return v.normalized()
+
+
+def loaf_legs(fh=None):
+    """식빵 다리. fh: 앞다리가 누울 땅 위 앞 방향(웅크림은 가슴이 돌아 있어 가슴 방향) — 없으면 −Y."""
+    W = arm.matrix_world
+    fh = fh or Vector((0.0, -1.0, 0.0))
+    lat = Vector((-fh.y, fh.x, 0.0))  # 왼쪽(+X 쪽)
+    for s, sg in SIDES:
+        L = LG.legs["F" + s]
+        bpy.context.view_layer.update()
+        sh = W @ pb[f"front_thigh.{s}"].head
+        dzv = sh.z - LOAF_ELBOW_Z
+        back = math.sqrt(max(0.0, L["l1"] ** 2 - dzv ** 2))
+        E = sh + lat * (sg * 0.004) - fh * back
+        E.z = max(LOAF_ELBOW_Z, sh.z - L["l1"])
+        LG.aim(f"front_thigh.{s}", E)
+        bpy.context.view_layer.update()
+        E = W @ pb[f"front_shin.{s}"].head
+        Wr = E - lat * (sg * 0.006) + fh * L["l2"]
+        Wr.z = LOAF_ELBOW_Z
+        LG.aim(f"front_shin.{s}", Wr)
+        bpy.context.view_layer.update()
+        Wr = W @ pb[f"front_foot.{s}"].head
+        LG.aim(f"front_foot.{s}", Wr + (fh + Vector((0, 0, -0.2))).normalized() * L["lf"])
+        aim(f"front_toe.{s}", tuple(fh + Vector((0, 0, -0.04))))
+        bpy.context.view_layer.update()
+        hip = W @ pb[f"thigh.{s}"].head
+        t0 = LG.legs["B" + s]["toe0"]
+        x = hip.x + (t0.x - LG.legs["B" + s]["hip0"].x) + sg * 0.02  # 엉덩이 관절 기준(웅크림은 몸이 옆으로 옮겨짐)
+        LG.plant("B" + s, Vector((x, hip.y - LOAF_HIND_FWD, t0.z + LOAF_HIND_LIFT)), foot_pitch=SIT_FOOT)
+
+
+def _loaf_place():
+    """배 · 접은 다리 털(아랫다리 뺀 몸)이 땅에 — 털은 LOAF_SQUASH 만큼 눌림. 아랫다리는 IK 로 땅 위 정한 높이에 놓여 몸 높이와 상관없다
+    (아랫다리까지 넣으면 되풀이마다 몸만 올라가 배가 9.5 cm 떴다) — 아랫다리 높이는 LOAF_ELBOW_Z · SIT_FOOT 로 맞춘다."""
+    rs = rest_sets()
+    dz = place_dz(lambda: loaf_body(0.0), loaf_legs, sink=LOAF_SQUASH)
+    loaf_body(0.0)
+    move("root", dz=dz)
+    loaf_legs()
+    print(f"[act] 식빵 몸 내림 {dz * 100:.1f} cm · 배 {low_z(rs['nonleg']) * 1000:.0f} mm · 다리 가장 낮은 {low_z(rs['leg']) * 1000:.0f} mm · "
+          f"아랫다리 {low_z(np.setdiff1d(rs['leg'], rs['seat'])) * 1000:.0f} mm")
+    reset()
+    return dict(dz=dz)
 
 
 def belly_pose(t):
-    legs_tucked(1.0, 1.0)
-    rot("spine.008", pitch=26)
-    look(pitch=62, yaw=10, tilt=8)
-    tail(t, curl=-6, sway=0, up=-22, wrap=-14)
+    global LOAF
+    if LOAF is None:
+        LOAF = _loaf_place()
+    loaf_body(t)
+    move("root", dz=LOAF["dz"])
+    loaf_legs()
+    W = arm.matrix_world
+    bpy.context.view_layer.update()
+    P0 = W @ pb[TAIL[0]].head
+    Q0 = Vector((0.0, P0.y + LOAF_TAIL[0], 0.0))
+    C = Vector((0.0, Q0.y - LOAF_TAIL[1], 0.0))  # 엉덩이 뒤에서 몸 옆으로 — 몸통 옆을 따라 앞으로(밑동 → 땅을 10 cm 뒤로 길게: 5 cm 는 꼬리 털이 찢어졌다)
+    tail_follow(tail_ground_path(Q0, C, LOAF_TAIL_SIDE, phi_end=LOAF_TAIL[2], drop_k=LOAF_TAIL[3]))
+    tail_volume(0.0)
     ears(droop=0.8)
     eyes(1.0)
     wings(fold=1.0, lift=-30)
@@ -1036,9 +1232,76 @@ def belly_pose(t):
 
 def SleepBelly(t):
     belly_pose(t)
-    breathe(t, 2.2, 1)
     whisk(t, 0.8)
-    root(dz=SLEEP_DZ.get("belly", 0.0))
+
+
+# 웅크려 자기(고양이 말아 자기 — rest-poses.md 「잠」 nQ-N · x2BW): 식빵처럼 배를 깔고 네 다리를 몸 밑에 접은 채 등을 옆으로 둥글게 말아(CURL_SIDE)
+# 머리가 뒷다리 · 꼬리 쪽으로 돌아와 땅에 얹히고, 꼬리는 땅 위로 몸 바깥을 돌아 코 앞을 감싼다(끝이 턱 밑). 몸 가운데는 쉰 자세 자리로 되돌린다.
+# 첫 시험(옆으로 85° 눕혀 등을 앞뒤로 말기)은 몸이 서거나 날개가 들려 공이 읽히지 않았고, 다리를 각도로 접으니 앞발이 땅에 5 cm 묻히고 뒷발은 13 cm 떴다.
+# 예전 판(배를 깔고 옆으로만 140° 휨 · 고개 85° 돌림 · 다리 각도 접기)은 다리 털이 7 cm 땅에 묻히고 귀 · 목 털이 찢어졌다.
+CURL_ROLL = float(os.environ.get("GEMEW_CURL_ROLL", "-8"))  # 몸 굴림(− = 왼옆구리가 조금 위 — 말린 안쪽(오른쪽)으로 기댐)
+CURL_SIDE = float(os.environ.get("GEMEW_CURL_SIDE", "-13"))  # 등 세 마디 · 목 밑동 옆 휨(도, − = 오른쪽으로 말림) — −17 ~ −22 는 바깥 등 털(shoulder.L · spine.006)이 찢어졌다(3.1 배)
+CURL_NECK = float(os.environ.get("GEMEW_CURL_NECK", "40"))  # 목 밑동 숙임
+CURL_HEAD = [float(x) for x in os.environ.get("GEMEW_CURL_HEAD", "20,-60,-10").split(",")]  # 고개 숙임 · 돌림 · 기울임
+CURL_SQUASH = float(os.environ.get("GEMEW_CURL_SQUASH", "0.002"))
+CURL_WING = [float(x) for x in os.environ.get("GEMEW_CURL_WING", "-30,0").split(",")]  # 접은 날개 눌러 내림 · 왼(위) 날개 더 내림(도) — 등 휨 −13 에선 −30 이 식빵처럼 등에 납작(막 늘음 4.8), −110 은 날개가 섰다(막 10.9)
+CURL_BREATH_K = 1.0  # 72 f(3 s) 에 한 번 = 20 회/분(잠 중앙값 21 회/분 — 되풀이 길이 안에 정수 번)
+CURL = None
+
+
+def curl_body(t):
+    rot("root", roll=CURL_ROLL)
+    rot("spine.004", pitch=LOAF_PITCH)
+    for nm in BACK:
+        rot(nm, yaw=CURL_SIDE)
+    breathe(t, 2.2, CURL_BREATH_K, lift=True)
+    rot("spine.008", pitch=CURL_NECK, yaw=CURL_SIDE)
+    look(pitch=CURL_HEAD[0], yaw=CURL_HEAD[1], tilt=CURL_HEAD[2])
+
+
+def curl_legs():
+    loaf_legs(heading("spine.006", "spine.008"))
+
+
+def _curl_place():
+    """몸 가운데(몸통 정점 평균)를 쉰 자세 앞뒤 · 좌우 자리로, 높이는 다리까지 모든 몸 정점이 땅에(털 눌림 CURL_SQUASH)."""
+    reset()
+    curl_body(0.0)
+    co = posed_points()
+    d = _rest[TORSOV].mean(0) - co[TORSOV].mean(0)
+    dz = place_dz(lambda: (curl_body(0.0), move("root", dx=float(d[0]), dy=float(d[1]))), curl_legs, key="all", sink=CURL_SQUASH, dz0=-0.12)
+    print(f"[act] 웅크림 몸 옮김 옆 {d[0] * 100:.1f} · 앞뒤 {d[1] * 100:.1f} · 높이 {dz * 100:.1f} cm")
+    return dict(dx=float(d[0]), dy=float(d[1]), dz=dz)
+
+
+def curl_pose(t):
+    global CURL
+    if CURL is None:
+        CURL = _curl_place()
+    curl_body(t)
+    move("root", dx=CURL["dx"], dy=CURL["dy"], dz=CURL["dz"])
+    curl_legs()
+    W = arm.matrix_world
+    bpy.context.view_layer.update()
+    co_c = W @ pb["spine.006"].head  # 고리 가운데 어림
+    P0 = W @ pb[TAIL[0]].head
+    nose = W @ pb[HEAD].tail
+    C = Vector((co_c.x, co_c.y, 0.0))
+    Q0 = Vector((P0.x, P0.y, 0.0)) + (Vector((P0.x, P0.y, 0.0)) - C).normalized() * 0.04
+    v0, v1 = Q0 - C, Vector((nose.x, nose.y, 0.0)) - C
+    side = 1.0 if v0.x * v1.y - v0.y * v1.x < 0 else -1.0  # 꼬리는 머리 쪽으로 도는 방향
+    tail_follow(tail_ground_path(Q0, C, side, phi_end=300))
+    tail_volume(0.0)
+    ears(droop=1.0)
+    eyes(1.0)
+    wings(fold=1.0, lift=CURL_WING[0])
+    for k in (1, 2, 3):
+        rot(f"wing{k}.L", roll=CURL_WING[1])
+    mouth(smile=0.3)
+
+
+def SleepCurl(t):
+    curl_pose(t)
 
 
 def carry_head(a=1.0):
@@ -1169,20 +1432,36 @@ def WingFlap(t):
     breathe(t, 1.0, 2)
 
 
+GREET_LAG = float(os.environ.get("GEMEW_GREET_LAG", "0.012"))  # 마디마다 늦음(동작 몫)
+GREET_TAIL = [float(x) for x in os.environ.get("GEMEW_GREET_TAIL", "105,-30,105").split(",")]  # 든 각 · 말기(음수 = S 자 펴기) · 끝 3 마디 앞 갈고리(도)
+
+
 def Greet(t):
-    """반가움 — 꼬리를 바짝 세우고 끝을 갈고리처럼, 끝이 떨림(고양이 꼬리 언어). 귀 쫑긋 · 웃는 입."""
+    """반가움(rest-poses.md 「반기기」 QpkS · ezWk · A9Tp): 꼬리를 세우고 끝 1/5 을 앞으로 갈고리(물음표), 귀 앞으로 →
+    머리를 밀어 올림(턱 듦 · 눈 감음 0.35 ~ 0.65, 주인 손에 비비는 「머리 박치기」) → 천천히 눈 가늘게(0.75 ~ 1.0, 다 감지 않음).
+    꼬리 끝 떨림은 0.1 ~ 0.3 s 덩어리로 끝 세 마디만. 마디마다 늦음은 작게(0.012 — 0.03 은 찢어짐이 늘었다)."""
     a = seg(t, 0.0, 0.3)
     n = len(TAIL)
-    for i, nm in enumerate(TAIL):  # 바짝 세우고(마디마다 늦게) 끝 세 마디는 뒤로 갈고리
-        ai = seg(t - 0.03 * i * TK, 0.0, 0.3)
-        hook = max(0, i - (n - 4)) / 3.0
-        aim(nm, (0.0, 0.35 + 0.7 * hook, 1.0 - 0.6 * hook), ai)  # 약 70° — 밑동부터 수직이면 엉덩이 털이 끌려 찢어졌다
-    for i, nm in enumerate(TAIL[-3:]):  # 끝 떨림
-        rot(nm, yaw=a * 5 * wave(t, 6, -0.1 * i))
+    # 꼬리 = 바탕 층(tail_base_layer — 갤럽의 든 꼬리와 같은 식: 든 각을 앞 5 마디에 나눔) 을 가만히 → 세움으로 마디마다 늦게 섞고,
+    # 끝 3 마디에 앞으로 갈고리를 세운 뒤에 더한다. aim 으로 겨누던 판은 자식이 부모가 돈 만큼 더 돌아 올라가는 도중 꼬리가 더 말리고
+    # 굵은 털 마디(spine — 털 반지름 8.9 cm)가 찢어졌다(3.0 ~ 3.8 배)
+    idle = tail_base_layer(curl=12.0, up=4.0)
+    up = tail_base_layer(curl=GREET_TAIL[1], up=4.0 + GREET_TAIL[0], spread=5)
+    for i, nm in enumerate(TAIL):
+        ai = seg(t - GREET_LAG * i, 0.0, 0.3)
+        ah = seg(t - GREET_LAG * i, 0.12, 0.38) if i >= n - 3 else 0.0
+        rot(nm, pitch=idle[i] + (up[i] - idle[i]) * ai + GREET_TAIL[2] / 3 * ah)
+    q = seg(t, 0.3, 0.38) * (1 - seg(t, 0.52, 0.6)) + seg(t, 0.8, 0.86) * (1 - seg(t, 0.95, 1.0))  # 떨림 덩어리 둘
+    for i, nm in enumerate(TAIL[-3:]):
+        rot(nm, yaw=a * (1.5 + 4.0 * q) * wave(t, 12, -0.08 * i))
     tail_volume(0.0)
-    ears(perk=0.8 * a)
+    bunt = seg(t, 0.35, 0.45) * (1 - seg(t, 0.6, 0.72))
+    rot("spine.008", pitch=-6 * bunt)
+    look(pitch=-6 * a - 14 * bunt, tilt=6 * a * wave(t, 1) + 10 * bunt)
+    ears(perk=0.8 * a * (1 - 0.6 * bunt), back=0.25 * bunt)
     mouth(smile=0.7 * a)
-    look(pitch=-6 * a, tilt=6 * a * wave(t, 1))
+    blink = seg(t, 0.75, 0.82) * (1 - seg(t, 0.93, 1.0))  # 천천히 눈 가늘게 — 다 감지 않음(0.75)
+    eyes(max(bunt, 0.75 * blink))
     wings_sweep(1.0, lift=4 * a)
     breathe(t, 1.0, 2)
 
@@ -1501,7 +1780,7 @@ TAIL_DAMP = float(os.environ.get("GEMEW_TAIL_DAMP", "0.4"))  # 관성 감쇠(0 =
 TAIL_BAL = float(os.environ.get("GEMEW_TAIL_BAL", "1.5"))  # 균형추 몫: 몸 가운데 옆 쏠림 1 cm 당 꼬리 과녁을 반대로 도는 각(도)
 TAIL_BAL_ROLL = float(os.environ.get("GEMEW_TAIL_BAL_ROLL", "0.8"))  # 몸 옆 기울기(도) 당 꼬리를 반대로 도는 각(도)
 TAIL_SUB = 4
-TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR","Sit", "SleepCurl", "SleepBelly", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
+TAIL_DYN_SKIP = {"Walk", "Trot", "Run", "FlyForward", "Glide", "Hover", "TakeOff", "Land", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR", "Sit", "SleepCurl", "SleepBelly", "Greet", "Startle", "MouthOpen", "MouthO", "MouthSmile", "Blink"}
 TAIL_LOG = {}
 
 
@@ -1881,7 +2160,7 @@ def TurnR(t):
 # 이름 → (프레임 수, 함수, 되풀이)
 ACTIONS = {
     "Idle": (72, Idle, True), "Walk": (PLAN["walk"]["frames"], Walk, True), "Run": (RUN_FRAMES, Run, True), "Trot": (TROT_FRAMES, Trot, True),
-    "Sit": (72, Sit, True), "SleepCurl": (96, SleepCurl, True), "SleepBelly": (96, SleepBelly, True),
+    "Sit": (72, Sit, True), "SleepCurl": (72, SleepCurl, True), "SleepBelly": (72, SleepBelly, True),
     "FetchPick": (36, FetchPick, False), "FetchCarry": (WALK_FRAMES, FetchCarry, True), "FetchDrop": (36, FetchDrop, False),
     "Alert": (36, Alert, False), "Talk": (48, Talk, True),
     "MouthOpen": (1, MouthOpen, False), "MouthO": (1, MouthO, False), "MouthSmile": (1, MouthSmile, False),
@@ -1898,15 +2177,11 @@ DUR = {k: v[0] for k, v in ACTIONS.items()}
 STAND = {"Idle", "Alert", "Talk", "Sulk", "WingFlap", "Greet", "Startle", "Blink", "MouthOpen", "MouthO", "MouthSmile", "FetchPick", "FetchDrop"}
 
 # 땅 높이(가장 낮은 몸 정점 = 0)
-SIT_DZ = grounded(lambda t: sit_pose(t))
-SLEEP_DZ["curl"] = grounded(curl_pose, torso=True, center=True)
-SLEEP_DZ["belly"] = grounded(belly_pose, torso=True)
 reset()
 FetchPick(0.4)
 bpy.context.view_layer.update()
 print(f"[act] 물어 오기 가장 낮은 입 자리 {tuple(round(x, 3) for x in (arm.matrix_world @ pb['mouth_socket'].head))}")
 reset()
-print(f"[act] 땅 맞춤 앉기 {SIT_DZ:.3f} · 웅크림 {SLEEP_DZ['curl']} · 배 위 {SLEEP_DZ['belly']:.3f} m")
 
 arm.animation_data_create()
 # --only 로 다 구운 SK_Gemew.blend 에서 다시 구울 때: NLA 트랙(모든 동작)이 동작을 바꾼 뒤 첫 갱신에 자세를 덮어 첫 프레임이 날기 높이로 떴다(이음 검사 —
