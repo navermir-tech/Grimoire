@@ -150,9 +150,12 @@ bool AGrimGemew::TickStep(float DeltaSeconds)
 	// 걷기 위상: 그리는 기기는 애님이 튼 실제 위상, 아니면(전용 서버 · 방장 화면 밖) 시간으로 셈.
 	// 화면 밖이면 애님이 멈춰 위상이 그대로라, 그것을 보면 멈출 때가 안 와 끝없이 걷는다(QA-GEM-013)
 	const UGrimGemewAnimInstance* Anim = GetMesh() && GetMesh()->WasRecentlyRendered(0.2f) ? Cast<UGrimGemewAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr;
-	const float Before = WalkPhase;
 	const float Played = Anim ? Anim->GetWalkPhase() : -1.f;
+	const float Last = WalkPhase;
 	WalkPhase = Played >= 0.f ? Played : FMath::Fractional(WalkPhase + DeltaSeconds * Rate / FMath::Max(0.1f, Body->WalkCycleSeconds));
+	// 화면에 다시 들어오면 멈춰 있던 애님 위상으로 건너뛴다 — 그 건너뜀을 「멈출 위상을 지남」으로 읽으면 발이 안 맞는 자세에서 멈춘다
+	const float Before = GrimCompanionMath::PhaseBefore(Last, WalkPhase, (Played >= 0.f) != bWalkPhasePlayed);
+	bWalkPhasePlayed = Played >= 0.f;
 	if (bWalk)
 	{
 		if (!bStepWalking && GetGroundSpeed() < 8.f)

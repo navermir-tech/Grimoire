@@ -235,6 +235,8 @@ private:
 	float StepYawScale = 1.f;
 	float StepStartYaw = 0.f;
 	float WalkPhase = 0.f;
+	/** 지난 프레임의 걷기 위상이 애님에서 왔나(아니면 시간으로 셈) */
+	bool bWalkPhasePlayed = false;
 	bool bStepWalking = false;
 	FVector StepDirection = FVector::ZeroVector;
 
