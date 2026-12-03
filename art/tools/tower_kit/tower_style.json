@@ -71,6 +71,18 @@
   "MI_GrimEnv_StoneTint": {
    "AOTint": [0.80, 0.72, 0.64],"UseVertexColor": 1.0, "VariationAmount": 0.0, "MossAmount": 0.12, "MacroStrength": 0.3, "MacroScale": 900.0, "GrimeAmount": 0.5, "GrimeHeight": 1.6, "MossColor": [0.62, 0.72, 0.48]},
   "MI_GrimEnv_AshlarTile": {"UVScale": 0.2, "ScanTiles": 20.0, "NormalStrength": 1.0, "VariationAmount": 0.0, "MacroStrength": 0.55, "MacroScale": 650.0, "MossAmount": 0.3, "Tint": [0.9, 0.84, 0.72], "MossColor": [0.62, 0.72, 0.48]},
+  "MI_GrimEnv_TerracePave": {
+   "_copy_of": "MI_GrimEnv_AshlarTile",
+   "_comment": "18 m 테라스 바닥 — 한 장 5 m(돌 켜 약 36 cm). 하늘빛만 받는 그늘에서 푸르게 물들지 않게 따뜻한 돌빛 · 이끼 조금",
+   "UVScale": 0.4,
+   "ScanTiles": 10.0,
+   "_textures": {"ORMTex": "T_GrimEnv_Stone_ORM"},
+   "NormalStrength": 0.7,
+   "Tint": [0.96, 0.74, 0.45],
+   "AOTint": [0.9, 0.8, 0.68],
+   "MossAmount": 0.08,
+   "MacroStrength": 0.35
+  },
   "MI_GrimEnv_Gilt": {
    "_copy_of": "MI_GrimEnv_Brass",
    "_comment": "금빛 창살 · 깃대 — 금속 놋쇠는 하늘을 비쳐 희게, 그늘에선 검게 보였다(12-03). 반쯤만 금속 + 옅은 속빛",

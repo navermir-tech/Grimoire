@@ -109,6 +109,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Grimoire|Weather", meta = (AdvancedDisplay = "IgnoreActor"))
 	bool IsSheltered(FVector Location, const AActor* IgnoreActor = nullptr) const;
 
+	/**
+	 * 두 점 사이를 막는 지붕 · 벽(월드 스태틱 · 다이내믹)이 있는가. 전투 금지 구역 같은 감지용 상자는 막은 것으로 치지 않는다 —
+	 * 상자 안에서 쏜 선은 시작하자마자 그 상자에 맞아, 탑 테라스 · 앞마당이 통째로 실내가 됐다(2026-12-03).
+	 */
+	static bool IsCoverBetween(const UWorld* World, const FVector& Start, const FVector& End, const struct FCollisionQueryParams& Params);
+
 	/** 액터 충돌 바운드 꼭대기에서 IsSheltered(자신 · 붙은 액터는 뺀다). */
 	UFUNCTION(BlueprintPure, Category = "Grimoire|Weather")
 	bool IsActorSheltered(const AActor* Actor) const;

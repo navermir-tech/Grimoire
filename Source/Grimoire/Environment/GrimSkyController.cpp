@@ -279,13 +279,12 @@ void AGrimSkyController::UpdateIndoor(const UGrimWeatherSubsystem* Weather, cons
 		if (Weather && Weather->IsSheltered(ViewLocation, Pawn))
 		{
 			FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimSkyIndoor), false, Pawn);
-			const FCollisionObjectQueryParams Objects(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic));
 			const int32 Directions = FMath::Max(1, Settings->IndoorProbeDirections);
 			int32 Blocked = 0;
 			for (int32 Index = 0; Index < Directions; ++Index)
 			{
 				const FVector Dir = FRotator(0.f, 360.f * Index / Directions, 0.f).Vector();
-				if (GetWorld()->LineTraceTestByObjectType(ViewLocation, ViewLocation + Dir * Settings->IndoorProbeDistance, Objects, Params))
+				if (UGrimWeatherSubsystem::IsCoverBetween(GetWorld(), ViewLocation, ViewLocation + Dir * Settings->IndoorProbeDistance, Params))
 				{
 					++Blocked;
 				}

@@ -9,6 +9,7 @@
 #include "Base/GrimItemContainerComponent.h"
 #include "Base/GrimStructureComponent.h"
 #include "Environment/GrimWeatherSubsystem.h"
+#include "Factions/GrimNoCombatVolume.h"
 #include "Items/GrimItemSettings.h"
 #include "Items/GrimItemTypes.h"
 #include "Engine/Engine.h"
@@ -516,6 +517,13 @@ bool FGrimBaseShelterTest::RunTest(const FString& Parameters)
 	const FVector Outside = Grid.LocalToWorld(FVector(1200.f, 0.f, Grid.GetFloorTop(0) + 190.f));
 	TestTrue(TEXT("지붕 아래는 비를 막는다"), Weather->IsSheltered(Inside));
 	TestFalse(TEXT("지붕 없는 곳은 막지 못한다"), Weather->IsSheltered(Outside));
+	// 감지용 상자(전투 금지 구역) 안이어도 하늘이 트인 곳은 지붕 없음(2026-12-03 — 마법탑 테라스가 실내로 세어졌다).
+	AGrimNoCombatVolume* Zone = World->SpawnActor<AGrimNoCombatVolume>(Outside, FRotator::ZeroRotator, Params);
+	TestFalse(TEXT("전투 금지 구역은 지붕이 아니다"), !Zone || Weather->IsSheltered(Outside));
+	if (Zone)
+	{
+		Zone->Destroy();
+	}
 
 	// 지붕 아래 모닥불도 지붕 아래다(비에 안 꺼짐).
 	AGrimBaseCampfire* Fire = World->SpawnActor<AGrimBaseCampfire>(Grid.LocalToWorld(FVector(600.f, 60.f, Grid.GetFloorTop(0))), FRotator::ZeroRotator, Params);

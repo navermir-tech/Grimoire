@@ -191,8 +191,8 @@ def _slant_block(s, e, za_s, za_e, zb_s, zb_e, rin, rout):
     return bm
 
 
-def slab_ring(kit, r0, r1, z_top, t, holes=(), mat="Flagstone", a0=0.0, a1=360.0):
-    """층 바닥 고리(윗면 z_top, 두께 t). holes = [(ra, rb, 방위 0, 방위 1)] 뚫린 곳"""
+def slab_ring(kit, r0, r1, z_top, t, holes=(), mat="Flagstone", a0=0.0, a1=360.0, uv_offset=None):
+    """층 바닥 고리(윗면 z_top, 두께 t). holes = [(ra, rb, 방위 0, 방위 1)] 뚫린 곳. uv_offset 을 주면 조각 사이에서 줄눈이 끊기지 않는다"""
     extra = []
     for ra, rb, h0, h1 in holes:
         extra += [h0, h1]
@@ -221,7 +221,7 @@ def slab_ring(kit, r0, r1, z_top, t, holes=(), mat="Flagstone", a0=0.0, a1=360.0
             runs.append(([s, e], key))
     for angles, key in runs:
         for ra, rb in key:
-            kit.add(arc_block(angles, z_top - t, z_top, ra, rb), mat=mat)
+            kit.add(arc_block(angles, z_top - t, z_top, ra, rb), mat=mat, uv_offset=uv_offset)
 
 
 def rail_arc(kit, r, a0, a1, z, h=RAIL_H, t=RAIL_T, mat="StoneIn", gaps=()):
@@ -709,7 +709,8 @@ def build_hall():
     flight(vis, col, u0, u1, u_bot, u_top, mz, P.BASE_TOP, rails=("in",), z_floor=mz)
     h_lo, h_hi = sorted((u_open, u_top + (0.3 if u_top > u_bot else -0.3)))
     top_hole = (u0 - 0.05, u1 + 0.05, h_lo, h_hi)
-    p.both(lambda k: slab_ring(k, oc, P.BASE_R, P.BASE_TOP, P.SLAB_T, holes=[top_hole], mat="Flagstone"))
+    # 거실과 테라스가 한 바닥 — 줄눈 있는 판석(민무늬 회색 판은 하늘빛만 받는 그늘에서 푸른 카펫처럼 보였다)
+    p.both(lambda k: slab_ring(k, oc, P.BASE_R, P.BASE_TOP, P.SLAB_T, holes=[top_hole], mat="TerracePave", uv_offset=(0.0, 0.0)))
     for k in (vis, col):                              # 테라스 위 계단 구멍 둘레 난간(나오는 쪽 끝은 튼다)
         rail_arc(k, u0 - 0.05 - RAIL_T / 2, h_lo, h_hi, P.BASE_TOP)
         rail_arc(k, u1 + 0.05 + RAIL_T / 2, h_lo, h_hi, P.BASE_TOP)

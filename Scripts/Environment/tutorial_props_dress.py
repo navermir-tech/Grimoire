@@ -1,12 +1,14 @@
 # 게임 소품 겉모양 덮어쓰기(아트 톤 2차 5단계, 2026-12-01 — docs/art/art-tone-pass2.md 「5」): 맵에 놓인 게임 액터의 기본 도형 메시를
 # 맵 인스턴스에서만 아트 메시로 바꾼다(C++ 기본값 · 게임 로직 그대로). 상호작용 · 충돌 · 튜토리얼 판정은 그 컴포넌트에 그대로 남는다.
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Environment\tutorial_props_dress.py" -unattended -nop4 -nosplash -nullrhi
-#   GRIM_PROPS_REVERT=1 이면 기본값(C++)으로 되돌린다.
+#   GRIM_PROPS_REVERT=1 이면 기본값(C++)으로 되돌린다. GRIM_PROPS_ONLY=<라벨,라벨> 이면 그 액터만 바꾼다(거점 터 표시도 건너뛴다).
 #
 # - 마른 풀(AGrimDryGrass — 앞마당 Meadow_DryGrass_* · 화로 터 Poi_Yard_Brazier_DryGrass_*): 몸 → SM_Tut_DryTuft(마른 풀 덤불, 상자 충돌).
 #   슬롯 0 은 엔진 기본 재질 — 게임이 짚 색 · 탄 색 · 젖은 색(Color)을 그대로 건다(Q276).
 # - 작물 자리(AGrimCropPlot Tut_Crop_*): 몸 → SM_Tut_Planter(나무 틀 화분, 흙 = 슬롯 0 기본 재질 — 젖음 색), 싹 원뿔 → StyleHex 풀.
 # - 연금 솥(AGrimCauldron T2_Cauldron): 솥 원기둥 → Megascans 쇠 솥(국물 판 높이 45.5 cm 에 맞춤). 솥 밑 불(AGrimCampfire T2_Cauldron_Fire) → 작은 화로 제단.
+# - 앞마당 화로(AGrimCampfire Poi_Yard_Brazier_Brazier): 옛 받침 높이(+0.9 m)에 떠 있던 회색 원판 → 화로 그릇 속 장작(SM_Tower_BrazierLogs — 풀밭 장작 복사본 + 충돌), 불 · 빛도 함께 내려온다.
+#   앞을 막던 보이지 않는 상자(TA_Block_Poi_Yard_Brazier)는 그릇 바닥 높이까지만 — 마법이 장작에 닿게.
 # - 거점 터 판(StaticMeshActor BaseSite_Slab — 6 × 6 m 연두 판): 게임에서 숨기고 말뚝 · 밧줄 · 깃발 거점 터 표시(SM_Camp_SiteMarker)를 놓는다.
 import math
 import os
@@ -15,6 +17,8 @@ import unreal
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 REVERT = os.environ.get("GRIM_PROPS_REVERT") == "1"
+ONLY = {x for x in os.environ.get("GRIM_PROPS_ONLY", "").split(",") if x}
+BRAZIER_BED = 58.0          # 화로(SM_Tower_Brazier) 밑동에서 그릇 속 재 바닥까지 cm
 KIT = "/Game/Grimoire/Environment/Tower2/{0}/StaticMeshes/{0}"
 BASIC_MAT = "/Engine/BasicShapes/BasicShapeMaterial"
 SPROUT = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Grass_Flowers_Foliage/Meshes/SM_Fol_Plant_6"
@@ -71,6 +75,16 @@ def set_mesh(a, name, mesh, scale, loc_z, slot0_basic=False, extra_mats=None):
         c.set_material(0, unreal.load_asset(BASIC_MAT))
 
 
+def solid_copy(src, dest):
+    """메시 복사본이 제 면 그대로 막게 한다 — 원본에 충돌이 없으면 마법이 지나가 버린다(불이 안 붙는다)"""
+    eal = unreal.EditorAssetLibrary
+    m = eal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(src, dest)
+    m.modify()
+    m.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)      # 상자 충돌은 커맨드렛에서 못 단다
+    eal.save_loaded_asset(m, False)
+    return m
+
+
 def find_mesh(folder_hint):
     for a in reg.get_assets_by_path(folder_hint, recursive=True):
         if str(a.asset_class_path.asset_name) == "StaticMesh":
@@ -83,7 +97,7 @@ for a in actors:
     cls = a.get_class().get_name()
     lab = a.get_actor_label()
     l = a.get_actor_location()
-    if math.hypot(l.x, l.y) > 60000:
+    if math.hypot(l.x, l.y) > 60000 or (ONLY and lab not in ONLY):
         continue
     if cls == "GrimDryGrass":
         set_mesh(a, "BodyMesh", unreal.load_asset(KIT.format("SM_Tut_DryTuft")), 1.0 + ((abs(int(l.x + l.y)) % 7) - 3) * 0.05, 0.0, slot0_basic=True)
@@ -109,14 +123,40 @@ for a in actors:
         set_mesh(a, "BodyMesh", unreal.load_asset(KIT.format("SM_Tower2_FireAltar")), 0.38, -2.0)
         changed.append(lab)
 
+    elif cls == "GrimCampfire" and lab == "Poi_Yard_Brazier_Brazier":
+        bowl = next((b for b in actors if b.get_actor_label().startswith("TA_Tower_Brazier")), None)
+        block = next((b for b in actors if b.get_actor_label() == "TA_Block_Poi_Yard_Brazier"), None)
+        if bowl is None or block is None:
+            log("경고: 화로 메시 · 막는 상자 없음")
+            continue
+        g = bowl.get_actor_location().z
+        set_mesh(a, "BodyMesh", solid_copy("/Game/Grimoire/Dressing/Meshes/SM_Meadow_FireLogs", "/Game/Grimoire/Environment/Tower/SM_Tower_BrazierLogs"), 1.15, 0.0)
+        a.set_actor_location(unreal.Vector(l.x, l.y, g + (90.0 if REVERT else BRAZIER_BED + 2.0)), False, True)
+        h = 100.0 if REVERT else BRAZIER_BED
+        block.modify()
+        bl, bs = block.get_actor_location(), block.get_actor_scale3d()
+        block.set_actor_scale3d(unreal.Vector(bs.x, bs.y, h / 100.0))
+        block.set_actor_location(unreal.Vector(bl.x, bl.y, g + h / 2), False, True)
+        changed.append(lab)
+
+# 앞마당 POI 회색 상자(화로 받침 · 벽 ㄱ 자, 돌무더기 야영지): tower_art_dress 가 숨겼는데 충돌이 남아 안 보이는 벽이 서 있었다 —
+# 화로 받침은 장작을 통째로 덮어 조준도 불 마법도 닿지 않았다
+if not ONLY or "Poi_Yard_Brazier_Brazier" in ONLY:
+    for a in actors:
+        if isinstance(a, unreal.StaticMeshActor) and a.get_actor_label().startswith(("Poi_Yard_Brazier_", "Poi_Yard_Cairn_")):
+            a.modify()
+            a.static_mesh_component.modify()
+            a.static_mesh_component.set_collision_profile_name("BlockAll" if REVERT else "NoCollision")
+            changed.append(a.get_actor_label())
+
 # 거점 터 판 → 표시
 old_files = []
-for a in [a for a in actors if a.actor_has_tag(TAG)]:
+for a in [a for a in actors if a.actor_has_tag(TAG) and not ONLY]:
     pkg = a.get_package().get_name()
     if pkg.startswith("/Game/__ExternalActors__/"):
         old_files.append(os.path.join(ROOT, "Content", *pkg[len("/Game/"):].split("/")) + ".uasset")
     subsys.destroy_actor(a)
-slab = next((a for a in actors if a.get_actor_label() == "BaseSite_Slab"), None)
+slab = None if ONLY else next((a for a in actors if a.get_actor_label() == "BaseSite_Slab"), None)
 if slab:
     slab.modify()
     slab.set_actor_hidden_in_game(not REVERT)

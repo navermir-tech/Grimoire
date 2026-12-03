@@ -302,6 +302,7 @@ python art/tools/oak_board.py <그림 폴더> <보드.jpg>            # --pair <
 | 떠 있는 룬 돌(탑 둘레 꾸밈 폴리지) | 짙은 돌 + 4 cm 막대 셋 → 멀리서 회색 덩이 | 밝은 돌 + 네 면을 감는 빛 띠 둘 · 면마다 룬 획 | `kit_surround.build_float_rune` |
 | 블록아웃 소품 폴리지 FT_Block_*(레벨 디자인 3차) | 탑 600 m 안 778 인스턴스 · 127 무리(울타리 · 표지판 59, 수레 18, 그루터기 16, 장작 13, 건초 13, 옛 야영지 8) — 기본 도형에 색만 | 600 m 안은 뺀다. 장작 → 키트 장작 더미, 옛 야영지 → 통나무 의자 + 이불 말이(대체 소품 29). 원본(ld3_dress)은 그대로이고, 뺀 것은 `Scripts/Environment/tower_block_override.json` 에 무리 · 인스턴스 그대로 적는다(다시 돌려도 같은 결과, `GRIM_BLOCK_REVERT=1` 로 되살림) | `tower_block_override.py` |
 | 마른 풀(AGrimDryGrass — 광장 앞 「회색 5 m 판」 Q276 · 화로 터 · 연못 · 떠 있는 바위) | 1 × 1 m × 10 cm 기본 육면체 | 마른 풀 덤불 `SM_Tut_DryTuft`. 슬롯 0 은 엔진 기본 재질이라 게임이 짚 색 · 탄 색 · 젖은 색(`Color`)을 그대로 건다. 상자 충돌(불 번짐 · 마법 판정) | `tutorial_props_dress.py` |
+| 앞마당 화로 위 「회색 원판」(AGrimCampfire Poi_Yard_Brazier_Brazier) | 기본 원기둥이 옛 받침 높이(0.9 m)에 떠 있음 | 화로 그릇 속 장작 `SM_Tower_BrazierLogs`. 불 · 빛도 그릇 안으로 내려왔다. 숨겨 두었는데 충돌이 남아 있던 옛 받침이 장작을 덮어 조준도 불 마법도 닿지 않았다 → 화로 · 돌무더기 자리의 옛 회색 상자 12 개 충돌을 껐다(안 보이는 벽 둘도 사라짐). 불 마법을 쏘면 켜진다 | 〃 (`GRIM_PROPS_ONLY=<라벨>` 로 하나만) |
 | 대홀 작물 자리(AGrimCropPlot Tut_Crop) | 검은 육면체 + 원뿔 싹 | 나무 틀 화분 `SM_Tut_Planter`(흙 = 슬롯 0 기본 재질 — 젖음 색) + StyleHex 풀 싹 | 〃 |
 | 연금 솥 · 솥 밑 불 | 기본 원기둥 둘 | Megascans 쇠 솥(테가 국물 판 높이, [크레딧](./credits)) · 작은 화로 제단 고리 | 〃 |
 | 거점 터 판(BaseSite_Slab — 언덕의 「연두 판」) | 6 × 6 m 연두 육면체 | 게임에서 숨기고 말뚝 넷 · 밧줄 · 붉은 깃발 · 다진 흙 자리(`SM_Camp_SiteMarker`) | 〃 |

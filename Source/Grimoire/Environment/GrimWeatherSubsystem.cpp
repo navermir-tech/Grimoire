@@ -10,6 +10,7 @@
 #include "Core/GrimGameplayTags.h"
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Interaction/GrimInteractionTags.h"
+#include "Magic/GrimSpellProjectile.h"
 #include "Engine/DataTable.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
@@ -467,8 +468,17 @@ bool UGrimWeatherSubsystem::IsSheltered(FVector Location, const AActor* IgnoreAc
 	}
 
 	const FVector End = Location + FVector::UpVector * GetDefault<UGrimWeatherSettings>()->ShelterTraceDistance;
-	FHitResult Hit;
-	return World->LineTraceSingleByObjectType(Hit, Location, End, GrimWeatherLocal::ShelterObjectParams(), Params);
+	return IsCoverBetween(World, Location, End, Params);
+}
+
+bool UGrimWeatherSubsystem::IsCoverBetween(const UWorld* World, const FVector& Start, const FVector& End, const FCollisionQueryParams& Params)
+{
+	TArray<FHitResult> Hits;
+	if (!World || !World->LineTraceMultiByObjectType(Hits, Start, End, GrimWeatherLocal::ShelterObjectParams(), Params))
+	{
+		return false;
+	}
+	return Hits.ContainsByPredicate([](const FHitResult& Hit) { return !AGrimSpellProjectile::IsSensorComponent(Hit.GetComponent()); });
 }
 
 bool UGrimWeatherSubsystem::IsActorSheltered(const AActor* Actor) const

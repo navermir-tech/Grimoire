@@ -26,6 +26,7 @@
 | QA-TUT-039 | R31 | 튜토리얼 22 → 23 → 24: 스승과 대화하면 거점 핵 재료(돌 5 · 나무 5)를 받고, 거점 자리(`Tut_BaseSite`)에 닿고, 그 재료로 핵을 **실제로 놓으면** 튜토리얼이 끝난다(L_Tower · L_OpenBeta) | ② `Scripts\Tutorial\check_tutorial.ps1`, `-Map /Game/Grimoire/Maps/L_OpenBeta` | `BaseCore 재료 Stone 지급 5/5` → `놓음 BaseCore` → `신호 Event Base.CorePlaced` → `퀘스트 완료: Tutorial`, 끝에 `PASS` | ✅ 12-03 | 두 맵 모두 20/20 `PASS` |
 | QA-TUT-040 | R31 | 24 단계 전에 핵을 먼저 놓아도(플레이어당 하나라 다시 못 놓음) 튜토리얼이 막히지 않는다 | ② 헤드리스 L_Tower: `Grim.Quest.At … Skip Tutorial` 로 23 단계까지 → `Grim.Base.At 43 Core 400`(앞마당) → `Grim.Quest.At 46 Teleport Tut_BaseSite 0` | 놓을 때는 23 단계 그대로, 자리에 닿으면 `단계 시작: Tutorial 24` 바로 뒤 `퀘스트 완료: Tutorial` | ✅ 12-03 | 24 시작 0.2초 뒤 완료, 경험치 100 · 솔 30 |
 | QA-TUT-041 | R31 | 표가 기다리는 이벤트 이름 = 거점 코드가 보내는 이름, 앞 단계가 거점 핵 재료를 준다 | ① `Grimoire.Quest.BaseStep` · `TutorialFlow` | 통과 | ✅ 12-03 | 자동화 `Grimoire.Quest` · `Items` · `Base` 42/42(퀘스트 9/9) |
+| QA-TUT-042 | main 12-03 | 안내 글 · 마렌 대사가 가리키는 길이 새 탑과 맞는다(기숙사 → 원판 → 대홀 · 지하 1층 수련실 · 주방 · 회랑 양초 · 정문 · 거점 터) | ③ L_OpenBeta 게임에서 그 자리마다 서서 본 그림(`Grim.Perf.Goto`), 원판을 타고 23 m → 대홀 · ① 자동화 전체 | 글이 말하는 것이 그 자리에 있고, 원판이 사람을 태워 마렌 앞에 내려놓는다 · 통과 | ✅ 12-03 — 자동화 271 통과. 층 지도(미니맵 · 큰 지도)는 아직 옛 탑 평면 | ![안내 글이 가리키는 자리](/art/tower-redesign/t3-tutorial-route.jpg) |
 
 ## 성장 · 세이브 (R05~R08 · R27)
 
