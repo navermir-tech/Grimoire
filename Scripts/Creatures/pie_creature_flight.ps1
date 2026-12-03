@@ -31,7 +31,10 @@ $P = Start-Process -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", $Map
 	"-ini:EditorSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False",
 	"-abslog=`"$Log`"", "-ExecCmds=`"py $($PSScriptRoot.Replace([char]92, [char]47))/pie_creature_flight.py,DisableAllScreenMessages,r.MotionBlurQuality 0,t.MaxFPS 30,$Cmds`"")
 "PID $($P.Id)"
-if (-not $P.WaitForExit(420000)) { Stop-Process -Id $P.Id -Force; "시간 넘김 — 멈춤" }
+# 끝날 때까지 기다린다 — 강제로 끊지 않는다. 평소의 세 배를 넘기면 죽이지 않고 알린 뒤 exit 3(wait_unreal.ps1)
+. (Join-Path $PSScriptRoot "wait_unreal.ps1")
+Wait-GrimUnreal $P 200 $Log "나는 종 PIE"
+if (-not $P.HasExited) { exit 3 }
 $Pngs = @(Get-ChildItem (Join-Path $Root "Saved\Screenshots") -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 $N = 0
 # HighResShot 은 한 번에 두 장을 남긴다 — 먼저 에디터 화면, 다음이 손님 화면

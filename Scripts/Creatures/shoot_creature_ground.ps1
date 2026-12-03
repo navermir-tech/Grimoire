@@ -5,7 +5,7 @@
 #    (같은 종 구역이 여럿이면 Grim.Go 는 첫 줄로 간다 — 다른 줄은 -Go "BugItGo <X> <Y> <땅보다 높은 Z> 0 0 0", 슈퍼 치트라 떨어져도 된다)
 # 그림에 개발용 표식이 안 찍히게 기본으로 HUD(Grim.UI.HUD 0)와 소프트 락온(Grim.Targeting.SoftLock 0 — 가리킨 대상의 흰 고리)을 끄고,
 # 불러낸 뒤에는 플레이어를 옆 · 위로 치운다(ghost + BugItGo — 앞 보기에 사람 다리가 걸리지 않게). -KeepHud 로 둘 다 그대로 둔다.
-# 언리얼을 시간제한으로 끊지 않는다 — 끝날 때까지 기다린다(맵을 여는 도중에 끊긴 에디터가 프로세스로 남아 PC 전체를 막은 일, 2026-12-04).
+# 언리얼을 강제로 끊지 않는다 — 평소의 세 배를 넘기면 죽이지 않고 알린 뒤 exit 3(wait_unreal.ps1. 맵을 여는 도중에 끊긴 에디터가 프로세스로 남아 PC 전체를 막은 일, 2026-12-04).
 # 판매자 에셋이 든 로컬 몸이 보일 수 있으니 문서에 올릴 그림은 -Pre "Grim.Creature.LocalRigBody 0" 으로 찍는다. 다른 언리얼이 돌면 시작하지 않는다.
 #
 # -Time <0~1> 시각 · -Fly <장 수> 나는 종의 뜨기 → 내려앉기 장면(보기마다).
@@ -131,13 +131,10 @@ $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/$Map", "-game", "-nosound", "
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ',')`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[땅 종] $Species($Map) — $($Shots.Count) 장, 약 $([int]($T + 15)) 초(PID $($Game.Id))"
-# 끝날 때까지 기다린다 — 강제로 끊지 않는다. 예정보다 4 분 넘게 늦으면 한 번 알리기만 한다
-$Late = (Get-Date).AddSeconds($T + 240)
-$Told = $false
-while (-not $Game.HasExited) {
-	Start-Sleep -Seconds 2
-	if (-not $Told -and (Get-Date) -gt $Late) { $Told = $true; Write-Output "[땅 종] 예정보다 늦다(PID $($Game.Id)) — 끊지 않고 기다린다" }
-}
+# 끝날 때까지 기다린다 — 강제로 끊지 않는다. 평소의 세 배를 넘기면 죽이지 않고 알린 뒤 exit 3(wait_unreal.ps1)
+. (Join-Path $PSScriptRoot "wait_unreal.ps1")
+Wait-GrimUnreal $Game ($T + 60) $Log "땅 종"
+if (-not $Game.HasExited) { exit 3 }
 
 if (Test-Path $Log) {
 	Select-String -Path $Log -Pattern "리깅 몸 = |런타임 서식 구역.*$Species|\[Grim\.Go\]|생물 죽음|Damage .* -> | ai seed=|LogGrimCreatures.*(eco|Eco|개체군)" -Encoding UTF8 |

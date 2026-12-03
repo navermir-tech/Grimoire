@@ -542,11 +542,12 @@ WOLPERTINGER = dict(
         part("꼬리", Shape.CUBE, (-24, 0, 0), (0.2, 0.06, 0.04), 0),
     ],
     tameable=True, taming_circle=1, preferred_pact_element="Element.Wind", mountable=False,
-    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 2.5 m 까지 떠서 3 ~ 6 초 미끄러지고 내려앉는다. 땅에서 25 ~ 45 초.
+    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(메인 12-04 · Q391) —
+    # 1.3 m 까지만 뛰어올라 2 ~ 3 초 미끄러지고 내려앉는다(짜임의 최저 순항 높이는 1 m — 비탈에서 땅이 다음 판단 전에 올라오는 몫으로 0.3 m 를 더 둠). 땅에서 25 ~ 45 초.
     # 도는 반지름 = 380 ÷ (120° = 2.09 rad/s) ≈ 1.8 m < goal_radius 3.5 m(맴돌지 않게)
-    flight=dict(enabled=True, cruise_height=250.0, fly_speed=380.0, slow_speed=135.0, climb_speed=300.0, descend_speed=150.0, touchdown_speed=45.0,
+    flight=dict(enabled=True, cruise_height=130.0, fly_speed=380.0, slow_speed=135.0, climb_speed=260.0, descend_speed=120.0, touchdown_speed=45.0,
                 height_rate=1.5, turn_degrees_per_second=120.0, wander_radius=1200.0, goal_radius=350.0, approach_slope=0.3,
-                ground_seconds=unreal.Vector2D(25.0, 45.0), air_seconds=unreal.Vector2D(3.0, 6.0), stuck_seconds=12.0),
+                ground_seconds=unreal.Vector2D(25.0, 45.0), air_seconds=unreal.Vector2D(2.0, 3.0), stuck_seconds=12.0),
 )
 
 SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER]

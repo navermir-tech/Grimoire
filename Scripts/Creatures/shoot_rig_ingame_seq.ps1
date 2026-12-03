@@ -57,9 +57,10 @@ $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_CreatureCheck", "-game", "-
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ',')`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[리깅 연속] $Species × $Count — $($Shots.Count) 장, 약 $([int]($T + 15)) 초(PID $($Game.Id))"
-$Deadline = (Get-Date).AddSeconds($T + 240)
-while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
-if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
+# 끝날 때까지 기다린다 — 강제로 끊지 않는다. 평소의 세 배를 넘기면 죽이지 않고 알린 뒤 exit 3(wait_unreal.ps1)
+. (Join-Path $PSScriptRoot "wait_unreal.ps1")
+Wait-GrimUnreal $Game ($T + 60) $Log "리깅 연속"
+if (-not $Game.HasExited) { exit 3 }
 
 $Pngs = @(Get-ChildItem -Path $ShotRoot -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 if (Test-Path $Log) {
