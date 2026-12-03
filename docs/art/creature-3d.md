@@ -1664,7 +1664,7 @@ Tripo 몸의 막은 옆구리 가까이 붙은 좁은 판(두께 4 mm)이라 리
 11. 뒤 보기 좌우 거울 차 0.58 %(원본 0.36 %) — 5 판에서 물려받은 다리 · 막 겉선 차다.
 12. 같은 입력에서 몸 정점 수가 몇 개 달라질 수 있다(도구가 완전히 되풀이되지는 않음).
 
-결과는 trial `SM_Wolpertinger_b7.glb`(md5 `d9fd5618`, 6.8 MB — 6 판 `_b6.glb` · 5 판 `_b5.glb` · 4 판 `_b.glb` 는 그대로).
+결과는 trial `SM_Wolpertinger_b7.glb`(md5 `d9fd5618`, 6.8 MB — 6 판 `_b6.glb` · 5 판 `_b5.glb` · 4 판 `_b.glb` 는 그대로). 12-03 리깅 세션이 이 7 판을 정적 메시 자리(`art/creatures/wolpertinger/SM_Wolpertinger.glb` · `/Game/Grimoire/Creatures/Wolpertinger/SM_Wolpertinger` · `MI_Wolpertinger_Membrane`)로 올리고 세트를 다시 가져왔다 — [리깅 가이드 「볼퍼팅어 게임 에셋 바꾸기」](rigging-guide#wolp-swap).
 
 <a :href="withBase('/art/creatures-3d/wolp-legs7-rump-backq-l.jpg')" target="_blank"><img src="/art/creatures-3d/wolp-legs7-rump-backq-l.jpg" alt="볼퍼팅어 7 판 왼 엉덩이 ↔ 오른 엉덩이(거울) — 뒤 3/4 왼, 회색 · 텍스처(1800 px 를 잘라 칸 900 px)"></a>
 

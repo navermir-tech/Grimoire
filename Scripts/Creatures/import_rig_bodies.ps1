@@ -29,7 +29,7 @@ $Bodies = @(
 	@{ Name = "KudaFox"; Glb = "art\creatures\kuda-fox\rig\SK_KudaFox_set.glb"; Dest = "KudaFox/Rig"; Species = "KudaFox"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Raiju"; Glb = "art\creatures\raiju\rig\SK_Raiju_set.glb"; Dest = "Raiju/Rig"; Species = "Raiju"; Puff = "0"; SpeciesMI = "1" },
 	# 리깅 품질 4 판 — 천둥새 · 할시온(새, 종 데이터 없음) · 카르키노스(게) — RigBody 에 걸지 않음
-	@{ Name = "Thunderbird"; BoundsExt = "790,530"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; Puff = "0"; SpeciesMI = "1" },
+	@{ Name = "Thunderbird"; BoundsExt = "830,530"; Glb = "art\creatures\thunderbird\rig\SK_Thunderbird_set.glb"; Dest = "Thunderbird/Rig"; Species = "Thunderbird"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Halcyon"; BoundsExt = "20,25"; Glb = "art\creatures\halcyon\rig\SK_Halcyon_set.glb"; Dest = "Halcyon/Rig"; Species = "Halcyon"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Karkinos"; Glb = "art\creatures\karkinos\rig\SK_Karkinos_set.glb"; Dest = "Karkinos/Rig"; Species = "Karkinos"; Puff = "0"; SpeciesMI = "1" },
 	# 다리 없는 몸 셋(blender_rig_body.py) — 유리 겉껍질(SM_LouCarcolhShell · SM_StormJellyBell)은 shell · bell 뼈 소켓에 붙인다(종 BP 몫)
@@ -40,7 +40,7 @@ $Bodies = @(
 	@{ Name = "KikimoraHeron"; BoundsExt = "75,55"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "ThunderHawk"; BoundsExt = "130,125"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1"; FeatherTint = "0.45"; FeatherRough = "1.35"; Lods = "art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod1.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod2.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod3.glb"; LodDist = "12,30,60" },  # 깃 카드 회색 곱(QA-RIG-071 — rigging-guide 「번개매 언리얼」)
 	@{ Name = "Erdhenne"; BoundsExt = "35,5"; Glb = "art\creatures\erdhenne\rig\SK_Erdhenne_set.glb"; Dest = "Erdhenne/Rig"; Species = "Erdhenne"; Puff = "0"; SpeciesMI = "1" },  # 흙닭(5 판 3 차) — 머리 자식 stone_ring(떠 도는 돌 고리 가운데, 변형 없음) · breast(가슴뼈)
-	@{ Name = "Wolpertinger"; Glb = "art\creatures\wolpertinger\rig\SK_Wolpertinger_set.glb"; Dest = "Wolpertinger/Rig"; Species = "Wolpertinger"; Puff = "0"; SpeciesMI = "1" },  # 볼퍼팅어(비막 네발 — 벌린 다리 맞춤 --splay · 막 펴기 · 접기 · 활공)
+	@{ Name = "Wolpertinger"; BoundsExt = "20,15"; Glb = "art\creatures\wolpertinger\rig\SK_Wolpertinger_set.glb"; Dest = "Wolpertinger/Rig"; Species = "Wolpertinger"; Puff = "0"; SpeciesMI = "1" },  # 볼퍼팅어 막 7 판 세트(뼈 41 · 동작 9) — 슬롯 둘: 몸 → MI_Wolpertinger_Set, WolpertingerMembrane → MI_Wolpertinger_Membrane_Set(정적 메시 MI_Wolpertinger_Membrane 의 자식)
 	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "HiisiTortoise"; Glb = "art\creatures\hiisi-tortoise\rig\SK_HiisiTortoise_set.glb"; Dest = "HiisiTortoise/Rig"; Species = "HiisiTortoise"; Puff = "0"; SpeciesMI = "1" }

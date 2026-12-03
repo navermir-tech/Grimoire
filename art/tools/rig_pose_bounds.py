@@ -31,7 +31,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
         ad.action_slot = act.slots[0]
     f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
     alo, ahi = None, None
-    for fr in range(f0, f1 + 1, 2):
+    for fr in range(f0, f1 + 1):  # 매 프레임 — 두 프레임마다 보면 가장 멀리 나간 순간을 놓친다(천둥새 flap 7.86 → 8.29 m)
         scene.frame_set(fr)
         dg = bpy.context.evaluated_depsgraph_get()
         ev = o.evaluated_get(dg)
