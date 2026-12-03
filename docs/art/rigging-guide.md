@@ -1657,6 +1657,43 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $B -b --factory-startup -P art/tools/rig_check.py -- <SK_종_set.glb> <결과 폴더> --name <종> --speed walk=<cm/s>
 ```
 
+### 경계 넓히기 — 동작이 쉰 자세 상자 밖으로 나가는 몸(2026-12-03) {#bounds-ext}
+
+**증상**: 게임(`L_CreatureCheck`)에서 커밋된 번개매 세트(`SK_ThunderHawk_set`)가 날고 · 내려앉고 · 죽을 때 **몸에서 떨어진 그림자 조각**(네모 판 · 긴 줄)이 바닥에 남았다. 메시는 없고 그림자만 남는다.
+
+**까닭**: 게임은 리깅 몸에 고정 경계(`bComponentUseFixedSkelBounds` — 가져올 때의 쉰 자세 상자)를 쓴다([리깅 몸](../systems/creatures#mesh-body)). 동작이 그 상자 밖으로 나가면 밖으로 나간 부분의 그림자는 캐시가 다시 그리지 않아 옛 그림자가 남는다. 로컬 이식 몸에서 먼저 본 것과 같은 까닭이다([언리얼에서 본 결과](#robin-ue)). 번개매 세트는 쉰 자세 상자 밖으로 뒤 1.29 m(`flap` · `glide`) · 위 1.23 m(`flap`) · 옆 0.62 m(`death`) 나간다.
+
+**고침**: 메시의 경계 넓힘(`positive_bounds_extension` · `negative_bounds_extension`)을 가로 ± · 위 + 로 준다. **아래는 넓히지 않는다** — 경계 바닥이 발을 땅에 붙이는 기준(`AGrimCreature::TickRigAnimation`)이라 넓히면 몸이 뜬다. 값은 데이터다: `Scripts/Creatures/import_rig_bodies.ps1` 몸 표의 `BoundsExt = "가로,위"`(cm). `import_creature_rig.py` 가 가져오기 둘째 단계에서 걸고, LOD 를 자동으로 만드는 종은 **넓힌 뒤의** 반지름으로 거리 표(12 · 30 · 60 m)를 화면 크기로 바꾼다(경계가 커지면 같은 거리의 화면 크기 값이 커지므로 — [LOD 거리](#feather-bones)).
+
+**재는 법** — 블렌더에서 세트의 모든 동작 × 모든 프레임의 정점을 쉰 자세 상자와 견준다. 마지막 줄이 넣을 값이다(5 cm 단위 올림).
+
+```powershell
+& $B -b --factory-startup -P art/tools/rig_pose_bounds.py -- art/creatures/thunder-hawk/rig/SK_ThunderHawk_set.glb
+#   … [pb] BoundsExt "130,125"
+powershell -File Scripts\Creatures\import_rig_bodies.ps1 -Only ThunderHawk -BoundsOnly   # 다시 가져오지 않고 경계만(LOD 거리도 다시)
+```
+
+| 종 | 쉰 자세 상자 밖으로(m) — 가로 · 위 | 가장 멀리 나가는 동작 | `BoundsExt`(cm) | 상자 반크기(cm) 전 → 후 | 반지름(cm) |
+|---|---|---|---|---|---|
+| 번개매 | 1.29 · 1.23 | `flap` · `glide`(뒤) · `flap`(위) · `death`(옆 0.62) | `130,125` | (251, 109, 157) → (381, 239, 219) | 315 → 500 |
+| 천둥새 | 7.86 · 5.26 | 같음(키 11.6 m 몸) | `790,530` | (1000, 635, 582) → (1790, 1425, 847) | 1320 → 2440 |
+| 할시온 | 0.19 · 0.25 | 같음 | `20,25` | (52, 43, 23) → (72, 63, 35) | 71 → 102 |
+| 키키모라 늪새 | 0.74 · 0.52 | 같음 | `75,55` | (112, 40, 70) → (187, 115, 97) | 138 → 240 |
+| 에르트헨네 | 0.30 · 0.02 | `death`(옆으로 누움) | `35,5` | (29, 25, 30) → (64, 60, 33) | 49 → 93 |
+| 페리톤 | 0.84 · 1.17 | `flap` · `glide` | `85,120` | (232, 140, 130) → (317, 225, 190) | 300 → 433 |
+
+여섯 종 모두 바닥 z 는 0.0 → 0.0(발 붙이는 기준 그대로). 번개매는 LOD 화면 크기가 반지름 500 cm 로 다시 계산됐다(`[1.0, 0.8087, 0.3235, 0.1617]` — 거리 12 · 30 · 60 m 는 그대로).
+
+**게임에서 본 결과**(번개매 우리 몸 — `shoot_creature_flight.ps1 -Tag own -Pre "Grim.Creature.LocalRigBody 0"`, 99 장): 이륙 · 날기 · 착지 50 장 · 죽은 뒤 10 장에 떨어진 조각 0, 그림자는 몸에 붙은 하나. 로컬 이식 몸도 `-BoundsExt "210,130"` 로 다시 세워 같은 99 장에서 조각 0(그림은 공유 노트에만).
+
+<a :href="withBase('/art/rigging/th-own-shadow-before-after.jpg')" target="_blank"><img src="/art/rigging/th-own-shadow-before-after.jpg" alt="번개매 우리 몸 게임 화면 — 경계 넓히기 전 · 후(이륙 · 착지 직후 · 죽은 뒤)"></a>
+
+**알아 둘 것**:
+
+- 경계가 커진 만큼 화면 가장자리에서 조금 더 일찍 그려지고 자세가 돈다(`OnlyTickPoseWhenRendered`). 천둥새는 반지름 24 m.
+- 죽기 동작이 **없는** 종은 누운 몸을 상자 높이 × `DeadMeshSinkRatio` 만큼 내린다 — 위로 넓힌 종에 죽기 동작이 없으면 그만큼 더 가라앉는다. 여섯 종은 모두 `death` 가 있어 해당 없음.
+- 새 세트를 더하거나 동작을 다시 구우면 `rig_pose_bounds.py` 를 다시 돌려 표 값을 고친다.
+
 ## 게(갑각류) 공용 뼈대 · 카르키노스 {#crab}
 
 Rigify 에도 Tripo 에도 다리 여덟 · 집게 둘인 게 뼈대가 없다. 그래서 공용 게 뼈대를 만들었다: `art/tools/blender_rig_crab.py`(맞춤 · 무게) · `blender_crab_actions.py`(동작) · `rig_legs.profile` kind `crab`.
@@ -1813,6 +1850,12 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
    - 접은 막이 옆에서 잎 꼴이 아니라 네모 판, 막이 다리 위로 비치는 곳(가만히 38 · 걷기 20 · 뛰기 29 — 확대 기준). 뿌리 줄이 넓적다리 속을 지나는 한 실루엣 밖 ≤ 1 cm 와 같이 못 맞춘다.
    - 활공 아래에서 막 뿌리 톱니 두세 개(6 ~ 8 px) · 사타구니 구석 계단 무늬(메시 · 텍스처 쪽).
    - 게임 에셋은 아직 옛 세트 — 7 판을 정적 메시 · 텍스처 · 막 MI 로 올린 뒤 가져온다.
+
+9. **나는 종 게임 화면에서 남긴 것**(번개매 — [경계 넓히기](#bounds-ext) 때 같이 봄, 고치지 않음):
+   - 우리 몸(커밋된 세트)은 이륙 · 착지 동작이 없어 땅에 닿는 순간 선 자세로 바로 바뀐다.
+   - 로컬 이식 몸은 착지 뒤 약 1 초 발이 떠 보인다.
+   - 죽을 때 약 1 초 다리가 땅 밑으로 들어간다.
+   - 페리톤 이식 날개가 몸보다 조금 잿빛, 늪새 편 날개 뿌리에 어둡고 흰 조각.
 
 ### 새 바탕 — Eurasian Robin 살펴보기 {#robin-base}
 
