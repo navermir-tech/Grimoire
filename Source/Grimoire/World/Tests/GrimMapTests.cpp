@@ -166,6 +166,20 @@ bool FGrimMapInteriorTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("옥상(반지름 14.6 m) 안"), FGrimMapMath::FindInterior(Data, FVector(1400.f, 0.f, 4500.f + 1200.f)).IsValid());
 	TestFalse(TEXT("옥상 반지름 밖은 실내 아님"), FGrimMapMath::FindInterior(Data, FVector(1550.f, 0.f, 4500.f + 1200.f)).IsValid());
 	TestFalse(TEXT("탑 아래 땅(2 m 낮음)은 실내 아님"), FGrimMapMath::FindInterior(Data, FVector(0.f, 0.f, 4300.f)).IsValid());
+
+	// 지하층이 있는 탑(새 마법탑 — 바닥 −6 m): 지하에서도 바깥 지도가 아니라 그 층
+	FGrimMapData WithBasement = Data;
+	FGrimMapFloorDef Basement;
+	Basement.Id = TEXT("B1");
+	Basement.Z0 = -6.f;
+	Basement.Z1 = 0.f;
+	Basement.Radius = 18.f;
+	WithBasement.Interiors[0].Floors.Insert(Basement, 0);
+	const FGrimMapInteriorHit B1 = FGrimMapMath::FindInterior(WithBasement, FVector(1400.f, 0.f, 4500.f - 590.f));
+	TestTrue(TEXT("지하 1층"), B1.IsValid() && B1.Floor == 0);
+	const FGrimMapInteriorHit Hall = FGrimMapMath::FindInterior(WithBasement, FVector(300.f, 0.f, 4495.f));
+	TestTrue(TEXT("대홀 바닥에서 발이 5 cm 낮아도 1층"), Hall.IsValid() && Hall.Floor == 1);
+	TestFalse(TEXT("지하층보다 더 아래는 밖"), FGrimMapMath::FindInterior(WithBasement, FVector(0.f, 0.f, 4500.f - 800.f)).IsValid());
 	return true;
 }
 

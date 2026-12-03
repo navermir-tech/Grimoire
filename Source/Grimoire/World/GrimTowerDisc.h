@@ -55,6 +55,8 @@ struct GRIMOIRE_API FGrimTowerDiscMath
 
 	/** 원판 위에서 F: 내려다보면(피치 < PitchDown) 아래 층, 아니면 위 층. 꼭대기에선 아래, 맨 아래에선 위. 서 있을 곳이 하나면 INDEX_NONE */
 	static int32 NextStop(int32 Current, int32 NumStops, float ViewPitch, float PitchDown = -20.f);
+	/** 원판 위 안내 글: 갈 층 + 다른 쪽 층으로 가는 법. Floors = 서는 곳마다 층 이름 */
+	static FString RidePrompt(const TArray<FString>& Floors, int32 Current, int32 Next);
 };
 
 /**

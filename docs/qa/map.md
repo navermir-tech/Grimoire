@@ -26,8 +26,9 @@
 | QA-MAP-013 | Q167 | 북쪽 고정 | `qa-minimap-north`(`Grim.Map North 1`) | 「N」이 위, 화살표가 보는 쪽으로 돈다 | ✅ 11-30 | `qa-minimap-north.jpg` |
 | QA-MAP-014 | Q168 | 큰 지도 — 가 본 곳만 이름 · 아이콘, 안 가 본 곳은 땅만 | `qa-map-world`(고목에 다녀온 뒤 M, 4.3 km) | 마탑 곶 · 중부 구릉 이름 · 경계, 탑 · 고목 둘레 흥미지점, 북쪽은 땅 · 물 · 길만. 핀 · 범례 · 「가 본 곳 n / 64」 | ✅ 11-30 — 처음 실행에서 큰 지도가 멈춤(❌, 아래 「만들며 고친 것」) → 고쳐 통과 | `qa-map-world.jpg` — 「가 본 곳 3 / 64」(탑 · 고목 · 고목 꼭대기), 마탑 곶 · 중부 구릉 이름 · 경계 · 핀 |
 | QA-MAP-015 | Q168 | 큰 지도 가까이 — 흥미지점 이름 | `qa-map-world-near`(0.9 km) | 흥미지점 이름 · 소구역 이름 | ✅ 11-30 | `qa-map-world-near.jpg` — 「마탑 앞마당」 소구역 이름, 상인(NPC) 이름 |
-| QA-MAP-016 | Q169 | 마법탑 안 미니맵 = 층 평면도 | `qa-map-tower-minimap`(시작 방) | 탑 1층 평면(방 · 회랑 · 계단 · 현관), 위 「1층」, 아래 띠 「마법탑 · 1층」, 바깥 지도는 어둡게 | ✅ 11-30 | `qa-map-tower-minimap.jpg` — Where 「마법탑 1층(바닥 위 0.2 m)」 |
-| QA-MAP-017 | Q169 | 큰 지도 층 지도 · 층 바꾸기 | `qa-map-tower-big-f1` · `qa-map-tower-big-f4`(`Grim.Map Floor 0 3`) | 층 단추(관측층 ~ 1층, 지금 층 「● 여기」), 방 이름표, 4층 「내 방 1 ~ 8」 | ✅ 11-30 | `qa-map-tower-big-f1.jpg` · `qa-map-tower-big-f4.jpg` |
+| QA-MAP-016 | Q169 · main 12-03 | 마법탑 안 미니맵 = **새 탑** 층 평면도(기숙사 · 거실 · 회랑 · 대홀 · 지하 1층) | ③ `shoot_qa.ps1 -Set MapTower` 의 `qa-map-tower-dorm` · `-lounge` · `-gallery` · `-hall` · `-b1` · `Grim.Map Where` 로그 | 선 층의 새 평면과 층 이름이 나온다. 지하 1층에서 바깥 지도가 뜨지 않는다 | ✅ 12-03 — 다섯 층 모두 | 로그 「마법탑 기숙사(바닥 위 23.1 m)」 · 「견습생 거실」 · 「회랑」 · 「대홀」 · 「지하 1층(−5.9 m)」, 전 · 후 그림은 [아래](#그림) |
+| QA-MAP-017 | Q169 · main 12-03 | 큰 지도 층 지도 · 층 바꾸기(새 탑 15 층) | 같은 실행의 `qa-map-tower-big-hall` · `-big-b1` · `-big-dorm`(`Grim.Map Floor 0 1` · `0 4`) | 층 단추(꼭대기 유리 등실 ~ 지하 1층, 지금 층 「● 여기」), 읽히는 방 이름표, **그 층에 있는** NPC 만, 기숙사는 바깥 틀만(Q385 답 전) | ✅ 12-03 — 처음엔 다른 층 NPC 가 섞이고 방 이름이 옅고 작았다(고침) | 아래 그림 |
+| QA-MAP-023 | main 12-03 | 튜토리얼 5 단계(회랑 양초) — 양초 자리를 알려 주는 표시가 있다 | 같은 실행의 `qa-map-candle-hall` · `-gallery` · `-big`(퀘스트를 5 단계로 넘김) | 회랑에 서면 미니맵에, 큰 지도 회랑 층에 금빛 마름모 | ✅ 12-03 — 회랑 · 큰 지도에 나온다. **대홀에서는 미니맵에 안 나온다**(다른 층 표시는 그리지 않는 규칙) | 아래 그림 |
 | QA-MAP-018 | — | 마우스 휠 · 끌기 · 클릭으로 핀 · Tab · PageUp 키 | 사람 — 에디터 PIE 에서 M | 휠 확대 · 끌기 옮김 · 클릭 핀 · Tab 층 지도 · Esc 닫기 | ⏸ 실제 마우스 · 키 입력 | — |
 | QA-MAP-022 | Q290 | 기본 상태에서 야생 마법 생물을 띄우지 않는다 | ① `Grimoire.World.Map.IconStyles`(새 검사) · ③ `shoot_qa.ps1 -Set Map` 의 `qa-minimap-north`(생물을 켜지 않고 찍음) | 설정 `bShowWildCreatures` 거짓, 미니맵에 연두 사람 · 빨간 삼각형만 있고 빨간 · 하늘색 원 없음, 내 길들인 생물은 그대로 | ✅ 12-01 | 자동화 235/235 · `shoot.log` 「선공 0 비선공 0」, `qa-minimap-north.jpg`(아래) |
 
@@ -64,7 +65,7 @@ etmap_server.log`: 「GrimPlayerState_0 의 지도에 「마법탑」」 · 「G
 
 ## 그림
 
-**사용자 검토 보드** — ① 낮 미니맵(NPC · 적 · 마법 생물) ② 큰 지도(전체 · 가까이) ③ 마법탑 층 지도(미니맵 · 큰 지도 4층) ④ 마법 생물 표시 켬 · 끔
+**사용자 검토 보드** — ① 낮 미니맵(NPC · 적 · 마법 생물) ② 큰 지도(전체 · 가까이) ③ 마법탑 층 지도(옛 탑 — 새 탑은 아래) ④ 마법 생물 표시 켬 · 끔
 
 ![지도 · 미니맵 검토 보드](/qa/qa-map-review.jpg)
 
@@ -73,5 +74,9 @@ etmap_server.log`: 「GrimPlayerState_0 의 지도에 「마법탑」」 · 「G
 | ![](/qa/qa-map-creatures-compare.jpg) | ![](/qa/qa-minimap-north.jpg) |
 | **큰 지도 — 전체(4.3 km)** | **큰 지도 — 가까이(0.9 km)** |
 | ![](/qa/qa-map-world.jpg) | ![](/qa/qa-map-world-near.jpg) |
-| **큰 지도 — 탑 1층(「● 여기」)** | **큰 지도 — 탑 4층** |
-| ![](/qa/qa-map-tower-big-f1.jpg) | ![](/qa/qa-map-tower-big-f4.jpg) |
+
+**마법탑 층 지도(새 탑, 2026-12-03)** — 미니맵 전 · 후(같은 층에 섰을 때), 큰 지도
+
+![미니맵 전 · 후](/qa/qa-map-tower3-before-after.jpg)
+
+![큰 지도 네 층](/qa/qa-map-tower3-big.jpg)
