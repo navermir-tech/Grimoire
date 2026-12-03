@@ -545,8 +545,10 @@ WOLPERTINGER = dict(
     # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(메인 12-04 · Q391) —
     # 1.3 m 까지만 뛰어올라 2 ~ 3 초 미끄러지고 내려앉는다(짜임의 최저 순항 높이는 1 m — 비탈에서 땅이 다음 판단 전에 올라오는 몫으로 0.3 m 를 더 둠). 땅에서 25 ~ 45 초.
     # 도는 반지름 = 380 ÷ (120° = 2.09 rad/s) ≈ 1.8 m < goal_radius 3.5 m(맴돌지 않게)
+    # 달아나는 동안에는 내려앉지 않는다(GrimCreatureFlightMath::NextPhase — 공중 시간 air_seconds 는 한가할 때만). 달아나기는 플레이어가 알아채는 거리(9 m) 밖으로
+    # 나가야 끝나는데 공중의 목표는 처음 자리 둘레 wander_radius 안의 아무 점이라, 반경을 알아채는 거리의 두 배(18 m)로 두어 9 m 밖의 점이 많게 했다(종 값으로 할 수 있는 것은 여기까지)
     flight=dict(enabled=True, cruise_height=130.0, fly_speed=380.0, slow_speed=135.0, climb_speed=260.0, descend_speed=120.0, touchdown_speed=45.0,
-                height_rate=1.5, turn_degrees_per_second=120.0, wander_radius=1200.0, goal_radius=350.0, approach_slope=0.3,
+                height_rate=1.5, turn_degrees_per_second=120.0, wander_radius=1800.0, goal_radius=350.0, approach_slope=0.3,
                 ground_seconds=unreal.Vector2D(25.0, 45.0), air_seconds=unreal.Vector2D(2.0, 3.0), stuck_seconds=12.0),
 )
 
