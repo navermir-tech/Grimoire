@@ -8,6 +8,7 @@
   pitch < 0 = 다리를 앞으로 · 머리를 든다, yaw > 0 = 왼쪽(+X)으로, roll < 0 = 왼쪽 날개를 위로.
 - 24 fps. 되풀이(loop) 동작은 첫 · 끝 프레임이 같다. 한 번(one-shot) 동작은 끝 자세에 멈춘다.
 """
+import json
 import math
 import os
 import sys
@@ -110,6 +111,19 @@ def wings(fold=0.0, lift=0.0, spread=0.0, delay=None):
             rot(f"wing{k}.{s}.002", yaw=sg * 8 * f)
             rot(f"wing{k}_fan.{s}", roll=-sg * (0.8 * lf - 0.8 * drop * f))
             rot(f"wing{k}_fan.{s}", yaw=sg * (40 * f - 10 * spread))
+
+
+# 누운 몸에 덮는 날개(웅크려 잠 · 식빵 잠): 서로 · 몸 · 귀를 안 뚫는 뼈 돌림을 gemew_wing_drape.py 가 찾아 둔 표. 각도로 접으면(wings fold=1)
+# 말린 몸 위에서 네 장이 X 자로 엇갈려 뚫었다(메인 12-03 불합격)
+DRAPE_FILE = os.environ.get("GEMEW_DRAPE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gemew_wing_drape.json"))
+DRAPE = json.load(open(DRAPE_FILE, encoding="utf-8")) if os.path.exists(DRAPE_FILE) else {}
+
+
+def wings_drape(act):
+    """표에 이 동작의 날개가 있으면 그 자세로 놓고 True."""
+    for nm, q in DRAPE.get(act, {}).items():
+        pb[nm].rotation_quaternion = Quaternion(q)
+    return act in DRAPE
 
 
 SWEEP_YAW = (52, 44, 36)    # 위 · 가운데 · 아래 날개를 뒤로 젖히는 각
@@ -1211,7 +1225,7 @@ LOAF_HIND_LIFT = float(os.environ.get("GEMEW_LOAF_HIND_LIFT", "0.034"))  # 접�
 LOAF_FOOT = float(os.environ.get("GEMEW_LOAF_FOOT", "-70"))  # 접은 뒷발 발등 기울기(− = 발꿈치를 땅으로 눕힘) — 0 은 발등이 서서 뒷다리가 기둥처럼 보였다
 LOAF_SQUASH = float(os.environ.get("GEMEW_LOAF_SQUASH", "0.002"))  # 배 털이 눌리는 깊이(m)
 LOAF_TAIL_SIDE = float(os.environ.get("GEMEW_LOAF_TAIL_SIDE", "-1"))  # 꼬리를 감는 쪽(+1 = 왼쪽 · +X)
-LOAF_TAIL = [float(x) for x in os.environ.get("GEMEW_LOAF_TAIL", "0.20,0.24,130,0.55").split(",")]  # 땅 닿는 자리(밑동 뒤 m) · 원 반지름(m) · 감는 각(도) · 내림 곡선
+LOAF_TAIL = [float(x) for x in os.environ.get("GEMEW_LOAF_TAIL", "0.12,0.19,200,0.8").split(",")]  # 땅 닿는 자리(밑동 뒤 m) · 원 반지름(m) · 감는 각(도) · 내림 곡선
 LOAF_WING = float(os.environ.get("GEMEW_LOAF_WING", "-62"))  # 날개 눕힘(목을 숙이면 같이 서므로 더 눕힌다)
 LOAF = None
 
@@ -1292,7 +1306,8 @@ def belly_pose(t):
     fins_flat()
     ears(droop=0.8)
     eyes(1.0)
-    wings(fold=1.0, lift=LOAF_WING)
+    if not wings_drape("SleepBelly"):
+        wings(fold=1.0, lift=LOAF_WING)
     mouth(smile=0.35)
 
 
@@ -1306,14 +1321,15 @@ def SleepBelly(t):
 # 첫 시험(옆으로 85° 눕혀 등을 앞뒤로 말기)은 몸이 서거나 날개가 들려 공이 읽히지 않았고, 다리를 각도로 접으니 앞발이 땅에 5 cm 묻히고 뒷발은 13 cm 떴다.
 # 예전 판(배를 깔고 옆으로만 140° 휨 · 고개 85° 돌림 · 다리 각도 접기)은 다리 털이 7 cm 땅에 묻히고 귀 · 목 털이 찢어졌다.
 CURL_ROLL = float(os.environ.get("GEMEW_CURL_ROLL", "-8"))  # 몸 굴림(− = 왼옆구리가 조금 위 — 말린 안쪽(오른쪽)으로 기댐)
-CURL_SIDE = float(os.environ.get("GEMEW_CURL_SIDE", "-36"))  # 등 옆 휨 바탕(도, − = 오른쪽으로 말림) — −13 은 찢어짐 0 이지만 앞에서 보면 말린 자세가 아니었다
-CURL_DIST = [float(x) for x in os.environ.get("GEMEW_CURL_DIST", "1.5,1.1,0.6,0.5").split(",")]  # 휨 나눔(spine.005 · 006 · 007 · 008)
+CURL_SIDE = float(os.environ.get("GEMEW_CURL_SIDE", "-34"))  # 등 옆 휨 바탕(도, − = 오른쪽으로 말림) — −13 은 찢어짐 0 이지만 앞에서 보면 말린 자세가 아니었다
+CURL_DIST = [float(x) for x in os.environ.get("GEMEW_CURL_DIST", "1.6,0.95,0.55,0.55").split(",")]  # 휨 나눔(spine.005 · 006 · 007 · 008)
 CURL_SH = [float(x) for x in os.environ.get("GEMEW_CURL_SH", "25,0").split(",")]  # 바깥(왼) 어깨뼈 되돌림: 옆 · 앞뒤(도)
 CURL_NECK = float(os.environ.get("GEMEW_CURL_NECK", "45"))  # 목 밑동 숙임
 CURL_HEAD = [float(x) for x in os.environ.get("GEMEW_CURL_HEAD", "20,-62,-10").split(",")]  # 고개 숙임 · 돌림 · 기울임
-CURL_FACE = [float(x) for x in os.environ.get("GEMEW_CURL_FACE", "-185,25,20,85").split(",") if x]  # 머리 세상 방향 · 숙임 · 기울임 · 목덜미 숙임(비면 CURL_HEAD)
+CURL_FACE = [float(x) for x in os.environ.get("GEMEW_CURL_FACE", "-172,22,14,78").split(",") if x]  # 머리 세상 방향 · 숙임 · 기울임 · 목덜미 숙임(비면 CURL_HEAD)
 CURL_SQUASH = float(os.environ.get("GEMEW_CURL_SQUASH", "0.002"))
 CURL_WING = [float(x) for x in os.environ.get("GEMEW_CURL_WING", "-65,0").split(",")]  # 접은 날개 눌러 내림 · 왼(위) 날개 더 내림(도) — 가슴이 숙여(CURL_NECK) 날개가 같이 들려 −30 은 부채처럼 섰다
+CURL_TAIL = [float(x) for x in os.environ.get("GEMEW_CURL_TAIL", "0.05,290").split(",")]  # 꼬리 고리: 밑동에서 바깥으로(m) · 끝 각
 CURL_BREATH_K = 1.0  # 72 f(3 s) 에 한 번 = 20 회/분(잠 중앙값 21 회/분 — 되풀이 길이 안에 정수 번)
 CURL = None
 
@@ -1360,17 +1376,18 @@ def curl_pose(t):
     P0 = W @ pb[TAIL[0]].head
     nose = W @ pb[HEAD].tail
     C = Vector((co_c.x, co_c.y, 0.0))
-    Q0 = Vector((P0.x, P0.y, 0.0)) + (Vector((P0.x, P0.y, 0.0)) - C).normalized() * 0.04
+    Q0 = Vector((P0.x, P0.y, 0.0)) + (Vector((P0.x, P0.y, 0.0)) - C).normalized() * CURL_TAIL[0]
     v0, v1 = Q0 - C, Vector((nose.x, nose.y, 0.0)) - C
     side = 1.0 if v0.x * v1.y - v0.y * v1.x < 0 else -1.0  # 꼬리는 머리 쪽으로 도는 방향
-    tail_follow(tail_ground_path(Q0, C, side, phi_end=300))
+    tail_follow(tail_ground_path(Q0, C, side, phi_end=CURL_TAIL[1]))
     tail_volume(0.0)
     fins_flat()
     ears(droop=1.0)
     eyes(1.0)
-    wings(fold=1.0, lift=CURL_WING[0])
-    for k in (1, 2, 3):
-        rot(f"wing{k}.L", roll=CURL_WING[1])
+    if not wings_drape("SleepCurl"):
+        wings(fold=1.0, lift=CURL_WING[0])
+        for k in (1, 2, 3):
+            rot(f"wing{k}.L", roll=CURL_WING[1])
     mouth(smile=0.3)
 
 
