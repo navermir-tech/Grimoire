@@ -61,18 +61,18 @@
 
 | 단계 | 할 일 | 목표 | 판정 |
 |---|---|---|---|
-| 0 | (4층 「내 방」에서 깨어) 대계단으로 1층 홀에 내려가 스승에게 말 걸기(완드) | TalkToNpc Master | 진짜 |
+| 0 | (23 m 기숙사에서 깨어) 우물의 떠오르는 원판을 타고 1층 대홀로 내려가 스승에게 말 걸기(완드) | TalkToNpc Master | 진짜 |
 | 1 | 가방 열기 · 기본 공격 스킬북 사용 | Event `UI.Inventory.Opened`(가방 화면을 열면 소유 클라이언트가 서버로 알림) + KnowSpell BasicAttack (Give → 가방) | 진짜 |
-| 2 | 수련실 과녁을 기본 공격으로 부수기 | BreakTarget Tut_TrainingTarget(과녁 `HitsToBreak` = 3) | 진짜 |
+| 2 | 지하 1층 수련실 과녁을 기본 공격으로 부수기 | BreakTarget Tut_TrainingTarget(과녁 `HitsToBreak` = 3) | 진짜 |
 | 3 | 스승에게 | TalkToNpc | 진짜 |
 | 4 | 플라미스 · 아쿠엘 · 벤투스 스킬북 읽기 | KnowSpell × 3 (Give) | 진짜 |
-| 5~7 | 1층 「시작 방」 탁자의 양초 켜기 → 벤투스로 키우기(세기 2) → 아쿠엘로 끄기(꺼짐 + 젖음) | ElementalState Tut_Candle | 진짜 |
+| 5~7 | 9 m 회랑의 양초 켜기 → 벤투스로 키우기(세기 2) → 아쿠엘로 끄기(꺼짐 + 젖음) | ElementalState Tut_Candle | 진짜 |
 | 8 | 홀 화단 작물 셋에 물 | ElementalState Tut_Crop State.Wet × 3 | 진짜(작물 자리 — 작물 M4) |
 | 9 | 앞마당으로 | ReachLocation Tut_Yard | 진짜 |
 | 10 · 11 | 소형 생물 사냥 · 고기 줍기 | Event | 진짜 — 사냥은 갈래 C, 줍기(`Item.Obtained.Meat`)는 갈래 I. 앞마당에 생물을 놓는 것은 맵 스크립트에 없다(표지 `Tut_CreatureSpot` 만) |
 | 12 | 파크툼 스킬북 읽기 | KnowSpell Pactum (Give) | 진짜 |
 | 13 · 14 | 체력 30% 이하 · 파크툼으로 길들이기 | Event | 진짜(갈래 C) |
-| 15 · 16 | 주방으로 · 플라미스로 아궁이 | ReachLocation · ElementalState Tut_Stove | 진짜 |
+| 15 · 16 | 지하 1층 주방으로 · 플라미스로 아궁이 | ReachLocation · ElementalState Tut_Stove | 진짜 |
 | 17 · 18 | 재료 받기(Give `Item:Herb · Salt · Grain`) · 냄비에 넣고 완성 · 스튜 먹기 | Event | 진짜(갈래 I) |
 | 19 | 스승에게(체온 · 피로 소개) | TalkToNpc | 진짜 |
 | 20 | (해넘이로) 앞마당 모닥불 피우기 — 곁에 침낭(Give `Bedroll@Tut_CampSite`) | ElementalState Tut_Campfire | 진짜 |
@@ -80,10 +80,11 @@
 | 22 | 아침 — 스승에게(거점 핵 재료, 이제 승급 시험을 청할 수 있다) | TalkToNpc | 진짜 |
 | 23 · 24 | 거점 세울 곳으로(Give `Item:BaseCore` → 돌 5 · 나무 5) · 건축(B)에서 거점 핵을 놓기 | ReachLocation Tut_BaseSite · Event `Base.CorePlaced` | 진짜 |
 
-- **0단계 글**(Q234 답 2026-11-30): 추적 창 「1층 홀의 스승 마렌에게 다가가 말을 건다(F) — 4층 「내 방」에서 깨어났다면 아트리움의 대계단을 따라 내려간다」, 마렌의 첫 대사 「깨어났구나 … 네가 깬 견습 방은 모두가 함께 쓰는 잠자리다 — 지치면 거기 침대에서 쉬어라」. 1층 하나뿐인 L_Tower(홀 곁 시작 방에서 깬다)에서도 맞게 「깨어났다면」으로 적었다. 「내 방에 가 보라」 단계 · 상자 열쇠 보상은 두지 않는다(Q234 답) — 단계 번호 · 목표는 그대로라 `check_tutorial.ps1` · `Grimoire.Quest.TutorialFlow` 가 바뀌지 않는다.
+- **길 안내 글**(2026-12-03, 새 탑에 맞춤): 안내 글과 마렌의 대사가 옛 탑(4층 내 방 · 아트리움 대계단 · 홀 남쪽 문 · 북동쪽 주방)을 가리키던 것을 지금 맵의 자리로 바꿨다. 층 번호 대신 **기숙사 · 대홀 · 회랑 · 지하 1층**으로 부른다. 시험 맵 L_Tower 는 옛 배치라 글과 자리가 다르다.
+- **0단계 글**(Q234 답 2026-11-30, 길은 12-03 고침): 추적 창 「1층 대홀의 스승 마렌에게 다가가 말을 건다(F) — 기숙사에서 깨어났다면 탑 가운데의 떠오르는 원판을 타고 대홀로 내려간다」, 마렌의 첫 대사 「깨어났구나 … 네가 깬 기숙사는 모두가 함께 쓰는 잠자리다 — 지치면 거기 침대에서 쉬어라」. 1층 하나뿐인 L_Tower(홀 곁 시작 방에서 깬다)에서도 맞게 「깨어났다면」으로 적었다. 「내 방에 가 보라」 단계 · 상자 열쇠 보상은 두지 않는다(Q234 답) — 단계 번호 · 목표는 그대로라 `check_tutorial.ps1` · `Grimoire.Quest.TutorialFlow` 가 바뀌지 않는다.
 - **23 · 24 단계(거점)**: 표가 기다리던 `Base.Founded` 를 보내는 코드가 없어 튜토리얼이 끝나지 않았다(2026-12-03 고침). 거점 코드에 새 이벤트를 더하지 않고 **표를 코드가 이미 보내는 `Base.CorePlaced` 로 맞췄다** — 거점 핵은 플레이어당 하나라 「핵을 놓음」이 곧 「첫 거점」이고, 「첫 거점」을 따로 쓰는 업적 · 퀘스트가 없다.
   - **먼저 놓은 사람**: 24 단계 전에 핵을 놓으면 하나 제한 때문에 신호를 다시 받을 길이 없다. 그래서 이 이벤트는 조회로도 채운다 — 내가 주인인 핵이 서 있으면 24 단계가 시작되고 다음 주기에 끝난다(`FGrimQuestModel::Advance` + `GrimQuestComponent.cpp` 의 `QueryLastingEvent`). 옛 이름 때문에 24 단계에 멈춘 세이브도 이것으로 풀린다.
-  - **멀티**: 핵을 놓은 사람의 퀘스트만 넘어간다. 핵끼리 50 m(`CoreSpacing`) 떨어져야 하므로 둘째 사람은 돌판이 아닌 다른 곳에 놓아야 한다 — 24 단계는 자리를 보지 않는다.
+  - **멀티**: 핵을 놓은 사람의 퀘스트만 넘어간다. 핵끼리 50 m(`CoreSpacing`) 떨어져야 하므로 둘째 사람은 밧줄을 두른 터가 아닌 다른 곳에 놓아야 한다 — 24 단계는 자리를 보지 않는다.
   - 끝나면 경험치 100 · 솔 30. 이어지는 퀘스트(`NextQuest`)는 없고 사냥꾼 첫 등장이 열린다.
 - **승급 시험**(튜토리얼 밖, 스승의 서비스 「서클 승급 시험」 — 첫 밤 뒤): `Trial_Circle2` = 시험의 방으로 → 40초 안에 양초 셋(소품 `Trial2_Prop` 을 처음 상태로), 보상 이그니스 스킬북. `Trial_Circle3` = 60초 안에 움직이는 표적 세 번 + 젖은 양초(젖음 2) 말려 켜기. 통과 = `UGrimProgressionComponent::TryCircleUp(강제)`. 시험을 청할 때 승급 자격(Q122 — 2서클 = 숙련도 C 이상 마법 둘, 3서클 = B 이상 둘, 그중 지금 서클 마법 하나 이상)을 본다(`RequireCircleConditions = True`). 모자라면 스승 대사 `Trial.NotReady` + HUD 위쪽 까닭 한 줄(마법 실패 알림 `PromotionGrade` · `PromotionCurrentCircle`) — [마법 — 서클](./magic#승급-—-숙련도-자격-시험-q122).
 - **사냥꾼 첫 등장**(`Hunter_FirstEncounter`): 튜토리얼을 끝낸 뒤 사냥꾼 거점의 발동 볼륨에 들어가면 시작 → 거점 살펴보기 → 스승에게 알리기. 이야기는 다음 묶음에서.
@@ -143,7 +144,7 @@
 - **부활**([생존 — 쓰러짐 · 죽음 · 부활](./survival#쓰러짐-·-죽음-·-부활)): 마지막으로 잔 침대 옆 → 없으면 **처음 깬 기숙사의 침대 가운데 무작위**(Q242 확정 2026-12-01 — 「침대 없이 죽으면 처음 깬 4층 방중 랜덤으로」 → 리디자인 1-나 「처음 깬 기숙사」, main 12-02. `AGrimGameMode::ChooseRespawnStart` — 처음 고른 방 번호를 세션 동안 플레이어 열쇠(`FGrimPlayerIdentity`)로 기억하고, 번호를 `RespawnGroupSize`(4)씩 묶은 같은 무리 1 ~ 4 · 5 ~ 8 안에서 `FGrimSpawnMath::ChooseRespawnRoomInGroup`. 후보 `RespawnRoomNumbers` — 비면 태그 붙은 방 모두. 처음 깬 방을 모르거나 그 무리에 후보가 없으면 후보 모두) → 탑 방이 없는 맵은 `FindPlayerStart`(처음 고른 PlayerStart — 엔진 `StartSpot`) → 없으면 제자리. 처음 깨는 자리(위 「고르기」)는 그대로 가장 빈 방이다. 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom` · `.GameMode`, 2인 `Scripts/Survival/net_check_respawn.ps1`.
 - 다시 접속하면 세이브의 마지막 위치(`[/Script/Grimoire.GrimSaveSettings]` 「Player.Transform」)가 이긴다 — 시작 자리는 세이브가 없는 첫 접속에만 쓰인다.
 - 로그: `[Server] 시작 자리: <컨트롤러> → <PlayerStart>(탑 방 n, 후보 n · 다른 플레이어 n)`(`LogGrimoire`). 확인: 자동화 `Grimoire.Core.Spawn.TowerRoom`(태그 읽기 · 고르기) · `Grimoire.Core.Spawn.GameMode`(맵 훑기 · L_Tower 대체).
-- **탑 밖**: 앞마당(`Tut_Yard`, 생물 자리 `Tut_CreatureSpot`, 모닥불 `Tut_Campfire`, 침낭 자리 `Tut_CampSite`), 초원(양초 둘 · 마른 풀 · 지붕 쉼터 · 나무), 거점 세울 곳(북동 돌판 `Tut_BaseSite`), 사냥꾼 거점(먼 남동 `Hunter_Camp` — 천막 · 상자 · 발동 볼륨). 하늘 `GrimSkyController`, 기후 볼륨 Meadow.
+- **탑 밖**: 앞마당(`Tut_Yard`, 생물 자리 `Tut_CreatureSpot`, 모닥불 `Tut_Campfire`, 침낭 자리 `Tut_CampSite`), 초원(양초 둘 · 마른 풀 · 지붕 쉼터 · 나무), 거점 세울 곳(북동쪽, 말뚝과 밧줄을 두른 터 `Tut_BaseSite`), 사냥꾼 거점(먼 남동 `Hunter_Camp` — 천막 · 상자 · 발동 볼륨). 하늘 `GrimSkyController`, 기후 볼륨 Meadow.
 
 ## 콘솔 · 확인
 
