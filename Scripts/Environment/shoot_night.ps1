@@ -24,7 +24,9 @@ param(
 	# 불씨 순간 고르기: 누른 뒤 2 · 4 · … · 20초에 하나씩 찍는다(이 장면들만)
 	[switch]$EmberProbe,
 	# 명령줄에 더할 인자(공백으로) — 설정값 덮어쓰기 -ini:Game:[/Script/Grimoire.GrimCampfire]:LightCandelaPerIntensity=60 등(Q298 모닥불 판 견줌)
-	[string]$ExtraArgs = ""
+	[string]$ExtraArgs = "",
+	# 그때만 찍을 장면 하나 더(여럿은 「+」): 「이름|준비 명령(;)|기다릴 초」. -Only 와 함께 쓰면 -Only 의 장면 뒤에 붙는다
+	[string]$ExtraScenes = ""
 )
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -45,8 +47,9 @@ $Door = "Grim.Perf.Goto 4000 0 180 -5"
 $RoadDown = "Grim.Perf.Goto 23246 2090 -26 -20"
 $Day = "Grim.Creature.Time 0.45"
 $Night = "Grim.Creature.Time 0.02"
-# 탑 안 홀(스승 앞) — 고정 카메라로 동쪽 문 곁에서 서쪽을 본다(따라오는 카메라는 벽에 붙는다). 좌표는 Scripts/Tutorial/tower_greybox.py 의 탑 기준(바닥 Z 4500)
-$Hall = "Grim.Go Npc_Master;Grim.Cam 1350 -250 4720 -8 167 75"
+$Dusk = "Grim.Creature.Time 0.795"
+# 탑 안 대홀 — 정문 문턱 단 위에서 안쪽 큰 창을 본다(원화 int-hall-r3 · tower3_shots.py 의 int_F1_hall 과 같은 자리, 대홀 바닥 Z 4800). 스승(Npc_Master) 뒤모습이 앞에 선다
+$Hall = "Grim.Go Npc_Master;Grim.Cam 2230 0 5090 6.5 -174.2 85"
 # 이름, 준비 명령(;로 나눔 — 1초 간격, 「wait N」 은 N초 쉼), 준비 뒤 기다릴 초(자동 노출 · 스트리밍이 가라앉게).
 # 장면마다 시각 · 자리를 스스로 정한다 — -Only 로 몇 개만 골라 찍어도 같은 그림이 나온다. 찍은 뒤에는 느린 시간 · 고정 카메라를 되돌린다.
 $Scenes = @(
@@ -65,7 +68,14 @@ $Scenes = @(
 	# 모닥불은 폰 앞 2 m 에 놓인다 — 옆에서 고정 카메라로 캐릭터와 불을 함께 본다
 	@("night-campfire", "$Night;$Road;Grim.Items.SpawnFire;Grim.Cam 23556 2496 3030 -12 -116 70", 12),
 	@("night-room-night", "$Night;$Hall", 12),
-	@("night-room-day", "$Day;$Hall", 10)
+	@("night-room-day", "$Day;$Hall", 10),
+	# 마법탑 18 m 거실 — 벽난로 앞 선 눈 · 앉은 눈 · 바다 문 앞(tower3_shots.py 의 lg_fire_eye · lg_fire_sit · lg_sea 와 같은 카메라)
+	@("night-lounge-eye", "$Day;Grim.Go Npc_Master;Grim.Cam -562 -899 6770 -1.2 173.9 70", 14),
+	@("night-lounge-sit", "$Day;Grim.Go Npc_Master;Grim.Cam -562 -899 6720 0 173.9 70", 14),
+	@("night-lounge-sea", "$Day;Grim.Go Npc_Master;Grim.Cam -705 -475 6770 2.2 -157.5 92", 14),
+	@("night-lounge-eye-dusk", "$Dusk;Grim.Go Npc_Master;Grim.Cam -562 -899 6770 -1.2 173.9 70", 14),
+	@("night-lounge-sea-dusk", "$Dusk;Grim.Go Npc_Master;Grim.Cam -705 -475 6770 2.2 -157.5 92", 14),
+	@("night-lounge-sea-night", "$Night;Grim.Go Npc_Master;Grim.Cam -705 -475 6770 2.2 -157.5 92", 14)
 )
 if ($EmberProbe) {
 	$Scenes = @()
@@ -76,6 +86,10 @@ if ($EmberProbe) {
 if ($Only) {
 	$Names = $Only.Split(",") | ForEach-Object { "night-" + $_.Trim() }
 	$Scenes = @($Scenes | Where-Object { $Names -contains $_[0] })
+}
+foreach ($E in ($ExtraScenes -split "\+" | Where-Object { $_ })) {
+	$F = $E.Split("|")
+	$Scenes += , @("night-$($F[0])", $F[1], [int]$F[2])
 }
 
 $Cmds = @("r.ScreenPercentage 100", "grim.Time.DayLength 100000", "GrimSuperCheat 1", "DisableAllScreenMessages")

@@ -112,17 +112,18 @@ def piers(p):
                          [(r0 + nr0 * pp, z0 + za + nz0 * pp), (r1 + nr1 * pp, z0 + zb + nz1 * pp), (r1 - nr1 * bk, z0 + zb - nz1 * bk), (r0 - nr0 * bk, z0 + za - nz0 * bk)])
 
 
-def arch_ring(kit, o, ring, r0, r1, mat="Stone"):
-    """구멍 둘레 테(타원 아치 + 옆기둥) — r0 · r1 은 z 의 함수"""
+def arch_ring(kit, o, ring, r0, r1, mat="Stone", R=None, floor=None):
+    """구멍 둘레 테(타원 아치 + 옆기둥) — r0 · r1 은 z 의 함수. R = wall_ring 이 구멍 각을 잰 반지름 · floor = 층 바닥(비우면 거실)"""
     hw, sp, z0, rise, b = o["w"] / 2, o["spring"], o["z0"], o["rise"], o["b"]
-    R = P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)     # 벽 구멍과 같은 반지름으로 잰다(wall_ring) — 다르면 테와 구멍 사이 단이 위로 갈수록 가늘어진다
+    R = R or P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)     # 벽 구멍과 같은 반지름으로 잰다(wall_ring) — 다르면 테와 구멍 사이 단이 위로 갈수록 가늘어진다
     g = 0.05                                               # 테가 구멍보다 고르게 5 cm 물러난다(같은 면이면 지글거린다)
     deg = lambda x: math.degrees(x / R)
     for s in (-1, 1):
         a = sorted((b + s * deg(hw + g), b + s * deg(hw + ring)))
         m = max(1, int(math.ceil((sp - z0) / 0.6)))
+        base = max(z0, P.BASE_TOP if floor is None else floor)
         for i in range(m):
-            za, zb = max(z0, P.BASE_TOP) + (sp - max(z0, P.BASE_TOP)) * i / m, max(z0, P.BASE_TOP) + (sp - max(z0, P.BASE_TOP)) * (i + 1) / m
+            za, zb = base + (sp - base) * i / m, base + (sp - base) * (i + 1) / m
             kit.add(K._slant_block(a[0], a[1], za, za, zb, zb, r0, r1), mat=mat)
     n = 36 if o["w"] > 4.0 else 24
     for i in range(n):
@@ -149,6 +150,32 @@ def frames(vis):
         ring = 0.55 if big else 0.3
         arch_ring(vis, o, ring, lambda z: P.r_out(z) - 0.1, lambda z: P.r_out(z) + (0.16 if big else 0.1))
         arch_ring(vis, o, 0.28 if big else 0.21, lambda z: P.r_in(z) - 0.1, lambda z: P.r_in(z) + 0.1)
+
+
+def glass(vis):
+    """창 여섯에 맑은 유리 한 장과 놋쇠 살(가운데 세로 하나 · 아치 시작 높이 가로 하나) — 벽 바깥면에서 0.35 m 안, 기운 벽을 따라 기운다"""
+    import bmesh
+    R = P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)
+    vis.thin = True
+    for o in openings()[1 + len(_L()["doors"]):-1]:
+        hw, n = o["w"] / 2, 24
+        xs = [-hw * math.cos(math.pi * i / n) for i in range(n + 1)]
+        top = lambda x: o["spring"] + o["rise"] * math.sqrt(max(0.0, 1.0 - (x / hw) ** 2))
+        at = lambda x, z: pol(P.r_out(z) - 0.35, o["b"] + math.degrees(x / R), z)
+        bm = bmesh.new()
+        rows = [[bm.verts.new(at(x, z)) for x in xs] for z in (o["z0"], o["spring"])] + [[bm.verts.new(at(x, max(top(x), o["spring"] + 0.005))) for x in xs]]
+        for lo, up in zip(rows[:-1], rows[1:]):
+            for i in range(n):
+                bm.faces.new((lo[i], lo[i + 1], up[i + 1], up[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        vis.add(bm, mat="GlassClear")
+        d = math.degrees(0.025 / R)
+        r0, r1 = (lambda z: P.r_out(z) - 0.38), (lambda z: P.r_out(z) - 0.32)
+        vis.add(K._slant_block(o["b"] - d, o["b"] + d, o["z0"], o["z0"], top(0.0), top(0.0), r0, r1), mat="Brass")
+        for i in range(8):
+            q = [o["b"] + math.degrees(hw * (-1 + 2 * k / 8) / R) for k in (i, i + 1)]
+            vis.add(K._slant_block(q[0], q[1], o["spring"] - 0.025, o["spring"] - 0.025, o["spring"] + 0.025, o["spring"] + 0.025, r0, r1), mat="Brass")
+    vis.thin = False
 
 
 def prism_xz(kit, b, pts, r0, r1, mat="Stone"):
@@ -244,6 +271,7 @@ def build(p):
     piers(p)
     ceiling(p.vis)
     frames(p.vis)
+    glass(p.vis)
     fireplace(p)
     bridge(p)
     rail(p)

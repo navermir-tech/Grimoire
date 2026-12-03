@@ -115,6 +115,15 @@ else:
             done.append(f"{sname}: {body_mi.get_name()} 의 자식")
         mel.update_material_instance(mi)
         eal.save_loaded_asset(mi, False)
+    # 경계 넓히기 "가로,위"(cm): 게임은 고정 경계(쉰 자세 상자)를 쓴다 — 나는 동작에서 편 날개 · 숙인 몸이 그 밖으로 나가면
+    # 그림자 캐시가 못 따라가 바닥에 그림자 조각이 남는다. 아래쪽은 넓히지 않는다(경계 바닥이 발을 땅에 붙이는 기준이다)
+    ext = [float(x) for x in os.environ.get("GRIM_LOCAL_BOUNDS_EXT", "").split(",") if x.strip()]
+    if len(ext) == 2:
+        before = mesh.get_bounds()
+        mesh.set_editor_property("positive_bounds_extension", unreal.Vector(ext[0], ext[0], ext[1]))
+        mesh.set_editor_property("negative_bounds_extension", unreal.Vector(ext[0], ext[0], 0))
+        after = mesh.get_bounds()
+        log(f"경계 넓힘 가로 ±{ext[0]:.0f} · 위 +{ext[1]:.0f} cm — 상자 반크기 {before.box_extent} → {after.box_extent} · 바닥 z {before.origin.z - before.box_extent.z:.1f} → {after.origin.z - after.box_extent.z:.1f}")
     eal.save_loaded_asset(mesh, False)
     log(f"재질 {done}")
 

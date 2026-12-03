@@ -469,7 +469,7 @@ for label, (x, y, z) in OLD_LIGHTS.items():
     comp.set_intensity(8.0)
     count("Moved")
 for lid, z, *_ in P.LEVELS:
-    for k, b in enumerate((90.0, 270.0)):
+    for k, b in enumerate((90.0, 270.0, 0.0, 180.0) if lid == "S19" else (90.0, 270.0)):      # 기숙사는 칸막이 방이 넷 — 빛이 안 닿는 방이 까맣게 얼룩졌다
         x, y = P.pxy(8.2, b)
         light(f"{lid}_{k}", x, y, z * 100 + 330, 6.0, 1100.0)
 light("B1_Core", 0, 0, -350, 8.0, 1400.0, color=(0.8, 0.85, 1.0))
@@ -477,6 +477,31 @@ for b in P.GRAND_WINDOWS:                         # 큰 창 안쪽 따뜻한 빛
     x, y = P.pxy(P.HALL_R - 3.0, b)
     light(f"HallWindow_{b:.0f}", x, y, 800, 10.0, 1800.0, color=(1.0, 0.78, 0.5))
 light("Lantern", 0, 0, P.LANTERN_Z0 * 100 + 400, 6.0, 1200.0, color=(0.85, 0.9, 1.0))
+
+
+def lounge_look():
+    """거실층 안에만 걸리는 노출(값 P.LOUNGE_LOOK). 둥근 방을 긴 상자 넷(45° 씩)으로 덮는다 — 모서리가 벽 밖으로 나가지 않는다"""
+    r, z0, z1 = P.r_in(P.BASE_TOP + 1.0), P.BASE_TOP - 0.2, P.BASE_TOP + P.FLOOR_H - P.SLAB_T
+    for k in range(4):
+        v = actor_subsystem.spawn_actor_from_class(unreal.PostProcessVolume, W(0, 0, (z0 + z1) * 50), unreal.Rotator(0, 0, 45.0 * k))
+        v.set_actor_scale3d(unreal.Vector(r * 0.92, r * 0.38, (z1 - z0) / 2.0))                # 기본 브러시 200 cm 상자
+        v.set_editor_property("priority", 5.0)
+        v.set_editor_property("blend_radius", 60.0)
+        v.set_editor_property("unbound", False)
+        st = v.get_editor_property("settings")
+        for prop, value in P.LOUNGE_LOOK.items():
+            st.set_editor_property("override_" + prop, True)
+            st.set_editor_property(prop, value)
+        v.set_editor_property("settings", st)
+        v.set_actor_label(f"T3_LoungeLook_{k}")
+        v.set_folder_path("Tower3/Lights")
+        v.set_editor_property("tags", [unreal.Name(TAG)])
+        v.set_editor_property("is_spatially_loaded", False)
+        count("PostProcess")
+
+
+if P.LOUNGE:
+    lounge_look()
 
 # 풀 막기(탑 발자국 + 정문 계단)
 cls = unreal.load_class(None, "/Script/Grimoire.GrimGrassExclusionVolume")

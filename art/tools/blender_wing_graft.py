@@ -5,6 +5,7 @@
 #       [--lock "flap=1" --lock "takeoff=0>1"]   # 날개를 기증자의 세계 방향에 잠그는 정도(0 = 우리 가슴을 따라감, 1 = 기증자와 같은 세계 방향). a>b 는 처음 → 끝
 #       [--tilt "idle=8" --tilt "takeoff=8>0"]   # 접힌 날개를 어깨 가운데를 축으로 뒤 · 위로 드는 고정 각(도) — 접힌 깃 끝이 땅에 닿을 때
 #       [--repeat "flap=2"] [--stretch "wingflap=2"]   # 우리 몸 키를 n 번 되풀이 / 배로 느리게 깔아 동작 길이를 기증자 박자에 맞춘다
+#       [--keep-arm-tube --bake-our-fold "idle:0"]   # 몸에 빚어진 날개(흙닭): 지우지 않고 우리 세트의 접힌 자세로 굳혀 몸에 붙여 둔다(밑이 뚫려 있어 지우면 구멍)
 #       [--scale K | --scale-mul 1.0] [--pitch 도] [--dx m] [--dy m] [--dz m] [--tex-dir <텍스처 폴더>] [--report out.json]
 #       [--donor-meshes "robin_wings,robin_body"] [--wing-prefix wing] [--chest "Spine.003.Chest"] [--our-wing "^(wing_|f[tsp]\d\d)"] [--feather-mat Feathers] [--influences 8]
 # 원리: 기증자를 쉰 자세에서 한 번에(고른 배율 K · 몸 기울기 맞춤 X 회전 · 어깨 자리 이동) 옮긴 뒤 날개 뼈를 우리 가슴 뼈의 자식으로 붙인다.
@@ -47,6 +48,48 @@ FPS = scene.render.fps / scene.render.fps_base
 for o in (arm, body):
     assert max(abs(s - 1) for s in o.scale) < 1e-4, f"{o.name} 크기가 1 이 아니다"
 A = arm.matrix_world
+# --bake-our-fold "idle:0": 몸에 빚어진 날개(흙닭)를 우리 세트의 그 동작 · 프레임 자세(접힌 날개)로 굳힌다 — 날개 뼈가 만든 변형만 정점에 굽는다
+#   (가슴에 대한 날개 뼈 움직임만. 다른 뼈의 자세는 굽지 않는다). 뒤에서 날개 뼈 무게가 chest 로 가면 접힌 채로 몸에 붙어 있다. 지우면 그 밑이 뚫려 있다.
+BAKE = opt("--bake-our-fold")
+if BAKE:
+    b_act, b_fr = BAKE.split(":")
+    ad = arm.animation_data or arm.animation_data_create()
+    ad.action = our_actions[b_act]
+    if getattr(ad.action, "slots", None) and len(ad.action.slots):
+        ad.action_slot = ad.action.slots[0]
+    scene.frame_set(int(b_fr))
+    bpy.context.view_layer.update()
+    wing_re = re.compile(opt("--our-wing", r"^(wing_|f[tsp]\d\d)"))
+    skin = {}
+    for b in arm.data.bones:
+        if not wing_re.search(b.name):
+            continue
+        ref = b.parent
+        while ref and wing_re.search(ref.name):
+            ref = ref.parent
+        pb = arm.pose.bones
+        skin[b.name] = ref.matrix_local @ pb[ref.name].matrix.inverted() @ pb[b.name].matrix @ b.matrix_local.inverted()
+    to_arm = A.inverted() @ body.matrix_world
+    gname = {g.index: g.name for g in body.vertex_groups}
+    moved_d = []
+    for v in body.data.vertices:
+        ws = [(gname[g.group], g.weight) for g in v.groups if g.weight > 0]
+        tot = sum(w for _, w in ws)
+        if tot <= 0 or not any(n in skin for n, _ in ws):
+            continue
+        c = to_arm @ v.co
+        out = Vector((0, 0, 0))
+        for n, w in ws:
+            out += (w / tot) * ((skin[n] @ c) if n in skin else c)
+        moved_d.append((out - c).length)
+        v.co = to_arm.inverted() @ out
+    ad.action = None
+    for pb_ in arm.pose.bones:
+        pb_.matrix_basis = Matrix.Identity(4)
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+    moved_d.sort()
+    log(f"우리 날개를 {b_act} f{b_fr} 자세로 굳힘: 정점 {len(moved_d)} · 옮긴 거리 가운데 {moved_d[len(moved_d) // 2] * 100:.1f} · 최대 {moved_d[-1] * 100:.1f} cm")
 bone_w = lambda n: A @ arm.data.bones[n].head_local
 our_sh = [bone_w(n) for n in ("wing_upper.L", "wing_upper.R")]
 our_mid = (our_sh[0] + our_sh[1]) / 2
@@ -148,6 +191,8 @@ for v in bm.verts:
         k, w = max(ws.items(), key=lambda kv: kv[1])
         if OUR_WING.search(gi[k]) and "--keep-arm-tube" not in argv:
             kill.add(v)
+n_kill = len(kill)
+bmesh.ops.delete(bm, geom=list(kill), context="VERTS")
 n_kill = len(kill)
 bmesh.ops.delete(bm, geom=list(kill), context="VERTS")
 chest_i = body.vertex_groups["chest"].index

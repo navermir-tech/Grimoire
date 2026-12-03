@@ -156,6 +156,10 @@ LOUNGE_DRAFT = dict(
     bridge=dict(w=2.4, drop=0.75),
 )
 LOUNGE = LOUNGE_DRAFT if S14_PLAN else None
+# 거실층 노출(main 12-03 「벽난로 앞에서 아치 너머 바다가 보이게」): 밝은 쪽(화면에서 밝기 85 ~ 98 %)에 맞춰 재고, 어두운 실내는 국소 노출로 끌어올린다.
+# 하한 · 상한을 묶지 않아 낮 · 해질녘 · 밤에 같은 값이 통한다. 놓는 곳은 tower3_apply.lounge_look
+LOUNGE_LOOK = {"auto_exposure_low_percent": 85.0, "auto_exposure_high_percent": 98.0,
+               "local_exposure_highlight_contrast_scale": 0.6, "local_exposure_shadow_contrast_scale": 0.5}
 FIRE_AT = (0.45, LOUNGE["fire"]["b"]) if LOUNGE else (0.9, 60.0)      # 벽난로 불 자리(바깥벽에서 안으로 m, 방위) — 새 구조면 화덕 구멍 속
 
 
@@ -196,6 +200,22 @@ LEVELS = [
     ("S64", 64.0 + DZ, "공방(꾸밈 자리)", [(0.0, 360.0, "Workshop", "공방", None)]),
 ]
 LEVEL_Z = {lid: z for lid, z, _, _ in LEVELS}
+
+# 23 m 기숙사층 구조안(main 12-03 「다음 층」, 원화 int-dorm-r2) — GRIM_S19_PLAN 으로 켠다. 비어 있으면 키트 · 맵은 지금 뼈대.
+#   "ga" = 거실 벽 기둥 줄(30° 열둘)에 맞춘 넓은 침대 칸 · "na" = 원화처럼 촘촘한 침대 칸(18° 스물, 폭 약 4 m). 높이는 바닥에서
+#   ribs = 갈빗대 · 침대 칸막이 자리(off + step k), rooms = 방 경계 · 문 방위, beds = 침대 칸 가운데(기숙사 1 · 2 순서)
+S19_PLAN = os.environ.get("GRIM_S19_PLAN", "") or None
+_DORM = dict(spring=2.95, crown=4.42, ring_r=ROOM_R0 + 0.3, rib_w=0.36, rib=0.2, corbel=0.55, cornice=0.18,
+             door=dict(w=1.8, spring=1.9, rise=0.9), post=2.75, post_h=2.55, rail_h=2.42)
+DORM_DRAFTS = dict(
+    ga=dict(_DORM, step=30.0, off=15.0, rooms=dict(Dorm1=(15.0, 165.0, 142.0), Wash=(165.0, 195.0, 180.0), Dorm2=(195.0, 345.0, 218.0), Locker=(345.0, 375.0, 0.0)),
+            beds=[120.0, 90.0, 60.0, 30.0, 240.0, 270.0, 300.0, 330.0], win=dict(w=1.5, z0=1.15, spring=1.72, rise=0.75)),
+    na=dict(_DORM, step=18.0, off=9.0, rooms=dict(Dorm1=(27.0, 153.0, 135.0), Wash=(153.0, 207.0, 180.0), Dorm2=(207.0, 333.0, 225.0), Locker=(333.0, 387.0, 0.0)),
+            beds=[108.0, 90.0, 72.0, 54.0, 252.0, 270.0, 288.0, 306.0], win=dict(w=1.0, z0=1.15, spring=1.97, rise=0.5)),
+)
+DORM = DORM_DRAFTS.get(S19_PLAN)
+if DORM:
+    LEVELS = [lv if lv[0] != "S19" else (*lv[:3], [(*DORM["rooms"][rid][:2], rid, ko, DORM["rooms"][rid][2]) for _a0, _a1, rid, ko, _d in lv[3]]) for lv in LEVELS]
 TOP_LEVEL = ("S70", LANTERN_Z0, "꼭대기 유리 등실(관측)")
 STUDY_BALCONY = dict(level="S54", bearing=200.0, depth=1.6, width=2.4)   # Q323 — 뼈대엔 54 m 서재 발코니 하나(문 구멍 + 받침 판)
 TERRACE_DOORS = [20.0, 110.0, 200.0, 315.0] if not S14_PLAN else [0.0, 90.0, 210.0, 270.0]                              # 다 안: 290° 는 대홀 계단 끝 구멍(약 276 ~ 295°) 위라 315° 로                              # 14 m 거실 → 기단 지붕 테라스
@@ -315,7 +335,7 @@ def tangent(a_deg):
 
 # 기숙사(19 m): 침대 여덟 — 굽은 바깥벽에 머리, 발치는 방 안쪽(4판 int-dorm-r2). 1 ~ 4 = 기숙사 1(20 ~ 160°), 5 ~ 8 = 기숙사 2(200 ~ 340°)
 DORM_Z = LEVEL_Z["S19"]
-BED_BEARINGS = [37.5, 72.5, 107.5, 142.5, 217.5, 252.5, 287.5, 322.5]
+BED_BEARINGS = DORM["beds"] if DORM else [37.5, 72.5, 107.5, 142.5, 217.5, 252.5, 287.5, 322.5]
 SPAWN_TAG_PREFIX = "TowerDorm"
 
 
@@ -323,7 +343,8 @@ def bed_r():
     return r_in(DORM_Z + 0.5) - 1.15          # 침대 가운데(길이 2.1 m — 머리를 벽에)
 
 
-SPAWNS = [(f"{SPAWN_TAG_PREFIX}{k + 1}", *pxy(bed_r() - 1.6, a), round(DORM_Z * 100) + 100, face_in(a)) for k, a in enumerate(BED_BEARINGS)]
+CHEST_AT = (bed_r() - 1.42, 0.0) if DORM else (bed_r() - 0.2, 11.0)       # 개인 상자(반지름, 침대 방위에서 벗어난 각) — 새 안은 원화처럼 침대 발치
+SPAWNS = [(f"{SPAWN_TAG_PREFIX}{k + 1}", *pxy(bed_r() - (2.35 if DORM else 1.6), a), round(DORM_Z * 100) + 100, face_in(a)) for k, a in enumerate(BED_BEARINGS)]
 TUT_BEDS = {"Tut_Bed_0": 0, "Tut_Bed_1": 1}   # 튜토리얼 「잠」 = 기숙사 1 의 침대 1 · 2
 
 # 생활 · 활동 시설: (클래스, 라벨, x, y, z(cm, 탑 기준), yaw)
@@ -334,7 +355,7 @@ STATIONS = [
     ("/Script/Grimoire.GrimCampfire", "T3_Fireplace", *pxy(r_in(LEVEL_Z["S14"] + 0.5) - FIRE_AT[0], FIRE_AT[1]), round(LEVEL_Z["S14"] * 100), face_in(FIRE_AT[1])),   # 거실 벽난로
     *[("/Script/Grimoire.GrimFarmPlot", f"T3_FarmPlot_{k}", *pxy(8.4, a), round(LEVEL_Z["S29"] * 100), a + 90) for k, a in enumerate((60, 120, 240, 300))],   # 온실
     *[("/Script/Grimoire.GrimBed", f"T3_Bed_Dorm{k + 1}", *pxy(bed_r(), a), round(DORM_Z * 100), a) for k, a in enumerate(BED_BEARINGS)],
-    *[("/Script/Grimoire.GrimStorageChest", f"T3_Chest_Dorm{k + 1}", *pxy(bed_r() - 0.2, a + 11), round(DORM_Z * 100), face_in(a + 11)) for k, a in enumerate(BED_BEARINGS)],
+    *[("/Script/Grimoire.GrimStorageChest", f"T3_Chest_Dorm{k + 1}", *pxy(CHEST_AT[0], a + CHEST_AT[1]), round(DORM_Z * 100), face_in(a + CHEST_AT[1])) for k, a in enumerate(BED_BEARINGS)],
 ]
 
 # 전투 금지(GrimNoCombatVolume 상자) — 탑 전체, 지하 1층 수련실(200 ~ 320°)만 뺀다. (라벨, 가운데 cm(탑 기준), 반 크기 cm)
