@@ -24,6 +24,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, "Scripts", "Tutorial"))
 import tower3_plan as P  # noqa: E402
 
+Kit.EVEN = ("Stone", "StoneIn")
+
 COARSE = 2.0          # 곡면 조각(도)
 FINE = 0.5            # 구멍 · 아치 둘레 조각(도)
 RAIL_H, RAIL_T = 1.05, 0.16
@@ -406,15 +408,24 @@ def build_base():
     p.col.add(lathe(prof + [prof[0]], 90), mat="Stone")
     # 기단 벽(지하 1층 바닥 밑 −6.4 ~ 테라스 14) — 정문 · 큰 아치 창 셋 · 정문 옆 창 둘
     d = P.DOOR
-    ops = [arch(d["bearing"], d["width"], d.get("sill", 0.0), d["top"] - d["width"] / 2)]
+    ops = [arch(d["bearing"], d["width"], d.get("sill", 0.0) - 0.2, d["top"] - d["width"] / 2)]
     ops += [arch(b, P.GRAND_WIN["width"], P.GRAND_WIN["z0"], P.GRAND_WIN["spring"]) for b in P.GRAND_WINDOWS]
     ops += [arch(b, P.SIDE_WIN["width"], P.SIDE_WIN["z0"], P.SIDE_WIN["spring"]) for b in P.SIDE_WINDOWS]
+    gw = P.GATE_WINDOW
+    ops.append(arch(d["bearing"], gw["width"], gw["z0"], gw["spring"]))       # 정문 발코니 위 큰 창
     p.both(lambda k: wall_ring(k, P.HALL_R, P.BASE_R, P.B1_Z - P.SLAB_T, P.BASE_TOP - P.SLAB_T, ops, mat="Stone"))
+    for o in ops[1:]:                                 # 창 유리 자리 충돌(뛰어넘어 나가지 못하게 — 특히 10 m 발코니 윗창). 구멍보다 조금 넓게, 벽 속으로
+        hd = half_deg(o, P.BASE_R) + 0.4
+        p.col.add(arc_block(grid(o["b"] - hd, o["b"] + hd), o["z0"] - 0.1, o["spring"] + o["w"] / 2 + 0.1, P.BASE_R - 0.45, P.BASE_R - 0.25), mat="Stone")
+    for sd in (-1, 1):                                # 정문 테 기둥(kit_tower3_stone — 앞 계단참에서 손이 닿는다): 기둥을 뚫고 지나가지 않게
+        a0, a1 = sorted(d["bearing"] + sd * math.degrees(v / P.BASE_R) for v in (d["width"] / 2 + 0.3, d["width"] / 2 + 1.28))
+        p.col.add(arc_block(grid(a0, a1), d["sill"] - 0.3, d["top"] - d["width"] / 2, P.BASE_R - 0.1, P.BASE_R + 0.8), mat="Stone")
     # 흉벽(테라스 가장자리) — 보이는 것은 난간(받침 · 동자 · 갓돌, main 12-02 「테라스 난간」), 충돌은 막힌 벽 그대로
     wall_ring(p.col, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.BASE_TOP + P.PARAPET_H, (), mat="Stone")
     _balustrade(p.vis, P.BASE_R - P.PARAPET_T, P.BASE_R, P.BASE_TOP, P.PARAPET_H)
-    # 큰 아치 창 바깥 테(밖에서도 크게 읽히게 — 테돌 두께 · 창턱) + 색유리(벽 바깥쪽 가까이)
+    # 큰 아치 창 색유리(벽 바깥쪽 가까이) — 바깥 테돌은 SM_Tower3_BaseStone
     _window_frames(p)
+    _gate_frames(p)
     # 정문 문턱 · 앞 계단(다 안: 땅 −3 → 문턱 +1.5, 18 단, 북쪽 바깥으로)
     st = P.FRONT_STEPS
     sill = d.get("sill", 0.0)
@@ -422,14 +433,14 @@ def build_base():
     for k in range(n):
         top = g + st["rise"] * (k + 1)
         x_out = P.BASE_R + st["run"] * (n - k)
-        x_in = P.BASE_R - 0.2
+        x_in = P.BASE_R - 0.2 if k == n - 1 else x_out - st["run"]      # 단마다 제 디딤판만 — 겹쳐 쌓으면 옆면이 한 평면에서 지글거린다(12-03)
         for kit in (p.vis,):
-            kit.add(_box_x(x_in, x_out, -st["width"] / 2, st["width"] / 2, g - 0.5, top), mat="Flagstone")
-    p.vis.add(_box_x(P.HALL_R - 0.05, P.BASE_R, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
+            kit.add(_box_x(x_in, x_out, -st["width"] / 2, st["width"] / 2, g - 0.5, top), mat="Flagstone", uv_offset=(0.0, 0.0), variation=0.5)    # 옆면 무늬가 단마다 끊기지 않게
+    p.vis.add(_box_x(P.HALL_R + 0.05, P.BASE_R - 0.2, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
     # 계단 충돌 = 비탈(코 끝을 이은 선 + 반 단)
     x_far = P.BASE_R + st["run"] * n
     _ramp_x(p.col, P.BASE_R, x_far, -st["width"] / 2, st["width"] / 2, sill, g + st["rise"] / 2)
-    p.col.add(_box_x(P.HALL_R - 0.05, P.BASE_R, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
+    p.col.add(_box_x(P.HALL_R + 0.05, P.BASE_R - 0.2, -P.DOOR["width"] / 2, P.DOOR["width"] / 2, sill - 0.4, sill), mat="Flagstone")
     # 계단 옆 낮은 담(비탈 위)
     for side in (-1, 1):
         y = side * (st["width"] / 2 + 0.2)
@@ -469,25 +480,53 @@ def _balustrade(kit, r_in, r_out, z, h, pitch=1.0):
 
 
 def _window_frames(p):
-    """큰 아치 창 셋 바깥 테돌(아치 테 · 문설주 · 창턱 — kit_stone 테돌 · tower_style.json 「frame」) + 색유리(벽 바깥에서 0.35 m 안)"""
+    """큰 아치 창 셋 · 정문 옆 창 둘 색유리(벽 바깥에서 0.35 m 안). 바깥 테돌은 kit_tower3_stone(2b)"""
     import random
-    from kit_stone import Surface, arch_ring, block
+    from kit_stone import Surface
     from kit_stone_test import glass_sheet
     rng = random.Random(20261202)
-    gw = P.GRAND_WIN
-    w, z0, sp = gw["width"], gw["z0"], gw["spring"]
-    ring, proud = 0.9, 0.35
-    for b in P.GRAND_WINDOWS:
+    for b, gw in [(b, P.GRAND_WIN) for b in P.GRAND_WINDOWS] + [(b, P.SIDE_WIN) for b in P.SIDE_WINDOWS]:
+        w, z0, sp = gw["width"], gw["z0"], gw["spring"]
         surf = Surface(R=P.BASE_R, b_center=b)
-        arch_ring(p.vis, surf, 0.0, sp, w, rng, ring=ring, n=21, depth=0.6, proud=proud, mat="Stone")
-        for side in (-1, 1):
-            a0, a1 = (-w / 2 - ring, -w / 2) if side < 0 else (w / 2, w / 2 + ring)
-            block(p.vis, surf, a0, a1, z0 - 0.3, sp, -0.5, proud, rng, mat="Stone", bevel=0.04)
-        block(p.vis, surf, -w / 2 - ring - 0.25, w / 2 + ring + 0.25, z0 - 0.75, z0 - 0.3, -0.5, proud + 0.15, rng, mat="Stone", bevel=0.04)   # 창턱
         p.vis.thin = True
         glass_sheet(p.vis, surf, -w / 2, w / 2, z0, lambda s: sp + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)), -0.35, rng,
-                    ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
+                    mat="GlassClear", ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
         p.vis.thin = False
+
+
+def _arch_band(kit, b, w, z0, spring, ring, r0, r1, mat="Stone"):
+    """아치 구멍 둘레 테(문설주 + 아치 띠, 폭 ring) — 벽면에서 r0 ~ r1. 각은 구멍과 같이 바깥면(BASE_R) 호 길이로 잰다"""
+    R = P.BASE_R
+    hi, ho = w / 2 - 0.03, w / 2 + ring           # 구멍 옆면보다 3 cm 안 — 벽과 같은 평면이 되지 않게
+    xs = {round(-ho * math.cos(math.pi * i / 40), 5) for i in range(41)} | {-hi, hi}
+    xs = sorted(xs)
+    for a, c in zip(xs[:-1], xs[1:]):
+        out = abs((a + c) / 2) >= hi
+
+        def lo(x):
+            return z0 if out else spring + math.sqrt(max(0.0, hi * hi - x * x))
+
+        def up(x):
+            return spring + math.sqrt(max(0.0, ho * ho - x * x))
+        kit.add(_slant_block(b + math.degrees(a / R), b + math.degrees(c / R), lo(a), lo(c), up(a), up(c), lambda z: r0, lambda z: r1), mat=mat)
+
+
+def _gate_frames(p):
+    """정문 칸(사용자 12-03 안 2): 홀 쪽 문 테 + 발코니 위 큰 창(안 테 · 유리 · 창턱 띠). 바깥 테돌은 kit_tower3_stone"""
+    import random
+    from kit_stone import Surface
+    from kit_stone_test import glass_sheet
+    d, gw = P.DOOR, P.GATE_WINDOW
+    b, w, f = d["bearing"], gw["width"], d["frame"]
+    inner = (P.HALL_R - 0.2, P.HALL_R + 0.1)
+    _arch_band(p.vis, b, d["width"], d["sill"], d["top"] - d["width"] / 2, f, *inner)
+    _arch_band(p.vis, b, w, gw["z0"], gw["spring"], f, *inner)
+    hd = math.degrees(w / 2 / P.BASE_R)
+    p.vis.add(arc_block(grid(b - hd, b + hd), gw["z0"] - 0.45, gw["z0"], *inner), mat="Stone")      # 창턱 띠
+    p.vis.thin = True
+    glass_sheet(p.vis, Surface(R=P.BASE_R, b_center=b), -w / 2, w / 2, gw["z0"], lambda s: gw["spring"] + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)),
+                -0.35, random.Random(20261203), mat="GlassClear", ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
+    p.vis.thin = False
 
 
 def _box_x(x0, x1, y0, y1, z0, z1):
@@ -573,7 +612,8 @@ def build_hall():
     for b in piers:
         def body(k, b=b):
             if walk_through(b):
-                prism_rz(k, b, hw_body, [(R0, 0.0), (R1 + 0.05, 0.0), (R1 + 0.05, mz), (R0, mz)])
+                zt_ = mz - 0.02 if k is vis else mz                    # 회랑 나무 바닥과 같은 평면이면 통로 바닥이 지글거린다(12-03)
+                prism_rz(k, b, hw_body, [(R0, 0.0), (R1 + 0.05, 0.0), (R1 + 0.05, zt_), (R0, zt_)])
                 prism_rz(k, b, hw_body, [(R0, mz), (ps["r"][0], mz), (ps["r"][0], sp), (R0, sp)])          # 앞
                 prism_rz(k, b, hw_body, [(ps["r"][1], mz), (R1 + 0.05, mz), (R1 + 0.05, sp), (ps["r"][1], sp)])   # 벽 쪽
                 rc, rad = sum(ps["r"]) / 2, (ps["r"][1] - ps["r"][0]) / 2
@@ -596,7 +636,7 @@ def build_hall():
         c = pr["corner"]
         for s in (-1, 1):
             prism_rz(vis, b, c / 2, [(R0 - c * 0.6, pr["base_h"]), (R0 + 0.05, pr["base_h"]), (R0 + 0.05, sp - cap_h), (R0 - c * 0.6, sp - cap_h)],
-                     shift=s * (hw_body - c / 2))
+                     shift=s * (hw_body - c / 2 + 0.02))          # 몸 옆면보다 2 cm 밖(같은 평면이 겹치지 않게)
         prism_rz(vis, b, pr["cap_w"] / 2, [(R0 - pr["cap_proud"], sp - cap_h), (R0 + 0.3, sp - cap_h), (R0 + 0.3, sp), (R0 - pr["cap_proud"], sp)])
 
     # ── 회랑 밑 아치(벽 기둥 사이, 한 칸 한 아치) ──
@@ -982,6 +1022,8 @@ def build_all():
     set_stone_detail(0)
     objs = []
     objs += build_base()
+    from kit_tower3_stone import build_base_stone
+    objs += build_base_stone()                        # 2b 차례 1 — 기단 바깥 돌(보이는 것만)
     objs += build_b1()
     objs += build_hall()
     for lid, z, _ko, rooms in P.LEVELS:

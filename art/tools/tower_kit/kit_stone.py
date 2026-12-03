@@ -77,11 +77,12 @@ class Surface:
 
 
 def stone(bm_target_kit, surf, s0, s1, z0, z1, rng, depth=0.25, proud=0.01, bevel=0.035, bulge=0.012, chip=0.0, uv_off=None, var=None, sid=0.0, mat="Stone",
-          taper_in=0.0, tint=None):
-    """마름돌 하나(겉면 격자 + 속면 + 네 옆면). s · z 는 겉면 기준 범위(줄눈은 부르는 쪽이 뺀다)"""
+          taper_in=0.0, tint=None, cell=0.12, back=True):
+    """마름돌 하나(겉면 격자 + 속면 + 네 옆면). s · z 는 겉면 기준 범위(줄눈은 부르는 쪽이 뺀다). cell = 겉면 격자 한 칸(m),
+    back=False = 속면을 뺀다(뼈대 벽 속이라 안 보이는 면)"""
     L, H = s1 - s0, z1 - z0
-    nu = max(3, int(math.ceil(L / 0.12)) + 1)
-    nv = max(3, int(math.ceil(H / 0.12)) + 1)
+    nu = max(3, int(math.ceil(L / cell)) + 1)
+    nv = max(3, int(math.ceil(H / cell)) + 1)
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
     col = bm.loops.layers.color.new("Col")
@@ -161,8 +162,11 @@ def stone(bm_target_kit, surf, s0, s1, z0, z1, rng, depth=0.25, proud=0.01, beve
         pass
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if not back:
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES_ONLY")
     # UV(면 방향별) · 정점 색
     off = uv_off or (rng.random() * 7.0, rng.random() * 7.0)
+    k_z = _slope_len(surf, (z0 + z1) / 2)
     vr = rng.random() if var is None else var
     for f in bm.faces:
         n = f.normal
@@ -170,20 +174,20 @@ def stone(bm_target_kit, surf, s0, s1, z0, z1, rng, depth=0.25, proud=0.01, beve
         s_c, z_c = _sz(surf, c)
         o = surf.outward(s_c, z_c)
         radial = abs(n.dot(o))
+        tang = abs(n.dot(Vector((-o.y, o.x, 0))))
         for loop in f.loops:
             p = loop.vert.co
             s, z = _sz(surf, p)
             r = _r(surf, p, z)
-            if radial > 0.7:
-                u, v = s / UV_M, z / UV_M
-            elif abs(n.z) > 0.7:
+            if radial >= max(abs(n.z), tang):                # 가장 많이 보는 방향으로(문턱값 0.7 로 가르면 45° 깎임 면의 UV 가 선으로 접힌다)
+                u, v = s / UV_M, z * k_z / UV_M
+            elif abs(n.z) >= tang:
                 u, v = s / UV_M, r / UV_M
             else:
                 u, v = r / UV_M, z / UV_M
             loop[uvl].uv = (u + off[0], v + off[1])
             loop[col] = (*tint, 1.0) if tint else (vr, min(1.0, max(0.0, (z - z0) / max(H, 1e-3))), sid, 1.0)
-    # 비탈(R 이 높이에 따라 바뀜)은 면 방향별 원통 펼침이 기울기만큼 어긋나 — 키트의 면별 상자 투영(√3 안)으로
-    bm_target_kit.add(bm, mat=mat, keep_uv=surf.R_of_z is None, color=None, raw_color=True)
+    bm_target_kit.add(bm, mat=mat, keep_uv=True, color=None, raw_color=True)
     return bm
 
 
@@ -198,7 +202,14 @@ def _sz(surf, p):
 def _r(surf, p, z):
     if surf.flat:
         return -p.y
-    return math.hypot(p.x, p.y) - surf.radius(z)
+    return math.hypot(p.x, p.y) - (0.0 if surf.R_of_z else surf.radius(z))      # 비탈은 진짜 반지름(높이마다 바뀌는 R 을 빼면 옆면이 기운다)
+
+
+def _slope_len(surf, z):
+    """비탈(R 이 높이에 따라 바뀜)에서 높이 1 m 가 면을 따라 몇 m 인지 — 펼친 질감이 비탈 길이대로 놓인다"""
+    if surf.flat or not surf.R_of_z:
+        return 1.0
+    return math.hypot(1.0, (surf.R_of_z(z + 0.05) - surf.R_of_z(z - 0.05)) / 0.1)
 
 
 def course_heights(z0, z1, h_bottom, h_top, rng):
@@ -298,7 +309,7 @@ def arch_ring(kit, surf, s_c, z_spring, width, rng, ring=0.55, n=13, depth=0.45,
         kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
 
 
-def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=0.02):
+def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=0.02, d1_top=None):
     """곧은 테돌(문지방 · 문설주 · 이맛돌 · 까치발 한 켜): 둘레 s0 ~ s1, 높이 z0 ~ z1, 겉면에서 d0(속) ~ d1(겉)"""
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
@@ -306,7 +317,7 @@ def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=
     n = max(2, int(math.ceil((s1 - s0) / 0.2)))
     ss = [s0 + (s1 - s0) * i / n for i in range(n + 1)]
     fb = [bm.verts.new(surf.point(s, z0, d1)) for s in ss]
-    ft = [bm.verts.new(surf.point(s, z1, d1)) for s in ss]
+    ft = [bm.verts.new(surf.point(s, z1, d1 if d1_top is None else d1_top)) for s in ss]     # d1_top: 위로 갈수록 들어가는 버팀 기둥
     bb = [bm.verts.new(surf.point(s, z0, d0)) for s in ss]
     bt = [bm.verts.new(surf.point(s, z1, d0)) for s in ss]
     for i in range(n):
@@ -317,7 +328,9 @@ def block(kit, surf, s0, s1, z0, z1, d0, d1, rng, mat="Stone", tint=None, bevel=
     bm.faces.new((fb[0], ft[0], bt[0], bb[0]))
     bm.faces.new((fb[-1], bb[-1], bt[-1], ft[-1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
+    # 모서리만 깎는다 — 곡면을 따르는 0.2 m 이음매(거의 평평한 모서리)까지 깎으면 모양은 같고 세모만 배로 는다
+    sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.35]
+    bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
     _uv_by_direction(bm, surf, uvl, colr, rng, tint)
     kit.add(bm, mat=mat, keep_uv=True, raw_color=True)
 
@@ -353,6 +366,7 @@ def _uv_by_direction(bm, surf, uvl, colr, rng, tint=None):
     var = rng.random()
     zs = [v.co.z for v in bm.verts]
     z_lo, z_hi = min(zs), max(zs)
+    k_z = _slope_len(surf, (z_lo + z_hi) / 2)
     for f in bm.faces:
         n = f.normal
         c = f.calc_center_median()
@@ -365,7 +379,7 @@ def _uv_by_direction(bm, surf, uvl, colr, rng, tint=None):
             s, z = _sz(surf, p)
             r = _r(surf, p, z)
             if radial >= max(abs(n.z), tang):
-                u, v = s / UV_M, z / UV_M
+                u, v = s / UV_M, z * k_z / UV_M
             elif abs(n.z) >= tang:
                 u, v = s / UV_M, r / UV_M
             else:

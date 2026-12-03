@@ -312,6 +312,12 @@ for part in PARTS:
     if eal.does_asset_exist(K3.format(f"SM_Tower3_{part}_Thin")):
         place(K3.format(f"SM_Tower3_{part}_Thin"), folder="Shell", shadow=False)
     place(K3.format(f"SM_Tower3_Collision_{part}"), folder="Collision", collision_only=True)
+if eal.does_asset_exist(K3.format("SM_Tower3_BaseStone")):      # 2b 기단 바깥 돌(보이는 것만 — 충돌은 Collision_Base)
+    stone = place(K3.format("SM_Tower3_BaseStone"), folder="Shell")
+    # 얇은 겉껍데기가 루멘 장면에 들면 바로 뒤 홀 안벽을 삼켜 안이 새까매진다(12-03) — 루멘은 뒤의 벽 몸이 대신한다
+    for prop in ("affect_distance_field_lighting", "affect_dynamic_indirect_lighting"):
+        stone.static_mesh_component.set_editor_property(prop, False)
+    place(K3.format("SM_Tower3_BaseStone_Thin"), folder="Shell", shadow=False)      # 놋쇠 창살 · 깃대
 place(K3.format("SM_Tower3_Rings"), folder="Shell")
 place(K3.format("SM_Tower3_MagicCircle"), folder="Shell", shadow=False)
 place(K3.format("SM_Tower3_LightPillar_Thin"), folder="Shell", shadow=False)
