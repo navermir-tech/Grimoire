@@ -763,6 +763,8 @@ Q325 확정(2026-12-02) 때 사용자가 물었다: 「나중에 수정할 수�
 | 색유리 조각 색 · 무게 · 납틀 굵기 · 비침(알파) | json `glass_texture.*` | `make_tower_deco_textures.py` → 재질 |
 | 창 속빛 밝기 · 색 · 유리 어둡기 · 불투명 | json `materials.MI_GrimEnv_StainedGlass` — `GlowStrength` · `GlowColor` · `BaseDim` · `OpacityScale` | 재질 |
 | 룬 띠 빛 | json `materials.MI_GrimEnv_RuneInlay.EmissiveStrength` | 재질 |
+| 거실 · 테라스 바닥 포석 — 크기 · 색 | json `materials.MI_GrimEnv_TerracePave`(`UVScale` · `Tint`) | `apply_tower_style.py`(`GRIM_STYLE_ONLY=MI_GrimEnv_TerracePave` 로 그것만) |
+| 대홀 · 거실 임시 등불 밝기, 방마다 노출 | `tower3_plan.py` — `HALL_LAMPS` · `LOUNGE_LAMP` · `HALL_LOOK` · `LOUNGE_LOOK` | 배치 |
 | 물때 줄 진하기 · 색(바다 쪽 녹빛 따로) | json `materials.MI_GrimEnv_StreakDecal` · `…Sea` — `Amount` · `StreakColor`. 줄 모양은 `make_tower_deco_textures.py` 의 `streak()` | 재질(모양이면 텍스처부터) |
 | 놋쇠 · 슬레이트 · 나무 등 공용 색 · 광택 | `Scripts/Environment/tower_art_import.py` 의 `MATERIALS`(탑 키트 전체가 함께 쓴다) | `tower_art_import.py`(`GRIM_TOWER_KEEP_MAT` 없이 — 공용 재질을 다시 만든다) |
 | 시험 촬영 밤 뒤 방 빛 | json `test_lighting.room_light`(빛 샘 시험 `night_leak` 은 12000 고정) | `stonetest_shots.py` |
@@ -1215,6 +1217,31 @@ main 검토(셋째 배치를 합친 뒤): 홀로 선 기둥은 없어졌지만 �
 
 - **정문 윗창 왼쪽 아래 칸의 하얀 네모**: 빛이 새는 것이 아니라 홀 가운데 **빛기둥**이 유리 너머로 보이는 것이다.
 - **홀 그림마다 서 있는 회색 원뿔 + 원기둥**: 스승 NPC(`Npc_Master`, 방위 20°)의 임시 몸이다(`GrimTowerNPC` 의 원기둥 · 원뿔 모자). 에디터에서 찍어서 보이고, 게임을 시작하면 사람 몸으로 바뀐다.
+
+### 눈에 띄던 흠 셋 고침(main 12-03) {#flaws-1203}
+
+| 무엇 | 까닭 | 고침 |
+|---|---|---|
+| 앞마당 화로 위 회색 원판 | 불이 붙는 모닥불의 임시 몸이 옛 받침 높이에 떠 있었다. 게다가 숨긴 옛 받침의 충돌이 남아 불 마법이 닿지 않았다 | 그릇 속 장작으로 바꾸고 옛 회색 상자의 충돌을 껐다. 불 마법을 쏘면 켜진다([소품 표](./art-tone-pass2)) |
+| 밤에 대홀 큰 창 밖이 낮처럼 밝음 | 등불이 너무 약해, 자동 노출이 어둠에 맞춰 끝까지 올라갔다. 밤하늘도 함께 밝아졌다. 낮에는 같은 까닭으로 창이 하얗게 날아갔다 | 있던 임시 등불을 밝히고(`HALL_LAMPS`) 대홀 안에만 걸리는 노출(`HALL_LOOK`)을 둔다. 밤은 남색 하늘, 낮은 살과 하늘이 보인다 |
+| 낮 테라스 바닥이 푸른 판 | 무늬 없는 회색 바닥이 그늘에서 하늘빛만 받았다 | 거실에서 테라스까지 한 장으로 이어지는 포석(`TerracePave`). 햇빛에서는 꿀빛이고, **그늘에는 푸른 기가 조금 남는다** |
+
+고치다 나온 것 둘도 함께 고쳤다.
+
+- **밤 테라스가 낮처럼 밝음**: 전투 금지 구역 상자를 지붕 · 벽으로 세어, 테라스 전체가 실내로 판정됐다. 감지용 상자는 빼고 센다(C++ `IsCoverBetween`, [환경](../systems/environment)).
+- **거실에서 본 밤하늘이 밝음**: 거실 노출에도 하한을 뒀다(`LOUNGE_LOOK`). 낮 · 해질녘은 그대로다.
+
+성능은 예산 안이다: 정문 바깥 GPU 5.98 ms · 드로 콜 1,292, 대홀 5.09 ms · 579, 거실 5.03 ms · 468, 테라스 4.08 ms · 488.
+
+남은 것: 불꽃이 아직 원뿔 모양 임시 메시다(모닥불 · 양초 · 화로가 모두 같다).
+
+![앞마당 화로 전 · 후](/art/tower-redesign/t3-fix-1-brazier.jpg)
+
+![대홀 큰 창 밖 하늘 전 · 후](/art/tower-redesign/t3-fix-2-hall.jpg)
+
+![테라스 전 · 후](/art/tower-redesign/t3-fix-3-terrace.jpg)
+
+![거실 바다 쪽 문 전 · 후](/art/tower-redesign/t3-fix-4-lounge.jpg)
 
 ### 18 m 거실층(S14) — 맵 반영, 12-03 {#build-s14}
 
