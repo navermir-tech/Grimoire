@@ -734,7 +734,7 @@ Scripts\Creatures\shoot_rig_gif.ps1 -Tag localwolp -Map L_RigCheckLocalWOLP -Onl
 
 | 단계 | 한 것 | 결과 |
 |---|---|---|
-| ① 파일 이름 | 7 판 메시 `rig/SM_Wolpertinger_b.glb` → 정적 메시 자리 `art/creatures/wolpertinger/SM_Wolpertinger.glb`. GLB 안 메시 이름만 `SM_Wolpertinger.003` → `SM_Wolpertinger` 로 바꿨다(언리얼 에셋 이름이 여기서 온다 — 버퍼는 그대로, 파일 md5 는 7 판 `d9fd5618…` 과 달라짐). 세트 `rig/SK_Wolpertinger_b_set.glb` → `rig/SK_Wolpertinger_set.glb`(옛 t3 세트를 덮음). 옛 중간물 `rig/SK_Wolpertinger_rig.glb`(t3 메시 · 뼈 31)는 지움 | `rig/` 에는 `SK_Wolpertinger_set.glb` 하나만. `t3/SM_Wolpertinger.glb` 는 생물 3D 의 3 판 기록이라 그대로. `SM_Wolpertinger.blend` · `_preview.png` 는 옛 t3 것 그대로다(7 판 `.blend` 는 넘겨받은 것이 없다) |
+| ① 파일 이름 | 7 판 메시 `rig/SM_Wolpertinger_b.glb` → 정적 메시 자리 `art/creatures/wolpertinger/SM_Wolpertinger.glb`. GLB 안 메시 이름만 `SM_Wolpertinger.003` → `SM_Wolpertinger` 로 바꿨다(언리얼 에셋 이름이 여기서 온다 — 버퍼는 그대로, 파일 md5 는 7 판 `d9fd5618…` 과 달라짐). 세트 `rig/SK_Wolpertinger_b_set.glb` → `rig/SK_Wolpertinger_set.glb`(옛 t3 세트를 덮음). 옛 중간물 `rig/SK_Wolpertinger_rig.glb`(t3 메시 · 뼈 31)는 지움 | `rig/` 에는 `SK_Wolpertinger_set.glb` 하나만. `t3/SM_Wolpertinger.glb` 는 생물 3D 의 3 판 기록이라 그대로. `SM_Wolpertinger.blend` · `_preview.png` 는 커밋된 7 판 GLB 에서 다시 만들었다(아래 「정적 메시 원본」) |
 | ② 정적 메시 | `delete_rig_folder.py`(정적 메시 폴더 `<종>/SM_<종>` 도 받게 고침)로 옛 `SM_Wolpertinger/` 를 지우고 `import_creature_mesh.py` 로 다시 가져옴 | 42.3 × 60.0 × 30.1 cm · 나나이트 켬 · 슬롯 둘 |
 | ③ 재질 | `make_creature_materials.py`(`GRIM_CREATURE_ONLY=Wolpertinger`) — 몸 텍스처를 `T_Wolpertinger_BC · _N · _RM` 으로 이름 바꾸고, 둘째 슬롯에 `MI_Wolpertinger_Membrane`(`SLOTS["Wolpertinger"]["Membrane"]` 값 + `T_Wolpertinger_Membrane_BC · _N · _RM`)을 만든다 | 슬롯 0 → `MI_Wolpertinger`, 슬롯 `WolpertingerMembrane` → `MI_Wolpertinger_Membrane`(둘 다 `M_GrimCreature` 자식) |
 | ④ 세트 | `import_rig_bodies.ps1 -Only Wolpertinger -Clean Wolpertinger`(뼈 31 → 41 이라 옛 가져오기 폴더를 지우고) | 스켈레탈 메시 + 동작 아홉(`idle` · `walk` · `walkslow` · `run` · `death` · `spread` · `glide` · `fold` · `membrane_idle`). 슬롯 → `MI_Wolpertinger_Set`(부모 `MI_Wolpertinger`) · `MI_Wolpertinger_Membrane_Set`(부모 `MI_Wolpertinger_Membrane`) — 덮어쓴 값 없는 자식 |
@@ -753,7 +753,8 @@ powershell -File Scripts\Creatures\import_rig_bodies.ps1 -Only Wolpertinger -Cle
 
 - **옛 정적 메시 폴더를 안 지우고 가져오면 텍스처가 안 바뀐다.** 새 몸 텍스처(`wolpertinger_t3_raw_*`)가 옛 `T_Wolpertinger_*` 옆에 따로 생기고, 이름 바꾸기가 「이미 있음」으로 실패해 `MI_Wolpertinger` 가 옛 t3 텍스처를 계속 가리킨다. 처음 한 번 이렇게 됐다 — 지우기 단계가 로그 한 줄 없이 끝났고(까닭은 못 찾음) 재질 단계가 종료 코드 1 로 알려 줬다. 같은 지우기를 다시 돌리니 지워졌고(파일 하나가 남아 `지움 False` 로 적혔지만 가져오기가 그 파일을 덮었다), 그 뒤 ② ③ 을 다시 해서 맞췄다. 재질 단계의 `RenameAsset failed` 를 본다.
 - `make_creature_materials.py` 는 돌 때마다 마스터 재질 셋(`M_GrimCreature` · `M_GrimGlass` · `M_GrimWindRibbon`)을 다시 만들어 저장한다. 마스터 그래프를 안 고쳤으면 그 셋은 커밋하지 않는다(이번에는 되돌림).
-- 정적 메시는 로그로만 확인했다(슬롯 · MI · 텍스처 · 크기). `L_CreatureCheck` 의 볼퍼팅어 자리는 같은 에셋 경로라 새 메시가 뜨지만 그 맵 촬영(`check-Wolpertinger.jpg`)은 다시 하지 않았다 — 생물 3D 문서의 그 그림은 옛 메시다.
+- **정적 메시 확인 그림 · 원본(12-03 뒤처리)**: `L_CreatureCheck` · `L_CreatureCheck_Night` 의 볼퍼팅어 자리만 다시 찍어 생물 3D 문서의 그림 넷(`check-Wolpertinger` · `-close` · `-night` · `-close-night`)을 7 판으로 바꿨다(`shoot_creature_check.ps1 -Only Wolpertinger` · `-Night`) — [확인 맵 그림](creature-3d#check-map). 돌린 넷에서 보이는 수(메시 값 다리 4 · 뿔 2 · 귀 2 · 꼬리 1 · 막 2): 옆 둘 다리 3(먼 쪽 뒷다리는 막에 가림) · 뿔 2 · 귀 2(겹침) · 꼬리 1 · 막 1, 앞 4 · 2 · 2 · 꼬리 가림 · 막 2, 뒤 다리 2(앞다리는 몸에 가림) · 2 · 2 · 1 · 막 2(가장자리). 밤에는 막의 혈맥만 빛난다. 맵은 그대로다 — 같은 에셋 경로라 새 메시가 뜨고, 카메라 자리(`stations.json`)만 새 크기(42 × 60 × 30 cm)로 다시 계산됐다. `build_creature_check_map.py` 는 이번에 맵을 다시 만들지 못했다(지우기 뒤 `NewLevel` 이 「이미 있음」 — 로그는 「저장」이라 찍지만 `.umap` 은 안 바뀜. 자리 계산은 끝까지 돌아 `stations.json` 은 나온다). 고치지 않고 메인에 알림.
+- **정적 메시 원본**: `SM_Wolpertinger.blend` · `SM_Wolpertinger_preview.png` 를 커밋된 7 판 GLB 에서 다시 만들었다 — `art/tools/blender_glb_preview.py -- <glb> <폴더> <이름>`(가져온 그대로 저장 · 미리보기만 — 합치기 · 크기 맞추기 · GLB 다시 내보내기를 하는 `blender_cleanup.py` 와 달리 GLB 는 안 건드린다). 로그: 42.3 × 60.0 × 30.1 cm · 바닥 z 0 · 면 19,678 · 슬롯 둘(몸 + `WolpertingerMembrane`) — 언리얼 정적 메시 크기와 같다. `t3/` 의 옛 3 판 `.blend` · `.glb` 는 기록으로 그대로.
 - 볼퍼팅어는 아직 종 데이터가 없어 게임 화면에는 안 나온다. 로컬 확인용 몸(`Content\FabDerived\Wolpertinger\` · `L_RigCheckLocalWOLP`)은 같은 세트가 커밋돼 이제 쓸모가 없다(이 PC 에 남아 있음).
 
 **확인**(한 종 맵 `L_RigCheckWOLPset` — `GRIM_RIG_ONLY=Wolpertinger` + 죽기 · 뛰기 · 느린 걷기 자리, 커밋 안 함. 옆 · 앞 · 3/4, 8 fps): 낮 246 / 246 장 · 밤 28 / 28 장. 아홉 동작이 모두 재생되고, 몸은 7 판 텍스처 · 막은 연녹 막 재질이며, 밤에는 막의 혈맥만 빛난다(몸은 안 빛남). 그림자는 몸에 붙은 하나다(펴기 · 활공 · 죽기 포함 — 떨어진 조각 없음). 보이는 부위 수(메시에서 센 값 — 다리 4 · 뿔 2 · 귀 2 · 꼬리 1 · 막 2):
@@ -784,6 +785,8 @@ powershell -File Scripts\Creatures\import_rig_bodies.ps1 -Only Wolpertinger -Cle
 | | 3/4 | 4 | 1(다른 하나는 머리 뒤) | 가림 | 1 | 2 |
 
 네 동작 모두 그림자는 몸에 붙은 하나다. 죽기 줄은 보기마다 따로 찍혀 같은 순간이 아니다(끝 자세 가까운 장을 골랐다).
+
+**죽기 끝 장에 다시 선 모습이 보이는 까닭 — 점검 촬영의 되감김**(메인 물음 12-03, 공유 노트 `wolp-asset-swap/death-three-views.jpg` 의 앞 7 · 3/4 6 ~ 7 칸). `death` 클립(25 프레임 · 1 초)을 블렌더에서 프레임마다 재면 몸 상자가 f0 선 자세(가로 0.22 m · 높이 0.30 m)에서 f20 누운 자세(가로 0.30 m · 높이 0.41 m — 다리가 위로)로 가고 **f20 ~ f24 다섯 프레임이 같다** — 끝에 선 자세 키는 없다. 확인 맵 자리는 클립을 되풀이 재생하고(`build_rig_check_map.py` 의 `saved_looping`) 8 fps 로 여덟 장(1 초)을 찍으니, 보기마다 시작 위상에 따라 끝 한두 장이 다음 바퀴의 첫 프레임(선 자세)으로 넘어간다. 게임은 죽기 클립을 되풀이 없이 재생해 끝 프레임에 멈춘다(`GrimCreature.cpp` 의 `PlayAnimation(DeathClip, false)` — 번개매 게임 그림 `dead_09` 가 누운 채 있는 것과 같은 길).
 
 <a :href="withBase('/art/rigging/wolp-four-actions.jpg')" target="_blank"><img src="/art/rigging/wolp-four-actions.jpg" alt="볼퍼팅어 걷기 · 달리기 · 활공 · 죽기 — 옆 · 앞 · 3/4 보기"></a>
 
@@ -1952,7 +1955,6 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
    - **옆에서 본 접은 막이 네모난 초록 판으로 읽힌다(잎 꼴 ①)** — 메인 눈에 가장 먼저 띈 것. 서기 · 걷기 · 뛰기 옆 보기에서 앞 · 뒷다리 사이에 연녹 네모가 걸려 보인다(`v7-sheet-ground.jpg` 옆 보기 칸 · `wolp-asset-swap/wolp-set-ue.jpg` 옆 줄 · [문서 그림](#wolp-swap)). 뿌리 줄이 넓적다리 속을 지나는 한 「실루엣 밖 ≤ 1 cm」와 같이 못 맞춘다 — 접은 막의 꼴(가장자리 곡선 · 처짐)이나 접힌 색을 손봐야 한다. 막이 다리 위로 비치는 곳(가만히 38 · 걷기 20 · 뛰기 29 — 확대 기준)도 같은 자리다.
    - 숫자 기준(찢어짐 0 · 다리 늘음 2.0) 미달: 찢어짐 걷기 6 · 뛰기 8 · 죽기 10 · 활공 24, 다리 늘음 p99.9 걷기 2.58 · 뛰기 2.94 · 죽기 3.00 — 뒷무릎 가죽이 접힘. 무게 값으로는 더 안 줄어든다(아홉 값) → 메시나 무릎 무게를 손으로.
    - 메시 네 자리(그림 자리): **왼 사타구니 메운 곳**(찢어짐이 모이는 자리 — `v7-tears.jpg`) · **오른 팔꿈치 옆 모서리**(활공에서 50 mm 벌어짐 — `v7-tears.jpg`) · **막 뿌리 톱니** 두세 개(활공 아래에서 6 ~ 8 px — `v7-under-glide.jpg` · `v7-under-glide-zoom.jpg`) · **사타구니 구석 계단 무늬**(메시 · 텍스처 — `v7-under-glide-zoom.jpg`).
-   - 정적 메시 원본 `.blend` · 미리보기 그림이 옛 t3 것 그대로다([게임 에셋 바꾸기](#wolp-swap) ①).
 
 9. **나는 종 게임 화면에서 남긴 것**(번개매 — [경계 넓히기](#bounds-ext) 때 같이 봄, 고치지 않음):
    - 우리 몸(커밋된 세트)은 이륙 · 착지 동작이 없어 땅에 닿는 순간 선 자세로 바로 바뀐다.
