@@ -6,7 +6,7 @@
     # ①' 닫기(4 판): 떨어진 몸 조각을 지우고 옆구리 U 자 틈을 두 입술 다리 놓기로 막는다 → body_closed.glb (+ json 그대로) → glb_cap_fix.py --medoid --mirror-x 로 새 면 UV(좌우 같은 빛)
     $B -b --factory-startup -P art/tools/blender_patagium.py -- close <body_strip.glb> <body_closed.glb> [--minc 200] [--ring 1] [--sub 1] [--seg 1.0]
     # ② 붙이기: 좌 · 우 막 판(격자 --nu × --nv, 두께 --thick)을 만들어 몸과 한 파일로 → SM_Wolpertinger_b.glb (+ .blend)
-    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop] [--plug 0.006]
+    $B -b --factory-startup -P art/tools/blender_patagium.py -- build <body_strip.glb> <out.glb> --marks <body_strip.json> [--nu 10] [--nv 24] [--thick 0.005] [--spur 0] [--aspur 0] [--bow 0.20] [--sag 0.028] [--droop 0.022] [--seamtop] [--plug 0.006] [--rear-match 8]
     # 4 판(12-03): strip --thin 0.012 --bandtop 0.75 --weld 0.014 → close → glb_cap_fix.py --medoid --mirror-x → build --seamtop --plug 0.006
     #   --plug: 막 뿌리를 몸 정점에 용접하지 않고 닫힌 옆구리 겉면 위 한 줄 곡선에서 안쪽으로 묻는다(막은 닫힌 껍질, 몸 · 막 공유 정점 0).
     # ①'' 다리 정강이 다시 만들기(5 판): 네 다리 축 둘레를 지우고 원본(막 전) 겉면에 붙인 관(--nr 고리 × --ns 각)으로 다시 잇는다.
@@ -14,6 +14,10 @@
     #   다리마다 한 섬으로 등각 펼침 · 원본 텍스처를 옮겨 그림(직접 → 가장자리 거울 → 다리 평면 거울 → 돌림 → 번짐) → <out>_tex/
     $B -b --factory-startup -P art/tools/blender_patagium.py -- legs <body_closed.glb> <body_legs.glb> --ref <SM_Wolpertinger_b_before_membrane.glb> [--ns 16] [--nr 14] [--rdel 0.030] [--zlo 0.026] [--zhi-hind 0.12] [--zhi-front 0.10] [--rough-min 0.48] [--snap-tol 0.001]
     # 5 판(12-03): 4 판 body_closed → legs → glb_cap_fix.py --medoid --mirror-x → (json 복사) → build --seamtop --plug 0.006
+    # 6 판(12-03): … → glb_cap_fix.py → (json 복사) → blender_patagium_fur.py(왼 사타구니 살 채우기 · 새 다리 면 바깥 털 빛) → build --seamtop --plug 0.006 --rear-match 8
+    #   legs 는 json 에 "_legs"(다리 축 c0 · d · 길이 · UV 섬 자리)를 적어 blender_patagium_fur.py 가 읽는다.
+    #   --rear-match N: 좌우 막의 뒤 뿌리 끝(사타구니 G)이 5 mm 넘게 다르면 몸 쪽으로 더 들어간 쪽의 뒤 뿌리 모서리(가로 N 칸 · 뒤 8 줄)를 반대쪽 거울로 맞추고,
+    #   좌우 모두 뒤 가장자리 3 줄에서 몸 겉면을 스치는 점(−4 ~ +6 mm)을 4 mm 묻는다.
 
 블렌더 좌표(머리 -Y · 위 +Z · 옆 ±X). 막은 몸과 떨어진 조각(옆구리 이음 줄에서 3 mm 묻힘 — 잇는 모서리는 그 줄뿐).
 - 가장자리 넷(Coons 판): 안 = 옆구리 이음 줄(옛 막이 몸에 붙은 줄을 매끈히 — 겨드랑이 A → 사타구니 G), 앞 = A → 앞 손목 바깥 Wr,
@@ -921,7 +925,7 @@ if MODE == "legs":
             joins += nf
             info.append(f"{end} 고리 {len(seq)} 정점 → 잇는 면 {len(nf)}")
         info.append(f"아래 끝 원본 겉면으로 되돌린 정점 {nsnap2}")
-        LEGDATA.append(dict(name=L_["name"], ring=ring, tube_q=tube_q, joins=joins, c0=c0, d=d, u=u, v=v))
+        LEGDATA.append(dict(name=L_["name"], ring=ring, tube_q=tube_q, joins=joins, c0=c0, d=d, u=u, v=v, Lax=Lax))
         print(f"[patagium legs] {L_['name']}: 지운 면 {len(kill)} · 관 {NR} 고리 × {NS} 각 · 원본 겉면 붙은 정점 {ok.sum()}/{ok.size} · {' · '.join(info)}")
     # 남은 열린 경계(관 끝 고리 못 찾은 곳 등)는 holes_fill
     nb = [e for e in bm.edges if e.is_boundary]
@@ -1338,6 +1342,8 @@ if MODE == "legs":
     bm.to_mesh(me)
     bm.free()
     bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_texcoords=True, export_normals=True)
+    # 다리 축 · UV 섬 자리 — blender_patagium_fur.py(6 판 바깥 털 빛 다시 그리기)가 읽는다
+    marks_["_legs"] = {Lg["name"]: dict(c0=[float(x) for x in Lg["c0"]], d=[float(x) for x in Lg["d"]], Lax=float(Lg["Lax"]), rect=[float(x) for x in Lg["place"][:4]]) for Lg in LEGDATA}
     json.dump(marks_, open(os.path.splitext(OUT)[0] + ".json", "w"), indent=1)
     print(f"[patagium legs] 남은 경계 막기 면 {extra} → 열린 경계 {nb2} · 비다양체 {nm} → {OUT}")
     sys.exit(0)
@@ -1447,6 +1453,35 @@ def side_patch(m, s):
             c[2] -= SAG * math.sin(math.pi * u) * math.sin(math.pi * v) + DROOP * u * u * math.sin(math.pi * v)
             grid[i, j] = c
     return grid
+
+
+def rear_match(grids_):
+    """--rear-match(6 판): 뿌리 끝 G 가 반대쪽보다 5 mm 넘게 몸 가운데 쪽이면(왼쪽 x 0.060 ↔ 오른쪽 0.083) 그쪽 뒤 뿌리 모서리
+    (i 0 ~ 6 × j NV-8 ~ NV)를 반대쪽 같은 칸의 거울 자리로 옮긴다 — 무게는 모서리에서 1, 안쪽으로 갈수록 0. 뒤 가장자리가 좌우 똑같이 허벅지 살 속에 묻힌다."""
+    out = dict(grids_)
+    gx = {k: abs(g[0, NV, 0]) for k, g in grids_.items()}
+    for key, o_ in (("L", "R"), ("R", "L")):
+        if gx[key] > gx[o_] - 0.005:
+            continue
+        g0 = grids_[key]; g = g0.copy(); M = grids_[o_] * np.array([-1.0, 1.0, 1.0])
+        for i in range(NU + 1):
+            for j in range(NV - 8, NV + 1):
+                w = min(1.0, max(0.0, (RM_I - i) / 2.0)) * min(1.0, max(0.0, (j - (NV - 8)) / 5.0))
+                g[i, j] += w * (M[i, j] - g[i, j])
+        d = np.linalg.norm(g - g0, axis=2); ch = d > 1e-4; P_ = g0[ch]
+        print(f"[patagium build] {key}: 뿌리 끝 |x| {gx[key] * 1000:.0f} ↔ {gx[o_] * 1000:.0f} mm → 뒤 뿌리 모서리를 반대쪽 거울로 · 바뀐 격자점 {ch.sum()}(윗 · 아랫면 정점 {ch.sum() * 2})"
+              f" · 옮김 최대 {d.max() * 1000:.1f} · 가운데 {np.median(d[ch]) * 1000:.1f} mm · 자리 x {P_[:, 0].min():+.3f} ~ {P_[:, 0].max():+.3f} y {P_[:, 1].min():+.3f} ~ {P_[:, 1].max():+.3f} z {P_[:, 2].min():.3f} ~ {P_[:, 2].max():.3f}")
+        out[key] = g
+    for key, g in out.items():      # 뒤 가장자리 세 줄이 살 겉면에 스치거나 얕게 나온 점은 4 mm 묻는다(멀리 펼친 막 칸은 그대로)
+        n_, mx = 0, 0.0
+        for i in range(1, NU):
+            for j in range(NV - 2, NV + 1):
+                q, n = surf(g[i, j]); sd = float((g[i, j] - q) @ n)
+                if -0.004 < sd < 0.006 and np.linalg.norm(g[i, j] - q) < 0.006:
+                    c = q - n * 0.004
+                    mx = max(mx, float(np.linalg.norm(c - g[i, j]))); g[i, j] = c; n_ += 1
+        print(f"[patagium build] {key}: 뒤 가장자리 스친 점 {n_} 묻음(최대 {mx * 1000:.1f} mm)")
+    return out
 
 
 def normals(grid):
@@ -1587,8 +1622,12 @@ def body_near(p, used):
 pieces = []
 grids = []
 stats = {}
+GRIDS = {key: side_patch(marks[key], s) for key, s in (("L", 1), ("R", -1))}
+RM_I = opt("--rear-match", 0, int)      # 뿌리에서 몇 칸까지 맞추나(0 = 안 함)
+if RM_I:
+    GRIDS = rear_match(GRIDS)
 for key, s in (("L", 1), ("R", -1)):
-    grid = side_patch(marks[key], s)
+    grid = GRIDS[key]
     grids.append(grid)
     nrmg = normals(grid)
     topg = grid + nrmg * THICK / 2
