@@ -89,3 +89,11 @@ test('퀘스트 복제: 단계 · 목표 · 대사까지 새 이름으로, 새 �
 		assert.equal(store.validateAll().filter((p) => p.level === 'error').length, known)
 	}
 })
+
+test('퀘스트가 주는 것: 아이템과 건축 조각(놓을 재료)은 되고 없는 이름은 막는다', () => {
+	const row = store.getTable('QuestSteps').rows[0].id
+	const give = (value) => store.apply([{ type: 'set', table: 'QuestSteps', row, values: { Give: value } }], { dry: true, force: true }).problems.map((p) => p.message)
+	assert.deepEqual(give(`Item:${store.getTable('Items').rows[0].id}`), [])
+	assert.deepEqual(give(`Item:${store.getTable('BuildPieces').rows[0].id}`), [])
+	assert.equal(give('Item:NoSuch').length, 1)
+})

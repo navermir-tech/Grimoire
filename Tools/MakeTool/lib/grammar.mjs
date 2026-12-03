@@ -37,13 +37,13 @@ const Grammars = {
 		return { refs, problems }
 	},
 
-	// Skillbook:<마법> · Item:<아이템> · Bedroll, 뒤에 @액터태그
+	// Skillbook:<마법> · Item:<아이템 또는 건축 조각 — 조각이면 그것을 놓을 재료를 준다> · Bedroll, 뒤에 @액터태그
 	give(text) {
 		const refs = [], problems = []
 		for (const piece of pieces(text)) {
 			const match = /^(?:(Skillbook|Item):([^@:]+)|Bedroll)(?:@(.+))?$/.exec(piece)
 			if (!match) problems.push(`「${piece}」 — Skillbook:<마법> · Item:<아이템> · Bedroll 가운데 하나여야 한다`)
-			else if (match[1] === 'Item') refs.push({ table: 'Items', id: match[2] })
+			else if (match[1] === 'Item') refs.push({ table: 'Items+BuildPieces', id: match[2] })
 			else if (match[1] === 'Skillbook') refs.push({ table: '@spell', id: match[2] })
 		}
 		return { refs, problems }

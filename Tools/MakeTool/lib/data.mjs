@@ -225,7 +225,8 @@ export class DataStore {
 	labelOf(target) {
 		const special = { '@spell': '주문 에셋(DA_Spell_…)', '@species': '생물 종(DA_Creature_…)', '@tag': '등록된 태그' }
 		if (special[target]) return special[target]
-		if (target?.includes('+') || target?.includes('.')) return '아이템 · 묶음'
+		if (target?.includes('+')) return target.split('+').map((t) => this.labelOf(t)).join(' · ')
+		if (target?.includes('.')) return '아이템 묶음'
 		return `${this.getSchemaFile().tables[target]?.label ?? target} 표`
 	}
 
@@ -237,7 +238,10 @@ export class DataStore {
 		const out = []
 		for (const column of this.getSchema(name).columns) {
 			const { refs } = readCell(row.values[column.name], resolveMeta(column, row.values), { events })
-			for (const ref of refs) out.push({ column: column.name, label: column.label, ...ref })
+			for (const ref of refs) {
+				const table = ref.table?.split('+').find((t) => this.listIds(t).some((v) => v.toLowerCase() === ref.id.toLowerCase())) ?? ref.table
+				out.push({ ...ref, table, column: column.name, label: column.label })
+			}
 		}
 		return out
 	}
