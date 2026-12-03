@@ -74,7 +74,7 @@
 
 | 수단 | 5.8 에 있나 | 제약 | 씀 |
 |---|---|---|---|
-| Python Editor Script Plugin | 있음, 이 프로젝트에 **이미 켜져 있다** | 에디터에서만 돈다. 켜진 플러그인의 `Content/Python/init_unreal.py` 를 시작 때 실행한다(`PythonScriptPlugin.cpp` `RunStartupScripts`) | ✅ 다리의 본체 |
+| Python Editor Script Plugin | 있음, 이 프로젝트에 **이미 켜져 있다** | 에디터에서만 돈다. 켜진 플러그인의 파이썬 폴더 안 `init_unreal.py` 를 시작 때 실행한다(`PythonScriptPlugin.cpp` `RunStartupScripts`) | ✅ 다리의 본체 |
 | 프로젝트 플러그인(모듈 없음) | 프로젝트 안 플러그인은 따로 적지 않아도 켜진다(`PluginManager.cpp` `IsEnabledByDefault`) | — | ✅ `.uproject` 를 안 고쳐도 된다 |
 | 콘솔 「다시 읽기」 명령 | 우리 게임에 있음 — `Grim.Quest.Reload` · `Grim.Items.Reload` 등 | 기후 · 서식지 · 생태 · 상점 목록 표는 명령이 없다 | ✅ 표 반영 |
 | Interchange 다시 가져오기 | `UInterchangeManager::ScriptedReimportAssetAsync`(파이썬에서 부를 수 있음) | 마지막 가져오기 설정을 그대로 쓴다. 에셋은 「저장 안 됨」 상태가 된다 | ✅ 리소스 반영 |

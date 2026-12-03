@@ -72,10 +72,10 @@ $T engine                                     # 에디터 상태. log · reload 
 ## 저장소 밖 폴더를 리소스로
 
 ```bash
-node Tools/MakeTool/cli.mjs local add "<폴더>" --label "공유 노트"
+node Tools/MakeTool/cli.mjs local add "<폴더>" --label "작업 그림"
 ```
 
-이 PC 에만 남고 「로컬 전용 · 게시 금지」 표시가 붙는다. 남의 영상 프레임 · 남의 작품이 든 자리는 `Tools/MakeTool/config.json` 의 `resources.exclude` 에 적으면 목록에도 나오지 않는다.
+이 PC 에만 남고 「로컬 전용 · 게시 금지」 표시가 붙는다. 세션 공유 노트는 남의 영상 프레임이 섞여 있으니 **통째로 넣지 말고 우리 것만 든 하위 폴더를 넣는다** — 이름으로 거르는 제외 목록은 빠뜨릴 수 있다. 남의 영상 프레임 · 남의 작품이 든 자리는 `Tools/MakeTool/config.json` 의 `resources.exclude` 에 적으면 목록에도 나오지 않는다.
 
 ## 검사
 
