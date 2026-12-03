@@ -110,7 +110,7 @@ const Get = {
 
 const Post = {
 	'/api/apply': ({ ops, force, dry, revs }) => store.apply(ops, { who: '화면', force, dry, revs }),
-	'/api/clone-quest': ({ from, to, title }) => store.apply(store.cloneQuest(from, to, title), { who: '화면' }),
+	'/api/clone-quest': ({ from, to, title, force }) => store.apply(store.cloneQuest(from, to, title), { who: '화면', force }),
 	'/api/undo': ({ id }) => store.undo(id, { who: '화면' }),
 	'/api/engine/reimport': (body) => callEngine('/reimport', body),
 	'/api/engine/save': (body) => callEngine('/save', body),

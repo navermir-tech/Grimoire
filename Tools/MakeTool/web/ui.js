@@ -60,7 +60,7 @@ export const bus = new EventTarget()
 export async function save(ops, { force, run } = {}) {
 	try {
 		const started = performance.now()
-		const result = run ? await run() : await post('/api/apply', { ops, force, revs: Object.fromEntries(ops.map((op) => [op.table, revs[op.table]])) })
+		const result = run ? await run(force) : await post('/api/apply', { ops, force, revs: Object.fromEntries(ops.map((op) => [op.table, revs[op.table]])) })
 		Object.assign(revs, result.revs)
 		if (!result.changed.length) { toast('바뀐 것이 없다'); return result }
 		const undo = { label: '되돌리기', action: () => post('/api/undo', { id: result.id }).then(() => toast('되돌렸다'), fail) }
@@ -93,7 +93,7 @@ export async function save(ops, { force, run } = {}) {
 				const dialog = h('dialog.ask', h('h2', error.message), list,
 					h('div.buttons', h('button.primary', { type: 'button', onclick: () => dialog.close() }, '고치러 가기'),
 						h('button.danger', { type: 'button', onclick: () => { forced = true; dialog.close() } }, '그래도 저장')))
-				dialog.addEventListener('close', () => { dialog.remove(); resolve(forced ? save(ops, { force: true }) : null) })
+				dialog.addEventListener('close', () => { dialog.remove(); resolve(forced ? save(ops, { force: true, run }) : null) })
 				document.body.append(dialog)
 				dialog.showModal()
 			})
@@ -116,6 +116,6 @@ export function ask(title, { value = '', hint = '', confirm = '만들기', input
 		dialog.addEventListener('close', () => { dialog.remove(); resolve(result) })
 		document.body.append(dialog)
 		dialog.showModal()
-		field?.select()
+		if (field) field.select()
 	})
 }

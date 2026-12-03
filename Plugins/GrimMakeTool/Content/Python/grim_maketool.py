@@ -6,10 +6,10 @@
 #
 # 설정은 Tools/MakeTool/config.json 의 engine, 표마다의 다시 읽기 명령은 schema.json 의 reload.
 import hashlib
-import http.server
 import json
 import os
 import queue
+import re
 import secrets
 import threading
 import time
@@ -60,6 +60,7 @@ class Bridge:
         self.sources = {}                  # 원본 절대 경로 → [{'asset','class','md5','file'}]
         self.sources_dirty = True
         self.importing = {}                # 다시 가져오는 중인 에셋 → 시작 시각
+        self.imported_md5 = {}             # 이번에 다시 가져온 원본의 지문(저장 전이라 등록부에는 옛 값이 남는다)
         self.tick_handle = None
         self.server = None
         self.load_config()
@@ -169,7 +170,8 @@ class Bridge:
         for assets in sources.values():
             assets.sort(key=lambda a: REIMPORT_CLASSES.index(a['class']))
         self.sources = sources
-        self.sources_dirty = False
+        # 에디터를 막 켰을 때는 목록이 덜 찼다 — 다 읽힐 때까지 다시 센다
+        self.sources_dirty = registry.is_loading_assets()
         return len(sources)
 
     def reimport(self, packages, source=None, changed_at=None):
@@ -182,6 +184,7 @@ class Bridge:
                 continue
             parameters = unreal.ImportAssetParameters()
             parameters.set_editor_property('is_automated', True)
+            parameters.on_asset_done.bind_callable(self.on_reimported)
             self.importing[package] = {'at': time.perf_counter(), 'changed_at': changed_at, 'source': source}
             if manager.scripted_reimport_asset_async(asset, parameters):
                 started.append(package)
@@ -196,14 +199,14 @@ class Bridge:
         package = str(asset.get_outermost().get_name())
         state = self.importing.pop(package, None)
         self.sources_dirty = True
+        if not state:
+            return
         text = '%s 를 다시 가져왔다' % package.rsplit('/', 1)[-1]
-        extra = {}
-        if state:
-            extra['seconds'] = round(time.perf_counter() - state['at'], 3)
-            if state['changed_at']:
-                extra['since_change'] = round(time.time() - state['changed_at'], 3)
-                text += ' — 파일이 바뀌고 %.2f초' % extra['since_change']
-        self.log('reimport', text + '. 아직 저장 전이다', assets=[package], source=state and state['source'], **extra)
+        extra = {'seconds': round(time.perf_counter() - state['at'], 3)}
+        if state['changed_at']:
+            extra['since_change'] = round(time.time() - state['changed_at'], 3)
+            text += ' — 파일이 바뀌고 %.2f초' % extra['since_change']
+        self.log('reimport', text + '. 아직 저장 전이다', assets=[package], source=state['source'], **extra)
 
     def dirty_packages(self):
         library = unreal.EditorLoadingAndSavingUtils
@@ -211,10 +214,10 @@ class Bridge:
 
     def status(self):
         editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
-        world = editor.get_editor_world()
+        world = editor.get_editor_world() or editor.get_game_world()
         return {
             'root': ROOT.replace('\\', '/'), 'pid': os.getpid(), 'engine': unreal.SystemLibrary.get_engine_version(),
-            'map': str(world.get_outermost().get_name()) if world else '', 'playing': self.is_playing(),
+            'map': re.sub(r'/UEDPIE_\d+_', '/', str(world.get_outermost().get_name())) if world else '', 'playing': self.is_playing(),
             'dirty': self.dirty_packages(), 'sources': len(self.sources), 'importing': list(self.importing),
             'autoReimport': bool(self.engine.get('autoReimport', True)),
         }
@@ -275,6 +278,11 @@ class Bridge:
                 if time.monotonic() < next_source:
                     continue
                 next_source = time.monotonic() + self.engine.get('sourcePollSeconds', 2.0)
+                # 끝났다는 소식이 안 오는 일(취소 · 실패)이 있어도 살피기는 이어진다
+                for package, state in list(self.importing.items()):
+                    if time.perf_counter() - state['at'] > 120:
+                        self.importing.pop(package, None)
+                        self.log('error', '%s 를 다시 가져오는 일이 끝나지 않았다 — 에디터의 출력 로그를 본다' % package.rsplit('/', 1)[-1], assets=[package])
                 if self.sources_dirty and not self.importing:
                     self.call(self.scan_sources)
                 for path, assets in list(self.sources.items()):
@@ -304,13 +312,14 @@ class Bridge:
             self.log('source', '%s — 에셋 파일도 함께 바뀌어(병합 등) 다시 가져오지 않았다' % short, source=short)
             return
         digest = file_md5(path)
-        targets = [a['asset'] for a in assets if a['md5'].lower() != digest]
+        targets = [a['asset'] for a in assets if self.imported_md5.get(a['asset'], a['md5'].lower()) != digest]
         if not targets:
             return
         excluded = any(short.startswith(prefix.lower()) for prefix in self.engine.get('autoReimportExclude', []))
         if excluded or not self.engine.get('autoReimport', True):
             self.log('source', '%s 가 바뀌었다 — 자동으로 가져오지 않는 폴더다. 툴의 「다시 가져오기」로 한다' % short, source=short, assets=targets)
             return
+        self.imported_md5.update({target: digest for target in targets})
         self.post(lambda: self.reimport(targets, short, stamp / 1e9))
 
     # ── 창구 ──
@@ -342,6 +351,7 @@ class Bridge:
         raise KeyError(path)
 
     def make_server(self):
+        import http.server  # 읽는 데 오래 걸려 시작을 늦추지 않게 따로 도는 스레드에서
         bridge = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -373,17 +383,18 @@ class Bridge:
         return server
 
     def start(self):
-        self.server = self.make_server()
         self.tick_handle = unreal.register_slate_post_tick_callback(self.tick)
-        imports = unreal.get_editor_subsystem(unreal.ImportSubsystem)
-        imports.on_asset_reimport.add_callable(self.on_reimported)
-        threading.Thread(target=self.server.serve_forever, name='GrimMakeToolHttp', daemon=True).start()
+        threading.Thread(target=self.serve, name='GrimMakeToolHttp', daemon=True).start()
         threading.Thread(target=self.watch, name='GrimMakeToolWatch', daemon=True).start()
+        unreal.register_python_shutdown_callback(self.stop)
+
+    def serve(self):
+        self.server = self.make_server()
         os.makedirs(SAVED_DIR, exist_ok=True)
         with open(INFO_FILE, 'w', encoding='utf-8') as handle:
             json.dump({'port': self.server.server_address[1], 'token': self.token, 'pid': os.getpid(), 'started': time.time()}, handle)
-        unreal.register_python_shutdown_callback(self.stop)
         self.log('start', '메이크 툴 다리를 켰다 (127.0.0.1:%d)' % self.server.server_address[1])
+        self.server.serve_forever()
 
     def stop(self):
         self.running = False

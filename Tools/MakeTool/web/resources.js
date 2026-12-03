@@ -135,11 +135,10 @@ async function showDetail(panel, id) {
 		const source = item.kind === 'asset' ? item.sources?.find((s) => s.id && /\.(glb|png|jpe?g|webp)$/i.test(s.path)) : item.ext === 'glb' ? item : null
 		if (source && /\.glb$/i.test(source.path ?? source.name)) {
 			preview.append(h('p.none', '3D 를 여는 중'))
-			const { showModel } = await import('./model.js')
-			await showModel(preview, `/api/file?id=${encodeURIComponent(source.id)}&v=${item.mtime}`, ({ triangles, animations, play }) => {
+			await import('./model.js').then(({ showModel }) => showModel(preview, `/api/file?id=${encodeURIComponent(source.id)}&v=${item.mtime}`, ({ triangles, animations, play }) => {
 				fact('삼각형', triangles.toLocaleString())
 				if (animations.length) { const select = h('select', { 'aria-label': '동작', onchange: () => play(select.value) }, animations.map((a) => h('option', a))); fact('동작', select) }
-			}).catch((error) => preview.replaceChildren(h('p.none', `3D 를 열지 못했다: ${error.message}`)))
+			})).catch((error) => preview.replaceChildren(h('p.none', `3D 를 열지 못했다: ${error.message}`)))
 		} else if (source) preview.append(h('img', { src: `/api/file?id=${encodeURIComponent(source.id)}`, alt: item.name }))
 		else preview.append(h('p.none', item.ext === 'blend' || item.ext === 'fbx' ? `${item.ext.toUpperCase()} 는 여기서 못 연다` : '원본 파일이 없어 미리보기가 없다. 「에디터에서 보기」로 연다.'))
 	}

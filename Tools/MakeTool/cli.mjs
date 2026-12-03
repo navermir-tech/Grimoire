@@ -170,9 +170,9 @@ try {
 	else await Commands[command]()
 } catch (error) {
 	if (json) console.log(JSON.stringify({ error: error.message, problems: error.problems, stale: error.stale }))
-	console.error(error.message)
-	for (const problem of error.problems ?? []) console.error('  ' + problemLine(problem))
-	if (error.problems) console.error('그래도 저장하려면 --force')
+	else console.error(error.message)
+	if (!json) for (const problem of error.problems ?? []) console.error('  ' + problemLine(problem))
+	if (error.problems && !json) console.error('그래도 저장하려면 --force')
 	if (!error.isUserError && process.env.DEBUG) console.error(error)
 	process.exitCode = 1
 }

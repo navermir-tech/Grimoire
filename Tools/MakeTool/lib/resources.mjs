@@ -80,7 +80,7 @@ export class ResourceIndex {
 			const key = entry.file
 			const info = old[key]?.stamp === stamp ? old[key] : { stamp, ...this.tryRead(entry.file) }
 			files[key] = info
-			if (entry.item) Object.assign(entry.item, { class: info.class || undefined, sources: info.sources, deps: info.deps, ...(info.lfs ? { lfs: true } : {}) })
+			if (entry.item) Object.assign(entry.item, { class: info.class || classByName(entry.item.name), sources: info.sources, deps: info.deps, ...(info.lfs ? { lfs: true } : {}) })
 			else entry.deps = info.deps
 		}
 		writeFileAtomic(CacheFile, JSON.stringify({ version: CacheVersion, files }))
@@ -218,6 +218,10 @@ export class ResourceIndex {
 		return (this.aliases = aliases)
 	}
 }
+
+/** 머리를 못 읽는 옛 판 에셋(마켓 팩)은 이름 접두로 짐작한다 */
+const Prefixes = { SM: 'StaticMesh', SK: 'SkeletalMesh', SKM: 'SkeletalMesh', T: 'Texture2D', M: 'Material', MI: 'MaterialInstanceConstant', NS: 'NiagaraSystem', BP: 'Blueprint', A: 'AnimSequence', AS: 'AnimSequence' }
+const classByName = (name) => (name.endsWith('.umap') ? 'World' : Prefixes[name.split('_')[0]])
 
 function globPattern(glob) {
 	const body = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/|\*\*|\*/g, (m) => (m === '**/' ? '(?:.*/)?' : m === '**' ? '.*' : '[^/]*'))

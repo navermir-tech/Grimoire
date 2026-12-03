@@ -69,7 +69,7 @@ export async function questsView(view, [quest, table, row]) {
 		let free = `${quest}_2`
 		for (let i = 3; quests.rows.some((r) => r.id === free); i++) free = `${quest}_${i}`
 		const to = await ask(`「${current.values.Title}」 을 복제해 새로 만들기`, { value: free, confirm: '복제', hint: `단계 ${mySteps.length}개와 그 목표 · 대사를 통째로 베낀다. 새 퀘스트 이름(ID)은 영어 · 숫자 · _ 로 짓는다.` })
-		if (to && await save(null, { run: () => post('/api/clone-quest', { from: quest, to }) })) go('quests', to, 'Quests', to)
+		if (to && await save(null, { run: (force) => post('/api/clone-quest', { from: quest, to, force }) })) go('quests', to, 'Quests', to)
 	}
 
 	const v = current.values
