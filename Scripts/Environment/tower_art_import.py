@@ -583,6 +583,23 @@ else:
     if TOWER2 or TOWER3:
         mis["GlassClear"] = make_glass_clear()
         mis["LightShaft"] = make_light_shaft()
+def own_parent(mi):
+    """GLB 가져오기(Tripo 소품)가 만든 재질은 부모가 엔진 재질이라 우리가 「나나이트에 씀」을 켤 수 없다 — 부모 사슬을 MAT_DIR 에 복사해 바꿔 단다(텍스처 · 값은 인스턴스에 그대로)"""
+    parent = mi.get_editor_property("parent")
+    if parent is None or parent.get_path_name().startswith("/Game/"):
+        return
+    name = ("MI_GrimGltf_" if isinstance(parent, unreal.MaterialInstanceConstant) else "M_GrimGltf_") + parent.get_name()
+    path = f"{MAT_DIR}/{name}"
+    copy = eal.load_asset(path) if eal.does_asset_exist(path) else asset_tools.duplicate_asset(name, MAT_DIR, parent)
+    if isinstance(copy, unreal.MaterialInstanceConstant):
+        own_parent(copy)
+    eal.save_loaded_asset(copy, False)
+    mel.set_material_instance_parent(mi, copy)
+    mel.update_material_instance(mi)
+    eal.save_loaded_asset(mi, False)
+    log(f"부모 재질 옮김: {mi.get_name()} {parent.get_path_name()} → {path}")
+
+
 def nanite_usage():
     """나나이트 메시가 쓰는 재질에 「나나이트에 씀」을 켜고 저장한다. 에디터는 메모리에서만 켜 주고, 게임은 꺼져 있으면 간략 메시를 그린다(난간 살이 사라지고 아치가 각진다)"""
     n = 0
@@ -593,6 +610,8 @@ def nanite_usage():
                 continue
             for sm in mesh.get_editor_property("static_materials"):
                 mi = sm.get_editor_property("material_interface")
+                if isinstance(mi, unreal.MaterialInstanceConstant) and mi.get_path_name().startswith("/Game/Grimoire/"):
+                    own_parent(mi)
                 base = mi.get_base_material() if mi else None
                 if base and base.get_path_name().startswith("/Game/Grimoire/") and base.get_name() not in DONE_USAGE:
                     DONE_USAGE.add(base.get_name())
