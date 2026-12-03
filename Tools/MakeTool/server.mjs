@@ -136,7 +136,7 @@ async function sendThumb(response, id) {
 	// sharp 가 없으면(npm install 전) 원본을 그대로 보낸다
 	if (!sharp && ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(item.ext)) return sendFile(response, item.file)
 	if (!fs.existsSync(file)) {
-		if (!sharp || !['image', 'gif'].includes(item.kind) || ['tga', 'psd'].includes(item.ext)) return send(response, 404, { error: '작은 그림이 없다' })
+		if (!sharp || !['image', 'gif'].includes(item.kind) || ['tga', 'psd'].includes(item.ext)) return response.writeHead(204, { 'Cache-Control': 'no-store' }).end() // 404 는 브라우저 콘솔에 오류로 쌓인다
 		const size = config.resources.thumbnailSize
 		const image = await sharp(item.file, { animated: false, limitInputPixels: 1 << 29 }).resize(size, size, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
 		writeFileAtomic(file, image)
