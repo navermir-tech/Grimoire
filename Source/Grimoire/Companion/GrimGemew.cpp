@@ -256,6 +256,8 @@ void AGrimGemew::ApplyBodyLocal()
 	Body->SetSkeletalMeshAsset(MeshAsset);
 	Body->SetRelativeLocation(FVector(0.f, 0.f, -Settings->CapsuleHalfHeight) + BodyAsset->MeshOffset);
 	Body->SetRelativeRotation(BodyAsset->MeshRotation);
+	// 손님 화면은 움직임을 부드럽게 잇느라 메시를 이 기준 자리로 되돌린다 — 안 알리면 옆으로 90° 돌고 캡슐 절반만큼 떠서 걷는다(QA-GEM-010)
+	CacheInitialMeshOffset(Body->GetRelativeLocation(), Body->GetRelativeRotation());
 	Body->SetRelativeScale3D(FVector(BodyAsset->MeshScale));
 	// 동작 안에 뿌리 높이(떠 있기 45 · 날기 60 cm)가 있어 쉰 자세 경계로는 날 때 잘린다 — 고정 경계를 넉넉히
 	Body->bComponentUseFixedSkelBounds = true;

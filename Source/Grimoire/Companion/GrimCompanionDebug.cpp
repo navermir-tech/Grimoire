@@ -419,7 +419,7 @@ namespace GrimCompanionDebugLocal
 			const FVector3f Tip = Anim ? Anim->GetTailTip() : FVector3f::ZeroVector;
 			const FString Tail = FString::Printf(TEXT("%.1f,%.1f,%.1f"), Tip.X, Tip.Y, Tip.Z);
 			const FVector At = Gemew->GetActorLocation();
-			UE_LOG(LogGrimCompanion, Display, TEXT("gemew-trace t=%.3f dt=%.4f state=%d fly=%d step=%d clip=%s at=%.2f,%.2f,%.2f yaw=%.1f speed=%.1f tail=%s%s"), World->GetTimeSeconds(), DeltaSeconds,
+			UE_LOG(LogGrimCompanion, Display, TEXT("gemew-trace net=%d t=%.3f dt=%.4f state=%d fly=%d step=%d clip=%s at=%.2f,%.2f,%.2f yaw=%.1f speed=%.1f tail=%s%s"), static_cast<int32>(World->GetNetMode()), World->GetTimeSeconds(), DeltaSeconds,
 				static_cast<int32>(Gemew->GetState()), static_cast<int32>(Gemew->GetFly()), static_cast<int32>(Gemew->GetStep()), *GemewClip(Mesh), At.X, At.Y, At.Z,
 				Gemew->GetActorRotation().Yaw, Gemew->GetVelocity().Size2D(), *Tail, *Feet);
 		});

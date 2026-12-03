@@ -22,7 +22,7 @@ SLOTS = ["Idle", "Walk", "Run", "Sit", "SleepCurl", "SleepBelly", "FetchPick", "
          "MouthSmile", "Sulk", "WingFlap", "Blink", "Greet", "Startle", "Hover", "FlyForward", "Glide", "TakeOff", "Land",
          "Trot", "WalkStart", "WalkStop", "WalkStopR", "TurnL", "TurnR", "TurnL60", "TurnR60", "TurnL30", "TurnR30", "SitUp", "SitDown"]
 VALUES = {
-    "mesh_offset": unreal.Vector(0.0, 0.0, 0.0),
+    "mesh_offset": unreal.Vector(0.0, 0.0, -2.0),  # 걷는 캡슐은 바닥에서 2.15 cm 떠 있다(언리얼 바닥 틈) — 발바닥을 땅에 붙인다
     "mesh_rotation": unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0),  # 요 -90: 머리(+Y)가 액터 +X
     "mesh_scale": 1.0,
     "mouth_socket": "mouth_socket",
