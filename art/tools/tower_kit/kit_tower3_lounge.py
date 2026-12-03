@@ -151,6 +151,32 @@ def frames(vis):
         arch_ring(vis, o, 0.28 if big else 0.21, lambda z: P.r_in(z) - 0.1, lambda z: P.r_in(z) + 0.1)
 
 
+def glass(vis):
+    """창 여섯에 맑은 유리 한 장과 놋쇠 살(가운데 세로 하나 · 아치 시작 높이 가로 하나) — 벽 바깥면에서 0.35 m 안, 기운 벽을 따라 기운다"""
+    import bmesh
+    R = P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)
+    vis.thin = True
+    for o in openings()[1 + len(_L()["doors"]):-1]:
+        hw, n = o["w"] / 2, 24
+        xs = [-hw * math.cos(math.pi * i / n) for i in range(n + 1)]
+        top = lambda x: o["spring"] + o["rise"] * math.sqrt(max(0.0, 1.0 - (x / hw) ** 2))
+        at = lambda x, z: pol(P.r_out(z) - 0.35, o["b"] + math.degrees(x / R), z)
+        bm = bmesh.new()
+        rows = [[bm.verts.new(at(x, z)) for x in xs] for z in (o["z0"], o["spring"])] + [[bm.verts.new(at(x, max(top(x), o["spring"] + 0.005))) for x in xs]]
+        for lo, up in zip(rows[:-1], rows[1:]):
+            for i in range(n):
+                bm.faces.new((lo[i], lo[i + 1], up[i + 1], up[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        vis.add(bm, mat="GlassClear")
+        d = math.degrees(0.025 / R)
+        r0, r1 = (lambda z: P.r_out(z) - 0.38), (lambda z: P.r_out(z) - 0.32)
+        vis.add(K._slant_block(o["b"] - d, o["b"] + d, o["z0"], o["z0"], top(0.0), top(0.0), r0, r1), mat="Brass")
+        for i in range(8):
+            q = [o["b"] + math.degrees(hw * (-1 + 2 * k / 8) / R) for k in (i, i + 1)]
+            vis.add(K._slant_block(q[0], q[1], o["spring"] - 0.025, o["spring"] - 0.025, o["spring"] + 0.025, o["spring"] + 0.025, r0, r1), mat="Brass")
+    vis.thin = False
+
+
 def prism_xz(kit, b, pts, r0, r1, mat="Stone"):
     """방위 b 에서 벽을 마주 본 (가로 x, 높이 z) 볼록 다각형을 r0 ~ r1 로 민 덩이. r1 은 z 의 함수여도 된다(기운 벽 속까지)"""
     import bmesh
@@ -244,6 +270,7 @@ def build(p):
     piers(p)
     ceiling(p.vis)
     frames(p.vis)
+    glass(p.vis)
     fireplace(p)
     bridge(p)
     rail(p)

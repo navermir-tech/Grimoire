@@ -156,6 +156,10 @@ LOUNGE_DRAFT = dict(
     bridge=dict(w=2.4, drop=0.75),
 )
 LOUNGE = LOUNGE_DRAFT if S14_PLAN else None
+# 거실층 노출(main 12-03 「벽난로 앞에서 아치 너머 바다가 보이게」): 밝은 쪽(화면에서 밝기 85 ~ 98 %)에 맞춰 재고, 어두운 실내는 국소 노출로 끌어올린다.
+# 하한 · 상한을 묶지 않아 낮 · 해질녘 · 밤에 같은 값이 통한다. 놓는 곳은 tower3_apply.lounge_look
+LOUNGE_LOOK = {"auto_exposure_low_percent": 85.0, "auto_exposure_high_percent": 98.0,
+               "local_exposure_highlight_contrast_scale": 0.6, "local_exposure_shadow_contrast_scale": 0.5}
 FIRE_AT = (0.45, LOUNGE["fire"]["b"]) if LOUNGE else (0.9, 60.0)      # 벽난로 불 자리(바깥벽에서 안으로 m, 방위) — 새 구조면 화덕 구멍 속
 
 
