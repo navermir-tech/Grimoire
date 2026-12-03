@@ -4,6 +4,7 @@
 	"type": "module",
 	"description": "그리모리 콘텐츠 제작 툴(메이크 툴). 설계 docs/systems/make-tool.md · 쓰는 법 docs/dev/make-tool.md",
 	"scripts": {
+		"prestart": "node -e \"require('fs').existsSync('node_modules/three')||require('child_process').execSync('npm ci --no-audit --no-fund',{stdio:'inherit'})\"",
 		"start": "node server.mjs",
 		"test": "node --test"
 	},
