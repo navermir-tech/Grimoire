@@ -163,6 +163,12 @@ void AGrimGemew::Tick(float DeltaSeconds)
 	if (!bStep && !bPush && !DesiredInput.IsNearlyZero())
 	{
 		AddMovementInput(DesiredInput.GetClampedToMaxSize(1.f), 1.f, true);
+		if (Move && Body && DesiredInput.SizeSquared2D() > 0.0001)
+		{
+			// 남은 각이 클수록 빨리, 다가갈수록 천천히 돈다 — 생각할 때마다 휙 돌고 멈추는 것(나는 동안 0 ↔ 340 °/s)이 안 보이게
+			const float Left = FMath::Abs(FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, DesiredInput.Rotation().Yaw));
+			Move->RotationRate.Yaw = FMath::Clamp(Left * Body->TurnSharpness, 30.f, Body->MaxTurnRate);
+		}
 	}
 	// 막힘: 걸어가려는데 거의 못 나간다(낮은 담 · 바위) → 날기 판단 · 오래면 옮기기
 	const float Wanted = bStep || bPush ? 0.f : DesiredInput.Size2D();

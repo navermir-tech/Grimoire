@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "Companion/GrimGemewTail.h"
 #include "GrimGemewAnimInstance.generated.h"
 
 class UAnimSequence;
@@ -69,6 +70,8 @@ struct FGrimGemewAnimInput
 	float LookYaw = 0.f;
 	float LookPitch = 0.f;
 	float LookWeight = 0.f;
+	/** 런타임 꼬리 — 이번 프레임 몸 움직임 */
+	FGrimGemewTailInput Tail;
 	/** 메시 앞 · 위 방향(컴포넌트 공간) */
 	FVector ForwardCS = FVector::YAxisVector;
 	FVector UpCS = FVector::ZAxisVector;
@@ -94,12 +97,16 @@ struct GRIMOIRE_API FGrimGemewAnimProxy : public FAnimInstanceProxy
 	FName HeadBone = TEXT("spine_011");
 	int32 NeckSkeletonIndex = INDEX_NONE;
 	int32 HeadSkeletonIndex = INDEX_NONE;
+	FGrimGemewTailTuning TailTuning;
+	/** 꼬리 뼈의 스켈레톤 번호(밑동 → 끝) */
+	TArray<int32> TailSkeletonIndices;
 
 private:
 	void BuildMasks(const USkeleton* InSkeleton);
 	void SampleClip(EGrimGemewClip Clip, float Time, bool bLoop, FPoseContext& Into) const;
 	void BlendMasked(FPoseContext& Base, const FPoseContext& Layer, EGrimGemewMask Mask, float Weight) const;
 	void ApplyLook(FPoseContext& Output) const;
+	void ApplyTail(FPoseContext& Output) const;
 	float ClipLength(EGrimGemewClip Clip) const;
 
 	FGrimGemewAnimInput In;
@@ -125,6 +132,7 @@ private:
 	float LookYaw = 0.f;
 	float LookPitch = 0.f;
 	float LookWeight = 0.f;
+	FGrimGemewTailState Tail;
 	bool bInitialized = false;
 };
 
@@ -157,6 +165,10 @@ public:
 	/** 지금 튼 걷기 위상(0 ~ 1, 걷기가 아니면 -1) — 서버가 멈춤을 낼 때를 고른다 */
 	float GetWalkPhase() const { return WalkPhase; }
 	void SetWalkPhase(float InPhase) { WalkPhase = InPhase; }
+
+	/** 런타임 꼬리가 더한 휨(x 좌우 + 오른쪽 · y 위아래 + 위) · 몸 기울기(z) — 로그 */
+	FVector3f GetTailTip() const { return TailTip; }
+	void SetTailTip(const FVector3f& InTip) { TailTip = InTip; }
 
 	/** 몸 DataAsset 의 동작 경로(동작 자리 차례 — 빠진 자리는 빈 경로) */
 	static TArray<FSoftObjectPath> GetClipPaths(const UGrimGemewBody* InBody);
@@ -191,6 +203,9 @@ private:
 	double LandStart = -100.0;
 	bool bWasMoving = false;
 	float WalkPhase = -1.f;
+	FVector3f TailTip = FVector3f::ZeroVector;
+	float LastYaw = 0.f;
+	bool bHasLastYaw = false;
 	EGrimGemewClip LastBody = EGrimGemewClip::Idle;
 	/** 걸음 애님 0 걷기 · 1 트롯 · 2 갤럽(문턱 머뭇거림 — GrimCompanionMath::PickGaitAnim) */
 	int32 GaitAnim = 0;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Companion/GrimCompanionTypes.h"
+#include "Companion/GrimGemewTail.h"
 #include "GrimGemewBody.generated.h"
 
 class USkeletalMesh;
@@ -130,6 +131,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0", ClampMax = "1"))
 	float WalkStopRPhase = 0.5385f;
 
+	/** 움직이며 도는 빠르기: 남은 각 × 이 값(도/초), MaxTurnRate 까지 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0.5"))
+	float TurnSharpness = 6.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "30"))
+	float MaxTurnRate = 600.f;
+
 	/** 이 각 넘게 돌아야 하면 제자리 돌기 동작 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0"))
 	float TurnInPlaceMinYaw = 45.f;
@@ -153,6 +161,10 @@ public:
 	/** 앉기 · 잠에서 일어나 걷기 시작할 때 섞기(초) — 길면 일어나기 전에 몸이 나아가 발이 밀린다 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Step", meta = (ClampMin = "0.05"))
 	float RiseBlendSeconds = 0.35f;
+
+	/** 런타임 꼬리 — 몸이 돌고 멈추고 밀릴 때의 반응(구운 꼬리 위에 더함) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "TailDynamics")
+	FGrimGemewTailTuning TailDynamics;
 
 	const FGrimGemewRootMotion* FindRootMotion(EGrimGemewStep Step) const;
 	float GetWalkRate(float Speed) const { return FMath::Clamp(Speed / FMath::Max(1.f, WalkAnimSpeed), MinGaitRate, MaxGaitRate); }

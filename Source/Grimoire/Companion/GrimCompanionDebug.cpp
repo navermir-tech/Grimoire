@@ -260,6 +260,7 @@ namespace GrimCompanionDebugLocal
 		const FString Who = ArgOr(Args, 0, TEXT("Client"));
 		const FString To = ArgOr(Args, 1, TEXT("HostGemew"));
 		const float Distance = Args.IsValidIndex(2) ? FCString::Atof(*Args[2]) : 120.f;
+		const float Around = Args.IsValidIndex(3) ? FCString::Atof(*Args[3]) : 0.f; // 젬냥이 보는 쪽에서 오른쪽으로 돈 각
 		ForGameWorlds([&](UWorld* World)
 		{
 			TArray<UGrimCompanionComponent*> Movers = ServerCompanions(World, Who);
@@ -268,7 +269,8 @@ namespace GrimCompanionDebugLocal
 			APawn* Pawn = Movers.IsEmpty() ? nullptr : Movers[0]->GetPawn();
 			if (Gemew && Pawn)
 			{
-				const FVector Spot = Gemew->GetActorLocation() + Gemew->GetActorForwardVector() * Distance + FVector(0.f, 0.f, 70.f);
+				const FVector Dir = Gemew->GetActorForwardVector().RotateAngleAxis(Around, FVector::UpVector);
+				const FVector Spot = Gemew->GetActorLocation() + Dir * Distance + FVector(0.f, 0.f, 70.f);
 				Pawn->TeleportTo(Spot, (Gemew->GetActorLocation() - Spot).Rotation(), false, true);
 				UE_LOG(LogGrimCompanion, Display, TEXT("[Server] Grim.Gemew.MovePlayer %s → %s 의 젬냥 %.0f cm"), *GetNameSafe(Pawn), *GetNameSafe(Gemew->GetOwnerPlayerState()), Distance);
 			}
@@ -372,8 +374,8 @@ namespace GrimCompanionDebugLocal
 					{
 						return false;
 					}
-					const FVector Want = Tracked->GetActorLocation() + FVector(0.f, 0.f, 10.f);
-					GTrack.Smoothed = GTrack.bFirst ? Want : FMath::VInterpTo(GTrack.Smoothed, Want, DeltaSeconds, 6.f);
+					const FVector Want = Tracked->GetMesh()->GetBoneLocation(TEXT("spine_006")) - FVector(0.f, 0.f, 8.f); // 나는 동작은 몸이 액터보다 60 cm 높다
+					GTrack.Smoothed = GTrack.bFirst ? Want : FMath::VInterpTo(GTrack.Smoothed, Want, DeltaSeconds, 14.f);
 					GTrack.bFirst = false;
 					ApplyCam(TrackWorld, GTrack.Smoothed + GTrack.Offset, GTrack.Pitch, GTrack.Yaw, GTrack.Fov);
 					return true;
@@ -407,16 +409,19 @@ namespace GrimCompanionDebugLocal
 			for (int32 Bone = 0; Bone < Mesh->GetNumBones(); ++Bone)
 			{
 				const FString Name = Mesh->GetBoneName(Bone).ToString();
-				if (Name.StartsWith(TEXT("toe")) || Name.StartsWith(TEXT("front_toe")) || Name == TEXT("head") || Name == TEXT("hips"))
+				if (Name.StartsWith(TEXT("toe")) || Name.StartsWith(TEXT("front_toe")) || Name == TEXT("head") || Name == TEXT("hips") || Name == TEXT("spine_003") || Name.StartsWith(TEXT("tail_tip")))
 				{
 					const FVector At = Mesh->GetBoneLocation(Mesh->GetBoneName(Bone));
 					Feet += FString::Printf(TEXT(" %s=%.2f,%.2f,%.2f"), *Name, At.X, At.Y, At.Z);
 				}
 			}
+			const UGrimGemewAnimInstance* Anim = Cast<UGrimGemewAnimInstance>(Mesh->GetAnimInstance());
+			const FVector3f Tip = Anim ? Anim->GetTailTip() : FVector3f::ZeroVector;
+			const FString Tail = FString::Printf(TEXT("%.1f,%.1f,%.1f"), Tip.X, Tip.Y, Tip.Z);
 			const FVector At = Gemew->GetActorLocation();
-			UE_LOG(LogGrimCompanion, Display, TEXT("gemew-trace t=%.3f dt=%.4f state=%d fly=%d step=%d clip=%s at=%.2f,%.2f,%.2f yaw=%.1f speed=%.1f%s"), World->GetTimeSeconds(), DeltaSeconds,
+			UE_LOG(LogGrimCompanion, Display, TEXT("gemew-trace t=%.3f dt=%.4f state=%d fly=%d step=%d clip=%s at=%.2f,%.2f,%.2f yaw=%.1f speed=%.1f tail=%s%s"), World->GetTimeSeconds(), DeltaSeconds,
 				static_cast<int32>(Gemew->GetState()), static_cast<int32>(Gemew->GetFly()), static_cast<int32>(Gemew->GetStep()), *GemewClip(Mesh), At.X, At.Y, At.Z,
-				Gemew->GetActorRotation().Yaw, Gemew->GetVelocity().Size2D(), *Feet);
+				Gemew->GetActorRotation().Yaw, Gemew->GetVelocity().Size2D(), *Tail, *Feet);
 		});
 	}
 
@@ -714,6 +719,25 @@ namespace GrimCompanionDebugLocal
 			for (TActorIterator<AGrimGemew> It(World); It; ++It)
 			{
 				It->SetActorHiddenInGame(bHide);
+			}
+		});
+	}));
+
+	FAutoConsoleCommand GHideOwner(TEXT("Grim.Gemew.HideOwner"), TEXT("이 기기에서 내 캐릭터(붙은 것까지)를 숨김 <1|0> — 젬냥이 곁에 설 때 다리가 가리지 않게(촬영용)"), FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		const bool bHide = !Args.IsValidIndex(0) || FCString::Atoi(*Args[0]) != 0;
+		ForGameWorlds([bHide](UWorld* World)
+		{
+			APlayerController* Controller = World->GetFirstPlayerController();
+			if (APawn* Pawn = Controller ? Controller->GetPawn() : nullptr)
+			{
+				TArray<AActor*> Parts;
+				Pawn->GetAttachedActors(Parts, true, true);
+				Parts.Add(Pawn);
+				for (AActor* Part : Parts)
+				{
+					Part->SetActorHiddenInGame(bHide);
+				}
 			}
 		});
 	}));

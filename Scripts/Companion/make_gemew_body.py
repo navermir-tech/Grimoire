@@ -75,6 +75,24 @@ body.set_editor_property("root_motion", motions)
 body.set_editor_property("walk_cycle_seconds", grm.WALK_F / grm.FPS)
 body.set_editor_property("walk_start_end_phase", grm.spec("WalkStart")["walk_to"] / grm.WALK_F)
 body.set_editor_property("walk_stop_r_phase", grm.spec("WalkStopR")["walk_from"] / grm.WALK_F)
+# 런타임 꼬리(사용자 12-02 「꼬리로 중심을 잡는 거야」) — 몸 움직임에 대한 반응만. 구운 꼬리(걸음 박자 · 날갯짓) 위에 더한다
+TAIL = {
+    "bones": ["spine_003", "spine_002", "spine_001", "spine", "tail_tip"] + [f"tail_tip_{k:03d}" for k in range(1, 8)],
+    "hz": [6.0, 5.0, 3.8, 2.8],  # 밑동이 빠르고 끝이 늦게
+    "damping": [0.5, 0.45, 0.35, 0.25],  # 끝은 멈춘 뒤 한두 번 출렁
+    "share": [0.25, 0.3, 0.28, 0.17],
+    "turn_hold": 0.25, "turn_kick": 0.35, "brake": 0.22, "side": 0.15,
+    "max_yaw": 35.0, "max_up": 25.0, "max_down": 8.0,
+    "fast_seconds": 0.05, "slow_seconds": 0.2,
+    "balance_yaw": 5.0, "balance_seconds": 1.6,
+    "clip_weights": {"Idle": 1.0, "Walk": 1.0, "FetchCarry": 1.0, "Trot": 0.8, "Run": 0.6, "FlyForward": 1.0, "Hover": 1.0, "Glide": 1.0, "Alert": 0.5, "Talk": 1.0},
+    "weight_seconds": 0.25, "fin_follow": 0.25,
+    "bank_per_turn": 0.2, "bank_max": 30.0, "bank_seconds": 0.2, "bank_full_speed": 400.0, "bank_pivot_z": 80.0,
+}
+tail = unreal.GrimGemewTailTuning()
+for key, value in TAIL.items():
+    tail.set_editor_property(key, value)
+body.set_editor_property("tail_dynamics", tail)
 for key, value in VALUES.items():
     body.set_editor_property(key, value)
 eal.save_loaded_asset(body, False)

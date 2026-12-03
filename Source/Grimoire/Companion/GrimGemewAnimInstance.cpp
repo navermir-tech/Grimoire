@@ -12,6 +12,8 @@
 
 namespace GrimGemewAnimLocal
 {
+	TAutoConsoleVariable<int32> CVarTail(TEXT("Grim.Gemew.Tail"), 1, TEXT("젬냥 런타임 꼬리 · 날며 기울기(이 기기): 1 켬 · 0 끔(견줌용)"));
+
 	const TCHAR* const ClipNames[] = {
 		TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Sit"), TEXT("SleepCurl"), TEXT("SleepBelly"), TEXT("FetchPick"), TEXT("FetchCarry"),
 		TEXT("FetchDrop"), TEXT("Alert"), TEXT("Talk"), TEXT("MouthOpen"), TEXT("MouthO"), TEXT("MouthSmile"), TEXT("Sulk"), TEXT("WingFlap"),
@@ -282,6 +284,24 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 	LastBody = Next.Body;
 
+	// ── 런타임 꼬리: 몸이 실제로 도는 빠르기 · 몸 기준 속도 ──
+	{
+		const float Yaw = Gemew->GetActorRotation().Yaw;
+		const FVector Local = Gemew->GetActorRotation().UnrotateVector(Gemew->GetVelocity());
+		Next.Tail.TurnRate = bHasLastYaw && DeltaSeconds > UE_KINDA_SMALL_NUMBER ? FMath::FindDeltaAngleDegrees(LastYaw, Yaw) / DeltaSeconds : 0.f;
+		Next.Tail.Velocity = FVector2f(static_cast<float>(Local.X), static_cast<float>(Local.Y));
+		Next.Tail.bFlying = Gemew->GetFly() == EGrimGemewFly::Forward || Gemew->GetFly() == EGrimGemewFly::Hover || Gemew->GetFly() == EGrimGemewFly::Glide;
+		const float* ClipWeight = BodyAsset ? BodyAsset->TailDynamics.ClipWeights.Find(FName(ClipName(Next.Body))) : nullptr;
+		const bool bTail = CVarTail.GetValueOnGameThread() != 0;
+		Next.Tail.bFlying &= bTail;
+		Next.Tail.Weight = ClipWeight && bTail ? *ClipWeight : 0.f;
+		LastYaw = Yaw;
+		bHasLastYaw = true;
+		const FTransform& MeshTransform = Mesh->GetComponentTransform();
+		Next.ForwardCS = MeshTransform.InverseTransformVectorNoScale(Gemew->GetActorForwardVector()).GetSafeNormal();
+		Next.UpCS = MeshTransform.InverseTransformVectorNoScale(FVector::UpVector).GetSafeNormal();
+	}
+
 	// ── 얼굴 덧칠(감정 — 얼굴 시트) ──
 	if (!bAsleep && !(bEmote && Next.Body == EmoteClip))
 	{
@@ -331,16 +351,14 @@ void UGrimGemewAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const FTransform& MeshTransform = Mesh->GetComponentTransform();
 		const FVector Head = Mesh->GetBoneLocation(BodyAsset ? BodyAsset->HeadBone : FName(TEXT("spine_011")));
 		const FVector DirCS = MeshTransform.InverseTransformVectorNoScale(Target - Head).GetSafeNormal();
-		const FVector FwdCS = MeshTransform.InverseTransformVectorNoScale(Gemew->GetActorForwardVector()).GetSafeNormal();
-		const FVector UpCS = MeshTransform.InverseTransformVectorNoScale(FVector::UpVector).GetSafeNormal();
+		const FVector FwdCS = Next.ForwardCS;
+		const FVector UpCS = Next.UpCS;
 		const FVector Flat = FVector::VectorPlaneProject(DirCS, UpCS).GetSafeNormal();
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(FwdCS, Flat), UpCS), FVector::DotProduct(FwdCS, Flat)));
 		const float Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(DirCS, UpCS), -1.f, 1.f)));
 		Next.LookYaw = FMath::Clamp(Yaw, -75.f, 75.f);
 		Next.LookPitch = FMath::Clamp(Pitch, -25.f, 35.f);
 		Next.LookWeight = 1.f;
-		Next.ForwardCS = FwdCS;
-		Next.UpCS = UpCS;
 	}
 	Input = Next;
 }
@@ -359,12 +377,17 @@ void FGrimGemewAnimProxy::BuildMasks(const USkeleton* InSkeleton)
 	SkeletonMaskBits.Reset();
 	NeckSkeletonIndex = INDEX_NONE;
 	HeadSkeletonIndex = INDEX_NONE;
+	TailSkeletonIndices.Reset();
 	if (!InSkeleton)
 	{
 		return;
 	}
 	const FReferenceSkeleton& Ref = InSkeleton->GetReferenceSkeleton();
 	SkeletonMaskBits.SetNumZeroed(Ref.GetNum());
+	for (const FName Bone : TailTuning.Bones)
+	{
+		TailSkeletonIndices.Add(Ref.FindBoneIndex(Bone));
+	}
 	for (int32 i = 0; i < Ref.GetNum(); ++i)
 	{
 		const FString Name = Ref.GetBoneName(i).ToString();
@@ -410,6 +433,7 @@ void FGrimGemewAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSe
 		{
 			NeckBone = BodyAsset->NeckBone;
 			HeadBone = BodyAsset->HeadBone;
+			TailTuning = BodyAsset->TailDynamics;
 		}
 		BuildMasks(InAnimInstance->CurrentSkeleton);
 	}
@@ -467,6 +491,8 @@ void FGrimGemewAnimProxy::Update(float DeltaSeconds)
 		LookPitch = FMath::FInterpTo(LookPitch, In.LookPitch, DeltaSeconds, 8.f);
 	}
 
+	Tail.Tick(In.Tail, TailTuning, DeltaSeconds);
+
 	// 날갯짓 한 번
 	if (In.WingFlapSerial != WingFlapSerial)
 	{
@@ -508,6 +534,8 @@ void FGrimGemewAnimProxy::PostUpdate(UAnimInstance* InAnimInstance) const
 	if (UGrimGemewAnimInstance* Instance = Cast<UGrimGemewAnimInstance>(InAnimInstance))
 	{
 		Instance->SetWalkPhase(Body == EGrimGemewClip::Walk ? FMath::Fractional(BodyTime / FMath::Max(0.01f, ClipLength(Body))) : -1.f);
+		const FVector2f Tip = Tail.GetTip();
+		Instance->SetTailTip(FVector3f(Tip.X, Tip.Y, Tail.Bank));
 	}
 }
 
@@ -606,6 +634,52 @@ void FGrimGemewAnimProxy::ApplyLook(FPoseContext& Output) const
 	}
 }
 
+void FGrimGemewAnimProxy::ApplyTail(FPoseContext& Output) const
+{
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	const FVector Up = In.UpCS;
+	const FVector Right = FVector::CrossProduct(Up, In.ForwardCS).GetSafeNormal();
+	const int32 NumNodes = Tail.Nodes.Num();
+	const int32 NumBones = TailSkeletonIndices.Num();
+	if (Right.IsNearlyZero() || NumNodes == 0 || NumBones == 0)
+	{
+		return;
+	}
+	if (Tail.Weight > 0.001f)
+	{
+		// 마디의 휨을 그 마디에 든 뼈들이 나눠 돈다. 축(몸의 위 · 오른쪽)은 구운 꼬리 모양 기준이라 앞 뼈가 돌면 함께 돈다
+		FCSPose<FCompactPose> CS;
+		CS.InitPose(Output.Pose);
+		const float FinBack = (1.f - TailTuning.FinFollow) * Tail.GetTip().X;
+		for (int32 i = 0; i < NumBones; ++i)
+		{
+			const FCompactPoseBoneIndex Bone = TailSkeletonIndices[i] != INDEX_NONE ? Bones.GetCompactPoseIndexFromSkeletonIndex(TailSkeletonIndices[i]) : FCompactPoseBoneIndex(INDEX_NONE);
+			const FCompactPoseBoneIndex Parent = Bone != INDEX_NONE ? Bones.GetParentBoneIndex(Bone) : FCompactPoseBoneIndex(INDEX_NONE);
+			if (Parent == INDEX_NONE)
+			{
+				continue;
+			}
+			const int32 Node = i * NumNodes / NumBones;
+			const int32 First = FMath::DivideAndRoundUp(Node * NumBones, NumNodes);
+			const int32 Last = FMath::DivideAndRoundUp((Node + 1) * NumBones, NumNodes);
+			const FVector2f Angle = Tail.Nodes[Node].Angle * (Tail.Weight / FMath::Max(1, Last - First));
+			const float Yaw = Angle.X - (i == NumBones - 1 ? FinBack : 0.f);
+			const FQuat Turn = FQuat(Up, FMath::DegreesToRadians(-Yaw)) * FQuat(Right, FMath::DegreesToRadians(Angle.Y)); // 꼬리는 뒤로 뻗어 좌우 부호가 반대
+			const FQuat ParentCS = CS.GetComponentSpaceTransform(Parent).GetRotation();
+			FTransform& Pose = Output.Pose[Bone];
+			Pose.SetRotation((ParentCS.Inverse() * Turn * ParentCS * Pose.GetRotation()).GetNormalized());
+		}
+	}
+	if (FMath::Abs(Tail.Bank) > 0.1f)
+	{
+		const FQuat Roll(In.ForwardCS, FMath::DegreesToRadians(-Tail.Bank));
+		const FVector Pivot = Up * TailTuning.BankPivotZ;
+		FTransform& Root = Output.Pose[FCompactPoseBoneIndex(0)];
+		Root.SetLocation(Pivot + Roll.RotateVector(Root.GetLocation() - Pivot));
+		Root.SetRotation((Roll * Root.GetRotation()).GetNormalized());
+	}
+}
+
 bool FGrimGemewAnimProxy::Evaluate(FPoseContext& Output)
 {
 	using namespace GrimGemewAnimLocal;
@@ -655,6 +729,7 @@ bool FGrimGemewAnimProxy::Evaluate(FPoseContext& Output)
 		SampleClip(EGrimGemewClip::Talk, TalkTime, true, Layer);
 		BlendMasked(Output, Layer, EGrimGemewMask::Mouth, TalkWeight);
 	}
+	ApplyTail(Output);
 	if (LookWeight > 0.01f)
 	{
 		ApplyLook(Output);
