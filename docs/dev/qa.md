@@ -85,11 +85,21 @@ powershell -File Scripts\QA\shoot_qa.ps1
 
 이 PC 는 램 31 GB 라 언리얼은 PC 전체에서 한 번에 하나다. 예외는 2 인 점검(`Scripts/<시스템>/net_check*.ps1`)의 둘뿐이고, 이 스크립트들은 띄우기 직전에 공용 문지기 `Scripts/QA/unreal_gate.ps1` 을 거친다([Q383](../spec/decisions#q383)).
 
-- **차례로 봄**: ① 다른 `UnrealEditor*` 프로세스가 없는가 ② 남은 물리 메모리가 12 GB 이상인가 ③ 잠금 파일 `C:\Dev\Grimoire-local\locks\unreal.lock` 을 잡을 수 있는가(30 분 넘었고 언리얼이 없으면 낡은 잠금이라 지우고 잡음).
+- **차례로 봄**: ① 다른 `UnrealEditor*` 프로세스가 없는가 ② 남은 물리 메모리가 문턱(아래 표) 이상인가 ③ 잠금 파일 `C:\Dev\Grimoire-local\locks\unreal.lock` 을 잡을 수 있는가(30 분 넘었고 언리얼이 없으면 낡은 잠금이라 지우고 잡음).
 - **하나라도 아니면** 이유 한 줄(`[문지기] 띄우지 않음: …` — PID · 남은 메모리 · 잠금 나이)을 찍고 **종료 코드 3**. 아무것도 안 띄우고 앞 실행의 로그도 그대로 둔다. 점검 실패가 아니니 나중에 다시 돌린다. `run_all.ps1` 은 「건너뜀(문지기)」로 적는다.
+- **문턱**([Q390](../spec/decisions#q390) ①): 스크립트가 여는 맵을 `-Map` 으로 넘기면 문지기가 고른다. 안 넘기면 12 GB.
+
+  | 문턱 | 점검 |
+  |---|---|
+  | 10 GB — 화면 없이 `L_M1_Sandbox` | Base 둘 · `net_check_appearance` · `net_check_gemew` · Creatures 넷 · `net_check_gather` · `net_check_meadow` · `net_check_weather` · `net_check_shop` · Integration 셋 · Magic 둘 · `net_check_bleeding` · `net_check_combat` · `net_check_survival` |
+  | 12 GB — `L_OpenBeta` · `L_Tower` | `net_check_apple` · `net_check_gather -Placed` · Items 둘 · `net_check_startup_dormancy` · QA 셋 · `net_check_respawn` · `net_check_tower3` |
+  | 12 GB — 화면을 그림 | `net_check_gemew_step`(`L_M1_Sandbox` 지만 화면 없이 잰 값이 근거가 안 됨) |
+
+- **큰 맵 점검을 처음 돌리는 세션**: 끝날 때 문지기가 찍는 `[문지기] 메모리 — …` 줄(남은 메모리 처음 → 최저 · 언리얼마다 최고 · 초)을 [QA — 성능 예산](../qa/perf)에 옮겨 적고 메인에 알린다. 그 값으로 12 GB 를 다시 정한다.
 - **문턱 바꾸기**: 기본값은 `unreal_gate.ps1` 한 곳. 한 번만 바꾸려면 `$env:GRIM_UNREAL_MIN_FREE_GB = "14"`.
 - **잰 값**(2026-12-03, `net_check.ps1` · `L_M1_Sandbox` · 화면 없음): 언리얼 둘이 합쳐 최고 **3.6 GB**(하나 1.8 GB), 105 초. PC 의 남은 메모리는 12.35 → 최저 6.05 GB — 맵을 읽는 동안 2 GB 남짓이 더 줄었다가 돌아왔고, 무엇이 썼는지는 못 가렸다. `L_OpenBeta` · `L_Tower` 를 쓰는 점검은 아직 안 쟀다.
 - **끝날 때**(오류 · Ctrl+C 포함) 자기가 띄운 PID 만 끄고, 다 꺼진 뒤 자기 잠금만 지운다.
+- 거절 문구에 「종료됐는데 남음」이 붙은 PID 는 꺼졌는데 프로세스가 안 사라진 것이다(그래픽 드라이버 안에서 멈춤 등). 기다려도 안 풀릴 수 있으니 메인에 알린다.
 - 새 2 인 점검 스크립트는 문지기 파일 머리의 세 줄(`Enter-UnrealGate` → `try` → `Exit-UnrealGate`)로 감싼다.
 
 ## 실패 처리

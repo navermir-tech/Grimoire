@@ -14,7 +14,7 @@ function Get-UnrealGateRefusal([double]$MinFreeGb, [string]$LockPath) {
 	$FreeGb = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
 	$Reason = if ($Others.Count) { "다른 언리얼이 돈다" } elseif ($FreeGb -lt $MinFreeGb) { "남은 메모리가 모자란다" }
 	if (-not $Reason) { return }
-	$Who = if ($Others.Count) { ($Others | ForEach-Object { "$($_.Name) PID $($_.Id)" }) -join ", " } else { "없음" }
+	$Who = if ($Others.Count) { ($Others | ForEach-Object { "$($_.Name) PID $($_.Id)$(if ($_.HasExited) { '(종료됐는데 남음)' })" }) -join ", " } else { "없음" }
 	"$Reason — 언리얼 $Who · 남은 메모리 $([Math]::Round($FreeGb, 1)) GB(문턱 $MinFreeGb GB) · 잠금 $(Get-UnrealLockText $LockPath)"
 }
 
