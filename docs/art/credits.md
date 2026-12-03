@@ -43,7 +43,7 @@
 
 ## 쓸 때 넣을 것(아직 게임에 없음) {#when-used}
 
-- [동물 갈래별 애니메이션 바탕 에셋](../dev/market-assets#animal-anim) 가운데 **CC-BY** 셋 — Prowler Dragon Variant Rig(DM-913) · Butterflies(Riada) · Fawn_A1(Assets Animated). 게임에 넣는 커밋에서 위 「한 줄 더하는 법」대로 더한다.
+- [동물 갈래별 애니메이션 바탕 에셋](../dev/market-assets#animal-anim) 가운데 **CC-BY** 넷 — Prowler Dragon Variant Rig(DM-913) · Butterflies(Riada) · Fawn_A1(Assets Animated) · Snake Cobra animated (Base Model)(DaVe inc.). 게임에 넣는 커밋에서 위 「한 줄 더하는 법」대로 더한다.
 
 ## 스캔 재질 · 무료 팩(Fab Standard — 표기 의무 없음, 기록만)
 
