@@ -105,24 +105,40 @@ function drawPanel() {
 		h('h3', '한 일'), log.length ? h('ul.log', log.slice(-12).reverse().map((e) => h(`li.${e.kind}`, h('time', new Date(e.time * 1000).toLocaleTimeString('sv')), e.text))) : h('p', '아직 없다'))
 }
 
-const events = new EventSource('/api/events')
-events.addEventListener('where', (event) => {
-	const { root, branch, merging } = JSON.parse(event.data)
-	document.getElementById('where').replaceChildren(h('span', root), h('b', branch || '브랜치 없음'), merging ? h('em', 'git 이 합치는 중 — 저장이 막혀 있다') : '')
-})
-events.addEventListener('error', () => { document.getElementById('where').replaceChildren(h('em', '메이크 툴 서버가 꺼졌다 — MakeTool.cmd 로 다시 연다')) })
-events.addEventListener('data', refresh)
-events.addEventListener('resources', () => { if (current.name === 'resources') current.handle?.refresh?.() })
-events.addEventListener('engine', (event) => drawEngine(JSON.parse(event.data)))
-events.addEventListener('engine-log', (event) => {
-	const list = JSON.parse(event.data)
-	const fresh = list.filter((e) => !log.some((l) => l.id === e.id && l.time === e.time))
-	const first = !log.length
-	log.push(...fresh)
-	bus.dispatchEvent(new CustomEvent('engine-log', { detail: fresh }))
-	if (!first) for (const e of fresh) if (e.kind === 'reimport' || e.kind === 'error') toast(e.text, { kind: e.kind === 'error' ? 'error' : '' })
-	drawPanel()
-})
+const live = {
+	where({ root, branch, merging }) {
+		document.getElementById('where').replaceChildren(h('span', root), h('b', branch || '브랜치 없음'), merging ? h('em', 'git 이 합치는 중 — 저장이 막혀 있다') : '')
+	},
+	data: refresh,
+	resources() { if (current.name === 'resources') current.handle?.refresh?.() },
+	engine: drawEngine,
+	'engine-log'(list) {
+		const fresh = list.filter((e) => !log.some((l) => l.id === e.id && l.time === e.time))
+		const first = !log.length
+		log.push(...fresh)
+		bus.dispatchEvent(new CustomEvent('engine-log', { detail: fresh }))
+		if (!first) for (const e of fresh) if (e.kind === 'reimport' || e.kind === 'error') toast(e.text, { kind: e.kind === 'error' ? 'error' : '' })
+		drawPanel()
+	},
+}
+
+// 서버가 꺼지면 2초부터 1분까지 간격을 늘려 다시 붙는다(브라우저에 맡기면 몇 초마다 콘솔에 오류가 쌓인다). 창으로 돌아오면 바로 붙는다.
+let wait = 2000, retry = 0
+function connect() {
+	clearTimeout(retry)
+	retry = 0
+	const events = new EventSource('/api/events')
+	for (const [name, handle] of Object.entries(live)) events.addEventListener(name, (event) => handle(JSON.parse(event.data)))
+	events.addEventListener('open', () => { if (wait > 2000) refresh(); wait = 2000 })
+	events.addEventListener('error', () => {
+		events.close()
+		document.getElementById('where').replaceChildren(h('em', '메이크 툴 서버가 꺼졌다 — MakeTool.cmd 로 다시 연다'))
+		retry = setTimeout(connect, wait)
+		wait = Math.min(wait * 2, 60000)
+	})
+}
+addEventListener('focus', () => { if (retry) connect() })
+connect()
 
 if (!location.hash) history.replaceState(null, '', '#/quests')
 render()
