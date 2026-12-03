@@ -1,13 +1,14 @@
-﻿# 젬냥 2 인 화면 견줌(QA-GEM-010) — 리슨 서버 + 손님을 화면까지 그려 띄우고(-RenderOffscreen), 호스트의 젬냥이 두 화면에서 같게 움직이는지 본다.
+﻿# 젬냥 걸음 장면 — 기본은 언리얼 하나(장면 · 발 밀림을 보통 속도로). -Two 면 리슨 서버 + 손님 둘을 띄워 호스트의 젬냥이 두 화면에서 같게 움직이는지 본다(QA-GEM-010).
+# 둘은 사용자가 그때마다 허락한 때에만(Q380) — 손님 화면만 볼 거면 언리얼 하나로 되는 pie_gemew_net.ps1 을 쓴다.
 # 헤드리스(-nullrhi)는 뼈가 안 움직여 동작을 견줄 수 없다. 나머지 2 인 확인은 net_check_gemew.ps1.
 # 장면: 서 있다 앉음 → 호스트가 앞으로 감(일어섬 · 출발 · 걷기 · 멈춤) → 옆으로 감(제자리 돌기 · 걷기 · 멈춤) → 다시 앉음
 # 격자 판(Grim.Gemew.Grid)은 서버에만 생겨 쓰지 않는다 — 손님 화면에서 젬냥이 허공에 선다.
 #
-#   powershell -File Scripts\Companion\net_check_gemew_step.ps1 [-Solo]     # -Solo: 하나만 띄워 장면 시각 맞추기
-# 결과: Saved\NetCheckGemewStep\server.log · client.log · server\*.png · client\*.png → python Scripts\Companion\compare_gemew_net.py Saved\NetCheckGemewStep
+#   powershell -File Scripts\Companion\net_check_gemew_step.ps1 [-Two]      # -Two: 언리얼 둘(허락받은 때만)
+# 결과: Saved\NetCheckGemewStep\server.log · client.log · server\*.png · client\*.png → python Scripts\Companion\compare_gemew_net.py Saved\NetCheckGemewStep (하나만 띄웠으면 read_gemew_trace.py 에 server.log)
 # 다른 언리얼이나 측정이 돌고 있으면 띄우지 않고 끝난다(exit 3).
 param(
-	[switch]$Solo,
+	[switch]$Two,
 	[int]$Port = 17817,
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
 	[int]$MinFreeGb = 12
@@ -19,7 +20,7 @@ $Project = Join-Path $Root "Grimoire.uproject"
 $OutDir = Join-Path $Root "Saved\NetCheckGemewStep"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$Players = if ($Solo) { 1 } else { 2 }
+$Players = if ($Two) { 2 } else { 1 }
 function Join-Schedule([string[]]$Items) {
 	($Items | ForEach-Object { $Parts = $_ -split ' ', 2; "Grim.Base.AfterJoin $Players $($Parts[0]) $($Parts[1])" }) -join ","
 }
@@ -52,14 +53,14 @@ while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Por
 $Before = Get-Date
 $Procs = @()
 $Procs += Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$OutDir\server.log`"", "-ExecCmds=`"$Pre$Server`"") + $Common)
-if (-not $Solo) {
+if ($Two) {
 	Start-Sleep -Seconds 25 # 서버가 맵을 다 읽은 뒤 — 둘이 한꺼번에 읽으면 메모리가 치솟는다
 	# 손님은 저장 폴더를 따로 — 스크린숏 번호가 서버와 겹치지 않게
 	$Procs += Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-saveddirsuffix=GemewClient", "-abslog=`"$OutDir\client.log`"", "-ExecCmds=`"$Pre$Client`"") + $Common)
 }
 "PID $($Procs.Id -join ' · ') · 포트 $Port"
 
-$Logs = @("$OutDir\server.log") + $(if ($Solo) { @() } else { @("$OutDir\client.log") })
+$Logs = @("$OutDir\server.log") + $(if (-not $Two) { @() } else { @("$OutDir\client.log") })
 $Deadline = (Get-Date).AddSeconds($EndAt + 300)
 $Peak = 99
 while ((Get-Date) -lt $Deadline) {

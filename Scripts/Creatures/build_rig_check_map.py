@@ -3,6 +3,9 @@
 #  - 빛 · 바닥 · 노출은 L_CreatureCheck 와 같은 식(고른 해 + 하늘빛, 노출 고정). 밤 판은 달빛 · 노출 +3.
 #  - 자리 좌표 · 카메라(옆 · 3/4)는 Saved/RigCheck/stations.json — Scripts/Creatures/shoot_rig_gif.ps1 이 읽는다.
 #   $env:GRIM_CHECK_NIGHT = "1"(밤 판)
+#   $env:GRIM_RIG_MAP = "L_RigCheckTH"(다른 맵 이름 — 자리 표는 Saved/RigCheck/stations-<이름>.json) · $env:GRIM_RIG_ONLY = "ThunderHawk"(이 글로 시작하는 자리만)
+#   $env:GRIM_RIG_EXTRA = "LocalTHFlap=/Game/FabDerived/ThunderHawk/Rig|SK_ThunderHawk_localflap;…"(자리 덧붙임 — 로컬 전용 몸)
+#   한 종만 언리얼에 넣어 볼 때(번개매 깃 날개 — rigging-guide 「번개매 언리얼」): 공용 맵 L_RigCheck 를 건드리지 않는다
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\build_rig_check_map.py" -unattended -nop4 -nosplash -nullrhi
 import json
 import math
@@ -11,7 +14,9 @@ import os
 import unreal
 
 NIGHT = bool(os.environ.get("GRIM_CHECK_NIGHT"))
-MAP = "/Game/Grimoire/Maps/L_RigCheck" + ("_Night" if NIGHT else "")
+MAP_NAME = os.environ.get("GRIM_RIG_MAP", "L_RigCheck")
+MAP = f"/Game/Grimoire/Maps/{MAP_NAME}" + ("_Night" if NIGHT else "")
+ONLY = [x for x in os.environ.get("GRIM_RIG_ONLY", "").split(",") if x]
 C = "/Game/Grimoire/Creatures"
 STATIONS = [
     ("BlackDogWalk", [(f"{C}/BlackDog/Rig/SK_BlackDog_set", "settrot"), (f"{C}/BlackDog/Rig/SK_BlackDog_set", "setpreset_quadruped_walk")]),  # 게임 걷기(전 = Tripo 걷기 프리셋, 후 = 트롯 300 cm/s)
@@ -80,7 +85,17 @@ STATIONS += [(f"{d}{a.capitalize() if a != 'wingflap' else 'WingFlap'}", [(f"{C}
 # 볼퍼팅어(비막 네발 — blender_patagium_actions.py): 가만히 · 걷기 · 막 펴기 · 접기 · 활공 · 막 가만히
 STATIONS += [(f"Wolpertinger{k}", [(f"{C}/Wolpertinger/Rig/SK_Wolpertinger_set", f"set{a}")])
              for k, a in (("Idle", "idle"), ("Walk", "walk"), ("Spread", "spread"), ("Fold", "fold"), ("Glide", "glide"), ("MembraneIdle", "membrane_idle"))]
+# 덧붙이는 자리(GRIM_RIG_EXTRA="이름=폴더|애님 이름;…") — 저장소 밖 몸을 볼 때(로컬 전용 리깅 몸 /Game/FabDerived/… — import_local_body.py).
+# 이 맵은 그 PC 에만 있는 에셋을 가리키므로 커밋하지 않는다(GRIM_RIG_MAP 으로 다른 이름을 준다)
+STATIONS += [(e.split("=")[0], [tuple(e.split("=")[1].split("|"))]) for e in os.environ.get("GRIM_RIG_EXTRA", "").split(";") if "=" in e]
+if ONLY:
+    STATIONS = [s for s in STATIONS if any(s[0].startswith(o) for o in ONLY)]
 SPACING_Y = 1500.0
+# 한 종 맵(GRIM_RIG_MAP): 자리를 X · Y 모두 30 m 씩 대각선으로 — 한 줄(X = 0)이면 앞 보기(−Y 를 봄)에서 15 m 뒤 자리 새의 펼친 날개가
+# 머리 뒤 양옆으로 가는 선처럼 비쳤다(번개매 12-03 「앞 보기 가는 선」 — 블렌더엔 없음). 대각선이면 이웃은 앞 · 옆 보기 38°(40 m — 자른 칸 밖), 3/4 보기 밖
+SPACING_X = 0.0
+if MAP_NAME != "L_RigCheck":
+    SPACING_X = SPACING_Y = 3000.0
 FOV = 30.0
 
 eal = unreal.EditorAssetLibrary
@@ -135,9 +150,9 @@ def main():
     sky.light_component.set_editor_property("real_time_capture", True)
     sky.light_component.set_editor_property("intensity", 0.12 if NIGHT else 1.2)
     eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
-    floor = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, SPACING_Y * len(STATIONS) / 2, 0), unreal.Rotator(0, 0, 0))
+    floor = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(SPACING_X * len(STATIONS) / 2, SPACING_Y * len(STATIONS) / 2, 0), unreal.Rotator(0, 0, 0))
     floor.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Plane"))
-    floor.set_actor_scale3d(unreal.Vector(200, (SPACING_Y * len(STATIONS) + 20000) / 100, 1))
+    floor.set_actor_scale3d(unreal.Vector(max(200, (SPACING_X * len(STATIONS) + 20000) / 100), (SPACING_Y * len(STATIONS) + 20000) / 100, 1))
     floor.static_mesh_component.set_material(0, unreal.load_asset("/Engine/BasicShapes/BasicShapeMaterial"))
     ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     ppv.set_editor_property("unbound", True)
@@ -165,10 +180,14 @@ def main():
         b = skm.get_bounds()
         ext = b.box_extent
         y = i * SPACING_Y
+        sx = i * SPACING_X
         # 머리 +Y(가져온 그대로) → 옆에서 보려면 카메라를 -X 에 두고 메시를 그대로(머리가 화면 오른쪽 +Y)
-        a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
+        a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(sx, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
         c = a.skeletal_mesh_component
         c.set_editor_property("skeletal_mesh_asset", skm)
+        # 경계 = 게임과 같이 메시의 가져온 경계(GrimCreature 의 bComponentUseFixedSkelBounds). 기본(물리 애셋 몸체로 잼)은 날개 · 꼬리를 빼
+        # 경계가 작아 LOD 가 일찍 바뀌었다(번개매 8.2 m 에서 LOD1 — 표는 12 m, rigging-guide 「흰 점」 12-03)
+        c.set_editor_property("component_use_fixed_skel_bounds", True)
         c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
         d = unreal.SingleAnimationPlayData()
         d.set_editor_property("anim_to_play", anim)
@@ -182,23 +201,29 @@ def main():
         if name.endswith(("Flap", "Glide")):  # 두 발 새 날기는 뿌리가 키의 0.3 만큼 떠 있다(blender_bird_actions.flap · glide)
             dist *= 1.3
             h *= 1.6
-        cam = dict(x=-dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)
+        cam = dict(x=sx + -dist, y=y, z=h * 0.45 + dist * 0.05, pitch=-3.0, yaw=0.0, fov=FOV)
         q = dist * 0.75
-        cam34 = dict(x=-q, y=y - q * 0.75, z=h * 0.6 + q * 0.15, pitch=-8.0, yaw=37.0, fov=FOV)
+        cam34 = dict(x=sx + -q, y=y - q * 0.75, z=h * 0.6 + q * 0.15, pitch=-8.0, yaw=37.0, fov=FOV)
         # 게임 거리: 3 인칭 기본 붐 270 cm(GrimPlayerCharacter) 뒤 + 생물까지 3 m — 사람 눈높이 170 cm 위 카메라, FOV 90
-        game = dict(x=-(570.0 + ext.x), y=y - 120.0, z=170.0 + 60.0, pitch=-6.0, yaw=12.0, fov=90.0)
+        game = dict(x=sx + -(570.0 + ext.x), y=y - 120.0, z=170.0 + 60.0, pitch=-6.0, yaw=12.0, fov=90.0)
         # 접힌 날개 근접(메인 — 접힌 날개 속 주름을 보려고): 3/4 앞에서 몸 높이 60 % 를 몸 크기 0.45 거리로
-        wing = dict(x=-dist * 0.45, y=y - dist * 0.22, z=h * 0.80, pitch=-6.0, yaw=24.0, fov=FOV)  # 몸 높이 80 % — 62 % / −12° 는 늪새 긴 다리만 찍혔다
+        wing = dict(x=sx + -dist * 0.45, y=y - dist * 0.22, z=h * 0.80, pitch=-6.0, yaw=24.0, fov=FOV)  # 몸 높이 80 % — 62 % / −12° 는 늪새 긴 다리만 찍혔다
         # 위 · 앞(볼퍼팅어 활공 실루엣 — 콘셉트 위 · 앞 그림과 견줌): 위는 곧장 내려다봄, 앞은 머리 쪽(+X 가 앞)에서 몸 높이
-        top = dict(x=0.0, y=y, z=h * 0.5 + dist * 1.1, pitch=-89.0, yaw=0.0, fov=FOV)
-        front = dict(x=0.0, y=y + dist * 0.9, z=h * 0.55, pitch=-4.0, yaw=-90.0, fov=FOV)  # 옆 카메라(−X 에서 +X 를 봄) 화면 오른쪽 = +Y = 머리 쪽
+        top = dict(x=sx, y=y, z=h * 0.5 + dist * 1.1, pitch=-89.0, yaw=0.0, fov=FOV)
+        front = dict(x=sx, y=y + dist * 0.9, z=h * 0.55, pitch=-4.0, yaw=-90.0, fov=FOV)  # 옆 카메라(−X 에서 +X 를 봄) 화면 오른쪽 = +Y = 머리 쪽
+        # 게임 거리 세 방향(번개매 언리얼 — 메인 12-03 「게임 카메라 높이 · 거리로 앞 · 옆 · 3/4」): 눈 230 cm, 몸 가운데까지 수평 570 cm + 몸 반 폭, FOV 90
+        gd = 570.0 + max(ext.x, ext.y)
+        gp = -math.degrees(math.atan2(230.0 - h * 0.5, gd))
+        gside = dict(x=sx + -gd, y=y, z=230.0, pitch=gp, yaw=0.0, fov=90.0)
+        gfront = dict(x=sx, y=y + gd, z=230.0, pitch=gp, yaw=-90.0, fov=90.0)
+        g34 = dict(x=sx + -gd * 0.7071, y=y + gd * 0.7071, z=230.0, pitch=gp, yaw=-45.0, fov=90.0)
         out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game,
-                        wing=wing, top=top, front=front))
+                        wing=wing, top=top, front=front, gside=gside, gfront=gfront, g34=g34))
         log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")
     os.makedirs(saved, exist_ok=True)
-    with open(os.path.join(saved, "stations.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(saved, "stations.json" if MAP_NAME == "L_RigCheck" else f"stations-{MAP_NAME}.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
     log(f"저장 {MAP} · 자리 {len(out)}")
 

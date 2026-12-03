@@ -4,6 +4,7 @@
 #   A  게임 몸 SK_BlackDog_set(리깅 품질 세트 · LOD) — 예전 견줌 몸 A · B · B0 · C 는 Q361 로 지웠다(git 기록)
 # 결과: Saved\Perf\<Label>\render.log · csv-<경우>.csv → powershell -File Scripts\Perf\summarize.ps1 -Dir Saved\Perf\<Label>
 #   powershell -File Scripts\Perf\measure_rig.ps1 -Label q307
+# 다른 몸(번개매 깃 날개 전 · 후 — rigging-guide 「번개매 언리얼」): -Name new -Mesh <스켈레탈 메시 경로> -Anim <애님 경로> -CountList "1,3,6" [-Map L_CreatureCheck]   (powershell -File 에 -Counts 1,3,6 을 주면 136 한 수로 읽힌다)
 param(
 	[string]$Label = "q307-" + (Get-Date -Format "yyyyMMdd-HHmm"),
 	[int]$ResX = 1920,
@@ -11,8 +12,15 @@ param(
 	[int]$Settle = 8,
 	[int]$SampleSeconds = 8,
 	[int]$StartDelay = 30,
-	[int[]]$Counts = @(1, 10, 30)
+	[int[]]$Counts = @(1, 10, 30),
+	[string]$Name = "",
+	[string]$Mesh = "",
+	[string]$Anim = "",
+	[string]$Map = "L_CreatureCheck",
+	[string]$CountList = ""   # "1,3,6" — powershell -File 로 부르면 -Counts 1,3,6 이 136 하나로 읽힌다. 경우마다 「수@강제LOD@URO@시작m@게임몸」 도 된다: "6@0,6@1,136@-1@1@6@1"
 )
+$CaseList = @($Counts | ForEach-Object { "$_" })  # [int[]] 변수에 「30@0」 을 넣으면 형 변환 오류 — 새 변수
+if ($CountList) { $CaseList = @($CountList.Split(",")) }
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -21,7 +29,7 @@ $Project = Join-Path $Root "Grimoire.uproject"
 $OutDir = Join-Path $Root "Saved\Perf\$Label"
 $CsvDir = Join-Path $Root "Saved\Profiling\CSV"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
-$Map = "/Game/Grimoire/Maps/L_CreatureCheck"
+$Map = "/Game/Grimoire/Maps/$Map"
 $C = "/Game/Grimoire/Creatures/BlackDog"
 # 이름, 메시, 애님, 나나이트 허용
 # Q361(2026-12-02): 견줌 몸 셋(A 옛 SK_BlackDog_walk · B · B0 Q307High · C Q307Tripo)은 지웠다 — 이제 게임 몸 하나(리깅 품질 세트, 게임 걷기 트롯 150).
@@ -29,6 +37,7 @@ $C = "/Game/Grimoire/Creatures/BlackDog"
 $Variants = @(
 	@("A", "$C/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_set.SK_BlackDog_set", "$C/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_settrot.SK_BlackDog_settrot", 1)
 )
+if ($Mesh) { $Variants = @(,@($(if ($Name) { $Name } else { "X" }), $Mesh, $Anim, 1)) }
 
 $Others = Get-Process UnrealEditor, UnrealEditor-Cmd -ErrorAction SilentlyContinue
 if ($Others) { Write-Output "[경고] 다른 언리얼 프로세스 $($Others.Count)개가 돌고 있다 — 숫자가 흔들린다" }
@@ -41,10 +50,15 @@ $T = 8
 foreach ($V in $Variants) { $Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) 3 $T $($V[3])"; $T += 4 }
 $T = [Math]::Max($T, $StartDelay)
 $Cases = @(,@("base-0", $Variants[0], 0))
-foreach ($V in $Variants) { foreach ($N in $Counts) { $Cases += ,@("$($V[0])-$N", $V, $N) } }
+foreach ($V in $Variants) { foreach ($N in $CaseList) { $Cases += ,@("$($V[0])-$($N -replace '@', '-')", $V, $N) } }
 foreach ($Case in $Cases) {
 	$V = $Case[1]
-	$Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) $($Case[2]) $T $($V[3])"
+	$P = "$($Case[2])".Split("@")   # 수 · 강제 LOD(-1 자동) · URO(0/1) · 시작 m — Grim.Perf.Crowd 뒤 인자
+	$Lod = if ($P.Count -gt 1) { $P[1] } else { "-1" }
+	$Uro = if ($P.Count -gt 2) { $P[2] } else { "0" }
+	$StartM = if ($P.Count -gt 3) { $P[3] } else { "6" }
+	$Body = if ($P.Count -gt 4) { $P[4] } else { "0" }   # 1 = 생물 RigBody 와 같게 충돌 끔 · 고정 경계
+	$Cmds += "Grim.Perf.Crowd $($V[1]) $($V[2]) $($P[0]) $T $($V[3]) $Uro $StartM $Lod $Body"
 	$S = $T + $Settle
 	$Cmds += "Grim.At $S CsvProfile Start"
 	$Cmds += "Grim.Perf.Sample $($Case[0]) $SampleSeconds $S"

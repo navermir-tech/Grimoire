@@ -41,6 +41,8 @@ NS = int(opt("--secondaries", "10"))
 NT = int(opt("--tertials", "4"))
 FP_FAN = float(opt("--fp-fan", "72"))
 HAND_ROOT = float(opt("--hand-root", "0.5"))  # 첫째깃 밑동이 놓이는 손 뼈 몫(손목 0 → 손 뼈 끝 1)  # 첫째깃 부채 폭(도, 가장 안쪽 12° 에서)
+FP_ASPECT = float(opt("--fp-aspect", "0"))  # 첫째깃 카드 폭 ÷ 길이 아래 한도(0 = 간격 × 겹침 그대로)
+ARM_FRAC = [float(x) for x in opt("--arm-frac", "").split(",") if x]  # 종별 팔 마디 자리: 팔꿈치 · 손목 · 손 끝을 어깨 → 날개 끝 꺾은선 길이 몫으로(맹금 0.22,0.48,0.66 — 비우면 맞춤 그대로)
 FT0 = float(opt("--tertial-start", "0.2"))  # 셋째깃이 시작하는 위팔 자리(어깨 0 → 팔꿈치 1). 0.55 는 편 날개 겨드랑이에 틈(v9)
 OVERLAP = float(opt("--overlap", "1.7"))   # 카드 폭 = 이웃 간격 × 이 값(겹침)
 LAYER = float(opt("--layer", "0.004"))      # 층 간격(날개 길이 비) — 위 · 아래 깃 사이 법선 거리
@@ -127,6 +129,37 @@ if CLEAN:
             _new = _hit - _nrm * 0.04 * (_T0 - _S0).length
             _eb.head = _ainv @ _new
             print(f"[feather] {_s}: 어깨 관절 {tuple(round(c, 3) for c in _S0)} → {tuple(round(c, 3) for c in _new)}(겉면까지 {_dist * 100:.1f} cm)")
+    if ARM_FRAC:
+        # 팔 마디 비율(4 차 — 메인 (나)): 맞춤은 팔꿈치 · 손목을 날개 뿌리 ↔ 끝의 35 · 60 % 에 두고 어깨를 몸 안 22 cm 로 넣어 위팔 1.03 m ·
+        # 아래팔 0.51 m(1.7 배 거꾸로)가 됐다 — 손목을 들 때마다 팔꿈치가 솟았다. 실제 맹금(흰머리수리 위팔 : 자뼈 : 손 ≈ 1 : 1.15 : 0.8,
+        # 편 날개에서 손목이 어깨 ↔ 날개 끝의 절반 안팎)대로 어깨 → 날개 끝(wingref 에서 가장 먼 점) 꺾은선 위 길이 몫에 팔꿈치 · 손목 · 손 끝을 다시 둔다
+        for _s in ("L", "R"):
+            _up, _fo, _ha = (arm.data.edit_bones[f"{k}.{_s}"] for k in ("wing_upper", "wing_fore", "wing_hand"))
+            _S = arm.matrix_world @ _up.head
+            _P = [o.matrix_world @ vv.co for k_, o in WREF_OBJ.items() if k_.startswith(f"WingRef_{_s}_") for vv in o.data.vertices]
+            _tip = max(_P, key=lambda q: (q - _S).length) if _P else arm.matrix_world @ _ha.tail
+            _poly = [_S, arm.matrix_world @ _fo.head, arm.matrix_world @ _ha.head, _tip]
+            _seg = [(_poly[i + 1] - _poly[i]).length for i in range(3)]
+            _tot = sum(_seg)
+
+            def _at(f_):
+                d_ = f_ * _tot
+                for i in range(3):
+                    if d_ <= _seg[i] or i == 2:
+                        return _poly[i].lerp(_poly[i + 1], min(1.0, d_ / max(_seg[i], 1e-9)))
+                    d_ -= _seg[i]
+            _E, _W, _H = (_ainv @ _at(f_) for f_ in ARM_FRAC)
+            _old = {n_: (arm.data.edit_bones[n_].head.copy(), arm.data.edit_bones[n_].tail.copy()) for n_ in (f"wing_sec.{_s}", f"wing_prim.{_s}") if n_ in arm.data.edit_bones}
+            _oE, _oW = _fo.head.copy(), _ha.head.copy()
+            _up.tail = _E
+            _fo.head, _fo.tail = _E, _W
+            _ha.head, _ha.tail = _W, _H
+            for n_, (h_, t_) in _old.items():
+                eb_ = arm.data.edit_bones[n_]
+                nh_ = _E if n_.startswith("wing_sec") else _W
+                eb_.head, eb_.tail = nh_, nh_ + (t_ - h_)
+            print(f"[feather] {_s}: 팔 마디 몫 {ARM_FRAC} — 위팔 {(_E - _ainv @ _S).length:.2f} · 아래팔 {(_W - _E).length:.2f} · 손 {(_H - _W).length:.2f} m"
+                  f"(예전 위팔 {(_oE - _ainv @ _S).length:.2f} · 아래팔 {(_oW - _oE).length:.2f}), 어깨 → 날개 끝 {_tot:.2f} m")
     bpy.ops.object.mode_set(mode="OBJECT")
 if BAKE and CLEAN:
     # 굽기 원본 = wingref 넷을 합친 사본(윗면 카드는 위에서 _top 이, 아랫면은 아래에서 _bot 이 먼저 맞음)
@@ -244,6 +277,7 @@ for s, sg in (("L", 1), ("R", -1)):
         return (v * math.cos(a) + u * math.sin(a)).normalized()
 
     hand_len, fore_len, up_len = (T0 - W0).length, (W0 - E0).length, (E0 - S0).length
+    print(f"[feather] {s}: 뼈 길이 위팔 {up_len:.2f} · 아래팔 {fore_len:.2f} · 손(손목 → 손 뼈 끝) {hand_len:.2f} m · 어깨 → 손 뼈 끝 {span:.2f}")
     # 층(법선 방향 띄움): 위에서 본 차례 — 셋째깃 > 덮깃(가운데 > 큰) > 둘째깃(안쪽이 위) > 첫째깃(안쪽이 위)
     L = LAYER * span
     groups = []
@@ -275,6 +309,8 @@ for s, sg in (("L", 1), ("R", -1)):
             print(f"[feather] {s} {kind}{i}: 방향(뒤→바깥) {math.degrees(math.atan2(d.dot(u), d.dot(v))):.0f}° · 길이 {ln:.2f} m")
         if kind == "ft":  # 셋째깃은 둘째깃 길이의 0.9 배 — 정점 구름 끝까지 재면 몸 키 1/3 의 큰 주걱 셋이 됐다(메인 검토 1)
             ln = min(ln, 0.9 * FS_MEAN.get(s, ln))
+        if kind == "fp" and FP_ASPECT > 0:  # 첫째깃 폭 ≥ 길이 × 몫(맹금 팔 비율로 손목이 안으로 오면 첫째깃이 길어져 끝이 바늘 빗이 됐다)
+            spacing = max(spacing, FP_ASPECT * ln / OVERLAP)
         cards.append((s, f"{kind}{i:02d}", parent, base, d, ln, spacing * OVERLAP, lay, n, u, v))
         if kind == "fs":
             FS_MEAN[s] = (FS_MEAN.get(s, 0.0) * i + ln) / (i + 1)

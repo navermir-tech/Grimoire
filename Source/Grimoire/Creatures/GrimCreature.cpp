@@ -321,13 +321,15 @@ void AGrimCreature::BuildBodyParts()
 	// 무거운 메시 · 텍스처를 싣는 동안의 멈칫이 2인 점검의 시간표만 흔들었다
 	const bool bCanRender = FApp::CanEverRender();
 	// 리깅 몸(Q253 — 스켈레탈 메시 + 걷기)이 있으면 부위 대신 그것 하나. 그리지 않는 프로세스는 메시 부위처럼 싣지 않는다.
-	const bool bRigBody = bCanRender && Species->RigBody.IsSet();
+	// 리깅 몸은 GetRigBody() — 이 PC 에 로컬 전용 몸이 있으면 그것(보이는 것만 바뀜, docs/systems/creatures 「로컬 전용 리깅 몸」)
+	const bool bRigBody = bCanRender && Species->GetRigBody().IsSet();
 	TArray<FSoftObjectPath> Pending;
 	if (bRigBody)
 	{
-		const FGrimCreatureRigBody& Rig = Species->RigBody;
+		const FGrimCreatureRigBody& Rig = Species->GetRigBody();
 		for (const FSoftObjectPath& Path : { Rig.Mesh.ToSoftObjectPath(), Rig.FemaleMesh.ToSoftObjectPath(), Rig.WalkAnim.ToSoftObjectPath(),
-			Rig.IdleAnim.ToSoftObjectPath(), Rig.RunAnim.ToSoftObjectPath(), Rig.DeathAnim.ToSoftObjectPath() })
+			Rig.IdleAnim.ToSoftObjectPath(), Rig.RunAnim.ToSoftObjectPath(), Rig.DeathAnim.ToSoftObjectPath(),
+			Rig.FlapAnim.ToSoftObjectPath(), Rig.GlideAnim.ToSoftObjectPath(), Rig.TakeoffAnim.ToSoftObjectPath(), Rig.LandAnim.ToSoftObjectPath() })
 		{
 			if (Path.IsValid() && !Path.ResolveObject())
 			{
@@ -440,7 +442,8 @@ void AGrimCreature::BuildBodyParts()
 
 void AGrimCreature::BuildRigBody()
 {
-	const FGrimCreatureRigBody& Rig = Species->RigBody;
+	const FGrimCreatureRigBody& Rig = Species->GetRigBody();
+	RigFlightMode = -1;
 	USkeletalMesh* RigMesh = GetRigMeshForLook();
 	if (!RigMesh)
 	{
@@ -512,7 +515,7 @@ USkeletalMesh* AGrimCreature::GetRigMeshForLook() const
 	{
 		return nullptr;
 	}
-	const FGrimCreatureRigBody& Rig = Species->RigBody;
+	const FGrimCreatureRigBody& Rig = Species->GetRigBody();
 	const bool bOn = GrimCreatureLocal::CVarMeshVariation.GetValueOnGameThread() != 0;
 	USkeletalMesh* Female = Rig.FemaleMesh.Get();
 	return (bOn && Female && !IsMaleLook()) ? Female : Rig.Mesh.Get();
@@ -612,7 +615,7 @@ void AGrimCreature::TickRigAnimation()
 	{
 		return;
 	}
-	const FGrimCreatureRigBody& Rig = Species->RigBody;
+	const FGrimCreatureRigBody& Rig = Species->GetRigBody();
 	UAnimSequence* Walk = Rig.WalkAnim.Get();
 	UAnimSequence* Idle = Rig.IdleAnim.Get();
 	UAnimSequence* Run = Rig.RunAnim.Get();
@@ -620,12 +623,36 @@ void AGrimCreature::TickRigAnimation()
 	const float Size = Instance.IsValid() ? Instance.SizeScale : 1.f;
 	const float Speed = GetVelocity().Size2D();
 	const bool bStill = AIState == EGrimCreatureAIState::Sleep || AIState == EGrimCreatureAIState::Buried;
-	// 3 죽음 · 2 달리기 · 1 걷기 · 0 멈춤(Q340)
-	const int8 Mode = Death.bDead ? 3 : (bStill ? 0 : static_cast<int8>(GrimCreatureMath::CalcRigGait(Speed, Rig.IdleSpeed, Rig.RunMinSpeed, Run != nullptr)));
+	// 나는 동작(새) — 네 칸이 다 비면 Flight 는 늘 0 이라 아래가 넣기 전과 똑같이 돈다. 「공중」 = 이동 모드 Flying(행동 코드가 정한다 — 여기서는 읽기만)
+	int32 Flight = 0;
+	UAnimSequence* FlightClips[5] = { nullptr, Rig.FlapAnim.Get(), Rig.GlideAnim.Get(), Rig.TakeoffAnim.Get(), Rig.LandAnim.Get() };
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	if (!Death.bDead && Rig.HasFlightAnims())
+	{
+		const UCharacterMovementComponent* Move = GetCharacterMovement();
+		const bool bAirborne = Move && Move->MovementMode == MOVE_Flying;
+		Flight = GrimCreatureMath::CalcRigFlightMode(RigFlightMode, bAirborne, -GetVelocity().Z, Rig.GlideDescendSpeed, Now >= RigOneShotEnd,
+			FlightClips[1] != nullptr, FlightClips[2] != nullptr, FlightClips[3] != nullptr, FlightClips[4] != nullptr);
+		RigFlightMode = static_cast<int8>(Flight);
+	}
+	// 3 죽음 · 2 달리기 · 1 걷기 · 0 멈춤(Q340) · 4 날갯짓 · 5 활공 · 6 이륙 · 7 착지
+	const int8 Mode = Death.bDead ? 3 : (Flight > 0 ? static_cast<int8>(3 + Flight)
+		: (bStill ? 0 : static_cast<int8>(GrimCreatureMath::CalcRigGait(Speed, Rig.IdleSpeed, Rig.RunMinSpeed, Run != nullptr))));
 	if (Mode != RigAnimMode)
 	{
 		RigAnimMode = Mode;
-		if (Mode == 3 && DeathClip)
+		if (Mode >= 4)
+		{
+			UAnimSequence* Clip = FlightClips[Mode - 3];
+			const bool bLoop = Mode <= 5;
+			RigBodyMesh->PlayAnimation(Clip, bLoop);  // 이륙 · 착지는 한 번 — 끝나는 시각으로 다음 상태를 정한다(안 그려져 포즈가 멈춰 있어도 넘어간다)
+			RigBodyMesh->SetPlayRate(1.f);  // 걷기 재생 배율(멈춤 애님이 없는 종은 0)이 남아 있지 않게 — 한 번 재생의 끝 시각도 1 배속으로 센다
+			if (!bLoop)
+			{
+				RigOneShotEnd = Now + Clip->GetPlayLength();
+			}
+		}
+		else if (Mode == 3 && DeathClip)
 		{
 			RigBodyMesh->PlayAnimation(DeathClip, false);  // 끝 프레임에 멈춘다
 		}
@@ -696,7 +723,7 @@ void AGrimCreature::RefreshPose()
 	TickRigAnimation();
 	BodyRoot->SetRelativeLocation(FVector::ZeroVector);
 	// 리깅 몸에 죽기 애님(Q340 — 쓰러져 눕는 동작)이 있으면 몸을 따로 눕히거나 내리지 않는다
-	const bool bDeathClip = RigBodyMesh && Species && !Species->RigBody.DeathAnim.IsNull();
+	const bool bDeathClip = RigBodyMesh && Species && !Species->GetRigBody().DeathAnim.IsNull();
 	if (Death.bDead && !bDeathClip)
 	{
 		// 옆으로 눕는다.

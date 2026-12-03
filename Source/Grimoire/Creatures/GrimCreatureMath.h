@@ -80,6 +80,20 @@ namespace GrimCreatureMath
 	/** 리깅 몸 걸음(Q340) — 0 멈춤 · 1 걷기 · 2 달리기(달리기 애님이 있고 RunMinSpeed 이상) */
 	GRIMOIRE_API int32 CalcRigGait(float Speed, float IdleSpeed, float RunMinSpeed, bool bHasRunAnim);
 
+	/**
+	 * 리깅 몸 나는 동작(단일 노드) — 0 없음(땅 규칙 그대로) · 1 날갯짓 · 2 활공 · 3 이륙(한 번) · 4 착지(한 번).
+	 * 네 칸(bHas…)이 다 비면 언제나 0. Prev 는 직전 값(-1 = 처음 — 처음부터 공중이면 이륙 없이 바로 날갯짓), bOneShotDone 은 이륙 · 착지 클립이 끝났는지,
+	 * DescendSpeed 는 아래로 내려오는 속도(위로 오르면 음수).
+	 */
+	GRIMOIRE_API int32 CalcRigFlightMode(int32 Prev, bool bAirborne, float DescendSpeed, float GlideDescendSpeed, bool bOneShotDone,
+		bool bHasFlap, bool bHasGlide, bool bHasTakeoff, bool bHasLand);
+
+	/**
+	 * 로컬 리깅 몸(UGrimCreatureLocalBody) 오브젝트 경로 — <뿌리>/<종 id>/DA_<종 id>_LocalBody.DA_<종 id>_LocalBody.
+	 * 뿌리가 비었거나 /로 시작하지 않거나 종 id 가 없으면 빈 문자열(덮어쓰기 끔)
+	 */
+	GRIMOIRE_API FString MakeLocalRigBodyPath(const FString& Root, FName SpeciesId);
+
 	/** 성별에 맞는 팔레트(덮어쓰기가 비면 기본) */
 	GRIMOIRE_API const TArray<FLinearColor>& GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex);
 

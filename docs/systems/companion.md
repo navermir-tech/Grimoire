@@ -218,7 +218,7 @@
 
 - 자동화: `Grimoire.Companion.Math.Follow` · `.Gait`(남은 거리 → 걸음 · 걸음 속도 · 애님 문턱 머뭇거림) · `.Escort`(뜨기 · 맴돌기 · 내려앉기 · 최소 시간 · 천장 · 싸움 · 선물 · 물고 오기 · 나는 속도) · `.Speak` · `.Gift` · `.Mood` · `.Rules` · `Grimoire.Companion.Data`(저장소 표 · 코드가 부르는 갈래 · 사건 · 좋아하는 먹이 · 동작 36 경로 · 루트 곡선 · 몸 DataAsset 의 목 · 머리 뼈 · 입 소켓이 메시에 있는가).
 - 2인: `Scripts/Companion/net_check_gemew.ps1`(리슨 서버 + 클라이언트, 헤드리스) — 각자 따라오기 · 남이 쓰다듬으면 피함 · 자막은 주인 기기만 · 선물은 주인만 · 클라이언트 F 길게 메뉴 · 짧게 쓰다듬기 · 호스트가 누우면 클라이언트도 눕힘 · 호스트가 걸으면 호스트 젬냥이 날고 멈추면 내려앉음(클라이언트도 봄) · 짧게 몇 걸음은 땅 걸음 · 남의 기기 냥냥 20 초 거름 31 항목(잠 구간은 F 확인 뒤 — 침대가 클라이언트 곁에 놓여 F 대상을 가로채지 않게).
-- 2인 화면 견줌: `Scripts/Companion/pie_gemew_net.ps1`(**언리얼 하나** 안에서 리슨 서버 + 손님 에디터 플레이, 손님 화면도 찍음) → `compare_gemew_net.py`(동작 때 · 자리 · **몸 방향 · 발 높이** 차). 언리얼 둘로 보는 판은 `net_check_gemew_step.ps1`(`-Solo` 는 하나로 장면만). 로그의 상태 · 자리가 같아도 손님 화면의 메시만 어긋날 수 있어 화면을 함께 본다.
+- 2인 화면 견줌: `Scripts/Companion/pie_gemew_net.ps1`(**언리얼 하나** 안에서 리슨 서버 + 손님 에디터 플레이, 손님 화면도 찍음) → `compare_gemew_net.py`(동작 때 · 자리 · **몸 방향 · 발 높이** 차). 걸음 장면만 보통 속도로 볼 때는 `net_check_gemew_step.ps1`(기본 언리얼 하나), 언리얼 둘로 보는 판은 거기에 `-Two` — 사용자가 그때마다 허락한 때에만([Q380](../spec/decisions#q380)). 로그의 상태 · 자리가 같아도 손님 화면의 메시만 어긋날 수 있어 화면을 함께 본다.
 - 조작: `Scripts/Companion/check_gemew_controls.ps1`(헤드리스 혼자 — F 짧게 · 길게 메뉴 · 먹이 · 이름 창 · 가방 위젯 F 건너뜀 12 항목).
 - 첫 만남 · 이름 · 컷신 중 말 막기 · 세이브 왕복: `Scripts/Companion/check_gemew_meet.ps1`(헤드리스 L_Tower 두 번, 슬롯 `?SaveSlot=GemewMeetCheck` — 무인 실행은 슬롯이 없으면 세이브가 꺼진다).
 - 그림: `Scripts/Companion/shoot_gemew_companion.ps1 [-Night]`(L_OpenBeta 서쪽 해안 초원 · 연못, 낮 · 밤 같은 자리) → `Scripts/Companion/make_gemew_board.py --board`(장면 JPG · GIF · 콘셉트 나란히 보드 `docs/public/qa/gemew-companion-board.jpg`).

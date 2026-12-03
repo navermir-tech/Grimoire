@@ -81,6 +81,37 @@
 - **테스트**: `Grimoire.Creatures.MeshLook`(색조 곱 · 색상 돌림 · 재생 속도 · 걸음 고르기), `Grimoire.Creatures.SpeciesAssets`(검은 개 리깅 메시 · 걷기 · 달리기 · 죽기 실림, 달리기 속도 > 걷기, 수컷 부풀림 > 암컷, 재칼로프 암컷 몸이 호환 스켈레톤 · 더 낮음).
 - **종 데이터**(`make_creature_species.py` 의 `RIG_BODY` · `MESH_VARIATION`): 검은 개(Tripo 걷기 73 cm/s · 상한 3 · 색조 세기 0.35 · 수컷 8 cm), 재칼로프(블렌더 hop 85 cm/s · 상한 3 · 색조 세기 1).
 
+#### 리깅 몸 나는 동작 {#rig-flight}
+
+2026-12-03(리깅 품질 — 새 갈래). 새 몸은 땅 동작 넷(멈춤 · 걷기 · 달리기 · 죽기) 말고 **나는 동작 네 칸**을 더 가진다. 행동 코드(언제 뜨고 내리는지)는 그대로다 — 몸은 이동 모드만 보고 동작을 고른다.
+
+| 칸(`FGrimCreatureRigBody`, 묶음 Rig · Flight) | 언제 |
+|---|---|
+| `FlapAnim` | 나는 중(이동 모드 `MOVE_Flying`) 되풀이 |
+| `GlideAnim` | 나는 중 내려올 때 — 내림 속도 ≥ `GlideDescendSpeed`(기본 100 cm/s), 그 절반 아래로 느려지면 다시 날갯짓(문턱에서 깜박이지 않게). 날갯짓 칸이 비면 나는 내내 활공 |
+| `TakeoffAnim` | 땅 → 공중으로 바뀔 때 한 번. 끝나면 날갯짓 · 활공 |
+| `LandAnim` | 공중 → 땅으로 바뀔 때 한 번. 끝나면 땅 규칙. 재생 중 다시 뜨면 바로 이륙 |
+
+- **고르기**: `GrimCreatureMath::CalcRigFlightMode(앞 상태, 공중인가, 내림 속도, 문턱, 한 번 재생이 끝났나, 칸 넷이 있나)` → 0 없음(땅 규칙) · 1 날갯짓 · 2 활공 · 3 이륙 · 4 착지. 순수 함수 — `TickRigAnimation` 이 틱마다 부르고 `RigAnimMode` 4 ~ 7 로 옮긴다(0 ~ 3 은 예전 그대로 멈춤 · 걷기 · 달리기 · 죽기).
+- **칸이 다 비면 넣기 전과 똑같다**: `HasFlightAnims()` 가 거짓이면 이 함수를 부르지도 않고, 불러도 늘 0 이다. 지금 종 데이터 다섯(검은 개 · 재칼로프 · 켈피 · 맨드레이크 · 세이렌)은 모두 비어 있다 — 늘 `MOVE_Flying` 인 세이렌도 헤엄 동작 그대로.
+- **처음 나타날 때**: 앞 상태가 없으면(−1) 이륙 · 착지를 틀지 않는다(공중에서 태어난 새가 이륙부터 하지 않게).
+- **죽음이 먼저**: 죽으면 나는 중이어도 죽기 동작.
+- **테스트** `Grimoire.Creatures.RigFlight`: 칸이 다 빈 몸은 어떤 입력에도 0 · 기본 몸은 `HasFlightAnims()` 거짓 · 이륙 → 날갯짓 → 활공(문턱 · 절반 되돌림) → 착지 → 땅 차례 · 칸이 일부만 있을 때 · 로컬 몸 경로 규칙 · 로컬 몸이 없는 종은 제 몸.
+- **게임에서 나는 새는 아직 없다**(2026-12-03): 종 데이터에 새가 없고 `MOVE_Flying` 을 쓰는 것은 세이렌 유영 · 탑승 물 위 달리기뿐이다. 나는 동작은 확인 맵(`L_RigCheck*` — `build_rig_check_map.py`)에서 클립으로 본다. 새가 뜨고 내리는 행동은 생물 행동 갈래 몫.
+
+#### 로컬 전용 리깅 몸 {#local-rig-body}
+
+2026-12-03(Q377 ① — 판매자 메시 · 뼈 · 키가 든 파일은 원본도 파생도 커밋하지 않는다). 사 온 에셋에서 옮겨 만든 몸(예: 번개매 날개 통째 이식 — [리깅 기준](../art/rigging-guide#robin-graft-th))은 **이 PC 에만** 두고, 있으면 그 PC 화면에서만 종의 리깅 몸을 **통째로**(메시 + 동작 한 벌) 바꿔 보인다.
+
+- **자리**: `[/Script/Grimoire.GrimCreatureSettings] LocalRigBodyRoot`(기본 `/Game/FabDerived` = `Content\FabDerived\` — `.gitignore` 의 `/Content/*` 가 통째로 무시). 종마다 `<뿌리>/<종 Id>/DA_<종 Id>_LocalBody`(`UGrimCreatureLocalBody` — `RigBody` 한 칸). 경로 규칙은 `GrimCreatureMath::MakeLocalRigBodyPath`. 종 데이터(`.uasset`)는 고치지 않는다.
+- **읽기**: `UGrimCreatureSpecies::GetRigBody()` — 종마다 한 번 찾아(`FPackageName::DoesPackageExist`) 있으면 로컬 묶음, 없으면 종 데이터의 `RigBody`. 리깅 몸을 읽는 곳(`BuildRigBody` · `TickRigAnimation` · `GetRigMeshForLook` · 죽기 동작)은 모두 이 함수를 거친다 — 메시와 동작이 섞이지 않는다.
+- **로그**: 종마다 한 줄 `LogGrimCreatures: [<종>] 리깅 몸 = 로컬 <경로>(메시 …)` 또는 `… = 종 데이터(메시 …)`.
+- **보이는 것만 바뀐다**: `FGrimCreatureRigBody` 에는 메시 · 동작 · 재생 속도 · 그리는 자리뿐이다. 캡슐 · 이동 속도 · 판정 · AI 는 종 데이터의 다른 칸이라 로컬 몸이 닿지 않는다. 그리지 않는 프로세스(데디케이티드 서버 · `-nullrhi`)는 로컬 몸을 찾지도 않는다. 로컬 몸이 달라지는 것은 그림의 경계(`GetBodyBounds` — 발을 땅에 붙이는 그림 자리)까지다.
+- **패키지 빌드**: `Content\FabDerived` 는 쿠킹 목록에 없다 → 패키지에는 늘 종 데이터의 몸.
+- **끄기**: 콘솔 변수 `Grim.Creature.LocalRigBody 0` — 종마다 처음 읽을 때 한 번만 본다(도는 중에 바꾸면 이미 만든 몸의 메시와 동작이 다른 묶음에서 올 수 있다) → 실행 인자 `-ExecCmds` 의 첫머리에 넣는다. 또는 폴더를 치운다.
+- **워크트리**: 폴더는 메인 체크아웃에만 있고 워크트리는 정션으로 본다(다른 팩과 같다 — 정션을 거쳐 지우거나 git 명령이 닿게 하지 않는다).
+- **만들기**: `Scripts/Creatures/import_local_body.ps1 -Species <종> -Glb <로컬 GLB> [-Tint r,g,b] [-As <다른 종>]` — 두 번 가져오기(메시 · 애님 → 재질 · 데이터 에셋). 우리 몸 슬롯은 `MI_<종>` 의 자식, 기증자 슬롯(깃 · 팔 살)은 잘라내기(Mask) 재질에 바탕색 곱으로 몸 색에 맞춘다. `-As` 는 이미 가져온 몸을 다른 종 이름으로 건다(종 데이터가 없는 새를 게임에서 볼 때).
+
 ### M3 생물 3종 (`make_creature_species.py`)
 
 | | 재칼로프 `Jackalope` | 켈피 `Kelpie` | 검은 개 `BlackDog` |
@@ -494,6 +525,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 | `AI` | `ThinkInterval` 0.25 · `FleeHealthRatio` 0.25 · `ProvokedMemorySeconds` 12 · `ChaseGiveUpDistance` 30m · `HuntRadius` 25m · `WanderRadius` 8m · `CalmActivitySeconds` 3~8 · `CalmWeights` 1/2/2 · `SleepPerceptionScale` 0.5 · `MoveStepDistance` 6m · `FleeSafeDistance` 20m · `LightAvoidRadius` 9m · 해 질 녘 17~21시 |
 | `Abilities` | 씨앗 2초 · 1.5m · 0.5 · `Material.Consumable` / 그림자 걸음 3초 · 8초 · 4m · 드러내는 속성 `Element.Light` · `Element.Fire` / 물 위 부력 1.6 · 속도 1 / 불 피해 2 · 5초 뒤 끔 |
 | `Ecosystem` | 갱신 1초 · 펼침 60m · 접음 80m · **상한 40** · 갱신당 6 · 회복 240초 · 무리 반경 4m · 시체 6초 · 바닥 트레이스 위 10m / 아래 50m |
+| `Body` | `LocalRigBodyRoot` `/Game/FabDerived`([로컬 전용 리깅 몸](#local-rig-body) — 비우면 찾지 않음) |
 | 퀘스트 | `WeakenedHealthRatio` 0.3 · `KilledEventPrefix` `Creature.Killed.` · `WeakenedEventPrefix` `Creature.Weakened.` |
 
 두 속성 반영 비율은 `[/Script/Grimoire.GrimDamageSettings] SecondaryElementWeight=0.5`.
@@ -517,6 +549,8 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 - `Scripts/Creatures/place_creature_test.py` — `L_M1_Sandbox` 를 사본 `/Game/Grimoire/Creatures/Test/L_CreatureTest` 로 떠서 서식 구역 3곳(재칼로프 초원 25m · 켈피 물가 · 검은 개 밤길 30m) + 마른 풀 6 + 켜진 모닥불을 놓는다. 원본 맵은 저장하지 않는다. 사본은 커밋하지 않는다. 통합 때는 `GRIM_CREATURE_TEST_MAP` 을 대상 맵으로 주고 돌린다(지형 맵에는 갈래 W 의 서식 구역 자리에).
 - `Scripts/Creatures/net_check_creatures.ps1` — 리슨 서버 + 클라이언트 헤드리스. 스폰 · 서식 구역 펼치기 · 약해짐 · 죽음 · 전리품 · 밤 사냥 · 개체군을 돌리고 덤프 다섯 번을 서버 · 클라이언트끼리 비교한다(`NETCHECK_RESULT fail=0`). 시간표는 두 플레이어가 모인 때부터(`Grim.Taming.AfterJoin`) 세고 클라이언트 덤프는 서버보다 0.5초 뒤 — 예전 고정 시계(클라이언트 = 서버 − 12초)는 클라이언트가 빨리 들어오면 덤프가 서버 피해보다 먼저 찍혔다(2026-12-01).
 - 테스트 `Grimoire.Creatures.Behavior.*`(종 행동): `Math`(판단 우선순위 · 불빛 가장자리 · 노래 · 소리 · 혼란 시간 · 비틀거림(같은 씨드 · 같은 초 = 같은 입력, 크기, 부드러움) · 전투 끝 · 다시 묻힘 · 비 온 뒤 · 유영 높이 · 꼬리 물결 · 일 적성 글) · `Assets`(두 종 · 사용자 답 값 · 아이템 · 소리 넷 · 서식 구역 표 · 기절이 시전을 막음) · `Mandrake`(묻힘 → 맞음 → 비명 기절 → 다 나옴 → 다시 묻힘 → 맞은 뒤 38초엔 그대로 · 41.5초엔 다시 묻힘) · `Confuse`(혼란 GE → 태그 · 씨드 · 경과 · 같은 흔들림 → 3초 뒤 풀림) · `Siren`(Flying · 뜨는 높이 · 방범 노래 → 적대 생물만 붙잡힘 · 맞으면 끊김 · 울음) · `Guard`(길들여 기다리기 → 겁 많은 생물엔 가만, 검은 개가 오면 울음 · 노래로 붙잡음) · `GuardBase`(거점 안이면 방범 반경 밖 거점 영역의 검은 개도 · `Faction.Intruder` 폰 · 주인을 때린 상대 기록 10초) · `LampAvoid`(켜진 등잔 빛 안으로 들어가지 않음 → 꺼지면 덤빔).
+- `Scripts/Creatures/import_local_body.ps1` · `.py` — [로컬 전용 리깅 몸](#local-rig-body)을 가져오고 `DA_<종>_LocalBody` 를 만든다(결과는 `Content\FabDerived` 에만 — 커밋되지 않는다).
+- `Scripts/Creatures/shoot_rig_ingame_seq.ps1 -Species <종> -OutDir <폴더> [-Pre "<콘솔 명령>"]` — `L_CreatureCheck` 에 그 종을 놓고 살아 있는 동안 · 죽인 뒤를 이어 찍고, 「리깅 몸 = 」 로그 줄을 보여 준다(로컬 몸 확인용).
 - `Scripts/Creatures/make_creature_sounds.py` — 생물 소리 셋을 코드로 합성(파이썬 `wave`)해 `/Game/Grimoire/Creatures/Sounds` 로 가져온다.
 - 테스트 `Grimoire.Creatures.*`: `Roll`(개체 굴림) · `DualAffinity`(Q35 식 · 주 · 부 가리기 · 실제 GE) · `Loot` · `AIDecide`(활동 시간 · 판단) · `Population`(회복 · 접기 · 펼치기 · 무리) · `SpeciesAssets`(3종 에셋 · 먹이 관계 표 · 설정) · `Actor`(스폰 → 태그 · 체력 · 재질 → 약해짐 → 죽음 · 전리품 이벤트) · `Ecosystem`(구역 등록 · 접힌 기록).
 

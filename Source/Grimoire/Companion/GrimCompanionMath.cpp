@@ -94,6 +94,12 @@ bool GrimCompanionMath::CrossedPhase(float Before, float Now, float Target)
 	return Moved > 0.f && Moved < 0.5f && ToTarget > 0.f && ToTarget <= Moved;
 }
 
+float GrimCompanionMath::PhaseBefore(float Before, float Now, bool bSourceChanged)
+{
+	const float Gap = FMath::Fractional(Now - Before + 1.f);
+	return bSourceChanged && FMath::Min(Gap, 1.f - Gap) > 0.1f ? Now : Before;
+}
+
 float GrimCompanionMath::GroundGaitSpeed(EGrimGemewMove Move, bool bCarrying, const FGrimGemewFollowTuning& Tuning)
 {
 	if (bCarrying)
