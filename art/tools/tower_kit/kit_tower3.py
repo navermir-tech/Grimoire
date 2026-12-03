@@ -490,7 +490,7 @@ def _window_frames(p):
         surf = Surface(R=P.BASE_R, b_center=b)
         p.vis.thin = True
         glass_sheet(p.vis, surf, -w / 2, w / 2, z0, lambda s: sp + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)), -0.35, rng,
-                    ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
+                    mat="GlassClear", ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
         p.vis.thin = False
 
 
@@ -525,7 +525,7 @@ def _gate_frames(p):
     p.vis.add(arc_block(grid(b - hd, b + hd), gw["z0"] - 0.45, gw["z0"], *inner), mat="Stone")      # 창턱 띠
     p.vis.thin = True
     glass_sheet(p.vis, Surface(R=P.BASE_R, b_center=b), -w / 2, w / 2, gw["z0"], lambda s: gw["spring"] + math.sqrt(max(0.0, (w / 2) ** 2 - s * s)),
-                -0.35, random.Random(20261203), ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
+                -0.35, random.Random(20261203), mat="GlassClear", ss=[-w / 2 * math.cos(math.pi * k / 48) for k in range(49)])
     p.vis.thin = False
 
 
