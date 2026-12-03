@@ -62,6 +62,7 @@ powershell -File Scripts\Terrain\add_pack_assets.ps1           # 그 파일만 g
 | `Fab` | 0.1 GB | Quixel Megascans 개별 에셋(`Megascans/3D` — 중세 서고 책 · 의자 · 샹들리에 · 두루마리, 농가 통 · 바구니 · 솥 · 맷돌, 교회 폐허 벽 · 아치, 깔개 등) | 마스터 재질 `M_GrimEnv_Master`: 이끼 `Surfaces/Mossy_Forest_Floor_vfylbge`(색 1장), 스캔 표면 `Surfaces/Rough_Rock_xbkgbjq` · `Slate_Roof_tejwdgos` · `Worn_Wooden_Planks_wcvieg3n`(2K 색 · 노멀 · 거칠기 9장 — 2026-11-30, Fab 웹에서 2K zip 으로 받아 가져옴: [크레딧](../art/credits)) |
 | `WaterMaterials` | 0.1 GB | [Water Materials](https://www.fab.com/listings/063155ea-d9d2-4f29-b09f-33270b0bc861)(tharlevfx) — **CC BY 4.0**, [크레딧](../art/credits)에 적었다 | **L_OpenBeta** 개울 · 합류 연못 물 표면(`M_River` 인스턴스 `MI_Dress_Water`, 2026-11-09 — [Q126](../spec/decisions#미결-질문)). 올린 파일 16 개 11.7 MB(재질 · 재질 함수 · 물결 텍스처). 바다(2026-12-01): `M_Ocean` 과 그 재질 함수 · 텍스처 22 개 15.6 MB 를 더 올렸다(`MI_Grim_Sea` — [아트 톤 2차](../art/art-tone-pass2)). 워크트리에는 팩이 일부만 있어 메인 체크아웃에서 `Content/WaterMaterials` 를 복사해 쓴다 |
 | `EnchantedPotionRoom` | 41 MB | [EnchantedPotionRoom_Free](https://www.fab.com/listings/6bee477a-f8a8-42d5-b987-c6937305ab58) — 물약 방(실내) | **초원 꾸밈** 모닥불 돌 고리 `SM_CampfireStone` · 종이 `SM_Paper_01`(재질 2 포함 4 파일 0.1 MB) — [초원 꾸밈 구현](../systems/meadow-dressing) |
+| `Animal-Cat-FreeBundle` | 64 MB | [Animal - Cat \| Free Bundle](https://www.fab.com/listings/bb864687-9852-4c54-a160-4cb28ce3e2ea)(CocainClub) — 고양이 메시 · 동작 10. 런처로 FabImport54 에 받아 복사(2026-12-03) | 젬냥 걷기 · 달리기와 견주기만 — **파생 파일도 커밋 안 함**([Q377](../spec/decisions#q377) ①) |
 | `GoodSkyV3` | 18 MB | 하늘 | — (해 · 달 · 하늘 돔을 스스로 돌려 `GrimSkyController` 와 부딪힌다) |
 | `HandPaintedClouds` | 5 MB | 손그림 구름 | **L_OpenBeta** 구름 카드 12(텍스처 3장만, 머티리얼은 우리 것) — [레벨 아트 1차](./level-design#_8-레벨-아트-1차-—-fab-팩-시험-적용-2026-11-08) |
 | `__ExternalActors__/Scene_Saloon` | — | 위 팩 가운데 하나의 예시 맵(`Scene_Saloon`) 배치 데이터 | — |
@@ -92,4 +93,5 @@ powershell -File Scripts\Terrain\add_pack_assets.ps1           # 그 파일만 g
 - **CC-BY 넷**(Prowler Dragon · Butterflies · Fawn_A1 · Snake Cobra)은 쓰면 크레딧에 저작자 표시가 필요하다 — [크레딧 「쓸 때 넣을 것」](../art/credits#when-used).
 - **통과 기준은 플레이 검증**이다. 퀄업은 나중에 한다.
 - **표에 갈래가 없는 종**(켈피 · 바로메츠 양 · 구릉 멧돼지 · 맨드레이크 · 위스프 나방)은 지금 붙이지 않고 그대로 둔다. 나중에 그 종을 작업할 때 비슷한 갈래 에셋이 있으면 먼저 검토하고, 없으면 그대로 둔다([Q381](../spec/decisions#q381)).
-- 젬냥은 고양이 에셋으로 **고칠 애니메이션이 있는지 검토**하는 것이 먼저다.
+- 젬냥은 고양이 에셋으로 **고칠 애니메이션이 있는지 검토**했다(12-03): **고칠 것 없음** — 팩 걷기는 같은 쪽 두 발이 함께 나가는 낙타 걸음이고 꼬리가 위아래로만 움직인다([QA-GEM-011](../qa/rigging)).
+- 팩 살피기: `Scripts/Creatures/dump_pack_anims.py` — 뼈 · 동작 길이 · 블렌드스페이스 · 애님 BP 를 `Saved/PackAnims/` 에 뽑고 견줌용 FBX 를 내보낸다(로컬 전용). 새 팩은 `GRIM_PACK` 만 바꾼다.
