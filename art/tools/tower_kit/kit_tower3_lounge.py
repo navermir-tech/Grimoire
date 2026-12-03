@@ -147,7 +147,7 @@ def frames(vis):
         big = o["w"] > 4.0
         ring = 0.55 if big else 0.3
         arch_ring(vis, o, ring, lambda z: P.r_out(z) - 0.1, lambda z: P.r_out(z) + (0.16 if big else 0.1))
-        arch_ring(vis, o, ring * 0.7, lambda z: P.r_in(z) - 0.1, lambda z: P.r_in(z) + 0.1)
+        arch_ring(vis, o, 0.28 if big else 0.21, lambda z: P.r_in(z) - 0.1, lambda z: P.r_in(z) + 0.1)
 
 
 def prism_xz(kit, b, pts, r0, r1, mat="Stone"):

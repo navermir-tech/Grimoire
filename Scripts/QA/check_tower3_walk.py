@@ -147,8 +147,9 @@ for r in P.MEZZ_ROOMS:
 u_dir = 1.0 if u_top > u_bot else -1.0    # 셋째 배치: 위층 계단은 방위가 줄어드는 쪽(남쪽)으로 오른다
 paths.append(("위층 계단 9 → 18 m(테라스)", line_path(pol(ebm, u_bot + 2.0 * u_dir * -1, mz), pol(um, u_bot + 2.0 * u_dir * -1, mz)) + arc_path(um, u_bot - 2.0 * u_dir, u_bot, mz, mz)
               + arc_path(um, u_bot, u_top, mz, bt) + arc_path(um, u_top, u_top + 5 * u_dir, bt, bt)))
-paths.append(("테라스 → 315° 문 → 거실 → 우물 계단참", line_path(pol(um, u_top + 5 * u_dir, bt), pol(16.0, u_top + 5 * u_dir, bt)) + arc_path(16.0, u_top + 5 * u_dir, 315, bt, bt)
-              + line_path(pol(16.0, 315, bt), pol(rm, 315, bt)) + arc_path(rm, 315, 360, bt, bt) + line_path(pol(rm, 0, bt), pol(3.85, 0, bt))))
+td = min(P.TERRACE_DOORS, key=lambda b: abs((b - (u_top + 5 * u_dir) + 180) % 360 - 180))     # 위층 계단 나오는 곳에서 가까운 테라스 문
+paths.append((f"테라스 → {td:.0f}° 문 → 거실 → 우물 계단참", line_path(pol(um, u_top + 5 * u_dir, bt), pol(16.0, u_top + 5 * u_dir, bt)) + arc_path(16.0, u_top + 5 * u_dir, td, bt, bt)
+              + line_path(pol(16.0, td, bt), pol(rm, td, bt)) + arc_path(rm, td, 360, bt, bt) + line_path(pol(rm, 0, bt), pol(3.85, 0, bt))))
 for b in P.TERRACE_DOORS:
     paths.append((f"18 m 테라스 문 {b:.0f}°", line_path(pol(10.0, b, bt), pol(16.0, b, bt))))
 paths.append(("18 m 거실 → 망루", line_path(pol(10.0, P.BARTIZAN["bearing"], bt), pol(P.SHAFT_R + P.BARTIZAN["r"] - 0.6, P.BARTIZAN["bearing"], bt))))

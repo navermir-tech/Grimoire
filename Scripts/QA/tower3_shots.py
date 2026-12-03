@@ -101,7 +101,15 @@ for lid, z, ko, rooms in P.LEVELS:
         d = lb + 180
     SHOTS.append(shot(f"int_{lid}_room", pol(P.r_in(z + 1) - 0.7, d, z + 1.7), (0, 0, z + 1.2), fov=85))
     SHOTS.append(shot(f"int_{lid}_gal", pol(5.3, lb - 45, z + 1.7), pol(4.0, lb + 5, z + 0.6), fov=80))
-SHOTS.append(shot("int_S14_terrace_door", pol(10.2, 200, P.BASE_TOP + 1.7), pol(20.0, 200, P.BASE_TOP + 1.2), fov=75))
+_sb = P.LOUNGE["sea"]["b"] if P.LOUNGE else 200.0          # 바다 쪽 문
+SHOTS.append(shot("int_S14_terrace_door", pol(10.2, _sb, P.BASE_TOP + 1.7), pol(20.0, _sb, P.BASE_TOP + 1.2), fov=75))
+# 거실층 구조 — 블렌더 견줌(art/tools/tower_lounge_study.py)과 같은 카메라, 낮 · 해질녘 · 밤. fire_eye · fire_sit = 벽난로 앞 선 눈 · 앉은 눈(수평선이 난간 위로 보이는지)
+_e, _ro, _ri = bt + 1.7, P.r_out(bt), P.r_in(bt)
+LG = {"concept": (pol(8.8, _sb + 62, _e), pol(_ri, _sb + 22, bt + 1.8), 88), "sea": (pol(8.5, _sb + 4, _e), pol(_ro + 1.0, _sb - 1, bt + 1.95), 92), "arrive": (pol(4.1, 3, _e), pol(12, 180, bt + 1.9), 82),
+      "down": (pol(8.15, 120, bt + 1.7), pol(2.5, 300, 0.0), 88), "terrace": (pol(23.0, _sb + 12, _e), pol(_ro - 1, _sb - 6, bt + 2.6), 78), "window": (pol(8.9, 300, _e), pol(_ri, 335, bt + 1.9), 85),
+      "fire_eye": (pol(10.6, _sb + 28, bt + 1.7), pol(_ro + 3.0, _sb - 2, bt + 1.5), 70), "fire_sit": (pol(10.6, _sb + 28, bt + 1.2), pol(_ro + 3.0, _sb - 2, bt + 1.2), 70)}
+for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
+    SHOTS += [shot(f"lg_{k}{tn}", *c[:2], fov=c[2], tod=tod) for k, c in LG.items()]
 SHOTS.append(shot("ext_terrace", pol(21.0, 60, P.BASE_TOP + 1.7), pol(13.5, 15, P.BASE_TOP + 3.5)))
 SHOTS.append(shot("int_S70_lantern", pol(6.5, 90, P.GALLERY_FLOOR + 1.7), pol(6.5, 270, P.GALLERY_FLOOR + 1.0)))
 SHOTS.append(shot("int_S70_down", pol(4.9, 120, P.GALLERY_FLOOR + 1.9), (0, 0, 0), fov=70))              # 등실에서 내려다본 우물# 근접(돌 옆면 · 두께 면 — UV 늘어남을 눈으로)
