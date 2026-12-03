@@ -583,6 +583,27 @@ else:
     if TOWER2 or TOWER3:
         mis["GlassClear"] = make_glass_clear()
         mis["LightShaft"] = make_light_shaft()
+def nanite_usage():
+    """나나이트 메시가 쓰는 재질에 「나나이트에 씀」을 켜고 저장한다. 에디터는 메모리에서만 켜 주고, 게임은 꺼져 있으면 간략 메시를 그린다(난간 살이 사라지고 아치가 각진다)"""
+    n = 0
+    for root in ("/Game/Grimoire/Environment/Tower", "/Game/Grimoire/Environment/Tower3"):
+        for path in eal.list_assets(root, recursive=True):
+            mesh = unreal.load_asset(path)
+            if not isinstance(mesh, unreal.StaticMesh) or not mesh.get_editor_property("nanite_settings").get_editor_property("enabled"):
+                continue
+            for sm in mesh.get_editor_property("static_materials"):
+                mi = sm.get_editor_property("material_interface")
+                base = mi.get_base_material() if mi else None
+                if base and base.get_path_name().startswith("/Game/Grimoire/") and base.get_name() not in DONE_USAGE:
+                    DONE_USAGE.add(base.get_name())
+                    base.set_editor_property("used_with_nanite", True)
+                    mel.recompile_material(base)
+                    eal.save_loaded_asset(base, False)
+                    n += 1
+    log(f"나나이트 사용 켠 재질 {n}: {sorted(DONE_USAGE)}")
+
+
+DONE_USAGE = set()
 if os.environ.get("GRIM_TOWER_SKIP_MESH") != "1":
     count = 0
     for name, src in sorted(kit_sources().items()):
@@ -592,5 +613,6 @@ if os.environ.get("GRIM_TOWER_SKIP_MESH") != "1":
         count += 1
     log(f"메시 {count}")
     axis_check(f"{MESH_DIR}/SM_TowerIn_Hearth/StaticMeshes/SM_TowerIn_Hearth")
+nanite_usage()
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 log("끝")
