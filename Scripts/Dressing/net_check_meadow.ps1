@@ -73,7 +73,7 @@ $ClientCmds = Join-Schedule @(
 
 # 같은 PC 의 두 인스턴스는 GameUserSettings.ini 의 같은 PlayerId 를 읽는다 — 사람별(책장) 확인을 위해 따로 준다(FGrimPlayerIdentity)
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
-Enter-UnrealGate
+Enter-UnrealGate -Map $Map
 try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-GrimPlayerId=MeadowHost", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)

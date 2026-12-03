@@ -46,7 +46,7 @@ $ServerCmds = Join-Schedule $Steps
 $ClientCmds = Join-Schedule ($Steps | ForEach-Object { $Parts = $_ -split ' ', 2; "$([double]$Parts[0] + 0.5) $($Parts[1])" })
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
-Enter-UnrealGate
+Enter-UnrealGate -Map $Map
 try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)

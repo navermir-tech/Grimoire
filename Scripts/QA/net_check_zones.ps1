@@ -26,7 +26,7 @@ $Common += "-ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnec
 $ServerCmds = (@("3 Grim.Zones Dump", "4 Grim.Go GiantTree", "10 Grim.Zones Dump") | ForEach-Object { $P = $_ -split ' ', 2; "Grim.Taming.AfterJoin 2 $($P[0]) $($P[1])" }) -join ","
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
-Enter-UnrealGate
+Enter-UnrealGate -Map $Map
 try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	$Server = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$ServerCmds`"") + $Common)

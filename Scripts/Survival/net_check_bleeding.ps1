@@ -69,7 +69,7 @@ $ClientCmds = Join-Schedule $ClientItems
 
 if (-not $SkipRun) {
 	. "$PSScriptRoot\..\QA\unreal_gate.ps1"
-	Enter-UnrealGate
+	Enter-UnrealGate -Map $Map
 	try {
 		Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 		while (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { $Port++ }
