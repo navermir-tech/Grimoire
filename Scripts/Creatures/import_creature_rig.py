@@ -12,6 +12,7 @@
 #   ImportLOD 로 넣는다(그 LOD 가 무게 준 뼈만 평가 — 게임 스레드). GRIM_RIG_LOD_DIST="12,30,60": LOD 가 바뀌는 거리(m, 가로 90° 시야 · 16:9 화면 크기로 바꿔 넣음)
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Creatures\import_creature_rig.py" -unattended -nop4 -nosplash -nullrhi
 import os
+import sys
 
 import unreal
 
@@ -93,36 +94,12 @@ elif mesh and os.environ.get("GRIM_RIG_LODS"):
     for i, f in enumerate(files, 1):
         r = sub.import_lod(mesh, i, f)
         log(f"LOD{i} 가져옴 {r} ← {os.path.basename(f)}")
-    # 거리(m) → 화면 크기: 2 × 반지름 × 화면 배수 / 거리, 화면 배수 = max(0.5 × P00, 0.5 × P11) — 가로 90° · 16:9 면 0.5 × 16/9
+    # 바뀌는 거리(m) — 설정 에셋 LODS_<메시> 로(임시 객체로는 값이 안 옮겨졌다, rig_lod_settings.py)
     dist = [float(x) for x in os.environ.get("GRIM_RIG_LOD_DIST", "12,30,60").split(",")]
-    try:
-        radius = mesh.get_bounds().sphere_radius
-    except Exception:  # noqa: BLE001
-        radius = mesh.get_imported_bounds().sphere_radius
-    # LODInfo 는 파이썬에 안 열려(5.8 — `lod_info` 속성 없음) 임시 LOD 설정 객체로 넘긴다: SetLODSettings 가 그 값을 LODInfo 에 베끼고(화면 크기 ·
-    # 줄이기 설정) 참조는 바로 지운다(임시 객체를 가리키면 저장이 안 됨). 줄이기는 끔(삼각형 · 정점 1.0) — 켜 두면 가져온 LOD 를 또 반으로 줄여 바늘 조각
-    groups, sizes = [], []
-    for i in range(sub.get_lod_count(mesh)):
-        sz = 1.0 if i == 0 else 2.0 * radius * (0.5 * 16.0 / 9.0) / max(1.0, dist[min(i - 1, len(dist) - 1)] * 100.0)
-        g = unreal.SkeletalMeshLODGroupSettings()
-        g.set_editor_property("screen_size", unreal.PerPlatformFloat(default=sz))
-        rs = g.get_editor_property("reduction_settings")
-        rs.set_editor_property("num_of_triangles_percentage", 1.0)
-        rs.set_editor_property("num_of_vert_percentage", 1.0)
-        g.set_editor_property("reduction_settings", rs)
-        groups.append(g)
-        sizes.append(round(sz, 4))
-    lods = unreal.new_object(unreal.SkeletalMeshLODSettings)
-    lods.set_editor_property("lod_groups", groups)
-    try:
-        mesh.set_lod_settings(lods)
-        mesh.set_lod_settings(None)
-    except AttributeError:
-        mesh.set_editor_property("lod_settings", lods)
-        mesh.set_editor_property("lod_settings", None)
-    eal.save_loaded_asset(mesh, False)
-    verts = [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]
-    log(f"LOD {len(files)} 단 가져옴 — 정점 {verts} · 반지름 {radius:.0f} cm · 화면 크기 {sizes} (거리 {dist} m)")
+    sys.path.insert(0, os.path.join(unreal.SystemLibrary.get_project_directory(), "Scripts", "Creatures"))
+    import rig_lod_settings
+    sizes, radius = rig_lod_settings.apply(mesh, dist)
+    log(f"LOD {len(files)} 단 가져옴 — 반지름 {radius:.0f} cm · 화면 크기 {sizes} (거리 {dist} m)")
 elif mesh:
     sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     ok = sub.regenerate_lod(mesh, LOD_COUNT, True, False)

@@ -1,0 +1,92 @@
+"""새 날개 길 뽑기 — 동작의 프레임마다 어깨 · 팔꿈치 · 손목 · 날개 끝 · 뒤 가장자리 자리(월드 m)와 몸 축을 npz 로.
+
+    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_wing_path.py -- <세트.glb> <out.npz> [--actions wingflap,flap,glide,death]
+
+- 세트는 앞이 -Y, 위가 +Z. 동작에 루트 이동이 있어도 어깨 기준으로 견주므로 그대로 둔다.
+- 날개 끝 = 쉼(편 메시)에서 어깨에서 가장 먼 손 쪽 정점 하나(모든 프레임 같은 정점). 뒤 가장자리 = 아래팔 쪽에서 어깨 → 손목 줄에서 가장 먼 정점.
+- 표 · 그림은 wing_path_report.py 가 만든다(블렌더 없이).
+"""
+import sys
+import bpy
+import numpy as np
+from mathutils import Vector
+
+a = sys.argv[sys.argv.index("--") + 1:]
+SRC, OUT = a[0], a[1]
+ACTS = (a[a.index("--actions") + 1] if "--actions" in a else "wingflap,flap,glide,death,idle,walk").split(",")
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=SRC)
+sc = bpy.context.scene
+arm = next(o for o in sc.objects if o.type == "ARMATURE")
+me = max((o for o in sc.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+arm.animation_data_create()
+gi = {g.index: g.name for g in me.vertex_groups}
+bones = arm.data.bones
+
+
+def points(idx=None):
+    dg = bpy.context.evaluated_depsgraph_get()
+    oe = me.evaluated_get(dg)
+    m = oe.to_mesh()
+    co = np.empty(len(m.vertices) * 3)
+    m.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3) @ np.array(oe.matrix_world)[:3, :3].T + np.array(oe.matrix_world)[:3, 3]
+    oe.to_mesh_clear()
+    return co if idx is None else co[idx]
+
+
+def side_bone(n, depth=0):
+    """깃 뼈도 제 팔 뼈 이름으로(부모를 거슬러 wing_upper · fore · hand 까지)."""
+    b = bones.get(n)
+    while b and b.name.split(".")[0] not in ("wing_upper", "wing_fore", "wing_hand"):
+        b = b.parent
+    return b.name if b else ""
+
+
+arm.data.pose_position = "REST"
+bpy.context.view_layer.update()
+R = points()
+own = [side_bone(gi.get(max(v.groups, key=lambda e: e.weight).group, "")) if v.groups else "" for v in me.data.vertices]
+own = np.array(own)
+PICK = {}
+for s in ("L", "R"):
+    sh = np.array(arm.matrix_world @ bones[f"wing_upper.{s}"].head_local)
+    wr = np.array(arm.matrix_world @ bones[f"wing_hand.{s}"].head_local)
+    h = np.nonzero(own == f"wing_hand.{s}")[0]
+    tip = h[np.argmax(np.linalg.norm(R[h] - sh, axis=1))]
+    f = np.nonzero(own == f"wing_fore.{s}")[0]
+    u = (wr - sh) / np.linalg.norm(wr - sh)
+    d = R[f] - sh
+    te = f[np.argmax(np.linalg.norm(d - np.outer(d @ u, u), axis=1))]
+    PICK[s] = (tip, te)
+    print(f"[wing_path] {s} 끝 정점 {tip} {np.round(R[tip], 2)} · 뒤 가장자리 {te} {np.round(R[te], 2)} · 어깨 {np.round(sh, 2)}")
+arm.data.pose_position = "POSE"
+out = {}
+for act in bpy.data.actions:
+    nm = act.name.split("|")[-1].lower()
+    base = next((n for n in ACTS if nm == n), None)
+    if not base:
+        continue
+    arm.animation_data.action = act
+    if act.slots:
+        arm.animation_data.action_slot = act.slots[0]
+    f0, f1 = (int(round(x)) for x in act.frame_range)
+    rows = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+        P = points()
+        W = arm.matrix_world
+
+        def hd(n):
+            return list(W @ arm.pose.bones[n].head)
+        row = []
+        for s in ("L", "R"):
+            row += [hd(f"wing_upper.{s}"), hd(f"wing_fore.{s}"), hd(f"wing_hand.{s}"), list(P[PICK[s][0]]), list(P[PICK[s][1]])]
+        row += [hd("spine.001"), hd("neck.001"), hd("head"), [0, 0, float(P[:, 2].min())]]
+        rows.append(row)
+    out[base] = np.array(rows)
+    print(f"[wing_path] {base}: {len(rows)} 프레임")
+out["fps"] = np.array(sc.render.fps / sc.render.fps_base)
+np.savez(OUT, **out)

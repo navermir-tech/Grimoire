@@ -19,6 +19,7 @@ param(
 	[double]$Fps = 0,
 	[string]$FpsBy = "",   # 자리마다 다른 Fps — "ThunderHawkIdle=15,ThunderHawkGlide=30"
 	[string]$Dolly = "",   # "400,7000,90": 보기 방향으로 카메라를 400 → 7000 cm 물리며 90 장(가로 90° 그대로 — LOD 가 바뀌는 순간 튐 보기, rigging-guide 「깃 뼈 줄이기」)
+	[int]$DollyFov = 90,   # 돌리 카메라 가로 시야(게임 카메라는 85 — LOD 바뀌는 거리 재기)
 	[double]$AimZ = 157,   # 물릴 때 겨누는 새 가운데 높이(cm)
 	[string]$Extra = "",   # 게임 뜬 뒤(2 초) 넣을 콘솔 명령, ; 로 나눔 — "ShowFlag.Specular 0;ShowFlag.StaticMeshes 0"(흰 점 가르기 — rigging-guide 「흰 점」)
 	[string]$Passes = ""   # 한 프로세스에서 여러 갈래: "이름:켜는 명령;…:끄는 명령;…" 를 / 로 이음 — 갈래마다 켜고 모든 자리 · 보기를 찍고 끔.
@@ -64,13 +65,14 @@ foreach ($S in $Stations) {
 	if ($Dolly) {
 		# 새 가운데 = (gfront.x, gside.y). 보기 방향(yaw) 반대로 물림 — 거리는 등비(가까이 촘촘)
 		$Pre = if ($Views.Count -gt 1) { "$($S.name)-$V" } else { $S.name }
+		if ($Pa.Name) { $Pre = "$($Pa.Name)-$Pre" }
 		$Cx = $S.gfront.x   # 새 가운데 x — 한 종 맵은 자리마다 x 가 다르다(대각선, build_rig_check_map.py)
 		$Yr = $C.yaw * [Math]::PI / 180
 		for ($i = 0; $i -lt $DN; $i++) {
 			$Dd = $D0 * [Math]::Pow($D1 / $D0, $i / [Math]::Max(1, $DN - 1))
 			$X = $Cx - [Math]::Cos($Yr) * $Dd; $Y = $S.gside.y - [Math]::Sin($Yr) * $Dd
 			$Pt = [Math]::Atan2($AimZ - $C.z, $Dd) * 180 / [Math]::PI
-			$Cmds += ("Grim.At {0} Grim.Cam {1:F0} {2:F0} {3:F0} {4:F2} {5:F1} 90" -f $T, $X, $Y, $C.z, $Pt, $C.yaw)
+			$Cmds += ("Grim.At {0} Grim.Cam {1:F0} {2:F0} {3:F0} {4:F2} {5:F1} {6}" -f $T, $X, $Y, $C.z, $Pt, $C.yaw, $DollyFov)
 			$Cmds += ("Grim.At {0} shot" -f ($T + 0.35))
 			$Shots += "${Pre}_$('{0:D3}' -f $i)"
 			$T += $Every

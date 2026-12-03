@@ -181,6 +181,9 @@ def main():
         a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(sx, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
         c = a.skeletal_mesh_component
         c.set_editor_property("skeletal_mesh_asset", skm)
+        # 경계 = 게임과 같이 메시의 가져온 경계(GrimCreature 의 bComponentUseFixedSkelBounds). 기본(물리 애셋 몸체로 잼)은 날개 · 꼬리를 빼
+        # 경계가 작아 LOD 가 일찍 바뀌었다(번개매 8.2 m 에서 LOD1 — 표는 12 m, rigging-guide 「흰 점」 12-03)
+        c.set_editor_property("component_use_fixed_skel_bounds", True)
         c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
         d = unreal.SingleAnimationPlayData()
         d.set_editor_property("anim_to_play", anim)
