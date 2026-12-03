@@ -115,18 +115,19 @@ def piers(p):
 def arch_ring(kit, o, ring, r0, r1, mat="Stone"):
     """구멍 둘레 테(타원 아치 + 옆기둥) — r0 · r1 은 z 의 함수"""
     hw, sp, z0, rise, b = o["w"] / 2, o["spring"], o["z0"], o["rise"], o["b"]
-    R = r1(sp)
+    R = P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)     # 벽 구멍과 같은 반지름으로 잰다(wall_ring) — 다르면 테와 구멍 사이 단이 위로 갈수록 가늘어진다
+    g = 0.05                                               # 테가 구멍보다 고르게 5 cm 물러난다(같은 면이면 지글거린다)
     deg = lambda x: math.degrees(x / R)
     for s in (-1, 1):
-        a = sorted((b + s * deg(hw), b + s * deg(hw + ring)))
+        a = sorted((b + s * deg(hw + g), b + s * deg(hw + ring)))
         m = max(1, int(math.ceil((sp - z0) / 0.6)))
         for i in range(m):
             za, zb = max(z0, P.BASE_TOP) + (sp - max(z0, P.BASE_TOP)) * i / m, max(z0, P.BASE_TOP) + (sp - max(z0, P.BASE_TOP)) * (i + 1) / m
             kit.add(K._slant_block(a[0], a[1], za, za, zb, zb, r0, r1), mat=mat)
-    n = 20
+    n = 36 if o["w"] > 4.0 else 24
     for i in range(n):
         t0, t1 = math.pi * i / n, math.pi * (i + 1) / n
-        q = [(b - deg(math.cos(t) * (hw + e)), sp + math.sin(t) * (rise + e)) for t in (t0, t1) for e in (0.0, ring)]
+        q = [(b - deg(math.cos(t) * (hw + e)), sp + math.sin(t) * (rise + e)) for t in (t0, t1) for e in (g, ring)]
         import bmesh
         bm = bmesh.new()
         order = [q[0], q[1], q[3], q[2]]
@@ -147,7 +148,7 @@ def frames(vis):
         big = o["w"] > 4.0
         ring = 0.55 if big else 0.3
         arch_ring(vis, o, ring, lambda z: P.r_out(z) - 0.1, lambda z: P.r_out(z) + (0.16 if big else 0.1))
-        arch_ring(vis, o, ring * 0.7, lambda z: P.r_in(z) - 0.1, lambda z: P.r_in(z) + 0.1)
+        arch_ring(vis, o, 0.28 if big else 0.21, lambda z: P.r_in(z) - 0.1, lambda z: P.r_in(z) + 0.1)
 
 
 def prism_xz(kit, b, pts, r0, r1, mat="Stone"):

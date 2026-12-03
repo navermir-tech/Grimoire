@@ -101,7 +101,19 @@ for lid, z, ko, rooms in P.LEVELS:
         d = lb + 180
     SHOTS.append(shot(f"int_{lid}_room", pol(P.r_in(z + 1) - 0.7, d, z + 1.7), (0, 0, z + 1.2), fov=85))
     SHOTS.append(shot(f"int_{lid}_gal", pol(5.3, lb - 45, z + 1.7), pol(4.0, lb + 5, z + 0.6), fov=80))
-SHOTS.append(shot("int_S14_terrace_door", pol(10.2, 200, P.BASE_TOP + 1.7), pol(20.0, 200, P.BASE_TOP + 1.2), fov=75))
+_sb = P.LOUNGE["sea"]["b"] if P.LOUNGE else 200.0          # 바다 쪽 문
+SHOTS.append(shot("int_S14_terrace_door", pol(10.2, _sb, P.BASE_TOP + 1.7), pol(20.0, _sb, P.BASE_TOP + 1.2), fov=75))
+# 거실층 구조 — 블렌더 견줌(art/tools/tower_lounge_study.py)과 같은 카메라, 낮 · 해질녘 · 밤. fire_eye · fire_sit = 벽난로 앞 선 눈 · 앉은 눈(수평선이 난간 위로 보이는지)
+_e, _ro, _ri = bt + 1.7, P.r_out(bt), P.r_in(bt)
+LG = {"concept": (pol(8.8, _sb + 62, _e), pol(_ri, _sb + 22, bt + 1.8), 88), "sea": (pol(8.5, _sb + 4, _e), pol(_ro + 1.0, _sb - 1, bt + 1.95), 92), "arrive": (pol(4.1, 3, _e), pol(12, 180, bt + 1.9), 82),
+      "down": (pol(8.15, 120, bt + 1.7), pol(2.5, 300, 0.0), 88), "terrace": (pol(23.0, _sb + 12, _e), pol(_ro - 1, _sb - 6, bt + 2.6), 78), "window": (pol(8.9, 300, _e), pol(_ri, 335, bt + 1.9), 85),
+      "fire_eye": (pol(10.6, _sb + 28, bt + 1.7), pol(_ro + 3.0, _sb - 2, bt + 1.5), 70), "fire_sit": (pol(10.6, _sb + 28, bt + 1.2), pol(_ro + 3.0, _sb - 2, bt + 1.2), 70)}
+for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
+    SHOTS += [shot(f"lg_{k}{tn}", *c[:2], fov=c[2], tod=tod) for k, c in LG.items()]
+# 먼 바다(sea_far.py) 전 · 후: 테라스 끝 · 대홀 큰 창 · 등실 바깥 회랑에서 바다 쪽. 바닷가(sf_beach)는 맵을 연 뒤 물가를 찾아 넣는다
+SF = {"terrace": (pol(22.5, 200, _e), pol(200.0, 195, bt - 4.0), 80), "hall": (pol(17.5, 215, 1.7), pol(60.0, 215, 1.5), 75), "lantern": (pol(11.8, 200, P.GALLERY_FLOOR + 1.7), pol(300.0, 200, P.GALLERY_FLOOR - 25.0), 85)}
+for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
+    SHOTS += [shot(f"sf_{k}{tn}", *c[:2], fov=c[2], tod=tod) for k, c in SF.items()]
 SHOTS.append(shot("ext_terrace", pol(21.0, 60, P.BASE_TOP + 1.7), pol(13.5, 15, P.BASE_TOP + 3.5)))
 SHOTS.append(shot("int_S70_lantern", pol(6.5, 90, P.GALLERY_FLOOR + 1.7), pol(6.5, 270, P.GALLERY_FLOOR + 1.0)))
 SHOTS.append(shot("int_S70_down", pol(4.9, 120, P.GALLERY_FLOOR + 1.9), (0, 0, 0), fov=70))              # 등실에서 내려다본 우물# 근접(돌 옆면 · 두께 면 — UV 늘어남을 눈으로)
@@ -110,7 +122,7 @@ SHOTS.append(shot("cu_hall_stair_under", pol(15.0, 62, 2.0), pol(18.3, 50, 7.5),
 SHOTS.append(shot("cu_well_stair", pol(5.4, 100, 25.2 + D), pol(3.9, 60, 25.6 + D), fov=60))
 SHOTS.append(shot("cu_well_under", pol(5.2, 200, 24.5 + D), pol(3.9, 120, 27.2 + D), fov=60))
 SHOTS.append(shot("cu_slab_edge", pol(5.4, 60, 20.6 + D), pol(4.4, 20, 19.0 + D), fov=60))
-SHOTS.append(shot("cu_window_reveal", pol(14.0, 30, 26.5 + D), pol(11.0, 22, 26.3 + D), fov=50))
+SHOTS.append(shot("cu_window_reveal", pol(P.r_out(26.5 + D) + 3.0, 30, 26.5 + D), pol(P.r_out(26.5 + D), 22, 26.3 + D), fov=50))
 SHOTS.append(shot("cu_grand_window", pol(20.5, 200, 4.0), pol(P.HALL_R + 0.7, 215, 7.0), fov=60))
 SHOTS.append(shot("cu_front_steps", pol(P.BASE_R + 9.0, 18, -1.0), pol(P.BASE_R + 3.0, 0, -0.6), fov=55))
 SHOTS.append(shot("cu_talus", pol(P.TALUS_R0 + 4.0, 120, -2.0), pol(P.BASE_R + 0.5, 110, -1.0), fov=55))
@@ -184,6 +196,34 @@ def set_checker(on):
             for i, m in enumerate(mats):
                 comp.set_material(i, m)
         STATE["chk"] = []
+
+
+def add_beach():
+    """남쪽 물가를 찾아(땅이 바다보다 0.6 m 위까지 내려온 곳) 사람 눈높이에서 바다를 본다"""
+    if ONLY and not any(n.startswith("sf_beach") for n in ONLY):
+        return
+    world_ = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    best = None
+    for b in range(100, 300, 4):
+        for r in range(60, 900, 4):
+            x, y, _ = pol(r, b, 0)
+            hit = unreal.SystemLibrary.line_trace_single(world_, unreal.Vector(x * 100, y * 100, 30000), unreal.Vector(x * 100, y * 100, -3000), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True)
+            z = hit.to_tuple()[4].z if hit else -9999.0
+            if z < 60.0:
+                slope = abs(zp - z) if r > 60 else 9999.0
+                if best is None or slope < best[0]:
+                    best = (slope, b, r, zp if r > 60 else z)      # 가장 완만한 물가
+                break
+            zp = z
+    if not best:
+        log("물가를 못 찾음")
+        return
+    _s, b, r, z = best
+    ez = (z - W0) / 100 + 1.7
+    log(f"물가: 방위 {b}° · {r} m · 땅 {z:.0f} cm")
+    for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
+        if not ONLY or f"sf_beach{tn}" in ONLY:
+            STATE["list"].append(shot(f"sf_beach{tn}", pol(r - 6, b, ez), pol(r + 60, b, ez - 4.0), fov=80, tod=tod))
 
 
 def current():
@@ -267,6 +307,7 @@ def _tick():
                 except Exception as ex:   # noqa: BLE001
                     STATE["log"].append(f"걷기 검사 오류 {ex}")
                     log(f"걷기 검사 오류 {ex}")
+            add_beach()
             if not STATE["list"]:
                 finish("찍을 것 없음")
                 return
