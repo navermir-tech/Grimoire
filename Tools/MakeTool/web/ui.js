@@ -1,9 +1,14 @@
 // 화면이 같이 쓰는 작은 도구들
 
+/** 읽었을 때의 표 해시 — 저장할 때 같이 보내 그 사이 바뀌었으면 막는다 */
+const revs = {}
+
 export async function api(path, query) {
 	const url = new URL(path, location.origin)
 	for (const [key, value] of Object.entries(query ?? {})) if (value !== undefined && value !== '') url.searchParams.set(key, value)
-	return answer(await fetch(url))
+	const data = await answer(await fetch(url))
+	if (path === '/api/table') revs[query.name] = data.rev
+	return data
 }
 
 export async function post(path, body) {
@@ -52,13 +57,15 @@ export const link = (...parts) => '#/' + parts.map(encodeURIComponent).join('/')
 export const bus = new EventTarget()
 
 /** 저장하고, 에디터가 켜져 있으면 실제로 다시 읽을 때까지 지켜본다 */
-export async function save(ops, { force } = {}) {
+export async function save(ops, { force, run } = {}) {
 	try {
 		const started = performance.now()
-		const result = await post('/api/apply', { ops, force })
+		const result = run ? await run() : await post('/api/apply', { ops, force, revs: Object.fromEntries(ops.map((op) => [op.table, revs[op.table]])) })
+		Object.assign(revs, result.revs)
 		if (!result.changed.length) { toast('바뀐 것이 없다'); return result }
 		const undo = { label: '되돌리기', action: () => post('/api/undo', { id: result.id }).then(() => toast('되돌렸다'), fail) }
-		const box = toast(engineState.online && result.reload.length ? '저장했다 · 에디터에 반영하는 중' : engineState.online ? '저장했다 · 이 표는 게임을 다시 켜면 반영된다' : '저장했다', { ...undo, time: 8000 })
+		const later = Object.values(result.applies).includes('restart') ? ' · 에디터를 다시 열어야 반영된다' : Object.values(result.applies).includes('replay') ? ' · 플레이를 다시 시작해야 반영된다' : ''
+		const box = toast(engineState.online && result.reload.length ? '저장했다 · 에디터에 반영하는 중' : `저장했다${later}`, { ...undo, time: 8000 })
 		if (engineState.online && result.reload.length) {
 			const seen = (event) => {
 				const hit = event.detail.find((e) => e.kind === 'table' && e.tables?.some((t) => result.changed.includes(t)))
@@ -71,6 +78,14 @@ export async function save(ops, { force } = {}) {
 		}
 		return result
 	} catch (error) {
+		if (error.stale) {
+			const safe = ops?.every((op) => op.type === 'set' && op.expect)
+			const again = await ask(error.message, { input: false, confirm: safe ? '내 칸만 저장' : '새로 읽기', hint: safe ? '지금 표에 내가 고친 칸만 얹는다. 같은 칸이 바뀌었으면 그때도 막는다.' : '화면을 새로 읽은 뒤 다시 한다.' })
+			for (const table of error.stale) delete revs[table]
+			if (again && safe) return save(ops, { force })
+			if (again) bus.dispatchEvent(new Event('refresh'))
+			return null
+		}
 		if (error.problems && !force) {
 			return new Promise((resolve) => {
 				let forced = false

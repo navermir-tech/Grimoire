@@ -1,7 +1,7 @@
 // 리소스 색인 — 폴더를 훑어 목록을 만들고, 누가 쓰는지 · 어느 문서와 QA 에 나오는지 찾는다. 읽기만 한다.
 import fs from 'node:fs'
 import path from 'node:path'
-import { Root, SavedDir, loadConfig, readJson, toPosix, writeFileAtomic } from './config.mjs'
+import { Root, SavedDir, isInside, loadConfig, readJson, toPosix, writeFileAtomic } from './config.mjs'
 import { readAsset } from './uasset.mjs'
 
 const CacheFile = path.join(SavedDir, 'assets.json')
@@ -12,6 +12,7 @@ export class ResourceIndex {
 		this.config = config
 		this.kindOf = new Map(Object.entries(config.resources.kinds).flatMap(([kind, exts]) => exts.map((e) => [e, kind])))
 		this.items = null
+		this.excluded = (config.resources.exclude ?? []).map(globPattern)
 	}
 
 	// ── 훑기 ──
@@ -26,6 +27,8 @@ export class ResourceIndex {
 				try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
 				for (const entry of entries) {
 					const relPath = rel ? `${rel}/${entry.name}` : entry.name
+					// 정션 · 링크는 따라가지 않는다
+					if (entry.isSymbolicLink() || this.excluded.some((p) => p.test(relPath) || p.test(`${relPath}/`))) continue
 					if (entry.isDirectory()) {
 						if (!skip.has(entry.name) && !(rel === '' && exclude.has(entry.name))) visit(path.join(dir, entry.name), relPath)
 						continue
@@ -152,6 +155,12 @@ export class ResourceIndex {
 		return this.byId.get(wanted) ?? this.items.find((item) => item.path === wanted || item.package === wanted)
 	}
 
+	/** 내줘도 되는 파일인지 — 등록한 폴더의 실제 자리 안이어야 한다 */
+	fileOf(item) {
+		const root = this.config.resources.roots.find((r) => r.id === item.root)
+		return root && isInside(root.dir, item.file) ? item.file : null
+	}
+
 	/** 한 리소스의 모든 것 — 만든 에셋 · 쓰는 곳 · 문서 · QA */
 	detail(idOrPath) {
 		const item = this.find(idOrPath)
@@ -164,7 +173,7 @@ export class ResourceIndex {
 			const own = this.items.find((i) => i.path?.toLowerCase() === key)
 			return own ? { id: own.id, path: own.path } : { path: toPosix(source), missing: !fs.existsSync(source) }
 		})
-		return { ...publicItem(item), made: made.map(publicItem), sources, usedBy, uses: item.deps?.filter((d) => d !== item.package).sort(), ...this.mentions(item, packages) }
+		return { ...publicItem(item), packages, made: made.map(publicItem), sources, usedBy, uses: item.deps?.filter((d) => d !== item.package).sort(), ...this.mentions(item, packages) }
 	}
 
 	mentions(item, packages) {
@@ -208,6 +217,11 @@ export class ResourceIndex {
 		}
 		return (this.aliases = aliases)
 	}
+}
+
+function globPattern(glob) {
+	const body = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/|\*\*|\*/g, (m) => (m === '**/' ? '(?:.*/)?' : m === '**' ? '.*' : '[^/]*'))
+	return new RegExp(`^${body}$`, 'i')
 }
 
 /** 이 PC 의 절대 경로와 덩치 큰 목록은 밖으로 내지 않는다 */

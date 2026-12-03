@@ -26,9 +26,10 @@ function picker(target, value, change, { placeholder = '' } = {}) {
 		if (!list.childElementCount) list.append(...ids.map((i) => h('option', { value: i.id }, i.title ?? '')))
 		const hit = ids.find((i) => i.id.toLowerCase() === input.value.toLowerCase())
 		note.textContent = hit?.title ?? ''
-		const table = target.startsWith('@') || target.includes('.') ? null : target
-		jump.hidden = !hit || !table
-		if (hit && table) jump.href = link('data', table, hit.id)
+		const asset = { '@spell': '/Game/Grimoire/Magic/Spells/DA_Spell_', '@species': '/Game/Grimoire/Creatures/Species/DA_Creature_' }[target]
+		const table = /^\w+$/.test(target) ? target : null
+		jump.hidden = !hit || !(table || asset)
+		if (hit) jump.href = asset ? link('resources', asset + hit.id) : link('data', table ?? '', hit.id)
 	}
 	const jump = h('a.jump', { hidden: true, title: '이 행으로 가기' }, '열기')
 	input.addEventListener('input', () => { change(input.value); show().catch(() => {}) })
@@ -73,10 +74,12 @@ function control(column, value, change) {
 		const area = h('textarea', { rows: Math.max(2, value.split(column.lines).length + 1), value: value.split(column.lines).join('\n'), oninput: () => change(area.value.split('\n').map((l) => l.trim()).filter(Boolean).join(column.lines)) })
 		return h('div', area, h('small.picked', '한 줄이 대사 한 번'))
 	}
-	if (column.multiline || value.length > 60) {
+	if (column.multiline || (value.length > 60 && !value.startsWith('/Game/'))) {
 		const area = h('textarea', { rows: Math.min(8, Math.ceil(value.length / 34) + 1), value, oninput: () => change(area.value.replaceAll('\n', ' ')) })
 		return area
 	}
+	const asset = /\/Game\/[\w\/-]+/.exec(value)?.[0]
+	if (asset) return h('div.picker', h('input', { type: 'text', value, autocomplete: 'off', spellcheck: false, oninput: (e) => change(e.target.value) }), h('a.jump', { href: link('resources', asset) }, '에셋 보기'))
 	const numeric = /^(int32|float)$/.test(column.type)
 	return h(`input${numeric ? '.number' : ''}`, { type: 'text', inputMode: numeric ? 'decimal' : 'text', value, autocomplete: 'off', oninput: (e) => change(e.target.value) })
 }

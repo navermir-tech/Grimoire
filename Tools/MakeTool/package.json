@@ -4,15 +4,15 @@
 	"type": "module",
 	"description": "그리모리 콘텐츠 제작 툴(메이크 툴). 설계 docs/systems/make-tool.md · 쓰는 법 docs/dev/make-tool.md",
 	"scripts": {
-		"prestart": "node -e \"require('fs').existsSync('node_modules/three')||require('child_process').execSync('npm ci --no-audit --no-fund',{stdio:'inherit'})\"",
+		"prestart": "node -e \"require('fs').existsSync('node_modules/sharp')||require('child_process').spawnSync('npm ci --no-audit --no-fund',{stdio:'inherit',shell:true})\"",
 		"start": "node server.mjs",
+		"open": "npm start -- --open",
 		"test": "node --test"
 	},
 	"engines": {
 		"node": ">=20"
 	},
 	"dependencies": {
-		"sharp": "0.35.6",
-		"three": "0.187.0"
+		"sharp": "0.35.6"
 	}
 }

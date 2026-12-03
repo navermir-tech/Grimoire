@@ -1,6 +1,6 @@
 // 데이터 화면 — 표 목록 · 격자 · 행 편집
 import { leave, rowEditor } from './editor.js'
-import { api, ask, bus, fail, go, h, link, save } from './ui.js'
+import { api, ask, bus, fail, go, h, link, post, save, toast } from './ui.js'
 
 const filters = new Map()
 
@@ -42,7 +42,7 @@ export async function dataView(view, [table, row]) {
 		if (await save([{ type: 'add', table, row: name, values, after: row }])) go('data', table, name)
 	}
 	grid.append(h('div.bar', h('h1', schema.label), counter, search, h('button', { type: 'button', onclick: () => create().catch(fail) }, '새 행')),
-		schema.unused && h('p.note', schema.unused), schema.warning && h('p.note', schema.warning),
+		...[schema.unused, schema.warning].filter(Boolean).map((text) => h('p.note', text)),
 		h('div.scroll', h('table', h('thead', h('tr', h('th', schema.key), columns.map((c) => h('th', { title: [c.name, c.help].filter(Boolean).join('\n') }, c.label)))), body)))
 
 	const close = () => go('data', table)
@@ -64,7 +64,6 @@ export async function problemsView(view) {
 export async function historyView(view) {
 	const list = await api('/api/history')
 	view.className = 'page'
-	const { post, toast } = await import('./ui.js')
 	const undo = (entry) => post('/api/undo', { id: entry.id }).then(() => { toast('되돌렸다'); bus.dispatchEvent(new Event('refresh')) }, fail)
 	view.replaceChildren(h('h1', '고친 기록'), h('p.note', '이 PC 에만 남는 기록이다. 커밋은 하지 않는다 — 다음 커밋 때 다른 파일과 함께 올라간다.'),
 		list.length ? h('ul.list.history', list.map((entry) => h('li', h('time', new Date(entry.time).toLocaleString('ko')), h('small', entry.who), h('span', entry.summary.slice(0, 4).join(' · ') + (entry.summary.length > 4 ? ` 외 ${entry.summary.length - 4}` : '')), h('button.quiet', { type: 'button', onclick: () => undo(entry) }, '되돌리기'))))

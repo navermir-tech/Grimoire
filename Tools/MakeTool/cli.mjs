@@ -22,6 +22,7 @@ const Help = `메이크 툴 — node Tools/MakeTool/cli.mjs <일> …
   add <표> <새 행> 열=값 … [--after 행]
   delete <표> <행>      rename <표> <행> <새 이름>      move <표> <행> [--after 행]
   apply <파일.json | ->               여러 일을 한 번에([{type,table,row,values}, …])
+  clone-quest <퀘스트> <새 이름> [--title 제목]   단계 · 목표 · 대사까지 통째로
   history      undo [id]
 리소스
   res <낱말 …> [--kind image|gif|model|sound|asset] [--root art|docs|game|packs] [--class StaticMesh] [--sort new] [--limit n]
@@ -31,7 +32,8 @@ const Help = `메이크 툴 — node Tools/MakeTool/cli.mjs <일> …
 그 밖
   local add <폴더> --label 이름       저장소 밖 폴더를 리소스로(이 PC 에만, 게시 금지 표시)
 
-옵션: --json 그대로  --dry 쓰지 않고 보기  --force 새 오류가 생겨도 저장`
+옵션: --json | --text 출력 꼴(터미널이 아니면 JSON)  --rev 해시(schema 가 알려 준다) 읽은 뒤로 표가 바뀌었으면 쓰지 않기
+      --dry 쓰지 않고 보기  --force 새 오류가 생겨도 저장`
 
 const args = []
 const options = {}
@@ -39,11 +41,13 @@ for (let i = 2; i < process.argv.length; i++) {
 	const arg = process.argv[i]
 	if (!arg.startsWith('--')) { args.push(arg); continue }
 	const key = arg.slice(2)
-	options[key] = ['json', 'dry', 'force', 'help'].includes(key) ? true : process.argv[++i]
+	options[key] = ['json', 'text', 'dry', 'force', 'help'].includes(key) ? true : process.argv[++i]
 }
 const [command, ...rest] = args
 const store = new DataStore()
-const print = (data, text) => console.log(options.json ? JSON.stringify(data, null, 1) : text)
+// 터미널에서 사람이 보면 글, 다른 프로그램(Claude)이 읽으면 JSON
+const json = options.json || (!options.text && !process.stdout.isTTY)
+const print = (data, text) => console.log(json ? JSON.stringify(data) : text)
 const cut = (text, n = 90) => { const flat = String(text ?? '').replace(/\s+/g, ' '); return flat.length > n ? flat.slice(0, n - 1) + '…' : flat }
 const problemLine = (p) => `${p.level === 'error' ? '오류' : '주의'}  ${p.table}/${p.row || '-'} ${p.column}: ${p.message}`
 const pairs = (list) => Object.fromEntries(list.map((item) => {
@@ -55,7 +59,7 @@ const need = (count, usage) => { if (rest.length < count) throw new Error(`쓰�
 
 async function write(ops) {
 	const since = options.dry ? 0 : await lastEventId()
-	const result = store.apply(ops, { who: 'CLI', force: options.force, dry: options.dry })
+	const result = store.apply(ops, { who: 'CLI', force: options.force, dry: options.dry, revs: options.rev ? Object.fromEntries(ops.map((op) => [op.table, options.rev])) : {} })
 	await report(result, since)
 }
 
@@ -77,7 +81,7 @@ const Commands = {
 	},
 	schema() {
 		need(1, 'schema <표>')
-		const schema = store.getSchema(rest[0])
+		const schema = { ...store.getSchema(rest[0]), rev: store.getTable(rest[0]).rev }
 		print(schema, [`${schema.label} (${schema.file}) 다시 읽기: ${schema.reload.join(' · ') || '없음'}`, ...schema.columns.map((c) => `  ${c.name} [${c.values ? c.values.map((v) => v.name).join('|') : c.type}]${c.required ? ' 필수' : ''}${c.ref ? ` → ${c.ref}` : ''}${c.grammar ? ` 문법 ${c.grammar}` : ''}  ${c.label === c.name ? '' : c.label} ${cut(c.help, 140)}`)].join('\n'))
 	},
 	show() {
@@ -114,6 +118,7 @@ const Commands = {
 	rename() { need(3, 'rename <표> <행> <새 이름>'); return write([{ type: 'rename', table: rest[0], row: rest[1], to: rest[2] }]) },
 	move() { need(2, 'move <표> <행> --after 행'); return write([{ type: 'move', table: rest[0], row: rest[1], after: options.after }]) },
 	apply() { need(1, 'apply <파일.json | ->'); return write(JSON.parse(fs.readFileSync(rest[0] === '-' ? 0 : rest[0], 'utf8'))) },
+	'clone-quest'() { need(2, 'clone-quest <퀘스트> <새 이름>'); return write(store.cloneQuest(rest[0], rest[1], options.title)) },
 	history() {
 		const list = store.listHistory()
 		print(list, list.map((h) => `${h.id}  ${h.who}  ${cut(h.summary.join(' · '), 120)}`).join('\n') || '없음')
@@ -127,10 +132,11 @@ const Commands = {
 		need(1, 'res-info <경로>')
 		const info = new ResourceIndex().build().detail(rest[0])
 		if (!info) throw new Error(`「${rest[0]}」 가 없다`)
+		info.rows = store.rowsUsing(info.packages, info.path)
 		const section = (title, list, line) => (list?.length ? [`${title} ${list.length}`, ...list.slice(0, 15).map((x) => '  ' + line(x))] : [])
 		print(info, [`${info.path ?? info.id}  ${info.class ?? info.kind} ${(info.size / 1048576).toFixed(2)} MB${info.localOnly ? '  [로컬 전용 · 게시 금지]' : ''}`,
 			...section('이 원본으로 만든 에셋', info.made, (x) => `${x.package} ${x.class ?? ''}`), ...section('원본', info.sources, (x) => x.path + (x.missing ? ' (없음)' : '')),
-			...section('쓰는 곳', info.usedBy, (x) => x), ...section('나오는 문서 · 스크립트', info.docs, (x) => x), ...section('관련 있을 수 있는 QA', info.qa, (x) => `${x.result} ${x.id} ${cut(x.text, 100)}`)].join('\n'))
+			...section('쓰는 표의 줄', info.rows, (x) => `${x.table}/${x.row} ${x.column}`), ...section('쓰는 곳', info.usedBy, (x) => x), ...section('나오는 문서 · 스크립트', info.docs, (x) => x), ...section('관련 있을 수 있는 QA', info.qa, (x) => `${x.result} ${x.id} ${cut(x.text, 100)}`)].join('\n'))
 	},
 	async engine() {
 		const [what = 'status', ...list] = rest
@@ -163,6 +169,7 @@ try {
 	if (!Commands[command] || options.help) console.log(Help)
 	else await Commands[command]()
 } catch (error) {
+	if (json) console.log(JSON.stringify({ error: error.message, problems: error.problems, stale: error.stale }))
 	console.error(error.message)
 	for (const problem of error.problems ?? []) console.error('  ' + problemLine(problem))
 	if (error.problems) console.error('그래도 저장하려면 --force')

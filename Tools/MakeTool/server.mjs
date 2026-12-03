@@ -1,10 +1,11 @@
 // 메이크 툴 서버 — 화면(web/)과 API. 127.0.0.1 에만 묶는다.
 //   node Tools/MakeTool/server.mjs [--port 5190]
+import { execFile } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-import { Root, SavedDir, ToolDir, loadConfig, writeFileAtomic } from './lib/config.mjs'
+import { Root, SavedDir, ToolDir, gitState, loadConfig, writeFileAtomic } from './lib/config.mjs'
 import { DataStore, UserError } from './lib/data.mjs'
 import { callEngine, engineStatus } from './lib/engine.mjs'
 import { ResourceIndex } from './lib/resources.mjs'
@@ -49,8 +50,11 @@ for (const root of config.resources.roots) {
 // 에디터의 기록을 화면으로 나른다(보는 사람이 있을 때만)
 let engineLast = 0
 let engineKey = ''
+let whereKey = ''
 setInterval(async () => {
 	if (!listeners.size) return
+	const where = gitState()
+	if (JSON.stringify(where) !== whereKey) { whereKey = JSON.stringify(where); broadcast('where', where) }
 	const status = await engineStatus()
 	const key = JSON.stringify(status)
 	if (key !== engineKey) { engineKey = key; broadcast('engine', status) }
@@ -89,6 +93,7 @@ const Get = {
 		const table = store.getTable(name)
 		return { schema: store.getSchema(name), rev: table.rev, rows: table.rows.map((r) => ({ id: r.id, values: r.values })), problems: store.validateTable(name) }
 	},
+	'/api/where': () => gitState(),
 	'/api/problems': () => store.validateAll(),
 	'/api/refs': ({ table, row }) => ({ out: store.outgoing(table, row), in: store.incoming(table, row) }),
 	'/api/ids': ({ target }) => store.listIds(target).map((id) => {
@@ -99,12 +104,13 @@ const Get = {
 	'/api/history': () => store.listHistory(),
 	'/api/resources': (query) => resources.search({ ...query, offset: Number(query.offset ?? 0), limit: Math.min(Number(query.limit ?? 60), 300) }),
 	'/api/folders': () => resources.folders(),
-	'/api/resource': ({ id }) => resources.detail(id) ?? notFound(id),
+	'/api/resource': ({ id }) => { const item = resources.detail(id) ?? notFound(id); return { ...item, rows: store.rowsUsing(item.packages, item.path) } },
 	'/api/engine': () => engineStatus(),
 }
 
 const Post = {
-	'/api/apply': ({ ops, force, dry }) => store.apply(ops, { who: '화면', force, dry }),
+	'/api/apply': ({ ops, force, dry, revs }) => store.apply(ops, { who: '화면', force, dry, revs }),
+	'/api/clone-quest': ({ from, to, title }) => store.apply(store.cloneQuest(from, to, title), { who: '화면' }),
 	'/api/undo': ({ id }) => store.undo(id, { who: '화면' }),
 	'/api/engine/reimport': (body) => callEngine('/reimport', body),
 	'/api/engine/save': (body) => callEngine('/save', body),
@@ -125,7 +131,10 @@ const thumbFile = (item) => path.join(SavedDir, 'thumbs', crypto.createHash('sha
 
 async function sendThumb(response, id) {
 	const item = resources.find(id) ?? notFound(id)
+	if (!resources.fileOf(item)) notFound(id)
 	const file = thumbFile(item)
+	// sharp 가 없으면(npm install 전) 원본을 그대로 보낸다
+	if (!sharp && ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(item.ext)) return sendFile(response, item.file)
 	if (!fs.existsSync(file)) {
 		if (!sharp || !['image', 'gif'].includes(item.kind) || ['tga', 'psd'].includes(item.ext)) return send(response, 404, { error: '작은 그림이 없다' })
 		const size = config.resources.thumbnailSize
@@ -179,24 +188,20 @@ const server = http.createServer(async (request, response) => {
 		if (request.method !== 'GET') return send(response, 405, { error: 'GET · POST 만' })
 		if (Get[name]) return send(response, 200, await Get[name](query))
 		if (name === '/api/thumb') return await sendThumb(response, query.id)
-		if (name === '/api/file') return sendFile(response, (resources.find(query.id) ?? notFound(query.id)).file, 'no-cache', request)
+		if (name === '/api/file') return sendFile(response, resources.fileOf(resources.find(query.id) ?? notFound(query.id)) ?? notFound(query.id), 'no-cache', request)
 		if (name === '/api/events') {
 			response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
 			response.write('retry: 2000\n\n')
 			listeners.add(response)
-			engineKey = ''
+			engineKey = whereKey = ''
 			request.on('close', () => listeners.delete(response))
 			return
-		}
-		if (name.startsWith('/three/')) {
-			const file = safeJoin(path.join(ToolDir, 'node_modules', 'three'), name.slice('/three/'.length))
-			return file ? sendFile(response, file, 'private, max-age=86400') : send(response, 404, { error: '없다' })
 		}
 		const file = safeJoin(path.join(ToolDir, 'web'), name === '/' ? 'index.html' : name.slice(1))
 		return file ? sendFile(response, file) : send(response, 404, { error: '없다' })
 	} catch (error) {
 		if (!error.isUserError) console.error(error)
-		if (!response.headersSent) send(response, error.status ?? (error.isUserError ? (error.conflict ? 409 : 400) : 500), { error: error.message, problems: error.problems, conflict: error.conflict, offline: error.offline })
+		if (!response.headersSent) send(response, error.status ?? (error.isUserError ? (error.conflict ? 409 : 400) : 500), { error: error.message, problems: error.problems, conflict: error.conflict, stale: error.stale, offline: error.offline })
 		else response.end()
 	}
 })
@@ -207,5 +212,6 @@ server.on('error', (error) => {
 })
 server.listen(port, host, () => {
 	console.log(`메이크 툴 http://${host}:${port}/  (${Root})`)
+	if (process.argv.includes('--open')) execFile('cmd', ['/c', 'start', '', `http://${host}:${port}/`], { windowsHide: true })
 	setTimeout(() => { const started = Date.now(); resources.build(); console.log(`리소스 ${resources.items.length}개 색인 (${Date.now() - started} ms)`) }, 50)
 })

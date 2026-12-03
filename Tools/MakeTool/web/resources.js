@@ -117,7 +117,8 @@ async function showDetail(panel, id) {
 			packageName && h('button', { type: 'button', disabled: !engineState.online, title: engineState.online ? '' : '언리얼 에디터가 꺼져 있다', onclick: () => browse(packageName) }, '에디터에서 보기')),
 		group('이 원본으로 만든 에셋', item.made, (m) => h('a', { href: link('resources', m.id) }, h('b', m.name.replace('.uasset', '')), h('small', ClassNames[m.class] ?? m.class))),
 		group('원본', item.sources, (s) => (s.id ? h('a', { href: link('resources', s.id) }, s.path) : h('span', s.path, s.missing && h('small', '이 PC 에 없다')))),
-		group('쓰는 곳', item.usedBy, asset),
+		group('쓰는 표의 줄', item.rows, (r) => h('a', { href: link('data', r.table, r.row) }, h('b', r.title || r.row), h('small', r.label))),
+		group('쓰는 에셋 · 맵', item.usedBy, (pkg) => h('a', { href: link('resources', pkg) }, asset(pkg))),
 		group('나오는 문서 · 스크립트', item.docs, (d) => h('span', d)),
 		group('관련 있을 수 있는 QA', item.qa, (q) => h('span', `${q.result || '·'} `, h('b', q.id), h('small', q.text)))))
 

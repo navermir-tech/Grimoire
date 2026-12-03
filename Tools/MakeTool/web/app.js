@@ -106,6 +106,11 @@ function drawPanel() {
 }
 
 const events = new EventSource('/api/events')
+events.addEventListener('where', (event) => {
+	const { root, branch, merging } = JSON.parse(event.data)
+	document.getElementById('where').replaceChildren(h('span', root), h('b', branch || '브랜치 없음'), merging ? h('em', 'git 이 합치는 중 — 저장이 막혀 있다') : '')
+})
+events.addEventListener('error', () => { document.getElementById('where').replaceChildren(h('em', '메이크 툴 서버가 꺼졌다 — MakeTool.cmd 로 다시 연다')) })
 events.addEventListener('data', refresh)
 events.addEventListener('resources', () => { if (current.name === 'resources') current.handle?.refresh?.() })
 events.addEventListener('engine', (event) => drawEngine(JSON.parse(event.data)))

@@ -18,6 +18,8 @@
 			{ "id": "packs", "label": "마켓 팩", "path": "Content", "fromMain": true, "localOnly": true,
 				"exclude": ["Grimoire", "__ExternalActors__", "__ExternalObjects__", "Collections", "Developers", "Python"] }
 		],
+		"//exclude": "남의 영상 프레임 · 남의 작품 참고 그림이 든 자리. 목록에도 안 나오고 파일도 내주지 않는다.",
+		"exclude": ["**/ref/**", "**/refs/**", "**/frames/**", "**/ours-vs-real*", "**/stages-front*", "**/stages-side*", "**/stages-q34*", "**/*vs-cat*", "**/*vs-video*", "**/*vs-diagram*", "**/*catref*", "**/user-ref*", "**/user-ref*/**"],
 		"skipDirs": ["node_modules", "__pycache__", "logs", "prompts", ".git", ".vitepress"],
 		"kinds": {
 			"image": ["png", "jpg", "jpeg", "webp", "tga", "psd", "svg"],

@@ -130,7 +130,7 @@ class Bridge:
                 if command not in commands:
                     commands.append(command)
         if not commands:
-            self.log('table', '%s 표가 바뀌었다 — 다시 읽기 명령이 없어 다음 실행부터 반영된다' % ', '.join(names), tables=names)
+            self.log('table', '%s 표가 바뀌었다 — 다시 읽기 명령이 없어 아직 반영되지 않았다(플레이나 에디터를 다시 시작한다)' % ', '.join(names), tables=names)
             return commands
         started = time.perf_counter()
         for command in commands:
@@ -400,20 +400,32 @@ class Bridge:
 _bridge = None
 
 
-def should_start():
-    """사람이 쓰는 에디터에서만. 커맨드렛 · 자동화 · 스크립트 실행은 건드리지 않는다(-GrimMakeTool 로 켤 수 있다)."""
+def skip_reason():
+    """사람이 쓰는 에디터에서만 켠다. 커맨드렛 · 자동화 · 스크립트 실행은 건드리지 않는다(-GrimMakeTool 로 켤 수 있다).
+    끄기: 환경 변수 GRIM_MAKETOOL=0, 또는 Tools/MakeTool/local.config.json 에 {"engine": {"enabled": false}}"""
+    if os.environ.get('GRIM_MAKETOOL') == '0':
+        return 'GRIM_MAKETOOL=0'
+    if read_json(os.path.join(TOOL_DIR, 'local.config.json'), {}).get('engine', {}).get('enabled') is False:
+        return 'local.config.json 에서 끔'
     line = unreal.SystemLibrary.get_command_line().lower()
     if '-grimmaketool' in line:
-        return True
-    return not any(word in line for word in ('-run=', '-unattended', '-executepythonscript', '-game', '-server', '-nullrhi', 'automation runtests'))
+        return None
+    words = ('-run=', '-unattended', '-executepythonscript', '-game', '-server', '-nullrhi', 'automation runtests')
+    return next((word for word in words if word in line), None)
 
 
 def start():
     global _bridge
-    if _bridge or not should_start():
+    if _bridge:
         return
+    reason = skip_reason()
+    if reason:
+        unreal.log('[MakeTool] 켜지 않았다 (%s)' % reason)
+        return
+    started = time.perf_counter()
     _bridge = Bridge()
     _bridge.start()
+    unreal.log('[MakeTool] 켜는 데 %.0f ms' % ((time.perf_counter() - started) * 1000))
 
 
 def stop():

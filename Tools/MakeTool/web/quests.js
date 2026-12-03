@@ -1,6 +1,6 @@
 // 퀘스트 화면 — 네 표(퀘스트 · 단계 · 목표 · 대사)를 한 흐름으로 본다
 import { leave, rowEditor } from './editor.js'
-import { api, ask, bus, fail, go, h, link, save } from './ui.js'
+import { api, ask, bus, fail, go, h, link, post, save } from './ui.js'
 
 const Kinds = { Main: '주', Trial: '시험', Side: '곁' }
 const number = (value) => Number(value) || 0
@@ -65,13 +65,21 @@ export async function questsView(view, [quest, table, row]) {
 		if (await save([{ type: 'add', table: 'QuestObjectives', row: name, after: last?.id, values: { Quest: quest, Step: step.values.Step, Type: 'TalkToNpc', Target: 'Master', State: 'None', Compare: 'AtLeast', Value: '0', Count: '1', Text: '새 목표' } }])) go('quests', quest, 'QuestObjectives', name)
 	}
 
+	const clone = async () => {
+		let free = `${quest}_2`
+		for (let i = 3; quests.rows.some((r) => r.id === free); i++) free = `${quest}_${i}`
+		const to = await ask(`「${current.values.Title}」 을 복제해 새로 만들기`, { value: free, confirm: '복제', hint: `단계 ${mySteps.length}개와 그 목표 · 대사를 통째로 베낀다. 새 퀘스트 이름(ID)은 영어 · 숫자 · _ 로 짓는다.` })
+		if (to && await save(null, { run: () => post('/api/clone-quest', { from: quest, to }) })) go('quests', to, 'Quests', to)
+	}
+
 	const v = current.values
 	const fact = (label, value, href) => value && value !== 'None' && value !== '0' && h('div', h('dt', label), h('dd', href ? h('a', { href }, value) : value))
 	const requires = quests.rows.find((r) => r.id === v.RequiresQuest)
 	const next = quests.rows.find((r) => r.id === v.NextQuest)
 	flow.append(h(`header.quest${on('Quests', quest)}`, h('a.cover', { href: open('Quests', quest), 'aria-label': '퀘스트 고치기' }), h('p.where', `${Kinds[v.Kind] ?? v.Kind} 퀘스트 · ${quest}`), h('h1', v.Title || quest), h('p', v.Summary),
 		h('dl', fact('먼저 할 것', requires && `${requires.values.Title}${v.RequiresStep !== '0' ? ` · ${number(v.RequiresStep) >= 900 ? '끝낸 뒤' : v.RequiresStep + '단계부터'}` : ''}`, requires && link('quests', requires.id)),
-			fact('경험치', v.RewardXP), fact('솔', v.RewardSol), fact('마법', v.RewardSpell), fact('아이템', v.RewardItems.replaceAll('|', ', ')), fact('이어지는 퀘스트', next?.values.Title, next && link('quests', next.id)))))
+			fact('경험치', v.RewardXP), fact('솔', v.RewardSol), fact('마법', v.RewardSpell), fact('아이템', v.RewardItems.replaceAll('|', ', ')), fact('이어지는 퀘스트', next?.values.Title, next && link('quests', next.id))),
+		h('div.actions', h('button', { type: 'button', onclick: () => clone().catch(fail) }, '복제해서 새로 만들기'))))
 
 	const list = h('ol.steps')
 	for (const step of mySteps) {

@@ -2,7 +2,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { Root, SavedDir, ToolDir, loadConfig, readJson, toPosix, writeFileAtomic } from './config.mjs'
+import { Root, SavedDir, ToolDir, gitState, isInside, loadConfig, readJson, toPosix, writeFileAtomic } from './config.mjs'
 import { formatCsv, makeCell, parseCsv } from './csv.mjs'
 import { scanSource } from './cpp.mjs'
 import { isNone, readCell, resolveMeta } from './grammar.mjs'
@@ -46,7 +46,9 @@ export class DataStore {
 	tableFile(name) {
 		const found = this.listTables().find((t) => t.name === name)
 		if (!found) throw new UserError(`「${name}」 표가 없다. 있는 표: ${this.listTables().map((t) => t.name).join(', ')}`)
-		return path.join(this.dir, found.file)
+		const file = path.join(this.dir, found.file)
+		if (!isInside(path.join(Root, 'Content'), file)) throw new UserError(`${name} 표가 이 체크아웃 밖에 있다`)
+		return file
 	}
 
 	getSchema(name) {
@@ -67,7 +69,7 @@ export class DataStore {
 		const schema = {
 			name, label: meta.label ?? name, group: meta.group ?? '그 밖', title: meta.title, key: table.columns[0],
 			struct: meta.struct, unused: meta.unused, warning: meta.warning, ordered: meta.ordered, sequence: meta.sequence, nameRef: meta.nameRef,
-			reload: meta.reload ?? [], file: toPosix(path.relative(Root, table.file)), columns,
+			reload: meta.reload ?? [], applies: meta.reload?.length ? 'now' : meta.applies ?? 'none', file: toPosix(path.relative(Root, table.file)), columns,
 			missing: [...struct.keys()].filter((c) => !table.columns.includes(c)),
 		}
 		this.schemas.set(key, schema)
@@ -285,10 +287,14 @@ export class DataStore {
 	 * op: {type:'set', table, row, values:{열:값}, expect?:{열:보고 있던 값}}
 	 *     {type:'add', table, row, values, after?}
 	 *     {type:'delete', table, row}   {type:'rename', table, row, to}   {type:'move', table, row, after|null}
+	 * revs: {표: 읽었을 때의 해시}. 그 뒤로 파일이 바뀌었으면 쓰지 않고 알린다.
 	 */
-	apply(ops, { who = '', force = false, dry = false } = {}) {
+	apply(ops, { who = '', force = false, dry = false, revs = {} } = {}) {
+		if (!dry) this.checkWritable()
 		return this.withLock(() => {
 			const names = [...new Set(ops.map((op) => op.table))]
+			const stale = names.filter((name) => revs[name] && revs[name] !== this.getTable(name).rev)
+			if (stale.length) throw new UserError(`읽은 뒤로 ${stale.map((name) => this.getSchema(name).label).join(' · ')} 표가 다른 곳에서 바뀌었다. 덮어쓰지 않았다`, { conflict: true, stale })
 			const before = new Map(names.map((name) => [name, this.getTable(name).text]))
 			const errorKey = (p) => `${p.table}|${p.row}|${p.column}|${p.message}`
 			const related = this.listTables().map((t) => t.name)
@@ -311,10 +317,57 @@ export class DataStore {
 			const reload = [...new Set(changed.flatMap((name) => this.getSchema(name).reload))]
 			if (dry || !changed.length) return { changed, reload, problems, dry }
 			const entry = { time: new Date().toISOString(), who, summary: ops.map(describeOp), files: changed.map((name) => ({ name, before: before.get(name), after: hash(after.get(name)) })) }
+			// 엑셀 · git 처럼 잠금을 모르는 것이 그 사이 썼는지 마지막으로 한 번 더 본다
+			for (const name of changed) if (fs.readFileSync(this.tableFile(name), 'utf8') !== before.get(name)) throw new UserError(`저장하는 사이 ${name} 표가 바뀌었다. 아무것도 쓰지 않았다`, { conflict: true, stale: [name] })
 			for (const name of changed) { writeFileAtomic(this.tableFile(name), after.get(name)); this.cache.delete(name) }
 			const id = this.writeHistory(entry)
-			return { changed, reload, problems, id }
+			return { changed, reload, problems, id, revs: Object.fromEntries(changed.map((name) => [name, hash(after.get(name))])), applies: Object.fromEntries(changed.map((name) => [name, this.getSchema(name).applies])) }
 		})
+	}
+
+	/** git 이 합치는 중이면 쓰지 않는다 — 충돌 표시가 든 파일을 망가뜨리거나 합치기 커밋에 섞인다 */
+	checkWritable() {
+		const state = gitState()
+		if (state.merging) throw new UserError(`지금 이 체크아웃(${state.branch || '떨어진 HEAD'})은 git 이 합치는 중이라 저장할 수 없다. 합치기가 끝난 뒤 다시 한다`, { merging: true })
+	}
+
+	/** 퀘스트 하나를 단계 · 목표 · 대사까지 통째로 새 이름으로 베끼는 일들 */
+	cloneQuest(from, to, title) {
+		const quest = this.getRow('Quests', from)
+		if (!/^[A-Za-z]\w*$/.test(to ?? '')) throw new UserError('퀘스트 이름은 영어로 시작해 영어 · 숫자 · _ 로 짓는다')
+		if (this.getTable('Quests').rows.some((r) => r.id.toLowerCase() === to.toLowerCase())) throw new UserError(`「${to}」 퀘스트가 이미 있다`)
+		const { Name, [this.getTable('Quests').columns[0]]: _, ...values } = quest.values
+		// 저절로 시작 · 서클 시험 · 다음 퀘스트는 원본만의 것이다 — 그대로 베끼면 둘이 부딪힌다
+		Object.assign(values, { Title: title || `${values.Title} (사본)`, AutoStart: 'False', NextQuest: 'None' })
+		if (values.Kind === 'Trial') Object.assign(values, { Kind: 'Side', TrialCircle: '0', RequireCircleConditions: 'False' })
+		const ops = [{ type: 'add', table: 'Quests', row: to, after: from, values }]
+		for (const table of ['QuestSteps', 'QuestObjectives', 'TowerDialogue']) {
+			const { rows, columns } = this.getTable(table)
+			for (const row of rows.filter((r) => r.values.Quest === from)) {
+				const { [columns[0]]: id, ...cells } = row.values
+				ops.push({ type: 'add', table, row: id.startsWith(from) ? to + id.slice(from.length) : `${to}_${id}`, values: { ...cells, Quest: to } })
+			}
+		}
+		return ops
+	}
+
+	/** 이 에셋 · 원본 파일을 쓰는 표의 줄 */
+	rowsUsing(packages, file) {
+		const needles = [...packages, file].filter(Boolean).map((n) => n.toLowerCase())
+		const out = []
+		const uses = (value) => needles.some((n) => { const at = value.toLowerCase().indexOf(n); return at >= 0 && !/[\w/]/.test(value[at + n.length] ?? '') })
+		for (const { name } of this.listTables()) {
+			const schema = this.getSchema(name)
+			for (const row of this.getTable(name).rows) {
+				const column = schema.columns.find((c) => row.values[c.name]?.includes('/') && uses(row.values[c.name]))
+				if (column) out.push({ table: name, row: row.id, column: column.name, label: `${schema.label} · ${column.label}`, title: schema.title ? row.values[schema.title] : '' })
+			}
+		}
+		for (const item of packages) {
+			const special = /\/DA_(Spell|Creature)_(\w+)$/.exec(item)
+			if (special) out.push(...this.incoming(special[1] === 'Spell' ? '@spell' : '@species', special[2]))
+		}
+		return out
 	}
 
 	applyOp(doc, op) {
@@ -383,6 +436,7 @@ export class DataStore {
 	}
 
 	undo(id, { who = '' } = {}) {
+		this.checkWritable()
 		return this.withLock(() => {
 			const target = id ?? this.listHistory(1)[0]?.id
 			if (!target || !/^[\w-]+$/.test(target)) throw new UserError('되돌릴 것이 없다')
