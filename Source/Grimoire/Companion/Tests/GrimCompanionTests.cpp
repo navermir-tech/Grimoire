@@ -124,6 +124,11 @@ bool FGrimCompanionGaitTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("위상 0.54 지남"), CrossedPhase(0.52f, 0.55f, 0.5385f));
 	TestFalse(TEXT("아직"), CrossedPhase(0.3f, 0.33f, 0.5385f));
 	TestFalse(TEXT("안 움직임"), CrossedPhase(0.5f, 0.5f, 0.5f));
+	// 화면 밖(시간 0.9) → 다시 화면(애님 0.2 에 멈춰 있었음): 건너뛴 사이의 0 을 지난 것으로 세지 않는다
+	TestTrue(TEXT("건너뜀을 그대로 보면 0 을 지남"), CrossedPhase(0.9f, 0.2f, 0.f));
+	TestFalse(TEXT("출처가 바뀐 프레임의 건너뜀은 안 셈"), CrossedPhase(PhaseBefore(0.9f, 0.2f, true), 0.2f, 0.f));
+	TestTrue(TEXT("출처가 바뀌어도 이어지면 셈"), CrossedPhase(PhaseBefore(0.98f, 0.01f, true), 0.01f, 0.f));
+	TestTrue(TEXT("출처가 그대로면 셈"), CrossedPhase(PhaseBefore(0.9f, 0.2f, false), 0.2f, 0.f));
 
 	// 걸음 애님 — 트롯 45 / 33, 갤럽 150 / 138(머뭇거림 12)
 	TestEqual(TEXT("걷기 40 → 걷기"), PickGaitAnim(40.f, 0, 45.f, 150.f, 12.f, true), 0);
