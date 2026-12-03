@@ -855,6 +855,15 @@ def build_level(lid, z, rooms):
         _landing(p, z, lb, lh, first=True, last=False)
         _well_stairs(p, z)
         return p.build()
+    if lid == "S19" and getattr(P, "DORM", None):      # 기숙사층도 구조가 따로(갈빗대 천장 · 침대 칸)
+        import kit_tower3_dorm
+        p.both(lambda k: slab_ring(k, P.WELL_R, P.r_in(z) + 0.3, z, P.SLAB_T - 0.01, mat="Flagstone"))      # 벽 속까지만(벽 바깥면 · 밑면과 겹치지 않게)
+        kit_tower3_dorm.build(p)
+        lb, lh = P.well_landing(z)
+        p.both(lambda k: rail_arc(k, P.WELL_R + RAIL_T / 2, 0.0, 360.0, z, gaps=[(lb - lh, lb + lh)]))
+        _landing(p, z, lb, lh, first=False, last=False)
+        _well_stairs(p, z)
+        return p.build()
     # 바닥(우물 가장자리 ~ 바깥벽) — 14 m 는 build_hall 이 깔았다
     if lid != "S14":
         p.both(lambda k: slab_ring(k, P.WELL_R, P.r_out(z), z, P.SLAB_T, mat="Flagstone"))

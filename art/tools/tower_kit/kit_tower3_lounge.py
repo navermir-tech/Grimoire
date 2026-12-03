@@ -112,17 +112,18 @@ def piers(p):
                          [(r0 + nr0 * pp, z0 + za + nz0 * pp), (r1 + nr1 * pp, z0 + zb + nz1 * pp), (r1 - nr1 * bk, z0 + zb - nz1 * bk), (r0 - nr0 * bk, z0 + za - nz0 * bk)])
 
 
-def arch_ring(kit, o, ring, r0, r1, mat="Stone"):
-    """구멍 둘레 테(타원 아치 + 옆기둥) — r0 · r1 은 z 의 함수"""
+def arch_ring(kit, o, ring, r0, r1, mat="Stone", R=None, floor=None):
+    """구멍 둘레 테(타원 아치 + 옆기둥) — r0 · r1 은 z 의 함수. R = wall_ring 이 구멍 각을 잰 반지름 · floor = 층 바닥(비우면 거실)"""
     hw, sp, z0, rise, b = o["w"] / 2, o["spring"], o["z0"], o["rise"], o["b"]
-    R = P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)     # 벽 구멍과 같은 반지름으로 잰다(wall_ring) — 다르면 테와 구멍 사이 단이 위로 갈수록 가늘어진다
+    R = R or P.r_out(P.BASE_TOP + (P.FLOOR_H - P.SLAB_T - 0.05) / 2)     # 벽 구멍과 같은 반지름으로 잰다(wall_ring) — 다르면 테와 구멍 사이 단이 위로 갈수록 가늘어진다
     g = 0.05                                               # 테가 구멍보다 고르게 5 cm 물러난다(같은 면이면 지글거린다)
     deg = lambda x: math.degrees(x / R)
     for s in (-1, 1):
         a = sorted((b + s * deg(hw + g), b + s * deg(hw + ring)))
         m = max(1, int(math.ceil((sp - z0) / 0.6)))
+        base = max(z0, P.BASE_TOP if floor is None else floor)
         for i in range(m):
-            za, zb = max(z0, P.BASE_TOP) + (sp - max(z0, P.BASE_TOP)) * i / m, max(z0, P.BASE_TOP) + (sp - max(z0, P.BASE_TOP)) * (i + 1) / m
+            za, zb = base + (sp - base) * i / m, base + (sp - base) * (i + 1) / m
             kit.add(K._slant_block(a[0], a[1], za, za, zb, zb, r0, r1), mat=mat)
     n = 36 if o["w"] > 4.0 else 24
     for i in range(n):
