@@ -7,7 +7,10 @@
 #include "Quest/GrimQuestTypes.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
+#include "Base/GrimBaseSettings.h"
+#include "Base/GrimBaseTypes.h"
 #include "Factions/GrimFactionTypes.h"
+#include "Items/GrimItemStatics.h"
 #include "Factions/GrimShopSettings.h"
 #include "Environment/GrimTimeOfDayMath.h"
 
@@ -448,6 +451,37 @@ bool FGrimQuestSaveTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimQuestBaseStepTest, "Grimoire.Quest.BaseStep", QuestTestFlags)
+bool FGrimQuestBaseStepTest::RunTest(const FString& Parameters)
+{
+	// 튜토리얼 마지막 단계: 표가 기다리는 이벤트 = 거점 핵을 놓는 코드가 보내는 이름, 앞 단계가 핵을 놓을 재료를 준다.
+	FGrimQuestDatabase Database;
+	if (!LoadRepoQuests(*this, Database))
+	{
+		return false;
+	}
+	const FGrimQuestDef* Tutorial = Database.Find(TEXT("Tutorial"));
+	if (!TestTrue(TEXT("튜토리얼 단계"), Tutorial && Tutorial->Steps.Num() >= 2 && Tutorial->Steps.Last().Objectives.Num() == 1))
+	{
+		return false;
+	}
+	const FGrimQuestObjectiveDef& Last = Tutorial->Steps.Last().Objectives[0];
+	TestTrue(TEXT("마지막 목표는 이벤트"), Last.Type == EGrimQuestObjectiveType::Event);
+	TestEqual(TEXT("표의 이름 = 코드가 보내는 이름"), Last.Target, GrimBaseEvents::CorePlaced);
+
+	const FGrimQuestGive* Give = Tutorial->Steps.Last(1).Gives.FindByPredicate([](const FGrimQuestGive& Candidate) { return Candidate.Kind == FGrimQuestGive::EKind::Item; });
+	const FGrimBuildPieceDefinition* Core = Give ? UGrimBaseSettings::GetDatabase().FindPiece(Give->Id) : nullptr;
+	if (TestTrue(TEXT("앞 단계가 거점 핵(건축 조각)을 준다"), Core && Core->Row.Category == EGrimBuildCategory::Core))
+	{
+		TestTrue(TEXT("거점 핵에 재료가 있다"), Core->Cost.Num() > 0);
+		for (const FGrimRecipeInput& Input : Core->Cost)
+		{
+			TestTrue(*FString::Printf(TEXT("재료 %s 는 줄 수 있는 아이템"), *Input.Id.ToString()), UGrimItemStatics::IsKnownItem(Input.Id));
+		}
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimQuestTutorialFlowTest, "Grimoire.Quest.TutorialFlow", QuestTestFlags)
 bool FGrimQuestTutorialFlowTest::RunTest(const FString& Parameters)
 {
@@ -597,7 +631,16 @@ bool FGrimQuestTutorialFlowTest::RunTest(const FString& Parameters)
 	Arrive(TEXT("Tut_BaseSite"));
 	TestEqual(TEXT("24 첫 거점"), Step(), 24);
 	TestTrue(TEXT("튜토리얼 중엔 사냥꾼 퀘스트 없음"), FGrimQuestModel::CanStart(Database, Log, TEXT("Hunter_FirstEncounter")) == EGrimQuestStartResult::PrerequisiteMissing);
-	Event(TEXT("Base.Founded"));
+	{
+		// 24 단계 전에 거점 핵을 놓았으면(플레이어당 하나 — 신호가 다시 안 온다) 남아 있는 핵으로 채운다.
+		FGrimQuestLog Early = Log;
+		FFakeFacts CoreStands;
+		CoreStands.Query = [](const FGrimQuestObjectiveDef& Objective) { return Objective.Target == GrimBaseEvents::CorePlaced ? 1 : 0; };
+		TArray<FGrimQuestChange> EarlyChanges;
+		FGrimQuestModel::Advance(Database, Early, &CoreStands, Now, EarlyChanges);
+		TestTrue(TEXT("먼저 놓은 핵도 튜토리얼 끝"), Early.IsCompleted(TEXT("Tutorial")));
+	}
+	Event(*GrimBaseEvents::CorePlaced.ToString());
 	TestTrue(TEXT("튜토리얼 끝"), Log.IsCompleted(TEXT("Tutorial")) && Log.Active.Num() == 0);
 
 	// 승급 시험(튜토리얼 밖, 스승 서비스)

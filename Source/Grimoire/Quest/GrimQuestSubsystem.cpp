@@ -5,6 +5,8 @@
 #include "Factions/GrimNoCombatVolume.h"
 #include "Factions/GrimTrialTarget.h"
 #include "Items/GrimItemStatics.h"
+#include "Base/GrimBaseSettings.h"
+#include "Base/GrimBaseTypes.h"
 #include "GameFramework/Pawn.h"
 #include "Core/GrimPlayerState.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
@@ -169,7 +171,17 @@ void UGrimQuestSubsystem::GiveItems(const TArray<FGrimQuestGive>& Gives, UGrimQu
 		}
 		if (Give.Kind == FGrimQuestGive::EKind::Item)
 		{
-			// 플레이어 가방에 하나 넣는다(M3 갈래 I). 표에 없는 아이템(거점 핵 — M4)은 기록만.
+			// 아이템이 아니라 건축 조각(거점 핵)이면 그것을 놓을 재료를 준다 — 양은 건축 표(BuildPieces.csv Cost)를 따른다.
+			if (const FGrimBuildPieceDefinition* Piece = UGrimItemStatics::IsKnownItem(Give.Id) ? nullptr : UGrimBaseSettings::GetDatabase().FindPiece(Give.Id))
+			{
+				for (const FGrimRecipeInput& Input : Piece->Cost)
+				{
+					const int32 Given = UGrimItemStatics::GiveItem(Quest ? Quest->GetOwner() : nullptr, Input.Id, Input.Count);
+					UE_LOG(LogGrimQuest, Display, TEXT("[Server] %s 재료 %s 지급 %d/%d"), *Give.Id.ToString(), *Input.Id.ToString(), Given, Input.Count);
+				}
+				continue;
+			}
+			// 플레이어 가방에 하나 넣는다(M3 갈래 I). 표에 없는 아이템은 기록만.
 			const int32 Given = UGrimItemStatics::GiveItem(Quest ? Quest->GetOwner() : nullptr, Give.Id, 1);
 			UE_LOG(LogGrimQuest, Display, TEXT("[Server] 아이템 %s 지급 — %s"), *Give.Id.ToString(), Given > 0 ? TEXT("가방에 넣음") : TEXT("가방에 못 넣음(표에 없거나 가득) — 기록만"));
 			continue;
