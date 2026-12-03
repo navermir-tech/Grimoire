@@ -113,6 +113,8 @@ public:
 	int32 GetCalloutCount() const { return CalloutCount; }
 	EGrimGemewMove GetLastMove() const { return LastMove; }
 
+	EGrimGemewStep GetStep() const { return Step; }
+
 	/** 애님이 쓰는 지금 이동 속도(수평) */
 	float GetGroundSpeed() const;
 
@@ -158,6 +160,9 @@ private:
 
 	UPROPERTY(Replicated)
 	EGrimGemewFly Fly = EGrimGemewFly::None;
+
+	UPROPERTY(Replicated)
+	EGrimGemewStep Step = EGrimGemewStep::None;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Mood)
 	EGrimGemewMood Mood = EGrimGemewMood::Calm;
@@ -225,6 +230,13 @@ private:
 	/** 마지막 천장 검사(무거우니 판단 때만) */
 	bool bLowCeiling = false;
 	TWeakObjectPtr<APawn> FacePawn;
+	// 걷기 출발 · 멈춤 · 제자리 돌기(GrimGemewStep.cpp)
+	float StepTime = 0.f;
+	float StepYawScale = 1.f;
+	float StepStartYaw = 0.f;
+	float WalkPhase = 0.f;
+	bool bStepWalking = false;
+	FVector StepDirection = FVector::ZeroVector;
 
 	// 선물
 	double NextGiftTime = 0.0;
@@ -253,6 +265,10 @@ private:
 	double ForcedMoodUntil = -1.0;
 	bool bOwnerWasSleeping = false;
 	double OwnerIdleSince = 0.0;
+	/** 서버: 제자리에 선 때 — SitAfterSeconds 넘게 서 있었으면 앉아 있다고 본다 */
+	double StillSince = 0.0;
+	/** 서버: 쓰다듬기로 앉아 있는 동안 */
+	double PurrUntil = 0.0;
 	FVector OwnerLastLocation = FVector::ZeroVector;
 	TWeakObjectPtr<AActor> CampfireActor;
 	double WaitSince = 0.0;
@@ -280,6 +296,16 @@ private:
 
 	void SetState(EGrimGemewState NewState, float Seconds = 0.f);
 	void SetFly(EGrimGemewFly NewFly);
+	void SetStep(EGrimGemewStep NewStep, float YawScale = 1.f);
+	/** 제자리 돌기를 시작(모자란 각이면 false) */
+	bool TryTurn(float WantYaw);
+	/** 불 곁에 웅크릴 때 몸이 볼 방향(얼굴이 몸 뒤로 말리므로 그만큼 돌려) */
+	float GetCurlYaw(const AActor* Fire) const;
+	/** 몸 가운데(네 다리 사이)를 그대로 두고 돈다 — 액터 원점은 엉덩이 뒤라 그냥 돌리면 앞발이 쓸린다 */
+	void RotateAboutBody(float Yaw);
+	/** 이번 틱 이동을 이 층이 맡았으면 true */
+	bool TickStep(float DeltaSeconds);
+	void TickFace(float DeltaSeconds);
 	void SetMoodTag(EGrimGemewMood NewMood);
 	void SetAbilityTag(EGrimGemewState ForState);
 	void SetLook(const FVector& Target, float Seconds);

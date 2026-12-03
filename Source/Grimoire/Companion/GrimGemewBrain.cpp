@@ -2,6 +2,7 @@
 #include "Companion/GrimGemew.h"
 #include "Companion/GrimCompanionComponent.h"
 #include "Companion/GrimCompanionSettings.h"
+#include "Companion/GrimGemewBody.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Components/CapsuleComponent.h"
@@ -154,12 +155,23 @@ void AGrimGemew::Tick(float DeltaSeconds)
 		return;
 	}
 	UCharacterMovementComponent* Move = GetCharacterMovement();
-	if (!DesiredInput.IsNearlyZero())
+	const bool bStep = TickStep(DeltaSeconds);
+	// 뛰어오르기: 웅크려 박차는 동안은 제자리(몸이 먼저 떠오르지 않게)
+	const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
+	const double TakeOffAt = FlyPhaseUntil - UGrimCompanionSettings::Get()->Follow.TakeOffSeconds;
+	const bool bPush = Body && Fly == EGrimGemewFly::TakeOff && GetWorld()->GetTimeSeconds() - TakeOffAt < Body->TakeOffPushSeconds;
+	if (!bStep && !bPush && !DesiredInput.IsNearlyZero())
 	{
 		AddMovementInput(DesiredInput.GetClampedToMaxSize(1.f), 1.f, true);
+		if (Move && Body && DesiredInput.SizeSquared2D() > 0.0001)
+		{
+			// 남은 각이 클수록 빨리, 다가갈수록 천천히 돈다 — 생각할 때마다 휙 돌고 멈추는 것(나는 동안 0 ↔ 340 °/s)이 안 보이게
+			const float Left = FMath::Abs(FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, DesiredInput.Rotation().Yaw));
+			Move->RotationRate.Yaw = FMath::Clamp(Left * Body->TurnSharpness, 30.f, Body->MaxTurnRate);
+		}
 	}
 	// 막힘: 걸어가려는데 거의 못 나간다(낮은 담 · 바위) → 날기 판단 · 오래면 옮기기
-	const float Wanted = DesiredInput.Size2D();
+	const float Wanted = bStep || bPush ? 0.f : DesiredInput.Size2D();
 	if (Wanted > 0.1f && Move)
 	{
 		const float Expected = Move->IsFlying() ? Move->MaxFlySpeed : Move->MaxWalkSpeed;
@@ -170,23 +182,9 @@ void AGrimGemew::Tick(float DeltaSeconds)
 	{
 		BlockedSeconds = FMath::Max(0.f, BlockedSeconds - DeltaSeconds);
 	}
-	// 서서 바라보기(쓰다듬기 · 선물 내려놓기 · 모닥불) — 이동 방향 돌기를 끄지 않고 멈췄을 때만 돌린다
-	if (DesiredInput.IsNearlyZero())
+	if (!bStep && DesiredInput.IsNearlyZero())
 	{
-		FVector Face = FVector::ZeroVector;
-		if (const APawn* Pawn = FacePawn.Get())
-		{
-			Face = Pawn->GetActorLocation() - GetActorLocation();
-		}
-		else if (const AActor* Fire = CampfireActor.Get(); Fire && (State == EGrimGemewState::Campfire || State == EGrimGemewState::FirstNight))
-		{
-			Face = Fire->GetActorLocation() - GetActorLocation();
-		}
-		if (Face.SizeSquared2D() > 1.f)
-		{
-			const FRotator Want(0.f, Face.Rotation().Yaw, 0.f);
-			SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), Want, DeltaSeconds, 300.f));
-		}
+		TickFace(DeltaSeconds);
 	}
 }
 
@@ -331,6 +329,11 @@ void AGrimGemew::ThinkFollow(APawn* OwnerPawn, double Now)
 			if (MoveToward(FVector(Spot.X, Spot.Y, OwnerFeet.Z), 45.f, OwnerPawn, Now, false))
 			{
 				StopMoving();
+				// 멈춤 동작을 끝내고, 얼굴이 불 쪽에 오게 돈 다음에 눕는다(누운 채 돌지 않게)
+				if (Step != EGrimGemewStep::None || GetGroundSpeed() > 8.f || TryTurn(GetCurlYaw(Fire)))
+				{
+					return;
+				}
 				SetState(EGrimGemewState::Campfire);
 				ServerMoodEvent(TEXT("Campfire"));
 				ServerSpeak(TEXT("Campfire"));

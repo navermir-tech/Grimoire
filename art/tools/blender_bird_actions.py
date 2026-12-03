@@ -1,7 +1,8 @@
 """두 발 새 공용 동작(+ 날개 세트) — 가만히 · 걷기 · 날갯짓 · 활공 · 날개 접기(docs/art/rigging-guide.md 「두 발 새 · 페리톤」 · 「날개」).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_bird_actions.py -- <리깅.glb> <결과.glb>
-        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fold-in 0 --fold-in-arm 0] [--death-open 0] [--fps 24]
+        [--actions idle,walk,flap,glide,wingflap,death|hop] [--walk-speed 60] [--flap-hz 2] [--up-fold 0.35] [--flight-legs tuck|trail] [--wing-plane flat|auto] [--flight-pitch 0] [--hop-speed 25] [--ground feet --tail-lift 38] [--fold aim|turn --fold-angles 70,125,115 --fold-drop 0 --fan-keep 0.06] [--fold-in 0 --fold-in-arm 0] [--death-open 0] [--fps 24]
+        깃 날개(blender_feather_wing.py 결과)는 --fold turn --fold-angles 80,150,160 --fold-drop 110 --fan-keep 0.02 · 동작 foldseq(편 → 다 접힘 판정 그림용) — 「날개 접기 — 실제 새」
 
 뼈대는 art/tools/blender_rig_bird.py(프로필 "bird" — art/tools/rig_legs.py). 기준은 네발 공용 동작과 같다: 뼈는 돌리기만(뿌리만 자리 이동),
 다리는 늘이지 않는 IK 로 발 고정(무릎 꼭지 앞 · 발목 꼭지 뒤), 디딘 발은 땅 속도로 곧게 뒤로.
@@ -43,9 +44,24 @@ FLAP_HZ = float(opt("--flap-hz", "2"))  # 초당 날갯짓 — 날갯짓 동작�
 UP_FOLD = float(opt("--up-fold", "0.35"))  # 올림 가운데 접기(0 ~ 1) — 둥근 날개 「접는 올림」은 손목을 크게 굽힌다(60 ~ 110°, 추정 — 0.6 안팎)
 FLIGHT_LEGS = opt("--flight-legs", "tuck")  # trail = 뒤로 뻗어 끔(맹금 · 왜가리), tuck = 몸 밑에 접음(작은 새)
 FLAP_UP = float(opt("--flap-up", "40"))
+OPEN_LIFT = float(opt("--open-lift", "40"))  # 깃 날개 펴기 · 접기 중 손목 올림(도) — 편 끝(선 날갯짓 시작 자세)의 위팔 높이
+WF_UP_FOLD = float(opt("--wf-up-fold", "0.18"))
+OPEN_F = float(opt("--open-frac", "0.25"))  # 깃 날개 선 날갯짓에서 펴기 · 접기 몫(앞 · 뒤 각각) — 0.25 × 36 f = 9 f(0.38 s, 영상 어림 0.3 ~ 0.4 s)
+KEY_RAISE = float(opt("--key-raise", "-70"))
+K5R = float(opt("--key5-raise", "0.4"))
+ARCH = [float(x) for x in opt("--arch", "0,100,140,0.6").split(",")]  # 아치 열쇠: C 면 안 접기(위팔 · 아래팔 · 손 도, 부채 닫힘 몫)  # 열쇠 K5 의 raise 몫
+K4P = [float(x) for x in opt("--key4", "0.45,0.6,0.6,1.0,30").split(",")]  # 열쇠 K4(아치): 면 안 접기 · 내림 · 손목 듦 · raise 몫 · 올림 도  # 열쇠 B2: 손목을 머리 높이로(날개 면 안 위팔 돌림 도) — 손은 접힌 채
+KB = [float(x) for x in opt("--kb", "-35,0,15").split(",")]  # 열쇠 BH(손목 듦): 면 안 위팔 돌림 · 손 매달림 · 몸 밖 기울임(도)
+KB2 = [float(x) for x in opt("--kb2", "-70,0,30").split(",")]  # 열쇠 B2H(손목 머리 높이)
+KO = [float(x) for x in opt("--ko", "0.45,1.0,-70,0,45").split(",")]  # 열쇠 AO(아치 — 손이 열리기 시작, 면은 아직 옆): 면 안 접기 · 내림 · 위팔 돌림 · 매달림 · 기울임
+KBW = [float(x) for x in opt("--kbw", "0.8,0.05,-0.35,0").split(",")]  # 열쇠 BW: 접힌 날개를 통째 돌려 손목을 어깨 기준 밖 · 앞 · 위 방향으로 + 손 매달림(도)
+KB2W = [float(x) for x in opt("--kb2w", "0.55,0.1,0.6,0").split(",")]  # 열쇠 B2W: 손목 머리 높이 · 몸 밖
+KEY_K_UP = float(opt("--key-k-up", "55"))  # 열쇠 K4 · K5: 손이 펴지는 동안 위팔 높이  # 선 날갯짓 올림의 손목 굽힘(면 안 접기 몫) — 치는 동안 날개는 거의 편 채
 # 접을 때 위팔을 더 내리는 각(도) — 날개를 V 로 들어 뽑은 메시(번개매 t3 +20 ~ 30°)는 70° 뒤로 젖히고 15° 내리는 예전 접기로는
 # 다 접어도 날개가 어깨 옆으로 수평에 뻗어 「반쯤 편 채 서 있는」 모습이었다(메인 — 새 자세가 이상하다)
 FOLD_DROP = float(opt("--fold-drop", "0"))  # 날갯짓 위아래 각(도) — 날개를 접은 메시(늪새)는 크게 치면 손 깃이 찢어진다
+FOLD_STAGGER = "--no-stagger" not in argv  # 깃 날개: 부채 · 면 안 접기를 먼저, 옆구리 내림은 나중
+FOLD_ANG = [float(x) for x in opt("--fold-angles", "70,125,115").split(",")]  # turn 접기: 위팔 뒤 · 아래팔 앞 · 손 뒤(도, 날개 면 안). 깃 날개는 손이 아래팔과 거의 반대(실제 새 — 손이 아래팔 위로 포개짐)
 # 앉아 쉬는 새(할시온 — 메시가 앉은 자세라 꽁지가 발보다 아래로 늘어짐): --ground feet 면 모든 동작에서 몸을 내려 발이 땅(메시 가장 낮은 점)에 서게 하고,
 # 꽁지를 --tail-lift 도 들어 꽁지 끝이 땅 위에 있게 한다. 걷기 대신 hop(두 발 깡충)
 GROUND_FEET = opt("--ground", "") == "feet"
@@ -131,6 +147,47 @@ if opt("--wing-plane", "flat") == "auto":
             print(f"[bird_actions] 날개 {_s} 면 법선 {tuple(round(x, 2) for x in _n)} — 수평에서 {math.degrees(math.acos(min(1.0, _n.z))):.0f}°")
 
 
+# 깃 부채(blender_feather_wing.py 깃 카드 — 깃마다 밑동 뼈, 로컬 Z = 날개 면 법선): 접기 몫만큼 깃을 제 밑동에서 날개 면 안으로만 돌려
+# 부채를 닫는다(실제 새 — 깃은 휘지 않고 이웃 밑으로 미끄러져 겹침, 손목 각에 1 차 — Matloff 2020). 접힌 방향:
+# 첫째깃 · 첫째 덮깃 = 손 축(손 끝 쪽), 둘째깃 · 둘째 덮깃 = 아래팔 축 반대(팔꿈치 쪽 — 접히면 뒤), 셋째깃 = 위팔 축(접히면 뒤)
+FEATHER = {"L": [], "R": []}
+_FPAR = {"fp": ("hand", 1), "gcp": ("hand", 1), "mcp": ("hand", 1), "fs": ("fore", -1), "gcs": ("fore", -1), "mcs": ("fore", -1), "ft": ("upper", 1)}
+FAN_KEEP = float(opt("--fan-keep", "0.06"))  # 다 접혀도 남기는 부채 몫(깃 끝이 한 줄로 겹치지 않게 조금 벌림)
+for _b in arm.data.bones:
+    _pre = _b.name.split(".")[0].rstrip("0123456789")
+    if _pre in _FPAR and _b.name[-2:] in (".L", ".R"):
+        _s = _b.name[-1]
+        _M = arm.matrix_world.to_3x3() @ _b.matrix_local.to_3x3()
+        _d, _n = (_M @ Vector((0, 1, 0))).normalized(), (_M @ Vector((0, 0, 1))).normalized()
+        _seg, _sgn = _FPAR[_pre]
+        _pb = arm.data.bones[f"wing_{_seg}.{_s}"]
+        _t = (arm.matrix_world @ _pb.tail_local - arm.matrix_world @ _pb.head_local) * _sgn
+        _t = (_t - _n * _t.dot(_n)).normalized()
+        _beta = math.atan2(_n.dot(_d.cross(_t)), _d.dot(_t))
+        _idx = int(_b.name.split(".")[0][len(_pre):] or 0)
+        FEATHER[_s].append((_b.name, _beta, _pre, _idx))
+if FEATHER["L"]:
+    print(f"[bird_actions] 깃 부채 뼈 L {len(FEATHER['L'])} · R {len(FEATHER['R'])}")
+    # 접는 축 = 깃 카드 면 법선(생성기가 지우기 전 날개 전체로 잰 면). 남은 앞 띠 정점만으로 잰 면은 몇 도 어긋나,
+    # 손을 아래팔 위로 165° 포갤 때 손 면이 기울어 첫째깃이 둘째깃 · 셋째깃을 뚫었다(41 ~ 91 쌍)
+    for _s in ("L", "R"):
+        _b = arm.data.bones[FEATHER[_s][0][0]]
+        _n = (arm.matrix_world.to_3x3() @ _b.matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()
+        if _n.z < 0:
+            _n = -_n
+        _q = Vector((0, 0, 1)).rotation_difference(_n)
+        WAX[_s] = (_n, (_q @ Vector((0, 1, 0))).normalized())
+        print(f"[bird_actions] 날개 {_s} 접는 축 = 깃 면 법선 {tuple(round(x, 2) for x in _n)}")
+
+
+def feathers(s, fold):
+    """깃 부채 닫기: 깃마다 로컬 Z(날개 면 법선) 둘레로 β × 접기 몫 × (1 − 남김). 바깥 깃일수록 남김을 조금 더(끝이 부채 꼴로 조금 벌어짐)."""
+    for nm, beta, pre, idx in FEATHER[s]:
+        keep = FAN_KEEP * (1 + 0.15 * idx)
+        pb[nm].rotation_mode = "QUATERNION"
+        pb[nm].rotation_quaternion = Quaternion((0, 0, 1), beta * fold * (1 - keep))
+
+
 def wz(s):
     return WAX[s][0] if s in WAX else Z
 
@@ -149,18 +206,144 @@ def _fold_dirs(sg):
     return d1, d2, d3
 
 
-def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
+TIP_AIM = float(opt("--tip-aim", "0"))  # 다 접힘에서 첫째깃 끝을 꽁지 위로 모으는 손 돌림 한도(도, 0 = 끔)
+
+
+def _tip_aim(s, sg, up_b, hand, w):
+    """다 접힌 깃 날개: 첫째깃 끝 가운데를 꽁지 위(꽁지 60 % 자리, 가운데에서 7 cm · 등 쪽 6 cm)로 겨눠 손을 돌림(한도 TIP_AIM °).
+    v9 는 끝이 발 바깥에서 땅까지 수직으로 드리우고 위에서 보면 꽁지 뒤로 벌어졌다(메인 v10 검토 5)."""
+    LG.update()
+    tips = []
+    for nm, beta, pre, idx in FEATHER[s]:
+        if pre != "fp":
+            continue
+        M = arm.matrix_world @ pb[nm].matrix
+        tips.append(M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length)
+    if not tips or not prof["tail"]:
+        return
+    tip = sum(tips, Vector()) / len(tips)
+    t0 = LG.world_head(prof["tail"][0])
+    t1 = arm.matrix_world @ pb[prof["tail"][-1]].tail
+    fwd, side, up_ = LG.body_axes()
+    target = t0.lerp(t1, 0.6) + side * sg * 0.07 - fwd * 0.06
+    wr = LG.world_head(up_b)  # 접힌 날개를 통째로(어깨에서) — 손만 면 밖으로 돌리면 손 덮깃 × 둘째깃이 뚫었다(141 쌍)
+    a_, b_ = (tip - wr), (target - wr)
+    if a_.length < 1e-6 or b_.length < 1e-6:
+        return
+    # 몸 긴 축(뿌리 위) 둘레로만 — 끝을 몸 뒤 가운데로 돌림. 일반 축(가장 짧은 돌림)은 날개를 들어 몸 뒤로 수평 널빤지가 됐다(v10 옆 네모)
+    ax = up_.normalized()
+    ap, bp = a_ - ax * a_.dot(ax), b_ - ax * b_.dot(ax)
+    if ap.length < 1e-6 or bp.length < 1e-6:
+        return
+    ang = math.degrees(math.atan2(ax.dot(ap.cross(bp)), ap.dot(bp)))
+    LG.turn(up_b, ax, max(-TIP_AIM, min(TIP_AIM, ang)) * w)
+
+
+HINGE_DEG = float(opt("--hinge-deg", "50"))  # 펴기 첫 단계: 접힌 날개를 어깨 ↔ 첫째깃 끝 축 둘레로 돌려 손목만 들어 올림(끝은 꽁지 곁에 남음)
+TIPCHK = {}  # 동작 → [검사한 프레임, 끝이 손목보다 몸 축에서 먼 프레임]
+CUR_ACT = [""]
+
+
+def _fp_tip(s):
+    tips = []
+    for nm, beta, pre, idx in FEATHER[s]:
+        if pre != "fp":
+            continue
+        M = arm.matrix_world @ pb[nm].matrix
+        tips.append(M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length)
+    return sum(tips, Vector()) / len(tips) if tips else None
+
+
+def _hinge(s, sg, up_b, hand, h):
+    """흰머리수리 이륙 영상(VcwEVn8SJCk 3 ~ 9 s): 펴기 첫 단계에 손목이 위 · 밖으로 먼저 뜨고, 접힌 날개는 손목에 망토처럼 걸려 끝이 꽁지 곁에 남는다.
+    → 어깨 ↔ 첫째깃 끝 축 둘레로 위팔을 돌림(끝은 제자리, 손목이 오름). 몸 긴 축 둘레로 먼저 돌리면(내림 풀기) 끝이 문처럼 옆으로 열렸다(f2 · f34 — 메인)."""
+    LG.update()
+    # 축 = 어깨 ↔ 접힌 날개의 가장 낮은 깃 끝(둘째 · 셋째 · 첫째깃 중) — 어깨 ↔ 첫째깃 끝 축으로 돌리면 그 축 반대쪽(긴 둘째 · 셋째깃)이
+    # 내려가 땅을 30 cm 팠다(선 날갯짓 · 접기 차례 f2 ~ f4 — 바늘이 발 아래로). 가장 낮은 점을 축에 두면 나머지가 모두 오른다
+    low = None
+    for nm, beta, pre, idx in FEATHER[s]:
+        if pre not in ("fp", "fs", "ft"):
+            continue
+        M = arm.matrix_world @ pb[nm].matrix
+        p_ = M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length
+        if low is None or p_.z < low.z:
+            low = p_
+    tip = low if low is not None else _fp_tip(s)
+    if tip is None:
+        return
+    sh = LG.world_head(up_b)
+    ax = (tip - sh)
+    if ax.length < 1e-6:
+        return
+    ax.normalize()
+    wr = LG.world_head(hand) - sh
+    sgn = 1.0 if ax.cross(wr).z > 0 else -1.0  # 손목이 위로 가는 쪽
+    LG.turn(up_b, ax, sgn * HINGE_DEG * h)
+
+
+def _tip_check(s, hand):
+    """접힘 몫이 큰 프레임(> 0.7): 첫째깃 끝 가운데가 손목보다 몸 긴 축(spine.001 ↔ chest)에서 멀면 센다(끝이 몸에서 먼저 떨어짐 — 메인 검사)."""
+    LG.update()
+    tip = _fp_tip(s)
+    if tip is None or "chest" not in pb or "spine.001" not in pb:
+        return
+    a_, b_ = LG.world_head("spine.001"), LG.world_head("chest")
+    ax = (b_ - a_).normalized()
+
+    def dist(p_):
+        q = p_ - a_
+        return (q - ax * q.dot(ax)).length
+    c = TIPCHK.setdefault(CUR_ACT[0], [0, 0, 0.0])
+    c[0] += 1
+    over = dist(tip) - dist(LG.world_head(hand))
+    if over > 0.02:
+        c[1] += 1
+        c[2] = max(c[2], over)
+
+
+def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None, plane=None, drop=None, hinge=0.0, raise_=0.0, swing=0.0, cfold=None, hang=0.0, pitch=0.0, elb=0.0):
     """fold 0 ~ 1: 팔꿈치 · 손목 함께 접기(편 쉰 자세 방향 → 접은 방향을 마디마다 겨눔 — 날개를 든 메시도 몸 옆으로 접힌다)
     · up: 위팔을 위로(도, + 위) · sweep: 뒤로 젖힘(도) · lag: 손이 늦게 따라옴(도 — 올릴 때 손목이 먼저 접혀 내려가 있음)."""
+    # 몸이 먼저 기운 동작(날기 — flight_body 가 뿌리를 40° 숙임)에서는 쉰 자세 월드 축이 날개 면 법선이 아니게 되어 아래팔이 면 밖으로 돌았다
+    # (깃 날개 — 둘째깃 × 셋째깃 뚫음 39 쌍) → 축을 지금 몸 돌림만큼 돌려 쓴다
+    LG.update()
+    QB = LG._body_q()
     for s, sg in SIDES:
         if s not in prof["wings"]:
             continue
         up_b, fore, hand = prof["wings"][s]
-        if fold > 1e-4 and (mode or FOLD_MODE) == "turn":
-            LG.turn(up_b, wz(s), sg * 70.0 * fold)
-            LG.turn(up_b, wy(s), sg * (15.0 + FOLD_DROP) * fold)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
-            LG.turn(fore, wz(s), -sg * 125.0 * fold)
-            LG.turn(hand, wz(s), sg * 115.0 * fold)
+        fp_, fd_ = 0.0, 0.0
+        QW = QB
+        _par = arm.data.bones[up_b].parent
+        if FEATHER[s] and _par is not None:
+            # 깃 날개: 축을 날개 부모 뼈(가슴) 돌림으로 — 가만히의 등 숨쉬기(0.8°)만으로도 손을 165° 포갤 때 면이 1 cm 넘게 기울어 덮깃 × 둘째깃이 뚫었다(4 쌍)
+            _R = (arm.matrix_world @ pb[_par.name].matrix).to_3x3().normalized()
+            _R0 = (arm.matrix_world @ _par.matrix_local).to_3x3().normalized()
+            QW = (_R @ _R0.inverted()).to_quaternion()
+        az, ay = (QW @ wz(s)).normalized(), (QW @ wy(s)).normalized()
+        if (fold > 1e-4 or (plane or 0) > 1e-4 or (drop or 0) > 1e-4) and (mode or FOLD_MODE) == "turn":
+            # 날개 면 안 Z 접힘(위팔 · 아래팔 · 손을 모두 날개 면 법선 둘레로) 뒤에 위팔을 앞뒤 축 둘레로 내려 접힌 날개를 통째로 옆구리에 붙임 —
+            # 내림을 먼저 하면 아래팔 · 손이 기울어진 면 밖으로 돌아 깃 층이 엇갈려 뚫었다(깃 날개 시범 — 둘째깃 × 셋째깃 75 ~ 99 쌍)
+            # 깃 날개 차례(메인 검토 6 — 62 · 79 % 에서 첫째깃이 손가락처럼 벌어지고 발목까지 바늘로 내려왔다): 실제 맹금은 손목을 먼저 굽혀
+            # 부채를 닫고(Matloff — 깃은 손목 각에 1 차), 다 모인 날개를 그다음 옆구리로 내린다 → 면 안 접기 · 부채는 앞당기고 내림은 늦춤
+            fp_, fd_ = fold, fold
+            if FEATHER[s] and FOLD_STAGGER:
+                fp_ = min(1.0, fold * 1.35)
+                fd_ = fold ** 1.8
+            if plane is not None:  # 펴기 · 접기 차례(open_pose)가 마디 몫을 따로 줌
+                fp_ = plane
+            if drop is not None:
+                fd_ = drop
+            LG.turn(up_b, az, sg * (FOLD_ANG[0] * fp_ - raise_))
+            LG.turn(fore, az, -sg * (FOLD_ANG[1] * fp_ - elb))
+            LG.turn(hand, az, sg * (FOLD_ANG[2] * fp_ + raise_ + hang - elb))
+            # elb: 팔꿈치만 면 안에서 엶(손은 그만큼 되돌림) — 이 메시는 어깨 관절이 몸 깊이 있어 위팔이 1 m 넘게 길다. 손목을 들려고 위팔을
+            # 돌리면 팔꿈치가 손목 위로 가시처럼 솟았다(4 차 시험) — 실제 새는 팔꿈치가 손목 아래 · 뒤에 남고 아래팔이 손목을 올린다
+            # hang: 손을 면 안에서 더 돌려 접힌 손(첫째깃)이 손목에 매달려 아래로 — 영상(앞 88Z 1 ~ 3 s · 옆 GCb 9.5 ~ 10.8 s)은 손목만 오르고
+            # 접힌 끝은 꽁지 곁 아래에 남는다. raise_ 만큼만 되돌리면 손이 처음 방향(뒤 수평)을 지켜 높은 손목에서 등 뒤로 수평이 됐다(메인 3 차)
+            # raise_: 접힌 날개에서 손목을 머리 쪽으로 — 위팔을 날개 면 안에서 앞 · 위로 돌리고 손은 그만큼 되돌려 접힌 채 아래로 늘어지게
+            # (흰머리수리 이륙 4.5 ~ 6.5 s). 면 밖 올림(up — 앞뒤 축)으로 들면 접힌 날개가 옆으로 문처럼 열렸다
+            LG.turn(up_b, ay, sg * (15.0 + FOLD_DROP) * fd_)  # 위팔을 몸 옆으로 내림 — 들린 V 날개 메시는 쉰 든 각만큼 더(5 판 2 차)
         elif fold > 1e-4:
             chain = (up_b, fore, hand)
             for i, (n, r, d) in enumerate(zip(chain, WREST[s], _fold_dirs(sg))):
@@ -171,17 +354,45 @@ def wings(fold=0.0, up=0.0, sweep=0.0, lag=0.0, mode=None):
                 LG.update()
                 end = LG.world_head(chain[i + 1]) if i < 2 else arm.matrix_world @ pb[n].tail  # 마디 끝 = 다음 관절(glTF 꼬리는 어림)
                 LG.aim(n, LG.world_head(n) + w.normalized() * r.length, end=end)
-        if FOLD_ROLL and fold > 1e-4:
+        if FOLD_ROLL and (fd_ if FEATHER[s] else fold) > 1e-4:
             # 접은 날개를 위팔 축 둘레로 굴려 세로 깃 부채를 몸 옆에 눕힘(페리톤 — 접힌 날개 깃이 등 위로 가시처럼 섰다, 메인 12-02)
             LG.update()
             ax = (LG.world_head(fore) - LG.world_head(up_b)).normalized()
-            LG.turn(up_b, ax, sg * FOLD_ROLL * fold)
+            LG.turn(up_b, ax, sg * FOLD_ROLL * (fd_ if FEATHER[s] else fold))  # 깃 날개: 내림 몫만큼(옆구리에 붙을 때 지붕처럼 눕힘)
+        if FEATHER[s]:
+            # 부채는 관절 각에 묶음(Matloff — 손목 각에 1 차): 면 안 접기 몫과 같게. v9 는 부채만 1.6 배 먼저 닫아 팔을 편 채 깃이 모인
+            # 「먼지떨이」 자세가 나왔다(선 날갯짓 · 접힘 62 % — 메인 v10 검토 1). 실제 새는 팔을 펴면 부채가 저절로 펴진다
+            feathers(s, fp_)  # 부채 = 면 안 접기 몫(관절 각)
+            if TIP_AIM and fd_ > 0.5:
+                _tip_aim(s, sg, up_b, hand, (fd_ - 0.5) / 0.5)
+            if hinge > 1e-4:
+                _hinge(s, sg, up_b, hand, hinge)
+            if abs(swing) > 1e-4:
+                # 접힌(또는 반쯤 접힌) 날개를 어깨에서 몸 위 축 둘레로 통째 돌려 날개 면이 앞을 보게 — 영상 6.5 ~ 7.5 s(면이 앞을 봄).
+                # 통째 돌림이라 깃 층이 그대로(뚫음 없음) — 그 다음의 면 안 펴기가 손을 옆 · 아래로 보내 어깨 위 아치가 된다
+                _fw, _sd, _upv = LG.body_axes()
+                LG.turn(up_b, _upv, sg * swing)
         if sweep:
-            LG.turn(up_b, wz(s), sg * sweep)
+            LG.turn(up_b, az, sg * sweep)
         if up:
-            LG.turn(up_b, wy(s), -sg * up)
-        if lag:
-            LG.turn(hand, wy(s), sg * lag)
+            LG.turn(up_b, ay, -sg * up)
+        if pitch:  # 위팔을 몸 옆축 둘레로(+ = 팔꿈치가 위 · 앞으로) — 4 차 열쇠 찾기용
+            _fw2, _sd2, _up2 = LG.body_axes()
+            LG.turn(up_b, _sd2, pitch)
+        if lag and not FEATHER[s]:  # 깃 날개는 손을 면 밖으로 늦추지 않음 — 손목을 건너 덮은 덮깃끼리 뚫었다(날갯짓 · 선 날갯짓 6 ~ 8 쌍)
+            LG.turn(hand, ay, sg * lag)
+        if cfold is not None and FEATHER[s]:
+            # 아치(영상 7.5 s): 높이 든 편 날개(C)의 면 안에서 Z 로 접음 — 위팔 · 아래팔 · 손을 지금 깃 면 법선(깃 뼈 로컬 Z) 둘레로만.
+            # 셋이 한 면에 있어 깃 층이 그대로(뚫음 없음): 아래팔을 위 · 안으로 접어 손목이 머리 위, 손을 아래 · 밖으로 접어 어깨 위 아치
+            LG.update()
+            _M = (arm.matrix_world @ pb[FEATHER[s][0][0]].matrix).to_3x3()
+            _nc = (_M @ Vector((0, 0, 1))).normalized()
+            LG.turn(up_b, _nc, sg * cfold[0])
+            LG.turn(fore, _nc, -sg * cfold[1])
+            LG.turn(hand, _nc, sg * cfold[2])
+            feathers(s, cfold[3])
+        if FEATHER[s] and max(fp_, fd_) > 0.7:
+            _tip_check(s, hand)
 
 
 def toe0(L):
@@ -344,14 +555,258 @@ def beat(ph):
     return a, fold
 
 
+def open_pose(s_):
+    """깃 날개 펴기 차례(s 0 = 다 접힘 → 1 = 편 날개, 접기는 거꾸로) — 실제 맹금(흰머리수리 내려앉아 접기 영상 · 조사 노트):
+    ① 날개 면이 옆구리에서 먼저 들림(내림 몫이 s 0 → 0.45 에 0), 손목이 어깨 높이로 오름(올림 몫) — 손은 아직 접혀 뒤 · 아래로 끌림
+    ② 그다음 팔꿈치 · 손목이 펴지며 부채가 열림(면 안 접기 몫 s 0.25 → 1).
+    예전(v10)은 접기 몫 하나로 다 돌려 위팔이 옆으로 다 뻗은 채 손이 늘어진 「팔 벌리고 손 늘어뜨린」 프레임이 나왔다(사용자 · 메인 12-02).
+    돌려주는 값: (면 안 접기, 내림, 올림 도)."""
+    s_ = min(1.0, max(0.0, s_))
+    ss = rig_legs.smoothstep
+    # 영상(흰머리수리 이륙 VcwEVn8SJCk): ① s 0 → 0.4 손목만 듦(끝은 꽁지 곁 — 어깨 ↔ 끝 축 둘레 돌림 hinge), ② s 0.3 → 1 손이 위로 펴지며
+    # 면이 옆구리에서 풀리고(내림) 위팔이 올라 높은 V. 끝이 옆으로 먼저 나가지 않는다
+    hinge = ss(min(1.0, s_ / 0.4)) * (1.0 - ss(min(1.0, max(0.0, (s_ - 0.4) / 0.6))))
+    drop = 1.0 - ss(min(1.0, max(0.0, (s_ - 0.3) / 0.7)))
+    plane = 1.0 - ss(min(1.0, max(0.0, (s_ - 0.35) / 0.65)))
+    lift = OPEN_LIFT * ss(min(1.0, max(0.0, (s_ - 0.3) / 0.7)))
+    return plane * REST_FOLD, drop * REST_FOLD, lift, hinge
+
+
+_WKEY = {}
+
+
+def _wing_bones():
+    out = []
+    for s_ in ("L", "R"):
+        if s_ in prof["wings"]:
+            out += list(prof["wings"][s_])
+        out += [nm for nm, *_ in FEATHER.get(s_, [])]
+    return out
+
+
+def _wrist_to(sd, sg, wt, hang2=0.0):
+    """접힌 날개를 어깨 둘레로 통째(굳게) 돌려 손목을 몸 기준 과녁(어깨에서 밖 · 앞 · 위, 단위 = 어깨 ↔ 손목 길이)에 — 접힌 모양이 그대로라
+    깃 층이 안 바뀐다(뚫음 없음). 그다음 손을 지금 깃 면 법선 둘레로 hang2 도 돌려 접힌 손이 손목에 매달려 아래 · 뒤로(영상 세 각도)."""
+    up_b, fore, hand = prof["wings"][sd]
+    mw = arm.matrix_world
+    fwd, side, upv = LG.body_axes()
+    out = side * sg
+    S = mw @ pb[up_b].head
+    W = mw @ pb[hand].head
+    L = (W - S).length
+    tgt = out * wt[0] + fwd * wt[1] + upv * wt[2]
+    q = (W - S).normalized().rotation_difference(tgt.normalized())
+    ax, ang = q.to_axis_angle()
+    LG.turn(up_b, ax, math.degrees(ang))
+    if abs(hang2) > 1e-4:
+        LG.update()
+        _M = (mw @ pb[FEATHER[sd][0][0]].matrix).to_3x3()
+        LG.turn(hand, (_M @ Vector((0, 0, 1))).normalized(), sg * hang2)
+
+
+def _key_geom(k):
+    LG.update()
+    mw = arm.matrix_world
+    fwd, side, upv = LG.body_axes()
+    for sd, sg in SIDES:
+        if sd != "L" or sd not in prof["wings"]:
+            continue
+        up_b, fore, hand = prof["wings"][sd]
+        S = mw @ pb[up_b].head
+        f = lambda P: tuple(round(x, 2) for x in ((P - S).dot(side * sg), (P - S).dot(fwd), (P - S).dot(upv)))
+        print(f"[bird_actions] 열쇠 {k} 모양(어깨 기준 밖 · 앞 · 위 m): 팔꿈치 {f(mw @ pb[fore].head)} 손목 {f(mw @ pb[hand].head)} 끝 {f(_fp_tip(sd))}")
+
+
+def _key_search(name, tgt, base):
+    """열쇠 자세 찾기(4 차 — 영상 프레임에서 읽은 자리): 왼 날개 팔꿈치 · 손목 · 첫째깃 끝이 어깨 기준 과녁(밖 · 앞 · 위 m)에 가깝게
+    raise_(면 안 손목 듦) · up(몸 밖 기울임) · hang(손 매달림)을 격자로 찾는다. base = 나머지 wings() 인자."""
+    WB = _wing_bones()
+    mw = arm.matrix_world
+    best = None
+    import itertools
+    fps = [base["plane"]] if "plane" in base else [1.0, 0.85, 0.7]
+    fps = [base.get("plane", 1.0)]
+    for f_, e_, r_, u_, p_, h_ in itertools.product(fps, range(0, 61, 20), range(-100, 1, 20), range(-90, 31, 15), range(-60, 61, 20), range(-100, 21, 20)):
+                LG.reset(WB)
+                kw_ = dict(base)
+                kw_.update(fold=max(f_, kw_.get("drop", 1.0)), plane=f_, drop=kw_.get("drop", 1.0), elb=e_)
+                wings(raise_=r_, up=u_, hang=h_, pitch=p_, **kw_)
+                LG.update()
+                fwd, side, upv = LG.body_axes()
+                up_b, fore, hand = prof["wings"]["L"]
+                S = mw @ pb[up_b].head
+                rel = lambda P: Vector(((P - S).dot(side), (P - S).dot(fwd), (P - S).dot(upv)))
+                pts = (rel(mw @ pb[fore].head), rel(mw @ pb[hand].head), rel(_fp_tip("L")))
+                c = sum(w * (p - Vector(t)).length_squared for w, p, t in zip((1.0, 1.0, 1.0), pts, tgt))
+                c += 4.0 * max(0.0, pts[0].z - pts[1].z + 0.05) ** 2  # 팔꿈치는 손목보다 아래(가시 막기)
+                if best is None or c < best[0]:
+                    best = (c, r_, u_, h_, pts, p_, kw_)
+    c, r_, u_, h_, pts, p_, kw_ = best
+    print(f"[bird_actions] 열쇠 찾기 {name}: 팔꿈치 엶 {kw_['elb']} · raise {r_} · up {u_} · pitch {p_} · hang {h_} — 남은 차 {math.sqrt(c / 2.5) * 100:.0f} cm · "
+          f"팔꿈치 {tuple(round(x, 2) for x in pts[0])} 손목 {tuple(round(x, 2) for x in pts[1])} 끝 {tuple(round(x, 2) for x in pts[2])}")
+    return dict(raise_=r_, up=u_, hang=h_, pitch=p_, **kw_)
+
+
+def _key_report(k):
+    """열쇠 자세 숫자: 손목 사이 ÷ 어깨 너비(⑤), 첫째깃 끝 − 손목 높이(④, cm), 손(손목 → 끝) 아래 방향 각(도, 90 = 곧게 아래)."""
+    LG.update()
+    mw = arm.matrix_world
+    fwd, side, up_ = LG.body_axes()
+    wr = {sd: mw @ pb[prof["wings"][sd][2]].head for sd in ("L", "R")}
+    sh = {sd: mw @ pb[prof["wings"][sd][0]].head for sd in ("L", "R")}
+    ratio = (wr["L"] - wr["R"]).dot(side) / max(1e-6, (sh["L"] - sh["R"]).dot(side))
+    out = []
+    for sd in ("L", "R"):
+        tip = _fp_tip(sd)
+        if tip is None:
+            continue
+        v = tip - wr[sd]
+        out.append((v.dot(up_) * 100, math.degrees(math.asin(max(-1, min(1, -v.normalized().dot(up_)))))))
+    wz_ = (wr["L"].z + wr["R"].z) / 2 - (sh["L"].z + sh["R"].z) / 2
+    print(f"[bird_actions] 열쇠 {k}: ⑤ 손목 사이 ÷ 어깨 {ratio:.2f} · ④ 끝 − 손목 높이 {[round(a, 1) for a, _ in out]} cm · 손 아래 각 {[round(b, 0) for _, b in out]}° · 손목이 어깨보다 {wz_ * 100:.0f} cm 위")
+
+
+def _wing_keys():
+    """펴기 · 접기 열쇠 자세 셋(날개 뼈 로컬 돌림 — 부모 돌림과 무관): A 다 접힘 · B 손목만 든 접힘(끝은 꽁지 곁) · C 높이 든 편 날개.
+    흰머리수리 이륙 영상(VcwEVn8SJCk 2 ~ 14 s)의 차례 — 두 단계 사이를 마디마다 섞음(slerp). 몫 여럿을 돌림 차례로 쌓으면 중간에 끝이 문처럼
+    옆으로 열리거나(f2 · f34) 허리 높이에서 벌어졌다(f4 · f33 — 메인)."""
+    if _WKEY:
+        return _WKEY
+    WB = _wing_bones()
+    LG.reset()
+    base_pose()
+
+    TIPS = {}
+
+    def cap(**kw):
+        LG.reset(WB)
+        wt = kw.pop("wt", None)
+        hg = kw.pop("hang2", 0.0)
+        wings(**kw)
+        LG.update()
+        if wt is not None:
+            for sd, sg in SIDES:
+                if sd in prof["wings"] and FEATHER.get(sd):
+                    _wrist_to(sd, sg, wt, hg)
+            LG.update()
+        TIPS[len(TIPS)] = [t for t in (_fp_tip("L"), _fp_tip("R")) if t is not None]
+        return {n: pb[n].rotation_quaternion.copy() for n in WB}
+    # 흰머리수리 이륙 영상(VcwEVn8SJCk)을 0.5 ~ 1 s 마다 멈춰 뽑은 차례(리깅 가이드 「선 날갯짓 다시」 표):
+    # A 다 접힘(3 s) → B 손목이 어깨 곁 · 밖으로(3.5 s) → B2 손목이 어깨 위 · 머리 높이, 손은 접혀 아래(4.5 ~ 6.5 s) →
+    # K4 손이 옆 · 위로 돌기 시작, 날개가 어깨 위 아치(7.5 s) → K5 반쯤 편 날개, 첫째깃이 밖 · 조금 위(8.5 ~ 9.5 s) → C 높이 든 V(12.5 s)
+    keys = [("A", dict(fold=REST_FOLD)),
+            ("B", dict(fold=REST_FOLD, hinge=1.0, raise_=0.5 * KEY_RAISE)),
+            ("B2", dict(fold=REST_FOLD, hinge=1.0, raise_=KEY_RAISE)),
+            ("K4", dict(fold=max(K4P[0], K4P[1]), plane=K4P[0], drop=K4P[1], hinge=K4P[2], raise_=K4P[3] * KEY_RAISE, up=K4P[4], swing=K4P[5] if len(K4P) > 5 else 0.0)),
+            ("ARCH", dict(fold=0.0, up=OPEN_LIFT, cfold=ARCH)),
+            ("K5", dict(fold=0.3, plane=0.3, drop=0.15, hinge=0.2, raise_=K5R * KEY_RAISE, up=KEY_K_UP)),
+            ("C", dict(fold=0.0, up=OPEN_LIFT)),
+            # 4 차(메인 — 영상 세 각도 견줌): 손목은 날개 면(옆구리 면) 안에서 오르고(raise_) 날개를 어깨 앞뒤 축 둘레로 몸 밖으로 기울이며(up),
+            # 접힌 손은 매달려 아래로(hang). 면을 앞으로 세우는 것은 마지막 C 구간만 — 옆에서 세로 막대가 없게(물수리 GCb 옆 9.5 ~ 15 s)
+            ("BH", dict(fold=REST_FOLD, raise_=KB[0], hang=KB[1], up=KB[2])),
+            ("B2H", dict(fold=REST_FOLD, raise_=KB2[0], hang=KB2[1], up=KB2[2])),
+            ("BW", dict(fold=REST_FOLD, wt=KBW[:3], hang2=KBW[3])),
+            ("B2W", dict(fold=REST_FOLD, wt=KB2W[:3], hang2=KB2W[3])),
+            ("AO", dict(fold=max(KO[0], KO[1]), plane=KO[0], drop=KO[1], raise_=KO[2], hang=KO[3], up=KO[4]))]
+    for spec in [x for x in opt("--kx", "").split(";") if x]:
+        # 이름:plane,drop,hinge,raise,up,pitch,hang — 열쇠를 값으로 바로(4 차 견줌 시험)
+        nm, rest = spec.split(":")
+        pl, dr, hi, ra, upx, pi, ha = (float(v) for v in rest.split(","))
+        keys.append((nm, dict(fold=max(pl, dr), plane=pl, drop=dr, hinge=hi, raise_=ra, up=upx, pitch=pi, hang=ha)))
+    for spec in [x for x in opt("--key-search", "").split(";") if x]:
+        # 이름:팔꿈치 x,y,z/손목 x,y,z/끝 x,y,z[/plane,drop]
+        nm, rest = spec.split(":")
+        parts = rest.split("/")
+        tgt = [tuple(float(v) for v in q.split(",")) for q in parts[:3]]
+        base = dict(fold=REST_FOLD)
+        if len(parts) > 3:
+            pl, dr = (float(v) for v in parts[3].split(","))
+            base = dict(fold=max(pl, dr), plane=pl, drop=dr)
+        keys.append((nm, _key_search(nm, tgt, base)))
+    _use = opt("--wing-keys", "A,B,B2,ARCH,C").split(",")
+    keys = [kv for nm in _use for kv in keys if kv[0] == nm]  # --wing-keys 차례대로
+    _WKEY["_order"] = [k for k, _ in keys]
+    for k, kw in keys:
+        _WKEY[k] = cap(**kw)
+        _key_report(k)
+        _key_geom(k)
+    # 구간 시간 = 첫째깃 끝이 움직이는 길이 비(호 길이) — 같은 몫으로 나누면 B2 → 아치에서 끝이 한 프레임에 1.4 m 튀었다(3 차 검사 ①)
+    L_ = [0.0]
+    for i in range(len(keys) - 1):
+        a_, b_ = TIPS[i], TIPS[i + 1]
+        d_ = sum((x - y).length for x, y in zip(a_, b_)) / max(1, len(a_))
+        L_.append(L_[-1] + max(d_, 0.05))
+    _WKEY["_cum"] = [x / L_[-1] for x in L_]
+    print(f"[bird_actions] 열쇠 자세 {_WKEY['_order']} · 구간 시간 몫 {[round(x, 2) for x in _WKEY['_cum']]}")
+    LG.reset()
+    return _WKEY
+
+
+def _wing_blend(s_):
+    """s 0 = 다 접힘 → 1 = 높이 든 편 날개(접기는 거꾸로): 열쇠 자세 사이를 고르게(구간마다 같은 몫) 마디마다 섞음 —
+    두 열쇠만 곧장 섞으니 B → C 사이가 「등 뒤로 수평 널빤지」를 지나고 두 프레임에 몰려 튀어 열렸다(2 차 — 메인)."""
+    K = _wing_keys()
+    order = K["_order"]
+    s_ = min(1.0, max(0.0, s_))
+    cum = K["_cum"]
+    i = 0
+    while i < len(cum) - 2 and s_ > cum[i + 1]:
+        i += 1
+    w = (s_ - cum[i]) / max(cum[i + 1] - cum[i], 1e-6)
+    CUR_S[0] = (s_, order[i], order[i + 1])
+    k0, k1 = K[order[i]], K[order[i + 1]]
+    for n, q0 in k0.items():
+        pb[n].rotation_mode = "QUATERNION"
+        pb[n].rotation_quaternion = q0.slerp(k1[n], w)
+    if s_ < 0.35:  # 접힘 몫이 큰 쪽(메인 검사 — 끝이 손목보다 몸에서 먼저 떨어지면 안 됨)
+        for sd in ("L", "R"):
+            if FEATHER.get(sd):
+                _tip_check(sd, prof["wings"][sd][2])
+
+
+def wkeys(t):
+    """열쇠 자세만 한 프레임씩(판정 그림용)."""
+    base_pose()
+    legs_planted()
+    K = _wing_keys()
+    order = K["_order"]
+    k = K[order[min(len(order) - 1, int(round(t * (len(order) - 1))))]]
+    for n, q in k.items():
+        pb[n].rotation_mode = "QUATERNION"
+        pb[n].rotation_quaternion = q.copy()
+
+
 def wingflap(t):
     """선 날갯짓(땅에서 — 균형 · 위협 · 몸 털기): 두 발 고정, 날개를 쉰 접기에서 펴며 두 번 크게 치고 다시 접는다.
     몸은 조금 뒤로 젖혀 세우고(날개 칠 자리), 꽁지를 펼쳐 내린다. 한 번 도는 동안 처음 · 끝 20 % 는 접힘 ↔ 폄."""
     base_pose()
-    open_ = rig_legs.smoothstep(min(1.0, t / 0.2)) * rig_legs.smoothstep(min(1.0, (1 - t) / 0.2))
-    ph = (min(max((t - 0.2) / 0.6, 0.0), 1.0) * 2) % 1.0
-    a, fold = beat(ph) if 0.2 <= t <= 0.8 else (1.0, 0.0)
-    wings(fold=REST_FOLD * (1 - open_) + fold * open_, up=FLAP_UP * 0.8 * a * open_ + 10.0 * open_, lag=-10.0 * a * open_)
+    OF = OPEN_F if FEATHER["L"] else 0.2
+    open_ = rig_legs.smoothstep(min(1.0, t / OF)) * rig_legs.smoothstep(min(1.0, (1 - t) / OF))
+    ph = (min(max((t - OF) / (1 - 2 * OF), 0.0), 1.0) * 2) % 1.0
+    a, fold = beat(ph) if OF <= t <= 1 - OF else (1.0, 0.0)
+    if FEATHER["L"]:
+        # 깃 날개: 펴기 · 접기는 open_pose 차례(손목 먼저 들고 팔을 나중에 폄), 치는 동안은 거의 편 채 — 올림에서 손목만 조금(WF_UP_FOLD)
+        o = min(1.0, t / OF) if t < 0.5 else min(1.0, (1 - t) / OF)
+        o = rig_legs.smoothstep(o) * 0.5 + o * 0.5  # 처음 · 끝만 조금 부드럽게, 가운데는 고르게
+        if not (OF <= t <= 1 - OF):
+            _wing_blend(o)
+            _flap_body(open_)
+            return
+        pl, dr, lift, hg = open_pose(o)
+        if OF <= t <= 1 - OF:
+            hg = 0.0
+            pl = WF_UP_FOLD * (fold / max(UP_FOLD, 1e-6))
+            dr, lift = 0.0, OPEN_LIFT
+            up_ = OPEN_LIFT + FLAP_UP * 0.8 * (a - 1.0) * 0.8  # 위 끝 = 편 끝 자세(이음 없음), 아래 끝 = 40 − 51°
+        else:
+            up_ = lift
+        wings(fold=max(pl, dr), plane=pl, drop=dr, up=up_ if OF <= t <= 1 - OF else lift, hinge=hg)
+    else:
+        wings(fold=REST_FOLD * (1 - open_) + fold * open_, up=FLAP_UP * 0.8 * a * open_ + 10.0 * open_, lag=-10.0 * a * open_)
+    _flap_body(open_, a)
+
+
+def _flap_body(open_, a=1.0):
     for n in prof["spine"]:
         LG.turn(n, X, -6.0 * open_ / len(prof["spine"]))  # 가슴을 조금 들어 세움
     neck(pitch=4.0 * open_)
@@ -420,13 +875,74 @@ def death(t):
         LG.update()
 
 
+def foldseq(t):
+    """편 날개(메시 자세) → 다 접힘(쉼 접기) 한 번 — 접히는 차례를 보이는 시범 동작(깃 날개 판정 그림용)."""
+    base_pose()
+    legs_planted()
+    if FEATHER["L"]:
+        _wing_blend(1.0 - t)  # 편 → 접힘: 펴기 차례를 거꾸로(열쇠 자세 섞기)
+    else:
+        wings(fold=REST_FOLD * rig_legs.smoothstep(t))
+    LG.update()
+
+
+CUR_S = [None]  # 지금 프레임의 펴기 몫 · 열쇠 구간(_wing_blend 가 적음 — 검사 ④ 「손이 열리기 전」 가림)
+MOT = {}  # 동작 → 검사 셋(메인 3 차): 프레임 간 날개 끝 이동 · 꽁지 끝보다 뒤 · 앞에서 옆날
+
+
+def _motion_metrics(name, f, frames):
+    """펴기 · 접기 검사(깃 날개, wingflap · foldseq): ① 이웃 프레임 사이 첫째깃 끝 가운데 이동(cm — 한 프레임 몰림)
+    ② 옆에서 깃 끝이 꽁지 끝보다 몸 뒤쪽으로 나간 길이(cm) ③ 앞(−Y 카메라)에서 날개 면이 옆날(면 법선 ⟂ 카메라, 10° 안)인 프레임."""
+    if not FEATHER.get("L") or name not in ("wingflap", "foldseq", "idle"):
+        return
+    LG.update()
+    m = MOT.setdefault(name, {"prev": {}, "step": [], "past": 0.0, "edge": [], "pastf": {}, "hang": [], "wide": []})
+    fwd, side, up_ = LG.body_axes()
+    back = -fwd
+    t1 = arm.matrix_world @ pb[prof["tail"][-1]].tail if prof["tail"] else None
+    mw = arm.matrix_world
+    # ⑤ 좌우 손목 사이 ≥ 어깨 너비(메인 3 차 검토 — 앞 f4 · f5 손목이 가운데로 모여 머리 위 탑 · 후드)
+    wr = {sd: mw @ pb[prof["wings"][sd][2]].head for sd in ("L", "R")}
+    sh = {sd: mw @ pb[prof["wings"][sd][0]].head for sd in ("L", "R")}
+    m["wide"].append(((wr["L"] - wr["R"]).dot(side) / max(1e-6, (sh["L"] - sh["R"]).dot(side)), f))
+    # ④ 손이 열리기 전(열쇠 A → B → B2 구간) 첫째깃 끝 높이 ≤ 손목 높이 — 접힌 날개는 손목에 매달려 아래로
+    cs = CUR_S[0]
+    if cs is not None and cs[2] in ("A", "B", "B2"):
+        for sd in ("L", "R"):
+            tip = _fp_tip(sd)
+            if tip is not None:
+                m["hang"].append(((tip - wr[sd]).dot(up_) * 100, f))
+    for sd in ("L", "R"):
+        tip = _fp_tip(sd)
+        if tip is None:
+            continue
+        if sd in m["prev"]:
+            m["step"].append(((tip - m["prev"][sd]).length * 100, f))
+        m["prev"][sd] = tip.copy()
+        if t1 is not None:
+            for nm, beta, pre, idx in FEATHER[sd]:
+                if pre in ("fp", "fs", "ft"):
+                    M = arm.matrix_world @ pb[nm].matrix
+                    pt = M.translation + (M.to_3x3() @ Vector((0, 1, 0))).normalized() * 4.0 * pb[nm].length
+                    pv = (pt - t1).dot(back) * 100
+                    m["past"] = max(m["past"], pv)
+                    m["pastf"][f] = max(m["pastf"].get(f, -1e9), pv)
+        M = (arm.matrix_world @ pb[FEATHER[sd][0][0]].matrix).to_3x3()
+        nrm = (M @ Vector((0, 0, 1))).normalized()
+        if abs(nrm.dot(Vector((0, 1, 0)))) < math.sin(math.radians(10)):
+            m["edge"].append(f)
+
+
 def make(name, frames, fn, loop=True):
+    CUR_ACT[0] = name
     arm.animation_data.action = None
     poses = []
     for f in range(frames + 1):
         LG.reset()
+        CUR_S[0] = None
         fn((f % frames) / frames if loop else f / frames)
         LG.update()
+        _motion_metrics(name, f, frames)
         poses.append(({n: pb[n].rotation_quaternion.copy() for n in ALL}, ROOT.location.copy()))
     act = bpy.data.actions.new(name)
     arm.animation_data.action = act
@@ -439,6 +955,24 @@ def make(name, frames, fn, loop=True):
     act.use_fake_user = True
     arm.animation_data.action = None
     print(f"[bird_actions] {name}: {frames} 프레임 = {frames / FPS:.2f} s")
+    if name in MOT:
+        m = MOT[name]
+        st = sorted(m["step"], reverse=True)
+        mean = sum(x for x, _ in st) / max(1, len(st))
+        print(f"[bird_actions] {name}: 검사 ① 프레임 간 첫째깃 끝 이동 최대 {st[0][0]:.1f} cm(f{st[0][1]}) · 평균 {mean:.1f} cm · 최대 ÷ 평균 {st[0][0] / max(mean, 1e-6):.1f}"
+              f" · 위 다섯 {[f'{x:.0f}@f{g}' for x, g in st[:5]]}")
+        print(f"[bird_actions] {name}: 검사 ② 깃 끝이 꽁지 끝보다 뒤 최대 {m['past']:.1f} cm · ③ 앞에서 옆날 프레임 {sorted(set(m['edge']))}")
+        pf = m["pastf"]
+        print(f"[bird_actions] {name}: 검사 ② 프레임별(cm) " + " ".join(f"f{g}:{pf[g]:.0f}" for g in sorted(pf)))
+        hg = [x for x in m["hang"] if x[0] > 0]
+        print(f"[bird_actions] {name}: 검사 ④ 손 열기 전 끝이 손목보다 높음 {len(hg)} / {len(m['hang'])} — "
+              + (f"가장 큰 {max(hg)[0]:.1f} cm · 프레임 {sorted(set(g for _, g in hg))}" if hg else "0"))
+        wd = sorted(m["wide"])
+        nar = sorted(set(g for x, g in wd if x < 1.0))
+        print(f"[bird_actions] {name}: 검사 ⑤ 손목 사이 ÷ 어깨 너비 가장 작은 {wd[0][0]:.2f}(f{wd[0][1]}) · 1 아래 프레임 {nar}")
+    if name in TIPCHK:
+        c = TIPCHK[name]
+        print(f"[bird_actions] {name}: 접힘 > 0.7 프레임 {c[0]} 중 첫째깃 끝이 손목보다 몸 축에서 먼 프레임 {c[1]}(가장 큰 차 {c[2] * 100:.1f} cm)")
     return act
 
 
@@ -449,6 +983,8 @@ for a in ACTIONS:
         PLAN["walk2"] = g
         made.append(make("walk", g["frames"], walk))
         print(f"[bird_actions] walk: 땅 속도 {g['v'] * 100:.0f} cm/s · 디딤 {g['stance'] * 100:.1f} cm(닿는 폭 {g['width'] * 100:.1f}) — 종 데이터 이 속도에서 1 배")
+    elif a == "wkeys":
+        made.append(make("wkeys", len(_wing_keys()["_order"]) - 1, wkeys, loop=False))
     elif a == "hop":
         v = float(opt("--hop-speed", "25")) / 100.0
         frames = int(opt("--hop-frames", "12"))
@@ -465,6 +1001,8 @@ for a in ACTIONS:
         made.append(make("death", 36, death, loop=False))
     elif a == "glide":
         made.append(make("glide", 48, glide))
+    elif a == "foldseq":
+        made.append(make("foldseq", 24, foldseq, loop=False))
     else:
         raise SystemExit(f"모르는 동작 {a}")
 for tr in list(arm.animation_data.nla_tracks):

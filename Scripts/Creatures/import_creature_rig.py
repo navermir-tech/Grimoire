@@ -115,6 +115,21 @@ if mesh and species and USE_SPECIES_MI:
         mi_path = f"{ROOT}/{species}/{parent.get_name()}_Set"
         mel.set_material_instance_parent(slot_mi, parent)
         mel.clear_all_material_instance_parameters(slot_mi)
+        if sname == "feathers":
+            # 깃 카드 슬롯(art/tools/blender_feather_wing.py — 깃 전용 아틀라스를 wingref 에서 구움): 부모 MI_<종>(마법 층 · 밤 빛 값을 물려받음)에
+            # 텍스처만 깃 셋(<…>_feathers_bc · _n · _rm)으로 — 정적 메시에는 이 슬롯이 없다(docs/art/rigging-guide.md 「v9」)
+            ftex = {}
+            mdir = mesh.get_path_name().split("/SkeletalMeshes/")[0]
+            for p in eal.list_assets(mdir, recursive=True):
+                a = eal.load_asset(p)
+                if isinstance(a, unreal.Texture2D) and "feathers" in a.get_name().lower():
+                    n = a.get_name().lower()
+                    ftex["BaseColor" if n.endswith("_bc") else "Normal" if n.endswith("_n") else "RM" if n.endswith("_rm") else "?"] = a
+            for k, t in ftex.items():
+                if k != "?":
+                    mel.set_material_instance_texture_parameter_value(slot_mi, k, t)
+            mi_path = f"{ROOT}/{species}/MI_{species}_Feathers"
+            log(f"깃 슬롯 텍스처 {[(k, t.get_name()) for k, t in ftex.items()]}")
         mel.update_material_instance(slot_mi)
         eal.save_loaded_asset(slot_mi, False)
         old_path = slot_mi.get_path_name().split(".")[0]

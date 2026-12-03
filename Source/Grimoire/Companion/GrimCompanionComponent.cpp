@@ -3,6 +3,7 @@
 #include "Companion/GrimCompanionControls.h"
 #include "Companion/GrimCompanionMath.h"
 #include "Companion/GrimCompanionSettings.h"
+#include "Companion/GrimGemewBody.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Engine/DataTable.h"
@@ -256,6 +257,8 @@ FVector UGrimCompanionComponent::FindFirstNightSpot(float& OutYaw) const
 	const UGrimCompanionSettings* Settings = UGrimCompanionSettings::Get();
 	const APawn* Pawn = GetPawn();
 	const FVector PawnLocation = Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector;
+	const UGrimGemewBody* Body = UGrimCompanionSettings::LoadBody();
+	const float FaceYaw = Body ? Body->SleepCurlFaceYaw : 0.f; // 웅크린 얼굴이 몸 뒤로 말리는 만큼 몸을 돌려 놓는다
 	AActor* Fire = nullptr;
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -268,14 +271,14 @@ FVector UGrimCompanionComponent::FindFirstNightSpot(float& OutYaw) const
 	if (!Fire)
 	{
 		const FVector Forward = Pawn ? Pawn->GetActorForwardVector() : FVector::ForwardVector;
-		OutYaw = (-Forward).Rotation().Yaw;
+		OutYaw = FRotator::NormalizeAxis((-Forward).Rotation().Yaw + FaceYaw);
 		return PawnLocation + Forward * 300.f;
 	}
 	// 모닥불 건너편(주인 쪽에서 비스듬히) — 불을 보고 웅크린다
 	const FVector FireLocation = Fire->GetActorLocation();
 	const FVector FromFire = (PawnLocation - FireLocation).GetSafeNormal2D().RotateAngleAxis(150.f, FVector::UpVector);
 	const FVector Spot = FireLocation + (FromFire.IsNearlyZero() ? FVector::ForwardVector : FromFire) * Settings->Rest.CampfireDistance;
-	OutYaw = (FireLocation - Spot).Rotation().Yaw;
+	OutYaw = FRotator::NormalizeAxis((FireLocation - Spot).Rotation().Yaw + FaceYaw);
 	return Spot;
 }
 

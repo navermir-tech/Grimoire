@@ -90,7 +90,8 @@ for comp in islands(bm, MEMB) + islands(bm, BODY)[1:]:
     vs = {v for f in comp for v in f.verts}
     xs = [v.co.x for v in vs]
     thin_x = 0.03 if comp[0].material_index == MEMB else 0.012  # 몸 재질은 세로 막 밑동 띠(등 한가운데)만
-    if abs(sum(xs) / len(xs)) < SAIL_X and max(xs) - min(xs) < thin_x and len(comp) > 20:
+    # 막 재질은 크기와 상관없이(메인 12-02 2 차 — 20 면 이하 조각이 꼬리 끝 가운데에 남아 걸을 때 유리 가시처럼 솟아 보였다), 몸 재질은 20 면 넘는 띠만
+    if abs(sum(xs) / len(xs)) < SAIL_X and max(xs) - min(xs) < thin_x and (len(comp) > 20 or comp[0].material_index == MEMB):
         kill += comp
         c = sum((v.co for v in vs), Vector()) / len(vs)
         log("가운데 세로 막 지움", len(comp), "면 · 가운데", tuple(round(x, 3) for x in c))
@@ -231,6 +232,30 @@ me.normals_split_custom_set([tuple(v) for v in ln])
 me.update()
 log("머리 털 지느러미 펴기: 자리", int(zone.sum()), "· 얇음", int(thin.sum()), "· 솟음", int(spike.sum()), "· 편 자리", int(sel.sum()),
     "· 움직임 평균 / 최대 mm", round(float(moved[sel].mean() * 1000), 2), "/", round(float(moved.max() * 1000), 1))
+
+# 2c. 꼬리 끝 가운데 날 누르기(메인 12-02 2 차 — 「꼬리 밑동의 짙은 막대」) ─────────────
+# 꼬리 끝 좌우 지느러미 사이, 몸 가운데(|x| < 1.2 cm)에 몸 재질의 얇은 세로 날(지느러미 밑동이 털 메시에 붙어 구워진 것)이
+# 옆 털 윗선보다 4 ~ 7 cm 솟아 있었다(y 23 ~ 33 cm). 꼬리가 흔들려 날이 옆을 보면 털 덩이 위로 짙은 막대 · 가시로 보였다.
+# 날 정점을 그 단면 옆 털(1.2 ~ 4.5 cm) 윗선 TIP_BLADE_SINK 아래로 누른다(털 속으로). 노멀은 위로.
+TIP_BLADE_X, TIP_BLADE_Y, TIP_BLADE_SINK = 0.012, (0.215, 0.345), 0.003
+_ys = np.arange(TIP_BLADE_Y[0], TIP_BLADE_Y[1] + 1e-6, 0.005)
+_band = body & (np.abs(co[:, 0]) >= TIP_BLADE_X) & (np.abs(co[:, 0]) < 0.045)
+_env = np.array([co[_band & (np.abs(co[:, 1] - y_) < 0.01), 2].max() if np.any(_band & (np.abs(co[:, 1] - y_) < 0.01)) else 0.0 for y_ in _ys])
+_envv = np.interp(co[:, 1], _ys, _env)
+_blade = body & (np.abs(co[:, 0]) < TIP_BLADE_X) & (co[:, 1] > TIP_BLADE_Y[0]) & (co[:, 1] < TIP_BLADE_Y[1]) & (co[:, 2] > _envv - TIP_BLADE_SINK)
+_lift = co[_blade, 2] - (_envv[_blade] - TIP_BLADE_SINK)
+co[_blade, 2] = _envv[_blade] - TIP_BLADE_SINK
+me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+me.update()
+if _blade.any():
+    ln = np.empty(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", ln)
+    ln = ln.reshape(-1, 3).astype(np.float64)
+    ln[_blade[lv]] = (0.0, 0.0, 1.0)
+    me.normals_split_custom_set([tuple(v) for v in ln])
+    me.update()
+log("꼬리 끝 가운데 날 누르기: 정점", int(_blade.sum()), "· 내린 높이 평균 / 최대 cm",
+    round(float(_lift.mean() * 100), 2) if _blade.any() else 0, "/", round(float(_lift.max() * 100), 1) if _blade.any() else 0)
 
 low = body & (co[:, 2] < 0.03)
 FEET = {}
@@ -435,6 +460,26 @@ add("outfit_back", back, back + [0, 0.04, 0], _par, False)
 _t = B["spine.002"][0]
 add("outfit_tail", [0.0, _t[1], _t[2]], [0.0, _t[1] + 0.03, _t[2]], "spine.002", False)
 log("옷 자리", {n: tuple(np.round(np.array(B[n][0]), 3)) for n in ("outfit_hat", "outfit_neck", "outfit_back", "outfit_tail")}, "· 망토 뿌리 부모", _par)
+# 도움 뼈(2 단계 무게 손질 2 차 — 메인 12-03 (가)): 다리 ↔ 몸통 · 꼬리 ↔ 몸통 이음 띠 털이 크게 도는 허벅지 · 위팔 · 든 꼬리에 끌려 늘었다 —
+# 「붙은 뼈의 돎을 반만 따라 도는 뼈」를 같은 자리 · 같은 쉰 방향(반 길이)으로 두고 이음 띠 무게를 그리로 옮긴다. 변형 뼈 다섯, 이름 앞머리 hlp_
+# (옷 자리 outfit_* · 다리 찾기 이름과 섞이지 않게). 동작 값은 블렌더 동작 스크립트가 프레임마다 구워 넣는다(언리얼은 따로 계산 안 함):
+#   hlp_hip.L · R  — 허벅지(thigh) 돎의 HELP_K 몫, 부모 = 허벅지 부모(spine.004)
+#   hlp_sho.L · R  — 위팔(front_thigh) 돎의 몫, 부모 = 어깨뼈(shoulder)
+#   hlp_tail       — 꼬리 앞 세 마디(spine.003 → spine.001)를 합한 돎의 몫, 부모 = spine.004, 자리 = 꼬리 첫 마디
+# 시험 결과(12-03): 늘음이 줄지 않았다(트롯 2.22 → 2.20 · 갤럽 2.41 → 2.42 · 날기 4.33 → 4.56) — 남은 늘음은 무게 섞기가 아니라 굽힘 자체라
+# 같은 자리에서 주 뼈만 도움 뼈로 바뀌었다. 그래서 기본은 끔(GEMEW_HELP_W=0 — 뼈도 더하지 않음, 뼈 95). 켜려면 GEMEW_HELP_W=1
+HELP_W = float(os.environ.get("GEMEW_HELP_W", "0"))
+HELPERS = {}  # 이름 → (따르는 끝 뼈, 쉰 자리를 베낀 뼈)
+for s in ("LR" if HELP_W > 0 else ""):
+    for hn, tn in ((f"hlp_hip.{s}", f"thigh.{s}"), (f"hlp_sho.{s}", f"front_thigh.{s}")):
+        h_, t_, p_, _d = B[tn]
+        add(hn, h_, np.array(h_) + (np.array(t_) - np.array(h_)) * 0.5, p_, True)
+        HELPERS[hn] = (tn, tn)
+if HELP_W > 0:
+    h_, t_, p_, _d = B[TAIL[0]]
+    add("hlp_tail", h_, np.array(h_) + (np.array(t_) - np.array(h_)) * 0.5, p_, True)
+    HELPERS["hlp_tail"] = (TAIL[2], TAIL[0])
+    log("도움 뼈", list(HELPERS))
 for s, vi in EARM.items():
     P = co[vi]
     base, tipp = EAR[s]
@@ -590,7 +635,10 @@ def put(mask_idx, bone, f):
 WEIGHT_SMOOTH = 12
 # 아랫다리 뼈 무게는 그 다리 기둥(위에서 본 거리) 안에서만: 배 밑 털이 네 다리 정강이 무게를 나눠 갖고(뼈 열이 늘어진 털을 타고 흘러),
 # 정점마다 4 개로 자르면 이웃끼리 다른 다리를 가져 걷기에서 배가 5 cm 넘게 찢어졌다(12-01). 위에서 본 거리라 다리 털 두께는 남는다.
-COLUMN_R = {"thigh": 0.09, "front_thigh": 0.09, "shin": 0.065, "front_shin": 0.065, "foot": 0.06, "front_foot": 0.06, "toe": 0.06, "front_toe": 0.06}
+# 허벅지 · 위팔 기둥(2 단계에 좁혀 봄 — 나빠져 0.09 그대로): 0.09(× 1.5 까지 흐림)는 엉덩이 앞 20 cm 배 털까지 허벅지 무게(0.13 ~ 0.45)가 번져 날 때
+# 뒷다리를 뒤로 뻗으면 배 털이 끌려 늘음 4.8 · 벌어짐 93(앞으로 날기). GEMEW_COLUMN_THIGH 로 바꿔 시험
+_CT = float(os.environ.get("GEMEW_COLUMN_THIGH", "0.09"))  # 0.065 · 0.05 는 걷기 · 트롯 · 뛰기 · 날기 모두 더 나빠짐(무게 경계)
+COLUMN_R = {"thigh": _CT, "front_thigh": _CT, "shin": 0.065, "front_shin": 0.065, "foot": 0.06, "front_foot": 0.06, "toe": 0.06, "front_toe": 0.06}
 for s_ in "LR":
     for k_, r_ in COLUMN_R.items():
         nm_ = f"{k_}.{s_}"
@@ -619,12 +667,37 @@ for _ in range(WEIGHT_SMOOTH):
     np.add.at(acc, ed[:, 0], Ww[ed[:, 1]])
     np.add.at(acc, ed[:, 1], Ww[ed[:, 0]])
     Ww = 0.5 * Ww + 0.5 * acc / np.maximum(deg, 1)[:, None]
-WT[body] = Ww[wid[body]]
 log("몸 무게 겉면 매끄럽게", WEIGHT_SMOOTH, "번")
+# 5c. 이음 띠 무게 더 매끄럽게(2 단계 무게 손질 — 메인 12-03): 걷기 · 트롯 · 갤럽 · 날기에서 한도(2.0)를 넘는 모서리는 대부분 주 무게 뼈가
+# 같은 정점끼리(허벅지 ↔ 허벅지 · 몸통 spine.006 ↔ 같은 뼈 · 꼬리 spine ↔ 같은 뼈)였다 — 다리 ↔ 몸통, 꼬리 ↔ 몸통 무게가 섞이는 띠
+# (허벅지 앞 배 · 옆구리 털, 꼬리 밑동 아래 뒷다리 사이 털, 앞다리 사이 가슴 털)에서 둘째 무게가 짧은 거리에 가파르게 바뀌어 늘어났다
+# (gemew_stretch_where.py). 그 띠(다리 몫 또는 꼬리 몫이 MIX_LO ~ MIX_HI 인 정점 + MIX_RING 고리)만 이웃 평균을 MIX_SMOOTH 번 더 —
+# 띠 밖(다리 기둥 안쪽 · 몸통 가운데)은 그대로라 관절 굽힘은 바뀌지 않는다. GEMEW_MIX_SMOOTH=0 이면 손질 전 무게와 같다(되돌리기)
+MIX_SMOOTH = int(os.environ.get("GEMEW_MIX_SMOOTH", "80"))
+MIX_LO, MIX_HI = float(os.environ.get("GEMEW_MIX_LO", "0.04")), float(os.environ.get("GEMEW_MIX_HI", "0.96"))
+MIX_RING = int(os.environ.get("GEMEW_MIX_RING", "3"))
+if MIX_SMOOTH > 0:
+    _leg_cols = [col_of[f"{p}.{s}"] for s in "LR" for p in ("shoulder", "front_thigh", "front_shin", "front_foot", "front_toe", "thigh", "shin", "foot", "toe")]
+    _tail_cols = [col_of[nm] for nm in TAIL]
+    _head_cols = [col_of[nm] for nm in names if nm.startswith(("spine.009", "spine.010", "spine.011", "ear"))]
+    _lsum, _tsum, _hsum = Ww[:, _leg_cols].sum(1), Ww[:, _tail_cols].sum(1), Ww[:, _head_cols].sum(1)
+    _zone = (((_lsum > MIX_LO) & (_lsum < MIX_HI)) | ((_tsum > MIX_LO) & (_tsum < MIX_HI))) & (_hsum < 0.05)
+    for _ in range(MIX_RING):
+        _z2 = _zone.copy()
+        _z2[ed[_zone[ed[:, 0]], 1]] = True
+        _z2[ed[_zone[ed[:, 1]], 0]] = True
+        _zone = _z2 & (_hsum < 0.05)
+    for _ in range(MIX_SMOOTH):
+        acc = np.zeros_like(Ww)
+        np.add.at(acc, ed[:, 0], Ww[ed[:, 1]])
+        np.add.at(acc, ed[:, 1], Ww[ed[:, 0]])
+        Ww[_zone] = 0.5 * Ww[_zone] + 0.5 * (acc / np.maximum(deg, 1)[:, None])[_zone]
+    log("이음 띠 무게 더 매끄럽게", MIX_SMOOTH, "번 · 띠 정점(묶음)", int(_zone.sum()), "/", nw)
+WT[body] = Ww[wid[body]]
 
 # 꼬리 무게: 뼈 열이 준 꼬리 몫(합)은 그대로 두고, 꼬리 안에서는 꼬리 중심선을 따라 잰 거리(호 길이)로 마디마다 고르게 나눈다 —
 # 이웃 마디 둘 ~ 셋이 겹쳐 꺾이는 곳 없이 둥글게 휜다(뼈 열만으로는 마디 사이에서 꺾였다).
-TAIL_SPREAD = 1.35   # 마디 길이의 몇 배까지 이웃 마디와 겹치나
+TAIL_SPREAD = float(os.environ.get("GEMEW_TAIL_SPREAD", "2.0"))   # 마디 길이의 몇 배까지 이웃 마디와 겹치나(2 단계 1.35 → 2.0 — 든 꼬리 밑면 늘음 트롯 2.71 → 2.58)
 tcols = [col_of[nm] for nm in TAIL]
 tsum = WT[:, tcols].sum(1)
 ti = np.where(body & (tsum > 1e-3))[0]
@@ -783,6 +856,24 @@ for _ in range(FINAL_SMOOTH):
     avg = acc / np.maximum(deg_e, 1)[:, None]
     m_ = free & (deg_e > 0)
     WT[m_] = 0.5 * WT[m_] + 0.5 * avg[m_]
+
+# 도움 뼈로 이음 띠 무게 옮기기: 정점마다 따르는 쪽(다리 · 꼬리) 몫 a 와 붙은 쪽(몸통 등) 몫 b 중 작은 값 m(× HELP_W)을 양쪽에서 빼고
+# 도움 뼈에 2m — 반반 섞인 정점은 도움 뼈(반 돎) 하나를 따른다(둘의 선형 섞기는 굽을 때 부피가 꺼지고 짧은 거리에서 늘었다). HELP_W 0 = 손질 1 차 무게
+if HELP_W > 0:
+    _sets = {}
+    for s in "LR":
+        _sets[f"hlp_hip.{s}"] = ([f"thigh.{s}"], ["spine.004", "spine.005", "spine.006"])
+        _sets[f"hlp_sho.{s}"] = ([f"front_thigh.{s}"], [f"shoulder.{s}", "spine.007", "spine.008"])
+    _sets["hlp_tail"] = (TAIL[:4], ["spine.004", "spine.005", "thigh.L", "thigh.R"])
+    for hn, (a_n, b_n) in _sets.items():
+        ac, bc, hc = [col_of[x] for x in a_n], [col_of[x] for x in b_n], col_of[hn]
+        a_, b_ = WT[:, ac].sum(1), WT[:, bc].sum(1)
+        m_ = np.minimum(a_, b_) * HELP_W
+        sel = np.where(m_ > 1e-4)[0]
+        WT[np.ix_(sel, ac)] *= (1 - m_[sel] / np.maximum(a_[sel], 1e-9))[:, None]
+        WT[np.ix_(sel, bc)] *= (1 - m_[sel] / np.maximum(b_[sel], 1e-9))[:, None]
+        WT[sel, hc] += 2 * m_[sel]
+        log("도움 뼈 무게", hn, "정점", len(sel), "· 무게 합", round(float(WT[:, hc].sum()), 1))
 
 # 정리: 작은 값 버림 · 정점마다 MAX_INFL 개까지 · 합 1 — 4 개로 자르면 이웃끼리 넷째 뼈가 달라 찢어졌다(언리얼은 8 개까지 받는다)
 MAX_INFL = 8

@@ -65,6 +65,27 @@ enum class EGrimGemewFly : uint8
 	Land
 };
 
+/** 걷기 출발 · 멈춤 · 제자리 돌기(복제 — 서버가 동작의 루트 곡선대로 액터를 민다, GrimGemewStep.cpp) */
+UENUM(BlueprintType)
+enum class EGrimGemewStep : uint8
+{
+	None,
+	Start,
+	/** 걷기 뒷왼발 디딤에서 멈춤 */
+	Stop,
+	/** 걷기 뒷오른발 디딤에서 멈춤 */
+	StopR,
+	TurnL,
+	TurnR,
+	/** 60° 판(45 ~ 75°) */
+	TurnL60,
+	TurnR60,
+	TurnL30,
+	TurnR30,
+	/** 앉았다 일어서기 — 걷기 전에 제자리 */
+	Rise
+};
+
 /** 한 번 하는 몸짓(복제 — 번호가 바뀌면 각 기기가 한 번 튼다) */
 UENUM(BlueprintType)
 enum class EGrimGemewEmote : uint8

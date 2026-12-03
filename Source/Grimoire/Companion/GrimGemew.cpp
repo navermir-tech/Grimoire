@@ -215,6 +215,7 @@ void AGrimGemew::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(AGrimGemew, OwnerPlayerState);
 	DOREPLIFETIME(AGrimGemew, State);
 	DOREPLIFETIME(AGrimGemew, Fly);
+	DOREPLIFETIME(AGrimGemew, Step);
 	DOREPLIFETIME(AGrimGemew, Mood);
 	DOREPLIFETIME(AGrimGemew, Emote);
 	DOREPLIFETIME(AGrimGemew, EmoteSerial);
@@ -698,6 +699,7 @@ void AGrimGemew::ServerEmote(EGrimGemewEmote NewEmote)
 	}
 	Emote = NewEmote;
 	++EmoteSerial;
+	PurrUntil = Emote == EGrimGemewEmote::Purr ? GetWorld()->GetTimeSeconds() + UGrimCompanionSettings::Get()->PetSeconds : 0.0;
 	// 반가움 · 놀람엔 잠깐 떠 있다(#rig-fly ④) — 땅에서 따라오던 중일 때만
 	if ((NewEmote == EGrimGemewEmote::Greet || NewEmote == EGrimGemewEmote::Startle) && Fly == EGrimGemewFly::None
 		&& (State == EGrimGemewState::Follow || State == EGrimGemewState::FirstNight) && GetCharacterMovement()->IsMovingOnGround())
