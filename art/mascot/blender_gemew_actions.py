@@ -221,6 +221,29 @@ def look(yaw=0.0, pitch=0.0, tilt=0.0):
     rot(HEAD, yaw=yaw * 0.35, pitch=pitch * 0.35, roll=tilt)
 
 
+def head_world(yaw, pitch, tilt, nape):
+    """고개를 세상 기준 방향으로(쉰 자세에서 위축 yaw → 옆축 pitch → 앞뒤축 tilt). 몸이 크게 말리거나 숙인 자세에서 look 은
+    기운 축 둘레로 돌아 머리가 옆으로 굴렀다. nape = 목 밑동 마디의 세상 숙임(+ = 아래로) — 머리를 낮추되 얼굴은 바로 둔다."""
+    def w(y, p_, r_):
+        return (Quaternion((0, 0, 1), math.radians(y)) @ Quaternion((1, 0, 0), math.radians(p_)) @ Quaternion((0, 1, 0), math.radians(r_)))
+    bpy.context.view_layer.update()
+    W = arm.matrix_world.to_quaternion()
+    par = pb[NECK[0]].parent
+    D = (W @ par.matrix.to_quaternion()) @ (W @ par.bone.matrix_local.to_quaternion()).inverted()
+    fwd = D @ Vector((0, -1, 0))
+    y0 = math.degrees(math.atan2(fwd.x, -fwd.y))  # 목 밑동이 지금 보는 쪽
+    while y0 - yaw > 180.0:
+        y0 -= 360.0
+    while yaw - y0 > 180.0:
+        y0 += 360.0
+    goal = w(yaw, pitch, tilt)
+    first = w(y0 + (yaw - y0) * 0.35, nape, tilt * 0.3)
+    for nm, q in ((NECK[0], first), (NECK[1], first.slerp(goal, 0.5)), (HEAD, goal)):
+        R = W @ pb[nm].bone.matrix_local.to_quaternion()
+        pb[nm].rotation_quaternion = R.inverted() @ D.inverted() @ q @ R
+        D = q
+
+
 UP = local_axis(ROOT, (0, 0, 1))
 FWD = local_axis(ROOT, (0, -1, 0))
 SIDE = local_axis(ROOT, (1, 0, 0))
@@ -1286,10 +1309,11 @@ CURL_ROLL = float(os.environ.get("GEMEW_CURL_ROLL", "-8"))  # 몸 굴림(− = �
 CURL_SIDE = float(os.environ.get("GEMEW_CURL_SIDE", "-36"))  # 등 옆 휨 바탕(도, − = 오른쪽으로 말림) — −13 은 찢어짐 0 이지만 앞에서 보면 말린 자세가 아니었다
 CURL_DIST = [float(x) for x in os.environ.get("GEMEW_CURL_DIST", "1.5,1.1,0.6,0.5").split(",")]  # 휨 나눔(spine.005 · 006 · 007 · 008)
 CURL_SH = [float(x) for x in os.environ.get("GEMEW_CURL_SH", "25,0").split(",")]  # 바깥(왼) 어깨뼈 되돌림: 옆 · 앞뒤(도)
-CURL_NECK = float(os.environ.get("GEMEW_CURL_NECK", "66"))  # 목 밑동 숙임
+CURL_NECK = float(os.environ.get("GEMEW_CURL_NECK", "45"))  # 목 밑동 숙임
 CURL_HEAD = [float(x) for x in os.environ.get("GEMEW_CURL_HEAD", "20,-62,-10").split(",")]  # 고개 숙임 · 돌림 · 기울임
+CURL_FACE = [float(x) for x in os.environ.get("GEMEW_CURL_FACE", "-185,25,20,85").split(",") if x]  # 머리 세상 방향 · 숙임 · 기울임 · 목덜미 숙임(비면 CURL_HEAD)
 CURL_SQUASH = float(os.environ.get("GEMEW_CURL_SQUASH", "0.002"))
-CURL_WING = [float(x) for x in os.environ.get("GEMEW_CURL_WING", "-95,0").split(",")]  # 접은 날개 눌러 내림 · 왼(위) 날개 더 내림(도) — 가슴이 숙여(CURL_NECK) 날개가 같이 들려 −30 은 부채처럼 섰다, −75 는 몸을 덮음
+CURL_WING = [float(x) for x in os.environ.get("GEMEW_CURL_WING", "-65,0").split(",")]  # 접은 날개 눌러 내림 · 왼(위) 날개 더 내림(도) — 가슴이 숙여(CURL_NECK) 날개가 같이 들려 −30 은 부채처럼 섰다
 CURL_BREATH_K = 1.0  # 72 f(3 s) 에 한 번 = 20 회/분(잠 중앙값 21 회/분 — 되풀이 길이 안에 정수 번)
 CURL = None
 
@@ -1302,7 +1326,10 @@ def curl_body(t):
     breathe(t, 2.2, CURL_BREATH_K, lift=True)
     rot("spine.008", pitch=CURL_NECK, yaw=CURL_SIDE * CURL_DIST[3])
     rot("shoulder.L", yaw=CURL_SH[0], pitch=CURL_SH[1])
-    look(pitch=CURL_HEAD[0], yaw=CURL_HEAD[1], tilt=CURL_HEAD[2])
+    if CURL_FACE:
+        head_world(*CURL_FACE)
+    else:
+        look(pitch=CURL_HEAD[0], yaw=CURL_HEAD[1], tilt=CURL_HEAD[2])
 
 
 def curl_legs():
