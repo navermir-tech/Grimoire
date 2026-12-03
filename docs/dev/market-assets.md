@@ -88,7 +88,7 @@ powershell -File Scripts\Terrain\add_pack_assets.ps1           # 그 파일만 g
 | 고양이류 · 젬냥 | [Animal - Cat \| Free Bundle](https://www.fab.com/listings/bb864687-9852-4c54-a160-4cb28ce3e2ea)(CocainClub) | Unreal 에셋 패키지 5.6 ~ 5.7(애니메이션 10 + 로코모션) | Standard | 아니요 | 예 |
 
 - **하는 일은 옮기기만**: 뼈 · 키를 스크립트 · 리타깃으로 우리 메시에 옮긴다. 원본 · 파생 모두 Tripo · GPT 이미지 등 생성형 도구에 넣지 않는다 — 「AI 사용 허용」이 「예」인 것도 같은 규칙이다(메인 결정).
-- **로컬 전용**: 원본은 저장소 밖에 두고, 파생 파일(GLB · FBX · uasset)도 커밋하지 않는다. 커밋하는 것은 스크립트 · 문서뿐이다([Q377](../spec/decisions#q377) ①).
+- **로컬 전용**: 원본은 저장소 밖에 두고, 파생 파일(GLB · FBX · uasset)도 커밋하지 않는다. 커밋하는 것은 스크립트 · 문서뿐이다([Q377](../spec/decisions#q377) ①). 저장소가 공개라 올리면 누구나 내려받으므로 더 중요하다. 이미 올라가 있는 팩 에셋(Megascans 등)에도 적용할지는 **미정**이다.
 - **CC-BY 넷**(Prowler Dragon · Butterflies · Fawn_A1 · Snake Cobra)은 쓰면 크레딧에 저작자 표시가 필요하다 — [크레딧 「쓸 때 넣을 것」](../art/credits#when-used).
 - **통과 기준은 플레이 검증**이다. 퀄업은 나중에 한다.
 - 젬냥은 고양이 에셋으로 **고칠 애니메이션이 있는지 검토**하는 것이 먼저다.
