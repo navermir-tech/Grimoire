@@ -22,10 +22,10 @@ VALUES = {
     "mouth_socket": "mouth_socket",
     "neck_bone": "spine_010",
     "head_bone": "spine_011",
-    # 속도 사다리(Q360 — 리깅 795fe021 이 구운 땅 속도, 재생 배율 1): 걷기 28 · 트롯 100 · 갤럽 180 · 나르기 18
-    "walk_anim_speed": 28.0,
+    # 속도 사다리(Q360 — 12-03 전체 굽기의 땅 속도, 재생 배율 1): 걷기 22 · 트롯 100 · 갤럽 204 · 나르기 18
+    "walk_anim_speed": 22.0,
     "trot_anim_speed": 100.0,
-    "run_anim_speed": 180.0,
+    "run_anim_speed": 204.0,
     "carry_anim_speed": 18.0,
     # 문턱은 빈 속도대 안(걷기 ↔ 트롯 45 / 33 · 트롯 ↔ 갤럽 150 / 138)
     "trot_anim_min_speed": 45.0,
@@ -33,8 +33,8 @@ VALUES = {
     "gait_hysteresis": 12.0,
     "min_gait_rate": 0.75,
     "max_gait_rate": 1.33,
-    # 날갯짓 배율 = 나는 속도 ÷ 기준(리깅 기준 800 cm/s 에 4.5 Hz). 지금 FlyForward 는 옛 판 4 Hz → 710. 리깅 2 단계 새 FlyForward 가 들어오면 800
-    "fly_anim_speed": 710.0,
+    # 날갯짓 배율 = 나는 속도 ÷ 기준(12-03 판 FlyForward 는 16 f 에 세 번 = 4.5 Hz, 800 cm/s 기준)
+    "fly_anim_speed": 800.0,
     "min_fly_rate": 0.81,
     "max_fly_rate": 1.19,
 }

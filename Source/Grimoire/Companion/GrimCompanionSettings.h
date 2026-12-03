@@ -72,7 +72,7 @@ struct GRIMOIRE_API FGrimGemewFollowTuning
 
 	/**
 	 * 땅 걸음 속도(cm/s) — 젬냥 속도 사다리(Q360 · Q362: 재생 배율 1 근처 · 발 안 밀림). 몸 DataAsset 의 애님 땅 속도와 맞춘다:
-	 * 한 발씩 걷기 ≤ 31(애님 28) · 트롯 86 ~ 120(애님 100) · 갤럽 180 ~ 240(애님 180) · 나르기(애님 18).
+	 * 한 발씩 걷기 ≤ 31(애님 22) · 트롯 86 ~ 120(애님 100) · 갤럽 180 ~ 240(애님 204) · 나르기(애님 18).
 	 * 플레이어 걷기 500 · 달리기 800 은 발로 못 따라간다 → 주인이 움직이는 동안은 날아서 따라간다(Escort).
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Speed", meta = (ClampMin = "0"))

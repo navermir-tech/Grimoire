@@ -51,16 +51,16 @@ public:
 
 	/**
 	 * 걸음 동작 1배속에서 발이 안 미끄러지는 땅 속도(cm/s — 젬냥 속도 사다리, 리깅이 구운 값). 동작이 바뀌면 같이 맞춘다.
-	 * 한 발씩 걷기 28 · 트롯 100(쓸 수 있는 86 ~ 120) · 갤럽 180(240 까지) · 나르기 18.
+	 * 한 발씩 걷기 22 · 트롯 100(쓸 수 있는 86 ~ 120) · 갤럽 204(240 까지) · 나르기 18.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "1"))
-	float WalkAnimSpeed = 28.f;
+	float WalkAnimSpeed = 22.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "1"))
 	float TrotAnimSpeed = 100.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "1"))
-	float RunAnimSpeed = 180.f;
+	float RunAnimSpeed = 204.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "1"))
 	float CarryAnimSpeed = 18.f;
@@ -84,11 +84,10 @@ public:
 
 	/**
 	 * 앞으로 날기 날갯짓 박자: 재생 배율 = 나는 속도 ÷ 이 기준 속도(cm/s), MinFlyRate ~ MaxFlyRate 로 자른다(활공 · 떠 있기 · 뛰어오르기 · 내려앉기는 1).
-	 * 리깅 기준: 800 cm/s 에서 초당 4.5 번(날개 끝 쓸림 0.53 m · Strouhal 0.3). 지금 FlyForward 는 옛 판(24 f · 4 Hz)이라 4 Hz 가 800 에서 4.5 Hz 가 되는 710,
-	 * 리깅 2 단계의 새 FlyForward(800 cm/s 기준 16 f 에 세 번)가 들어오면 800 으로 이 한 칸만 바꾼다.
+	 * 리깅 기준: 800 cm/s 에서 초당 4.5 번(날개 끝 쓸림 0.53 m · Strouhal 0.3). 12-03 판 FlyForward 는 16 f 에 세 번(4.5 Hz).
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
-	float FlyAnimSpeed = 710.f;
+	float FlyAnimSpeed = 800.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
 	float MinFlyRate = 0.81f;
