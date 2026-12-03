@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 from mathutils import noise as mnoise
 
 UV_M = 2.0
-MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft", "AshlarTile", "StoneTint", "StainedGlass", "RuneInlay"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
+MATERIALS = ["Stone", "StoneDark", "Flagstone", "Slate", "Wood", "WoodInk", "Brass", "Iron", "Glass", "Cloth", "Banner", "Rug", "Leaf", "Soil", "Rune", "GlassClear", "StoneIn", "RuneBlue", "LightShaft", "AshlarTile", "StoneTint", "StainedGlass", "RuneInlay", "Gilt"]   # LightShaft = 덧셈 빛줄기(정점 색 = 세기, 3판), StoneIn = 실내 돌(이끼 없음), RuneBlue = 푸른 빛 룬, GlassClear = 반투명(창 너머가 보인다, 2판)
 DIRECT_COLOR = {"Leaf", "Cloth", "LightShaft"}
 
 
@@ -31,7 +31,7 @@ def ensure_materials():
                 "Cloth": (0.6, 0.6, 0.6, 1), "Banner": (0.12, 0.15, 0.40, 1), "Rug": (0.15, 0.17, 0.38, 1),
                 "Leaf": (0.25, 0.45, 0.20, 1), "Soil": (0.22, 0.16, 0.11, 1), "Rune": (0.85, 0.65, 0.30, 1),
                 "GlassClear": (0.55, 0.62, 0.70, 1), "StoneIn": (0.80, 0.72, 0.60, 1), "RuneBlue": (0.30, 0.50, 1.0, 1),
-                "LightShaft": (0.70, 0.78, 0.92, 1), "AshlarTile": (0.78, 0.70, 0.56, 1), "StoneTint": (0.85, 0.75, 0.6, 1), "StainedGlass": (0.9, 0.6, 0.3, 1), "RuneInlay": (0.40, 0.60, 1.0, 1),
+                "LightShaft": (0.70, 0.78, 0.92, 1), "AshlarTile": (0.78, 0.70, 0.56, 1), "StoneTint": (0.85, 0.75, 0.6, 1), "StainedGlass": (0.9, 0.6, 0.3, 1), "RuneInlay": (0.40, 0.60, 1.0, 1), "Gilt": (0.80, 0.50, 0.16, 1),
             }[name]
 
 
@@ -290,6 +290,7 @@ def circle_outline(r, cz, n=32):
 
 class Kit:
     """조각들을 모아 메시 오브젝트 하나로 만든다"""
+    EVEN = ()      # 조각마다 밝기를 다르게 하지 않을 재질(kit_tower3 — 벽이 아치 위에서 세로 조각으로 나뉘어 줄무늬로 보였다, 2026-12-03)
 
     def __init__(self, name, seed=None):
         self.name = name
@@ -307,6 +308,8 @@ class Kit:
         self.piece += 1
         rng = self.rng
         var = rng.random() if variation is None else variation
+        if variation is None and mat in self.EVEN:
+            var = 0.5
         off = uv_offset if uv_offset is not None else (rng.random() * 7.0, rng.random() * 7.0)
         uv_layer = bm.loops.layers.uv.active if keep_uv else None
         col_layer = bm.loops.layers.color.active if raw_color else None    # 조각이 정점 색을 직접 칠함(kit_stone — 돌 ID · 변이)

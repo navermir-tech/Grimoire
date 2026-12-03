@@ -53,12 +53,15 @@ BALUSTRADE = dict(plinth_h=0.2, coping_h=0.14, w=0.34, post_w=0.42, pitch=2.6, b
 WELL_R = 4.5                         # 우물(지름 9) — 대홀 천장 14 m 부터 등실까지
 MAGIC_CIRCLE_R = 4.0                 # 대홀 바닥 여섯 속성 마법진(단순한 꼴)
 LIGHT_PILLAR_R = 0.7                 # 빛기둥(빛 재질 원통, 지하 1층 룬 기관 → 혼천의)
-DOOR = dict(bearing=0.0, width=6.0, top=10.0, sill=1.5)  # 정문(아치 폭 6 · 문턱 +1.5 ~ 꼭대기 10)
+# 정문 칸 = 작은 문 + 발코니 + 윗창 한 줄(사용자 12-03 「2 ㄱㄱ」 — docs/art/tower-redesign.md 「정문 칸」). 문 아치(테 포함 8.2)는 발코니 밑면(8.6)보다 0.4 m 아래
+GATE_WINDOW = dict(width=7.5, z0=10.0, spring=12.45)      # 발코니 위 큰 창 — 폭 · 아치 시작은 남쪽 큰 창과 같다. 문과 윗창을 함께 두르는 바깥 큰 테는 kit_tower3_stone
+DOOR = dict(bearing=0.0, width=4.8, top=7.8, sill=1.5, frame=0.4)  # 정문(아치 폭 4.8 · 문턱 +1.5 ~ 꼭대기 7.8, 안팎 테돌 0.4)
 ENTRY = dict(r0=15.5, width=8.4, z=1.5, step_run=0.5)   # 정문 안 문턱 단(r 15.5 ~ 23.5, +1.5 m — 기둥 고리 사이를 지나 회랑 가장자리보다 안쪽까지) → 대홀로 내려가는 계단(r 12.5 ~ 15.5)
 GRAND_WINDOWS = [175.0, 215.0, 255.0]                   # 큰 아치 창(바다 · 해안 · 서쪽 들) — 정문에서 마주 본다
 GRAND_WIN = dict(width=7.5, z0=1.0, spring=12.45)       # 다 안 큰 창 7.5 m — 아치 꼭대기 = spring + 폭/2 = 16.2(천장 18 m 바로 밑)
 SIDE_WINDOWS = [330.0, 30.0]                            # 정문 옆 땅 쪽 창(연못 · 부유석 / 풍차 · 밀밭) — 중이층(9 m) 밑
-SIDE_WIN = dict(width=3.0, z0=1.0, spring=6.0)
+SIDE_WIN = dict(width=5.4, z0=1.0, spring=5.6)          # 사용자 12-03 「연구안 크기로」 — 5.4 × 7.3 m, 머리 8.3(회랑 밑면 8.6)
+STONE_BAND = dict(top=17.6, string=12.45, seam=20.0, shell_gap=0.035, side_k=0.8, door_k=0.9)   # 2b 차례 1 — 기단 바깥 돌: 윗끝(테라스 바닥 밑) · 층 띠 윗면(아치 시작 높이) · 이음 방위 · 뼈대 면에서 돌까지(줄눈 깊이) · 옆 창 · 정문 테 크기 배율
 FRONT_STEPS = dict(width=8.0, rise=0.25, run=0.4)       # 정문 앞 계단(땅 −3 → 문턱 +1.5, 18 단 · 7.2 m)
 
 # 중이층(9 m) — 벽 기둥 사이 칸에 걸린 발코니(셋째 홀 배치): 난간이 벽 기둥 앞면(r 20)과 같은 줄, 바닥은 바깥벽까지(r 20 ~ 23.5).

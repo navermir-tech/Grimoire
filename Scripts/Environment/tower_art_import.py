@@ -219,11 +219,25 @@ def make_master(tex, scans=None):
     bc = _tex_param(m, "BaseColorTex", tex["T_GrimEnv_Stone_BC"], unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, uv, X + 400, -300)
     nrm = _tex_param(m, "NormalTex", tex["T_GrimEnv_Stone_N"], unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, uv, X + 400, 300)
     orm = _tex_param(m, "ORMTex", tex["T_GrimEnv_Stone_ORM"], unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, uv, X + 400, 700)
-    # 큰 무늬(월드 XY / MacroScale) — R 넓은 얼룩, B 이끼 자리
+    # 큰 무늬(월드 좌표 / MacroScale) — R 넓은 얼룩, B 이끼 자리. 세 방향에서 찍어 면 방향으로 섞는다:
+    # 위에서만 찍으면 벽에서 세로로 늘어난 줄이 된다(2026-12-03, 사용자 「측면 질감이 늘어나서 오류처럼 보이는 거」)
     wp = _expr(m, unreal.MaterialExpressionWorldPosition, X, 1100)
-    wxy = _mask(m, wp, "rg", X + 200, 1100)
-    muv = _bin(m, unreal.MaterialExpressionDivide, wxy, _scalar(m, "MacroScale", 1800.0, X + 200, 1220), X + 400, 1100)
-    macro = _tex_param(m, "MacroTex", tex["T_GrimEnv_Macro_Mask"], unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, muv, X + 600, 1100)
+    wdiv = _bin(m, unreal.MaterialExpressionDivide, wp, _scalar(m, "MacroScale", 1800.0, X + 200, 1220), X + 300, 1100)
+    vnm = _expr(m, unreal.MaterialExpressionVertexNormalWS, X, 1500)
+    n2 = _bin(m, unreal.MaterialExpressionMultiply, vnm, vnm, X + 150, 1500)
+    n4 = _bin(m, unreal.MaterialExpressionMultiply, n2, n2, X + 300, 1500)
+    one3 = _expr(m, unreal.MaterialExpressionConstant3Vector, X + 300, 1620)
+    one3.set_editor_property("constant", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    wsum = _expr(m, unreal.MaterialExpressionDotProduct, X + 450, 1560)
+    _connect(n4, "", wsum, "A")
+    _connect(one3, "", wsum, "B")
+    blend = None
+    for i, (chans, axis) in enumerate((("rg", "b"), ("rb", "g"), ("gb", "r"))):
+        t = _tex_param(m, "MacroTex", tex["T_GrimEnv_Macro_Mask"], unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, _mask(m, wdiv, chans, X + 450, 1100 + i * 130), X + 600, 1100 + i * 130)
+        part = _bin(m, unreal.MaterialExpressionMultiply, t, _mask(m, n4, axis, X + 600, 1500 + i * 60), X + 800, 1100 + i * 130, a_out="RGB")
+        blend = part if blend is None else _bin(m, unreal.MaterialExpressionAdd, blend, part, X + 950, 1100 + i * 130)
+    macro = _bin(m, unreal.MaterialExpressionDivide, blend, wsum, X + 1100, 1200)
+    macro_r, macro_b = _mask(m, macro, "r", X + 1250, 1150), _mask(m, macro, "b", X + 1250, 1250)
     vc = _expr(m, unreal.MaterialExpressionVertexColor, X, -900)
     # 스캔 표면(3판 아트 톤): 결(밝기 무늬) · 노멀 · 거칠기만 겹친다. 색은 Tint 그대로(M_GrimEnv_Master 색 묶음 유지). ScanAmount 0 이면 꺼진다.
     sc0 = (scans or {}).get("RoughRock", {})
@@ -267,7 +281,7 @@ def make_master(tex, scans=None):
     vr = _bin(m, unreal.MaterialExpressionSubtract, vc, _const(m, 0.5, X2, 300), X2 + 200, 300, a_out="R")
     var = _bin(m, unreal.MaterialExpressionAdd, _const(m, 1.0, X2 + 400, 400),
                _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, vr, _const(m, 2.0, X2 + 400, 300), X2 + 600, 300), var_amt, X2 + 800, 200), X2 + 1000, 300)
-    mr = _bin(m, unreal.MaterialExpressionSubtract, macro, _const(m, 0.5, X2, 1100), X2 + 200, 1100, a_out="R")
+    mr = _bin(m, unreal.MaterialExpressionSubtract, macro_r, _const(m, 0.5, X2, 1100), X2 + 200, 1100)
     macro_f = _bin(m, unreal.MaterialExpressionAdd, _const(m, 1.0, X2 + 400, 1200),
                    _bin(m, unreal.MaterialExpressionMultiply, mr, _scalar(m, "MacroStrength", 0.25, X2 + 200, 1220), X2 + 400, 1100), X2 + 600, 1100)
     col = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, base, var, X2 + 1200, -300), macro_f, X2 + 1400, -300)
@@ -276,16 +290,21 @@ def make_master(tex, scans=None):
     up = _mask(m, vn, "b", X2 + 200, 1500)
     up_ramp = _expr(m, unreal.MaterialExpressionSaturate, X2 + 800, 1500)
     _connect(_bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionSubtract, up, _const(m, 0.55, X2 + 200, 1620), X2 + 400, 1500), _const(m, 3.0, X2 + 400, 1620), X2 + 600, 1500), "", up_ramp, "")
-    moss_mask = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, up_ramp, macro, X2 + 1000, 1500, b_out="B"), _scalar(m, "MossAmount", 0.0, X2 + 800, 1650), X2 + 1200, 1500)
+    moss_mask = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, up_ramp, macro_b, X2 + 1000, 1500), _scalar(m, "MossAmount", 0.0, X2 + 800, 1650), X2 + 1200, 1500)
     moss_sat = _expr(m, unreal.MaterialExpressionSaturate, X2 + 1400, 1500)
     _connect(moss_mask, "", moss_sat, "")
-    # 이끼 색: 스캔 이끼 텍스처(Megascans Mossy Forest Floor, 로컬 팩 — docs/art/credits.md) × MossColor 밝기, 월드 XY 3 m 타일
-    mxy = _bin(m, unreal.MaterialExpressionDivide, wxy, _scalar(m, "MossScale", 300.0, X2 + 600, 1900), X2 + 800, 1900)
+    # 이끼 색: 스캔 이끼 텍스처(Megascans Mossy Forest Floor, 로컬 팩 — docs/art/credits.md) × MossColor 밝기, 메시 UV(1 = 2 m)로 — 벽에서도 늘어나지 않는다
+    mxy = _bin(m, unreal.MaterialExpressionMultiply, tc, _bin(m, unreal.MaterialExpressionDivide, _const(m, 200.0, X2 + 400, 1900), _scalar(m, "MossScale", 300.0, X2 + 400, 2000), X2 + 600, 1950), X2 + 800, 1900)
     moss_tex = _tex_param(m, "MossTex", MOSS_TEX, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, mxy, X2 + 1000, 1900)
     moss_col = _bin(m, unreal.MaterialExpressionMultiply, _mask(m, moss_tex, "rgb", X2 + 1200, 1900), _vector(m, "MossColor", (1.0, 1.0, 1.0), X2 + 1200, 2020), X2 + 1400, 1900)
     col_moss0 = _lerp(m, col, moss_col, moss_sat, X2 + 1600, -300)
     # 아래쪽 때 · 이끼(3판 아트 톤): 메시 원점(탑 · 소품 밑동)에서 GrimeHeight m 까지 어두운 때 + 큰 무늬 B 자리엔 이끼
-    opos = _expr(m, unreal.MaterialExpressionObjectPositionWS, X2, 2200)
+    # (전에는 ObjectPositionWS = 상자 가운데라 큰 메시는 아래 절반이 통째로 때였다)
+    opos = _expr(m, unreal.MaterialExpressionTransformPosition, X2, 2200)
+    opos.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    opos.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    zero3 = _expr(m, unreal.MaterialExpressionConstant3Vector, X2 - 200, 2200)
+    _connect(zero3, "", opos, "")
     hgt = _bin(m, unreal.MaterialExpressionDivide, _bin(m, unreal.MaterialExpressionSubtract, _mask(m, wp, "b", X2, 2100), _mask(m, opos, "b", X2 + 200, 2200), X2 + 400, 2150),
                _bin(m, unreal.MaterialExpressionMultiply, _scalar(m, "GrimeHeight", 3.5, X2 + 400, 2300), _const(m, 100.0, X2 + 400, 2400), X2 + 600, 2300), X2 + 800, 2150)
     g0 = _expr(m, unreal.MaterialExpressionSaturate, X2 + 1000, 2150)
@@ -293,7 +312,7 @@ def make_master(tex, scans=None):
     grime = _bin(m, unreal.MaterialExpressionMultiply, _bin(m, unreal.MaterialExpressionMultiply, g0, g0, X2 + 1100, 2150), _scalar(m, "GrimeAmount", 0.0, X2 + 1100, 2300), X2 + 1200, 2150)
     col_dirty = _bin(m, unreal.MaterialExpressionMultiply, col_moss0, _vector(m, "GrimeColor", (0.55, 0.52, 0.46), X2 + 1400, 2300), X2 + 1600, 2200)
     col_g = _lerp(m, col_moss0, col_dirty, grime, X2 + 1700, -200)
-    moss_low = _bin(m, unreal.MaterialExpressionMultiply, grime, macro, X2 + 1500, 2400, b_out="B")
+    moss_low = _bin(m, unreal.MaterialExpressionMultiply, grime, macro_b, X2 + 1500, 2400)
     col_moss = _lerp(m, col_g, moss_col, moss_low, X2 + 1800, -200)
     # AO 색: 오목한 곳을 검정이 아니라 푸른 그늘로(Painterly — 따뜻한 빛 · 푸른 그림자)
     ao_tint = _lerp(m, _vector(m, "AOTint", (0.62, 0.66, 0.82), X2 + 1600, 400), _const(m, 1.0, X2 + 1600, 520), orm, X2 + 1800, 400, alpha_out="R")
@@ -545,6 +564,8 @@ def make_light_shaft():
 
 
 if KEEP_MAT:
+    if os.environ.get("GRIM_TOWER_MASTER") == "1":     # 마스터 그래프만 다시(텍스처 · 인스턴스 값은 그대로)
+        make_master({p.split("/")[-1].split(".")[0]: eal.load_asset(p) for p in eal.list_assets(TEX_DIR, recursive=False, include_folder=False)}, import_scans())
     mis = {}
     for p in eal.list_assets(MAT_DIR, recursive=False, include_folder=False):
         n = p.split("/")[-1].split(".")[0]
