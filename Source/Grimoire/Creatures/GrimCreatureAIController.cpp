@@ -44,6 +44,10 @@ AGrimCreatureAIController::AGrimCreatureAIController()
 void AGrimCreatureAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+	if (AGrimCreature* Creature = Cast<AGrimCreature>(InPawn))
+	{
+		Creature->OnCreatureDiedNative.AddUObject(this, &AGrimCreatureAIController::HandlePawnDied);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		const float Interval = FMath::Max(0.05f, UGrimCreatureSettings::Get()->AI.ThinkInterval);
@@ -59,6 +63,10 @@ void AGrimCreatureAIController::OnUnPossess()
 		World->GetTimerManager().ClearTimer(ThinkTimer);
 	}
 	StopMoving();
+	if (AGrimCreature* Creature = GetPawn<AGrimCreature>())
+	{
+		Creature->OnCreatureDiedNative.RemoveAll(this);
+	}
 	Super::OnUnPossess();
 }
 
@@ -66,6 +74,15 @@ void AGrimCreatureAIController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	APawn* MyPawn = GetPawn();
+	if (Flight.IsAirborne())
+	{
+		AGrimCreature* Creature = Cast<AGrimCreature>(MyPawn);
+		if (Creature && Creature->GetSpecies() && !Creature->IsDead())
+		{
+			Flight.Tick(*Creature, Creature->GetSpecies()->Flight, DeltaSeconds);
+		}
+		return;
+	}
 	if (!bHasMoveGoal || !MyPawn)
 	{
 		return;
@@ -463,6 +480,31 @@ bool AGrimCreatureAIController::ThinkGuard(AGrimCreature* Creature)
 	return true;
 }
 
+bool AGrimCreatureAIController::ThinkFlight(AGrimCreature* Creature, bool bMayFly, bool bFlee)
+{
+	const FGrimCreatureFlightTuning& Tuning = Creature->GetSpecies()->Flight;
+	if (!Tuning.bEnabled)
+	{
+		return false;
+	}
+	Flight.Think(*Creature, Tuning, bMayFly, bFlee);
+	if (!Flight.IsAirborne())
+	{
+		return false;
+	}
+	StopMoving();
+	CalmUntil = 0.0;
+	return true;
+}
+
+void AGrimCreatureAIController::HandlePawnDied(AGrimCreature* Creature, AActor* Killer)
+{
+	if (Creature)
+	{
+		Flight.HandleDied(*Creature);
+	}
+}
+
 void AGrimCreatureAIController::Think()
 {
 	AGrimCreature* Creature = GetPawn<AGrimCreature>();
@@ -498,6 +540,15 @@ void AGrimCreatureAIController::Think()
 		return;
 	}
 	EGrimCreatureAIState State = GrimCreatureMath::Decide(LastSenses, Info);
+
+	// 나는 종: 한가하거나 도망칠 때만 난다. 싸움 · 잠 · 기절이면 내려앉은 뒤 공통 판단이 맡는다.
+	const bool bFlee = State == EGrimCreatureAIState::Flee;
+	const bool bCalm = State == EGrimCreatureAIState::Idle || State == EGrimCreatureAIState::Wander || State == EGrimCreatureAIState::Graze;
+	if (ThinkFlight(Creature, bCalm || bFlee, bFlee))
+	{
+		Creature->SetAIState(State == EGrimCreatureAIState::Stunned || bFlee ? State : EGrimCreatureAIState::Wander);
+		return;
+	}
 
 	// 다시 묻힘(Q301 · Q312 · Q338): 전투가 끝났다고 본 뒤(공용 전투 상태 — 맞거나 때린 지 조용한 시간 + 둘레에 위협 없음) ReburyCalmSeconds 가 지나면.
 	const FGrimCreatureBurrowTuning& Burrow = Creature->GetSpecies()->Burrow;
@@ -671,6 +722,12 @@ void AGrimCreatureAIController::Think()
 
 void AGrimCreatureAIController::ThinkTamed(AGrimCreature* Creature)
 {
+	// 날다가 길들여졌으면 먼저 내려앉는다(길들인 뒤 나는 것은 아직 없다).
+	if (ThinkFlight(Creature, false, false))
+	{
+		Creature->SetAIState(EGrimCreatureAIState::Follow);
+		return;
+	}
 	// 종 행동: 기절 · 노래 중이면 제자리, 방범(세이렌)이면 침입자부터.
 	if (Creature->IsStunnedServer() || Creature->IsSingingServer())
 	{

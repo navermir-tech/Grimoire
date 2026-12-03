@@ -4,6 +4,7 @@
 #include "AIController.h"
 #include "Creatures/GrimCreatureTypes.h"
 #include "Creatures/GrimCreatureMath.h"
+#include "Creatures/GrimCreatureFlight.h"
 #include "GrimCreatureAIController.generated.h"
 
 class AGrimCreature;
@@ -29,6 +30,12 @@ public:
 	/** 서버: 지금 바로 판단(콘솔 · 시험) */
 	void ThinkNow() { Think(); }
 
+	/** 나는 종의 단계(덤프 · 시험) */
+	EGrimCreatureFlightPhase GetFlightPhase() const { return Flight.GetPhase(); }
+
+	/** 서버: 땅이면 바로 뜨고, 날고 있으면 내려앉는다(콘솔 · 시험) */
+	void SkipFlightPhase() { Flight.Skip(); }
+
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
@@ -48,7 +55,12 @@ private:
 	/** 길들인 방범(세이렌): 지키는 곳(거점 영역 · 없으면 집 둘레) 안의 침입자 · 주인을 때린 상대를 알리고 · 노래로 붙잡고 · 싸운다. 처리했으면 true */
 	bool ThinkGuard(AGrimCreature* Creature);
 
+	/** 나는 종(번개매): 떠오름 · 돌아다님 · 내려앉음. 공중이라 공통 판단을 건너뛰면 true */
+	bool ThinkFlight(AGrimCreature* Creature, bool bMayFly, bool bFlee);
+	void HandlePawnDied(AGrimCreature* Creature, AActor* Killer);
+
 	FTimerHandle ThinkTimer;
+	FGrimCreatureFlightBrain Flight;
 	FGrimCreatureSenses LastSenses;
 
 	EGrimCreatureAIState CalmState = EGrimCreatureAIState::Idle;
