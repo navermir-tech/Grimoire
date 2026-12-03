@@ -60,6 +60,18 @@ for nm, b in (("ext_N", 0), ("ext_E", 90), ("ext_S", 180), ("ext_W", 270)):
 # 원화 외관 A(ext-a2) 와 견줌: 바다 쪽(남서 215°)에서 내려다봄 — 큰 아치 창 셋이 보이고 망루(150°)가 오른쪽. 탑 전체, 3:2
 SHOTS.append(shot("ext_concept", pol(185, 215, 72), (0, 0, 45), fov=50))
 SHOTS.append(shot("ext_concept_eye", pol(320, 215, 24), (0, 0, 46), fov=40))        # 비례 견줌(main 12-02): 원화 A 처럼 낮은 높이 · 가까운 거리, 3:2
+# 정문 칸 여덟 시점(사용자 12-03 — 블렌더 tower_gate_check.py 와 같은 카메라) · 기단 돌(2b): 낮 · 해 질 녘 · 밤
+SHOTS.append(shot("gt_south", pol(21.5, 180, 1.7), pol(23.5, 0, 6.0), fov=62))
+SHOTS.append(shot("gt_landing", pol(17.0, 30.2, mz + 1.7), pol(23.5, 0, 6.5), fov=88))
+SHOTS.append(shot("gt_approach", pol(30.6, 0, 0.4), (0, 0, 11.5), fov=80))
+SHOTS.append(shot("gt_inside", pol(26.2, 0, 2.45), (0, 0, 6.0), fov=88))
+SHOTS.append(shot("gt_bridge", pol(22.4, 347, mz + 1.7), pol(23.5, 4, mz + 2.6), fov=85))
+SHOTS.append(shot("gt_near", pol(40.0, 12, P.GROUND_Z + 1.7), pol(24.0, 0, 8.0), fov=70))
+for tn, tod in (("", 0.45), ("_sunset", 0.795), ("_night", 0.0)):
+    SHOTS.append(shot("gt_front" + tn, pol(66.5, 7, P.GROUND_Z + 1.7), (0, 0, 11.5), fov=58, tod=tod))
+    SHOTS.append(shot("st_sea" + tn, pol(72.0, 215, 13.0), (0, 0, 12.0), fov=55, tod=tod))
+SHOTS.append(shot("st_window", pol(42.0, 205, 3.0), pol(25.0, 215, 8.5), fov=60))
+SHOTS.append(shot("st_side", pol(36.0, 44, 1.0), pol(25.0, 30, 4.5), fov=55))
 # 실내 — 지하 1층 · 대홀 · 중이층
 SHOTS.append(shot("int_B1", pol(6.5, 300, P.B1_Z + 1.7), pol(13, 120, P.B1_Z + 1.5)))
 SHOTS.append(shot("int_B1_stair_up", pol(7.6, 232, P.B1_Z + 1.7), pol(9.75, 175, -1.6)))                    # 지하 1층에서 대홀로 오르는 계단
@@ -121,7 +133,8 @@ if ONLY:
 if os.environ.get("GRIM_SHOT_SKIP_CHECKER") == "1":
     CHECKER_ALL = []
 RES = {"int_M1_mezz": (1536, 1024), "int_M1_mezz_mark": (1536, 1024), "int_center_N": (1536, 1024), "int_center_E": (1536, 1024), "int_center_S": (1536, 1024), "int_center_W": (1536, 1024),
-       "ext_concept": (1536, 1024), "ext_concept_eye": (1536, 1024), "int_entry_door": (1920, 1080), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
+       "ext_concept": (1536, 1024), **{n: (1536, 1024) for n in ("gt_south", "gt_landing", "gt_approach", "gt_inside", "gt_bridge", "gt_near")},
+       **{n + t: (1536, 1024) for n in ("gt_front", "st_sea") for t in ("", "_sunset", "_night")}, "st_window": (1536, 1024), "st_side": (1536, 1024), "ext_concept_eye": (1536, 1024), "int_entry_door": (1920, 1080), "int_entry_eye": (1920, 1080), "int_entry_eye_up": (1920, 1080)}       # 원화와 같은 화면 비(3:2)
 STATE = {"step": "warm", "t": time.time(), "i": 0, "task": None, "log": [], "cam": None, "phase": "plain", "list": SHOTS, "checker": CHECKER_ALL, "chk": []}
 WARM_S, MOVE_S, TIMEOUT_S = 70.0, 4.0, 90.0
 
@@ -234,7 +247,7 @@ def _tick():
             STATE["step"], STATE["t"] = "move", now
             STATE["name"] = start_shot()
     elif st == "move":
-        if now - STATE["t"] > MOVE_S:
+        if now - STATE["t"] > (12.0 if STATE["name"].endswith(("_night", "_sunset")) else MOVE_S):          # 때를 바꾼 뒤 노출 · 하늘이 자리 잡을 때까지
             path = os.path.join(OUT, f"{STATE['name']}.png")
             STATE["task"] = unreal.AutomationLibrary.take_high_res_screenshot(*RES.get(STATE["name"], (1600, 900)), path, STATE["cam"], False, False, unreal.ComparisonTolerance.LOW, "", 0.0, True)
             STATE["step"], STATE["t"] = "wait", now
