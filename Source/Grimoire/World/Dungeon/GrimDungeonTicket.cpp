@@ -12,6 +12,17 @@ DEFINE_LOG_CATEGORY(LogGrimDungeon);
 
 namespace GrimDungeonTicketLocal
 {
+	/** 이 컴퓨터에 지금 보이는 레벨 조각 수 — 바깥 땅이 내려갔다 올라오는지 */
+	int32 NumVisibleLevels(const UWorld* World)
+	{
+		int32 Count = 0;
+		for (const ULevelStreaming* Streaming : World->GetStreamingLevels())
+		{
+			Count += Streaming && Streaming->IsLevelVisible() ? 1 : 0;
+		}
+		return Count;
+	}
+
 	/** 바닥을 찾는 깊이(cm) · 도착한 뒤 떨어지는지 보는 시간(초) */
 	constexpr double FloorProbeDepth = 500.0;
 	constexpr float SettleSeconds = 1.f;
@@ -123,6 +134,7 @@ void AGrimDungeonTicket::ClientMoved_Implementation(FVector Target)
 		Character->GetCharacterMovement()->StopMovementImmediately();
 		Character->GetCharacterMovement()->DisableMovement();
 	}
+	UE_LOG(LogGrimDungeon, Display, TEXT("옮겨짐 — 보이는 레벨 조각 %d"), GrimDungeonTicketLocal::NumVisibleLevels(GetWorld()));
 	ArrivalTarget = Target;
 	ArrivalSeconds = 0.f;
 	LowestZ = Target.Z;
@@ -161,6 +173,7 @@ void AGrimDungeonTicket::Tick(float DeltaSeconds)
 		if (GetWorld()->LineTraceSingleByChannel(Hit, ArrivalTarget, ArrivalTarget - FVector(0.0, 0.0, FloorProbeDepth), ECC_Pawn, Params))
 		{
 			Character->GetCharacterMovement()->SetDefaultMovementMode();
+			UE_LOG(LogGrimDungeon, Display, TEXT("바닥 %s — %.2f 초, 보이는 레벨 조각 %d"), *GetNameSafe(Hit.GetActor()), ArrivalSeconds, NumVisibleLevels(GetWorld()));
 			ServerFloorFound();
 			Arrival = EArrival::Settling;
 			ArrivalSeconds = 0.f;

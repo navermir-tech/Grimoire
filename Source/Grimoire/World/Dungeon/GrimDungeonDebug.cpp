@@ -251,6 +251,17 @@ namespace GrimDungeonDebugLocal
 			}
 		}));
 
+	FAutoConsoleCommandWithWorldAndArgs GEntranceCommand(
+		TEXT("Grim.Dungeon.Entrance"), TEXT("서버: 지금 서 있는 자리를 입구로(이번 실행만)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const APlayerController* Player = GEngine->GetFirstLocalPlayerController(World);
+			if (Player && Player->GetPawn())
+			{
+				GetMutableDefault<UGrimDungeonSettings>()->Entrance = Player->GetPawn()->GetActorLocation();
+			}
+		}));
+
 	FAutoConsoleCommandWithWorldAndArgs GDumpCommand(
 		TEXT("Grim.Dungeon.Dump"), TEXT("이 컴퓨터가 보는 던전 상태 · 폰 자리 · 메모리"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)

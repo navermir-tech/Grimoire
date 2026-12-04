@@ -32,7 +32,7 @@ public:
 	bool IsLevelGone() const { return Level == nullptr; }
 	AGrimDungeonTicket* FindTicket(const APlayerController* Player) const;
 	int32 NumTickets() const { return Tickets.Num(); }
-	/** 입구 — P1 에서는 이름이 가장 앞선 PlayerStart. D 갈래가 던전 표의 자리로 바꾼다 */
+	/** 입구 — 설정 Entrance, 없으면 이름이 가장 앞선 PlayerStart. D 갈래가 던전 표의 자리로 바꾼다 */
 	static FVector GetEntrance(const UWorld* World);
 
 	/** 서버가 스폰한 양초 — 레벨에 놓인 양초와 견준다 */

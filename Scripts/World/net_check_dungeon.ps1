@@ -11,6 +11,7 @@ param(
 	[int]$Port = 17801,
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
 	[string]$Package = "",
+	[string]$Wild = "", # "X Y"(월드 cm) — 그 땅을 입구로. 맵을 조각내 읽는 L_OpenBeta 에서 나오는 시간을 제대로 잰다
 	[int]$TimeoutSeconds = 900
 )
 
@@ -50,11 +51,13 @@ try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
 	# 참가자를 기다리는 시간이 들쭉날쭉해서, 서버 명령은 「원격 접속 1 명 뒤 N 초」 로 건다
 	$ServerCmds = @(
+		$(if ($Wild) { "Grim.Save.AtLogins 1 2 Grim.Perf.Goto $Wild 0"; "Grim.Save.AtLogins 1 6 Grim.Dungeon.Entrance" })
 		"Grim.Save.AtLogins 1 8 Grim.Dungeon.Dump", "Grim.Save.AtLogins 1 23 Grim.Weather.Dump",
 		"Grim.Save.AtLogins 1 10 Grim.Dungeon.Enter host $Place",
 		"Grim.Save.AtLogins 1 24 Grim.Dungeon.Dump",
 		"Grim.Save.AtLogins 1 26 Grim.Dungeon.Leave host",
-		"Grim.Save.AtLogins 1 34 Grim.Dungeon.Test $Rounds $Place") -join ","
+		"Grim.Save.AtLogins 1 34 Grim.Dungeon.Test $Rounds $Place") | Where-Object { $_ }
+	$ServerCmds = $ServerCmds -join ","
 	$Server = Start-Game "$Map`?listen" $ServerLog $ServerCmds @("-port=$Port")
 	$null = Wait-Log $ServerLog "Bringing up level for play|LogLoad: Took .* seconds to LoadMap" 300
 	Start-Sleep -Seconds 5

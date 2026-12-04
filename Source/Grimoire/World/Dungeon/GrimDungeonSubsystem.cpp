@@ -21,6 +21,10 @@ TStatId UGrimDungeonSubsystem::GetStatId() const
 
 FVector UGrimDungeonSubsystem::GetEntrance(const UWorld* World)
 {
+	if (const FVector Set = GetDefault<UGrimDungeonSettings>()->Entrance; !Set.IsZero())
+	{
+		return Set;
+	}
 	const APlayerStart* Best = nullptr;
 	for (TActorIterator<APlayerStart> It(World); It; ++It)
 	{

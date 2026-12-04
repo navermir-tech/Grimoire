@@ -30,6 +30,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Dungeon")
 	EGrimDungeonPlace Place = EGrimDungeonPlace::Below;
 
+	/** 입구(월드 cm). 0 이면 이름이 가장 앞선 PlayerStart */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon")
+	FVector Entrance = FVector::ZeroVector;
+
 	/** 「가」: 입구에서 X 로 이만큼(cm). 100 km = 1e7 */
 	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "1000000"))
 	double FarDistance = 10000000.0;
