@@ -36,12 +36,12 @@
 
 ## 갈래 W — 일꾼 {#lane-w}
 
-> 상태: **계획** · 길 시험(P2)을 하는 중(2026-12-04 시작)
+> 상태: **계획** · 하는 중(2026-12-04 시작)
 
 | | |
 |---|---|
 | **완료 기준** | 거점에 켈피를 풀어놓고 30초 안에 켈피가 마른 밭을 적신다. 일을 끄면 멈춘다 — 두 사람 모두에게 |
-| **먼저 필요한 것** | [P2 일꾼 길 시험](./openbeta-plan#p2)의 판정(같은 세션이 먼저 한다) |
+| **먼저 필요한 것** | 없음 — [길 시험(P2)이 통과했다](./openbeta-plan#p2) |
 | **소유** | 새 `Source/Grimoire/Creatures/Work/**` · `Source/Grimoire/Creatures/GrimCreatureAIController.*` · `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Source/Grimoire/Base/GrimBaseStations.*` · `Source/Grimoire/Base/GrimBaseCore.*` · 새 표 `CreatureWork.csv` · `Recipes.csv` 의 알 요리 한 줄 |
 | **안 건드림** | 개체 기록(`GrimCreatureTypes.h` — B), 맵, 세이브 시스템 |
 
