@@ -114,6 +114,7 @@ export default defineConfig({
             { text: '1번 지역 — 필요한 3D 모델', link: '/art/region1-assets' },
             { text: '마법 생물 콘셉트 — 오픈 베타 후보', link: '/art/creature-concepts' },
             { text: '마법 생물 3D — 1번 지역', link: '/art/creature-3d' },
+            { text: '유적 수호자 시안', link: '/art/ruin-guardian' },
             { text: '마스코트 후보', link: '/art/mascot-concepts' },
             { text: '젬냥 3D · 리깅 계획', link: '/art/mascot-3d' },
             { text: '생물 리깅 기준 · 자동 검사', link: '/art/rigging-guide' },
