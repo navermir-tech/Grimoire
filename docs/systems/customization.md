@@ -51,7 +51,7 @@
 | 그리는 삼각형(LOD 0) | 약 8만 — 머리 22,714 · 머리 모양 약 14,000 · 옷 여섯 43,627 | 정한 값 없음 |
 | 그리기 호출 | 약 9(조각마다 재질 하나, 몸은 옷에 다 가려 안 그린다) | 정한 값 없음 |
 
-조각마다 LOD 넷이 있다. 몸(`SKM_Body_A` 27,309)은 안 그려도 조각들이 따라 하는 뼈대라 애니메이션은 돈다.
+조각마다 LOD 넷이 있다(삼각형 몫 100 · 35 · 18 · 14 %). 조각의 가장자리는 줄이지 않는다 — 조각마다 따로 줄이면 멀리서 바지와 장화 사이, 허리띠 둘레로 뒤가 비친다. 가장자리가 삼각형을 먼저 쓰므로 마지막 단을 9 % 로 줄이면 로브가 구겨진다. 몸(`SKM_Body_A` 27,309)은 안 그려도 조각들이 따라 하는 뼈대라 애니메이션은 돈다.
 
 ### 아트 점수 — 견습생 A (2026-12-04)
 
@@ -156,7 +156,7 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
    - 머리카락 가닥은 `strands`(`art/tools/character_strands.py`)가 그린다 — 덩어리가 굽은 방향을 메시에서 재고, 그 방향으로 번진 잡음을 색 · 거칠기 · 노멀에 싣는다. `valley` 를 주면 다발 사이 골을 어둡게 한다
    - 버클 · 놋쇠 고리는 `metal` 색 조건에 걸린 점에 놋쇠 색과 금속 값을 넣는다
    - 면을 자리 + 텍스처 색으로 조각(로브 · 스톨 · 벨트 …)으로 나눈다. 가중치를 정한 **뒤에** 나누므로 이음매가 벌어지지 않는다
-5. 언리얼 `Scripts/Character/import_outfit_part.py`: 스켈레톤 = `SK_Mannequin`, 재질 = `M_GrimCharacter_Master` 인스턴스, LOD 넷 → `Content/Grimoire/Characters/Parts/<칸>/SKM_<조각>`. 기준 자세가 마네킹과 같은지 · 재질이 붙었는지 로그에 `OK` / `FAIL`
+5. 언리얼 `Scripts/Character/import_outfit_part.py`: 스켈레톤 = `SK_Mannequin`, 재질 = `M_GrimCharacter_Master` 인스턴스, LOD 넷(`$env:GRIM_CHAR_LODS=1` 이면 이것만 다시 만든다) → `Content/Grimoire/Characters/Parts/<칸>/SKM_<조각>`. 기준 자세가 마네킹과 같은지 · 재질이 붙었는지 로그에 `OK` / `FAIL`
 6. `AppearanceParts.csv` 의 `MeshA` · `MeshB` 칸에 경로를 적으면 끝(코드 그대로)
 7. 게임 안 확인: `Scripts/Character/shoot_outfit.ps1` — 같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 세워 자세마다 찍는다. 언리얼 실행은 모두 `Scripts/Character/run_unreal.ps1`(차례 · 잠금 · 메모리)을 거친다
 
@@ -240,7 +240,7 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 
 ### 체형 B {#body-b}
 
-![맨 위가 체형 A, 둘째 줄이 같은 사람의 체형 B, 아래 둘은 체형 B 의 달리기와 시전](/art/characters/body-b-game.jpg)
+![왼쪽이 체형 A, 오른쪽이 같은 사람의 체형 B — 위에서부터 가만히 · 달리기 · 시전](/art/characters/body-b-game.jpg)
 
 어깨 · 허리 · 팔다리가 좁은 몸이다. **새 모델 없이 체형 A 의 조각 11개를 변형했다**(`art/tools/blender_body_b.py`, 값은 `art/characters/body-b/fit.json`).
 
