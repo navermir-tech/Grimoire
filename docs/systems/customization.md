@@ -148,6 +148,7 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
    - 기준 몸은 마네킹 FBX(`Scripts/Character/export_mannequin.py` 가 저장소 밖 `C:/Dev/Grimoire-local/mannequin` 에 내보낸다 — 에픽 메시라 커밋하지 않는다)
    - 모델의 관절 자리로 작은 뼈대를 세워 「어느 살이 어느 뼈 몫인가」를 얻고, 뼈마다 마네킹 관절로 옮긴다(팔다리 길이 · 벌린 각이 맞춰진다)
    - 마네킹 몸에서 가중치를 부위(몸통 · 팔 · 다리)마다 따로 옮긴다 → 가만히 · 달리기 · 휘두르기 자세 렌더로 뚫림을 본다
+   - 옷에 구워진 물건(견습생 벨트의 메모 책)은 `fit.json` 의 `flatten` 이 옷 표면까지 납작하게 펴고 천 색으로 칠한다
    - 면을 자리 + 텍스처 색으로 조각(로브 · 스톨 · 벨트 …)으로 나눈다. 가중치를 정한 **뒤에** 나누므로 이음매가 벌어지지 않는다
 5. 언리얼 `Scripts/Character/import_outfit_part.py`: 스켈레톤 = `SK_Mannequin`, 재질 = `M_GrimCharacter_Master` 인스턴스, LOD 넷 → `Content/Grimoire/Characters/Parts/<칸>/SKM_<조각>`. 기준 자세가 마네킹과 같은지 · 재질이 붙었는지 로그에 `OK` / `FAIL`
 6. `AppearanceParts.csv` 의 `MeshA` · `MeshB` 칸에 경로를 적으면 끝(코드 그대로)
@@ -198,6 +199,40 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 | A10 | 시험관 로브 · 원통 모자 · 어깨 망토 · 의식 지팡이(소품) | 4 | L | |
 | A11 | 서클 고리(놋쇠) · 버클 · 책 · 주머니 소품 | 6 | S | Tripo 소품 |
 | A12 | 팔레트 · 얼굴 프리셋 값 다듬기(화면 보며) | — | S | |
+
+### 설정화 — 확인을 기다리는 것 (2026-12-04)
+
+3D 로 만들기 전에 확인받는 그림이다. 옷의 정본은 [시안 A](../art/costumes-tutorial) 다.
+
+![서고지기 베다 — 왼쪽이 시안 A](/art/characters/npc-veda-compare.jpg)
+
+![마렌(30대 여성) — 왼쪽이 시안 A 의 교관](/art/characters/npc-maren-compare.jpg)
+
+![1번 지역 그리모리 — 앞 · 옆 · 뒤 · 허리에 찬 모습 · 빈 걸이 · 펼친 모습](/art/characters/grimoire-tower.png)
+
+**그리모리를 나누는 법(제안)** — 책은 옷에 굽지 않는다.
+
+| 조각 | 어디에 붙나 | 누가 쓰나 |
+|---|---|---|
+| 닫힌 책 + 책갈피 + 매는 끈 | 허리(조각 표 `AppearancePieces.csv` 의 `pelvis` 한 줄) | NPC 는 늘, 플레이어는 책을 거뒀을 때 |
+| 펼친 표지 · 책장 | 지금 게임의 책 `AGrimGrimoireBook` 의 상자 조각(표지 둘 · 책장 둘) 자리 | 플레이어가 띄웠을 때 |
+| 놋쇠 고리 걸이 | 벨트 조각에 남는다 | 책이 떠 있을 때 이것만 보인다 |
+
+`AGrimGrimoireBook` 은 지금 펼친 채로 허리로 간다. 거뒀을 때 닫힌 책으로 바꾸려면 그 코드를 고쳐야 한다(미구현).
+
+**사냥꾼 그리모리 시안 셋**([Q414](../spec/decisions#q414)) — 크기와 매는 자리는 탑의 책과 같다.
+
+![가 — 꿰맨 책](/art/characters/grimoire-hunter-a.jpg)
+
+![나 — 가둔 책](/art/characters/grimoire-hunter-b.jpg)
+
+![다 — 사냥 장부](/art/characters/grimoire-hunter-c.jpg)
+
+| 시안 | 이 책이 말해 주는 것 | 멀리서 보이는 것 |
+|---|---|---|
+| 가. 꿰맨 책 | 마법사에게서 빼앗은 책들로 지었다 | 비뚤고 부푼 덩어리, 삐져나온 종이 |
+| 나. 가둔 책 | 빼앗은 마력은 가둬 두지 않으면 날뛴다 | 검은 쇠 틀과 사슬, 보랏빛 점 |
+| 다. 사냥 장부 | 사냥한 수를 세는 장부다 | 옅은 황갈색, 뾰족한 덮개, 깃털 |
 
 ### 순서
 

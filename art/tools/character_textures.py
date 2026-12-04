@@ -79,7 +79,7 @@ def save_source(mesh, out, name, node_image):
         img.save()
 
 
-def write(mesh, image, label, names, uv, cfg, out, name, node_image, original):
+def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, forced=None):
     os.makedirs(out, exist_ok=True)
     save_source(mesh, out, name, node_image)
     size = image.shape[0]
@@ -92,26 +92,43 @@ def write(mesh, image, label, names, uv, cfg, out, name, node_image, original):
     mask = np.zeros((size, size, 3), dtype=np.float32)
     lin = linear(image)
     info = {}
+    patch = np.zeros((size, size), dtype=bool)  # 납작하게 편 자리 — 옛 그림(책)을 지우고 그 조각의 천으로 칠한다
+    if forced is not None:
+        patch = grow(rasterize(uv, np.array([f not in (None, "-") for f in forced]).astype(np.uint8), size, original[idx])[0], 6) > 0
     painted = image[:, :, :3].copy()
     for part in cfg["parts"]:
         where = atlas == names.index(part["name"])
         entry = {"slots": part.get("slots", [part["name"]])}
+        if (patch & where).any() and "R" in part.get("mask", {}):
+            cloth = where & ~patch & np.broadcast_to(eval(part["mask"]["R"][1], {"np": np}, env), where.shape)  # noqa: S307
+            noise = np.random.default_rng(7).normal(1.0, 0.07, (size, size, 1)).astype(np.float32)
+            painted[patch & where] = (np.median(image[cloth], axis=0) * blur(noise))[patch & where]
         for k, c in enumerate("RGB"):
             if c not in part.get("mask", {}):
                 continue
             channel, rule = part["mask"][c]
-            hit = where & np.broadcast_to(eval(rule, {"np": np}, env), where.shape)  # noqa: S307 — 우리 저장소의 설정
+            hit = where & ~patch & np.broadcast_to(eval(rule, {"np": np}, env), where.shape)  # noqa: S307 — 우리 저장소의 설정
             mask[:, :, k] = np.maximum(mask[:, :, k], hit)
             ref = np.median(lin[hit], axis=0) if hit.any() else np.array([0.5] * 3)
             if c == "R" and "clean" in part:
                 dirty = hit & np.broadcast_to(eval(part["clean"], {"np": np}, env), where.shape)  # noqa: S307
                 painted[dirty] = np.median(image[:, :, :3][hit & ~dirty], axis=0)
                 print(f"CLEAN {part['name']} {dirty.sum() / hit.sum() * 100:.1f}%")
+            if c == "R":
+                mask[:, :, 0] = np.maximum(mask[:, :, 0], patch & where)
             entry[f"Channel{c}"] = CHANNELS.index(channel)
             entry[f"Ref{c}"] = [round(float(x), 5) for x in ref]
             print(f"MASK {part['name']}.{c} {channel} {hit.mean() * 100:.1f}% ref {entry[f'Ref{c}']}")
         info[part["name"]] = entry
-    if any("clean" in part for part in cfg["parts"]):
+    if patch.any():
+        for suffix, kind, flat in (("N", "normal", (0.5, 0.5, 1.0)), ("RM", "rm", None)):
+            img = node_image(mesh, kind)
+            a = np.empty(size * size * 4, dtype=np.float32)
+            img.pixels.foreach_get(a)
+            a = a.reshape(size, size, 4)[:, :, :3].copy()
+            a[patch] = flat if flat else np.median(a[(atlas == 1) & ~patch], axis=0)
+            save_rgb(a, os.path.join(out, f"T_{name}_{suffix}.png"))
+    if patch.any() or any("clean" in part for part in cfg["parts"]):
         save_rgb(painted, os.path.join(out, f"T_{name}_D.png"))
     for k in range(3):
         mask[:, :, k] = blur(mask[:, :, k])
