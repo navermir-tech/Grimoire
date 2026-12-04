@@ -164,7 +164,7 @@
 
 **고칠 문서**: 새 `docs/systems/enchant.md`(계획), [인챈트](../spec/enchants)의 「계획」 표시, [장비](../spec/equipment), [개발 기록](../dev/history).
 
-## M5 가 끝났다고 말하려면
+## M5 가 끝났다고 말하려면 {#done}
 
 1. B 의 「M5 완료」 항목이 통과한다.
 2. `net_check_work` · `net_check_storage` · `net_check_enchant` 가 통과한다.
