@@ -102,6 +102,11 @@ mid = (lo + hi) / 2
 span = max(hi - lo) * 1.12
 cam.data.ortho_scale = span
 cam.data.clip_start, cam.data.clip_end = span * 0.01, span * 20
+if opt("--ground", ""):  # 땅 판(선택): --ground <높이 m> — 그 높이에 넓은 판을 깔아 뜨거나 묻힌 곳이 보이게(틀 · 축척은 판 없이 잰 그대로)
+    bpy.ops.mesh.primitive_plane_add(size=span * 40, location=(mid.x, mid.y, float(opt("--ground", "0"))))
+    _gm = bpy.data.materials.new("shots_ground")
+    _gm.diffuse_color = (0.30, 0.33, 0.28, 1)
+    bpy.context.object.data.materials.append(_gm)
 report = {"file": os.path.basename(SRC), "center": list(mid), "scale": span, "size": SIZE, "poses": []}
 print(f"[shots] 틀 가운데 {[round(x, 4) for x in mid]} · 축척 {span:.4f} m · 자세 {len(POSES)} · 보기 {[v[0] for v in VIEWS]}")
 for name, fr in POSES:

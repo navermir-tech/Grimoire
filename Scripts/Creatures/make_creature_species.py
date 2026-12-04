@@ -542,7 +542,7 @@ WOLPERTINGER = dict(
         part("꼬리", Shape.CUBE, (-24, 0, 0), (0.2, 0.06, 0.04), 0),
     ],
     tameable=True, taming_circle=1, preferred_pact_element="Element.Wind", mountable=False,
-    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(메인 12-04 · Q391) —
+    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(Q391 ① 로 확정 12-04) —
     # 1.3 m 까지만 뛰어올라 2 ~ 3 초 미끄러지고 내려앉는다(짜임의 최저 순항 높이는 1 m — 비탈에서 땅이 다음 판단 전에 올라오는 몫으로 0.3 m 를 더 둠). 땅에서 25 ~ 45 초.
     # 도는 반지름 = 380 ÷ (120° = 2.09 rad/s) ≈ 1.8 m < goal_radius 3.5 m(맴돌지 않게)
     # 달아나는 동안에는 내려앉지 않는다(GrimCreatureFlightMath::NextPhase — 공중 시간 air_seconds 는 한가할 때만). 달아나기는 플레이어가 알아채는 거리(9 m) 밖으로
@@ -693,7 +693,7 @@ RIG_BODY = {
         walk_anim_speed=36.0, run_anim_speed=180.0, run_min_speed=100.0, max_play_rate=2.0),
     "Wolpertinger": dict(
         # 네발 + 비막(Q389 ① — 리깅 가이드 「볼퍼팅어 비막」 · 막 7 판 세트: 뼈 41 · 동작 9 · 슬롯 몸 + WolpertingerMembrane).
-        # 걷기 땅 속도 21.8 cm/s(주기 0.54 s) · 달리기 135.2 cm/s(0.29 s). 멈춤 문턱(idle_speed)은 기본 15 → 8(걷기 22 가 문턱 바로 위라 멈춤과 오락가락하지 않게).
+        # 걷기 땅 속도 21.8 cm/s(주기 0.54 s) · 달리기 135 cm/s(다람쥐 뜀 0.42 s · 한 뜀 56 cm — 12-04, 앞은 회전 갤럽 0.29 s). 멈춤 문턱(idle_speed)은 기본 15 → 8(걷기 22 가 문턱 바로 위라 멈춤과 오락가락하지 않게).
         # 나는 칸: 이륙 = 막 펴기(spread 0.5 s 한 번) · 날갯짓 = 활공(glide 1.5 s 되풀이) · 착지 = 막 접기(fold 0.5 s 한 번).
         # 활공 칸(glide)은 비운다 — 같은 동작을 두 칸에 넣으면 내려오기 시작할 때 칸이 바뀌며 동작이 처음부터 다시 돈다.
         # 느린 걷기(walkslow) · 막 가만히(membrane_idle)는 세트에 있지만 게임에 넣을 칸이 없다.
