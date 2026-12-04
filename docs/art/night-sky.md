@@ -23,7 +23,15 @@
 
 ![분위기 — 가 사실적인 밤 · 나 그 사이 · 다 과장된 밤](/art/sky/1-mood.jpg)
 
-크게 보기: [가](/art/sky/mood-a.jpg){target="_blank"} · [나](/art/sky/mood-b.jpg){target="_blank"} · [다](/art/sky/mood-c.jpg){target="_blank"}. 콘셉트 그림이다. 이 텍스처로 실제로 어떻게 그려지는지는 아래 「텍스처로 그려 본 하늘」에 있다.
+콘셉트 그림이다. 이 텍스처로 실제로 어떻게 그려지는지는 아래 「텍스처로 그려 본 하늘」에 있다.
+
+::: details 한 장씩 크게 보기
+![가 — 사실적인 밤](/art/sky/mood-a.jpg)
+
+![나 — 그 사이](/art/sky/mood-b.jpg)
+
+![다 — 과장된 밤](/art/sky/mood-c.jpg)
+:::
 
 ### 2. 오로라가 뜨는 때
 
