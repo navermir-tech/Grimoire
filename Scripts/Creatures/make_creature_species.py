@@ -624,7 +624,7 @@ HILL_BOAR = dict(
     secondary_element="Element.Earth.Plant",
     size_class=unreal.GrimCreatureSizeClass.LARGE,
     ability_tags=[],
-    max_health=220.0, power=2.0, walk_speed=120.0, run_speed=700.0,
+    max_health=220.0, power=2.0, walk_speed=90.0, run_speed=700.0,  # 걷기 90: 걷기 클립(87 cm/s)에 맞춤(메인 12-04 — 그 전 120 은 1.38 배로 바쁘게 돌았다)
     temperament=unreal.GrimCreatureTemperament.AGGRESSIVE,
     perception_radius=1500.0, aggro_radius=800.0, flee_health_ratio=0.0,
     attacks=[
@@ -948,7 +948,7 @@ RIG_BODY = {
         walk_anim_speed=105.0, run_anim_speed=408.0, run_min_speed=200.0, max_play_rate=2.0),
     "HillBoar": dict(
         # 네발 뼈 31(12-04 — 리깅 가이드 「구릉 멧돼지」): Rigify 네발 · 굽(ungu) 기본 비율 · 면 4만(줄이기 전에 정점 붙임 --weld-first — 털 조각 사이 실금). 동작 넷(idle · walk · run · death).
-        # 걷기 = 네발 걷기 87 cm/s(23 프레임 0.96 s · 디딤 56.5 cm — 120 을 청했지만 다리가 닿는 폭이 87 까지만) → 종 걷기 120 에서 1.38 배.
+        # 걷기 = 네발 걷기 87 cm/s(23 프레임 0.96 s · 디딤 56.5 cm — 120 을 청했지만 다리가 닿는 폭이 87 까지만) → 종 걷기 90 에서 1.03 배(메인 12-04 — 종 걷기를 120 에서 90 으로 내림. 120 이면 1.38 배).
         # 달리기 = 700 cm/s(9 프레임 0.38 s). 달리기로 넘어가는 속도 240(걷기가 2 배 넘게 빨라지지 않게)
         mesh=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_set",
         walk=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setwalk",
