@@ -1,5 +1,6 @@
 #include "Environment/GrimSkyController.h"
 #include "Environment/GrimEnvironmentSettings.h"
+#include "Environment/GrimNightSkyDome.h"
 #include "Environment/GrimTimeOfDayMath.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Environment/GrimWeatherMath.h"
@@ -102,10 +103,21 @@ void AGrimSkyController::BeginPlay()
 
 	BaseFogDensity = HeightFog->FogDensity;
 	BaseDirectionalInscattering = HeightFog->DirectionalInscatteringLuminance;
+	BaseFogGlow = HeightFog->FogInscatteringLuminance;
 
 	if (GetNetMode() == NM_DedicatedServer)
 	{
 		return;
+	}
+
+	NightSky = NewObject<UGrimNightSkyDome>(this);
+	NightSky->SetupAttachment(Root);
+	NightSky->LoadAssets();
+	NightSky->RegisterComponent();
+	if (NightSky->GetStaticMesh())
+	{
+		// 달은 돔이 그린다 — 비 오는 밤처럼 돔이 꺼진 때 엔진의 달 원반이 나타나지 않게
+		Moon->SetAtmosphereSunDiskColorScale(FLinearColor::Black);
 	}
 
 	const UGrimWeatherSettings* Settings = GetDefault<UGrimWeatherSettings>();
@@ -144,9 +156,10 @@ void AGrimSkyController::Tick(float DeltaSeconds)
 
 	FlashRemaining = FMath::Max(0.f, FlashRemaining - DeltaSeconds);
 
-	FVector ViewLocation;
+	FVector ViewLocation = FVector::ZeroVector;
 	const UGrimWeatherSubsystem* Weather = GetWorld()->GetSubsystem<UGrimWeatherSubsystem>();
-	if (GetNetMode() != NM_DedicatedServer && GetViewLocation(ViewLocation))
+	const bool bHasView = GetNetMode() != NM_DedicatedServer && GetViewLocation(ViewLocation);
+	if (bHasView)
 	{
 		if (Weather)
 		{
@@ -158,7 +171,38 @@ void AGrimSkyController::Tick(float DeltaSeconds)
 	if (const UGrimTimeOfDaySubsystem* Time = GetWorld()->GetSubsystem<UGrimTimeOfDaySubsystem>())
 	{
 		ApplyTimeOfDay(Time->GetTimeOfDay(), Time->GetDayRatio());
+
+		if (bHasView)
+		{
+			// 맑은 밤: 안개가 스스로 내는 빛을 줄여 별 앞의 회색 막을 걷는다(안개 렌더 상태는 눈에 띄게 바뀔 때만 다시 만든다)
+			const float GlowScale = FMath::Lerp(1.f, GetDefault<UGrimEnvironmentSettings>()->NightFogGlowScale, NightAlpha * WeatherStarVisibility);
+			if (FMath::Abs(GlowScale - AppliedFogGlowScale) > 0.004f)
+			{
+				AppliedFogGlowScale = GlowScale;
+				HeightFog->SetFogInscatteringColor(BaseFogGlow * GlowScale);
+			}
+		}
+
+		if (NightSky && bHasView)
+		{
+			FGrimNightSkyFrame Frame;
+			Frame.TotalDays = Time->GetTotalDays();
+			Frame.DayRatio = Time->GetDayRatio();
+			GetSunPath(Frame.East, Frame.Up);
+			Frame.MoonDirection = MoonDirection;
+			Frame.NightBlend = NightAlpha;
+			Frame.StarVisibility = WeatherStarVisibility;
+			Frame.ViewLocation = ViewLocation;
+			Frame.DeltaSeconds = DeltaSeconds;
+			NightSky->UpdateSky(Frame);
+		}
 	}
+}
+
+void AGrimSkyController::GetSunPath(FVector& OutEast, FVector& OutUp) const
+{
+	OutEast = FRotator(0.f, SunriseYawDegrees, 0.f).Vector();
+	OutUp = FVector::UpVector.RotateAngleAxis(OrbitTiltDegrees, OutEast);
 }
 
 void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
@@ -174,23 +218,25 @@ void AGrimSkyController::ApplyTimeOfDay(float TimeOfDay, float DayRatio)
 	const float Angle = FMath::DegreesToRadians(AngleDegrees);
 
 	// 해 궤도: 해돋이 방향 East 에서 시작해 기울어진 천정 Up 을 지나 반대편으로 진다.
-	const FVector East = FRotator(0.f, SunriseYawDegrees, 0.f).Vector();
-	const FVector Up = FVector::UpVector.RotateAngleAxis(OrbitTiltDegrees, East);
+	FVector East, Up;
+	GetSunPath(East, Up);
 	const FVector SunDir = (East * FMath::Cos(Angle) + Up * FMath::Sin(Angle)).GetSafeNormal();
 
 	// 빛은 해에서 땅으로 향한다. 달은 해의 맞은편. 조금씩만 움직였으면 그대로 둔다(그림자 캐시 — SunRotationStepDegrees).
+	MoonDirection = FGrimTimeOfDayMath::GetMoonDirection(SunDir, MoonMinElevationDegrees);
 	const bool bWorld = GetWorld() && GetWorld()->IsGameWorld();
 	const float Step = GrimSkyControllerLocal::GSunRotationStepOverride >= 0.f ? GrimSkyControllerLocal::GSunRotationStepOverride : SunRotationStepDegrees;
 	if (!bWorld || AppliedSunDir.IsZero() || Step <= 0.f || FVector::DotProduct(AppliedSunDir, SunDir) < FMath::Cos(FMath::DegreesToRadians(Step)))
 	{
 		AppliedSunDir = SunDir;
 		Sun->SetWorldRotation((-SunDir).Rotation());
-		Moon->SetWorldRotation((-FGrimTimeOfDayMath::GetMoonDirection(SunDir, MoonMinElevationDegrees)).Rotation());
+		Moon->SetWorldRotation((-MoonDirection).Rotation());
 	}
 
 	const float SunAlpha = FGrimTimeOfDayMath::GetDayBlend(static_cast<float>(SunDir.Z), HorizonFade);
 	// 달빛 · 밤 화면은 해가 지평선 아래로 내려간 뒤에 들어온다(해넘이 순간은 해질녘 그대로 — Q101).
 	const float MoonAlpha = FGrimTimeOfDayMath::GetNightBlend(static_cast<float>(SunDir.Z), HorizonFade);
+	NightAlpha = MoonAlpha;
 	// 실내(등불 켠 탑 안)에서는 밤 화면을 뺀다 — 실내 화면은 밤에도 예전 그대로(Q101).
 	ApplyBaseLook(IndoorAlpha);
 	ApplyNightLook(MoonAlpha * (1.f - IndoorAlpha));
@@ -301,6 +347,7 @@ void AGrimSkyController::ApplyWeather(const FGrimWeatherProfile& Profile, const 
 {
 	WeatherSunScale = Profile.SunIntensityScale;
 	WeatherSkyLightScale = Profile.SkyLightScale;
+	WeatherStarVisibility = Profile.StarVisibility;
 	if (!FMath::IsNearlyEqual(WeatherFogAdd, Profile.FogDensityAdd, 1e-4f))
 	{
 		WeatherFogAdd = Profile.FogDensityAdd;

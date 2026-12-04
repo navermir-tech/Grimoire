@@ -1,7 +1,7 @@
 """블렌더 Rigify 네발 공용 뼈대(늑대 메타리그 이름 31)를 생물 메시에 맞춰 붙인다 — Q253 ③ · 기준 docs/art/rigging-guide.md 「뼈」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb>
-        [면 25000] [--foot digi|plant|ungu] [--ratio front.elbow=0.84,…] [--tail-min-z 0.3] [--splay 1] [--debug <그림.png>]
+        [면 25000] [--foot digi|plant|ungu] [--ratio front.elbow=0.84,…] [--tail-min-z 0.3] [--splay 1] [--weld-first 1] [--debug <그림.png>]
 
 1. 메시를 합치고 면을 줄인 뒤 같은 자리 정점을 붙인다(Tripo 는 UV 이음마다 정점이 갈라져 뼈 열이 빈다).
 2. 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨뼈/허벅지 · 정강이 · 발 · 발가락)만 남기고 맨 위에 root.
@@ -37,6 +37,9 @@ def opt(name, default):
 FOOT = opt("--foot", "digi")
 DEBUG = opt("--debug", "")
 SPLAY = opt("--splay", "0") == "1"  # 벌린 다리 몸(볼퍼팅어) — 엉덩이 · 어깨를 몸통 옆으로
+# 선택(기본 끔): 면을 줄이기 **전에** 같은 자리 정점을 붙인다 — glTF 는 UV 이음마다 정점이 갈라져 있어, 그대로 줄이면 이음마다 따로 줄어
+# 털 조각 사이에 속이 비치는 실금이 생긴다(구릉 멧돼지 12-04 — 게임 그림에서 온몸에 흰 실금). UV 는 면 모서리에 남는다
+WELD_FIRST = opt("--weld-first", "0") == "1"
 KEEP_PREFIX = ("spine", "shoulder.", "front_thigh.", "front_shin.", "front_foot.", "front_toe.", "thigh.", "shin.", "foot.", "toe.")
 
 # 관절 높이 비율(앞다리 = 어깨 관절 높이, 뒷다리 = 엉덩이 관절 높이에 대한 비) · 앞뒤 옮김(같은 높이 단위, + = 뒤)
@@ -75,6 +78,14 @@ if len(meshes) > 1:
 mesh = bpy.context.view_layer.objects.active
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 before = len(mesh.data.polygons)
+if WELD_FIRST:
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    nv0 = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00001)
+    bm.to_mesh(mesh.data)
+    bm.free()
+    print(f"[rigify] 줄이기 전 정점 붙임 {nv0} → {len(mesh.data.vertices)}")
 if before > FACES:
     dec = mesh.modifiers.new("dec", "DECIMATE")
     dec.ratio = FACES / before

@@ -20,7 +20,7 @@ $Bodies = @(
 	@{ Name = "Jackalope"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_set.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_Set" },
 	@{ Name = "JackalopeF"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_setF.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_SetF";
 		Share = "$C/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set_Skeleton" },
-	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
+	@{ Name = "FoxSet"; BoundsExt = "40,5"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
 	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
 	@{ Name = "Peryton"; BoundsExt = "85,120"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },
 	# 남은 16종 네발(생물 3D 2026-12-02 — rigging-guide #new-species) — 성별 정점 마스크 없음, 종 데이터 아직 없음. SpeciesMI 가 슬롯마다 같은 이름의 정적 메시 MI 를 부모로(라이쥬 꼬리 = MI_Raiju_Tail — rig_extra_slots.py 는 이제 안 씀, 리깅 품질 4 판)
@@ -43,6 +43,8 @@ $Bodies = @(
 	@{ Name = "Wolpertinger"; BoundsExt = "20,15"; Glb = "art\creatures\wolpertinger\rig\SK_Wolpertinger_set.glb"; Dest = "Wolpertinger/Rig"; Species = "Wolpertinger"; Puff = "0"; SpeciesMI = "1" },  # 볼퍼팅어 막 7 판 세트(뼈 41 · 동작 9) — 슬롯 둘: 몸 → MI_Wolpertinger_Set, WolpertingerMembrane → MI_Wolpertinger_Membrane_Set(정적 메시 MI_Wolpertinger_Membrane 의 자식)
 	@{ Name = "Kelpie"; BoundsExt = "150,10"; Glb = "art\creatures\kelpie\rig\SK_Kelpie_set.glb"; Dest = "Kelpie/Rig"; Species = "Kelpie"; Puff = "0"; SpeciesMI = "1" },  # 켈피 리깅 몸(12-04) — Rigify 뼈 31 · 동작 다섯(idle · walk · trot · run · death). 죽기가 옆으로 누워 가로 경계 150
 	@{ Name = "Mandrake"; BoundsExt = "30,0"; Glb = "art\creatures\mandrake\rig\SK_Mandrake_set.glb"; Dest = "Mandrake/Rig"; Species = "Mandrake"; Puff = "0"; SpeciesMI = "1" },  # 맨드레이크 리깅 몸(12-04) — 두 발 사람 꼴 뼈 30(blender_rig_biped.py) · 동작 넷(idle · walk · run · death). 죽기가 뒤로 26 cm 눕는다 → 가로 30. 위는 0 — 묻힘 깊이가 경계 높이 × SinkRatio 라 위를 넓히면 묻히는 깊이가 달라진다
+	@{ Name = "HillBoar"; BoundsExt = "135,5"; Glb = "art\creatures\hill-boar\rig\SK_HillBoar_set.glb"; Dest = "HillBoar/Rig"; Species = "HillBoar"; Puff = "0"; SpeciesMI = "1" },  # 구릉 멧돼지 리깅 몸(12-04) — Rigify 네발 뼈 31 · 동작 넷(idle · walk · run · death) · 면 4만(--weld-first)
+	@{ Name = "Barometz"; BoundsExt = "85,5"; Glb = "art\creatures\barometz\rig\SK_Barometz_set.glb"; Dest = "Barometz/Rig"; Species = "Barometz"; Puff = "0"; SpeciesMI = "1" },  # 바로메츠 양 리깅 몸(12-04) — Rigify 네발 뼈 31 · 동작 넷(idle · walk · run · death) · 면 4만(--weld-first) · 꼬리 --tail-min-z 0.55
 	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "HiisiTortoise"; Glb = "art\creatures\hiisi-tortoise\rig\SK_HiisiTortoise_set.glb"; Dest = "HiisiTortoise/Rig"; Species = "HiisiTortoise"; Puff = "0"; SpeciesMI = "1" }

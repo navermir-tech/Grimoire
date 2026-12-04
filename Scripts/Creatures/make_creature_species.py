@@ -554,7 +554,209 @@ WOLPERTINGER = dict(
                 ground_seconds=unreal.Vector2D(25.0, 45.0), air_seconds=unreal.Vector2D(2.0, 3.0), stuck_seconds=12.0),
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER]
+# ───────────────────────── 불씨여우 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 소형 몸길이 0.6 m · 경계 · 포식자 · 초원 · 구릉 굴 / 해 질 녘 · 밤). 주 불(꼬리 끝 불씨) · 부 바람.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 체력 · 힘 · 속도 · 반경 · 공격 · 무리는 재칼로프(30)와 검은 개(70) 사이에서 잡은 제안.
+# 「경계」 = 온순(먼저 안 덤빔 · 맞으면 맞섬 — 세이렌과 같은 처리). 활동 = 밤(「해 질 녘 + 밤」 칸이 없다 — 낮에는 잠듦, 사라지지 않음).
+# 걷기 105 = 세트 트롯의 땅 속도(재생 배율 1), 달리기 450 = 408 cm/s 로 구워진 달리기를 1.10 배로. 사냥(재칼로프 · 흙닭) · 불 지피기 작업 · 전리품은 아직 없다.
+# 메시(SM_FoxfireFox): 폭 0.22 · 길이 0.90(꼬리까지) · 키 0.52 m → 캡슐 반지름 18 · 반높이 24.
+FOXFIRE_FOX = dict(
+    asset="DA_Creature_FoxfireFox",
+    species_id="FoxfireFox",
+    display_name="불씨여우",
+    origin="일본 민담 — 여우가 켜는 도깨비불(키츠네비)",
+    primary_element="Element.Fire",
+    secondary_element="Element.Wind",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=[],
+    max_health=40.0, power=1.0, walk_speed=105.0, run_speed=450.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=1200.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[
+        attack("불씨 물기", "Element.Fire", 6.0, 70.0, 1.6, 100.0, 0.6, 1.0),
+    ],
+    diet=unreal.GrimCreatureDiet.CARNIVORE,
+    activity=unreal.GrimCreatureActivity.NOCTURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=2,
+    habitat_tags=["Habitat.Meadow"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("털", ["#C8622A", "#B4541F", "#D87434", "#A84A1C"]),
+        region("배 · 주둥이", ["#F0E2CC", "#E4D2B6", "#F6ECDC"]),
+        region("꼬리 불씨", ["#FF8A2A", "#FF6A18", "#FFB040"]),
+        region("눈", ["#1C1410", "#2A1C12"], jitter=False),
+    ],
+    mutant_palette=palette("#F2F2F2", "#2C2C30", "#7AC8FF"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=18.0, capsule_half_height=24.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 2), (0.5, 0.2, 0.22), 0),
+        part("머리", Shape.SPHERE, (30, 0, 12), (0.18, 0.16, 0.16), 0),
+        part("주둥이", Shape.CONE, (40, 0, 9), (0.07, 0.07, 0.12), 1, rot=(-90, 0, 0)),
+        part("귀L", Shape.CONE, (28, -6, 23), (0.05, 0.04, 0.1), 0),
+        part("귀R", Shape.CONE, (28, 6, 23), (0.05, 0.04, 0.1), 0),
+        part("앞다리L", Shape.CYLINDER, (18, -7, -13), (0.05, 0.05, 0.22), 0),
+        part("앞다리R", Shape.CYLINDER, (18, 7, -13), (0.05, 0.05, 0.22), 0),
+        part("뒷다리L", Shape.CYLINDER, (-18, -7, -13), (0.05, 0.05, 0.22), 0),
+        part("뒷다리R", Shape.CYLINDER, (-18, 7, -13), (0.05, 0.05, 0.22), 0),
+        part("꼬리", Shape.SPHERE, (-36, 0, 6), (0.3, 0.12, 0.12), 0),
+        part("꼬리 불씨", Shape.SPHERE, (-50, 0, 8), (0.1, 0.09, 0.09), 2),
+    ],
+    tameable=True, taming_circle=2, preferred_pact_element="Element.Fire", mountable=False,
+)
+
+# ───────────────────────── 구릉 멧돼지 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 대형 어깨 1.5 m · 영역 · 필드 보스 · 구릉 · 고목 둘레 / 낮 · 드묾). 주 땅 · 부 풀.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 체력 220 · 힘 2.0 · 걷기 120 · 달리기 700 · 알아챔 15 m ·
+# 덤빔 반경 8 m(검은 개 10 m 보다 좁게) · 공격 「엄니 돌진」(땅 14 · 닿는 거리 150 · 쿨 3 초) · 무리 1. 제안 표에 없던 칸(넉백 600 · 자극 0.8 ·
+# 달아나는 체력 0 = 끝까지 맞섬 · 캡슐 · 식성)도 임시다. 「영역」 = 공격적(반경 안에 들어오면 먼저 덤빔).
+# 우두머리(거대 개체 필드 보스) · 돌진 탈것 · 밭 · 운반 · 전리품은 아직 없다(범위 밖 — 걷고 · 덤비고 · 죽는 데까지).
+# 걷기 120 = 87 cm/s 로 구워진 네발 걷기(다리가 닿는 폭 57 cm)를 1.38 배로, 달리기 700 = 구운 속도 그대로.
+# 메시(SM_HillBoar): 폭 1.13 · 길이 2.66 · 키 1.95 m(등 바위 끝) → 캡슐 반지름 55 · 반높이 90.
+HILL_BOAR = dict(
+    asset="DA_Creature_HillBoar",
+    species_id="HillBoar",
+    display_name="구릉 멧돼지",
+    origin="창작 — 에리만토스의 멧돼지(그리스 신화)의 먼 혈통",
+    primary_element="Element.Earth",
+    secondary_element="Element.Earth.Plant",
+    size_class=unreal.GrimCreatureSizeClass.LARGE,
+    ability_tags=[],
+    max_health=220.0, power=2.0, walk_speed=120.0, run_speed=700.0,
+    temperament=unreal.GrimCreatureTemperament.AGGRESSIVE,
+    perception_radius=1500.0, aggro_radius=800.0, flee_health_ratio=0.0,
+    attacks=[
+        attack("엄니 돌진", "Element.Earth", 14.0, 150.0, 3.0, 600.0, 0.8, 1.0),
+    ],
+    diet=unreal.GrimCreatureDiet.HERBIVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=1,
+    habitat_tags=["Habitat.Meadow"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("털", ["#5A4634", "#4E3C2C", "#66503A", "#463626"]),
+        region("등 바위 · 이끼", ["#7A7A6E", "#6E7262", "#868678"]),
+        region("엄니", ["#E8DCC0", "#DCCFB0", "#F0E6CE"], jitter=False),
+        region("눈", ["#1C1410", "#2A1C12"], jitter=False),
+    ],
+    mutant_palette=palette("#E0DCD0", "#2A2622", "#8A5A2A"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=55.0, capsule_half_height=90.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 10), (2.0, 1.0, 1.2), 0),
+        part("머리", Shape.SPHERE, (105, 0, -5), (0.7, 0.6, 0.6), 0),
+        part("주둥이", Shape.CYLINDER, (140, 0, -18), (0.28, 0.28, 0.4), 0, rot=(-90, 0, 0)),
+        part("엄니L", Shape.CONE, (140, -18, -8), (0.07, 0.07, 0.3), 2),
+        part("엄니R", Shape.CONE, (140, 18, -8), (0.07, 0.07, 0.3), 2),
+        part("등 바위", Shape.CUBE, (-10, 0, 75), (1.2, 0.4, 0.4), 1),
+        part("앞다리L", Shape.CYLINDER, (60, -30, -55), (0.2, 0.2, 0.7), 0),
+        part("앞다리R", Shape.CYLINDER, (60, 30, -55), (0.2, 0.2, 0.7), 0),
+        part("뒷다리L", Shape.CYLINDER, (-70, -30, -55), (0.2, 0.2, 0.7), 0),
+        part("뒷다리R", Shape.CYLINDER, (-70, 30, -55), (0.2, 0.2, 0.7), 0),
+    ],
+    tameable=True, taming_circle=3, preferred_pact_element="Element.Earth", mountable=False,
+)
+
+# ───────────────────────── 바로메츠 양 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 중형 어깨 0.9 m · 온순 · 주변 · 목축 / 구릉 초원 · 낮 · 흔함). 주 풀(이끼 · 고사리 망토) · 부 땅.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 체력 60 · 힘 0.8 · 걷기 60 · 달리기 420 · 알아챔 10 m · 무리 3 ~ 5.
+# 제안 표에 없던 칸(캡슐 · 색 · 거대 확률 0.02)도 임시다. 「온순」 = 흙닭과 같은 처리(먼저 안 덤빔 · 공격이 없어 맞으면 달아남).
+# 밤에 뿌리 내리고 쉬기(지금은 다른 낮 종처럼 잠듦) · 목축(털 · 젖) · 풀밭 깎기 · 전리품은 아직 없다(범위 밖 — 걷고 · 달아나고 · 죽는 데까지).
+# 걷기 60 · 달리기 420 = 구운 속도 그대로(재생 배율 1).
+# 메시(SM_Barometz): 폭 0.76 · 길이 1.59(고사리 꼬리까지) · 키 1.25 m(뿔 끝) → 캡슐 반지름 35 · 반높이 60.
+BAROMETZ = dict(
+    asset="DA_Creature_Barometz",
+    species_id="Barometz",
+    display_name="바로메츠 양",
+    origin="타타르의 식물 양 전설(바로메츠) — 줄기에 열리는 양",
+    primary_element="Element.Earth.Plant",
+    secondary_element="Element.Earth",
+    size_class=unreal.GrimCreatureSizeClass.MEDIUM,
+    ability_tags=[],
+    max_health=60.0, power=0.8, walk_speed=60.0, run_speed=420.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=1000.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.HERBIVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=3, herd_size_max=5,
+    habitat_tags=["Habitat.Meadow"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("양털", ["#EFE4CC", "#E6D8BC", "#F4ECDA", "#DCCDAE"]),
+        region("이끼 · 고사리 망토", ["#7C9A3A", "#6E8C32", "#8CA846", "#62802C"]),
+        region("뿔", ["#8A6E4A", "#7A6040", "#9A7C56"], jitter=False),
+        region("눈", ["#2A1C12", "#1C1410"], jitter=False),
+    ],
+    mutant_palette=palette("#3A3632", "#C8D2A0", "#E0B040"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=35.0, capsule_half_height=60.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 8), (1.0, 0.7, 0.75), 0),
+        part("망토", Shape.SPHERE, (-5, 0, 28), (0.95, 0.72, 0.45), 1),
+        part("머리", Shape.SPHERE, (58, 0, 32), (0.3, 0.26, 0.3), 0),
+        part("뿔L", Shape.CYLINDER, (48, -18, 44), (0.1, 0.1, 0.3), 2, rot=(0, 0, 90)),
+        part("뿔R", Shape.CYLINDER, (48, 18, 44), (0.1, 0.1, 0.3), 2, rot=(0, 0, 90)),
+        part("앞다리L", Shape.CYLINDER, (32, -14, -38), (0.1, 0.1, 0.45), 0),
+        part("앞다리R", Shape.CYLINDER, (32, 14, -38), (0.1, 0.1, 0.45), 0),
+        part("뒷다리L", Shape.CYLINDER, (-30, -14, -38), (0.1, 0.1, 0.45), 0),
+        part("뒷다리R", Shape.CYLINDER, (-30, 14, -38), (0.1, 0.1, 0.45), 0),
+        part("고사리 꼬리", Shape.CONE, (-62, 0, 0), (0.18, 0.18, 0.4), 1, rot=(90, 0, 0)),
+    ],
+    tameable=True, taming_circle=1, preferred_pact_element="Element.Earth.Plant", mountable=False,
+)
+
+# ───────────────────────── 위스프 나방 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 소형 날개 폭 0.15 m · 겁 많음 · 주변 · 조건부 / 연못 · 습지 둘레 · 안개 낀 밤 · 길들이기 없음 · 드묾). 주 빛 · 부 바람.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 한 마리 = 생물 액터 하나 · 무리 4 ~ 6 · 체력 3 · 걷기 60 · 달리기 250 ·
+# 겁 많음 · 밤 + 낮에는 사라짐 · 길들이기 없음 · 세이렌의 공중 유영 짜임(hover)으로 허리 높이에 뜸. 제안 표에 없던 칸(힘 0.1 · 알아챔 5 m · 캡슐 8/8 ·
+# 뜨는 높이 110 · 떠오르내림 10 cm / 1.6 초 · 식성 = 마나 · 거대 확률 0)도 임시다.
+# 명단과 다른 점: 「안개 낀 밤」 조건 칸이 없어 밤이면 나온다(조건을 넣으려면 Source). 따라가면 숨은 상자 · 길로 이끄는 기능 · 병에 담아 등불 · 전리품은 없다(범위 밖).
+# 뼈가 없다 — 정적 메시 SM_WispMoth(날개 폭 0.15 · 길이 0.09 · 두께 0.04 m) + 재질 M_WispMoth(마스크 · 양면 · 발광 · 날갯짓 WPO). 리깅 몸(RIG_BODY)이 없어 동작 칸이 없다:
+# 걷기 · 달아나기 · 죽기 모두 같은 메시가 떠서 움직이고, 죽으면 그 자리에 멈춘다. 꼬리 물결은 끔(부위가 하나).
+WISP_MOTH = dict(
+    asset="DA_Creature_WispMoth",
+    species_id="WispMoth",
+    display_name="위스프 나방",
+    origin="영국 민담 — 길을 잃게 하는 도깨비불 윌 오 더 위스프",
+    primary_element="Element.Light",
+    secondary_element="Element.Wind",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=[],
+    max_health=3.0, power=0.1, walk_speed=60.0, run_speed=250.0,
+    temperament=unreal.GrimCreatureTemperament.TIMID,
+    perception_radius=500.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.MANAVORE,
+    activity=unreal.GrimCreatureActivity.NOCTURNAL,
+    hide_outside_active_time=True, avoids_light=False,
+    herd_size_min=4, herd_size_max=6,
+    habitat_tags=["Habitat.Waterside"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("날개", ["#F2F0E0", "#E8ECD8", "#F6F2E6"]),
+        region("빛", ["#BFFFE8", "#A8F0FF", "#D8FFC8"]),
+    ],
+    mutant_palette=palette("#FFD8F0", "#FFE8A0", "#C8B0FF"),
+    male_ratio=0.5, giant_chance=0.0,
+    capsule_radius=8.0, capsule_half_height=8.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 0), (0.04, 0.02, 0.02), 0),
+        part("날개L", Shape.CUBE, (0, -4, 0), (0.06, 0.07, 0.004), 1),
+        part("날개R", Shape.CUBE, (0, 4, 0), (0.06, 0.07, 0.004), 1),
+    ],
+    tameable=False, taming_circle=1, preferred_pact_element="Element.Light", mountable=False,
+    hover=dict(enabled=True, height=110.0, correction_rate=4.0, bob_amplitude=10.0, bob_period=1.6, tail_wave_amplitude=0.0, tail_wave_period=1.3, tail_wave_length=140.0),
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR, BAROMETZ, WISP_MOTH]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -626,6 +828,10 @@ REAL_MESH = {
     "ThunderHawk": "/Game/Grimoire/Creatures/ThunderHawk/SM_ThunderHawk/StaticMeshes/SM_ThunderHawk",
     "Erdhenne": "/Game/Grimoire/Creatures/Erdhenne/SM_Erdhenne/StaticMeshes/SM_Erdhenne",  # 몸만 — 뜬 돌(SM_ErdhenneStones)은 리깅 몸에만 있다
     "Wolpertinger": "/Game/Grimoire/Creatures/Wolpertinger/SM_Wolpertinger/StaticMeshes/SM_Wolpertinger",
+    "FoxfireFox": "/Game/Grimoire/Creatures/FoxfireFox/SM_FoxfireFox/StaticMeshes/SM_FoxfireFox",
+    "HillBoar": "/Game/Grimoire/Creatures/HillBoar/SM_HillBoar/StaticMeshes/SM_HillBoar",
+    "Barometz": "/Game/Grimoire/Creatures/Barometz/SM_Barometz/StaticMeshes/SM_Barometz",
+    "WispMoth": "/Game/Grimoire/Creatures/WispMoth/SM_WispMoth/StaticMeshes/SM_WispMoth",  # 뼈 없음 — 재질 WPO 로 날갯짓
 }
 
 
@@ -729,6 +935,37 @@ RIG_BODY = {
         takeoff=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setspread",
         land=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setfold",
         walk_anim_speed=85.0, run_anim_speed=135.2, run_min_speed=110.0, idle_speed=8.0, max_play_rate=2.0),
+    "FoxfireFox": dict(
+        # 네발 뼈 31(리깅 품질 12-02 세트 — 리깅 가이드 「불씨여우 게임 종」). 동작 여섯(idle · walk · walkslow · trot · run · death).
+        # 걷기 칸 = 트롯 105 cm/s(9 프레임 0.38 s · 디딤 17.7 cm · 주기 ÷ 자연 0.82) — 리깅 기준 #speeds 에 적어 둔 자연 트롯. 네발 걷기(walk · walkslow)는 세트에 남아 있지만 칸이 없다.
+        # 달리기 = 450 을 청했지만 다리가 닿는 폭(18.4 cm · 24 fps 6 프레임)이 408 cm/s 까지만 내어 408 로 구워짐 → 종 달리기 450 에서 1.10 배.
+        # 달리기로 넘어가는 속도 200(트롯이 1.9 배 넘게 빨라지지 않게)
+        mesh=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_set",
+        walk=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_settrot",
+        run=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setrun",
+        idle=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setidle",
+        death=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setdeath",
+        walk_anim_speed=105.0, run_anim_speed=408.0, run_min_speed=200.0, max_play_rate=2.0),
+    "HillBoar": dict(
+        # 네발 뼈 31(12-04 — 리깅 가이드 「구릉 멧돼지」): Rigify 네발 · 굽(ungu) 기본 비율 · 면 4만(줄이기 전에 정점 붙임 --weld-first — 털 조각 사이 실금). 동작 넷(idle · walk · run · death).
+        # 걷기 = 네발 걷기 87 cm/s(23 프레임 0.96 s · 디딤 56.5 cm — 120 을 청했지만 다리가 닿는 폭이 87 까지만) → 종 걷기 120 에서 1.38 배.
+        # 달리기 = 700 cm/s(9 프레임 0.38 s). 달리기로 넘어가는 속도 240(걷기가 2 배 넘게 빨라지지 않게)
+        mesh=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_set",
+        walk=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setwalk",
+        run=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setrun",
+        idle=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setidle",
+        death=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setdeath",
+        walk_anim_speed=87.0, run_anim_speed=700.0, run_min_speed=240.0, max_play_rate=2.5),
+    "Barometz": dict(
+        # 네발 뼈 31(12-04 — 리깅 가이드 「바로메츠 양」): Rigify 네발 · 굽(ungu) 기본 비율 · 면 4만(--weld-first — 양털 · 고사리 조각 사이 실금) · 꼬리는 몸 가운데 줄 위쪽만(--tail-min-z 0.55 — 고사리 꼬리).
+        # 동작 넷(idle · walk · run · death). 걷기 = 네발 걷기 60 cm/s(20 프레임 0.83 s · 디딤 34 cm), 달리기 = 420 cm/s(9 프레임 0.38 s) — 둘 다 종 속도에서 1 배.
+        # 달리기로 넘어가는 속도 120(걷기가 2 배 넘게 빨라지지 않게)
+        mesh=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_set",
+        walk=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setwalk",
+        run=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setrun",
+        idle=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setidle",
+        death=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setdeath",
+        walk_anim_speed=60.0, run_anim_speed=420.0, run_min_speed=120.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)

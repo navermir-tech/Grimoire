@@ -11,6 +11,7 @@ class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
+class UGrimNightSkyDome;
 struct FGrimWeatherProfile;
 
 /**
@@ -122,13 +123,25 @@ private:
 	void UpdatePrecipitation(UNiagaraComponent* Component, float Amount, const FVector& ViewLocation);
 	bool GetViewLocation(FVector& OutLocation) const;
 
+	/** 해가 뜨는 쪽 · 해 궤도의 꼭대기 쪽(단위 벡터) */
+	void GetSunPath(FVector& OutEast, FVector& OutUp) const;
+
 	/** 날씨 배율(1 = 맑음). ApplyWeather 가 정하고 ApplyTimeOfDay 가 쓴다 */
 	float WeatherSunScale = 1.f;
 	float WeatherSkyLightScale = 1.f;
 	float WeatherFogAdd = 0.f;
+	float WeatherStarVisibility = 1.f;
+	/** 마지막 ApplyTimeOfDay 의 밤 섞임 · 달 쪽(빛처럼 끊어 돌리지 않은 값) — 밤하늘 돔이 쓴다 */
+	float NightAlpha = 0.f;
+	FVector MoonDirection = FVector::UpVector;
 	float BaseFogDensity = 0.02f;
 	/** 맵에 둔 높이 안개 해 쪽 산란 색(BeginPlay) — 노을이 여기서 SunsetInscatteringColor 로 섞는다 */
 	FLinearColor BaseDirectionalInscattering = FLinearColor::Black;
+
+	/** 맵에 놓인 안개가 스스로 내는 빛(밤에 NightFogGlowScale 로 줄인다) · 지금 걸린 배율 */
+	FLinearColor BaseFogGlow = FLinearColor::Black;
+
+	float AppliedFogGlowScale = 1.f;
 	/** 마지막으로 안개에 준 노을 섞임(-1 = 아직) */
 	float AppliedSunset = -1.f;
 	float FlashRemaining = 0.f;
@@ -141,6 +154,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNiagaraSystem> LightningSystem;
+
+	/** 밤하늘 돔 — BeginPlay 에 만든다(맵에 저장하지 않는다) */
+	UPROPERTY(Transient)
+	TObjectPtr<UGrimNightSkyDome> NightSky;
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UNiagaraComponent> RainFX;

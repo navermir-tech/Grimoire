@@ -518,7 +518,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureSpeciesAssetsTest, "Grimoire.Creat
 bool FGrimCreatureSpeciesAssetsTest::RunTest(const FString& Parameters)
 {
 	const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
-	TestEqual(TEXT("설정에 종 8(+ 맨드레이크 · 세이렌 — docs/spec/creature-behaviors · 번개매 — Q382 · 흙닭 에르트헨 — Q386 · 볼퍼팅어 — Q389)"), Settings->Species.Num(), 8);
+	TestEqual(TEXT("설정에 종 9(+ 맨드레이크 · 세이렌 — docs/spec/creature-behaviors · 번개매 — Q382 · 흙닭 에르트헨 — Q386 · 볼퍼팅어 — Q389 · 불씨여우 · 구릉 멧돼지 · 바로메츠 양 · 위스프 나방 — 1번 지역 남은 종)"), Settings->Species.Num(), 12);
 
 	const UGrimCreatureSpecies* Jackalope = Settings->FindSpecies(TEXT("Jackalope"));
 	const UGrimCreatureSpecies* Kelpie = Settings->FindSpecies(TEXT("Kelpie"));

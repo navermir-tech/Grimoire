@@ -79,6 +79,22 @@
 - 값 고르기: 콘솔 `Grim.Sky.Set <속성> <값>`(개발 빌드, 이 프로세스에만) — 환경 설정의 속성이면 거기에, 아니면 하늘 컨트롤러 속성(`MoonIntensity` 등)에 넣는다. 화면은 `Scripts/Environment/shoot_night.ps1`(낮 · 해질녘 넷 · 밤 · 불씨 · 탑 앞 · 모닥불 · 탑 안 밤 · 낮을 같은 자리에서, `-Tag` 로 전후를 나눠 · `-ExtraCmds` 로 값을 바꿔 · 장면마다 평균 밝기를 출력). 노출 값은 `-ExtraCmds "ShowFlag.VisualizeHDR 1"` 로 그림에 찍힌다 — [QA — 생존](../qa/survival#밤-화면-q101).
 - 테스트 `Grimoire.Environment.Sky.NightBlend`: 낮 · 해넘이 순간 0 · 밤 1 · 하루를 0.6초 간격으로 걸어 섞임이 한 번에 5 % 넘게 튀지 않음 · 낮은 달 최저 높이로 올림 · 해넘이 노출 하한 ≤ 밤 노출 하한 · 노출 하한이 엔진 기본보다 높음.
 
+### 밤하늘 — 별 · 은하수 · 달 둘 · 오로라 {#night-sky}
+
+밤에만 켜지는 하늘 돔 하나가 다 그린다(Q406 ~ Q417 · Q426 · Q427, 2026-12-04). 구현: `Source/Grimoire/Environment/GrimNightSkyDome.h`(`UGrimNightSkyDome`), 순수 계산 `Source/Grimoire/Environment/GrimNightSkyMath.h`. 텍스처 · 식 · 정한 까닭은 [밤하늘](../art/night-sky).
+
+- **어디서 생기나**: `AGrimSkyController` 가 게임을 시작할 때 만든다. 맵에 저장하지 않으므로 하늘 컨트롤러가 있는 모든 맵에 나온다. 전용 서버는 안 만든다.
+- **언제 보이나**: 밤 섞임 × 날씨의 `StarVisibility` 가 0 보다 클 때만. 낮과 비 오는 밤에는 숨겨서 비용이 0 이다. 돔이 보이는 동안 엔진은 하늘을 안 그리므로 재질이 대기 빛도 그린다.
+- **재질 둘**: `Content/Grimoire/Environment/Sky/MI_Sky_Night` · `Content/Grimoire/Environment/Sky/MI_Sky_NightAurora`. 오로라 계산은 정적 스위치 뒤에 있어서 안 뜨는 밤에는 셰이더에 아예 없다.
+- **오로라가 뜬 밤**: 오로라가 켜지는 만큼 은하수 · 별을 `AuroraNight…` 값으로 낮춘다. 뜨는 밤은 밤 번호로 정해져 모두에게 같고, 확률은 선 곳(큰 구역 → 기후 지역 → 기본)의 `SkyLooks` 줄이 정한다. 걸어서 넘어가면 `SkyLookBlendSeconds` 에 걸쳐 바뀐다.
+- **달**: 큰 달은 달빛 방향 그대로다. 작은 붉은 달은 빛이 없다. 엔진이 그리던 달 원반은 껐다 — 비 오는 밤에 흰 점으로 남았다.
+- **멀티**: 복제하지 않는다. 각자 게임 시각으로 계산해 같은 하늘을 본다.
+- **하늘 바탕** `NightAirColor`: 달빛 받은 대기 빛을 짙은 남색으로 누른다. 하늘빛 캡처에는 원래 빛을 넣어 땅 밝기가 안 바뀐다.
+- **밤 안개 빛** `NightFogGlowScale` 0.25(Q427): 맵 안개가 스스로 내는 빛은 낮밤이 같아서 밤 노출에서는 하늘을 회색으로 덮는다. 맑은 밤에만 줄인다 — 흐리거나 비 오는 밤은 `StarVisibility` 만큼만 줄거나 안 준다. 안개의 짙기와 상한은 안 건드린다.
+- **값**: `DefaultGame.ini` `[/Script/Grimoire.GrimEnvironmentSettings]` 의 「밤하늘」 줄. 날씨마다의 `StarVisibility` 는 `[/Script/Grimoire.GrimWeatherSettings]`. 오로라 커튼의 높이 · 굽이 · 걸음 수는 재질 `M_Sky_Night` 의 파라미터다. 띠가 되감기는 모양은 텍스처 `T_Sky_Aurora`(`art/tools/make_night_sky.py` 의 `_meander`), 띠가 뻗는 방향은 `AuroraYaw`, 먼 커튼을 누르는 정도는 `AuroraFar` 다.
+- **에셋 만들기**: `Scripts/Environment/make_night_sky_assets.py` 가 `art/sky/textures/` 를 가져오고 재질을 짠다. 은하수를 바꾸면 이것만 다시 돌린다.
+- **보기 · 재기**: `Scripts/Environment/shoot_night_sky.ps1`(장면마다 그림, `-Fog` 안개 빛 견줌, `-Perf` GPU 시간) · `Scripts/Environment/net_check_sky.ps1`(2인 같은 하늘). 콘솔은 [테스트 치트](../dev/cheats)의 `Grim.Sky.*`. 테스트 `Grimoire.Environment.Sky.NightSky`.
+
 ### 바탕 노출 · 밤 국소 노출 · 모닥불 불빛 (Q298 「어두운 곳의 자동 노출」, 2026-12-02)
 
 사용자 「어두운 곳의 자동 노출도 같이봐.」(메인 전달). 이펙트 한눈에 보드([마법 이펙트 한눈에](./magic-fx-showcase))의 어두운 방에서 본 것: 불 없는 방을 자동 노출이 끌어올려 화면이 **푸른 회색**으로 밝아지고(이펙트가 하얗게 바램), 불이 꺼지면 노출이 따라올 때까지 **몇 초 새까맣다가**, 다시 켜면 몇 초 **하얗게 날아갔다**. 밤 모닥불 곁은 땅이 모래색 투광등처럼 날아갔다.
@@ -174,7 +190,7 @@
 
 ### 연출 (`AGrimSkyController`, 클라이언트)
 
-- 틱마다 로컬 카메라 위치의 `GetBlendedProfileAt` → 해 · 달 세기 × `SunIntensityScale`, 하늘빛 × `SkyLightScale`, 높이 안개 밀도 = 처음 밀도 + `FogDensityAdd`, 안개가 가리는 상한([먼 안개](#far-fog)). 전용 서버는 건너뛴다.
+- 틱마다 로컬 카메라 위치의 `GetBlendedProfileAt` → 해 · 달 세기 × `SunIntensityScale`, 하늘빛 × `SkyLightScale`, 높이 안개 밀도 = 처음 밀도 + `FogDensityAdd`, 안개가 가리는 상한([먼 안개](#far-fog)), 별이 보이는 정도 `StarVisibility`([밤하늘](#night-sky)). 전용 서버는 건너뛴다.
 - 강수: `RainFX` · `SnowFX` · `DustFX`(Niagara 컴포넌트)를 카메라 위 `PrecipitationHeight`(6m)에 뒤집어 두고 양이 `PrecipitationVisibleThreshold`(0.15) 이상일 때만 켠다. **임시**: 에셋은 엔진 기본 템플릿 `FountainLightweight`(셋 다), 번개 터짐은 `RadialBurst` — 정식 이펙트로 바꿀 때 설정의 경로만 고친다(지금 에셋은 쿠킹 목록에 없다 — 패키징 전에 정식 에셋으로).
 - 번개 섬광: `OnLightningStrike` → 하늘빛 + `LightningFlashSkyLight`(6)를 `LightningFlashSeconds`(0.25초) 동안 줄여 가며, 그 지점에 터짐 이펙트. 천둥 소리 · 번개 줄기는 아직 없다.
 
@@ -217,4 +233,5 @@
 
 - 시간 · 기온(M1): `Grimoire.Environment.TimeOfDay.Extrapolation` · `.TimeOfDay.Night` · `.Temperature.TimeCurve`
 - 밤 화면(Q101): `Grimoire.Environment.Sky.NightBlend`
+- 밤하늘: `Grimoire.Environment.Sky.NightSky`(밤 번호 · 달 모양 · 오로라 밤 · 별이 도는 정도)
 - 날씨 · 기후(M2): `Grimoire.Environment.Weather.Transition`(마르코프 · 전용 날씨 허용 · 강수 변환 · 빈도) · `.Weather.Blend`(시간 블렌드) · `.Weather.Lightning`(가중 추첨 · 점수) · `.Weather.FogCap`(안개 상한) · `.Climate.RegionBlend`(상자 가중치 · 정규화) · `.Climate.Exposure`(등급 · 반올림 · 서로 깎기 · 한낮) · `.Climate.Table`(CSV 를 읽어 스펙 예 · 허용되지 않는 전이 없음 · 기온 곡선)

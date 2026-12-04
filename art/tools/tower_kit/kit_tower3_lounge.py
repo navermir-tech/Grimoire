@@ -213,7 +213,7 @@ def fireplace(p):
             x0, x1 = -hh * math.cos(math.pi * i / n), -hh * math.cos(math.pi * (i + 1) / n)
             prism_xz(k, b, [(x0, zz(x0)), (x1, zz(x1)), (x1, z0 + H), (x0, z0 + H)], R0 + 0.06, back)
         prism_xz(k, b, [(-hw - 0.15, z0 + H), (hw + 0.15, z0 + H), (hw + 0.15, z0 + H + 0.18), (-hw - 0.15, z0 + H + 0.18)], R0 - 0.2, back)    # 선반
-        zt = z0 + 4.3                            # 위로 좁아지는 굴뚝(천장 속까지)
+        zt = z0 + _L()["vault"]["crown"] + 0.1    # 위로 좁아지는 굴뚝 — 가장 높은 천장 속까지(모자라면 끝에 검은 틈)
         for i in range(4):
             t0, t1 = i / 4, (i + 1) / 4
             za, zb = z0 + H + 0.18 + (zt - z0 - H - 0.18) * t0, z0 + H + 0.18 + (zt - z0 - H - 0.18) * t1
