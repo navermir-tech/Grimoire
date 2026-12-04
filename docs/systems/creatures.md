@@ -20,7 +20,7 @@
 | `GrimCreatureMath` | 순수 계산(개체 굴림 · 전리품 · 활동 시간 · AI 판단 · 개체군) — 테스트가 직접 부른다 |
 | `UGrimCreatureSettings` | 수치 — `Config/DefaultGame.ini` `[/Script/Grimoire.GrimCreatureSettings]` |
 | `GrimCreatureTags` | `Creature.Ability.*` · `Creature.State.*` · `Habitat.*` · `Element.Earth.Plant`(풀) · `Element.Dark.Shadow`(그림자술) |
-| 에셋 | `Content/Grimoire/Creatures/Species/DA_Creature_{Jackalope, Kelpie, BlackDog, Mandrake, Siren, ThunderHawk, Erdhenne}` — `Scripts/Creatures/make_creature_species.py` 가 정본 |
+| 에셋 | `Content/Grimoire/Creatures/Species/DA_Creature_{Jackalope, Kelpie, BlackDog, Mandrake, Siren, ThunderHawk, Erdhenne, Wolpertinger}` — `Scripts/Creatures/make_creature_species.py` 가 정본 |
 | `GrimCreatureBehavior.cpp` (`AGrimCreature` 멤버) | 종 행동 — 묻힘 · 튀어나옴 · 비명 · 기절 · 노래 · 울음 · 공중 유영 높이 · 꼬리 물결(아래 「종 행동」) |
 | `UGrimCreatureStunEffect` · `UGrimCreatureConfuseEffect` (`GrimCreatureEffects.h`) | 생물 소리가 플레이어에게 거는 GE — 기절 `Status.Stunned` · 혼란 `Status.Confused`(걸음 배율 · 시간 SetByCaller, 비틀거림 씨드 = 효과 레벨) |
 | `UGrimCreatureStatusFXSubsystem` (`GrimCreatureStatusFX.h`) | 혼란의 각 기기 몫(데디케이티드 서버엔 없음) — 걸린 모든 플레이어의 몸 숙임 · 흔들림 · 머리 위 점, 걸린 본인의 먹먹함(저역 통과 SoundMix) · 웅웅거림 · 비틀거림 입력 |
@@ -291,22 +291,29 @@ Q386(2026-12-04 — 사용자 「당장 1지역에 나오는 애로 넣어봐. �
 
 <img src="/art/rigging/erdhenne-openbeta.jpg" alt="L_OpenBeta 탑 둘레 서식지에 스스로 나온 흙닭 에르트헨 — 옆 · 앞 · 3/4 · 죽음(커밋된 몸)">
 
-### 비막 활공 — 볼퍼팅어(준비 중) {#wolpertinger}
+### 비막 활공 — 볼퍼팅어 {#wolpertinger}
 
-Q389 ①(2026-12-03 — 사용자 「389 ① 바로 넣음」). 볼퍼팅어도 1 번 지역 게임 종으로 넣는다. 🟡 **지금은 준비까지다** — 종 값은 `make_creature_species.py` 의 `WOLPERTINGER` · `RIG_BODY["Wolpertinger"]` 에 적어 두었고, 종 에셋(`DA_Creature_Wolpertinger`) · 설정 `+Species=` · 서식지 줄 · 자동화 테스트의 종 수(8)는 언리얼을 띄울 수 있을 때 같이 넣는다(12-04 — 다른 세션의 멈춘 에디터가 PC 전체를 막고 있었다). 아래 값은 **게임에서 보기 전**의 것이다. 새 게임 코드는 없다.
+Q389 ①(2026-12-03 — 사용자 「389 ① 바로 넣음」). 볼퍼팅어도 1 번 지역 게임 종이다(12-04 — 종 에셋 `DA_Creature_Wolpertinger` · 설정 `+Species=` 여덟째 · 서식지 줄 · 자동화 테스트의 종 수 8). 종 값의 정본은 `make_creature_species.py` 의 `WOLPERTINGER` · `RIG_BODY["Wolpertinger"]`. 새 게임 코드는 없다. 활공을 이대로 둘지는 [Q391](../spec/decisions#q391) 에서 사용자가 게임 그림을 보고 정한다 — 아래 활공 값은 그때까지의 것이다.
 
 | 무엇 | 값 · 자리 | 왜 |
 |---|---|---|
 | 종 데이터 | 바람 · 땅, 소형, 겁 많음(알아챔 9 m), 낮, 초식, 무리 2 ~ 3, 체력 15, 걷기 22 · 달리기 135 cm/s, 캡슐 반지름 15 · 반 높이 15 cm(키 0.3 m · 꼬리까지 0.6 m), 공격 없음, 길들이기 1 서클 · 벤투스, 전리품 없음 | 로스터의 「경계」 에 맞는 기질 값이 없다(`Timid` · `Docile` · `Aggressive`) → 겁 많음으로 두고 알아채는 거리를 재칼로프(14 m)보다 줄였다 — 더 가까이 가야 달아난다 |
 | 리깅 몸 | `SK_Wolpertinger_set`(뼈 41 · 슬롯 몸 + 막 — [리깅 기준 — 비막](../art/rigging-guide#patagium)) + `walk` · `run` · `idle` · `death`. 애님 땅 속도 = 이동 속도(21.8 · 135.2 → 재생 배율 1), 달리기로 넘어가는 속도 70, 멈춤 문턱 `IdleSpeed` 8(기본 15 — 걷기 22 가 문턱 바로 위라 낮춤) | 세트 클립을 `rig_check.py` 로 잰 땅 속도 |
 | 활공 | [나는 종](#flight) 짜임을 낮고 짧게 쓴다: `Flight` 순항 높이 **1.3 m** · 속도 380 · 오름 260 · 내림 120 cm/s · 도는 빠르기 120°/s · 돌아다니는 반경 18 m · 땅 25 ~ 45 초 · 공중 2 ~ 3 초(한가할 때) — 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게 낮췄다(메인 12-04. 짜임이 받는 최저 순항 높이는 1 m 이고, 비탈에서 다음 판단 전에 땅이 올라오는 몫으로 0.3 m 를 더 뒀다). 나는 칸 = 이륙 `spread`(막 펴기 0.5 초 한 번) · 날갯짓 `glide`(되풀이) · 착지 `fold`(막 접기 0.5 초 한 번). 활공 칸은 비운다 | 메인 「활공을 AI 가 언제 쓰는지는 지금 있는 행동 짜임 안에서 가장 단순한 것으로」. 같은 클립을 날갯짓 · 활공 두 칸에 넣으면 내려오기 시작할 때 칸이 바뀌며 처음부터 다시 돈다 |
-| 서식지(초안 — 아직 표에 없다) | `OpenBeta_Wolpertinger_HerbPatch` — 서쪽 풀밭 허브 자리 곁(지도 905 · 585, 월드 X 20500 · Y −9500), 땅 36.6 ~ 40.6 m → 가운데 Z 3900, 반경 12 m, 상한 3, `Habitat.Meadow`. 성능 측정 자리에서 119 m 넘게 떨어짐(door 190 · path200 119 · pond 220 · toweryard 181 · tower 225 m) | 로스터의 「고목 · 숲 가장자리」 에 맞는 태그가 없다(서식지 태그는 C++ 네이티브 — 새 태그는 Source 변경) → 풀밭으로 |
+| 서식지 | `CreatureHabitats.csv` `OpenBeta_Wolpertinger_HerbPatch` — 서쪽 풀밭 허브 자리 곁(지도 905 · 585, 월드 X 20500 · Y −9500), 땅 36.6 ~ 40.6 m → 가운데 Z 3900, 반경 12 m, 상한 3, `Habitat.Meadow`. 성능 측정 자리에서 119 m 넘게 떨어짐(door 190 · path200 119 · pond 220 · toweryard 181 · tower 225 m) | 로스터의 「고목 · 숲 가장자리」 에 맞는 태그가 없다(서식지 태그는 C++ 네이티브 — 새 태그는 Source 변경) → 풀밭으로 |
 
 - **알고 넣는 것**: `Flight` 가 켜진 종은 달아날 때 달리지 않고 바로 뜬다(번개매와 같다) — 야생 볼퍼팅어의 `run` 은 날 수 없을 때(길들인 뒤 따라오기)만 나온다. 땅에서 스스로 뛰어올라 미끄러지는 것도 날다람쥐답지는 않다(높은 데서 뛰어내려 미끄러지는 것이 맞다) — 활공을 이대로 둘지 · 뺄지 · 올라가 뛰어내리는 행동을 새로 만들지는 [Q391](../spec/decisions#q391) 로 사용자에게 물었고, 답이 올 때까지 이 값으로 준비한다.
 - **달아날 때는 계속 떠 있다**: 나는 종은 달아나는 동안 내려앉지 않는다(`GrimCreatureFlightMath::NextPhase` — 「공중 2 ~ 3 초」 는 한가할 때만 맞다). 공중에서는 위협에서 멀어지는 쪽으로 가는 것이 아니라 처음 자리 둘레(`WanderRadius`)의 아무 점으로 가므로, 플레이어가 알아채는 거리(9 m) 안에 있는 동안 1.3 m 높이로 그 둘레를 돈다. 맞았으면 때린 쪽을 잊을 때까지(공용 AI 설정 `ProvokedMemorySeconds` · `ChaseGiveUpDistance`)도 떠 있다. **종 값만으로 달아날 때의 공중 시간을 묶을 수는 없다** — 간접으로 줄이는 값 둘뿐이다: 알아채는 거리(9 m — 좁을수록 빨리 끝남)와 돌아다니는 반경(12 → 18 m 로 넓힘 — 9 m 밖의 점이 많아져 빨리 벗어남). 「몇 초 활공 → 착지 → 다시 뜀」 은 Source 를 고쳐야 하고, 고치지 않았다([Q391](../spec/decisions#q391) 에서 게임 그림과 함께 정한다).
+- **게임에서 잰 것(12-04 — 확인 맵, 커밋된 몸)**: 한가할 때 한 번 뛰어오르면 **공중에 9.7 ~ 11.8 초** 있다(네 번) — 「공중 2 ~ 3 초」 는 순항 몫만이고, 떠오르기 1.75 초 + 순항 2.5 ~ 3 초 + 내려앉기 5.2 ~ 7.3 초다(내려앉을 자리까지 낮게 다가가는 시간 — 종 값으로는 `LandSpeed` · 돌아다니는 반경이 간접으로만 줄인다). 순항 때 캡슐 높이 Z 144(땅에서 약 1.3 m — 선 사람의 가슴께). 맞으면 0.03 초 뒤 뜨고 12.1 초 뒤에야 내려앉기 시작한다. 플레이어가 6 m 곁에 서 있으면 바로 떠서 달아나는데, 두 번 찍어 한 번은 22 초 내내 떠 있었고(`Land → Cruise` 네 번) 한 번은 14.6 초 뒤 15 m 밖에 내려앉아 걸었다. `L_OpenBeta` 에서는 셋이 가운데에서 14 ~ 17 m 까지 나가고, 비탈 위에서는 활공이 땅에서 더 높아 보이며, 땅에서는 30 cm 몸이 풀에 거의 가린다.
+- **착지 뒤 몸이 땅에 묻히던 것(12-04 고침 — 데이터)**: 처음 넣은 세트는 `spread` · `glide` · `fold` 가 뿌리 뼈를 13.5 cm 들어 올렸다(블렌더에서 떠 보이게). 게임의 땅 붙이기(`RefreshPose`)는 **상태가 바뀔 때만** 몸의 가장 낮은 점을 땅에 맞추고, 리깅 몸의 경계 상자는 뿌리 뼈가 움직인 만큼 따라 움직인다(엔진 — 고정 경계 + 뿌리 뼈 이동). 그래서 활공 클립이 도는 중에 상태가 바뀌면 몸을 13.5 cm 내려 붙였고, 내려앉아 뿌리가 내려오면 다음에 걷기 시작할 때까지 다리가 땅에 8 ~ 13 cm 묻혔다(착지 셋 중 둘). 게임에서는 캡슐이 떠 있어 클립 안의 올림이 필요 없으므로 세 클립의 뿌리 올림을 지웠다(`art/tools/glb_root_lift.py` — [리깅 기준](../art/rigging-guide#wolp-root-lift)). 고친 뒤 착지 넷 모두 발이 땅에 닿는다. **같은 함정이 다른 종에도 있다** — 번개매 세트는 날갯짓 · 활공이 뿌리를 85 ~ 103 cm 올린다(이번에 본 착지 한 번은 멀쩡했다). 클립마다 지우지 않고 한 번에 막으려면 땅 붙이기가 뿌리 뼈 이동을 빼고 재야 한다(`GrimCreature.cpp` — 고치지 않았다, 메인에 알림).
+- **죽은 자세**: `death` 끝 자세는 옆으로 넘어져 다리를 편 채 아래쪽 두 발끝으로 받친 모습이다(몸통이 땅에서 약 18 cm — 떠 보인다). 클립 자체가 그렇고(블렌더에서 잰 끝 프레임: 왼발끝 2 cm · 오른발끝 39 cm), 뿌리 올림을 지우기 전에는 공중에서 죽은 때에만 13.5 cm 내려 붙어 우연히 누운 것처럼 보였다. 다리를 모아 눕히는 것은 퀄업 몫([리깅 기준 — 남긴 것](../art/rigging-guide#later-polish)).
+- **밤**: 낮 종이라 밤에는 `Sleep` — 잠 자세 클립이 없어 선 채 `idle` 이 돌고, `Grim.Creature.Act Fly` 에도 뜨지 않는다. 몸은 어둡고 막의 혈맥만 연녹으로 빛난다.
+- **로컬 전용 몸이 가린다(이 PC 만)**: `Content\FabDerived\Wolpertinger\` 에 옛 확인용 몸(`DA_Wolpertinger_LocalBody` — 뿌리 올림을 지우기 전 세트)이 남아 있어 기본으로는 그 몸이 보인다. 커밋된 몸을 보려면 `Grim.Creature.LocalRigBody 0`.
 - **칸이 없는 동작**: 세트의 느린 걷기(`walkslow`) · 막 가만히(`membrane_idle`)는 게임에 넣을 칸이 리깅 몸에 없다.
 - **없는 것**: 도토리 저장고(굴을 파면 씨앗 · 견과) · 전리품(비막 조각) · 먹이 사슬 줄.
-- **확인(할 것 — [QA-CRE-185 ~ 189](../qa/creatures))**: `shoot_creature_ground.ps1 -Species Wolpertinger -Fly 22`(뜨기 → 내려앉기 장면) · 밤(`-Map L_CreatureCheck_Night -Time 0.02`) · `L_OpenBeta` 서식지. 달리기 클립은 `GRIM_CREATURE_NO_FLIGHT=1` 로 종 에셋을 한 번 나는 짜임 없이 저장해 찍고 되돌린다(시험용 — 그 에셋은 커밋하지 않는다).
+- **확인**: `shoot_creature_ground.ps1 -Species Wolpertinger -Distance 200 -Height 25 -Fly 22 -Run 14 -Pre "Grim.Creature.LocalRigBody 0"`(뜨기 → 내려앉기 · 맞은 뒤 12 초) · `-KeepPlayer`(플레이어가 곁에 있을 때) · 밤(`-Map L_CreatureCheck_Night -Time 0.02`) · `L_OpenBeta` 서식지(`-Go "Grim.Go Habitat.Wolpertinger"`) — [QA-CRE-185 ~ 190](../qa/creatures). 달리기 클립은 `GRIM_CREATURE_NO_FLIGHT=1` 로 종 에셋을 한 번 나는 짜임 없이 저장해 찍고 되돌렸다(시험용 — 그 에셋은 커밋하지 않는다). Q391 에 올린 그림 셋은 공유 노트 `wolpertinger-game/` 의 `q391-1-calm-hop` · `q391-2-player-near` · `q391-3-after-hit`.
+
+<img src="/art/rigging/wolpertinger-game.jpg" alt="볼퍼팅어 게임 루프 — 땅 · 활공 · 죽음을 옆 · 앞 · 3/4 에서(커밋된 몸)">
 
 ## 생태계 (R14)
 
