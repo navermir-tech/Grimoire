@@ -44,6 +44,9 @@
 | 레벨 아트(지형 재질 · 식생 · 소품) | LVL | [level-art](../qa/level-art) |
 | 문서 사이트 | DOC | [docs-site](../qa/docs-site) |
 | 메이크 툴 | MKT | [make-tool](../qa/make-tool) |
+| 인챈트 · 각인대 | ENC | [enchants](../qa/enchants) |
+| 던전 | DGN | [dungeon](../qa/dungeon) |
+| 사냥꾼 | HUN | [hunters](../qa/hunters) |
 
 ## 검증 수단 (이 순서로)
 

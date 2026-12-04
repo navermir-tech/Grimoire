@@ -415,10 +415,7 @@ for a_deg in (18, -18, 55, -55, 90, -90, 130, -130):
         uy = fy + (u * math.sin(math.radians(yaw)) + v * math.cos(math.radians(yaw))) * 100
         add_inst(kind or rng.choice(("Flower1", "Flower3")), ux, uy, rng.uniform(1.1, 1.5), z_off=22, sink=0)
     beds += 1
-# 떠 있는 작은 룬 돌 셋 — 탑 둘레 하늘(4~8 m)
-for a_deg, h in ((100, 520), (215, 680), (310, 820)):
-    a = math.radians(a_deg)
-    add_inst("FloatRune", math.cos(a) * (R_OUT + 420), math.sin(a) * (R_OUT + 420), rng.uniform(0.9, 1.2), z_off=h, pitch=rng.uniform(-12, 12), roll=rng.uniform(-12, 12), sink=0)
+# (떠 있는 룬 돌 셋은 뺐다 — 새 탑 기단이 넓어져 대홀 벽에 박혔다. 걷는 것은 tower3_hall_patch.py)
 # 뜰 꽃: 탑 밑동 · 광장 가장자리 · 길 가장자리(빽빽하게)
 n = 0
 while n < 420:
