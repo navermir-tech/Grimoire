@@ -257,4 +257,16 @@ bool FGrimWeatherLightningTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWeatherFogCapTest, "Grimoire.Environment.Weather.FogCap", GrimWeatherTestsLocal::TestFlags)
+bool FGrimWeatherFogCapTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("맑음 → 상한 그대로"), FGrimWeatherMath::GetFogMaxOpacity(0.85f, 0.f, 0.04f), 0.85f, 1e-5f);
+	TestEqual(TEXT("흐림(0.01) → 조금 풀림"), FGrimWeatherMath::GetFogMaxOpacity(0.85f, 0.01f, 0.04f), 0.8875f, 1e-5f);
+	TestEqual(TEXT("비(0.04) → 다 풀림"), FGrimWeatherMath::GetFogMaxOpacity(0.85f, 0.04f, 0.04f), 1.f, 1e-5f);
+	TestEqual(TEXT("안개(0.15) → 다 풀림"), FGrimWeatherMath::GetFogMaxOpacity(0.85f, 0.15f, 0.04f), 1.f, 1e-5f);
+	TestEqual(TEXT("푸는 몫 0 → 날씨 안개가 있으면 바로 풀림"), FGrimWeatherMath::GetFogMaxOpacity(0.85f, 0.001f, 0.f), 1.f, 1e-5f);
+	TestEqual(TEXT("상한 1 → 예전과 같음"), FGrimWeatherMath::GetFogMaxOpacity(1.f, 0.f, 0.04f), 1.f, 1e-5f);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

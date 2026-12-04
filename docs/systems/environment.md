@@ -30,6 +30,14 @@
 
 하늘 컨트롤러 코드는 그대로 두고, L_OpenBeta 에 놓인 인스턴스의 컴포넌트 값만 `Scripts/Environment/world_look.py` 가 바꾼다(처음 값은 `world_look_prev.json`, 되돌리기 `GRIM_WORLD_LOOK_REVERT=1`): 높이 안개 밀도 0.02 → 0.024 · 시작 거리 20 m · 해 쪽 산란(따뜻하게 약하게, 안개 산란 밝기는 0 그대로 — 하늘 대기가 색을 준다), 대기 원근 거리 ×2, 해 빛줄기 블룸(라이트 샤프트). 볼륨 안개는 켜지 않았다. 그리고 전역 색 보정 볼륨(무한, 우선순위 −1 — 밤 화면 `NightLook` · 탑 실내 볼륨이 위): 밝은 곳 따뜻 · 그림자 푸름 · 채도 +6 % · 대비 +4 % · 필름 토 0.6 · 비네트 0.35. 밤 노출 하한은 건드리지 않는다. 자세한 까닭 · 그림은 [마법탑 실내 「무드 조명 기준」](../art/tower-interior#무드-조명-기준). 2차(2026-12-01, `GRIM_WORLD_LOOK_PASS2` 기본 켬): 안개 밀도 0.032 · 높이 감쇠 0.16 · 시작 30 m · 안개 산란 옅은 하늘빛 · 대기 원근 ×3.5, 색 보정 볼륨에 회화풍 LUT `T_Grim_GradeLUT`(`art/tools/make_grade_lut.py` — 원색 초록 누르기 · 분할 톤 · 부드러운 S 곡선, 세기 0.85, 채도는 LUT 가 맡아 1).
 
+### 먼 안개 — 수평선 {#far-fog}
+
+맑은 날에는 높이 안개가 아무리 멀어도 **85 % 까지만** 가린다(Q392 「라」, 2026-12-04). 땅 쪽 안개는 그대로 두고, 해질녘에 바다와 하늘이 한 색으로 섞여 안 보이던 수평선만 보이게 한다. 탑 앞 높이에서 약 890 m 안쪽은 상한이 없을 때와 똑같다.
+
+- 날씨가 안개를 더하면(`FogDensityAdd`) 상한을 푼다: 맑음 85 % → 흐림 89 % → 비 · 눈 · 안개 100 %. 안 풀면 안개 낀 날에 먼 언덕이 비친다. 계산은 `FGrimWeatherMath::GetFogMaxOpacity`, 적용은 `AGrimSkyController::ApplyWeather`(화면 전용, 복제 없음).
+- 값은 `DefaultGame.ini` `[/Script/Grimoire.GrimEnvironmentSettings]` 의 `ClearFogMaxOpacity`(1 이면 예전과 같다) · `FogCapReleaseDensity`. 맵에는 저장하지 않는다. 하늘 컨트롤러가 있는 모든 맵에 걸린다.
+- 게임 안에서 견주기: `Grim.Sky.Set ClearFogMaxOpacity 1`(예전) ↔ `0.85`. 그림과 다른 안은 [먼 안개 시안](../art/tower-redesign#fog-draft).
+
 ### 밤 화면 (Q101 · BUG-008, 2026-11-18)
 
 목표: **달빛 아래 땅 · 나무 · 캐릭터 윤곽이 또렷하고 색은 많이 빠진 밤**(호그와트 레거시 밤 정도), 횃불 · 모닥불 · 불 마법 곁은 확실히 밝게. 낮 · 해질녘 · 등불 켠 실내는 그대로.
@@ -166,7 +174,7 @@
 
 ### 연출 (`AGrimSkyController`, 클라이언트)
 
-- 틱마다 로컬 카메라 위치의 `GetBlendedProfileAt` → 해 · 달 세기 × `SunIntensityScale`, 하늘빛 × `SkyLightScale`, 높이 안개 밀도 = 처음 밀도 + `FogDensityAdd`. 전용 서버는 건너뛴다.
+- 틱마다 로컬 카메라 위치의 `GetBlendedProfileAt` → 해 · 달 세기 × `SunIntensityScale`, 하늘빛 × `SkyLightScale`, 높이 안개 밀도 = 처음 밀도 + `FogDensityAdd`, 안개가 가리는 상한([먼 안개](#far-fog)). 전용 서버는 건너뛴다.
 - 강수: `RainFX` · `SnowFX` · `DustFX`(Niagara 컴포넌트)를 카메라 위 `PrecipitationHeight`(6m)에 뒤집어 두고 양이 `PrecipitationVisibleThreshold`(0.15) 이상일 때만 켠다. **임시**: 에셋은 엔진 기본 템플릿 `FountainLightweight`(셋 다), 번개 터짐은 `RadialBurst` — 정식 이펙트로 바꿀 때 설정의 경로만 고친다(지금 에셋은 쿠킹 목록에 없다 — 패키징 전에 정식 에셋으로).
 - 번개 섬광: `OnLightningStrike` → 하늘빛 + `LightningFlashSkyLight`(6)를 `LightningFlashSeconds`(0.25초) 동안 줄여 가며, 그 지점에 터짐 이펙트. 천둥 소리 · 번개 줄기는 아직 없다.
 
@@ -209,4 +217,4 @@
 
 - 시간 · 기온(M1): `Grimoire.Environment.TimeOfDay.Extrapolation` · `.TimeOfDay.Night` · `.Temperature.TimeCurve`
 - 밤 화면(Q101): `Grimoire.Environment.Sky.NightBlend`
-- 날씨 · 기후(M2): `Grimoire.Environment.Weather.Transition`(마르코프 · 전용 날씨 허용 · 강수 변환 · 빈도) · `.Weather.Blend`(시간 블렌드) · `.Weather.Lightning`(가중 추첨 · 점수) · `.Climate.RegionBlend`(상자 가중치 · 정규화) · `.Climate.Exposure`(등급 · 반올림 · 서로 깎기 · 한낮) · `.Climate.Table`(CSV 를 읽어 스펙 예 · 허용되지 않는 전이 없음 · 기온 곡선)
+- 날씨 · 기후(M2): `Grimoire.Environment.Weather.Transition`(마르코프 · 전용 날씨 허용 · 강수 변환 · 빈도) · `.Weather.Blend`(시간 블렌드) · `.Weather.Lightning`(가중 추첨 · 점수) · `.Weather.FogCap`(안개 상한) · `.Climate.RegionBlend`(상자 가중치 · 정규화) · `.Climate.Exposure`(등급 · 반올림 · 서로 깎기 · 한낮) · `.Climate.Table`(CSV 를 읽어 스펙 예 · 허용되지 않는 전이 없음 · 기온 곡선)
