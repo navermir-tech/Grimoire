@@ -64,7 +64,7 @@
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" -ExecCmds="Automation RunTests Grimoire; Quit" -unattended -nopause -nosplash -NullRHI -log
 
 # ①②④ 한 번에 — 자동화 + 모든 점검 스크립트를 차례로(약 35분). 결과 Saved\QA\summary.txt
-powershell -File Scripts\QA\run_all.ps1
+powershell -File Scripts\QA\run_all.ps1                              # 전부(join 은 Q436 답이 올 때까지 건너뜀)
 powershell -File Scripts\QA\run_all.ps1 -Only automation,cheats    # 고른 것만
 
 # ③ QA 스크린숏 — docs/public/qa/qa-*.jpg
@@ -103,7 +103,7 @@ powershell -File Scripts\QA\shoot_qa.ps1
   - 맵을 안 받아서 화면 없는 `L_M1_Sandbox` 점검도 12 GB 를 기다린다(2 인 점검은 10 GB). 기다림이 길어질 수 있다.
   - 언리얼 둘 이상을 **함께** 띄우는 스크립트에는 쓰지 않는다 — 둘째가 첫째가 끝나기를 기다린다. 2 인 점검처럼 `Enter-UnrealGate` 로 감싼다.
 - **이미 잠금을 잡은 세션이 부를 때**: 잠금에 적은 글을 환경 변수 `GRIM_UNREAL_LOCK` 에 넣고 부른다(`$env:GRIM_UNREAL_LOCK = (Get-Content C:\Dev\Grimoire-local\locks\unreal.lock -Raw)`). 글이 같으면 그 잠금으로 지나가고, 끝나도 풀지 않는다. 안 넣으면 자기 잠금에 막힌다. `Scripts/MagicFX/run_when_free.ps1` 이 이렇게 잠금을 잡고 넘긴다 — 파이썬으로 언리얼을 띄우는 `fx_showcase.py` 는 이것으로 부른다(바로 부르면 잠금을 안 잡는다).
-- **`check_join` · `check_save` · `check_terrain`** 은 `Enter-UnrealGate` 로 감쌌다(앞의 둘은 언리얼을 함께 띄우고, `check_terrain` 은 `&` 로 바로 부른다). 전에는 바로 띄웠지만 이제 자리가 없으면 기다리지 않고 **종료 코드 3** 으로 끝난다. `check_join` 은 잠깐 셋이 함께 돌아(서버 + 손님 둘) 「예외는 2 인 점검의 둘」 을 넘는다 — **사용자 답이 올 때까지 돌리지 않는다**. `run_all.ps1` 을 전부로 돌리면 이것도 도니 `-Only` 로 고른다.
+- **`check_join` · `check_save` · `check_terrain`** 은 `Enter-UnrealGate` 로 감쌌다(앞의 둘은 언리얼을 함께 띄우고, `check_terrain` 은 `&` 로 바로 부른다). 전에는 바로 띄웠지만 이제 자리가 없으면 기다리지 않고 **종료 코드 3** 으로 끝난다. `check_join` 은 잠깐 셋이 함께 돌아(서버 + 손님 둘) 「예외는 2 인 점검의 둘」 을 넘는다 — **사용자 답이 올 때까지 돌리지 않는다**. `run_all.ps1` 을 전부로 돌리면 「건너뜀 — Q436 답을 기다림」 을 찍고 넘어가고, `-Only join` 처럼 이름을 대면 돈다. Q436 답이 오면 이 건너뛰기를 되돌린다.
 - **잠금을 안 잡던 55 개를 바꾸는 차례**
   - 대부분은 머리에 문지기를 부르는 한 줄을 더하고 `Start-Process` 를 `Start-GrimUnreal` 로 바꾼다. `&` 로 바로 부르는 `import_local_body` · `import_rig_bodies` 는 `check_terrain` 처럼 감싼다.
   - **순서와 주인**
