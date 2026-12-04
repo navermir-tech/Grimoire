@@ -33,6 +33,9 @@ $Scenes = @(
 	@("aurora-north", "$Plain;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;$At 24 5 85", 8),
 	@("aurora-tower", "$Plain;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;$At 12 185 70", 8),
 	@("aurora-east", "$Plain;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;$At 35 80 90", 8),
+	# 같은 자리 전 · 후 견줌 — 북부 고지 · 큰길 숲덩이(땅 위 1.8 m)에서 올려다본다
+	@("aurora-highland", "$Plain;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;Grim.Cam 307000 -20000 18000 24 5 90", 16),
+	@("aurora-grove", "$Plain;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;Grim.Cam 41318 -1871 9000 24 5 90;Grim.Terrain.ViewFrom 41318 -1871 +180 32 34 10", 24),
 	@("moon-full", "$Plain;Grim.Sky.Night 4;Grim.Creature.Time 0.9;$At 34 70 45", 8),
 	@("moon-new", "$Plain;Grim.Sky.Night 8;Grim.Creature.Time 0.9;$At 34 70 45", 8),
 	@("moons-both", "$Plain;Grim.Sky.Night 12;Grim.Creature.Time 0.93;$At 30 70 75", 8),
