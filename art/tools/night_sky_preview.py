@@ -17,6 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(HERE, '..', 'sky', 'textures')
 DOC = os.path.join(HERE, '..', '..', 'docs', 'public', 'art', 'sky')
 F = np.float32
+BEND = 0.12         # 커튼이 굽이치는 정도
+FOOT = 0.40         # 오로라 아래 끝이 켜지는 길이(0.05 면 칼같이 끝난다)
+VEIL = 0.70         # 은하수가 밝은 곳에서 오로라를 얼마나 옅게 하나
 POWDER_MEAN = 0.12  # make_night_sky.py 와 같은 값
 POWDER = 0.45       # 은하수가 얼마나 알갱이로 보이나(0 매끈함 ~ 1 가루뿐)
 EXPOSURE = 8.0      # 0.18 · 2^(보정 1) / (0.25 · 0.18) — UE PostProcessEyeAdaptation.cpp
@@ -106,8 +109,10 @@ def aurora(d, tex, flow, t, p, steps=20, seed=3):
         px, py = dx / el * alt * p['scale'] + p['x'], dy / el * alt * p['scale'] + p['y']
         f = sample(flow, py * 1.3 + t * 0.35, px * 1.3 - t * 0.2)
         # 커튼 줄은 동서(y)로 달린다 → 텍스처 U = y, V = x
-        a = sample(tex, py + (f[..., 0] - 0.5) * 0.030 + t * 0.05, px + (f[..., 1] - 0.5) * 0.030)
-        prof = smooth(0.0, 0.05, k) * np.exp(-k * p['fall'])
+        a = sample(tex, py + (f[..., 0] - 0.5) * 0.030 + t * 0.05, px + (f[..., 1] - 0.5) * BEND + (f[..., 2] - 0.5) * BEND)
+        # 아래 끝: 자리마다 다른 높이에서 천천히 켜진다(한 높이에서 켜면 칼로 자른 듯 끝난다)
+        foot = 0.02 + 0.40 * a[..., 2] * f[..., 2]
+        prof = smooth(foot - 0.05, foot + FOOT, k) * np.exp(-k * p['fall'])
         ray = 0.16 + 1.5 * a[..., 2] ** 1.5
         e = a[..., 0] * (0.12 + 0.88 * a[..., 1]) * prof * ray
         c = smooth(0.10, 0.75, k)[..., None]
@@ -155,11 +160,11 @@ def azel(az, el):
 MOODS = {
     # sky 하늘 바탕 · star/bright/milky 세기 · sat 은하수 채도 · moon 각지름(도) · aurora 세기
     'a': dict(sky=(0.0016, 0.0021, 0.0036), star=0.11, bright=0.30, milky=0.050, sat=0.35, moon=0.9, moonL=0.30, halo=0.10,
-              aur=dict(power=0.010, low=(0.25, 1.0, 0.45), top=(0.22, 0.55, 0.45), tall=0.9, fall=4.5, scale=0.085, x=-0.18, y=0.0, rot=220)),
+              aur=dict(power=0.024, low=(0.25, 1.0, 0.45), top=(0.22, 0.55, 0.45), tall=0.9, fall=4.5, scale=0.085, x=-0.18, y=0.0, rot=220)),
     'b': dict(sky=(0.0014, 0.0022, 0.0052), star=0.18, bright=0.60, milky=0.20, sat=1.0, moon=2.1, moonL=0.20, halo=0.90,
-              aur=dict(power=0.042, low=(0.10, 1.0, 0.62), top=(0.42, 0.24, 1.0), tall=1.9, fall=2.8, scale=0.085, x=-0.18, y=0.0, rot=220)),
+              aur=dict(power=0.10, low=(0.10, 1.0, 0.62), top=(0.42, 0.24, 1.0), tall=1.9, fall=2.8, scale=0.085, x=-0.18, y=0.0, rot=220)),
     'c': dict(sky=(0.0013, 0.0022, 0.0075), star=0.30, bright=1.10, milky=0.36, sat=1.15, moon=9.0, moonL=0.22, halo=0.60,
-              aur=dict(power=0.085, low=(0.06, 1.0, 0.66), top=(0.62, 0.18, 1.0), tall=2.2, fall=2.5, scale=0.085, x=-0.18, y=0.0, rot=220)),
+              aur=dict(power=0.17, low=(0.06, 1.0, 0.66), top=(0.62, 0.18, 1.0), tall=2.2, fall=2.5, scale=0.085, x=-0.18, y=0.0, rot=220)),
 }
 
 
@@ -209,7 +214,8 @@ def render(mood, w=1280, h=720, turn=0.395, moon_at=None, phase=0.42, t=0.0, aur
         out = out + np.array([0.75, 0.86, 1.0] if hue is MOON_HUE else hue, F) * (glow * m['halo'] * glare * full * (1 - cover))[..., None]
     out = out + col
     if aur:
-        out = out + aurora(d, lin(load('T_Sky_Aurora')) * 0 + load('T_Sky_Aurora'), load('T_Sky_AuroraFlow'), t, m['aur'])
+        veil = 1 - VEIL * smooth(0.004, 0.035, haze.mean(-1, keepdims=True))
+        out = out + aurora(d, load('T_Sky_Aurora'), load('T_Sky_AuroraFlow'), t, m['aur']) * veil
     if fog:
         keep = fog_through(d[..., 2])[..., None]
         out = out * keep + np.array([0.0022, 0.0034, 0.0062], F) * (1 - keep)
