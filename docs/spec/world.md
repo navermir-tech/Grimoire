@@ -2,7 +2,7 @@
 
 > 관련 요구사항: R04(환경 변화), R12(오픈월드 · 인스턴스 던전), R08(마법탑 = 시작 지점)
 >
-> 구현 상태(2026-11-06): 밤 · 낮, 지역 날씨(7종 · 전이 · 블렌드), 기후 지역 · 기온 곡선 · 더위 · 추위 등급, 비 자극 · 낙뢰 자극이 들어갔다 — [환경 · 날씨](../systems/environment), 코드 `Source/Grimoire/Environment/`. 땅은 오픈 베타 2 × 4 km 1번 지역만 그레이박스 — [지형](../systems/terrain), 맵 `Content/Grimoire/Maps/L_OpenBeta.umap`. 던전 인스턴스 · 분탑 · 이동진은 아직.
+> 구현 상태(2026-11-06): 밤 · 낮, 지역 날씨(7종 · 전이 · 블렌드), 기후 지역 · 기온 곡선 · 더위 · 추위 등급, 비 자극 · 낙뢰 자극이 들어갔다 — [환경 · 날씨](../systems/environment), 코드 `Source/Grimoire/Environment/`. 땅은 오픈 베타 2 × 4 km 1번 지역만 그레이박스 — [지형](../systems/terrain), 맵 `Content/Grimoire/Maps/L_OpenBeta.umap`. [던전](../systems/dungeon)은 빈 유적에 드나드는 것까지 됐고, 한 번에 하나만 열린다(2026-12-05). 분탑 · 이동진은 아직.
 
 ## 세계 구조 (R12)
 
