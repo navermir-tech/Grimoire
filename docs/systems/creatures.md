@@ -107,7 +107,7 @@
 - **읽기**: `UGrimCreatureSpecies::GetRigBody()` — 종마다 한 번 찾아(`FPackageName::DoesPackageExist`) 있으면 로컬 묶음, 없으면 종 데이터의 `RigBody`. 리깅 몸을 읽는 곳(`BuildRigBody` · `TickRigAnimation` · `GetRigMeshForLook` · 죽기 동작)은 모두 이 함수를 거친다 — 메시와 동작이 섞이지 않는다.
 - **로그**: 종마다 한 줄 `LogGrimCreatures: [<종>] 리깅 몸 = 로컬 <경로>(메시 …)` 또는 `… = 종 데이터(메시 …)`.
 - **보이는 것만 바뀐다**: `FGrimCreatureRigBody` 에는 메시 · 동작 · 재생 속도 · 그리는 자리뿐이다. 캡슐 · 이동 속도 · 판정 · AI 는 종 데이터의 다른 칸이라 로컬 몸이 닿지 않는다. 그리지 않는 프로세스(데디케이티드 서버 · `-nullrhi`)는 로컬 몸을 찾지도 않는다. 로컬 몸이 달라지는 것은 그림의 경계(`GetBodyBounds` — 발을 땅에 붙이는 그림 자리)까지다.
-- **패키지 빌드**: `Content\FabDerived` 는 쿠킹 목록에 없다 → 패키지에는 늘 종 데이터의 몸.
+- **패키지 빌드**: 지금은 **로컬 몸이 패키지에 들어갈 수 있다**. `Config/DefaultGame.ini` 에 쿡할 맵 · 폴더 목록도, 빼는 폴더 목록도 없다. 그러면 엔진은 `Content\` 전체를 쿡하므로, `Content\FabDerived` 가 있는 체크아웃(메인이나 팩 정션을 건 워크트리)에서 쿡하면 함께 들어간다(엔진 소스로 확인, 쿡은 안 돌려 봄). [첫 패키지 빌드](./openbeta-plan#package)는 정션 없는 워크트리에서 만들고, 그 세션이 쿡 목록을 정한다.
 - **끄기**: 콘솔 변수 `Grim.Creature.LocalRigBody 0` — 종마다 처음 읽을 때 한 번만 본다(도는 중에 바꾸면 이미 만든 몸의 메시와 동작이 다른 묶음에서 올 수 있다) → 실행 인자 `-ExecCmds` 의 첫머리에 넣는다. 또는 폴더를 치운다.
 - **종마다 끄기**: 설정 `LocalRigBodySkip`(종 id 목록 — `Config/DefaultGame.ini` `+LocalRigBodySkip=`)에 든 종은 로컬 몸이 있어도 찾지 않는다. **커밋된 몸이 정본이 된 종**을 넣는다 — 지금 볼퍼팅어 하나다(우리 메시라 세트를 커밋했다. 이 PC 의 `Content\FabDerived\Wolpertinger\` 는 뿌리 올림을 지우기 전의 옛 확인용 몸이라 기본으로 보이면 내려앉은 뒤 묻혔다 — 폴더는 지우지 않았다). 로그는 `리깅 몸 = 종 데이터`([QA-CRE-196](../qa/creatures)).
 - **워크트리**: 폴더는 메인 체크아웃에만 있고 워크트리는 정션으로 본다(다른 팩과 같다 — 정션을 거쳐 지우거나 git 명령이 닿게 하지 않는다).
