@@ -58,7 +58,7 @@
 | `Source/Grimoire/Quest/` | 퀘스트 표 · 진행 · 추적 위젯 · 튜토리얼 소품(작물 밭 · 트리거) ([튜토리얼](./tutorial)) |
 | `Source/Grimoire/Factions/` | 마법탑 NPC · 대화 · 상점 · 전투 금지 볼륨 · 시험 표적. 사냥꾼은 계획 |
 | `Source/Grimoire/Online/` | 세션 · 접속 · 메뉴 게임 모드 · 이 PC 의 옵션 ([월드 · 멀티](./world-multiplayer#세션-·-접속-·-메뉴-m3-갈래-j)) |
-| `Source/Grimoire/World/` | 지형 생성 · 분석 · 표식 · 개발 글씨 · 이동 치트 `Grim.Go` ([지형](./terrain)), 구역 이름 ([구역](./world-zones)), 지도 자료 · 가 본 곳 · 핀 ([지도 · 미니맵](./map-minimap)). 던전 인스턴스는 계획 |
+| `Source/Grimoire/World/` | 지형 생성 · 분석 · 표식 · 개발 글씨 · 이동 치트 `Grim.Go` ([지형](./terrain)), 구역 이름 ([구역](./world-zones)), 지도 자료 · 가 본 곳 · 핀 ([지도 · 미니맵](./map-minimap)). 던전을 같은 서버 안에 띄우기(`Source/Grimoire/World/Dungeon/`, [던전](./dungeon) — 시험 구현) |
 | `Source/Grimoire/Save/` | 세이브 서브시스템 · 파일 · 레코드 · 플레이어 id |
 | `Source/Grimoire/UI/` | HUD · 미니맵 · 큰 지도 · 그리모어 화면 · 레벨 · 성장 트리 · 메뉴 위젯 (C++ UMG · Slate — 위젯 블루프린트 없음) |
 | `Source/Grimoire/Base/` | 거점 핵 · 건축 · 시설 · 밭 · 장비 · 내구도 · 수리 ([건축](./building)) |

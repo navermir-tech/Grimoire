@@ -6,6 +6,8 @@
 #include "Appearance/GrimAppearanceSettings.h"
 #include "Appearance/GrimCharacterCreatorWidget.h"
 #include "Appearance/GrimPlayerAppearanceComponent.h"
+#include "Animation/AnimationAsset.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -166,6 +168,63 @@ namespace GrimAppearanceDebugLocal // 유니티 빌드에서 이름이 부딪히
 							*Dummy->GetAppearanceComponent()->GetAppearance().ToString());
 					}
 				}
+			});
+		}));
+
+	// 옷 확인(QA-APP — Scripts/Character/shoot_outfit.ps1): 같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 세우고 애님 한 순간에 멈춘다
+	FAutoConsoleCommand GTurnCommand(
+		TEXT("Grim.Appearance.Turn"),
+		TEXT("첫 플레이어 앞에 같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 세운다(지난 것은 지운다). Grim.Appearance.Turn <규칙> [씨앗=1] [애님 경로|-] [멈출 초=0] [간격 cm=120]"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			const FName RuleId(Args.Num() > 0 ? *Args[0] : TEXT("Player_Start"));
+			const int32 Seed = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 1;
+			UAnimationAsset* Anim = Args.Num() > 2 && Args[2].Len() > 1 ? LoadObject<UAnimationAsset>(nullptr, *Args[2]) : nullptr;
+			const float Time = Args.Num() > 3 ? FCString::Atof(*Args[3]) : 0.f;
+			const float Gap = Args.Num() > 4 ? FCString::Atof(*Args[4]) : 120.f;
+			ForGameWorlds([&](UWorld* World)
+			{
+				const APlayerController* Controller = World->GetFirstPlayerController();
+				const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+				if (!Pawn || World->GetNetMode() == NM_Client)
+				{
+					return;
+				}
+				for (TActorIterator<AGrimAppearanceDummy> It(World); It; ++It)
+				{
+					It->Destroy();
+				}
+				if (!UGrimAppearanceSettings::GetCatalog().FindRule(RuleId))
+				{
+					return; // 없는 규칙(None) = 치우기만
+				}
+				const FVector Forward = Pawn->GetActorForwardVector().GetSafeNormal2D();
+				const FVector Right = FVector::CrossProduct(FVector::UpVector, Forward);
+				const float Yaws[] = { 0.f, 45.f, 90.f, 180.f };
+				for (int32 Index = 0; Index < UE_ARRAY_COUNT(Yaws); ++Index)
+				{
+					FVector Location = Pawn->GetActorLocation() + Forward * 600.f + Right * (Index - 1.5f) * Gap;
+					FHitResult Hit;
+					if (World->LineTraceSingleByChannel(Hit, Location + FVector(0.f, 0.f, 300.f), Location - FVector(0.f, 0.f, 1000.f), ECC_Visibility))
+					{
+						Location = Hit.ImpactPoint;
+					}
+					AGrimAppearanceDummy* Dummy = World->SpawnActor<AGrimAppearanceDummy>(Location, FRotator(0.f, (-Forward).Rotation().Yaw + Yaws[Index], 0.f));
+					if (!Dummy)
+					{
+						continue;
+					}
+					Dummy->GenerateAppearance(RuleId, Seed);
+					USkeletalMeshComponent* Figure = Dummy->GetAppearanceComponent()->GetLeaderMesh();
+					if (Anim)
+					{
+						Figure->PlayAnimation(Anim, true);
+					}
+					Figure->SetPosition(Time, false);
+					Figure->SetPlayRate(0.f);
+				}
+				UE_LOG(LogGrimAppearance, Display, TEXT("[Appearance] 돌려 세움 %s#%d 애님 %s %.2f초 가운데 %s"), *RuleId.ToString(), Seed, *GetNameSafe(Anim), Time,
+					*(Pawn->GetActorLocation() + Forward * 600.f).ToCompactString());
 			});
 		}));
 

@@ -141,6 +141,10 @@ public:
 
 	// ───── 조각 ─────
 
+	/** 플레이어가 비울 수 없는 칸 — 스톨 · 벨트는 로브에 딸린 겹옷이라 벗으면 로브에 구멍이 난다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Parts")
+	TArray<EGrimAppearanceSlot> RequiredSlots;
+
 	/** 자리 표시 도형 재질(엔진 BasicShapeMaterial)의 색 파라미터 */
 	UPROPERTY(Config, EditAnywhere, Category = "Parts")
 	FName PlaceholderColorParameter = TEXT("Color");
