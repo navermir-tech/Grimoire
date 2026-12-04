@@ -41,8 +41,11 @@ $Scenes = @(
 	@("day", "$Plain;Grim.Creature.Time 0.45;$At 24 45 85", 10),
 	@("ground-dome-on", "$Plain;Grim.Creature.Time 0.02;$At -25 45 70", 10),
 	@("ground-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.02;$At -25 45 70", 10),
+	@("ground-aurora", "$Plain;Grim.Sky.Aurora 1;Grim.Creature.Time 0.02;$At -25 45 70", 10),
 	@("milky-nofog", "$Plain;ShowFlag.Fog 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
 	@("milky-fog", "$Plain;ShowFlag.Fog 1;Grim.Creature.Time 0.875;$At 24 45 85", 4),
+	@("stars-moving", "$Plain;grim.Time.DayLength 48;Grim.Creature.Time 0.875;$At 34 70 45", 8),      # 실제 하루 길이로 돌 때 별 꼬리
+	@("stars-still", "grim.Time.DayLength 100000", 8),
 	@("dusk-dome-on", "$Plain;Grim.Creature.Time 0.8143;$At 14 -75 85", 10),
 	@("dusk-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.8143;$At 14 -75 85", 8),
 	# 같은 넷째 밤: 마탑 곶에는 없고 북부 고지에는 뜬다 · 걸어가면 30 초에 걸쳐 나타난다
@@ -60,10 +63,12 @@ if ($Fog) {
 	}
 }
 if ($Perf) {
+	$Hall = "Grim.Go Npc_Master;Grim.Cam 2230 0 5090 6.5 -174.2 85"      # 탑 1 층 홀 안
 	$Full = "$Plain;Grim.Creature.Time 0.92;$At 30 5 90"
 	$Scenes = @(
 		@("perf-dome-off", "$Full;Grim.Sky.Dome 0", 14), @("perf-night", $Full, 14), @("perf-aurora", "$Full;Grim.Sky.Aurora 1", 14),
 		@("perf-dome-off2", "$Full;Grim.Sky.Dome 0", 14), @("perf-night2", $Full, 14), @("perf-aurora2", "$Full;Grim.Sky.Aurora 1", 14),
+		@("perf-hall-aurora", "$Full;Grim.Sky.Aurora 1;$Hall", 16), @("perf-hall-dome-off", "$Full;Grim.Sky.Dome 0;$Hall", 14), @("perf-hall-aurora2", "$Full;Grim.Sky.Aurora 1;$Hall", 14), @("perf-hall-dome-off2", "$Full;Grim.Sky.Dome 0;$Hall", 14),
 		@("perf-day", "$Plain;Grim.Creature.Time 0.45;$At 30 5 90", 14), @("perf-day-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.45;$At 30 5 90", 14)
 	)
 }
