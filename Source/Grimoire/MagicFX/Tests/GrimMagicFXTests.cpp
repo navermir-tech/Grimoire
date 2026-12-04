@@ -602,8 +602,6 @@ bool FGrimBookSigilFlipTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-#endif
-
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCircleVisualScaleTest, "Grimoire.MagicFX.CircleVisualScale", GrimMagicFXTestFlags)
 bool FGrimCircleVisualScaleTest::RunTest(const FString& Parameters)
 {
@@ -622,3 +620,5 @@ bool FGrimCircleVisualScaleTest::RunTest(const FString& Parameters)
 	}
 	return true;
 }
+
+#endif
