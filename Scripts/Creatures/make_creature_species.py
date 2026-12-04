@@ -712,7 +712,51 @@ BAROMETZ = dict(
     tameable=True, taming_circle=1, preferred_pact_element="Element.Earth.Plant", mountable=False,
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR, BAROMETZ]
+# ───────────────────────── 위스프 나방 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 소형 날개 폭 0.15 m · 겁 많음 · 주변 · 조건부 / 연못 · 습지 둘레 · 안개 낀 밤 · 길들이기 없음 · 드묾). 주 빛 · 부 바람.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 한 마리 = 생물 액터 하나 · 무리 4 ~ 6 · 체력 3 · 걷기 60 · 달리기 250 ·
+# 겁 많음 · 밤 + 낮에는 사라짐 · 길들이기 없음 · 세이렌의 공중 유영 짜임(hover)으로 허리 높이에 뜸. 제안 표에 없던 칸(힘 0.1 · 알아챔 5 m · 캡슐 8/8 ·
+# 뜨는 높이 110 · 떠오르내림 10 cm / 1.6 초 · 식성 = 마나 · 거대 확률 0)도 임시다.
+# 명단과 다른 점: 「안개 낀 밤」 조건 칸이 없어 밤이면 나온다(조건을 넣으려면 Source). 따라가면 숨은 상자 · 길로 이끄는 기능 · 병에 담아 등불 · 전리품은 없다(범위 밖).
+# 뼈가 없다 — 정적 메시 SM_WispMoth(날개 폭 0.15 · 길이 0.09 · 두께 0.04 m) + 재질 M_WispMoth(마스크 · 양면 · 발광 · 날갯짓 WPO). 리깅 몸(RIG_BODY)이 없어 동작 칸이 없다:
+# 걷기 · 달아나기 · 죽기 모두 같은 메시가 떠서 움직이고, 죽으면 그 자리에 멈춘다. 꼬리 물결은 끔(부위가 하나).
+WISP_MOTH = dict(
+    asset="DA_Creature_WispMoth",
+    species_id="WispMoth",
+    display_name="위스프 나방",
+    origin="영국 민담 — 길을 잃게 하는 도깨비불 윌 오 더 위스프",
+    primary_element="Element.Light",
+    secondary_element="Element.Wind",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=[],
+    max_health=3.0, power=0.1, walk_speed=60.0, run_speed=250.0,
+    temperament=unreal.GrimCreatureTemperament.TIMID,
+    perception_radius=500.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.MANAVORE,
+    activity=unreal.GrimCreatureActivity.NOCTURNAL,
+    hide_outside_active_time=True, avoids_light=False,
+    herd_size_min=4, herd_size_max=6,
+    habitat_tags=["Habitat.Waterside"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("날개", ["#F2F0E0", "#E8ECD8", "#F6F2E6"]),
+        region("빛", ["#BFFFE8", "#A8F0FF", "#D8FFC8"]),
+    ],
+    mutant_palette=palette("#FFD8F0", "#FFE8A0", "#C8B0FF"),
+    male_ratio=0.5, giant_chance=0.0,
+    capsule_radius=8.0, capsule_half_height=8.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 0), (0.04, 0.02, 0.02), 0),
+        part("날개L", Shape.CUBE, (0, -4, 0), (0.06, 0.07, 0.004), 1),
+        part("날개R", Shape.CUBE, (0, 4, 0), (0.06, 0.07, 0.004), 1),
+    ],
+    tameable=False, taming_circle=1, preferred_pact_element="Element.Light", mountable=False,
+    hover=dict(enabled=True, height=110.0, correction_rate=4.0, bob_amplitude=10.0, bob_period=1.6, tail_wave_amplitude=0.0, tail_wave_period=1.3, tail_wave_length=140.0),
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR, BAROMETZ, WISP_MOTH]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -787,6 +831,7 @@ REAL_MESH = {
     "FoxfireFox": "/Game/Grimoire/Creatures/FoxfireFox/SM_FoxfireFox/StaticMeshes/SM_FoxfireFox",
     "HillBoar": "/Game/Grimoire/Creatures/HillBoar/SM_HillBoar/StaticMeshes/SM_HillBoar",
     "Barometz": "/Game/Grimoire/Creatures/Barometz/SM_Barometz/StaticMeshes/SM_Barometz",
+    "WispMoth": "/Game/Grimoire/Creatures/WispMoth/SM_WispMoth/StaticMeshes/SM_WispMoth",  # 뼈 없음 — 재질 WPO 로 날갯짓
 }
 
 

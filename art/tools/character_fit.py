@@ -477,8 +477,45 @@ def flatten(mesh, image, rules):
         forced[inside] = rule["parts"][1]
         forced[inside & (fu < rule["split"])] = rule["parts"][0]
         forced[item[idx].any(1) & rest[idx].any(1)] = "-"  # 물건과 고리를 잇던 면은 버린다
-        print(f"FLATTEN 점 {len(ids)} 면 {int(inside.sum())} 끊음 {int((forced == '-').sum())}")
+        cut = int((forced == "-").sum())
+        forced, filled = fill_holes(mesh, forced, {n: np.nonzero(inside & (forced == n))[0] for n in rule["parts"]}, lambda q: rule["parts"][int((q - np.array(rule["center"])) @ side >= rule["split"])])  # noqa: B023
+        print(f"FLATTEN 점 {len(ids)} 면 {int(inside.sum())} 끊음 {cut} 메움 {filled}")
     return forced
+
+
+def fill_holes(mesh, forced, sample, part):
+    """버릴 면(「-」)을 지우고 남은 구멍을 메운다. 새 면의 그림은 같은 조각의 납작하게 편 천(sample 면)에서 빌린다."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    bm.faces.ensure_lookup_table()
+    tag = bm.faces.layers.int.new("from")
+    for f in bm.faces:
+        f[tag] = f.index + 1
+    uv = bm.loops.layers.uv.active
+    spot = {n: [l[uv].uv.copy() for l in bm.faces[int(ids[len(ids) // 2])].loops] for n, ids in sample.items()}
+    drop = [f for f in bm.faces if forced[f.index] == "-"]
+    rim = {v for f in drop for v in f.verts}
+    bmesh.ops.delete(bm, geom=drop, context="FACES_ONLY")
+    open_edges = [e for e in bm.edges if e.is_boundary and e.verts[0] in rim and e.verts[1] in rim]
+    made = bmesh.ops.holes_fill(bm, edges=open_edges, sides=0)["faces"]
+    made = bmesh.ops.triangulate(bm, faces=made)["faces"] if made else []
+    out = np.full(len(bm.faces), None, dtype=object)
+    bm.faces.index_update()
+    fresh = set(made)
+    for f in bm.faces:
+        if f in fresh:
+            name = part(np.array(f.calc_center_median()))
+            for l, at in zip(f.loops, spot[name]):
+                l[uv].uv = at
+            out[f.index] = name
+        else:
+            out[f.index] = forced[f[tag] - 1]
+    left = sum(e.is_boundary for e in bm.edges)
+    bm.faces.layers.int.remove(tag)
+    bm.to_mesh(mesh.data)
+    bm.free()
+    mesh.data.update()
+    return out, f"{len(made)}(구멍에 {len(open_edges)} 변, 남은 열린 변 {left})"
 
 
 def majority(label, idx, rounds, count):

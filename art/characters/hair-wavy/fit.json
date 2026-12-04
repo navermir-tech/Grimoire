@@ -1,5 +1,6 @@
 {
  "asset": "HairWavy",
+ "strands": {"color": 0.6, "rough": [0.46, 0.74], "bump": 1.4, "length": 26},
  "place": {
   "on": "head-a",
   "scale": [
