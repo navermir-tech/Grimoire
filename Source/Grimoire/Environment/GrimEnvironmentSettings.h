@@ -179,6 +179,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Fog", meta = (ClampMin = "0", ClampMax = "1"))
 	float ClearFogMaxOpacity = 1.f;
 
+	/**
+	 * 별이 보이는 밤에 안개가 스스로 내는 빛(맵 안개의 Fog Inscattering Luminance)에 곱하는 값. 1 = 낮과 같음.
+	 * 낮에는 티가 안 나는 빛이지만 밤 노출에서는 하늘 전체를 회색 막으로 덮는다. 안개의 짙기는 안 바뀐다.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Fog", meta = (ClampMin = "0", ClampMax = "1"))
+	float NightFogGlowScale = 1.f;
+
 	/** 날씨가 더하는 안개(FogDensityAdd)가 이만큼이면 상한을 다 푼다 — 비 · 안개 낀 날에는 먼 곳이 비치지 않는다. 0 이면 날씨 안개가 조금만 있어도 푼다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Fog", meta = (ClampMin = "0"))
 	float FogCapReleaseDensity = 0.04f;

@@ -13,6 +13,7 @@ param(
 	[int]$ResX = 1920,
 	[int]$ResY = 1080,
 	[string]$OutDir = "",
+	[switch]$Fog,       # 밤 안개 빛(NightFogGlowScale) 네 값을 같은 자리에서 견준다
 	[switch]$Perf
 )
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -45,6 +46,15 @@ $Scenes = @(
 	@("dusk-dome-on", "$Plain;Grim.Creature.Time 0.8143;$At 14 -75 85", 10),
 	@("dusk-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.8143;$At 14 -75 85", 8)
 )
+if ($Fog) {
+	$Scenes = foreach ($Glow in "1", "0.5", "0.25", "0.1") {
+		$Set = "Grim.Sky.Set NightFogGlowScale $Glow"
+		, @("milky-$Glow", "$Plain;$Set;Grim.Creature.Time 0.875;$At 24 45 85", 8)
+		, @("aurora-$Glow", "$Plain;$Set;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;$At 24 5 85", 8)
+		, @("tower-$Glow", "$Plain;$Set;Grim.Creature.Time 0.02;$At 6 185 80", 8)
+		, @("ground-$Glow", "$Plain;$Set;Grim.Creature.Time 0.02;$At -25 45 70", 8)
+	}
+}
 if ($Perf) {
 	$Full = "$Plain;Grim.Creature.Time 0.92;$At 30 5 90"
 	$Scenes = @(
@@ -55,7 +65,7 @@ if ($Perf) {
 }
 if ($Only) { $Names = $Only -split "[, ]+"; $Scenes = @($Scenes | Where-Object { $Names -contains $_[0] }); if (-not $Scenes) { "장면 없음: $Only"; exit 1 } }
 
-$Cmds = @("r.ScreenPercentage 100", "grim.Time.DayLength 100000", "GrimSuperCheat 1", "DisableAllScreenMessages", "Grim.DevLabels.MaxDistance 1")
+$Cmds = @("r.ScreenPercentage 100", "grim.Time.DayLength 100000", "GrimSuperCheat 1", "DisableAllScreenMessages", "Grim.DevLabels 0")
 if ($Perf) { $Cmds += "t.MaxFPS 0", "r.VSync 0", "r.GPUCsvStatsEnabled 1" }
 if ($ExtraCmds) { $Cmds += $ExtraCmds.Split(",") }
 $T = $Start

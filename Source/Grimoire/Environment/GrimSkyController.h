@@ -137,6 +137,11 @@ private:
 	float BaseFogDensity = 0.02f;
 	/** 맵에 둔 높이 안개 해 쪽 산란 색(BeginPlay) — 노을이 여기서 SunsetInscatteringColor 로 섞는다 */
 	FLinearColor BaseDirectionalInscattering = FLinearColor::Black;
+
+	/** 맵에 놓인 안개가 스스로 내는 빛(밤에 NightFogGlowScale 로 줄인다) · 지금 걸린 배율 */
+	FLinearColor BaseFogGlow = FLinearColor::Black;
+
+	float AppliedFogGlowScale = 1.f;
 	/** 마지막으로 안개에 준 노을 섞임(-1 = 아직) */
 	float AppliedSunset = -1.f;
 	float FlashRemaining = 0.f;

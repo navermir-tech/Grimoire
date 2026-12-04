@@ -103,6 +103,7 @@ void AGrimSkyController::BeginPlay()
 
 	BaseFogDensity = HeightFog->FogDensity;
 	BaseDirectionalInscattering = HeightFog->DirectionalInscatteringLuminance;
+	BaseFogGlow = HeightFog->FogInscatteringLuminance;
 
 	if (GetNetMode() == NM_DedicatedServer)
 	{
@@ -170,6 +171,17 @@ void AGrimSkyController::Tick(float DeltaSeconds)
 	if (const UGrimTimeOfDaySubsystem* Time = GetWorld()->GetSubsystem<UGrimTimeOfDaySubsystem>())
 	{
 		ApplyTimeOfDay(Time->GetTimeOfDay(), Time->GetDayRatio());
+
+		if (bHasView)
+		{
+			// 맑은 밤: 안개가 스스로 내는 빛을 줄여 별 앞의 회색 막을 걷는다(안개 렌더 상태는 눈에 띄게 바뀔 때만 다시 만든다)
+			const float GlowScale = FMath::Lerp(1.f, GetDefault<UGrimEnvironmentSettings>()->NightFogGlowScale, NightAlpha * WeatherStarVisibility);
+			if (FMath::Abs(GlowScale - AppliedFogGlowScale) > 0.004f)
+			{
+				AppliedFogGlowScale = GlowScale;
+				HeightFog->SetFogInscatteringColor(BaseFogGlow * GlowScale);
+			}
+		}
 
 		if (NightSky && bHasView)
 		{
