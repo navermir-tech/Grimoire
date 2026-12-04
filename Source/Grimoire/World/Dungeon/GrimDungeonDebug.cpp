@@ -8,6 +8,7 @@
 #include "World/Dungeon/GrimDungeonTicket.h"
 #include "Core/GrimGameplayTags.h"
 #include "Core/GrimElementalTypes.h"
+#include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Interaction/GrimElementalObject.h"
 #include "Interaction/GrimElementalReactionLibrary.h"
 #include "Containers/Ticker.h"
@@ -257,9 +258,10 @@ namespace GrimDungeonDebugLocal
 			const APlayerController* Player = GEngine->GetFirstLocalPlayerController(World);
 			const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
 			const FVector Entrance = UGrimDungeonSubsystem::GetEntrance(World);
-			UE_LOG(LogGrimDungeon, Display, TEXT("[Dump] 맵 %s 폰 %s 입구 %s(떨어진 거리 %.0f cm) KillZ %.0f 메모리 %d MB {%s}"), *World->GetMapName(),
+			UE_LOG(LogGrimDungeon, Display, TEXT("[Dump] 맵 %s 폰 %s 입구 %s(떨어진 거리 %.0f cm) KillZ %.0f 시각 %.4f 메모리 %d MB {%s}"), *World->GetMapName(),
 				Pawn ? *Pawn->GetActorLocation().ToCompactString() : TEXT("없음"), *Entrance.ToCompactString(),
-				Pawn ? FVector::Dist(Pawn->GetActorLocation(), Entrance) : -1.0, World->GetWorldSettings()->KillZ, MemoryMB(), *UGrimDungeonSubsystem::DescribeState(World));
+				Pawn ? FVector::Dist(Pawn->GetActorLocation(), Entrance) : -1.0, World->GetWorldSettings()->KillZ,
+				World->GetSubsystem<UGrimTimeOfDaySubsystem>()->GetTimeOfDay(), MemoryMB(), *UGrimDungeonSubsystem::DescribeState(World));
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GTestCommand(

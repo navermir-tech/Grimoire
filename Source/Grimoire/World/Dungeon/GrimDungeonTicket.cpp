@@ -90,6 +90,7 @@ void AGrimDungeonTicket::Leave(const FVector& Entrance)
 	if (!bLeaving)
 	{
 		bLeaving = true;
+		LastMoveSeconds = 0.f;
 		MoveStartSeconds = GetWorld()->GetRealTimeSeconds();
 		MoveTo(Entrance);
 	}
