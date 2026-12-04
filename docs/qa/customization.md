@@ -1,24 +1,36 @@
 # QA — 캐릭터 커스터마이징
 
-[QA 절차](../dev/qa) · 스펙 [캐릭터 커스터마이징](../spec/customization) (R39), 설계 [커스터마이징 — 외형 조립](../systems/customization). 마지막 실행 **2026-11-08**(브랜치 `claude/answers-q116-032c8c` — Q102 · Q116~Q120 항목만, 나머지 행은 적힌 날짜 그대로)(main `a6da3f7` 기준).
+[QA 절차](../dev/qa) · 스펙 [캐릭터 커스터마이징](../spec/customization) (R39), 설계 [커스터마이징 — 외형 조립](../systems/customization). 마지막 실행 **2026-12-04**(브랜치 `claude/outfit-art-85dce9` — 견습생 옷 QA-APP-012 ~ 017 과 자동화 일곱. 나머지 행은 적힌 날짜 그대로).
 
 다시 돌리기: `powershell -File Scripts\QA\run_all.ps1 -Only automation,appearance` · 화면 `Scripts\QA\shoot_qa.ps1`.
 
 | ID | R | 기능 · 무엇을 | 방법 | 기대 결과 | 결과 | 증거 |
 |---|---|---|---|---|---|---|
-| QA-APP-001 | R39 | 외형 CSV 표(조각 · 색 · 규칙 · NPC)를 읽는다 | ① `Grimoire.Appearance.Catalog` | 통과 | ✅ 11-06 | 자동화 153/153 |
-| QA-APP-002 | R39 | 저장(이름으로 — 순서가 바뀌어도 읽힘, 없어진 조각은 기본값) · 복제 직렬화 왕복 | ① `Grimoire.Appearance.Serialization` · `.NetSerialize` | 통과 | ✅ 11-06 | 같음 |
-| QA-APP-003 | R39 | NPC: 같은 규칙 + 같은 씨앗 = 늘 같은 얼굴 | ① `Grimoire.Appearance.NpcDeterminism` | 통과 | ✅ 11-06 | 같음 |
-| QA-APP-004 | R39 · R13 | 서버 검사: 카탈로그에 없는 조각 · NPC 전용 조각 · 범위 밖 슬라이더 → 기본값, 서클 고리는 서버가 채움 | ① `Grimoire.Appearance.Sanitize` | 통과 | ✅ 11-06 | 같음 |
-| QA-APP-005 | R39 | 조립: 고리 수 = 서클, 미리보기, 체형 | ① `Grimoire.Appearance.Assemble` | 통과 | ✅ 11-06 | 같음 |
+| QA-APP-001 | R39 | 외형 CSV 표(조각 · 색 · 규칙 · NPC)를 읽는다 | ① `Grimoire.Appearance.Catalog` | 통과 | ✅ 12-04 | `Grimoire.Appearance` 7/7 |
+| QA-APP-002 | R39 | 저장(이름으로 — 순서가 바뀌어도 읽힘, 없어진 조각은 기본값 — 플레이어가 비울 수 없는 칸은 첫 조각) · 복제 직렬화 왕복 | ① `Grimoire.Appearance.Serialization` · `.NetSerialize` | 통과 | ✅ 12-04 | 같음 |
+| QA-APP-003 | R39 | NPC: 같은 규칙 + 같은 씨앗 = 늘 같은 얼굴 | ① `Grimoire.Appearance.NpcDeterminism` | 통과 | ✅ 12-04 | 같음 |
+| QA-APP-004 | R39 · R13 | 서버 검사: 카탈로그에 없는 조각 · NPC 전용 조각 · 범위 밖 슬라이더 → 기본값, 서클 고리는 서버가 채움 | ① `Grimoire.Appearance.Sanitize` | 통과 | ✅ 12-04 | 같음 |
+| QA-APP-005 | R39 | 조립: 고리 수 = 서클, 미리보기, 체형 | ① `Grimoire.Appearance.Assemble` | 통과 | ✅ 12-04 | 같음 |
 | QA-APP-006 | R39 · R13 | 2인: 서버가 모든 플레이어를 씨앗 777 로 바꾸고 시험관 3 · 사서 2 를 줄 세운 뒤 양쪽 외형 해시가 같다(늦게 들어온 사람도 같은 모습) | ④ `Scripts\Character\net_check_appearance.ps1` | 끝에 `PASS` | ✅ 11-06 | `appearance.txt` — `PASS — 외형 7개가 양쪽에서 같다` |
-| QA-APP-007 | R39 | 화면: 탑 NPC 규칙(시험관)으로 줄 세운 사람 — 시안 A 실루엣 · 색 규칙 | ③ 장면 `qa-lineup` | 원통 모자 · 긴 로브 실루엣, 서클 고리 | ✅ 11-06 — 3명 모두 높은 원통 모자 · 긴 로브(자리 표시 도형), 얼굴 · 키가 서로 다름 | `qa-lineup.jpg` |
-| QA-APP-008 | R39 · Q102 | 화면: 캐릭터 생성 화면(`GrimCreator`) — 칸들 + **정면 카메라**: 열면 전신 정면(캐릭터는 판에 가리지 않게 오른쪽), 얼굴 칸 → 얼굴 가까이, 끌어서(콘솔 `Grim.Appearance.CreatorOrbit`) 돌림, 몸 칸 → 다시 전신 | ③ `Scripts\QA\shoot_qa.ps1 -Set Creator` + ① `Grimoire.Appearance.CreatorCamera` | 네 장: 정면 전신 · 얼굴 · 45° 돌린 얼굴 · 45° 전신 | ✅ 11-08(브랜치 `claude/answers-q116-032c8c`) — 네 장 모두 기대대로. 얼굴은 머리 · 어깨까지(마네킹 `head` 뼈가 두개골 아래라 +14 cm 올림). 자리 표시 머리 메시(흰 돔)가 마네킹 얼굴을 덮어 얼굴 생김새는 아직 안 보인다(아트 자리 표시). HUD 퀘스트 · 슬롯이 생성 화면 위에 그대로 보인다 | `qa-creator.jpg` · `qa-creator-face.jpg` · `qa-creator-orbit.jpg` · `qa-creator-body-orbit.jpg` |
+| QA-APP-007 | R39 | 화면: 탑 NPC 규칙(시험관)으로 줄 세운 사람 — 시안 A 실루엣 · 색 규칙 | ③ 장면 `qa-lineup` | 원통 모자 · 긴 로브 실루엣, 서클 고리 | ✅ 11-06 — 3명 모두 높은 원통 모자 · 긴 로브(자리 표시 도형), 얼굴 · 키가 서로 다름. **12-04 뒤로 낡음**: 시험관이 견습생 로브를 빌려 입는다 — 시험관 옷을 만들 때 다시 | `qa-lineup.jpg` |
+| QA-APP-008 | R39 · Q102 | 화면: 캐릭터 생성 화면(`GrimCreator`) — 칸들 + **정면 카메라**: 열면 전신 정면(캐릭터는 판에 가리지 않게 오른쪽), 얼굴 칸 → 얼굴 가까이, 끌어서(콘솔 `Grim.Appearance.CreatorOrbit`) 돌림, 몸 칸 → 다시 전신 | ③ `Scripts\QA\shoot_qa.ps1 -Set Creator` + ① `Grimoire.Appearance.CreatorCamera` | 네 장: 정면 전신 · 얼굴 · 45° 돌린 얼굴 · 45° 전신 | ✅ 11-08(브랜치 `claude/answers-q116-032c8c`) — 네 장 모두 기대대로. 얼굴은 머리 · 어깨까지(마네킹 `head` 뼈가 두개골 아래라 +14 cm 올림). 자리 표시 머리 메시(흰 돔)가 마네킹 얼굴을 덮어 얼굴 생김새는 아직 안 보인다(아트 자리 표시). HUD 퀘스트 · 슬롯이 생성 화면 위에 그대로 보인다. **12-04 뒤로 낡음**: 이제 실제 얼굴 · 옷이 보인다 — 생성 화면은 다시 찍지 않았다 | `qa-creator.jpg` · `qa-creator-face.jpg` · `qa-creator-orbit.jpg` · `qa-creator-body-orbit.jpg` |
 | QA-APP-011 | Q102 | 실제 마우스로 판 밖 빈 곳을 끌면 돌고, 판의 버튼 · 슬라이더는 그대로 눌린다(끌기가 가로채지 않음) · 닫으면 평소 카메라 | ③ 사람 눈(에디터 PIE 에서 `GrimCreator`) | 끌기로 돈다 · 버튼 눌림 · 닫으면 등 뒤 카메라 | ⏸ 마우스 끌기를 자동으로 줄 수단이 없다 — 같은 각을 콘솔로 준 화면은 QA-APP-008 | — |
 | QA-APP-009 | R39 | 생성 화면에서 고르는 동안 **내 화면에만** 보이고, 확인하면 서버 검사 뒤 모두에게, Esc · 취소 = 되돌림 | ③④ 위젯 클릭 필요 | — | ⏸ 위젯 버튼을 누르는 자동화 수단이 없다(서버 쪽 검사 · 복제는 APP-004 · 006 으로 확인) | — |
 | QA-APP-010 | R39 | 처음 들어온 캐릭터는 생성 화면 전에도 무작위 견습생 한 벌 | ④ 접속 직후 덤프 | 플레이어 둘이 같은 마네킹이 아님 | ⏸ 지금 스크립트는 `Randomize 777` 뒤에만 덤프한다(그 뒤 해시는 `8aba6b98` · `2ec88b87` 로 다름) — 접속 직후 덤프를 더해 다음 QA 에서 | `appearance_server.log` |
+| QA-APP-012 | Q399 | 플레이어가 마네킹이 아니라 옷 입은 사람으로 보인다(완드 · 그리모어를 든 진짜 플레이어) | ③ `Scripts\Character\shoot_outfit.ps1 -Rules Player_Start:3 -Player` | 앞 · 시전 · 뒤에서 회색 마네킹 살 · 기본 도형이 없다(완드 · 그리모어는 이번 범위 밖) | ✅ 12-04 | `outfit-a-player.jpg` |
+| QA-APP-013 | Q399 | 견습생 옷이 움직여도 뚫리지 않는다 | ③ 같은 스크립트 `-Rules Player_Start:8` — 가만히 · 달리기 둘 · 휘두르기 × 앞 · 3/4 · 옆 · 뒤 | 살이 옷을 뚫거나, 옷이 늘어나거나, 떠 있는 조각이 없다 | ✅ 12-04 — 정지 화면 16장면을 눈으로 봤다. 로브 자락은 천 흉내 없이 다리를 따라간다 | `outfit-a-poses.jpg` |
+| QA-APP-014 | Q399 | 머리 모양 셋(곱슬 단발 · 묶은 · 짧은)이 머리에 맞는다 | ③ 같은 스크립트 씨앗 3 · 4 · 8 | 이마 · 귀 · 목덜미에서 살이 뚫고 나오지 않는다 | ✅ 12-04 | `outfit-a-hair.jpg` |
+| QA-APP-015 | Q399 | 색을 바꿔도 얼룩이 없다(밝은 로브 + 노란 안감이 가장 잘 드러난다) | ③ 같은 스크립트 씨앗 4 | 갈색 · 주황 점이 없다 | ✅ 12-04 — 처음엔 깃 · 단추에 점이 있었다(옆 조각 색 번짐 + 어두운 천을 안감으로 잡음). 마스크를 고쳐 다시 찍음 | `outfit-a-hair.jpg` 가운데 줄 |
+| QA-APP-016 | Q399 | 조각 수가 성능 예산 안 | ② `Grim.Appearance.Dump` | 스켈레탈 ≤ 8 · 스태틱 ≤ 10 | ✅ 12-04 — `skel=8 static=1 rings=1`. 프레임 시간은 성능 세션 몫 | [성능 예산](../systems/customization#성능-예산-제안-—-측정-뒤-고친다) |
+| QA-APP-017 | Q399 | 패키지 빌드에서도 옷이 보인다 | 쿡한 빌드로 시작 | 옷 · 머리가 보인다 | ⏸ 쿡하지 않았다. 메시를 CSV 글자로만 가리켜 쿡에서 빠질 수 있다(`DefaultGame.ini` 에 늘 쿡할 폴더가 없다) | — |
 
 ## 그림
+
+![QA-APP-012 — 진짜 플레이어: 앞 · 시전 · 뒤](/art/characters/outfit-a-player.jpg)
+
+![QA-APP-013 — 가만히 · 달리기 · 달리기 · 휘두르기](/art/characters/outfit-a-poses.jpg)
+
+![QA-APP-014 · 015 — 곱슬 단발 · 묶은 · 짧은 머리](/art/characters/outfit-a-hair.jpg)
 
 ![QA-APP-007 — Tower_Examiner 규칙 3명(자리 표시 도형)](/qa/qa-lineup.jpg)
 

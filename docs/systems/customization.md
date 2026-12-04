@@ -2,7 +2,7 @@
 
 > 스펙: [캐릭터 커스터마이징](../spec/customization) (R39). 코드: `Source/Grimoire/Appearance/`. 데이터: `Content/Grimoire/Data/Appearance/*.csv`.
 >
-> 상태: v1 · 2026-11-06 — 데이터 모델 · 조립 · NPC 생성 · 저장 · 복제 · 최소 생성 화면 · 치트 구현(아래 산정 표 C1~C7). 아트는 자리 표시(엔진 기본 도형 + UE 마네킹) — `AppearanceParts.csv` 의 `MeshA` · `MeshB` 는 모두 비어 있고 소품은 `/Engine/BasicShapes/*` 다.
+> 상태: v2 · 2026-12-04 — 데이터 모델 · 조립 · NPC 생성 · 저장 · 복제 · 최소 생성 화면 · 치트 구현(아래 산정 표 C1~C7). **견습생 A 옷 한 벌 · 체형 A 몸 · 머리 하나 · 머리 모양 셋이 실제 메시로 들어갔다**(오픈 베타 최소 범위 — Q399). 수염 · 모자 · 어깨 망토는 아직 자리 표시 도형(`/Engine/BasicShapes/*`)이고, 교관 · 사서 · 시험관 로브는 견습생 로브를 빌려 입는다.
 
 ## 기술 선택
 
@@ -25,8 +25,10 @@
 2. **옷 · 몸 · 머리 · 얼굴 = 같은 스켈레톤의 스켈레탈 조각, 리더 = 캐릭터 메시.** 조각 컴포넌트는 `SetLeaderPoseComponent` + `bUseBoundsFromLeaderPoseComponent`.
 3. **단단한 소품(모자 · 고리 · 주머니 · 책 · 버클) = 뼈에 붙는 스태틱 메시.** 스키닝이 없어 싸고, Tripo 결과를 그대로 쓴다(Nanite 는 끔 — 작은 소품).
 4. **얼굴 = 체형별 머리 메시 하나 + 모프 타깃.** 얼굴 프리셋은 메시가 아니라 슬라이더 값 묶음이다. 머리 메시는 블렌더에서 한 번 다듬고(Tripo 머리 → 리토폴로지), 슬라이더마다 셰이프 키를 스크립트로 만든다.
-5. **색 = 재질 파라미터.** 모든 조각 재질이 같은 이름의 벡터 파라미터(`Primary` · `Secondary` · `Leather` · `Metal` · `Lining` · `Skin` · `Hair` · `Eye` · `Under`(바지 · 속옷 층, 고정 색) — 코드 `EGrimAppearanceChannel`)를 읽는다. 마스터 재질 `M_GrimCharacter_Master` 하나에서 인스턴스를 만든다(아트 작업 항목 A1 — 아직 없음). 지금 몸은 마네킹 재질의 `Paint Tint`(설정 `BodyTintParameter`), 자리 표시 소품은 `Color`(설정 `PlaceholderColorParameter`)로 칠한다. 서클 고리는 스톨의 고리 소켓에 스태틱 고리를 서클 수만큼 붙인다(재질 `RingCount` 파라미터도 함께 준다 — 수놓은 고리로 바꿀 때를 위해).
-6. **군중 NPC(10명 넘게 한 화면)** 는 같은 조각을 Skeletal Mesh Merge 로 굽는 길을 나중에 붙인다 — 조립 컴포넌트의 출력만 바뀐다.
+5. **색 = 재질 파라미터.** 모든 조각 재질이 같은 이름의 벡터 파라미터(`Primary` · `Secondary` · `Leather` · `Metal` · `Lining` · `Skin` · `Hair` · `Eye` · `Under`(바지 · 속옷 층, 고정 색) — 코드 `EGrimAppearanceChannel`)를 읽는다. 마스터 재질 `Content/Grimoire/Characters/Shared/M_GrimCharacter_Master` 하나에서 인스턴스를 만든다(`Scripts/Character/make_character_material.py` 가 만든다). 조각마다 칸 마스크 텍스처(R · G · B)가 「어디를 어느 칸 색으로 칠하나」를, 스칼라 `ChannelR` · `ChannelG` · `ChannelB` 가 그 칸 번호를 정한다. 칠한 색 = 칸 색 × (텍스처 ÷ 그 칸의 평균 텍스처 색) — 천 결과 주름이 남는다. 마스크 밖(가죽 · 놋쇠 · 실밥)은 텍스처 색 그대로다. 자리 표시 소품은 `Color`(설정 `PlaceholderColorParameter`)로 칠한다. 서클 고리는 스톨 오른쪽 띠에 놋쇠 고리 `SM_GrimStoleRing` 을 서클 수만큼 붙인다(첫 고리는 스톨에 빚어진 고리와 겹친다).
+6. **맨몸은 옷이 가린 부위를 그리지 않는다.** 몸 메시 `SKM_Body_A` 는 재질 칸이 넷(`_Torso` · `_Arms` · `_Legs` · `_Feet`)이고, 조각 표의 `HidesBody` 에 적힌 칸을 조립 때 숨긴다 — 달릴 때 살이 옷을 뚫지 않고 그리는 면도 준다.
+7. **플레이어가 비울 수 없는 칸**(설정 `RequiredSlots` = 얼굴 · 머리 · 로브 · 스톨 · 벨트 · 바지). Tripo 가 옷 한 벌을 통째로 빚어 스톨 · 벨트 밑의 로브는 뚫려 있다. 벗기면 구멍이 보이므로 서버 검사(`Sanitize`)와 생성 화면이 함께 막는다.
+8. **군중 NPC(10명 넘게 한 화면)** 는 같은 조각을 Skeletal Mesh Merge 로 굽는 길을 나중에 붙인다 — 조립 컴포넌트의 출력만 바뀐다.
 
 ### 성능 예산 (제안 — 측정 뒤 고친다)
 
@@ -39,6 +41,34 @@
 - 작은 소품(고리 · 단추)은 25m 밖에서 숨긴다(설정 `SmallPieceCullDistance`).
 - 전용 서버(`NM_DedicatedServer`)는 조각을 만들지 않는다 — 외형 값만 갖고 복제한다.
 - 조각 메시 · 재질은 소프트 참조로 두고 필요한 것만 읽는다.
+
+**견습생 한 명 어림(2026-12-04, 게임 안 `Grim.Appearance.Dump` 와 임포트 로그 — 프레임 시간은 아직 재지 않았다)**
+
+| | 값 | 예산 |
+|---|---|---|
+| 스켈레탈 조각 | 8(머리 · 머리 모양 · 로브 · 스톨 · 벨트 · 바지 · 장화 · 장갑) | ≤ 8 — 꽉 찼다. 모자 · 망토 · 수염을 더하면 넘는다 |
+| 스태틱 소품 | 1(1서클 고리) | ≤ 10 |
+| 그리는 삼각형(LOD 0) | 약 8만 — 머리 22,714 · 머리 모양 약 14,000 · 옷 여섯 43,627 | 정한 값 없음 |
+| 그리기 호출 | 약 9(조각마다 재질 하나, 몸은 옷에 다 가려 안 그린다) | 정한 값 없음 |
+
+조각마다 LOD 넷이 있다. 몸(`SKM_Body_A` 27,309)은 안 그려도 조각들이 따라 하는 뼈대라 애니메이션은 돈다.
+
+### 아트 점수 — 견습생 A (2026-12-04)
+
+![설정화와 게임 안(앞 · 뒤) — 색은 플레이어가 고르는 값이라 다르다](/art/characters/outfit-a-compare.jpg)
+
+[아트 톤 점수표](../spec/art-direction#아트-톤-점수표-—-모든-아트-작업의-검수-관문-2026-11-30) 기준이다. 사람 하나를 빈 확인 맵에서 봤으므로 배경 기준 셋은 매기지 않았다.
+
+| 기준 | 점수 | 본 것 |
+|---|---|---|
+| 고품질 모델링 | △ | 옷 주름 · 매듭 단추 · 주머니 · 장화 끈은 설정화만큼 있다. 머리카락이 가닥이 아니라 찰흙 덩어리로 보인다 |
+| 형태 과장 | ✓ | 짧은 로브 · 두꺼운 벨트와 주머니 · 접은 장화의 실루엣이 설정화와 같다 |
+| 회화적 색감 | △ | 안감 보라 · 노랑과 로브 남색이 설정화보다 진하고, 스톨이 양피지보다 희다(팔레트 값 — A12) |
+| 사실적 PBR | △ | 천과 가죽은 다르게 보인다. 가까이서 천 결이 설정화보다 무르고 버클이 금속처럼 빛나지 않는다 |
+| 영화 같은 조명 · 디테일한 환경 · 대기 원근 | — | 확인 맵이라 해당 없음 |
+| 판타지 미감 | ✓ | 놋쇠 서클 고리 · 해진 스톨 · 벨트에 찬 책 |
+
+✗ 는 없고 ✓ 는 둘이다. 통과선(✓ 다섯)을 글자 그대로 대면 못 미친다. 다음에 할 것은 팔레트 색 → 버클 금속 → 머리카락 순이다.
 
 ## 데이터 모델
 
@@ -63,7 +93,7 @@
 
 | 파일 | 행 = | 주요 칸 |
 |---|---|---|
-| `AppearanceParts.csv` | 조각 하나 | `Slot` · `DisplayName` · `BodyTypes`(A\|B) · `MeshA` · `MeshB`(스켈레탈, 비우면 소품만) · `Creator`(플레이어가 고를 수 있나) · `HidesHair` · `Morphs`(얼굴 조각의 기본 슬라이더 값 `Id=값\|…`) |
+| `AppearanceParts.csv` | 조각 하나 | `Slot` · `DisplayName` · `BodyTypes`(A\|B) · `MeshA` · `MeshB`(스켈레탈, 비우면 소품만) · `Creator`(플레이어가 고를 수 있나) · `HidesHair` · `HidesBody`(가리는 몸 칸 `Torso\|Arms\|Legs\|Feet`) · `Morphs`(얼굴 조각의 기본 슬라이더 값 `Id=값\|…`) |
 | `AppearancePieces.csv` | 조각에 붙는 스태틱 소품 하나 | `Part` · `Mesh` · `Bone` · `Offset`(마네킹 기준 자세의 그 뼈 위치에서, 메시 공간 cm) · `Rotation` · `Scale` · `Channel`(색 칸) · `Repeat`(`Circle` = 서클 수만큼) · `Step`(반복 간격) · `Face`(얼굴 슬라이더 자리 표시를 받나) · `Small`(멀리서 숨기는 작은 소품) · `BodyTypes`(비우면 두 체형) |
 | `AppearancePalettes.csv` | 색 하나 | `Palette`(Skin · Eye · Hair · Cloth · Element · Fixed) · `Hex` · `Creator` |
 | `AppearanceMorphs.csv` | 얼굴 슬라이더 하나 | `DisplayName` · `MorphTarget`(머리 메시의 모프 이름) · `PlaceholderScale`(자리 표시 머리에 주는 크기 변화) |
@@ -114,12 +144,16 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 1. GPT: 설정화(앞 · 뒤 A 포즈) + 조각 분해도 → `art/characters/` (첫 결과: 견습생 A, 아래 그림)
 2. GPT: 조각마다 Tripo 입력 4면 시트(조각만, 마네킹 없이)
 3. Tripo Studio 멀티뷰 → GLB
-4. 블렌더(새 스크립트 `art/tools/blender_fit_to_mannequin.py` — 산정 표 A3, 미구현):
-   - 마네킹 FBX(체형 A/B)를 불러 조각을 몸에 맞춰 크기 · 위치를 맞춘다
-   - 몸에서 가중치를 옮긴다(Data Transfer, 가까운 면 보간) → 겹침 뚫림 확인용 포즈 3개 렌더
-   - 몸에 가려지는 면 지우기 · LOD 2단계 · 재질 슬롯 이름을 색 칸 이름으로
-5. 언리얼 가져오기 스크립트(`Scripts/Character/import_outfit_part.py` — 산정 표 A4, 미구현): 스켈레톤 = `SK_Mannequin`, 재질 = `M_GrimCharacter_Master` 인스턴스 → `Content/Grimoire/Characters/Parts/<칸>/SKM_<조각>`
+4. 블렌더 `art/tools/blender_fit_to_mannequin.py` — 설정은 조각 폴더의 `fit.json`(관절 자리 · 조각 나누기 규칙 · 색 칸 마스크 규칙)
+   - 기준 몸은 마네킹 FBX(`Scripts/Character/export_mannequin.py` 가 저장소 밖 `C:/Dev/Grimoire-local/mannequin` 에 내보낸다 — 에픽 메시라 커밋하지 않는다)
+   - 모델의 관절 자리로 작은 뼈대를 세워 「어느 살이 어느 뼈 몫인가」를 얻고, 뼈마다 마네킹 관절로 옮긴다(팔다리 길이 · 벌린 각이 맞춰진다)
+   - 마네킹 몸에서 가중치를 부위(몸통 · 팔 · 다리)마다 따로 옮긴다 → 가만히 · 달리기 · 휘두르기 자세 렌더로 뚫림을 본다
+   - 면을 자리 + 텍스처 색으로 조각(로브 · 스톨 · 벨트 …)으로 나눈다. 가중치를 정한 **뒤에** 나누므로 이음매가 벌어지지 않는다
+5. 언리얼 `Scripts/Character/import_outfit_part.py`: 스켈레톤 = `SK_Mannequin`, 재질 = `M_GrimCharacter_Master` 인스턴스, LOD 넷 → `Content/Grimoire/Characters/Parts/<칸>/SKM_<조각>`. 기준 자세가 마네킹과 같은지 · 재질이 붙었는지 로그에 `OK` / `FAIL`
 6. `AppearanceParts.csv` 의 `MeshA` · `MeshB` 칸에 경로를 적으면 끝(코드 그대로)
+7. 게임 안 확인: `Scripts/Character/shoot_outfit.ps1` — 같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 세워 자세마다 찍는다. 언리얼 실행은 모두 `Scripts/Character/run_unreal.ps1`(차례 · 잠금 · 메모리)을 거친다
+
+한 벌을 통째로(사람이 입은 채로) Tripo 에 넣고 나중에 나누는 까닭: 조각을 따로 만들면 크기 · 주름 · 겹침이 서로 안 맞는다. 조각 폴더는 `art/characters/outfit-a` · `body-a` · `head-a` · `hair-short` · `hair-tied` · `hair-wavy`.
 
 ![견습생 A — 앞 · 뒤](/art/characters/outfit-a-apprentice-turnaround.png)
 
@@ -152,14 +186,14 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 
 | # | 항목 | 수 | 크기 | 비고 |
 |---|---|---|---|---|
-| A1 | 마스터 재질 `M_GrimCharacter_Master`(색 칸 파라미터 · 고리 수) | 1 | M | 사용자가 에디터에서 · 스펙은 이 문서 |
-| A2 | 기본 몸 체형 A · B (마네킹 비율, 손 · 발 · 목 이음매) | 2 | L | Tripo 사람 몸은 비율 · 위상이 들쭉날쭉 → 블렌더에서 마네킹에 맞춰 다듬는 쪽 |
-| A3 | 블렌더 「마네킹에 맞추기 · 가중치 옮기기」 스크립트 | 1 | M | 모든 옷 조각이 지나간다 |
-| A4 | 언리얼 가져오기 스크립트(옷 조각) | 1 | S | `Scripts/Environment/import_env_asset.py` 를 바탕으로 |
-| A5 | 머리 메시(체형별) + 얼굴 셰이프 키 6 | 2 | L | 얼굴 프리셋 8 = 값 묶음(메시 아님) |
-| A6 | 머리 모양 | 8 | M×8 | 카드식 머리카락(알파 텍스처는 GPT) |
+| A1 | 마스터 재질 `M_GrimCharacter_Master`(색 칸 파라미터) | 1 | M | ✅ 12-04 — 파이썬 스크립트가 만든다(에디터 손일 없음) |
+| A2 | 기본 몸 체형 A · B (마네킹 비율, 손 · 발 · 목 이음매) | 2 | L | 체형 A ✅ 12-04(`SKM_Body_A`) · 체형 B 는 아직 A 를 같이 쓴다 |
+| A3 | 블렌더 「마네킹에 맞추기 · 가중치 옮기기」 스크립트 | 1 | M | ✅ 12-04 |
+| A4 | 언리얼 가져오기 스크립트(옷 조각) | 1 | S | ✅ 12-04 |
+| A5 | 머리 메시(체형별) + 얼굴 셰이프 키 6 | 2 | L | 머리 메시 하나 ✅ 12-04 · 셰이프 키는 아직이라 생성 화면 얼굴은 하나만 연다 |
+| A6 | 머리 모양 | 8 | M×8 | 셋 ✅ 12-04(짧은 · 묶은 · 곱슬 단발 — 덩어리 머리) + 민머리. 나머지 넷은 생성 화면에서 닫아 둠 |
 | A7 | 수염 | 3 | S×3 | |
-| A8 | 견습생 A: 로브 · 스톨 · 벨트(소품 4) · 바지 · 장화 · 장갑 | 6 조각 × 체형 2 | L | 첫 목표 — 이것만 있어도 플레이어 · 견습생 NPC 가 선다 |
+| A8 | 견습생 A: 로브 · 스톨 · 벨트(소품 4) · 바지 · 장화 · 장갑 | 6 조각 × 체형 2 | L | 체형 A ✅ 12-04 |
 | A9 | 교관 겉옷 · 사서 로브 · 베레모 · 책 벨트 · 낮은 신 | 5 | L | |
 | A10 | 시험관 로브 · 원통 모자 · 어깨 망토 · 의식 지팡이(소품) | 4 | L | |
 | A11 | 서클 고리(놋쇠) · 버클 · 책 · 주머니 소품 | 6 | S | Tripo 소품 |
@@ -176,7 +210,7 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 ## 콘솔 · 치트 · 테스트
 
 - 치트(개발 빌드, `UGrimCheatManager` — `Source/Grimoire/Core/Cheats/GrimCheatManager.h`): `GrimCreator` · `GrimAppearanceRandom [씨앗]` — [테스트 치트](../dev/cheats#캐릭터-외형).
-- 콘솔(`Source/Grimoire/Appearance/GrimAppearanceDebug.cpp`): `Grim.Appearance.Dump` · `Grim.Appearance.Randomize [씨앗]`(서버, 모든 플레이어) · `Grim.Appearance.Lineup <규칙> [수] [씨앗]`(서버) · `Grim.Appearance.Reload` · `Grim.Appearance.CreatorFocus <Face|Body>` · `Grim.Appearance.CreatorOrbit <도> [내려다보는 도]`(열린 생성 화면 카메라 — 화면 확인용).
+- 콘솔(`Source/Grimoire/Appearance/GrimAppearanceDebug.cpp`): `Grim.Appearance.Dump` · `Grim.Appearance.Randomize [씨앗]`(서버, 모든 플레이어) · `Grim.Appearance.Lineup <규칙> [수] [씨앗]`(서버) · `Grim.Appearance.Turn <규칙> [씨앗] [애님] [초] [간격]`(같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 — 옷 확인) · `Grim.Appearance.Reload` · `Grim.Appearance.CreatorFocus <Face|Body>` · `Grim.Appearance.CreatorOrbit <도> [내려다보는 도]`(열린 생성 화면 카메라 — 화면 확인용).
 - 생성 화면 카메라 설정 `[/Script/Grimoire.GrimAppearanceSettings] CreatorCamera`: `FieldOfView` 50 · 얼굴 `FaceDistance` 120 cm(머리 뼈 `HeadBone` = head + `FaceHeightOffset` 14 — 마네킹 head 뼈는 두개골 아래, 뼈가 없으면 `FaceFallbackHeight` 75) · `FaceLateralOffset` 20 · 전신 `BodyDistance` 430 · `BodyLateralOffset` 70 · `DefaultPitch` −5° · 끌기 `DragYawPerPixel` 0.4 · `DragPitchPerPixel` 0.2(−35°~25°) · `InterpSpeed` 8 · `ViewBlendSeconds` 0.35.
 - 화면 확인: `powershell -File Scripts\QA\shoot_qa.ps1 -Set Creator` — 정면 전신 · 얼굴 · 45° 돌림 · 다시 전신 네 장(`docs/public/qa/qa-creator*.jpg`).
 - 자동화(`Source/Grimoire/Appearance/Tests/`): `Grimoire.Appearance.Catalog` · `.Serialization` · `.NetSerialize` · `.NpcDeterminism` · `.Sanitize` · `.Assemble` · `.CreatorCamera`(칸 → 얼굴 · 전신, 정면 자리 · 거리 · 돌림 · 화면 오른쪽, ini).

@@ -538,7 +538,7 @@ void UGrimCharacterCreatorWidget::Cycle(int32 RowIndex, int32 Step)
 	case ERow::Slot:
 	{
 		TArray<FName> Options = Catalog.GetPartsForSlot(Row.Slot, Working.BodyType, true);
-		if (Row.Slot != EGrimAppearanceSlot::Face)
+		if (!UGrimAppearanceSettings::Get()->RequiredSlots.Contains(Row.Slot))
 		{
 			Options.Insert(NAME_None, 0);
 		}

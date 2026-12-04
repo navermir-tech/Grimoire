@@ -705,8 +705,8 @@ bool FGrimAppearanceMath::Sanitize(FGrimAppearance& InOut, const FGrimAppearance
 		{
 			PartId = NAME_None;
 		}
-		// 얼굴은 비울 수 없다 — 그 체형의 첫 얼굴
-		if (Slot == EGrimAppearanceSlot::Face && PartId.IsNone())
+		// 얼굴은 누구도, 로브 · 스톨처럼 RequiredSlots 의 칸은 플레이어가 비울 수 없다 — 그 체형의 첫 조각
+		if (PartId.IsNone() && (Slot == EGrimAppearanceSlot::Face || (bPlayer && UGrimAppearanceSettings::Get()->RequiredSlots.Contains(Slot))))
 		{
 			const TArray<FName> Faces = Catalog.GetPartsForSlot(Slot, InOut.BodyType, bPlayer);
 			PartId = Faces.Num() > 0 ? Faces[0] : NAME_None;

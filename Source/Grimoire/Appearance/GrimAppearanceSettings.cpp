@@ -18,10 +18,11 @@ namespace GrimAppearanceSettingsLocal // 유니티 빌드에서 이름이 부딪
 UGrimAppearanceSettings::UGrimAppearanceSettings()
 {
 	BodyMeshes = {
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"))),
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple")))
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Grimoire/Characters/Body/SKM_Body_A.SKM_Body_A"))),
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Grimoire/Characters/Body/SKM_Body_A.SKM_Body_A"))) // 체형 B 몸이 생길 때까지 A
 	};
 	BodyMaterialChannels = { EGrimAppearanceChannel::Skin, EGrimAppearanceChannel::Under };
+	RequiredSlots = { EGrimAppearanceSlot::Face, EGrimAppearanceSlot::Hair, EGrimAppearanceSlot::Robe, EGrimAppearanceSlot::Stole, EGrimAppearanceSlot::Belt, EGrimAppearanceSlot::Legs };
 	NpcIdleAnimation = TSoftObjectPtr<UAnimationAsset>(FSoftObjectPath(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle")));
 }
 
