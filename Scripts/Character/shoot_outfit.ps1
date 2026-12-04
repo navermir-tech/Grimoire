@@ -7,6 +7,7 @@
 param(
 	[string[]]$Rules = @("Player_Start:1"),
 	[switch]$Player,
+	[switch]$Lods, # 먼 거리용 메시를 가까이서 — 조각 사이가 벌어지는지
 	[string]$PlayerBody = "",
 	[int]$Start = 25,
 	[int]$ResX = 1920,
@@ -60,6 +61,15 @@ foreach ($Rule in $Rules) {
 	$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[0][1]) 0.5 55"
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 440) $PY 158 -2 0 72"
 	Add-Shot "$Id$Seed$Body-head" 2.5
+	if ($Lods) {
+		foreach ($Bias in 1, 2, 3) {
+			$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[1][1]) 0.15"
+			$Cmds += "Grim.At $T r.SkeletalMeshLODBias $Bias"
+			$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 60) $PY 105 -2 0 49"
+			Add-Shot "$Id$Seed$Body-lod$Bias" 2.5
+		}
+		$Cmds += "Grim.At $T r.SkeletalMeshLODBias 0"
+	}
 	$Cmds += "Grim.At $T Grim.Appearance.Dump"
 }
 if ($Player) {

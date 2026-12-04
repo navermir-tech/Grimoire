@@ -38,6 +38,7 @@
 | QA-APP-028 | Q399 · Q414 · Q76 | 패키지 빌드에서도 베다 · 마렌의 옷, 그리모리 책, 체형 B 의 몸이 보인다 | 쿡한 빌드에서 두 사람 앞에 서고, 책을 띄웠다 거둔다. 체형 B 를 고른 캐릭터를 앞뒤로 본다 | 옷 · 책 · 걸이가 보인다 · 체형 B 는 좁은 몸이고 옷이 맞는다(살이 옷을 뚫지 않고, 분홍 재질이나 빈 재질이 없다) | ⏸ 다음 빌드에서 확인 — 첫 패키지는 이것들이 합쳐지기 전 판이다 | — |
 | QA-APP-031 | Q399 · Q76 | 체형 B 를 고르면 어깨 · 허리 · 팔다리가 좁은 몸이 되고 옷이 맞는다 | ③ `Scripts\Character\shoot_outfit.ps1 -Rules Player_Start:2:A,Player_Start:2:B,Player_Start:4:B,Player_Start:8:B` — 가만히 · 달리기 둘 · 시전 × 앞 · 3/4 · 옆 · 뒤 | A 와 나란히 놓으면 바로 구별된다 · 살이 옷을 뚫거나 떠 있는 조각이 없다 · 머리 셋이 맞는다 | ✅ 12-04 — 정지 화면. 뒤에서는 차이가 뚜렷하고, 앞에서는 로브 때문에 작다 | `body-b-game.jpg` |
 | QA-APP-032 | Q414 | 체형 B 의 허리 그리모리와 스톨 고리가 옷에 붙어 있다 | ③ 같은 스크립트 `-Player -PlayerBody B` | 책 · 걸이 · 고리가 옷에서 뜨거나 묻히지 않는다 | ✅ 12-04 — 고리는 1서클(하나)만 봤다 | `Saved\QA\outfit\player-stow.jpg` |
+| QA-APP-033 | Q399 | 멀리 있는 사람의 옷 조각 사이가 벌어지지 않는다 | ③ `Scripts\Character\shoot_outfit.ps1 -Rules Player_Start:2:A,Player_Start:2:B,Npc_Veda:1,Npc_Maren:1 -Lods` — 먼 거리용 메시 세 단을 달리는 자세로 가까이서 찍는다 | 바지와 장화 사이 · 허리띠 둘레 · 목으로 뒤가 비치지 않고 옷이 구겨지지 않는다 | ✅ 12-05 — 고치기 전에는 세 단 모두 벌어졌다 | `Saved\QA\outfit\*-lod1 ~ 3.jpg` |
 
 ## 그림
 
@@ -51,7 +52,7 @@
 
 ![QA-APP-025 — 마렌](/art/characters/npc-maren-game.jpg)
 
-![QA-APP-031 — 맨 위 체형 A, 나머지 체형 B](/art/characters/body-b-game.jpg)
+![QA-APP-031 — 왼쪽 체형 A, 오른쪽 체형 B](/art/characters/body-b-game.jpg)
 
 ![QA-APP-026 — 사냥꾼의 그리모리](/art/characters/grimoire-hunter-game.jpg)
 
