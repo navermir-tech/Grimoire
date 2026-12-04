@@ -108,7 +108,7 @@ try {
 	$Render = @("-RenderOffscreen", "-ResX=1920", "-ResY=1080", "-GrimPlayerId=PkgHost")
 	# ① 새 게임 — 첫 대화까지 하고 끈다
 	$A = Start-Game "new" (@("Grim.Online.When Menu 6 Grim.Online.Solo PkgCheck",
-		"Grim.Save.At 25 Grim.Quest.Dump", "Grim.Base.AfterJoin 1 26 shot showui", "Grim.Save.At 28 Grim.Perf.Sample package 10",
+		"Grim.Save.At 22 Grim.Appearance.Randomize 7", "Grim.Save.At 25 Grim.Quest.Dump", "Grim.Save.At 25 Grim.Appearance.Dump", "Grim.Base.AfterJoin 1 26 shot showui", "Grim.Save.At 28 Grim.Perf.Sample package 10",
 		
 		# 맵을 돌며 나눠 준 판에서만 깨지는 재질 · 에셋을 잡는다(자리는 Scripts/Perf/measure.ps1 과 같다)
 		"Grim.Save.At 40 Grim.Perf.Goto 4000 0 0", "Grim.Save.At 47 Grim.Perf.Goto 23246 2090 -26", "Grim.Save.At 54 Grim.Perf.Goto 56800 -11000 140",
