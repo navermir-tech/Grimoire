@@ -12,6 +12,7 @@ param(
 	[int]$ResX = 960,
 	[int]$ResY = 540
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -63,10 +64,9 @@ AtG 45.2 "Grim.Gemew.Dump"
 At ((Real 45.4) + 1) "quit"
 
 $CmdLine = "r.ScreenPercentage 100,DisableAllScreenMessages,r.MotionBlurQuality 0,r.Streaming.PoolSize 3000," + ($Cmds -join ",")
-$Before = Get-Date
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
 	"-RenderOffscreen", "-abslog=`"$Log`"", "`"-ini:Game:[/Script/Grimoire.GrimCompanionSettings]:Follow=(WalkRemaining=$WalkRemaining)`"", "-ExecCmds=`"$CmdLine`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
 $End = (Real 45.4) + 1
 "[젬냥 발걸음 $Tag] $($Shots.Count) 장 · 약 $([int]$End) 초 · PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds($End + 240)

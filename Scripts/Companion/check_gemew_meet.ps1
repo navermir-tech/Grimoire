@@ -4,6 +4,7 @@
 #   2회: 다시 켜면 세이브에서 젬냥(이름 Nabi · 따라옴)이 다시 나타난다
 #   powershell -File Scripts\Companion\check_gemew_meet.ps1      # 결과: Saved\CheckGemewMeet\run1.log · run2.log + CHECK_RESULT fail=n
 param([string]$Map = "/Game/Grimoire/Maps/L_Tower")
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -16,7 +17,7 @@ $Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4"
 function Run([string]$Name, [string[]]$Cmds, [int]$Seconds) {
 	$Log = Join-Path $OutDir "$Name.log"
 	Remove-Item $Log -ErrorAction SilentlyContinue
-	$P = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?SaveSlot=GemewMeetCheck", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ",")`"") + $Common)
+	$P = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "$Map`?SaveSlot=GemewMeetCheck", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ",")`"") + $Common)
 	$Deadline = (Get-Date).AddSeconds($Seconds + 180)
 	while (-not $P.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
 	if (-not $P.HasExited) { Stop-Process -Id $P.Id -Force }
