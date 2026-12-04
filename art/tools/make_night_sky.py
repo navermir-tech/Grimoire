@@ -1,12 +1,14 @@
 """밤하늘 텍스처 초안 — 별 밭 타일 · 은하수 파노라마 · 달 · 오로라. numpy + Pillow 만 쓴다.
 
     python -X utf8 art/tools/make_night_sky.py [stars milkyway moon aurora]      (기본 넷 다, 약 2분)
+    python -X utf8 art/tools/make_night_sky.py look:dream                       은하수 다른 색(LOOKS) → art/sky/raw/T_Sky_MilkyWay_dream.png
 
 결과는 art/sky/textures/ (PNG, LFS). 같은 씨앗이면 늘 같은 그림이 나온다. 이음매 검사 · 미리보기는 night_sky_preview.py.
 쓰는 법(채널 뜻 · 재질 식)은 docs/art/night-sky.md.
 """
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -116,12 +118,11 @@ def srgb(x):
 # ---------------------------------------------------------------- 별 밭 타일
 
 def stars(size=2048, count=5200, seed=7):
-    """R 흐린 별 밝기 · G 색 온도(0 푸름 ~ 1 금빛) · B 반짝임 위상. 사방이 이어지는 타일(한 장 = 하늘 45도)."""
+    """R 흐린 별 밝기 · G 색 온도(0 푸름 ~ 1 금빛) · B 별 가루(은하수에 곱한다). 사방이 이어지는 타일(한 장 = 하늘 45도)."""
     rng = np.random.default_rng(seed)
     r = np.zeros((size, size), F)
     g = np.full((size, size), 0.5, F)
-    b = np.zeros((size, size), F)
-    owner = np.zeros((size, size), F)           # 그 자리에서 가장 밝은 별이 G · B 를 정한다
+    owner = np.zeros((size, size), F)           # 그 자리에서 가장 밝은 별이 G 를 정한다
     px, py = rng.random(count) * size, rng.random(count) * size
     # 밝기: 어두운 별이 훨씬 많다(등급 하나에 2.5배씩)
     mag = rng.random(count) ** 0.42
@@ -140,12 +141,28 @@ def stars(size=2048, count=5200, seed=7):
         win = spot > np.maximum(owner[idx], 1e-4)
         owner[idx] = np.where(win, spot, owner[idx])
         g[idx] = np.where(win, rng.beta(1.6, 2.2), g[idx])
-        b[idx] = np.where(win, rng.random(), b[idx])
-    save('T_Sky_StarTile', np.dstack([to8(r), to8(g), to8(b)]))
+    save('T_Sky_StarTile', np.dstack([to8(r), to8(g), to8(powder(size, seed + 1))]))
+
+
+def powder(size, seed, count=230000):
+    """아주 작은 별이 빽빽한 가루. 평균은 POWDER_MEAN — 재질에서 나눠 쓰면 멀리(밉)서는 은하수 밝기가 그대로다."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((size, size), F)
+    x, y = rng.random(count) * size, rng.random(count) * size
+    lum = (0.10 + 0.90 * rng.random(count) ** 5).astype(F)
+    ix, iy = np.floor(x).astype(int), np.floor(y).astype(int)
+    for oy in range(-2, 3):
+        for ox in range(-2, 3):
+            rr = (ix + ox + 0.5 - x) ** 2 + (iy + oy + 0.5 - y) ** 2
+            np.add.at(out, ((iy + oy) % size, (ix + ox) % size), lum * np.exp(-rr / (2 * 0.85 ** 2)).astype(F))
+    out = np.clip(out * (POWDER_MEAN / out.mean()), 0, 1)
+    return out * (POWDER_MEAN / out.mean())
 
 
 # ---------------------------------------------------------------- 은하수 파노라마
 
+POWDER_MEAN = 0.12
+GALAXY_SCALE = 0.62          # 가장 밝은 곳이 8비트에 들어오게
 TILT = np.radians(62.0)     # 은하면 ↔ 하늘 적도 기울기. 극(텍스처 위 · 아래 끝)에는 은하수가 닿지 않는다
 
 
@@ -165,66 +182,69 @@ def direction(v_rows, size):
     return cl * np.cos(lon), cl * np.sin(lon), np.broadcast_to(np.sin(lat), (len(v_rows), w)).astype(F)
 
 
-def band(d, detail=True):
-    """은하수 밝기 · 중심 정도 · 먼지(0~1)."""
-    gx, gy, gz = galactic(d)
-    sin_b = gz
-    # 중심(gx = +1 쪽)일수록 두껍고 밝다
+# 은하수 색 네 단(어두운 곳 → 밝은 곳)과 성운. 값은 선형
+LOOKS = {
+    'gold': dict(deep=(0.055, 0.10, 0.42), mid=(0.36, 0.22, 0.62), hot=(1.0, 0.56, 0.22), cream=(1.0, 0.84, 0.60),
+                 neb=(0.75, 0.16, 0.42), neb_k=0.12, teal_k=0.0),
+    'dream': dict(deep=(0.07, 0.10, 0.58), mid=(0.58, 0.18, 0.80), hot=(1.0, 0.46, 0.34), cream=(1.0, 0.82, 0.66),
+                  neb=(1.0, 0.14, 0.55), neb_k=0.32, teal_k=0.16),
+}
+
+
+def galaxy(d, look):
+    """은하수 색(선형). 별 구름 × 먼지 가림. 먼지는 푸른빛을 더 먹어 테두리가 저절로 붉다."""
+    g = galactic(d)
+    gx, gy, gz = g
     core = np.clip(0.5 + 0.5 * gx / np.maximum(np.sqrt(gx * gx + gy * gy), 1e-4), 0, 1)
-    warp = fbm3(d, 2.2, 4, 11)
-    lat = sin_b + 0.07 * warp
-    width = 0.085 + 0.115 * core ** 3
-    glow = np.exp(-(lat / width) ** 2) * (0.30 + 0.95 * core ** 2)
-    halo = np.exp(-(np.abs(sin_b) / (0.20 + 0.10 * core)) ** 1.5) * (0.035 + 0.10 * core ** 2)
-    cloud = 0.5 + 0.5 * fbm3(d, 5.0, 6 if detail else 3, 23, 0.55)
-    fine = 0.5 + 0.5 * fbm3(d, 19.0, 4 if detail else 1, 29, 0.6)
-    glow = glow * (0.10 + 1.75 * smooth(0.22, 0.78, cloud)) * (0.55 + 0.9 * fine)
-    # 먼지 띠: 은하면 가운데를 따라 갈라지는 검은 줄기
-    d2 = (d[0] + 0.10 * warp, d[1] + 0.08 * fbm3(d, 3.1, 3, 37), d[2] + 0.10 * warp)
-    rid = 0.5 + 0.5 * fbm3(d2, 3.6, 6 if detail else 3, 41, 0.55, ridged=True)
-    lane = np.exp(-((lat - 0.018 + 0.05 * warp) / (0.045 + 0.065 * core)) ** 2)
-    dust = np.clip(lane * smooth(0.50, 0.74, rid) * 1.35, 0, 1) * (0.60 + 0.40 * core)
-    dust = np.maximum(dust, 0.55 * smooth(0.62, 0.9, rid) * np.exp(-(lat / (width * 1.7)) ** 2))
-    return glow, halo, core, dust
+    w1, w2, w3 = fbm3(g, 1.7, 4, 11), fbm3(g, 2.3, 4, 13), fbm3(g, 6.0, 4, 17)
+    lat = gz + 0.035 * w1 + 0.012 * w3
+    # 은하면을 따라 길게 늘이고 흔든 자리
+    p = (gx + 0.10 * w1 + 0.03 * w3, gy + 0.10 * w2 - 0.03 * w3, (gz + 0.04 * w2) * 1.7)
+    width = 0.070 + 0.065 * core ** 2
+    disc = np.exp(-(np.abs(lat) / width) ** 1.35)
+    wide = np.exp(-(np.abs(gz + 0.02 * w1) / (0.17 + 0.07 * core)) ** 1.5)
+    big = 0.5 + 0.5 * fbm3(p, 2.2, 3, 21)
+    cloud = 0.5 + 0.5 * fbm3(p, 9.0, 6, 23, 0.60)
+    knot = 0.5 + 0.5 * fbm3(p, 34.0, 4, 29, 0.66)
+    calm = disc * (0.38 + 0.85 * smooth(0.30, 0.74, cloud)) * (0.62 + 0.75 * smooth(0.28, 0.72, big)) * (0.50 + 0.85 * core ** 1.5)
+    lum = calm * (0.62 + 0.85 * smooth(0.28, 0.76, knot) ** 1.2)
+    # 먼지: 가운데를 가르는 굵은 줄기 + 바깥으로 뻗는 가는 가지
+    rid = 0.5 + 0.5 * fbm3(p, 4.2, 7, 41, 0.60, ridged=True)
+    rid2 = 0.5 + 0.5 * fbm3((p[0] + 0.05 * w3, p[1] - 0.05 * w3, p[2]), 12.0, 6, 43, 0.64, ridged=True)
+    lane = np.exp(-((lat + 0.010 + 0.02 * w2) / (0.024 + 0.024 * core)) ** 2)
+    tau = 2.6 * lane * smooth(0.34, 0.70, rid) * (0.5 + 0.9 * rid2)
+    tau += 1.7 * np.exp(-(lat / (width * 0.9)) ** 2) * smooth(0.54, 0.80, rid2) * smooth(0.35, 0.65, rid)
+    through = np.stack([np.exp(-tau * k) for k in (0.80, 1.0, 1.18)], -1)
+    # 색은 잔 뭉치를 뺀 밝기(calm)를 따라 — 그래야 색 경계가 얼룩지지 않는다
+    hue = 0.5 + 0.5 * fbm3(g, 3.1, 4, 59)
+    x = ((calm * 0.8 + lum * 0.2) * (0.62 + 0.80 * hue))[..., None]
+    deep, mid, hot, cream = (np.array(look[k], F) for k in ('deep', 'mid', 'hot', 'cream'))
+    c = deep + (mid - deep) * smooth(0.03, 0.40, x)
+    c = c + (hot - c) * smooth(0.30, 0.92, x)
+    c = c + (cream - c) * smooth(0.95, 1.8, x)
+    rgb = c * lum[..., None] * through
+    rgb += deep * (wide * (0.13 + 0.17 * hue))[..., None] * (0.45 + 0.55 * through)
+    neb = smooth(0.58, 0.80, 0.5 + 0.5 * fbm3(p, 5.2, 5, 71)) * disc
+    rgb += np.array(look['neb'], F) * (neb * look['neb_k'])[..., None] * through
+    if look['teal_k']:
+        t = smooth(0.58, 0.82, 0.5 + 0.5 * fbm3(p, 4.1, 5, 83)) * np.exp(-(np.abs(lat) / (width * 1.5)) ** 2)
+        rgb += np.array((0.05, 0.50, 0.62), F) * (t * look['teal_k'])[..., None] * through
+    return rgb
 
 
-def milkyway(w=4096, h=2048, seed=19):
+def _rows(job):
+    y0, y1, w, h, look = job
+    return galaxy(direction(np.arange(y0, y1), (w, h)), LOOKS[look])
+
+
+def milkyway(w=4096, h=2048, seed=19, look='gold', name='T_Sky_MilkyWay'):
     """RGB 은하수 색(sRGB) · A 밝은 별(선형). 텍스처 극 = 하늘이 도는 축 → U 만 밀면 하늘이 돈다."""
     rng = np.random.default_rng(seed)
-    img = np.zeros((h, w, 3), F)
-    dens = np.zeros((h, w), F)
-    step = 128
-    for y0 in range(0, h, step):
-        d = direction(np.arange(y0, min(y0 + step, h)), (w, h))
-        glow, halo, core, dust = band(d)
-        tint = 0.5 + 0.5 * fbm3(d, 1.7, 3, 59)
-        # 색: 가장자리 푸른 보라 → 중심 금빛. 먼지 가장자리는 붉은 갈색
-        edge = np.stack([0.20 + 0.26 * tint, 0.30 + 0.02 * tint, 0.86 + 0.0 * tint], -1)
-        gold = np.array([1.00, 0.66, 0.34], F)
-        mixv = np.clip(core ** 2.2 * np.clip(glow * 1.15, 0, 1), 0, 1)[..., None]
-        col = edge * (1 - mixv) + gold * mixv
-        neb = smooth(0.60, 0.88, 0.5 + 0.5 * fbm3(d, 7.0, 4, 71)) * np.clip(glow, 0, 1)
-        lit = glow * (1 - 0.90 * dust) + halo * (1 - 0.35 * dust)
-        rgb = col * lit[..., None]
-        rgb += np.array([0.40, 0.10, 0.24], F) * (neb * 0.30 * (1 - dust))[..., None]          # 분홍 성운 조금
-        rgb += np.array([0.16, 0.05, 0.02], F) * (dust * (1 - dust) * glow * 0.5)[..., None]   # 먼지 테두리
-        img[y0:y0 + step] = rgb * 0.50
-        dens[y0:y0 + step] = np.clip(lit, 0, 1.6)
-    # 별 가루: 은하수 밝기에 비례해 뿌린다(구 위 고른 확률 — 위도 여현)
-    n = 2600000
-    lat = np.arcsin(rng.uniform(-1, 1, n))
-    py = np.clip(((np.pi / 2 - lat) / np.pi * h), 0, h - 1).astype(int)
-    px = (rng.random(n) * w).astype(int)
-    keep = rng.random(n) < np.clip(0.004 + dens[py, px] * 0.55, 0, 1)
-    py, px = py[keep], px[keep]
-    amp = (0.02 + 0.42 * rng.random(len(py)) ** 9).astype(F)
-    tone = rng.random(len(py)).astype(F)[:, None]
-    cols = np.array([0.75, 0.85, 1.0], F) * (1 - tone) + np.array([1.0, 0.86, 0.66], F) * tone
-    # 극에 가까울수록 한 점을 가로로 늘린다(하늘에서는 둥글게)
-    wide = np.maximum(1, np.rint(1 / np.maximum(np.cos(np.pi / 2 - (py + 0.5) / h * np.pi), 0.02))).astype(int)
-    for k in range(int(wide.max())):
-        m = wide > k
-        np.add.at(img, (py[m], (px[m] + k) % w), cols[m] * amp[m, None])
+    step = 64
+    with ProcessPoolExecutor(min(os.cpu_count() or 4, 8)) as pool:
+        img = np.concatenate(list(pool.map(_rows, [(y, min(y + step, h), w, h, look) for y in range(0, h, step)])))
+    dens = np.clip(img.mean(-1) * 2, 0, 1.6)
+    img = img * GALAXY_SCALE
     # 밝은 별(A): 되풀이되지 않는 1,100 개. 은하수 쪽에 조금 더
     bright = np.zeros((h, w), F)
     made = 0
@@ -246,10 +266,12 @@ def milkyway(w=4096, h=2048, seed=19):
         dx = ((ox + 0.5 - cx) / st)[None, :]
         rr = dx ** 2 + dy ** 2
         spot = lum * (np.exp(-rr / (2 * sig ** 2)) + 0.05 * np.exp(-rr / (2 * (sig * 2.6) ** 2)))
+        if lum > 0.35:      # 큰 별만 짧은 십자 빛
+            spot = spot + 0.22 * lum * (np.exp(-np.abs(dx) / 1.7 - dy ** 2 / 0.35) + np.exp(-np.abs(dy) / 1.7 - dx ** 2 / 0.35))
         idx = np.ix_(oy, ox % w)
         bright[idx] = np.maximum(bright[idx], spot)
     rgb8 = to8(srgb(img), rng)
-    save('T_Sky_MilkyWay', np.dstack([rgb8, to8(bright)]))
+    save(name, np.dstack([rgb8, to8(bright)]))
 
 
 # ---------------------------------------------------------------- 달
@@ -333,7 +355,8 @@ def aurora(size=1024, seed=301):
     dist = f / np.maximum(np.sqrt(gx ** 2 + gy ** 2) * size, 0.6)   # 타일 길이 단위 거리
     line = np.exp(-(dist / 0.0065) ** 2) + 0.28 * np.exp(-(dist / 0.028) ** 2)
     patch = smooth(-0.20, 0.42, fbm2t(u, v, 2, 3, 3, seed + 21))
-    rays = 0.5 + 0.5 * (0.6 * noise2t(u + 0.02 * wave, v, 90, 6, seed + 33) + 0.4 * noise2t(u, v, 210, 9, seed + 35))
+    rays = 0.5 + 0.5 * (0.30 * noise2t(u + 0.02 * wave, v, 60, 4, seed + 33) + 0.45 * noise2t(u, v, 170, 5, seed + 34) + 0.35 * noise2t(u, v, 330, 7, seed + 35))
+    rays = smooth(0.18, 0.86, rays)
     save('T_Sky_Aurora', np.dstack([to8(line / 1.28), to8(patch), to8(rays)]))
     s2 = 512
     g = ((np.arange(s2) + 0.5) / s2).astype(F)
@@ -349,4 +372,8 @@ def aurora(size=1024, seed=301):
 if __name__ == '__main__':
     jobs = {'stars': stars, 'milkyway': milkyway, 'moon': moon, 'aurora': aurora}
     for name in (sys.argv[1:] or list(jobs)):
-        jobs[name]()
+        if name.startswith('look:'):
+            k = name[5:]
+            milkyway(look=k, name='../raw/T_Sky_MilkyWay_' + k)
+        else:
+            jobs[name]()
