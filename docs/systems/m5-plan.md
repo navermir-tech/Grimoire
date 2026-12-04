@@ -42,7 +42,7 @@
 |---|---|
 | **완료 기준** | 거점에 켈피를 풀어놓고 30초 안에 켈피가 마른 밭을 적신다. 일을 끄면 멈춘다 — 두 사람 모두에게 |
 | **먼저 필요한 것** | [P2 일꾼 길 시험](./openbeta-plan#p2)의 판정, 공통 기반(알 아이템), 리깅 세션의 생물 코드가 `main` 에 |
-| **소유** | 새 `Source/Grimoire/Creatures/Work/**` · `Source/Grimoire/Creatures/GrimCreatureAIController.*` · `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Source/Grimoire/Base/GrimBaseStations.*` · `Source/Grimoire/Base/GrimBaseCore.*` · 새 표 `CreatureWork.csv` |
+| **소유** | 새 `Source/Grimoire/Creatures/Work/**` · `Source/Grimoire/Creatures/GrimCreatureAIController.*` · `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Source/Grimoire/Base/GrimBaseStations.*` · `Source/Grimoire/Base/GrimBaseCore.*` · 새 표 `CreatureWork.csv` · `Recipes.csv` 의 알 요리 한 줄 |
 | **안 건드림** | 개체 기록(`GrimCreatureTypes.h` — B), 맵, 세이브 시스템 |
 
 **만드는 법**
@@ -54,6 +54,7 @@
 - 거둔 것은 가까운 저장고로 옮긴다. 자리가 없으면 거두지 않는다.
 - 일 속도는 `GrimTamingMath::GetWorkSpeedScale` 을 쓴다. 돌연변이는 더 빠르다(배율은 표에).
 - 켈피와 에르트헨에는 일 태그가 없다. `Scripts/Creatures/make_creature_species.py` 에 더하고 다시 만든다. 같은 김에 켈피 전리품에 **파크툼 아쿠아 책**을 넣는다([책 나누기](./m6-plan#lane-c)).
+- **알의 쓰임을 만든다.** 아이템 줄은 있고 날로 먹을 수만 있다. 요리 한 가지와 스튜의 대체 재료로 쓴다([얻는 곳](../spec/items-sources)). `Recipes.csv` 의 그 줄은 W 가 넣는다.
 - 복제: 「지금 하는 일」 태그 하나만 생물에 싣는다. 켜고 끈 목록은 거점 핵이 복제하고 저장한다.
 
 **자동화 테스트** `Grimoire.Work.*`
@@ -131,6 +132,7 @@
 - 장비 표에 `EnchantSlots` · `MaxEnchantLevel` 열을 더한다. 숫자는 코드에 안 적는다([Q51](../spec/decisions#q51)).
 - 후보 3개는 장비의 씨앗으로 굴린다. 다시 열어도 같고, 각인하면 바뀐다([Q23](../spec/decisions#q23)). 서버가 굴린다.
 - 비용: 각인석 1 · 재료 1 · 마나 30(`EnchantLevels.csv`).
+- **탑 상점의 각인석 값을 정한다.** 지금은 값이 없어 안 판다. `Config/DefaultGame.ini` 의 상점 섹션에 한 줄을 더한다(합치기 직전에).
 - 효과는 장비에 걸린 GE 하나로 모은다. 속성 위력과 받는 피해는 피해 계산 **한 곳**에서 곱한다.
 
 **켤 인챈트는 52줄 가운데 32줄**(표에 켜고 끄는 열을 더한다)

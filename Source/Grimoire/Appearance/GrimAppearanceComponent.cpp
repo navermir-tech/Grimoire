@@ -40,6 +40,34 @@ namespace GrimAppearanceComponentLocal // 유니티 빌드에서 이름이 부�
 		}
 	}
 
+	/** 입은 조각이 가리는 몸 칸(재질 칸 이름의 끝 = AppearanceParts 의 HidesBody)을 숨긴다 — 맨몸이 옷을 뚫지 않고 그리는 면도 준다 */
+	void HideCoveredBody(USkeletalMeshComponent* Body, const FGrimAppearance& Source, const FGrimAppearanceCatalog& Catalog)
+	{
+		TArray<FString> Hidden;
+		for (const FName& PartId : Source.Parts)
+		{
+			if (const FGrimAppearancePart* Part = Catalog.FindPart(PartId))
+			{
+				TArray<FString> Names;
+				Part->Row.HidesBody.ParseIntoArray(Names, TEXT("|"));
+				for (const FString& Name : Names)
+				{
+					Hidden.Add(TEXT("_") + Name);
+				}
+			}
+		}
+		const TArray<FName> Slots = Body->GetMaterialSlotNames();
+		for (int32 Index = 0; Index < Slots.Num(); ++Index)
+		{
+			const FString Slot = Slots[Index].ToString(); // "MI_Body_A_Torso"
+			const bool bShow = !Hidden.ContainsByPredicate([&Slot](const FString& Suffix) { return Slot.EndsWith(Suffix); });
+			for (int32 LOD = 0; LOD < Body->GetNumLODs(); ++LOD)
+			{
+				Body->ShowMaterialSection(Index, Index, bShow, LOD);
+			}
+		}
+	}
+
 	/** 마네킹 기준 자세에서 뼈의 컴포넌트 공간 변환(뼈가 없으면 원점) */
 	FTransform RefPoseBoneTransform(const USkeletalMeshComponent* Mesh, FName Bone)
 	{
@@ -245,9 +273,13 @@ void UGrimAppearanceComponent::ApplyVisuals(const FGrimAppearance& Source)
 		if (UMaterialInstanceDynamic* Material = LeaderMesh->CreateDynamicMaterialInstance(Index))
 		{
 			Material->SetVectorParameterValue(Settings->BodyTintParameter, Colors[static_cast<int32>(Channel)]);
-			Material->SetVectorParameterValue(FGrimAppearanceMath::ChannelParameterName(EGrimAppearanceChannel::Skin), Colors[static_cast<int32>(EGrimAppearanceChannel::Skin)]);
+			for (int32 ChannelIndex = 1; ChannelIndex < GrimAppearanceChannelCount; ++ChannelIndex)
+			{
+				Material->SetVectorParameterValue(FGrimAppearanceMath::ChannelParameterName(static_cast<EGrimAppearanceChannel>(ChannelIndex)), Colors[ChannelIndex]);
+			}
 		}
 	}
+	HideCoveredBody(LeaderMesh, Source, Catalog);
 	bBuiltBody = true;
 
 	// 얼굴 슬라이더 값 — 모프 타깃(실제 머리 메시) · 자리 표시 크기

@@ -1,0 +1,35 @@
+{
+ "asset": "HairTied",
+ "place": {
+  "on": "head-a",
+  "scale": [
+   0.9,
+   0.95,
+   0.82
+  ],
+  "offset": [
+   0,
+   0.02,
+   0.225
+  ],
+  "reach": 0.03
+ },
+ "triangles": 14000,
+ "parts": [
+  {
+   "name": "Hair_Tied",
+   "mask": {
+    "R": [
+     "Hair",
+     "v > 0"
+    ]
+   }
+  }
+ ],
+ "rules": [
+  [
+   "Hair_Tied",
+   "z > -1"
+  ]
+ ]
+}
