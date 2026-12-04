@@ -202,7 +202,7 @@ int32 UGrimMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	// ───── 아이콘 ─────
 	++Layer;
 	int32 Drawn = 0;
-	auto DrawAt = [&](EGrimMapIconKind Kind, const FVector2D& Map, float Yaw, const FLinearColor& ColorOverride, bool bBlink) -> bool
+	auto DrawAt = [&](EGrimMapIconKind Kind, const FVector2D& Map, float Yaw, const FLinearColor& ColorOverride, bool bBlink, int32 FloorDir = 0) -> bool
 	{
 		const FGrimMapIconStyle* Style = Settings->FindIconStyle(Kind);
 		if (!Style || !Style->bMinimap)
@@ -232,6 +232,12 @@ int32 UGrimMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 			const FVector2D Out = Screen.GetSafeNormal();
 			const float OutAngle = FMath::RadiansToDegrees(FMath::Atan2(Out.X, -Out.Y));
 			GrimMapDraw::DrawIcon(OutDrawElements, Layer, AllottedGeometry, EGrimMapIconShape::Triangle, C + Out * (R + 1.f * Scale), Size * 0.6f, Color, OutAngle);
+		}
+		if (FloorDir != 0)
+		{
+			// 다른 층에 있는 퀘스트 목표(Q388): 아이콘 위에 ▲ · 아래에 ▼
+			const FVector2D Up(0.0, -FloorDir * (DrawSize * 0.5f + Size * 0.42f));
+			GrimMapDraw::DrawIcon(OutDrawElements, Layer, AllottedGeometry, EGrimMapIconShape::Triangle, C + Screen + Up, Size * 0.8f, Color, FloorDir > 0 ? 0.f : 180.f);
 		}
 		++Drawn;
 		return true;
@@ -276,12 +282,13 @@ int32 UGrimMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	}
 	for (const FGrimMapIcon& Icon : Icons)
 	{
-		// 실내에서는 다른 층의 것을 그리지 않는다
-		if (bInterior && FMath::Abs(Icon.World.Z - PawnLocation.Z) > 350.f)
+		// 실내에서는 다른 층의 것을 그리지 않는다 — 퀘스트 목표만 위 · 아래 화살표를 붙여 그린다(Q388)
+		const int32 FloorDir = bInterior ? FGrimMapMath::FloorDirection(PawnLocation.Z, Icon.World.Z) : 0;
+		if (FloorDir != 0 && Icon.Kind != EGrimMapIconKind::Quest)
 		{
 			continue;
 		}
-		DrawAt(Icon.Kind, FGrimMapMath::WorldToMap(D, Icon.World), Icon.Yaw, Icon.Color, Icon.bBlink);
+		DrawAt(Icon.Kind, FGrimMapMath::WorldToMap(D, Icon.World), Icon.Yaw, Icon.Color, Icon.bBlink, FloorDir);
 	}
 	LastDrawnIcons = Drawn;
 

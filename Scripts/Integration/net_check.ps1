@@ -26,6 +26,7 @@ if ($LogCmds) { $Common += "-LogCmds=`"$LogCmds`"" }
 $Common += @("-game", "-GrimStartingSpells", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=320", "-ResY=240")
 
 # 서버 기준 초. 클라이언트는 12초 뒤에 시작하므로 클라이언트 지연 = 서버 시각 − 12.
+# 맵이 거의 같이 뜨면 이 차이가 0 에 가까워 58 이 물(60)보다 먼저다. 그때는 70 이 물 뒤를 본다(젖음은 20초 뒤 마르므로 80 은 늦다).
 $ServerCmds = @(
 	"Grim.Interaction.Stimulus Element.Fire 1 5 Campfire",
 	"Grim.Interaction.Stimulus Element.Fire 1 40 Candle",
@@ -40,6 +41,7 @@ $ClientCmds = @(
 	"Grim.Interaction.Dump 33",
 	"Grim.Interaction.Dump 43",
 	"Grim.Interaction.Dump 58",
+	"Grim.Interaction.Dump 70",
 	"Grim.Magic.DumpWands 58"
 ) -join ","
 

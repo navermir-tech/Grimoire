@@ -1,5 +1,5 @@
 Name,Quest,Step,Text,TimeLimitSeconds,TimeOfDayOnStart,PropsTag,Give
-Tutorial_00,Tutorial,0,"1층 대홀의 스승 마렌에게 다가가 말을 건다(F) — 기숙사에서 깨어났다면 탑 가운데의 떠오르는 원판에 올라, 발밑을 내려다보며 F 를 눌러 대홀로 내려간다",0,"",None,""
+Tutorial_00,Tutorial,0,"1층 대홀의 스승 마렌에게 다가가 말을 건다(F) — 기숙사에서 깨어났다면 탑 가운데의 떠오르는 원판에 올라, 아래 버튼(▼) 앞에서 F 를 눌러 대홀로 내려간다",0,"",None,""
 Tutorial_01,Tutorial,1,"가방(L)을 열어, 스승이 넣어 준 기본 공격 스킬북을 사용해 익힌다",0,"",None,"Skillbook:BasicAttack"
 Tutorial_02,Tutorial,2,"대홀 남쪽 계단을 내려가, 지하 1층 수련실의 과녁을 기본 공격으로 부순다",0,"",Tut_TrainingProp,""
 Tutorial_03,Tutorial,3,"스승에게 돌아간다",0,"",None,""

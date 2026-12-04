@@ -1,0 +1,96 @@
+# 원판이 서는 새 곳 셋(지하 1층 · 대홀 · 9 m 회랑)과 어디서나 부르기 — 기숙사에서 시작, F · W · 마우스만(QA-TUT, Q387). 자리는 탑 기준 = 월드 cm
+wait 1
+walk -270 750
+walk -566 566
+walk -371 371
+walk -480 200
+walk -500 20
+key F
+wait 6
+walk -120 0 60
+walk 0 -95 40
+look -90 -5
+wait 0.5
+key F
+wait 3
+key F
+wait 3
+key F
+wait 3
+shot Saved/QA/play/f1_hall.png
+key F
+wait 0.6
+shot Saved/QA/play/f2_going_down.png
+wait 2.5
+look -90 0
+shot Saved/QA/play/f3_b1.png
+walk 0 60 40
+walk 30 339
+walk 57 648
+look 265 -5
+wait 0.4
+shot Saved/QA/play/f4_b1_out.png
+walk -132 748
+walk -321 689
+walk -489 582
+walk -623 436
+walk -714 260
+walk -757 66
+walk -748 -132
+walk -689 -321
+walk -582 -489
+walk -515 -559
+walk -674 -705
+walk -710 -669
+walk -804 -552
+walk -879 -422
+walk -933 -283
+walk -965 -137
+walk -975 13
+walk -961 162
+walk -925 308
+walk -867 446
+walk -834 505
+walk -414 314
+walk -287 218
+look 323 -20
+wait 0.5
+shot Saved/QA/play/f5_hall_call.png
+key F
+wait 1.2
+shot Saved/QA/play/f5b_coming.png
+wait 2
+walk 0 95 40
+look 90 -5
+wait 0.4
+shot Saved/QA/play/f6_up_button.png
+key F
+wait 3.5
+walk 0 0 40
+look 34 -8
+wait 0.4
+shot Saved/QA/play/f7_bridge.png
+walk 667 442
+walk 1251 828
+walk 1499 992
+look 214 -8
+wait 0.5
+shot Saved/QA/play/f8_gallery.png
+walk 1315 1226
+walk 1271 1271
+walk 1102 1420
+walk 917 1546
+walk 716 1649
+walk 505 1725
+walk 286 1775
+walk 62 1796
+walk -163 1790
+walk -385 1756
+walk -477 1733
+walk -410 1234
+walk -113 342
+wait 0.3
+shot Saved/QA/play/f9_hall_again.png
+key F
+wait 4
+shot Saved/QA/play/f10_called.png

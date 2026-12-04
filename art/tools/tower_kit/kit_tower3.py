@@ -574,9 +574,13 @@ def build_b1():
     if P.B1_ROOM_R[1] < P.HALL_R - 0.1:               # 다 안: 방 바깥벽 + 그 밖(기초)은 꽉 찬 돌
         p.both(lambda k: wall_ring(k, P.B1_ROOM_R[1], P.HALL_R, z, -P.SLAB_T, (), mat="Stone"))
     # 룬 기관(마법진 밑 — 낮은 둘레 벽 · 북 · 빛기둥 뿌리)
-    p.both(lambda k: wall_ring(k, P.RUNE_ENGINE_R - 0.4, P.RUNE_ENGINE_R, z, z + 1.0, (), mat="StoneIn"))
-    p.both(lambda k: k.add(cylinder(1.3, 1.6, 48), T(0, 0, z), "StoneDark"))
-    p.vis.add(ring_band(1.6, 2.6, z + 0.01, z + 0.03, 96), mat="Rune")
+    # 가운데는 원판이 앉는 자리(Q387) — 둘레 벽은 방 문 쪽 넷을 1.6 m 씩 튼다
+    gaps = sorted(r["door"] % 360 for r in P.B1_ROOMS)
+    half = math.degrees(0.8 / P.RUNE_ENGINE_R)
+    for i, g in enumerate(gaps):
+        nxt = gaps[(i + 1) % len(gaps)] + (360.0 if i == len(gaps) - 1 else 0.0)
+        p.both(lambda k, a0=g + half, a1=nxt - half: wall_ring(k, P.RUNE_ENGINE_R - 0.4, P.RUNE_ENGINE_R, z, z + 1.0, (), mat="StoneIn", a0=a0, a1=a1))
+    p.vis.add(ring_band(2.75, 3.1, z + 0.01, z + 0.03, 96), mat="Rune")
     return p.build()
 
 
@@ -603,7 +607,7 @@ def build_hall():
     mz = P.MEZZ_Z
     oc = getattr(P, "OCULUS_R", P.WELL_R)
     # 대홀 바닥(지하 1층 천장) — 지하 1층 계단 구멍
-    p.both(lambda k: slab_ring(k, 0.0, P.HALL_R, 0.0, P.SLAB_T, holes=[(br0, br1, min(b1_bot, b1_top), max(b1_bot, b1_top))], mat="Flagstone"))
+    p.both(lambda k: slab_ring(k, P.DISC_HOLE_R, P.HALL_R, 0.0, P.SLAB_T, holes=[(br0, br1, min(b1_bot, b1_top), max(b1_bot, b1_top))], mat="Flagstone"))
 
     # ── 벽 기둥 ──
     hw_body = pc["size"] / 2
@@ -688,7 +692,7 @@ def build_hall():
     la0, la1 = P.MEZZ_LANDING
     for k in (vis, col):
         k.add(arc_block(grid(la0, la1), mz - P.STAIR_MASS["soffit"], mz, g0 - 0.12, g1 + 0.12), mat="StoneIn")    # 계단참도 계단과 같은 두께
-        rail_arc(k, g0 + RAIL_T / 2, la0, la1, mz)
+        rail_arc(k, g0 + RAIL_T / 2, la0, la1, mz, gaps=[P.DISC_GALLERY_GAP])      # 원판의 긴 빛 다리가 걸리는 틈(Q387)
         rail_arc(k, g1 - RAIL_T / 2, la0, la1, mz, gaps=[P.MEZZ_BRIDGE])
         radial_wall(k, g0, g1, la0 + 0.6, mz, mz + RAIL_H, t=RAIL_T)
         k.add(arc_block(grid(*P.MEZZ_BRIDGE, 0.5), mz - 0.5, mz, g1 - 0.05, R0 + 0.05), mat="StoneIn")
@@ -1012,7 +1016,7 @@ def build_magic_circle():
 
 def build_light_pillar():
     kit = Kit("SM_Tower3_LightPillar_Thin")
-    z0, z1 = P.B1_Z + 1.6, P.ARMIL_Z
+    z0, z1 = P.B1_Z, P.ARMIL_Z
     kit.add(cylinder(P.LIGHT_PILLAR_R, z1 - z0, 32, cap=False), T(0, 0, z0), "LightShaft", color=(0.55, 0.62, 0.75))
     return kit.build()
 
@@ -1044,7 +1048,31 @@ def build_disc():
     for k in range(1, 6):
         y = -w + 2 * w * k / 6
         gate.add(gbox(-t / 3, t / 3, y - t / 3, y + t / 3, 0.12, h - 0.04), mat="Brass")
-    return [kit.build(), bridge.build(), gate.build()]
+    # 대홀 바닥 구멍 덮개(원판이 다른 층에 있을 때) — 윗면 0
+    cover = Kit("SM_Tower3_DiscCover")
+    cover.add(cylinder(P.DISC_HOLE_R - 0.01, 0.1, 96), T(0, 0, -0.1), "Flagstone")
+    # 위 · 아래 버튼(Q387): 놋쇠 기둥 + 둥근 돌 판 + 빛나는 ▲ / ▼. 로컬 −X = 원판 가운데 쪽
+    def button(name, up):
+        b = Kit(name)
+        b.add(cylinder(0.14, 0.05, 24), T(0, 0, 0), "Brass")
+        b.add(cylinder(0.045, 1.0, 16), T(0, 0, 0.04), "Brass")
+        face = T(0, 0, 1.2) @ Matrix.Rotation(math.radians(90), 4, "Y")
+        b.add(cylinder(0.22, 0.06, 40, center_z=True), face, "Brass")
+        b.add(cylinder(0.19, 0.08, 40, center_z=True), face, "StoneDark")
+        s = 1 if up else -1
+        bm = bmesh.new()
+        tri = [(-0.12, -0.08 * s), (0.12, -0.08 * s), (0.0, 0.13 * s)]
+        lo = [bm.verts.new((-0.055, y, 1.2 + z)) for y, z in tri]
+        hi = [bm.verts.new((0.055, y, 1.2 + z)) for y, z in tri]
+        bm.faces.new(lo)
+        bm.faces.new(list(reversed(hi)))
+        for i in range(3):
+            j = (i + 1) % 3
+            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        b.add(bm, mat="Rune")
+        return b.build()
+    return [kit.build(), bridge.build(), gate.build(), cover.build(), button("SM_Tower3_DiscButtonUp", True), button("SM_Tower3_DiscButtonDown", False)]
 
 
 def build_all():

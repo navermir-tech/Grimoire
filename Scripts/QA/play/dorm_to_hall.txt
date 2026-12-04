@@ -1,11 +1,10 @@
 # 새 플레이어가 기숙사(23 m, TowerDorm1 침대 곁)에서 대홀 스승까지 — F · W · 마우스만. 자리는 탑 기준 = 월드 cm
 wait 1
 shot Saved/QA/play/d0_spawn.png
-walk 400 760
-walk 0 800
-walk 0 525
-walk -300 430
-walk -480 210
+walk -270 750
+walk -566 566
+walk -371 371
+walk -480 200
 walk -500 20
 look 0 0
 wait 0.5
@@ -17,14 +16,19 @@ walk -120 0 60
 look 0 0
 wait 0.5
 shot Saved/QA/play/d3_on_disc.png
-pitch -45
-wait 0.3
-shot Saved/QA/play/d4_look_down.png
+walk 0 -95 40
+look -90 -5
+wait 0.5
+shot Saved/QA/play/d4_down_button.png
 key F
-wait 2
+wait 2.5
 key F
-wait 4.5
+wait 3
+shot Saved/QA/play/d4b_gallery.png
+key F
+wait 3
 shot Saved/QA/play/d5_hall.png
+walk 250 60 60
 walk 560 200 80
 wait 0.5
 shot Saved/QA/play/d6_master.png

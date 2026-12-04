@@ -1,8 +1,8 @@
 ﻿# 마법탑 리디자인 3 단계(게임 연결) 2인 확인(헤드리스): 리슨 서버 + 클라이언트를 -game -nullrhi 로 L_OpenBeta 에 띄운다.
 #   ① 처음 깬 자리: 두 사람이 기숙사 침대 곁 PlayerStart(TowerDorm1 ~ 8)에서 — 서로 다른 방, 23 m 기숙사 바닥 위
 #   ② 원판 문(계단참 문): 원판이 대홀(0 m)에 있을 때 23 m 계단참에서 우물 쪽으로 걸으면 문에 막혀 계단참에 남는다(떨어지지 않는다)
-#   ③ 원판을 23 m 로 부르면(Grim.Tower.Disc 2) 그 계단참 문이 열리고 빛 다리가 켜진다 — 걸어서 원판 위로 올라선다
-#   ④ 원판을 타고 대홀로(Grim.Tower.Disc 0) — 원판과 함께 내려온다
+#   ③ 원판을 23 m 로 부르면(Grim.Tower.Disc 4) 그 계단참 문이 열리고 빛 다리가 켜진다 — 걸어서 원판 위로 올라선다
+#   ④ 원판을 타고 대홀로(Grim.Tower.Disc 1) — 원판과 함께 내려온다
 #   ⑤ 클라이언트도 같은 문 상태를 본다(GrimTowerDisc[Client] 줄 — ApplyState 가 상태가 바뀔 때마다 남긴다)
 #
 #   powershell -File Scripts\Tutorial\net_check_tower3.ps1      # 끝 줄 TOWER3CHECK_RESULT fail=0
@@ -42,11 +42,11 @@ $ServerCmds = Join-Schedule @(
 	"3 $GoLanding",
 	"5 Grim.Terrain.Walk 0 3 0",            # ② 문 닫힘 — 우물 쪽으로 3 초
 	"9 grim.Survival.At 0 Dump",
-	"10 Grim.Tower.Disc 2",                 # ③ 원판 → 23 m(약 4 초)
+	"10 Grim.Tower.Disc 4",                 # ③ 원판 → 23 m(약 4 초)
 	"17 $GoLanding",
 	"19 Grim.Terrain.Walk 0 1.6 0",         # ③ 문 열림 — 빛 다리 건너 원판 위로
 	"22 grim.Survival.At 0 Dump",
-	"23 Grim.Tower.Disc 0",                 # ④ 타고 내려감(약 4 초)
+	"23 Grim.Tower.Disc 1",                 # ④ 타고 내려감(약 4 초)
 	"32 grim.Survival.At 0 Dump",
 	"33 Grim.Tower.Disc"
 )
@@ -145,9 +145,9 @@ foreach ($Role in @("Server", "Client")) {
 	$Rows = Get-Gates $(if ($Role -eq "Server") { $ServerLog } else { $ClientLog }) $Role
 	$Rows | ForEach-Object { "  [$Role] 서는 곳 $($_.Stop) · 문 $($_.Gates) · 문 메시 $($_.Meshes) · 빛 다리 $($_.Bridge)" }
 	$Seen = @($Rows | Select-Object -ExpandProperty Stop -Unique)
-	Check "[$Role] 0 · 움직임 · 23 m · 다시 0 을 모두 거침" (($Seen -contains 0) -and ($Seen -contains -1) -and ($Seen -contains 2)) "$($Seen -join ' → ')"
+	Check "[$Role] 대홀(1) · 움직임 · 23 m(4) · 다시 대홀을 모두 거침" (($Seen -contains 1) -and ($Seen -contains -1) -and ($Seen -contains 4)) "$($Seen -join ' → ')"
 	Check "[$Role] 그때마다 서 있는 곳 문만 열림(문 메시도 같이)" ($Rows.Count -ge 3 -and (@($Rows | Where-Object { -not (Gate-Ok $_) })).Count -eq 0) "$($Rows.Count) 줄"
-	$At2 = @($Rows | Where-Object { $_.Stop -eq 2 })
+	$At2 = @($Rows | Where-Object { $_.Stop -eq 4 })
 	Check "[$Role] 23 m 에서 빛 다리 켬" ($At2.Count -ge 1 -and $At2[0].Bridge -eq "켬") ""
 }
 Check "오류 줄 없음(서버)" (-not ($Text -match "(?m)^.*Error: .*GrimTowerDisc")) ""
