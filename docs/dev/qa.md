@@ -89,6 +89,13 @@ powershell -File Scripts\QA\shoot_qa.ps1
 이 PC 는 램 31 GB 라 언리얼은 PC 전체에서 한 번에 하나다. 예외는 2 인 점검(`Scripts/<시스템>/net_check*.ps1`)의 둘뿐이고, 이 스크립트들은 띄우기 직전에 공용 문지기 `Scripts/QA/unreal_gate.ps1` 을 거친다([Q383](../spec/decisions#q383)).
 
 - **차례로 봄**: ① 다른 `UnrealEditor*` 프로세스가 없는가 ② 남은 물리 메모리가 문턱(아래 표) 이상인가 ③ 잠금 파일 `C:\Dev\Grimoire-local\locks\unreal.lock` 을 잡을 수 있는가(30 분 넘었고 언리얼이 없으면 낡은 잠금이라 지우고 잡음).
+- **잠금 규칙**(2026-12-05, 본보기 `Scripts/Character/run_unreal.ps1` 의 `Lock-Unreal`)
+  - 잠금은 없을 때만 만든다 — `New-Item -ItemType File -ErrorAction Stop`, `-Force` 금지.
+  - 잠금에 적는 시각은 기다리기 시작한 때가 아니라 잡는 순간이다. 아니면 겹쳐 띄운 것처럼 보인다.
+  - 낡은 잠금은 「보고 → 지운다」 두 걸음으로 지우지 않는다. 그 사이 남이 만든 새 잠금을 지울 수 있다. 남이 못 여는 손잡이로 파일을 연 채 나이를 다시 보고, 그 자리에서 내 것으로 고쳐 쓴다.
+- **아직 이 규칙과 다른 스크립트**(다음에 그 파일을 고치는 세션이 맞춘다)
+  - `Scripts/QA/unreal_gate.ps1`: 낡은 잠금을 두 걸음으로 지운다. 이 문지기를 부르는 스크립트(2 인 점검 · `shoot_night_sky.ps1` · `check_dungeon_save.ps1` · `package.ps1` · `check_package.ps1`)도 모두 같다. 만들기와 시각은 규칙대로다.
+  - 잠금을 아예 안 잡는 `.ps1` 55 개: Creatures 15 · Companion 9 · Perf 5 · Terrain 5 · QA 4 · MagicFX 3 · Survival 3 · Base 2 · Dressing 2 · Environment 2 · Integration 1 · Items 1 · Online 1 · Save 1 · Tutorial 1. 부르는 세션이 바깥에서 잠금을 잡아야 한다.
 - **하나라도 아니면** 이유 한 줄(`[문지기] 띄우지 않음: …` — PID · 남은 메모리 · 잠금 나이)을 찍고 **종료 코드 3**. 아무것도 안 띄우고 앞 실행의 로그도 그대로 둔다. 점검 실패가 아니니 나중에 다시 돌린다. `run_all.ps1` 은 「건너뜀(문지기)」로 적는다.
 - **문턱**([Q390](../spec/decisions#q390) ①): 스크립트가 여는 맵을 `-Map` 으로 넘기면 문지기가 고른다. 안 넘기면 12 GB.
 
