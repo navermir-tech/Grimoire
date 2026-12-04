@@ -180,6 +180,10 @@
 | `Grim.Interaction.ReloadReactions` | 반응 규칙표 `ElementalReactions.csv` 다시 읽기 |
 | `Grim.Sky.SunRotationStep <도>` | (콘솔 변수) 해 · 달 빛을 돌리는 최소 각. 음수 = 액터 값, 0 = 매 프레임(성능 비교용) |
 | `Grim.Sky.Set <속성> <값>` | 밤 화면 · 하늘 값을 실행 중에 바꿔 본다(이 프로세스에만, 저장 안 함). 환경 설정 속성(`NightExposureMinEV100` · `TwilightExposureMinEV100` · `NightSaturation` · `NightShadowSaturation` · `NightShadowsMax` · `Indoor*`)이면 거기에, 아니면 하늘 컨트롤러 속성(`MoonIntensity` · `MoonMinElevationDegrees` · `NightSkyLightIntensity` 등)에. 예: `Grim.Sky.Set NightExposureMinEV100 -1` — [환경 「밤 화면」](../systems/environment#밤-화면-q101-·-bug-008-2026-11-18) |
+| `Grim.Sky.Aurora <-1\|0\|1>` | (콘솔 변수, 내 화면만) 오로라: −1 = 밤 · 구역대로, 0 = 끔, 1 = 밤이면 늘 켬 |
+| `Grim.Sky.Night <-1\|밤 번호>` | (콘솔 변수, 내 화면만) 몇 번째 밤의 하늘로 볼까 — 달 모양 · 오로라. 4 = 보름, 8 = 그믐, 12 = 두 달 모두 보름 |
+| `Grim.Sky.Dome <1\|0>` | (콘솔 변수, 내 화면만) 밤하늘 돔 켜기 · 끄기 — 비용 · 밝기를 견줄 때 |
+| `Grim.Sky.Status` | 지금 밤하늘(밤 번호 · 달 모양 · 오로라 · 선 곳)을 로그에 |
 
 ## 아이템 · 요리
 

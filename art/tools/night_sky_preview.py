@@ -18,7 +18,7 @@ TEX = os.path.join(HERE, '..', 'sky', 'textures')
 DOC = os.path.join(HERE, '..', '..', 'docs', 'public', 'art', 'sky')
 F = np.float32
 BEND = 0.12         # 커튼이 굽이치는 정도
-FOOT = 0.40         # 오로라 아래 끝이 켜지는 길이(0.05 면 칼같이 끝난다)
+FOOT = 0.18         # 오로라 아래 끝이 켜지는 길이(0.05 면 칼같이 끝나고 0.40 이면 띠의 굽이가 흐려진다)
 POWDER_MEAN = 0.12  # make_night_sky.py 와 같은 값
 POWDER = 0.28       # 은하수가 얼마나 알갱이로 보이나(0 매끈함 ~ 1 가루뿐)
 EXPOSURE = 8.0      # 0.18 · 2^(보정 1) / (0.25 · 0.18) — UE PostProcessEyeAdaptation.cpp
@@ -101,7 +101,7 @@ def star_tile(q, tile, scale=2.0):
 def aurora(d, tex, flow, t, p, steps=20, seed=3):
     """오로라 — 하늘 높이 사이를 몇 걸음만 걷는다(바닥 그림을 위로 끌어올린 커튼)."""
     el = np.maximum(d[..., 2], 0.02)
-    dx, dy = d[..., 0], d[..., 1]
+    dx, dy = -d[..., 1], d[..., 0]                  # 띠가 남북으로 굽이치며 멀어진다(재질의 AuroraYaw −90)
     rng = np.random.default_rng(seed)
     jit = rng.random(d.shape[:2]).astype(F)
     out = np.zeros(d.shape, F)
@@ -111,13 +111,13 @@ def aurora(d, tex, flow, t, p, steps=20, seed=3):
         alt = 1.0 + p['tall'] * k ** 1.5
         px, py = dx / el * alt * p['scale'] + p['x'], dy / el * alt * p['scale'] + p['y']
         f = sample(flow, py * 1.3 + t * 0.35, px * 1.3 - t * 0.2)
-        # 커튼 줄은 동서(y)로 달린다 → 텍스처 U = y, V = x
+        # 커튼 줄은 텍스처 가로(U)로 달린다
         a = sample(tex, py + (f[..., 0] - 0.5) * 0.030 + t * 0.05, px + (f[..., 1] - 0.5) * BEND + (f[..., 2] - 0.5) * BEND)
         # 아래 끝: 자리마다 다른 높이에서 천천히 켜진다(한 높이에서 켜면 칼로 자른 듯 끝난다)
         foot = 0.02 + 0.40 * a[..., 2] * f[..., 2]
         prof = smooth(foot - 0.05, foot + FOOT, k) * np.exp(-k * p['fall']) * (1 - smooth(0.7, 1.0, k))   # 위 끝도 푼다
-        ray = 0.16 + 1.5 * a[..., 2] ** 1.5
-        e = a[..., 0] * (0.12 + 0.88 * a[..., 1]) * prof * ray
+        ray = 0.28 + 1.3 * a[..., 2] ** 1.5
+        e = a[..., 0] * (0.35 + 0.65 * a[..., 1]) * prof * ray
         c = np.clip(k * 1.1, 0, 0.999) * 3
         j = c.astype(int)
         c = smooth(0, 1, c - j)[..., None]
@@ -125,6 +125,7 @@ def aurora(d, tex, flow, t, p, steps=20, seed=3):
         if i == 0:                                  # 커튼 둘레에 번지는 빛 — 첫 걸음의 값으로 한 번만
             veil = (0.25 + a[..., 1] * f[..., 2] * 1.5)[..., None] * (hue[0] * 0.55 + hue[2] * 0.45) * p['glow']
     seen = smooth(0.045, 0.16, d[..., 2])           # 지평선에서는 한없이 멀어지므로 푼다
+    seen = seen * (0.22 + 0.78 * smooth(0.16, 0.42, d[..., 2]))   # 먼 커튼은 눌러 가까운 큰 띠가 주인공이 되게
     return (out * p['power'] * 20 / steps + veil) * seen[..., None]
 
 
@@ -162,7 +163,7 @@ MOON_HUE, RED_HUE = (1.0, 0.92, 0.74), (0.85, 0.20, 0.07)
 # 확정 값(cd/m²). sky 는 미리보기 바탕 — 게임에서는 엔진 하늘빛이 대신한다. 오로라 밤에는 NIGHT2 로 바꾼다(Q416)
 SKY = dict(sky=(0.0014, 0.0022, 0.0052), star=0.45, bright=0.60, milky=0.24, moonL=0.20, halo=0.90)
 NIGHT2 = dict(star=0.24, bright=0.40, milky=0.006)
-AURORA = dict(power=0.30, tall=2.2, fall=2.3, scale=0.115, x=-0.18, y=0.0, glow=0.010,
+AURORA = dict(power=0.30, tall=2.2, fall=2.8, scale=0.085, x=0.30, y=0.20, glow=0.010,
               hues=((0.04, 1.0, 0.36), (0.03, 0.78, 0.80), (0.38, 0.20, 1.0), (1.0, 0.20, 0.62)))
 
 
