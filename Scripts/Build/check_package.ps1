@@ -59,9 +59,9 @@ if ($Shipping) {
 	$InDev = if ($DevExe) { Find-Commands $DevExe.FullName $Names } else { @() }
 	Check "대조: 같은 찾기가 개발판에서는 명령을 찾음" ($InDev.Count -gt 0.9 * $Names.Count) "$($InDev.Count) / $($Names.Count)"
 	$Left = Find-Commands $Exe $Names
-	$Harmless = "^Grim\.(Online|UI)\.|Reload" # 참가 · 화면 열기(메뉴와 같은 일) · 표 다시 읽기 — 콘솔이 없어 칠 수도 없다
+	$Harmless = "^Grim\.(Online|UI)\.|^Grim\.Save\.(Now|Load|Dump|Delete)$|Reload" # 참가 · 화면 열기(메뉴와 같은 일) · 서버의 세이브 관리 · 표 다시 읽기 — 콘솔이 없어 칠 수도 없다
 	$Cheats = @($Left | Where-Object { $_ -notmatch $Harmless })
-	Check "치트 · 디버그 명령 0" ($Cheats.Count -eq 0) "남은 이름 $($Left.Count)(참가 · 화면 · 표 다시 읽기 빼고 $($Cheats.Count): $($Cheats -join ' '))"
+	Check "치트 · 디버그 명령 0" ($Cheats.Count -eq 0) "남은 이름 $($Left.Count)(참가 · 화면 · 세이브 관리 · 표 다시 읽기 빼고 $($Cheats.Count): $($Cheats -join ' '))"
 
 	Add-Type -AssemblyName System.Drawing
 	Add-Type -Namespace Grim -Name Win -MemberDefinition @"
@@ -113,7 +113,8 @@ try {
 		# 맵을 돌며 나눠 준 판에서만 깨지는 재질 · 에셋을 잡는다(자리는 Scripts/Perf/measure.ps1 과 같다)
 		"Grim.Save.At 40 Grim.Perf.Goto 4000 0 0", "Grim.Save.At 47 Grim.Perf.Goto 23246 2090 -26", "Grim.Save.At 54 Grim.Perf.Goto 56800 -11000 140",
 		"Grim.Save.At 61 Grim.Perf.Goto 12500 -30000 -5", "Grim.Save.At 68 Grim.Perf.Goto 232000 6000 57", "Grim.Base.AfterJoin 1 74 shot",
-		"Grim.Save.At 76 Grim.Quest.Run Teleport Master", "Grim.Save.At 80 Grim.Quest.Run Talk Master", "Grim.Save.At 83 Grim.Quest.Dump", "Grim.Save.At 86 Grim.Save.Quit") -join ",") $Render
+		"Grim.Save.At 76 grim.Time.Set 0.5", "Grim.Base.AfterJoin 1 86 shot", # 밤하늘
+		"Grim.Save.At 88 Grim.Quest.Run Teleport Master", "Grim.Save.At 92 Grim.Quest.Run Talk Master", "Grim.Save.At 95 Grim.Quest.Dump", "Grim.Save.At 98 Grim.Save.Quit") -join ",") $Render
 	$null = $A.WaitForExit(600000)
 	# ② 이어하기
 	$A = Start-Game "continue" (@("Grim.Online.When Menu 4 Grim.Online.Solo PkgCheck", "Grim.Save.At 15 Grim.Quest.Dump", "Grim.Save.At 18 Grim.Save.Quit") -join ",") $Render
