@@ -48,10 +48,10 @@ const float3 Tile = StarTile.SampleLevel(StarTileSampler, Face * 2.0 + (Axis * 2
 const float4 Way = MilkyWayMap.SampleLevel(MilkyWayMapSampler, float2(Lon, 0.5 - Lat / 3.1415927), log2(Pix * 652.0));
 
 const float3 Haze = Way.rgb * MilkyWay;
-const float3 StarTint = lerp(float3(0.62, 0.78, 1.0), float3(1.0, 0.80, 0.52), Tile.g);
-const float Warm = smoothstep(-0.35, 0.35, sin(frac(Lon) * 151.0) * sin((0.5 - Lat / 3.1415927) * 83.0));
+const float3 StarTint = lerp(float3(0.62, 0.78, 1.0), float3(0.95, 0.93, 1.0), Tile.g);
+const float Pale = smoothstep(-0.35, 0.35, sin(frac(Lon) * 151.0) * sin((0.5 - Lat / 3.1415927) * 83.0));
 float3 Out = StarTint * (Tile.r * Stars * (1.0 + 1.5 * dot(Way.rgb, 0.3333)))
-	+ lerp(float3(0.36, 0.60, 1.0), float3(1.0, 0.70, 0.34), Warm) * (Way.a * BrightStars)
+	+ lerp(float3(0.36, 0.60, 1.0), float3(0.80, 0.76, 1.0), Pale) * (Way.a * BrightStars)
 	+ Haze * (1.0 - Powder + Powder * Tile.b / 0.12);
 
 const float3 Where[2] = { MoonDirection, SecondMoonDirection };
@@ -96,6 +96,7 @@ const float T = View.GameTime * AuroraSpeed;
 const int Steps = (int)AuroraSteps;
 const float Jitter = InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8);
 float3 Sum = 0;
+float3 Veil = 0;
 [loop] for (int I = 0; I < Steps; ++I)
 {
 	const float K = (I + Jitter) / Steps;                        // 0 아랫단 ~ 1 꼭대기
@@ -107,19 +108,22 @@ float3 Sum = 0;
 	const float Foot = 0.02 + 0.40 * C.z * F.z;                  // 아래 끝은 자리마다 다른 높이에서 천천히 켜진다
 	const float Profile = smoothstep(Foot - 0.05, Foot + AuroraFoot, K) * exp(-K * AuroraFall) * (1.0 - smoothstep(0.7, 1.0, K));
 	const float Ray = 0.16 + 1.5 * C.z * sqrt(C.z);
-	const float3 Hue = K < 0.35 ? lerp(AuroraLow, AuroraMid, smoothstep(0.08, 0.35, K)) : lerp(AuroraMid, AuroraTop, smoothstep(0.35, 0.75, K));
+	const float H = min(K * 1.1, 0.999) * 3.0;                   // 아래 → 꼭대기 네 색
+	const float3 Hue = H < 1.0 ? lerp(AuroraLow, AuroraMid, smoothstep(0.0, 1.0, H)) : (H < 2.0 ? lerp(AuroraMid, AuroraHigh, smoothstep(1.0, 2.0, H)) : lerp(AuroraHigh, AuroraTop, smoothstep(2.0, 3.0, H)));
 	Sum += Hue * (C.x * (0.12 + 0.88 * C.y) * Profile * Ray);
+	// 커튼 둘레에 번지는 빛 — 첫 걸음의 값으로 한 번만
+	if (I == 0) { Veil = (AuroraLow * 0.55 + AuroraHigh * 0.45) * ((0.25 + C.y * F.z * 1.5) * AuroraGlow); }
 }
-return Sum * (smoothstep(0.045, 0.16, D.z) * 20.0 / Steps);
+return (Sum * (20.0 / Steps) + Veil) * smoothstep(0.045, 0.16, D.z);
 """
 
-SKY_SCALARS = {"SkyTurn": 0, "Stars": 0.18, "BrightStars": 0.6, "MilkyWay": 0.2, "Powder": 0.45,
+SKY_SCALARS = {"SkyTurn": 0, "Stars": 0.45, "BrightStars": 0.6, "MilkyWay": 0.24, "Powder": 0.28,
                "MoonRadius": 0.0183, "SecondMoonRadius": 0.0122, "MoonPhase": 0.5, "SecondMoonPhase": 0.4}
 SKY_VECTORS = {"SkyEast": (0, 1, 0), "SkyUp": (0.42, 0, 0.91), "MoonDirection": (0.5, 0, 0.866), "SecondMoonDirection": (0.3, 0.6, 0.74),
                "MoonColor": (0.2, 0.18, 0.15), "SecondMoonColor": (0.17, 0.04, 0.014), "AirColor": (1, 1, 1), "MoonHaloColor": (0.7, 0.77, 0.9), "SecondMoonHaloColor": (0.38, 0.09, 0.03)}
-AURORA_SCALARS = {"AuroraSpeed": 0.01, "AuroraSteps": 20, "AuroraYaw": 0, "AuroraTall": 1.9, "AuroraFall": 2.8, "AuroraScale": 0.085,
-                  "AuroraOffsetX": -0.18, "AuroraOffsetY": 0, "AuroraBend": 0.12, "AuroraFoot": 0.40}
-AURORA_VECTORS = {"AuroraLow": (0.012, 0.12, 0.074), "AuroraMid": (0.012, 0.06, 0.12), "AuroraTop": (0.09, 0.024, 0.12)}
+AURORA_SCALARS = {"AuroraSpeed": 0.01, "AuroraSteps": 20, "AuroraYaw": 0, "AuroraTall": 2.2, "AuroraFall": 2.3, "AuroraScale": 0.115,
+                  "AuroraOffsetX": -0.18, "AuroraOffsetY": 0, "AuroraBend": 0.12, "AuroraFoot": 0.40, "AuroraGlow": 0.033}
+AURORA_VECTORS = {"AuroraLow": (0.012, 0.3, 0.108), "AuroraMid": (0.009, 0.234, 0.24), "AuroraHigh": (0.114, 0.06, 0.3), "AuroraTop": (0.3, 0.06, 0.186)}
 
 
 def import_textures():

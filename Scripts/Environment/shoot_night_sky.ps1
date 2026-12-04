@@ -53,7 +53,7 @@ if ($Perf) {
 		@("perf-day", "$Plain;Grim.Creature.Time 0.45;$At 30 5 90", 14), @("perf-day-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.45;$At 30 5 90", 14)
 	)
 }
-if ($Only) { $Names = $Only.Split(",").Trim(); $Scenes = @($Scenes | Where-Object { $Names -contains $_[0] }) }
+if ($Only) { $Names = $Only -split "[, ]+"; $Scenes = @($Scenes | Where-Object { $Names -contains $_[0] }); if (-not $Scenes) { "장면 없음: $Only"; exit 1 } }
 
 $Cmds = @("r.ScreenPercentage 100", "grim.Time.DayLength 100000", "GrimSuperCheat 1", "DisableAllScreenMessages", "Grim.DevLabels.MaxDistance 1")
 if ($Perf) { $Cmds += "t.MaxFPS 0", "r.VSync 0", "r.GPUCsvStatsEnabled 1" }

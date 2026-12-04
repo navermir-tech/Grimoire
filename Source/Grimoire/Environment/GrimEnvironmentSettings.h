@@ -204,23 +204,26 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky")
 	FLinearColor NightAirColor = FLinearColor(0.12f, 0.13f, 0.2f);
 
-	/** 작은 별 · 큰 별 */
+	/** 작은 별 · 큰 별(여느 밤) */
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
-	float StarLuminance = 0.18f;
+	float StarLuminance = 0.45f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
 	float BrightStarLuminance = 0.6f;
 
 	/** 은하수 밝기: 여느 밤 · 오로라가 다 켜진 때(사용자 「오로라가 뜰때는 오로라만 완전 화려하게」) */
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
-	float MilkyWayLuminance = 0.2f;
+	float MilkyWayLuminance = 0.24f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
-	float AuroraNightMilkyWayLuminance = 0.02f;
+	float AuroraNightMilkyWayLuminance = 0.006f;
 
-	/** 오로라가 다 켜진 때 별 밝기 배율 */
-	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0", ClampMax = "1"))
-	float AuroraNightStarScale = 0.5f;
+	/** 오로라가 다 켜진 때 작은 별 · 큰 별 */
+	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
+	float AuroraNightStarLuminance = 0.24f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
+	float AuroraNightBrightStarLuminance = 0.4f;
 
 	/** 해넘이 때 별 · 은하수가 돌아 있는 정도(바퀴) — 밤중에 은하수가 하늘 어디로 오나 */
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky")
@@ -253,18 +256,21 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Moon", meta = (ClampMin = "1"))
 	float SecondMoonSwingNights = 11.f;
 
-	/** 오로라 밝기(오로라가 다 켜진 때) · 아래 색 · 가운데 색 · 위 색 · 흐르는 빠르기 */
+	/** 오로라 밝기(오로라가 다 켜진 때) · 색 넷(아래 → 꼭대기) · 흐르는 빠르기 */
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Aurora", meta = (ClampMin = "0"))
-	float AuroraLuminance = 0.2f;
+	float AuroraLuminance = 0.3f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Aurora")
-	FLinearColor AuroraLowColor = FLinearColor(0.1f, 1.f, 0.62f);
+	FLinearColor AuroraLowColor = FLinearColor(0.04f, 1.f, 0.36f);
 
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Aurora")
-	FLinearColor AuroraMidColor = FLinearColor(0.1f, 0.5f, 1.f);
+	FLinearColor AuroraMidColor = FLinearColor(0.03f, 0.78f, 0.8f);
 
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Aurora")
-	FLinearColor AuroraTopColor = FLinearColor(0.75f, 0.2f, 1.f);
+	FLinearColor AuroraHighColor = FLinearColor(0.38f, 0.2f, 1.f);
+
+	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Aurora")
+	FLinearColor AuroraTopColor = FLinearColor(1.f, 0.2f, 0.62f);
 
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky|Aurora", meta = (ClampMin = "0"))
 	float AuroraSpeed = 0.01f;

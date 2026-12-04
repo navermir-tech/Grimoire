@@ -160,13 +160,13 @@ void UGrimNightSkyDome::UpdateSky(const FGrimNightSkyFrame& Frame)
 
 	// 오로라가 켜질수록 은하수 · 별은 물러난다
 	const float Back = FMath::Clamp(bAurora ? Aurora : 0.f, 0.f, 1.f);
-	const float Stars = StarScale * FMath::Lerp(1.f, Settings->AuroraNightStarScale, Back) * Amount;
+	const float Stars = StarScale * Amount;
 	Material->SetVectorParameterValue(TEXT("SkyEast"), ToColor(Frame.East));
 	Material->SetVectorParameterValue(TEXT("SkyUp"), ToColor(Frame.Up));
 	Material->SetScalarParameterValue(TEXT("SkyTurn"), SkyTurn);
 	Material->SetVectorParameterValue(TEXT("AirColor"), FMath::Lerp(FLinearColor::White, Settings->NightAirColor, Amount));
-	Material->SetScalarParameterValue(TEXT("Stars"), Settings->StarLuminance * Stars);
-	Material->SetScalarParameterValue(TEXT("BrightStars"), Settings->BrightStarLuminance * Stars);
+	Material->SetScalarParameterValue(TEXT("Stars"), FMath::Lerp(Settings->StarLuminance, Settings->AuroraNightStarLuminance, Back) * Stars);
+	Material->SetScalarParameterValue(TEXT("BrightStars"), FMath::Lerp(Settings->BrightStarLuminance, Settings->AuroraNightBrightStarLuminance, Back) * Stars);
 	Material->SetScalarParameterValue(TEXT("MilkyWay"),
 		FMath::Lerp(Settings->MilkyWayLuminance, Settings->AuroraNightMilkyWayLuminance, Back) * MilkyWayScale * Amount);
 	SetMoon(Material, TEXT("Moon"), Settings->MoonLook, Frame.MoonDirection, Settings->MoonAngularDiameterDegrees, MoonPhase, Amount);
@@ -176,6 +176,7 @@ void UGrimNightSkyDome::UpdateSky(const FGrimNightSkyFrame& Frame)
 		const float Luminance = Settings->AuroraLuminance * Aurora * Amount;
 		Material->SetVectorParameterValue(TEXT("AuroraLow"), Settings->AuroraLowColor * Luminance);
 		Material->SetVectorParameterValue(TEXT("AuroraMid"), Settings->AuroraMidColor * Luminance);
+		Material->SetVectorParameterValue(TEXT("AuroraHigh"), Settings->AuroraHighColor * Luminance);
 		Material->SetVectorParameterValue(TEXT("AuroraTop"), Settings->AuroraTopColor * Luminance);
 		Material->SetScalarParameterValue(TEXT("AuroraSpeed"), Settings->AuroraSpeed);
 	}
