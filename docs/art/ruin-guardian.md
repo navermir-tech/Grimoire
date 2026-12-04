@@ -22,7 +22,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 ## 고를 것 {#pick}
 
-셋 가운데 하나를 고른다. 이름은 모두 임시다.
+셋 가운데 하나를 고른다([Q415](../spec/decisions#q415)). 이름은 모두 임시다.
 
 <div class="rg-pick">
 <div><a :href="withBase('/art/ruin-guardian/a-arcade.jpg')" target="_blank"><img src="/art/ruin-guardian/a-arcade.jpg" alt="A 회랑등"></a><p><b>A 회랑등</b> — 추천</p></div>
@@ -107,7 +107,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 | **Tripo 크레딧(어림)** | 60 ~ 120 | 60 ~ 120 | 60 ~ 180 |
 | **동작 수** | 9 | 9 | 10(제자리 돌기가 더 듦) |
 
-- 동작 9 = [계획의 여덟](../systems/m6-plan#guardian-path)(가만히 · 걷기 · 잠듦 · 깨어남 · 공격 셋 · 쓰러짐) + **지쳐서 약한 곳이 드러난 자세**. 맞았을 때는 동작 없이 빛과 흔들림으로 보인다.
+- 동작 9 = [계획의 아홉](../systems/m6-plan#guardian-path)(가만히 · 걷기 · 잠듦 · 깨어남 · 공격 셋 · 지쳐서 약한 곳이 드러난 자세 · 쓰러짐). 맞았을 때는 동작 없이 빛과 흔들림으로 보인다.
 - 크레딧은 한 판 30(보통) ~ 60(최고 품질)에 두세 판을 잡은 어림이다. 근거는 [생물 3D](./creature-3d) 기록이다.
 - **셋 다 날개가 없다.** 날개를 달면 접히는 메시와 날갯짓 · 활공 · 뜨기 · 내리기가 더 필요해 동작 일이 거의 두 배다. 지금까지 만든 새 다섯은 [검사](./rigging-guide#r16-summary)를 여섯 동작 가운데 하나에서 넷만 지났다.
 
