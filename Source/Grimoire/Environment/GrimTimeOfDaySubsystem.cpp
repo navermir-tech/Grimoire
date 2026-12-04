@@ -233,7 +233,8 @@ void UGrimTimeOfDaySubsystem::ReadSaveData(FArchive& Ar, int32 Version)
 	UE_LOG(LogGrimEnvironment, Log, TEXT("시간 세이브 읽음: %d일 %.2f시"), GetDayIndex() + 1, GetHours());
 }
 
-// 디버그 콘솔 명령(서버 월드에서 실행).
+#if !UE_BUILD_SHIPPING
+// 디버그 콘솔 명령(서버 월드에서 실행, 배포판에는 없다).
 static FAutoConsoleCommandWithWorldAndArgs GGrimTimeSetCommand(
 	TEXT("grim.Time.Set"),
 	TEXT("시각을 바꾼다. 인자: 시(0~24). 예: grim.Time.Set 20"),
@@ -261,3 +262,4 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimTimeDayLengthCommand(
 			}
 		}
 	}));
+#endif

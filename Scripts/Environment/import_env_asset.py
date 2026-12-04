@@ -1,6 +1,7 @@
 # 블렌더에서 정리한 환경 에셋(GLB)을 언리얼로 가져온다 — 아트 방향 「한 에셋이 지나는 길」 5단계(docs/spec/art-direction).
 #  - /Game/Grimoire/Environment/<종류>/<이름>/ 아래 StaticMeshes · Materials · Textures
 #  - Nanite 켜기(정적 메시, 고품질 모델을 그대로 쓴다)
+#    주의: 다시 가져오면 재질의 나나이트 쓰임새 표시가 사라져 나눠 준 판에서 회색으로 보인다 — 가져온 뒤 Scripts/Build/fix_material_usage.py (docs/dev/packaging 「재질」)
 # 커맨드렛은 인자를 넘기기 어려워 환경 변수로 받는다:
 #   $env:GRIM_ENV_GLB="C:\...\rock-meadow-a.glb"; $env:GRIM_ENV_DEST="Rocks/SM_Rock_MeadowA"
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Environment\import_env_asset.py" -unattended -nop4 -nosplash -nullrhi
