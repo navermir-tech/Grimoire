@@ -79,9 +79,10 @@ Add-At "Grim.Targeting.SoftLock 0"
 Add-At "BugItGo $PX $PY 120 0 0 0"
 $script:T += 0.5
 if ($Seed -gt 0) { Add-At "Grim.Creature.Spawn $Species 1 0 $Dist $Seed" } else { Add-At "Grim.Creature.Spawn $Species 1 0 $Dist" }
-$script:T += 2.0
+# 불러낸 야생 개체는 돌아다닌다 — 2 초 두면 상호작용 거리 밖(7 m)까지 가서 타기가 말없이 무시된 판이 있었다(12-04). 바로 길들여 세운다(길들면 「기다려」 로 선다).
+$script:T += 0.3
 Add-At "Grim.Creature.Act Tame $Species"
-$script:T += 0.5
+$script:T += 2.2
 Add-At "Grim.Taming.Loyalty Set 100 $Species"  # 충성도가 낮으면 타기를 거부한다
 $script:T += 0.5
 Add-At "Grim.Taming.Act Mount $Species"
@@ -118,6 +119,8 @@ if (Test-Path $Log) {
 		ForEach-Object { "  " + $_.Line.Substring([Math]::Max(0, $_.Line.IndexOf("Log"))) } | Select-Object -First 60
 }
 $Pngs = @(Get-ChildItem -Path $ShotRoot -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
+# 타지 못한 판(멀어서 무시 · 거부)은 장 수가 맞아도 실패다 — 빈 등만 찍힌다.
+if (-not (Test-Path $Log) -or -not (Select-String -Path $Log -Pattern "LogGrimTaming.*탔다" -Encoding UTF8 -Quiet)) { Write-Output "[FAIL] 로그에 「탔다」 가 없다 — 타지 못했다(거리 · 거부)"; exit 1 }
 if ($Pngs.Count -ne $Names.Count) { Write-Output "[FAIL] 스크린숏 $($Pngs.Count) 장 ≠ 바란 $($Names.Count) 장"; exit 1 }
 for ($i = 0; $i -lt $Names.Count; $i++) { Copy-Item $Pngs[$i].FullName (Join-Path $OutDir "$($Names[$i]).png") -Force }
 Write-Output "[탄 채] 프레임 $($Names.Count) → $OutDir"
