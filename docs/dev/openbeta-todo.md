@@ -27,6 +27,8 @@ M5 · M6 를 어떤 순서로 만드는지는 [작업 순서](../systems/openbet
 
 - 거점 일꾼의 임시 값 넷을 그대로 쓸까([Q433](../spec/decisions#q433)).
 - 오로라를 얼마나 접을까([Q434](../spec/decisions#q434)).
+- 유니콘의 뿔 빛을 이대로 둘까([Q435](../spec/decisions#q435)).
+- 접속 점검에서 언리얼 셋을 함께 띄워도 되나([Q436](../spec/decisions#q436)).
 
 **다음에 물을 것** — 아직 질문으로 올리지 않았다.
 
@@ -96,7 +98,7 @@ M5 · M6 를 어떤 순서로 만드는지는 [작업 순서](../systems/openbet
 |---|---|---|---|---|
 | 종 데이터 | 31종 가운데 12종(재칼로프 · 켈피 · 검은 개 · 맨드레이크 · 세이렌 · 번개매 · 에르트헨 · 볼퍼팅어 · 불씨여우 · 구릉 멧돼지 · 바로메츠 · 위스프 나방). 1번 지역 열 종은 다 들어갔다. **남은 것**: 위스프 나방이 죽은 뒤 공중에 6초 떠 있다([기록](../art/rigging-guide#later-polish)) | [생물 명단](../spec/creature-roster) | 적힘 | — |
 | 리깅 몸 | 25종. 남은 것은 새 종 다섯이다. 유적의 수호자 유니콘(31종 밖)은 따로 적었다 | [리깅 안내](../art/rigging-guide) | 적힘 | — |
-| 유적의 수호자 유니콘 | 리깅이 끝나 게임의 열셋째 종으로 들어갔다(`DA_Creature_Unicorn`). 들판에는 나오지 않는다. **남은 것**: 밤에 뿔이 빛나는지 보기([QA-CRE-222](../qa/creatures)), 체력 · 공격 같은 값 정하기(모두 임시), 걷고 달릴 때 팔꿈치 뒤 배가 늘어나는 것([퀄업 19](../art/rigging-guide#later-polish)). 보스 싸움은 [G 갈래](../systems/m6-plan)가 만든다 | [종 데이터](../systems/creatures#unicorn) · [리깅](../art/rigging-guide#unicorn) | 적힘(Q415) | — |
+| 유적의 수호자 유니콘 | 리깅이 끝나 게임의 열셋째 종으로 들어갔다(`DA_Creature_Unicorn`). 들판에는 나오지 않는다. 밤에 뿔이 빛난다([QA-CRE-222](../qa/creatures)). **남은 것**: 뿔 빛 다듬기([Q435](../spec/decisions#q435)), 체력 · 공격 같은 값 정하기(모두 임시), 걷고 달릴 때 팔꿈치 뒤 배가 늘어나는 것([퀄업 19](../art/rigging-guide#later-polish)). 보스 싸움은 [G 갈래](../systems/m6-plan)가 만든다 | [종 데이터](../systems/creatures#unicorn) · [리깅](../art/rigging-guide#unicorn) | 적힘(Q415) | — |
 | 종마다 다른 행동 | 맨드레이크 · 세이렌 · 검은 개 셋과 나는 종 짜임 | [생물 행동](../spec/creature-behaviors) | 적힘 | — |
 | 전리품 | 5종만 있다. 번개매 · 에르트헨 · 볼퍼팅어 · 불씨여우 · 구릉 멧돼지 · 바로메츠 · 위스프 나방은 게임에 있지만 비어 있다 | [얻는 곳](../spec/items-sources) | 적힘 | — |
 | 얼음 · 풀 · 신성 · 빛 · 흑마법 파크툼 | 없다. 그 속성 생물을 길들일 때 쓴다 | [스킬북](../spec/skillbooks) | 추정 | — |
