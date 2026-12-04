@@ -343,26 +343,40 @@ def moon(size=1024, seed=5):
 
 # ---------------------------------------------------------------- 오로라
 
+def _meander(mid, swing, fold, start, sway, n=5000):
+    """가로로 한 타일을 지나는 굽이진 띠(되감기는 S 자). 돌려주는 값: u · v · 길이를 따라 0~1, 점 사이가 고르다."""
+    t = 2 * np.pi * np.linspace(0, 1, n * 4, endpoint=False)
+    u = t / (2 * np.pi) - fold * np.sin(4 * t + 2 * start) + 0.015 * np.sin(3 * t + sway)
+    v = mid + swing * np.sin(2 * t + start) + 0.05 * np.sin(t + sway)
+    step = np.hypot(np.diff(np.append(u, u[0] + 1)), np.diff(np.append(v, v[0])))
+    at = np.concatenate([[0], np.cumsum(step)[:-1]])
+    q = np.linspace(0, step.sum(), n, endpoint=False)
+    return np.interp(q, at, u), np.interp(q, at, v), q / step.sum()
+
+
 def aurora(size=1024, seed=301):
-    """위에서 내려다본 커튼 자리(타일). R 커튼 선 · G 크게 켜지고 꺼지는 얼룩 · B 세로 빛살 무늬.
+    """위에서 내려다본 커튼 자리(타일). R 커튼 선 · G 크게 켜지고 꺼지는 얼룩 · B 세로 빛살 무늬(선의 길이를 따라 바뀐다).
     둘째 장: RG 흐름(0.5 = 0) · B 느린 물결 — 선을 밀어 너울거리게 한다."""
     g = ((np.arange(size) + 0.5) / size).astype(F)
     u, v = np.meshgrid(g, g)
-    wave = 0.34 * fbm2t(u, v, 2, 2, 3, seed) + 0.055 * fbm2t(u, v, 7, 5, 3, seed + 9)
-    phase = 2.0 * (v + wave)                       # 세로로 선 두 줄 — 되감기려면 정수
-    f = np.abs(((phase + 0.25) % 1.0) - 0.5)       # 0 = 선 위
-    gy = np.gradient(phase, axis=0)
-    gx = np.gradient(phase, axis=1)
-    # 되감기는 자리의 기울기는 이웃과 이어 붙여 다시 잰다
-    gy[0], gy[-1] = (phase[1] - (phase[-1] - 2)) / 2, ((phase[0] + 2) - phase[-2]) / 2
-    gx[:, 0] = (phase[:, 1] - phase[:, -1]) / 2
-    gx[:, -1] = (phase[:, 0] - phase[:, -2]) / 2
-    dist = f / np.maximum(np.sqrt(gx ** 2 + gy ** 2) * size, 0.6)   # 타일 길이 단위 거리
-    line = np.exp(-(dist / 0.0065) ** 2) + 0.28 * np.exp(-(dist / 0.028) ** 2)
-    patch = smooth(-0.20, 0.42, fbm2t(u, v, 2, 3, 3, seed + 21))
-    rays = 0.5 + 0.5 * (0.30 * noise2t(u + 0.02 * wave, v, 60, 4, seed + 33) + 0.45 * noise2t(u, v, 170, 5, seed + 34) + 0.35 * noise2t(u, v, 330, 7, seed + 35))
-    rays = smooth(0.18, 0.86, rays)
-    save('T_Sky_Aurora', np.dstack([to8(line / 1.28), to8(patch), to8(rays)]))
+    # 띠마다 가장 가까운 점까지의 거리와 그 점의 길이 자리 — 띠 둘레만 본다
+    dist, arc, r = np.full((size, size), 9, F), np.zeros((size, size), F), size // 10
+    near = np.arange(-r, r + 1)
+    for line in (_meander(0.25, 0.135, 0.054, 1.0, 0.5), _meander(0.75, 0.125, 0.050, 3.4, 3.0)):
+        for a, b, s in zip(line[0] * size - 0.5, line[1] * size - 0.5, line[2]):
+            x, y = round(a), round(b)
+            cell = np.ix_((y + near) % size, (x + near) % size)
+            d = (np.sqrt((near[None, :] + x - a) ** 2 + (near[:, None] + y - b) ** 2) / size).astype(F)
+            closer = d < dist[cell]
+            dist[cell] = np.where(closer, d, dist[cell])
+            arc[cell] = np.where(closer, F(s), arc[cell])
+    line = np.exp(-(dist / 0.0065) ** 2) + 0.30 * np.exp(-(dist / 0.028) ** 2)
+    patch = smooth(-0.50, 0.25, fbm2t(u, v, 3, 3, 3, seed + 21))
+    zero = np.zeros_like(arc)
+    rays = 0.5 + 0.5 * (0.42 * noise2t(arc, zero, 70, 4, seed + 33) + 0.42 * noise2t(arc, zero, 190, 5, seed + 34) + 0.26 * noise2t(arc, zero, 360, 7, seed + 35))
+    far = smooth(0.03, 0.07, dist)                 # 띠에서 멀면 빛살을 고르게 — 두 굽이가 만나는 자리에 금이 안 간다
+    rays = smooth(0.18, 0.86, rays) * (1 - far) + 0.45 * far
+    save('T_Sky_Aurora', np.dstack([to8(line / 1.30), to8(patch), to8(rays)]))
     s2 = 512
     g = ((np.arange(s2) + 0.5) / s2).astype(F)
     u, v = np.meshgrid(g, g)

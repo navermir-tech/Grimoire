@@ -1,7 +1,9 @@
 #include "Misc/AutomationTest.h"
 #include "Environment/GrimEnvironmentSettings.h"
+#include "Environment/GrimNightSkyMath.h"
 #include "Environment/GrimSkyController.h"
 #include "Environment/GrimTimeOfDayMath.h"
+#include "Environment/GrimWeatherSettings.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -137,6 +139,118 @@ bool FGrimNightBlendTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("노출 따라오는 속도"), Settings->ExposureSpeedUp > 0.f && Settings->ExposureSpeedDown > 0.f);
 	TestTrue(TEXT("밤 채도"), Settings->NightSaturation > 0.f && Settings->NightSaturation <= 1.f);
 	TestTrue(TEXT("밤 어두운 영역 채도가 전체보다 낮다"), Settings->NightShadowSaturation >= 0.f && Settings->NightShadowSaturation <= Settings->NightSaturation);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimNightSkyTest, "Grimoire.Environment.Sky.NightSky", GrimEnvironmentTestFlags)
+bool FGrimNightSkyTest::RunTest(const FString& Parameters)
+{
+	const UGrimEnvironmentSettings* Settings = GetDefault<UGrimEnvironmentSettings>();
+	const AGrimSkyController* Sky = GetDefault<AGrimSkyController>();
+	const float Ratio = Settings->DayRatio;
+
+	// 밤 번호: 첫 밤(0 일째 저녁 ~ 1 일째 새벽) = 1, 자정에 안 바뀌고 정오에 바뀐다.
+	TestEqual(TEXT("첫날 저녁"), FGrimNightSkyMath::GetNightNumber(0.9), 1);
+	TestEqual(TEXT("자정을 넘어도 같은 밤"), FGrimNightSkyMath::GetNightNumber(1.1), 1);
+	TestEqual(TEXT("다음 저녁"), FGrimNightSkyMath::GetNightNumber(1.9), 2);
+
+	TestEqual(TEXT("낮에는 밤의 진행이 없다"), FGrimNightSkyMath::GetNightProgress(0.5f, Ratio), -1.f);
+	TestEqual(TEXT("자정은 밤의 절반"), FGrimNightSkyMath::GetNightProgress(0.f, Ratio), 0.5f, 1e-3f);
+
+	// 달 모양: 큰 달은 여덟 밤, 작은 달은 다섯 밤에 한 바퀴. 둘 다 보름인 밤은 40 밤에 한 번.
+	auto Phase = [](const FGrimMoonLook& Look, int32 Night) { return FGrimNightSkyMath::GetMoonPhase(Night, Look.PhaseNights, Look.PhaseOffset); };
+	TestEqual(TEXT("큰 달은 여덟 밤"), Settings->MoonLook.PhaseNights, 8.f);
+	TestEqual(TEXT("네 번째 밤은 보름"), Phase(Settings->MoonLook, 4), 0.5f, 1e-4f);
+	TestEqual(TEXT("여덟 밤 뒤 같은 모양"), Phase(Settings->MoonLook, 3), Phase(Settings->MoonLook, 11), 1e-4f);
+	TestEqual(TEXT("음수 밤도 0 ~ 1"), FGrimNightSkyMath::GetMoonPhase(-1, 8.f, 0.f), 0.875f, 1e-4f);
+	TestEqual(TEXT("그믐은 안 참"), FGrimNightSkyMath::GetMoonFullness(0.f), 0.f, 1e-4f);
+	TestEqual(TEXT("보름은 다 참"), FGrimNightSkyMath::GetMoonFullness(0.5f), 1.f, 1e-4f);
+	int32 BothFull = 0;
+	for (int32 Night = 1; Night <= 120; ++Night)
+	{
+		BothFull += FMath::IsNearlyEqual(Phase(Settings->MoonLook, Night), 0.5f, 1e-3f) && FMath::IsNearlyEqual(Phase(Settings->SecondMoonLook, Night), 0.5f, 1e-3f);
+	}
+	TestEqual(TEXT("함께 보름인 밤은 40 밤에 한 번"), BothFull, 3);
+
+	// 두 달이 겹치지 않고, 작은 달도 밤의 대부분 떠 있다(해 길은 하늘 컨트롤러와 같은 식).
+	const FVector East = FRotator(0.f, Sky->SunriseYawDegrees, 0.f).Vector();
+	const FVector Up = FVector::UpVector.RotateAngleAxis(Sky->OrbitTiltDegrees, East);
+	double Closest = 180.0;
+	int32 Risen = 0, Samples = 0;
+	for (int32 Night = 1; Night <= 120; ++Night)
+	{
+		for (float Progress = 0.01f; Progress < 1.f; Progress += 0.02f, ++Samples)
+		{
+			const double Angle = PI * Progress;
+			const FVector First = FGrimTimeOfDayMath::GetMoonDirection(-(East * FMath::Cos(Angle) + Up * FMath::Sin(Angle)), Sky->MoonMinElevationDegrees);
+			const FVector Second = FGrimNightSkyMath::GetSecondMoonDirection(East, Night, Progress, Settings->SecondMoonTiltDegrees,
+				Settings->SecondMoonLagDegrees, Settings->SecondMoonLagSwingDegrees, Settings->SecondMoonSwingNights);
+			if (Second.Z > 0.0)
+			{
+				++Risen;
+				Closest = FMath::Min(Closest, FMath::RadiansToDegrees(FMath::Acos(FVector::DotProduct(First, Second))));
+			}
+		}
+	}
+	TestTrue(FString::Printf(TEXT("두 달이 10도 넘게 떨어져 있다(%.1f도)"), Closest), Closest > 10.0);
+	TestTrue(TEXT("작은 달이 밤의 70 % 넘게 떠 있다"), Risen > Samples * 0.7);
+
+	// 오로라: 다른 곳은 다섯 밤에 한 번, 북부 고지는 세 밤에 한 번(Q417). 다른 곳에 뜬 밤에는 고지에도 뜨고, 오래 쉬지 않는다.
+	const FGrimSkyLook& Meadow = Settings->FindSkyLook(TEXT("Sec_Pasture"), TEXT("Meadow"));
+	const FGrimSkyLook& Highland = Settings->FindSkyLook(TEXT("Sec_Highland"), TEXT("Meadow"));
+	TestEqual(TEXT("구역 줄이 없으면 기후 지역 줄"), Settings->FindSkyLook(NAME_None, TEXT("SnowPeak")).AuroraChance, 1.f);
+	int32 MeadowNights = 0, HighlandNights = 0, LastMeadow = 0, LongestGap = 0;
+	bool bNested = true;
+	for (int32 Night = 1; Night <= 3000; ++Night)
+	{
+		const bool bMeadow = FGrimNightSkyMath::IsAuroraNight(Night, Meadow.AuroraChance, Settings->AuroraNightOffset);
+		const bool bHighland = FGrimNightSkyMath::IsAuroraNight(Night, Highland.AuroraChance, Settings->AuroraNightOffset);
+		MeadowNights += bMeadow;
+		HighlandNights += bHighland;
+		bNested &= !bMeadow || bHighland;
+		if (bMeadow)
+		{
+			LongestGap = FMath::Max(LongestGap, Night - LastMeadow);
+			LastMeadow = Night;
+		}
+	}
+	TestTrue(TEXT("다른 곳은 다섯 밤에 한 번"), FMath::Abs(MeadowNights - 600) <= 10);
+	TestTrue(TEXT("북부 고지는 세 밤에 한 번"), FMath::Abs(HighlandNights - 1000) <= 10);
+	TestTrue(TEXT("다른 곳에 뜬 밤에는 고지에도 뜬다"), bNested);
+	TestTrue(TEXT("여덟 밤 넘게 쉬지 않는다"), LongestGap <= 8);
+	TestFalse(TEXT("확률 0 은 안 뜬다"), FGrimNightSkyMath::IsAuroraNight(2, 0.f, Settings->AuroraNightOffset));
+	TestTrue(TEXT("확률 1 은 늘 뜬다"), FGrimNightSkyMath::IsAuroraNight(5, 1.f, Settings->AuroraNightOffset));
+
+	// 켜지고 꺼질 때 튀지 않는다 · 해넘이와 해돋이에는 꺼져 있다 · 한밤에는 다 켜져 있다.
+	auto Envelope = [&](float Progress) { return FGrimNightSkyMath::GetAuroraEnvelope(Progress, Settings->AuroraStart, Settings->AuroraEnd, Settings->AuroraFade); };
+	TestEqual(TEXT("해넘이"), Envelope(0.f), 0.f);
+	TestEqual(TEXT("해돋이"), Envelope(1.f), 0.f);
+	TestEqual(TEXT("한밤"), Envelope(0.5f), 1.f);
+	TestEqual(TEXT("낮"), Envelope(-1.f), 0.f);
+	float MaxStep = 0.f;
+	for (int32 i = 0; i < 1000; ++i)
+	{
+		MaxStep = FMath::Max(MaxStep, FMath::Abs(Envelope((i + 1) / 1000.f) - Envelope(i / 1000.f)));
+	}
+	TestTrue(TEXT("한 번에 5 % 넘게 튀지 않는다"), MaxStep < 0.05f);
+
+	// 별은 자정 · 해넘이 · 해돋이에 끊기지 않고 하루 한 바퀴 돈다.
+	auto Turn = [&](float TimeOfDay) { return FGrimNightSkyMath::GetSkyTurn(FGrimTimeOfDayMath::GetSunAngleDegrees(TimeOfDay, Ratio), Settings->SkyTurnOffset); };
+	for (int32 i = 0; i < 2000; ++i)
+	{
+		const float Delta = FMath::Abs(Turn((i + 1) / 2000.f) - Turn(i / 2000.f));
+		if (FMath::Min(Delta, 1.f - Delta) > 0.002f)
+		{
+			AddError(FString::Printf(TEXT("별이 튄다 — 시각 %.4f"), i / 2000.f));
+			break;
+		}
+	}
+
+	// 날씨: 맑으면 다 보이고 비 오면 안 보인다.
+	const UGrimWeatherSettings* Weather = GetDefault<UGrimWeatherSettings>();
+	TestEqual(TEXT("맑은 밤"), Weather->GetProfile(EGrimWeatherType::Clear).StarVisibility, 1.f);
+	TestEqual(TEXT("비 오는 밤"), Weather->GetProfile(EGrimWeatherType::Rain).StarVisibility, 0.f);
+	TestTrue(TEXT("오로라 밤에는 은하수가 물러난다"), Settings->AuroraNightMilkyWayLuminance < Settings->MilkyWayLuminance * 0.5f);
 	return true;
 }
 
