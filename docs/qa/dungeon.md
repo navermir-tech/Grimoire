@@ -11,7 +11,7 @@
 | QA-DGN-005 | — | 던전 안에서 저장하고 다시 켜면 입구 앞에서 시작한다 | `Scripts/World/check_dungeon_save.ps1` | 입구 10 m 안 | ✅ 12-05 — 1 m | `dungeon_save2.log` |
 | QA-DGN-006 | — | 세이브에 던전 기록이 남지 않는다 | 같음 | 기록 0줄, 이름 부딪힘 0 | ✅ 12-05 — 둘 다 0(12-04 에는 ❌) | `dungeon_save1.log` |
 | QA-DGN-007 | R04 | 밖이 정오든 한밤이든 던전 안은 어둡고, 양초를 켜면 보인다 | `Grim.Dungeon.Go` → F 뒤 화면 | 둘 다 캄캄하고 별이 안 보임 → 불 붙이면 방이 보임 | ✅ 12-05 — 밤하늘이 들어온 뒤 다시 봄 | ![동굴 문, 양초를 켠 방, 켜기 전 정오와 한밤](/qa/dungeon-d-look.jpg) |
-| QA-DGN-008 | — | 패키지 실행 파일에서도 던전이 똑같이 된다 | `Scripts/World/net_check_dungeon.ps1 -Package <폴더> -Map /Game/Grimoire/Maps/L_OpenBeta` | `same=10/10`, `fail=0` | @@008 | `Saved/NetCheck/dungeon_server.log` |
+| QA-DGN-008 | — | 패키지 실행 파일에서도 던전이 똑같이 된다 | `Scripts/World/net_check_dungeon.ps1 -Package <폴더> -Map /Game/Grimoire/Maps/L_OpenBeta` | `same=10/10`, `fail=0` | ✅ 12-05 — 같은 던전 10/10, `fail=0`. 드나들 때 0.02초, 메모리 691 → 691 MB, 끊겼다 다시 들어오면 문 앞 1.3 m | `Saved/NetCheck/dungeon_server.log` |
 | QA-DGN-009 | — | 안에서 쓰러지면 밖에서 일어나고, 같은 던전에 다시 들어간다 | QA-DGN-001 과 같은 스크립트 | 다시 들어가짐 | ✅ 12-05 | `dungeon_server.log` |
 | QA-DGN-014 | — | 안에서 접속이 끊긴 사람이 돌아오면 입구 앞이다 | 같음 | 입구 10 m 안 | ✅ 12-05 — 1.3 m | `dungeon_client_back.log` |
 | QA-DGN-015 | R04 | 던전 안의 추위는 날씨와 낮밤에 상관없이 표의 값이다 | 위 그늘 계곡의 날씨 여섯 가지 · 정오와 한밤에 `Grim.Weather.Dump` | 늘 8 °C, 추위 1 | ✅ 12-05 — 일곱 번 모두 같음 | 로그 |

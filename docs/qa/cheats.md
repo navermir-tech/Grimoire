@@ -22,7 +22,7 @@
 | QA-CHT-012 | — | 켜 있으면 화면 왼쪽 위에 노란 `CHEAT Super ON` | ③ 장면 `qa-supercheat` | 글씨가 보인다 | ❌ [BUG-011](./bugs) — HUD 가 생존 디버그를 꺼서 글씨가 안 그려진다(치트 효과는 걸림: 배고픔 99 → 100) | `docs/public/qa/qa-supercheat.jpg` |
 | QA-CHT-013 | R13 | 멀티 클라이언트도 자기 콘솔의 `GrimSuperCheat` 가 서버에서 자기에게만 걸린다 | ④ `net_check_cheats.ps1` — 클라이언트 `GrimSuperCheat 1` → 둘 다 `grim.Survival.Down` | 클라이언트 HP 그대로, 호스트는 쓰러짐, 서버 로그 `슈퍼치트 켬` 한 번 | ✅ 11-06 (결과 메시지 `GrimSuperCheat ON` 은 화면 전용이라 ⏸) | `netcheats.txt` — 클라이언트 `HP 100 → 100`, 호스트 `HP 0` |
 | QA-CHT-014 | — | **에디터 PIE 종료 키 Shift+Esc**(보조 Ctrl+Esc), Esc 단독으로는 안 꺼짐 | ③ 에디터를 띄워(`UnrealEditor.exe Grimoire.uproject -abslog=Saved\QA\editor.log`) 시작 로그 확인 | `PIE 종료 단축키: Shift+Esc (보조 Ctrl+Esc)` | ❌ [BUG-001](./bugs) | QA 에디터(11-06) · 사용자 에디터(11-05) 둘 다 `PlayWorld.StopPlaySession 명령을 찾지 못했다 — Esc 가 그대로다` — 실제 키 누름은 등록부터 실패라 생략 |
-| QA-CHT-015 | — | 치트는 출시 빌드(Shipping)에 없다 | `check_package.ps1 -Shipping` — 소스에 등록된 콘솔 명령 227개의 이름을 실행 파일에서 찾는다(개발판에서는 226개가 나와 찾는 법이 맞음) | 치트 · 디버그 명령 0 | ✅ 12-04 — 0. 남은 이름 33개는 참가 · 화면 열기 · 표 다시 읽기 · 서버 세이브 관리뿐이고, 배포판에는 콘솔이 없어 칠 수 없다. `grim.Time.Set` · `DayLength` 는 빠져 있지 않아 이때 뺐다 | [빌드 나눠 주는 법](../dev/packaging#result) |
+| QA-CHT-015 | — | 치트는 출시 빌드(Shipping)에 없다 | `check_package.ps1 -Shipping` — 소스에 등록된 콘솔 명령 233개의 이름을 실행 파일에서 찾는다(개발판에서는 233개가 다 나와 찾는 법이 맞음) | 치트 · 디버그 명령 0 | ✅ 12-05 — 0. 남은 이름 29개는 참가 · 화면 열기 · 표 다시 읽기뿐이고, 배포판에는 콘솔이 없어 칠 수 없다. 전에 남아 있던 서버 세이브 관리 명령은 이때 뺐다 | [빌드 나눠 주는 법](../dev/packaging#result) |
 
 ## 그림
 
