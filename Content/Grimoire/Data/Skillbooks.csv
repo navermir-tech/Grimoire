@@ -82,7 +82,7 @@ Skillbook_Corusco,Corusco,Spell,CORUSCO,"코루스코","섬광",Element.Light.Ra
 Skillbook_Fulmen_Multiplex,Fulmen_Multiplex,Spell,FULMEN MULTIPLEX,"풀멘 멀티플렉스","연쇄 번개",Element.Light.Radiance,5,Beam,Attack,High,Mid,0,"번개가 대상 셋까지 튄다(젖었으면 다섯).",Branch_E|Dungeon,800,Later,False
 Skillbook_Fulmen_Maxima,Fulmen_Maxima,Spell,FULMEN MAXIMA,"풀멘 막시마","낙뢰",Element.Light.Radiance,7,Ground,Attack,Extreme,Long,1.2,"겨눈 곳에 하늘에서 큰 번개가 떨어진다. 비 · 뇌우 중이면 더 세다.",Dungeon|Boss,0,Later,False
 Skillbook_Tonans,Tonans,Spell,TONANS,"토난스","뇌신",Element.Light.Radiance,9,Region,World,Extreme,Daily,2,"지역에 뇌우를 부르고, 30초 동안 겨눈 곳에 낙뢰를 여러 번 내린다.",Sanctum,0,Later,False
-Skillbook_Macula,Macula,Spell,MACULA,"마쿨라","저주",Element.Dark.Hex,3,Bolt,Debuff,Mid,Mid,0,"10초 저주: 받는 피해 +15%, 회복 −50%. 신성 정화로 풀린다.",Ruin|Hunter,0,M7,False
+Skillbook_Macula,Macula,Spell,MACULA,"마쿨라","저주",Element.Dark.Hex,3,Bolt,Debuff,Mid,Mid,0,"작은 피해 + 10초 저주: 받는 피해 +15%, 회복 −50%. 신성 정화로 풀린다.",Ruin|Hunter,0,M7,False
 Skillbook_Haurio,Haurio,Spell,HAURIO,"하우리오","생명 흡수",Element.Dark.Hex,4,Beam,Attack,Mid,Short,0,"누르는 동안 대상의 생명을 빨아 피해의 일부를 HP 로 얻는다. 저주 걸린 대상에게서 더 많이.",Hunter|Dungeon,0,M7,False
 Skillbook_Robigo,Robigo,Spell,ROBIGO,"로비고","부식",Element.Dark.Hex,5,Cone,Debuff,High,Mid,0,"적의 방어와 장비 내구도를 깎는다. 사냥꾼 거점의 철문 · 철창 · 함정을 녹슬게 해 무너뜨린다.",Hunter|Ruin,0,Later,False
 Skillbook_Macula_Multiplex,Macula_Multiplex,Spell,MACULA MULTIPLEX,"마쿨라 멀티플렉스","퍼지는 저주",Element.Dark.Hex,6,Aura,Debuff,High,Long,0.8,"둘레 8m 의 적 모두에게 저주를 건다.",Hunter|Dungeon,0,Later,False
