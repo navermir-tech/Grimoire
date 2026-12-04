@@ -1,7 +1,7 @@
 """블렌더 Rigify 네발 공용 뼈대(늑대 메타리그 이름 31)를 생물 메시에 맞춰 붙인다 — Q253 ③ · 기준 docs/art/rigging-guide.md 「뼈」.
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb>
-        [면 25000] [--foot digi|plant|ungu] [--tail-min-z 0.3] [--splay 1] [--debug <그림.png>]
+        [면 25000] [--foot digi|plant|ungu] [--ratio front.elbow=0.84,…] [--tail-min-z 0.3] [--splay 1] [--debug <그림.png>]
 
 1. 메시를 합치고 면을 줄인 뒤 같은 자리 정점을 붙인다(Tripo 는 UV 이음마다 정점이 갈라져 뼈 열이 빈다).
 2. 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨뼈/허벅지 · 정강이 · 발 · 발가락)만 남기고 맨 위에 root.
@@ -50,6 +50,14 @@ RATIO = {
     "ungu": dict(front=dict(elbow=0.66, carpus=0.36, ball=0.12, scap=1.30, scap_dy=0.10, elbow_dy=0.14, carpus_dy=0.14, ball_dy=0.12),
                  hind=dict(stifle=0.68, hock=0.42, ball=0.12, stifle_dy=-0.12, hock_dy=0.20, ball_dy=0.14)),
 }[FOOT]
+# --ratio front.elbow=0.84,hind.hock=0.51 … : 종마다 비율 표 값을 덮어쓴다(기본은 표 그대로). 켈피(말)는 위팔뼈가 짧고 가팔라 팔꿈치가 배 선(어깨 관절의 0.84)에,
+# 무릎이 옆구리 주름(엉덩이 관절의 0.85)에 있다 — 표의 굽 값(사슴 어림 0.66 · 0.68)으로는 팔꿈치 · 무릎이 아래팔 · 정강이 한가운데에 놓였다
+for _kv in filter(None, opt("--ratio", "").split(",")):
+    _k, _v = _kv.split("=")
+    _leg, _name = _k.split(".")
+    if _name not in RATIO[_leg]:
+        raise SystemExit(f"[rigify] --ratio 에 없는 이름 {_k} (있는 이름: {sorted(RATIO[_leg])})")
+    RATIO[_leg][_name] = float(_v)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 addon_utils.enable("rigify", default_set=True)
