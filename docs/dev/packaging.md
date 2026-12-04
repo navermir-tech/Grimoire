@@ -48,3 +48,14 @@ powershell -File Scripts\Build\check_package.ps1 -Package <만든 폴더> -Shipp
 | `ContentFabDerived` · 받은 팩의 나머지 | 안 넣음 | 판매자 파일이라 배포하지 않는다 |
 
 `check_package.ps1 -ListOnly` 가 게임을 켜지 않고 이 표를 검사한다. 글자로만 가리키는 에셋 가운데 빠진 것이 있으면 이름을 찍는다.
+
+## 재질 — 나눠 준 판에서만 회색으로 보인다면 {#material-usage}
+
+재질은 「어디에 쓰이는지」 표시(나나이트 · 인스턴스 …)가 저장돼 있어야 나눠 준 판에서 제대로 그려진다. 에디터는 표시가 없어도 그때그때 다시 만들어 그려서 안 보인다. 나눠 준 판의 로그에는 `missing usage flag … Default Material will be used in game` 가 남고, 점검 스크립트가 이 줄을 잡는다.
+
+찾기: `Scripts/Build/fix_material_usage.py`(`--fix=<이름 일부>` 를 주면 그 재질만 켠다). 모양과 그래프는 그대로다.
+
+| 켠 재질 (2026-12-04) | 켠 표시 | 다시 사라지는 때 |
+|---|---|---|
+| `Content/BlackCherryBrokenTrunks01/2_Low/Materials/M_BlackCherryBrokenTrunk01_LOW` | 인스턴스 | 팩을 다시 받아 덮을 때 |
+| 초원 바위 `Content/Grimoire/Environment/Rocks/SM_Rock_MeadowA/Materials/` | 나나이트 | `Scripts/Environment/import_env_asset.py` 로 다시 가져올 때 |

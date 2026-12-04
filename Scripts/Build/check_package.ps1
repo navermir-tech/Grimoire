@@ -79,7 +79,11 @@ try {
 	# ① 새 게임 — 첫 대화까지 하고 끈다
 	$A = Start-Game "new" (@("Grim.Online.When Menu 6 Grim.Online.Solo PkgCheck",
 		"Grim.Save.At 25 Grim.Quest.Dump", "Grim.Base.AfterJoin 1 26 shot showui", "Grim.Save.At 28 Grim.Perf.Sample package 10",
-		"Grim.Save.At 40 Grim.Quest.Run Teleport Master", "Grim.Save.At 43 Grim.Quest.Run Talk Master", "Grim.Save.At 46 Grim.Quest.Dump", "Grim.Save.At 50 Grim.Save.Quit") -join ",") $Render
+		
+		# 맵을 돌며 나눠 준 판에서만 깨지는 재질 · 에셋을 잡는다(자리는 Scripts/Perf/measure.ps1 과 같다)
+		"Grim.Save.At 40 Grim.Perf.Goto 4000 0 0", "Grim.Save.At 47 Grim.Perf.Goto 23246 2090 -26", "Grim.Save.At 54 Grim.Perf.Goto 56800 -11000 140",
+		"Grim.Save.At 61 Grim.Perf.Goto 12500 -30000 -5", "Grim.Save.At 68 Grim.Perf.Goto 232000 6000 57", "Grim.Base.AfterJoin 1 74 shot",
+		"Grim.Save.At 76 Grim.Quest.Run Teleport Master", "Grim.Save.At 80 Grim.Quest.Run Talk Master", "Grim.Save.At 83 Grim.Quest.Dump", "Grim.Save.At 86 Grim.Save.Quit") -join ",") $Render
 	$null = $A.WaitForExit(600000)
 	# ② 이어하기
 	$A = Start-Game "continue" (@("Grim.Online.When Menu 4 Grim.Online.Solo PkgCheck", "Grim.Save.At 15 Grim.Quest.Dump", "Grim.Save.At 18 Grim.Save.Quit") -join ",") $Render
