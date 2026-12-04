@@ -488,7 +488,71 @@ ERDHENNE = dict(
     watch=dict(warn_radius=450.0, warn_cry_interval=5.0),
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE]
+# ───────────────────────── 볼퍼팅어 ─────────────────────────
+# 1번 지역 종(Q389 ① — 로스터: 소형 몸길이 0.4 m · 경계 · 주변 / 채집 · 고목 / 숲 가장자리 · 낮 · 흔함). 날다람쥐 몸 + 작은 뿔 + 혈맥이 빛나는 비막.
+# 주 바람(비막 활공) · 부 땅(굴 저장고). 공격이 없다 — 「경계」 = 재칼로프(겁 많음 · 알아챔 14 m)보다 가까이(9 m) 와야 달아난다.
+# 활공 = 나는 종 짜임(flight)을 낮고 짧게 쓴다: 막 펴기(이륙 칸) → 활공(날갯짓 칸 — 되풀이) → 막 접기(착지 칸). 한가할 때 가끔 뜨고, 달아날 때는 바로 뜬다
+# (flight 가 켜진 종은 달아날 때 달리지 않는다 — 달리기 동작은 날 수 없을 때(길들인 뒤 따라오기)만 나온다).
+# 저장고(굴을 파면 씨앗 · 견과) · 전리품(비막 조각 — 아이템이 아직 없다) · 느린 걷기 / 막 가만히 동작을 트는 자리는 아직 없다(docs/systems/creatures 「볼퍼팅어」).
+WOLPERTINGER = dict(
+    asset="DA_Creature_Wolpertinger",
+    species_id="Wolpertinger",
+    display_name="볼퍼팅어",
+    origin="독일 바이에른 민담 — 여러 짐승을 이어 붙인 숲의 작은 짐승",
+    primary_element="Element.Wind",
+    secondary_element="Element.Earth",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=[],
+    # 걷기 22 · 달리기 135 = 세트 동작의 땅 속도(디딘 발 속도 — rig_check.py 로 잼: 21.8 · 135.2) → 둘 다 재생 배율 1
+    max_health=15.0, power=0.5, walk_speed=22.0, run_speed=135.0,
+    temperament=unreal.GrimCreatureTemperament.TIMID,
+    perception_radius=900.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.HERBIVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=2, herd_size_max=3,
+    habitat_tags=["Habitat.Meadow"],  # 숲 가장자리 태그는 아직 없다(서식지 태그는 C++ 네이티브) — 풀밭으로 둔다
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("털", ["#7A5A3C", "#8C6A48", "#6A4E36", "#9A7A58"]),
+        region("배 · 막 안쪽", ["#E6D8C0", "#D8C8AC", "#F0E6D4"]),
+        region("혈맥(빛)", ["#7ED8E8", "#6CC8DC", "#98E4F0"]),
+        region("눈", ["#1C1410", "#2A1C12"], jitter=False),
+    ],
+    mutant_palette=palette("#F2F2F2", "#2C2C30", "#C8A8E8"),
+    male_ratio=0.5, giant_chance=0.02,
+    # 몸통만 감싼다(키 0.30 m · 접은 막 폭 0.42 m · 꼬리까지 0.60 m) — 편 막은 판정이 없다
+    capsule_radius=15.0, capsule_half_height=15.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, -1), (0.34, 0.2, 0.18), 0),
+        part("배", Shape.SPHERE, (1, 0, -5), (0.26, 0.16, 0.12), 1),
+        part("머리", Shape.SPHERE, (17, 0, 5), (0.14, 0.13, 0.12), 0),
+        part("귀L", Shape.CUBE, (15, -5, 12), (0.02, 0.04, 0.07), 0, rot=(0, 0, -15)),
+        part("귀R", Shape.CUBE, (15, 5, 12), (0.02, 0.04, 0.07), 0, rot=(0, 0, 15)),
+        part("뿔L", Shape.CONE, (18, -3, 13), (0.02, 0.02, 0.06), 1),
+        part("뿔R", Shape.CONE, (18, 3, 13), (0.02, 0.02, 0.06), 1),
+        part("막L", Shape.CUBE, (0, -13, -4), (0.28, 0.1, 0.01), 2),
+        part("막R", Shape.CUBE, (0, 13, -4), (0.28, 0.1, 0.01), 2),
+        part("앞다리L", Shape.CUBE, (10, -7, -10), (0.03, 0.03, 0.09), 0),
+        part("앞다리R", Shape.CUBE, (10, 7, -10), (0.03, 0.03, 0.09), 0),
+        part("뒷다리L", Shape.CUBE, (-10, -7, -10), (0.04, 0.03, 0.09), 0),
+        part("뒷다리R", Shape.CUBE, (-10, 7, -10), (0.04, 0.03, 0.09), 0),
+        part("꼬리", Shape.CUBE, (-24, 0, 0), (0.2, 0.06, 0.04), 0),
+    ],
+    tameable=True, taming_circle=1, preferred_pact_element="Element.Wind", mountable=False,
+    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(메인 12-04 · Q391) —
+    # 1.3 m 까지만 뛰어올라 2 ~ 3 초 미끄러지고 내려앉는다(짜임의 최저 순항 높이는 1 m — 비탈에서 땅이 다음 판단 전에 올라오는 몫으로 0.3 m 를 더 둠). 땅에서 25 ~ 45 초.
+    # 도는 반지름 = 380 ÷ (120° = 2.09 rad/s) ≈ 1.8 m < goal_radius 3.5 m(맴돌지 않게)
+    # 달아나는 동안에는 내려앉지 않는다(GrimCreatureFlightMath::NextPhase — 공중 시간 air_seconds 는 한가할 때만). 달아나기는 플레이어가 알아채는 거리(9 m) 밖으로
+    # 나가야 끝나는데 공중의 목표는 처음 자리 둘레 wander_radius 안의 아무 점이라, 반경을 알아채는 거리의 두 배(18 m)로 두어 9 m 밖의 점이 많게 했다(종 값으로 할 수 있는 것은 여기까지)
+    flight=dict(enabled=True, cruise_height=130.0, fly_speed=380.0, slow_speed=135.0, climb_speed=260.0, descend_speed=120.0, touchdown_speed=45.0,
+                height_rate=1.5, turn_degrees_per_second=120.0, wander_radius=1800.0, goal_radius=350.0, approach_slope=0.3,
+                ground_seconds=unreal.Vector2D(25.0, 45.0), air_seconds=unreal.Vector2D(2.0, 3.0), stuck_seconds=12.0),
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -559,6 +623,7 @@ REAL_MESH = {
     "Mandrake": "/Game/Grimoire/Creatures/Mandrake/SM_Mandrake/StaticMeshes/SM_Mandrake",
     "ThunderHawk": "/Game/Grimoire/Creatures/ThunderHawk/SM_ThunderHawk/StaticMeshes/SM_ThunderHawk",
     "Erdhenne": "/Game/Grimoire/Creatures/Erdhenne/SM_Erdhenne/StaticMeshes/SM_Erdhenne",  # 몸만 — 뜬 돌(SM_ErdhenneStones)은 리깅 몸에만 있다
+    "Wolpertinger": "/Game/Grimoire/Creatures/Wolpertinger/SM_Wolpertinger/StaticMeshes/SM_Wolpertinger",
 }
 
 
@@ -626,6 +691,21 @@ RIG_BODY = {
         idle=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_setidle",
         death=f"{D}/Erdhenne/Rig/SK_Erdhenne_set/SkeletalMeshes/SK_Erdhenne_setdeath",
         walk_anim_speed=36.0, run_anim_speed=180.0, run_min_speed=100.0, max_play_rate=2.0),
+    "Wolpertinger": dict(
+        # 네발 + 비막(Q389 ① — 리깅 가이드 「볼퍼팅어 비막」 · 막 7 판 세트: 뼈 41 · 동작 9 · 슬롯 몸 + WolpertingerMembrane).
+        # 걷기 땅 속도 21.8 cm/s(주기 0.54 s) · 달리기 135.2 cm/s(0.29 s). 멈춤 문턱(idle_speed)은 기본 15 → 8(걷기 22 가 문턱 바로 위라 멈춤과 오락가락하지 않게).
+        # 나는 칸: 이륙 = 막 펴기(spread 0.5 s 한 번) · 날갯짓 = 활공(glide 1.5 s 되풀이) · 착지 = 막 접기(fold 0.5 s 한 번).
+        # 활공 칸(glide)은 비운다 — 같은 동작을 두 칸에 넣으면 내려오기 시작할 때 칸이 바뀌며 동작이 처음부터 다시 돈다.
+        # 느린 걷기(walkslow) · 막 가만히(membrane_idle)는 세트에 있지만 게임에 넣을 칸이 없다.
+        mesh=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_set",
+        walk=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setwalk",
+        run=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setrun",
+        idle=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setidle",
+        death=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setdeath",
+        flap=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setglide",
+        takeoff=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setspread",
+        land=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setfold",
+        walk_anim_speed=21.8, run_anim_speed=135.2, run_min_speed=70.0, idle_speed=8.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
@@ -649,7 +729,7 @@ def apply_mesh_look(species, values):
                           ("flap", "flap_anim"), ("glide", "glide_anim"), ("takeoff", "takeoff_anim"), ("land", "land_anim")):
             if rig.get(key):
                 body.set_editor_property(prop, unreal.load_asset(rig[key]))
-        for key in ("run_anim_speed", "run_min_speed"):
+        for key in ("run_anim_speed", "run_min_speed", "idle_speed"):
             if key in rig:
                 body.set_editor_property(key, rig[key])
         body.set_editor_property("location", unreal.Vector(0, 0, -values["capsule_half_height"]))
@@ -681,6 +761,9 @@ def main():
     for values in SPECIES:
         if only and values["species_id"] not in only:
             continue
+        if os.environ.get("GRIM_CREATURE_NO_FLIGHT"):  # 시험용 — 나는 짜임을 끄고 저장(달아날 때의 달리기 동작을 게임 루프로 볼 때). 본 뒤 변수 없이 다시 돌려 되돌린다
+            values = {k: v for k, v in values.items() if k != "flight"}
+            unreal.log("[make_creature_species] GRIM_CREATURE_NO_FLIGHT — %s 나는 짜임 끔(시험용, 커밋하지 않는다)" % values["asset"])
         species = make_or_load(values["asset"])
         if species is None:
             raise RuntimeError("에셋을 만들지 못함: " + values["asset"])

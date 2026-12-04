@@ -101,6 +101,7 @@ powershell -File Scripts\QA\shoot_qa.ps1
 - **끝날 때**(오류 · Ctrl+C 포함) 자기가 띄운 PID 만 끄고, 다 꺼진 뒤 자기 잠금만 지운다.
 - 거절 문구에 「종료됐는데 남음」이 붙은 PID 는 꺼졌는데 프로세스가 안 사라진 것이다(그래픽 드라이버 안에서 멈춤 등). 기다려도 안 풀릴 수 있으니 메인에 알린다.
 - 새 2 인 점검 스크립트는 문지기 파일 머리의 세 줄(`Enter-UnrealGate` → `try` → `Exit-UnrealGate`)로 감싼다.
+- **함정 — 바깥 시간제한 · 강제 종료**(2026-12-04): 언리얼을 띄우는 스크립트가 「시간을 넘기면 `Stop-Process -Force`」 로 끊거나, 부르는 쪽이 실행을 시간제한으로 감싸면 맵을 여는 도중의 에디터가 잘려 위의 「종료됐는데 남음」 프로세스가 된다(PC 전체의 언리얼이 막힌다). 그래서 바깥에서 자동으로 죽이지 않는다 — 끝날 때까지 기다리되 평소 걸리는 시간의 세 배(적어도 10 분)를 넘기면 **죽이지 말고** PID · 지난 시간 · 로그 마지막 줄을 찍고 0 이 아닌 코드(3)로 끝낸다. 남은 프로세스는 그 세션이 로그를 보고 정하고(맵을 여는 도중이면 기다린다), 살아 있는 동안 잠금은 놓지 않는다. `Scripts/Creatures/` 의 촬영 스크립트 열하나는 공용 도우미 `wait_unreal.ps1`(`Wait-GrimUnreal`)로 이렇게 바꿨다([QA-RIG-145](../qa/rigging)). `Scripts/Creatures` 밖 37 파일에는 「시간 넘으면 강제 종료」 가 남아 있다 — 그 스크립트를 다음에 고치는 세션이 `Wait-GrimUnreal` 로 바꾼다(화면 있는 실행 · 맵을 여는 도중의 강제 종료만 급하다. 2 인 점검은 서버 · 손님이 스스로 끝나지 않아 점검이 끝난 뒤 끄는 구조라 성격이 다르다). 폴더별(`Stop-Process` 가 든 `.ps1`, 2026-12-04): Base 2 · Companion 9 · Dressing 2 · Environment 2 · Integration 1 · Items 1 · MagicFX 2 · Online 1 · Perf 5 · QA 4(+ 문지기 `unreal_gate.ps1`) · Save 1 · Survival 3 · Terrain 3 · Tutorial 1.
 
 ## 실패 처리
 

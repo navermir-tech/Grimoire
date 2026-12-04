@@ -673,6 +673,7 @@ python -X utf8 art/tools/rig_footfall_sheet.py <폴더> [--actions walk,trot] [-
 & $B -b --factory-startup -P art/tools/blender_rig_weights.py -- <rig0.glb> <rig.glb> --mode smooth --region all --smooth 20 --joint-cap 0.3
 & $B -b --factory-startup -P art/tools/blender_quadruped_actions.py -- <rig.glb> <q.glb> --actions idle,walk,walkslow,run,death --keep-old 0 --stance 1.0
 & $B -b --factory-startup -P art/tools/blender_patagium_actions.py -- <q.glb> <p.glb> --stance 1.0
+# 게임에 넣는 세트는 뿌리 올림 없이: 다시 구울 때 --glide-lift 0 (지금 세트는 구운 뒤 glb_root_lift.py 로 지움 — 아래 「뿌리 뼈를 들어 올린 동작」)
 # 막 옆구리 뼈 — blender_patagium_actions.py 다음(막 슬롯이 있는 메시)
 & $B -b --factory-startup -P art/tools/blender_membrane_bones.py -- <p.glb> <SK_Wolpertinger_set.glb> --glide-scale 1.2 --reach-limbs 1 --bones 5 --span 0.02 --end-fit 3
 & $B -b --factory-startup -P art/tools/rig_check.py -- <SK_Wolpertinger_set.glb> <out> --name Wolpertinger --stance-max 1.3
@@ -791,6 +792,33 @@ powershell -File Scripts\Creatures\import_rig_bodies.ps1 -Only Wolpertinger -Cle
 <a :href="withBase('/art/rigging/wolp-four-actions.jpg')" target="_blank"><img src="/art/rigging/wolp-four-actions.jpg" alt="볼퍼팅어 걷기 · 달리기 · 활공 · 죽기 — 옆 · 앞 · 3/4 보기"></a>
 
 남긴 것은 [퀄업 8](#later-polish) — 맨 위가 「옆에서 본 접은 막이 네모난 초록 판」이다(위 그림 옆 보기 줄).
+
+### 뿌리 뼈를 들어 올린 동작과 게임의 땅 붙이기(2026-12-04) {#wolp-root-lift}
+
+볼퍼팅어를 게임 종으로 넣고 보니 **내려앉은 뒤 다리가 땅에 8 ~ 13 cm 묻혔다**(걷기 시작하면 돌아옴 — 착지 셋 중 둘). 까닭은 클립과 게임 코드가 만나는 자리다:
+
+- 게임은 리깅 몸의 가장 낮은 점(경계 상자 바닥)을 땅에 붙인다(`AGrimCreature::RefreshPose`). **상태가 바뀔 때만** 다시 잰다.
+- 리깅 몸의 경계 상자는 가져온 쉼 자세 상자를 쓰는데(`bComponentUseFixedSkelBounds`), 엔진이 그 상자를 **뿌리 뼈(뼈 0)가 쉼 자세에서 움직인 만큼** 옮긴다.
+- `blender_patagium_actions.py` 는 블렌더 확인용으로 `glide` 에서 뿌리를 엉덩이 높이만큼(13.5 cm) 올리고 `spread` · `fold` 에서 그 사이를 잇는다(`--glide-lift 1.0`).
+- 그래서 활공 클립이 도는 중에 상태가 바뀌면 몸을 13.5 cm 내려 붙이고, 내려앉아 뿌리가 내려오면 그만큼 묻힌다.
+
+게임에서는 캡슐이 공중에 있으므로 클립 안의 올림은 필요 없다 → **게임에 넣는 세트는 뿌리 올림 없이 굽는다**(`--glide-lift 0`). 이미 구운 세트는 블렌더를 거치지 않고 그 숫자만 지웠다:
+
+```powershell
+python art/tools/glb_root_lift.py art/creatures/wolpertinger/rig/SK_Wolpertinger_set.glb                      # 동작마다 뿌리 높이 차(cm)를 찍는다
+python art/tools/glb_root_lift.py <세트.glb> <결과.glb> --zero spread,glide,fold                               # 그 동작들만 쉼 높이로
+powershell -File Scripts\Creatures\import_rig_bodies.ps1 -Only Wolpertinger                                    # 뼈대가 같으니 -Clean 없이
+```
+
+파일 크기는 그대로고 바뀐 바이트는 110 이다(키 28 개의 높이 값 — [QA-RIG-146](../qa/rigging)). 고친 뒤 착지 넷 모두 발이 땅에 닿는다([QA-CRE-190](../qa/creatures)).
+
+<a :href="withBase('/art/rigging/wolpertinger-landing.jpg')" target="_blank"><img src="/art/rigging/wolpertinger-landing.jpg" alt="볼퍼팅어 착지(고친 뒤) — 활공 → 막 접기 → 선 자세, 옆 보기 0.4 초 간격"></a>
+
+**알아 둘 것**:
+
+- 다른 세트에도 뿌리를 움직이는 동작이 있다(읽기만 함): 번개매 `flap` +85 ~ +103 cm · `glide` +91 ~ +97 cm · `death` 최대 +78 cm, 에르트헨 `death` −12 ~ +12 cm. 번개매는 이번에 본 착지 한 번이 멀쩡했지만 같은 일이 생길 수 있는 꼴이다. 클립마다 지우지 않으려면 땅 붙이기가 뿌리 뼈 이동을 빼고 재야 한다(게임 코드 — 메인에 알림, 고치지 않음).
+- `death` 의 뿌리 올림(볼퍼팅어 +0.67 ~ +19.66 cm)은 넘어진 몸을 땅 위에 올려놓는 값이라 지우지 않았다. 그 끝 자세는 다리를 편 채 아래쪽 두 발끝으로 받친 모습이라 몸통이 땅에서 약 18 cm 떠 보인다 — 뿌리 올림을 지우기 전에는 공중에서 죽은 때에만 13.5 cm 내려 붙어 우연히 누운 것처럼 보였다. 다리를 모아 눕히는 것은 [퀄업](#later-polish) 몫.
+- `BoundsExt = "20,15"`(경계 넓히기)는 올림이 있던 때의 값 그대로 두었다(넉넉한 쪽).
 
 ## 새 종에 쓰는 법(공용 스크립트) {#new-species}
 
@@ -1971,6 +1999,11 @@ $B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
    - 우는 동작 칸이 리깅 몸에 없다 → 경보 울음 때 `wingflap` 을 못 튼다(생물 행동 쪽 일).
    - 걷기 36 cm/s 는 느리다 — 빠르게 하려면 `walk` 를 그 속도로 다시 굽는다.
 
+11. **볼퍼팅어 게임 종에서 남긴 것**([뿌리 뼈를 들어 올린 동작](#wolp-root-lift), 12-04):
+   - `death` 끝 자세가 다리를 편 채 아래쪽 두 발끝으로 받친 모습이라 몸통이 땅에서 약 18 cm 떠 보인다 — 다리를 모아 눕히게 죽기 동작을 다시 굽는다(`blender_quadruped_actions.py` — 해 보지 않음).
+   - 밤에 선 채 잔다(잠 자세 클립 없음). 느린 걷기(`walkslow`) · 막 가만히(`membrane_idle`)는 게임에 넣을 칸이 없다.
+   - 내려앉을 때 몸을 세우는 몸짓이 없다 — 막 접기(`fold`)가 땅에 닿은 뒤 0.5 초 돈다.
+
 ### 새 바탕 — Eurasian Robin 살펴보기 {#robin-base}
 
 [Eurasian Robin ( Free download )](https://www.fab.com/listings/41a8352b-d3cf-49bc-9364-8e8862ac1998)(Nestaeric, Fab Standard License, 「AI 사용 허용: 아니요」 — 사용자 답 「그대로 진행」 = 스크립트로만 다룸). 원본 · 파생 파일은 저장소 밖 로컬 전용(`C:\Dev\Grimoire-local\fab\eurasian-robin\`), 원본 렌더는 공유 노트 폴더 `bird-base-robin\` 에만 둔다(Q377 ①). 아래는 숫자 · 이름뿐이다.
@@ -2338,15 +2371,17 @@ python -I art/tools/rig_check.py <결과.glb> --speed walk=36,run=180 --rigid-pa
 | 3/4 | 2 | 1 + 먼 쪽 가림 | 1 | 2 ~ 3(같은 까닭) | 몸 1 + 점 ≤ 3 |
 | 죽음(옆 · 앞 · 3/4) | 누운 몸 아래로 접힘 — 0 ~ 1 보임 | 1(위쪽) | 1 | 3 — 모두 땅에 떨어져 있음 | 몸 1 + 돌 3 |
 
-- 몸에서 떨어진 그림자는 **뜬 돌의 그림자 점뿐**이다(돌이 실제로 떠 있다) — 깨진 조각 그림자 0. 그림의 흰 고리는 조준 HUD 의 가리킴 고리(생물 조각이 아니다).
+- 몸에서 떨어진 그림자는 **뜬 돌의 그림자 점뿐**이다(돌이 실제로 떠 있다) — 깨진 조각 그림자 0. 그림은 12-04 에 HUD · 조준 고리를 끄고 플레이어를 치운 채 다시 찍었다([QA-CRE-184](../qa/creatures)).
 - `L_OpenBeta` 탑 둘레 서식지에 스스로 나온 세 마리도 같은 수로 보인다 — [설계 문서 그림](../systems/creatures#erdhenne).
 - **남긴 것**: ① 돌은 클립마다 구운 키라 `idle`(돎) ↔ `walk`(제자리) 로 바뀌는 순간 자리가 튄다. ② 우는 동작 칸이 없어 `wingflap` 은 게임에 안 나온다. ③ 죽는 동안 다리가 잠깐 땅 밑으로(다른 새와 같다). → [퀄업 10](#later-polish).
 
 #### 로컬 몸(이 PC — 커밋 안 함) {#erdhenne-local}
 
-이 PC 에 걸린 `DA_Erdhenne_LocalBody` 는 종 데이터가 생기기 전(12-03)에 만든 [이식 5 판](#robin-graft-erd)이다 — 뜬 돌 · 달리기가 없고 걷기 애님 속도가 기본값(150)이라, 지금 이 PC 화면의 흙닭은 그 몸으로 보인다(커밋된 몸은 `Grim.Creature.LocalRigBody 0`).
+이 PC 의 `DA_Erdhenne_LocalBody` 는 12-04 에 새 세트(뜬 돌 · 달리기 포함)에서 다시 이식한 몸(`SK_Erdhenne_local7`)이다 — 이 PC 화면의 흙닭은 이 몸으로 보인다(커밋된 몸은 `Grim.Creature.LocalRigBody 0`). 종 데이터가 생기기 전(12-03)의 [이식 5 판](#robin-graft-erd)은 뜬 돌 · 달리기가 없었다.
 
-새 세트에서 다시 이식한 GLB 는 만들었다(블렌더까지): 같은 명령에 `--map "run=land_idle_A0:1:1"` 하나를 더해 뼈 37 − 10 + 282 = **309** · 정점 25,755 · 재질 슬롯 넷(우리 몸 · `ErdhenneStones` · `feather` · `body`) · 동작 다섯. 돌 뼈의 위치 키는 이식 뒤에도 그대로다(`idle` 고리 지름 27 cm 를 돎 · `death` 에서 떨어짐). 🟡 **언리얼 가져오기 · 게임 확인은 아직**([QA-RIG-144](../qa/rigging)) — `import_local_body.ps1` 에 `-OwnSlots`(돌 슬롯을 제 재질로)와 「속도 값은 종 데이터의 리깅 몸에서 옮김」을 넣어 두었고 같이 확인한다.
+- **블렌더**: 5 판과 같은 명령에 `--map "run=land_idle_A0:1:1"` 하나를 더했다 — 뼈 37 − 10 + 282 = **309** · 정점 25,755 · 재질 슬롯 넷(우리 몸 · `ErdhenneStones` · `feather` · `body`) · 동작 다섯. 돌 뼈의 위치 키는 이식 뒤에도 그대로다(`idle` 고리 지름 27 cm 를 돎 · `death` 에서 떨어짐).
+- **언리얼**: `import_local_body.ps1 -Species Erdhenne -Glb <local7.glb> -Tint "0.57,0.30,0.18" -BoundsExt "35,12" -Anims "idle=idle;walk=walk;run=run;death=death" -OwnSlots "ErdhenneStones=/Game/Grimoire/Creatures/Erdhenne/SM_ErdhenneStones/Materials/M_ErdhenneStones"` — `-OwnSlots` 가 돌 슬롯을 제 재질의 자식으로 만든다(안 주면 돌에 깃 색이 입혀진다). 로그: 「ErdhenneStones: M_ErdhenneStones 의 자식(제 재질)」 · 동작 `idle` 2.00 · `walk` 0.67 · `run` 0.25 · `death` 1.50 s.
+- **게임**(`shoot_creature_ground.ps1 -Species Erdhenne`, `-Pre` 없이): 걷기 · 대기 · 맞고 달리기 · 죽기가 안 깨지고 발이 땅에 닿는다. 옆 · 앞 · 3/4 에서 날개 2(깃 판) · 다리 2 · 뜬 돌 3, 죽으면 돌 3 이 땅에 떨어진다 — [QA-RIG-144](../qa/rigging) · [QA-CRE-182](../qa/creatures). 그림은 Robin 날개가 보여 공유 노트에만 둔다(문서 사이트에 올리지 않는다).
 
 ### 생물 → 갈래 에셋 표 {#family-table}
 
@@ -2359,8 +2394,8 @@ python -I art/tools/rig_check.py <결과.glb> --speed walk=36,run=180 --rigid-pa
 | `jackalope` | 없음(토끼 — 맞는 갈래 없음) | ✅ 통과 | 4 차 세트 5 ÷ 5 |
 | `kelpie` | 사슴류(Fawn_A1) — 해석(말) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음(스태틱 메시) | |
 | `black-dog`(검은 개) | **개과**(German Shepherd · Labrador) | ✅ 통과 | 달리기 p99.9 2.08 은 알려진 값 |
-| `wolpertinger` | 없음(몸) · 날개 막은 따로 | ✅ [막 7 판 세트](#patagium-v7)가 게임 에셋 자리에 들어감([바꾸기](#wolp-swap) — 정적 메시 · 텍스처 · 막 MI · 세트) | 아홉 동작 안 깨져 보임(플레이 검증 통과 — 메인 12-03). 숫자는 못 넘음 — 걷기 찢어짐 6 · 2.58, 활공 24(옛 세트 28 · 127) → [퀄업 8](#later-polish) |
-| `erdhenne` | **새**(Eurasian Robin) | ✅ 게임 종(12-04, Q386) — 커밋된 몸(뜬 돌 셋 따로 리깅)을 게임 루프 · `L_OpenBeta` 에서 봄([흙닭 게임 종](#erdhenne-game)). 🟡 로컬 이식 몸은 새 세트로 다시 만드는 중 | 걷기 · 대기 · 달리기 · 죽기 안 깨짐. 숫자 기준 미달은 퀄업 10 |
+| `wolpertinger` | 없음(몸) · 날개 막은 따로 | ✅ [막 7 판 세트](#patagium-v7)가 게임 에셋 자리에 들어감([바꾸기](#wolp-swap) — 정적 메시 · 텍스처 · 막 MI · 세트) | 아홉 동작 안 깨져 보임(플레이 검증 통과 — 메인 12-03). 숫자는 못 넘음 — 걷기 찢어짐 6 · 2.58, 활공 24(옛 세트 28 · 127) → [퀄업 8](#later-polish). 12-04 게임 종으로 들어감([설계](../systems/creatures#wolpertinger)) — 게임에서 착지 뒤 몸이 묻혀 활공 · 펴기 · 접기 클립의 뿌리 올림을 지움([아래](#wolp-root-lift)). 죽은 자세가 떠 보이는 것은 남음 |
+| `erdhenne` | **새**(Eurasian Robin) | ✅ 게임 종(12-04, Q386) — 커밋된 몸(뜬 돌 셋 따로 리깅)을 게임 루프 · `L_OpenBeta` 에서 봄([흙닭 게임 종](#erdhenne-game)). 로컬 이식 몸도 새 세트로 다시 가져옴(12-04, [로컬 몸](#erdhenne-local)) | 걷기 · 대기 · 달리기 · 죽기 안 깨짐. 숫자 기준 미달은 퀄업 10 |
 | `barometz` | 사슴류 — 해석(양) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음 | |
 | `wisp-moth` | 페어리 · 나비 날개(Butterflies) — 해석 · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❔ 모름 | 뼈 없이 재질 WPO 로 침 |
 | `mandrake` | 원숭이류(Monkey_B2) — 해석(두 발로 선 몸) · 아직 안 붙임, 작업 차례에 먼저 검토(Q381) | ❌ 뼈대 없음 | |
