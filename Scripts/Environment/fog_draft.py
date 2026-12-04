@@ -1,6 +1,7 @@
 # 먼 안개 시안(Q384) — 맵에 저장하지 않는다. 게임을 켠 채 안개 값만 바꿔 전 · 후를 견준다.
 #   콘솔: py <경로>/Scripts/Environment/fog_draft.py <안개 짙기> <높이 감쇠> <시작 거리 cm> <대기 원근 배율> [안개가 가리는 상한 0~1] [안개를 안 씌우는 거리 m, 0 = 끔]
 #   지금 맵 값 = 0.032 0.16 3000 3.5 (world_look.py) · 시안 가 = 0.018 0.16 3000 2.5 · 시안 나 = 0.010 0.16 6000 1.8 · 시안 라 = 0.032 0.16 3000 3.5 0.85
+# 상한은 이제 하늘 컨트롤러가 틱마다 건다(docs/systems/environment 「먼 안개」) — 여기 인자로 바꿔도 덮인다. 대신 콘솔 Grim.Sky.Set ClearFogMaxOpacity <0~1> 를 쓴다
 # 날씨가 바뀌면 게임이 안개를 맵 값 + 날씨 몫으로 되돌려 쓴다(AGrimSkyController::ApplyWeather). 견줄 때는 맑음으로 묶는다:
 #   실행 인자 -ini:Game:[/Script/Grimoire.GrimWeatherSettings]:TransitionCheckIntervalSeconds=100000 · 콘솔 Grim.Weather.Set All Clear 0(10 분쯤 지나면 또 바뀌므로 칸마다)
 # 바다 판은 늘리지 않는다 — 반투명 바다의 안개는 판 꼭짓점에서만 계산돼, 늘린 만큼 가까운 바다까지 뿌옇게 된다.

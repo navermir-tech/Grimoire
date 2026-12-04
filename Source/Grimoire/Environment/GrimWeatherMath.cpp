@@ -182,3 +182,13 @@ float FGrimWeatherMath::GetLightningScore(float HeightAboveReferenceCm, float We
 		+ FMath::Max(0.f, WetIntensity) * WetWeight
 		+ (bConductive ? ConductiveWeight : 0.f);
 }
+
+float FGrimWeatherMath::GetFogMaxOpacity(float ClearCap, float WeatherFogAdd, float ReleaseDensity)
+{
+	const float Cap = FMath::Clamp(ClearCap, 0.f, 1.f);
+	if (WeatherFogAdd <= 0.f)
+	{
+		return Cap;
+	}
+	return ReleaseDensity > 0.f ? FMath::Lerp(Cap, 1.f, FMath::Min(1.f, WeatherFogAdd / ReleaseDensity)) : 1.f;
+}

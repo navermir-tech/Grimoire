@@ -116,4 +116,15 @@ public:
 	/** 밝은 데서 어두운 데로 갈 때(불이 꺼질 때) 노출이 따라오는 속도(EV/초). 엔진 기본 1 — 느리면 불이 꺼진 뒤 몇 초 새까맣다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Exposure", meta = (ClampMin = "0.02", ClampMax = "20"))
 	float ExposureSpeedDown = 1.f;
+
+	// ── 먼 안개(Q392 「라」, 2026-12-04). 땅 쪽 안개는 그대로 두고 아주 먼 곳만 덜 가린다 — 해질녘 바다의 수평선이 안개에 묻히지 않게.
+	//    AGrimSkyController 가 높이 안개의 최대 불투명도로 건다(화면 전용, 복제 없음).
+
+	/** 맑은 날 높이 안개가 가리는 상한(1 = 끝까지 가림). 0.85 면 약 890 m 안쪽은 상한이 없을 때와 똑같다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Fog", meta = (ClampMin = "0", ClampMax = "1"))
+	float ClearFogMaxOpacity = 1.f;
+
+	/** 날씨가 더하는 안개(FogDensityAdd)가 이만큼이면 상한을 다 푼다 — 비 · 안개 낀 날에는 먼 곳이 비치지 않는다. 0 이면 날씨 안개가 조금만 있어도 푼다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Fog", meta = (ClampMin = "0"))
+	float FogCapReleaseDensity = 0.04f;
 };

@@ -2,6 +2,7 @@
 #include "Environment/GrimEnvironmentSettings.h"
 #include "Environment/GrimTimeOfDayMath.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
+#include "Environment/GrimWeatherMath.h"
 #include "Environment/GrimWeatherSettings.h"
 #include "Environment/GrimWeatherSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
@@ -304,6 +305,13 @@ void AGrimSkyController::ApplyWeather(const FGrimWeatherProfile& Profile, const 
 	{
 		WeatherFogAdd = Profile.FogDensityAdd;
 		HeightFog->SetFogDensity(BaseFogDensity + WeatherFogAdd);
+	}
+	// 먼 안개(Q392): 맑은 날은 아주 먼 곳을 덜 가려 수평선이 보이게, 날씨 안개가 끼면 상한을 푼다(Grim.Sky.Set 으로 바꾸면 다음 틱에 반영)
+	const UGrimEnvironmentSettings* EnvironmentSettings = GetDefault<UGrimEnvironmentSettings>();
+	const float MaxOpacity = FGrimWeatherMath::GetFogMaxOpacity(EnvironmentSettings->ClearFogMaxOpacity, WeatherFogAdd, EnvironmentSettings->FogCapReleaseDensity);
+	if (!FMath::IsNearlyEqual(HeightFog->FogMaxOpacity, MaxOpacity, 1e-3f))
+	{
+		HeightFog->SetFogMaxOpacity(MaxOpacity);
 	}
 
 	UpdatePrecipitation(RainFX, Profile.RainAmount, ViewLocation);
