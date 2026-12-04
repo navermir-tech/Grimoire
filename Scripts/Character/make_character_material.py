@@ -55,10 +55,18 @@ ST = unreal.MaterialSamplerType
 base = texture("BaseColorMap", ST.SAMPLERTYPE_COLOR, "/Engine/EngineResources/WhiteSquareTexture", -600)
 normal = texture("NormalMap", ST.SAMPLERTYPE_NORMAL, "/Engine/EngineMaterials/DefaultNormal", 0)
 orm = texture("RMMap", ST.SAMPLERTYPE_LINEAR_COLOR, "/Engine/EngineResources/WhiteSquareTexture", 300)  # glTF: G 거칠기 · B 금속
-mask = texture("MaskMap", ST.SAMPLERTYPE_LINEAR_COLOR, "/Engine/EngineResources/Black", 600)
+mask = texture("MaskMap", ST.SAMPLERTYPE_LINEAR_COLOR, "/Engine/EngineResources/WhiteSquareTexture", 600)  # 칸 번호가 0 이면 흰 마스크도 칠하지 않는다
 
 CODE = """
 float3 C[10] = { float3(0,0,0), Primary, Secondary, Leather, Metal, Lining, Skin, Hair, Eye, Under };
+// 물들인 천은 표의 색보다 바래 보인다: 로브 · 안감은 채도를, 밝은 천(양피지 스톨)은 밝기를 누른다
+int Dyed[3] = { 1, 5, 2 };
+for (int d = 0; d < 3; ++d)
+{
+	float3 Dye = C[Dyed[d]];
+	float Luma = dot(Dye, float3(0.2126, 0.7152, 0.0722));
+	C[Dyed[d]] = lerp(Dye, Luma.xxx, d < 2 ? ClothFade : 0.0) * (1.0 - 0.4 * Luma);
+}
 float3 Out = BC;
 float3 M = saturate(Mask);
 float3 Ref[3] = { RefR, RefG, RefB };
@@ -78,7 +86,7 @@ node = mel.create_material_expression(material, unreal.MaterialExpressionCustom,
 node.set_editor_property("code", CODE)
 node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 node.set_editor_property("description", "GrimChannelTint")
-names = ["BC", "Mask"] + CHANNELS + ["RefR", "RefG", "RefB", "ChannelR", "ChannelG", "ChannelB", "DetailMax"]
+names = ["BC", "Mask"] + CHANNELS + ["RefR", "RefG", "RefB", "ChannelR", "ChannelG", "ChannelB", "DetailMax", "ClothFade"]
 inputs = []
 for n in names:
     i = unreal.CustomInput()
@@ -96,6 +104,7 @@ for k in "RGB":
     connect(scalar(f"Channel{k}", 0.0, y + 70), "", node, f"Channel{k}")
     y += 200
 connect(scalar("DetailMax", 2.5, y), "", node, "DetailMax")
+connect(scalar("ClothFade", 0.45, y + 40), "", node, "ClothFade")
 
 MP = unreal.MaterialProperty
 mel.connect_material_property(node, "", MP.MP_BASE_COLOR)
