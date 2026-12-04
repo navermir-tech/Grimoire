@@ -10,7 +10,7 @@ powershell -File Scripts\Build\package.ps1                      # Development �
 powershell -File Scripts\Build\package.ps1 -Config Shipping     # 나눠 줄 판 — 치트 · 로그 없음
 ```
 
-1. **팩 정션이 없는 새 워크트리**에서 만든다. 메인 체크아웃에는 받은 팩과 `Content/FabDerived` 가 있다. 스크립트가 정션이나 저장소에 없는 에셋을 찾으면 만들지 않고 끝난다(종료 코드 2).
+1. **팩 정션이 없는 새 워크트리**에서 만든다. 메인 체크아웃에는 받은 팩과 `FabDerived` 가 있다. 스크립트가 정션이나 저장소에 없는 에셋을 찾으면 만들지 않고 끝난다(종료 코드 2).
 2. 새 에셋 · 새 맵은 먼저 커밋한다. 안 올린 에셋도 종료 코드 2 로 막힌다.
 3. 쿡도 언리얼이라 [언리얼 문지기](./qa)를 거친다. 다른 언리얼이 돌면 종료 코드 3 으로 끝난다 — 나중에 다시 한다.
 4. 끝 줄 `PACKAGE_RESULT` 에 걸린 시간 · 크기 · 폴더가 나온다.
@@ -24,6 +24,24 @@ powershell -File Scripts\Build\check_package.ps1 -Package <만든 폴더> -Shipp
 
 들어간 파일 목록, 새 게임, 이어하기, 두 명 IP 참가를 본다. 던전은 `Scripts/World/net_check_dungeon.ps1` 에 `-Package <폴더> -Map /Game/Grimoire/Maps/L_OpenBeta` 를 준다.
 
+배포판에는 로그도 콘솔도 없다. 그래서 `-Shipping` 은 소스에 등록된 콘솔 명령 이름이 실행 파일에 남았는지 찾고, 메뉴 화면을 `Saved/PackageCheck/shipping.png` 로 남긴다. 배포판 컴파일은 테스트와 개발용 코드를 빼므로, 에디터에서 되는 코드가 여기서만 깨질 수 있다(`#endif` 바깥에 놓인 테스트가 그랬다).
+
+### 첫 결과 (2026-12-04) {#result}
+
+| 볼 것 | 잰 것 | 판정 |
+|---|---|---|
+| 새 게임이 시작되고 튜토리얼 첫 단계까지 | 기숙사에서 시작, 스승과 대화하면 다음 단계. 로그의 「못 찾음」 0 | ✅ |
+| 같은 PC 둘이 IP 로 참가 | 양쪽 로그에 두 사람. 참가자가 쏜 불이 양초에 붙고 양쪽에서 탄다 | ✅ |
+| 들어간 파일 목록 | `FabDerived` 0. 맵은 메뉴 · `L_OpenBeta` · `L_DungeonTest`(던전 시험 맵, 일부러 넣음) | ✅ |
+| 저장하고 다시 켠다 | 튜토리얼 같은 단계로 이어진다 | ✅ |
+| Shipping | 켜져서 메뉴가 나온다. 치트 · 디버그 명령 0([QA-CHT-015](../qa/cheats)) | ✅ |
+| 크기 · 시간 · 프레임 | [QA-PRF-009](../qa/perf) | 적어 둠 |
+| 다른 PC · 공유기 포트 | 사람이 한다 | ⏸ |
+
+던전은 같은 날 앞선 개발판에서 두 명이 열 번 드나들었다([던전](../systems/dungeon#p1-result)). 배포판에서는 메뉴까지만 봤다. 그 안에서 새 게임을 누르는 것은 사람이 확인한다.
+
+![나눠 준 판의 밤 — 밤하늘의 별과 견습생 옷이 나온다](/qa/package-night.jpg)
+
 ## 무엇이 들어가나 {#cook-list}
 
 `Config/DefaultGame.ini` 의 `[/Script/UnrealEd.ProjectPackagingSettings]` 가 정한다.
@@ -33,7 +51,7 @@ powershell -File Scripts\Build\check_package.ps1 -Package <만든 폴더> -Shipp
 | `MapsToCook` | 들어갈 맵. 맵이 가리키는 에셋은 저절로 따라온다 | 새 맵(던전)을 나눠 줄 때 한 줄 |
 | `DirectoriesToAlwaysCook` | 코드 · ini · 표가 **경로 글자로** 부르는 에셋 폴더 | `Content/Grimoire` 에 새 시스템 폴더를 만들 때 한 줄. 빠뜨리면 에디터에서는 되고 나눠 준 판에서만 안 보인다 |
 | `DirectoriesToAlwaysStageAsUFS` | CSV · JSON 표(`Content/Grimoire/Data/`) | 표를 다른 폴더에 둘 때 |
-| `DirectoriesToNeverCook` | `Content/FabDerived` — 판매자 파일이 섞인 로컬 전용 폴더 | 지우지 않는다 |
+| `DirectoriesToNeverCook` | `FabDerived` — 판매자 파일이 섞인 로컬 전용 폴더 | 지우지 않는다 |
 
 **맵 목록을 비우면 안 된다.** 비면 엔진이 `Content/` 를 통째로 쿡해서 시험 맵과 로컬 전용 파일이 배포 파일에 들어간다.
 
@@ -45,7 +63,7 @@ powershell -File Scripts\Build\check_package.ps1 -Package <만든 폴더> -Shipp
 | `Content/Characters/Mannequins` · `Content/Input` | 늘 넣음 | 플레이어 몸 · 동작 · 조작을 코드가 부른다 |
 | `Content/Grimoire/Maps/` | 정한 맵만 | 시험 맵을 빼려고 |
 | 저장소에 올린 팩 소품(`StyleHex_Studio` · `EnchantedPotionRoom` …) | 맵이 가리키는 것만 저절로 | 폴더째 넣으면 안 쓰는 것까지 들어간다. 점검 스크립트가 빠진 것을 알려 준다 |
-| `Content/FabDerived` · 받은 팩의 나머지 | 안 넣음 | 판매자 파일이라 배포하지 않는다 |
+| `FabDerived` · 받은 팩의 나머지 | 안 넣음 | 판매자 파일이라 배포하지 않는다 |
 
 `check_package.ps1 -ListOnly` 가 게임을 켜지 않고 이 표를 검사한다. 글자로만 가리키는 에셋 가운데 빠진 것이 있으면 이름을 찍는다.
 
