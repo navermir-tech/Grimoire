@@ -1,0 +1,34 @@
+{
+ "asset": "HairWavy",
+ "place": {
+  "on": "head-a",
+  "scale": [
+   0.76,
+   0.76,
+   0.74
+  ],
+  "offset": [
+   0,
+   0.02,
+   0.35
+  ]
+ },
+ "triangles": 14000,
+ "parts": [
+  {
+   "name": "Hair_Wavy",
+   "mask": {
+    "R": [
+     "Hair",
+     "v > 0"
+    ]
+   }
+  }
+ ],
+ "rules": [
+  [
+   "Hair_Wavy",
+   "z > -1"
+  ]
+ ]
+}

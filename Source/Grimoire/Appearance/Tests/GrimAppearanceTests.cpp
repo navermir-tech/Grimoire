@@ -91,8 +91,8 @@ bool FGrimAppearanceCatalogTest::RunTest(const FString& Parameters)
 	}
 
 	TestEqual(TEXT("얼굴 슬라이더 6"), Built.Morphs.Num(), 6);
-	TestEqual(TEXT("생성 화면 얼굴 8"), Built.GetPartsForSlot(EGrimAppearanceSlot::Face, 0, true).Num(), 8);
-	TestEqual(TEXT("생성 화면 머리 모양 8"), Built.GetPartsForSlot(EGrimAppearanceSlot::Hair, 0, true).Num(), 8);
+	TestEqual(TEXT("생성 화면 얼굴 1(모프가 생기면 8)"), Built.GetPartsForSlot(EGrimAppearanceSlot::Face, 0, true).Num(), 1);
+	TestEqual(TEXT("생성 화면 머리 모양 4(민머리까지)"), Built.GetPartsForSlot(EGrimAppearanceSlot::Hair, 0, true).Num(), 4);
 	TestEqual(TEXT("피부색 12"), Built.GetColorChoices(GrimAppearancePalettes::Skin, true).Num(), 12);
 	TestEqual(TEXT("눈 색 10"), Built.GetColorChoices(GrimAppearancePalettes::Eye, true).Num(), 10);
 	TestEqual(TEXT("머리색 12(생성 화면)"), Built.GetColorChoices(GrimAppearancePalettes::Hair, true).Num(), 12);
@@ -138,14 +138,16 @@ bool FGrimAppearanceSerializationTest::RunTest(const FString& Parameters)
 		TestEqual(*FString::Printf(TEXT("%s 해시 같음"), *Rule.ToString()), Loaded.GetHash(), Original.GetHash());
 	}
 
-	// 다음 버전에서 조각이 없어졌다 → 그 칸은 비고 나머지는 그대로
+	// 다음 버전에서 조각이 없어졌다 → 꼭 입는 칸은 첫 조각으로 · 나머지 칸은 비고 · 다른 칸은 그대로
 	FGrimAppearance Player = FGrimAppearanceMath::GenerateFromRule(Catalog(), TEXT("Player_Start"), 7);
 	Player.SetPart(EGrimAppearanceSlot::Robe, TEXT("Robe_Removed_In_Future"));
+	Player.SetPart(EGrimAppearanceSlot::Gloves, TEXT("Gloves_Removed_In_Future"));
 	Player.SetPart(EGrimAppearanceSlot::Face, TEXT("Face_Removed_In_Future"));
 	FGrimAppearance Loaded = SaveRoundTrip(Player);
 	TestEqual(TEXT("모르는 이름도 일단 읽는다"), Loaded.GetPart(EGrimAppearanceSlot::Robe), FName(TEXT("Robe_Removed_In_Future")));
 	TestTrue(TEXT("Sanitize 가 고친다"), FGrimAppearanceMath::Sanitize(Loaded, Catalog(), true));
-	TestTrue(TEXT("없어진 로브 → 비움"), Loaded.GetPart(EGrimAppearanceSlot::Robe).IsNone());
+	TestEqual(TEXT("없어진 로브 → 첫 로브(플레이어는 로브를 비울 수 없다)"), Loaded.GetPart(EGrimAppearanceSlot::Robe), FName(TEXT("Robe_A_Apprentice")));
+	TestTrue(TEXT("없어진 장갑 → 비움"), Loaded.GetPart(EGrimAppearanceSlot::Gloves).IsNone());
 	TestFalse(TEXT("얼굴은 비울 수 없다 → 첫 얼굴"), Loaded.GetPart(EGrimAppearanceSlot::Face).IsNone());
 	TestEqual(TEXT("스톨은 그대로"), Loaded.GetPart(EGrimAppearanceSlot::Stole), Player.GetPart(EGrimAppearanceSlot::Stole));
 
@@ -248,7 +250,7 @@ bool FGrimAppearanceNpcDeterminismTest::RunTest(const FString& Parameters)
 			}
 		}
 		TestTrue(*FString::Printf(TEXT("%s: 60명 중 서로 다른 사람 40+ (%d)"), *RuleId.ToString(), Distinct.Num()), Distinct.Num() >= 40);
-		TestTrue(*FString::Printf(TEXT("%s: 얼굴 5종+ (%d)"), *RuleId.ToString(), Faces.Num()), Faces.Num() >= 5);
+		TestTrue(*FString::Printf(TEXT("%s: 얼굴 5종+ (%d)"), *RuleId.ToString(), Faces.Num()), Faces.Num() >= (Rule->Row.Player ? 1 : 5));
 		// 이웃 씨앗(1~60)이 한쪽 체형으로 몰리지 않는다(가중치 1:1 → 각 15명 넘게)
 		TestTrue(*FString::Printf(TEXT("%s: 체형 A %d · B %d 고르게"), *RuleId.ToString(), BodyCounts[0], BodyCounts[1]), BodyCounts[0] > 15 && BodyCounts[1] > 15);
 	}
@@ -286,7 +288,7 @@ bool FGrimAppearanceSanitizeTest::RunTest(const FString& Parameters)
 	FGrimAppearance AsPlayer = Cheater;
 	TestTrue(TEXT("고칠 것이 있다"), FGrimAppearanceMath::Sanitize(AsPlayer, Catalog(), true));
 	TestEqual(TEXT("체형 0~1"), AsPlayer.BodyType, static_cast<uint8>(1));
-	TestTrue(TEXT("시험관 로브(NPC 전용) 벗겨짐"), AsPlayer.GetPart(EGrimAppearanceSlot::Robe).IsNone());
+	TestEqual(TEXT("시험관 로브(NPC 전용) → 비울 수 없는 칸이라 견습생 로브"), AsPlayer.GetPart(EGrimAppearanceSlot::Robe), FName(TEXT("Robe_A_Apprentice")));
 	TestTrue(TEXT("원통 모자(NPC 전용) 벗겨짐 · 칸이 다른 조각도"), AsPlayer.GetPart(EGrimAppearanceSlot::Hat).IsNone());
 	TestTrue(TEXT("어깨 망토(NPC 전용) 벗겨짐"), AsPlayer.GetPart(EGrimAppearanceSlot::Cloak).IsNone());
 	TestEqual(TEXT("스톨은 그대로"), AsPlayer.GetPart(EGrimAppearanceSlot::Stole), FName(TEXT("Stole_A_Parchment")));
@@ -331,7 +333,8 @@ bool FGrimAppearanceAssembleTest::RunTest(const FString& Parameters)
 	Dummy->GenerateAppearance(TEXT("Tower_Examiner"), 7);
 	TestTrue(TEXT("몸이 조립됨"), Appearance->HasBuiltBody());
 	TestEqual(TEXT("시험관 고리 7"), Appearance->GetRingCount(), 7);
-	TestTrue(TEXT("소품이 붙음"), Appearance->GetStaticPieceCount() > 20);
+	TestTrue(TEXT("소품이 붙음"), Appearance->GetStaticPieceCount() > 10);
+	TestTrue(TEXT("옷 조각(스켈레탈)이 붙음"), Appearance->GetSkeletalPartCount() >= 5);
 	const int32 FirstCount = Appearance->GetStaticPieceCount();
 
 	// 미리보기는 정본을 바꾸지 않는다
@@ -344,7 +347,7 @@ bool FGrimAppearanceAssembleTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("미리보기 끝 → 고리 7"), Appearance->GetRingCount(), 7);
 	TestEqual(TEXT("다시 조립해도 소품 수 같음(지난 것을 지움)"), Appearance->GetStaticPieceCount(), FirstCount);
 
-	// 체형 B → Quinn
+	// 체형 B → 체형 B 몸
 	FGrimAppearance BodyB = Appearance->GetAppearance();
 	BodyB.BodyType = 1;
 	Appearance->SetAppearance(BodyB);
