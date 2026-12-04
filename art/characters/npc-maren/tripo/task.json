@@ -1,0 +1,14 @@
+{
+ "task_id": "20402261-1e44-4c2f-80ca-899a248a00d4",
+ "source": "Tripo Studio 웹(멀티뷰)",
+ "model": "H3.5 Preview (Ultra)",
+ "texture": "2K PBR",
+ "faces": 80000,
+ "credits": 60,
+ "views": [
+  "front",
+  "left",
+  "back"
+ ],
+ "date": "2026-12-04"
+}

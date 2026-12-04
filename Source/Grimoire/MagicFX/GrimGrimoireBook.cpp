@@ -149,6 +149,12 @@ void AGrimGrimoireBook::BeginPlay()
 	LocalTime = FMath::FRandRange(0.f, Float.BobPeriod);
 }
 
+void AGrimGrimoireBook::SetOrigin(FName InOrigin)
+{
+	Origin = InOrigin;
+	ApplyLook();
+}
+
 void AGrimGrimoireBook::ApplyLook()
 {
 	const FGrimGrimoireLookRow* Look = GrimGrimoireLooks::Find(Origin);

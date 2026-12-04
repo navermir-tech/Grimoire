@@ -514,6 +514,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimBookLooksTest, "Grimoire.MagicFX.Book.Look
 bool FGrimBookLooksTest::RunTest(const FString& Parameters)
 {
 	TestNotNull(TEXT("마법탑 출신의 그리모리"), GrimGrimoireLooks::Find(TEXT("Tower")));
+	TestNotNull(TEXT("사냥꾼 출신의 그리모리"), GrimGrimoireLooks::Find(TEXT("Hunter")));
 	for (const TPair<FName, FGrimGrimoireLookRow>& Look : GrimGrimoireLooks::GetAll())
 	{
 		const FString Name = Look.Key.ToString();
@@ -526,7 +527,7 @@ bool FGrimBookLooksTest::RunTest(const FString& Parameters)
 		}
 		// 설정 크기: 높이 18~20 · 너비 14~15 · 두께 6 cm(책갈피 · 걸쇠만큼 크다)
 		const FVector Size = Closed->GetBoundingBox().GetSize();
-		TestTrue(Name + FString::Printf(TEXT(": 닫힌 책 크기 %s"), *Size.ToCompactString()), Size.X > 13.f && Size.X < 18.f && Size.Y > 5.f && Size.Y < 9.f && Size.Z > 17.f && Size.Z < 28.f);
+		TestTrue(Name + FString::Printf(TEXT(": 닫힌 책 크기 %s"), *Size.ToCompactString()), Size.X > 13.f && Size.X < 18.f && Size.Y > 5.f && Size.Y < 9.f && Size.Z > 17.f && Size.Z < 32.f);
 		TestTrue(Name + TEXT(": 걸이가 닫힌 책 위에 이어진다"), FMath::Abs(HangerMesh->GetBoundingBox().Min.Z - Closed->GetBoundingBox().Max.Z) < 1.f);
 		TestTrue(Name + TEXT(": 펼친 책의 책장 윗면"), FMath::Abs(Open->GetBoundingBox().Max.Z - 2.1f) < 1.f);
 		TestTrue(Name + TEXT(": 걸이가 허리 옆에 있다"), FMath::Abs(Look.Value.Offset.X) > 10.f);

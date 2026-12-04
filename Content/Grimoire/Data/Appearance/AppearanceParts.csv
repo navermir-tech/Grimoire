@@ -34,3 +34,6 @@ Shoes_A_Low,Boots,낮은 가죽 신 (사서 · 시험관),,/Game/Grimoire/Charac
 Legs_A_Patched,Legs,덧댄 천 바지,,/Game/Grimoire/Characters/Parts/Legs/SKM_Legs_A_Patched.SKM_Legs_A_Patched,/Game/Grimoire/Characters/Parts/Legs/SKM_Legs_A_Patched.SKM_Legs_A_Patched,True,False,Legs,
 Face_Veda,Face,베다 — 얼굴 · 머리 · 베레모,,/Game/Grimoire/Characters/Parts/Face/SKM_Face_Veda.SKM_Face_Veda,/Game/Grimoire/Characters/Parts/Face/SKM_Face_Veda.SKM_Face_Veda,False,False,,
 Robe_Veda,Robe,베다 — 서고지기 로브 한 벌,,/Game/Grimoire/Characters/Parts/Robe/SKM_Robe_Veda.SKM_Robe_Veda,/Game/Grimoire/Characters/Parts/Robe/SKM_Robe_Veda.SKM_Robe_Veda,False,False,Torso|Arms|Legs|Feet,
+Face_Maren,Face,마렌 — 얼굴 · 머리,,/Game/Grimoire/Characters/Parts/Face/SKM_Face_Maren.SKM_Face_Maren,/Game/Grimoire/Characters/Parts/Face/SKM_Face_Maren.SKM_Face_Maren,False,False,,
+Robe_Maren,Robe,마렌 — 교관 로브 한 벌,,/Game/Grimoire/Characters/Parts/Robe/SKM_Robe_Maren.SKM_Robe_Maren,/Game/Grimoire/Characters/Parts/Robe/SKM_Robe_Maren.SKM_Robe_Maren,False,False,Torso|Arms|Legs|Feet,
+Cloak_Maren,Cloak,마렌 — 왼어깨 망토,,/Game/Grimoire/Characters/Parts/Cloak/SKM_Cloak_Maren.SKM_Cloak_Maren,/Game/Grimoire/Characters/Parts/Cloak/SKM_Cloak_Maren.SKM_Cloak_Maren,False,False,,

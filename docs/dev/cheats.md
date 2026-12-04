@@ -283,6 +283,7 @@
 | `GrimAppearanceRandom [씨앗]` | 누구나 | 친 사람 외형을 무작위 견습생 한 벌로(서버). 씨앗을 주면 늘 같은 한 벌 |
 | `Grim.Appearance.Lineup <규칙> [수=5] [씨앗=1]` | 서버 | 첫 플레이어 5m 앞에 규칙대로 사람을 줄 세운다. 인자 없이 치면 규칙 목록. 예: `Grim.Appearance.Lineup Tower_Examiner 3` |
 | `Grim.Appearance.Turn <규칙> [씨앗=1] [애님 경로\|-] [멈출 초] [간격 cm]` | 서버 | 같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 세우고 애님 한 순간에 멈춘다(옷 확인). 규칙에 `None` 이면 치우기만 |
+| `Grim.Book.Origin <출신>` | 이 화면 | 보이는 그리모리를 모두 그 출신(`Grimoires.csv` 의 행 이름: `Tower` · `Hunter`)의 책으로 바꾼다 |
 | `Grim.Appearance.Randomize [씨앗]` | 서버 | 모든 플레이어 외형을 무작위로(씨앗 + 순번) |
 | `Grim.Appearance.Dump` | 아무 데나 | 외형마다 열쇠(플레이어 이름 · 규칙#씨앗) · 해시 · 조각 수 · 고리 수를 로그(`LogGrimAppearance`)에 |
 | `Grim.Appearance.Reload` | 아무 데나 | 외형 CSV 를 다시 읽고 월드의 외형을 다시 조립한다 — 자리 표시 오프셋을 고치며 볼 때 |

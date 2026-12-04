@@ -100,7 +100,7 @@
 | `AppearancePalettes.csv` | 색 하나 | `Palette`(Skin · Eye · Hair · Cloth · Element · Fixed) · `Hex` · `Creator` |
 | `AppearanceMorphs.csv` | 얼굴 슬라이더 하나 | `DisplayName` · `MorphTarget`(머리 메시의 모프 이름) · `PlaceholderScale`(자리 표시 머리에 주는 크기 변화) |
 | `NpcAppearanceRules.csv` | 역할 규칙 하나 | `Player`(플레이어 규칙인가), 칸마다 후보 `조각:가중치\|…`, `BodyA` · `BodyB` 가중치, 팔레트 후보, `CircleMin/Max`, `Elements`, `GreyHair`(새치 확률) · `GreyHairColor`, `MorphJitter` · `HeightJitter`. 지금 규칙: `Player_Start` · `Tower_Apprentice` · `Tower_Instructor` · `Tower_Librarian` · `Tower_Examiner` |
-| `NpcAppearance.csv` | 이름 있는 NPC 하나 | `Rule` · `Seed`(0 = NPC 이름 해시) · `Circle` · `Element`(0 = 규칙대로). 지금은 `Master`(마렌) = `Tower_Instructor` 하나. 표에 없는 탑 NPC 는 설정 `DefaultTowerNpcRule`(`Tower_Apprentice`) |
+| `NpcAppearance.csv` | 이름 있는 NPC 하나 | `Rule` · `Seed`(0 = NPC 이름 해시) · `Circle` · `Element`(0 = 규칙대로). 지금은 `Master`(마렌) = `Npc_Maren`, `Librarian`(베다) = `Npc_Veda`. 표에 없는 탑 NPC 는 설정 `DefaultTowerNpcRule`(`Tower_Apprentice`) |
 
 - 표는 런타임에 읽는다(다른 시스템 CSV 와 같은 방식). 콘솔 `Grim.Appearance.Reload` 로 다시 읽고 월드의 외형을 다시 조립한다. 경로는 `[/Script/Grimoire.GrimAppearanceSettings]` 의 `PartsCSV` · `PiecesCSV` · `PalettesCSV` · `MorphsCSV` · `RulesCSV` · `NpcsCSV`.
 - 에디터 DataAsset 길: 클래스 `UGrimAppearanceCatalogAsset`(DataTable 여섯 개를 가리킨다, `Source/Grimoire/Appearance/GrimAppearanceTypes.h`)은 있다 — 에셋을 만들어 설정 `CatalogAsset` 에 넣으면 CSV 대신 그것을 쓴다. 지금은 비어 있어 CSV 를 쓴다.
@@ -212,8 +212,8 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 |---|---|
 | 서고지기 베다 | 통과, 게임에 들어갔다([아래](#veda)) |
 | 1번 지역 그리모리 | 통과, 게임에 들어갔다([아래](#grimoire)) |
-| 마렌 | 긴 망토를 더한 그림을 메인이 보는 중. 통과하면 3D 로 만든다 |
-| 사냥꾼의 그리모리 | **가 안(꿰맨 책) 확정**([Q428](../spec/decisions#q428)). 모델링 시트를 메인이 보는 중 |
+| 마렌 | 통과, 게임에 들어갔다([아래](#maren)) |
+| 사냥꾼의 그리모리 | **가 안(꿰맨 책) 확정**([Q428](../spec/decisions#q428)), 게임에 들어갔다([아래](#grimoire)). 매고 다닐 사냥꾼은 아직 옷이 없다 |
 
 ![마렌(30대 여성) — 왼쪽이 시안 A 의 교관](/art/characters/npc-maren-compare.jpg)
 
@@ -243,6 +243,8 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 - 조각 둘: `Face_Veda`(얼굴 · 머리 · 안경 · 베레모) · `Robe_Veda`(옷 한 벌 · 손 · 장화). 색 칸이 없어 늘 같은 색이다.
 - 표: 규칙 `Npc_Veda`(체형 A · 키 고정)를 `NpcAppearance.csv` 의 `Librarian` 이 가리킨다. 허리의 그리모리는 `AppearancePieces.csv` 의 두 줄(걸이 · 닫힌 책)이다.
 - 긴 치마와 넓은 소매는 `fit.json` 의 `skirt` · `hang` 이 맡는다. 치마는 골반이 붙들고 두 다리가 조금씩 민다. 소매 끝은 팔을 따라 돌지 않고 아래로 늘어진다. 천 물리는 없다. **달리면 장화가 치마를 뚫는다** — 서 있는 사람이라 그대로 둔다.
+- 허리의 책은 시안처럼 걸쇠 달린 앞표지가 앞을 본다.
+- 「시전」에서 왼손이 입을 가리는 것은 확인용 애니메이션 `MM_Attack_01` 이 주먹 막기 자세라서다. 소매 탓이 아니고, 베다가 싸울 일도 없다.
 - 성능 어림: 스켈레탈 2 · 스태틱 2, 삼각형 약 4만 5천(LOD 0), 그리기 호출 4.
 
 | 아트 기준 | 점수 | 본 것 |
@@ -252,6 +254,24 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 | 회화적 색감 | ✓ | 바랜 남보라 로브 · 양피지 스톨 · 푸른 안감 |
 | 사실적 PBR | △ | 천 · 가죽은 다르게 빛나지만 놋쇠 고리와 버클이 천처럼 무르다 |
 | 판타지 미감 | ✓ | 서클 고리 넷 · 허리의 그리모리 · 붉은 봉랍 |
+
+### 마렌 {#maren}
+
+![왼쪽이 시안 A, 나머지는 게임 — 가만히 · 망토 쪽 · 뒤 · 시전 · 가까이](/art/characters/npc-maren-game.jpg)
+
+- 조각 셋: `Face_Maren`(얼굴 · 묶은 머리) · `Robe_Maren`(옷 한 벌 · 손 · 장화) · `Cloak_Maren`(오른어깨 망토). 규칙 `Npc_Maren` 을 `NpcAppearance.csv` 의 `Master` 가 가리킨다. 허리의 그리모리는 마법탑의 책이다.
+- **망토는 Tripo 를 쓰지 않았다.** `art/tools/blender_cape.py` 가 맞춰 둔 로브의 겉면을 따라 천 한 장을 두르고, 가중치를 바로 밑 로브에서 옮기고, 안감과 단 무늬 그림까지 만든다. 설정은 `art/characters/cape-maren/fit.json`. 로브를 먼저 맞춘 뒤에 돌린다.
+- 설정화는 망토가 팔을 덮지만 게임은 팔 뒤로 떨어진다 — 팔을 들 때 천이 팔에 붙어 늘어나지 않게.
+- 천 물리는 없다. 달리면 다리를 따라 옷자락이 넓게 벌어진다.
+- 성능 어림: 스켈레탈 3 · 스태틱 2, 삼각형 약 5만 1천(LOD 0), 그리기 호출 5.
+
+| 아트 기준 | 점수 | 본 것 |
+|---|---|---|
+| 고품질 모델링 | ✓ | 두건 주름 · 겹 어깨 케이프 · 벨트 · 주머니 · 감은 손목이 시안만큼 있다 |
+| 형태 과장 | △ | 긴 스톨과 한쪽 망토의 실루엣은 시안과 같다. 망토는 시안보다 얌전하게 떨어진다 |
+| 회화적 색감 | ✓ | 바랜 남보라에 주황 안감 |
+| 사실적 PBR | △ | 천 · 가죽은 다르게 빛나지만 로브의 버클과 서클 고리가 천처럼 무르다 |
+| 판타지 미감 | ✓ | 서클 고리 셋 · 허리의 그리모리 |
 
 ### 그리모리 {#grimoire}
 
@@ -267,6 +287,10 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 
 플레이어의 메시와 허리 자리는 `Content/Grimoire/Data/Appearance/Grimoires.csv` 의 한 줄이다. 움직임은 [왼손 그리모어](./spell-feel#왼손-그리모어-r21). 견습생은 오른쪽에 주머니가 있어 왼쪽 앞에 맨다. 벨트에 구운 낡은 고리 하나가 그 옆에 남아 있다.
 
+![사냥꾼의 꿰맨 책 — 허리에 맸을 때 · 띄웠을 때 · 펼친 면](/art/characters/grimoire-hunter-game.jpg)
+
+사냥꾼의 책은 `Hunter` 행이고 메시는 `SM_GrimGrimoireHunter_*`(닫힘 5,004 · 걸이 826 · 펼침 6,713)다. 모델마다 다른 치수는 `art/characters/grimoire-hunter/book.json` 에 있다. 고리는 책 쪽에 붙어 있어, 책을 띄우면 허리에는 가죽 고리만 남는다. 펼친 면의 종이 낱장은 탑의 책과 같은 것을 쓴다. 매고 다닐 사냥꾼 캐릭터가 아직 없어 콘솔 `Grim.Book.Origin Hunter` 로 본다.
+
 ### 순서
 
 1. **지금(이 브랜치)**: C1~C7 — 자리 표시로 끝까지 돈다(생성 화면 → 서버 → 복제 → 저장, NPC 규칙 생성).
@@ -278,7 +302,7 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 ## 콘솔 · 치트 · 테스트
 
 - 치트(개발 빌드, `UGrimCheatManager` — `Source/Grimoire/Core/Cheats/GrimCheatManager.h`): `GrimCreator` · `GrimAppearanceRandom [씨앗]` — [테스트 치트](../dev/cheats#캐릭터-외형).
-- 콘솔(`Source/Grimoire/Appearance/GrimAppearanceDebug.cpp`): `Grim.Appearance.Dump` · `Grim.Appearance.Randomize [씨앗]`(서버, 모든 플레이어) · `Grim.Appearance.Lineup <규칙> [수] [씨앗]`(서버) · `Grim.Appearance.Turn <규칙> [씨앗] [애님] [초] [간격]`(같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 — 옷 확인) · `Grim.Appearance.Reload` · `Grim.Appearance.CreatorFocus <Face|Body>` · `Grim.Appearance.CreatorOrbit <도> [내려다보는 도]`(열린 생성 화면 카메라 — 화면 확인용).
+- 콘솔(`Source/Grimoire/Appearance/GrimAppearanceDebug.cpp`): `Grim.Appearance.Dump` · `Grim.Appearance.Randomize [씨앗]`(서버, 모든 플레이어) · `Grim.Appearance.Lineup <규칙> [수] [씨앗]`(서버) · `Grim.Appearance.Turn <규칙> [씨앗] [애님] [초] [간격]`(같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 — 옷 확인) · `Grim.Book.Origin <출신>`(보이는 그리모리를 그 출신의 책으로) · `Grim.Appearance.Reload` · `Grim.Appearance.CreatorFocus <Face|Body>` · `Grim.Appearance.CreatorOrbit <도> [내려다보는 도]`(열린 생성 화면 카메라 — 화면 확인용).
 - 생성 화면 카메라 설정 `[/Script/Grimoire.GrimAppearanceSettings] CreatorCamera`: `FieldOfView` 50 · 얼굴 `FaceDistance` 120 cm(머리 뼈 `HeadBone` = head + `FaceHeightOffset` 14 — 마네킹 head 뼈는 두개골 아래, 뼈가 없으면 `FaceFallbackHeight` 75) · `FaceLateralOffset` 20 · 전신 `BodyDistance` 430 · `BodyLateralOffset` 70 · `DefaultPitch` −5° · 끌기 `DragYawPerPixel` 0.4 · `DragPitchPerPixel` 0.2(−35°~25°) · `InterpSpeed` 8 · `ViewBlendSeconds` 0.35.
 - 화면 확인: `powershell -File Scripts\QA\shoot_qa.ps1 -Set Creator` — 정면 전신 · 얼굴 · 45° 돌림 · 다시 전신 네 장(`docs/public/qa/qa-creator*.jpg`).
 - 자동화(`Source/Grimoire/Appearance/Tests/`): `Grimoire.Appearance.Catalog` · `.Serialization` · `.NetSerialize` · `.NpcDeterminism` · `.Sanitize` · `.Assemble` · `.CreatorCamera`(칸 → 얼굴 · 전신, 정면 자리 · 거리 · 돌림 · 화면 오른쪽, ini).
