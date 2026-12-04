@@ -122,6 +122,7 @@ export default defineConfig({
             { text: '마법탑 실내 레벨 디자인', link: '/art/tower-interior' },
             { text: '마법탑 둘레 꾸밈 계획', link: '/art/tower-surroundings' },
             { text: '아트 톤 2차 개선', link: '/art/art-tone-pass2' },
+            { text: '밤하늘 — 별 · 은하수 · 달 · 오로라', link: '/art/night-sky' },
             { text: '마법탑 건축 — 조사 · 다시 세우기 계획', link: '/art/tower-architecture' },
             { text: '마법탑 리디자인 원화', link: '/art/tower-redesign' },
             { text: 'Fab 무료 에셋 후보', link: '/art/fab-free-assets' },
