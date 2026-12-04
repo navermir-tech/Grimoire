@@ -4,6 +4,9 @@
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimTamingMath.h"
 #include "Creatures/GrimTamingSettings.h"
+#include "Core/GrimSpellFXTypes.h"
+#include "Magic/GrimSpellAbility.h"
+#include "Magic/GrimSpellDefinition.h"
 #include "AbilitySystemComponent.h"
 #include "Engine/World.h"
 
@@ -65,7 +68,12 @@ void FGrimWorkBrain::Tick(AGrimCreature& Creature, float DeltaSeconds)
 	if (Phase == EPhase::Doing)
 	{
 		FaceTarget(Creature, Goal, DeltaSeconds);
+		const int32 SecondsBefore = FMath::CeilToInt(Remaining);
 		Remaining -= DeltaSeconds;
+		if (FMath::CeilToInt(Remaining) != SecondsBefore && !Work->Row.Effect.IsNull())
+		{
+			UGrimSpellAbility::ExecuteSpellCue(Creature.GetAbilitySystemComponent(), GrimCueTags::Spell_Impact, Work->Row.Effect.LoadSynchronous(), &Creature, Goal->GetActorLocation() + FVector(0.f, 0.f, 40.f), FVector::UpVector);
+		}
 		if (Remaining > 0.f)
 		{
 			return;

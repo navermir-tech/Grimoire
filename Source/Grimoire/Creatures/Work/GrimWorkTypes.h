@@ -6,6 +6,8 @@
 #include "NativeGameplayTags.h"
 #include "GrimWorkTypes.generated.h"
 
+class UGrimSpellDefinition;
+
 GRIMOIRE_API DECLARE_LOG_CATEGORY_EXTERN(LogGrimWork, Log, All);
 
 namespace GrimWorkTags
@@ -56,6 +58,10 @@ struct GRIMOIRE_API FGrimWorkRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, Category = "Work")
 	float Intensity = 1.f;
+
+	/** 일하는 동안 대상에 1초마다 보이는 연출 — 이 마법이 맞았을 때와 같은 것(비면 없음) */
+	UPROPERTY(EditAnywhere, Category = "Work")
+	TSoftObjectPtr<UGrimSpellDefinition> Effect;
 
 	/** Produce: 낳는 것 */
 	UPROPERTY(EditAnywhere, Category = "Work")

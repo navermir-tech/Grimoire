@@ -300,7 +300,7 @@ namespace GrimWorkTrialLocal
 			UGrimEcosystemSubsystem::FindGround(World, Ground, Ground);
 			return Ground;
 		};
-		SpawnBuilt<AGrimBaseCore>(World, TEXT("BaseCore"), Near(0.f, -900.f), 0.f);
+		SpawnBuilt<AGrimBaseCore>(World, TEXT("BaseCore"), Near(0.f, -250.f), 0.f);
 		SpawnBuilt<AGrimStorageChest>(World, TEXT("StorageChest"), Near(700.f, 400.f), 90.f);
 		SpawnBuilt<AGrimFarmPlot>(World, TEXT("CropPlot"), Near(700.f, -300.f), 0.f);
 		AGrimCreatureBox* Box = World->SpawnActor<AGrimCreatureBox>(Near(-500.f, 300.f), FRotator::ZeroRotator);
