@@ -1,7 +1,7 @@
 """밤하늘 텍스처(art/sky/textures/)를 언리얼 없이 카메라로 본 것처럼 그려 보고, 이음매를 잰다. numpy + Pillow 만.
 
     python -X utf8 art/tools/night_sky_preview.py check          이음매 · 크기 검사(실패하면 종료 코드 1)
-    python -X utf8 art/tools/night_sky_preview.py moods sheet choose answer course   문서 그림(docs/public/art/sky/). choose · answer 는 art/sky/raw/ 가 있어야 한다
+    python -X utf8 art/tools/night_sky_preview.py sheet moons blue nights   문서 그림(docs/public/art/sky/). blue 는 art/sky/raw/ 가 있어야 한다
 
 재질에 넣을 식(별 밭 세 면 투영 · 은하수 돌리기 · 달 차고 기움 · 오로라 얇은 레이마치 · 안개 가림)을 그대로 적은 시험판이다.
 밝기 단위는 cd/m², 노출은 밤 하한 EV100 −2 에 엔진 기본 보정 +1 로 고정(배율 8) — docs/art/night-sky.md 「밝기 맞추기」.
@@ -19,10 +19,8 @@ DOC = os.path.join(HERE, '..', '..', 'docs', 'public', 'art', 'sky')
 F = np.float32
 BEND = 0.12         # 커튼이 굽이치는 정도
 FOOT = 0.40         # 오로라 아래 끝이 켜지는 길이(0.05 면 칼같이 끝난다)
-VEIL = 0.85         # 은하면 위에서 오로라를 얼마나 옅게 하나
-VEIL_WIDE = 0.17     # 은하면에서 이만큼(사인) 떨어질 때까지
 POWDER_MEAN = 0.12  # make_night_sky.py 와 같은 값
-POWDER = 0.45       # 은하수가 얼마나 알갱이로 보이나(0 매끈함 ~ 1 가루뿐)
+POWDER = 0.28       # 은하수가 얼마나 알갱이로 보이나(0 매끈함 ~ 1 가루뿐)
 EXPOSURE = 8.0      # 0.18 · 2^(보정 1) / (0.25 · 0.18) — UE PostProcessEyeAdaptation.cpp
 
 
@@ -71,17 +69,6 @@ def camera(w, h, fov=85, pitch=20, yaw=0):
     return (d / np.linalg.norm(d, axis=-1, keepdims=True)).astype(F)
 
 
-def sky_frame(d, turn, latitude=48):
-    """세상 방향 → 하늘 방향. 하늘 축은 북쪽(+x)으로 위도만큼 선다. turn 0~1 = 하루 한 바퀴."""
-    c, s = np.cos(np.radians(90 - latitude)), np.sin(np.radians(90 - latitude))
-    x, y, z = d[..., 0] * c - d[..., 2] * s, d[..., 1], d[..., 0] * s + d[..., 2] * c
-    lon = np.arctan2(y, x) / (2 * np.pi) + turn
-    lat = np.arcsin(np.clip(z, -1, 1))
-    a = lon * 2 * np.pi
-    q = np.stack([np.cos(lat) * np.cos(a), np.cos(lat) * np.sin(a), np.sin(lat)], -1).astype(F)
-    return q, lon % 1.0, 0.5 - lat / np.pi
-
-
 SKY_TILT, SKY_OFFSET = 25, -0.07     # 해 궤도와 같은 기울기(OrbitTiltDegrees) · 은하수 가운데가 큰 달보다 25° 앞서 간다
 
 
@@ -114,12 +101,11 @@ def star_tile(q, tile, scale=2.0):
 def aurora(d, tex, flow, t, p, steps=20, seed=3):
     """오로라 — 하늘 높이 사이를 몇 걸음만 걷는다(바닥 그림을 위로 끌어올린 커튼)."""
     el = np.maximum(d[..., 2], 0.02)
-    r = np.radians(p.get('rot', 0))                 # 커튼이 서는 방위
-    dx, dy = d[..., 0] * np.cos(r) + d[..., 1] * np.sin(r), d[..., 1] * np.cos(r) - d[..., 0] * np.sin(r)
+    dx, dy = d[..., 0], d[..., 1]
     rng = np.random.default_rng(seed)
     jit = rng.random(d.shape[:2]).astype(F)
     out = np.zeros(d.shape, F)
-    low, top = np.array(p['low'], F), np.array(p['top'], F)
+    hue = np.array(p['hues'], F)                    # 아래 → 꼭대기 네 색
     for i in range(steps):
         k = (i + jit) / steps                      # 0 아랫단 ~ 1 꼭대기
         alt = 1.0 + p['tall'] * k ** 1.5
@@ -132,10 +118,14 @@ def aurora(d, tex, flow, t, p, steps=20, seed=3):
         prof = smooth(foot - 0.05, foot + FOOT, k) * np.exp(-k * p['fall']) * (1 - smooth(0.7, 1.0, k))   # 위 끝도 푼다
         ray = 0.16 + 1.5 * a[..., 2] ** 1.5
         e = a[..., 0] * (0.12 + 0.88 * a[..., 1]) * prof * ray
-        c = smooth(0.10, 0.75, k)[..., None]
-        out += e[..., None] * (low * (1 - c) + top * c)
+        c = np.clip(k * 1.1, 0, 0.999) * 3
+        j = c.astype(int)
+        c = smooth(0, 1, c - j)[..., None]
+        out += e[..., None] * (hue[j] * (1 - c) + hue[j + 1] * c)
+        if i == 0:                                  # 커튼 둘레에 번지는 빛 — 첫 걸음의 값으로 한 번만
+            veil = (0.25 + a[..., 1] * f[..., 2] * 1.5)[..., None] * (hue[0] * 0.55 + hue[2] * 0.45) * p['glow']
     seen = smooth(0.045, 0.16, d[..., 2])           # 지평선에서는 한없이 멀어지므로 푼다
-    return out * (seen * p['power'] * 20 / steps)[..., None]
+    return (out * p['power'] * 20 / steps + veil) * seen[..., None]
 
 
 def moon_disc(d, where, deg, phase, tint=(1, 0.97, 0.90)):
@@ -169,20 +159,11 @@ def moon_disc(d, where, deg, phase, tint=(1, 0.97, 0.90)):
 MOON_HUE, RED_HUE = (1.0, 0.92, 0.74), (0.85, 0.20, 0.07)
 
 
-def azel(az, el):
-    a, e = np.radians(az), np.radians(el)
-    return np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)
-
-
-MOODS = {
-    # sky 하늘 바탕 · star/bright/milky 세기 · sat 은하수 채도 · moon 각지름(도) · aurora 세기
-    'a': dict(sky=(0.0016, 0.0021, 0.0036), star=0.11, bright=0.30, milky=0.050, sat=0.35, moon=0.9, moonL=0.30, halo=0.10,
-              aur=dict(power=0.024, low=(0.25, 1.0, 0.45), top=(0.22, 0.55, 0.45), tall=0.9, fall=4.5, scale=0.085, x=-0.18, y=0.0, rot=220)),
-    'b': dict(sky=(0.0014, 0.0022, 0.0052), star=0.18, bright=0.60, milky=0.20, sat=1.0, moon=2.1, moonL=0.20, halo=0.90,
-              aur=dict(power=0.12, low=(0.10, 1.0, 0.62), top=(0.42, 0.24, 1.0), tall=1.9, fall=2.8, scale=0.085, x=-0.18, y=0.0, rot=220)),
-    'c': dict(sky=(0.0013, 0.0022, 0.0075), star=0.30, bright=1.10, milky=0.36, sat=1.15, moon=9.0, moonL=0.22, halo=0.60,
-              aur=dict(power=0.17, low=(0.06, 1.0, 0.66), top=(0.62, 0.18, 1.0), tall=2.2, fall=2.5, scale=0.085, x=-0.18, y=0.0, rot=220)),
-}
+# 확정 값(cd/m²). sky 는 미리보기 바탕 — 게임에서는 엔진 하늘빛이 대신한다. 오로라 밤에는 NIGHT2 로 바꾼다(Q416)
+SKY = dict(sky=(0.0014, 0.0022, 0.0052), star=0.45, bright=0.60, milky=0.24, moonL=0.20, halo=0.90)
+NIGHT2 = dict(star=0.24, bright=0.40, milky=0.006)
+AURORA = dict(power=0.30, tall=2.2, fall=2.3, scale=0.115, x=-0.18, y=0.0, glow=0.010,
+              hues=((0.04, 1.0, 0.36), (0.03, 0.78, 0.80), (0.38, 0.20, 1.0), (1.0, 0.20, 0.62)))
 
 
 def fog_through(sin_el, density=0.032, falloff=0.16, cap=0.85):
@@ -197,30 +178,24 @@ def tonemap(x):
     return np.where(y <= 0.0031308, y * 12.92, 1.055 * np.maximum(y, 1e-8) ** (1 / 2.4) - 0.055)
 
 
-def render(mood, w=1280, h=720, turn=0.395, moon_at=None, phase=0.42, t=0.0, aur=True, moons=None, pitch=24, yaw=220, over=None, fog=True, ss=2, galaxy='T_Sky_MilkyWay', old=False, phi=None, frame={}):
-    m = dict(MOODS[mood], **(over or {}))
+def render(w=960, h=540, phi=90, yaw=275, pitch=30, aur=False, moons=(), galaxy='T_Sky_MilkyWay', over=None, t=0.0, ss=2):
+    """phi = 밤의 진행. moons = (각지름, 방향, 모양, 색, 달무리 몫) 들."""
+    m = {**SKY, **(NIGHT2 if aur else {}), **(over or {})}
     d = camera(w * ss, h * ss, pitch=pitch, yaw=yaw)
-    q, lon, colat = sky_frame(d, turn) if phi is None else game_frame(d, phi, **frame)
-    milky, tile = load(galaxy), load('../raw/old/T_Sky_StarTile' if old else 'T_Sky_StarTile')
-    st = star_tile(q, tile)
+    q, lon, colat = game_frame(d, phi)
+    milky = load(galaxy)
+    st = star_tile(q, load('T_Sky_StarTile'))
     mw = sample(np.dstack([lin(milky[..., :3]), milky[..., 3]]), lon, colat, False)
     warm = st[..., 1:2]
-    tint = np.array([0.62, 0.78, 1.0], F) * (1 - warm) + np.array([1.0, 0.80, 0.52], F) * warm
-    grey = mw[..., :3].mean(-1, keepdims=True)
-    gal = np.maximum(grey + (mw[..., :3] - grey) * m['sat'], 0)
-    col = np.array(m['sky'], F) * (1 + 1.3 * np.exp(-np.maximum(d[..., 2:3], 0) * 4))
-    haze = gal * m['milky']
-    if old:
-        space = tint * (st[..., 0:1] * m['star'] + mw[..., 3:4] * m['bright']) + gal * 0.115
-    else:
-        # 은하수는 별 가루를 곱해 알갱이로 보인다. 은하수 안에서는 작은 별도 더 밝다
-        gal = gal * (1 - POWDER + POWDER * st[..., 2:3] / POWDER_MEAN)
-        # 큰 별 색: 채널이 없어 자리로 정한다(몇 도마다 푸름 ↔ 금빛)
-        k = smooth(-0.35, 0.35, np.sin(lon * 151) * np.sin(colat * 83))[..., None]
-        big = np.array([0.36, 0.60, 1.0], F) * (1 - k) + np.array([1.0, 0.70, 0.34], F) * k
-        space = tint * st[..., 0:1] * m['star'] * (1 + 1.5 * grey) + big * mw[..., 3:4] * m['bright'] + gal * m['milky']
-    out = space
-    for deg, at, ph, hue, glare in (moons or [(m['moon'], moon_at or azel(255, 29), phase, MOON_HUE, 1.0)]):
+    tint = np.array([0.62, 0.78, 1.0], F) * (1 - warm) + np.array([0.95, 0.93, 1.0], F) * warm
+    # 은하수는 별 가루를 곱해 알갱이로 보인다. 은하수 안에서는 작은 별도 더 밝다
+    gal = mw[..., :3] * (1 - POWDER + POWDER * st[..., 2:3] / POWDER_MEAN)
+    haze = mw[..., :3] * m['milky']
+    # 큰 별 색: 채널이 없어 자리로 정한다(몇 도마다 푸름 ↔ 연보라 흰색)
+    k = smooth(-0.35, 0.35, np.sin(lon * 151) * np.sin(colat * 83))[..., None]
+    big = np.array([0.36, 0.60, 1.0], F) * (1 - k) + np.array([0.80, 0.76, 1.0], F) * k
+    out = tint * st[..., 0:1] * m['star'] * (1 + 1.5 * mw[..., :3].mean(-1, keepdims=True)) + big * mw[..., 3:4] * m['bright'] + gal * m['milky']
+    for deg, at, ph, hue, glare in moons:
         where = norm(at)
         c, cover, lit = moon_disc(d, where, deg, ph, hue)
         # 그늘 쪽은 별만 가리고 은하수의 부드러운 빛은 남긴다 — 안 그러면 하늘보다 검은 테두리가 생긴다
@@ -229,15 +204,11 @@ def render(mood, w=1280, h=720, turn=0.395, moon_at=None, phase=0.42, t=0.0, aur
         glow = np.exp(-np.maximum(ang - 0.5, 0) * 2.6) * 0.020 + 0.004 * np.exp(-ang * 0.7)
         full = 0.5 - 0.5 * np.cos(ph * 2 * np.pi)
         out = out + np.array([0.75, 0.86, 1.0] if hue is MOON_HUE else hue, F) * (glow * m['halo'] * glare * full * (1 - cover))[..., None]
-    out = out + col
+    out = out + np.array(m['sky'], F) * (1 + 1.3 * np.exp(-np.maximum(d[..., 2:3], 0) * 4))
     if aur:
-        # 은하면(텍스처와 같은 62° 기울기)에 가까울수록 오로라가 옅다 — 안 그러면 은하수가 두 토막으로 보인다
-        plane = q[..., 2:3] * np.cos(np.radians(62)) - q[..., 1:2] * np.sin(np.radians(62))
-        veil = 1 - VEIL * np.exp(-(plane / VEIL_WIDE) ** 2)
-        out = out + aurora(d, load('T_Sky_Aurora'), load('T_Sky_AuroraFlow'), t, m['aur']) * veil
-    if fog:
-        keep = fog_through(d[..., 2])[..., None]
-        out = out * keep + np.array([0.0022, 0.0034, 0.0062], F) * (1 - keep)
+        out = out + aurora(d, load('T_Sky_Aurora'), load('T_Sky_AuroraFlow'), t, AURORA)
+    keep = fog_through(d[..., 2])[..., None]
+    out = out * keep + np.array([0.0022, 0.0034, 0.0062], F) * (1 - keep)
     # 땅 실루엣
     az = np.arctan2(d[..., 1], d[..., 0])
     ridge = 0.035 + 0.018 * np.sin(az * 5 + 1) + 0.010 * np.sin(az * 13 + 2) + 0.004 * np.sin(az * 41)
@@ -311,22 +282,6 @@ def check():
     return bad
 
 
-def moods():
-    for k, name in (('a', '가 — 사실적인 밤'), ('b', '나 — 그 사이'), ('c', '다 — 과장된 밤')):
-        jpg(label(render(k), name), f'tex-mood-{k}')
-
-
-# ---------------------------------------------------------------- 사용자가 고를 그림(art/sky/raw/ 의 콘셉트 그림 + 우리 달 텍스처)
-
-RAW = os.path.join(HERE, '..', 'sky', 'raw')
-
-
-def raw(name, size=None, crop=None):
-    im = Image.open(os.path.join(RAW, name + '.png')).convert('RGB').resize((1536, 1024), Image.LANCZOS)
-    im = im.crop(crop) if crop else im
-    return im.resize(size, Image.LANCZOS) if size else im
-
-
 def put_moon(img, cx, cy, px, phase=0.5, tint=(1.0, 0.95, 0.82), halo=1.0, dark=0.0015):
     """그림 위에 우리 달을 얹는다(px = 지름). 그림이 이미 화면 색이라 밝기만 맞춘다."""
     ss = 4
@@ -366,51 +321,6 @@ def grid(cells, cols, gap=10):
     for i, c in enumerate(cells):
         out.paste(c, ((i % cols) * (w + gap), (i // cols) * (h + gap)))
     return out
-
-
-def choose():
-    """1 분위기 · 2 오로라 · 3 달 크기 · 4 차고 기움 · 5 달 수."""
-    names = (('a', '가 — 사실적인 밤'), ('b', '나 — 그 사이'), ('c', '다 — 과장된 밤'))
-    jpg(grid([label(raw('mood-' + k, crop=(0, 0, 1536, 830)), n, 40) for k, n in names], 1), '1-mood', 86)
-    for k, _ in names:
-        jpg(raw('mood-' + k), 'mood-' + k)
-    # 2 오로라: 줄 = 선택지, 칸 = 초원 여느 밤 · 초원 특별한 밤 · 설산
-    S = (560, 373)
-    calm = put_moon(raw('plate'), 1334, 151, 40).resize(S, Image.LANCZOS)
-    aur, snow, plain = raw('mood-b', S), raw('aurora-snow', S), raw('snow-plain', S)
-    rows = (('가 — 밤마다, 어디서나', (aur, aur, snow)), ('나 — 설산에서만', (calm, calm, snow)),
-            ('다 — 가끔 오는 밤에만', (calm, aur, plain)), ('라 — 설산은 늘, 다른 곳은 가끔', (calm, aur, snow)))
-    head = 56
-    f, fs = font(34), font(24)
-    W = 3 * S[0] + 20
-    out = Image.new('RGB', (W, 44 + len(rows) * (S[1] + head + 14)), (255, 255, 255))
-    dr = ImageDraw.Draw(out)
-    for c, t in enumerate(('초원 · 여느 밤', '초원 · 어쩌다 하루', '설산 · 여느 밤')):
-        dr.text((c * (S[0] + 10) + S[0] / 2, 24), t, font=fs, fill=(70, 70, 80), anchor='mm')
-    for r, (t, cells) in enumerate(rows):
-        y = 44 + r * (S[1] + head + 14)
-        dr.text((4, y + head / 2), t, font=f, fill=(20, 20, 30), anchor='lm')
-        for c, im in enumerate(cells):
-            out.paste(im, (c * (S[0] + 10), y + head))
-    jpg(out, '2-aurora', 86)
-    # 3 달 크기 — 가로 시야 85도 게임 화면에서 보이는 크기(1536 픽셀 = 85도)
-    deg = 1536 / 85
-    cells = []
-    for t, d in (('가 — 진짜 달 크기', 0.53), ('나 — 4 배', 2.1), ('다 — 10 배', 5.3), ('라 — 20 배', 10.6)):
-        cells.append(label(put_moon(raw('plate'), 1290, 190, d * deg).crop((0, 0, 1536, 900)).resize((900, 527), Image.LANCZOS), t, 30))
-    jpg(grid(cells, 2), '3-moon-size', 86)
-    # 4 차고 기움
-    cells = []
-    for row, phases in (('가 — 늘 보름달', [0.5] * 8), ('나 — 여덟 밤에 한 바퀴', [0.02, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875])):
-        strip = Image.new('RGB', (1800, 270), (9, 13, 32))
-        for i, ph in enumerate(phases):
-            strip = put_moon(strip, 112 + i * 225, 160, 150, ph, halo=0.5)
-        cells.append(label(strip, row, 30))
-    jpg(grid(cells, 1), '4-moon-phase', 88)
-    # 5 달 수
-    one = put_moon(raw('plate'), 1290, 190, 2.1 * deg)
-    two = put_moon(put_moon(raw('plate'), 1290, 190, 2.1 * deg), 1130, 110, 1.4 * deg, 0.40, (0.80, 0.28, 0.16), 0.5)
-    jpg(grid([label(i.crop((0, 0, 1536, 900)).resize((900, 527), Image.LANCZOS), t, 30) for i, t in ((one, '가 — 하나'), (two, '나 — 둘(작은 붉은 달)'))], 2), '5-moon-count', 88)
 
 
 def sheet():
@@ -489,62 +399,52 @@ def moons_check():
     return not ok
 
 
-def answer():
-    """6 은하수 앞뒤 · 7 달 4 배와 10 배 · 8 달 둘의 열 밤."""
-    S, none = (960, 540), [(0.01, (1, 0, -0.9), 0.5, MOON_HUE, 0)]
-    cells = [label(render('b', *S, moons=none, aur=False, galaxy=g, old=o), t, 28) for t, g, o in (
-        ('지금까지', '../raw/old/T_Sky_MilkyWay', True), ('가 — 금빛(고른 그림과 같은 색)', 'T_Sky_MilkyWay', False),
-        ('나 — 보랏빛(더 환상적)', '../raw/T_Sky_MilkyWay_dream', False))]
-    c = raw('mood-b', crop=(0, 0, 1536, 864)).resize(S, Image.LANCZOS)
-    jpg(grid([cells[0], label(c, '고르신 콘셉트 그림', 28), cells[1], cells[2]], 2), '6-milkyway', 86)
-    red = (1.4, azel(236, 17), 0.40, RED_HUE, 0.5)
-    big = [label(render('b', 1400, 788, moons=[(deg, azel(252, 30), 0.46, MOON_HUE, 1.0), red]), t, 34)
-           for deg, t in ((2.1, '가 — 4 배'), (5.3, '나 — 10 배'))]
-    jpg(grid(big, 1), '7-moon-4-vs-10', 86)
-    # 달무리가 맨 하늘 밝기의 절반을 넘는 곳까지
-    a = np.linspace(0.5, 6, 2000)
-    g = (np.exp(-(a - 0.5) * 2.6) * 0.020 + 0.004 * np.exp(-a * 0.7)) * MOODS['b']['halo']
-    r = a[g > 0.5 * np.mean(MOODS['b']['sky'])].max()
-    print(f'달무리 반지름: 4 배 {r * 2.1:.1f}° · 10 배 {r * 5.3:.1f}°')
+def sky_moons(night, phi):
+    p1, p2 = phases(night)
+    return [(2.1, first_moon(phi), p1, MOON_HUE, 1.0), (1.4, second_moon(night, phi), p2, RED_HUE, 0.5)]
+
+
+def two_moons():
+    """8 달 둘의 열 밤."""
     W, H, deg = 340, 300, 7.0
     nights = []
-    for day in range(10):
+    for night in range(1, 11):
         im = Image.new('RGB', (W, H), (9, 13, 32))
-        a, b = first_moon(90), second_moon(day, 90)
+        a, b = first_moon(90), second_moon(night, 90)
         r = norm(np.cross(a, [0, 0, 1]))
         u = np.cross(r, a)
-        p1, p2 = phases(day)
+        p1, p2 = phases(night)
         cx, cy = 235, 150
         im = put_moon(im, cx, cy, 2.1 * deg * 4, p1)
         im = put_moon(im, cx - abs(np.degrees(b @ r)) * deg * 0.55, cy - np.degrees(b @ u) * deg * 0.55, 1.4 * deg * 4, p2, (0.80, 0.20, 0.08), 0.3)
-        nights.append(label(im, f'{day + 1} 번째 밤', 20))
+        nights.append(label(im, f'{night} 번째 밤', 20))
     jpg(grid(nights, 5), '8-two-moons', 88)
 
 
-def course():
-    """9 정해진 값으로 본 하룻밤 — 게임의 축 · 해 · 달 길 그대로."""
-    cells = []
-    for phi, yaw, aur, t in ((25, 45, False, '초저녁 · 북동쪽'), (52, 5, True, '밤 · 북쪽 · 오로라가 뜬 밤'),
-                             (118, 275, False, '한밤이 지나서 · 서쪽'), (152, 265, False, '새벽 · 서쪽')):
-        day = 3
-        p1, p2 = phases(day)
-        moons = [(2.1, first_moon(phi), p1, MOON_HUE, 1.0), (1.4, second_moon(day, phi), p2, RED_HUE, 0.5)]
-        over = dict(aur=dict(MOODS['b']['aur'], rot=0))
-        cells.append(label(render('b', 960, 540, phi=phi, yaw=yaw, pitch=27, aur=aur, moons=moons, over=over), t, 28))
-    jpg(grid(cells, 2), '9-night-course', 86)
+def blue():
+    """9 푸른색 + 보라색 은하수 세 안(art/sky/raw/ 의 look: 텍스처가 있어야 한다)."""
+    look = dict(phi=118, yaw=275)
+    cells = [label(render(**look, galaxy='../raw/T_Sky_MilkyWay_' + g), t, 28) for g, t in (
+        ('gold', '버린 금빛'), ('blue', '가 — 푸른빛 위주'), ('nebula', '나 — 보랏빛 구름이 뚜렷'), ('both', '다 — 푸른빛과 보랏빛 반반'))]
+    c = Image.open(os.path.join(HERE, '..', 'sky', 'raw', 'mood-b.png')).convert('RGB').resize((1536, 1024), Image.LANCZOS).crop((0, 0, 1536, 864))
+    cells.insert(1, label(c.resize((960, 540), Image.LANCZOS), '처음 고른 콘셉트 그림(금빛)', 28))
+    cells.append(label(render(phi=60, yaw=0, pitch=28, aur=True), '오로라가 뜬 밤 — 세 안 모두 이렇게', 28))
+    jpg(grid(cells, 2), '9-milkyway-blue', 86)
+
+
+def nights():
+    """10 여느 밤과 오로라 밤 · 11 하룻밤."""
+    n = 3
+    jpg(grid([label(render(1400, 788, phi=p, yaw=y, pitch=28, aur=a, moons=sky_moons(n, p)), t, 34) for p, y, a, t in (
+        (118, 275, False, '여느 밤 — 은하수가 주인공'), (60, 0, True, '오로라가 뜬 밤 — 오로라만 화려하게'))], 1), '10-aurora-night', 86)
+    jpg(grid([label(render(phi=p, yaw=y, pitch=27, moons=sky_moons(n, p)), t, 28) for p, y, t in (
+        (25, 45, '초저녁 · 북동쪽'), (70, 60, '밤 · 동쪽'), (118, 275, '한밤이 지나서 · 서쪽'), (152, 265, '새벽 · 서쪽'))], 2), '11-night-course', 86)
 
 
 if __name__ == '__main__':
     args = sys.argv[1:] or ['check']
     if 'check' in args:
         sys.exit(1 if check() else 0)
-    if 'course' in args:
-        course()
-    if 'answer' in args:
-        answer()
-    if 'moods' in args:
-        moods()
-    if 'sheet' in args:
-        sheet()
-    if 'choose' in args:
-        choose()
+    for name, make in dict(sheet=sheet, moons=two_moons, blue=blue, nights=nights).items():
+        if name in args:
+            make()
