@@ -248,4 +248,8 @@ struct GRIMOIRE_API FGrimWeatherProfile
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visual", meta = (ClampMin = "0"))
 	float FogDensityAdd = 0.f;
+
+	/** 연출: 밤에 별 · 은하수 · 달 · 오로라가 보이는 정도(0 = 구름에 가려 안 보임) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visual", meta = (ClampMin = "0", ClampMax = "1"))
+	float StarVisibility = 1.f;
 };
