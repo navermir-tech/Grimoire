@@ -4,7 +4,6 @@
 #include "Creatures/Work/GrimWorkOrderComponent.h"
 #include "Creatures/Work/GrimWorkSettings.h"
 #include "Creatures/GrimCreature.h"
-#include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
 #include "Base/GrimBaseStations.h"
 #include "AbilitySystemComponent.h"
@@ -48,16 +47,6 @@ namespace GrimWorkDebugLocal // 유니티 빌드 이름 충돌 방지
 		}
 	}
 
-	/** Grim.Work.Aptitude <종> <적성 태그> — 이 기기에서만, 켜 둔 동안 종에 적성을 더한다(종 데이터에 넣기 전 시험) */
-	void Aptitude(const TArray<FString>& Args)
-	{
-		UGrimCreatureSpecies* Species = Args.Num() >= 2 ? UGrimCreatureSettings::Get()->FindSpecies(FName(*Args[0])) : nullptr;
-		if (Species)
-		{
-			Species->WorkTags.AddTag(FGameplayTag::RequestGameplayTag(FName(*Args[1]), false));
-		}
-	}
-
 	/** Grim.Work.Dump — 이 기기가 보는 일꾼과 밭 */
 	void Dump(UWorld* World)
 	{
@@ -89,8 +78,6 @@ static FAutoConsoleCommandWithWorldAndArgs GGrimWorkSetCommand(TEXT("Grim.Work.S
 	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GrimWorkDebugLocal::Set));
 static FAutoConsoleCommandWithWorldAndArgs GGrimWorkPlantCommand(TEXT("Grim.Work.Plant"), TEXT("서버: 빈 밭마다 심는다. [작물=Grain] [자람 초=0]"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GrimWorkDebugLocal::Plant));
-static FAutoConsoleCommand GGrimWorkAptitudeCommand(TEXT("Grim.Work.Aptitude"), TEXT("이 기기에서만 종에 일 적성을 더한다: <종> <적성 태그>"),
-	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimWorkDebugLocal::Aptitude));
 static FAutoConsoleCommandWithWorld GGrimWorkDumpCommand(TEXT("Grim.Work.Dump"), TEXT("이 기기가 보는 일꾼과 밭을 적는다"),
 	FConsoleCommandWithWorldDelegate::CreateStatic(&GrimWorkDebugLocal::Dump));
 

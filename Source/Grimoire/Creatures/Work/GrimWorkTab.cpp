@@ -63,6 +63,7 @@ void UGrimWorkTab::Refresh()
 				Button->OnIdClicked.BindUObject(this, &UGrimWorkTab::HandleClicked);
 				UWidget* Sized = GrimUIData::MakeSizeBox(Tree, Button, 660.f, 34.f);
 				List->AddChildToVerticalBox(Sized)->SetPadding(FMargin(0.f, 2.f));
+				Label->SetAutoWrapText(false);
 				Labels.Add(Label);
 				Buttons.Add(Sized);
 			}
