@@ -1,7 +1,7 @@
 """밤하늘 텍스처 초안 — 별 밭 타일 · 은하수 파노라마 · 달 · 오로라. numpy + Pillow 만 쓴다.
 
     python -X utf8 art/tools/make_night_sky.py [stars milkyway moon aurora]      (기본 넷 다, 약 2분)
-    python -X utf8 art/tools/make_night_sky.py look:dream                       은하수 다른 색(LOOKS) → art/sky/raw/T_Sky_MilkyWay_dream.png
+    python -X utf8 art/tools/make_night_sky.py look:blue look:nebula             은하수 다른 색(LOOKS) → art/sky/raw/T_Sky_MilkyWay_<이름>.png
 
 결과는 art/sky/textures/ (PNG, LFS). 같은 씨앗이면 늘 같은 그림이 나온다. 이음매 검사 · 미리보기는 night_sky_preview.py.
 쓰는 법(채널 뜻 · 재질 식)은 docs/art/night-sky.md.
@@ -182,54 +182,59 @@ def direction(v_rows, size):
     return cl * np.cos(lon), cl * np.sin(lon), np.broadcast_to(np.sin(lat), (len(v_rows), w)).astype(F)
 
 
-# 은하수 색 네 단(어두운 곳 → 밝은 곳)과 성운. 값은 선형
-LOOKS = {
-    'gold': dict(deep=(0.055, 0.10, 0.42), mid=(0.36, 0.22, 0.62), hot=(1.0, 0.56, 0.22), cream=(1.0, 0.84, 0.60),
-                 neb=(0.75, 0.16, 0.42), neb_k=0.12, teal_k=0.0),
-    'dream': dict(deep=(0.07, 0.10, 0.58), mid=(0.58, 0.18, 0.80), hot=(1.0, 0.46, 0.34), cream=(1.0, 0.82, 0.66),
-                  neb=(1.0, 0.14, 0.55), neb_k=0.32, teal_k=0.16),
+# 은하수 색 네 단(어두운 곳 → 밝은 곳). 값은 선형. 금색 · 주황은 쓰지 않는다(Q416)
+BLUE = dict(deep=(0.016, 0.062, 0.34), mid=(0.075, 0.20, 0.74), hot=(0.36, 0.54, 1.0), cream=(0.84, 0.91, 1.0))
+LOOKS = {        # violet 은하수 안의 보랏빛 · cloud 둘레 성운 구름의 세기와 보라 쪽 몫
+    'blue': dict(BLUE, violet=0.16, cloud=0.12, rose=0.12),
+    'nebula': dict(BLUE, violet=0.85, cloud=0.34, rose=0.80),
+    'both': dict(BLUE, violet=0.52, cloud=0.22, rose=0.50),
 }
 
 
 def galaxy(d, look):
-    """은하수 색(선형). 별 구름 × 먼지 가림. 먼지는 푸른빛을 더 먹어 테두리가 저절로 붉다."""
+    """은하수 색(선형). 부드러운 별 구름 × 검은 먼지 + 둘레의 성운 구름."""
     g = galactic(d)
     gx, gy, gz = g
     core = np.clip(0.5 + 0.5 * gx / np.maximum(np.sqrt(gx * gx + gy * gy), 1e-4), 0, 1)
-    w1, w2, w3 = fbm3(g, 1.7, 4, 11), fbm3(g, 2.3, 4, 13), fbm3(g, 6.0, 4, 17)
+    # 옥타브 힘을 낮게 — 세면 비튼 자리가 접혀 빛줄기처럼 늘어난다
+    w1, w2, w3 = fbm3(g, 1.7, 3, 11, 0.30), fbm3(g, 2.3, 3, 13, 0.30), fbm3(g, 6.0, 3, 17, 0.30)
     lat = gz + 0.035 * w1 + 0.012 * w3
     # 은하면을 따라 길게 늘이고 흔든 자리
-    p = (gx + 0.10 * w1 + 0.03 * w3, gy + 0.10 * w2 - 0.03 * w3, (gz + 0.04 * w2) * 1.7)
-    width = 0.070 + 0.065 * core ** 2
-    disc = np.exp(-(np.abs(lat) / width) ** 1.35)
-    wide = np.exp(-(np.abs(gz + 0.02 * w1) / (0.17 + 0.07 * core)) ** 1.5)
+    p = (gx + 0.08 * w1 + 0.02 * w3, gy + 0.08 * w2 - 0.02 * w3, (gz + 0.04 * w2) * 1.7)
+    width = 0.075 + 0.070 * core ** 2
+    disc = np.exp(-(np.abs(lat) / width) ** 1.25)
+    wide = np.exp(-(np.abs(gz + 0.03 * w1) / (0.20 + 0.10 * core)) ** 1.3)
     big = 0.5 + 0.5 * fbm3(p, 2.2, 3, 21)
-    cloud = 0.5 + 0.5 * fbm3(p, 9.0, 6, 23, 0.60)
-    knot = 0.5 + 0.5 * fbm3(p, 34.0, 4, 29, 0.66)
-    calm = disc * (0.38 + 0.85 * smooth(0.30, 0.74, cloud)) * (0.62 + 0.75 * smooth(0.28, 0.72, big)) * (0.50 + 0.85 * core ** 1.5)
-    lum = calm * (0.62 + 0.85 * smooth(0.28, 0.76, knot) ** 1.2)
-    # 먼지: 가운데를 가르는 굵은 줄기 + 바깥으로 뻗는 가는 가지
-    rid = 0.5 + 0.5 * fbm3(p, 4.2, 7, 41, 0.60, ridged=True)
-    rid2 = 0.5 + 0.5 * fbm3((p[0] + 0.05 * w3, p[1] - 0.05 * w3, p[2]), 12.0, 6, 43, 0.64, ridged=True)
-    lane = np.exp(-((lat + 0.010 + 0.02 * w2) / (0.024 + 0.024 * core)) ** 2)
-    tau = 2.6 * lane * smooth(0.34, 0.70, rid) * (0.5 + 0.9 * rid2)
-    tau += 1.7 * np.exp(-(lat / (width * 0.9)) ** 2) * smooth(0.54, 0.80, rid2) * smooth(0.35, 0.65, rid)
-    through = np.stack([np.exp(-tau * k) for k in (0.80, 1.0, 1.18)], -1)
-    # 색은 잔 뭉치를 뺀 밝기(calm)를 따라 — 그래야 색 경계가 얼룩지지 않는다
-    hue = 0.5 + 0.5 * fbm3(g, 3.1, 4, 59)
-    x = ((calm * 0.8 + lum * 0.2) * (0.62 + 0.80 * hue))[..., None]
+    cloud = 0.5 + 0.5 * fbm3(p, 7.0, 6, 23, 0.52)
+    knot = 0.5 + 0.5 * fbm3(p, 26.0, 4, 29, 0.60)
+    calm = disc * (0.34 + 0.95 * smooth(0.30, 0.76, cloud)) * (0.45 + 1.00 * smooth(0.28, 0.74, big)) * (0.42 + 1.00 * core ** 1.8)
+    lum = calm * (0.80 + 0.45 * smooth(0.28, 0.76, knot))
+    # 먼지: 가운데를 가르는 굵은 줄기 + 바깥으로 뻗는 가지. 세 색을 고르게 먹어 검다
+    rid = 0.5 + 0.5 * fbm3(p, 4.2, 6, 41, 0.56, ridged=True)
+    rid2 = 0.5 + 0.5 * fbm3((p[0] + 0.05 * w3, p[1] - 0.05 * w3, p[2]), 11.0, 5, 43, 0.58, ridged=True)
+    lane = np.exp(-((lat + 0.012 + 0.03 * w2) / (0.026 + 0.026 * core)) ** 2)
+    tau = 4.2 * lane * smooth(0.34, 0.68, rid) * (0.5 + 0.9 * rid2)
+    tau += 2.6 * np.exp(-(lat / width) ** 2) * smooth(0.52, 0.80, rid2) * smooth(0.35, 0.65, rid)
+    through = np.stack([np.exp(-tau * k) for k in (1.04, 1.0, 0.92)], -1)
+    hue = 0.5 + 0.5 * fbm3(g, 2.6, 4, 59)
+    x = (calm * 0.85 + lum * 0.15)[..., None]
     deep, mid, hot, cream = (np.array(look[k], F) for k in ('deep', 'mid', 'hot', 'cream'))
-    c = deep + (mid - deep) * smooth(0.03, 0.40, x)
-    c = c + (hot - c) * smooth(0.30, 0.92, x)
-    c = c + (cream - c) * smooth(0.95, 1.8, x)
+    c = deep + (mid - deep) * smooth(0.02, 0.45, x)
+    c = c + (hot - c) * smooth(0.35, 1.05, x)
+    c = c + (cream - c) * smooth(0.95, 1.9, x)
+    # 보랏빛: 큰 얼룩으로만 섞는다. 가장 밝은 가운데는 차가운 흰색으로 남긴다
+    v = (smooth(0.46, 0.66, hue) * look['violet'])[..., None] * (1 - smooth(0.9, 1.7, x))
+    c = c + (np.array((0.40, 0.15, 0.82), F) * (0.35 + 1.1 * x) - c) * v
     rgb = c * lum[..., None] * through
-    rgb += deep * (wide * (0.13 + 0.17 * hue))[..., None] * (0.45 + 0.55 * through)
-    neb = smooth(0.58, 0.80, 0.5 + 0.5 * fbm3(p, 5.2, 5, 71)) * disc
-    rgb += np.array(look['neb'], F) * (neb * look['neb_k'])[..., None] * through
-    if look['teal_k']:
-        t = smooth(0.58, 0.82, 0.5 + 0.5 * fbm3(p, 4.1, 5, 83)) * np.exp(-(np.abs(lat) / (width * 1.5)) ** 2)
-        rgb += np.array((0.05, 0.50, 0.62), F) * (t * look['teal_k'])[..., None] * through
-    return rgb
+    rgb += (deep + (np.array((0.10, 0.045, 0.30), F) - deep) * (smooth(0.46, 0.70, hue) * look['violet'])[..., None]) * (wide * (0.30 + 0.35 * big))[..., None] * (0.35 + 0.65 * through)
+    # 둘레의 성운 구름: 은하면 밖까지 부드럽게 번지고 결이 길다
+    q = (gx + 0.20 * w1, gy + 0.20 * w2, gz * 1.5 + 0.06 * w3)
+    soft = 0.5 + 0.5 * fbm3(q, 2.4, 6, 71, 0.50)
+    silk = 0.5 + 0.5 * fbm3((q[0] + 0.10 * w3, q[1] + 0.22 * soft, q[2]), 4.5, 5, 73, 0.52, ridged=True)
+    neb = smooth(0.46, 0.74, soft) * (0.35 + 0.90 * smooth(0.42, 0.74, silk)) * np.exp(-(np.abs(gz) / 0.42) ** 1.8)
+    rose = (smooth(0.48, 0.62, 0.5 + 0.5 * fbm3(g, 1.9, 3, 83)) * look['rose'])[..., None]
+    tint = np.array((0.07, 0.24, 0.66), F) * (1 - rose) + np.array((0.50, 0.12, 0.56), F) * rose
+    return rgb + tint * (neb * look['cloud'])[..., None] * (0.45 + 0.55 * through)
 
 
 def _rows(job):
@@ -237,7 +242,7 @@ def _rows(job):
     return galaxy(direction(np.arange(y0, y1), (w, h)), LOOKS[look])
 
 
-def milkyway(w=4096, h=2048, seed=19, look='gold', name='T_Sky_MilkyWay'):
+def milkyway(w=4096, h=2048, seed=19, look='both', name='T_Sky_MilkyWay'):
     """RGB 은하수 색(sRGB) · A 밝은 별(선형). 텍스처 극 = 하늘이 도는 축 → U 만 밀면 하늘이 돈다."""
     rng = np.random.default_rng(seed)
     step = 64
@@ -374,6 +379,6 @@ if __name__ == '__main__':
     for name in (sys.argv[1:] or list(jobs)):
         if name.startswith('look:'):
             k = name[5:]
-            milkyway(look=k, name='../raw/T_Sky_MilkyWay_' + k)
+            milkyway(*((2048, 1024) if os.environ.get('DRAFT') else (4096, 2048)), look=k, name='../raw/T_Sky_MilkyWay_' + k)
         else:
             jobs[name]()
