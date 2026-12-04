@@ -1,0 +1,4 @@
+Name,DisplayName,WorkTag,Task,Seconds,Reach,Element,Intensity,Product,ProductCount,MutantSpeed
+Watering,"물 주기",Creature.Work.Watering,WaterPlot,3,140,Element.Water,1,None,0,1.5
+Harvest,"거두기",Creature.Work.Handiwork.Farming,HarvestPlot,4,140,None,0,None,0,1.5
+EggLaying,"알 낳기",Creature.Work.Ranching,Produce,5,120,None,0,Egg,1,1.5

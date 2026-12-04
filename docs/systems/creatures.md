@@ -198,7 +198,7 @@
 | `Hover` `FGrimCreatureHoverTuning` | 세이렌 | 켬 · 뜨는 높이 80cm · 높이 맞춤 4/초 · 떠오르내림 8cm/2.4초 · 꼬리 물결 14cm/1.3초/140cm |
 | `Song` `FGrimCreatureSongTuning` | 세이렌 | 켬 · 반경 1000cm · 노래 3초 · 혼란 3초(젖음 ×1.5) · 걸음 ×0.6 · 생물 붙잡힘 3초 · 쿨다운 15초 · 시작 거리 900cm |
 | `Watch` `FGrimCreatureWatchTuning` | 세이렌 | 경고 700cm · 경고 울음 6초마다 · 방범 반경 1500cm(거점 밖에서만 — 거점 안이면 거점 영역) · 주인 알림 30초마다 · 주인을 때린 상대 기억 10초 |
-| `WorkTags` (`Creature.Work.*`) | 둘 다 | `Creature.Work.Handiwork.Farming` / `Creature.Work.Guard` — 생물 메뉴 「일: 손재주(농사)」 · 「일: 방범」(작업 보드는 M5) |
+| `WorkTags` (`Creature.Work.*`) | 둘 다 | `Creature.Work.Handiwork.Farming` / `Creature.Work.Guard` — 생물 메뉴 「일: 손재주(농사)」 · 「일: 방범」. 거점에서 이 적성의 일을 한다([거점 일꾼](./creature-work)) |
 | `DryCapScale` | 맨드레이크 | 0.34 — 비 오지 않을 때 구역 상한 × 이 값(비 온 뒤 많이) |
 
 공통 수치는 `[/Script/Grimoire.GrimCreatureSettings] Behavior` — 귀 막음 태그 `State.EarsCovered` · 젖음 `State.Wet` · 빛 가장자리 여유 200cm · 비 문턱 0.2 · 비 온 뒤 1200초 · 비 온 뒤 돋음 ×4 · 소리 고리 점 20 · 0.7초 · 소리 넷(비명 · 노래 · 울음 · 혼란 웅웅거림) · 혼란 비틀거림 입력 0.55 · 주기 1.2초 · 혼란 먹먹함 900 Hz · 음량 ×0.75 · 몸 숙임 18° · 흔들림 7° · 머리 위 점 3.
@@ -719,11 +719,11 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 
 - 묶음 1(이번): 위 전부 — 3종 · 생태계 스폰 · AI · 두 속성 상성 · 튜토리얼 이벤트.
 - 묶음 2(갈래 T, 이번): 길들이기(파크툼 6) · 충성도 · 성격 · 명령 · 탑승(켈피) · 세이브 참여 · 튜토리얼 `Creature.Tamed.Small` — 위 「길들이기」 · 「충성도」 · 「탑승」.
-- 노동 · 번식 · 영역 다툼 · 날씨 반응은 M4~M5. 그때의 설계(작업 보드 · 번식장 · 유전 IV)는 아래에 남겨 둔다.
+- 번식 · 영역 다툼 · 날씨 반응은 M5. 그때의 설계(번식장 · 유전 IV)는 아래에 남겨 둔다. 노동은 [거점 일꾼](./creature-work).
 
 ## 나중 설계(M4~M5)
 
-- **노동** `UGrimWorkerComponent` + `AGrimBaseCore`: 거점 핵의 작업 보드 `{ WorkTag, TargetActor, Priority }` → 적성 `WorkAptitudes[WorkTag] > 0` 인 요청을 우선순위로 → 해당 속성 자극(물 생물이 밭에 `Water` — 플레이어 마법과 같은 길). 일꾼도 배고픔 · 피곤함.
+- **노동**은 만들었다 — [거점 일꾼](./creature-work). 일꾼의 배고픔 · 피곤함은 아직 계획이다.
 - **번식** `UGrimBreedingComponent` + `AGrimBreedingPen`: 같은 `BreedingGroup` 암수(충성도 50 이상) → `GestationMinutes` 타이머(서버, 세이브). 자식: 스탯마다 부모 IV 하나 또는 평균 ±2, 색은 영역마다 부모 중 하나(+ 흔들림 새로), 성별 반반, 크기 부모 평균 ±0.05(거대 유전 `GiantInheritChance`). 돌연변이 `p = 3% + 부모 돌연변이 1마리당 +3%`(Q8) → 영역 하나 이상 변이 팔레트, IV 상한 40.
-- 충성도 · 탑승은 M3 갈래 T 에서 만들었다(위). 일꾼의 작업 속도는 `GrimTamingMath::GetWorkSpeedScale`(단계 × 성격) 자리만 있다.
+- 충성도 · 탑승은 M3 갈래 T 에서 만들었다(위). 일꾼의 작업 속도는 `GrimTamingMath::GetWorkSpeedScale`(단계 × 성격)을 쓴다.
 - **영역 다툼**: 대형 종 `TerritoryRadius` — 다른 대형 종이 들어오면 서로 공격, 체력 30% 이하면 후퇴.

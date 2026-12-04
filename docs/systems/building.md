@@ -6,7 +6,7 @@
 
 ## 거점 `AGrimBaseCore`
 
-구현: `Source/Grimoire/Base/GrimBaseCore.h` 의 `AGrimBaseCore`(격자 원점 · 반경 · 주인 PlayerId · 거점 수리), 목록은 `Source/Grimoire/Base/GrimBaseSubsystem.h` 의 `UGrimBaseSubsystem`. 멤버 권한 · 작업 보드 · 부활 지점은 설계안(M5~).
+구현: `Source/Grimoire/Base/GrimBaseCore.h` 의 `AGrimBaseCore`(격자 원점 · 반경 · 주인 PlayerId · 거점 수리), 목록은 `Source/Grimoire/Base/GrimBaseSubsystem.h` 의 `UGrimBaseSubsystem`. 일꾼 작업 보드는 핵에 붙은 `UGrimWorkBoard` 다([거점 일꾼](./creature-work)). 멤버 권한 · 부활 지점은 설계안(M5~).
 
 - 배치하면 반경(`BaseRadius`, 서클에 따라 확장) 안이 거점. 복제 액터, 소유 `FGuid OwnerId` + 멤버 권한 `TMap<FGuid, EBasePermission>`.
 - 보유: 건축 조각 목록(세이브 단위), 작업 보드(노동), 부활 지점, 시설 레지스트리.
