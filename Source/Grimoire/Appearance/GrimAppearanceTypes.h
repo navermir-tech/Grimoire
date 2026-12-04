@@ -97,6 +97,10 @@ struct GRIMOIRE_API FGrimAppearancePartRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appearance")
 	bool HidesHair = false;
 
+	/** 입으면 숨길 몸 메시의 재질 칸 "Torso|Arms"(칸 이름의 끝과 견준다) — 옷 아래 맨몸이 옷을 뚫지 않게(몸 메시에 없는 이름은 건너뛴다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appearance")
+	FString HidesBody;
+
 	/** 얼굴 조각: 기본 슬라이더 값 "EyeSize=0.2|JawWidth=-0.1" (−1~1) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appearance")
 	FString Morphs;
