@@ -270,7 +270,7 @@
 
 - 세이브 `Grim.Save.Now` · `Load` · `Dump` · `Delete` · `At` · `AtLogins` · `Quit` · `SetAttr` — [월드 · 멀티 — 세이브 콘솔](../systems/world-multiplayer#콘솔-서버-·-호스트-프로세스).
 - 접속 · 메뉴 `Grim.Online.Host` · `Solo` · `Join` · `Cancel` · `FindLAN` · `JoinLAN` · `Leave` · `Quit` · `Name` · `Slots` · `Status` · `Invite` · `Pause` · `When` — [월드 · 멀티 — 콘솔](../systems/world-multiplayer#세션-·-접속-·-메뉴-m3-갈래-j).
-- 던전 시험 `Grim.Dungeon.Enter [all|host|guests] [far|below]` · `Leave [all|host|guests]` · `Entrance` · `Dump` · `Test <번> [far|below]` — [던전](../systems/dungeon#console).
+- 던전 `Grim.Dungeon.Go [all|host|guests]`(입구 문 앞으로) · `Enter` · `Leave` · `Dump` · `Test <번>` — [던전](../systems/dungeon#console).
 - 성능 `Grim.Perf.Goto` · `Sample` · `Net` — [성능 측정 방법](./perf-measure#콘솔-명령-개발-빌드).
 
 ## 캐릭터 외형
