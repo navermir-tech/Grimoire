@@ -14,6 +14,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Styling/CoreStyle.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "GrimDungeon"
@@ -66,7 +67,10 @@ void AGrimDungeonGate::BeginPlay()
 	GetWorld()->GetSubsystem<UGrimInteractableSubsystem>()->Register(this);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
-		Sign->SetSlateWidget(SNew(STextBlock).Text(GetTitle()).Font(FCoreStyle::GetDefaultFontStyle("Bold", 20)).ColorAndOpacity(FLinearColor(0.75f, 0.7f, 0.55f)));
+		Sign->SetSlateWidget(SNew(SBox).VAlign(VAlign_Center)
+		[
+			SNew(STextBlock).Text(GetTitle()).Font(FCoreStyle::GetDefaultFontStyle("Bold", 20)).ColorAndOpacity(FLinearColor(0.75f, 0.7f, 0.55f))
+		]);
 		Sign->RequestRenderUpdate();
 	}
 }

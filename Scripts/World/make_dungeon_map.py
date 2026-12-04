@@ -16,8 +16,9 @@ actor_subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 if unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH):
     if not level_subsystem.load_level(MAP_PATH):
         raise RuntimeError(f"load_level 실패: {MAP_PATH}")
-    for old in actor_subsystem.get_all_level_actors():
+    for index, old in enumerate(actor_subsystem.get_all_level_actors()):
         if not isinstance(old, unreal.WorldSettings):
+            old.rename(f"Old_{index}")  # 없앤 액터도 이름을 쥐고 있어 새 액터가 그 이름을 못 쓴다
             actor_subsystem.destroy_actor(old)
 elif not level_subsystem.new_level(MAP_PATH):
     raise RuntimeError(f"new_level 실패: {MAP_PATH}")
@@ -62,6 +63,14 @@ region = place(unreal.GrimClimateRegionVolume, "DgnClimate", (100, 0, 250))
 region.set_editor_property("region_id", "Ruin")
 region.set_editor_property("blend_distance", 1.0)
 region.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(900, 800, 350))
+
+# 어두운 방의 자동 노출이 너무 끌어올려 양초 곁이 하얗게 날아가지 않게(실내 공통 하한은 -4). 방을 감싸는 상자
+look = place(unreal.PostProcessVolume, "DgnLook", (100, 0, 250), (9, 8, 4))
+settings = look.get_editor_property("settings")
+settings.set_editor_property("override_auto_exposure_min_brightness", True)
+settings.set_editor_property("auto_exposure_min_brightness", -1.0)
+look.set_editor_property("settings", settings)
+look.set_editor_property("priority", 10.0)
 
 if not level_subsystem.save_current_level():
     raise RuntimeError("save_current_level 실패")
