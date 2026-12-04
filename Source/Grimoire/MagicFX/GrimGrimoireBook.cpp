@@ -4,6 +4,7 @@
 #include "MagicFX/GrimMagicFXMath.h"
 #include "MagicFX/GrimMagicFXStatics.h"
 #include "MagicFX/GrimMagicFXTags.h"
+#include "Appearance/GrimAppearanceSettings.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "AnimationRuntime.h"
@@ -168,6 +169,7 @@ void AGrimGrimoireBook::ApplyLook()
 	Hanger->SetStaticMesh(Look->HangerMesh.LoadSynchronous());
 	BeltBone = Look->Bone;
 	BeltInMesh = FTransform(Look->Rotation, Look->Offset);
+	BeltOffsetB = Look->OffsetB;
 }
 
 USkeletalMeshComponent* AGrimGrimoireBook::GetOwnerMesh() const
@@ -485,6 +487,11 @@ FTransform AGrimGrimoireBook::CalcBeltTransform(const USkeletalMeshComponent* Me
 	// 기준 자세에서 잰 자리를 뼈에 실어 지금 자세로 — 옷의 소품(AppearancePieces.csv)과 같은 방식
 	const FTransform BoneRef = FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(), BoneIndex);
 	FTransform Desired = BeltInMesh;
+	const TArray<TSoftObjectPtr<USkeletalMesh>>& Bodies = UGrimAppearanceSettings::Get()->BodyMeshes;
+	if (Bodies.IsValidIndex(1) && Bodies[1].Get() == Asset)
+	{
+		Desired.SetLocation(BeltOffsetB);
+	}
 	Desired.AddToTranslation(BoneRef.GetLocation());
 	return Desired.GetRelativeTransform(BoneRef) * Mesh->GetSocketTransform(BeltBone);
 }

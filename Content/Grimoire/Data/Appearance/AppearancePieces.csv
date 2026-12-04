@@ -15,7 +15,8 @@ Hat_Beret_Nub,Hat_Beret,/Engine/BasicShapes/Sphere.Sphere,head,"(X=0,Y=0,Z=25)",
 Hat_Tall_Crown,Hat_TallCylinder,/Engine/BasicShapes/Cylinder.Cylinder,head,"(X=0,Y=0,Z=34)","(Pitch=0,Yaw=0,Roll=0)","(X=0.22,Y=0.22,Z=0.3)",Primary,,"(X=0,Y=0,Z=0)",False,False,
 Hat_Tall_Brim,Hat_TallCylinder,/Engine/BasicShapes/Cylinder.Cylinder,head,"(X=0,Y=0,Z=19)","(Pitch=0,Yaw=0,Roll=0)","(X=0.32,Y=0.32,Z=0.02)",Metal,,"(X=0,Y=0,Z=0)",False,False,
 Hat_Tall_Band,Hat_TallCylinder,/Engine/BasicShapes/Cylinder.Cylinder,head,"(X=0,Y=0,Z=22)","(Pitch=0,Yaw=0,Roll=0)","(X=0.225,Y=0.225,Z=0.03)",Secondary,,"(X=0,Y=0,Z=0)",False,False,
-Stole_A_Ring,Stole_A_Parchment,/Game/Grimoire/Characters/Props/SM_GrimStoleRing.SM_GrimStoleRing,spine_04,"(X=-12,Y=7.4,Z=18.6)","(Pitch=0,Yaw=0,Roll=0)","(X=1.25,Y=1.25,Z=1.25)",Metal,Circle,"(X=0,Y=0.25,Z=-3.4)",False,True,
+Stole_A_Ring,Stole_A_Parchment,/Game/Grimoire/Characters/Props/SM_GrimStoleRing.SM_GrimStoleRing,spine_04,"(X=-12,Y=7.4,Z=18.6)","(Pitch=0,Yaw=0,Roll=0)","(X=1.25,Y=1.25,Z=1.25)",Metal,Circle,"(X=0,Y=0.25,Z=-3.4)",False,True,A
+Stole_A_RingB,Stole_A_Parchment,/Game/Grimoire/Characters/Props/SM_GrimStoleRing.SM_GrimStoleRing,spine_04,"(X=-10.4,Y=6.4,Z=18.6)","(Pitch=0,Yaw=0,Roll=0)","(X=1.25,Y=1.25,Z=1.25)",Metal,Circle,"(X=0.1,Y=0.5,Z=-3.4)",False,True,B
 Cloak_A_Cape,Cloak_A_Shoulder,/Engine/BasicShapes/Cone.Cone,spine_05,"(X=0,Y=-3,Z=-6)","(Pitch=0,Yaw=0,Roll=0)","(X=0.56,Y=0.46,Z=0.3)",Primary,,"(X=0,Y=0,Z=0)",False,False,
 Cloak_A_Clasp,Cloak_A_Shoulder,/Engine/BasicShapes/Sphere.Sphere,spine_05,"(X=0,Y=12,Z=6)","(Pitch=0,Yaw=0,Roll=0)","(X=0.04,Y=0.04,Z=0.04)",Metal,,"(X=0,Y=0,Z=0)",False,True,
 Robe_Veda_Hanger,Robe_Veda,/Game/Grimoire/Characters/Props/SM_GrimGrimoireTower_Hanger.SM_GrimGrimoireTower_Hanger,pelvis,"(X=-12.5,Y=14.2,Z=17)","(Pitch=0,Yaw=8,Roll=-13)","(X=1,Y=1,Z=1)",Leather,,"(X=0,Y=0,Z=0)",False,False,

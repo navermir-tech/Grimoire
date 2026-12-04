@@ -1,6 +1,7 @@
 # 옷 조각 · 몸 · 머리(art/tools/blender_fit_to_mannequin.py 가 만든 FBX)를 스켈레탈 메시로 가져온다(산정 A4 — docs/systems/customization.md).
 #  - 스켈레톤 = SK_Mannequin. 기준 자세(뼈 자리 · 방향)가 마네킹과 같은지 재서 다르면 FAIL 을 적는다(Leader Pose 조각이 어긋나면 옷이 뒤틀린다).
 #  - 재질 = M_GrimCharacter_Master 의 인스턴스 MI_<재질 이름>. FBX 의 재질 이름과 같은 에셋을 같은 폴더에 먼저 만들어 두면 가져오기가 찾아 끼운다.
+#  - 체형 B(art/characters/body-b)는 메시만 가져온다 — 재질은 체형 A 조각의 것을 같은 폴더에서 찾아 낀다.
 #  - 자동 LOD 3 단. 다시 돌리면 덮어쓴다.
 #   $env:GRIM_CHAR_FIGURES="outfit-a,body-a"; powershell -File Scripts\Character\run_unreal.ps1 -Script Scripts\Character\import_outfit_part.py -Tag import
 import json
@@ -11,7 +12,7 @@ import unreal
 ART = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "art", "characters")
 ROOT = "/Game/Grimoire/Characters"
 MASTER = f"{ROOT}/Shared/M_GrimCharacter_Master"
-MANNEQUIN = "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"
+MANNEQUINS = "/Game/Characters/Mannequins/Meshes"
 LODS = 4
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -108,17 +109,20 @@ def check_pose(mesh, reference):
 
 
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")  # 옛 FBX 가져오기 — 스켈레톤 · 재질을 그 자리에서 정한다
-manny = eal.load_asset(MANNEQUIN)
-reference = bind_pose(manny)
 sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
 for figure in os.environ["GRIM_CHAR_FIGURES"].split(","):
     folder = os.path.join(ART, figure.strip())
     cfg = json.load(open(os.path.join(folder, "fit.json"), encoding="utf-8"))
-    info = json.load(open(os.path.join(folder, "textures", "parts.json"), encoding="utf-8"))
-    textures = {k: texture(os.path.join(folder, "textures"), info["textures"], k) for k in ("D", "N", "RM", "Mask")}
-    meshes = [(cfg["join"], cfg["parts"])] if cfg.get("join") else [(p["name"], [p]) for p in cfg["parts"] if "repainted" not in p]  # 다시 그린 조각은 그 폴더에서 가져온다
+    manny = eal.load_asset(f"{MANNEQUINS}/{cfg.get('mannequin', 'SKM_Manny')}_Simple")  # 기준 자세
+    reference = bind_pose(manny)
+    if "from" in cfg:  # 체형 B: 다른 폴더의 조각을 변형한 메시
+        meshes = [(cfg["rename"].get(n, n + cfg["suffix"]), []) for names in cfg["from"].values() for n in names]
+    else:
+        info = json.load(open(os.path.join(folder, "textures", "parts.json"), encoding="utf-8"))
+        textures = {k: texture(os.path.join(folder, "textures"), info["textures"], k) for k in ("D", "N", "RM", "Mask")}
+        meshes = [(cfg["join"], cfg["parts"])] if cfg.get("join") else [(p["name"], [p]) for p in cfg["parts"] if "repainted" not in p]  # 다시 그린 조각은 그 폴더에서 가져온다
     for name, parts in meshes:
-        dest = f"{ROOT}/{cfg['folder']}" if cfg.get("folder") else f"{ROOT}/Parts/{name.split('_')[0]}"
+        dest = f"{ROOT}/{cfg['folder']}" if cfg.get("folder") else f"{ROOT}/Body" if name.startswith("Body_") else f"{ROOT}/Parts/{name.split('_')[0]}"
         for p in parts:
             mi = f"MI_{name}_{p['name']}" if cfg.get("join") else f"MI_{name}"
             instance(dest, mi, textures, info["parts"][p["name"]], {**cfg.get("material", {}), **p.get("material", {})}, p.get("two_sided", False))
