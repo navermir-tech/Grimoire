@@ -231,6 +231,9 @@
 | QA-CRE-188 | Q389 ① | `L_OpenBeta` 에 볼퍼팅어가 스스로 나온다(서식지 줄 — 맵은 저장하지 않음) | `-Map L_OpenBeta -Go "Grim.Go Habitat.Wolpertinger" -Start 60 -Settle 12 -Fly 22 -Damage 0` | 로그에 런타임 서식 구역 줄 · 펼침 ≥ 1, 풀밭을 돌아다니고 띄우면 활공 | ✅ Claude 12-04 — 「런타임 서식 구역 OpenBeta_Wolpertinger_HerbPatch — Wolpertinger 상한 3 (20500, -9500)」 · `Grim.Creature.Eco` 「Wolpertinger 현재 3/3 (펼침 3 · 접힘 0 …)」. 셋이 풀밭을 걷고 `Act Fly` 에 활공. 가운데에서 14 ~ 17 m 까지 나가고, 비탈에서는 활공이 땅에서 더 높아 보이며, 땅에서는 몸이 풀에 거의 가린다. 뿌리 올림을 지우기 **전** 세트로 찍었다(다시 찍지 않음). 이 방식(`-Go`)은 플레이어를 치우지 않아 몇 장에 사람이 보인다 | |
 | QA-CRE-189 | Q389 ① | 볼퍼팅어 달리기 클립이 게임에서 안 깨진다(날 수 없을 때만 나오는 동작) | `GRIM_CREATURE_NO_FLIGHT=1` 로 종 에셋을 한 번 저장 → `shoot_creature_ground.ps1 -Species Wolpertinger` → 변수 없이 다시 저장해 되돌림 | 맞고 달아날 때 `run` 이 돌고 안 깨짐. 되돌린 뒤 `Grim.Creature.Act Fly` 에 다시 뜸 | ✅ Claude 12-04 — `Flee` 에서 `SK_Wolpertinger_setrun` 132 ~ 134 cm/s, 네 다리가 번갈아 디딤 · 찢어진 데 없음. 나는 짜임 없이는 착지가 없어 선 자세도 멀쩡. 되돌림: 「DA_Creature_Wolpertinger 저장 — 부위 1 · 색 영역 4 · 공격 0 · 전리품 0」, 그 뒤 촬영 넷에서 다시 뜸 | 그림: 공유 노트 `wolpertinger-game/` `wolpertinger-run-noflight.jpg` |
 | QA-CRE-190 | Q389 ① | 볼퍼팅어가 내려앉은 뒤 몸이 땅에 묻히지 않는다 | 세트의 `spread` · `glide` · `fold` 뿌리 올림을 지우고([QA-RIG-146](./rigging)) 다시 가져온 뒤 `shoot_creature_ground.ps1 -Species Wolpertinger -Distance 200 -Height 25 -Calm 6 -Fly 36 -FlyEvery 0.4 -FlyRest 3 -Damage 0 -Pre "Grim.Creature.LocalRigBody 0"` | 내려앉은 뒤 선 몸의 네 발이 땅 · 그림자에 닿는다(옆 · 앞 · 3/4) | ✅ Claude 12-04 — 전(`show bounds` 를 켜고 같은 촬영): 착지 셋 중 옆 보기는 다리가 다 묻히고 3/4 는 반쯤, 앞은 멀쩡 — 걷기 시작하면 돌아옴. 후: 착지 셋 모두 발이 땅에 닿고 그림자가 발에 붙음, 게임 루프 · 플레이어 곁 · 밤 촬영의 착지도 같다 | 그림: 공유 노트 `wolpertinger-game/` `wolpertinger-landing-sunk.jpg`(전) · `wolpertinger-landing-fixed.jpg`(후) |
+| QA-CRE-191 | 사용자 12-04 「죽는 모션 왜저래」 | 볼퍼팅어 죽기가 게임에서 옆으로 누워 땅에 닿은 채 끝난다(멈칫 · 뜸 · 별 꼴 다리 없음, 끝 프레임에 멈춤) | 세트를 다시 가져온 뒤 ① 땅에서: `shoot_creature_ground.ps1 -Species Wolpertinger -Distance 200 -Height 25 -Calm 3 -Damage 0 -FallShots 10 -FallEvery 0.15 -Pre "Grim.Creature.LocalRigBody 0"` ② 달리다(시험 에셋 — QA-CRE-193) ③ 공중에서: 같은 명령에 `-Calm 2 -Run 6`(맞고 떠서 달아나는 중에 죽임) | 죽인 뒤 0.15 초 간격 10 장에서 주저앉음 → 넘어감 → 누움이 이어지고, 끝 자세 셋(옆 · 앞 · 3/4)에서 몸과 그림자가 붙어 있다. 누운 뒤 장들이 서로 같다(되풀이 없음) | ✅ Claude 12-04 — 세 경우 모두 `state=Dead anim=SK_Wolpertinger_setdeath`. ① 땅(한가할 때): 죽기 전 · 뒤 z 18.54 같음, 장 00 ~ 02 주저앉음 → 03 ~ 04 넘어감 → 05 ~ 09 누운 채 서로 같음. ② 달리다 죽임(z 16.61 그대로): 같은 흐름, 05 ~ 09 같음. ③ 공중(144 ~ 146 cm 높이로 떠서 달아나던 중): 선 자세로 떨어지며 주저앉기 시작해 약 0.5 초(장 03)에 땅(z 18.27), 누운 몸이 그림자에 붙음. 끝 자세 옆 · 앞 · 3/4 에서 묻히거나 뜨지 않음. 되풀이 없음(코드 `PlayAnimation(DeathClip, false)`). 눈에 남는 것: 넘어가는 0.1 ~ 0.17 초에 아래쪽 뒷발끝이 잠깐 들림(QA-RIG-148), 공중에서 죽을 때 떨어지는 동작은 따로 없음 | 그림: 공유 노트 `wolpertinger-motion/` `game-death-ground.jpg` · `game-death-calm.jpg` · `game-death-air.jpg`, 문서 `wolpertinger-death-game.jpg` |
+| QA-CRE-192 | 사용자 12-04 「다람쥐 … 깡총깡총」 | 볼퍼팅어 달리기가 다람쥐 뜀이다 — 앞발 한 쌍 · 뒷발 한 쌍이 같이 움직이고, 공중 구간이 있고, 발이 미끄러지지 않고, 한 뜀 거리가 게임 속도와 맞는다(블렌더) | `blender_asset_shots.py <세트> <out> --poses "run:0,…,run:9" --ground 0 --bones "toe.L,toe.R,front_toe.L,front_toe.R,thigh.L,front_thigh.L,spine.011"` 로 프레임마다 뼈 자리 · 가장 낮은 점을 잼 + `rig_check.py --name Wolpertinger --stance-max 1.3` | 왼 · 오 발 볼이 같은 프레임에 같은 자리(앞뒤 · 높이), 가장 낮은 점이 땅에서 뜨는 프레임이 있다, 디딘 발이 프레임마다 135 ÷ 24 = 5.6 cm 씩 뒤로, 한 뜀 = 135 × 주기 | ✅ Claude 12-04 — 주기 10 프레임(0.417 초) · 한 뜀 56.3 cm. 뒷발 둘 f0 ~ 2(왼 · 오 앞뒤 차 0.0 ~ 0.1 cm · 높이 같음), 앞발 둘 f6 ~ 8(차 0.2 cm). 공중 f3 · 4 · 5(가장 낮은 점 1.7 · 4.1 · 4.1 cm) + 모음 f9(1.7 cm). 디딘 발 5.6 cm/프레임(뒷발 −3.8 → 1.9 → 7.5, 앞발 −27.0 → −21.4 → −15.8), `rig_check` 미끄러짐 0.4 cm · 반대 꺾임 0 · 파고듦 0. 뒷발이 닿는 자리는 앞발이 떠난 자리 0.8 cm 뒤. 엉덩이 11.6 ~ 18.8 · 어깨 16.4 ~ 24.4 · 머리 14.6 ~ 27.7 cm. 꼬리는 닿을 때 서고 뜰 때 눕는다, 뿔 · 귀는 머리와 함께 끄덕임(뼈 없음) | 그림: `docs/public/art/rigging/wolpertinger-bound.jpg` · `wolpertinger-bound-chart.jpg` |
+| QA-CRE-193 | 사용자 12-04 | 다람쥐 뜀 달리기가 게임에서 안 깨지고 135 cm/s 로 돈다(날 수 없을 때만 나오는 동작) | `GRIM_CREATURE_NO_FLIGHT=1` 로 종 에셋을 한 번 저장 → `shoot_creature_ground.ps1 -Species Wolpertinger -Distance 200 -Height 25 -Calm 2 -Run 12 -RunEvery 0.1 -FallShots 10 -FallEvery 0.15 -Pre "Grim.Creature.LocalRigBody 0"` → 변수 없이 다시 저장해 되돌림 | 맞고 달아날 때 `run` 이 돌고, 0.1 초 간격 장들에 뒷발로 참 · 뜸(몸과 그림자가 떨어짐) · 앞발 디딤이 번갈아 보인다. 찢어진 데 · 빠진 부위 없음. 되돌린 뒤 다시 뜬다 | ✅ Claude 12-04 — 시험 에셋에서 맞은 뒤 `state=Flee move=Walking anim=SK_Wolpertinger_setrun`, 속도 (52.7, 124.3) · (−28.0, 132.1) · (83.8, 105.8) = 135 cm/s. 옆 보기 12 장(0.1 초 간격, 한 뜀 0.42 초라 네 장마다 되풀이): 모은 자세 · 꼬리 섬(00 · 04 · 08) → 몸을 펴고 뜸 — 몸과 그림자 사이 틈(01 · 02 · 05 · 06 · 09 · 10) → 앞발 디딤(03 · 07 · 11). 앞 · 3/4 보기에서도 찢어진 데 · 빠진 부위 없음(부위 수는 아래 표). 되돌린 뒤 ① 에서 `move=Flying anim=…glide` · `Land → Ground`, ③ 에서 `Takeoff → Cruise` — 다시 뜬다. 종 에셋은 되돌린 뒤 커밋본과 같음(`git status` 에 안 나옴) | 그림: 공유 노트 `wolpertinger-motion/` `game-run-side.jpg` · `game-run-front-q34.jpg` |
 
 ### 번개매 — 시점마다 날개 · 다리 수
 
@@ -242,6 +245,25 @@
 | 떠오름 · 날기 | `flap` | 2 | 2 |
 | 내려앉음 | `glide` | 2 | 2 |
 | 죽음 | `death` | 2 | 2(접혀 맞닿음) |
+
+### 볼퍼팅어 — 보기마다 부위 수(죽기 · 달리기 다시 구운 뒤, 12-04)
+
+메시(`SK_Wolpertinger_set.glb`)에서 센 값: 다리 4(뼈 사슬 넷 — 앞 `front_thigh.L/R` · 뒤 `thigh.L/R`) · 뿔 2 · 귀 2 · 꼬리 1 · 막 2(왼 · 오 `patagium_1 ~ 5`). 뿔 · 귀는 뼈가 없어 머리 뼈를 따른다. 아래는 그림에서 센 값이다(가림 = 그 보기에서 몸에 가려 안 보임).
+
+| 그림 | 보기 | 다리 | 뿔 | 귀 | 꼬리 | 막 |
+|---|---|---|---|---|---|---|
+| 블렌더 달리기(10 프레임) | 옆 | 4(뒷발 둘 · 앞발 둘이 겹쳐 2 로 보이는 프레임 있음) | 2 | 2 | 1 | 1(가까운 쪽) |
+| | 앞 | 4 | 2 | 2 | 설 때만 머리 위로 보임(f0 · f7 ~ 9), 나머지 가림 | 2 |
+| | 3/4 | 4 | 2 | 2 | 1 | 1 |
+| 블렌더 죽기 끝 자세 | 옆(배 쪽) | 4(아래 둘은 땅 · 위 둘은 처짐) | 가림(머리 뒤) | 1 | 1 | 2 |
+| | 앞 | 4 | 2 | 2 | 가림 | 1(위쪽) |
+| | 3/4 | 4 | 2 | 1 ~ 2 | 1 | 1 ~ 2 |
+| 게임 달리기 | 옆 | 3 ~ 4(뒷발 둘이 겹침) | 2 | 2 | 1 | 1 |
+| | 앞 | 4 | 2 | 2 | 가림 | 2 |
+| | 3/4 | 4 | 2 | 2 | 1 | 1 |
+| 게임 죽기 끝 자세 | 옆(배 쪽) | 4 | 0 ~ 1(머리 뒤로 가림) | 1 | 1 | 2 |
+| | 앞 | 4 | 2 | 2 | 가림 | 1 |
+| | 3/4 | 3 ~ 4(뒷발 하나가 몸에 가림) | 2 | 1 ~ 2 | 1 | 1 |
 
 ## 그림
 

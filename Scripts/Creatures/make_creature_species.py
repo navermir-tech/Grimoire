@@ -542,7 +542,7 @@ WOLPERTINGER = dict(
         part("꼬리", Shape.CUBE, (-24, 0, 0), (0.2, 0.06, 0.04), 0),
     ],
     tameable=True, taming_circle=1, preferred_pact_element="Element.Wind", mountable=False,
-    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(메인 12-04 · Q391) —
+    # 낮고 짧은 활공(값의 뜻은 FGrimCreatureFlightTuning): 「땅에서 떠올라 난다」 가 아니라 「뛰어올라 짧게 미끄러진다」 로 읽히게(Q391 ① 로 확정 12-04) —
     # 1.3 m 까지만 뛰어올라 2 ~ 3 초 미끄러지고 내려앉는다(짜임의 최저 순항 높이는 1 m — 비탈에서 땅이 다음 판단 전에 올라오는 몫으로 0.3 m 를 더 둠). 땅에서 25 ~ 45 초.
     # 도는 반지름 = 380 ÷ (120° = 2.09 rad/s) ≈ 1.8 m < goal_radius 3.5 m(맴돌지 않게)
     # 달아나는 동안에는 내려앉지 않는다(GrimCreatureFlightMath::NextPhase — 공중 시간 air_seconds 는 한가할 때만). 달아나기는 플레이어가 알아채는 거리(9 m) 밖으로
