@@ -37,7 +37,7 @@ SOURCE = {
     "Tutorial": "튜토리얼", "TowerShop": "탑 서고", "Branch_F": "안개 서원", "Branch_E": "등대탑",
     "Branch_G": "성소탑", "Branch_H": "북탑", "Trial_2": "2서클 승급", "Trial_3": "3서클 승급",
     "Trial_5": "5서클 승급", "Quest": "퀘스트", "Ruin": "유적", "Dungeon": "던전", "Hunter": "사냥꾼",
-    "Boss": "필드 보스", "Sanctum": "속성 성소",
+    "Boss": "필드 보스", "Creature": "생물 전리품", "Sanctum": "속성 성소",
 }
 
 

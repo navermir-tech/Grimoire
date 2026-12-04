@@ -5,6 +5,7 @@
 #include "Creatures/GrimCreatureTypes.h"
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureFlight.h"
+#include "Creatures/Work/GrimWorkBrain.h"
 #include "GrimCreatureAIController.generated.h"
 
 class AGrimCreature;
@@ -61,6 +62,8 @@ private:
 
 	FTimerHandle ThinkTimer;
 	FGrimCreatureFlightBrain Flight;
+	/** 거점 일(M5 W) — 배회할 차례일 때만 */
+	FGrimWorkBrain Work;
 	FGrimCreatureSenses LastSenses;
 
 	EGrimCreatureAIState CalmState = EGrimCreatureAIState::Idle;

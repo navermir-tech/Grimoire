@@ -170,7 +170,9 @@ KELPIE = dict(
     habitat_tags=["Habitat.Waterside"],
     water_movement=unreal.GrimCreatureWaterMovement.RUN_ON_SURFACE,
     # 고기는 안 됨(물에 녹는 몸 — 스펙 제안)
-    loot=[loot("KelpieMane", 1, 2, 1.0), loot("KelpieWaterEssence", 1, 1, 0.5)],
+    # 책 확률 0.1 은 임시(Q400 「책 나누기」 — 켈피 전리품)
+    loot=[loot("KelpieMane", 1, 2, 1.0), loot("KelpieWaterEssence", 1, 1, 0.5), loot("Skillbook_Pactum_Aqua", 1, 1, 0.1)],
+    work_tags=["Creature.Work.Watering"],
     color_regions=[
         region("몸", ["#2F4A5C", "#3B5F6E", "#24343F", "#4C6B73", "#1E2A30", "#56707A"]),
         region("갈기", ["#2E4A3A", "#1F3329", "#3F5E4B", "#203038"], male=["#16261E", "#2A4A36", "#0F1A15", "#3A6248"]),
@@ -466,6 +468,7 @@ ERDHENNE = dict(
     habitat_tags=["Habitat.Field", "Habitat.Meadow"],
     water_movement=unreal.GrimCreatureWaterMovement.SWIM,
     loot=[],
+    work_tags=["Creature.Work.Ranching"],
     color_regions=[
         region("깃", ["#7A5C3E", "#8A6A48", "#6B5238", "#9A7A56"]),
         region("돌 비늘 · 뜬 돌", ["#8E8A80", "#7C786E", "#A09A8C"]),
