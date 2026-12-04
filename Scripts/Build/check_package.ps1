@@ -118,9 +118,9 @@ try {
 	# ② 이어하기
 	$A = Start-Game "continue" (@("Grim.Online.When Menu 4 Grim.Online.Solo PkgCheck", "Grim.Save.At 15 Grim.Quest.Dump", "Grim.Save.At 18 Grim.Save.Quit") -join ",") $Render
 	$null = $A.WaitForExit(600000)
-	# ③ 둘이 IP 로 — 참가자가 양초에 불을 붙이고 양쪽이 본다(-150 = 방 안쪽. 양수면 탑 벽 바깥이라 떨어진다)
+	# ③ 둘이 IP 로 — 참가자가 양초에 불을 붙이고 양쪽이 본다(시험의 방 — 시전 명령의 GrimCandle 은 원점에 가장 가까운 양초라 그 곁에 선다)
 	$Net = @("-nullrhi", "-ResX=320", "-ResY=240", "-GrimStartingSpells")
-	$A = Start-Game "host" (@("Grim.Online.When Menu 2 Grim.Online.Host PkgNet 2", "Grim.Save.AtLogins 1 18 Grim.Quest.Run Teleport Tut_Candle -150",
+	$A = Start-Game "host" (@("Grim.Online.When Menu 2 Grim.Online.Host PkgNet 2", "Grim.Save.AtLogins 1 18 Grim.Quest.Run Teleport Trial2_Candle -150",
 		"Grim.Save.AtLogins 1 34 Grim.Interaction.Dump", "Grim.Save.AtLogins 1 34 grim.Survival.At 0 Dump") -join ",") ($Net + @("-port=$Port", "-GrimPlayerId=PkgHost"))
 	$Until = (Get-Date).AddSeconds(300)
 	while ((Get-Date) -lt $Until -and (Read-Log "host") -notmatch "서버 열림") { Start-Sleep -Seconds 2 }
