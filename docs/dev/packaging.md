@@ -36,3 +36,15 @@ powershell -File Scripts\Build\check_package.ps1 -Package <만든 폴더> -Shipp
 | `DirectoriesToNeverCook` | `Content/FabDerived` — 판매자 파일이 섞인 로컬 전용 폴더 | 지우지 않는다 |
 
 **맵 목록을 비우면 안 된다.** 비면 엔진이 `Content/` 를 통째로 쿡해서 시험 맵과 로컬 전용 파일이 배포 파일에 들어간다.
+
+### 넣는 폴더 · 빼는 폴더 {#folders}
+
+| 폴더 | 어떻게 | 왜 |
+|---|---|---|
+| `Content/Grimoire/` 의 시스템 폴더(`Characters` · `Creatures` · `Magic` · `UI` …) | 늘 넣음 | 표와 코드가 경로 글자로만 가리킨다. 옷과 몸은 `AppearanceParts.csv`, 생물은 종 데이터 |
+| `Content/Characters/Mannequins` · `Content/Input` | 늘 넣음 | 플레이어 몸 · 동작 · 조작을 코드가 부른다 |
+| `Content/Grimoire/Maps/` | 정한 맵만 | 시험 맵을 빼려고 |
+| 저장소에 올린 팩 소품(`StyleHex_Studio` · `EnchantedPotionRoom` …) | 맵이 가리키는 것만 저절로 | 폴더째 넣으면 안 쓰는 것까지 들어간다. 점검 스크립트가 빠진 것을 알려 준다 |
+| `Content/FabDerived` · 받은 팩의 나머지 | 안 넣음 | 판매자 파일이라 배포하지 않는다 |
+
+`check_package.ps1 -ListOnly` 가 게임을 켜지 않고 이 표를 검사한다. 글자로만 가리키는 에셋 가운데 빠진 것이 있으면 이름을 찍는다.
