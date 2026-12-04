@@ -4,7 +4,7 @@
 >
 > 레퍼런스: 마인크래프트(재료 등급 장비 · 모루 수리 · 인챈트), 인슈라오디드(장비 내구도 · 꾸준한 교체), 팰월드(수리대 · 건축 내구도)
 >
-> 구현 상태: 장비 슬롯 · 내구도 · 수리 · 인챈트는 아직 없다(M4~M5 계획). 지금 있는 것: 완드 액터 `Source/Grimoire/Magic/GrimWand.h`(장비 칸이 아니라 시전용), 아이템 한 칸 `FGrimItemInstance`(`Source/Grimoire/Items/GrimItemTypes.h`)가 내구도 · 인챈트 ID 자리만 저장 · 복제한다. 아이템 종류 `Tool` 도 자리만. 마렌의 「대리 수리」 · 「지우기」 서비스는 「아직 할 수 없다」 대사만 한다([튜토리얼](../systems/tutorial#마법탑-npc-·-서비스)).
+> 구현 상태(2026-12-04): 장비 슬롯 여덟 · 내구도 · 저항 · 수리(작업대 「수리」 탭 · 레스티투오 · 마렌의 대리 수리)가 있다 — `Source/Grimoire/Base/GrimEquipmentComponent.h`, 표 `Content/Grimoire/Data/Equipment.csv`, 어떻게는 [건축 · 장비 설계](../systems/building). 아직 없는 것: 인챈트(표만 있고 읽는 코드 없음) · 지우기 · 장비를 입은 겉모습.
 
 ## 장비 슬롯 (Q21 확정)
 

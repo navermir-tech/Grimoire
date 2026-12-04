@@ -17,7 +17,7 @@
     ├─ Environment Subsystems      TimeOfDay · Weather(기후 지역) · Sleep
     ├─ Creature Systems            종 · 개체 · 생태계 스폰 · AI · 길들이기 · 탑승 · 보관함 (번식 · 노동은 계획)
     ├─ Items                       아이템 표 · 가방 · 픽업 · 요리
-    ├─ Base Systems (계획, M4)      거점 · 건축 · 농사 · 생산
+    ├─ Base Systems                거점 · 건축 · 농사 · 생산
     ├─ Faction / Quest             마법탑 NPC · 퀘스트 (사냥꾼은 계획)
     ├─ World                       World Partition 지형(L_OpenBeta) · 인스턴스 던전(계획)
     ├─ Online                      세션 · 접속 · 메뉴 (OSS Null)
@@ -61,7 +61,7 @@
 | `Source/Grimoire/World/` | 지형 생성 · 분석 · 표식 · 개발 글씨 · 이동 치트 `Grim.Go` ([지형](./terrain)), 구역 이름 ([구역](./world-zones)), 지도 자료 · 가 본 곳 · 핀 ([지도 · 미니맵](./map-minimap)). 던전 인스턴스는 계획 |
 | `Source/Grimoire/Save/` | 세이브 서브시스템 · 파일 · 레코드 · 플레이어 id |
 | `Source/Grimoire/UI/` | HUD · 미니맵 · 큰 지도 · 그리모어 화면 · 레벨 · 성장 트리 · 메뉴 위젯 (C++ UMG · Slate — 위젯 블루프린트 없음) |
-| (계획) `Base` | 거점 · 건축 · 농사 · 생산 — M4 에 새 폴더로 ([건축](./building)). 인벤토리는 `Items/` 에 먼저 생겼다 |
+| `Source/Grimoire/Base/` | 거점 핵 · 건축 · 시설 · 밭 · 장비 · 내구도 · 수리 ([건축](./building)) |
 
 클래스 접두는 `Grim` (예: `AGrimWand`, `UGrimSpellDefinition`).
 
@@ -91,7 +91,7 @@
 | `UGrimInventoryComponent` | 플레이어 가방 | 소유자(FastArray) | 구현: `Source/Grimoire/Items/GrimInventoryComponent.h` |
 | `UGrimSessionSubsystem` | 서버 열기 · 참가 · 끊김 메시지 · 슬롯 목록 | 로컬(게임 인스턴스) | 구현: `Source/Grimoire/Online/GrimSessionSubsystem.h` |
 | `UGrimSaveSubsystem` | 세이브 · 로드 | 서버 전용 | 구현: `Source/Grimoire/Save/GrimSaveSubsystem.h` |
-| `AGrimBaseCore` | 거점 핵, 반경 · 권한 · 일꾼 배정 | 모두에게 | 계획(M4) |
+| `AGrimBaseCore` | 거점 핵, 반경(권한 화면 · 일꾼 배정은 아직) | 모두에게 | 구현: `Source/Grimoire/Base/GrimBaseCore.h` |
 | `UGrimDungeonSubsystem` | 던전 인스턴스 슬롯 | 서버 전용 | 계획(M6) — [월드 · 멀티](./world-multiplayer#인스턴스-던전) |
 
 ## 공통 데이터
