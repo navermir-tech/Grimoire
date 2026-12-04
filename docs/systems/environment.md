@@ -24,7 +24,7 @@
 - 밝기: 해 · 달은 지평선 근처 `HorizonFade` 에서 부드럽게 켜지고 꺼진다(`SunIntensity` 10 lux, `MoonIntensity` 0.4 lux). Sky Light 는 낮 1 · 밤 0.25. 해 세기 · 하늘빛은 낮 섞임 `FGrimTimeOfDayMath::GetDayBlend`(해 높이의 사인이 −`HorizonFade` → +`HorizonFade` 로 오르는 동안 스무스스텝), 달 세기 · 밤 화면은 밤 섞임 `GetNightBlend`(해가 지평선에서 2 × `HorizonFade` 아래로 내려가는 동안 스무스스텝 — 해넘이 순간에는 0)를 따른다.
 - **노을 늘이기**(아트 톤 2차, 2026-12-01 — [아트 톤 2차 「1」](../art/art-tone-pass2)): 화면 전용. 낮 동안 해 높이 각을 정오에서 떨어진 정도 x(0 ~ 1)로 보고 `lerp(x, sin(x · π/2), HorizonLinger)`(기본 0.6)로 바꿔, 해가 지평선 가까이에서 40 % 속도로 움직인다(노을빛 시간 약 1.8 → 4.5분, 한낮은 조금 빨라짐). 해돋이 · 해넘이 시각, 밤 판정, `GetSunAngleDegrees`(시간 서브시스템 · 테스트)는 그대로. 해가 `SunsetElevationDegrees`(12°)보다 낮으면 높이 안개의 해 쪽 산란 색을 맵 값에서 `SunsetInscatteringColor`(1.1, 0.5, 0.18)로 섞는다(지평선에서 가장 세게, 값이 바뀔 때만 안개에 넣는다). 같은 노을 섞임으로 하늘빛 세기에 `SunsetSkyLightBoost`(코드 2.2, L_OpenBeta 맵 값 4)를 곱하고 색을 `SunsetSkyLightColor`(푸른 녹색)로 섞는다 — 실시간 캡처 하늘이 어두워져 그늘 땅이 까맣게 꺼지지 않게.
 - **그림자 캐시**: 해 · 달 빛은 방향이 `SunRotationStepDegrees`(기본 0.1°, 48분 하루면 약 0.8초) 넘게 바뀔 때만 돌린다 — 방향광이 돌 때마다 가상 섀도 맵 캐시가 통째로 무효가 된다(GPU 그림자 2 ~ 2.6 ms → 0.4 ~ 0.6 ms, [성능](./performance#측정-기록)). 콘솔 `Grim.Sky.SunRotationStep <도>`(0 = 매 프레임).
-- **밤 화면**은 아래 절. 에디터에서는 `PreviewTimeOfDay` 로 미리 본다(밤 화면도 같이 걸린다). 날씨 연출은 아래 「날씨 — 연출」. 볼류메트릭 구름 · `MPC_Environment`(젖음 머티리얼) · 바람(풀 · 나무)은 아직 없다.
+- **밤 화면**은 아래 절. 에디터에서는 `PreviewTimeOfDay` 로 미리 본다(밤 화면도 같이 걸린다). 날씨 연출은 아래 「날씨 — 연출」. 볼류메트릭 구름 · 젖음 머티리얼 · 바람(풀 · 나무)은 아직 없다.
 
 ### 화면 톤 — L_OpenBeta 값 (2026-11-30, 마법탑 3판 아트 톤)
 
@@ -91,9 +91,10 @@
 - **멀티**: 복제하지 않는다. 각자 게임 시각으로 계산해 같은 하늘을 본다.
 - **하늘 바탕** `NightAirColor`: 달빛 받은 대기 빛을 짙은 남색으로 누른다. 하늘빛 캡처에는 원래 빛을 넣어 땅 밝기가 안 바뀐다.
 - **밤 안개 빛** `NightFogGlowScale` 0.25(Q427): 맵 안개가 스스로 내는 빛은 낮밤이 같아서 밤 노출에서는 하늘을 회색으로 덮는다. 맑은 밤에만 줄인다 — 흐리거나 비 오는 밤은 `StarVisibility` 만큼만 줄거나 안 준다. 안개의 짙기와 상한은 안 건드린다.
+- **밤 구름** `ClearNightCloudOpacity` 0.06(Q430): 하늘 구름 카드 12 장은 빛을 받는 재질이라 밤하늘보다 밝다. 맑은 밤에만 거의 안 보이게 하고 낮 · 흐린 밤 · 비 오는 밤은 그대로 둔다. `AGrimSkyController` 가 `Content/Grimoire/Environment/MPC_Environment` 의 `CloudOpacity` 를 바꾸고 `M_Dress_CloudCard` 가 읽는다(맵은 안 바뀐다).
 - **값**: `DefaultGame.ini` `[/Script/Grimoire.GrimEnvironmentSettings]` 의 「밤하늘」 줄. 날씨마다의 `StarVisibility` 는 `[/Script/Grimoire.GrimWeatherSettings]`. 오로라 커튼의 높이 · 굽이 · 걸음 수는 재질 `M_Sky_Night` 의 파라미터다. 띠가 되감기는 모양은 텍스처 `T_Sky_Aurora`(`art/tools/make_night_sky.py` 의 `_meander`), 띠가 뻗는 방향은 `AuroraYaw`, 먼 커튼을 누르는 정도는 `AuroraFar` 다.
 - **에셋 만들기**: `Scripts/Environment/make_night_sky_assets.py` 가 `art/sky/textures/` 를 가져오고 재질을 짠다. 은하수를 바꾸면 이것만 다시 돌린다.
-- **보기 · 재기**: `Scripts/Environment/shoot_night_sky.ps1`(장면마다 그림, `-Fog` 안개 빛 견줌, `-Perf` GPU 시간) · `Scripts/Environment/net_check_sky.ps1`(2인 같은 하늘). 콘솔은 [테스트 치트](../dev/cheats)의 `Grim.Sky.*`. 테스트 `Grimoire.Environment.Sky.NightSky`.
+- **보기 · 재기**: `Scripts/Environment/shoot_night_sky.ps1`(장면마다 그림, `-Fog` 안개 빛 견줌, `-Clouds` 밤 구름 견줌, `-Perf` GPU 시간) · `Scripts/Environment/net_check_sky.ps1`(2인 같은 하늘). 콘솔은 [테스트 치트](../dev/cheats)의 `Grim.Sky.*`. 테스트 `Grimoire.Environment.Sky.NightSky`.
 
 ### 바탕 노출 · 밤 국소 노출 · 모닥불 불빛 (Q298 「어두운 곳의 자동 노출」, 2026-12-02)
 
@@ -225,7 +226,7 @@
 - M1: 밤 · 낮 사이클 + 전역 기온 하나. 환경 설정의 `MinAmbientTemperature` 6℃ · `MaxAmbientTemperature` 22℃ · `ColdestTimeOfDay` 0.2 · `WarmestTimeOfDay` 0.6 은 이제 기후 표가 없을 때의 기본 지역 곡선으로만 쓴다.
 - M2(갈래 W): 기후 지역 볼륨 · 기후 표 · 지역별 날씨 상태 머신 · 복제 · 등급 · 기온 · 지붕 판정 · 비 자극 · 낙뢰(자극만) · 안개 값 · 하늘 연출(임시 이펙트).
 - 세이브(시간 · 지역 날씨)는 들어갔다.
-- 아직 없음: 낙뢰 피해 GE · 비의 마법 보정 GE · 안개 걷기 · 바람(풍속 · 풍향) · 젖음 머티리얼(`MPC_Environment`) · 천둥 소리 · 정식 이펙트 · 볼류메트릭 구름 · 소프트 락온 배율의 조준 쪽 연결 · 앞으로만 가는 `SkipTo`(잠 건너뛰기용).
+- 아직 없음: 낙뢰 피해 GE · 비의 마법 보정 GE · 안개 걷기 · 바람(풍속 · 풍향) · 젖음 머티리얼(`MPC_Environment` 에 값을 더한다) · 천둥 소리 · 정식 이펙트 · 볼류메트릭 구름 · 소프트 락온 배율의 조준 쪽 연결 · 앞으로만 가는 `SkipTo`(잠 건너뛰기용).
 
 ### 테스트
 
@@ -233,5 +234,5 @@
 
 - 시간 · 기온(M1): `Grimoire.Environment.TimeOfDay.Extrapolation` · `.TimeOfDay.Night` · `.Temperature.TimeCurve`
 - 밤 화면(Q101): `Grimoire.Environment.Sky.NightBlend`
-- 밤하늘: `Grimoire.Environment.Sky.NightSky`(밤 번호 · 달 모양 · 오로라 밤 · 별이 도는 정도)
+- 밤하늘: `Grimoire.Environment.Sky.NightSky`(밤 번호 · 달 모양 · 오로라 밤 · 별이 도는 정도 · 밤 구름)
 - 날씨 · 기후(M2): `Grimoire.Environment.Weather.Transition`(마르코프 · 전용 날씨 허용 · 강수 변환 · 빈도) · `.Weather.Blend`(시간 블렌드) · `.Weather.Lightning`(가중 추첨 · 점수) · `.Weather.FogCap`(안개 상한) · `.Climate.RegionBlend`(상자 가중치 · 정규화) · `.Climate.Exposure`(등급 · 반올림 · 서로 깎기 · 한낮) · `.Climate.Table`(CSV 를 읽어 스펙 예 · 허용되지 않는 전이 없음 · 기온 곡선)

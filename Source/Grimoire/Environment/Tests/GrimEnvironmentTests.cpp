@@ -195,6 +195,14 @@ bool FGrimNightSkyTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("두 달이 10도 넘게 떨어져 있다(%.1f도)"), Closest), Closest > 10.0);
 	TestTrue(TEXT("작은 달이 밤의 70 % 넘게 떠 있다"), Risen > Samples * 0.7);
 
+	// 하늘 구름(Q430): 맑은 밤에만 옅어지고 낮 · 흐린 밤은 그대로
+	const UGrimWeatherSettings* WeatherSettings = GetDefault<UGrimWeatherSettings>();
+	const float Cloudy = WeatherSettings->CloudyProfile.StarVisibility;
+	TestEqual(TEXT("맑은 밤의 구름은 옅다"), FGrimNightSkyMath::GetCloudOpacity(1.f, WeatherSettings->ClearProfile.StarVisibility, Cloudy, 0.1f), 0.1f, 1e-4f);
+	TestEqual(TEXT("흐린 밤의 구름은 그대로"), FGrimNightSkyMath::GetCloudOpacity(1.f, Cloudy, Cloudy, 0.1f), 1.f);
+	TestEqual(TEXT("비 오는 밤의 구름은 그대로"), FGrimNightSkyMath::GetCloudOpacity(1.f, WeatherSettings->RainProfile.StarVisibility, Cloudy, 0.1f), 1.f);
+	TestEqual(TEXT("맑은 낮의 구름은 그대로"), FGrimNightSkyMath::GetCloudOpacity(0.f, 1.f, Cloudy, 0.1f), 1.f);
+
 	// 오로라: 다른 곳은 다섯 밤에 한 번, 북부 고지는 세 밤에 한 번(Q417). 다른 곳에 뜬 밤에는 고지에도 뜨고, 오래 쉬지 않는다.
 	const FGrimSkyLook& Meadow = Settings->FindSkyLook(TEXT("Sec_Pasture"), TEXT("Meadow"));
 	const FGrimSkyLook& Highland = Settings->FindSkyLook(TEXT("Sec_Highland"), TEXT("Meadow"));

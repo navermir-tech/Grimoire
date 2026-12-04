@@ -39,4 +39,10 @@ struct GRIMOIRE_API FGrimNightSkyMath
 
 	/** 별 · 은하수가 돈 정도(바퀴, 해넘이에 OffsetTurns). 해와 같은 축 · 같은 각으로 돌아 별과 달이 함께 흐른다 */
 	static float GetSkyTurn(float SunAngleDegrees, float OffsetTurns);
+
+	/**
+	 * 하늘 구름 카드의 짙기 배율: 맑은 밤이면 ClearNightOpacity, 낮과 흐린 날씨는 1(그대로).
+	 * 별이 보이는 정도가 흐린 날씨의 값(CloudyStarVisibility) 이하면 흐린 것으로 본다.
+	 */
+	static float GetCloudOpacity(float NightBlend, float StarVisibility, float CloudyStarVisibility, float ClearNightOpacity);
 };
