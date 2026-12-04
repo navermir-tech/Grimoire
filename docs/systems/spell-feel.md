@@ -203,7 +203,7 @@
 
 ### 왼손 그리모어 (R21)
 
-- `AGrimGrimoireBook`(`Source/Grimoire/MagicFX/GrimGrimoireBook.h`): M1.5 임시 모양은 엔진 기본 Cube — 표지 두 장 · 책장 덩어리 두 개 · 넘기는 판 하나(펼친 크기 약 29 × 21cm) + 펼친 면 점광원(약하게). 머티리얼 `M_GrimFX_Book`(Color · EmissiveColor · Glow).
+- `AGrimGrimoireBook`(`Source/Grimoire/MagicFX/GrimGrimoireBook.h`): 책 모양은 출신마다 하나다 — `Grimoires.csv` 의 행(`Origin` = `Tower`)에서 펼친 책 · 닫힌 책 · 허리 걸이 메시를 읽는다(`GrimGrimoireLooks`, [그리모리](./customization#grimoire)). 펼친 면 낱장 둘과 넘기는 판은 엔진 기본 Cube 에 `M_GrimFX_Book`(Color · EmissiveColor · Glow), 그 위에 약한 점광원.
 - **스폰 · 부착**: 캐릭터가 서버에서(`PossessedBy`) 스폰해 메시의 `hand_l` 에 Snap 부착한다(부착 · 포인터는 복제). 마네킹에는 소켓이 없어서, 메시에 `GrimoireFloat` 소켓이 있으면 그 자세를, 없으면 **`hand_l` 위치 + 월드 위쪽 12cm**에 몸 방향으로 수평(읽는 쪽으로 25° 기울임)으로 책을 둔다 — 손바닥 방향이 흔들려도 책은 위에 떠 있다.
 - **떠다니기**: 위아래 1.5cm · 2초 주기 · 기울기 3°(다른 주기로 앞뒤 · 좌우). 각 기기가 틱(`TG_PostUpdateWork`, 손 자세가 정해진 뒤)에서 로컬로 그린다 — 복제 안 함. 시작 위상은 책마다 무작위.
 - **책장 넘김**: 시전 큐(`GC_Spell_Cast`)가 **기본 공격 포함 모든 시전에** `FlipPageForSpell(ElementColor, 속성 태그, VisualSet.PageFlipDuration)` 을 부른다. 큐라서 시전자는 예측으로 바로, 다른 사람은 복제로 본다 — 별도 RPC 없음. 넘기는 중에 또 오면 최대 3장까지 쌓는다. 넘김 시간은 연출 묶음의 `PageFlipDuration`(0 = 책 기본 0.25초, **기본 공격 `VS_BasicAttack` = 0.15초** — 연타 리듬 0.3초에 맞춤). 줄기 큐(`GC_Spell_Channel`)는 `BeginChannelFlip` → `FlipRate`(초당 2장)로 반복, Remove 에서 `EndChannelFlip`.
@@ -211,7 +211,7 @@
 - **넘김 구현**: 판을 책등(+X) 축으로 0.25초에 180° 돌린다(부드러운 시작 · 끝, 가운데에서 위로 들림). 다 넘긴 판은 오른쪽 면으로 돌아가 다음 장이 된다. 넘길 때 글자 면 발광이 0.07초에 속성색 최대(Glow 8)까지 올랐다가 0.45초에 걸쳐 사라지고, 점광원도 같은 색으로 번쩍인다. 정식은 책 스켈레탈 메시 + 넘김 애니메이션.
 - **세트 바꾸기 촤르륵**: 보이는 슬롯 세트가 바뀌면(마법서 `ActiveSlotSet` — 모두에게 복제, 캐릭터가 틱에서 본다) `FlipTo(세트, 그 세트 첫 마법 색)` — 세트 하나에 3장(최대 12장, 앞 · 뒤 방향)을 0.5초에 나눠 넘긴다. 처음 본 세트는 기억만 하고 넘기지 않는다. (M2 갈래 K 전에는 「고른 마법」이 바뀔 때였다 — 시전이 슬롯 바로 시전으로 바뀌어 세트가 「마법 바꾸기」다.)
 - **왼팔 자세**: 「책 받치기」는 위 「시전 동작」의 애님 인스턴스가 고정한다. 오른팔만 시전 동작을 받으므로 완드를 휘둘러도 책은 흔들리지 않는다.
-- **거두기(Q25)**: 책이 매 틱 판정한다 — 완드 없음 · `State.Swimming`(또는 이동 컴포넌트 `IsSwimming`) · `State.BuildMode` · `State.Carrying` 이면 거둠, `State.Mounted` 면 `State.Aiming` 이거나 최근 `MountedCombatHoldSeconds`(4초) 안에 시전했을 때만 띄움. 거둘 때는 `GrimoireBelt` 소켓(없으면 `pelvis` 에서 몸 기준 왼쪽 옆구리, 세워서 0.8배)으로 0.3초 보간하고 빛을 끈다. 태그 이름은 `Source/Grimoire/MagicFX/GrimMagicFXTags.h`. 붙이는 곳: `State.Mounted` = 탑승(`Source/Grimoire/Creatures/GrimMountComponent.h` 의 `UGrimMountComponent`), `State.Aiming` = 줌인 조준(조준 컴포넌트). `State.Swimming` · `State.BuildMode` · `State.Carrying` 은 아직 붙이는 시스템이 없어 **이름만**(헤엄은 이동 컴포넌트 `IsSwimming` 으로 대신 잡힌다).
+- **거두기(Q25)**: 책이 매 틱 판정한다 — 완드 없음 · `State.Swimming`(또는 이동 컴포넌트 `IsSwimming`) · `State.BuildMode` · `State.Carrying` 이면 거둠, `State.Mounted` 면 `State.Aiming` 이거나 최근 `MountedCombatHoldSeconds`(4초) 안에 시전했을 때만 띄움. 거둘 때는 0.3초 동안 책등 쪽으로 접히며 허리로 가고, 절반부터 **닫힌 책**으로 바뀌어 걸이에 매달리며 빛을 끈다. 걸이는 책이 떠 있어도 허리에 남는다. 자리는 표의 `Bone` · `Offset` · `Rotation`(마네킹 기준 자세에서 잰 값)이라 몸 동작을 따라간다. 촬영 · 확인용 콘솔 `Grim.Book.Stow 1`(늘 허리) · `0`(늘 띄움) · `-1`(규칙대로). 태그 이름은 `Source/Grimoire/MagicFX/GrimMagicFXTags.h`. 붙이는 곳: `State.Mounted` = 탑승(`Source/Grimoire/Creatures/GrimMountComponent.h` 의 `UGrimMountComponent`), `State.Aiming` = 줌인 조준(조준 컴포넌트). `State.Swimming` · `State.BuildMode` · `State.Carrying` 은 아직 붙이는 시스템이 없어 **이름만**(헤엄은 이동 컴포넌트 `IsSwimming` 으로 대신 잡힌다).
 - 수치(높이 · 흔들림 · 넘김 시간 · FlipRate · 거두기)는 책 액터 기본값(UPROPERTY)이라 블루프린트 자식에서 바꾼다. 쓸 클래스는 설정 `GrimoireBookClass`.
 
 ## 마일스톤 결정 — M1.5 「시전 감각」

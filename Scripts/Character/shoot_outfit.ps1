@@ -64,6 +64,16 @@ if ($Player) {
 	$Cmds += "Grim.At $T slomo 1"
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam"
 	Add-Shot "player-back" 2
+	# 그리모리: 떠 있는 책과 허리의 빈 걸이 → 거둬서 허리에 맨 닫힌 책
+	$Cmds += "Grim.At $T Grim.Cam $($PX + 115) $($PY - 120) 140 -12 134 50"
+	Add-Shot "player-book" 1.5
+	$Cmds += "Grim.At $T Grim.Cam $($PX + 38) $($PY - 85) 200 -38 90 50"
+	Add-Shot "player-book-top" 1.5
+	$Cmds += "Grim.At $T Grim.Book.Stow 1"
+	$Cmds += "Grim.At $($T + 0.1) Grim.Cam $($PX + 115) $($PY - 120) 120 -10 134 50"
+	Add-Shot "player-stow" 2
+	$Cmds += "Grim.At $T Grim.Cam"
+	Add-Shot "player-stow-back" 2
 }
 $Cmds += "Grim.At $($T + 1) quit"
 $Cmds = $Cmds -join ","

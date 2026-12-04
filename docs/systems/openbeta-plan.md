@@ -40,14 +40,15 @@
 | **4** | [C 새 주문 · 책](./m6-plan#lane-c) | ✅ 자리가 나면 | 각인대가 C 를 기다린다 |
 | — | B · G · R · Q · E · S | ❌ 앞 갈래 뒤 | 아래 표 |
 
-- **코드 갈래는 동시에 둘까지.** 언리얼 자리는 하나인데 밤하늘 · 리깅 · 옷 세션과 배포 빌드가 이미 쓴다. 셋째를 열면 확인 차례만 기다린다.
+- **D 는 던전 시험 세션이 잇는다**(추천). 첫 패키지(K)를 끝내고 손이 비었고, 던전 코드와 점검 스크립트를 만든 세션이다.
+- **코드 갈래는 동시에 둘까지.** 언리얼 자리는 하나이고 리깅 · 옷 세션도 쓴다. 밤하늘과 K 가 끝나 조금 비었지만, D 와 P2 도 오래 쓴다.
 - D 나 W 가 `main` 에 들어가면 그 자리에 H 를 연다.
 
 ### 단계 {#stages}
 
 | 단계 | 함께 여는 갈래 | 이 단계가 끝나면 | 다음으로 가는 조건 |
 |---|---|---|---|
-| **0. 먼저 해 보기** | ~~[P1 던전 시험](#p1)~~(통과) · [P2 일꾼 길 시험](#p2) · [K 첫 패키지 빌드](#package)(마무리 중) · **유니콘 3D**(하는 중) | 던전을 어떤 방식으로 만들지 정해진다 | ✅ P1 판정이 적혔다 |
+| **0. 먼저 해 보기** | ~~[P1 던전 시험](#p1)~~(통과) · [P2 일꾼 길 시험](#p2) · ~~[K 첫 패키지 빌드](#package)~~(통과) · ~~유니콘 3D 메시~~(나옴) | 던전을 어떤 방식으로 만들지 정해진다 | ✅ P1 판정이 적혔다 |
 | **1** | [D 던전 시스템](./m6-plan#lane-d)(지금) + [W 일꾼](./m5-plan#lane-w)(P2 뒤) | 빈 던전에 들어갔다 나온다. 생물이 밭에 물을 준다 | D 가 `main` 에 있다 |
 | **2** | [H 사냥꾼](./m6-plan#lane-h) + [C 새 주문 · 책](./m6-plan#lane-c) | 사냥꾼과 싸운다. 땅 · 빛 · 어둠 주문을 쏜다 | H 가 `main` 에 있다 |
 | **3** | [B 번식](./m5-plan#lane-b) → [G 유적 수호자](./m6-plan#lane-g) + [R 유적의 방](./m6-plan#lane-r)(맵 · 스크립트) | 돌연변이 새끼가 태어난다. 유적 끝에서 수호자와 싸운다 | G · R 이 `main` 에 있다 |
@@ -57,7 +58,7 @@
 
 - R 은 새 맵 파일만 만든다. 그래서 B · G 와 같이 열 수 있다.
 - **유적 수호자의 몸은 0단계부터 나란히** 만든다. 가장 오래 걸리는 길이고, 코드 갈래와 파일이 겹치지 않는다.
-  - 콘셉트(끝남) → 3D(지금 ~ 1단계) → 2단계 리깅 → 3단계 G. 새 동작은 1단계에 켈피 몸에서 먼저 만든다. 기한은 [콘셉트에서 싸움까지](./m6-plan#guardian-path)에 있다.
+  - 콘셉트 · 3D 메시(끝남) → 리깅([Q431](../spec/decisions#q431) 의 답을 기다림, 늦어도 2단계) → 3단계 G. 기한은 [콘셉트에서 싸움까지](./m6-plan#guardian-path)에 있다.
   - B 가 `main` 에 들어갈 때까지 몸이 없으면 흰 켈피에 뿔을 단 자리 표시 몸으로 G 를 연다.
 
 ### 공통 기반 — 갈래를 열기 전에 한 세션이 먼저 {#common}
@@ -87,7 +88,7 @@
 - 켜기 전에 프로세스를 보고, 2인 확인은 `Scripts/QA/unreal_gate.ps1` 로 막는다(종료 코드 3 = 건너뜀, 나중에 다시).
 - 갈래는 코드를 쓰는 동안 빌드와 순수 계산 테스트만 한다. 2인 확인과 화면 확인은 **끝에 한 번** 몰아서 한다.
 - 빌드는 켜진 에디터와 뮤텍스를 나눠 쓴다. 에디터가 켜져 있으면 `-NoHotReloadFromIDE` 를 붙인다.
-- 차례 우선순위(제안): 합치기 직전 갈래 → **밤하늘 적용** · 배포 빌드 → 리깅 · 옷 → 나머지. 밤하늘 적용은 밤 화면 촬영으로 길게 쓴다.
+- 차례 우선순위(제안): 합치기 직전 갈래 → 배포 빌드 → 리깅 · 옷 → 나머지.
 
 ## 겹치는 파일 — 누가 먼저 {#files}
 
@@ -95,7 +96,7 @@
 
 | 파일 | 주인 | 다른 갈래는 |
 |---|---|---|
-| `Source/Grimoire/Creatures/GrimCreatureAIController.cpp` | 리깅 세션이 합친 뒤 **W** | B 는 안 고친다 |
+| `Source/Grimoire/Creatures/GrimCreatureAIController.cpp` | **W** | B 는 안 고친다 |
 | `Source/Grimoire/Creatures/GrimCreatureTypes.h` (개체 기록) | **B** | W 는 읽기만 |
 | `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | **W** → **B** → **G** 차례로 | 리깅 세션이 종 데이터를 고치는 중이면 그 합치기를 기다린다 |
 | `Source/Grimoire/Base/GrimBaseStations.*` (밭 · 시설 공통) | **W** | B · E 는 자기 폴더에서 상속만 |
@@ -104,13 +105,13 @@
 | `Source/Grimoire/Magic/**` 나머지 · `Skillbooks.csv` | **C** | H 는 투사체를 부르기만 |
 | `Content/Grimoire/Data/Items.csv` | **C**(책 세 줄) | — |
 | `Content/Grimoire/Data/Recipes.csv` | **W**(알 요리) | — |
-| `Source/Grimoire/Save/GrimSaveSubsystem.cpp` | **D** | B 는 자기 기록 버전만 올린다 |
+| `Source/Grimoire/Save/GrimSaveSubsystem.cpp` · `GrimSaveDebug.cpp` | **D** | B 는 자기 기록 버전만 올린다 |
 | `Content/Grimoire/Data/ClimateRegions.csv` | **D**(던전 줄) | — |
 | `Content/Grimoire/Data/BuildPieces.csv` | 줄 더하기만. **B → E** 순서로 합침 | — |
 | `Content/Grimoire/Data/Quests.csv` · `QuestSteps.csv` · `QuestObjectives.csv` · `TowerDialogue.csv` | **Q** | C 가 먼저 시험 보상 한 칸만 고친다. E 의 지우기 대사는 Q 가 합친 뒤 |
 | `Content/Grimoire/Data/CreatureHabitats.csv` | 리깅 · 생물 세션 | H · Q 는 쓰지 않는다(새 표를 만든다) |
 | `Content/Grimoire/Maps/L_OpenBeta.umap` | **탑 세션** | 아무도 안 고친다. 던전 입구와 야영지는 표를 읽어 게임 중에 스폰한다 |
-| `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | **밤하늘 적용** 세션 | D 는 안 고친다. 던전은 하늘을 감추기만 한다 |
+| `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | **밤하늘** 세션(합침. [Q430](../spec/decisions#q430) · [Q432](../spec/decisions#q432) 의 답이 오면 구름과 오로라만) | D 는 안 고친다. 던전은 하늘을 감추기만 한다 |
 | `Config/DefaultGame.ini` 나머지 | 파일 **끝에** 자기 섹션만 | 있는 섹션에 줄을 더할 때(쿡 목록 · 종 목록)는 합치기 직전에 |
 | `Source/Grimoire/Grimoire.Build.cs` | 끝에 한 줄 | — |
 | `docs/spec/decisions.md` | 문서 세션 | 정할 것은 보고에 적는다 |
@@ -119,11 +120,9 @@
 
 | 세션 | 겹치는 곳 | 어떻게 |
 |---|---|---|
-| 리깅 | `Scripts/Creatures/make_creature_species.py` · 종 데이터 · 서식지 표 | W 는 켈피와 에르트헨의 일 태그를 **맨 끝에**, 리깅 브랜치가 합쳐진 직후에 넣는다. 그 전까지는 안 부딪힌다 |
-| 밤하늘 적용 | `Source/Grimoire/Environment/` · 환경 설정 | D · P2 · H · C 와 안 겹친다. 환경 코드를 고치는 세션은 한 번에 하나 |
+| 리깅 | 지금은 탄 사람의 앉은 자세(`GrimMountComponent.*` · `GrimSpellPoseAnimInstance.*`). 다음은 유니콘 | P2 · W 와 안 겹친다. 유니콘을 종 데이터에 넣을 때만 W 와 `Scripts/Creatures/make_creature_species.py` 의 차례를 맞춘다 |
 | 옷 제작 | 사냥꾼 겉모습을 같은 조립 방식으로 쓴다 | H 는 그 세션의 옷 파일을 안 고친다. 사냥꾼 옷과 그리모리도 이 세션이 만든다([Q428](../spec/decisions#q428)) |
-| 던전 시험 + K | 던전 폴더 · 쿡 목록 | 이 세션이 K 를 마저 하고 D 를 잇는 것을 추천한다. D 를 새 세션으로 열면 이 세션은 던전 폴더를 더 안 고친다 |
-| 유니콘 3D | 없음(그림 · 3D 에셋) | 메시를 다듬는 중. 나란히 간다 |
+| 던전 시험 + K(끝남) | 던전 폴더 · 쿡 목록 | 이 세션이 D 를 잇는 것을 추천한다. D 를 새 세션으로 열면 이 세션은 던전 폴더를 더 안 고친다 |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 를 고치는 세션은 지금 없다.
 
@@ -179,40 +178,33 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 
 ### K. 첫 패키지 빌드 {#package}
 
-**첫 빌드가 나왔다**(2026-12-04): Development, 쿡과 묶기에 **6분 · 2.09 GB**. 만드는 법과 들어가는 목록은 [빌드 나눠 주는 법](../dev/packaging)에 있다.
+**끝남**(2026-12-04) — 통과 표를 다 채웠다. 개발판과 배포판이 모두 켜지고, 두 명이 IP 로 만나고, 배포판에 치트 명령이 없다. 값은 [빌드 나눠 주는 법](../dev/packaging#result)에 있다.
 
-남은 일은 던전 시험 세션이 한다.
+**남은 것**
 
-1. 배포 빌드에서만 회색으로 그려지는 재질을 찾아 고친다(쓰임새 표시가 빠진 것).
-2. 견습생 옷을 넣은 빌드를 다시 만든다.
-3. Shipping 빌드를 만든다.
-
-| 볼 것 | 통과 |
-|---|---|
-| Development 빌드가 켜지고 새 게임이 시작된다 | 탑에서 튜토리얼 첫 단계까지, 오류 로그에 「못 찾음」 0 |
-| 같은 PC 에서 둘을 켜서 IP 로 참가한다 | 서로 보이고 마법이 맞는다 |
-| 들어간 파일 목록 | `FabDerived` · 시험 맵 0 |
-| 저장하고 다시 켠다 | 그대로 이어진다 |
-| Shipping 빌드 | 켜지고 치트 명령이 없다([QA-CHT-015](../qa/cheats)) |
-| 크기 · 만드는 시간 · 프레임 | 적어 둔다([QA-PRF-009](../qa/perf)). 합격선은 없음 |
-
-다른 PC 에서 켜 보는 것과 공유기 포트는 사람이 한다(⏸).
+- 사람이 한다(⏸): 다른 PC 에서 켜기, 공유기 포트, 배포판에서 새 게임 누르기.
+- [D 갈래](./m6-plan#lane-d)가 한다: 배포판에 이름이 남은 세이브 명령 넷, 일부러 넣어 둔 던전 시험 맵.
 
 ## 없는 콘텐츠와 대신 쓸 것 {#substitutes}
 
 | 필요한 것 | 지금 | 대신 |
 |---|---|---|
-| 생물 종 | 31종 가운데 11종이 게임에 있다 | M5 는 **안 막힌다**. 켈피(물) · 맨드레이크(밭) · 에르트헨(알) · 세이렌(지킴)이면 된다 |
-| 사냥꾼 겉모습 | 없음. 견습생 옷 한 벌은 게임에 들어왔다(점수가 모자라 NPC 작업 때 고침) | 탑 NPC 와 같은 몸에 어두운 색과 두건 모양 도형. 종류는 색과 완드 빛으로 가린다 |
+| 생물 종 | 31종 가운데 12종이 게임에 있다. 1번 지역 열 종은 다 들어갔다 | M5 는 **안 막힌다**. 켈피(물) · 맨드레이크(밭) · 에르트헨(알) · 세이렌(지킴)이면 된다 |
+| 사냥꾼 겉모습 | 없음. 견습생 옷과 서고지기 베다의 옷은 게임에 들어왔다 | 탑 NPC 와 같은 몸에 어두운 색과 두건 모양 도형. 종류는 색과 완드 빛으로 가린다 |
 | 유적 벽 · 바닥 | 없음 | 마법탑의 돌 · 문양 재질 + 이미 있는 바위 에셋 |
-| 보스의 몸 | 유니콘을 새로 만든다 | 켈피를 흰색으로 칠하고 뿔을 단 [자리 표시 몸](./m6-plan#guardian-path). 배포하지 않는다 |
+| 보스의 몸 | 유니콘 메시가 나왔다. 리깅은 아직 | 켈피를 흰색으로 칠하고 뿔을 단 [자리 표시 몸](./m6-plan#guardian-path). 배포하지 않는다 |
 | 사냥꾼의 그리모리 | 「꿰맨 책」으로 정함, 3D 는 아직([Q428](../spec/decisions#q428)) | 책 없이 시작 |
 | 사냥꾼 동작 · 목소리 | 없음 | 플레이어 시전 동작, 소리 없이 말풍선 |
 | 각인대 · 번식장 모양 | 없음 | 작업대 모양에 색만 바꿈 |
 
 ## 사용자가 정할 것 {#ask}
 
-지금 답을 기다리는 질문은 없다.
+넷이 답을 기다린다. **지금 열 D 와 P2 를 막는 것은 없다.** 먼저 답이 필요한 것은 Q431 이다.
+
+- [Q431](../spec/decisions#q431) 유니콘의 3D 메시를 이대로 쓸까 — **답이 와야 리깅을 시작한다.** 보스 싸움(G)이 그 몸을 쓴다.
+- [Q429](../spec/decisions#q429) 견습생 옷을 시안 A 대로 다시 만들까 — 옷 세션의 일.
+- [Q430](../spec/decisions#q430) 밤하늘의 구름을 어떻게 할까 — 밤하늘 세션의 일.
+- [Q432](../spec/decisions#q432) 새 오로라가 바라던 만큼 웅장한가 — 밤하늘 세션의 일.
 
 ### 답한 것 {#answered}
 
@@ -275,12 +267,10 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 
 | 세션 | 고칠 파일 | 끝의 뜻 | 언리얼 | 워크트리 | 먼저 읽을 문서 |
 |---|---|---|---|---|---|
-| **유니콘 3D** | 그 종의 에셋 폴더 | 메시에서 뿔 · 다리 · 귀 · 꼬리를 센 표, 콘셉트와 나란히 본 점수 | 짧게 | 필요 | [생물 3D](../art/creature-3d) |
-| **유니콘 리깅** | 리깅 세션이 이어서 | [동작 열](./m6-plan#guardian-path)(여섯은 켈피 몸에서 먼저), 리깅 검사 | 짧게 | 리깅 세션의 것 | [켈피 기록](../art/rigging-guide#kelpie) |
-| **밤하늘 적용** | [겹치는 파일](#files)의 환경 줄 | [넣는 계획](../art/night-sky#plan), 밤 화면과 GPU 시간 | 길게 | 필요 | [밤하늘](../art/night-sky) · [성능](./performance) |
-| **K 패키지**(하는 중) | `Config/DefaultGame.ini` 의 패키지 섹션 · `Scripts/Build/**` · 재질의 쓰임새 표시 | [남은 일 셋](#package)과 통과 표 | 길게(쿡) | 던전 시험 세션의 것, **팩 정션 없이** | [빌드 나눠 주는 법](../dev/packaging) |
+| **끝남**: K 패키지 · 밤하늘 적용 · 유니콘 메시 | — | [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](../art/ruin-guardian#mesh) | — | — | — |
+| **유니콘 리깅**([Q431](../spec/decisions#q431) 의 답을 기다림) | 리깅 세션이 이어서 | [동작 열](./m6-plan#guardian-path), 리깅 검사 | 짧게 | 리깅 세션의 것 | [메시와 주의할 점](../art/ruin-guardian#mesh) · [켈피 기록](../art/rigging-guide#kelpie) |
 | **P2 길 시험 → W 일꾼** | P2: 새 `Source/Grimoire/Creatures/Work/**`(계획)만, 거점은 `L_M1_Sandbox` 에 게임 중 스폰. 판정 뒤 W: [W 「소유」](./m5-plan#lane-w) | [P2 의 통과](#p2)와 판정 한 줄 → 메인에 알리고 이어서 W 「완료 기준」 + QA 표 | 길게 | 필요 | [P2](#p2) · [생물 시스템](./creatures) · [건축](./building) · [M5 W](./m5-plan#lane-w) |
-| **D 던전 시스템** | [D 「소유」](./m6-plan#lane-d) | 먼저 세이브의 ❌ 하나 → D 「완료 기준」 + QA-DGN-001 ~ 009 · 014 · 015 | 길게 | 필요(던전 시험 세션이 이으면 그 워크트리) | [던전](./dungeon) · [M6 D](./m6-plan#lane-d) · [월드 · 멀티](./world-multiplayer) · [빌드 나눠 주는 법](../dev/packaging) |
+| **D 던전 시스템** | [D 「소유」](./m6-plan#lane-d) | [먼저 고칠 것](./m6-plan#lane-d) 다섯(세이브의 ❌ 부터) → D 「완료 기준」 + QA-DGN-001 ~ 009 · 014 · 015 | 길게 | 필요(던전 시험 세션이 이으면 그 워크트리에 `main` 을 먼저 합침) | [던전](./dungeon) · [M6 D](./m6-plan#lane-d) · [월드 · 멀티](./world-multiplayer) · [빌드 나눠 주는 법](../dev/packaging) |
 | **H 사냥꾼** | [H 「소유」](./m6-plan#lane-h) | H 「완료 기준」 + QA-HUN-001 ~ 005 | 길게 | 필요 | [세력](../spec/factions) · [마법](./magic) · [전투 상태](./combat-state) |
 | **B 번식** | [B 「소유」](./m5-plan#lane-b) | B 「완료 기준」 + QA 표 | 길게 | 필요 | [마법 생물](../spec/creatures) · [생물 시스템](./creatures) |
 | **C 새 주문 · 책** | [C 「소유」](./m6-plan#lane-c) | C 「완료 기준」 + QA 표 | 길게 | 필요 | [스킬북](../spec/skillbooks) · [마법 시스템](./magic) · [이펙트 자체 제작](./magic-fx-authoring) |

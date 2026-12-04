@@ -531,7 +531,7 @@ FGrimWeatherProfile UGrimWeatherSubsystem::GetBlendedProfileAt(FVector Location)
 
 	FGrimWeatherProfile Out;
 	Out.TemperatureOffset = Out.RainAmount = Out.SnowAmount = Out.DustAmount = 0.f;
-	Out.VisibilityDistance = Out.SoftLockRangeScale = Out.SunIntensityScale = Out.SkyLightScale = Out.FogDensityAdd = 0.f;
+	Out.VisibilityDistance = Out.SoftLockRangeScale = Out.SunIntensityScale = Out.SkyLightScale = Out.FogDensityAdd = Out.StarVisibility = 0.f;
 	for (EGrimWeatherType Type : TEnumRange<EGrimWeatherType>())
 	{
 		const float W = Mix.Get(Type);
@@ -549,6 +549,7 @@ FGrimWeatherProfile UGrimWeatherSubsystem::GetBlendedProfileAt(FVector Location)
 		Out.SunIntensityScale += W * P.SunIntensityScale;
 		Out.SkyLightScale += W * P.SkyLightScale;
 		Out.FogDensityAdd += W * P.FogDensityAdd;
+		Out.StarVisibility += W * P.StarVisibility;
 	}
 	return Out;
 }

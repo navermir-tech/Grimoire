@@ -2,11 +2,13 @@
 # 마스크는 조각마다 다른 규칙(fit.json parts[].mask)으로 칠하되 한 장에 함께 담는다 — UV 가 겹치지 않아서 된다.
 #   "clean": "색 조건" — R 칸 안에서 이 조건인 점(옆 조각에서 번진 갈색 얼룩)을 그 칸의 평균 색으로 다시 칠한다
 #   "mask": {"R": ["Primary", "색 조건"], "G": ["Lining", "색 조건"]}  — 조건의 r g b(0~1 sRGB) v(밝기) s(채도) x y z(모델 자리, x 는 좌우 같음)
+#   "metal"(fit.json 맨 위): "색 조건" — 버클 · 놋쇠 고리. 색 칸에서 빼고 놋쇠 색 · 금속 값을 넣는다
 # parts.json: 조각 → 재질에 넣을 칸 번호(ChannelR…)와 칸의 평균 색(RefR…, 선형). Scripts/Character/import_outfit_part.py 가 읽는다.
 import json
 import os
 
 import bpy
+import character_strands
 import numpy as np
 
 CHANNELS = ["None", "Primary", "Secondary", "Leather", "Metal", "Lining", "Skin", "Hair", "Eye", "Under"]  # EGrimAppearanceChannel 순서
@@ -69,6 +71,12 @@ def save_rgb(array, path):
     bpy.data.images.remove(img)
 
 
+def read(img, size):
+    a = np.empty(size * size * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(size, size, 4)[:, :, :3].copy()
+
+
 def save_source(mesh, out, name, node_image):
     for kind, suffix in (("base", "D"), ("normal", "N"), ("rm", "RM")):
         img = node_image(mesh, kind)
@@ -79,7 +87,7 @@ def save_source(mesh, out, name, node_image):
         img.save()
 
 
-def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, forced=None):
+def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, forced=None, strand_mesh=None):
     os.makedirs(out, exist_ok=True)
     save_source(mesh, out, name, node_image)
     size = image.shape[0]
@@ -96,6 +104,14 @@ def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, f
     if forced is not None:
         patch = grow(rasterize(uv, np.array([f not in (None, "-") for f in forced]).astype(np.uint8), size, original[idx])[0], 6) > 0
     painted = image[:, :, :3].copy()
+    metal = np.zeros((size, size), dtype=bool)
+    if "metal" in cfg:
+        metal = (atlas > 0) & ~patch & np.broadcast_to(eval(cfg["metal"], {"np": np}, env), atlas.shape)  # noqa: S307
+        near = blur(metal.astype(np.float32), 2)
+        metal = near > 0.3  # 외톨이 점은 버리고 가장자리를 메운다
+        tone = np.clip(v / np.median(v[metal]), 0.45, 1.35)[:, :, None]
+        painted[metal] = (np.array([0.75, 0.57, 0.30]) * tone)[metal]  # 놋쇠
+        print(f"METAL {metal.sum()} 점")
     for part in cfg["parts"]:
         where = atlas == names.index(part["name"])
         entry = {"slots": part.get("slots", [part["name"]])}
@@ -107,7 +123,7 @@ def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, f
             if c not in part.get("mask", {}):
                 continue
             channel, rule = part["mask"][c]
-            hit = where & ~patch & np.broadcast_to(eval(rule, {"np": np}, env), where.shape)  # noqa: S307 — 우리 저장소의 설정
+            hit = where & ~patch & ~metal & np.broadcast_to(eval(rule, {"np": np}, env), where.shape)  # noqa: S307 — 우리 저장소의 설정
             mask[:, :, k] = np.maximum(mask[:, :, k], hit)
             ref = np.median(lin[hit], axis=0) if hit.any() else np.array([0.5] * 3)
             if c == "R" and "clean" in part:
@@ -120,15 +136,28 @@ def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, f
             entry[f"Ref{c}"] = [round(float(x), 5) for x in ref]
             print(f"MASK {part['name']}.{c} {channel} {hit.mean() * 100:.1f}% ref {entry[f'Ref{c}']}")
         info[part["name"]] = entry
-    if patch.any():
+    if "strands" in cfg:
+        st = cfg["strands"]
+        h, hair = character_strands.make(*strand_mesh, size, st["length"])
+        painted *= np.where(hair, 1 + st["color"] * (h - 0.5) * 2, 1)[:, :, None]
+        a = read(node_image(mesh, "rm"), size)
+        lo, hi = st["rough"]
+        a[:, :, 1] = np.where(hair, hi - (hi - lo) * h, a[:, :, 1])
+        save_rgb(a, os.path.join(out, f"T_{name}_RM.png"))
+        a = read(node_image(mesh, "normal"), size)
+        gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * st["bump"], (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * st["bump"]
+        n = np.stack([a[:, :, 0] * 2 - 1 - gx * hair, a[:, :, 1] * 2 - 1 - gy * hair, np.ones_like(h)], -1)
+        save_rgb(n / np.linalg.norm(n, axis=2, keepdims=True) * 0.5 + 0.5, os.path.join(out, f"T_{name}_N.png"))
+        save_rgb(np.clip(painted, 0, 1), os.path.join(out, f"T_{name}_D.png"))
+    if patch.any() or metal.any():
         for suffix, kind, flat in (("N", "normal", (0.5, 0.5, 1.0)), ("RM", "rm", None)):
-            img = node_image(mesh, kind)
-            a = np.empty(size * size * 4, dtype=np.float32)
-            img.pixels.foreach_get(a)
-            a = a.reshape(size, size, 4)[:, :, :3].copy()
-            a[patch] = flat if flat else np.median(a[(atlas == 1) & ~patch], axis=0)
+            a = read(node_image(mesh, kind), size)
+            if patch.any():
+                a[patch] = flat if flat else np.median(a[(atlas == 1) & ~patch], axis=0)
+            if suffix == "RM":
+                a[metal] = (1.0, 0.38, 0.95)
             save_rgb(a, os.path.join(out, f"T_{name}_{suffix}.png"))
-    if patch.any() or any("clean" in part for part in cfg["parts"]):
+    if patch.any() or metal.any() or any("clean" in part for part in cfg["parts"]):
         save_rgb(painted, os.path.join(out, f"T_{name}_D.png"))
     for k in range(3):
         mask[:, :, k] = blur(mask[:, :, k])
