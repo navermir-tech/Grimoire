@@ -2,6 +2,7 @@
 #   blender -b --factory-startup -P art/characters/props/make_grimoire.py -- art/characters/grimoire-tower SM_GrimGrimoireTower
 # 닫힌 책과 걸이는 원점이 같다(걸이 고리 가운데 = 허리띠가 지나는 자리) — 책만 떼어 내도 걸이가 남는다.
 # 언리얼 축: 닫힌 책 = 표지 +Y · 책등 −X · 위 +Z / 펼친 책 = 책 위쪽 +X · 오른쪽 면 +Y · 펼친 면 +Z(AGrimGrimoireBook 의 책 기준).
+import json
 import os
 import sys
 
@@ -11,12 +12,24 @@ from mathutils import Matrix, Vector
 
 SRC, NAME = sys.argv[sys.argv.index("--") + 1:][:2]
 OUT = os.path.dirname(os.path.abspath(__file__))
-COVER = 0.19                      # 표지 높이(m)
-BOTTOM, TOP = 0.195, 0.788        # 모델에서 표지 아래 · 위
-MIDDLE, SPINE = 0.0125, -0.185    # 책장 가운데(앞뒤) · 책등이 시작되는 자리
-THICK = 0.85                      # 닫힌 책 두께 배율(6 cm)
-OPEN_THICK = 0.75                 # 펼친 반쪽: 표지 −0.6 ~ 책장 위 2.1 cm(코드의 PagesTop)
-LOOP = Vector((0.01, 0.012, 0.955))
+# 모델에서 잰 자리. 모델마다 다르면 <폴더>/book.json 에 바꿀 것만 적는다
+P = {
+    "cover": 0.19,             # 표지 높이(m)
+    "bottom": 0.195, "top": 0.788,  # 표지 아래 · 위
+    "cut": 0.788,              # 책과 걸이를 나누는 높이
+    "open": [0.195, 0.788],    # 펼친 책이 남기는 높이(삐져나온 종이까지)
+    "middle": 0.0125, "spine": -0.185,  # 책장 가운데(앞뒤) · 책등이 시작되는 자리
+    "page": [0.215, 0.62],     # 종이 색을 빌릴 자리(x, z)
+    "loop": [0.01, 0.012, 0.955],  # 허리띠가 지나는 자리
+    "thick": 0.85,             # 닫힌 책 두께 배율
+    "open_thick": 0.75,        # 펼친 반쪽: 표지 −0.6 ~ 책장 위 2.1 cm(코드의 PagesTop)
+    "triangles": [4000, 700, 5000],
+}
+own = os.path.join(SRC, "book.json")
+if os.path.exists(own):
+    P.update(json.load(open(own, encoding="utf-8")))
+COVER, BOTTOM, TOP, MIDDLE, SPINE, THICK, OPEN_THICK = (P[k] for k in ("cover", "bottom", "top", "middle", "spine", "thick", "open_thick"))
+LOOP = Vector(P["loop"])
 S = COVER / (TOP - BOTTOM)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -37,7 +50,7 @@ base = bmesh.new()
 base.from_mesh(src.data)
 base.transform(src.matrix_world)
 bmesh.ops.remove_doubles(base, verts=base.verts, dist=1e-6)
-page = min(base.verts, key=lambda v: (v.co - Vector((0.215, MIDDLE, 0.62))).length)
+page = min(base.verts, key=lambda v: (v.co - Vector((P["page"][0], MIDDLE, P["page"][1]))).length)
 PAGE_UV = page.link_loops[0][base.loops.layers.uv.active].uv.copy()
 
 
@@ -103,11 +116,11 @@ def save(parts, suffix, triangles):
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 upright = Matrix.Diagonal((S, S * THICK, S, 1)) @ Matrix.Translation(-LOOP)
-closed = save([(cut(((0, 0, TOP), Z)), upright)], "Closed", 4000)
-hanger = save([(cut(((0, 0, TOP), -Z)), upright)], "Hanger", 700)
+closed = save([(cut(((0, 0, P["cut"]), Z)), upright)], "Closed", P["triangles"][0])
+hanger = save([(cut(((0, 0, P["cut"]), -Z)), upright)], "Hanger", P["triangles"][1])
 
 mid = (TOP + BOTTOM) / 2
-cover = [((0, 0, TOP), Z), ((0, 0, BOTTOM), -Z)]
+cover = [((0, 0, P["open"][1]), Z), ((0, 0, P["open"][0]), -Z)]
 front = cut(((0, MIDDLE, 0), Y), ((SPINE, 0, 0), -X), *cover, page_caps=(0,))
 back = cut(((0, MIDDLE, 0), -Y), ((SPINE, 0, 0), -X), *cover, page_caps=(0,))
 spine = cut(((SPINE, 0, 0), X), *cover)
@@ -119,7 +132,7 @@ left = rot(Y, Z, X, half, (-mid * S, GAP - SPINE * S, PAGES_TOP - MIDDLE * t))
 right = rot(-Y, -Z, X, half, (-mid * S, -GAP + SPINE * S, PAGES_TOP + MIDDLE * t))
 under = rot(Z, -Y, X, (S * 0.4, S * 0.5, S), (-mid * S, MIDDLE * S * 0.5, 0.249 * S * 0.4 - 0.009))
 tail = rot(-Y, -Z, X, (S * 0.6, S * 0.3, S), (-mid * S + 0.004, 0.01 * S, PAGES_TOP - 0.006))
-opened = save([(front, left), (back, right), (spine, under), (ribbon, tail)], "Open", 5000)
+opened = save([(front, left), (back, right), (spine, under), (ribbon, tail)], "Open", P["triangles"][2])
 
 if "--render" in sys.argv:
     src.hide_render = True

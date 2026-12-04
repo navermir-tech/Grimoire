@@ -16,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
+#include "MagicFX/GrimGrimoireBook.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -263,6 +264,20 @@ namespace GrimAppearanceDebugLocal // 유니티 빌드에서 이름이 부딪히
 		{
 			UGrimAppearanceSettings::ReloadCatalog();
 			ForGameWorlds([](UWorld* World) { UGrimAppearanceComponent::RebuildAllInWorld(World); });
+		}));
+
+	FAutoConsoleCommand GBookOriginCommand(
+		TEXT("Grim.Book.Origin"),
+		TEXT("보이는 그리모리를 모두 이 출신의 책으로 바꾼다(이 화면에서만). 예: Grim.Book.Origin Hunter"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			ForGameWorlds([&Args](UWorld* World)
+			{
+				for (TActorIterator<AGrimGrimoireBook> It(World); It && Args.Num() > 0; ++It)
+				{
+					It->SetOrigin(FName(*Args[0]));
+				}
+			});
 		}));
 }
 
