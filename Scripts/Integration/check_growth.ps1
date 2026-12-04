@@ -11,6 +11,7 @@
 param(
 	[int]$RunSeconds = 55
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -42,7 +43,7 @@ $Cmds = @(
 
 $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox", "-game", "-GrimStartingSpells", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=320", "-ResY=240", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Start-Sleep -Seconds $RunSeconds
 if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
 

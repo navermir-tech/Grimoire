@@ -9,6 +9,7 @@
 param(
 	[switch]$DryRun
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -20,7 +21,7 @@ $Log = Join-Path $OutDir "collect.log"
 $List = Join-Path $OutDir "used_pack_files.txt"
 Remove-Item $List -ErrorAction SilentlyContinue
 
-$P = Start-Process -FilePath $Exe -PassThru -Wait -WindowStyle Hidden -ArgumentList @("`"$Project`"", "-run=pythonscript",
+$P = Start-GrimUnreal -FilePath $Exe -PassThru -Wait -WindowStyle Hidden -ArgumentList @("`"$Project`"", "-run=pythonscript",
 	"-script=`"$(Join-Path $PSScriptRoot 'collect_pack_deps.py')`"", "-unattended", "-nop4", "-nosplash", "-nullrhi", "-abslog=`"$Log`"")
 if (-not (Test-Path $List)) { Write-Output "FAIL — 목록이 없다($Log)"; exit 1 }
 Get-Content (Join-Path $OutDir "summary.txt") -Encoding utf8

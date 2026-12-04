@@ -95,20 +95,23 @@ powershell -File Scripts\QA\shoot_qa.ps1
   - 낡은 잠금은 「보고 → 지운다」 두 걸음으로 지우지 않는다. 그 사이 남이 만든 새 잠금을 지울 수 있다. 남이 못 여는 손잡이로 파일을 연 채 나이를 다시 보고, 그 자리에서 내 것으로 고쳐 쓴다.
   - 풀 때도 「읽고 → 지운다」로 나누지 않는다. 손잡이를 쥔 채 내 것인지 읽고 그대로 지운다. 남이 잠깐 열고 있으면 다시 해 본다(한 번에 포기하면 잠금이 남는다).
 - **아직 이 규칙과 다른 스크립트**
-  - 잠금을 아예 안 잡는 `.ps1` 55 개: Creatures 15 · Companion 9 · Perf 5 · Terrain 5 · QA 4 · MagicFX 3 · Survival 3 · Base 2 · Dressing 2 · Environment 2 · Integration 1 · Items 1 · Online 1 · Save 1 · Tutorial 1. 부르는 세션이 바깥에서 잠금을 잡아야 한다.
+  - 잠금을 아예 안 잡는 `.ps1` 34 개: Creatures 15 · Companion 9 · Perf 5 · MagicFX 3 · Environment 2. 부르는 세션이 바깥에서 잠금을 잡아야 한다.
 - **언리얼을 하나만 띄우는 스크립트 — `Start-GrimUnreal`**(2026-12-05, `unreal_gate.ps1`)
   - `Start-Process` 자리에 같은 인자로 쓴다. 거절하지 않고 차례를 기다렸다가(3 초마다 봄, 240 분을 넘기면 종료 코드 3) 잠금을 잡고 띄운다. 문턱은 12 GB.
   - 잠금은 숨은 도우미 프로세스가 **그 언리얼이 끝난 뒤** 푼다. 부른 스크립트가 먼저 죽어도 언리얼이 도는 동안 잠금이 남고, 스크립트에 `try / finally` 를 두르지 않아도 된다.
+  - 차례를 기다리기 **전에** 하면 남의 그림을 건드리는 일(공용 스크린숏 폴더 비우기 · 「지금부터 찍힌 그림」 시각 적기)은 `-BeforeLaunch { … }` 에 넣는다. 잠금을 잡은 뒤, 띄우기 바로 앞에 돈다. 띄운 뒤로 옮기지 않은 까닭: 아주 빨리 찍힌 첫 그림을 지울 틈이 남는다.
+  - 맵을 안 받아서 화면 없는 `L_M1_Sandbox` 점검도 12 GB 를 기다린다(2 인 점검은 10 GB). 기다림이 길어질 수 있다.
   - 언리얼 둘 이상을 **함께** 띄우는 스크립트에는 쓰지 않는다 — 둘째가 첫째가 끝나기를 기다린다. 2 인 점검처럼 `Enter-UnrealGate` 로 감싼다.
 - **이미 잠금을 잡은 세션이 부를 때**: 잠금에 적은 글을 환경 변수 `GRIM_UNREAL_LOCK` 에 넣고 부른다(`$env:GRIM_UNREAL_LOCK = (Get-Content C:\Dev\Grimoire-local\locks\unreal.lock -Raw)`). 글이 같으면 그 잠금으로 지나가고, 끝나도 풀지 않는다. 안 넣으면 자기 잠금에 막힌다.
-- **잠금을 안 잡는 55 개를 바꾸는 차례**
-  - 대부분은 머리에 문지기를 부르는 한 줄을 더하고 `Start-Process` 를 `Start-GrimUnreal` 로 바꾼다. 언리얼을 함께 여럿 띄우는 `check_join` · `check_save` 는 `Enter-UnrealGate` 로 감싸고, `&` 로 바로 부르는 셋(`import_local_body` · `import_rig_bodies` · `check_terrain`)은 띄우는 줄을 다시 쓴다. 파이썬으로 띄우는 `Scripts/MagicFX/fx_showcase.py` 도 같이 본다.
+- **`check_join` · `check_save` · `check_terrain`** 은 `Enter-UnrealGate` 로 감쌌다(앞의 둘은 언리얼을 함께 띄우고, `check_terrain` 은 `&` 로 바로 부른다). 전에는 바로 띄웠지만 이제 자리가 없으면 기다리지 않고 **종료 코드 3** 으로 끝난다. `check_join` 은 잠깐 셋이 함께 돈다(서버 + 손님 둘).
+- **잠금을 안 잡던 55 개를 바꾸는 차례**
+  - 대부분은 머리에 문지기를 부르는 한 줄을 더하고 `Start-Process` 를 `Start-GrimUnreal` 로 바꾼다. `&` 로 바로 부르는 `import_local_body` · `import_rig_bodies` 는 `check_terrain` 처럼 감싼다.
   - **순서와 주인**
 
     | 차례 | 무엇 | 수 | 주인 세션 |
     |---|---|---|---|
     | 1 — 끝남 | `Start-GrimUnreal` 만들고 가짜 실행 파일 · 가짜 잠금으로 시험([QA-PRF-021](../qa/perf)) | — | 언리얼 문지기 |
-    | 2 | Terrain · QA · Survival · Base · Dressing · Integration · Items · Online · Save · Tutorial | 21 | 언리얼 문지기(맡은 세션이 없음) |
+    | 2 — 끝남 | Terrain · QA · Survival · Base · Dressing · Integration · Items · Online · Save · Tutorial | 21 | 언리얼 문지기(맡은 세션이 없음) |
     | 3 | Companion · MagicFX | 12 | 언리얼 문지기(만든 세션이 쉬는 중 — 메인이 다시 열면 그 세션) |
     | 4 | Creatures 15 · Environment 2 | 17 | 리깅 품질 · 밤하늘 — 돌던 것이 끝난 뒤 |
     | 5 | Perf | 5 | 다음 성능 세션 — 재는 도중에는 안 바꿈 |

@@ -11,6 +11,7 @@ param(
 	[string[]]$Only = @(),
 	[int]$PortBase = 18700
 )
+. "$PSScriptRoot\unreal_gate.ps1"
 
 # powershell -File 로 부르면 -Only a,b 가 문자열 하나로 온다 — 쉼표로 나눈다
 $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -60,7 +61,7 @@ foreach ($Step in $Steps) {
 	if ($Name -eq "automation") {
 		$Log = Join-Path $OutDir "automation.log"
 		Remove-Item $Log -ErrorAction SilentlyContinue
-		$P = Start-Process -FilePath $Exe -PassThru -Wait -ArgumentList @("`"$Project`"", "-ExecCmds=`"Automation RunTests Grimoire; Quit`"",
+		$P = Start-GrimUnreal -FilePath $Exe -PassThru -Wait -ArgumentList @("`"$Project`"", "-ExecCmds=`"Automation RunTests Grimoire; Quit`"",
 			"-unattended", "-nopause", "-nosplash", "-nop4", "-NullRHI", "-log", "-abslog=`"$Log`"")
 		$Lines = Select-String -Path $Log -Pattern "Test Completed\. Result=\{(\w+)\}.*Path=\{([^}]+)\}" -AllMatches
 		$Passed = @($Lines | Where-Object { $_.Matches[0].Groups[1].Value -match "Success|Passed" }).Count

@@ -14,6 +14,7 @@ param(
 	[int]$ResY = 900,
 	[int]$Timeout = 300
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path "$PSScriptRoot\..\.."
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -23,7 +24,6 @@ $ShotDir = "$Root\Saved\Screenshots\WindowsEditor"
 $Log = "$Out\capture.log"
 New-Item -ItemType Directory -Force $Out | Out-Null
 Remove-Item "$Out\*" -Force -ErrorAction SilentlyContinue
-if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*" -Force -ErrorAction SilentlyContinue }
 
 # (초, 명령) — 초는 맵이 뜬 뒤부터(Grim.At)
 $Steps = @(
@@ -66,7 +66,7 @@ $Steps += @(@(59, "HighResShot ${ResX}x${ResY}"), @(61, "Grim.Base.Door GrimBuil
 $Names = @("bag", "equipment", "creatures", "storage", "workbench", "base", "creature_box", "house", "house_door_open")
 $exec = ($Steps | ForEach-Object { "Grim.At $($_[0]) $($_[1])" }) -join ","
 
-$p = Start-Process -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
+$p = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -BeforeLaunch { if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*" -Force -ErrorAction SilentlyContinue } } -ArgumentList @(
 	"`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox", "-game", "-GrimStartingSpells", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-nosound", "-nosplash",
 	"-unattended", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$exec`"")
 $deadline = (Get-Date).AddSeconds($Timeout)

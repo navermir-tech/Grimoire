@@ -16,6 +16,7 @@
 #   S2 +6 호스트 사망 → 마지막 침대(다시 스폰된 침대 옆)에서 부활
 #   C3 접속 +10 양초에 물(꺼짐) → C3 +14 덤프: 꺼짐 → 접속 +16 서버 Grim.Save.Load → C3 +22 덤프: 다시 켜짐(휴면 깨우기 순서)
 #   C3 +23 숙련도: SaveClient 의 서클 2 · 물줄기 XP 가 서버를 껐다 켜도 이어진다
+# 언리얼을 함께 띄우므로 문지기(Scripts\QA\unreal_gate.ps1)를 거친다 — 다른 언리얼이 돌거나 메모리가 모자라면 기다리지 않고 아무것도 안 띄운 채 종료 코드 3 으로 끝난다.
 param(
 	[int]$Port = 17790,
 	[string]$Slot = "SaveCheck"
@@ -28,6 +29,8 @@ $Project = Join-Path $Root "Grimoire.uproject"
 $OutDir = Join-Path $Root "Saved\NetCheck"
 $SlotDir = Join-Path $Root "Saved\SaveGames\Grimoire\$Slot"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate -Map L_M1_Sandbox
 Remove-Item -Recurse -Force $SlotDir -ErrorAction SilentlyContinue
 
 $Logs = @{}
@@ -100,44 +103,46 @@ $C2Cmds = @(
 	"Grim.Save.At 8 Grim.Save.Quit"
 )
 
-Write-Host "1부: S1 → C1 → C2"
-$S1 = Start-Game "S1" $Map "SaveHost" $S1Cmds
-$null = Wait-Log "S1" "PlayerId SaveHost" 300
-Start-Sleep -Seconds 18
-$C1 = Start-Game "C1" "127.0.0.1:$Port" "SaveClient" $C1Cmds
-Wait-Exit $C1 300
-$null = Wait-Log "S1" "PlayerId SaveClient 저장\(퇴장\)" 30
-$C2 = Start-Game "C2" "127.0.0.1:$Port" "SaveClient" $C2Cmds
-Wait-Exit $C2 300
-Wait-Exit $S1 60
+try {
+	Write-Host "1부: S1 → C1 → C2"
+	$S1 = Start-Game "S1" $Map "SaveHost" $S1Cmds
+	$null = Wait-Log "S1" "PlayerId SaveHost" 300
+	Start-Sleep -Seconds 18
+	$C1 = Start-Game "C1" "127.0.0.1:$Port" "SaveClient" $C1Cmds
+	Wait-Exit $C1 300
+	$null = Wait-Log "S1" "PlayerId SaveClient 저장\(퇴장\)" 30
+	$C2 = Start-Game "C2" "127.0.0.1:$Port" "SaveClient" $C2Cmds
+	Wait-Exit $C2 300
+	Wait-Exit $S1 60
 
-# ───── 2부 ─────
-$S2Cmds = @(
-	"Grim.Save.At 3 Grim.Magic.Proficiency",
-	"Grim.Save.At 3 grim.Survival.Dump",
-	"Grim.Save.At 3 Grim.Interaction.Dump",
-	"Grim.Save.At 3 Grim.Weather.Dump",
-	"Grim.Save.At 3 Grim.Save.Dump",
-	"Grim.Save.At 6 grim.Survival.Die",
-	"Grim.Save.AtLogins 1 10 Grim.Interaction.Stimulus Element.Water 1 0 Candle",
-	"Grim.Save.AtLogins 1 16 Grim.Save.Load",
-	"Grim.Save.AtLogins 1 18 Grim.Interaction.Dump",
-	"Grim.Save.AtLogins 1 30 Grim.Save.Quit"
-)
-$C3Cmds = @(
-	"Grim.Save.At 4 Grim.Interaction.Dump",
-	"Grim.Save.At 14 Grim.Interaction.Dump",
-	"Grim.Save.At 22 Grim.Interaction.Dump",
-	"Grim.Save.At 23 Grim.Magic.Proficiency",
-	"Grim.Save.At 26 Grim.Save.Quit"
-)
+	# ───── 2부 ─────
+	$S2Cmds = @(
+		"Grim.Save.At 3 Grim.Magic.Proficiency",
+		"Grim.Save.At 3 grim.Survival.Dump",
+		"Grim.Save.At 3 Grim.Interaction.Dump",
+		"Grim.Save.At 3 Grim.Weather.Dump",
+		"Grim.Save.At 3 Grim.Save.Dump",
+		"Grim.Save.At 6 grim.Survival.Die",
+		"Grim.Save.AtLogins 1 10 Grim.Interaction.Stimulus Element.Water 1 0 Candle",
+		"Grim.Save.AtLogins 1 16 Grim.Save.Load",
+		"Grim.Save.AtLogins 1 18 Grim.Interaction.Dump",
+		"Grim.Save.AtLogins 1 30 Grim.Save.Quit"
+	)
+	$C3Cmds = @(
+		"Grim.Save.At 4 Grim.Interaction.Dump",
+		"Grim.Save.At 14 Grim.Interaction.Dump",
+		"Grim.Save.At 22 Grim.Interaction.Dump",
+		"Grim.Save.At 23 Grim.Magic.Proficiency",
+		"Grim.Save.At 26 Grim.Save.Quit"
+	)
 
-Write-Host "2부: S2(같은 슬롯) → C3"
-$S2 = Start-Game "S2" $Map "SaveHost" $S2Cmds
-$null = Wait-Log "S2" "PlayerId SaveHost\(로컬\) 불러옴" 300
-$C3 = Start-Game "C3" "127.0.0.1:$Port" "SaveClient" $C3Cmds
-Wait-Exit $C3 300
-Wait-Exit $S2 60
+	Write-Host "2부: S2(같은 슬롯) → C3"
+	$S2 = Start-Game "S2" $Map "SaveHost" $S2Cmds
+	$null = Wait-Log "S2" "PlayerId SaveHost\(로컬\) 불러옴" 300
+	$C3 = Start-Game "C3" "127.0.0.1:$Port" "SaveClient" $C3Cmds
+	Wait-Exit $C3 300
+	Wait-Exit $S2 60
+} finally { Exit-UnrealGate $S1, $C1, $C2, $S2, $C3 }
 
 # ───── 요약 ─────
 $Pattern = "LogGrimSave: |LogGrimMagic: .*(Proficiency|세이브|서클|배운|  DA_)|LogGrimSurvival: .*(SurvivalDump|세이브 읽음|잠듦|부활|사망)|LogGrimInteraction: Display: \[.*\] Grim(Candle|DryGrass|Campfire)|LogGrimEnvironment: .*(세이브 읽음|Meadow)|Welcomed by server|Error: "

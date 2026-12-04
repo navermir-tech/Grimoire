@@ -82,7 +82,8 @@ function Request-UnrealTurn([double]$MinFreeGb, [string]$LockPath, [string]$Owne
 
 # Start-Process 대신 쓴다(인자도 같다). 차례가 올 때까지 기다렸다가 잠금을 잡고 띄운다. 숨은 도우미가 그 언리얼이 끝나기를 기다려 잠금을 푼다 —
 # 부른 스크립트가 먼저 죽어도 언리얼이 도는 동안 잠금이 남는다. 언리얼은 끄지 않는다.
-# 둘 이상을 함께 띄우는 스크립트는 쓰지 않는다(둘째가 첫째를 기다린다) — Enter-UnrealGate 로 감싼다. -TurnMinutes 를 기다려도 차례가 안 오면 종료 코드 3.
+# 둘 이상을 함께 띄우는 스크립트는 쓰지 않는다(둘째가 첫째를 기다린다) — Enter-UnrealGate 로 감싼다.
+# -BeforeLaunch 는 차례가 온 뒤, 띄우기 바로 앞에 한 번 돈다 — 공용 스크린숏 폴더를 비우거나 「지금부터」 시각을 적는 일처럼 기다리기 전에 하면 남의 그림을 건드리는 것. 변수에 적을 때는 `$script:` 을 붙인다. -TurnMinutes 를 기다려도 차례가 안 오면 종료 코드 3.
 function Start-GrimUnreal {
 	param(
 		[Parameter(Mandatory = $true)][string]$FilePath,
@@ -90,9 +91,11 @@ function Start-GrimUnreal {
 		[string]$WindowStyle = "Normal",
 		[switch]$PassThru,
 		[switch]$Wait,
+		[scriptblock]$BeforeLaunch = {},
 		[int]$TurnMinutes = 240,
 		[string]$LockPath = "C:\Dev\Grimoire-local\locks\unreal.lock"
 	)
+	$CallerPreference = $ErrorActionPreference
 	$ErrorActionPreference = "Stop" # 살피다 오류가 나면 띄우지 않고 멈춘다
 	$Name = Split-Path -Leaf "$($MyInvocation.ScriptName)"
 	$MinFreeGb = [double](Get-UnrealMinFreeGb)
@@ -109,7 +112,11 @@ function Start-GrimUnreal {
 	}
 	$Launch = @{ FilePath = $FilePath; WindowStyle = $WindowStyle; Wait = $Wait }
 	if ($ArgumentList) { $Launch.ArgumentList = $ArgumentList }
-	try { $Process = Start-Process @Launch -PassThru } catch { Unlock-Unreal $LockPath $Owner; throw }
+	try {
+		& { $ErrorActionPreference = $CallerPreference; & $BeforeLaunch } | Out-Null
+		$Process = Start-Process @Launch -PassThru
+	} catch { Unlock-Unreal $LockPath $Owner; throw }
+	if ($Wait) { Unlock-Unreal $LockPath $Owner; if ($PassThru) { $Process }; return } # 이미 끝났다
 	$Release = ". '$PSCommandPath'; `$P = Get-Process -Id $($Process.Id) -ErrorAction SilentlyContinue; if (`$P) { `$P.WaitForExit() }; Unlock-Unreal '$LockPath' '$Owner'"
 	Start-Process powershell -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Release)))"
 	if ($PassThru) { $Process }
