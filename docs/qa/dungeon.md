@@ -11,3 +11,4 @@
 | QA-DGN-005 | — | 던전 안에서 저장하고 다시 켜면 입구 앞에서 시작한다 | `Scripts/World/check_dungeon_save.ps1` | 입구 10 m 안 | ✅ 12-04 — 2 cm | `dungeon_save2.log` |
 | QA-DGN-006 | — | 세이브에 던전 기록이 남지 않는다 | 같음 | 기록 0줄, 이름 부딪힘 0 | ❌ 12-04 — 양초 1줄 · 부딪힘 경고 2번. [D 갈래가 막는다](../systems/dungeon#save) | `dungeon_save1.log` |
 | QA-DGN-007 | R04 | 밖이 정오여도 던전 안은 어둡고, 양초를 켜면 보인다 | `Grim.Dungeon.Enter host` 뒤 화면(두 자리) | 캄캄함 → 불 붙이면 방이 보임 | ✅ 12-04 | ![](/qa/dungeon-p1-sky.jpg) |
+| QA-DGN-008 | — | 패키지 실행 파일에서도 던전이 똑같이 된다 | `Scripts/World/net_check_dungeon.ps1 -Package <폴더> -Map /Game/Grimoire/Maps/L_OpenBeta` | `same=10/10`, `fail=0` | ✅ 12-04 | `Saved/NetCheck/dungeon_server.log` |

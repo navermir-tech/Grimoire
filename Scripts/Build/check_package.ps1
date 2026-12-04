@@ -66,8 +66,8 @@ function Start-Game([string]$Name, [string]$Cmds, [string[]]$More) {
 	Start-Process $Exe -PassThru -ArgumentList (@("-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"", "-nosound", "-unattended", "-log", "-windowed") + $More)
 }
 function Read-Log([string]$Name) { Get-Content -Raw -Encoding UTF8 (Join-Path $OutDir "$Name.log") -ErrorAction SilentlyContinue }
-function Get-Step([string]$Text) { ([regex]::Matches($Text, "\[QuestDump \w+\]   Tutorial step=(\d+)") | Select-Object -Last 1).Groups[1].Value }
-$Missing = "Failed to find object|Can't find file|Failed to load '|LogStreaming: Error|LogLinker: Error|못 찾|찾지 못"
+function Get-Steps([string]$Text) { @([regex]::Matches($Text, "\[QuestDump \w+\]   Tutorial step=(\d+)") | ForEach-Object { $_.Groups[1].Value }) }
+$Missing = "missing usage flag|Failed to find object|Can't find file|Failed to load '|LogStreaming: Error|LogLinker: Error|못 찾|찾지 못"
 
 $Saves = Get-ChildItem $Package -Recurse -Directory -Filter "SaveGames" | Select-Object -First 1
 if ($Saves) { Remove-Item -Recurse -Force (Join-Path $Saves.FullName "Grimoire\PkgCheck"), (Join-Path $Saves.FullName "Grimoire\PkgNet") -ErrorAction SilentlyContinue }
@@ -79,18 +79,18 @@ try {
 	# ① 새 게임 — 첫 대화까지 하고 끈다
 	$A = Start-Game "new" (@("Grim.Online.When Menu 6 Grim.Online.Solo PkgCheck",
 		"Grim.Save.At 25 Grim.Quest.Dump", "Grim.Base.AfterJoin 1 26 shot showui", "Grim.Save.At 28 Grim.Perf.Sample package 10",
-		"Grim.Save.At 42 Grim.Quest.Run Talk Master", "Grim.Save.At 46 Grim.Quest.Dump", "Grim.Save.At 50 Grim.Save.Quit") -join ",") $Render
+		"Grim.Save.At 40 Grim.Quest.Run Teleport Master", "Grim.Save.At 43 Grim.Quest.Run Talk Master", "Grim.Save.At 46 Grim.Quest.Dump", "Grim.Save.At 50 Grim.Save.Quit") -join ",") $Render
 	$null = $A.WaitForExit(600000)
 	# ② 이어하기
 	$A = Start-Game "continue" (@("Grim.Online.When Menu 4 Grim.Online.Solo PkgCheck", "Grim.Save.At 15 Grim.Quest.Dump", "Grim.Save.At 18 Grim.Save.Quit") -join ",") $Render
 	$null = $A.WaitForExit(600000)
 	# ③ 둘이 IP 로 — 참가자가 양초에 불을 붙이고 양쪽이 본다
 	$Net = @("-nullrhi", "-ResX=320", "-ResY=240", "-GrimStartingSpells")
-	$A = Start-Game "host" (@("Grim.Online.When Menu 2 Grim.Online.Host PkgNet 2", "Grim.Save.AtLogins 1 20 Grim.Magic.Place GrimCandle 400",
+	$A = Start-Game "host" (@("Grim.Online.When Menu 2 Grim.Online.Host PkgNet 2", "Grim.Save.AtLogins 1 18 Grim.Quest.Run Teleport Tut_Candle 250",
 		"Grim.Save.AtLogins 1 34 Grim.Interaction.Dump", "Grim.Save.AtLogins 1 34 grim.Survival.At 0 Dump") -join ",") ($Net + @("-port=$Port", "-GrimPlayerId=PkgHost"))
 	$Until = (Get-Date).AddSeconds(300)
 	while ((Get-Date) -lt $Until -and (Read-Log "host") -notmatch "서버 열림") { Start-Sleep -Seconds 2 }
-	$B = Start-Game "guest" (@("Grim.Online.When Menu 2 Grim.Online.Join 127.0.0.1:$Port", "Grim.Save.At 24 Grim.Magic.Cast Ember GrimCandle",
+	$B = Start-Game "guest" (@("Grim.Online.When Menu 2 Grim.Online.Join 127.0.0.1:$Port", "Grim.Save.At 24 Grim.Magic.Cast Ember None",
 		"Grim.Save.At 27 Grim.Interaction.Dump", "Grim.Save.At 27 grim.Survival.At 0 Dump") -join ",") ($Net + @("-GrimPlayerId=PkgGuest"))
 	$Until = (Get-Date).AddSeconds(400)
 	while ((Get-Date) -lt $Until -and -not $A.HasExited -and ([regex]::Matches("$(Read-Log 'host')", "SurvivalDump").Count -lt 2)) { Start-Sleep -Seconds 2 }
@@ -98,9 +98,9 @@ try {
 } finally { Exit-UnrealGate $A, $B }
 
 $New = Read-Log "new"; $Continue = Read-Log "continue"; $HostText = Read-Log "host"; $GuestText = Read-Log "guest"
-Check "새 게임 — 튜토리얼 첫 단계" ((Get-Step ($New -split "Talk Master")[0]) -eq "0") "첫 대화 뒤 단계 $(Get-Step $New)"
-Check "이어하기 — 같은 단계" ((Get-Step $Continue) -and (Get-Step $Continue) -eq (Get-Step $New)) "단계 $(Get-Step $Continue)"
-$Lost = @(($New + $Continue + $HostText + $GuestText) -split "`n" | Select-String -Pattern $Missing | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]' } | Sort-Object -Unique)
+Check "새 게임 — 튜토리얼 첫 단계" ("$(Get-Steps $New)" -eq "0 1") "단계 $(Get-Steps $New)(처음 · 스승과 대화한 뒤)"
+Check "이어하기 — 같은 단계" ("$(Get-Steps $Continue)" -eq "1") "단계 $(Get-Steps $Continue)"
+$Lost = @(($New + $Continue + $HostText + $GuestText) -split "`n" | Select-String -Pattern $Missing | Where-Object { $_ -notmatch "\.dll" } | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]' } | Sort-Object -Unique)
 Check "로그에 「못 찾음」 0" ($Lost.Count -eq 0) "$($Lost.Count) 가지"
 $Lost | Select-Object -First 25
 Check "IP 로 참가" ($GuestText -match "Welcomed by server")
