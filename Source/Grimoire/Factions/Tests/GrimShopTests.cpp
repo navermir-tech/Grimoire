@@ -125,7 +125,7 @@ bool FGrimShopDataTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("쿠스토디아 120(스킬북 목록 — Q42)"), PriceOf(TEXT("Skillbook_Custodia")), 120);
 	TestEqual(TEXT("이그니스는 안 판다(2서클 시험 보상 — Q400)"), PriceOf(TEXT("Skillbook_Fireball")), static_cast<int32>(INDEX_NONE));
 	TestEqual(TEXT("파크툼 벤투스 60"), PriceOf(TEXT("Skillbook_Pactum_Ventus")), 60);
-	TestEqual(TEXT("파크툼 아쿠아 150"), PriceOf(TEXT("Skillbook_Pactum_Aqua")), 150);
+	TestEqual(TEXT("파크툼 아쿠아는 안 판다(켈피 전리품 — Q400)"), PriceOf(TEXT("Skillbook_Pactum_Aqua")), static_cast<int32>(INDEX_NONE));
 	TestEqual(TEXT("레스티투오 400"), PriceOf(TEXT("Skillbook_Restituo")), 400);
 	TestEqual(TEXT("기본 완드 10(ini — Q71)"), PriceOf(TEXT("Wand_Basic")), 10);
 	TestEqual(TEXT("탑 서고에 없는 책(파크툼 테라 — 분탑)은 안 판다"), PriceOf(TEXT("Skillbook_Pactum_Terra")), static_cast<int32>(INDEX_NONE));

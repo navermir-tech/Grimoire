@@ -1,5 +1,5 @@
 ﻿# 옷 작업용 언리얼 실행 — 차례를 기다렸다가(PC 전체에서 언리얼 하나) 잠금을 잡고 띄우고, 스스로 끝나면 잠금을 푼다.
-# 바깥에서 시간으로 끊지 않는다(Scripts/Creatures/wait_unreal.ps1 의 까닭). 잠금 규칙은 Scripts/QA/unreal_gate.ps1 과 같다.
+# 바깥에서 시간으로 끊지 않는다(Scripts/Creatures/wait_unreal.ps1 의 까닭). 잠금은 Scripts/QA/unreal_gate.ps1 의 것을 쓴다.
 #
 #   파이썬 커맨드렛: powershell -File Scripts\Character\run_unreal.ps1 -Script Scripts\Character\export_mannequin.py -Tag export_mannequin
 #   게임 실행:       powershell -File Scripts\Character\run_unreal.ps1 -GameArgs "/Game/… -game …" -Tag shot
@@ -17,7 +17,6 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Lock = "C:\Dev\Grimoire-local\locks\unreal.lock"
-$Owner = "outfit-art $Tag PID $PID $(Get-Date -Format s)"
 
 $Until = (Get-Date).AddMinutes($WaitMinutes)
 $Held = $false
@@ -25,15 +24,13 @@ $Last = ""
 while (-not $Held) {
 	$Refusal = Get-UnrealGateRefusal $MinFreeGb $Lock
 	if (-not $Refusal) {
-		$Old = Get-Item $Lock -ErrorAction SilentlyContinue
-		if ($Old -and ((Get-Date) - $Old.LastWriteTime).TotalMinutes -gt 30) { Remove-Item $Lock } # 언리얼이 하나도 없는데 30분 넘은 잠금 = 낡은 것
-		try {
-			New-Item -ItemType File -Path $Lock -Value $Owner -ErrorAction Stop | Out-Null
-			$Held = $true
+		$Owner = "outfit-art $Tag PID $PID $(Get-Date -Format s)" # 잡는 순간의 시각
+		$Held = Lock-Unreal $Lock $Owner
+		if ($Held) {
 			# 살핀 뒤 잠그기 전에 누가 띄웠을 수 있다
 			$Refusal = Get-UnrealGateRefusal $MinFreeGb $Lock
-			if ($Refusal) { Remove-Item $Lock; $Held = $false }
-		} catch { $Refusal = "잠금 $(Get-UnrealLockText $Lock)" }
+			if ($Refusal) { Unlock-Unreal $Lock $Owner; $Held = $false }
+		} else { $Refusal = "잠금 $(Get-UnrealLockText $Lock)" }
 	}
 	if ($Held) { break }
 	$Kind = "$Refusal" -replace "[\d.]+", "" # 메모리 · 시간 숫자만 바뀐 줄은 다시 찍지 않는다
@@ -64,6 +61,6 @@ try {
 	$Name = if ($Script) { [IO.Path]::GetFileNameWithoutExtension($Script) } else { "LogGrimAppearance" }
 	Select-String -Path $Log -Pattern "$Name|Fatal error" -Encoding UTF8 | Select-Object -Last 60 | ForEach-Object { $_.Line }
 } finally {
-	if ("$(Get-Content $Lock -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim() -eq $Owner) { Remove-Item $Lock }
+	Unlock-Unreal $Lock $Owner
 }
 exit $Code

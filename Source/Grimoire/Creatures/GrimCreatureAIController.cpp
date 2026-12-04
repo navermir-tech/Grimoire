@@ -24,6 +24,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/ScopeExit.h"
 #include "TimerManager.h"
 
 namespace GrimCreatureAILocal // 유니티 빌드 이름 충돌 방지
@@ -65,6 +66,7 @@ void AGrimCreatureAIController::OnUnPossess()
 	StopMoving();
 	if (AGrimCreature* Creature = GetPawn<AGrimCreature>())
 	{
+		Work.Stop(*Creature);
 		Creature->OnCreatureDiedNative.RemoveAll(this);
 	}
 	Super::OnUnPossess();
@@ -81,6 +83,11 @@ void AGrimCreatureAIController::Tick(float DeltaSeconds)
 		{
 			Flight.Tick(*Creature, Creature->GetSpecies()->Flight, DeltaSeconds);
 		}
+		return;
+	}
+	if (Work.IsWorking() && MyPawn)
+	{
+		Work.Tick(*CastChecked<AGrimCreature>(MyPawn), DeltaSeconds);
 		return;
 	}
 	if (!bHasMoveGoal || !MyPawn)
@@ -722,6 +729,15 @@ void AGrimCreatureAIController::Think()
 
 void AGrimCreatureAIController::ThinkTamed(AGrimCreature* Creature)
 {
+	// 일은 늘 나중이다: 이번 판단이 일을 이어 가지 않으면(싸움 · 도망 · 기절 · 노래 · 방범 · 탐) 내려놓는다.
+	bool bWorking = false;
+	ON_SCOPE_EXIT
+	{
+		if (!bWorking)
+		{
+			Work.Stop(*Creature);
+		}
+	};
 	// 날다가 길들여졌으면 먼저 내려앉는다(길들인 뒤 나는 것은 아직 없다).
 	if (ThinkFlight(Creature, false, false))
 	{
@@ -826,6 +842,12 @@ void AGrimCreatureAIController::ThinkTamed(AGrimCreature* Creature)
 		// 거점에 풀어놓음(R38): 집(내놓은 곳) 둘레를 천천히 배회한다. 상자에서 너무 멀어지면 집으로 되돌린다.
 		const UGrimCreatureStorageSettings* StorageSettings = UGrimCreatureStorageSettings::Get();
 		Creature->SetRunning(false);
+		bWorking = Work.Think(*Creature);
+		if (bWorking)
+		{
+			StopMoving();
+			break;
+		}
 		const FVector Home = Creature->GetHomeLocation();
 		const AGrimCreatureBox* Box = Taming ? Taming->GetHomeBox() : nullptr;
 		const FVector Anchor = Box ? Box->GetActorLocation() : Home;

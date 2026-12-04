@@ -8,6 +8,7 @@
 #include "GrimBaseCore.generated.h"
 
 class UGrimStructureComponent;
+class UGrimWorkBoard;
 class UStaticMeshComponent;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
@@ -74,6 +75,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UGrimStructureComponent> Structure;
+
+	/** 일꾼 작업 보드(M5 W) */
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UGrimWorkBoard> WorkBoard;
 
 	UPROPERTY(Replicated)
 	FString OwnerId;

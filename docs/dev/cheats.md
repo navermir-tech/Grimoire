@@ -113,6 +113,18 @@
 | `Grim.Creature.Act <Wake\|Sing\|Guard\|Cry\|Rebury\|Stun\|Tame\|AfterRain> [종 id\|*] [지연초] [값]` | (서버) 종 행동([생물 행동](../spec/creature-behaviors)): 묻힌 것 깨움(비명) · 혼란 노래 · 방범 노래 · 울음 · 다시 묻힘 · 값 초 기절 · 첫 플레이어의 생물로 하고 기다리기(방범 장면) · 비 온 뒤(값 1 · 0, -1 = 날씨대로) |
 | `Grim.Creature.Dump [지연초]` · `Grim.Creature.Eco [지연초]` | 본 생물 · 서식 구역 개체군을 로그로 |
 
+### 거점 일꾼
+
+코드 `Source/Grimoire/Creatures/Work/GrimWorkDebug.cpp` · `GrimWorkTrial.cpp`. 2인 확인 `Scripts/Creatures/net_check_work.ps1`. 설명은 [거점 일꾼](../systems/creature-work).
+
+| 명령 | 효과 |
+|---|---|
+| `Grim.Work.Stage [종 …]` | (서버) 곁에 작은 거점(핵 · 생물 상자 · 밭 · 저장고)을 놓고 길들인 생물을 풀어놓는다 |
+| `Grim.Work.Plant [작물] [자람 초]` | (서버) 빈 밭마다 심는다 |
+| `Grim.Work.Set <일> <0\|1>` | 거점의 모든 일꾼에게 그 일을 켜고 끈다 |
+| `Grim.Work.Dump` | 이 기기가 보는 일꾼과 밭을 로그로 |
+| `Grim.Work.PathTrial [종] [길찾기 1\|0] [왕복 수]` | (서버) 길 시험 |
+
 ## 마법 · 조작
 
 코드 `Source/Grimoire/Magic/GrimMagicDebug.cpp` · `GrimMagicGrowthDebug.cpp` · `GrimSpellInputDebug.cpp`. 2인 확인 `Scripts/Integration/net_check_delivery.ps1` · `net_check_controls.ps1` · `check_growth.ps1`.
