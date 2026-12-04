@@ -81,7 +81,7 @@
 
 ### 밤하늘 — 별 · 은하수 · 달 둘 · 오로라 {#night-sky}
 
-밤에만 켜지는 하늘 돔 하나가 다 그린다(Q406 ~ Q417, 2026-12-04). 구현: `Source/Grimoire/Environment/GrimNightSkyDome.h`(`UGrimNightSkyDome`), 순수 계산 `Source/Grimoire/Environment/GrimNightSkyMath.h`. 텍스처 · 식 · 정한 까닭은 [밤하늘](../art/night-sky).
+밤에만 켜지는 하늘 돔 하나가 다 그린다(Q406 ~ Q417 · Q426 · Q427, 2026-12-04). 구현: `Source/Grimoire/Environment/GrimNightSkyDome.h`(`UGrimNightSkyDome`), 순수 계산 `Source/Grimoire/Environment/GrimNightSkyMath.h`. 텍스처 · 식 · 정한 까닭은 [밤하늘](../art/night-sky).
 
 - **어디서 생기나**: `AGrimSkyController` 가 게임을 시작할 때 만든다. 맵에 저장하지 않으므로 하늘 컨트롤러가 있는 모든 맵에 나온다. 전용 서버는 안 만든다.
 - **언제 보이나**: 밤 섞임 × 날씨의 `StarVisibility` 가 0 보다 클 때만. 낮과 비 오는 밤에는 숨겨서 비용이 0 이다. 돔이 보이는 동안 엔진은 하늘을 안 그리므로 재질이 대기 빛도 그린다.
@@ -90,8 +90,8 @@
 - **달**: 큰 달은 달빛 방향 그대로다. 작은 붉은 달은 빛이 없다. 엔진이 그리던 달 원반은 껐다 — 비 오는 밤에 흰 점으로 남았다.
 - **멀티**: 복제하지 않는다. 각자 게임 시각으로 계산해 같은 하늘을 본다.
 - **하늘 바탕** `NightAirColor`: 달빛 받은 대기 빛을 짙은 남색으로 누른다. 하늘빛 캡처에는 원래 빛을 넣어 땅 밝기가 안 바뀐다.
-- **밤 안개 빛** `NightFogGlowScale`(기본 1 = 안 바꿈): 맵 안개가 스스로 내는 빛은 낮밤이 같아서 밤 노출에서는 하늘을 회색으로 덮는다. 맑은 밤에만 줄이는 배율이고, 얼마로 할지는 Q427 이 정한다.
-- **값**: `DefaultGame.ini` `[/Script/Grimoire.GrimEnvironmentSettings]` 의 「밤하늘」 줄. 날씨마다의 `StarVisibility` 는 `[/Script/Grimoire.GrimWeatherSettings]`. 오로라 커튼의 높이 · 굽이 · 걸음 수는 재질 `M_Sky_Night` 의 파라미터다.
+- **밤 안개 빛** `NightFogGlowScale` 0.25(Q427): 맵 안개가 스스로 내는 빛은 낮밤이 같아서 밤 노출에서는 하늘을 회색으로 덮는다. 맑은 밤에만 줄인다 — 흐리거나 비 오는 밤은 `StarVisibility` 만큼만 줄거나 안 준다. 안개의 짙기와 상한은 안 건드린다.
+- **값**: `DefaultGame.ini` `[/Script/Grimoire.GrimEnvironmentSettings]` 의 「밤하늘」 줄. 날씨마다의 `StarVisibility` 는 `[/Script/Grimoire.GrimWeatherSettings]`. 오로라 커튼의 높이 · 굽이 · 걸음 수는 재질 `M_Sky_Night` 의 파라미터다. 띠가 되감기는 모양은 텍스처 `T_Sky_Aurora`(`art/tools/make_night_sky.py` 의 `_meander`), 띠가 뻗는 방향은 `AuroraYaw`, 먼 커튼을 누르는 정도는 `AuroraFar` 다.
 - **에셋 만들기**: `Scripts/Environment/make_night_sky_assets.py` 가 `art/sky/textures/` 를 가져오고 재질을 짠다. 은하수를 바꾸면 이것만 다시 돌린다.
 - **보기 · 재기**: `Scripts/Environment/shoot_night_sky.ps1`(장면마다 그림, `-Fog` 안개 빛 견줌, `-Perf` GPU 시간) · `Scripts/Environment/net_check_sky.ps1`(2인 같은 하늘). 콘솔은 [테스트 치트](../dev/cheats)의 `Grim.Sky.*`. 테스트 `Grimoire.Environment.Sky.NightSky`.
 
