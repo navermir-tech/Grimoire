@@ -7,6 +7,7 @@
 param(
 	[Parameter(Mandatory)][string]$Package,
 	[switch]$Shipping,
+	[switch]$ListOnly, # 파일 목록만 — 게임을 안 띄운다
 	[int]$Port = 17811
 )
 
@@ -23,13 +24,24 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = "") {
 
 # 들어간 파일 목록 — 컨테이너(.utoc · .pak)마다
 $Pak = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealPak.exe"
-$List = @(Get-ChildItem $Package -Recurse -Include *.pak, *.utoc | ForEach-Object { & $Pak $_.FullName -List })
+$List = @(Get-ChildItem $Package -Recurse -Include *.pak, *.utoc | Where-Object Name -ne "global.utoc" | ForEach-Object { & $Pak $_.FullName -List })
 $List | Out-File -Encoding utf8 (Join-Path $OutDir "files.txt")
-$Maps = @($List | Select-String -Pattern '([\w/]+\.umap)' | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique)
+$Maps = @($List | Select-String -Pattern 'Grimoire/Content/([\w/]+)\.umap' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Where-Object { $_ -notmatch "_Generated_" } | Sort-Object -Unique)
 $Bad = @($List | Select-String -Pattern "FabDerived")
 Check "파일 목록을 읽음" ($List.Count -gt 1000) "$($List.Count) 줄"
 Check "FabDerived 0" ($Bad.Count -eq 0) "$($Bad.Count)"
-"맵: $($Maps -join ' · ')"
+$Allowed = @(Select-String -Path (Join-Path $Root "Config\DefaultGame.ini") -Pattern '^\+MapsToCook=\(FilePath="/Game/([^"]+)"' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+Check "쿡 목록에 없는 맵 0" (@($Maps | Where-Object { $Allowed -notcontains $_ }).Count -eq 0) "맵: $($Maps -join ' · ')"
+# 표 · ini · 코드가 경로 글자로만 가리키는 에셋이 들어갔는지 — 빠지면 나눠 준 판에서만 안 보인다(DirectoriesToAlwaysCook)
+$Joined = $List -join "`n"
+$Refs = Get-ChildItem (Join-Path $Root "Content\Grimoire\Data"), (Join-Path $Root "Config"), (Join-Path $Root "Source") -Recurse -File -Include *.csv, *.json, *.ini, *.cpp, *.h |
+	Select-String -Pattern "/Game/([\w/\-]+)" -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique |
+	Where-Object { $_ -notmatch "^FabDerived" -and (Test-Path (Join-Path $Root "Content\$_.uasset")) }
+$Gone = @($Refs | Where-Object { -not $Joined.Contains("/$_.uasset") })
+Check "글자로만 가리키는 에셋 $(@($Refs).Count) 개가 다 들어감" ($Gone.Count -eq 0) "빠짐 $($Gone.Count)"
+$Gone
+
+if ($ListOnly) { "PACKAGECHECK_RESULT fail=$Fail"; exit $Fail }
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
