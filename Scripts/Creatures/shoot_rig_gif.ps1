@@ -115,14 +115,17 @@ if ($CmdLen -gt 32000) {
 }
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[리깅 GIF] $($Shots.Count) 장, 약 $([int]($T + 10)) 초 뒤 끝남(PID $($Game.Id))"
-$Deadline = (Get-Date).AddSeconds($T + 240)
+# 끝날 때까지 기다린다 — 강제로 끊지 않는다. 평소의 세 배를 넘기면 죽이지 않고 알린 뒤 exit 3(wait_unreal.ps1)
+. (Join-Path $PSScriptRoot "wait_unreal.ps1")
+$Since = Get-Date
+$Deadline = $Since.AddSeconds([Math]::Max(600, 3 * ($T + 60)))
 # 도는 동안 게임 프로세스 최대 작업 집합 · 최대 커밋(private bytes) — 맵별 메모리 문턱을 정하는 숫자(12-03 메인)
 $PeakWs = 0; $PeakPriv = 0
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) {
 	try { $Game.Refresh(); $PeakWs = [Math]::Max($PeakWs, $Game.PeakWorkingSet64); $PeakPriv = [Math]::Max($PeakPriv, $Game.PrivateMemorySize64) } catch {}
 	Start-Sleep -Seconds 2
 }
-if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
+if (-not $Game.HasExited) { Write-GrimUnrealStuck $Game $Since ($T + 60) $Log "리깅 GIF"; exit 3 }
 Write-Output ("[리깅 GIF] 메모리: 최대 작업 집합 {0:N0} MB · 최대 커밋 {1:N0} MB" -f ($PeakWs / 1MB), ($PeakPriv / 1MB))
 
 $Pngs = @(Get-ChildItem -Path $ShotRoot -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)

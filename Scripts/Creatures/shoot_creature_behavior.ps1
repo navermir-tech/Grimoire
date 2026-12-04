@@ -113,9 +113,10 @@ $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_CreatureCheck", "-game", "-
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[종 행동 촬영] $($Shots.Count) 장면, 약 $($T + 10) 초 뒤 끝남(PID $($Game.Id))"
-$Deadline = (Get-Date).AddSeconds($T + 240)
-while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
-if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
+# 끝날 때까지 기다린다 — 강제로 끊지 않는다. 평소의 세 배를 넘기면 죽이지 않고 알린 뒤 exit 3(wait_unreal.ps1)
+. (Join-Path $PSScriptRoot "wait_unreal.ps1")
+Wait-GrimUnreal $Game ($T + 60) $Log "종 행동 촬영"
+if (-not $Game.HasExited) { exit 3 }
 
 $Pngs = @(Get-ChildItem -Path $ShotRoot -Recurse -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 Add-Type -AssemblyName System.Drawing
