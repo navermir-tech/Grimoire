@@ -113,6 +113,11 @@ void AGrimSkyController::BeginPlay()
 	NightSky->SetupAttachment(Root);
 	NightSky->LoadAssets();
 	NightSky->RegisterComponent();
+	if (NightSky->GetStaticMesh())
+	{
+		// 달은 돔이 그린다 — 비 오는 밤처럼 돔이 꺼진 때 엔진의 달 원반이 나타나지 않게
+		Moon->SetAtmosphereSunDiskColorScale(FLinearColor::Black);
+	}
 
 	const UGrimWeatherSettings* Settings = GetDefault<UGrimWeatherSettings>();
 	RainFX->SetAsset(Settings->RainSystem.LoadSynchronous());

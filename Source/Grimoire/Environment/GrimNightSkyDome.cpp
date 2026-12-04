@@ -164,6 +164,7 @@ void UGrimNightSkyDome::UpdateSky(const FGrimNightSkyFrame& Frame)
 	Material->SetVectorParameterValue(TEXT("SkyEast"), ToColor(Frame.East));
 	Material->SetVectorParameterValue(TEXT("SkyUp"), ToColor(Frame.Up));
 	Material->SetScalarParameterValue(TEXT("SkyTurn"), SkyTurn);
+	Material->SetVectorParameterValue(TEXT("AirColor"), FMath::Lerp(FLinearColor::White, Settings->NightAirColor, Amount));
 	Material->SetScalarParameterValue(TEXT("Stars"), Settings->StarLuminance * Stars);
 	Material->SetScalarParameterValue(TEXT("BrightStars"), Settings->BrightStarLuminance * Stars);
 	Material->SetScalarParameterValue(TEXT("MilkyWay"),

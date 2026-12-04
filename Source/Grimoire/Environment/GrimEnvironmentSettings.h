@@ -200,6 +200,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "100000"))
 	float NightSkyRadius = 10000000.f;
 
+	/** 밤하늘 바탕: 달빛 받은 대기 빛에 곱하는 색(1 = 엔진 하늘 그대로 — 희뿌연 파랑이라 별이 묻힌다). 땅을 비추는 하늘빛은 안 바뀐다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Night Sky")
+	FLinearColor NightAirColor = FLinearColor(0.12f, 0.13f, 0.2f);
+
 	/** 작은 별 · 큰 별 */
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0"))
 	float StarLuminance = 0.18f;

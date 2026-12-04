@@ -81,7 +81,8 @@ const float Phase[2] = { MoonPhase, SecondMoonPhase };
 	}
 	Out += Glow[I] * ((1.0 - Cover) * (exp(-max(Away - 0.5, 0.0) * 2.6) * 0.020 + exp(-Away * 0.7) * 0.004));
 }
-return Out * smoothstep(-0.04, 0.0, D.z);
+// 대기 빛: 달빛 받은 하늘을 짙은 남색으로 눌러 별이 보이게. 하늘빛 캡처에는 그대로 넣어 땅 밝기가 안 변한다
+return Out * smoothstep(-0.04, 0.0, D.z) + Air * (View.RenderingReflectionCaptureMask > 0.0 ? float3(1, 1, 1) : AirColor);
 """
 
 # 오로라: 하늘 높이 사이를 몇 걸음 걸어 바닥 그림을 위로 끌어올린다
@@ -115,7 +116,7 @@ return Sum * (smoothstep(0.045, 0.16, D.z) * 20.0 / Steps);
 SKY_SCALARS = {"SkyTurn": 0, "Stars": 0.18, "BrightStars": 0.6, "MilkyWay": 0.2, "Powder": 0.45,
                "MoonRadius": 0.0183, "SecondMoonRadius": 0.0122, "MoonPhase": 0.5, "SecondMoonPhase": 0.4}
 SKY_VECTORS = {"SkyEast": (0, 1, 0), "SkyUp": (0.42, 0, 0.91), "MoonDirection": (0.5, 0, 0.866), "SecondMoonDirection": (0.3, 0.6, 0.74),
-               "MoonColor": (0.2, 0.18, 0.15), "SecondMoonColor": (0.17, 0.04, 0.014), "MoonHaloColor": (0.7, 0.77, 0.9), "SecondMoonHaloColor": (0.38, 0.09, 0.03)}
+               "MoonColor": (0.2, 0.18, 0.15), "SecondMoonColor": (0.17, 0.04, 0.014), "AirColor": (1, 1, 1), "MoonHaloColor": (0.7, 0.77, 0.9), "SecondMoonHaloColor": (0.38, 0.09, 0.03)}
 AURORA_SCALARS = {"AuroraSpeed": 0.01, "AuroraSteps": 20, "AuroraYaw": 0, "AuroraTall": 1.9, "AuroraFall": 2.8, "AuroraScale": 0.085,
                   "AuroraOffsetX": -0.18, "AuroraOffsetY": 0, "AuroraBend": 0.12, "AuroraFoot": 0.40}
 AURORA_VECTORS = {"AuroraLow": (0.012, 0.12, 0.074), "AuroraMid": (0.012, 0.06, 0.12), "AuroraTop": (0.09, 0.024, 0.12)}
@@ -150,9 +151,9 @@ def link(a, b, pin):
         raise RuntimeError(f"연결 실패 {a.get_name()} → {b.get_name()}.{pin}")
 
 
-def custom(m, code, x, y, textures, scalars, vectors, group):
+def custom(m, code, x, y, textures, scalars, vectors, group, sources=None):
     """HLSL 노드 하나와 그 입력(텍스처 · 스칼라 · 벡터 파라미터)."""
-    sources = {}
+    sources = dict(sources or {})
     row = y
     for pin, tex in textures.items():
         asset = eal.load_asset(f"{DIR}/{tex}")
@@ -194,17 +195,17 @@ def make_material():
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("is_sky", True)
     m.set_editor_property("two_sided", True)
+    # 돔이 보이는 동안 엔진은 하늘을 안 그린다 → 대기 빛과 지는 해 원반을 여기서 더한다
+    air = node(m, unreal.MaterialExpressionSkyAtmosphereViewLuminance, -1000, -1000)
+    disk = node(m, unreal.MaterialExpressionSkyAtmosphereLightDiskLuminance, -600, -1000)
     sky = custom(m, SKY, -600, -800, {"StarTile": "T_Sky_StarTile", "MilkyWayMap": "T_Sky_MilkyWay", "MoonMap": "T_Sky_Moon_D", "MoonNormal": "T_Sky_Moon_N"},
-                 SKY_SCALARS, SKY_VECTORS, "Sky")
+                 SKY_SCALARS, SKY_VECTORS, "Sky", {"Air": air})
     aurora = custom(m, AURORA, -600, 1400, {"CurtainMap": "T_Sky_Aurora", "FlowMap": "T_Sky_AuroraFlow"}, AURORA_SCALARS, AURORA_VECTORS, "Aurora")
     none = node(m, unreal.MaterialExpressionConstant3Vector, -600, 1250)
     switch = node(m, unreal.MaterialExpressionStaticSwitchParameter, -250, 1300, parameter_name="UseAurora", default_value=False, group="Aurora")
     link(aurora, switch, "True")
     link(none, switch, "False")
-    # 돔이 보이는 동안 엔진은 하늘을 안 그린다 → 대기 빛과 지는 해 원반을 여기서 더한다
-    air = node(m, unreal.MaterialExpressionSkyAtmosphereViewLuminance, -600, -1000)
-    disk = node(m, unreal.MaterialExpressionSkyAtmosphereLightDiskLuminance, -600, -1100)
-    out = add(m, add(m, add(m, air, disk, -250, -1000), sky, -100, -800), switch, 50, 0)
+    out = add(m, add(m, disk, sky, -250, -900), switch, 50, 0)
     mel.connect_material_property(out, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     eal.save_loaded_asset(m, False)

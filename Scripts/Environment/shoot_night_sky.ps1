@@ -38,6 +38,10 @@ $Scenes = @(
 	@("cloudy", "$Plain;Grim.Weather.Set All Cloudy 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
 	@("rain", "$Plain;Grim.Weather.Set All Rain 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
 	@("day", "$Plain;Grim.Creature.Time 0.45;$At 24 45 85", 10),
+	@("ground-dome-on", "$Plain;Grim.Creature.Time 0.02;$At -25 45 70", 10),
+	@("ground-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.02;$At -25 45 70", 10),
+	@("milky-nofog", "$Plain;ShowFlag.Fog 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
+	@("milky-fog", "$Plain;ShowFlag.Fog 1;Grim.Creature.Time 0.875;$At 24 45 85", 4),
 	@("dusk-dome-on", "$Plain;Grim.Creature.Time 0.8143;$At 14 -75 85", 10),
 	@("dusk-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.8143;$At 14 -75 85", 8)
 )
@@ -51,7 +55,7 @@ if ($Perf) {
 }
 if ($Only) { $Names = $Only.Split(",").Trim(); $Scenes = @($Scenes | Where-Object { $Names -contains $_[0] }) }
 
-$Cmds = @("r.ScreenPercentage 100", "grim.Time.DayLength 100000", "GrimSuperCheat 1", "DisableAllScreenMessages")
+$Cmds = @("r.ScreenPercentage 100", "grim.Time.DayLength 100000", "GrimSuperCheat 1", "DisableAllScreenMessages", "Grim.DevLabels.MaxDistance 1")
 if ($Perf) { $Cmds += "t.MaxFPS 0", "r.VSync 0", "r.GPUCsvStatsEnabled 1" }
 if ($ExtraCmds) { $Cmds += $ExtraCmds.Split(",") }
 $T = $Start
