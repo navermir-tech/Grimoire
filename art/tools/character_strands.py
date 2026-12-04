@@ -1,7 +1,7 @@
 # 덩어리로 빚은 머리카락에 가닥 결을 그린다(Tripo 머리는 색 · 노멀이 평평하고 거칠기가 0.95 라 찰흙처럼 보인다).
 #  1. 메시의 굽은 방향을 재서 덩어리를 따라가는 결을 면마다 얻는다(가로지르는 쪽이 많이 굽고, 따라가는 쪽은 덜 굽는다).
 #  2. 잡음을 그 결을 따라 번지게 한다(선 적분) → 가는 가닥 무늬.
-#  3. 무늬를 색 · 거칠기 · 노멀에 싣는다. fit.json "strands": {"color": 0.4, "rough": [0.38, 0.62], "bump": 1.2, "length": 26}
+#  3. 무늬를 색 · 거칠기 · 노멀에 싣는다. fit.json "strands": {"color": 0.4, "rough": [0.38, 0.62], "bump": 1.2, "length": 26, "valley": 0.6(다발 사이 골을 어둡게)}
 import numpy as np
 
 
@@ -101,6 +101,37 @@ def smear(fm, vec, size, length, grain, seed):
     v = total / count
     v = (v - v.mean()) * np.sqrt(count)  # 짧게 끊긴 곳도 같은 세기로
     out[ys, xs] = np.clip(0.5 + v / (v.std() * 5), 0, 1)
+    return out
+
+
+def valley(p, idx, uv, size, reach=0.09):
+    """텍셀마다 다발 사이 골의 깊이 0~1 — 크게 다듬은 겉면보다 안으로 들어간 만큼(reach = 머리 높이에 대한 비율로 잰 가장 깊은 골)."""
+    key = np.round(p, 5)
+    _, first, same = np.unique(key, axis=0, return_index=True, return_inverse=True)  # UV 이음매에서 갈라진 점을 하나로
+    same = same.reshape(-1)
+    q, tri = p[first], same[idx]
+    edges = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+    count = np.maximum(np.bincount(edges.reshape(-1), minlength=len(q)), 1)[:, None]
+
+    def relax(a, rounds):
+        for _ in range(rounds):
+            s = np.zeros_like(a)
+            np.add.at(s, edges[:, 0], a[edges[:, 1]])
+            np.add.at(s, edges[:, 1], a[edges[:, 0]])
+            a = s / count
+        return a
+
+    n = np.zeros_like(q)
+    fn = np.cross(q[tri[:, 1]] - q[tri[:, 0]], q[tri[:, 2]] - q[tri[:, 0]])
+    for k in range(3):
+        np.add.at(n, tri[:, k], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    depth = ((relax(q, 45) - q) * n).sum(1)
+    depth = relax(depth[:, None], 2)[:, 0] / (np.ptp(q[:, 2]) * reach)
+    fm = face_map(uv, size)
+    out = np.where(fm >= 0, np.clip(depth, 0, 1)[tri].mean(1)[np.maximum(fm, 0)], 0).astype(np.float32)
+    for _ in range(6):
+        out = (out + np.roll(out, 1, 0) + np.roll(out, -1, 0) + np.roll(out, 1, 1) + np.roll(out, -1, 1)) / 5
     return out
 
 

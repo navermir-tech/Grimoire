@@ -22,7 +22,7 @@
   "legs": 0.8,
   "calf": 0.5
  },
- "parts": [{"name": "Robe_Maren"}, {"name": "Face_Maren"}],
+ "parts": [{"name": "Robe_Maren"}, {"name": "Face_Maren", "repainted": "face-maren"}],
  "rules": [
   ["Robe_Maren", "z > -1"],
   ["Face_Maren", "(z > 0.888) | ((z > 0.838) & (x < 0.05) & (r > b * 1.25) & (v > 0.45)) | ((z > 0.86) & (x < 0.06) & (v < 0.32) & (r > b * 1.1))"]
