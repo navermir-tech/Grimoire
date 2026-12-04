@@ -17,7 +17,24 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Cmd = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Lock = "C:\Dev\Grimoire-local\locks\unreal.lock"
-$Owner = "outfit-art $Tag PID $PID $(Get-Date -Format s)"
+
+# 잠금을 잡으면 $true. 없을 때만 만든다. 언리얼이 없는데 30분 넘은 잠금은 낡은 것이라 물려받는다 —
+# 「보고 → 지운다」로 하면 그 사이 남이 만든 새 잠금을 지울 수 있어, 남이 못 여는 손잡이를 쥔 채 나이를 다시 보고 그 자리에서 내 것으로 고쳐 쓴다.
+function Lock-Unreal([string]$Path, [string]$Owner) {
+	try {
+		New-Item -ItemType File -Path $Path -Value $Owner -ErrorAction Stop | Out-Null
+		return $true
+	} catch {}
+	try { $File = [IO.File]::Open($Path, "Open", "ReadWrite", "None") } catch { return $false } # 방금 풀렸거나 남이 쥐고 있다
+	try {
+		if (((Get-Date) - [IO.File]::GetLastWriteTime($Path)).TotalMinutes -le 30) { return $false }
+		$Bytes = [Text.Encoding]::UTF8.GetBytes($Owner)
+		$File.SetLength(0)
+		$File.Write($Bytes, 0, $Bytes.Length)
+		return $true
+	} finally { $File.Dispose() }
+}
+
 
 $Until = (Get-Date).AddMinutes($WaitMinutes)
 $Held = $false
@@ -25,15 +42,13 @@ $Last = ""
 while (-not $Held) {
 	$Refusal = Get-UnrealGateRefusal $MinFreeGb $Lock
 	if (-not $Refusal) {
-		$Old = Get-Item $Lock -ErrorAction SilentlyContinue
-		if ($Old -and ((Get-Date) - $Old.LastWriteTime).TotalMinutes -gt 30) { Remove-Item $Lock } # 언리얼이 하나도 없는데 30분 넘은 잠금 = 낡은 것
-		try {
-			New-Item -ItemType File -Path $Lock -Value $Owner -ErrorAction Stop | Out-Null
-			$Held = $true
+		$Owner = "outfit-art $Tag PID $PID $(Get-Date -Format s)" # 잡는 순간의 시각
+		$Held = Lock-Unreal $Lock $Owner
+		if ($Held) {
 			# 살핀 뒤 잠그기 전에 누가 띄웠을 수 있다
 			$Refusal = Get-UnrealGateRefusal $MinFreeGb $Lock
 			if ($Refusal) { Remove-Item $Lock; $Held = $false }
-		} catch { $Refusal = "잠금 $(Get-UnrealLockText $Lock)" }
+		} else { $Refusal = "잠금 $(Get-UnrealLockText $Lock)" }
 	}
 	if ($Held) { break }
 	$Kind = "$Refusal" -replace "[\d.]+", "" # 메모리 · 시간 숫자만 바뀐 줄은 다시 찍지 않는다
