@@ -606,7 +606,10 @@ FBox AGrimCreature::GetBodyBounds() const
 	}
 	if (RigBodyMesh)
 	{
-		Box += RigBodyMesh->Bounds.GetBox();
+		// 컴포넌트의 Bounds 가 아니라 쉰 자세 경계를 쓴다 — Bounds 는 뿌리 뼈 이동을 따라 움직여, 뿌리 뼈를 올리는 동작(날갯짓 · 활공) 중에
+		// 상태가 바뀌면 땅 붙이기(RefreshPose)가 그만큼 몸을 묻었다(12-04 볼퍼팅어 착지 뒤 묻힘 · 번개매). 뿌리 뼈가 안 움직이면 두 값은 같다
+		const USkeletalMesh* RigMesh = RigBodyMesh->GetSkeletalMeshAsset();
+		Box += RigMesh ? GrimCreatureMath::CalcRestBodyBox(RigMesh->GetBounds(), RigBodyMesh->GetComponentTransform()) : RigBodyMesh->Bounds.GetBox();
 	}
 	return Box;
 }

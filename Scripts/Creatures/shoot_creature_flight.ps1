@@ -2,7 +2,7 @@
 # 확인 맵 L_CreatureCheck(낮)에서 한 번 실행. 그림은 -OutDir/<Tag>_<장면>_<번호>.png, 로그는 Saved/QA/shoot-creature-flight.log.
 # 판매자 에셋이 든 로컬 몸이 보일 수 있으니 문서에 올릴 그림은 -Pre "Grim.Creature.LocalRigBody 0" 으로 찍는다. 다른 언리얼이 돌면 시작하지 않는다.
 #
-#   powershell -File Scripts\Creatures\shoot_creature_flight.ps1 -OutDir <폴더> [-Tag hawk] [-Around 90] [-Pre "Grim.Creature.LocalRigBody 0"]
+#   powershell -File Scripts\Creatures\shoot_creature_flight.ps1 -OutDir <폴더> [-Tag hawk] [-Around 90] [-Pre "Grim.Creature.LocalRigBody 0"] [-KeepHud]
 param(
 	[Parameter(Mandatory = $true)][string]$OutDir,
 	[string]$Species = "ThunderHawk",
@@ -12,6 +12,7 @@ param(
 	[int]$Around = 90,      # 카메라가 도는 각: 0 앞 · 90 옆 · 180 뒤
 	[double]$Every = 0.4,
 	[string]$Pre = "",      # 맨 앞에 넣을 콘솔 명령(; 로 나눔)
+	[switch]$KeepHud,       # HUD · 소프트 락온 고리를 끄지 않는다
 	[int]$Start = 25,
 	[int]$ResX = 1280,
 	[int]$ResY = 720
@@ -46,6 +47,11 @@ function Add-Shots([string]$Scene, [int]$Count) {
 	$script:Cmds += "Grim.At $([math]::Round($script:T - 0.05, 2)) Grim.Creature.Dump"
 }
 $Cmds += "Grim.At $T Grim.Creature.Time 0.45"
+# 그림에 개발용 표식이 안 찍히게 HUD 와 소프트 락온(가리킨 대상의 흰 고리)을 끈다 — shoot_creature_ground.ps1 과 같다
+if (-not $KeepHud) {
+	$Cmds += "Grim.At $($T + 0.2) Grim.UI.HUD 0"
+	$Cmds += "Grim.At $($T + 0.2) Grim.Targeting.SoftLock 0"
+}
 $Cmds += "Grim.At $($T + 0.5) BugItGo $PX $PY 120 0 0 0"
 $Cmds += "Grim.At $($T + 1) Grim.Creature.Spawn $Species 1 0 1500"
 $Cmds += "Grim.At $($T + 1.2) Grim.Creature.Cam $Species $Distance $Height 50 $Around"

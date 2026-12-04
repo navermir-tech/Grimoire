@@ -25,7 +25,7 @@ const FGrimCreatureRigBody& UGrimCreatureSpecies::GetRigBody() const
 		Self->LocalBody = nullptr;
 		const FName Id = SpeciesId.IsNone() ? GetFName() : SpeciesId;
 		// 보이는 것만 바꾸므로 그리지 않는 프로세스(전용 서버 · -nullrhi 점검)는 찾지 않는다 — 그쪽은 리깅 몸을 아예 싣지 않는다
-		if (FApp::CanEverRender() && GrimCreatureSpeciesLocal::CVarLocalRigBody.GetValueOnGameThread() != 0)
+		if (FApp::CanEverRender() && GrimCreatureSpeciesLocal::CVarLocalRigBody.GetValueOnGameThread() != 0 && !UGrimCreatureSettings::Get()->LocalRigBodySkip.Contains(Id))
 		{
 			const FString Path = GrimCreatureMath::MakeLocalRigBodyPath(UGrimCreatureSettings::Get()->LocalRigBodyRoot, Id);
 			if (!Path.IsEmpty() && FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Path)))

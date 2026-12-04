@@ -50,6 +50,11 @@ float GrimCreatureFlightMath::CalcApproachHeight(float Distance, const FGrimCrea
 	return FMath::Clamp((Distance - Tuning.SlowSpeed * 0.5f) * Tuning.ApproachSlope, 0.f, Tuning.CruiseHeight);
 }
 
+float GrimCreatureFlightMath::CalcLandAheadDistance(float Height, const FGrimCreatureFlightTuning& Tuning)
+{
+	return FMath::Clamp(Height, 0.f, Tuning.CruiseHeight) / FMath::Max(0.05f, Tuning.ApproachSlope) + Tuning.SlowSpeed * 0.5f;
+}
+
 float GrimCreatureFlightMath::CalcApproachSpeed(float Distance, const FGrimCreatureFlightTuning& Tuning)
 {
 	return Distance <= Tuning.SlowSpeed * 0.25f ? 0.f : FMath::Clamp(Distance * 0.7f, FMath::Min(Tuning.SlowSpeed, Tuning.FlySpeed), Tuning.FlySpeed);
@@ -113,6 +118,22 @@ FVector FGrimCreatureFlightBrain::PickPoint(const AGrimCreature& Creature, float
 FVector FGrimCreatureFlightBrain::PickLandSpot(const AGrimCreature& Creature, const FGrimCreatureFlightTuning& Tuning) const
 {
 	const FVector Me = Creature.GetActorLocation();
+	if (Tuning.bLandAhead)
+	{
+		// 보는 쪽 앞 → 좌우로 조금씩 틀어 가며 설 수 있는 첫 자리. 다 막혔으면(물 · 벼랑) 아래의 먼 자리 찾기로
+		const float Distance = GrimCreatureFlightMath::CalcLandAheadDistance(static_cast<float>(Me.Z) - Creature.GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - GroundZ, Tuning);
+		const FVector Forward = Creature.GetActorForwardVector().GetSafeNormal2D();
+		for (const float Yaw : { 0.f, 35.f, -35.f, 70.f, -70.f })
+		{
+			const FVector Point = Me + Forward.RotateAngleAxis(Yaw, FVector::UpVector) * Distance;
+			float Z = 0.f;
+			bool bLandable = false;
+			if (SampleGround(Creature, Point, Tuning.CruiseHeight, Z, bLandable) && bLandable)
+			{
+				return FVector(Point.X, Point.Y, Z);
+			}
+		}
+	}
 	FVector Best = TakeoffSpot;
 	double BestDistance = -1.0;
 	for (int32 Try = 0; Try < 6; ++Try)

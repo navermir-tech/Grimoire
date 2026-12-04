@@ -110,6 +110,14 @@ bool FGrimCreatureFlightMathTest::RunTest(const FString& Parameters)
 	// 속도 0 이 되는 거리에서 바라는 높이도 0 이어야 공중에 멈춰 서지 않는다
 	TestTrue(TEXT("멈춰 서는 거리에서는 높이 0"), CalcApproachHeight(Tuning.SlowSpeed * 0.25f, Tuning) <= 0.f);
 
+	// 앞쪽에 내려앉기(bLandAhead): 그 거리에서 내려앉는 길의 높이가 꼭 지금 높이 — 들자마자 내려가고, 거리(= 시간)가 높이에 비례한다
+	TestTrue(TEXT("앞쪽 내려앉기 거리에서 길 높이 = 지금 높이"), FMath::IsNearlyEqual(CalcApproachHeight(CalcLandAheadDistance(Cruise, Tuning), Tuning), Cruise, 0.01f)
+		&& FMath::IsNearlyEqual(CalcApproachHeight(CalcLandAheadDistance(Cruise * 0.5f, Tuning), Tuning), Cruise * 0.5f, 0.01f));
+	TestTrue(TEXT("높이가 반이면 내려가는 거리도 반"), FMath::IsNearlyEqual(CalcLandAheadDistance(Cruise, Tuning) - CalcLandAheadDistance(0.f, Tuning),
+		2.f * (CalcLandAheadDistance(Cruise * 0.5f, Tuning) - CalcLandAheadDistance(0.f, Tuning)), 0.01f));
+	TestTrue(TEXT("순항 높이보다 높아도 그 거리까지만"), FMath::IsNearlyEqual(CalcLandAheadDistance(Cruise * 3.f, Tuning), CalcLandAheadDistance(Cruise, Tuning)));
+	TestFalse(TEXT("기본값은 먼 자리로 내려앉음 — 번개매는 그대로"), Tuning.bLandAhead);
+
 	const FVector Turned = Steer(FVector::ForwardVector, FVector::RightVector, 10.f);
 	TestTrue(TEXT("한 번에 10° 만 돈다"), FMath::IsNearlyEqual(static_cast<float>(Turned.Rotation().Yaw), 10.f, 0.1f));
 	TestTrue(TEXT("가까운 쪽으로 돈다(왼쪽)"), Steer(FVector::ForwardVector, -FVector::RightVector, 10.f).Y < 0.f);
@@ -131,6 +139,9 @@ bool FGrimCreatureFlightWorldTest::RunTest(const FString& Parameters)
 	}
 	const FGrimCreatureFlightTuning& Tuning = Species->Flight;
 	TestTrue(TEXT("나는 종"), Tuning.bEnabled);
+	// 볼퍼팅어의 짧은 활공(앞쪽 내려앉기)을 넣어도 번개매 값은 그대로
+	TestTrue(TEXT("번개매 값 그대로"), !Tuning.bLandAhead && FMath::IsNearlyEqual(Tuning.CruiseHeight, 750.f) && FMath::IsNearlyEqual(Tuning.FlySpeed, 700.f)
+		&& FMath::IsNearlyEqual(Tuning.DescendSpeed, 260.f) && FMath::IsNearlyEqual(Tuning.TouchdownSpeed, 45.f));
 	AGrimCreature* Hawk = AGrimCreature::SpawnCreature(Test.World, Species, GrimCreatureMath::RollInstance(*Species, 7, UGrimCreatureSettings::Get()->Roll), FVector::ZeroVector, 0.f);
 	AGrimCreatureAIController* AI = Hawk ? Hawk->GetController<AGrimCreatureAIController>() : nullptr;
 	if (!TestNotNull(TEXT("번개매가 나온다"), Hawk) || !TestNotNull(TEXT("AI"), AI))
@@ -186,6 +197,57 @@ bool FGrimCreatureFlightWorldTest::RunTest(const FString& Parameters)
 	Hawk->DebugKill(nullptr);
 	Test.Advance(3.f);
 	TestTrue(TEXT("공중에서 죽으면 땅에 떨어진다"), Hawk->IsDead() && Foot() < 10.f);
+	return true;
+}
+
+// 볼퍼팅어(Q391 ① — 낮게 뛰어올라 짧게 활공): 한가할 때 한 번 뛰기가 뛰어오르기 + 미끄러지기 2 ~ 3 초 + 내려앉기 합쳐 5 초 안팎
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCreatureFlightHopTest, "Grimoire.Creatures.Flight.Hop", GrimCreatureFlightTest::FlightTestFlags)
+bool FGrimCreatureFlightHopTest::RunTest(const FString& Parameters)
+{
+	using EPhase = EGrimCreatureFlightPhase;
+	GrimCreatureFlightTest::FFlightWorld Test;
+	UGrimCreatureSpecies* Species = UGrimCreatureSettings::Get()->FindSpecies(TEXT("Wolpertinger"));
+	if (!TestNotNull(TEXT("볼퍼팅어 종 데이터"), Species))
+	{
+		return false;
+	}
+	const FGrimCreatureFlightTuning& Tuning = Species->Flight;
+	TestTrue(TEXT("나는 짜임 · 앞쪽에 내려앉기"), Tuning.bEnabled && Tuning.bLandAhead);
+	AGrimCreature* Wolp = AGrimCreature::SpawnCreature(Test.World, Species, GrimCreatureMath::RollInstance(*Species, 7, UGrimCreatureSettings::Get()->Roll), FVector::ZeroVector, 0.f);
+	AGrimCreatureAIController* AI = Wolp ? Wolp->GetController<AGrimCreatureAIController>() : nullptr;
+	if (!TestNotNull(TEXT("볼퍼팅어가 나온다"), Wolp) || !TestNotNull(TEXT("AI"), AI))
+	{
+		return false;
+	}
+	UCharacterMovementComponent* Move = Wolp->GetCharacterMovement();
+	auto Foot = [Wolp]() { return static_cast<float>(Wolp->GetActorLocation().Z) - Wolp->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); };
+	Test.Advance(1.f);
+	TestTrue(TEXT("땅에서 시작"), AI->GetFlightPhase() == EPhase::Ground && Move->IsMovingOnGround());
+	// 세 번 뛰어 본다(미끄러지는 시간이 2 ~ 3 초에서 굴려진다)
+	for (int32 Hop = 0; Hop < 3; ++Hop)
+	{
+		AI->SkipFlightPhase();
+		float Wait = 0.f;
+		while (Wait < 2.f && AI->GetFlightPhase() == EPhase::Ground)
+		{
+			Test.Advance(0.05f);
+			Wait += 0.05f;
+		}
+		float AirSeconds = 0.f, LandSeconds = 0.f, MaxFoot = 0.f;
+		while (AirSeconds < Tuning.StuckSeconds * 2.f && !(AI->GetFlightPhase() == EPhase::Ground && Move->IsMovingOnGround()))
+		{
+			Test.Advance(0.05f);
+			AirSeconds += 0.05f;
+			LandSeconds += AI->GetFlightPhase() == EPhase::Land ? 0.05f : 0.f;
+			MaxFoot = FMath::Max(MaxFoot, Foot());
+		}
+		AddInfo(FString::Printf(TEXT("뛰기 %d: 공중 %.2f 초(내려앉기 %.2f 초) · 가장 높이 %.0f cm"), Hop + 1, AirSeconds, LandSeconds, MaxFoot));
+		TestTrue(TEXT("한 번 뛰기 = 3.5 ~ 6.5 초"), AirSeconds >= 3.5f && AirSeconds <= 6.5f);
+		TestTrue(TEXT("내려앉기 2.5 초 안"), LandSeconds > 0.f && LandSeconds <= 2.5f);
+		TestTrue(TEXT("순항 높이까지만 뛴다"), MaxFoot > Tuning.CruiseHeight * 0.8f && MaxFoot < Tuning.CruiseHeight * 1.3f);
+		TestTrue(TEXT("내려앉아 땅"), Move->IsMovingOnGround() && Foot() < 10.f);
+		Test.Advance(0.5f);
+	}
 	return true;
 }
 
