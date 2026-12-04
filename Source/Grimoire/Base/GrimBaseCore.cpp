@@ -4,6 +4,7 @@
 #include "Base/GrimBaseVisuals.h"
 #include "Base/GrimBuilderComponent.h"
 #include "Base/GrimStructureComponent.h"
+#include "Creatures/Work/GrimWorkBoard.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
@@ -64,6 +65,7 @@ AGrimBaseCore::AGrimBaseCore()
 	Glow->SetCastShadows(false);
 
 	Structure = CreateDefaultSubobject<UGrimStructureComponent>(TEXT("Structure"));
+	WorkBoard = CreateDefaultSubobject<UGrimWorkBoard>(TEXT("WorkBoard"));
 }
 
 void AGrimBaseCore::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

@@ -12,6 +12,7 @@ param(
 	[string]$Slot = "QABox",
 	[int]$Timeout = 240
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -27,7 +28,7 @@ Remove-Item $Log1, $Log2 -ErrorAction SilentlyContinue
 
 function Run([string]$Log, [object[]]$Steps) {
 	$Exec = ($Steps | ForEach-Object { "Grim.At $($_[0]) $($_[1])" }) -join ","
-	$P = Start-Process -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?SaveSlot=$Slot", "-GrimPlayerId=QAHost",
+	$P = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", "/Game/Grimoire/Maps/L_M1_Sandbox?SaveSlot=$Slot", "-GrimPlayerId=QAHost",
 		"-game", "-GrimStartingSpells", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Exec`"")
 	if (-not $P.WaitForExit($Timeout * 1000)) { Stop-Process -Id $P.Id -Force; "시간 초과 — 강제 종료" }
 }

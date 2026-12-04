@@ -11,6 +11,7 @@ param(
 	[string[]]$Only = @(),
 	[int]$PortBase = 18700
 )
+. "$PSScriptRoot\unreal_gate.ps1"
 
 # powershell -File 로 부르면 -Only a,b 가 문자열 하나로 온다 — 쉼표로 나눈다
 $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -54,13 +55,20 @@ $Port = $PortBase
 foreach ($Step in $Steps) {
 	$Name = $Step[0]
 	if ($Only.Count -gt 0 -and $Only -notcontains $Name) { continue }
+	# check_join 은 언리얼 셋을 함께 띄운다 — 이름을 대고 부를 때만 돈다. Q436 답이 오면 이 블록을 지운다
+	if ($Name -eq "join" -and $Only.Count -eq 0) {
+		$Line = "{0,-11} 건너뜀 — Q436 답을 기다림(언리얼 셋)" -f $Name
+		Write-Output $Line
+		$Summary += $Line
+		continue
+	}
 	$Out = Join-Path $OutDir "$Name.txt"
 	$Started = Get-Date
 	Write-Output "▶ $Name ($($Started.ToString('HH:mm:ss')))"
 	if ($Name -eq "automation") {
 		$Log = Join-Path $OutDir "automation.log"
 		Remove-Item $Log -ErrorAction SilentlyContinue
-		$P = Start-Process -FilePath $Exe -PassThru -Wait -ArgumentList @("`"$Project`"", "-ExecCmds=`"Automation RunTests Grimoire; Quit`"",
+		$P = Start-GrimUnreal -FilePath $Exe -PassThru -Wait -ArgumentList @("`"$Project`"", "-ExecCmds=`"Automation RunTests Grimoire; Quit`"",
 			"-unattended", "-nopause", "-nosplash", "-nop4", "-NullRHI", "-log", "-abslog=`"$Log`"")
 		$Lines = Select-String -Path $Log -Pattern "Test Completed\. Result=\{(\w+)\}.*Path=\{([^}]+)\}" -AllMatches
 		$Passed = @($Lines | Where-Object { $_.Matches[0].Groups[1].Value -match "Success|Passed" }).Count

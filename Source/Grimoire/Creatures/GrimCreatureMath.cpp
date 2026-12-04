@@ -513,6 +513,14 @@ FString GrimCreatureMath::DescribeWorkTags(const FGameplayTagContainer& WorkTags
 		{
 			Names.Add(TEXT("방범"));
 		}
+		else if (Name == TEXT("Creature.Work.Watering"))
+		{
+			Names.Add(TEXT("물 주기"));
+		}
+		else if (Name == TEXT("Creature.Work.Ranching"))
+		{
+			Names.Add(TEXT("목축"));
+		}
 		else
 		{
 			Names.Add(Name.RightChop(Name.Find(TEXT("."), ESearchCase::IgnoreCase, ESearchDir::FromEnd) + 1));

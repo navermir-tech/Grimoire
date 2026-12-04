@@ -10,6 +10,7 @@ param(
 	[double]$CastInterval = 2.5,
 	[double]$Start = 25
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 $ErrorActionPreference = "Stop"
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Root = Split-Path (Split-Path $PSScriptRoot)
@@ -17,7 +18,6 @@ $Out = Join-Path $Root "Saved\TiredCapture"
 $ShotDir = Join-Path $Root "Saved\Screenshots\WindowsEditor"
 New-Item -ItemType Directory -Force $Out | Out-Null
 Remove-Item "$Out\*" -Force -ErrorAction SilentlyContinue
-if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*.png" -Force -ErrorAction SilentlyContinue }
 
 $cmds = @(
 	"Grim.At $Start Grim.Go Jackalope",
@@ -45,7 +45,7 @@ $cmds += "Grim.At $([math]::Round($last, 2)) quit"
 $Expected = $Casts + 2
 
 $Log = Join-Path $Out "game.log"
-$p = Start-Process -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
+$p = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -BeforeLaunch { if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*.png" -Force -ErrorAction SilentlyContinue } } -ArgumentList @(
 	"`"$Root\Grimoire.uproject`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-windowed", "-ResX=1280", "-ResY=720", "-GrimStartingSpells",
 	"-nosound", "-unattended", "-log", "-ABSLOG=`"$Log`"", "-ExecCmds=`"$($cmds -join ', ')`"")
 $deadline = (Get-Date).AddSeconds($last + 240)

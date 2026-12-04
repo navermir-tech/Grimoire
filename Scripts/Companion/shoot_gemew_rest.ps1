@@ -9,6 +9,7 @@ param(
 	[int]$ResX = 1280,
 	[int]$ResY = 720
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -91,7 +92,7 @@ $SleepIni = "-ini:Game:[/Script/Grimoire.GrimSurvivalSettings]:Sleep=(SkipFadeSe
 
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
 	"-RenderOffscreen", "-abslog=`"$Log`"", $SleepIni, "-ExecCmds=`"$Cmds`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList $GameArgs
 "[젬냥 쉼 · 결정 빛 촬영 $Tag] $($Names.Count) 장 · PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds(480)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }

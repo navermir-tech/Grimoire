@@ -10,6 +10,7 @@ param(
 	[int]$ResX = 1280,
 	[int]$ResY = 720
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -89,10 +90,9 @@ $Cmds = "r.ScreenPercentage 100,DisableAllScreenMessages,r.MotionBlurQuality 0,"
 # -ini: 덮어쓰기는 쉼표에서 끊겨 구조체 값을 여러 칸 쓰면 깨진다 — 한 칸만(나머지는 C++ 기본값)
 $SleepIni = "-ini:Game:[/Script/Grimoire.GrimSurvivalSettings]:Sleep=(SkipFadeSeconds=120.0)"
 
-$Before = Get-Date
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
 	"-RenderOffscreen", "-abslog=`"$Log`"", $SleepIni, "-ExecCmds=`"$Cmds`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
 "[젬냥 촬영 $Tag] $($Names.Count) 장 · PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds(480)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }

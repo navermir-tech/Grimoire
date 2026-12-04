@@ -269,6 +269,7 @@ Tripo 는 **몸 메시 하나**만 만든다. 그 종을 마법 생물로 만드
 
 - `Scripts/Creatures/import_creature_mesh.py`(`GRIM_CREATURE_BATCH` 로 여럿) → `/Game/Grimoire/Creatures/<종>/SM_<종>/StaticMeshes/SM_<종>`(Nanite 켬) · `Textures/T_<종>_BC · _N · _RM`.
 - `Scripts/Creatures/make_creature_materials.py` → 마스터 **`/Game/Grimoire/Creatures/Shared/M_GrimCreature`** + 종마다 **`MI_<종>`**. [마법 층](#layers)의 「발광 · 색 변이 재질 마스크」를 **손으로 칠하지 않고 색으로 고른다**: 기본색의 색상(Hue) 범위 · 채도 · 밝기 + 몸 안 자리(물체 로컬 경계 상자의 비율 — 여우는 꼬리 쪽 42 %, 멧돼지는 위쪽 38 %)로 마스크 → 발광(`GlowStrength` · `GlowTint`) · 색 변이(`VariantHueShift` — 재칼로프 뿔 색 변이 자리). Tripo 텍스처가 바뀌어도 그대로 맞는다.
+  - 한 종의 값만 바꿀 때는 `GRIM_CREATURE_KEEP_MASTER=1` 을 준다 — 공용 마스터(`M_GrimCreature` · 유리 · 바람 띠)를 다시 만들지 않고 MI 값만 고쳐 저장한다(MI 가 이미 걸린 메시도 다시 저장하지 않는다). 없으면 전처럼 마스터부터 다시 만들어, 값만 바꿔도 공용 마스터 셋이 바뀐 파일로 뜬다.
 
 | 종 | 마스크(색상 · 자리) | 발광 |
 |---|---|---|

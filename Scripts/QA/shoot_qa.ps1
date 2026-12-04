@@ -15,6 +15,7 @@ param(
 	[switch]$Windowed,
 	[int]$RunSeconds = 300
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -133,12 +134,11 @@ foreach ($Scene in $Scenes) {
 $Cmds += "Grim.At $($T + 3) quit"
 $Cmds = $Cmds -join ","
 
-$Before = Get-Date
 $Map = if ($Set -eq "MenuCredits") { "/Game/Grimoire/Maps/L_MainMenu" } else { "/Game/Grimoire/Maps/L_OpenBeta" }
 $GameArgs = @("`"$Project`"", $Map, "-game", "-GrimStartingSpells", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 if (-not $Windowed) { $GameArgs += "-RenderOffscreen" }
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
 $Deadline = (Get-Date).AddSeconds($RunSeconds)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
 if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }

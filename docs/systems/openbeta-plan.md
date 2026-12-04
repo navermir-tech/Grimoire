@@ -30,25 +30,26 @@
 
 ### 다음에 열 것 {#next}
 
-**D 와 P2 를 열었다**(2026-12-04, 사용자 「다음 갈래 열어.」). P2 는 통과해 W 로 넘어갔다. D 와 W 는 같은 파일을 고치지 않는다. **다음은 H 다.**
+**지금 H(사냥꾼)를 열 수 있다**(2026-12-05). W(일꾼)가 `main` 에 들어와 코드 갈래 자리가 하나 비었다. D 와 H 는 같은 파일을 고치지 않는다.
 
 | 차례 | 갈래 | 상태 | 왜 이 차례인가 |
 |---|---|---|---|
-| **1** | [D 던전 시스템](./m6-plan#lane-d) | **하는 중** — 던전 시험 세션이 잇는다 | 유적의 방 · 수호자 · 퀘스트가 모두 D 를 기다린다 |
-| **2** | [W 일꾼](./m5-plan#lane-w) | **하는 중** — [길 시험(P2)](#p2)은 통과. 같은 세션이 W 를 잇는다 | 번식과 수호자가 W 를 기다린다 |
-| **3** | [H 사냥꾼](./m6-plan#lane-h) | 자리가 나면 | 유적의 방이 H 도 기다린다 |
-| **4** | [C 새 주문 · 책](./m6-plan#lane-c) | 자리가 나면 | 각인대가 C 를 기다린다 |
-| — | B · G · R · Q · E · S | 앞 갈래 뒤 | 아래 표 |
+| — | [W 일꾼](./m5-plan#lane-w) | **끝남** | — |
+| — | [D 던전 시스템](./m6-plan#lane-d) | **하는 중** — 2인 확인 통과. 화면과 먼 곳 세이브 확인이 남음 | 유적의 방 · 수호자 · 퀘스트가 모두 D 를 기다린다 |
+| **1** | [H 사냥꾼](./m6-plan#lane-h) | **지금 열 수 있다** | 유적의 방이 H 도 기다린다 |
+| **2** | [C 새 주문 · 책](./m6-plan#lane-c) | 열 수 있다. D 가 끝나 자리가 나면 | 각인대가 C 를 기다린다 |
+| **3** | [B 번식](./m5-plan#lane-b) | 열 수 있다. 자리가 나면 | 각인대가 B 도 기다린다 |
+| **3** | [G 유적 수호자](./m6-plan#lane-g) | D 가 `main` 에 들어온 뒤 | 보스 방이 던전 안에 있다 |
+| — | R · Q · E · S | 앞 갈래 뒤 | 아래 표 |
 
 - **코드 갈래는 동시에 둘까지.** 언리얼 자리는 하나이고 [여러 세션이 줄을 선다](#unreal).
-- D 나 W 가 `main` 에 들어가면 그 자리에 H 를 연다.
 
 ### 단계 {#stages}
 
 | 단계 | 함께 여는 갈래 | 이 단계가 끝나면 | 다음으로 가는 조건 |
 |---|---|---|---|
 | **0. 먼저 해 보기** | ~~[P1 던전 시험](#p1)~~(통과) · ~~[P2 일꾼 길 시험](#p2)~~(통과) · ~~[K 첫 패키지 빌드](#package)~~(통과) · ~~유니콘의 몸~~(나옴) | 던전을 어떤 방식으로 만들지 정해진다 | ✅ P1 판정이 적혔다 |
-| **1** | [D 던전 시스템](./m6-plan#lane-d)(하는 중) + [W 일꾼](./m5-plan#lane-w)(하는 중) | 빈 던전에 들어갔다 나온다. 생물이 밭에 물을 준다 | D 가 `main` 에 있다 |
+| **1** | [D 던전 시스템](./m6-plan#lane-d)(하는 중) + ~~[W 일꾼](./m5-plan#lane-w)~~(끝남) | 빈 던전에 들어갔다 나온다. 생물이 밭에 물을 준다 | D 가 `main` 에 있다 |
 | **2** | [H 사냥꾼](./m6-plan#lane-h) + [C 새 주문 · 책](./m6-plan#lane-c) | 사냥꾼과 싸운다. 땅 · 빛 · 어둠 주문을 쏜다 | H 가 `main` 에 있다 |
 | **3** | [B 번식](./m5-plan#lane-b) + [G 유적 수호자](./m6-plan#lane-g) + [R 유적의 방](./m6-plan#lane-r)(맵 · 스크립트) | 돌연변이 새끼가 태어난다. 유적 끝에서 수호자와 싸운다 | G · R 이 `main` 에 있다 |
 | **4** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) + [E 각인대](./m5-plan#lane-e) | 퀘스트를 따라 유적을 깨고, 거기서 얻은 각인석으로 장비를 각인한다 | 두 마일스톤의 완료 기준을 지난다 |
@@ -72,7 +73,6 @@
 
 | 남긴 일 | 갈래 |
 |---|---|
-| 켈피 전리품에 파크툼 아쿠아 책 · 알의 쓰임 | [W](./m5-plan#lane-w) |
 | 유니콘이 지키는 상자에 쿠라 책 | [G](./m6-plan#lane-g) |
 | 라피스 · 풀멘 · 마쿨라 책 아이템 | [C](./m6-plan#lane-c) |
 | 탑 상점의 각인석 값 | [E](./m5-plan#lane-e) |
@@ -82,18 +82,18 @@
 
 이 PC 는 메모리가 31 GB 라 언리얼을 하나만 켠다. 그래서 코드보다 확인 차례가 병목이다.
 
-- 켜기 전에 프로세스를 보고, 2인 확인은 `Scripts/QA/unreal_gate.ps1` 로 막는다(종료 코드 3 = 건너뜀, 나중에 다시).
+- 언리얼을 켜는 스크립트는 차례를 기다린다. 규칙과 아직 안 바뀐 스크립트는 [언리얼 문지기](../dev/qa#언리얼-문지기-2-인-점검)에 있다.
 - 갈래는 코드를 쓰는 동안 빌드와 순수 계산 테스트만 한다. 2인 확인과 화면 확인은 **끝에 한 번** 몰아서 한다.
 - 빌드는 켜진 에디터와 뮤텍스를 나눠 쓴다. 에디터가 켜져 있으면 `-NoHotReloadFromIDE` 를 붙인다.
 
 **지금 줄 선 차례**(제안, 2026-12-05). 합치기 직전인 세션은 누구든 맨 앞이다.
 
-| 차례 | 세션 | 왜 |
+| 차례 | 세션 | 남은 확인 |
 |---|---|---|
-| 1 | 밤하늘 손질(구름 · 오로라 시안) | 짧고, 사용자가 시안을 기다린다 |
-| 2 | 유니콘의 뿔 빛 밤 확인(QA-CRE-222) | 짧다. 리깅 세션의 마지막 확인 |
-| 3 | W 일꾼 | 첫 벌이 나와 확인을 기다린다. 번식과 수호자가 W 를 기다린다 |
-| 4 | D 던전 시스템 | 오래 쓴다. 그동안 코드와 순수 계산 테스트를 먼저 한다 |
+| 1 | 밤하늘 손질 | 구름은 고쳤다. 오로라는 시안 둘을 냈고 [Q434](../spec/decisions#q434) 의 답을 기다린다 |
+| 2 | D 던전 시스템 | 2인 확인은 통과. 동굴 문과 던전 안 화면, 먼 양초 세이브([P4](#p4)) |
+
+**얼마나 밀렸나**: 크게 밀리지 않았다. 둘 다 마지막 확인만 남았다. 기다린 시간은 재지 않았다. H 는 처음에 코드와 자동화 테스트부터 하므로 지금 열어도 바로 줄을 늘리지 않는다.
 
 ## 겹치는 파일 — 누가 먼저 {#files}
 
@@ -101,15 +101,14 @@
 
 | 파일 | 주인 | 다른 갈래는 |
 |---|---|---|
-| `Source/Grimoire/Creatures/GrimCreatureAIController.cpp` | **W** | B 는 안 고친다 |
-| `Source/Grimoire/Creatures/GrimCreatureTypes.h` (개체 기록) | **B** | W 는 읽기만 |
-| `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | **W** → **B** → **G** 차례로 | G 는 값을 `Bosses.csv` 에 두고, 이 파일은 B 가 합친 뒤에만 고친다 |
-| `Source/Grimoire/Base/GrimBaseStations.*` (밭 · 시설 공통) | **W** | B · E 는 자기 폴더에서 상속만 |
+| `Source/Grimoire/Creatures/GrimCreatureAIController.cpp` | 없음(W 끝남) | B · G · H 는 안 고친다 |
+| `Source/Grimoire/Creatures/GrimCreatureTypes.h` (개체 기록) | **B** | — |
+| `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | **B** → **G** 차례로 | G 는 값을 `Bosses.csv` 에 두고, 이 파일은 B 가 합친 뒤에만 고친다 |
+| `Source/Grimoire/Base/GrimBaseStations.*` (밭 · 시설 공통) | 없음(W 끝남) | B · E 는 자기 폴더에서 상속만 |
 | `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Content/Grimoire/Data/Equipment.csv` | **E** | — |
 | `Source/Grimoire/Magic/GrimDamageExecution.cpp` | **C** 먼저(저주), 합친 뒤 **E** | H 는 읽기만 |
 | `Source/Grimoire/Magic/**` 나머지 · `Skillbooks.csv` | **C** | H 는 투사체를 부르기만 |
 | `Content/Grimoire/Data/Items.csv` | **C**(책 세 줄) | — |
-| `Content/Grimoire/Data/Recipes.csv` | **W**(알 요리) | — |
 | `Source/Grimoire/Save/GrimSaveSubsystem.cpp` · `GrimSaveDebug.cpp` | **D** | B 는 자기 기록 버전만 올린다 |
 | `Content/Grimoire/Data/ClimateRegions.csv` | **D**(던전 줄) | — |
 | `Content/Grimoire/Data/BuildPieces.csv` | 줄 더하기만. **B → E** 순서로 합침 | — |
@@ -125,10 +124,9 @@
 
 | 세션 | 겹치는 곳 | 어떻게 |
 |---|---|---|
-| 리깅 | 유니콘 끝남. 뿔 빛의 밤 확인만 남음 | 없음 |
+| 리깅 | 유니콘 끝남. 지금 고치는 파일이 없다 | 없음 |
 | 옷 제작 | 사냥꾼 겉모습을 같은 조립 방식으로 쓴다 | H 는 그 세션의 옷 파일을 안 고친다. 사냥꾼 옷과 그리모리도 이 세션이 만든다([Q428](../spec/decisions#q428)) |
-| 던전 시험 → **D** | 던전 폴더 · 세이브 · 쿡 목록 | W 와 안 겹친다 |
-| 일꾼 **W** | 생물 AI · 종 데이터 · 밭 | 유니콘이 `main` 에 있다. 먼저 합치고 종 데이터를 고친다 |
+| 던전 시험 → **D** | 던전 폴더 · 세이브 · 쿡 목록 | H · B · C 와 안 겹친다 |
 | 밤하늘 손질 | `Source/Grimoire/Environment/` · 환경 설정 | D 는 하늘을 감추기만 한다. QA-DGN-007 은 손질이 합쳐진 뒤에 본다 |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 를 고치는 세션은 지금 없다.
@@ -159,7 +157,7 @@
 
 ### P2. 일꾼이 집 사이를 지나가나 {#p2}
 
-**판정 2026-12-04: 통과.** 일꾼은 곧장 걷다가 막히면 둘레에서 스스로 길을 찾는다. 자세한 표는 일꾼 문서의 「길 찾기」에 있고, W 와 함께 `main` 에 들어온다.
+**판정 2026-12-04: 통과.** 일꾼은 곧장 걷다가 막히면 둘레에서 스스로 길을 찾는다. 자세한 표는 [거점 일꾼](./creature-work#path)에 있다(QA-CRE-223).
 
 거점 셋(빈 터 · 울타리 · 집 두 채 사이)에서 상자와 밭을 20번씩 오갔다.
 
@@ -211,7 +209,10 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 
 ## 사용자가 정할 것 {#ask}
 
-지금 답을 기다리는 질문은 없다. 밤하늘 세션이 더 접힌 오로라의 시안을 만들면 사용자가 보고 정한다([Q432](../spec/decisions#q432)).
+둘이 답을 기다린다. **어느 것도 갈래를 막지 않는다.**
+
+- [Q433](../spec/decisions#q433) 거점 일꾼의 임시 값을 그대로 쓸까.
+- [Q434](../spec/decisions#q434) 오로라를 얼마나 접을까.
 
 ### 답한 것 {#answered}
 
@@ -274,13 +275,12 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 
 | 세션 | 고칠 파일 | 끝의 뜻 | 언리얼 | 워크트리 | 먼저 읽을 문서 |
 |---|---|---|---|---|---|
-| **끝남**: K 패키지 · 밤하늘 적용 · 유니콘 메시와 리깅 | — | [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](./creatures#unicorn) | — | — | — |
-| **W 일꾼**(하는 중, [P2](#p2) 통과) | [W 「소유」](./m5-plan#lane-w) | W 「완료 기준」 + QA 표 | 길게 | 필요 | [P2](#p2) · [생물 시스템](./creatures) · [건축](./building) · [M5 W](./m5-plan#lane-w) |
+| **끝남**: W 일꾼 · K 패키지 · 밤하늘 적용 · 유니콘 메시와 리깅 | — | [W](./creature-work) · [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](./creatures#unicorn) | — | — | — |
 | **D 던전 시스템**(하는 중) | [D 「소유」](./m6-plan#lane-d) | [먼저 고칠 것](./m6-plan#lane-d) 다섯(세이브의 ❌ 부터) → D 「완료 기준」 + QA-DGN-001 ~ 009 · 014 · 015 | 길게 | 던전 시험 세션의 것(`main` 을 먼저 합침) | [던전](./dungeon) · [M6 D](./m6-plan#lane-d) · [월드 · 멀티](./world-multiplayer) · [빌드 나눠 주는 법](../dev/packaging) |
-| **H 사냥꾼** | [H 「소유」](./m6-plan#lane-h) | H 「완료 기준」 + QA-HUN-001 ~ 005 | 길게 | 필요 | [세력](../spec/factions) · [마법](./magic) · [전투 상태](./combat-state) |
+| **H 사냥꾼** | [H 「소유」](./m6-plan#lane-h) | H 「완료 기준」 + QA-HUN-001 ~ 006 | 길게 | 필요 | [세력](../spec/factions) · [마법](./magic) · [전투 상태](./combat-state) |
 | **B 번식** | [B 「소유」](./m5-plan#lane-b) | B 「완료 기준」 + QA 표 | 길게 | 필요 | [마법 생물](../spec/creatures) · [생물 시스템](./creatures) |
 | **C 새 주문 · 책** | [C 「소유」](./m6-plan#lane-c) | C 「완료 기준」 + QA 표 | 길게 | 필요 | [스킬북](../spec/skillbooks) · [마법 시스템](./magic) · [이펙트 자체 제작](./magic-fx-authoring) |
-| **G 유적 수호자** | [G 「소유」](./m6-plan#lane-g) | G 「완료 기준」 + QA-DGN-020 ~ 023 · 025 · 026 | 길게 | 필요 | [유니콘의 동작 표](./creatures#unicorn) · [유니콘 시안](../art/ruin-guardian) · [생물 시스템](./creatures) · [생물 명단](../spec/creature-roster) |
+| **G 유적 수호자** | [G 「소유」](./m6-plan#lane-g) | G 「완료 기준」 + QA-DGN-020 ~ 023 · 025 ~ 027 | 길게 | 필요 | [유니콘의 동작 표](./creatures#unicorn) · [유니콘 시안](../art/ruin-guardian) · [생물 시스템](./creatures) · [생물 명단](../spec/creature-roster) |
 | **R 유적의 방** | [R 「소유」](./m6-plan#lane-r) | R 「완료 기준」 + QA-DGN-010 ~ 012 | 길게(맵 · 그림) | 없음(맵 · 스크립트만) | [레벨 디자인 노트](../dev/level-design) · [1번 지역 이야기](../spec/world) · D 의 문서 |
 | **Q 야영지 · 퀘스트** | [Q 「소유」](./m6-plan#lane-q) | Q 「완료 기준」 + QA-HUN-010 ~ 012 | 길게 | 필요 | [튜토리얼 · 퀘스트](./tutorial) · [세력](../spec/factions) · [지도](../spec/map) |
 | **E 각인대** | [E 「소유」](./m5-plan#lane-e) | E 「완료 기준」 + QA-ENC-001 ~ 003 | 길게 | 필요 | [인챈트](../spec/enchants) · [장비](../spec/equipment) |

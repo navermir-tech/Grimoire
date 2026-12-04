@@ -4,6 +4,7 @@
 #
 # 자리(지도 → 월드 X = (v − 380) × 100, Y = (u − 1000) × 100). 다리마다 땅으로 옮겨 놓고 12 초 걷는다.
 param([int]$RunSeconds = 100)
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -33,7 +34,7 @@ foreach ($Leg in $Legs) {
 $Cmds = $Cmds -join ","
 $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=320", "-ResY=240", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList $GameArgs
 $Deadline = (Get-Date).AddSeconds($RunSeconds + 30)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
 if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }

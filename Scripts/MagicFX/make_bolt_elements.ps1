@@ -4,6 +4,7 @@
 # ① bolt_elements.py → 사양 json  ② make_bolt_element_materials.py(MI_BoltEl_*)  ③ make_spell_fx.py(NS_BoltEl_*)  ④ make_magicfx_assets.py(연출 묶음)
 # 결과: Saved/MagicFX/make_bolt_element_materials.txt · make_spell_fx.txt(「설정 실패 합계 0」이어야 한다) · make_magicfx_assets 로그
 param([string]$Only = "", [switch]$SkipMaterials)
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 $ErrorActionPreference = "Stop"
 $UE = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Proj = Join-Path $PWD "Grimoire.uproject"
@@ -11,7 +12,7 @@ $env:PYTHONIOENCODING = "utf-8"
 
 function Invoke-Commandlet([string]$Script, [string]$Log) {
     $argList = @("`"$Proj`"", "-run=pythonscript", "-script=`"$(Join-Path $PWD $Script)`"", "-unattended", "-nop4", "-nosplash", "-nullrhi", "-abslog=`"$Log`"")
-    $p = Start-Process -FilePath $UE -ArgumentList $argList -PassThru -WindowStyle Hidden
+    $p = Start-GrimUnreal -FilePath $UE -ArgumentList $argList -PassThru -WindowStyle Hidden
     if (-not $p.WaitForExit(1200000)) { Stop-Process -Id $p.Id -Force; throw "시간 초과 $Script (PID $($p.Id))" }
     Write-Output ("[make_bolt_elements] {0} exit={1}" -f $Script, $p.ExitCode)
 }

@@ -13,6 +13,7 @@ param(
 	[string[]]$Views = @("Side", "Top", "Back"),
 	[switch]$Off   # 런타임 꼬리를 끄고(견줌)
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -73,10 +74,9 @@ $End = (Real $G) + 1
 At $End "quit"
 
 $CmdLine = "r.ScreenPercentage 100,DisableAllScreenMessages,r.MotionBlurQuality 0,r.Streaming.PoolSize 3000," + ($Cmds -join ",")
-$Before = Get-Date
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
 	"-RenderOffscreen", "-abslog=`"$Log`"", "`"-ini:Game:[/Script/Grimoire.GrimCompanionSettings]:Follow=(FlyDistance=5000)`"", "-ExecCmds=`"$CmdLine`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
 "[젬냥 꼬리 $Tag] $($Shots.Count) 장 · 약 $([int]$End) 초 · PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds($End + 300)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
