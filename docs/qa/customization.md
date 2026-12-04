@@ -25,11 +25,15 @@
 | QA-APP-018 | Q399 | 머리카락에 가닥 결이 보이고, 눈썹이 머리색을 따라 희어지지 않고, 어두운 피부도 얼굴이 읽힌다 | ③ 같은 스크립트 씨앗 3 · 4 · 8 + `-Player` | 찰흙 덩어리가 아니다 · 흰 머리에 짙은 눈썹 · 그늘에서 눈코입이 보인다 | ✅ 12-04 | `outfit-a-hair.jpg` · `outfit-a-player.jpg` |
 | QA-APP-019 | Q399 | 견습생 벨트에 구워진 메모 책이 없고, 그 자리에 구멍이 없다 | ③ 같은 스크립트, 앞 · 3/4 · 옆 | 빈 고리만 있다 · 뒤 배경이 비치는 점이 없다 | ✅ 12-04 — 첫 촬영에서 흰 구멍 둘을 봐서 메우고 다시 찍음 | `outfit-a-player.jpg` |
 | QA-APP-020 | Q399 | 캐릭터 재질이 화면 있는 실행에서 컴파일된다 | ③ 촬영 뒤 `Saved\QA\outfit-shoot.log` 에서 `Failed to compile` 찾기 | 없다 | ✅ 12-04 — 처음엔 기본 마스크 텍스처의 종류가 달라 온몸이 회색이었다. 화면 없는 자동화 테스트는 이것을 못 잡는다 | 로그 |
-| QA-APP-017 | Q399 | 패키지 빌드에서도 옷이 보인다 | 쿡한 빌드로 시작 | 옷 · 머리가 보인다 | ⏸ 쿡하지 않았다. 메시를 CSV 글자로만 가리켜 쿡에서 빠질 수 있다(`DefaultGame.ini` 에 늘 쿡할 폴더가 없다) | — |
+| QA-APP-017 | Q399 | 패키지 빌드에서도 견습생 옷이 보인다 | 쿡한 빌드로 시작 | 옷 · 머리가 보인다 | ✅ 12-04 — 첫 패키지의 밤 들판 화면에 옷과 머리가 나온다(뒷모습 한 장, [첫 결과](../dev/packaging#result)) | `docs/public/qa/package-night.jpg` |
 | QA-APP-021 | Q399 | 서고지기 베다가 시안 A 의 옷을 입고 서 있다 | ③ `Scripts\Character\shoot_outfit.ps1 -Rules Npc_Veda:1` — 가만히 · 시전 × 앞 · 3/4 · 옆 · 뒤 | 살이나 장화가 옷을 뚫지 않고, 소매 끝이 치마에 묻히지 않고, 떠 있는 조각이 없다 | ✅ 12-04 — 처음엔 소매 끝이 치마 속으로 들어가 고치고 다시 찍음. 달리기에서는 장화가 치마를 뚫는다(서 있는 사람이라 그대로 둠) | `npc-veda-game.jpg` |
 | QA-APP-022 | Q414 | 1번 지역 마법사의 허리에 같은 그리모리가 매여 있다 | ③ 같은 스크립트 `-Rules Npc_Veda:1 -Player` | 베다와 책을 거둔 플레이어의 책 · 걸이 모양이 같다 | ✅ 12-04 | `npc-veda-game.jpg` · `grimoire-game.jpg` |
 | QA-APP-023 | Q414 | 플레이어가 책을 띄우면 허리에는 걸이만 남고, 거두면 닫힌 책이 걸이에 매달린다 | ③ 같은 스크립트 `-Player`(`Grim.Book.Stow 1`) | 책이 두 권 보이거나 걸이가 사라지는 때가 없다 | ✅ 12-04 — 정지 화면. 0.3초 동안 날아가는 움직임은 사람 눈으로 본다 | `grimoire-game.jpg` |
 | QA-APP-024 | Q414 | 그리모리 표와 책 액터 | ② `Automation RunTests Grimoire.Appearance+Grimoire.MagicFX` | 표의 메시가 모두 열리고, 거둔 정도에 따라 펼친 책 · 닫힌 책이 바뀐다 | ✅ 12-04 — 21개 통과 | `Saved/QA/outfit-tests.log` |
+| QA-APP-025 | Q399 | 마렌이 시안 A 의 교관 옷을 입고 서 있다 | ③ `Scripts\Character\shoot_outfit.ps1 -Rules Npc_Maren:1` — 가만히 · 달리기 · 시전 × 앞 · 3/4 · 옆 · 뒤, 그리고 건너편 | 살이나 장화가 옷을 뚫지 않고, 망토가 팔에 붙지 않고, 떠 있는 조각이 없다 | ✅ 12-04 — 처음엔 망토의 면이 뒤집혀 겉이 주황이라 고치고 다시 찍음 | `npc-maren-game.jpg` |
+| QA-APP-026 | Q428 | 사냥꾼의 꿰맨 책이 허리와 손 위에서 제자리에 있다 | ③ 같은 스크립트 `-Player`(`Grim.Book.Origin Hunter`) | 책이 걸이에 매달리고, 펼치면 종이와 표지가 한 권으로 보이고, 고리에 구멍이 있다 | ✅ 12-04 — 정지 화면. 처음엔 자른 자리가 고리를 지나가 고리를 책 쪽에 남김 | `grimoire-hunter-game.jpg` |
+| QA-APP-027 | Q399 | 베다의 허리 책이 앞표지를 보인다 | ③ 같은 스크립트 `-Rules Npc_Veda:1` | 시안 A 처럼 걸쇠 달린 푸른 표지가 앞을 본다 | ✅ 12-04 — 처음엔 종이 쪽이 앞을 봐서 돌림 | `npc-veda-game.jpg` |
+| QA-APP-028 | Q399 · Q414 | 패키지 빌드에서도 베다 · 마렌의 옷과 그리모리 책이 보인다 | 쿡한 빌드에서 두 사람 앞에 서고, 책을 띄웠다 거둔다 | 옷 · 책 · 걸이가 보인다 | ⏸ 다음 빌드에서 확인 — 첫 패키지는 이것들이 합쳐지기 전 판이다 | — |
 
 ## 그림
 
@@ -40,6 +44,10 @@
 ![QA-APP-014 · 015 — 곱슬 단발 · 묶은 · 짧은 머리](/art/characters/outfit-a-hair.jpg)
 
 ![QA-APP-021 — 서고지기 베다](/art/characters/npc-veda-game.jpg)
+
+![QA-APP-025 — 마렌](/art/characters/npc-maren-game.jpg)
+
+![QA-APP-026 — 사냥꾼의 그리모리](/art/characters/grimoire-hunter-game.jpg)
 
 ![QA-APP-022 · 023 — 그리모리](/art/characters/grimoire-game.jpg)
 

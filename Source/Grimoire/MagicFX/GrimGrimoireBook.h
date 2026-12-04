@@ -87,6 +87,9 @@ public:
 	/** 캐릭터가 서버에서 스폰한 뒤 부른다: 메시의 손에 Snap 으로 붙인다(복제됨). */
 	void AttachToCharacterMesh(USkeletalMeshComponent* Mesh);
 
+	/** 이 출신(Grimoires.csv 의 행 이름)의 책으로 바꾼다. 화면에만 — 복제하지 않는다. */
+	void SetOrigin(FName InOrigin);
+
 	/** 왼손 붙는 곳: 메시에 GrimoireFloat 소켓이 있으면 그것, 없으면 hand_l 뼈. */
 	FName GetFloatAttachName(const USkeletalMeshComponent* Mesh) const;
 

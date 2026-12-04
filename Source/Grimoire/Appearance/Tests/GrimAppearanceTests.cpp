@@ -263,7 +263,7 @@ bool FGrimAppearanceNpcDeterminismTest::RunTest(const FString& Parameters)
 	const FGrimAppearance Maren1 = FGrimAppearanceMath::GenerateForNpc(Catalog(), TEXT("Master"), TEXT("Tower_Apprentice"));
 	const FGrimAppearance Maren2 = FGrimAppearanceMath::GenerateForNpc(Catalog(), TEXT("master"), TEXT("Tower_Apprentice"));
 	TestTrue(TEXT("마렌은 늘 같은 얼굴"), Maren1 == Maren2);
-	TestEqual(TEXT("마렌 규칙 = 교관"), Maren1.Rule, FName(TEXT("Tower_Instructor")));
+	TestEqual(TEXT("마렌 규칙 = 정해진 모습"), Maren1.Rule, FName(TEXT("Npc_Maren")));
 	TestEqual(TEXT("마렌 씨앗 = 이름 해시"), Maren1.Seed, FGrimAppearanceMath::MakeSeed(TEXT("Master")));
 	TestEqual(TEXT("이름 해시는 문자열 CRC(실행마다 같다)"), FGrimAppearanceMath::MakeSeed(TEXT("Master")), static_cast<int32>(FCrc::StrCrc32(TEXT("master"))));
 	const FGrimAppearance Unknown = FGrimAppearanceMath::GenerateForNpc(Catalog(), TEXT("NoSuchNpc"), TEXT("Tower_Apprentice"));

@@ -44,6 +44,10 @@ foreach ($Rule in $Rules) {
 		$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 60) $PY 105 -2 0 49"
 		Add-Shot "$Id$Seed-$($Pose[0])" 2.5
 	}
+	# 같은 가만히를 건너편에서 — 본인 오른쪽(망토 쪽)
+	$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[0][1]) 0.5"
+	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 1140) $PY 105 -2 180 49"
+	Add-Shot "$Id$Seed-other" 2.5
 	# 상반신 가까이 — 앞 · 3/4 와 옆 · 뒤
 	$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[0][1]) 0.5 80"
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 330) $PY 150 -2 0 57"
@@ -56,7 +60,8 @@ foreach ($Rule in $Rules) {
 }
 if ($Player) {
 	$Cmds += "Grim.At $T Grim.Appearance.Turn None"
-	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 300) $($PY - 60) 130 -6 170 45"
+	$Cmds += "Grim.At $T Grim.Appearance.Randomize 8" # 늘 같은 사람
+	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 420) $($PY + 170) 130 -4 202 45"
 	Add-Shot "player-front" 2
 	$Cmds += "Grim.At $T slomo 0.05"
 	$Cmds += "Grim.At $($T + 0.1) Grim.Input.Press Slot1 None"
@@ -74,6 +79,15 @@ if ($Player) {
 	Add-Shot "player-stow" 2
 	$Cmds += "Grim.At $T Grim.Cam"
 	Add-Shot "player-stow-back" 2
+	# 사냥꾼 출신의 책 — 허리 · 손 위
+	$Cmds += "Grim.At $T Grim.Book.Origin Hunter"
+	$Cmds += "Grim.At $($T + 0.1) Grim.Cam $($PX + 115) $($PY - 120) 120 -10 134 50"
+	Add-Shot "hunter-stow" 2
+	$Cmds += "Grim.At $T Grim.Book.Stow 0"
+	$Cmds += "Grim.At $($T + 0.1) Grim.Cam $($PX + 115) $($PY - 120) 140 -12 134 50"
+	Add-Shot "hunter-book" 2
+	$Cmds += "Grim.At $($T + 0.1) Grim.Cam $($PX + 38) $($PY - 85) 200 -38 90 50"
+	Add-Shot "hunter-book-top" 1.5
 }
 $Cmds += "Grim.At $($T + 1) quit"
 $Cmds = $Cmds -join ","
