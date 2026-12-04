@@ -53,7 +53,7 @@
 - 물 주기는 플레이어의 물 마법과 **같은 속성 자극**을 밭에 준다. 밭 쪽 코드는 그대로다.
 - 거둔 것은 가까운 저장고로 옮긴다. 자리가 없으면 거두지 않는다.
 - 일 속도는 `GrimTamingMath::GetWorkSpeedScale` 을 쓴다. 돌연변이는 더 빠르다(배율은 표에).
-- 켈피와 에르트헨에는 일 태그가 없다. `Scripts/Creatures/make_creature_species.py` 에 더하고 다시 만든다.
+- 켈피와 에르트헨에는 일 태그가 없다. `Scripts/Creatures/make_creature_species.py` 에 더하고 다시 만든다. 같은 김에 켈피 전리품에 **파크툼 아쿠아 책**을 넣는다([책 나누기](./m6-plan#lane-c)).
 - 복제: 「지금 하는 일」 태그 하나만 생물에 싣는다. 켜고 끈 목록은 거점 핵이 복제하고 저장한다.
 
 **자동화 테스트** `Grimoire.Work.*`
@@ -121,7 +121,7 @@
 | | |
 |---|---|
 | **완료 기준** | 각인대에 완드와 각인석을 올리고 후보 하나를 고르면 「불 증폭 Ⅰ」이 붙고, 불 마법이 8 % 세진다 |
-| **먼저 필요한 것** | 공통 기반(각인석 아이템), B 가 `main` 에(`BuildPieces.csv`). 사냥꾼 · 던전은 없어도 되고, 탑 상점이 각인석을 판다 |
+| **먼저 필요한 것** | 공통 기반(각인석 아이템), B 가 `main` 에(`BuildPieces.csv`). C 가 `main` 에(피해 계산 파일을 이어받는다). 사냥꾼 · 유적은 없어도 되고, 탑 상점이 각인석을 판다 |
 | **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv` |
 | **안 건드림** | 탑 대사 · 퀘스트 표(Q) |
 

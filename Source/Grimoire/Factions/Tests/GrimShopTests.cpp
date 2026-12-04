@@ -123,7 +123,7 @@ bool FGrimShopDataTest::RunTest(const FString& Parameters)
 	const TArray<FGrimShopPrice>& Catalog = GrimTowerShop::GetCatalog();
 	auto PriceOf = [](const TCHAR* Id) { return GrimTowerShop::FindPrice(FName(Id)); };
 	TestEqual(TEXT("쿠스토디아 120(스킬북 목록 — Q42)"), PriceOf(TEXT("Skillbook_Custodia")), 120);
-	TestEqual(TEXT("이그니스 150(탑 서고 · 2서클 시험)"), PriceOf(TEXT("Skillbook_Fireball")), 150);
+	TestEqual(TEXT("이그니스는 안 판다(2서클 시험 보상 — Q400)"), PriceOf(TEXT("Skillbook_Fireball")), static_cast<int32>(INDEX_NONE));
 	TestEqual(TEXT("파크툼 벤투스 60"), PriceOf(TEXT("Skillbook_Pactum_Ventus")), 60);
 	TestEqual(TEXT("파크툼 아쿠아 150"), PriceOf(TEXT("Skillbook_Pactum_Aqua")), 150);
 	TestEqual(TEXT("레스티투오 400"), PriceOf(TEXT("Skillbook_Restituo")), 400);
@@ -237,7 +237,7 @@ bool FGrimShopTradeTest::RunTest(const FString& Parameters)
 		Librarian->FinishSpawning(FTransform::Identity);
 		Master->FinishSpawning(FTransform::Identity);
 		TestTrue(TEXT("서고지기: 상점 창"), Librarian->OffersService(GrimTowerServices::Shop));
-		TestTrue(TEXT("서고지기: 목록의 책 사기"), Librarian->OffersService(TEXT("Buy:Skillbook_Fireball")));
+		TestTrue(TEXT("서고지기: 목록의 책 사기"), Librarian->OffersService(TEXT("Buy:Skillbook_Custodia")));
 		TestFalse(TEXT("서고지기: 목록에 없는 것 사기"), Librarian->OffersService(TEXT("Buy:Herb")));
 		TestTrue(TEXT("서고지기: 팔기"), Librarian->OffersService(TEXT("Sell:Herb")));
 		TestFalse(TEXT("마렌: 사기 없음"), Master->OffersService(TEXT("Buy:Wand_Basic")));
