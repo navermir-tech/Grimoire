@@ -26,7 +26,7 @@ struct GRIMOIRE_API FGrimWorkPathTuning
 
 	/** 한 프레임에 한 마리가 보는 칸 수 */
 	UPROPERTY(EditAnywhere, Category = "Path", meta = (ClampMin = "1"))
-	int32 NodesPerTick = 40;
+	int32 NodesPerTick = 10;
 
 	/** 이만큼 보고도 못 찾으면 곧장 간다 */
 	UPROPERTY(EditAnywhere, Category = "Path", meta = (ClampMin = "10"))

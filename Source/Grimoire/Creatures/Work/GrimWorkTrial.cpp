@@ -56,6 +56,8 @@ namespace GrimWorkTrialLocal // 유니티 빌드 이름 충돌 방지
 		FName Species;
 		double MoverSeconds = 0.0;
 		double MoverWorst = 0.0;
+		/** 1 ms 를 넘은 프레임 */
+		int32 SlowFrames = 0;
 		double FrameSeconds = 0.0;
 		int32 Frames = 0;
 		FDelegateHandle TickHandle;
@@ -147,9 +149,9 @@ namespace GrimWorkTrialLocal // 유니티 빌드 이름 충돌 방지
 				Side.Arrived[1], Side.Done[1], Side.Seconds[1] / FMath::Max(1, Side.Done[1]), Side.Nudged[1], Side.Longest, Side.Mover.GetSearches());
 		}
 		const bool bPass = Arrived[0] >= 57 && Nudged[0] < 12 && Arrived[1] >= 57 && Nudged[1] < 12;
-		UE_LOG(LogGrimCreatures, Display, TEXT("[WorkTrial] 끝 종=%s 방법=%s 가기 %d/%d 옮김 %d · 돌아오기 %d/%d 옮김 %d · 일꾼 %d마리 프레임당 평균 %.4f ms 최악 %.3f ms(프레임 평균 %.2f ms, %d 프레임) → %s"),
+		UE_LOG(LogGrimCreatures, Display, TEXT("[WorkTrial] 끝 종=%s 방법=%s 가기 %d/%d 옮김 %d · 돌아오기 %d/%d 옮김 %d · 일꾼 %d마리 프레임당 평균 %.4f ms 최악 %.3f ms · 1 ms 넘은 프레임 %d(프레임 평균 %.2f ms, %d 프레임) → %s"),
 			*Trial.Species.ToString(), Trial.bPath ? TEXT("길찾기") : TEXT("곧장"), Arrived[0], Done[0], Nudged[0], Arrived[1], Done[1], Nudged[1], Trial.Sides.Num(),
-			Trial.MoverSeconds * 1000.0 / FMath::Max(1, Trial.Frames), Trial.MoverWorst * 1000.0, Trial.FrameSeconds * 1000.0 / FMath::Max(1, Trial.Frames), Trial.Frames,
+			Trial.MoverSeconds * 1000.0 / FMath::Max(1, Trial.Frames), Trial.MoverWorst * 1000.0, Trial.SlowFrames, Trial.FrameSeconds * 1000.0 / FMath::Max(1, Trial.Frames), Trial.Frames,
 			bPass ? TEXT("PASS") : TEXT("FAIL"));
 	}
 
@@ -199,6 +201,7 @@ namespace GrimWorkTrialLocal // 유니티 빌드 이름 충돌 방지
 		const double Spent = FPlatformTime::Seconds() - Before;
 		Trial.MoverSeconds += Spent;
 		Trial.MoverWorst = FMath::Max(Trial.MoverWorst, Spent);
+		Trial.SlowFrames += Spent > 0.001 ? 1 : 0;
 		Trial.FrameSeconds += DeltaSeconds;
 		++Trial.Frames;
 		if (bAllDone)

@@ -29,7 +29,7 @@
 
 namespace GrimWorkerTest // 유니티 빌드 이름 충돌 방지
 {
-	constexpr EAutomationTestFlags Flags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+	constexpr EAutomationTestFlags WorkerTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
 	/** 바닥 + 거점 핵 + 생물 상자 + 저장고 + 밭 하나 */
 	struct FWorkWorld
@@ -117,7 +117,7 @@ namespace GrimWorkerTest // 유니티 빌드 이름 충돌 방지
 
 using namespace GrimWorkerTest;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkPickTest, "Grimoire.Work.Pick", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkPickTest, "Grimoire.Work.Pick", WorkerTestFlags)
 bool FGrimWorkPickTest::RunTest(const FString& Parameters)
 {
 	using namespace GrimWorkTags;
@@ -168,7 +168,7 @@ bool FGrimWorkPickTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkWateringTest, "Grimoire.Work.Watering", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkWateringTest, "Grimoire.Work.Watering", WorkerTestFlags)
 bool FGrimWorkWateringTest::RunTest(const FString& Parameters)
 {
 	using namespace GrimWorkTags;
@@ -203,7 +203,7 @@ bool FGrimWorkWateringTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkHarvestTest, "Grimoire.Work.Harvest", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkHarvestTest, "Grimoire.Work.Harvest", WorkerTestFlags)
 bool FGrimWorkHarvestTest::RunTest(const FString& Parameters)
 {
 	FWorkWorld Test;
@@ -236,7 +236,7 @@ bool FGrimWorkHarvestTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkEggTest, "Grimoire.Work.Egg", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkEggTest, "Grimoire.Work.Egg", WorkerTestFlags)
 bool FGrimWorkEggTest::RunTest(const FString& Parameters)
 {
 	FWorkWorld Test;
@@ -259,7 +259,7 @@ bool FGrimWorkEggTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkFightFirstTest, "Grimoire.Work.FightFirst", Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimWorkFightFirstTest, "Grimoire.Work.FightFirst", WorkerTestFlags)
 bool FGrimWorkFightFirstTest::RunTest(const FString& Parameters)
 {
 	using namespace GrimWorkTags;

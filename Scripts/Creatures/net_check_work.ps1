@@ -24,8 +24,8 @@ function Join-Schedule([string[]]$Items) {
 }
 $OnAt = 72
 $Dumps = @("70 Grim.Work.Dump") + (1..15 | ForEach-Object { "$($OnAt + 2 * $_) Grim.Work.Dump" })
-$ServerCmds = "Grim.Weather.Set All Clear 0 5,Grim.Creature.Time 0.5 0,Grim.Work.Aptitude Kelpie Creature.Work.Watering," + (Join-Schedule (@("3 Grim.Work.Stage Kelpie", "10 Grim.Work.Plant Grain") + $Dumps))
-$ClientCmds = "Grim.Work.Aptitude Kelpie Creature.Work.Watering," + (Join-Schedule (@("7 Grim.Work.Set Watering 0", "$OnAt Grim.Work.Set Watering 1") + $Dumps))
+$ServerCmds = "Grim.Weather.Set All Clear 0 5,Grim.Creature.Time 0.5 0," + (Join-Schedule (@("3 Grim.Work.Stage Kelpie", "5 Grim.Work.Aptitude Kelpie Creature.Work.Watering", "10 Grim.Work.Plant Grain") + $Dumps))
+$ClientCmds = (Join-Schedule (@("5 Grim.Work.Aptitude Kelpie Creature.Work.Watering", "7 Grim.Work.Set Watering 0", "$OnAt Grim.Work.Set Watering 1") + $Dumps))
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 Enter-UnrealGate -Map $Map
