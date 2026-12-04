@@ -2,7 +2,7 @@
 
 > 스펙: [캐릭터 커스터마이징](../spec/customization) (R39). 코드: `Source/Grimoire/Appearance/`. 데이터: `Content/Grimoire/Data/Appearance/*.csv`.
 >
-> 상태: v2 · 2026-12-04 — 데이터 모델 · 조립 · NPC 생성 · 저장 · 복제 · 최소 생성 화면 · 치트 구현(아래 산정 표 C1~C7). **견습생 A 옷 한 벌 · 체형 A 몸 · 머리 하나 · 머리 모양 셋이 실제 메시로 들어갔다**(오픈 베타 최소 범위 — Q399). 수염 · 모자 · 어깨 망토는 아직 자리 표시 도형(`/Engine/BasicShapes/*`)이고, 교관 · 사서 · 시험관 로브는 견습생 로브를 빌려 입는다.
+> 상태: v2 · 2026-12-04 — 데이터 모델 · 조립 · NPC 생성 · 저장 · 복제 · 최소 생성 화면 · 치트 구현(아래 산정 표 C1~C7). **견습생 A 옷 한 벌 · 체형 둘의 몸 · 머리 하나 · 머리 모양 셋이 실제 메시로 들어갔다**(오픈 베타 최소 범위 — Q399). 수염 · 모자 · 어깨 망토는 아직 자리 표시 도형(`/Engine/BasicShapes/*`)이고, 교관 · 사서 · 시험관 로브는 견습생 로브를 빌려 입는다.
 
 ## 기술 선택
 
@@ -194,13 +194,13 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 | # | 항목 | 수 | 크기 | 비고 |
 |---|---|---|---|---|
 | A1 | 마스터 재질 `M_GrimCharacter_Master`(색 칸 파라미터) | 1 | M | ✅ 12-04 — 파이썬 스크립트가 만든다(에디터 손일 없음) |
-| A2 | 기본 몸 체형 A · B (마네킹 비율, 손 · 발 · 목 이음매) | 2 | L | 체형 A ✅ 12-04(`SKM_Body_A`) · 체형 B 는 아직 A 를 같이 쓴다 |
+| A2 | 기본 몸 체형 A · B (마네킹 비율, 손 · 발 · 목 이음매) | 2 | L | ✅ 12-04(`SKM_Body_A` · `SKM_Body_B`) — [체형 B](#body-b) 는 A 를 변형했다 |
 | A3 | 블렌더 「마네킹에 맞추기 · 가중치 옮기기」 스크립트 | 1 | M | ✅ 12-04 |
 | A4 | 언리얼 가져오기 스크립트(옷 조각) | 1 | S | ✅ 12-04 |
 | A5 | 머리 메시(체형별) + 얼굴 셰이프 키 6 | 2 | L | 머리 메시 하나 ✅ 12-04 · 셰이프 키는 아직이라 생성 화면 얼굴은 하나만 연다 |
 | A6 | 머리 모양 | 8 | M×8 | 셋 ✅ 12-04(짧은 · 묶은 · 곱슬 단발 — 덩어리 머리) + 민머리. 나머지 넷은 생성 화면에서 닫아 둠 |
 | A7 | 수염 | 3 | S×3 | |
-| A8 | 견습생 A: 로브 · 스톨 · 벨트(소품 4) · 바지 · 장화 · 장갑 | 6 조각 × 체형 2 | L | 체형 A ✅ 12-04 |
+| A8 | 견습생 A: 로브 · 스톨 · 벨트(소품 4) · 바지 · 장화 · 장갑 | 6 조각 × 체형 2 | L | ✅ 12-04 |
 | A9 | 교관 겉옷 · 사서 로브 · 베레모 · 책 벨트 · 낮은 신 | 5 | L | |
 | A10 | 시험관 로브 · 원통 모자 · 어깨 망토 · 의식 지팡이(소품) | 4 | L | |
 | A11 | 서클 고리(놋쇠) · 버클 · 책 · 주머니 소품 | 6 | S | Tripo 소품 |
@@ -223,11 +223,11 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 
 사냥꾼 책의 나 안(가둔 책) · 다 안(사냥 장부)은 **채택 안 됨** — 그림은 [Q428](../spec/decisions#q428) 에 남아 있다.
 
-### 견습생 옷과 시안 A — 사용자에게 물을 것 {#outfit-a-vs-concept}
+### 견습생 옷과 시안 A — 지금 옷을 쓴다 {#outfit-a-vs-concept}
 
 ![왼쪽부터 시안 A 의 견습생 · 11-06 설정화 · 지금 게임](/art/characters/outfit-a-vs-concept.jpg)
 
-지금 견습생 옷은 11-06 설정화를 따라 만들었고, 그 설정화가 시안 A 와 다르다. 답이 올 때까지 옷은 그대로 둔다. 표의 번호가 그림의 번호다.
+지금 견습생 옷은 11-06 설정화를 따라 만들었고, 그 설정화가 시안 A 와 다르다. 사용자가 **지금 옷을 그대로 쓰기로 했다**(Q429, 12-04 — Tripo 크레딧을 아낀다). 표는 다른 점의 기록이고, 번호가 그림의 번호다.
 
 | # | 시안 A 의 견습생 | 지금 게임(11-06 설정화) |
 |---|---|---|
@@ -237,6 +237,20 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 | 4 | 로브 앞이 갈라져 뒤로 길게 늘어진다 | 허벅지까지 오는 짧은 로브 |
 | 5 | 종아리에서 조이는 **부푼 바지** · 양말 · 짧은 장화 | 긴 바지(무릎에 덧댄 천) · 목을 접은 긴 장화 |
 | 6 | 벨트 두 줄 · 멜빵 끈 · 뒤에 말아 멘 담요 | 벨트 한 줄 · 주머니 둘 |
+
+### 체형 B {#body-b}
+
+![맨 위가 체형 A, 둘째 줄이 같은 사람의 체형 B, 아래 둘은 체형 B 의 달리기와 시전](/art/characters/body-b-game.jpg)
+
+어깨 · 허리 · 팔다리가 좁은 몸이다. **새 모델 없이 체형 A 의 조각 11개를 변형했다**(`art/tools/blender_body_b.py`, 값은 `art/characters/body-b/fit.json`).
+
+1. 체형 A 자세에서 폭과 굵기를 줄인다. 줄이는 양이 자리와 가중치로만 정해져서, 겹친 옷이 함께 움직이고 안팎이 뒤집히지 않는다.
+2. 뼈마다 Manny 자리에서 Quinn 자리로 옮긴다. 체형 B 의 기준 자세는 Quinn 과 같다.
+
+- 재질과 그림은 체형 A 의 것을 같이 쓴다. 늘어난 것은 메시뿐이다.
+- 얼굴 · 머리 모양 · 옷의 생김새는 A 와 같다. 체형 B 만의 얼굴은 없다.
+- 몸에 붙는 소품은 허리가 좁은 만큼 자리가 다르다. 스톨 고리는 `AppearancePieces.csv` 의 체형 B 행, 그리모리는 `Grimoires.csv` 의 `OffsetB` 가 맡는다.
+- **A 의 조각을 고치면 이 스크립트를 다시 돌리고** `GRIM_CHAR_FIGURES=body-b` 로 다시 가져온다.
 
 ### 서고지기 베다 {#veda}
 
@@ -306,7 +320,7 @@ NPC(맵에 놓인 마법탑 NPC) 시작(서버)
 ## 콘솔 · 치트 · 테스트
 
 - 치트(개발 빌드, `UGrimCheatManager` — `Source/Grimoire/Core/Cheats/GrimCheatManager.h`): `GrimCreator` · `GrimAppearanceRandom [씨앗]` — [테스트 치트](../dev/cheats#캐릭터-외형).
-- 콘솔(`Source/Grimoire/Appearance/GrimAppearanceDebug.cpp`): `Grim.Appearance.Dump` · `Grim.Appearance.Randomize [씨앗]`(서버, 모든 플레이어) · `Grim.Appearance.Lineup <규칙> [수] [씨앗]`(서버) · `Grim.Appearance.Turn <규칙> [씨앗] [애님] [초] [간격]`(같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 — 옷 확인) · `Grim.Book.Origin <출신>`(보이는 그리모리를 그 출신의 책으로) · `Grim.Appearance.Reload` · `Grim.Appearance.CreatorFocus <Face|Body>` · `Grim.Appearance.CreatorOrbit <도> [내려다보는 도]`(열린 생성 화면 카메라 — 화면 확인용).
+- 콘솔(`Source/Grimoire/Appearance/GrimAppearanceDebug.cpp`): `Grim.Appearance.Dump` · `Grim.Appearance.Randomize [씨앗]`(서버, 모든 플레이어) · `Grim.Appearance.Lineup <규칙> [수] [씨앗]`(서버) · `Grim.Appearance.Turn <규칙> [씨앗] [애님] [초] [간격]`(같은 사람 넷을 앞 · 3/4 · 옆 · 뒤로 — 옷 확인) · `Grim.Appearance.Body <0|1>`(Turn · Randomize 가 만드는 사람의 체형, −1 = 씨앗대로) · `Grim.Book.Origin <출신>`(보이는 그리모리를 그 출신의 책으로) · `Grim.Appearance.Reload` · `Grim.Appearance.CreatorFocus <Face|Body>` · `Grim.Appearance.CreatorOrbit <도> [내려다보는 도]`(열린 생성 화면 카메라 — 화면 확인용).
 - 생성 화면 카메라 설정 `[/Script/Grimoire.GrimAppearanceSettings] CreatorCamera`: `FieldOfView` 50 · 얼굴 `FaceDistance` 120 cm(머리 뼈 `HeadBone` = head + `FaceHeightOffset` 14 — 마네킹 head 뼈는 두개골 아래, 뼈가 없으면 `FaceFallbackHeight` 75) · `FaceLateralOffset` 20 · 전신 `BodyDistance` 430 · `BodyLateralOffset` 70 · `DefaultPitch` −5° · 끌기 `DragYawPerPixel` 0.4 · `DragPitchPerPixel` 0.2(−35°~25°) · `InterpSpeed` 8 · `ViewBlendSeconds` 0.35.
 - 화면 확인: `powershell -File Scripts\QA\shoot_qa.ps1 -Set Creator` — 정면 전신 · 얼굴 · 45° 돌림 · 다시 전신 네 장(`docs/public/qa/qa-creator*.jpg`).
 - 자동화(`Source/Grimoire/Appearance/Tests/`): `Grimoire.Appearance.Catalog` · `.Serialization` · `.NetSerialize` · `.NpcDeterminism` · `.Sanitize` · `.Assemble` · `.CreatorCamera`(칸 → 얼굴 · 전신, 정면 자리 · 거리 · 돌림 · 화면 오른쪽, ini).

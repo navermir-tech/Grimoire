@@ -3,9 +3,11 @@
 # 언리얼 차례와 잠금은 run_unreal.ps1 이 본다. 그림은 Saved\QA\outfit\<규칙><씨앗>-<장면>.jpg — 좋은 것만 docs\public\art\characters 로 옮긴다.
 #
 #   powershell -File Scripts\Character\shoot_outfit.ps1 -Rules Player_Start:1,Npc_Maren:1 [-Player]
+#   체형을 정해 찍기: -Rules Player_Start:1:B(그림 이름도 …1B), 플레이어는 -PlayerBody B
 param(
 	[string[]]$Rules = @("Player_Start:1"),
 	[switch]$Player,
+	[string]$PlayerBody = "",
 	[int]$Start = 25,
 	[int]$ResX = 1920,
 	[int]$ResY = 1080
@@ -36,30 +38,33 @@ function Add-Shot([string]$Name, [double]$Wait) {
 	$script:Shots += $Name
 	$script:T += 1.5
 }
+function Get-BodyIndex([string]$Body) { if ($Body) { "AB".IndexOf($Body) } else { -1 } }
 foreach ($Rule in $Rules) {
-	$Id, $Seed = $Rule -split ":"
+	$Id, $Seed, $Body = $Rule -split ":"
 	if (-not $Seed) { $Seed = 1 }
+	$Cmds += "Grim.At $T Grim.Appearance.Body $(Get-BodyIndex $Body)"
 	foreach ($Pose in $Poses) {
 		$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Pose[1]) $($Pose[2])"
 		$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 60) $PY 105 -2 0 49"
-		Add-Shot "$Id$Seed-$($Pose[0])" 2.5
+		Add-Shot "$Id$Seed$Body-$($Pose[0])" 2.5
 	}
 	# 같은 가만히를 건너편에서 — 본인 오른쪽(망토 쪽)
 	$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[0][1]) 0.5"
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 1140) $PY 105 -2 180 49"
-	Add-Shot "$Id$Seed-other" 2.5
+	Add-Shot "$Id$Seed$Body-other" 2.5
 	# 상반신 가까이 — 앞 · 3/4 와 옆 · 뒤
 	$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[0][1]) 0.5 80"
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 330) $PY 150 -2 0 57"
-	Add-Shot "$Id$Seed-close" 2.5
+	Add-Shot "$Id$Seed$Body-close" 2.5
 	# 얼굴 · 깃
 	$Cmds += "Grim.At $T Grim.Appearance.Turn $Id $Seed $($Poses[0][1]) 0.5 55"
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 440) $PY 158 -2 0 72"
-	Add-Shot "$Id$Seed-head" 2.5
+	Add-Shot "$Id$Seed$Body-head" 2.5
 	$Cmds += "Grim.At $T Grim.Appearance.Dump"
 }
 if ($Player) {
 	$Cmds += "Grim.At $T Grim.Appearance.Turn None"
+	$Cmds += "Grim.At $T Grim.Appearance.Body $(Get-BodyIndex $PlayerBody)"
 	$Cmds += "Grim.At $T Grim.Appearance.Randomize 8" # 늘 같은 사람
 	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 420) $($PY + 170) 130 -4 202 45"
 	Add-Shot "player-front" 2

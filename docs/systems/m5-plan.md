@@ -36,12 +36,12 @@
 
 ## 갈래 W — 일꾼 {#lane-w}
 
-> 상태: **계획**
+> 상태: **계획** · 하는 중(2026-12-04 시작)
 
 | | |
 |---|---|
 | **완료 기준** | 거점에 켈피를 풀어놓고 30초 안에 켈피가 마른 밭을 적신다. 일을 끄면 멈춘다 — 두 사람 모두에게 |
-| **먼저 필요한 것** | [P2 일꾼 길 시험](./openbeta-plan#p2)의 판정(같은 세션이 먼저 한다) |
+| **먼저 필요한 것** | 없음 — [길 시험(P2)이 통과했다](./openbeta-plan#p2) |
 | **소유** | 새 `Source/Grimoire/Creatures/Work/**` · `Source/Grimoire/Creatures/GrimCreatureAIController.*` · `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Source/Grimoire/Base/GrimBaseStations.*` · `Source/Grimoire/Base/GrimBaseCore.*` · 새 표 `CreatureWork.csv` · `Recipes.csv` 의 알 요리 한 줄 |
 | **안 건드림** | 개체 기록(`GrimCreatureTypes.h` — B), 맵, 세이브 시스템 |
 
@@ -53,7 +53,7 @@
 - 물 주기는 플레이어의 물 마법과 **같은 속성 자극**을 밭에 준다. 밭 쪽 코드는 그대로다.
 - 거둔 것은 가까운 저장고로 옮긴다. 자리가 없으면 거두지 않는다.
 - 일 속도는 `GrimTamingMath::GetWorkSpeedScale` 을 쓴다. 돌연변이는 더 빠르다(배율은 표에).
-- 켈피와 에르트헨에는 일 태그가 없다. `Scripts/Creatures/make_creature_species.py` 에 더하고 다시 만든다. 리깅 세션이 유니콘을 넣으며 같은 파일을 고칠 수 있다. 고치기 전에 그 브랜치가 합쳐졌는지 본다. 같은 김에 켈피 전리품에 **파크툼 아쿠아 책**을 넣는다([책 나누기](./m6-plan#lane-c)).
+- 켈피와 에르트헨에는 일 태그가 없다. `Scripts/Creatures/make_creature_species.py` 에 더하고 다시 만든다. 리깅 세션이 유니콘을 넣으며 같은 파일을 고치므로, 그 브랜치가 합쳐진 뒤에 한다. 같은 김에 켈피 전리품에 **파크툼 아쿠아 책**을 넣는다([책 나누기](./m6-plan#lane-c)).
 - **알의 쓰임을 만든다.** 아이템 줄은 있고 날로 먹을 수만 있다. 요리 한 가지와 스튜의 대체 재료로 쓴다([얻는 곳](../spec/items-sources)). `Recipes.csv` 의 그 줄은 W 가 넣는다.
 - 복제: 「지금 하는 일」 태그 하나만 생물에 싣는다. 켜고 끈 목록은 거점 핵이 복제하고 저장한다.
 

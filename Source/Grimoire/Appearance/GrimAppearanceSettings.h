@@ -123,7 +123,7 @@ public:
 
 	// ───── 몸 ─────
 
-	/** 체형 A · B 의 몸 메시(같은 마네킹 스켈레톤). 지금은 UE 마네킹 Manny · Quinn */
+	/** 체형 A · B 의 몸 메시(같은 마네킹 스켈레톤). 기준 자세는 UE 마네킹 Manny · Quinn 과 같다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Body")
 	TArray<TSoftObjectPtr<USkeletalMesh>> BodyMeshes;
 

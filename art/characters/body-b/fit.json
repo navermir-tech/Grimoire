@@ -1,0 +1,24 @@
+{
+ "mannequin": "SKM_Quinn",
+ "suffix": "_B",
+ "from": {
+  "body-a": ["Body_A"],
+  "head-a": ["Face_A"],
+  "hair-short": ["Hair_Short"],
+  "hair-tied": ["Hair_Tied"],
+  "hair-wavy": ["Hair_Wavy"],
+  "outfit-a": ["Robe_A_Apprentice", "Stole_A_Parchment", "Belt_A_Pouches", "Gloves_A_Fingerless", "Boots_A_Leather", "Legs_A_Patched"]
+ },
+ "rename": {"Body_A": "Body_B"},
+ "trunk": {
+  "z":     [0.60, 0.90, 1.00, 1.08, 1.14, 1.22, 1.32, 1.42, 1.50, 1.58, 1.62, 1.68, 1.74],
+  "width": [1.00, 1.01, 0.98, 0.89, 0.81, 0.80, 0.85, 0.88, 0.88, 0.87, 0.89, 0.94, 0.96],
+  "depth": [0.97, 0.94, 0.95, 0.92, 0.87, 0.86, 0.90, 0.92, 0.91, 0.89, 0.94, 0.96, 0.96],
+  "axis":  [-0.02, -0.02, -0.02, -0.025, -0.03, -0.03, -0.015, 0.0, 0.012, 0.003, -0.007, -0.007, -0.007]
+ },
+ "arm": 0.8,
+ "hand": 0.93,
+ "leg": 0.88,
+ "foot": 0.93,
+ "chest": {"center": [0.075, -0.15, 1.29], "radius": 0.08, "out": 0.022}
+}
