@@ -116,7 +116,7 @@ for figure in os.environ["GRIM_CHAR_FIGURES"].split(","):
     cfg = json.load(open(os.path.join(folder, "fit.json"), encoding="utf-8"))
     info = json.load(open(os.path.join(folder, "textures", "parts.json"), encoding="utf-8"))
     textures = {k: texture(os.path.join(folder, "textures"), info["textures"], k) for k in ("D", "N", "RM", "Mask")}
-    meshes = [(cfg["join"], cfg["parts"])] if cfg.get("join") else [(p["name"], [p]) for p in cfg["parts"]]
+    meshes = [(cfg["join"], cfg["parts"])] if cfg.get("join") else [(p["name"], [p]) for p in cfg["parts"] if "repainted" not in p]  # 다시 그린 조각은 그 폴더에서 가져온다
     for name, parts in meshes:
         dest = f"{ROOT}/{cfg['folder']}" if cfg.get("folder") else f"{ROOT}/Parts/{name.split('_')[0]}"
         for p in parts:

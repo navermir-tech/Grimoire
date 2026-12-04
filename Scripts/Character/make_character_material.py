@@ -67,6 +67,9 @@ for (int d = 0; d < 3; ++d)
 	float Luma = dot(Dye, float3(0.2126, 0.7152, 0.0722));
 	C[Dyed[d]] = lerp(Dye, Luma.xxx, d < 2 ? ClothFade : 0.0) * (1.0 - 0.4 * Luma);
 }
+// 아주 밝은 피부는 햇빛에서 하얗게 날아간다: 밝기 0.45 위만 색을 짙게 하고 낮춘다(중간 · 어두운 피부는 그대로)
+float SkinLuma = dot(Skin, float3(0.2126, 0.7152, 0.0722));
+C[6] = lerp(Skin, pow(max(Skin, 0.001), 1.3) * 0.78, saturate((SkinLuma - 0.45) / 0.22));
 float3 Out = BC;
 float3 M = saturate(Mask);
 float3 Ref[3] = { RefR, RefG, RefB };

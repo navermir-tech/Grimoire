@@ -1,15 +1,39 @@
 {
  "asset": "NpcMarenCape",
- "parts": [{"name": "Cloak_Maren"}],
+ "parts": [
+  {
+   "name": "Cloak_Maren"
+  }
+ ],
  "cape": {
   "on": "npc-maren",
   "robe": "Robe_Maren",
-  "z": [1.375, 0.37],
-  "front": [12, -26],
-  "back": [98, 102],
+  "z": [
+   1.42,
+   0.37
+  ],
+  "front": [
+   -58,
+   2
+  ],
+  "back": [
+   98,
+   102
+  ],
   "tuck": 0.08,
-  "gap": 0.014,
-  "flare": 0.15,
-  "pleats": 6
+  "tuck_back": 0.075,
+  "gap": 0.046,
+  "flare": 0.17,
+  "pleats": 6,
+  "arm": [
+   0.85,
+   0.4,
+   0.0
+  ],
+  "arm_z": [
+   1.2,
+   0.8
+  ],
+  "band": 0.16
  }
 }

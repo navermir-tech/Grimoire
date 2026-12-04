@@ -139,10 +139,16 @@ def write(mesh, image, label, names, uv, cfg, out, name, node_image, original, f
     if "strands" in cfg:
         st = cfg["strands"]
         h, hair = character_strands.make(*strand_mesh, size, st["length"])
+        deep = np.zeros_like(h)
         painted *= np.where(hair, 1 + st["color"] * (h - 0.5) * 2, 1)[:, :, None]
+        if "valley" in st:
+            deep = character_strands.valley(*strand_mesh, size)
+            print("VALLEY", np.percentile(deep[hair], [50, 80, 95, 99]).round(2))
+            painted *= (1 - st["valley"] * np.sqrt(deep))[:, :, None]
         a = read(node_image(mesh, "rm"), size)
         lo, hi = st["rough"]
         a[:, :, 1] = np.where(hair, hi - (hi - lo) * h, a[:, :, 1])
+        a[:, :, 1] = np.minimum(a[:, :, 1] + 0.45 * np.sqrt(deep), 1)  # 골은 번들거리지 않는다
         save_rgb(a, os.path.join(out, f"T_{name}_RM.png"))
         a = read(node_image(mesh, "normal"), size)
         gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * st["bump"], (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * st["bump"]

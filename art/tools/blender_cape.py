@@ -1,7 +1,8 @@
 # 외어깨 망토 — 이미 맞춘 로브(FBX) 겉면을 따라 천 한 장을 두르고, 안감 · 단 무늬 그림까지 만든다(Tripo 를 쓰지 않는다).
 #   blender -b --factory-startup -P art/tools/blender_cape.py -- art/characters/cape-maren
 # 먼저 fit.json 의 cape.on 폴더를 blender_fit_to_mannequin.py 로 맞춰 parts/ · textures/ 가 있어야 한다.
-# 본인 오른쪽(−x) 어깨에서 등 가운데까지. 앞 가장자리는 팔과 몸통 사이로 내려온다. 가중치는 바로 밑 로브에서 옮겨 함께 움직인다.
+# 본인 오른쪽(−x) 어깨와 팔 바깥에서 등 가운데까지. 팔을 내린 「가만히」 자세에서 두르고 기준 자세로 되돌린다 — 팔을 벌린 채 두르면 천이 팔 뒤로 떨어진다.
+# 가중치는 바로 밑 로브에서 옮기고, 팔 몫은 cape.arm(어깨 · 팔꿈치 · 단)만큼만 남긴다.
 import json
 import math
 import os
@@ -33,17 +34,36 @@ bpy.context.view_layer.update()
 
 # ───────── 로브 겉면(팔은 뺀다) ─────────
 names = [g.name for g in robe.vertex_groups]
+names += [m for m in ("upperarm_r", "spine_03") if m not in names]
 mw = robe.matrix_world
 verts = [mw @ v.co for v in robe.data.vertices]
-P = np.array(verts)
-W = np.zeros((len(P), len(names)))
+rest = np.array(verts)
+W = np.zeros((len(rest), len(names)))
 for v in robe.data.vertices:
     for g in v.groups:
         W[v.index, g.group] = g.weight
-arm = W[:, [i for i, n in enumerate(names) if cf.region_of_bone(n).startswith("arm")]].sum(1)
+cf.pose_from_fbx(rig, os.path.join(MANNEQUIN, "MM_Idle.fbx"), 0.1)
+rw = rig.matrix_world
+M = np.array([rw @ rig.pose.bones[m].matrix @ rig.data.bones[m].matrix_local.inverted() @ rw.inverted() if m in rig.pose.bones else np.eye(4) for m in names])
+
+
+def skin(points, weights, inverse=False):
+    """가중치대로 기준 자세 → 가만히(거꾸로면 가만히 → 기준 자세)"""
+    m = np.einsum("vb,bij->vij", weights, M)
+    if inverse:
+        m = np.linalg.inv(m)
+    return np.einsum("vij,vj->vi", m, np.concatenate([points, np.ones((len(points), 1))], 1))[:, :3]
+
+
+W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+P = skin(rest, W)
+verts = [Vector(p) for p in P]
+region = [cf.region_of_bone(m) for m in names]
+arm = W[:, [i for i, m in enumerate(names) if region[i].startswith("arm")]].sum(1)
+far = W[:, [i for i, m in enumerate(names) if region[i].startswith("arm") and not m.endswith("_r")] + [i for i, m in enumerate(names) if m.startswith(("hand_", "thumb", "index", "middle", "ring", "pinky"))]].sum(1)
 robe.data.calc_loop_triangles()
 tris = np.array([t.vertices[:] for t in robe.data.loop_triangles])
-keep = tris[arm[tris].max(1) < 0.35]
+keep = tris[far[tris].max(1) < 0.35]  # 왼팔과 손은 뺀다
 tree = BVHTree.FromPolygons(verts, keep.tolist(), all_triangles=True)
 torso = P[arm < 0.35]
 
@@ -76,30 +96,32 @@ for i in range(ROWS):
         row.append((a, Vector((-math.cos(a), math.sin(a), 0))))
         R[i, j] = outer(axis[i], row[-1][1])
     dirs.append(row)
-tuck = C["tuck"]
 T = np.linspace(0, 1, ROWS)[:, None]
-first = int(tuck * ROWS)  # 이 줄까지는 어깨 케이프 속에 숨는다
+U = np.linspace(0, 1, COLS)[None]
+tuck = C["tuck"] + C["tuck_back"] * ease(np.clip((U - 0.5) / 0.4, 0, 1))  # 이만큼은 어깨 케이프 속에 숨는다(등 쪽은 케이프가 더 길다)
+pad = np.pad(R, 1, mode="edge")  # 격자점 사이의 소매 · 단추까지 덮는다
+wide = np.max([pad[1 + a:ROWS + 1 + a, 1 + b:COLS + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0)
+out = ease(np.clip((T - tuck * 0.6) / (tuck * 0.8), 0, 1))
+R += (wide - R) * ease(np.clip((T - tuck) / 0.14, 0, 1))
+first = (tuck * ROWS).astype(int)
 hang = R.copy()
-for i in range(first, ROWS):  # 천은 넓은 곳에 걸려 그 아래로 곧게 떨어진다
-    hang[i] = np.maximum(R[i], hang[i - 1] - 0.004 if i > first else 0)
+for i in range(1, ROWS):  # 천은 넓은 곳에 걸려 그 아래로 곧게 떨어진다
+    hang[i] = np.where(i > first[0], np.maximum(R[i], hang[i - 1] - 0.004), R[i])
 for _ in range(3):
     hang[:, 1:-1] = (hang[:, :-2] + 2 * hang[:, 1:-1] + hang[:, 2:]) / 4
     hang[1:-1] = (hang[:-2] + 2 * hang[1:-1] + hang[2:]) / 4
 A = np.array([[a for a, _ in row] for row in dirs])
-out = ease(np.clip((T - tuck * 0.6) / (tuck * 0.8), 0, 1))
 bulge = np.exp(-((np.degrees(A) - 38) / 34) ** 2)  # 팔 뒤쪽이 가장 부푼다
-U = np.linspace(0, 1, COLS)[None]
 pleat = (0.5 + 0.5 * np.sin(U * C["pleats"] * 2 * math.pi + 0.9 * np.sin(U * 9))) * np.clip(T - 0.08, 0, 1) ** 0.8
 radius = np.maximum(hang, R) + out * C["gap"] - (1 - out) * 0.022 + C["flare"] * bulge * np.clip(T - 0.12, 0, 1) ** 1.2 + 0.034 * pleat
 points = np.array([[axis[i] + dirs[i][j][1] * radius[i, j] for j in range(COLS)] for i in range(ROWS)])
 points[:, :, 2] += 0.035 * np.clip(T - 0.7, 0, 1) / 0.3 * (0.5 - 0.5 * np.cos(U * 2 * math.pi))  # 단이 살짝 들린다
-thick = 0.007
-inner = points.copy()
-for i in range(ROWS):
-    for j in range(COLS):
-        inner[i, j] -= np.array(dirs[i][j][1]) * thick
+n_ = np.cross(np.gradient(points, axis=1), np.gradient(points, axis=0))
+n_ /= np.linalg.norm(n_, axis=2, keepdims=True)
+n_ *= np.sign((n_ * np.array([[d for _, d in row] for row in dirs])).sum(2, keepdims=True))
+inner = points - n_ * 0.002  # 안감은 2 mm 안쪽 — 더 벌리면 팔을 들 때 두 층이 엇갈리고, 똑같은 자리면 스치는 빛에 그림자 얼룩이 는다
 
-# ───────── 메시: 겉 · 안 · 테두리 ─────────
+# ───────── 메시: 겉 · 안 ─────────
 co = np.concatenate([points.reshape(-1, 3), inner.reshape(-1, 3)])
 n = ROWS * COLS
 at = lambda i, j, side: i * COLS + j + side * n  # noqa: E731
@@ -119,15 +141,6 @@ for i in range(ROWS - 1):
     for j in range(COLS - 1):
         quad((i, j, 0), (i + 1, j, 0), (i + 1, j + 1, 0), (i, j + 1, 0))
         quad((i, j, 1), (i, j + 1, 1), (i + 1, j + 1, 1), (i + 1, j, 1))
-for i in range(ROWS - 1):
-    for j, flip in ((0, 0), (COLS - 1, 1)):
-        q = [at(i, j, 1), at(i + 1, j, 1), at(i + 1, j, 0), at(i, j, 0)]
-        u = [uv(i, j, 0), uv(i + 1, j, 0), uv(i + 1, j, 0), uv(i, j, 0)]
-        faces.append(q[::-1] if flip else q)
-        uvs.append(u[::-1] if flip else u)
-for j in range(COLS - 1):
-    faces.append([at(ROWS - 1, j, 0), at(ROWS - 1, j, 1), at(ROWS - 1, j + 1, 1), at(ROWS - 1, j + 1, 0)])
-    uvs.append([uv(ROWS - 1, j, 0)] * 2 + [uv(ROWS - 1, j + 1, 0)] * 2)
 mesh = bpy.data.meshes.new(NAME)
 mesh.from_pydata(co.tolist(), [], faces)
 layer = mesh.uv_layers.new(name="UVMap")
@@ -148,7 +161,16 @@ for k, p in enumerate(points.reshape(-1, 3)):
     tri = keep[f]
     b = cf.barycentric(np.array(loc), *(P[q] for q in tri))
     w[k] = (b[:, None] * W[tri]).sum(0)
-w[:, [i for i, m in enumerate(names) if cf.region_of_bone(m).startswith("arm")]] = 0
+w /= w.sum(1, keepdims=True)
+limbs = [i for i in range(len(names)) if region[i].startswith("arm")]
+z = points.reshape(-1, 3)[:, 2]
+share = np.interp(z, [z1, *C["arm_z"][::-1]], C["arm"][::-1])[:, None]  # 어깨 · 팔꿈치 높이 · 단
+body_bone = names.index("spine_03")
+kept = w[:, limbs] * share
+w[:, body_bone] += (w[:, limbs] - kept).sum(1)
+w[:, limbs] = kept
+w[:, names.index("upperarm_r")] = w[:, limbs].sum(1)  # 팔은 위팔 뼈 하나만 — 천이 손목을 따라 비틀리지 않게
+w[:, [i for i in limbs if names[i] != "upperarm_r"]] = 0
 grid = w.reshape(ROWS, COLS, -1)
 for _ in range(14):
     g = np.pad(grid, ((1, 1), (1, 1), (0, 0)), mode="edge")
@@ -157,6 +179,12 @@ w = grid.reshape(n, -1)
 w[np.arange(n)[:, None], np.argsort(-w, 1)[:, 8:]] = 0
 w[w < 0.004] = 0
 w /= w.sum(1, keepdims=True)
+back = np.concatenate([skin(points.reshape(-1, 3), w, True), skin(inner.reshape(-1, 3), w, True)])
+for v, p in zip(mesh.vertices, back):
+    v.co = p
+for pb in rig.pose.bones:
+    pb.matrix_basis.identity()
+bpy.context.view_layer.update()
 for q, m in enumerate(names):
     ids = np.nonzero(w[:, q])[0]
     if len(ids):
@@ -197,12 +225,12 @@ shade = (0.72 + 0.28 * noise(5)) * (0.9 + 0.1 * noise(60, 2)) * weave
 color = np.where((x < 0.5)[..., None], cloth, lining) * shade[..., None]
 color *= (0.86 + 0.14 * np.clip(y * 5, 0, 1))[..., None]  # 단에 묻은 때
 u = (x % 0.5) / 0.5
-band = (x < 0.5) & (u < 0.12)  # 앞 가장자리는 안감을 접어 보인다
+band = (x < 0.5) & (u < C.get("band", 0.12))  # 앞 가장자리는 안감을 접어 보인다
 color[band] = (lining * shade[..., None])[band]
 ink = np.zeros((S, S))
 for line in (0.012, 0.088):
     ink = np.maximum(ink, np.clip(1.6 - np.abs(y - line) * S / 1.6, 0, 1))
-ink = np.maximum(ink, np.clip(1.6 - np.abs(u - 0.13) * S / 3.2, 0, 1) * (np.sin(y * 260) > -0.4))
+ink = np.maximum(ink, np.clip(1.6 - np.abs(u - C.get("band", 0.12) - 0.01) * S / 3.2, 0, 1) * (np.sin(y * 260) > -0.4))
 for k in range(9):  # 단의 별 무늬(설정화)
     dx, dy = (u - (0.18 + k * 0.095)) * 0.5, y - 0.05
     r, a = np.hypot(dx, dy), np.arctan2(dy, dx)
@@ -273,6 +301,7 @@ if "--no-render" not in sys.argv:
     for q in shown:
         bpy.data.objects.remove(q)
     cam = cf.make_camera()
+    bpy.context.scene.display.shading.show_backface_culling = True  # 게임 재질처럼 한쪽 면만
     body.hide_render = True
     os.makedirs(os.path.join(DIR, "render"), exist_ok=True)
     for pose, anim, frac in (("idle", "MM_Idle", 0.1), ("run1", "MF_Unarmed_Jog_Fwd", 0.1), ("cast", "MM_Attack_01", 0.4)):
