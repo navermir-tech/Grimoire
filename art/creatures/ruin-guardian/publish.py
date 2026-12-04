@@ -4,6 +4,7 @@
 
 raw/<id>.png · raw/<id>-act.png → <id>.jpg · <id>-act.jpg, 그리고 기존 생물과 나란히 놓은 화풍 견줌
 tone-compare.jpg(고르지 않은 앞 시안 셋) · tone-compare-unicorn.jpg(유니콘 셋).
+mesh_shots.py 로 찍은 raw/mesh · raw/mesh-kelpie 가 있으면 메시 그림 둘(u1-mesh.jpg · u1-mesh-compare.jpg)도.
 """
 import os
 
@@ -56,6 +57,36 @@ def sizes():
     board.save(os.path.join(OUT, "unicorn-size.jpg"), quality=88)
 
 
+def mesh():
+    """메시 일곱 보기 + 같은 배율의 켈피, 콘셉트와 나란히. 직교 카메라라 px/m 가 정확하다."""
+    raw = os.path.join(HERE, "raw")
+    font = ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", 26)
+    cells = [("앞", "mesh/front"), ("옆", "mesh/side"), ("뒤", "mesh/back"), ("위", "mesh/top"),
+             ("3/4 앞", "mesh/frontq"), ("3/4 뒤", "mesh/backq"), ("아래", "mesh/under"), ("켈피(같은 배율)", "mesh-kelpie/side")]
+    n, ppm = 700, 700 / 5.6
+    board = Image.new("RGB", (n * 4 + 30, n * 2 + 10), (20, 20, 24))
+    d = ImageDraw.Draw(board)
+    for i, (name, f) in enumerate(cells):
+        im = Image.open(os.path.join(raw, f + ".png")).convert("RGB")
+        if f.endswith("side"):
+            im = stand(im, 95, round(n / 2 + 2.14 * ppm), round(1.8 * ppm))
+        x, y = i % 4 * (n + 10), i // 4 * (n + 10)
+        board.paste(im, (x, y))
+        d.text((x + 14, y + 10), name, font=font, fill=(255, 250, 235))
+    board.resize((board.width * 2 // 3, board.height * 2 // 3), Image.LANCZOS).save(os.path.join(OUT, "u1-mesh.jpg"), quality=90)
+    a = finish("u1-pure", Image.open(os.path.join(raw, "u1-pure.png")))
+    b = Image.open(os.path.join(raw, "mesh", "concept.png")).convert("RGB")
+    b = stand(b, 150, round(400 + 2.14 * 1200 / 7.2), round(1.8 * 1200 / 7.2))
+    a, b = cell(a, 1000, 667), cell(b, 1000, 667)
+    board = Image.new("RGB", (2010, 667), (20, 20, 24))
+    board.paste(a, (0, 0))
+    board.paste(b, (1010, 0))
+    d = ImageDraw.Draw(board)
+    d.text((14, 10), "콘셉트", font=font, fill=(255, 250, 235))
+    d.text((1024, 10), "메시", font=font, fill=(255, 250, 235))
+    board.save(os.path.join(OUT, "u1-mesh-compare.jpg"), quality=90)
+
+
 def finish(job, im):
     im = im.convert("RGB")
     for x, y, r in SMOOTH.get(job, []):
@@ -86,6 +117,8 @@ def main():
     compare("tone-compare.jpg", NEW, OLD)
     compare("tone-compare-unicorn.jpg", NEW_U, OLD_U)
     sizes()
+    if os.path.exists(os.path.join(HERE, "raw", "mesh", "side.png")):
+        mesh()
 
 
 def compare(out, new, old):
