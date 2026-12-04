@@ -19,7 +19,7 @@
     ├─ Items                       아이템 표 · 가방 · 픽업 · 요리
     ├─ Base Systems                거점 · 건축 · 농사 · 생산
     ├─ Faction / Quest             마법탑 NPC · 퀘스트 (사냥꾼은 계획)
-    ├─ World                       World Partition 지형(L_OpenBeta) · 인스턴스 던전(계획)
+    ├─ World                       World Partition 지형(L_OpenBeta) · 인스턴스 던전
     ├─ Online                      세션 · 접속 · 메뉴 (OSS Null)
     └─ Save Subsystem              세계 · 플레이어 저장
 ```
@@ -92,7 +92,7 @@
 | `UGrimSessionSubsystem` | 서버 열기 · 참가 · 끊김 메시지 · 슬롯 목록 | 로컬(게임 인스턴스) | 구현: `Source/Grimoire/Online/GrimSessionSubsystem.h` |
 | `UGrimSaveSubsystem` | 세이브 · 로드 | 서버 전용 | 구현: `Source/Grimoire/Save/GrimSaveSubsystem.h` |
 | `AGrimBaseCore` | 거점 핵, 반경(권한 화면 · 일꾼 배정은 아직) | 모두에게 | 구현: `Source/Grimoire/Base/GrimBaseCore.h` |
-| `UGrimDungeonSubsystem` | 던전 인스턴스 슬롯 | 서버 전용 | 계획(M6) — [월드 · 멀티](./world-multiplayer#인스턴스-던전) |
+| `UGrimDungeonSubsystem` | 던전 문 세우기 · 레벨 띄우고 내리기 | 서버(표 읽기는 양쪽) | 구현 — [던전](./dungeon) |
 
 ## 공통 데이터
 

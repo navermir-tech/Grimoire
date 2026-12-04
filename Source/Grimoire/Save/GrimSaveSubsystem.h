@@ -10,6 +10,7 @@
 class AActor;
 class AController;
 class AGameModeBase;
+class ULevel;
 class APlayerState;
 class IGrimSaveParticipant;
 
@@ -30,6 +31,8 @@ struct FGrimSaveParticipantRef
  *   캐릭터는 서버(세계 슬롯)에 묶인다(Q12 — 다른 서버로 옮기기는 나중).
  * - 저장: 자동(설정 간격) · 맵을 떠날 때 · 종료(OnWorldBeginTearDown) · 플레이어 퇴장(그 플레이어) · 콘솔 Grim.Save.Now.
  * - 불러오기: 시작 다음 틱에 세계(놓인 액터의 BeginPlay 뒤), 플레이어는 폰이 준비되고 PlayerLoadDelayTicks 뒤(시작 마법 · 초기 수치 다음).
+ * - 맵 조각: 혼자 하는 게임은 걸어가며 조각이 오르내린다. 올라온 조각에는 기억해 둔 레코드를 읽히고, 내려가는 조각의 상태는 기억해 둔다.
+ * - 던전 안의 액터는 저장하지 않는다(열 때마다 처음부터 — docs/systems/dungeon 「세이브」).
  * - 지난 파일에 있었는데 지금 참여자가 없는 레코드는 그대로 다시 쓴다(모르는 시스템 · 새 버전 · 스트리밍으로 안 올라온 액터).
  */
 UCLASS()
@@ -138,6 +141,10 @@ private:
 	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
 	void HandleWorldBeginTearDown(UWorld* World);
 	void HandleActorDestroyed(AActor* Actor);
+	void HandleLevelAdded(ULevel* Level, UWorld* World);
+	void HandleLevelRemoved(ULevel* Level, UWorld* World);
+	/** 이 액터들 가운데 게임 중 없어진 놓인 액터를 다시 없앤다. 없앤 수 */
+	int32 RemoveGoneActors(TArrayView<AActor* const> Actors);
 
 	FString Slot;
 	FString SlotSource;
@@ -157,4 +164,6 @@ private:
 	FDelegateHandle LogoutHandle;
 	FDelegateHandle TearDownHandle;
 	FDelegateHandle ActorDestroyedHandle;
+	FDelegateHandle LevelAddedHandle;
+	FDelegateHandle LevelRemovedHandle;
 };

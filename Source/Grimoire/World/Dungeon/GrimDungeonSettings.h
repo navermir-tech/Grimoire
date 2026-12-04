@@ -4,16 +4,6 @@
 #include "Engine/DeveloperSettings.h"
 #include "GrimDungeonSettings.generated.h"
 
-/** 던전을 띄우는 자리 (docs/systems/dungeon 「띄우는 자리」). */
-UENUM()
-enum class EGrimDungeonPlace : uint8
-{
-	/** 「가」 바깥 땅에서 옆으로 아주 멀리 */
-	Far,
-	/** 「나」 입구 바로 아래 */
-	Below
-};
-
 /** 던전 설정. 정본은 Config/DefaultGame.ini 의 [/Script/Grimoire.GrimDungeonSettings]. */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Grimoire Dungeon"))
 class GRIMOIRE_API UGrimDungeonSettings : public UDeveloperSettings
@@ -23,26 +13,30 @@ class GRIMOIRE_API UGrimDungeonSettings : public UDeveloperSettings
 public:
 	virtual FName GetCategoryName() const override { return TEXT("Grimoire"); }
 
-	/** 던전 레벨(World Partition 이 아닌 레벨). 글자로만 가리키므로 쿡 맵 목록에 있어야 패키지에 들어간다 */
-	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (AllowedClasses = "/Script/Engine.World"))
-	FSoftObjectPath Level = FSoftObjectPath(TEXT("/Game/Grimoire/Maps/L_DungeonTest.L_DungeonTest"));
+	/** 던전 표 · 상자 표(Content 아래 경로) */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon")
+	FString DungeonsCSV = TEXT("Grimoire/Data/Dungeons.csv");
 
 	UPROPERTY(Config, EditAnywhere, Category = "Dungeon")
-	EGrimDungeonPlace Place = EGrimDungeonPlace::Below;
+	FString ChestsCSV = TEXT("Grimoire/Data/Chests.csv");
 
-	/** 입구(월드 cm). 0 이면 이름이 가장 앞선 PlayerStart */
-	UPROPERTY(Config, EditAnywhere, Category = "Dungeon")
-	FVector Entrance = FVector::ZeroVector;
-
-	/** 「가」: 입구에서 X 로 이만큼(cm). 100 km = 1e7 */
-	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "1000000"))
-	double FarDistance = 10000000.0;
-
-	/** 「나」: 입구에서 아래로 이만큼(cm). 맵의 낙하 사망 높이(KillZ)보다 얕아야 한다 */
+	/** 입구에서 아래로 이만큼(cm)에 띄운다. 맵의 낙하 사망 높이(KillZ)보다 얕아야 한다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "50000"))
 	double BelowDistance = 200000.0;
 
 	/** 모두 나간 뒤 이만큼 지나면 내린다(초) */
 	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "0"))
 	float UnloadDelaySeconds = 30.f;
+
+	/** 옮기기 전후로 화면을 어둡게 하는 시간(초) */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "0"))
+	float FadeSeconds = 0.4f;
+
+	/** 문 · 상자에 F 가 닿는 거리(cm) */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "50"))
+	float InteractDistance = 250.f;
+
+	/** 연 상자가 다시 닫힐 때까지(초) — 보상은 사람마다라 다른 사람도 연다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "0.5"))
+	float ChestCloseSeconds = 5.f;
 };

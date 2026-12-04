@@ -3,9 +3,11 @@
 #include "Save/GrimPlayerSaveParticipants.h"
 #include "Save/GrimSaveRecords.h"
 #include "Save/GrimSaveSettings.h"
+#include "World/Dungeon/GrimDungeonSubsystem.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "Components/ActorComponent.h"
+#include "Engine/Level.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Controller.h"
@@ -63,7 +65,7 @@ namespace GrimSaveSubsystemLocal // 유니티 빌드 이름 충돌 방지
 		TMap<FName, AActor*> Result;
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
-			if (IsValid(*It))
+			if (IsValid(*It) && !UGrimDungeonSubsystem::IsInDungeon(*It))
 			{
 				Result.Add(It->GetFName(), *It);
 			}
@@ -95,6 +97,8 @@ void UGrimSaveSubsystem::Deinitialize()
 {
 	FGameModeEvents::GameModeLogoutEvent.Remove(LogoutHandle);
 	FWorldDelegates::OnWorldBeginTearDown.Remove(TearDownHandle);
+	FWorldDelegates::LevelAddedToWorld.Remove(LevelAddedHandle);
+	FWorldDelegates::PreLevelRemovedFromWorld.Remove(LevelRemovedHandle);
 	if (UWorld* World = GetWorld())
 	{
 		World->RemoveOnActorDestroyedHandler(ActorDestroyedHandle);
@@ -126,6 +130,8 @@ void UGrimSaveSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	ActorDestroyedHandle = InWorld.AddOnActorDestroyedHandler(FOnActorDestroyed::FDelegate::CreateUObject(this, &ThisClass::HandleActorDestroyed));
+	LevelAddedHandle = FWorldDelegates::LevelAddedToWorld.AddUObject(this, &ThisClass::HandleLevelAdded);
+	LevelRemovedHandle = FWorldDelegates::PreLevelRemovedFromWorld.AddUObject(this, &ThisClass::HandleLevelRemoved);
 	// 놓인 액터의 BeginPlay(초기 상태)가 끝난 다음 틱에 세계를 읽는다 — 월드 서브시스템의 OnWorldBeginPlay 는 액터 BeginPlay 보다 먼저다.
 	bWorldLoadPending = true;
 	const float Interval = UGrimSaveSettings::Get()->AutoSaveIntervalSeconds;
@@ -302,7 +308,7 @@ void UGrimSaveSubsystem::GatherWorldParticipants(TArray<FGrimSaveParticipantRef>
 	for (TActorIterator<AActor> It(World); It; ++It)
 	{
 		AActor* Actor = *It;
-		if (!IsValid(Actor) || Actor->IsActorBeingDestroyed())
+		if (!IsValid(Actor) || Actor->IsActorBeingDestroyed() || UGrimDungeonSubsystem::IsInDungeon(Actor))
 		{
 			continue;
 		}
@@ -542,25 +548,12 @@ bool UGrimSaveSubsystem::LoadWorld(const FString& Reason)
 
 	// 1) 게임 중 없어진 놓인 액터(집은 스킬북 …)를 다시 없앤다.
 	RemovedActors = SaveGame->RemovedActors;
-	TMap<FName, AActor*> ByName = MapActorsByName(World);
-	int32 Removed = 0;
-	for (const FName& Name : RemovedActors)
-	{
-		if (AActor** Found = ByName.Find(Name); Found && IsPlacedActor(*Found))
-		{
-			TArray<FGrimSaveParticipantRef> Own;
-			GatherActorParticipants(*Found, EGrimSaveScope::World, Own);
-			for (const FGrimSaveParticipantRef& Ref : Own)
-			{
-				DroppedWorldIds.Add(Ref.SaveId);
-			}
-			(*Found)->Destroy();
-			++Removed;
-		}
-	}
+	TArray<AActor*> Everyone;
+	MapActorsByName(World).GenerateValueArray(Everyone);
+	const int32 Removed = RemoveGoneActors(Everyone);
 
 	// 2) 스폰된 저장 대상 액터를 다시 스폰한다(이미 있으면 — 게임 중 Grim.Save.Load — 그 액터에 읽힌다).
-	ByName = MapActorsByName(World);
+	TMap<FName, AActor*> ByName = MapActorsByName(World);
 	int32 Respawned = 0;
 	for (const FGrimSpawnedActorRecord& Record : SaveGame->SpawnedActors)
 	{
@@ -616,10 +609,70 @@ bool UGrimSaveSubsystem::LoadWorld(const FString& Reason)
 	return true;
 }
 
+int32 UGrimSaveSubsystem::RemoveGoneActors(TArrayView<AActor* const> Actors)
+{
+	int32 Removed = 0;
+	for (AActor* Actor : Actors)
+	{
+		if (IsValid(Actor) && IsPlacedActor(Actor) && RemovedActors.Contains(Actor->GetFName()))
+		{
+			Actor->Destroy(); // HandleActorDestroyed 가 「없어짐」에 적는다(이미 있으면 그대로)
+			++Removed;
+		}
+	}
+	return Removed;
+}
+
+void UGrimSaveSubsystem::HandleLevelAdded(ULevel* Level, UWorld* World)
+{
+	if (World != GetWorld() || !IsActive() || bTornDown || !bWorldLoaded || !Level)
+	{
+		return; // 시작 때 이미 올라와 있는 조각은 LoadWorld 가 한꺼번에 읽힌다
+	}
+	TArray<AActor*> Actors;
+	for (AActor* Actor : Level->Actors)
+	{
+		if (IsValid(Actor) && !UGrimDungeonSubsystem::IsInDungeon(Actor))
+		{
+			Actors.Add(Actor);
+		}
+	}
+	const int32 Removed = RemoveGoneActors(Actors);
+	TArray<FGrimSaveParticipantRef> Participants;
+	for (AActor* Actor : Actors)
+	{
+		GatherActorParticipants(Actor, EGrimSaveScope::World, Participants);
+	}
+	const int32 Applied = ApplyRecords(Participants, WorldStoredRecords, UGrimSaveSettings::Get()->WorldLoadOrder, TEXT("맵 조각"));
+	UE_CLOG(Removed + Applied > 0, LogGrimSave, Display, TEXT("[Server] 올라온 맵 조각 %s — 레코드 %d 적용, 없앤 액터 %d"), *Level->GetOutermost()->GetName(), Applied, Removed);
+}
+
+void UGrimSaveSubsystem::HandleLevelRemoved(ULevel* Level, UWorld* World)
+{
+	if (World != GetWorld() || !IsActive() || bTornDown || !bWorldLoaded || !Level || World->bIsTearingDown)
+	{
+		return;
+	}
+	TArray<FGrimSaveParticipantRef> Participants;
+	for (AActor* Actor : Level->Actors)
+	{
+		if (IsValid(Actor) && !UGrimDungeonSubsystem::IsInDungeon(Actor))
+		{
+			GatherActorParticipants(Actor, EGrimSaveScope::World, Participants);
+		}
+	}
+	if (!Participants.IsEmpty())
+	{
+		TArray<FGrimSaveRecord> Fresh;
+		WriteRecords(Participants, Fresh);
+		WorldStoredRecords = FGrimSaveRecordMath::Merge(WorldStoredRecords, Fresh, DroppedWorldIds);
+	}
+}
+
 void UGrimSaveSubsystem::HandleActorDestroyed(AActor* Actor)
 {
 	const UWorld* World = GetWorld();
-	if (!IsActive() || bTornDown || !World || World->bIsTearingDown || !IsPlacedActor(Actor))
+	if (!IsActive() || bTornDown || !World || World->bIsTearingDown || !IsPlacedActor(Actor) || UGrimDungeonSubsystem::IsInDungeon(Actor))
 	{
 		return;
 	}

@@ -1,48 +1,148 @@
 #include "World/Dungeon/GrimDungeonSubsystem.h"
+#include "World/Dungeon/GrimChest.h"
+#include "World/Dungeon/GrimDungeonDoor.h"
+#include "World/Dungeon/GrimDungeonGate.h"
 #include "World/Dungeon/GrimDungeonMath.h"
-#include "World/Dungeon/GrimDungeonProp.h"
+#include "World/Dungeon/GrimDungeonRewardComponent.h"
+#include "World/Dungeon/GrimDungeonSettings.h"
 #include "World/Dungeon/GrimDungeonTicket.h"
 #include "Core/GrimGameplayTags.h"
 #include "Interaction/GrimElementalObject.h"
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Engine/DataTable.h"
 #include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Info.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
-#include "GameFramework/PlayerStart.h"
+#include "GameFramework/PlayerState.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+
+namespace GrimDungeonSubsystemLocal
+{
+	template <typename RowType>
+	TMap<FName, RowType> LoadRows(const FString& ContentPath)
+	{
+		TMap<FName, RowType> Rows;
+		FString Text;
+		const FString Path = FPaths::ProjectContentDir() / ContentPath;
+		if (!FFileHelper::LoadFileToString(Text, *Path))
+		{
+			UE_LOG(LogGrimDungeon, Warning, TEXT("표를 열 수 없다: %s"), *Path);
+			return Rows;
+		}
+		UDataTable* Table = NewObject<UDataTable>(GetTransientPackage());
+		Table->RowStruct = RowType::StaticStruct();
+		for (const FString& Problem : Table->CreateTableFromCSVString(Text))
+		{
+			UE_LOG(LogGrimDungeon, Warning, TEXT("표 %s: %s"), *Path, *Problem);
+		}
+		Table->ForeachRow<RowType>(TEXT("GrimDungeon"), [&Rows](const FName& Name, const RowType& Row) { Rows.Add(Name, Row); });
+		Table->MarkAsGarbage();
+		return Rows;
+	}
+}
 
 TStatId UGrimDungeonSubsystem::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UGrimDungeonSubsystem, STATGROUP_Tickables);
 }
 
-FVector UGrimDungeonSubsystem::GetEntrance(const UWorld* World)
+void UGrimDungeonSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
-	if (const FVector Set = GetDefault<UGrimDungeonSettings>()->Entrance; !Set.IsZero())
-	{
-		return Set;
-	}
-	const APlayerStart* Best = nullptr;
-	for (TActorIterator<APlayerStart> It(World); It; ++It)
-	{
-		if (!Best || It->GetName() < Best->GetName())
-		{
-			Best = *It;
-		}
-	}
-	return Best ? Best->GetActorLocation() : FVector::ZeroVector;
+	Super::Initialize(Collection);
+	Dungeons = LoadDungeons();
 }
 
-ULevelStreamingDynamic* UGrimDungeonSubsystem::LoadLevel(UWorld* World, const FString& InInstanceName, const FVector& InOrigin)
+TMap<FName, FGrimDungeonRow> UGrimDungeonSubsystem::LoadDungeons()
 {
-	ULevelStreamingDynamic::FLoadLevelInstanceParams Params(World, GetDefault<UGrimDungeonSettings>()->Level.GetLongPackageName(), FTransform(InOrigin));
+	return GrimDungeonSubsystemLocal::LoadRows<FGrimDungeonRow>(GetDefault<UGrimDungeonSettings>()->DungeonsCSV);
+}
+
+void UGrimDungeonSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	const FString Map = UGameplayStatics::GetCurrentLevelName(&InWorld, true);
+	for (auto It = Dungeons.CreateIterator(); It; ++It)
+	{
+		if (!It->Value.Map.Equals(Map, ESearchCase::IgnoreCase))
+		{
+			It.RemoveCurrent();
+		}
+	}
+	if (InWorld.GetNetMode() == NM_Client)
+	{
+		return;
+	}
+	for (const TPair<FName, FGrimDungeonRow>& Pair : Dungeons)
+	{
+		const FTransform At(FRotator(0.0, Pair.Value.Yaw, 0.0), Pair.Value.Entrance);
+		AGrimDungeonGate* Gate = InWorld.SpawnActorDeferred<AGrimDungeonGate>(AGrimDungeonGate::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		Gate->SetDungeonId(Pair.Key);
+		Gate->FinishSpawning(At);
+	}
+	// 보상 기록은 세이브를 읽기 전에 붙어 있어야 한다
+	ActorSpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateUObject(this, &ThisClass::HandleActorSpawned));
+	for (TActorIterator<APlayerState> It(&InWorld); It; ++It)
+	{
+		HandleActorSpawned(*It);
+	}
+}
+
+void UGrimDungeonSubsystem::Deinitialize()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->RemoveOnActorSpawnedHandler(ActorSpawnedHandle);
+	}
+	Super::Deinitialize();
+}
+
+void UGrimDungeonSubsystem::HandleActorSpawned(AActor* Actor)
+{
+	UGrimDungeonRewardComponent::Ensure(Cast<APlayerState>(Actor));
+}
+
+const FGrimDungeonRow* UGrimDungeonSubsystem::FindDungeonAt(const FVector& Location) const
+{
+	const double Below = GetDefault<UGrimDungeonSettings>()->BelowDistance;
+	const FGrimDungeonRow* Best = nullptr;
+	for (const TPair<FName, FGrimDungeonRow>& Pair : Dungeons)
+	{
+		if (FGrimDungeonMath::IsInDungeonDepth(Location, Pair.Value.Entrance, Below)
+			&& (!Best || FVector::DistSquared2D(Location, Pair.Value.Entrance) < FVector::DistSquared2D(Location, Best->Entrance)))
+		{
+			Best = &Pair.Value;
+		}
+	}
+	return Best;
+}
+
+bool UGrimDungeonSubsystem::IsInDungeon(const AActor* Actor)
+{
+	const UWorld* World = Actor ? Actor->GetWorld() : nullptr;
+	const UGrimDungeonSubsystem* Dungeon = World ? World->GetSubsystem<UGrimDungeonSubsystem>() : nullptr;
+	return Dungeon && Dungeon->FindDungeonAt(Actor->GetActorLocation());
+}
+
+const FGrimChestRow* UGrimDungeonSubsystem::FindChest(FName ChestId)
+{
+	static const TMap<FName, FGrimChestRow> Chests = GrimDungeonSubsystemLocal::LoadRows<FGrimChestRow>(GetDefault<UGrimDungeonSettings>()->ChestsCSV);
+	return Chests.Find(ChestId);
+}
+
+ULevelStreamingDynamic* UGrimDungeonSubsystem::LoadLevel(UWorld* World, const FString& LevelPackage, const FString& InInstanceName, const FVector& Origin)
+{
+	ULevelStreamingDynamic::FLoadLevelInstanceParams Params(World, LevelPackage, FTransform(Origin));
 	Params.OptionalLevelNameOverride = &InInstanceName;
 	bool bSuccess = false;
 	ULevelStreamingDynamic* Result = ULevelStreamingDynamic::LoadLevelInstance(Params, bSuccess);
-	UE_CLOG(!Result, LogGrimDungeon, Error, TEXT("던전 레벨 %s 를 띄우지 못함(패키지면 쿡 맵 목록을 본다)"), *Params.LongPackageName);
+	UE_CLOG(!Result, LogGrimDungeon, Error, TEXT("던전 레벨 %s 를 띄우지 못함(패키지면 쿡 맵 목록을 본다)"), *LevelPackage);
 	return Result;
 }
 
@@ -63,46 +163,70 @@ AGrimDungeonTicket* UGrimDungeonSubsystem::FindTicket(const APlayerController* P
 	return nullptr;
 }
 
-void UGrimDungeonSubsystem::Enter(APlayerController* Player, EGrimDungeonPlace Place)
+AGrimDungeonTicket* UGrimDungeonSubsystem::GiveTicket(APlayerController* Player, const FGrimDungeonRow& Row, bool bWithLevel)
+{
+	AGrimDungeonTicket* Ticket = GetWorld()->SpawnActorDeferred<AGrimDungeonTicket>(AGrimDungeonTicket::StaticClass(), FTransform::Identity, Player);
+	Ticket->SetPlace(Row, bWithLevel ? InstanceName : FString());
+	Ticket->FinishSpawning(FTransform::Identity);
+	Tickets.Add(Ticket);
+	return Ticket;
+}
+
+bool UGrimDungeonSubsystem::Enter(APlayerController* Player, FName DungeonId)
 {
 	UWorld* World = GetWorld();
-	if (!Player || World->GetNetMode() == NM_Client || FindTicket(Player))
+	const FGrimDungeonRow* Row = FindDungeon(DungeonId);
+	if (!Player || !Row || World->GetNetMode() == NM_Client || FindTicket(Player))
 	{
-		return;
+		return false;
+	}
+	if (Level && OpenDungeonId != DungeonId)
+	{
+		// ponytail: 한 번에 하나. 던전이 둘이 되면 Level · Tickets 를 던전마다 둔다
+		UE_LOG(LogGrimDungeon, Warning, TEXT("[Server] 다른 던전 %s 가 열려 있어 %s 에 못 들어간다"), *OpenDungeonId.ToString(), *DungeonId.ToString());
+		return false;
 	}
 	if (!Level)
 	{
-		const UGrimDungeonSettings* Settings = GetDefault<UGrimDungeonSettings>();
-		Origin = FGrimDungeonMath::GetOrigin(Place, GetEntrance(World), Settings->FarDistance, Settings->BelowDistance);
 		// 띄울 때마다 새 이름 — 내린 레벨의 패키지가 아직 남아 있어도 부딪히지 않는다
-		InstanceName = FString::Printf(TEXT("%s_Run%d"), *FPackageName::GetShortName(Settings->Level.GetLongPackageName()), ++InstanceCount);
-		Level = LoadLevel(World, InstanceName, Origin);
+		InstanceName = FString::Printf(TEXT("%s_Run%d"), *FPackageName::GetShortName(Row->Level), ++InstanceCount);
+		Level = LoadLevel(World, Row->Level, InstanceName, FGrimDungeonMath::GetOrigin(Row->Entrance, GetDefault<UGrimDungeonSettings>()->BelowDistance));
 		if (!Level)
 		{
-			return;
+			return false;
 		}
+		OpenDungeonId = DungeonId;
 	}
-	AGrimDungeonTicket* Ticket = World->SpawnActorDeferred<AGrimDungeonTicket>(AGrimDungeonTicket::StaticClass(), FTransform::Identity, Player);
-	Ticket->SetPlace(InstanceName, Origin);
-	Ticket->FinishSpawning(FTransform::Identity);
-	Tickets.Add(Ticket);
+	GiveTicket(Player, *Row, true);
+	return true;
 }
 
-void UGrimDungeonSubsystem::Leave(APlayerController* Player)
+bool UGrimDungeonSubsystem::Leave(APlayerController* Player)
 {
-	if (AGrimDungeonTicket* Ticket = FindTicket(Player))
+	AGrimDungeonTicket* Ticket = FindTicket(Player);
+	if (Ticket)
 	{
-		Ticket->Leave(GetEntrance(GetWorld()));
+		Ticket->Leave(false);
 	}
+	return Ticket != nullptr;
 }
 
 void UGrimDungeonSubsystem::Close()
 {
-	if (Level && Tickets.IsEmpty())
+	if (!Level || !Tickets.IsEmpty())
 	{
-		Level->SetIsRequestingUnloadAndRemoval(true);
-		Level = nullptr;
-		SpawnedCandle = nullptr;
+		return;
+	}
+	Level->SetIsRequestingUnloadAndRemoval(true);
+	Level = nullptr;
+	// 안에서 스폰된 것(떨어진 아이템 · 적)은 바깥 레벨에 속해 같이 안 내려간다 — 두면 다음에 열 때 그 자리에 있다
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		const APawn* Pawn = Cast<APawn>(*It);
+		if (It->GetLevel() == GetWorld()->PersistentLevel && It->GetIsReplicated() && !It->IsA<AInfo>() && !(Pawn && Pawn->GetPlayerState()) && IsInDungeon(*It))
+		{
+			It->Destroy();
+		}
 	}
 }
 
@@ -110,21 +234,13 @@ void UGrimDungeonSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	UWorld* World = GetWorld();
-	if (!World || World->GetNetMode() == NM_Client || !World->HasBegunPlay())
+	if (!World || World->GetNetMode() == NM_Client || !World->HasBegunPlay() || Dungeons.IsEmpty())
 	{
 		return;
 	}
 	Tickets.RemoveAll([](const AGrimDungeonTicket* Ticket) { return !IsValid(Ticket); });
-
-	if (IsLevelVisible() && !SpawnedCandle)
-	{
-		FActorSpawnParameters Params;
-		Params.OverrideLevel = Level->GetLoadedLevel();
-		SpawnedCandle = World->SpawnActor<AGrimCandle>(Origin + FVector(-300.0, 300.0, 0.0), FRotator::ZeroRotator, Params);
-	}
-
 	EmptySeconds = Tickets.IsEmpty() ? EmptySeconds + DeltaTime : 0.f;
-	if (EmptySeconds >= GetDefault<UGrimDungeonSettings>()->UnloadDelaySeconds)
+	if (FGrimDungeonMath::ShouldClose(Tickets.Num(), EmptySeconds, GetDefault<UGrimDungeonSettings>()->UnloadDelaySeconds))
 	{
 		Close();
 	}
@@ -133,46 +249,40 @@ void UGrimDungeonSubsystem::Tick(float DeltaTime)
 
 void UGrimDungeonSubsystem::RescueStrays(UWorld& World)
 {
-	const UGrimDungeonSettings* Settings = GetDefault<UGrimDungeonSettings>();
-	const FVector Entrance = GetEntrance(&World);
 	for (FConstPlayerControllerIterator It = World.GetPlayerControllerIterator(); It; ++It)
 	{
 		APlayerController* Player = It->Get();
 		const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
-		if (!Pawn || FindTicket(Player) || !FGrimDungeonMath::IsInDungeonArea(Pawn->GetActorLocation(), Entrance, Settings->FarDistance, Settings->BelowDistance))
+		const FGrimDungeonRow* Row = Pawn && !FindTicket(Player) ? FindDungeonAt(Pawn->GetActorLocation()) : nullptr;
+		if (Row)
 		{
-			continue;
+			UE_LOG(LogGrimDungeon, Display, TEXT("[Server] %s 가 던전 밖인데 던전 자리(%s)에 있다 — 입구로 되돌린다"), *GetNameSafe(Player), *Pawn->GetActorLocation().ToCompactString());
+			GiveTicket(Player, *Row, false)->Leave(true);
 		}
-		UE_LOG(LogGrimDungeon, Display, TEXT("[Server] %s 가 던전 밖인데 던전 자리(%s)에 있다 — 입구로 되돌린다"), *GetNameSafe(Player), *Pawn->GetActorLocation().ToCompactString());
-		AGrimDungeonTicket* Ticket = World.SpawnActorDeferred<AGrimDungeonTicket>(AGrimDungeonTicket::StaticClass(), FTransform::Identity, Player);
-		Ticket->FinishSpawning(FTransform::Identity);
-		Tickets.Add(Ticket);
-		Ticket->Leave(Entrance);
 	}
 }
 
 FString UGrimDungeonSubsystem::DescribeState(const UWorld* World)
 {
-	const UGrimDungeonSettings* Settings = GetDefault<UGrimDungeonSettings>();
-	const FVector Entrance = GetEntrance(World);
-	const auto IsHere = [&](const AActor* Actor) { return FGrimDungeonMath::IsInDungeonArea(Actor->GetActorLocation(), Entrance, Settings->FarDistance, Settings->BelowDistance); };
 	TArray<FString> Lines;
-	for (TActorIterator<AGrimDungeonProp> It(World); It; ++It)
+	for (TActorIterator<AActor> It(World); It; ++It)
 	{
-		if (IsHere(*It))
+		const AGrimDungeonDoor* Door = Cast<AGrimDungeonDoor>(*It);
+		const AGrimChest* Chest = Cast<AGrimChest>(*It);
+		const AGrimElementalObject* Lamp = Cast<AGrimElementalObject>(*It);
+		if ((!Door && !Chest && !Lamp) || !IsInDungeon(*It))
 		{
-			Lines.Add(FString::Printf(TEXT("%s=%d"), *It->GetName(), It->IsOpen() ? 1 : 0));
+			continue;
 		}
-	}
-	for (TActorIterator<AGrimElementalObject> It(World); It; ++It)
-	{
-		if (IsHere(*It))
+		if (Lamp)
 		{
-			// 스폰된 액터는 컴퓨터마다 이름이 달라 자리로 적는다. 빛까지 본다 — 상태만 오고 연출이 안 바뀌는 일이 없게
-			const UPointLightComponent* Light = It->FindComponentByClass<UPointLightComponent>();
-			const FVector At = It->GetActorLocation();
-			Lines.Add(FString::Printf(TEXT("Candle(%d,%d)=%.1f/%d"), FMath::RoundToInt32(At.X), FMath::RoundToInt32(At.Y),
-				It->GetElementalState()->GetStateIntensity(GrimTags::State_Burning), Light && Light->IsVisible() ? 1 : 0));
+			// 빛까지 본다 — 상태만 오고 연출이 안 바뀌는 일이 없게
+			const UPointLightComponent* Light = Lamp->FindComponentByClass<UPointLightComponent>();
+			Lines.Add(FString::Printf(TEXT("%s=%.1f/%d"), *It->GetName(), Lamp->GetElementalState()->GetStateIntensity(GrimTags::State_Burning), Light && Light->IsVisible() ? 1 : 0));
+		}
+		else
+		{
+			Lines.Add(FString::Printf(TEXT("%s=%d"), *It->GetName(), (Door ? Door->IsOpen() : Chest->IsOpen()) ? 1 : 0));
 		}
 	}
 	Lines.Sort();
