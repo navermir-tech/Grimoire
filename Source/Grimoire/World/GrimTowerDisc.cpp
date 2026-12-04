@@ -33,22 +33,21 @@ float FGrimTowerDiscMath::HeightAt(float FromHeight, float ToHeight, double Elap
 	return FMath::Lerp(FromHeight, ToHeight, static_cast<float>(T));
 }
 
-int32 FGrimTowerDiscMath::NextStop(int32 Current, int32 NumStops, float ViewPitch, float PitchDown)
+int32 FGrimTowerDiscMath::NextStop(int32 Current, int32 NumStops, int32 Direction)
 {
-	if (NumStops < 2 || Current < 0 || Current >= NumStops)
+	const int32 Next = Current + (Direction > 0 ? 1 : -1);
+	return Direction != 0 && Current >= 0 && Current < NumStops && Next >= 0 && Next < NumStops ? Next : INDEX_NONE;
+}
+
+int32 FGrimTowerDiscMath::ButtonAt(const FVector2D& Local, float ButtonRadius, float Reach)
+{
+	const double Up = FVector2D::Distance(Local, FVector2D(0.0, ButtonRadius));
+	const double Down = FVector2D::Distance(Local, FVector2D(0.0, -ButtonRadius));
+	if (FMath::Min(Up, Down) > Reach)
 	{
-		return INDEX_NONE;
+		return 0;
 	}
-	const bool bDown = ViewPitch < PitchDown;
-	if (Current == 0)
-	{
-		return 1;
-	}
-	if (Current == NumStops - 1)
-	{
-		return Current - 1;
-	}
-	return bDown ? Current - 1 : Current + 1;
+	return Up < Down ? 1 : -1;
 }
 
 FString FGrimTowerDiscMath::RidePrompt(const TArray<FString>& Floors, int32 Current, int32 Next)
@@ -57,15 +56,12 @@ FString FGrimTowerDiscMath::RidePrompt(const TArray<FString>& Floors, int32 Curr
 	{
 		return FString();
 	}
-	const bool bUp = Next > Current;
-	FString Text = FString::Printf(TEXT("원판 %s — %s"), bUp ? TEXT("위 층으로") : TEXT("아래 층으로"), *Floors[Next]);
-	// 가운데 층에서는 다른 쪽으로 가는 법도 같이 알린다 — 글이 없으면 처음 온 사람은 앞을 본 채 눌러 위로만 간다
-	const int32 Other = bUp ? Current - 1 : Current + 1;
-	if (Floors.IsValidIndex(Other))
-	{
-		Text += FString::Printf(TEXT(" (%s %s)"), bUp ? TEXT("발밑을 내려다보면 아래 층") : TEXT("앞을 보면 위 층"), *Floors[Other]);
-	}
-	return Text;
+	return FString::Printf(TEXT("원판 %s — %s"), Next > Current ? TEXT("위로") : TEXT("아래로"), *Floors[Next]);
+}
+
+bool FGrimTowerDiscMath::IsCoverClosed(float DiscHeight, float CoverHeight)
+{
+	return DiscHeight < CoverHeight - 300.f || DiscHeight > CoverHeight + 40.f;
 }
 
 // ───── 액터 ─────
@@ -94,18 +90,43 @@ AGrimTowerDisc::AGrimTowerDisc()
 	BridgeMesh->SetCollisionProfileName(TEXT("BlockAll"));
 	BridgeMesh->SetCanEverAffectNavigation(false);
 	BridgeMesh->SetCastShadow(false);
+
+	CoverMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CoverMesh"));
+	CoverMesh->SetupAttachment(Root);
+	CoverMesh->SetMobility(EComponentMobility::Movable);
+	CoverMesh->SetCollisionProfileName(TEXT("BlockAll"));
+	CoverMesh->SetCanEverAffectNavigation(false);
+
+	UpButtonMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("UpButtonMesh"));
+	DownButtonMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DownButtonMesh"));
+	for (UStaticMeshComponent* Button : { UpButtonMesh.Get(), DownButtonMesh.Get() })
+	{
+		Button->SetupAttachment(DiscMesh);
+		Button->SetMobility(EComponentMobility::Movable);
+		Button->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Button->SetCanEverAffectNavigation(false);
+	}
 }
 
 void AGrimTowerDisc::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
-	DiscMesh->SetRelativeLocation(FVector(0.f, 0.f, Stops.Num() ? Stops[0].Height : 0.f));
+	DiscMesh->SetRelativeLocation(FVector(0.f, 0.f, Stops.IsValidIndex(StartStop) ? Stops[StartStop].Height : 0.f));
 	BridgeMesh->SetVisibility(false);
+	CoverMesh->SetRelativeLocation(FVector(0.f, 0.f, Stops.IsValidIndex(CoverStop) ? Stops[CoverStop].Height : 0.f));
+	CoverMesh->SetVisibility(false);
+	// 위 버튼 = +Y, 아래 버튼 = −Y(빛 다리는 북 · 남쪽에 걸리므로 길을 막지 않는다). 메시의 앞(−X)이 원판 가운데를 본다
+	UpButtonMesh->SetRelativeLocationAndRotation(FVector(0.f, ButtonRadius, 0.f), FRotator(0.f, 90.f, 0.f));
+	DownButtonMesh->SetRelativeLocationAndRotation(FVector(0.f, -ButtonRadius, 0.f), FRotator(0.f, -90.f, 0.f));
 }
 
 void AGrimTowerDisc::BeginPlay()
 {
 	Super::BeginPlay();
+	if (HasAuthority() && Stops.IsValidIndex(StartStop))
+	{
+		Move.From = Move.To = StartStop;
+	}
 	// 계단참 문(원판이 없을 때 우물 쪽 난간 틈을 막는다) · 원판 둘레 울타리 — 보이지 않는 벽, 모든 기계에 같게 만든다
 	for (int32 i = 0; i < Stops.Num(); ++i)
 	{
@@ -113,7 +134,7 @@ void AGrimTowerDisc::BeginPlay()
 		Gate->SetupAttachment(Root);
 		Gate->RegisterComponent();
 		const FVector Dir = FRotator(0.f, Stops[i].BridgeYaw, 0.f).Vector();
-		Gate->SetRelativeLocationAndRotation(Dir * (LandingRadius + 12.f) + FVector(0.f, 0.f, Stops[i].Height + 60.f), FRotator(0.f, Stops[i].BridgeYaw, 0.f));
+		Gate->SetRelativeLocationAndRotation(Dir * (LandingRadiusOf(Stops[i]) + 12.f) + FVector(0.f, 0.f, Stops[i].Height + 60.f), FRotator(0.f, Stops[i].BridgeYaw, 0.f));
 		Gate->SetBoxExtent(FVector(10.f, 75.f, 60.f));
 		Gate->SetCollisionProfileName(TEXT("InvisibleWall"));
 		Gate->SetCollisionEnabled(Stops[i].bBridge ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
@@ -128,7 +149,7 @@ void AGrimTowerDisc::BeginPlay()
 			Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Visual->SetCanEverAffectNavigation(false);
 			Visual->RegisterComponent();
-			Visual->SetRelativeLocationAndRotation(Dir * LandingRadius + FVector(0.f, 0.f, Stops[i].Height), FRotator(0.f, Stops[i].BridgeYaw, 0.f));
+			Visual->SetRelativeLocationAndRotation(Dir * LandingRadiusOf(Stops[i]) + FVector(0.f, 0.f, Stops[i].Height), FRotator(0.f, Stops[i].BridgeYaw, 0.f));
 		}
 		GateVisuals.Add(Visual);
 	}
@@ -142,6 +163,25 @@ void AGrimTowerDisc::BeginPlay()
 		Box->SetBoxExtent(FVector(8.f, DiscRadius * PI / FenceCount + 10.f, 60.f));
 		Box->SetCollisionProfileName(TEXT("InvisibleWall"));
 		Fence.Add(Box);
+	}
+	for (int32 k = 0; k < 2; ++k)
+	{
+		UBoxComponent* Guard = NewObject<UBoxComponent>(this, *FString::Printf(TEXT("BridgeGuard_%d"), k));
+		Guard->SetupAttachment(Root);
+		Guard->RegisterComponent();
+		Guard->SetCollisionProfileName(TEXT("InvisibleWall"));
+		Guard->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		BridgeGuards.Add(Guard);
+		UStaticMeshComponent* Rail = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("BridgeRail_%d"), k));
+		Rail->SetupAttachment(Root);
+		Rail->SetMobility(EComponentMobility::Movable);
+		Rail->SetStaticMesh(BridgeMesh->GetStaticMesh());
+		Rail->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Rail->SetCanEverAffectNavigation(false);
+		Rail->SetCastShadow(false);
+		Rail->SetVisibility(false);
+		Rail->RegisterComponent();
+		BridgeRails.Add(Rail);
 	}
 	AppliedStop = INDEX_NONE - 1;
 	if (UGrimInteractableSubsystem* Interactables = GetWorld()->GetSubsystem<UGrimInteractableSubsystem>())
@@ -208,7 +248,18 @@ void AGrimTowerDisc::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	DiscMesh->SetRelativeLocation(FVector(0.f, 0.f, GetCurrentHeight()));
+	ApplyCover();
 	ApplyState();
+}
+
+void AGrimTowerDisc::ApplyCover()
+{
+	const bool bClosed = Stops.IsValidIndex(CoverStop) && FGrimTowerDiscMath::IsCoverClosed(GetCurrentHeight(), Stops[CoverStop].Height);
+	if (CoverMesh->IsVisible() != bClosed || (CoverMesh->GetCollisionEnabled() != ECollisionEnabled::NoCollision) != bClosed)
+	{
+		CoverMesh->SetVisibility(bClosed);
+		CoverMesh->SetCollisionEnabled(bClosed ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	}
 }
 
 void AGrimTowerDisc::ApplyState()
@@ -220,6 +271,9 @@ void AGrimTowerDisc::ApplyState()
 	}
 	AppliedStop = Stopped;
 	const FGrimTowerDiscStop* Stop = Stops.IsValidIndex(Stopped) ? &Stops[Stopped] : nullptr;
+	const float From = DiscRadius - 20.f;
+	const float BridgeLength = Stop ? LandingRadiusOf(*Stop) + 30.f - From : 0.f;
+	const bool bLong = Stop && Stop->bBridge && BridgeLength > LongBridge;
 	for (int32 i = 0; i < Gates.Num(); ++i)
 	{
 		const bool bOpen = Stopped == i;
@@ -235,7 +289,7 @@ void AGrimTowerDisc::ApplyState()
 		if (Stop && Stop->bBridge)
 		{
 			const float Yaw = 360.f / FenceCount * k;
-			bBlock = FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, Stop->BridgeYaw)) > 40.f;
+			bBlock = FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, Stop->BridgeYaw)) > (bLong ? 15.5f : 40.f);     // 긴 다리는 다리 폭만 튼다(옆으로 떨어지지 않게)
 		}
 		Fence[k]->SetCollisionEnabled(bBlock ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	}
@@ -255,11 +309,23 @@ void AGrimTowerDisc::ApplyState()
 	BridgeMesh->SetCollisionEnabled(bBridge ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	if (bBridge)
 	{
-		const float From = DiscRadius - 20.f;
-		const float Length = LandingRadius + 30.f - From;
 		BridgeMesh->SetRelativeLocationAndRotation(FRotator(0.f, Stop->BridgeYaw, 0.f).Vector() * From + FVector(0.f, 0.f, Stop->Height),
 			FRotator(0.f, Stop->BridgeYaw, 0.f));
-		BridgeMesh->SetRelativeScale3D(FVector(Length / 100.f, 1.f, 1.f));
+		BridgeMesh->SetRelativeScale3D(FVector(BridgeLength / 100.f, bLong ? LongBridgeWidth / 120.f : 1.f, 1.f));
+	}
+	for (int32 k = 0; k < BridgeGuards.Num(); ++k)
+	{
+		BridgeGuards[k]->SetCollisionEnabled(bLong ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		BridgeRails[k]->SetVisibility(bLong);
+		if (bLong)
+		{
+			const FRotator Yaw(0.f, Stop->BridgeYaw, 0.f);
+			const FVector Side = Yaw.RotateVector(FVector(0.f, (k == 0 ? 1.f : -1.f) * LongBridgeWidth * 0.5f, 0.f)) + FVector(0.f, 0.f, Stop->Height);
+			BridgeGuards[k]->SetRelativeLocationAndRotation(Yaw.Vector() * (From + BridgeLength * 0.5f) + Side + FVector(0.f, 0.f, 60.f), Yaw);
+			BridgeGuards[k]->SetBoxExtent(FVector(BridgeLength * 0.5f, 6.f, 60.f));
+			BridgeRails[k]->SetRelativeLocationAndRotation(Yaw.Vector() * From + Side + FVector(0.f, 0.f, 95.f), Yaw);
+			BridgeRails[k]->SetRelativeScale3D(FVector((BridgeLength - 30.f) / 100.f, 0.05f, 0.6f));
+		}
 	}
 }
 
@@ -284,13 +350,14 @@ int32 AGrimTowerDisc::NearLanding(const APawn* Pawn, float& OutDist) const
 	OutDist = TNumericLimits<float>::Max();
 	for (int32 i = 0; i < Stops.Num(); ++i)
 	{
-		if (!Stops[i].bBridge || FMath::Abs(Local.Z - (Stops[i].Height + 90.f)) > 150.f)
+		if (FMath::Abs(Local.Z - (Stops[i].Height + 90.f)) > 150.f)
 		{
 			continue;
 		}
-		const FVector Gate = FRotator(0.f, Stops[i].BridgeYaw, 0.f).Vector() * LandingRadius;
-		const float D = FVector2D(Local.X - Gate.X, Local.Y - Gate.Y).Size();
-		if (D < CallRange && D < OutDist)
+		const FVector Gate = FRotator(0.f, Stops[i].BridgeYaw, 0.f).Vector() * LandingRadiusOf(Stops[i]);
+		// 다리 없는 곳(대홀 · 지하 1층)은 원판이 앉는 자리 둘레 어디서나
+		const float D = Stops[i].bBridge ? FVector2D(Local.X - Gate.X, Local.Y - Gate.Y).Size() : FMath::Max(0.f, FVector2D(Local.X, Local.Y).Size() - DiscRadius);
+		if (D < (Stops[i].bBridge ? CallRange : FloorCallRange) && D < OutDist)
 		{
 			OutDist = D;
 			Best = i;
@@ -308,8 +375,8 @@ bool AGrimTowerDisc::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffe
 	}
 	if (IsRiding(Pawn))
 	{
-		const float Pitch = FRotator::NormalizeAxis(Pawn->GetControlRotation().Pitch);
-		const int32 Next = FGrimTowerDiscMath::NextStop(Stopped, Stops.Num(), Pitch);
+		const FVector Local = GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation());
+		const int32 Next = FGrimTowerDiscMath::NextStop(Stopped, Stops.Num(), FGrimTowerDiscMath::ButtonAt(FVector2D(Local.X, Local.Y), ButtonRadius, ButtonReach));
 		if (Next == INDEX_NONE)
 		{
 			return false;
@@ -349,10 +416,32 @@ bool AGrimTowerDisc::Interact(APawn* Pawn, int32 Token)
 	return SendTo(Token);
 }
 
+bool AGrimTowerDisc::IsLongBridgeOccupied(int32 StopIndex) const
+{
+	const FGrimTowerDiscStop& Stop = Stops[StopIndex];
+	const float Outer = LandingRadiusOf(Stop);
+	if (!Stop.bBridge || Outer - DiscRadius < LongBridge)
+	{
+		return false;
+	}
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr)
+		{
+			const FVector Local = FRotator(0.f, Stop.BridgeYaw, 0.f).UnrotateVector(GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation()));
+			if (Local.X > DiscRadius && Local.X < Outer && FMath::Abs(Local.Y) < LongBridgeWidth && FMath::Abs(Local.Z - (Stop.Height + 90.f)) < 150.f)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 bool AGrimTowerDisc::SendTo(int32 StopIndex)
 {
 	const int32 Stopped = GetStoppedIndex();
-	if (!HasAuthority() || Stopped == INDEX_NONE || !Stops.IsValidIndex(StopIndex) || StopIndex == Stopped)
+	if (!HasAuthority() || Stopped == INDEX_NONE || !Stops.IsValidIndex(StopIndex) || StopIndex == Stopped || IsLongBridgeOccupied(Stopped))
 	{
 		return false;
 	}
@@ -367,7 +456,7 @@ bool AGrimTowerDisc::SendTo(int32 StopIndex)
 #if !UE_BUILD_SHIPPING
 static FAutoConsoleCommandWithWorldAndArgs GGrimTowerDiscCommand(
 	TEXT("Grim.Tower.Disc"),
-	TEXT("마법탑 원판을 그 번호(0 = 대홀)로 보낸다(서버). 인자 없으면 지금 상태를 로그로"),
+	TEXT("마법탑 원판을 그 번호(0 = 지하 1층 · 1 = 대홀 · 2 = 회랑)로 보낸다(서버). 인자 없으면 지금 상태를 로그로"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		if (!World)

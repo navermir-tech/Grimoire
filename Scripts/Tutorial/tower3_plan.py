@@ -164,6 +164,7 @@ LOUNGE_LOOK = {"auto_exposure_min_brightness": -1.0, "auto_exposure_low_percent"
 HALL_LAMPS = dict(window=120.0, center=120.0,
                   fills={0.0: 9.0, 42.0: 45.0, 88.0: 45.0, 132.0: 45.0, 308.0: 45.0}, fill_r=16.5, fill_radius=900.0)     # 창 셋 안쪽 · 가운데(그림자 켬 — 벽 · 천장 너머로 새지 않게), 회랑 밑 채움 다섯(벽에 못 미치는 반경)
 LOUNGE_LAMP = 60.0         # 거실 채움 빛(6 이던 때는 대홀과 같은 까닭으로 바다 문 밖 밤하늘이 낮처럼 보였다) — 그림자 켬
+DORM_LAMP = 30.0           # 기숙사 채움 빛 여섯(긴 방 둘씩 · 작은 방 하나씩, 그림자 켬) — 거실과 같은 까닭으로 밤하늘보다 밝게
 HALL_LOOK = {"auto_exposure_min_brightness": -0.3, "local_exposure_shadow_contrast_scale": 0.75}
 FIRE_AT = (0.45, LOUNGE["fire"]["b"]) if LOUNGE else (0.9, 60.0)      # 벽난로 불 자리(바깥벽에서 안으로 m, 방위) — 새 구조면 화덕 구멍 속
 
@@ -206,10 +207,10 @@ LEVELS = [
 ]
 LEVEL_Z = {lid: z for lid, z, _, _ in LEVELS}
 
-# 23 m 기숙사층 구조안(main 12-03 「다음 층」, 원화 int-dorm-r2) — GRIM_S19_PLAN 으로 켠다. 비어 있으면 키트 · 맵은 지금 뼈대.
+# 23 m 기숙사층 구조안(main 12-03 「다음 층」, 원화 int-dorm-r2) — Q385 답 「나」(12-03). GRIM_S19_PLAN 을 빈 값으로 주면 옛 뼈대.
 #   "ga" = 거실 벽 기둥 줄(30° 열둘)에 맞춘 넓은 침대 칸 · "na" = 원화처럼 촘촘한 침대 칸(18° 스물, 폭 약 4 m). 높이는 바닥에서
 #   ribs = 갈빗대 · 침대 칸막이 자리(off + step k), rooms = 방 경계 · 문 방위, beds = 침대 칸 가운데(기숙사 1 · 2 순서)
-S19_PLAN = os.environ.get("GRIM_S19_PLAN", "") or None
+S19_PLAN = os.environ.get("GRIM_S19_PLAN", "na") or None
 _DORM = dict(spring=2.95, crown=4.42, ring_r=ROOM_R0 + 0.3, rib_w=0.36, rib=0.2, corbel=0.55, cornice=0.18,
              door=dict(w=1.8, spring=1.9, rise=0.9), post=2.75, post_h=2.55, rail_h=2.42)
 DORM_DRAFTS = dict(
@@ -221,6 +222,15 @@ DORM_DRAFTS = dict(
 DORM = DORM_DRAFTS.get(S19_PLAN)
 if DORM:
     LEVELS = [lv if lv[0] != "S19" else (*lv[:3], [(*DORM["rooms"][rid][:2], rid, ko, DORM["rooms"][rid][2]) for _a0, _a1, rid, ko, _d in lv[3]]) for lv in LEVELS]
+
+
+def dorm_window_bearings():
+    """침대 칸 가운데마다 창 하나 — 망루가 붙은 곳은 뺀다(키트 · 층 지도가 같이 쓴다)"""
+    half = math.degrees((BARTIZAN["r"] + DORM["win"]["w"] / 2 + 0.2) / BARTIZAN["c"])
+    out = [(DORM["off"] + DORM["step"] * (k + 0.5)) % 360.0 for k in range(round(360.0 / DORM["step"]))]
+    return [a for a in out if abs((a - BARTIZAN["bearing"] + 180.0) % 360.0 - 180.0) > half]
+
+
 TOP_LEVEL = ("S70", LANTERN_Z0, "꼭대기 유리 등실(관측)")
 STUDY_BALCONY = dict(level="S54", bearing=200.0, depth=1.6, width=2.4)   # Q323 — 뼈대엔 54 m 서재 발코니 하나(문 구멍 + 받침 판)
 TERRACE_DOORS = [20.0, 110.0, 200.0, 315.0] if not S14_PLAN else [0.0, 90.0, 210.0, 270.0]                              # 다 안: 290° 는 대홀 계단 끝 구멍(약 276 ~ 295°) 위라 315° 로                              # 14 m 거실 → 기단 지붕 테라스
@@ -277,12 +287,18 @@ def lantern_landing():
 DISC = dict(radius=2.6, thickness=0.3, speed=6.0, bridge=0.6)    # 지름 5.2 m · 초당 6 m · 빛 다리 0.6 m(원판 가장자리 → 계단참 r 3.2)
 
 
+DISC_HOLE_R = 2.65                   # 대홀 바닥 구멍(원판이 지하 1층으로 내려간다 — 평소에는 원판이나 덮개가 막는다, Q387)
+DISC_GALLERY_B = 33.5                # 9 m 회랑: 큰 계단 계단참 안쪽 난간 틈(긴 빛 다리)
+DISC_GALLERY_GAP = (30.9, 36.1)      # 그 난간 틈 1.5 m
+
+
 def disc_stops():
-    """[(z, 빛 다리 방위 또는 None)] — 대홀(마법진 가운데, 다리 없음) · 몸 층마다 · 등실"""
-    out = [(0.0, None)]
+    """[(z, 빛 다리 방위 또는 None, 계단참 안쪽 반지름)] — 낮은 곳부터: 지하 1층(룬 기관) · 대홀(마법진) · 9 m 회랑 · 몸 층마다 · 등실"""
+    r = WELL_STAIR_R[0]
+    out = [(B1_Z + DISC["thickness"] + 0.02, None, r), (0.0, None, r), (MEZZ_Z, DISC_GALLERY_B, GRAND_STAIR["r"][0])]
     for _, z, _, _ in LEVELS:
-        out.append((z, well_landing(z)[0]))
-    out.append((LANTERN_Z0, lantern_landing()[0]))
+        out.append((z, well_landing(z)[0], r))
+    out.append((LANTERN_Z0, lantern_landing()[0], r))
     return out
 
 

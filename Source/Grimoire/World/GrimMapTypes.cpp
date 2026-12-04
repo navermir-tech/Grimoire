@@ -228,6 +228,12 @@ FVector2D FGrimMapMath::ClampToCircle(const FVector2D& Screen, float Radius, flo
 	return Screen / Length * RimRadius;
 }
 
+int32 FGrimMapMath::FloorDirection(double PawnZ, double TargetZ)
+{
+	const double Delta = TargetZ - PawnZ;
+	return FMath::Abs(Delta) <= 350.0 ? 0 : (Delta > 0.0 ? 1 : -1);
+}
+
 int32 FGrimMapMath::FindFloorByHeight(const FGrimMapInteriorDef& Interior, float HeightAboveGround)
 {
 	if (Interior.Floors.Num() == 0 || HeightAboveGround >= Interior.Floors.Last().Z1)

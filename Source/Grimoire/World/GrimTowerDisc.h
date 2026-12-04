@@ -25,6 +25,10 @@ struct FGrimTowerDiscStop
 	/** 계단참으로 빛 다리를 거나(대홀 바닥은 원판이 바닥에 놓여 다리가 없다) */
 	UPROPERTY(EditAnywhere, Category = "Disc")
 	bool bBridge = false;
+
+	/** 계단참 안쪽 가장자리 반지름(cm) — 0 이면 원판의 LandingRadius. 9 m 회랑처럼 먼 곳은 긴 빛 다리가 걸린다 */
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	float LandingRadius = 0.f;
 };
 
 /** 복제되는 움직임 — 모든 기계가 서버 시각으로 같은 높이를 계산한다 */
@@ -53,10 +57,17 @@ struct GRIMOIRE_API FGrimTowerDiscMath
 	/** 걸리는 시간(초) */
 	static double TravelTime(float FromHeight, float ToHeight, float Speed);
 
-	/** 원판 위에서 F: 내려다보면(피치 < PitchDown) 아래 층, 아니면 위 층. 꼭대기에선 아래, 맨 아래에선 위. 서 있을 곳이 하나면 INDEX_NONE */
-	static int32 NextStop(int32 Current, int32 NumStops, float ViewPitch, float PitchDown = -20.f);
-	/** 원판 위 안내 글: 갈 층 + 다른 쪽 층으로 가는 법. Floors = 서는 곳마다 층 이름 */
+	/** 버튼이 보내는 곳: 위(Direction 1) · 아래(−1) 한 층. 더 갈 곳이 없으면 INDEX_NONE */
+	static int32 NextStop(int32 Current, int32 NumStops, int32 Direction);
+
+	/** 원판 위 자리(원판 가운데 기준 cm)에서 누를 수 있는 버튼: 1 위 · −1 아래 · 0 없음. 위 버튼은 +Y, 아래 버튼은 −Y 쪽 */
+	static int32 ButtonAt(const FVector2D& Local, float ButtonRadius, float Reach);
+
+	/** 원판 위 안내 글(갈 층) */
 	static FString RidePrompt(const TArray<FString>& Floors, int32 Current, int32 Next);
+
+	/** 대홀 바닥 구멍의 덮개가 닫혀 있나 — 원판이 구멍을 지나거나 바로 밑(탄 사람 머리 높이 안)에 있을 때만 연다 */
+	static bool IsCoverClosed(float DiscHeight, float CoverHeight);
 };
 
 /**
@@ -64,7 +75,8 @@ struct GRIMOIRE_API FGrimTowerDiscMath
  *
  * - 서버 권위: 어디로 갈지는 서버가 정하고(Interact), 출발 시각 · 출발 · 도착 번호만 복제한다. 높이는 각 기계가 서버 시각으로 계산해 원판 메시를 옮긴다
  *   (캐릭터 이동이 움직이는 바닥으로 태워 준다).
- * - F(IGrimInteractable): 원판 위에 서 있으면 「위 층으로 / 아래 층으로」(내려다보면 아래), 계단참에서는 「원판 부르기」.
+ * - F(IGrimInteractable): 원판 위에는 위(▲) · 아래(▼) 버튼이 하나씩 있고, 그 앞에서 누르면 한 층씩 간다(Q387). 모든 층의 계단참 · 대홀 마법진 · 지하 1층 룬 기관에서 「원판 부르기」.
+ * - 대홀 바닥에는 원판이 지하 1층으로 내려가는 구멍이 있다. 원판이 없을 때는 덮개가 막는다.
  * - 서 있을 때만 빛 다리(원판 가장자리 → 계단참)가 켜지고, 그 계단참의 우물 쪽 난간 틈을 막던 문(보이지 않는 벽)이 열린다.
  *   움직이는 동안은 원판 둘레 보이지 않는 울타리가 탄 사람을 붙든다.
  * - 콘솔(개발): Grim.Tower.Disc <번호> — 서버에서 그 층으로 보낸다(점검 스크립트용).
@@ -117,6 +129,25 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Disc")
 	float CallRange = 300.f;
 
+	/** 다리 없는 곳(대홀 · 지하 1층)에서 부를 수 있는 거리(cm, 원판 가장자리에서) */
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	float FloorCallRange = 150.f;
+
+	/** 처음 서 있는 곳 번호(대홀) */
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	int32 StartStop = 0;
+
+	/** 덮개가 막는 바닥 구멍이 있는 곳 번호(대홀). 없으면 INDEX_NONE */
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	int32 CoverStop = INDEX_NONE;
+
+	/** 위 · 아래 버튼 자리(원판 가운데에서 cm)와 누를 수 있는 거리(cm) */
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	float ButtonRadius = 175.f;
+
+	UPROPERTY(EditAnywhere, Category = "Disc")
+	float ButtonReach = 130.f;
+
 	/** 계단참 문 겉모습(가는 난간 문, 로컬 X = 우물 바깥쪽 · Y = 폭) — 원판이 그 층에 없을 때 보이고, 서면 사라진다.
 	 *  비면 보이지 않는 벽만(main 12-02 「계단참 원판 틈의 난간 문을 뼈대에」) */
 	UPROPERTY(EditAnywhere, Category = "Disc")
@@ -131,6 +162,22 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Disc")
 	TObjectPtr<UStaticMeshComponent> BridgeMesh;
+
+	UPROPERTY(VisibleAnywhere, Category = "Disc")
+	TObjectPtr<UStaticMeshComponent> CoverMesh;
+
+	UPROPERTY(VisibleAnywhere, Category = "Disc")
+	TObjectPtr<UStaticMeshComponent> UpButtonMesh;
+
+	UPROPERTY(VisibleAnywhere, Category = "Disc")
+	TObjectPtr<UStaticMeshComponent> DownButtonMesh;
+
+	/** 긴 빛 다리(9 m 회랑)의 양옆 — 빛 난간과 보이지 않는 벽 */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> BridgeRails;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UBoxComponent>> BridgeGuards;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Move)
 	FGrimTowerDiscMove Move;
@@ -149,9 +196,16 @@ private:
 
 	double Now() const;
 	void ApplyState();
+	void ApplyCover();
+	float LandingRadiusOf(const FGrimTowerDiscStop& Stop) const { return Stop.LandingRadius > 0.f ? Stop.LandingRadius : LandingRadius; }
+	/** 긴 빛 다리 위에 사람이 있나(서버) — 있으면 떠나지 않는다 */
+	bool IsLongBridgeOccupied(int32 StopIndex) const;
 	bool IsRiding(const APawn* Pawn) const;
 	int32 NearLanding(const APawn* Pawn, float& OutDist) const;
 
 	int32 AppliedStop = INDEX_NONE - 1;
 	static constexpr int32 FenceCount = 12;
+	/** 이보다 긴 빛 다리(cm)는 양옆 난간이 있고, 사람이 건너는 동안 원판이 떠나지 않는다 */
+	static constexpr float LongBridge = 200.f;
+	static constexpr float LongBridgeWidth = 162.f;
 };

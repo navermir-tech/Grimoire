@@ -5,7 +5,6 @@
 # 정본은 둘이다 — 여기서 고치지 않는다:
 #   · Scripts/Terrain/openbeta_layout.json — 땅 크기 · 원점 · 큰 지물(Landmarks) · 흥미지점(Pois)
 #   · Scripts/Tutorial/tower3_plan.py — 마법탑 층 · 방 · 계단 · 창 · 우물(탑이 바뀌면 이 스크립트를 다시 돌리면 층 지도가 따라온다)
-#     기숙사층(23 m)은 안쪽 구조가 정해지기 전(Q385)이라 바깥 틀만 그린다 — tower3_plan 의 S19_PLAN 이 정해지면 다시 돌려 방까지 나온다.
 # 바탕 종이 지도 그림(OpenBeta_Terrain.jpg)은 지형 생성기가 필요해 따로 굽는다 — Scripts/UI/bake_world_map.py(헤드리스 에디터).
 #
 # 좌표: 지도(m) U = 동 · V = 북. 월드(cm) X = 북 · Y = 동(구역 표와 같다). 탑 평면의 (x, y) 는 월드 (X, Y) 그대로다
@@ -68,11 +67,6 @@ def floor_radius(fid, z):
     if fid == "TOP":
         return P.GALLERY_R + 0.3                  # 바깥 회랑
     return P.r_out(z + 1) + (P.STUDY_BALCONY["depth"] if fid == P.STUDY_BALCONY["level"] else 0.0) + 0.3
-
-
-def outline_only(fid):
-    """안쪽 구조가 정해지기 전인 층(Q385 — 기숙사): 바깥벽 · 우물만 그리고 방 이름표는 층 이름 하나"""
-    return fid == "S19" and not P.DORM
 
 
 def to_px(x_north, y_east):
@@ -179,6 +173,7 @@ def draw_b1(img, d):
         arc_line(d, r0, r["door"] - half, r["door"] + half, PAPER, 8)
     stair(d, *P.HALL_STAIR_R, P.B1_STAIR["top"], P.B1_STAIR["bottom"])
     disc(d, P.RUNE_ENGINE_R, fill=PAPER, outline=GOLD, width=3 * SS)      # 룬 기관
+    disc(d, P.DISC["radius"], outline=GOLD, width=2 * SS)                   # 떠오르는 원판이 앉는 자리
     disc(d, r1 + 0.8, outline=INK, width=3 * SS)
 
 
@@ -278,13 +273,21 @@ def draw_body(img, d, fid, z):
             sector(d, ri - 0.1, ro + 0.1, a - half, a + half, PAPER_DARK, outline=None)         # 테라스 문
         half = math.degrees(L["fire"]["w"] / 2 / ri)
         sector(d, ri - L["fire"]["d"], ri + 0.1, L["fire"]["b"] - half, L["fire"]["b"] + half, (150, 84, 58))   # 벽난로
-    elif not top and not outline_only(fid):
-        for a in P.windows(fid):
-            window(d, ri - 0.05, ro, a, P.WIN_W)
-    if not top and not wide and not outline_only(fid):
+    elif not top:
+        dorm = P.DORM if fid == "S19" else None
+        for a in P.dorm_window_bearings() if dorm else P.windows(fid):
+            window(d, ri - 0.05, ro, a, dorm["win"]["w"] if dorm else P.WIN_W)
+    if not top and not wide:
         rooms = [(a0, a1, door) for a0, a1, _rid, _ko, door in next(lv[3] for lv in P.LEVELS if lv[0] == fid)]
         if len(rooms) > 1:
             rooms_ring(d, P.ROOM_R0, ri, rooms, P.DOOR_W)
+        if fid == "S19" and P.DORM:                                       # 침대 칸막이 · 침대
+            st = P.DORM["step"] / 2
+            for a in P.BED_BEARINGS:
+                for e in (a - st, a + st):
+                    d.line([polar(ri - P.DORM["post"], e), polar(ri, e)], fill=INK_SOFT, width=2 * SS)
+                half = math.degrees(0.6 / P.bed_r())
+                sector(d, P.bed_r() - 1.05, P.bed_r() + 1.05, a - half, a + half, PAPER_DARK)
     disc(d, ro, outline=INK, width=3 * SS)
     # 우물(거실은 둥근 구멍) · 계단참 · 여기 닿는 계단
     hatch_disc(img, P.OCULUS_R if wide else P.WELL_R)
@@ -333,8 +336,8 @@ def room_labels(fid, z, name):
     ri = P.r_in(z + 1)
     if fid == "S14":
         return [label(name, (P.OCULUS_R + ri) / 2, 300.0), label("테라스", (P.r_out(z) + P.BASE_R) / 2, 0.0)]
-    if fid == "TOP" or outline_only(fid):
-        return [label(name, 6.3 if fid == "TOP" else (P.WELL_R + ri) / 2, 0.0)]
+    if fid == "TOP":
+        return [label(name, 6.3, 0.0)]
     rooms = next(lv[3] for lv in P.LEVELS if lv[0] == fid)
     return [label(ko.split(" · ")[0], (P.ROOM_R0 + ri) / 2, (a0 + a1) / 2 if len(rooms) > 1 else 0.0) for a0, a1, _rid, ko, _door in rooms]
 

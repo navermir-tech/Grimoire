@@ -188,6 +188,9 @@ struct GRIMOIRE_API FGrimMapMath
 	/** 발 자리(월드 cm)가 어느 실내 · 층인가(밖이면 무효) */
 	static FGrimMapInteriorHit FindInterior(const FGrimMapData& Data, const FVector& FeetWorld);
 
+	/** 실내에서 본 다른 층: 1 위 · −1 아래 · 0 같은 층(높이 차 3.5 m 안) */
+	static int32 FloorDirection(double PawnZ, double TargetZ);
+
 	/** 바닥 위 높이(m) → 층 번호(맨 아래 층 아래는 0, 맨 위 층 위는 무효) */
 	static int32 FindFloorByHeight(const FGrimMapInteriorDef& Interior, float HeightAboveGround);
 
