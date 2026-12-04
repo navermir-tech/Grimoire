@@ -674,6 +674,16 @@ RIG_BODY = {
         idle=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_setidle",
         death=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_setdeath",
         walk_anim_speed=250.0, run_anim_speed=900.0, run_min_speed=450.0, max_play_rate=2.0),
+    "Mandrake": dict(
+        # 리깅 몸(12-04 — 리깅 가이드 「맨드레이크」): 두 발 사람 꼴 뼈 30(blender_rig_biped.py · blender_biped_actions.py). 동작 넷(idle · walk · run · death).
+        # 엉덩이 높이 12 cm 라 종 걷기 160 cm/s 가 이미 종종걸음(Fr 2.1) — 걷기 칸 = 종종걸음 160(6 프레임 0.25 s).
+        # 달리기 = 243 cm/s 로 구운 6 프레임(24 fps 가 담는 가장 짧은 주기)을 종 달리기 520 에서 2.14 배로 돌린다(주기 0.117 s ≈ 이 속도의 자연 주기) → max_play_rate 2.3
+        mesh=f"{D}/Mandrake/Rig/SK_Mandrake_set/SkeletalMeshes/SK_Mandrake_set",
+        walk=f"{D}/Mandrake/Rig/SK_Mandrake_set/SkeletalMeshes/SK_Mandrake_setwalk",
+        run=f"{D}/Mandrake/Rig/SK_Mandrake_set/SkeletalMeshes/SK_Mandrake_setrun",
+        idle=f"{D}/Mandrake/Rig/SK_Mandrake_set/SkeletalMeshes/SK_Mandrake_setidle",
+        death=f"{D}/Mandrake/Rig/SK_Mandrake_set/SkeletalMeshes/SK_Mandrake_setdeath",
+        walk_anim_speed=160.0, run_anim_speed=243.0, run_min_speed=300.0, max_play_rate=2.3),
     "Siren": dict(
         # 다리 없는 몸(리깅 품질 4 판 — art/tools/blender_rig_body.py · blender_body_actions.py). 뜨는 높이는 게임이 정한다(hover — 캡슐을 80 cm 띄우고
         # 메시 경계 바닥을 캡슐 바닥에 붙임) — 애님에는 굽지 않는다. 걷기 자리 = 헤엄, 달리기 자리 = 빨리 헤엄 —
