@@ -53,6 +53,8 @@ private:
 	/** 서버: 옮긴다 */
 	void MoveTo(const FVector& Target);
 	ACharacter* GetCharacter() const;
+	/** 이 컴퓨터의 해 · 하늘 · 안개를 끄고 켠다(하늘은 복제되지 않아 남의 화면에는 영향이 없다) */
+	void SetSkyHidden(bool bHide);
 
 	UFUNCTION(Server, Reliable)
 	void ServerLevelReady();
@@ -83,6 +85,7 @@ private:
 	double MoveStartSeconds = 0.0;
 
 	// 옮겨지는 쪽(그 사람의 컴퓨터)
+	bool bSkyHidden = false;
 	enum class EArrival : uint8 { None, WaitingFloor, Settling };
 	EArrival Arrival = EArrival::None;
 	FVector ArrivalTarget = FVector::ZeroVector;

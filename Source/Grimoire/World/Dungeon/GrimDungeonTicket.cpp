@@ -1,7 +1,9 @@
 #include "World/Dungeon/GrimDungeonTicket.h"
 #include "World/Dungeon/GrimDungeonSubsystem.h"
+#include "Environment/GrimSkyController.h"
 #include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -26,6 +28,8 @@ namespace GrimDungeonTicketLocal
 	/** 바닥을 찾는 깊이(cm) · 도착한 뒤 떨어지는지 보는 시간(초) */
 	constexpr double FloorProbeDepth = 500.0;
 	constexpr float SettleSeconds = 1.f;
+	/** 던전 원점에서 이 안이면 실내(cm) — 띄우는 자리는 2 km 넘게 떨어져 있다 */
+	constexpr double DungeonRadius = 100000.0;
 }
 
 AGrimDungeonTicket::AGrimDungeonTicket()
@@ -77,7 +81,20 @@ void AGrimDungeonTicket::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		ClientLevel->SetIsRequestingUnloadAndRemoval(true);
 	}
+	SetSkyHidden(false);
 	Super::EndPlay(EndPlayReason);
+}
+
+void AGrimDungeonTicket::SetSkyHidden(bool bHide)
+{
+	if (bSkyHidden != bHide)
+	{
+		bSkyHidden = bHide;
+		for (TActorIterator<AGrimSkyController> It(GetWorld()); It; ++It)
+		{
+			It->SetActorHiddenInGame(bHide);
+		}
+	}
 }
 
 ACharacter* AGrimDungeonTicket::GetCharacter() const
@@ -128,13 +145,16 @@ void AGrimDungeonTicket::MoveTo(const FVector& Target)
 
 void AGrimDungeonTicket::ClientMoved_Implementation(FVector Target)
 {
+	using namespace GrimDungeonTicketLocal;
 	if (ACharacter* Character = GetCharacter())
 	{
 		Character->SetActorLocation(Target, false, nullptr, ETeleportType::TeleportPhysics);
 		Character->GetCharacterMovement()->StopMovementImmediately();
 		Character->GetCharacterMovement()->DisableMovement();
 	}
-	UE_LOG(LogGrimDungeon, Display, TEXT("옮겨짐 — 보이는 레벨 조각 %d"), GrimDungeonTicketLocal::NumVisibleLevels(GetWorld()));
+	UE_LOG(LogGrimDungeon, Display, TEXT("옮겨짐 — 보이는 레벨 조각 %d"), NumVisibleLevels(GetWorld()));
+	// 실내는 밖이 낮이어도 어둡다. 높이 안개는 아래로 갈수록 짙어져 2 km 아래에서는 화면을 다 덮는다
+	SetSkyHidden(FVector::Dist(Target, Origin) < DungeonRadius);
 	ArrivalTarget = Target;
 	ArrivalSeconds = 0.f;
 	LowestZ = Target.Z;
