@@ -343,11 +343,17 @@ def moon(size=1024, seed=5):
 
 # ---------------------------------------------------------------- 오로라
 
-def _meander(mid, swing, fold, start, sway, n=5000):
+# 접힘 두 단계(Q432 시안): 한 타일에 되감기는 수 · 남북 폭 · 되감기는 정도 · 잔주름. GRIM_AURORA_FOLD=more 면 더 많이 접힌 판
+FOLD = {'little': (2, 0.13, 0.085, 0.0), 'more': (3, 0.125, 0.064, 0.011)}[os.environ.get('GRIM_AURORA_FOLD') or 'little']
+
+
+def _meander(mid, start, sway, n=5000):
     """가로로 한 타일을 지나는 굽이진 띠(되감기는 S 자). 돌려주는 값: u · v · 길이를 따라 0~1, 점 사이가 고르다."""
+    turns, swing, fold, curl = FOLD
     t = 2 * np.pi * np.linspace(0, 1, n * 4, endpoint=False)
-    u = t / (2 * np.pi) - fold * np.sin(4 * t + 2 * start) + 0.015 * np.sin(3 * t + sway)
-    v = mid + swing * np.sin(2 * t + start) + 0.05 * np.sin(t + sway)
+    w = 1 + 0.22 * np.sin(t + sway)                  # 굽이마다 크기가 다르게
+    u = t / (2 * np.pi) - fold * w * np.sin(2 * turns * t + 2 * start) + 0.012 * np.sin(3 * t + sway) + curl * np.sin(14 * t + 1)
+    v = mid + swing * w * np.sin(turns * t + start) + 0.05 * np.sin(t + sway) + curl * np.cos(14 * t + start)
     step = np.hypot(np.diff(np.append(u, u[0] + 1)), np.diff(np.append(v, v[0])))
     at = np.concatenate([[0], np.cumsum(step)[:-1]])
     q = np.linspace(0, step.sum(), n, endpoint=False)
@@ -362,7 +368,7 @@ def aurora(size=1024, seed=301):
     # 띠마다 가장 가까운 점까지의 거리와 그 점의 길이 자리 — 띠 둘레만 본다
     dist, arc, r = np.full((size, size), 9, F), np.zeros((size, size), F), size // 10
     near = np.arange(-r, r + 1)
-    for line in (_meander(0.25, 0.135, 0.054, 1.0, 0.5), _meander(0.75, 0.125, 0.050, 3.4, 3.0)):
+    for line in (_meander(0.25, 1.0, 0.5), _meander(0.75, 3.4, 3.0)):
         for a, b, s in zip(line[0] * size - 0.5, line[1] * size - 0.5, line[2]):
             x, y = round(a), round(b)
             cell = np.ix_((y + near) % size, (x + near) % size)

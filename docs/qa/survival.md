@@ -143,6 +143,7 @@
 | QA-SUR-096 | Q427 | 맑은 밤에는 안개가 하늘을 회색으로 덮지 않고, 흐린 밤 · 비 · 낮은 그대로다 | ③ `milky-west` · `cloudy` · `rain` · `day` · `ground-*` | 맑은 밤 바탕이 짙은 남색, 땅 밝기 ±1 | ✅ 12-04 — 밤 땅 36.0(전 36.0) | [그림](/qa/night-sky-game.jpg) |
 | QA-SUR-097 | Q427 | 오로라가 크고 띠의 굽이가 보이며 색은 그대로다 | ③ `aurora-*` · `zone-highland-30s`, 전 · 후는 `aurora-highland` · `aurora-grove` | 북 · 동 · 마탑 · 고지 어느 쪽에서도 굽이치는 아랫단이 이어져 보인다 | ✅ 12-04 — 첫 판은 아랫단이 흐려 굽이가 안 읽혀서 켜지는 길이를 0.40 → 0.18 로 줄였다 | [전 · 후](/qa/night-sky-aurora-before-after.jpg) |
 | QA-SUR-098 | Q430 | 맑은 밤에는 하늘의 구름이 거의 안 보이고, 흐린 밤과 낮은 그대로다 | ③ `-Clouds`(맑은 밤 네 값) · `cloudy` · `clouds-day` ② `Grimoire.Environment` · ③ `-Perf` `perf-cloud-*` | 구름이 별 · 오로라를 가리지 않는다. 흐린 밤 · 낮에는 구름이 보인다. GPU 시간이 안 는다 | ✅ 12-04 — 0.06 배에서 모양이 안 읽힌다. 흐린 밤 · 낮은 구름이 남아 있다. 테스트 12/12. GPU 5.75 · 5.76 → 5.76 · 5.76 ms | [전 · 후](/qa/night-clouds-before-after.jpg) |
+| QA-SUR-099 | Q432 | 오로라 시안 두 판이 지금보다 더 접혀 보이고 색은 그대로다 | ③ `aurora-highland` · `aurora-grove` 를 세 판으로 | 띠가 되감겨 겹친 자리가 보인다 | ⏳ 시안 — 사용자 확인 전. 게임 화면에서 두 판 모두 겹친 자리가 보임. 첫 시안은 머리 위가 초록으로 덮여 다시 만들었다 | [견줌](/qa/night-sky-aurora-fold.jpg) |
 
 ## 먹기 · 요리 (R03 · R16)
 

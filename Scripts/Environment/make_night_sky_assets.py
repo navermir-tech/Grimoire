@@ -122,8 +122,10 @@ SKY_SCALARS = {"SkyTurn": 0, "Stars": 0.45, "BrightStars": 0.6, "MilkyWay": 0.24
                "MoonRadius": 0.0183, "SecondMoonRadius": 0.0122, "MoonPhase": 0.5, "SecondMoonPhase": 0.4}
 SKY_VECTORS = {"SkyEast": (0, 1, 0), "SkyUp": (0.42, 0, 0.91), "MoonDirection": (0.5, 0, 0.866), "SecondMoonDirection": (0.3, 0.6, 0.74),
                "MoonColor": (0.2, 0.18, 0.15), "SecondMoonColor": (0.17, 0.04, 0.014), "AirColor": (1, 1, 1), "MoonHaloColor": (0.7, 0.77, 0.9), "SecondMoonHaloColor": (0.38, 0.09, 0.03)}
+# 접힘 두 단계(Q432 시안 — art/tools/make_night_sky.py 의 FOLD 와 짝): 해가 진 뒤 처음 보이는 자리
+OFFSET = {"little": (0.30, 0.20), "more": (0.30, 0.90)}[os.environ.get("GRIM_AURORA_FOLD") or "little"]
 AURORA_SCALARS = {"AuroraSpeed": 0.01, "AuroraSteps": 20, "AuroraYaw": -90, "AuroraTall": 2.2, "AuroraFall": 2.8, "AuroraScale": 0.085,
-                  "AuroraOffsetX": 0.30, "AuroraOffsetY": 0.20, "AuroraFar": 0.22, "AuroraBend": 0.12, "AuroraFoot": 0.18, "AuroraGlow": 0.033}
+                  "AuroraOffsetX": OFFSET[0], "AuroraOffsetY": OFFSET[1], "AuroraFar": 0.22, "AuroraBend": 0.12, "AuroraFoot": 0.18, "AuroraGlow": 0.033}
 AURORA_VECTORS = {"AuroraLow": (0.012, 0.3, 0.108), "AuroraMid": (0.009, 0.234, 0.24), "AuroraHigh": (0.114, 0.06, 0.3), "AuroraTop": (0.3, 0.06, 0.186)}
 
 
