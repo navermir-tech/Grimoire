@@ -45,10 +45,15 @@ SPECIES = {
     "Erdhenne": dict(MaskHueCenter=0.05, MaskHueWidth=0.04, MaskMinSat=0.60, MaskMinVal=0.18, GlowStrength=0.0, UnmaskedTint=(0.22, 0.21, 0.20),
                      VariantHueShift=0.06, MaskValueScale=1.6),  # fix3 2 판(12-02): 콘셉트 거의 검은 깃 + 금빛 깃 끝 — 마스크는 선형 색(깃 색상 0.046 · 채도 0.86 · 밝기 중앙 0.107)이라 옛 값(0.08 · 밝기 0.55)은 0.2 % 만 잡았다 → 밝은 깃 끝 9 %(밝기 ≥ 0.18)를 금빛(색상 +0.06 · 밝기 1.6 배)으로, 나머지는 0.22 배로 어둡게(0.30 은 아직 밤색)
     "Barometz": dict(GlowStrength=0.0),
-    # 유니콘(유적 수호자 12-04): 뿔만 금빛으로 은은하게 — 색으로는 못 고른다(뿔도 털도 흰빛) → 자리로만(머리 쪽 18 % · 위 15 % 상자 = 뿔. 귀 끝은 그 뒤 · 아래라 빠진다).
-    # 약한 곳(지쳤을 때 청백색)은 보스 갈래가 GlowTint · GlowStrength 를 바꿔 쓴다. 임시 값
-    "Unicorn": dict(MaskHueCenter=0.5, MaskHueWidth=0.5, MaskMinSat=0.0, MaskMinVal=0.0, GlowStrength=0.35, GlowTint=(1.0, 0.78, 0.35),
-                    RegionMin=(0.0, 0.82, 0.85), RegionMax=(1.0, 1.0, 1.0)),
+    # 유니콘(유적 수호자): 뿔만 금빛으로 은은하게 — **색으로 고른다**(12-05, QA-CRE-222). 눈에는 뿔도 털도 흰빛이지만 선형 색으로 재면 갈린다:
+    # 뿔 채도 중앙 0.22 · 밝기 0.73, 털 · 갈기 · 귀 채도 0.06 · 밝기 0.53(색상은 둘 다 0.11 ~ 0.13) → 색상 0.11 ± 0.08 · 채도 ≥ 0.14 · 밝기 ≥ 0.50 이면
+    # 뿔 마스크 평균 0.38(홈은 빠져 나선 줄로 빛남) · 뿔 밖 최대 0.05. 채도 0.10 은 굽 위 · 다리의 누런 결(채도 0.11 ~ 0.13)에 걸려 밤에 금빛 금이 보였다.
+    # 머리 쪽 자리 상자(12-04 값 RegionMin 0, 0.82, 0.85)는 쓰지 않는다 — 상자는 컴포넌트에 붙어 있어 머리가 움직이면 뿔이 나간다(지침 · 잠 · 돌진 0 %,
+    # 걷기 56 %, 리깅 몸은 넓힌 경계 탓에 선 자세에서도 0 %). 대신 **아래 33 % 만 뺀다**(다리 — 정적 메시 1.41 m · 리깅 몸 1.81 m 아래. 산 동작의 뿔은 가장
+    # 낮을 때 2.01 m(돌진)라 걸리지 않고, 쓰러지면 꺼진다). 리깅 몸 경계의 위 넓힘(import_rig_bodies.ps1 BoundsExt 120)을 키우면 이 높이도 올라간다.
+    # 약한 곳(지쳤을 때 청백색)은 보스 갈래가 GlowTint · GlowStrength 를 바꿔 쓴다. 세기 · 색은 임시 값
+    "Unicorn": dict(MaskHueCenter=0.11, MaskHueWidth=0.08, MaskMinSat=0.14, MaskMinVal=0.50, GlowStrength=0.35, GlowTint=(1.0, 0.78, 0.35),
+                    RegionMin=(0.0, 0.0, 0.33), RegionMax=(1.0, 1.0, 1.0)),
     # 2026-12-02 남은 16종 마법 층(메인 「② 마법 층 재질」): 낮엔 색 · 밤에 은은하게. UE 는 머리가 +Y(꼬리가 Y 0 쪽)
     # 맥(12-02 메인 「별 점이 너무 작다 · 은하 · 별 발광을 키우고 코 끝 보라 빛」): 텍스처 별 점 대신 절차 별(보라 털 안 — 3D 칸 10 cm 마다 하나, 반지름 ~2.5 cm) +
     # 은하 발광(보라 털이 밝은 곳일수록 — 소용돌이 띠가 떠오른다), 코 끝(앞 8 % · 아래 절반) 보라 빛은 마스크로
@@ -603,8 +608,11 @@ def species_textures(sp):
 def main():
     # GRIM_CREATURE_ONLY=Baku,Otso 면 그 종의 MI 만 다시 쓴다(마스터는 늘 다시 만든다 — 새 매개 변수는 기본값이 「그대로」)
     only = [x for x in os.environ.get("GRIM_CREATURE_ONLY", "").split(",") if x]
+    # GRIM_CREATURE_KEEP_MASTER=1: 마스터 셋(M_GrimCreature · M_GrimWindRibbon · M_GrimGlass)을 다시 만들지 않고 있는 것을 쓴다 — MI 값만 바꿀 때
+    # (마스터를 다시 저장하면 내용이 같아도 파일이 바뀌어 매번 되돌려야 했다, 12-05). 리본 · 유리 MI 도 건너뛴다
+    keep = os.environ.get("GRIM_CREATURE_KEEP_MASTER") == "1" and eal.does_asset_exist(MASTER)
     texs = {sp: species_textures(sp) for sp in SPECIES if not only or sp in only or sp == "BlackDog"}
-    master = make_master(texs["BlackDog"])
+    master = eal.load_asset(MASTER) if keep else make_master(texs["BlackDog"])
     for sp, values in SPECIES.items():
         if only and sp not in only:
             continue
@@ -623,15 +631,19 @@ def main():
                 mel.set_material_instance_scalar_parameter_value(mi, k, float(v))
         eal.save_loaded_asset(mi, False)
         old = mesh.get_material(0)
-        mesh.set_material(0, mi)
-        apply_slots(sp, mesh, master)
-        eal.save_loaded_asset(mesh, False)
+        if keep and old and old.get_path_name() == mi.get_path_name() and not SLOTS.get(sp):
+            log(f"{sp}: 메시 재질 그대로 — 메시는 다시 저장하지 않음")
+        else:
+            mesh.set_material(0, mi)
+            apply_slots(sp, mesh, master)
+            eal.save_loaded_asset(mesh, False)
         if old and old.get_path_name().split(".")[0].startswith(f"{ROOT}/{sp}/SM_{sp}/Materials/"):
             eal.delete_asset(old.get_path_name().split(".")[0])
         box = mesh.get_bounding_box()
         log(f"{sp}: MI {mi.get_path_name()} · 경계 {box.min} ~ {box.max}")
-    apply_ribbons(only)
-    apply_glass(only)
+    if not keep:
+        apply_ribbons(only)
+        apply_glass(only)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 
 

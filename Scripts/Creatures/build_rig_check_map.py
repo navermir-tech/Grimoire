@@ -171,30 +171,38 @@ def main():
     out = []
     for i, (name, cands) in enumerate(STATIONS):
         skm = anim = None
-        for folder, want in cands:
+        # 정적 메시 자리(12-05 유니콘 뿔 빛 — 리깅 몸과 같은 재질이 정적 몸에서도 같게 보이는지): 후보를 ("<정적 메시 에셋 경로>", "static") 으로 준다
+        static = next((eal.load_asset(folder) for folder, want in cands if want == "static" and eal.does_asset_exist(folder)), None)
+        if not isinstance(static, unreal.StaticMesh):
+            static = None
+        for folder, want in ([] if static else cands):
             skm, anim = find(folder, want)
             if skm and anim:
                 break
-        if not (skm and anim):
+        if not (skm and anim) and not static:
             log(f"{name}: 메시 · 애님 없음 {cands}")
             continue
-        b = skm.get_bounds()
+        b = (static or skm).get_bounds()
         ext = b.box_extent
         y = i * SPACING_Y
         sx = i * SPACING_X
         # 머리 +Y(가져온 그대로) → 옆에서 보려면 카메라를 -X 에 두고 메시를 그대로(머리가 화면 오른쪽 +Y)
-        a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(sx, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
-        c = a.skeletal_mesh_component
-        c.set_editor_property("skeletal_mesh_asset", skm)
-        # 경계 = 게임과 같이 메시의 가져온 경계(GrimCreature 의 bComponentUseFixedSkelBounds). 기본(물리 애셋 몸체로 잼)은 날개 · 꼬리를 빼
-        # 경계가 작아 LOD 가 일찍 바뀌었다(번개매 8.2 m 에서 LOD1 — 표는 12 m, rigging-guide 「흰 점」 12-03)
-        c.set_editor_property("component_use_fixed_skel_bounds", True)
-        c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
-        d = unreal.SingleAnimationPlayData()
-        d.set_editor_property("anim_to_play", anim)
-        d.set_editor_property("saved_looping", True)
-        d.set_editor_property("saved_playing", True)
-        c.set_editor_property("animation_data", d)
+        if static:
+            a = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(sx, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
+            a.static_mesh_component.set_static_mesh(static)
+        else:
+            a = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(sx, y - b.origin.y, ext.z - b.origin.z), unreal.Rotator(0, 0, 0))
+            c = a.skeletal_mesh_component
+            c.set_editor_property("skeletal_mesh_asset", skm)
+            # 경계 = 게임과 같이 메시의 가져온 경계(GrimCreature 의 bComponentUseFixedSkelBounds). 기본(물리 애셋 몸체로 잼)은 날개 · 꼬리를 빼
+            # 경계가 작아 LOD 가 일찍 바뀌었다(번개매 8.2 m 에서 LOD1 — 표는 12 m, rigging-guide 「흰 점」 12-03)
+            c.set_editor_property("component_use_fixed_skel_bounds", True)
+            c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            d = unreal.SingleAnimationPlayData()
+            d.set_editor_property("anim_to_play", anim)
+            d.set_editor_property("saved_looping", True)
+            d.set_editor_property("saved_playing", True)
+            c.set_editor_property("animation_data", d)
         a.set_actor_label(f"Rig_{name}")
         size = max(ext.y * 2, ext.z * 2 * 1.6)
         dist = size / (2 * math.tan(math.radians(FOV / 2))) * 1.25
@@ -218,9 +226,9 @@ def main():
         gside = dict(x=sx + -gd, y=y, z=230.0, pitch=gp, yaw=0.0, fov=90.0)
         gfront = dict(x=sx, y=y + gd, z=230.0, pitch=gp, yaw=-90.0, fov=90.0)
         g34 = dict(x=sx + -gd * 0.7071, y=y + gd * 0.7071, z=230.0, pitch=gp, yaw=-45.0, fov=90.0)
-        out.append(dict(name=name, mesh=skm.get_path_name(), anim=anim.get_path_name(), length=anim.get_play_length(), cam=cam, cam34=cam34, game=game,
-                        wing=wing, top=top, front=front, gside=gside, gfront=gfront, g34=g34))
-        log(f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
+        out.append(dict(name=name, mesh=(static or skm).get_path_name(), anim="" if static else anim.get_path_name(), length=1.0 if static else anim.get_play_length(),
+                        cam=cam, cam34=cam34, game=game, wing=wing, top=top, front=front, gside=gside, gfront=gfront, g34=g34))
+        log(f"{name}: {static.get_name()} · 정적 메시" if static else f"{name}: {skm.get_name()} · {anim.get_name()} {anim.get_play_length():.2f} s")
     les.save_current_level()
     saved = os.path.join(unreal.Paths.project_saved_dir(), "RigCheck")
     os.makedirs(saved, exist_ok=True)
