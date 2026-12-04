@@ -1,7 +1,7 @@
 """밤하늘 텍스처(art/sky/textures/)를 언리얼 없이 카메라로 본 것처럼 그려 보고, 이음매를 잰다. numpy + Pillow 만.
 
     python -X utf8 art/tools/night_sky_preview.py check          이음매 · 크기 검사(실패하면 종료 코드 1)
-    python -X utf8 art/tools/night_sky_preview.py moods moon     문서 그림(docs/public/art/sky/)
+    python -X utf8 art/tools/night_sky_preview.py moods sheet choose   문서 그림(docs/public/art/sky/). choose 는 art/sky/raw/ 의 콘셉트 그림이 있어야 한다
 
 재질에 넣을 식(별 밭 세 면 투영 · 은하수 돌리기 · 달 차고 기움 · 오로라 얇은 레이마치 · 안개 가림)을 그대로 적은 시험판이다.
 밝기 단위는 cd/m², 노출은 밤 하한 EV100 −2 에 엔진 기본 보정 +1 로 고정(배율 8) — docs/art/night-sky.md 「밝기 맞추기」.
@@ -133,7 +133,9 @@ def moon_disc(d, where, deg, phase, tint=(1, 0.97, 0.90)):
     n = sample(small(N * 2 - 1), u, v, False)
     a = phase * 2 * np.pi
     light = np.array([np.sin(a), 0.0, -np.cos(a)], F)
-    lit = smooth(-0.02, 0.42, n @ light)
+    # 굴곡 노멀만 쓰면 그늘 쪽 분화구가 홀로 빛난다 — 공 전체의 방향을 곱한다
+    ball = np.dstack([x * 1.02, y * 1.02, np.sqrt(np.clip(1 - (x * x + y * y) * 1.04, 0, 1))]).astype(F)
+    lit = smooth(-0.02, 0.42, n @ light) * smooth(-0.08, 0.16, ball @ light)
     cover = col[..., 3] * inside
     return col[..., :3] * np.array(tint, F) * (lit + 0.012)[..., None], cover
 
@@ -266,9 +268,130 @@ def moods():
         jpg(label(render(k), name), f'tex-mood-{k}')
 
 
+# ---------------------------------------------------------------- 사용자가 고를 그림(art/sky/raw/ 의 콘셉트 그림 + 우리 달 텍스처)
+
+RAW = os.path.join(HERE, '..', 'sky', 'raw')
+
+
+def raw(name, size=None, crop=None):
+    im = Image.open(os.path.join(RAW, name + '.png')).convert('RGB').resize((1536, 1024), Image.LANCZOS)
+    im = im.crop(crop) if crop else im
+    return im.resize(size, Image.LANCZOS) if size else im
+
+
+def put_moon(img, cx, cy, px, phase=0.5, tint=(1.0, 0.95, 0.82), halo=1.0, dark=0.0015):
+    """그림 위에 우리 달을 얹는다(px = 지름). 그림이 이미 화면 색이라 밝기만 맞춘다."""
+    ss = 4
+    n = max(int(px * ss), 8)
+    D = np.asarray(Image.open(os.path.join(TEX, 'T_Sky_Moon_D.png')).resize((n, n), Image.BOX)).astype(F) / 255
+    N = np.asarray(Image.open(os.path.join(TEX, 'T_Sky_Moon_N.png')).resize((n, n), Image.BOX)).astype(F) / 127.5 - 1
+    a = phase * 2 * np.pi
+    light = np.array([np.sin(a), 0, -np.cos(a)], F)
+    g = (((np.arange(n) + 0.5) / n * 2 - 1) * 1.02).astype(F)
+    gx, gy = np.meshgrid(g, -g)
+    ball = np.dstack([gx, gy, np.sqrt(np.clip(1 - gx * gx - gy * gy, 0, 1))])
+    lit = smooth(-0.02, 0.42, N @ light) * smooth(-0.08, 0.16, ball @ light)
+    disc = np.dstack([np.clip(lin(D[..., :3]) * 1.35 * np.array(tint, F) * (lit + dark)[..., None], 0, 1) ** (1 / 2.2), D[..., 3]])
+    disc = Image.fromarray((disc * 255).astype(np.uint8), 'RGBA').resize((max(round(px), 2),) * 2, Image.LANCZOS)
+    arr = np.asarray(img).astype(F) / 255
+    h, w = arr.shape[:2]
+    Y, X = np.mgrid[0:h, 0:w]
+    r = np.hypot(X - cx, Y - cy) / (px / 2)
+    full = 0.5 - 0.5 * np.cos(phase * 2 * np.pi)
+    size = min(px / 60, 2.5) ** 0.5
+    glow = (0.30 * np.exp(-np.maximum(r - 1, 0) * 1.9) + 0.10 * np.exp(-np.maximum(r - 1, 0) * 0.55)) * halo * full * size
+    arr = 1 - (1 - arr) * (1 - np.clip(glow, 0, 0.6)[..., None] * np.array([0.55, 0.66, 0.85], F))
+    # 달 앞에도 하늘(대기)이 있다 — 그늘 쪽은 검은 원판이 아니라 별만 가려진 하늘색으로 묻힌다
+    x0, y0, n = round(cx - px / 2), round(cy - px / 2), disc.size[0]
+    d = np.asarray(disc).astype(F) / 255
+    here = arr[y0:y0 + n, x0:x0 + n]
+    air = np.median(here.reshape(-1, 3), 0) * 0.92
+    a = d[..., 3:4]
+    arr[y0:y0 + n, x0:x0 + n] = here * (1 - a) + a * (1 - (1 - air) * (1 - d[..., :3]))
+    return Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8))
+
+
+def grid(cells, cols, gap=10):
+    w, h = cells[0].size
+    rows = -(-len(cells) // cols)
+    out = Image.new('RGB', (cols * w + (cols - 1) * gap, rows * h + (rows - 1) * gap), (255, 255, 255))
+    for i, c in enumerate(cells):
+        out.paste(c, ((i % cols) * (w + gap), (i // cols) * (h + gap)))
+    return out
+
+
+def choose():
+    """1 분위기 · 2 오로라 · 3 달 크기 · 4 차고 기움 · 5 달 수."""
+    names = (('a', '가 — 사실적인 밤'), ('b', '나 — 그 사이'), ('c', '다 — 과장된 밤'))
+    jpg(grid([label(raw('mood-' + k, crop=(0, 0, 1536, 830)), n, 40) for k, n in names], 1), '1-mood', 86)
+    for k, _ in names:
+        jpg(raw('mood-' + k), 'mood-' + k)
+    # 2 오로라: 줄 = 선택지, 칸 = 초원 여느 밤 · 초원 특별한 밤 · 설산
+    S = (560, 373)
+    calm = put_moon(raw('plate'), 1334, 151, 40).resize(S, Image.LANCZOS)
+    aur, snow, plain = raw('mood-b', S), raw('aurora-snow', S), raw('snow-plain', S)
+    rows = (('가 — 밤마다, 어디서나', (aur, aur, snow)), ('나 — 설산에서만', (calm, calm, snow)),
+            ('다 — 가끔 오는 밤에만', (calm, aur, plain)), ('라 — 설산은 늘, 다른 곳은 가끔', (calm, aur, snow)))
+    head = 56
+    f, fs = font(34), font(24)
+    W = 3 * S[0] + 20
+    out = Image.new('RGB', (W, 44 + len(rows) * (S[1] + head + 14)), (255, 255, 255))
+    dr = ImageDraw.Draw(out)
+    for c, t in enumerate(('초원 · 여느 밤', '초원 · 어쩌다 하루', '설산 · 여느 밤')):
+        dr.text((c * (S[0] + 10) + S[0] / 2, 24), t, font=fs, fill=(70, 70, 80), anchor='mm')
+    for r, (t, cells) in enumerate(rows):
+        y = 44 + r * (S[1] + head + 14)
+        dr.text((4, y + head / 2), t, font=f, fill=(20, 20, 30), anchor='lm')
+        for c, im in enumerate(cells):
+            out.paste(im, (c * (S[0] + 10), y + head))
+    jpg(out, '2-aurora', 86)
+    # 3 달 크기 — 가로 시야 85도 게임 화면에서 보이는 크기(1536 픽셀 = 85도)
+    deg = 1536 / 85
+    cells = []
+    for t, d in (('가 — 진짜 달 크기', 0.53), ('나 — 4 배', 2.1), ('다 — 10 배', 5.3), ('라 — 20 배', 10.6)):
+        cells.append(label(put_moon(raw('plate'), 1290, 190, d * deg).crop((0, 0, 1536, 900)).resize((900, 527), Image.LANCZOS), t, 30))
+    jpg(grid(cells, 2), '3-moon-size', 86)
+    # 4 차고 기움
+    cells = []
+    for row, phases in (('가 — 늘 보름달', [0.5] * 8), ('나 — 여덟 밤에 한 바퀴', [0.02, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875])):
+        strip = Image.new('RGB', (1800, 270), (9, 13, 32))
+        for i, ph in enumerate(phases):
+            strip = put_moon(strip, 112 + i * 225, 160, 150, ph, halo=0.5)
+        cells.append(label(strip, row, 30))
+    jpg(grid(cells, 1), '4-moon-phase', 88)
+    # 5 달 수
+    one = put_moon(raw('plate'), 1290, 190, 2.1 * deg)
+    two = put_moon(put_moon(raw('plate'), 1290, 190, 2.1 * deg), 1130, 110, 1.4 * deg, 0.40, (0.80, 0.28, 0.16), 0.5)
+    jpg(grid([label(i.crop((0, 0, 1536, 900)).resize((900, 527), Image.LANCZOS), t, 30) for i, t in ((one, '가 — 하나'), (two, '나 — 둘(작은 붉은 달)'))], 2), '5-moon-count', 88)
+
+
+def sheet():
+    """텍스처 한눈에."""
+    def tex(n, size, ch=None, gain=1.0):
+        im = Image.open(os.path.join(TEX, n + '.png'))
+        if n == 'T_Sky_Moon_D':
+            bg = Image.new('RGB', im.size)
+            bg.paste(im.convert('RGB'), mask=im.getchannel('A'))
+            im = bg
+        im = im.getchannel(ch).convert('RGB') if ch else im.convert('RGB')
+        a = np.clip(np.asarray(im.resize(size, Image.LANCZOS)).astype(F) * gain, 0, 255).astype(np.uint8)
+        return Image.fromarray(a)
+    out = Image.new('RGB', (1640, 1246), (255, 255, 255))
+    out.paste(label(tex('T_Sky_MilkyWay', (1640, 820), gain=1.35), '은하수'), (0, 0))
+    star = Image.open(os.path.join(TEX, 'T_Sky_StarTile.png')).getchannel('R').crop((0, 0, 808, 808)).convert('RGB').resize((404, 404), Image.LANCZOS)
+    star = Image.fromarray(np.clip(np.asarray(star).astype(F) * 2, 0, 255).astype(np.uint8))
+    for i, (im, t) in enumerate(((star, '별 밭'), (tex('T_Sky_Moon_D', (404, 404)), '달'), (tex('T_Sky_Aurora', (404, 404)), '오로라 커튼 자리'), (tex('T_Sky_AuroraFlow', (404, 404)), '오로라 흐름'))):
+        out.paste(label(im, t), (i * 412, 836))
+    jpg(out, 'tex-sheet')
+
+
 if __name__ == '__main__':
     args = sys.argv[1:] or ['check']
     if 'check' in args:
         sys.exit(1 if check() else 0)
     if 'moods' in args:
         moods()
+    if 'sheet' in args:
+        sheet()
+    if 'choose' in args:
+        choose()
