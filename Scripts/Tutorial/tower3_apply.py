@@ -461,7 +461,8 @@ for a in actors:
     count("Moved")
 
 # 옛 그레이박스 방 빛(TowerSite/Tower/Lights) → 새 층 채움 빛(낮게). 꾸밈 조명은 다음 단계
-OLD_LIGHTS = {"Light_Hall": (0, 0, 900), "Light_Kitchen": (*P.pxy(P.B1_MID, 5), -350), "Light_TrialRoom": (*P.pxy(P.B1_MID, 260), -350),
+lamp_r, lamp_b, lamp_z = P.HALL_LAMPS["center_at"]
+OLD_LIGHTS = {"Light_Hall": (*P.pxy(lamp_r, lamp_b[0]), lamp_z), "Light_Kitchen": (*P.pxy(P.B1_MID, 5), -350), "Light_TrialRoom": (*P.pxy(P.B1_MID, 260), -350),
               "Light_StartRoom": (*P.pxy(P.MEZZ_MID, 41), 950), "Light_Library": (*P.pxy(P.MEZZ_MID, 80), 950), "Light_Dormitory": (*P.pxy(8.0, 90), 2200)}
 for label, (x, y, z) in OLD_LIGHTS.items():
     a = find(label)
@@ -483,6 +484,9 @@ for lid, z, *_ in P.LEVELS:
         light(f"{lid}_{k}", x, y, z * 100 + 330, P.LOUNGE_LAMP if lid == "S14" else P.DORM_LAMP if dorm else 6.0, 1100.0, shadows=lid in ("S14", "S19"))
 for b in (45.0, 135.0, 225.0, 315.0):             # 지하 1층 계단 홀 — 가운데 한 등은 원판 위 사람 머리맡이라 하얗게 탔다(Q387), 둘레 넷으로 나눔
     light(f"B1_Core_{b:.0f}", *P.pxy(7.6, b), -230, 2.5, 1200.0, color=(0.8, 0.85, 1.0))
+hall_color = find("Light_Hall").get_component_by_class(unreal.PointLightComponent).light_color if find("Light_Hall") else unreal.Color(b=153, g=204, r=255)
+for b in lamp_b[1:]:                              # 대홀 가운데 나머지 둘
+    light(f"HallCenter_{b:.0f}", *P.pxy(lamp_r, b), lamp_z, P.HALL_LAMPS["center"], 1600.0, color=(hall_color.r / 255, hall_color.g / 255, hall_color.b / 255), shadows=True)
 for b in P.GRAND_WINDOWS:                         # 큰 창 안쪽 따뜻한 빛(밖에서 창이 크게 읽히게 — main 12-02)
     x, y = P.pxy(P.HALL_R - 3.0, b)
     light(f"HallWindow_{b:.0f}", x, y, 800, P.HALL_LAMPS["window"], 1800.0, color=(1.0, 0.78, 0.5), shadows=True)
