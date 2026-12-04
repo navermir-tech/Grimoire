@@ -69,6 +69,13 @@ struct GRIMOIRE_API FGrimCreatureFlightTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight", meta = (ClampMin = "0.05"))
 	float ApproachSlope = 0.45f;
 
+	/**
+	 * 내려앉을 자리를 보는 쪽 앞, 지금 높이에서 바로 내려가기 시작하는 거리(CalcLandAheadDistance)에서 고른다 — 내려앉는 시간이 높이에 비례한다
+	 * (낮게 뛰어올라 짧게 활공하는 종 — 볼퍼팅어 Q391 ①). 꺼 두면 처음 자리 둘레의 먼 곳까지 날아가 미끄러져 내려온다(번개매)
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight")
+	bool bLandAhead = false;
+
 	/** 땅에 머무는 시간 · 나는 시간(최소 ~ 최대) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight", meta = (Units = "s"))
 	FVector2D GroundSeconds = FVector2D(10.0, 20.0);
@@ -108,6 +115,9 @@ namespace GrimCreatureFlightMath
 	/** 내려앉는 길에서 남은 거리에 맞는 높이 */
 	GRIMOIRE_API float CalcApproachHeight(float Distance, const FGrimCreatureFlightTuning& Tuning);
 
+	/** 앞쪽에 내려앉을 때(bLandAhead) 자리까지의 거리 — CalcApproachHeight 가 이 거리에서 꼭 Height 가 된다(내려앉기에 들자마자 내려가기 시작) */
+	GRIMOIRE_API float CalcLandAheadDistance(float Height, const FGrimCreatureFlightTuning& Tuning);
+
 	/** 내려앉는 길에서 앞으로 가는 속도 — 가까울수록 느리다 */
 	GRIMOIRE_API float CalcApproachSpeed(float Distance, const FGrimCreatureFlightTuning& Tuning);
 
@@ -143,7 +153,7 @@ private:
 	/** 그 자리의 땅(물이면 수면) 높이. bOutLandable = 설 수 있는 마른 땅 */
 	static bool SampleGround(const AGrimCreature& Creature, const FVector& Point, float TraceUp, float& OutZ, bool& bOutLandable);
 	static FVector PickPoint(const AGrimCreature& Creature, float Radius);
-	/** 설 수 있는 마른 땅 가운데 먼 것(길게 미끄러져 내려온다). 없으면 뜬 자리 */
+	/** 설 수 있는 마른 땅 가운데 먼 것(길게 미끄러져 내려온다). 없으면 뜬 자리. bLandAhead 면 먼저 보는 쪽 앞에서 찾는다 */
 	FVector PickLandSpot(const AGrimCreature& Creature, const FGrimCreatureFlightTuning& Tuning) const;
 
 	EGrimCreatureFlightPhase Phase = EGrimCreatureFlightPhase::Ground;

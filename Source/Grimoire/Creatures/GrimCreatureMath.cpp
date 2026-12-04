@@ -145,6 +145,11 @@ FString GrimCreatureMath::MakeLocalRigBodyPath(const FString& Root, FName Specie
 	return FString::Printf(TEXT("%s/%s/DA_%s_LocalBody.DA_%s_LocalBody"), *Clean, *Id, *Id, *Id);
 }
 
+FBox GrimCreatureMath::CalcRestBodyBox(const FBoxSphereBounds& RestBounds, const FTransform& ComponentToWorld)
+{
+	return RestBounds.TransformBy(ComponentToWorld).GetBox();
+}
+
 const TArray<FLinearColor>& GrimCreatureMath::GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex)
 {
 	if (Sex == EGrimCreatureSex::Male && !Region.MalePalette.IsEmpty())

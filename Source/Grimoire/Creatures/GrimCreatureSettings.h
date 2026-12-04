@@ -357,6 +357,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Body")
 	FString LocalRigBodyRoot;
 
+	/** 로컬 몸이 이 PC 에 있어도 쓰지 않는 종 id — 커밋된 몸이 정본이 된 종(옛 확인용 로컬 몸이 남아 가리지 않게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Body")
+	TArray<FName> LocalRigBodySkip;
+
 	/** 이 체력 비율 이하로 처음 내려가면 「약해짐」(튜토리얼 · 다음 묶음의 포획 확률) */
 	UPROPERTY(Config, EditAnywhere, Category = "Quest", meta = (ClampMin = "0", ClampMax = "1"))
 	float WeakenedHealthRatio = 0.3f;

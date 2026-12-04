@@ -94,6 +94,12 @@ namespace GrimCreatureMath
 	 */
 	GRIMOIRE_API FString MakeLocalRigBodyPath(const FString& Root, FName SpeciesId);
 
+	/**
+	 * 리깅 몸의 땅 붙이기용 상자 — 메시의 가져온 경계(쉰 자세)를 컴포넌트 자리로만 옮긴 것.
+	 * 컴포넌트의 Bounds(고정 경계)는 뿌리 뼈가 움직인 만큼 따라 움직여, 뿌리 뼈를 올리는 동작 중에 재면 그만큼 몸을 묻는다 — 뿌리 뼈 이동을 빼고 잰다.
+	 */
+	GRIMOIRE_API FBox CalcRestBodyBox(const FBoxSphereBounds& RestBounds, const FTransform& ComponentToWorld);
+
 	/** 성별에 맞는 팔레트(덮어쓰기가 비면 기본) */
 	GRIMOIRE_API const TArray<FLinearColor>& GetPaletteForSex(const FGrimCreatureColorRegion& Region, EGrimCreatureSex Sex);
 

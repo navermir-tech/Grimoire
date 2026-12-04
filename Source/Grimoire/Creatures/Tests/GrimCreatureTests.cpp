@@ -387,6 +387,16 @@ bool FGrimCreatureRigFlightTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("뿌리가 비면 끔"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT(""), TEXT("Kelpie")).IsEmpty());
 	TestTrue(TEXT("/ 로 시작하지 않는 뿌리는 끔"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT("Game/FabDerived"), TEXT("Kelpie")).IsEmpty());
 	TestTrue(TEXT("종 id 가 없으면 끔"), GrimCreatureMath::MakeLocalRigBodyPath(TEXT("/Game/FabDerived"), NAME_None).IsEmpty());
+	TestTrue(TEXT("볼퍼팅어는 로컬 몸이 있어도 쓰지 않는다(커밋된 몸이 정본)"), UGrimCreatureSettings::Get()->LocalRigBodySkip.Contains(FName(TEXT("Wolpertinger"))));
+	TestFalse(TEXT("번개매는 로컬 몸을 쓴다"), UGrimCreatureSettings::Get()->LocalRigBodySkip.Contains(FName(TEXT("ThunderHawk"))));
+
+	// 땅 붙이기 상자 = 쉰 자세 경계를 컴포넌트 자리로만 옮긴 것 — 뿌리 뼈 이동(컴포넌트 Bounds 에는 들어간다)을 따라가지 않는다
+	{
+		const FBoxSphereBounds Rest(FVector(0.f, 0.f, 15.f), FVector(30.f, 10.f, 15.f), 35.f);
+		const FBox Box = GrimCreatureMath::CalcRestBodyBox(Rest, FTransform(FRotator(0.f, 90.f, 0.f), FVector(100.f, 200.f, 50.f), FVector(2.f)));
+		TestTrue(TEXT("쉰 자세 바닥 = 컴포넌트 높이(크기 2 배 · 돌려도)"), FMath::IsNearlyEqual(Box.Min.Z, 50.0, 0.01) && FMath::IsNearlyEqual(Box.Max.Z, 110.0, 0.01));
+		TestTrue(TEXT("돌리면 가로 · 세로가 바뀐다"), FMath::IsNearlyEqual(Box.Max.Y - Box.Min.Y, 120.0, 0.01) && FMath::IsNearlyEqual(Box.Max.X - Box.Min.X, 40.0, 0.01));
+	}
 
 	// 로컬 몸이 없으면(없는 종 id — 그리지 않는 점검 프로세스도 마찬가지) 종 데이터의 몸 그대로
 	UGrimCreatureSpecies* Species = NewObject<UGrimCreatureSpecies>();
