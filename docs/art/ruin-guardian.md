@@ -4,7 +4,7 @@ aside: false
 
 # 유적 수호자 — 유니콘
 
-> 상태: **새벽 유니콘(U1) · 어깨 2.8 m 로 정함**([Q418 ~ Q423](../spec/decisions#q418)) · **3D 메시가 나옴 · 리깅을 기다림** · 2026-12-04 · GPT 이미지(Codex CLI) · Tripo. 오픈 베타 던전의 최종 보스다([Q404](../spec/decisions#q404)).
+> 상태: **새벽 유니콘(U1) · 어깨 2.8 m 로 정함**([Q418 ~ Q423](../spec/decisions#q418)) · **3D 메시가 나옴 · 리깅해 게임에 넣음(보스 싸움은 아직)** · 2026-12-04 · GPT 이미지(Codex CLI) · Tripo. 오픈 베타 던전의 최종 보스다([Q404](../spec/decisions#q404)).
 >
 > 사용자: 「415 수호자는 유니콘으로 하자. 그게 좋을 것 같아. 모두가 잘 아는 마법 생물이니까 익숙함과 우리 게임이 무엇을 추구하는지도 알려줄 수 있을 것 같고.」
 
@@ -37,7 +37,7 @@ import { withBase } from 'vitepress'  // 그림 링크(href)는 base(/Grimoire/)
 
 ## 3D 메시 {#mesh}
 
-Tripo 로 한 판에 뽑았다(30 크레딧). 다리 · 뿔 · 귀 · 꼬리의 수가 맞고, 꼬리가 뒷다리에 붙지 않았다. 리깅과 언리얼 가져오기는 아직이다.
+Tripo 로 한 판에 뽑았다(30 크레딧). 다리 · 뿔 · 귀 · 꼬리의 수가 맞고, 꼬리가 뒷다리에 붙지 않았다. 리깅과 언리얼 가져오기는 [아래](#rig).
 
 <a class="rg-shot" :href="withBase('/art/ruin-guardian/u1-mesh-compare.jpg')" target="_blank"><img src="/art/ruin-guardian/u1-mesh-compare.jpg" alt="왼쪽 콘셉트, 오른쪽 메시. 메시 옆의 사람은 1.8 m"></a>
 
@@ -153,6 +153,19 @@ U1 을 골랐다. 셋 다 누가 봐도 유니콘이고, 다른 것은 수호자
 - **앞의 세 시안보다 일이 준다.** 동작 열 가운데 넷(가만히 · 걷기 · 달리기 · 쓰러짐)은 켈피의 방법으로 다시 굽는다. 새 여섯은 3D 를 기다리지 않고 켈피 몸에서 먼저 만든다([계획](../systems/m6-plan#guardian-path)).
 - 물려받는다는 것은 [켈피 리깅 기록](./rigging-guide#kelpie)을 읽은 판단이다. 해 보지는 않았다.
 - 크레딧은 한 판 30 ~ 60 에 두 판을 잡은 어림이다.
+
+### 리깅 · 게임에 넣기 {#rig}
+
+메시를 그대로 리깅했다(다시 뽑지 않았다 — Q431). 뼈 32(네발 공용 31 + 뿔 뼈), 동작 열둘 — 가만히 · 걷기 · 트롯 · 달리기 · 쓰러짐과 [공격과 자세](#act)의 잠듦 · 깨어남 · 지침 · 뿔 빛 · 돌진 예고 · 돌진 · 앞발 구르기. 만든 법 · 길이 · 때는 [리깅 기준 — 유니콘](./rigging-guide#unicorn), 종 데이터(임시 값)는 [마법 생물 · 생태계 — 유니콘](../systems/creatures#unicorn).
+
+<a class="rg-shot" :href="withBase('/art/rigging/unicorn-boss.jpg')" target="_blank"><img src="/art/rigging/unicorn-boss.jpg" alt="위에서부터 잠듦 · 깨어남 · 지침 · 뿔 빛 · 돌진 예고 · 앞발 구르기 · 쓰러짐. 언리얼 확인 맵 옆모습"></a>
+
+<a class="rg-shot" :href="withBase('/art/rigging/unicorn-game.jpg')" target="_blank"><img src="/art/rigging/unicorn-game.jpg" alt="게임에서 걷기 · 가만히 · 갤럽 · 쓰러짐"></a>
+
+- 잠듦과 지침은 선 자세다(눕지 않는다). 지치면 고개를 깊이 떨궈 뿔이 앞 · 아래로 온다.
+- 이기면 앞무릎이 꺾이고 옆으로 넘어가 눕는다(2.75 초).
+- 뿔 빛 · 바닥 빛 · 약한 곳의 청백색은 아직 없다 — 보스 싸움을 만드는 갈래가 이 동작 위에 붙인다.
+- 갈기와 꼬리털은 따로 흔들리지 않는다(목 · 꼬리와 함께 움직인다).
 
 ### 켈피의 뼈대에 맞나 {#kelpie-fit}
 

@@ -2,6 +2,7 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/tools/blender_rigify_quadruped.py -- <메시.glb> <결과.glb>
         [면 25000] [--foot digi|plant|ungu] [--ratio front.elbow=0.84,…] [--tail-min-z 0.3] [--splay 1] [--weld-first 1] [--debug <그림.png>]
+        [--joint-z front=2.10,hind=2.15] [--landmark W=-0.35:2.50,N=…,B=…,skull=…,nose=…] [--extra-bone horn=spine.011:-1.56:3.62:-2.45:4.27]
 
 1. 메시를 합치고 면을 줄인 뒤 같은 자리 정점을 붙인다(Tripo 는 UV 이음마다 정점이 갈라져 뼈 열이 빈다).
 2. 늑대 메타리그에서 게임 뼈 31(척추 · 목 · 머리 · 꼬리 · 다리 넷 × 어깨뼈/허벅지 · 정강이 · 발 · 발가락)만 남기고 맨 위에 root.
@@ -243,6 +244,14 @@ bellyF, bellyH = belly_z(yF), belly_z(yH)
 # 엉덩이 · 어깨 관절 높이: 몸통(배 ↔ 등) 가운데보다 조금 위
 hipZ = bellyH + 0.55 * (backH - bellyH)
 shZ = bellyF + 0.45 * (backF - bellyF)
+# 선택(기본 끔 — 유니콘 12-04): --joint-z front=2.10,hind=2.15 = 어깨 · 엉덩이 관절 높이(m, 땅에서)를 직접 준다. 목을 세운 몸(말 · 유니콘)은
+# 앞다리 위 「등」 높이가 목 · 갈기 · 뿔로 재져(유니콘 3.83 m — 어깨는 2.8 m) 어깨 관절이 0.2 m 높게 나왔다
+JOINT_Z = {k: float(v) for k, v in (kv.split("=") for kv in opt("--joint-z", "").split(",") if kv)}
+if "front" in JOINT_Z:
+    shZ = z0 + JOINT_Z["front"]
+    backF = min(backF, z0 + 1.4 * JOINT_Z["front"])  # 어깨뼈 꼭대기 한도(등 높이)도 목 높이로 재지 않게
+if "hind" in JOINT_Z:
+    hipZ = z0 + JOINT_Z["hind"]
 print(f"[rigify] 앞 y {yF:.3f} 등 {backF:.3f} 배 {bellyF:.3f} · 뒤 y {yH:.3f} 등 {backH:.3f} 배 {bellyH:.3f} → 어깨 관절 {shZ:.3f} · 엉덩이 {hipZ:.3f}")
 
 J = {}  # (앞?, 왼?) → 관절 이름 → Vector
@@ -343,6 +352,21 @@ if len(tailv) > 40:
     T = [Vector(tailv[np.abs(d - q) < 0.06 * body].mean(0)) if (np.abs(d - q) < 0.06 * body).sum() else P0 + Vector((0, q, 0)) for q in qs]
 else:
     T = [P0 + Vector((0, 0.1 * body * (k + 1), -0.03 * body * (k + 1))) for k in range(4)]
+# 선택(기본 끔 — 유니콘 12-04): --landmark W=y:z,N=y:z,B=y:z,skull=y:z,nose=y:z = 어깨 위 · 목 밑 · 목 가운데 · 머리뼈 뒤 · 주둥이 끝을 직접 준다(m, 몸 가운데 줄).
+# 뿔 · 갈기가 있는 세운 목은 「가장 앞 정점」이 뿔 끝이고 「위 윤곽」이 갈기라 목 · 머리 뼈가 갈기 속을 지나 뿔로 갔다. 준 이름만 덮어쓴다
+_LM = {}
+for _kv in filter(None, opt("--landmark", "").split(",")):
+    _k, _v = _kv.split("=")
+    _y, _z = _v.split(":")
+    _LM[_k] = Vector((cx, float(_y), z0 + float(_z)))
+if _LM:
+    W = _LM.get("W", W)
+    N = _LM.get("N", N)
+    skull = _LM.get("skull", skull)
+    B = _LM.get("B", N.lerp(skull, 0.55))
+    nose_end = _LM.get("nose", nose_end)
+    spine_heads = [P1.lerp(W, k / 3) for k in range(4)]
+    print(f"[rigify] --landmark {sorted(_LM)} → 어깨 위 {tuple(round(c, 3) for c in W)} · 목 {tuple(round(c, 3) for c in N)} · 머리뼈 {tuple(round(c, 3) for c in skull)} · 주둥이 {tuple(round(c, 3) for c in nose_end)}")
 print(f"[rigify] 척추 꼬리 밑동 {tuple(round(c, 3) for c in P0)} · 어깨 위 {tuple(round(c, 3) for c in W)} · 목 {tuple(round(c, 3) for c in N)} · 코 {tuple(round(c, 3) for c in nose)} · 꼬리 끝 {tuple(round(c, 3) for c in T[-1])}")
 
 # ── 메타리그에 놓기 ───────────────────────────────────────────────
@@ -385,6 +409,17 @@ for (front, left), pos in J.items():
         place("shin" + s, pos["stifle"], pos["hock"])
         place("foot" + s, pos["hock"], pos["ball"])
         place("toe" + s, pos["ball"], pos["tip"])
+# 선택(기본 끔 — 유니콘 12-04): --extra-bone horn=spine.011:hy:hz:ty:tz[;이름=…] = 공용 31 뼈에 더하는 잎 뼈(부모 · 머리 y:z · 꼬리 y:z, 몸 가운데 줄).
+# 유니콘 뿔 — 머리뼈의 자식으로 따로 두면 뿔만 빛내거나 맞는 자리(약한 곳) · 빛줄기 소켓을 뼈로 잡는다. 공용 뼈의 이름 · 위계는 그대로
+for _spec in filter(None, opt("--extra-bone", "").split(";")):
+    _name, _rest = _spec.split("=")
+    _par, _hy, _hz, _ty, _tz = _rest.split(":")
+    _b = eb.new(_name)
+    _b.head = Vector((cx, float(_hy), z0 + float(_hz)))
+    _b.tail = Vector((cx, float(_ty), z0 + float(_tz)))
+    _b.parent = eb[_par]
+    _b.use_connect = False
+    print(f"[rigify] 더한 뼈 {_name}(부모 {_par}) {tuple(round(c, 3) for c in _b.head)} → {tuple(round(c, 3) for c in _b.tail)}")
 # 굴림: 로컬 X = 몸 옆(+X) — 굽힘 축이 모든 다리 · 척추 뼈에서 같게
 for b in eb:
     y = (b.tail - b.head).normalized()

@@ -113,7 +113,8 @@ def find(folder, want):
     skm, anim = None, None
     for p in eal.list_assets(folder, recursive=True):
         n = p.split(".")[-1]
-        if want in n and anim is None:
+        # want 끝이 $ 면 그 글로 **끝나는** 이름만(유니콘 12-04 — setcharge 가 setchargeup 에도 들어 있다)
+        if (n.endswith(want[:-1]) if want.endswith("$") else want in n) and anim is None:
             a = eal.load_asset(p)
             if isinstance(a, unreal.AnimSequence):
                 anim = a

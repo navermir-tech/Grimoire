@@ -756,7 +756,59 @@ WISP_MOTH = dict(
     hover=dict(enabled=True, height=110.0, correction_rate=4.0, bob_amplitude=10.0, bob_period=1.6, tail_wave_amplitude=0.0, tail_wave_period=1.3, tail_wave_length=140.0),
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR, BAROMETZ, WISP_MOTH]
+# ───────────────────────── 유니콘(유적 수호자) ─────────────────────────
+# 오픈 베타에서는 유적의 수호자로만 나온다(Q423 — 서식지 표에 없다). 명단의 유니콘과 같은 종(Q420), 새벽 유니콘 · 어깨 2.8 m(Q418 · Q419).
+# 죽이면 죽는다 · 길들일 수 있다(Q421) — 명단 10서클이라 3서클(오픈 베타)에서는 확률 0 %(서클이 넷 넘게 모자람). 주 신성 · 부 빛(명단).
+# **임시 값(2026-12-04, 리깅 세션 — 사용자 확인 전)**: 체력 1500 · 힘 4.0 · 알아챔 25 m · 캡슐 · 색 · 공격 「뿔 받기」. 보스 싸움의 수치(공격 셋 · 사람 수에 따른 체력)는
+# 보스 갈래의 표(Bosses.csv)가 정한다 — 여기 값은 야생 AI 로 불렀을 때(Grim.Creature.Spawn Unicorn)만 쓰인다. 걷기 147 · 달리기 1200 = 구운 클립의 땅 속도(배율 1).
+# 거대 개체 0(이미 큰 개체 — 감점은 오픈 베타 뒤에 정함, m6-plan #guardian-open). 전리품 없음(보상은 상자에서 — 제안). 탈것(명단)은 길든 뒤 일이라 지금 끔.
+# 메시(SM_RuinGuardian): 폭 1.38 · 길이 4.9(뿔 끝 ~ 꼬리) · 키 4.28 m(뿔 끝) · 어깨 2.8 m → 캡슐 반지름 85 · 반높이 160(몸통 · 어깨까지 — 머리 · 뿔은 밖).
+UNICORN = dict(
+    asset="DA_Creature_Unicorn",
+    species_id="Unicorn",
+    display_name="유니콘",
+    origin="유럽 전승 — 유니콘. 오래전 마법사의 부탁으로 유적에 숨긴 마법책을 지킨다",
+    primary_element="Element.Light.Holy",
+    secondary_element="Element.Light",
+    size_class=unreal.GrimCreatureSizeClass.LARGE,
+    ability_tags=[],
+    max_health=1500.0, power=4.0, walk_speed=147.0, run_speed=1200.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=2500.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[
+        attack("뿔 받기", "Element.Light.Holy", 25.0, 260.0, 3.0, 900.0, 1.0, 1.0),
+    ],
+    diet=unreal.GrimCreatureDiet.HERBIVORE,
+    activity=unreal.GrimCreatureActivity.ALWAYS,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=1,
+    habitat_tags=[],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("털", ["#F2EEE6", "#ECE6DA", "#F6F2EA"]),
+        region("갈기 · 꼬리", ["#F4F0E8", "#E8E2D6"]),
+        region("뿔", ["#F0E6C8", "#E8DCB8"], jitter=False),
+        region("굽", ["#4A4744", "#3E3B38"], jitter=False),
+        region("눈", ["#3A2A1E", "#2E2018"], jitter=False),
+    ],
+    mutant_palette=palette("#F6F2EA", "#D8C890", "#B8C8E0"),
+    male_ratio=0.5, giant_chance=0.0,
+    capsule_radius=85.0, capsule_half_height=160.0,
+    body_parts=[
+        part("몸통", Shape.SPHERE, (0, 0, 20), (2.6, 1.3, 1.3), 0),
+        part("목", Shape.CYLINDER, (120, 0, 120), (0.5, 0.5, 1.2), 0, rot=(-35, 0, 0)),
+        part("머리", Shape.CUBE, (165, 0, 170), (0.9, 0.4, 0.45), 0, rot=(25, 0, 0)),
+        part("뿔", Shape.CONE, (200, 0, 235), (0.12, 0.12, 1.1), 2, rot=(-50, 0, 0)),
+        part("앞다리L", Shape.CYLINDER, (75, -30, -90), (0.25, 0.25, 1.4), 0),
+        part("앞다리R", Shape.CYLINDER, (75, 30, -90), (0.25, 0.25, 1.4), 0),
+        part("뒷다리L", Shape.CYLINDER, (-130, -30, -90), (0.25, 0.25, 1.4), 0),
+        part("뒷다리R", Shape.CYLINDER, (-130, 30, -90), (0.25, 0.25, 1.4), 0),
+    ],
+    tameable=True, taming_circle=10, preferred_pact_element="Element.Light.Holy", mountable=False,
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR, BAROMETZ, WISP_MOTH, UNICORN]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -832,6 +884,7 @@ REAL_MESH = {
     "HillBoar": "/Game/Grimoire/Creatures/HillBoar/SM_HillBoar/StaticMeshes/SM_HillBoar",
     "Barometz": "/Game/Grimoire/Creatures/Barometz/SM_Barometz/StaticMeshes/SM_Barometz",
     "WispMoth": "/Game/Grimoire/Creatures/WispMoth/SM_WispMoth/StaticMeshes/SM_WispMoth",  # 뼈 없음 — 재질 WPO 로 날갯짓
+    "Unicorn": "/Game/Grimoire/Creatures/Unicorn/SM_Unicorn/StaticMeshes/SM_Unicorn",  # 유적 수호자(art/creatures/ruin-guardian/SM_RuinGuardian.glb)
 }
 
 
@@ -966,6 +1019,16 @@ RIG_BODY = {
         idle=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setidle",
         death=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setdeath",
         walk_anim_speed=60.0, run_anim_speed=420.0, run_min_speed=120.0, max_play_rate=2.0),
+    "Unicorn": dict(
+        # 유적 수호자(12-04 — 리깅 가이드 「유니콘」): Rigify 네발 뼈 31 + 뿔 뼈 horn(머리뼈의 자식) · 말 비율(--ratio 켈피 값) · 어깨 · 엉덩이 관절 높이와 목 · 머리 자리는 메시에서 재서 줌(--joint-z · --landmark).
+        # 동작 12: idle · walk · trot · run · death(큰 몸 쓰러짐 2.75 s) + 보스 동작 sleep · wake · tired · beam · chargeup · charge · stomp(이 칸에는 없다 — 보스 갈래가 에셋 경로로 쓴다).
+        # 걷기 = 네발 걷기 147 cm/s(33 프레임 1.38 s · 디딤 138 cm), 달리기 = 갤럽 1200 cm/s(12 프레임 0.5 s) — 둘 다 종 속도에서 1 배. 달리기로 넘어가는 속도 300(걷기가 2 배 넘게 빨라지지 않게)
+        mesh=f"{D}/Unicorn/Rig/SK_Unicorn_set/SkeletalMeshes/SK_Unicorn_set",
+        walk=f"{D}/Unicorn/Rig/SK_Unicorn_set/SkeletalMeshes/SK_Unicorn_setwalk",
+        run=f"{D}/Unicorn/Rig/SK_Unicorn_set/SkeletalMeshes/SK_Unicorn_setrun",
+        idle=f"{D}/Unicorn/Rig/SK_Unicorn_set/SkeletalMeshes/SK_Unicorn_setidle",
+        death=f"{D}/Unicorn/Rig/SK_Unicorn_set/SkeletalMeshes/SK_Unicorn_setdeath",
+        walk_anim_speed=147.0, run_anim_speed=1200.0, run_min_speed=300.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
