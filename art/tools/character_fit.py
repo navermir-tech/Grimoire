@@ -421,6 +421,66 @@ def face_table(mesh, original, image):
             "v": v, "s": (v - col.min(1)) / np.maximum(v, 1e-4), "np": np}, idx, uv
 
 
+def flatten(mesh, image, rules):
+    """옷에 구워진 물건(벨트에 매단 책)을 옷 표면까지 납작하게 편다. 면마다 어느 조각 천이 되는지(이름, 없으면 None)를 돌려준다.
+    물건 = 상자(center · angle 쪽에서 본 u · z 범위) 안에서 color 식에 맞는 면과 그 이웃. 둘레의 천에 매인 막처럼 편다(이웃 평균 — 조화 함수)."""
+    forced = np.full(len(mesh.data.polygons), None, dtype=object)
+    for rule in rules:
+        p = coords(mesh)
+        table, idx, _ = face_table(mesh, p, image)
+        a = math.radians(rule["angle"])
+        d = p - np.array(rule["center"])
+        u = d[:, 0] * math.cos(a) + d[:, 1] * math.sin(a)
+        out = d[:, 0] * math.sin(a) - d[:, 1] * math.cos(a)
+        box = (u > rule["u"][0]) & (u < rule["u"][1]) & (p[:, 2] > rule["z"][0]) & (p[:, 2] < rule["z"][1]) & (out > rule.get("depth", 0.0))
+        hit = np.broadcast_to(eval(rule["color"], {"np": np}, table), len(idx))  # noqa: S307 — 우리 저장소의 설정
+        item = np.zeros(len(p), dtype=bool)
+        item[idx[hit]] = True
+        rest = item & ~box  # 상자 밖의 같은 물건(고리 · 벨트) — 막을 잡아당기지 않게 이음을 끊는다
+        item &= box
+        edges = neighbors(mesh)
+        for _ in range(rule.get("grow", 2)):
+            near = np.zeros(len(p), dtype=bool)
+            near[edges[item[edges[:, 0]], 1]] = True
+            near[edges[item[edges[:, 1]], 0]] = True
+            item |= near & box & ~rest
+        ids = np.nonzero(item)[0]
+        at = np.full(len(p), -1)
+        at[ids] = np.arange(len(ids))
+        m, b = np.zeros((len(ids), len(ids))), np.zeros((len(ids), 3))
+        # 끊은 가장자리는 둘레 천의 굽은 면(u · z 의 이차식)에 붙잡아 둔다 — 안 그러면 막이 오그라들어 구멍이 난다
+        ring = np.zeros(len(p), dtype=bool)
+        ring[edges[item[edges[:, 0]], 1]] = True
+        ring[edges[item[edges[:, 1]], 0]] = True
+        ring &= ~item & ~rest
+        basis = lambda s, z: np.stack([np.ones_like(s), s, z, s * s, s * z, z * z], -1)  # noqa: E731
+        zc = p[:, 2] - rule["center"][2]
+        fit = np.linalg.lstsq(basis(u[ring], zc[ring]), out[ring], rcond=1e-4)[0]
+        lift = zc + rule.get("tuck", 0.0)
+        depth = basis(u, lift) @ fit
+        side, face = np.array([math.cos(a), math.sin(a), 0.0]), np.array([math.sin(a), -math.cos(a), 0.0])
+        ghost = np.array(rule["center"]) + u[:, None] * side + depth[:, None] * face + lift[:, None] * np.array([0.0, 0.0, 1.0])
+        for v, w in np.concatenate([edges, edges[:, ::-1]]):
+            if item[v]:
+                m[at[v], at[v]] += 1
+                if item[w]:
+                    m[at[v], at[w]] -= 1
+                else:
+                    b[at[v]] += ghost[w] if rest[w] else p[w]
+        m += np.eye(len(ids)) * 1e-9
+        p[ids] = np.linalg.solve(m, b)
+        mesh.data.vertices.foreach_set("co", p.astype(np.float32).ravel())
+        mesh.data.update()
+        inside = item[idx].all(1) | (item[idx].any(1) & ~rest[idx].any(1) & hit)
+        c = p[idx].mean(1) - np.array(rule["center"])
+        fu = c[:, 0] * math.cos(a) + c[:, 1] * math.sin(a)
+        forced[inside] = rule["parts"][1]
+        forced[inside & (fu < rule["split"])] = rule["parts"][0]
+        forced[item[idx].any(1) & rest[idx].any(1)] = "-"  # 물건과 고리를 잇던 면은 버린다
+        print(f"FLATTEN 점 {len(ids)} 면 {int(inside.sum())} 끊음 {int((forced == '-').sum())}")
+    return forced
+
+
 def majority(label, idx, rounds, count):
     """이웃 면의 다수결로 튀는 면을 지운다."""
     nv = int(idx.max()) + 1
@@ -472,7 +532,7 @@ def drop_islands(label, mesh, idx, minimum, count):
     return label
 
 
-def split_parts(mesh, original, image, cfg):
+def split_parts(mesh, original, image, cfg, forced=None):
     """규칙(fit.json 의 parts)대로 면 이름표를 붙이고 조각 오브젝트로 나눈다. 이름표가 「-」인 면은 버린다."""
     table, idx, uv = face_table(mesh, original, image)
     names = ["-"] + [p["name"] for p in cfg["parts"]]
@@ -482,6 +542,9 @@ def split_parts(mesh, original, image, cfg):
         label[mask] = names.index(name)
     label = majority(label, idx, cfg.get("label_smooth", 3), len(names))
     label = drop_islands(label, mesh, idx, cfg.get("island", 60), len(names))
+    for i, name in enumerate(forced if forced is not None else []):
+        if name is not None:
+            label[i] = names.index(name)
     if cfg.get("join"):  # 몸: 한 메시 · 조각마다 재질 칸(옷이 가리면 칸째 숨긴다)
         obj = mesh.copy()
         obj.data = mesh.data.copy()

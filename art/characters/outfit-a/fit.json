@@ -1,5 +1,18 @@
 {
  "asset": "OutfitA",
+ "flatten": [
+  {
+   "center": [0.08, -0.02, 0.57],
+   "angle": 40,
+   "u": [-0.046, 0.06],
+   "z": [0.522, 0.6135],
+   "color": "(r > b * 1.12) & ((v < 0.42) | (s > 0.45))",
+   "split": -0.0025,
+   "depth": -0.02,
+   "tuck": 0.012,
+   "parts": ["Stole_A_Parchment", "Robe_A_Apprentice"]
+  }
+ ],
  "joints": {
   "top": [
    0,
