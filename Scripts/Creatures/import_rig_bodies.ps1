@@ -20,7 +20,7 @@ $Bodies = @(
 	@{ Name = "Jackalope"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_set.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_Set" },
 	@{ Name = "JackalopeF"; Glb = "art\creatures\jackalope\rig\SK_Jackalope_setF.glb"; Dest = "Jackalope/Rig"; Species = "Jackalope"; MI = "MI_Jackalope_SetF";
 		Share = "$C/Jackalope/Rig/SK_Jackalope_set/SkeletalMeshes/SK_Jackalope_set_Skeleton" },
-	@{ Name = "FoxSet"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
+	@{ Name = "FoxSet"; BoundsExt = "40,5"; Glb = "art\creatures\foxfire-fox\rig\SK_FoxfireFox_set.glb"; Dest = "FoxfireFox/Rig"; Species = "FoxfireFox"; MI = "MI_FoxfireFox_Set" },
 	# 페리톤 두 발 새(리깅 품질 3 판) — 성별 정점 마스크가 없어 부풀림 끔, 종 데이터에는 아직 안 걸음
 	@{ Name = "Peryton"; BoundsExt = "85,120"; Glb = "art\creatures\peryton\rig\SK_Peryton_set.glb"; Dest = "Peryton/Rig"; Species = "Peryton"; Puff = "0"; SpeciesMI = "1" },
 	# 남은 16종 네발(생물 3D 2026-12-02 — rigging-guide #new-species) — 성별 정점 마스크 없음, 종 데이터 아직 없음. SpeciesMI 가 슬롯마다 같은 이름의 정적 메시 MI 를 부모로(라이쥬 꼬리 = MI_Raiju_Tail — rig_extra_slots.py 는 이제 안 씀, 리깅 품질 4 판)

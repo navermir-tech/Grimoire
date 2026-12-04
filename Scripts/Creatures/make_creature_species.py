@@ -554,7 +554,60 @@ WOLPERTINGER = dict(
                 ground_seconds=unreal.Vector2D(25.0, 45.0), air_seconds=unreal.Vector2D(2.0, 3.0), stuck_seconds=12.0),
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER]
+# ───────────────────────── 불씨여우 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 소형 몸길이 0.6 m · 경계 · 포식자 · 초원 · 구릉 굴 / 해 질 녘 · 밤). 주 불(꼬리 끝 불씨) · 부 바람.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 체력 · 힘 · 속도 · 반경 · 공격 · 무리는 재칼로프(30)와 검은 개(70) 사이에서 잡은 제안.
+# 「경계」 = 온순(먼저 안 덤빔 · 맞으면 맞섬 — 세이렌과 같은 처리). 활동 = 밤(「해 질 녘 + 밤」 칸이 없다 — 낮에는 잠듦, 사라지지 않음).
+# 걷기 105 = 세트 트롯의 땅 속도(재생 배율 1), 달리기 450 = 408 cm/s 로 구워진 달리기를 1.10 배로. 사냥(재칼로프 · 흙닭) · 불 지피기 작업 · 전리품은 아직 없다.
+# 메시(SM_FoxfireFox): 폭 0.22 · 길이 0.90(꼬리까지) · 키 0.52 m → 캡슐 반지름 18 · 반높이 24.
+FOXFIRE_FOX = dict(
+    asset="DA_Creature_FoxfireFox",
+    species_id="FoxfireFox",
+    display_name="불씨여우",
+    origin="일본 민담 — 여우가 켜는 도깨비불(키츠네비)",
+    primary_element="Element.Fire",
+    secondary_element="Element.Wind",
+    size_class=unreal.GrimCreatureSizeClass.SMALL,
+    ability_tags=[],
+    max_health=40.0, power=1.0, walk_speed=105.0, run_speed=450.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=1200.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[
+        attack("불씨 물기", "Element.Fire", 6.0, 70.0, 1.6, 100.0, 0.6, 1.0),
+    ],
+    diet=unreal.GrimCreatureDiet.CARNIVORE,
+    activity=unreal.GrimCreatureActivity.NOCTURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=1, herd_size_max=2,
+    habitat_tags=["Habitat.Meadow"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("털", ["#C8622A", "#B4541F", "#D87434", "#A84A1C"]),
+        region("배 · 주둥이", ["#F0E2CC", "#E4D2B6", "#F6ECDC"]),
+        region("꼬리 불씨", ["#FF8A2A", "#FF6A18", "#FFB040"]),
+        region("눈", ["#1C1410", "#2A1C12"], jitter=False),
+    ],
+    mutant_palette=palette("#F2F2F2", "#2C2C30", "#7AC8FF"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=18.0, capsule_half_height=24.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 2), (0.5, 0.2, 0.22), 0),
+        part("머리", Shape.SPHERE, (30, 0, 12), (0.18, 0.16, 0.16), 0),
+        part("주둥이", Shape.CONE, (40, 0, 9), (0.07, 0.07, 0.12), 1, rot=(-90, 0, 0)),
+        part("귀L", Shape.CONE, (28, -6, 23), (0.05, 0.04, 0.1), 0),
+        part("귀R", Shape.CONE, (28, 6, 23), (0.05, 0.04, 0.1), 0),
+        part("앞다리L", Shape.CYLINDER, (18, -7, -13), (0.05, 0.05, 0.22), 0),
+        part("앞다리R", Shape.CYLINDER, (18, 7, -13), (0.05, 0.05, 0.22), 0),
+        part("뒷다리L", Shape.CYLINDER, (-18, -7, -13), (0.05, 0.05, 0.22), 0),
+        part("뒷다리R", Shape.CYLINDER, (-18, 7, -13), (0.05, 0.05, 0.22), 0),
+        part("꼬리", Shape.SPHERE, (-36, 0, 6), (0.3, 0.12, 0.12), 0),
+        part("꼬리 불씨", Shape.SPHERE, (-50, 0, 8), (0.1, 0.09, 0.09), 2),
+    ],
+    tameable=True, taming_circle=2, preferred_pact_element="Element.Fire", mountable=False,
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -626,6 +679,7 @@ REAL_MESH = {
     "ThunderHawk": "/Game/Grimoire/Creatures/ThunderHawk/SM_ThunderHawk/StaticMeshes/SM_ThunderHawk",
     "Erdhenne": "/Game/Grimoire/Creatures/Erdhenne/SM_Erdhenne/StaticMeshes/SM_Erdhenne",  # 몸만 — 뜬 돌(SM_ErdhenneStones)은 리깅 몸에만 있다
     "Wolpertinger": "/Game/Grimoire/Creatures/Wolpertinger/SM_Wolpertinger/StaticMeshes/SM_Wolpertinger",
+    "FoxfireFox": "/Game/Grimoire/Creatures/FoxfireFox/SM_FoxfireFox/StaticMeshes/SM_FoxfireFox",
 }
 
 
@@ -729,6 +783,17 @@ RIG_BODY = {
         takeoff=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setspread",
         land=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setfold",
         walk_anim_speed=85.0, run_anim_speed=135.2, run_min_speed=110.0, idle_speed=8.0, max_play_rate=2.0),
+    "FoxfireFox": dict(
+        # 네발 뼈 31(리깅 품질 12-02 세트 — 리깅 가이드 「불씨여우 게임 종」). 동작 여섯(idle · walk · walkslow · trot · run · death).
+        # 걷기 칸 = 트롯 105 cm/s(9 프레임 0.38 s · 디딤 17.7 cm · 주기 ÷ 자연 0.82) — 리깅 기준 #speeds 에 적어 둔 자연 트롯. 네발 걷기(walk · walkslow)는 세트에 남아 있지만 칸이 없다.
+        # 달리기 = 450 을 청했지만 다리가 닿는 폭(18.4 cm · 24 fps 6 프레임)이 408 cm/s 까지만 내어 408 로 구워짐 → 종 달리기 450 에서 1.10 배.
+        # 달리기로 넘어가는 속도 200(트롯이 1.9 배 넘게 빨라지지 않게)
+        mesh=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_set",
+        walk=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_settrot",
+        run=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setrun",
+        idle=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setidle",
+        death=f"{D}/FoxfireFox/Rig/SK_FoxfireFox_set/SkeletalMeshes/SK_FoxfireFox_setdeath",
+        walk_anim_speed=105.0, run_anim_speed=408.0, run_min_speed=200.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
