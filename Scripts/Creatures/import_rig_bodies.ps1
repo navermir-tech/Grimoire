@@ -39,7 +39,7 @@ $Bodies = @(
 	# 생물 3D 새 메시(0eb4b426 — 늪새 발가락 · 번개매 정강이 사이 떼기, 아팡크 · 오초 선 자세 3 판) 위에 다시 맞춤
 	@{ Name = "KikimoraHeron"; BoundsExt = "75,55"; Glb = "art\creatures\kikimora-heron\rig\SK_KikimoraHeron_set.glb"; Dest = "KikimoraHeron/Rig"; Species = "KikimoraHeron"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "ThunderHawk"; BoundsExt = "130,125"; Glb = "art\creatures\thunder-hawk\rig\SK_ThunderHawk_set.glb"; Dest = "ThunderHawk/Rig"; Species = "ThunderHawk"; Puff = "0"; SpeciesMI = "1"; FeatherTint = "0.45"; FeatherRough = "1.35"; Lods = "art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod1.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod2.glb;art/creatures/thunder-hawk/rig/SK_ThunderHawk_set_lod3.glb"; LodDist = "12,30,60" },  # 깃 카드 회색 곱(QA-RIG-071 — rigging-guide 「번개매 언리얼」)
-	@{ Name = "Erdhenne"; BoundsExt = "35,5"; Glb = "art\creatures\erdhenne\rig\SK_Erdhenne_set.glb"; Dest = "Erdhenne/Rig"; Species = "Erdhenne"; Puff = "0"; SpeciesMI = "1" },  # 흙닭(5 판 3 차) — 머리 자식 stone_ring(떠 도는 돌 고리 가운데, 변형 없음) · breast(가슴뼈)
+	@{ Name = "Erdhenne"; BoundsExt = "35,5"; Glb = "art\creatures\erdhenne\rig\SK_Erdhenne_set.glb"; Dest = "Erdhenne/Rig"; Species = "Erdhenne"; Puff = "0"; SpeciesMI = "1"; OwnSlots = "ErdhenneStones=/Game/Grimoire/Creatures/Erdhenne/SM_ErdhenneStones/Materials/M_ErdhenneStones" },  # 흙닭 게임 종(12-03) — 뼈 37 · 동작 다섯(idle · walk · run · wingflap · death). 뜬 돌 셋은 따로 리깅: stone_ring(머리 자식 · 변형 없음) 아래 stone_1 ~ 3(가중치 1) · 슬롯 ErdhenneStones(art/tools/blender_rig_rigid_parts.py). breast(가슴뼈)
 	@{ Name = "Wolpertinger"; BoundsExt = "20,15"; Glb = "art\creatures\wolpertinger\rig\SK_Wolpertinger_set.glb"; Dest = "Wolpertinger/Rig"; Species = "Wolpertinger"; Puff = "0"; SpeciesMI = "1" },  # 볼퍼팅어 막 7 판 세트(뼈 41 · 동작 9) — 슬롯 둘: 몸 → MI_Wolpertinger_Set, WolpertingerMembrane → MI_Wolpertinger_Membrane_Set(정적 메시 MI_Wolpertinger_Membrane 의 자식)
 	@{ Name = "Afanc"; Glb = "art\creatures\afanc\rig\SK_Afanc_set.glb"; Dest = "Afanc/Rig"; Species = "Afanc"; Puff = "0"; SpeciesMI = "1" },
 	@{ Name = "Otso"; Glb = "art\creatures\otso\rig\SK_Otso_set.glb"; Dest = "Otso/Rig"; Species = "Otso"; Puff = "0"; SpeciesMI = "1" },
@@ -58,10 +58,11 @@ if ($Clean) {
 foreach ($B in $Bodies) {
 	if ($Only -and -not ($Only.Split(",") -contains $B.Name)) { continue }
 	Write-Output "[import_rig_bodies] $($B.Name)"
-	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF", "GRIM_RIG_SPECIES_MI", "GRIM_RIG_FEATHER_TINT", "GRIM_RIG_FEATHER_ROUGH", "GRIM_RIG_BOUNDS_EXT", "GRIM_RIG_BOUNDS_ONLY", "GRIM_RIG_LODS", "GRIM_RIG_LOD_DIST") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+	foreach ($k in "GRIM_RIG_GLB", "GRIM_RIG_DEST", "GRIM_RIG_SPECIES", "GRIM_RIG_MI", "GRIM_RIG_SHARE_SKELETON", "GRIM_RIG_SKIP_IMPORT", "GRIM_RIG_PUFF", "GRIM_RIG_SPECIES_MI", "GRIM_RIG_FEATHER_TINT", "GRIM_RIG_FEATHER_ROUGH", "GRIM_RIG_BOUNDS_EXT", "GRIM_RIG_BOUNDS_ONLY", "GRIM_RIG_LODS", "GRIM_RIG_LOD_DIST", "GRIM_RIG_OWN_SLOTS") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 	$env:GRIM_RIG_GLB = Join-Path $Root $B.Glb; $env:GRIM_RIG_DEST = $B.Dest; $env:GRIM_RIG_SPECIES = $B.Species; $env:GRIM_RIG_MI = $B.MI
 	if ($B.Puff) { $env:GRIM_RIG_PUFF = $B.Puff }
 	if ($B.SpeciesMI) { $env:GRIM_RIG_SPECIES_MI = "1" }  # 슬롯 MI = MI_<종> 의 자식(같은 SM_<종>.glb · 같은 UV — 리깅 품질 몸)
+	if ($B.OwnSlots) { $env:GRIM_RIG_OWN_SLOTS = $B.OwnSlots }  # 따로 리깅한 그 종만의 부위 슬롯은 제 재질을 부모로(흙닭 뜬 돌 — 몸 MI 를 물려받으면 몸 텍스처가 입혀진다)
 	if ($B.FeatherTint) { $env:GRIM_RIG_FEATHER_TINT = $B.FeatherTint }
 	if ($B.FeatherRough) { $env:GRIM_RIG_FEATHER_ROUGH = $B.FeatherRough }
 	if ($B.Lods) { $env:GRIM_RIG_LODS = (($B.Lods.Split(";") | ForEach-Object { Join-Path $Root $_ }) -join ";") }  # 블렌더 LOD 메시(깃 뼈 덜기 — rigging-guide 「깃 뼈 줄이기」)
