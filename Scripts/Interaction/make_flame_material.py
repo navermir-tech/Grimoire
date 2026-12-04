@@ -1,6 +1,6 @@
 # 양초 · 모닥불 · 등잔 불꽃 재질(M_Grim_Flame)과 양초 밀랍(M_Grim_Wax)을 만든다 — 헤드리스 에디터로 돌린다. 쓰는 곳: Source/Grimoire/Interaction/GrimElementalObject.cpp
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script=Scripts/Interaction/make_flame_material.py
-# 다시 만들 때는 M_Grim_Flame.uasset · M_Grim_Wax.uasset 을 먼저 지운다 — C++ 클래스가 물고 있는 재질은 노드를 지우면 에디터가 죽는다(IsRooted).
+# 다시 만들 때는 M_Grim_Flame.uasset(밀랍은 M_Grim_Wax.uasset)을 먼저 지운다 — C++ 클래스가 물고 있는 재질은 노드를 지우면 에디터가 죽는다(IsRooted).
 # 판 한 장(엔진 Plane)을 카메라 쪽으로 세우고(버텍스), 촛불 · 모닥불 꼴 불꽃을 그린다(픽셀). 텍스처 · 파티클 · 틱이 없다.
 # 크기 = 컴포넌트 크기(X = 폭 · Z = 높이, m). 화면 노출에 맞춰 밝기를 되돌려(EyeAdaptationInverse) 낮 · 밤 · 실내에서 같은 불꽃으로 보인다.
 import unreal
@@ -122,14 +122,19 @@ rgb = expr(m, unreal.MaterialExpressionComponentMask, -250, 0, r=True, g=True, b
 alpha = expr(m, unreal.MaterialExpressionComponentMask, -250, 150, r=False, g=False, b=False, a=True)
 link(flame, rgb, ""); link(flame, alpha, "")
 eye = expr(m, unreal.MaterialExpressionEyeAdaptationInverse, -100, 0)
-link(rgb, eye, "LightValueInput")
-# 모닥불은 밤에 제 불빛이 비춘 돌보다 밝아야 한다 → 실제 밝기(nit)를 더한다. 낮에는 묻힌다
-glow = custom(m, "return Screen + Flame * Wide * Nits;", C.CMOT_FLOAT3, {"Screen": eye, "Flame": rgb, "Wide": wide, "Nits": scalar(m, "Nits", 0.35, 380)}, 50, 0)
+link(expr(m, unreal.MaterialExpressionConstant, -250, -80, r=1.0), eye, "LightValueInput")
+# 모닥불은 크고 밝아서 그대로 두면 밤(화면 색이 옅어진다)에 흰색으로 날아간다 → 밝기를 더하지 않고 불 색을 진하게(Deepen) 한다
+glow = custom(m, """
+float peak = max(max(Flame.r, Flame.g), max(Flame.b, 1e-4));
+return pow(max(Flame / peak, 1e-4), 1.0 + Deepen * Wide) * peak * lerp(1.0, Fire, Wide) * InvEye;
+""", C.CMOT_FLOAT3, {"InvEye": eye, "Flame": rgb, "Wide": wide, "Deepen": scalar(m, "Deepen", 0.6, 380), "Fire": scalar(m, "Fire", 0.4, 460)}, 50, 0)
 mel.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
 save(m)
 
-# ───── 양초 밀랍 ─────
+# ───── 양초 밀랍(있으면 그대로 둔다) ─────
+if unreal.EditorAssetLibrary.does_asset_exist(f"{PATH}/M_Grim_Wax"):
+    raise SystemExit
 m = new_material("M_Grim_Wax")
 color = expr(m, unreal.MaterialExpressionVectorParameter, -900, -100, parameter_name="Color", default_value=unreal.LinearColor(0.95, 0.92, 0.8, 1.0))
 mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
