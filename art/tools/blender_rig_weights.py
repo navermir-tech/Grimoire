@@ -123,6 +123,8 @@ if MODE == "heat":
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm2.data.edit_bones
     chains = [L["chain"] for L in prof["legs"].values()] + [prof["spine"] + prof["head"], prof["tail"]]
+    if prof["kind"] == "biped":  # 두 발 사람 꼴: 팔 · 잎 사슬도 뼈 꼬리를 다음 마디 머리로(다른 뼈대는 예전 그대로)
+        chains += list(prof["arms"].values()) + list(prof["leaves"])
     for ch in chains:
         for a, b in zip(ch, ch[1:]):
             if a in eb and b in eb and (eb[b].head - eb[a].head).length > 1e-4:
@@ -283,6 +285,10 @@ for k, L in prof["legs"].items():
             moved += before - W_new[:, j]
 if spine_cols:
     near = np.argmin(np.abs(co[:, 1:2] - spine_y[None, :]), 1)
+    if prof["kind"] == "biped":
+        # 선 몸(두 발 사람 꼴)은 척추가 위아래로 놓여 앞뒤(y)로는 가장 가까운 척추 뼈를 못 가린다 — 높이(z)로 고른다(뼈 가운데 높이)
+        _sz = np.array([(heads[n][2] + float((arm.matrix_world @ arm.data.bones[n].tail_local)[2])) / 2 for n in prof["spine"] if n in col])
+        near = np.argmin(np.abs(co[:, 2:3] - _sz[None, :]), 1)
     for i in np.where(moved > 1e-6)[0]:
         W_new[i, spine_cols[near[i]]] += moved[i]
 print(f"[weights] 다리 기둥 · 가운데 줄로 척추에 옮긴 무게 합 {moved.sum():.0f}(정점 {(moved > 0.01).sum()})")

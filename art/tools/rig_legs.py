@@ -68,6 +68,16 @@ def profile(arm):
         return dict(kind=kind, legs=legs, root="root", spine=["spine.001", "spine.002", "chest"], flex=["spine.001", "spine.002", "chest"],
                     head=["neck.001", "neck.002", "neck.003", "head"], tail=[n for n in ("tail.001", "tail.002") if n in names],
                     wings={s: [f"wing_upper.{s}", f"wing_fore.{s}", f"wing_hand.{s}"] for s in ("L", "R") if f"wing_upper.{s}" in names})
+    if "upper_arm.L" in names and "thigh.L" in names and "front_thigh.L" not in names:
+        # 두 발 사람 꼴 공용 뼈대(art/tools/blender_rig_biped.py — 맨드레이크): 다리는 네발 뒷다리와 같은 규칙(무릎 꼭지 앞 +1 · 발목 꼭지 뒤 -1),
+        # 팔은 사슬(chains — rig_check · relax 가 둘레 늘음을 잰다). 머리 위 잎 다발(leaf<i>.001 → .002)은 leaves — 동작 스크립트가 흔든다
+        for s in ("L", "R"):
+            legs["B" + s] = dict(chain=[f"thigh.{s}", f"shin.{s}", f"foot.{s}", f"toe.{s}"], up=0, low=1, foot=2, toe=3, front=False, base=None, mid=+1, ank=-1)
+        arms = {s: [f"upper_arm.{s}", f"forearm.{s}", f"hand.{s}"] for s in ("L", "R") if f"upper_arm.{s}" in names}
+        stems = sorted({n.rsplit(".", 1)[0] for n in names if n.startswith("leaf")})
+        spine = [n for n in ("hips", "spine", "chest") if n in names]
+        return dict(kind="biped", legs=legs, root="root", spine=spine, flex=spine, head=[n for n in ("neck", "head") if n in names], tail=[], wings={},
+                    arms=arms, leaves=[sorted(n for n in names if n.rsplit(".", 1)[0] == t) for t in stems], chains=list(arms.values()))
     if "front_thigh.L" in names:
         kind = "gemew" if "wing1.L" in names else "rigify"
         for s in ("L", "R"):
