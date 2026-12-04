@@ -1,7 +1,7 @@
-﻿# 던전 안에서 저장 → 다시 켜기(P1, docs/systems/dungeon 「세이브」). 세이브 코드는 그대로 두고 재기만 한다.
+﻿# 던전 안에서 저장 → 다시 켜기(docs/systems/dungeon 「세이브」).
 #
 #   powershell -File Scripts\World\check_dungeon_save.ps1      # 끝에 PASS / FAIL 두 줄
-param([string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox", [ValidateSet("below", "far")][string]$Place = "below")
+param([string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox")
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $OutDir = Join-Path $Root "Saved\NetCheck"
@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $Logs = @((Join-Path $OutDir "dungeon_save1.log"), (Join-Path $OutDir "dungeon_save2.log"))
 $Runs = @(
 	# 안에서 저장하고 끈다
-	"Grim.Save.At 3 Grim.Dungeon.Enter host $Place,Grim.Save.At 12 Grim.Interaction.Stimulus Element.Fire 1 0 Candle,Grim.Save.At 14 Grim.Save.Now,Grim.Save.At 15 Grim.Dungeon.Dump,Grim.Save.At 15 Grim.Save.Dump,Grim.Save.At 17 Grim.Save.Quit",
+	"Grim.Save.At 3 Grim.Dungeon.Enter host,Grim.Save.At 12 Grim.Interaction.Stimulus Element.Fire 1 0 Candle,Grim.Save.At 14 Grim.Save.Now,Grim.Save.At 15 Grim.Dungeon.Dump,Grim.Save.At 15 Grim.Save.Dump,Grim.Save.At 17 Grim.Save.Quit",
 	# 다시 켠다
 	"Grim.Save.At 8 Grim.Dungeon.Dump,Grim.Save.At 8 Grim.Save.Dump,Grim.Save.At 10 Grim.Save.Quit")
 
