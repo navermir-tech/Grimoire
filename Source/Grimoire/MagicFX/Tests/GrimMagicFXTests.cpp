@@ -531,6 +531,7 @@ bool FGrimBookLooksTest::RunTest(const FString& Parameters)
 		TestTrue(Name + TEXT(": 걸이가 닫힌 책 위에 이어진다"), FMath::Abs(HangerMesh->GetBoundingBox().Min.Z - Closed->GetBoundingBox().Max.Z) < 1.f);
 		TestTrue(Name + TEXT(": 펼친 책의 책장 윗면"), FMath::Abs(Open->GetBoundingBox().Max.Z - 2.1f) < 1.f);
 		TestTrue(Name + TEXT(": 걸이가 허리 옆에 있다"), FMath::Abs(Look.Value.Offset.X) > 10.f);
+		TestTrue(Name + TEXT(": 체형 B 는 허리가 좁아 걸이가 더 안쪽이다"), Look.Value.OffsetB.X > 8.f && Look.Value.OffsetB.X < Look.Value.Offset.X);
 	}
 	return true;
 }

@@ -5,7 +5,7 @@
 # - 지형 재질: StyleHex 지형 텍스처(1K, 붓 터치) + 우리 경사 · 높이 · 레이어 규칙(M_Terrain_Auto 와 같은 레이어 Shore · Path · Forest)
 # - 풀 · 꽃 · 풀포기: StyleHex Grass Flowers · Forest Sample 메시 → 랜드스케이프 그래스(GT_Dress_Meadow)
 # - 나무 · 덤불 · 바위: StyleHex 메시 → 폴리지 타입 FT_Dress_*
-# - 구름: HandPaintedClouds 텍스처 → 우리 빛 받는 반투명 머티리얼(M_Dress_CloudCard — 밤에는 어두워진다)
+# - 구름: HandPaintedClouds 텍스처 → 우리 빛 받는 반투명 머티리얼(M_Dress_CloudCard — 맑은 밤에는 옅어진다: MPC_Environment.CloudOpacity)
 import math
 
 import unreal
@@ -526,6 +526,20 @@ def make_landscape_material(grass_type, name="M_Terrain_Dress"):
     return m
 
 
+def make_environment_parameters():
+    """재질들이 함께 읽는 환경 값(게임은 AGrimSkyController 가 넣는다). 있으면 그대로 — 다시 만들면 재질의 연결 id 가 어긋난다"""
+    path = "/Game/Grimoire/Environment/MPC_Environment"
+    if eal.does_asset_exist(path):
+        return eal.load_asset(path)
+    mpc = asset_tools.create_asset("MPC_Environment", "/Game/Grimoire/Environment", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    cloud = unreal.CollectionScalarParameter()
+    cloud.set_editor_property("parameter_name", "CloudOpacity")
+    cloud.set_editor_property("default_value", 1.0)
+    mpc.set_editor_property("scalar_parameters", [cloud])
+    eal.save_loaded_asset(mpc)
+    return mpc
+
+
 def make_cloud_material(name="M_Dress_CloudCard"):
     """손그림 구름 카드 — 빛을 받는 반투명(해 · 달 빛으로 밤에 어두워진다 — GrimSkyController 와 따로 놀지 않게)"""
     m = _material(name)
@@ -538,6 +552,10 @@ def make_cloud_material(name="M_Dress_CloudCard"):
     color = _bin(m, unreal.MaterialExpressionMultiply, tex, _vec(m, "Tint", (1.0, 0.98, 0.95), -800, 300), -400, 0, "RGB")
     mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
     opacity = _bin(m, unreal.MaterialExpressionMultiply, tex, _scalar(m, "Opacity", 0.9, -800, 500), -400, 300, "A")
+    night = _expr(m, unreal.MaterialExpressionCollectionParameter, -800, 650)
+    night.set_editor_property("collection", make_environment_parameters())
+    night.set_editor_property("parameter_name", "CloudOpacity")
+    opacity = _bin(m, unreal.MaterialExpressionMultiply, opacity, night, -200, 300)
     mel.connect_material_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)

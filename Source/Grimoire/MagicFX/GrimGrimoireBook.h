@@ -290,5 +290,6 @@ private:
 	// 출신 표에서
 	FName BeltBone;
 	FTransform BeltInMesh; // 기준 자세에서 뼈로부터의 자리(메시 공간)
+	FVector BeltOffsetB = FVector::ZeroVector; // 체형 B 일 때의 자리
 	double LastCombatTime = -1000.0;
 };

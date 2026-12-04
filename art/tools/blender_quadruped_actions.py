@@ -13,6 +13,8 @@
 - 가만히: 네 발 고정, 숨 · 한 번 옆을 봄 · 꼬리 흔들기. 죽기: 발을 디딘 채 주저앉고(0 ~ 0.4) 한쪽 발 선을 축으로 옆으로 굴러 눕는다(0.4 ~ 0.85),
   프레임마다 몸이 땅에 닿게 뿌리 높이를 맞춘다. 끝 프레임에 멈춘다.
 - 있던 동작(Tripo 걷기 프리셋 · hop)은 --keep-old 1(기본)이면 그대로 두고 더해 내보낸다.
+- 보스 동작(선택 — 유니콘 12-04, --actions 에 이름을 줄 때만): sleep(선 채 잠듦) · wake(깨어남) · tired(지침) · beam(뿔 빛줄기) · chargeup(돌진 채비) ·
+  charge(뿔을 낮춘 갤럽, --charge-speed) · stomp(앞발 들어 찍기). 큰 몸 쓰러짐은 --death-style fall. 고개 각은 --boss "sleep_neck=38,…".
 """
 import math
 import os
@@ -267,7 +269,7 @@ GAIT_OF = dict(kv.split("=") for kv in opt("--gait", "").split(",") if kv)
 GAIT_FRAMES = {k: int(v) for k, v in (kv.split("=") for kv in opt("--gait-frames", "").split(",") if kv)}
 # 죽기 꼴(선택 — 12-04): limp = 처음부터 바로 주저앉고 → 옆으로 넘어가 다 눕고(90°) → 다리 · 머리 · 꼬리가 힘이 빠져 땅에 내려앉는다(death_limp). 기본 = 예전(roll)
 DEATH_STYLE = opt("--death-style", "roll")
-DEATH_FRAMES = int(opt("--death-frames", "30" if DEATH_STYLE == "limp" else "24"))
+DEATH_FRAMES = int(opt("--death-frames", {"limp": "30", "fall": "66"}.get(DEATH_STYLE, "24")))
 # 뿌리 높이를 자식 뼈로(선택 — 12-04): --lift-bone spine.004 면 새로 만드는 동작의 뿌리 뼈 위아래 이동을 그 자식 뼈 자리 이동으로 옮긴다(보이는 자세는 같다).
 # 게임의 땅 붙이기는 뿌리 뼈 이동만큼 몸 상자를 옮겨 재므로(docs/art/rigging-guide.md #wolp-root-lift) 뿌리를 올린 동작 가운데 상태가 바뀌면 몸이 그만큼 묻히거나 뜬다
 LIFT_BONE = opt("--lift-bone", "")
@@ -628,6 +630,237 @@ def bound_body(t):
         LG.turn(n, Vector((1, 0, 0)), want * share + (pel if i == 0 else 0.0))
 
 
+# ── 보스 동작(유니콘 12-04, 선택 — 기본 동작 목록에는 없다) ─────────────────────
+# sleep(선 채 잠듦 · 되풀이) · wake(깨어남 · 한 번, 잠든 자세 → 선 자세) · tired(지침 · 되풀이, 뿔이 앞 아래로) · beam(멀리 — 고개를 들었다 뿔을 겨눠
+# 부채꼴로 훑음 · 한 번) · chargeup(가까이 — 뿔을 낮추고 앞발로 땅을 두 번 긁음 · 한 번, 끝 = 돌진 자세) · charge(뿔을 낮춘 갤럽 · 되풀이) ·
+# stomp(넓게 — 앞을 들었다 두 앞발로 찍음 · 한 번). 눕는 자세는 없다(말은 서서 잔다 — docs/systems/m6-plan.md #guardian-path).
+# 한 번 도는 동작 안의 때(동작 길이의 몫 — 게임 쪽이 알림을 건다): beam 빛줄기 0.40 ~ 0.84 · stomp 찍음 0.68 · chargeup 끝 = 돌진 시작.
+# 고개 각(도, + = 숙임)은 --boss "sleep_neck=38,tired_neck=58,…" 로 덮어쓴다.
+BOSS = dict(sleep_neck=38.0, sleep_head=12.0, tired_neck=58.0, tired_head=-8.0, charge_neck=62.0, charge_head=-14.0,
+            beam_neck=26.0, beam_head=20.0, beam_fan=28.0, rear=32.0)
+for _kv in [x for x in opt("--boss", "").split(",") if x]:
+    _k, _v = _kv.split("=")
+    if _k not in BOSS:
+        raise SystemExit(f"--boss 에 없는 이름 {_k} (있는 이름: {sorted(BOSS)})")
+    BOSS[_k] = float(_v)
+BOSS_FRAMES = dict(sleep=96, wake=48, tired=60, beam=60, chargeup=36, stomp=54)
+X_, Z_ = Vector((1, 0, 0)), Vector((0, 0, 1))
+HEADV_ALL = _verts_of(set(HEAD) | {"horn"})  # 머리에 붙은 더한 뼈(뿔)까지 — 누운 머리를 땅에 맞출 때 뿔이 땅을 파지 않게
+
+
+def _bump(t, a, b):
+    """a ~ b 사이에서 0 → 1 → 0(매끄럽게), 밖은 0."""
+    return math.sin(math.pi * (t - a) / (b - a)) ** 2 if a < t < b else 0.0
+
+
+def neck_pose(neck=0.0, head=0.0, yaw=0.0):
+    """목 뼈들(머리뼈 앞)을 합쳐 neck 도, 머리뼈를 head 도 숙인다(+ = 아래). yaw = 목 · 머리를 합쳐 옆으로(세로축 둘레)."""
+    necks = HEAD[:-1] or HEAD
+    for n in necks:
+        LG.turn(n, X_, neck / len(necks))
+    LG.turn(HEAD[-1], X_, head)
+    if yaw:
+        for n in HEAD:
+            LG.turn(n, Z_, yaw / len(HEAD))
+
+
+def tail_lift(deg):
+    for n in TAIL:
+        LG.turn(n, X_, deg / max(1, len(TAIL)))
+
+
+def plant_all():
+    for leg, L in LEGS.items():
+        LG.plant(leg, L["toe0"])
+
+
+def sleep_pose(t):
+    s = math.sin(2 * math.pi * t)  # 느린 숨 — 한 주기에 한 번
+    root_world_offset(Vector((0, 0, -0.012 * HIP - 0.004 * H * (1 + s) / 2)))
+    spine_pitch(0.8 * s)
+    neck_pose(neck=BOSS["sleep_neck"] + 1.5 * s, head=BOSS["sleep_head"])
+    tail_wave(t, sway=1.5, k=1.0)
+    keep_clear()
+    plant_all()
+
+
+def tired_pose(t):
+    s = math.sin(4 * math.pi * t)  # 거친 숨 — 한 주기에 두 번
+    root_world_offset(Vector((0, 0, -0.035 * HIP - 0.012 * H * (1 + s) / 2)))
+    spine_pitch(2.0 * s)
+    neck_pose(neck=BOSS["tired_neck"] + 3.0 * s, head=BOSS["tired_head"] - 2.0 * s, yaw=3.0 * math.sin(2 * math.pi * t))
+    tail_lift(-6.0)
+    keep_clear()
+    plant_all()
+
+
+def wake_pose(t):
+    e = rig_legs.smoothstep
+    up = e(t / 0.40)                                   # 고개를 듦
+    alert = _bump(t, 0.25, 0.75)                       # 한 번 높이 치켜듦
+    shake = math.sin(2 * math.pi * 3 * (t - 0.42)) * _bump(t, 0.42, 0.80)  # 머리를 털음
+    root_world_offset(Vector((0, 0, -0.012 * HIP * (1 - up) - 0.002 * H)))
+    spine_pitch(-2.0 * alert)
+    neck_pose(neck=BOSS["sleep_neck"] * (1 - up) - 8.0 * alert, head=BOSS["sleep_head"] * (1 - up) - 6.0 * alert, yaw=12.0 * shake)
+    tail_wave(t, sway=6.0 * _bump(t, 0.30, 1.0), k=3.0)
+    keep_clear()
+    paw = _bump(t, 0.62, 0.88)                         # 앞발을 한 번 구름
+    for leg, L in LEGS.items():
+        if leg == "FL" and paw > 0:
+            LG.plant(leg, L["toe0"] + Vector((0, 0, 0.10 * HIP * paw)), foot_pitch=25.0 * paw)
+        else:
+            LG.plant(leg, L["toe0"])
+
+
+def beam_pose(t):
+    e = rig_legs.smoothstep
+    wind = e(t / 0.22) * (1 - e((t - 0.30) / 0.10))            # 고개를 치켜듦(채비)
+    aim = e((t - 0.30) / 0.10) * (1 - e((t - 0.84) / 0.16))    # 뿔을 겨눔 — 0.40 ~ 0.84 가 빛줄기
+    sweep = -1 + 2 * e((t - 0.42) / 0.40)                      # 부채꼴: 한쪽 끝 → 반대쪽 끝
+    root_world_offset(Vector((0, (0.035 * wind - 0.03 * aim) * HIP, -(0.01 * wind + 0.035 * aim) * HIP - 0.002 * H)))
+    spine_pitch(-3.0 * wind + 2.0 * aim)
+    neck_pose(neck=-12.0 * wind + BOSS["beam_neck"] * aim, head=-10.0 * wind + BOSS["beam_head"] * aim, yaw=BOSS["beam_fan"] * sweep * aim)
+    tail_lift(10.0 * wind + 6.0 * aim)
+    keep_clear()
+    plant_all()
+
+
+def chargeup_pose(t):
+    e = rig_legs.smoothstep
+    low = e(t / 0.40)                                  # 뿔을 낮춤
+    coil = e((t - 0.10) / 0.50)                        # 몸을 뒤로 당겨 웅크림
+    root_world_offset(Vector((0, 0.05 * coil * HIP, -0.05 * coil * HIP - 0.002 * H * (1 - coil))))
+    spine_pitch(2.0 * coil)
+    neck_pose(neck=BOSS["charge_neck"] * low, head=BOSS["charge_head"] * low)
+    tail_lift(12.0 * coil)
+    keep_clear()
+    for leg, L in LEGS.items():
+        tgt, fp = L["toe0"], 0.0
+        if leg == "FR":  # 오른 앞발로 땅을 두 번 긁는다: 들어 앞으로 뻗고(앞 절반) 디딘 채 뒤로 긁어 온다(뒤 절반)
+            for a, b in ((0.22, 0.52), (0.56, 0.86)):
+                if a <= t < b:
+                    u = (t - a) / (b - a)
+                    lift = math.sin(math.pi * u / 0.55) if u < 0.55 else 0.0
+                    reach = e(u / 0.5) - e((u - 0.5) / 0.5)
+                    tgt = L["toe0"] + Vector((0, -0.16 * HIP * reach, 0.10 * HIP * lift))
+                    fp = 20.0 * lift
+        LG.plant(leg, tgt, foot_pitch=fp)
+
+
+def charge_pose(t, g, stance):
+    gait_pose("run", t, g, stance)
+    gather = math.cos(2 * math.pi * (t - 0.9))
+    neck_pose(neck=BOSS["charge_neck"] - 4.0 * gather, head=BOSS["charge_head"])  # 갤럽의 머리 끄덕임 위에 — 뿔은 내내 앞을 본다
+
+
+def stomp_pose(t):
+    e = rig_legs.smoothstep
+    crouch = _bump(t, 0.0, 0.16)                               # 들기 전 살짝 웅크림
+    rise = e((t - 0.08) / 0.30)                                # 앞을 듦 — 0.38 에 다
+    slam = min(1.0, max(0.0, (t - 0.58) / 0.10)) ** 2          # 내리찍음(점점 빨리) — 0.68 에 땅
+    up = rise * (1 - slam)
+    wob = 0.04 * math.sin(2 * math.pi * 2.5 * (t - 0.38)) if 0.38 < t < 0.58 else 0.0
+    theta = BOSS["rear"] * up * (1 + wob)
+    dip = _bump(t, 0.68, 0.92)                                 # 찍은 뒤 앞이 눌렸다 돌아옴
+    hipc = sum((L["hip0"] for L in LEGS.values() if not L["front"]), Vector()) / 2
+    off = Vector((0, 0.06 * up * HIP, -(0.03 * crouch + 0.10 * up + 0.03 * dip) * HIP - 0.002 * H))
+    root_world_offset(off)
+    root_world_rot(Quaternion(X_, math.radians(-theta + 3.5 * dip + 2.0 * crouch)), pivot=hipc + off)
+    spine_pitch(-4.0 * up)
+    neck_pose(neck=0.45 * theta + 14.0 * dip, head=0.25 * theta + 8.0 * dip)  # 든 동안 머리는 몸만큼 젖혀지지 않는다 · 찍으며 숙임
+    tail_lift(14.0 * up)
+    keep_clear()
+    fronts = [leg for leg, L in LEGS.items() if L["front"]]
+    for leg, L in LEGS.items():
+        if not L["front"]:
+            LG.plant(leg, L["toe0"])                           # 뒷발은 디딘 채 — 무릎이 굽어 몸을 받친다
+    w = e(theta / 7.0)                                         # 앞발: 디딤 풀이 ↔ 접은 자세(FK)
+    fk_q, ik_q = {}, {}
+    if w > 0:
+        for i, leg in enumerate(sorted(fronts)):
+            LG.reset(LEGS[leg]["chain"])
+            k = 1.0 if i == 0 else 0.8                         # 한쪽을 조금 더 높이
+            LG.flex(leg, "up", -22.0 * k)
+            LG.flex(leg, "mid", 30.0 * k)
+            LG.flex(leg, "ank", 75.0 * k)
+        LG.update()
+        fk_q = {n: pb[n].rotation_quaternion.copy() for leg in fronts for n in LEGS[leg]["chain"]}
+    if w < 1:
+        for leg in fronts:
+            LG.reset(LEGS[leg]["chain"])
+            LG.plant(leg, LEGS[leg]["toe0"])
+        LG.update()
+        ik_q = {n: pb[n].rotation_quaternion.copy() for leg in fronts for n in LEGS[leg]["chain"]}
+    for n in set(fk_q) | set(ik_q):
+        a = ik_q.get(n, fk_q.get(n))
+        b = fk_q.get(n, a)
+        pb[n].rotation_quaternion = a.slerp(b, w)
+
+
+BOSS_POSES = dict(sleep=(sleep_pose, True), wake=(wake_pose, False), tired=(tired_pose, True), beam=(beam_pose, False),
+                  chargeup=(chargeup_pose, False), stomp=(stomp_pose, False))
+
+
+# ── 큰 몸 쓰러짐(--death-style fall, 유니콘 12-04) ────────────────────────────
+# 기본 죽기(death_pose)는 앞 절반이 거의 멈춰 있다가 0.2 초에 넘어간다(「멈칫 → 툭」) — 보스의 마지막 장면에는 가볍다. 이 꼴은 2.75 초에 걸쳐
+# ① 앞무릎이 먼저 꺾여 앞이 내려앉고 고개가 떨어지고 ② 뒤가 따라 주저앉고 ③ 옆으로 점점 빨리 넘어가 ④ 닿은 뒤 목 · 머리 · 꼬리가 땅에 내려앉는다.
+# 다리 처리는 기본 죽기와 같다(디딘 발 선을 축으로 넘어가고 30° 넘게 기운 뒤 느슨하게 접음) — 힘 빠진 꼴(limp)은 다리 긴 몸에서 다리가 땅 밑으로 갔다(켈피).
+def death_fall(t):
+    e = rig_legs.smoothstep
+    knees = e(t / 0.28)
+    sag = e((t - 0.16) / 0.30)
+    u = min(1.0, max(0.0, (t - 0.40) / 0.30))
+    roll = 82.0 * u ** 1.8                                     # 0.70 에 땅
+    if 0.70 < t < 0.84:
+        roll -= 2.0 * math.sin(math.pi * (t - 0.70) / 0.14)    # 닿고 한 번 되튐
+    fall = roll / 82.0
+    settle = e((t - 0.68) / 0.26)
+    hipc = sum((L["hip0"] for L in LEGS.values() if not L["front"]), Vector()) / 2
+    off = Vector((0, 0, -(0.10 * knees + 0.22 * sag) * DEATH_FOLD * HIP))
+    root_world_offset(off)
+    root_world_rot(Quaternion(X_, math.radians(8.0 * knees * (1 - 0.6 * sag) * (1 - fall))), pivot=hipc + off)  # 앞이 먼저 내려앉음
+    spine_pitch(3.0 * knees * (1 - fall))
+    neck_pose(neck=(34.0 * knees + 10.0 * sag) * (1 - 0.6 * fall), head=14.0 * knees * (1 - fall))
+    tail_lift(-8.0 * sag)
+    if roll > 0:
+        root_world_rot(Quaternion(Vector((0, 1, 0)), math.radians(roll)), pivot=Vector((LEFT_X, 0.0, GROUND)))
+    w_fk = e((roll - 30.0) / 30.0)
+    fk_q, ik_q = {}, {}
+    if w_fk > 0:
+        for leg, L in LEGS.items():
+            LG.reset(L["chain"])
+            LG.flex(leg, "up", (-15.0 if L["front"] else 10.0) * DEATH_FOLD)
+            LG.flex(leg, "mid", 35.0 * DEATH_FOLD)
+            LG.flex(leg, "ank", 30.0 * DEATH_FOLD)
+        LG.update()
+        fk_q = {n: pb[n].rotation_quaternion.copy() for L in LEGS.values() for n in L["chain"]}
+    if w_fk < 1:
+        for leg, L in LEGS.items():
+            LG.reset(L["chain"])
+            if leg.endswith("L") or roll < 1e-3:
+                LG.plant(leg, L["toe0"])
+            else:
+                q = Quaternion(Vector((0, 1, 0)), math.radians(roll))
+                piv = Vector((LEFT_X, 0.0, GROUND))
+                LG.plant(leg, piv + q @ (L["toe0"] - piv) + Vector((0, 0, 0.02 * HIP * fall)), foot_pitch=30.0 * fall, toe_pitch=20.0 * fall)
+        LG.update()
+        ik_q = {n: pb[n].rotation_quaternion.copy() for L in LEGS.values() for n in L["chain"]}
+    for n in set(fk_q) | set(ik_q):
+        a = ik_q.get(n, fk_q.get(n))
+        b = fk_q.get(n, a)
+        pb[n].rotation_quaternion = a.slerp(b, w_fk)
+    ground_body(allow_up_only=fall < 0.5)
+    if settle > 0:  # 누운 뒤: 목 · 꼬리를 땅 쪽으로(뻗은 방향에 수직인 누운 축 둘레) — 메시가 땅에 닿는 각까지
+        for bones, idx in ((HEAD[:-1] or HEAD, HEADV_ALL), (TAIL, TAILV)):
+            if not bones or not len(idx):
+                continue
+            LG.update()
+            d = LG.end_of(bones[-1]) - LG.world_head(bones[0])
+            d.z = 0.0
+            if d.length > 1e-4:
+                _fit_turn(bones, Z_.cross(d.normalized()), idx, -60.0, 60.0, settle)
+
+
 def hold_pose():
     for n, (hl, hq, hs) in HOLD.items():
         pb[n].location, pb[n].rotation_quaternion, pb[n].scale = hl, hq, hs
@@ -700,7 +933,14 @@ for a in ACTIONS:
     elif a == "idle":
         made.append(make("idle", 48, idle_pose))
     elif a == "death":
-        made.append(make("death", DEATH_FRAMES, death_limp if DEATH_STYLE == "limp" else death_pose, loop=False))
+        made.append(make("death", DEATH_FRAMES, {"limp": death_limp, "fall": death_fall}.get(DEATH_STYLE, death_pose), loop=False))
+    elif a == "charge":  # 뿔을 낮춘 갤럽 — 속도는 --charge-speed(없으면 갤럽 기본)
+        g, v, stance, n = gait_frames("run", "charge")
+        made.append(make("charge", n, lambda t, g=g, stance=stance: charge_pose(t, g, stance)))
+        print(f"[actions] charge: 땅 속도 {v * 100:.0f} cm/s · 디딤 거리 {stance * 100:.1f} cm · 주기 {n / FPS:.2f} s")
+    elif a in BOSS_POSES:
+        fn, loop = BOSS_POSES[a]
+        made.append(make(a, int(opt(f"--{a}-frames", str(BOSS_FRAMES[a]))), fn, loop=loop))
     else:
         raise SystemExit(f"모르는 동작 {a}")
 for a in old:

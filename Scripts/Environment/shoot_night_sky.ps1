@@ -14,6 +14,7 @@ param(
 	[int]$ResY = 1080,
 	[string]$OutDir = "",
 	[switch]$Fog,       # 밤 안개 빛(NightFogGlowScale) 네 값을 같은 자리에서 견준다
+	[switch]$Clouds,    # 맑은 밤 구름 짙기(ClearNightCloudOpacity) 네 값을 같은 자리에서 견준다(1 = 낮과 같음)
 	[switch]$Perf
 )
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -41,6 +42,9 @@ $Scenes = @(
 	@("moons-both", "$Plain;Grim.Sky.Night 12;Grim.Creature.Time 0.93;$At 30 70 75", 8),
 	@("cloudy", "$Plain;Grim.Weather.Set All Cloudy 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
 	@("rain", "$Plain;Grim.Weather.Set All Rain 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
+	# 하늘 구름 카드(Q430) — 흐린 밤 · 낮은 그대로여야 한다(맑은 밤은 -Clouds)
+	@("clouds-cloudy", "$Plain;Grim.Weather.Set All Cloudy 0;Grim.Creature.Time 0.875;$At 14 45 85", 8),
+	@("clouds-day", "$Plain;Grim.Creature.Time 0.45;$At 14 45 85", 10),
 	@("day", "$Plain;Grim.Creature.Time 0.45;$At 24 45 85", 10),
 	@("ground-dome-on", "$Plain;Grim.Creature.Time 0.02;$At -25 45 70", 10),
 	@("ground-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.02;$At -25 45 70", 10),
@@ -65,10 +69,19 @@ if ($Fog) {
 		, @("ground-$Glow", "$Plain;$Set;Grim.Creature.Time 0.02;$At -25 45 70", 8)
 	}
 }
+if ($Clouds) {
+	$Scenes = foreach ($Opacity in "1", "0.25", "0.12", "0.06") {
+		$Set = "Grim.Sky.Set ClearNightCloudOpacity $Opacity"
+		, @("clouds-clear-$Opacity", "$Plain;$Set;Grim.Creature.Time 0.875;$At 14 45 85", 8)
+		, @("clouds-highland-$Opacity", "$Plain;$Set;Grim.Sky.Aurora 1;Grim.Creature.Time 0.92;Grim.Cam 307000 -20000 18000 24 5 90", 12)
+	}
+}
 if ($Perf) {
 	$Hall = "Grim.Go Npc_Master;Grim.Cam 2230 0 5090 6.5 -174.2 85"      # 탑 1 층 홀 안
 	$Full = "$Plain;Grim.Creature.Time 0.92;$At 30 5 90"
+	$Sky = "$Plain;Grim.Creature.Time 0.875;$At 14 45 85;Grim.Sky.Set ClearNightCloudOpacity"      # 구름 카드: 낮과 같은 짙기 · 맑은 밤 짙기(ini)
 	$Scenes = @(
+		@("perf-cloud-full", "$Sky 1", 14), @("perf-cloud-clear", "$Sky 0.06", 14), @("perf-cloud-full2", "$Sky 1", 14), @("perf-cloud-clear2", "$Sky 0.06", 14),
 		@("perf-dome-off", "$Full;Grim.Sky.Dome 0", 14), @("perf-night", $Full, 14), @("perf-aurora", "$Full;Grim.Sky.Aurora 1", 14),
 		@("perf-dome-off2", "$Full;Grim.Sky.Dome 0", 14), @("perf-night2", $Full, 14), @("perf-aurora2", "$Full;Grim.Sky.Aurora 1", 14),
 		@("perf-hall-aurora", "$Full;Grim.Sky.Aurora 1;$Hall", 16), @("perf-hall-dome-off", "$Full;Grim.Sky.Dome 0;$Hall", 14), @("perf-hall-aurora2", "$Full;Grim.Sky.Aurora 1;$Hall", 14), @("perf-hall-dome-off2", "$Full;Grim.Sky.Dome 0;$Hall", 14),

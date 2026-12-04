@@ -5,6 +5,7 @@
 #include "GrimEnvironmentSettings.generated.h"
 
 class UMaterialInterface;
+class UMaterialParameterCollection;
 class UStaticMesh;
 
 /** 한 곳의 밤하늘(지역마다 다른 하늘). 배율은 모두 1 = 그대로 */
@@ -192,6 +193,14 @@ public:
 
 	// ── 밤하늘(별 · 은하수 · 달 둘 · 오로라 — docs/art/night-sky.md, Q406 ~ Q417). AGrimSkyController 가 밤에만 하늘 돔을 켠다.
 	//    날짜로 계산하므로 모든 머신이 같은 하늘이다(화면 전용, 복제 없음). 밝기 단위는 cd/m². Grim.Sky.Set 으로 바꾸면 바로 보인다.
+
+	/** 재질들이 함께 읽는 환경 값. 지금은 CloudOpacity(하늘 구름 카드의 짙기 배율) 하나 */
+	UPROPERTY(Config, EditAnywhere, Category = "Night Sky")
+	TSoftObjectPtr<UMaterialParameterCollection> EnvironmentParameters;
+
+	/** 맑은 밤 하늘 구름 카드의 짙기 배율(0 = 안 보임, 1 = 낮과 같음). 낮과 흐린 날씨에는 걸리지 않는다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Night Sky", meta = (ClampMin = "0", ClampMax = "1"))
+	float ClearNightCloudOpacity = 1.f;
 
 	/** 하늘 돔 재질(여느 밤) · 오로라가 떠 있을 때의 재질. 오로라 계산은 뒤의 것에만 들어 있어 안 뜨는 밤에는 비용이 없다. 비우면 돔을 안 만든다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Night Sky")
