@@ -88,7 +88,7 @@
 - 플레이어(다른 사람)는 침입자로 치지 않는다(PvP 없음) — 주인을 때린 것이 플레이어(친구의 오발)여도 달려들지 않는다. 약탈자 NPC 가 생기면 `Faction.Intruder` 를 달아 그대로 들어온다.
 - 계약 · 교배 규칙은 다른 생물과 같다.
 
-- 구현: 종 `Siren`(`DA_Creature_Siren` — 메시가 아직 없어 기본 도형 몸: 앞으로 기운 상체 · 지느러미 귀 · 볏(수컷 큰 볏) · 팔 · 꼬리 다섯 마디 · 등 · 꼬리 지느러미). 종 정의 `Hover` · `Song` · `Watch` · `WorkTags`(`Creature.Work.Guard`). 공중 유영은 서버가 `Flying` 으로 높이만 지키고 꼬리 물결 · 떠오르내림은 각 기기 겉모습, 혼란은 GE `UGrimCreatureConfuseEffect`(`Status.Confused` · 걸음 배율 · 비틀거림 씨드) + 각 기기의 `UGrimCreatureStatusFXSubsystem`(몸 숙임 · 점 · 먹먹함 · 웅웅거림 `S_Creature_ConfuseHum`, 걸린 본인의 기기가 비틀거림 입력을 더함). 소리 `S_Creature_SirenSong` · `S_Creature_SirenCry`(코드로 합성), 소리 고리 FX. 방범은 길들인 AI(`ThinkGuard`). 오픈 베타 자리는 런타임 서식 구역 표 `Content/Grimoire/Data/CreatureHabitats.csv`(탑 곶 남서 바닷가 — Q303).
+- 구현: 종 `Siren`(`DA_Creature_Siren` — 2026-12 부터 리깅한 메시 `SK_Siren_set` 을 쓴다. 메시가 없을 때의 기본 도형 몸: 앞으로 기운 상체 · 지느러미 귀 · 볏(수컷 큰 볏) · 팔 · 꼬리 다섯 마디 · 등 · 꼬리 지느러미). 종 정의 `Hover` · `Song` · `Watch` · `WorkTags`(`Creature.Work.Guard`). 공중 유영은 서버가 `Flying` 으로 높이만 지키고 꼬리 물결 · 떠오르내림은 각 기기 겉모습, 혼란은 GE `UGrimCreatureConfuseEffect`(`Status.Confused` · 걸음 배율 · 비틀거림 씨드) + 각 기기의 `UGrimCreatureStatusFXSubsystem`(몸 숙임 · 점 · 먹먹함 · 웅웅거림 `S_Creature_ConfuseHum`, 걸린 본인의 기기가 비틀거림 입력을 더함). 소리 `S_Creature_SirenSong` · `S_Creature_SirenCry`(코드로 합성), 소리 고리 FX. 방범은 길들인 AI(`ThinkGuard`). 오픈 베타 자리는 런타임 서식 구역 표 `Content/Grimoire/Data/CreatureHabitats.csv`(탑 곶 남서 바닷가 — Q303).
 ## 검은 개 — 돌 등잔을 피한다 (Q203)
 
 > 제안대로(사용자): 검은 개 AI 에 「켜진 돌 등잔(`State.Burning`, 재질 Flammable) 반경 n m 를 피한다」.

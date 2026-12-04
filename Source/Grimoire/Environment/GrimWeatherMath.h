@@ -64,4 +64,7 @@ struct GRIMOIRE_API FGrimWeatherMath
 	/** 낙뢰 대상 점수: 기본 + 높이(기준보다 높은 m) × 가중 + 젖음 세기 × 가중 + 전도체 가중. */
 	static float GetLightningScore(float HeightAboveReferenceCm, float WetIntensity, bool bConductive,
 		float BaseScore, float HeightWeightPerMeter, float WetWeight, float ConductiveWeight);
+
+	/** 높이 안개가 가리는 상한: 맑으면 ClearCap, 날씨 안개 몫이 ReleaseDensity 에 이르면 1(다 가림). 사이는 선형. */
+	static float GetFogMaxOpacity(float ClearCap, float WeatherFogAdd, float ReleaseDensity);
 };
