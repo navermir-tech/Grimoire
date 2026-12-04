@@ -24,7 +24,7 @@ param(
 	[int]$Fov = 40,
 	[int]$Calm = 8,          # 보기마다 한가한 장면 장 수
 	[int]$Run = 5,
-	[double]$Every = 0.5,
+	[double]$Every = 0.5,     # 한가한 장면 간격. 0.45 아래로 주지 않는다 — 첫 장이 0.8 초 걸리는 사이 밀린 shot 이 한 프레임에 몰리면 하나에 0.34 초씩 걸려 끝까지 못 따라잡는다(12-04)
 	[double]$RunEvery = 0.3,
 	[double]$Damage = 1,     # 달아나게 하는 피해(0 이면 달리기 장면을 건너뜀)
 	[string]$Pre = "",       # 맨 앞에 넣을 콘솔 명령(; 로 나눔)
