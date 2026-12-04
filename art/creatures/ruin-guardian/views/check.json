@@ -1,0 +1,61 @@
+{
+  "sheet": "u1-sheet.png",
+  "background": [
+    67,
+    67,
+    67
+  ],
+  "cell_fallback_rows": [],
+  "views": {
+    "front": {
+      "raw_h": 445,
+      "scale": 0.993,
+      "w": 134,
+      "h": 442,
+      "bottom": 460
+    },
+    "left": {
+      "raw_h": 440,
+      "scale": 1.005,
+      "w": 521,
+      "h": 442,
+      "bottom": 459
+    },
+    "back": {
+      "raw_h": 445,
+      "scale": 0.993,
+      "w": 137,
+      "h": 442,
+      "bottom": 460
+    },
+    "right": {
+      "raw_h": 437,
+      "scale": 1.011,
+      "w": 480,
+      "h": 442,
+      "bottom": 444
+    },
+    "q-front": {
+      "raw_h": 441,
+      "scale": 1.002,
+      "w": 380,
+      "h": 442,
+      "bottom": 447
+    },
+    "q-back": {
+      "raw_h": 442,
+      "scale": 1.0,
+      "w": 363,
+      "h": 442,
+      "bottom": 448
+    }
+  },
+  "check": {
+    "height_spread": 0.018,
+    "front_back_width": -0.022,
+    "side_width": 0.085,
+    "ground_spread_px": 16,
+    "left_right_iou": 0.765,
+    "cell_fallback_rows": []
+  }
+}
