@@ -6,6 +6,7 @@
 # 이동 입력은 플레이어 시선(처음 그대로 +X) 기준이고 카메라(Grim.Creature.Cam)는 시선을 바꾸지 않는다 — 탈것은 +X 로 곧게 간다.
 #
 #   powershell -File Scripts\Creatures\shoot_creature_mount.ps1 -OutDir <폴더> [-Species Kelpie] [-Tag mount] [-Slow 0.3] [-Pre "<콘솔 명령>"]
+#   -ViewList "side:90,back:180,front:0,q34:45" 로 보기(이름:카메라 방위)를 바꾼다 — 앉은 자세(다리 벌림)는 뒤 · 앞에서 본다. -Distance 600 이면 탄 사람이 크게 담긴다.
 param(
 	[Parameter(Mandatory = $true)][string]$OutDir,
 	[string]$Species = "Kelpie",
@@ -20,6 +21,9 @@ param(
 	[double]$Every = 0.45,   # 장면 간격. 0.45 아래로 주지 않는다(shoot_creature_ground.ps1 의 같은 까닭)
 	[double]$Slow = 0.3,     # 천천히 장면의 이동 입력(탑승 속도 × 이 값 — 켈피 900 × 0.3 = 270 cm/s, 걷기 칸 동작)
 	[string]$Pre = "",
+	[string]$ViewList = "",   # 비면 옆 · 앞 · 3/4. "이름:방위,…"
+	[int]$Seed = 0,           # 0 이 아니면 그 씨앗의 개체(크기 · 색 · 성별이 같다)를 부른다 — 작은 · 큰 개체에서 안장 높이를 볼 때
+	[switch]$StartingSpells,  # 시작 마법을 쥔 채로(-GrimStartingSpells) — 탄 채 시전을 찍을 때: -Pre "Grim.At 32 Grim.Magic.Cast Ember None 3"
 	[int]$Start = 25,
 	[int]$ResX = 1280,
 	[int]$ResY = 720,
@@ -39,6 +43,9 @@ $Busy = @(Get-Process | Where-Object { $_.ProcessName -match '^UnrealEditor' })
 if ($Busy.Count) { Write-Output "[탄 채] 언리얼이 돈다(PID $($Busy.Id -join ', ')) — 멈춤"; exit 2 }
 
 $Views = @(@("side", 90), @("front", 0), @("q34", 45))
+if ($ViewList.Trim()) {
+	$Views = @($ViewList.Split(",") | Where-Object { $_.Trim() } | ForEach-Object { $P = $_.Trim().Split(":"); , @($P[0], [int]$P[1]) })
+}
 $PX = -15000; $PY = -6000
 $Cmds = @()
 foreach ($X in ($Pre.Split(";") | Where-Object { $_.Trim() })) { $Cmds += $X.Trim() }
@@ -71,7 +78,7 @@ Add-At "Grim.UI.HUD 0"
 Add-At "Grim.Targeting.SoftLock 0"
 Add-At "BugItGo $PX $PY 120 0 0 0"
 $script:T += 0.5
-Add-At "Grim.Creature.Spawn $Species 1 0 $Dist"
+if ($Seed -gt 0) { Add-At "Grim.Creature.Spawn $Species 1 0 $Dist $Seed" } else { Add-At "Grim.Creature.Spawn $Species 1 0 $Dist" }
 $script:T += 2.0
 Add-At "Grim.Creature.Act Tame $Species"
 $script:T += 0.5
@@ -99,6 +106,7 @@ Add-At "quit"
 $Before = Get-Date
 $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/$Map", "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$($Cmds -join ',')`"")
+if ($StartingSpells) { $GameArgs += "-GrimStartingSpells" }
 $Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "[탄 채] $Species($Map) — $($Names.Count) 장, 약 $([int]($T + 15)) 초(PID $($Game.Id))"
 . (Join-Path $PSScriptRoot "wait_unreal.ps1")

@@ -105,7 +105,7 @@
 
 | 명령 | 효과 |
 |---|---|
-| `Grim.Creature.Spawn <종 id> [수] [지연초] [거리cm]` | 플레이어 앞에 생물(`Grim.Spawn` 의 스크립트용) |
+| `Grim.Creature.Spawn <종 id> [수] [지연초] [거리cm] [씨앗]` | 플레이어 앞에 생물(`Grim.Spawn` 의 스크립트용). 씨앗을 주면 같은 개체가 다시 나온다 |
 | `Grim.Creature.Habitat <종 id> [상한=4] [지연초] [거리cm] [반크기cm]` | 플레이어 앞에 서식 구역 |
 | `Grim.Creature.Damage <양> [지연초] [종 id\|*] [Element.*]` | 첫 플레이어가 쏜 마법 피해 |
 | `Grim.Creature.Stimulus <Element.*> <세기> [지연초] [종 id\|*]` | 생물에 속성 자극 |

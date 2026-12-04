@@ -19,9 +19,11 @@
 #include "Magic/GrimSpellDefinition.h"
 #include "Magic/GrimSpellbookComponent.h"
 #include "MagicFX/GrimMagicFXTags.h"
+#include "MagicFX/GrimSpellPoseAnimInstance.h"
 #include "Quest/GrimQuestSettings.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -596,6 +598,15 @@ namespace GrimTamingDebugLocal // 유니티 빌드 이름 충돌 방지
 					NetModeName(World), Instance.Seed, *Instance.SpeciesId.ToString(), Instance.OwnerId.IsEmpty() ? TEXT("-") : *Instance.OwnerId, Instance.Loyalty, *Instance.Nickname,
 					Taming && Taming->GetCommand() == EGrimTamedCommand::Wait ? TEXT("Wait") : TEXT("Follow"), Taming && Taming->IsKnockedOut() ? 1 : 0,
 					Rider ? (Rider->GetPlayerState() ? *Rider->GetPlayerState()->GetPlayerName() : TEXT("?")) : TEXT("-"), bRiderTag ? 1 : 0, bAttached ? 1 : 0, *Reasons, StageTag.IsEmpty() ? TEXT("-") : *StageTag);
+				// 탄 자세 무게(이 기기에서 본 탄 사람의 애님 인스턴스 — 1 = 앉음). 기기마다 넘어가는 때가 달라 비교에서 뺀다(tame 줄과 따로).
+				// seat = 탄 사람 골반 뼈가 탈것 캡슐 가운데보다 얼마나 위인가(cm) — 안장 높이 × 개체 크기 근처여야 한다(내려앉으면 크게 작다).
+				if (Rider)
+				{
+					const UGrimSpellPoseAnimInstance* RiderAnim = Rider->GetMesh() ? Cast<UGrimSpellPoseAnimInstance>(Rider->GetMesh()->GetAnimInstance()) : nullptr;
+					const float Seat = Rider->GetMesh() ? Rider->GetMesh()->GetBoneLocation(UGrimRidePoseSettings::Get()->PelvisBone).Z - Creature->GetActorLocation().Z : 0.f;
+					UE_LOG(LogGrimTaming, Display, TEXT("[%s] ride seed=%d rider=%s pose=%s seat=%.0f"), NetModeName(World), Instance.Seed, *Rider->GetName(),
+						RiderAnim ? *FString::Printf(TEXT("%.2f relYaw=%.0f twist=%.0f"), RiderAnim->GetRideFrame().Weight, RiderAnim->GetRideFrame().RelativeYaw, RiderAnim->GetRideFrame().TwistYaw) : TEXT("-"), Seat);
+				}
 				// 위치 · AI 는 순간 다를 수 있어 따로 찍는다(비교에서 뺀다).
 				const UEnum* StateEnum = StaticEnum<EGrimCreatureAIState>();
 				const APawn* OwnerPawn = Taming ? Taming->GetOwnerPawn() : nullptr;
