@@ -44,7 +44,11 @@ $Scenes = @(
 	@("milky-nofog", "$Plain;ShowFlag.Fog 0;Grim.Creature.Time 0.875;$At 24 45 85", 8),
 	@("milky-fog", "$Plain;ShowFlag.Fog 1;Grim.Creature.Time 0.875;$At 24 45 85", 4),
 	@("dusk-dome-on", "$Plain;Grim.Creature.Time 0.8143;$At 14 -75 85", 10),
-	@("dusk-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.8143;$At 14 -75 85", 8)
+	@("dusk-dome-off", "$Plain;Grim.Sky.Dome 0;Grim.Creature.Time 0.8143;$At 14 -75 85", 8),
+	# 같은 넷째 밤: 마탑 곶에는 없고 북부 고지에는 뜬다 · 걸어가면 30 초에 걸쳐 나타난다
+	@("zone-tower", "$Plain;Grim.Sky.Night 4;Grim.Sky.Aurora -1;Grim.Creature.Time 0.92;$At 24 5 85", 6),
+	@("zone-highland-8s", "Grim.Cam 307000 -20000 18000 20 5 85", 8),
+	@("zone-highland-30s", "Grim.Cam 307000 -20000 18000 20 5 85", 28)
 )
 if ($Fog) {
 	$Scenes = foreach ($Glow in "1", "0.5", "0.25", "0.1") {
