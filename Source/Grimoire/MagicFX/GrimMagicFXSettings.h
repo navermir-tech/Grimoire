@@ -53,6 +53,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Grimoire")
 	TSoftClassPtr<AGrimGrimoireBook> GrimoireBookClass;
 
+	/** 출신마다 같은 그리모리의 생김새 · 허리 자리(Content 기준 경로) */
+	UPROPERTY(Config, EditAnywhere, Category = "Grimoire")
+	FString GrimoiresCSV = TEXT("Grimoire/Data/Appearance/Grimoires.csv");
+
 	/** 누르고 실제 발사까지의 시간을 정의에서 읽는 필드 이름(갈래 A). 섬광 · 소리를 그만큼 늦춘다. 없으면 0 */
 	UPROPERTY(Config, EditAnywhere, Category = "Cast")
 	FName CastWindupProperty = TEXT("CastWindup");

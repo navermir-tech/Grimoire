@@ -32,3 +32,5 @@ Gloves_A_Fingerless,Gloves,손끝 트인 가죽 장갑,,/Game/Grimoire/Character
 Boots_A_Leather,Boots,가죽 장화,,/Game/Grimoire/Characters/Parts/Boots/SKM_Boots_A_Leather.SKM_Boots_A_Leather,/Game/Grimoire/Characters/Parts/Boots/SKM_Boots_A_Leather.SKM_Boots_A_Leather,True,False,Feet,
 Shoes_A_Low,Boots,낮은 가죽 신 (사서 · 시험관),,/Game/Grimoire/Characters/Parts/Boots/SKM_Boots_A_Leather.SKM_Boots_A_Leather,/Game/Grimoire/Characters/Parts/Boots/SKM_Boots_A_Leather.SKM_Boots_A_Leather,False,False,Feet,
 Legs_A_Patched,Legs,덧댄 천 바지,,/Game/Grimoire/Characters/Parts/Legs/SKM_Legs_A_Patched.SKM_Legs_A_Patched,/Game/Grimoire/Characters/Parts/Legs/SKM_Legs_A_Patched.SKM_Legs_A_Patched,True,False,Legs,
+Face_Veda,Face,베다 — 얼굴 · 머리 · 베레모,,/Game/Grimoire/Characters/Parts/Face/SKM_Face_Veda.SKM_Face_Veda,/Game/Grimoire/Characters/Parts/Face/SKM_Face_Veda.SKM_Face_Veda,False,False,,
+Robe_Veda,Robe,베다 — 서고지기 로브 한 벌,,/Game/Grimoire/Characters/Parts/Robe/SKM_Robe_Veda.SKM_Robe_Veda,/Game/Grimoire/Characters/Parts/Robe/SKM_Robe_Veda.SKM_Robe_Veda,False,False,Torso|Arms|Legs|Feet,

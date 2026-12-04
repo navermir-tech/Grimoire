@@ -18,7 +18,8 @@ class USkeletalMeshComponent;
  * 서버가 스폰해 캐릭터 메시의 hand_l 에 Snap 으로 붙인다(부착 · 소유는 복제).
  * 떠다니기 · 책장 넘김 · 거두기 보간은 각 기기가 틱에서 로컬로 그린다 — 복제하지 않는다.
  * 넘김은 시전 GameplayCue(GC_Spell_Cast · GC_Spell_Channel)가 부른다: 시전자는 예측으로 바로, 다른 사람은 큐 복제로 본다.
- * M1.5 임시 모양은 엔진 기본 도형(Cube)이다. 수치는 기본값(UPROPERTY)이라 블루프린트 자식에서 바꾼다.
+ * 생김새 · 허리 자리는 출신 표(Grimoires.csv — GrimGrimoireLooks)에서 온다: 떠 있으면 펼친 책과 허리의 빈 걸이, 거두면 걸이에 닫힌 책.
+ * 넘기는 판 · 펼친 면 · 문양은 엔진 기본 도형이다. 연출 수치는 기본값(UPROPERTY)이라 블루프린트 자식에서 바꾼다.
  */
 UCLASS(Blueprintable)
 class GRIMOIRE_API AGrimGrimoireBook : public AActor
@@ -72,6 +73,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Grimoire|Book")
 	bool IsFlipping() const { return bFlipping; }
 
+	/** 닫힌 책이 보이나(허리에 왔나 · 오는 중 절반을 넘겼나) */
+	UFUNCTION(BlueprintPure, Category = "Grimoire|Book")
+	bool IsClosed() const { return StowAlpha >= 0.5f; }
+
+	const UStaticMeshComponent* GetOpenBook() const { return OpenBook; }
+	const UStaticMeshComponent* GetClosedBook() const { return ClosedBook; }
+	const UStaticMeshComponent* GetHanger() const { return Hanger; }
+
 	/** 지금 펼친 마법 슬롯(FlipTo 로 마지막에 간 곳). */
 	int32 GetCurrentSlot() const { return CurrentSlot; }
 
@@ -95,7 +104,12 @@ protected:
 	FGrimGrimoireStowQuery GatherStowQuery() const;
 	USkeletalMeshComponent* GetOwnerMesh() const;
 
-	// ---- 모양 (엔진 기본 도형) ----
+	/** 출신 표의 메시를 끼운다. 표에 없으면 로그만 남기고 책장만 뜬다. */
+	void ApplyLook();
+	/** 허리 걸이 고리의 월드 자세(뼈의 기준 자세에서 잰 자리) */
+	FTransform CalcBeltTransform(const USkeletalMeshComponent* Mesh) const;
+
+	// ---- 모양 ----
 
 	UPROPERTY(VisibleAnywhere, Category = "Book")
 	TObjectPtr<USceneComponent> Root;
@@ -104,12 +118,19 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Book")
 	TObjectPtr<USceneComponent> FloatPivot;
 
+	/** 펼친 책(표지 · 책장 옆면) */
 	UPROPERTY(VisibleAnywhere, Category = "Book")
-	TObjectPtr<UStaticMeshComponent> CoverLeft;
+	TObjectPtr<UStaticMeshComponent> OpenBook;
 
+	/** 허리에 맨 닫힌 책 — 거두는 중간부터 보인다 */
 	UPROPERTY(VisibleAnywhere, Category = "Book")
-	TObjectPtr<UStaticMeshComponent> CoverRight;
+	TObjectPtr<UStaticMeshComponent> ClosedBook;
 
+	/** 허리 걸이 — 늘 보인다 */
+	UPROPERTY(VisibleAnywhere, Category = "Book")
+	TObjectPtr<UStaticMeshComponent> Hanger;
+
+	/** 펼친 면 낱장 둘(왼쪽 · 오른쪽) */
 	UPROPERTY(VisibleAnywhere, Category = "Book")
 	TObjectPtr<UStaticMeshComponent> PagesLeft;
 
@@ -153,11 +174,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach")
 	FName FloatBoneName = TEXT("hand_l");
 
-	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach")
-	FName BeltSocketName = TEXT("GrimoireBelt");
-
-	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach")
-	FName BeltBoneName = TEXT("pelvis");
+	/** 누구의 책인가 — Grimoires.csv 의 행 이름(출신) */
+	UPROPERTY(EditDefaultsOnly, Category = "Book|Look")
+	FName Origin = TEXT("Tower");
 
 	/** 손바닥 위 높이(월드 위쪽, cm) — 소켓이 없을 때 */
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach", meta = (Units = "cm"))
@@ -166,17 +185,6 @@ protected:
 	/** 떠 있을 때 책을 읽는 쪽으로 기울이는 각(도). 앞 가장자리가 들린다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach", meta = (Units = "deg"))
 	float FloatPitch = 25.f;
-
-	/** 허리춤 위치(캐릭터 기준: X 앞 · Y 오른쪽 · Z 위, pelvis 뼈에서) — 소켓이 없을 때 */
-	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach")
-	FVector BeltOffset = FVector(2.f, -20.f, -6.f);
-
-	/** 허리춤에서의 회전(캐릭터 기준) — 책을 세워 옆구리에 붙인다 */
-	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach")
-	FRotator BeltRotation = FRotator(0.f, 0.f, -80.f);
-
-	UPROPERTY(EditDefaultsOnly, Category = "Book|Attach", meta = (ClampMin = "0.1"))
-	float BeltScale = 0.8f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Float")
 	FGrimBookFloatParams Float;
@@ -219,20 +227,17 @@ protected:
 	float MountedCombatHoldSeconds = 4.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Look")
-	FLinearColor CoverColor = FLinearColor(0.12f, 0.05f, 0.03f);
-
-	UPROPERTY(EditDefaultsOnly, Category = "Book|Look")
-	FLinearColor PageColor = FLinearColor(0.85f, 0.76f, 0.55f);
+	FLinearColor PageColor = FLinearColor(0.55f, 0.45f, 0.29f);
 
 	/** 평소 펼친 면 빛 */
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Look")
 	FLinearColor IdleGlowColor = FLinearColor(1.f, 0.8f, 0.45f);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Look", meta = (ClampMin = "0"))
-	float IdleGlow = 0.6f;
+	float IdleGlow = 0.12f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Look", meta = (ClampMin = "0"))
-	float IdleLightIntensity = 60.f;
+	float IdleLightIntensity = 8.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Book|Look", meta = (ClampMin = "0"))
 	float FlipLightIntensity = 900.f;
@@ -278,5 +283,9 @@ private:
 
 	// 거두기
 	float StowAlpha = 0.f;
+
+	// 출신 표에서
+	FName BeltBone;
+	FTransform BeltInMesh; // 기준 자세에서 뼈로부터의 자리(메시 공간)
 	double LastCombatTime = -1000.0;
 };
