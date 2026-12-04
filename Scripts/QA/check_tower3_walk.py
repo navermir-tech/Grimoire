@@ -367,7 +367,9 @@ edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 동쪽 회랑 홀 쪽 난간", wk, P.
 edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 서쪽 칸(위층 계단 밑) 홀 쪽 난간", wk, P.MEZZ_WALK_R[0] - 1.0, P.MEZZ_Z, P.STAIR_BAY[0] + 3, P.STAIR_BAY[1] - 3, step=4.0))
 edges.append(edge_check(f"{P.MEZZ_Z:.0f} m 정문 위 얇은 다리 홀 쪽", ebm, eb["r"][0] - 1.2, P.MEZZ_Z, -eb["half"] + 3, eb["half"] - 3, step=3.0))
 edges.append(edge_check("큰 계단 홀 쪽(0 → 9)", gm, g_r[0] - 0.6, 0.0, g_top + 2, g_bot - 2, step=4.0, zf=lambda b: P.MEZZ_Z * (g_bot - b) / (g_bot - g_top)))
-edges.append(edge_check("큰 계단 9 m 계단참 홀 쪽", gm, g_r[0] - 0.6, P.MEZZ_Z, P.MEZZ_LANDING[0] + 1, P.MEZZ_LANDING[1] - 1, step=3.0))
+_dg = math.degrees(0.85 / P.GRAND_STAIR["r"][0])
+edges.append(edge_check("큰 계단 9 m 계단참 홀 쪽", gm, g_r[0] - 0.6, P.MEZZ_Z, P.MEZZ_LANDING[0] + 1, P.MEZZ_LANDING[1] - 1, step=3.0,
+                        gaps=[(P.DISC_GALLERY_B - _dg, P.DISC_GALLERY_B + _dg)]))      # 원판 빛 다리 자리 — 원판이 없으면 문이 막는다(게임에서 확인: gallery_door.txt)
 edges.append(edge_check("위층 계단 안쪽(9 → 18)", um, u_r[0] - 0.6, 0.0, min(u_bot, u_top) + 2, max(u_bot, u_top) - 2, step=4.0, zf=lambda b: P.MEZZ_Z + (P.BASE_TOP - P.MEZZ_Z) * (b - u_bot) / (u_top - u_bot)))
 _fl = P.well_flights()[2]
 edges.append(edge_check(f"우물 계단 우물 쪽({_fl[0]:.0f} → {_fl[1]:.0f})", wr, 2.6, 0.0, _fl[2] + 4, _fl[3] - 4, step=6.0, zf=lambda b: _fl[0] + (_fl[1] - _fl[0]) * (b - _fl[2]) / (_fl[3] - _fl[2])))

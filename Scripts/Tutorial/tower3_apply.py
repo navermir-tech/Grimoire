@@ -477,9 +477,10 @@ for label, (x, y, z) in OLD_LIGHTS.items():
     comp.set_intensity(P.HALL_LAMPS["center"] if label == "Light_Hall" else 8.0)
     count("Moved")
 for lid, z, *_ in P.LEVELS:
-    for k, b in enumerate((90.0, 270.0, 0.0, 180.0) if lid == "S19" else (90.0, 270.0)):      # 기숙사는 칸막이 방이 넷 — 빛이 안 닿는 방이 까맣게 얼룩졌다
-        x, y = P.pxy(8.2, b)
-        light(f"{lid}_{k}", x, y, z * 100 + 330, P.LOUNGE_LAMP if lid == "S14" else 6.0, 1100.0, shadows=lid == "S14")
+    for k, b in enumerate((62.0, 118.0, 242.0, 298.0, 0.0, 180.0) if lid == "S19" else (90.0, 270.0)):      # 기숙사는 방이 넷 — 긴 방 둘은 양 끝이 어두워 둘씩
+        dorm = lid == "S19"
+        x, y = P.pxy(9.6 if dorm else 8.2, b)          # 기숙사는 방 한가운데(8.2 는 안쪽 벽 2 m 앞이라 벽이 하얗게 탔다)
+        light(f"{lid}_{k}", x, y, z * 100 + 330, P.LOUNGE_LAMP if lid == "S14" else P.DORM_LAMP if dorm else 6.0, 1100.0, shadows=lid in ("S14", "S19"))
 for b in (45.0, 135.0, 225.0, 315.0):             # 지하 1층 계단 홀 — 가운데 한 등은 원판 위 사람 머리맡이라 하얗게 탔다(Q387), 둘레 넷으로 나눔
     light(f"B1_Core_{b:.0f}", *P.pxy(7.6, b), -230, 2.5, 1200.0, color=(0.8, 0.85, 1.0))
 for b in P.GRAND_WINDOWS:                         # 큰 창 안쪽 따뜻한 빛(밖에서 창이 크게 읽히게 — main 12-02)
@@ -513,6 +514,8 @@ def room_look(name, values, r, z0, z1):
 
 if P.LOUNGE:
     room_look("Lounge", P.LOUNGE_LOOK, P.r_in(P.BASE_TOP + 1.0), P.BASE_TOP - 0.2, P.BASE_TOP + P.FLOOR_H - P.SLAB_T)
+if P.DORM:
+    room_look("Dorm", P.LOUNGE_LOOK, P.r_in(23.0 + 1.0), 23.0 - 0.2, 23.0 + P.FLOOR_H - P.SLAB_T)
 room_look("Hall", P.HALL_LOOK, P.HALL_R * 1.05, -0.2, P.BASE_TOP - P.SLAB_T)
 
 # 풀 막기(탑 발자국 + 정문 계단)

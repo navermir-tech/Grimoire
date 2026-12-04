@@ -164,6 +164,7 @@ LOUNGE_LOOK = {"auto_exposure_min_brightness": -1.0, "auto_exposure_low_percent"
 HALL_LAMPS = dict(window=120.0, center=120.0,
                   fills={0.0: 9.0, 42.0: 45.0, 88.0: 45.0, 132.0: 45.0, 308.0: 45.0}, fill_r=16.5, fill_radius=900.0)     # 창 셋 안쪽 · 가운데(그림자 켬 — 벽 · 천장 너머로 새지 않게), 회랑 밑 채움 다섯(벽에 못 미치는 반경)
 LOUNGE_LAMP = 60.0         # 거실 채움 빛(6 이던 때는 대홀과 같은 까닭으로 바다 문 밖 밤하늘이 낮처럼 보였다) — 그림자 켬
+DORM_LAMP = 30.0           # 기숙사 채움 빛 여섯(긴 방 둘씩 · 작은 방 하나씩, 그림자 켬) — 거실과 같은 까닭으로 밤하늘보다 밝게
 HALL_LOOK = {"auto_exposure_min_brightness": -0.3, "local_exposure_shadow_contrast_scale": 0.75}
 FIRE_AT = (0.45, LOUNGE["fire"]["b"]) if LOUNGE else (0.9, 60.0)      # 벽난로 불 자리(바깥벽에서 안으로 m, 방위) — 새 구조면 화덕 구멍 속
 

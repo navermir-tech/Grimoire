@@ -1,0 +1,6 @@
+# 9 m 회랑의 원판 문: 원판이 다른 층에 있을 때 우물 쪽으로 걸어도 문에 막혀 회랑에 남는다(높이가 그대로)
+wait 1
+look -146 0
+walk 1200 794
+wait 1
+shot Saved/QA/play/g1.png
