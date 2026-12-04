@@ -46,15 +46,45 @@ if ($ListOnly) { "PACKAGECHECK_RESULT fail=$Fail"; exit $Fail }
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 if ($Shipping) {
-	# 배포판은 로그를 안 남긴다 — 60 초 살아 있는지 보고, 명령 이름이 실행 파일에 글자로 남았는지 본다
-	$Text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($Exe))
-	foreach ($Name in "GrimSuperCheat", "Grim.Dungeon.Enter", "Grim.Items.Give", "Grim.Magic.CircleUp") { Check "치트 명령 없음: $Name" (-not $Text.Contains($Name)) }
+	# 배포판은 로그도 콘솔도 없다(엔진이 -ExecCmds 도 안 받는다) — 소스에 등록된 콘솔 명령 이름이 실행 파일에 남았는지 찾는다.
+	# 같은 찾기를 개발판 실행 파일에도 해서(거의 다 나와야 한다) 찾는 방법이 맞는지 본다
+	function Find-Commands([string]$Path, [string[]]$Names) {
+		$Text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($Path))
+		@($Names | Where-Object { $Text.Contains($_) })
+	}
+	$Names = @(Get-ChildItem (Join-Path $Root "Source") -Recurse -Filter *.cpp | ForEach-Object {
+		[regex]::Matches([IO.File]::ReadAllText($_.FullName), 'FAutoConsoleCommand\w*\s+\w+\s*[({]\s*TEXT\("([^"]+)"') | ForEach-Object { $_.Groups[1].Value } }) + "GrimSuperCheat %s" | Sort-Object -Unique
+	$DevExe = Get-ChildItem (Split-Path $Package) -Directory -Filter "*_Development" | Sort-Object Name | Select-Object -Last 1 |
+		Get-ChildItem -Recurse -Filter "Grimoire*.exe" | Where-Object { $_.FullName -like "*\Binaries\Win64\*" } | Select-Object -First 1
+	$InDev = if ($DevExe) { Find-Commands $DevExe.FullName $Names } else { @() }
+	Check "대조: 같은 찾기가 개발판에서는 명령을 찾음" ($InDev.Count -gt 0.9 * $Names.Count) "$($InDev.Count) / $($Names.Count)"
+	$Left = Find-Commands $Exe $Names
+	$Harmless = "^Grim\.(Online|UI)\.|Reload" # 참가 · 화면 열기(메뉴와 같은 일) · 표 다시 읽기 — 콘솔이 없어 칠 수도 없다
+	$Cheats = @($Left | Where-Object { $_ -notmatch $Harmless })
+	Check "치트 · 디버그 명령 0" ($Cheats.Count -eq 0) "남은 이름 $($Left.Count)(참가 · 화면 · 표 다시 읽기 빼고 $($Cheats.Count): $($Cheats -join ' '))"
+
+	Add-Type -AssemblyName System.Drawing
+	Add-Type -Namespace Grim -Name Win -MemberDefinition @"
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+"@
+	$null = [Grim.Win]::SetProcessDPIAware()
 	Enter-UnrealGate
 	$Game = $null
 	try {
-		$Game = Start-Process $Exe -PassThru -ArgumentList "-RenderOffscreen -windowed -ResX=1280 -ResY=720 -nosound -unattended"
+		$Game = Start-Process $Exe -PassThru -ArgumentList "-windowed -ResX=1280 -ResY=720 -nosound -unattended"
 		$null = $Game.WaitForExit(60000)
 		Check "60 초 동안 켜져 있음" (-not $Game.HasExited)
+		if (-not $Game.HasExited) {
+			$Game.Refresh()
+			$Picture = New-Object Drawing.Bitmap 1280, 720
+			$Canvas = [Drawing.Graphics]::FromImage($Picture)
+			$Dc = $Canvas.GetHdc()
+			$Drawn = [Grim.Win]::PrintWindow($Game.MainWindowHandle, $Dc, 3) # 창 안쪽만 · 그래픽 카드가 그린 것까지
+			$Canvas.ReleaseHdc($Dc)
+			$Picture.Save((Join-Path $OutDir "shipping.png"))
+			"창 그림(사람이 본다): $(Join-Path $OutDir 'shipping.png') 찍힘=$Drawn 메모리 $([int]($Game.WorkingSet64 / 1MB)) MB"
+		}
 	} finally { Exit-UnrealGate $Game }
 	"PACKAGECHECK_RESULT fail=$Fail"
 	exit $Fail
@@ -88,13 +118,13 @@ try {
 	# ② 이어하기
 	$A = Start-Game "continue" (@("Grim.Online.When Menu 4 Grim.Online.Solo PkgCheck", "Grim.Save.At 15 Grim.Quest.Dump", "Grim.Save.At 18 Grim.Save.Quit") -join ",") $Render
 	$null = $A.WaitForExit(600000)
-	# ③ 둘이 IP 로 — 참가자가 양초에 불을 붙이고 양쪽이 본다
+	# ③ 둘이 IP 로 — 참가자가 양초에 불을 붙이고 양쪽이 본다(-150 = 방 안쪽. 양수면 탑 벽 바깥이라 떨어진다)
 	$Net = @("-nullrhi", "-ResX=320", "-ResY=240", "-GrimStartingSpells")
-	$A = Start-Game "host" (@("Grim.Online.When Menu 2 Grim.Online.Host PkgNet 2", "Grim.Save.AtLogins 1 18 Grim.Quest.Run Teleport Tut_Candle 250",
+	$A = Start-Game "host" (@("Grim.Online.When Menu 2 Grim.Online.Host PkgNet 2", "Grim.Save.AtLogins 1 18 Grim.Quest.Run Teleport Tut_Candle -150",
 		"Grim.Save.AtLogins 1 34 Grim.Interaction.Dump", "Grim.Save.AtLogins 1 34 grim.Survival.At 0 Dump") -join ",") ($Net + @("-port=$Port", "-GrimPlayerId=PkgHost"))
 	$Until = (Get-Date).AddSeconds(300)
 	while ((Get-Date) -lt $Until -and (Read-Log "host") -notmatch "서버 열림") { Start-Sleep -Seconds 2 }
-	$B = Start-Game "guest" (@("Grim.Online.When Menu 2 Grim.Online.Join 127.0.0.1:$Port", "Grim.Save.At 24 Grim.Magic.Cast Ember None",
+	$B = Start-Game "guest" (@("Grim.Online.When Menu 2 Grim.Online.Join 127.0.0.1:$Port", "Grim.Save.At 24 Grim.Magic.Cast Ember GrimCandle",
 		"Grim.Save.At 27 Grim.Interaction.Dump", "Grim.Save.At 27 grim.Survival.At 0 Dump") -join ",") ($Net + @("-GrimPlayerId=PkgGuest"))
 	$Until = (Get-Date).AddSeconds(400)
 	while ((Get-Date) -lt $Until -and -not $A.HasExited -and ([regex]::Matches("$(Read-Log 'host')", "SurvivalDump").Count -lt 2)) { Start-Sleep -Seconds 2 }
