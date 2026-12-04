@@ -47,7 +47,13 @@ if "--whole" in FLAGS:  # 조각으로 나누기 전의 자세 확인
     parts = [figure]
 else:
     parts, label, names, uv = cf.split_parts(figure, original, image, CFG, forced)
-    ct.write(figure, image, label, names, uv, CFG, os.path.join(DIR, "textures"), CFG["asset"], cf.node_image, original, forced)
+    fine = None
+    if "strands" in CFG:  # 머리카락 결은 줄이지 않은 메시의 굽음에서 잰다
+        raw = cf.load_figure(os.path.join(DIR, "tripo", f"{NAME}_raw.glb"))
+        points = cf.coords(raw)
+        fine = (points, *cf.face_table(raw, points, image)[1:])
+        bpy.data.objects.remove(raw)
+    ct.write(figure, image, label, names, uv, CFG, os.path.join(DIR, "textures"), CFG["asset"], cf.node_image, original, forced, fine)
     bpy.data.objects.remove(figure)
 cf.bind(parts, rig)
 if "--no-export" not in FLAGS and "--whole" not in FLAGS:
