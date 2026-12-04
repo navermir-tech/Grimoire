@@ -95,7 +95,6 @@ powershell -File Scripts\QA\shoot_qa.ps1
   - 낡은 잠금은 「보고 → 지운다」 두 걸음으로 지우지 않는다. 그 사이 남이 만든 새 잠금을 지울 수 있다. 남이 못 여는 손잡이로 파일을 연 채 나이를 다시 보고, 그 자리에서 내 것으로 고쳐 쓴다.
   - 풀 때도 「읽고 → 지운다」로 나누지 않는다. 손잡이를 쥔 채 내 것인지 읽고 그대로 지운다. 남이 잠깐 열고 있으면 다시 해 본다(한 번에 포기하면 잠금이 남는다).
 - **아직 이 규칙과 다른 스크립트**
-  - `Scripts/Character/run_unreal.ps1`: 잡기는 규칙대로지만 풀기가 두 걸음이다. 이미 문지기를 점으로 부르므로, 자기 `Lock-Unreal` 정의를 지우고 끝의 잠금 지우는 줄을 `Unlock-Unreal $Lock $Owner` 로 바꾸면 한 곳을 쓴다(옷 세션 몫).
   - 잠금을 아예 안 잡는 `.ps1` 55 개: Creatures 15 · Companion 9 · Perf 5 · Terrain 5 · QA 4 · MagicFX 3 · Survival 3 · Base 2 · Dressing 2 · Environment 2 · Integration 1 · Items 1 · Online 1 · Save 1 · Tutorial 1. 부르는 세션이 바깥에서 잠금을 잡아야 한다.
 - **그 55 개를 한 번에 덮는 안**(2026-12-05 제안 — 아직 만들지 않음)
   - **틀**: `unreal_gate.ps1` 에 `Start-GrimUnreal` 하나를 더한다. 차례를 기다려 잠금을 잡고, `Start-Process` 와 같은 인자로 띄워 프로세스를 돌려준다. 잠금은 숨은 도우미 프로세스가 **그 언리얼이 끝난 뒤** 푼다 — 부른 스크립트가 먼저 죽어도 잠금이 먼저 풀리거나 남지 않고, 스크립트마다 `try / finally` 를 두르지 않아도 된다.
