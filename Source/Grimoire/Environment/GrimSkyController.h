@@ -12,6 +12,7 @@ class UPostProcessComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
 class UGrimNightSkyDome;
+class UMaterialParameterCollection;
 struct FGrimWeatherProfile;
 
 /**
@@ -158,6 +159,10 @@ private:
 	/** 밤하늘 돔 — BeginPlay 에 만든다(맵에 저장하지 않는다) */
 	UPROPERTY(Transient)
 	TObjectPtr<UGrimNightSkyDome> NightSky;
+
+	/** 재질들이 함께 읽는 환경 값(구름 카드 짙기) */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialParameterCollection> EnvironmentParameters;
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UNiagaraComponent> RainFX;

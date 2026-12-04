@@ -50,3 +50,9 @@ float FGrimNightSkyMath::GetSkyTurn(float SunAngleDegrees, float OffsetTurns)
 {
 	return FMath::Frac(OffsetTurns - (SunAngleDegrees - 180.f) / 360.f);
 }
+
+float FGrimNightSkyMath::GetCloudOpacity(float NightBlend, float StarVisibility, float CloudyStarVisibility, float ClearNightOpacity)
+{
+	const float Clear = FMath::GetRangePct(FMath::Min(CloudyStarVisibility, 0.99f), 1.f, StarVisibility);
+	return FMath::Lerp(1.f, ClearNightOpacity, FMath::Clamp(NightBlend, 0.f, 1.f) * FMath::Clamp(Clear, 0.f, 1.f));
+}

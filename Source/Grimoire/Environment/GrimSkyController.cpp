@@ -1,6 +1,7 @@
 #include "Environment/GrimSkyController.h"
 #include "Environment/GrimEnvironmentSettings.h"
 #include "Environment/GrimNightSkyDome.h"
+#include "Environment/GrimNightSkyMath.h"
 #include "Environment/GrimTimeOfDayMath.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Environment/GrimWeatherMath.h"
@@ -20,6 +21,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 
 namespace GrimSkyControllerLocal
 {
@@ -120,6 +123,8 @@ void AGrimSkyController::BeginPlay()
 		Moon->SetAtmosphereSunDiskColorScale(FLinearColor::Black);
 	}
 
+	EnvironmentParameters = GetDefault<UGrimEnvironmentSettings>()->EnvironmentParameters.LoadSynchronous();
+
 	const UGrimWeatherSettings* Settings = GetDefault<UGrimWeatherSettings>();
 	RainFX->SetAsset(Settings->RainSystem.LoadSynchronous());
 	SnowFX->SetAsset(Settings->SnowSystem.LoadSynchronous());
@@ -180,6 +185,14 @@ void AGrimSkyController::Tick(float DeltaSeconds)
 			{
 				AppliedFogGlowScale = GlowScale;
 				HeightFog->SetFogInscatteringColor(BaseFogGlow * GlowScale);
+			}
+			// 맑은 밤: 빛 받는 구름 카드가 회색 덩어리로 별 · 오로라를 가리지 않게 옅게(Q430)
+			UMaterialParameterCollectionInstance* Parameters = EnvironmentParameters ? GetWorld()->GetParameterCollectionInstance(EnvironmentParameters) : nullptr;
+			if (Parameters)
+			{
+				Parameters->SetScalarParameterValue(TEXT("CloudOpacity"),
+					FGrimNightSkyMath::GetCloudOpacity(NightAlpha, WeatherStarVisibility, GetDefault<UGrimWeatherSettings>()->CloudyProfile.StarVisibility,
+						GetDefault<UGrimEnvironmentSettings>()->ClearNightCloudOpacity));
 			}
 		}
 
