@@ -524,44 +524,51 @@ def make_glass_clear():
 
 
 def make_light_shaft():
-    """3판 무드 조명: 창 · 천창 빛줄기 판(덧셈 · 빛 안 받음 · 양면). 세기 = 정점 색(키트가 끝으로 갈수록 옅게 칠함),
-    벽 · 바닥과 만나는 곳은 깊이 흐림, 카메라가 판을 지나갈 때는 가까이서 사라진다. 슬롯 LightShaft"""
+    """탑 가운데 빛기둥(SM_Tower3_LightPillar_Thin, 원통 r 0.7 m): 가늘고 밝은 심 + 옅은 청록 번짐(원화 int-hall-r3).
+    원통 면이 아니라 「눈길이 기둥 축을 얼마나 비껴가는가」로 밝기를 정해 가장자리가 부드럽다. 안쪽 면만 그려 기둥 앞에 선 사람을 덮지 않고,
+    축에 다가가면 옅어진다(원판을 탈 때 — Q387). 노출을 되돌려 낮 · 밤 · 방마다 같은 밝기로 보인다. 슬롯 LightShaft"""
     path = MAT_DIR + "/M_GrimEnv_LightShaft"
     m = eal.load_asset(path) if eal.does_asset_exist(path) else asset_tools.create_asset("M_GrimEnv_LightShaft", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     mel.delete_all_material_expressions(m)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("two_sided", True)
-    vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -700, 0)
-    gain = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, 160)
-    gain.set_editor_property("parameter_name", "Intensity")
-    gain.set_editor_property("default_value", 2.0)
-    mul1 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -480, 40)
-    mel.connect_material_expressions(vc, "", mul1, "A")
-    mel.connect_material_expressions(gain, "", mul1, "B")
-    df = mel.create_material_expression(m, unreal.MaterialExpressionDepthFade, -480, 220)
-    df.set_editor_property("fade_distance_default", 120.0)
-    # 카메라 가까이서 사라지기: 350 cm 안은 0, 그 뒤 900 cm 에 걸쳐 1 — 탑 빛기둥 안(떠오르는 원판)에 서면 화면이 하얘져 버튼이 안 보였다(Q387)
-    pd0 = mel.create_material_expression(m, unreal.MaterialExpressionPixelDepth, -960, 360)
-    k350 = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -960, 460)
-    k350.set_editor_property("r", 350.0)
-    pd = mel.create_material_expression(m, unreal.MaterialExpressionSubtract, -830, 360)
-    mel.connect_material_expressions(pd0, "", pd, "A")
-    mel.connect_material_expressions(k350, "", pd, "B")
-    cdf0 = mel.create_material_expression(m, unreal.MaterialExpressionDivide, -560, 360)
-    mel.connect_material_expressions(pd, "", cdf0, "A")
-    k400 = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -700, 460)
-    k400.set_editor_property("r", 900.0)
-    mel.connect_material_expressions(k400, "", cdf0, "B")
-    cdf = mel.create_material_expression(m, unreal.MaterialExpressionSaturate, -480, 360)
-    mel.connect_material_expressions(cdf0, "", cdf, "")
-    mul2 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -280, 120)
-    mel.connect_material_expressions(mul1, "", mul2, "A")
-    mel.connect_material_expressions(df, "", mul2, "B")
-    mul3 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -120, 200)
-    mel.connect_material_expressions(mul2, "", mul3, "A")
-    mel.connect_material_expressions(cdf, "", mul3, "B")
-    mel.connect_material_property(mul3, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    def node(cls, x, y, **props):
+        n = mel.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            n.set_editor_property(k, v)
+        return n
+
+    inputs = {"WP": node(unreal.MaterialExpressionWorldPosition, -900, -200), "CP": node(unreal.MaterialExpressionCameraPositionWS, -900, -80),
+              "OP": node(unreal.MaterialExpressionObjectPositionWS, -900, 20), "Side": node(unreal.MaterialExpressionTwoSidedSign, -900, 120), "T": node(unreal.MaterialExpressionTime, -900, 200),
+              "Core": node(unreal.MaterialExpressionScalarParameter, -900, 280, parameter_name="CoreIntensity", default_value=2.6),
+              "Halo": node(unreal.MaterialExpressionScalarParameter, -900, 380, parameter_name="HaloIntensity", default_value=0.42),
+              "Tint": node(unreal.MaterialExpressionVectorParameter, -900, 480, parameter_name="Tint", default_value=unreal.LinearColor(0.05, 0.72, 0.85, 1))}
+    beam = node(unreal.MaterialExpressionCustom, -500, 0, description="LightPillar", output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code="""
+float2 ToAxis = OP.xy - CP.xy;
+float2 Ray = normalize(WP.xy - CP.xy + 1e-4);
+float Off = abs(Ray.x * ToAxis.y - Ray.y * ToAxis.x) * 0.01;                     // 눈길이 축을 비껴가는 거리(m)
+float Dist = length(ToAxis) * 0.01;
+float CoreR = max(0.085, Dist * 0.002);                                          // 멀면 화면 한 점보다 가늘어지지 않게
+float Edge = saturate(1 - Off * Off / 0.46);                                     // 원통 가장자리(0.7 m)에서 0
+float Flow = 0.9 + 0.1 * sin(WP.z * 0.021 - T * 3.0) * sin(WP.z * 0.0067 - T * 1.3);   // 위로 흐르는 옅은 결
+float3 C = lerp(Tint, 1, 0.35) * Core * exp(-Off * Off / (CoreR * CoreR)) + Tint * Halo * exp(-Off * Off / 0.11) * Edge * Edge;
+return C * Flow * saturate(-Side) * saturate((Dist - 1.0) / 4.0);""")
+    ins = []
+    for name in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", name)
+        ins.append(ci)
+    beam.set_editor_property("inputs", ins)
+    for name, n in inputs.items():
+        if not mel.connect_material_expressions(n, "", beam, name):
+            raise RuntimeError(f"빛기둥 입력 {name} 못 이음")
+    exposure = node(unreal.MaterialExpressionEyeAdaptationInverse, -200, 0)
+    pins = [str(x) for x in mel.get_material_expression_input_names(exposure)]
+    if not mel.connect_material_expressions(beam, "", exposure, pins[0]):
+        raise RuntimeError(f"노출 되돌리기 못 이음 {pins}")
+    mel.connect_material_property(exposure, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     eal.save_loaded_asset(m, False)
     log("빛줄기 M_GrimEnv_LightShaft")
