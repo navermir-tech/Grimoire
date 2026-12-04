@@ -58,7 +58,7 @@
 
 - R 은 새 맵 파일만 만든다. 그래서 B · G 와 같이 열 수 있다.
 - **유적 수호자의 몸은 0단계부터 나란히** 만든다. 가장 오래 걸리는 길이고, 코드 갈래와 파일이 겹치지 않는다.
-  - 콘셉트 · 3D 메시(끝남) → 리깅(사용자의 답을 기다림, 늦어도 2단계) → 3단계 G. 기한은 [콘셉트에서 싸움까지](./m6-plan#guardian-path)에 있다.
+  - 콘셉트 · 3D 메시(끝남) → 리깅([Q431](../spec/decisions#q431) 의 답을 기다림, 늦어도 2단계) → 3단계 G. 기한은 [콘셉트에서 싸움까지](./m6-plan#guardian-path)에 있다.
   - B 가 `main` 에 들어갈 때까지 몸이 없으면 흰 켈피에 뿔을 단 자리 표시 몸으로 G 를 연다.
 
 ### 공통 기반 — 갈래를 열기 전에 한 세션이 먼저 {#common}
@@ -111,7 +111,7 @@
 | `Content/Grimoire/Data/Quests.csv` · `QuestSteps.csv` · `QuestObjectives.csv` · `TowerDialogue.csv` | **Q** | C 가 먼저 시험 보상 한 칸만 고친다. E 의 지우기 대사는 Q 가 합친 뒤 |
 | `Content/Grimoire/Data/CreatureHabitats.csv` | 리깅 · 생물 세션 | H · Q 는 쓰지 않는다(새 표를 만든다) |
 | `Content/Grimoire/Maps/L_OpenBeta.umap` | **탑 세션** | 아무도 안 고친다. 던전 입구와 야영지는 표를 읽어 게임 중에 스폰한다 |
-| `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | **밤하늘** 세션(합침. [Q430](../spec/decisions#q430) 의 답이 오면 구름만) | D 는 안 고친다. 던전은 하늘을 감추기만 한다 |
+| `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | **밤하늘** 세션(합침. [Q430](../spec/decisions#q430) · [Q432](../spec/decisions#q432) 의 답이 오면 구름과 오로라만) | D 는 안 고친다. 던전은 하늘을 감추기만 한다 |
 | `Config/DefaultGame.ini` 나머지 | 파일 **끝에** 자기 섹션만 | 있는 섹션에 줄을 더할 때(쿡 목록 · 종 목록)는 합치기 직전에 |
 | `Source/Grimoire/Grimoire.Build.cs` | 끝에 한 줄 | — |
 | `docs/spec/decisions.md` | 문서 세션 | 정할 것은 보고에 적는다 |
@@ -199,10 +199,12 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 
 ## 사용자가 정할 것 {#ask}
 
-둘이 답을 기다린다. **어느 쪽도 갈래를 막지 않는다.**
+넷이 답을 기다린다. **지금 열 D 와 P2 를 막는 것은 없다.** 먼저 답이 필요한 것은 Q431 이다.
 
+- [Q431](../spec/decisions#q431) 유니콘의 3D 메시를 이대로 쓸까 — **답이 와야 리깅을 시작한다.** 보스 싸움(G)이 그 몸을 쓴다.
 - [Q429](../spec/decisions#q429) 견습생 옷을 시안 A 대로 다시 만들까 — 옷 세션의 일.
 - [Q430](../spec/decisions#q430) 밤하늘의 구름을 어떻게 할까 — 밤하늘 세션의 일.
+- [Q432](../spec/decisions#q432) 새 오로라가 바라던 만큼 웅장한가 — 밤하늘 세션의 일.
 
 ### 답한 것 {#answered}
 
@@ -266,7 +268,7 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 | 세션 | 고칠 파일 | 끝의 뜻 | 언리얼 | 워크트리 | 먼저 읽을 문서 |
 |---|---|---|---|---|---|
 | **끝남**: K 패키지 · 밤하늘 적용 · 유니콘 메시 | — | [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](../art/ruin-guardian#mesh) | — | — | — |
-| **유니콘 리깅**(답을 기다림) | 리깅 세션이 이어서 | [동작 열](./m6-plan#guardian-path), 리깅 검사 | 짧게 | 리깅 세션의 것 | [메시와 주의할 점](../art/ruin-guardian#mesh) · [켈피 기록](../art/rigging-guide#kelpie) |
+| **유니콘 리깅**([Q431](../spec/decisions#q431) 의 답을 기다림) | 리깅 세션이 이어서 | [동작 열](./m6-plan#guardian-path), 리깅 검사 | 짧게 | 리깅 세션의 것 | [메시와 주의할 점](../art/ruin-guardian#mesh) · [켈피 기록](../art/rigging-guide#kelpie) |
 | **P2 길 시험 → W 일꾼** | P2: 새 `Source/Grimoire/Creatures/Work/**`(계획)만, 거점은 `L_M1_Sandbox` 에 게임 중 스폰. 판정 뒤 W: [W 「소유」](./m5-plan#lane-w) | [P2 의 통과](#p2)와 판정 한 줄 → 메인에 알리고 이어서 W 「완료 기준」 + QA 표 | 길게 | 필요 | [P2](#p2) · [생물 시스템](./creatures) · [건축](./building) · [M5 W](./m5-plan#lane-w) |
 | **D 던전 시스템** | [D 「소유」](./m6-plan#lane-d) | [먼저 고칠 것](./m6-plan#lane-d) 다섯(세이브의 ❌ 부터) → D 「완료 기준」 + QA-DGN-001 ~ 009 · 014 · 015 | 길게 | 필요(던전 시험 세션이 이으면 그 워크트리에 `main` 을 먼저 합침) | [던전](./dungeon) · [M6 D](./m6-plan#lane-d) · [월드 · 멀티](./world-multiplayer) · [빌드 나눠 주는 법](../dev/packaging) |
 | **H 사냥꾼** | [H 「소유」](./m6-plan#lane-h) | H 「완료 기준」 + QA-HUN-001 ~ 005 | 길게 | 필요 | [세력](../spec/factions) · [마법](./magic) · [전투 상태](./combat-state) |
