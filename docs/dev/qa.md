@@ -96,15 +96,18 @@ powershell -File Scripts\QA\shoot_qa.ps1
   - 풀 때도 「읽고 → 지운다」로 나누지 않는다. 손잡이를 쥔 채 내 것인지 읽고 그대로 지운다. 남이 잠깐 열고 있으면 다시 해 본다(한 번에 포기하면 잠금이 남는다).
 - **아직 이 규칙과 다른 스크립트**
   - 잠금을 아예 안 잡는 `.ps1` 55 개: Creatures 15 · Companion 9 · Perf 5 · Terrain 5 · QA 4 · MagicFX 3 · Survival 3 · Base 2 · Dressing 2 · Environment 2 · Integration 1 · Items 1 · Online 1 · Save 1 · Tutorial 1. 부르는 세션이 바깥에서 잠금을 잡아야 한다.
-- **그 55 개를 한 번에 덮는 안**(2026-12-05 제안 — 아직 만들지 않음)
-  - **틀**: `unreal_gate.ps1` 에 `Start-GrimUnreal` 하나를 더한다. 차례를 기다려 잠금을 잡고, `Start-Process` 와 같은 인자로 띄워 프로세스를 돌려준다. 잠금은 숨은 도우미 프로세스가 **그 언리얼이 끝난 뒤** 푼다 — 부른 스크립트가 먼저 죽어도 잠금이 먼저 풀리거나 남지 않고, 스크립트마다 `try / finally` 를 두르지 않아도 된다.
-  - **스크립트에서 바뀌는 것**: 51 개는 머리에 문지기를 부르는 한 줄을 더하고 `Start-Process` 를 `Start-GrimUnreal` 로 바꾼다(29 개는 그 줄이 글자까지 같다). 예외 넷: `&` 로 바로 부르는 셋(`import_local_body` · `import_rig_bodies` · `check_terrain`)은 띄우는 줄을 다시 쓰고, 언리얼 넷을 함께 띄우는 `check_join` 은 2 인 점검처럼 `Enter-UnrealGate` 로 감싼다. 파이썬으로 띄우는 `Scripts/MagicFX/fx_showcase.py` 도 같이 본다.
-  - **먼저 풀 것**: 지금은 세션이 바깥에서 잠금을 잡고 이 스크립트를 부른다. 그대로 바꾸면 자기 잠금에 막힌다. 바깥에서 잡은 세션이 환경 변수 `GRIM_UNREAL_LOCK` 에 잠금에 적은 글을 넣어 부르고, 잠금의 글과 같으면 새로 잡지 않고 지나가게 한다.
+- **언리얼을 하나만 띄우는 스크립트 — `Start-GrimUnreal`**(2026-12-05, `unreal_gate.ps1`)
+  - `Start-Process` 자리에 같은 인자로 쓴다. 거절하지 않고 차례를 기다렸다가(3 초마다 봄, 240 분을 넘기면 종료 코드 3) 잠금을 잡고 띄운다. 문턱은 12 GB.
+  - 잠금은 숨은 도우미 프로세스가 **그 언리얼이 끝난 뒤** 푼다. 부른 스크립트가 먼저 죽어도 언리얼이 도는 동안 잠금이 남고, 스크립트에 `try / finally` 를 두르지 않아도 된다.
+  - 언리얼 둘 이상을 **함께** 띄우는 스크립트에는 쓰지 않는다 — 둘째가 첫째가 끝나기를 기다린다. 2 인 점검처럼 `Enter-UnrealGate` 로 감싼다.
+- **이미 잠금을 잡은 세션이 부를 때**: 잠금에 적은 글을 환경 변수 `GRIM_UNREAL_LOCK` 에 넣고 부른다(`$env:GRIM_UNREAL_LOCK = (Get-Content C:\Dev\Grimoire-local\locks\unreal.lock -Raw)`). 글이 같으면 그 잠금으로 지나가고, 끝나도 풀지 않는다. 안 넣으면 자기 잠금에 막힌다.
+- **잠금을 안 잡는 55 개를 바꾸는 차례**
+  - 대부분은 머리에 문지기를 부르는 한 줄을 더하고 `Start-Process` 를 `Start-GrimUnreal` 로 바꾼다. 언리얼을 함께 여럿 띄우는 `check_join` · `check_save` 는 `Enter-UnrealGate` 로 감싸고, `&` 로 바로 부르는 셋(`import_local_body` · `import_rig_bodies` · `check_terrain`)은 띄우는 줄을 다시 쓴다. 파이썬으로 띄우는 `Scripts/MagicFX/fx_showcase.py` 도 같이 본다.
   - **순서와 주인**
 
     | 차례 | 무엇 | 수 | 주인 세션 |
     |---|---|---|---|
-    | 1 | `Start-GrimUnreal` 만들고 가짜 잠금으로 시험 | — | 언리얼 문지기 |
+    | 1 — 끝남 | `Start-GrimUnreal` 만들고 가짜 실행 파일 · 가짜 잠금으로 시험([QA-PRF-021](../qa/perf)) | — | 언리얼 문지기 |
     | 2 | Terrain · QA · Survival · Base · Dressing · Integration · Items · Online · Save · Tutorial | 21 | 언리얼 문지기(맡은 세션이 없음) |
     | 3 | Companion · MagicFX | 12 | 언리얼 문지기(만든 세션이 쉬는 중 — 메인이 다시 열면 그 세션) |
     | 4 | Creatures 15 · Environment 2 | 17 | 리깅 품질 · 밤하늘 — 돌던 것이 끝난 뒤 |
