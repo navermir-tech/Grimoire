@@ -661,7 +661,58 @@ HILL_BOAR = dict(
     tameable=True, taming_circle=3, preferred_pact_element="Element.Earth", mountable=False,
 )
 
-SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR]
+# ───────────────────────── 바로메츠 양 ─────────────────────────
+# 1번 지역 종(명단 docs/spec/creature-roster — 중형 어깨 0.9 m · 온순 · 주변 · 목축 / 구릉 초원 · 낮 · 흔함). 주 풀(이끼 · 고사리 망토) · 부 땅.
+# **임시 값(2026-12-04, 리깅 세션 제안 · 사용자 확인 전)** — 명단에는 숫자가 없다: 체력 60 · 힘 0.8 · 걷기 60 · 달리기 420 · 알아챔 10 m · 무리 3 ~ 5.
+# 제안 표에 없던 칸(캡슐 · 색 · 거대 확률 0.02)도 임시다. 「온순」 = 흙닭과 같은 처리(먼저 안 덤빔 · 공격이 없어 맞으면 달아남).
+# 밤에 뿌리 내리고 쉬기(지금은 다른 낮 종처럼 잠듦) · 목축(털 · 젖) · 풀밭 깎기 · 전리품은 아직 없다(범위 밖 — 걷고 · 달아나고 · 죽는 데까지).
+# 걷기 60 · 달리기 420 = 구운 속도 그대로(재생 배율 1).
+# 메시(SM_Barometz): 폭 0.76 · 길이 1.59(고사리 꼬리까지) · 키 1.25 m(뿔 끝) → 캡슐 반지름 35 · 반높이 60.
+BAROMETZ = dict(
+    asset="DA_Creature_Barometz",
+    species_id="Barometz",
+    display_name="바로메츠 양",
+    origin="타타르의 식물 양 전설(바로메츠) — 줄기에 열리는 양",
+    primary_element="Element.Earth.Plant",
+    secondary_element="Element.Earth",
+    size_class=unreal.GrimCreatureSizeClass.MEDIUM,
+    ability_tags=[],
+    max_health=60.0, power=0.8, walk_speed=60.0, run_speed=420.0,
+    temperament=unreal.GrimCreatureTemperament.DOCILE,
+    perception_radius=1000.0, aggro_radius=0.0, flee_health_ratio=0.0,
+    attacks=[],
+    diet=unreal.GrimCreatureDiet.HERBIVORE,
+    activity=unreal.GrimCreatureActivity.DIURNAL,
+    hide_outside_active_time=False, avoids_light=False,
+    herd_size_min=3, herd_size_max=5,
+    habitat_tags=["Habitat.Meadow"],
+    water_movement=unreal.GrimCreatureWaterMovement.SWIM,
+    loot=[],
+    color_regions=[
+        region("양털", ["#EFE4CC", "#E6D8BC", "#F4ECDA", "#DCCDAE"]),
+        region("이끼 · 고사리 망토", ["#7C9A3A", "#6E8C32", "#8CA846", "#62802C"]),
+        region("뿔", ["#8A6E4A", "#7A6040", "#9A7C56"], jitter=False),
+        region("눈", ["#2A1C12", "#1C1410"], jitter=False),
+    ],
+    mutant_palette=palette("#3A3632", "#C8D2A0", "#E0B040"),
+    male_ratio=0.5, giant_chance=0.02,
+    capsule_radius=35.0, capsule_half_height=60.0,
+    body_parts=[
+        part("몸", Shape.SPHERE, (0, 0, 8), (1.0, 0.7, 0.75), 0),
+        part("망토", Shape.SPHERE, (-5, 0, 28), (0.95, 0.72, 0.45), 1),
+        part("머리", Shape.SPHERE, (58, 0, 32), (0.3, 0.26, 0.3), 0),
+        part("뿔L", Shape.CYLINDER, (48, -18, 44), (0.1, 0.1, 0.3), 2, rot=(0, 0, 90)),
+        part("뿔R", Shape.CYLINDER, (48, 18, 44), (0.1, 0.1, 0.3), 2, rot=(0, 0, 90)),
+        part("앞다리L", Shape.CYLINDER, (32, -14, -38), (0.1, 0.1, 0.45), 0),
+        part("앞다리R", Shape.CYLINDER, (32, 14, -38), (0.1, 0.1, 0.45), 0),
+        part("뒷다리L", Shape.CYLINDER, (-30, -14, -38), (0.1, 0.1, 0.45), 0),
+        part("뒷다리R", Shape.CYLINDER, (-30, 14, -38), (0.1, 0.1, 0.45), 0),
+        part("고사리 꼬리", Shape.CONE, (-62, 0, 0), (0.18, 0.18, 0.4), 1, rot=(90, 0, 0)),
+    ],
+    tameable=True, taming_circle=1, preferred_pact_element="Element.Earth.Plant", mountable=False,
+)
+
+SPECIES = [JACKALOPE, KELPIE, BLACK_DOG, MANDRAKE, SIREN, THUNDER_HAWK, ERDHENNE, WOLPERTINGER, FOXFIRE_FOX, HILL_BOAR, BAROMETZ]
 
 ENUM_FIELDS = ("size_class", "temperament", "diet", "activity", "water_movement")
 FLOAT_FIELDS = ("max_health", "power", "walk_speed", "run_speed", "perception_radius", "aggro_radius", "flee_health_ratio",
@@ -735,6 +786,7 @@ REAL_MESH = {
     "Wolpertinger": "/Game/Grimoire/Creatures/Wolpertinger/SM_Wolpertinger/StaticMeshes/SM_Wolpertinger",
     "FoxfireFox": "/Game/Grimoire/Creatures/FoxfireFox/SM_FoxfireFox/StaticMeshes/SM_FoxfireFox",
     "HillBoar": "/Game/Grimoire/Creatures/HillBoar/SM_HillBoar/StaticMeshes/SM_HillBoar",
+    "Barometz": "/Game/Grimoire/Creatures/Barometz/SM_Barometz/StaticMeshes/SM_Barometz",
 }
 
 
@@ -859,6 +911,16 @@ RIG_BODY = {
         idle=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setidle",
         death=f"{D}/HillBoar/Rig/SK_HillBoar_set/SkeletalMeshes/SK_HillBoar_setdeath",
         walk_anim_speed=87.0, run_anim_speed=700.0, run_min_speed=240.0, max_play_rate=2.5),
+    "Barometz": dict(
+        # 네발 뼈 31(12-04 — 리깅 가이드 「바로메츠 양」): Rigify 네발 · 굽(ungu) 기본 비율 · 면 4만(--weld-first — 양털 · 고사리 조각 사이 실금) · 꼬리는 몸 가운데 줄 위쪽만(--tail-min-z 0.55 — 고사리 꼬리).
+        # 동작 넷(idle · walk · run · death). 걷기 = 네발 걷기 60 cm/s(20 프레임 0.83 s · 디딤 34 cm), 달리기 = 420 cm/s(9 프레임 0.38 s) — 둘 다 종 속도에서 1 배.
+        # 달리기로 넘어가는 속도 120(걷기가 2 배 넘게 빨라지지 않게)
+        mesh=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_set",
+        walk=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setwalk",
+        run=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setrun",
+        idle=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setidle",
+        death=f"{D}/Barometz/Rig/SK_Barometz_set/SkeletalMeshes/SK_Barometz_setdeath",
+        walk_anim_speed=60.0, run_anim_speed=420.0, run_min_speed=120.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
