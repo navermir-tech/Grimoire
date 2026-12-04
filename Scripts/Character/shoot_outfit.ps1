@@ -56,7 +56,7 @@ foreach ($Rule in $Rules) {
 }
 if ($Player) {
 	$Cmds += "Grim.At $T Grim.Appearance.Turn None"
-	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 300) $($PY - 60) 130 -6 170 45"
+	$Cmds += "Grim.At $($T + 0.3) Grim.Cam $($PX + 440) $($PY - 86) 130 -4 170 45"
 	Add-Shot "player-front" 2
 	$Cmds += "Grim.At $T slomo 0.05"
 	$Cmds += "Grim.At $($T + 0.1) Grim.Input.Press Slot1 None"
