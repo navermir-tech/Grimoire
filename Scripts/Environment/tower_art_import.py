@@ -630,6 +630,9 @@ def nanite_usage():
 
 
 DONE_USAGE = set()
+# 파일에 이미 「나나이트에 씀」이 켜져 있는 재질 — 메시를 읽기 전에 본다(메시를 읽으면 에디터가 메모리에서 켜 버려 구분이 안 된다). 다시 저장하지 않는다(내용은 같은데 해시만 바뀌어 다른 세션과 부딪힌다)
+DONE_USAGE |= {m.get_name() for m in (unreal.load_asset(p) for root in ("/Game/Grimoire/Environment/Materials", "/Game/Grimoire/Environment/Tower3") for p in eal.list_assets(root, recursive=True)
+                                      if "/M_" in p) if isinstance(m, unreal.Material) and m.get_editor_property("used_with_nanite")}
 if os.environ.get("GRIM_TOWER_SKIP_MESH") != "1":
     count = 0
     for name, src in sorted(kit_sources().items()):
