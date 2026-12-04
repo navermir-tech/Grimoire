@@ -155,6 +155,7 @@
 | QA-SUR-063 | Q295 | 상처 · 붕대: 상처 하나 60초 · 넷 내도 3 · HUD 상태 줄 「출혈 ×3」 · 「출혈 ×3 · 감기」, 붕대를 감으면 상처 0 · HP 그대로 · 붕대 하나 씀 · 알림 「피가 멎었다(상처 3)」, 피가 안 나면 안 감고 그대로 · 「피가 나지 않는다」, 멎게 하는 GE 로도 0, 생물 공격 표에 있으면(확률 1) 상처 · 없으면 없음 | ① `Grimoire.Survival.Bleeding.Wounds` | 통과 | ✅ 12-02 | 같은 실행 |
 | QA-SUR-064 | Q295 · Q190 | 실제 게임(헤드리스 혼자, L_Tower): QA-SUR-056 의 붕대 칸이 바뀜 — HP 50 · 상처 2 → 붕대 감기 → 「감았다: 상처 2 멎음」, 뒤 덤프 `Wounds=0` · 출혈 태그 없음(감기 · 들꽃차 · 반지 · 해독 물약은 그대로) | ④ `Scripts\Survival\check_sickness.ps1` | 끝 줄 `SICKCHECK_RESULT fail=0` | ✅ 12-02 | `SICKCHECK_RESULT fail=0`(10 항목 — 「Bandage 을(를) 감았다: 상처 2 멎음」) |
 | QA-SUR-065 | Q295 · Q296 · R13 | 2인: 서버가 상처를 낸다(호스트 2 · 클라이언트 1) — 서버 덤프 상처 2 · 1, 클라이언트 덤프 자기 상처 1(소유 — GE 복제) · 호스트는 태그만. 호스트가 3서클이 되어 쿠라 책을 읽고 클라이언트에게 쿠라 → 서버 「HP +15」, 클라이언트 출혈 · 감기 없음(양쪽 덤프). 호스트 붕대 → 「상처 2 멎음」 한 번, 또 감으면 안 감음 · 클라이언트도 피가 안 나 안 감음 → 둘 다 붕대 1, 아무도 출혈 태그 없음 | ④ `powershell -File Scripts\Survival\net_check_bleeding.ps1` | 끝 줄 `BLEEDCHECK_RESULT fail=0` | ✅ 12-02 | `BLEEDCHECK_RESULT fail=0`(9/9 — 쿠라 「HP 47 → 62」, 붕대 「상처 2 멎음」 한 번, 둘 다 붕대 1) |
+| QA-SUR-081 | M5 · M6 | 오픈 베타 공통 아이템: 알은 먹고 팔 수 있다(1 솔). 각인석은 가방에 쌓이고 서고지기가 안 산다 | ① `Grimoire.Items.Table` · `Grimoire.Answers3.Data` · ② QA-TUT-045 와 같은 실행에서 `Grim.Items.Give EnchantStone 3` · `Give Egg 2` · `Eat Egg` · `Sell:Egg` · `Sell:EnchantStone` | 먹기 로그, `Sell:Egg → Sell`, `Sell:EnchantStone → Sell.Refused` | ✅ 12-04 | 자동화 79/79(Items · Shop · Answers3 · Quest · Creatures.Storage · Base · Survival · Dressing) · 로그 세 줄 그대로 |
 
 ## 그림
 
