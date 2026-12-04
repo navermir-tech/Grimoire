@@ -22,6 +22,14 @@
 
 namespace GrimAppearanceDebugLocal // 유니티 빌드에서 이름이 부딪히지 않게
 {
+	TAutoConsoleVariable<int32> CVarForceBody(TEXT("Grim.Appearance.Body"), -1, TEXT("Grim.Appearance.Turn · Randomize 가 만드는 사람의 체형. -1 = 씨앗대로, 0 = A, 1 = B"));
+
+	void ForceBody(FGrimAppearance& Appearance)
+	{
+		const int32 Body = CVarForceBody.GetValueOnGameThread();
+		Appearance.BodyType = Body >= 0 ? static_cast<uint8>(FMath::Min(Body, 1)) : Appearance.BodyType;
+	}
+
 	const TCHAR* NetModeName(const UWorld* World)
 	{
 		switch (World->GetNetMode())
@@ -107,6 +115,9 @@ namespace GrimAppearanceDebugLocal // 유니티 빌드에서 이름이 부딪히
 					if (UGrimPlayerAppearanceComponent* Player = UGrimPlayerAppearanceComponent::Find(PlayerState))
 					{
 						Player->RandomizeAuthority(Seed == 0 ? 0 : Seed + Index);
+						FGrimAppearance Forced = Player->GetAppearance();
+						ForceBody(Forced);
+						Player->SetAppearanceAuthority(Forced, false);
 						UE_LOG(LogGrimAppearance, Display, TEXT("[Appearance] %s 무작위: %s"), *PlayerState->GetPlayerName(), *Player->GetAppearance().ToString());
 					}
 					++Index;
@@ -216,6 +227,9 @@ namespace GrimAppearanceDebugLocal // 유니티 빌드에서 이름이 부딪히
 						continue;
 					}
 					Dummy->GenerateAppearance(RuleId, Seed);
+					FGrimAppearance Forced = Dummy->GetAppearanceComponent()->GetAppearance();
+					ForceBody(Forced);
+					Dummy->GetAppearanceComponent()->SetAppearance(Forced);
 					USkeletalMeshComponent* Figure = Dummy->GetAppearanceComponent()->GetLeaderMesh();
 					if (Anim)
 					{

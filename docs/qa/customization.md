@@ -36,6 +36,8 @@
 | QA-APP-026 | Q428 | 사냥꾼의 꿰맨 책이 허리와 손 위에서 제자리에 있다 | ③ 같은 스크립트 `-Player`(`Grim.Book.Origin Hunter`) | 책이 걸이에 매달리고, 펼치면 종이와 표지가 한 권으로 보이고, 고리에 구멍이 있다 | ✅ 12-04 — 정지 화면. 처음엔 자른 자리가 고리를 지나가 고리를 책 쪽에 남김 | `grimoire-hunter-game.jpg` |
 | QA-APP-027 | Q399 | 베다의 허리 책이 앞표지를 보인다 | ③ 같은 스크립트 `-Rules Npc_Veda:1` | 시안 A 처럼 걸쇠 달린 푸른 표지가 앞을 본다 | ✅ 12-04 — 처음엔 종이 쪽이 앞을 봐서 돌림 | `npc-veda-game.jpg` |
 | QA-APP-028 | Q399 · Q414 | 패키지 빌드에서도 베다 · 마렌의 옷과 그리모리 책이 보인다 | 쿡한 빌드에서 두 사람 앞에 서고, 책을 띄웠다 거둔다 | 옷 · 책 · 걸이가 보인다 | ⏸ 다음 빌드에서 확인 — 첫 패키지는 이것들이 합쳐지기 전 판이다 | — |
+| QA-APP-031 | Q399 · Q76 | 체형 B 를 고르면 어깨 · 허리 · 팔다리가 좁은 몸이 되고 옷이 맞는다 | ③ `Scripts\Character\shoot_outfit.ps1 -Rules Player_Start:2:A,Player_Start:2:B,Player_Start:4:B,Player_Start:8:B` — 가만히 · 달리기 둘 · 시전 × 앞 · 3/4 · 옆 · 뒤 | A 와 나란히 놓으면 바로 구별된다 · 살이 옷을 뚫거나 떠 있는 조각이 없다 · 머리 셋이 맞는다 | ✅ 12-04 — 정지 화면. 뒤에서는 차이가 뚜렷하고, 앞에서는 로브 때문에 작다 | `body-b-game.jpg` |
+| QA-APP-032 | Q414 | 체형 B 의 허리 그리모리와 스톨 고리가 옷에 붙어 있다 | ③ 같은 스크립트 `-Player -PlayerBody B` | 책 · 걸이 · 고리가 옷에서 뜨거나 묻히지 않는다 | ✅ 12-04 — 고리는 1서클(하나)만 봤다 | `Saved\QA\outfit\player-stow.jpg` |
 
 ## 그림
 
@@ -48,6 +50,8 @@
 ![QA-APP-021 — 서고지기 베다](/art/characters/npc-veda-game.jpg)
 
 ![QA-APP-025 — 마렌](/art/characters/npc-maren-game.jpg)
+
+![QA-APP-031 — 맨 위 체형 A, 나머지 체형 B](/art/characters/body-b-game.jpg)
 
 ![QA-APP-026 — 사냥꾼의 그리모리](/art/characters/grimoire-hunter-game.jpg)
 

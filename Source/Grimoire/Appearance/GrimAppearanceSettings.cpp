@@ -19,7 +19,7 @@ UGrimAppearanceSettings::UGrimAppearanceSettings()
 {
 	BodyMeshes = {
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Grimoire/Characters/Body/SKM_Body_A.SKM_Body_A"))),
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Grimoire/Characters/Body/SKM_Body_A.SKM_Body_A"))) // 체형 B 몸이 생길 때까지 A
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Grimoire/Characters/Body/SKM_Body_B.SKM_Body_B")))
 	};
 	BodyMaterialChannels = { EGrimAppearanceChannel::Skin, EGrimAppearanceChannel::Under };
 	RequiredSlots = { EGrimAppearanceSlot::Face, EGrimAppearanceSlot::Hair, EGrimAppearanceSlot::Robe, EGrimAppearanceSlot::Stole, EGrimAppearanceSlot::Belt, EGrimAppearanceSlot::Legs };

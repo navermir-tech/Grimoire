@@ -36,6 +36,10 @@ struct GRIMOIRE_API FGrimGrimoireLookRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grimoire")
 	FVector Offset = FVector::ZeroVector;
 
+	/** 체형 B 의 걸이 고리 자리 — 허리가 좁다 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grimoire")
+	FVector OffsetB = FVector::ZeroVector;
+
 	/** 메시 공간 회전 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grimoire")
 	FRotator Rotation = FRotator::ZeroRotator;
