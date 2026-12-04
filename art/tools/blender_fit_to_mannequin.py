@@ -34,6 +34,8 @@ rig, body = cf.load_mannequin(os.path.join(MANNEQUIN, CFG.get("mannequin", "SKM_
 figure = cf.load_figure(os.path.join(DIR, "tripo", f"{NAME}_raw.glb"), CFG.get("triangles"))
 image = cf.base_color_image(figure)
 forced = cf.flatten(figure, image, CFG["flatten"]) if "flatten" in CFG else None
+if "iron" in CFG:
+    cf.iron(figure, CFG["iron"])
 original = cf.coords(figure)
 if "place" in CFG:  # 머리 · 머리 모양 · 모자: 크기 · 자리만 맞추고 목 · 머리 뼈만 따른다
     cf.place(figure, CFG, os.path.dirname(DIR))
@@ -42,7 +44,8 @@ else:  # 사람 몸 · 입은 옷
     src = cf.full_joints(CFG["joints"])
     region = cf.region_weights(figure, src, CFG)
     cf.warp(figure, src, cf.mannequin_joints(rig), region, CFG)
-    cf.transfer_weights(figure, body, region, CFG)
+    skirt = (*cf.skirt_share(original, CFG["skirt"]), original[:, 2]) if "skirt" in CFG else None
+    cf.transfer_weights(figure, body, region, CFG, skirt, cf.hang_share(original, CFG["hang"]) if "hang" in CFG else None)
 if "--whole" in FLAGS:  # 조각으로 나누기 전의 자세 확인
     parts = [figure]
 else:

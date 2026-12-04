@@ -1,13 +1,16 @@
 #include "MagicFX/GrimGrimoireBook.h"
 #include "MagicFX/GrimBookSigils.h"
+#include "MagicFX/GrimGrimoireLooks.h"
 #include "MagicFX/GrimMagicFXMath.h"
 #include "MagicFX/GrimMagicFXStatics.h"
 #include "MagicFX/GrimMagicFXTags.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "AnimationRuntime.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -20,10 +23,13 @@ namespace
 	// 책 크기(cm). 한쪽 면 너비 14 · 높이 20 — 손바닥 위에 올라가는 작은 책.
 	constexpr float HalfWidth = 14.f;
 	constexpr float PageHeight = 20.f;
-	constexpr float CoverThickness = 1.2f;
-	constexpr float PagesThickness = 1.5f;
-	constexpr float PagesZ = CoverThickness * 0.5f + PagesThickness * 0.5f;
-	constexpr float PagesTop = PagesZ + PagesThickness * 0.5f;
+	constexpr float PagesTop = 2.1f;         // 펼친 책 메시의 책장 윗면(art/characters/props/make_grimoire.py 의 PAGES_TOP)
+	constexpr float SheetThickness = 0.12f;  // 그 위에 얹는 낱장
+
+	// 닫힌 책 기준에서 본 펼친 책의 축: 책 위쪽 +X → +Z, 펼친 면 +Z → 책배 쪽 +X
+	const FQuat OpenInClosed = FRotationMatrix::MakeFromXZ(FVector::UpVector, FVector::ForwardVector).ToQuat();
+
+	TAutoConsoleVariable<int32> CVarBookStow(TEXT("Grim.Book.Stow"), -1, TEXT("그리모리 거두기를 고정한다(촬영 · 확인용): -1 = 규칙대로, 0 = 늘 띄움, 1 = 늘 허리"), ECVF_Cheat);
 
 	UStaticMeshComponent* MakeBox(AActor* Owner, const TCHAR* Name, USceneComponent* Parent, UStaticMesh* Cube, const FVector& Location, const FVector& SizeCm)
 	{
@@ -73,17 +79,23 @@ AGrimGrimoireBook::AGrimGrimoireBook()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Cube = CubeFinder.Succeeded() ? CubeFinder.Object : nullptr;
 
-	// 펼친 책: 표지 두 장 + 그 위 책장 덩어리 두 개. 책등은 X 축(Y = 0).
-	CoverLeft = MakeBox(this, TEXT("CoverLeft"), FloatPivot, Cube, FVector(0.f, -HalfWidth * 0.5f - 0.3f, 0.f), FVector(PageHeight + 1.f, HalfWidth + 0.6f, CoverThickness));
-	CoverRight = MakeBox(this, TEXT("CoverRight"), FloatPivot, Cube, FVector(0.f, HalfWidth * 0.5f + 0.3f, 0.f), FVector(PageHeight + 1.f, HalfWidth + 0.6f, CoverThickness));
-	PagesLeft = MakeBox(this, TEXT("PagesLeft"), FloatPivot, Cube, FVector(0.f, -HalfWidth * 0.5f, PagesZ), FVector(PageHeight, HalfWidth - 0.6f, PagesThickness));
-	PagesRight = MakeBox(this, TEXT("PagesRight"), FloatPivot, Cube, FVector(0.f, HalfWidth * 0.5f, PagesZ), FVector(PageHeight, HalfWidth - 0.6f, PagesThickness));
+	// 펼친 책 메시 + 그 위 낱장 둘(빛나는 면). 책등은 X 축(Y = 0).
+	OpenBook = MakeBox(this, TEXT("OpenBook"), FloatPivot, nullptr, FVector::ZeroVector, FVector(100.f));
+	ClosedBook = MakeBox(this, TEXT("ClosedBook"), Root, nullptr, FVector::ZeroVector, FVector(100.f));
+	Hanger = MakeBox(this, TEXT("Hanger"), Root, nullptr, FVector::ZeroVector, FVector(100.f));
+	for (UStaticMeshComponent* Part : { OpenBook.Get(), ClosedBook.Get(), Hanger.Get() })
+	{
+		Part->SetCastShadow(true);
+	}
+	const FVector SheetSize(PageHeight - 1.8f, HalfWidth - 1.2f, SheetThickness);
+	PagesLeft = MakeBox(this, TEXT("PagesLeft"), FloatPivot, Cube, FVector(0.f, -HalfWidth * 0.5f + 0.4f, PagesTop), SheetSize);
+	PagesRight = MakeBox(this, TEXT("PagesRight"), FloatPivot, Cube, FVector(0.f, HalfWidth * 0.5f - 0.4f, PagesTop), SheetSize);
 
 	// 넘기는 판: 책등에 붙은 축을 돌려 오른쪽 면에서 왼쪽 면으로 넘긴다.
 	FlipPivot = CreateDefaultSubobject<USceneComponent>(TEXT("FlipPivot"));
 	FlipPivot->SetupAttachment(FloatPivot);
 	FlipPivot->SetRelativeLocation(FVector(0.f, 0.f, PagesTop + 0.15f));
-	FlipPageMesh = MakeBox(this, TEXT("FlipPage"), FlipPivot, Cube, FVector(0.f, HalfWidth * 0.5f - 0.2f, 0.f), FVector(PageHeight - 0.5f, HalfWidth - 0.8f, 0.2f));
+	FlipPageMesh = MakeBox(this, TEXT("FlipPage"), FlipPivot, Cube, FVector(0.f, HalfWidth * 0.5f - 0.4f, 0.f), FVector(PageHeight - 1.8f, HalfWidth - 1.2f, 0.1f));
 
 	// 속성 문양 조각(R21): 왼쪽 면 위에 한 벌, 넘기는 판 뒷면에 한 벌. 모양 · 자리는 시전 때 정한다(UGrimBookSigilSettings).
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderFinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -117,8 +129,7 @@ void AGrimGrimoireBook::BeginPlay()
 	Super::BeginPlay();
 
 	UMaterialInterface* Base = UGrimMagicFXStatics::GetBookMaterial();
-	MakeBookMaterial(CoverLeft, Base, CoverColor, FLinearColor::Black, 0.f);
-	MakeBookMaterial(CoverRight, Base, CoverColor, FLinearColor::Black, 0.f);
+	ApplyLook();
 	PagesMaterial = MakeBookMaterial(PagesLeft, Base, PageColor, IdleGlowColor, IdleGlow);
 	if (PagesMaterial)
 	{
@@ -136,6 +147,21 @@ void AGrimGrimoireBook::BeginPlay()
 
 	// 시작 위상을 책마다 달리해 두 사람의 책이 똑같이 오르내리지 않게 한다.
 	LocalTime = FMath::FRandRange(0.f, Float.BobPeriod);
+}
+
+void AGrimGrimoireBook::ApplyLook()
+{
+	const FGrimGrimoireLookRow* Look = GrimGrimoireLooks::Find(Origin);
+	if (!Look)
+	{
+		UE_LOG(LogTemp, Error, TEXT("그리모리 표에 %s 가 없다"), *Origin.ToString());
+		return;
+	}
+	OpenBook->SetStaticMesh(Look->OpenMesh.LoadSynchronous());
+	ClosedBook->SetStaticMesh(Look->ClosedMesh.LoadSynchronous());
+	Hanger->SetStaticMesh(Look->HangerMesh.LoadSynchronous());
+	BeltBone = Look->Bone;
+	BeltInMesh = FTransform(Look->Rotation, Look->Offset);
 }
 
 USkeletalMeshComponent* AGrimGrimoireBook::GetOwnerMesh() const
@@ -437,12 +463,35 @@ FGrimGrimoireStowQuery AGrimGrimoireBook::GatherStowQuery() const
 
 void AGrimGrimoireBook::TickStow(float DeltaSeconds)
 {
-	const bool bStow = GrimMagicFXMath::ShouldStowGrimoire(GatherStowQuery());
+	const int32 Forced = CVarBookStow.GetValueOnGameThread();
+	const bool bStow = Forced >= 0 ? Forced > 0 : GrimMagicFXMath::ShouldStowGrimoire(GatherStowQuery());
 	StowAlpha = GrimMagicFXMath::StepStowAlpha(StowAlpha, bStow, DeltaSeconds, StowBlendTime);
+}
+
+FTransform AGrimGrimoireBook::CalcBeltTransform(const USkeletalMeshComponent* Mesh) const
+{
+	const USkeletalMesh* Asset = Mesh->GetSkeletalMeshAsset();
+	const int32 BoneIndex = Asset ? Asset->GetRefSkeleton().FindBoneIndex(BeltBone) : INDEX_NONE;
+	if (BoneIndex == INDEX_NONE)
+	{
+		return BeltInMesh * Mesh->GetComponentTransform();
+	}
+	// 기준 자세에서 잰 자리를 뼈에 실어 지금 자세로 — 옷의 소품(AppearancePieces.csv)과 같은 방식
+	const FTransform BoneRef = FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(), BoneIndex);
+	FTransform Desired = BeltInMesh;
+	Desired.AddToTranslation(BoneRef.GetLocation());
+	return Desired.GetRelativeTransform(BoneRef) * Mesh->GetSocketTransform(BeltBone);
 }
 
 void AGrimGrimoireBook::TickPlacement()
 {
+	const bool bClosed = IsClosed();
+	if (OpenBook->bHiddenInGame != bClosed || ClosedBook->bHiddenInGame == bClosed)
+	{
+		FloatPivot->SetHiddenInGame(bClosed, true);
+		ClosedBook->SetHiddenInGame(!bClosed);
+	}
+
 	const FVector Bob = GrimMagicFXMath::CalcBookBobOffset(LocalTime, Float);
 	const FQuat Tilt = GrimMagicFXMath::CalcBookBobTilt(LocalTime, Float).Quaternion();
 
@@ -472,21 +521,23 @@ void AGrimGrimoireBook::TickPlacement()
 		FloatTransform = FTransform(Rotation, Hand + FVector(0.f, 0.f, FloatHeight) + Bob);
 	}
 
-	// 허리춤: GrimoireBelt 소켓이 있으면 그것, 없으면 pelvis 에서 몸 기준 BeltOffset.
-	FTransform BeltTransform;
-	if (!BeltSocketName.IsNone() && Mesh->DoesSocketExist(BeltSocketName))
+	// 허리춤: 걸이는 늘 거기 있고, 책은 손과 허리 사이를 오간다(절반에서 펼친 책 → 닫힌 책).
+	const FTransform BeltTransform = CalcBeltTransform(Mesh);
+	Hanger->SetWorldTransform(BeltTransform);
+
+	const FVector ClosedCenter = ClosedBook->GetStaticMesh() ? ClosedBook->GetStaticMesh()->GetBounds().Origin : FVector::ZeroVector;
+	const float Blend = FMath::SmoothStep(0.f, 1.f, StowAlpha);
+	const FVector Location = FMath::Lerp(FloatTransform.GetLocation(), BeltTransform.TransformPosition(ClosedCenter), Blend);
+	const FQuat Rotation = FQuat::Slerp(FloatTransform.GetRotation(), BeltTransform.GetRotation() * OpenInClosed, Blend);
+	if (IsClosed())
 	{
-		BeltTransform = Mesh->GetSocketTransform(BeltSocketName);
+		const FQuat ClosedRotation = Rotation * OpenInClosed.Inverse();
+		const FVector Scale = BeltTransform.GetScale3D();
+		ClosedBook->SetWorldTransform(FTransform(ClosedRotation, Location - ClosedRotation.RotateVector(ClosedCenter * Scale), Scale));
 	}
 	else
 	{
-		const FVector Pelvis = Mesh->GetSocketLocation(BeltBoneName);
-		BeltTransform = FTransform(BodyYaw * BeltRotation.Quaternion(), Pelvis + BodyYaw.RotateVector(BeltOffset));
+		FloatPivot->SetWorldLocationAndRotation(Location, Rotation);
+		FloatPivot->SetWorldScale3D(FVector(1.f, 1.f - Blend, 1.f)); // 책등 쪽으로 접히며 간다
 	}
-
-	const float Blend = FMath::SmoothStep(0.f, 1.f, StowAlpha);
-	const FVector Location = FMath::Lerp(FloatTransform.GetLocation(), BeltTransform.GetLocation(), Blend);
-	const FQuat Rotation = FQuat::Slerp(FloatTransform.GetRotation(), BeltTransform.GetRotation(), Blend);
-	FloatPivot->SetWorldLocationAndRotation(Location, Rotation);
-	FloatPivot->SetWorldScale3D(FVector(FMath::Lerp(1.f, BeltScale, Blend)));
 }

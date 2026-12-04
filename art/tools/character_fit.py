@@ -213,7 +213,52 @@ def region_weights(mesh, joints, cfg):
         best[np.arange(len(d)), d.argmin(1)] = 1
         w[empty] = best
     w /= w.sum(1, keepdims=True)
-    return smooth(w, neighbors(mesh), cfg.get("region_smooth", 6))
+    w = smooth(w, neighbors(mesh), cfg.get("region_smooth", 6))
+    if "skirt" in cfg:  # 긴 치마: 좌우 다리를 부드럽게 섞어 통째로 옮긴다(가랑이에서 찢어지지 않게)
+        p = coords(mesh)
+        a, left = skirt_share(p, cfg["skirt"])
+        knee = np.clip((joints["knee_l"].z + 0.06 - p[:, 2]) / 0.12, 0, 1)
+        cloth = np.zeros_like(w)
+        for side, share in (("l", left), ("r", 1 - left)):
+            cloth[:, names.index(f"thigh_{side}")] = share * (1 - knee)
+            cloth[:, names.index(f"calf_{side}")] = share * knee
+        w = w * (1 - a[:, None]) + cloth * a[:, None]
+    return w
+
+
+def where_env(p):
+    """fit.json 의 자리 식에서 쓰는 이름: x = |x|, sx = 부호 있는 x, y, z"""
+    return {"x": np.abs(p[:, 0]), "sx": p[:, 0], "y": p[:, 1], "z": p[:, 2], "abs": np.abs}
+
+
+def iron(mesh, rules):
+    """옷의 접힌 자리 · 구멍처럼 보이는 턱을 둘레에 맞춰 편다(모델 자세에서). rules = [{"where": 자리 식, "rounds": 횟수}]"""
+    p = coords(mesh)
+    edges = neighbors(mesh)
+    for rule in rules:
+        inside = eval(rule["where"], {"__builtins__": {}}, where_env(p)).astype(bool)
+        for _ in range(rule.get("rounds", 200)):
+            p[inside] = smooth(p, edges, 1, 0.2)[inside]
+        print(f"IRON 점 {int(inside.sum())}")
+    mesh.data.vertices.foreach_set("co", p.astype(np.float32).ravel())
+    mesh.data.update()
+
+
+def hang_share(p, rule):
+    """넓은 소매 끝이 팔을 따라 몸속으로 돌지 않고 아래로 늘어지게, 몸통이 붙드는 몫. line = 팔 가운데 선(x0, z0, 기울기), drop = [시작, 끝] 선 아래 거리"""
+    env = where_env(p)
+    below = rule["line"][1] - (env["x"] - rule["line"][0]) * rule["line"][2] - p[:, 2]
+    inside = eval(rule["where"], {"__builtins__": {}}, env).astype(np.float64)
+    a, b = rule["drop"]
+    return inside * np.clip((below - a) / (b - a), 0, 1) * rule["share"]
+
+
+def skirt_share(p, rule):
+    """(치마인 정도, 왼다리 몫). fit.json 의 skirt: where = 자리 식(x 는 |x|, sx 는 부호 있는 x), z = [시작, 다 치마가 되는 높이], width = 좌우를 섞는 반너비"""
+    inside = eval(rule["where"], {"__builtins__": {}}, where_env(p)).astype(np.float64)
+    top, full = rule["z"]
+    t = np.clip((p[:, 0] / rule["width"] + 1) / 2, 0, 1)
+    return inside * np.clip((top - p[:, 2]) / (top - full), 0, 1), t * t * (3 - 2 * t)
 
 
 def seg_distance(p, a, b):
@@ -343,7 +388,7 @@ def head_weights(mesh, body, cfg):
 
 # ───────── 가중치 옮기기 ─────────
 
-def transfer_weights(mesh, body, w, cfg):
+def transfer_weights(mesh, body, w, cfg, skirt=None, hang=None):
     names = [g.name for g in body.vertex_groups]
     nv = len(body.data.vertices)
     bw = np.zeros((nv, len(names)))
@@ -377,6 +422,26 @@ def transfer_weights(mesh, body, w, cfg):
     out /= out.sum(1, keepdims=True)
     edges = neighbors(mesh)
     out = smooth(out, edges, cfg.get("weight_smooth", 4))
+    if hang is not None:
+        pelvis = np.zeros_like(out)
+        pelvis[:, names.index("pelvis")] = 1
+        out = out * (1 - hang[:, None]) + pelvis * hang[:, None]
+    if skirt is not None:  # 치마: 골반이 붙들고 두 다리가 조금씩 민다
+        a, left, z = skirt
+        rule = cfg["skirt"]
+        down = np.clip((rule["z"][1] - z) / rule["z"][1], 0, 1)
+        legs = rule.get("legs", 0.55) * np.clip(down * 2.2, 0, 1)
+        calf = rule.get("calf", 0.35) * np.clip(down * 2 - 0.8, 0, 1)
+        for bone in ("thigh_l", "thigh_r", "calf_l", "calf_r"):  # 마네킹 몸은 비틀기 뼈에만 실려 있어 본뼈 칸이 없다
+            if bone not in names:
+                names.append(bone)
+        out = np.pad(out, ((0, 0), (0, len(names) - out.shape[1])))
+        cloth = np.zeros_like(out)
+        cloth[:, names.index("pelvis")] = 1 - legs
+        for side, share in (("l", left), ("r", 1 - left)):
+            cloth[:, names.index(f"thigh_{side}")] = legs * share * (1 - calf)
+            cloth[:, names.index(f"calf_{side}")] = legs * share * calf
+        out = out * (1 - a[:, None]) + cloth * a[:, None]
     order = np.argsort(-out, axis=1)
     out[np.arange(len(out))[:, None], order[:, 8:]] = 0  # 점마다 뼈 8개까지
     out[out < 0.004] = 0

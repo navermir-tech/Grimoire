@@ -134,9 +134,14 @@ for figure in os.environ["GRIM_CHAR_FIGURES"].split(","):
         b = mesh.get_bounds()
         log(f"{'OK' if all(m for _, m in mats) else 'FAIL'} {dest}/SKM_{name} 재질 {[(s, m.get_name() if m else None) for s, m in mats]} · "
             f"정점 {[sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))]} · 상자 {b.box_extent.x:.0f} {b.box_extent.y:.0f} {b.box_extent.z:.0f} 가운데 z {b.origin.z:.0f}")
-if os.environ.get("GRIM_CHAR_PROPS"):  # 소품(스태틱) — art/characters/props/SM_*.fbx, 놋쇠 재질 하나
+if os.environ.get("GRIM_CHAR_PROPS"):  # 소품(스태틱) — art/characters/props/SM_*.fbx, 놋쇠 재질 하나 + props/textures 의 그림마다 재질 하나
     dest = f"{ROOT}/Props"
     instance(dest, "MI_GrimBrass", {"Mask": eal.load_asset("/Engine/EngineResources/WhiteSquareTexture")}, {"ChannelR": 4, "RefR": [1.0, 1.0, 1.0]}, {"RoughnessScale": 0.38})
+    pictures = os.path.join(ART, "props", "textures")
+    for f in os.listdir(pictures) if os.path.isdir(pictures) else []:
+        if f.endswith("_D.png"):
+            asset = f[2:-6]
+            instance(dest, f"MI_{asset}", {k: texture(pictures, asset, k) for k in ("D", "N", "RM")}, {}, {})
     for f in os.listdir(os.path.join(ART, "props")):
         if f.endswith(".fbx"):
             ui = unreal.FbxImportUI()
