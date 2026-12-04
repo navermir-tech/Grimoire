@@ -162,6 +162,50 @@ if MODE == "heat":
         empty = sum(1 for v in proxy.data.vertices if not v.groups)
         print(f"[weights] 다시 뼈 열: 빈 정점 {empty}/{len(proxy.data.vertices)}")
     if empty >= 0.05 * len(proxy.data.vertices):
+        # 그래도 안 풀리면: 대리 메시의 떨어진 조각(갈기 · 꼬리털 가닥이 복셀로 뜨면서 몸에서 끊긴 덩이 — 켈피)을 버리고 가장 큰 덩어리만으로 다시.
+        # 뼈 열은 뼈가 하나도 안 보이는 덩이가 있으면 통째로 실패한다. 버린 가닥의 무게는 아래 옮김(가까운 면 보간)이 몸에서 받아 온다
+        for vox, faces in ((voxel, FACES), (voxel * 1.6, 40000), (voxel * 2.5, 25000)):
+            for o in scene.objects:
+                o.select_set(o == proxy)
+            bpy.context.view_layer.objects.active = proxy
+            bpy.ops.object.parent_clear(type="CLEAR")
+            for m in list(proxy.modifiers):
+                proxy.modifiers.remove(m)
+            proxy.vertex_groups.clear()
+            make_proxy(vox, faces)
+            bm = bmesh.new()
+            bm.from_mesh(proxy.data)
+            bm.verts.ensure_lookup_table()
+            seen, isl = set(), []
+            for v0 in bm.verts:
+                if v0.index in seen:
+                    continue
+                seen.add(v0.index)
+                stack, grp = [v0], []
+                while stack:
+                    q = stack.pop()
+                    grp.append(q)
+                    for e in q.link_edges:
+                        w = e.other_vert(q)
+                        if w.index not in seen:
+                            seen.add(w.index)
+                            stack.append(w)
+                isl.append(grp)
+            isl.sort(key=len, reverse=True)
+            drop = [v for g in isl[1:] for v in g]
+            print(f"[weights] 대리 메시 덩어리 {len(isl)} — 가장 큰 것({len(isl[0])} 정점)만 남기고 {len(drop)} 정점 버림")
+            bmesh.ops.delete(bm, geom=drop, context="VERTS")
+            bm.to_mesh(proxy.data)
+            bm.free()
+            for o in scene.objects:
+                o.select_set(o in (proxy, arm2))
+            bpy.context.view_layer.objects.active = arm2
+            bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+            empty = sum(1 for v in proxy.data.vertices if not v.groups)
+            print(f"[weights] 큰 덩어리만 뼈 열: 빈 정점 {empty}/{len(proxy.data.vertices)}")
+            if empty < 0.01 * len(proxy.data.vertices):
+                break
+    if empty >= 0.05 * len(proxy.data.vertices):
         raise SystemExit("[weights] 뼈 열 가중치가 풀리지 않았다 — 메시를 확인할 것")
     tmp = mesh.copy()
     tmp.data = mesh.data.copy()

@@ -664,6 +664,16 @@ RIG_BODY = {
         death=f"{D}/BlackDog/Rig/SK_BlackDog_set/SkeletalMeshes/SK_BlackDog_setdeath",
         # 땅 속도(blender_quadruped_actions.py 로그 「땅 속도」 — 디딘 발이 미끄러지지 않는 속도) = 게임 이동 속도
         walk_anim_speed=150.0, run_anim_speed=800.0, run_min_speed=300.0, max_play_rate=3.0),
+    "Kelpie": dict(
+        # 리깅 몸(12-04 — 리깅 가이드 「켈피」): Rigify 네발 뼈 31 · 굽(ungu) 비율을 말에 맞춰 덮어씀. 동작 다섯(idle · walk · trot · run · death).
+        # 걷기 칸 = 트롯(250 cm/s · 주기 0.71 s · 디딤 80 cm) — 네발 걷기(walk)는 다리가 닿는 폭 68 cm 로 101 cm/s 까지만 나와 종 걷기 속도 250 을 못 낸다(세트에 남아 있지만 칸이 없다).
+        # 달리기 = 갤럽 900 cm/s(주기 0.33 s). 달리기로 넘어가는 속도 450(트롯이 1.8 배 넘게 빨라지지 않게 — 탄 채로 속도를 올릴 때 지난다)
+        mesh=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_set",
+        walk=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_settrot",
+        run=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_setrun",
+        idle=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_setidle",
+        death=f"{D}/Kelpie/Rig/SK_Kelpie_set/SkeletalMeshes/SK_Kelpie_setdeath",
+        walk_anim_speed=250.0, run_anim_speed=900.0, run_min_speed=450.0, max_play_rate=2.0),
     "Siren": dict(
         # 다리 없는 몸(리깅 품질 4 판 — art/tools/blender_rig_body.py · blender_body_actions.py). 뜨는 높이는 게임이 정한다(hover — 캡슐을 80 cm 띄우고
         # 메시 경계 바닥을 캡슐 바닥에 붙임) — 애님에는 굽지 않는다. 걷기 자리 = 헤엄, 달리기 자리 = 빨리 헤엄 —
