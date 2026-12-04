@@ -245,6 +245,14 @@ void UGrimMountComponent::AttachRider(ACharacter* InRider)
 		RiderMove->SetComponentTickEnabled(false);
 	}
 	InRider->SetActorEnableCollision(false);
+	// 리슨 서버가 보는 원격 플레이어의 메시는 이동 패킷이 올 때만 자세를 갱신한다(ACharacter::PossessedBy — bOnlyAllowAutonomousTickPose).
+	// 탄 동안은 이동이 꺼져 패킷이 없으니 그대로 두면 호스트 화면에서 탄 사람이 타기 직전 자세로 굳고 앉은 자세(GrimRidePose)도 안 입혀진다 —
+	// 탄 동안만 보통 틱으로 돌린다.
+	if (USkeletalMeshComponent* RiderMesh = InRider->GetMesh())
+	{
+		bSavedAutonomousTickPose = bSavedAutonomousTickPose || RiderMesh->bOnlyAllowAutonomousTickPose;
+		RiderMesh->bOnlyAllowAutonomousTickPose = false;
+	}
 
 	USkeletalMeshComponent* CreatureMesh = Creature->GetMesh();
 	if (CreatureMesh && CreatureMesh->DoesSocketExist(SaddleSocket))
@@ -301,6 +309,11 @@ void UGrimMountComponent::DetachRider(ACharacter* OldRider)
 	}
 	OldRider->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	OldRider->SetActorEnableCollision(true);
+	if (USkeletalMeshComponent* RiderMesh = OldRider->GetMesh(); RiderMesh && bSavedAutonomousTickPose)
+	{
+		RiderMesh->bOnlyAllowAutonomousTickPose = true;
+		bSavedAutonomousTickPose = false;
+	}
 	if (Creature)
 	{
 		// 생물 오른쪽에 내려 선다(서버 · 탄 사람 클라이언트가 같은 자리를 구한다).

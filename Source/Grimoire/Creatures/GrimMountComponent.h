@@ -84,6 +84,8 @@ private:
 	/** 이 기기에서 붙여 둔 탄 사람 */
 	TWeakObjectPtr<ACharacter> AppliedRider;
 	float SavedArmLength = -1.f;
+	/** 탄 사람 메시가 이동 패킷 때만 자세를 갱신하던 값(리슨 서버가 보는 원격 플레이어) — 탄 동안 끄고 내리면 돌린다 */
+	bool bSavedAutonomousTickPose = false;
 	TEnumAsByte<ECollisionResponse> SavedWorldDynamicResponse = ECR_Block;
 
 	// 서버

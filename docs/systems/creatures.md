@@ -29,6 +29,7 @@
 | 표 | `Content/Grimoire/Data/CreatureEcology.csv` — 먹이 관계(`Predator, Prey, Priority`) |
 | `UGrimCreatureTamingComponent` (생물의 기본 하위 객체) | 길들이기 · 충성도 상태 — 명령 · 최근 까닭 · 기절 복제, 서버 주기(지침 · 굶김 · 쉼 …), 단계 태그 |
 | `UGrimMountComponent` (생물의 기본 하위 객체) | 탈것 — 탄 사람 복제 · 붙이기 · 입력 중계 · 물 위 달리기 · 떨어뜨림 |
+| `UGrimRidePoseSettings` · `GrimRidePose` | 탄 사람의 앉은 자세 — 플레이어 애님 프록시가 그래프 뒤에 다리 · 팔 · 골반 · 윗몸 뼈를 돌린다([탄 자세](#ride-pose)) |
 | `UGrimTamerComponent` (PlayerState, 런타임 "GrimTamer") | 플레이어의 가진 개체 기록 · 명령 RPC · 세이브 `Creatures.Owned` · F 안내 · 탑승 입력 보내기 |
 | `UGrimTamingSubsystem` (WorldSubsystem, 서버) | 길들이기 컴포넌트 붙이기 · 포획 판정 `TryTame` · 함께 이김 · 죽음 · 놓아줌 기록 |
 | `UGrimCreatureMenuWidget` | 생물 메뉴(C++ 위젯 트리) — 충성도 막대 · 까닭 세 줄 · 따라오기 · 기다리기 · 타기 · 먹이 · 이름 · 놓아주기 |
@@ -595,14 +596,45 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 
 - **Possess 대신 탄 사람 입력 중계**. 처음 설계(생물 폰 Possess)를 바꿨다 — 까닭: ASC 는 PlayerState 에 있지만 아바타 · 조준 제공자(컨트롤러의 조준 컴포넌트) · 카메라 · 가방 · 세이브(`PlayerState->GetPawn()` 으로 위치 · 생존) · HUD 가 모두 「컨트롤러의 폰 = 플레이어 캐릭터」에 기대고 있어, 폰을 바꾸면 탄 채 시전 · 저장이 깨진다. 그래서:
   1. F 메뉴 「타기」 → 서버 `UGrimMountComponent::TryMount`(탈것 종 · 주인 · 기절 아님 · 단계의 거부 굴림).
-  2. 복제되는 `Rider` 를 각 기기가 받아 캐릭터를 생물 캡슐(메시에 `Saddle` 소켓이 생기면 그 소켓)에 `MountProfiles.SaddleOffset`(켈피 0,0,125 × 크기)으로 붙이고, 캐릭터 이동 컴포넌트 틱 · 충돌을 끈다. 생물 캡슐은 `WorldDynamic`(마법 볼트)을 무시한다 — 탄 사람의 볼트가 자기 탈것을 맞히지 않게.
+  2. 복제되는 `Rider` 를 각 기기가 받아 캐릭터를 생물 캡슐(메시에 `Saddle` 소켓이 생기면 그 소켓)에 `MountProfiles.SaddleOffset`(켈피 −10,0,72 × 크기 — [탄 자세](#ride-pose))으로 붙이고, 캐릭터 이동 컴포넌트 틱 · 충돌을 끈다. 생물 캡슐은 `WorldDynamic`(마법 볼트)을 무시한다 — 탄 사람의 볼트가 자기 탈것을 맞히지 않게.
   3. 탄 사람 화면: 이동 입력은 그대로 캐릭터에 쌓이고(`AddMovementInput`), `UGrimTamerComponent` 가 매 틱 `ConsumeMovementInputVector` 해서 서버로(`Server_MountInput`, 비신뢰 · 33ms 간격 또는 바뀔 때). 서버가 생물에 `AddMovementInput` — 0.3초 안 오면 멈춘다. 리슨 호스트는 바로.
   4. 탑승 속도 = 종 달리기 속도 × 프로필 `SpeedScale` × 단계 배율. 카메라 붐 +180cm(탄 사람 화면만).
-- **리깅 몸과 탑승(12-04)**: 켈피가 리깅 몸이 된 뒤에도 붙는 곳은 그대로 생물 캡슐이다(메시에 `Saddle` 소켓이 없다) — 탄 사람은 트롯 · 갤럽에서 등 가운데 같은 자리에 온전히 붙어 있고 등뼈 오르내림은 따르지 않는다. 탄 채 속도에 따라 몸 동작이 바뀐다: 멈춤 `idle` · 450 cm/s 아래 `trot` · 그 위 `run`(끝 속도 1,035 = 900 × 단계 1.15 → 재생 배율 1.15). 탄 사람이 앉지 않고 선 자세이고 발이 등 속에 약 30 cm 묻히는 것은 그대로다(앉은 자세 없음 · `SaddleOffset` Z 125 — 정적 메시 몸 때와 같다). 확인 `shoot_creature_mount.ps1`([QA-CRE-200](../qa/creatures)).
+- **리깅 몸과 탑승(12-04)**: 켈피가 리깅 몸이 된 뒤에도 붙는 곳은 그대로 생물 캡슐이다(메시에 `Saddle` 소켓이 없다) — 탄 사람은 트롯 · 갤럽에서 등 가운데 같은 자리에 온전히 붙어 있고 등뼈 오르내림은 따르지 않는다. 탄 채 속도에 따라 몸 동작이 바뀐다: 멈춤 `idle` · 450 cm/s 아래 `trot` · 그 위 `run`(끝 속도 1,035 = 900 × 단계 1.15 → 재생 배율 1.15). 탄 사람은 앉은 자세로 등 위에 앉는다 — [탄 자세](#ride-pose)(그 전에는 선 자세로 발이 등 속에 약 30 cm 묻혔다 · `SaddleOffset` Z 125). 확인 `shoot_creature_mount.ps1`([QA-CRE-200](../qa/creatures)).
 - **탄 채 시전(Q9)**: 컨트롤러 · 캐릭터 · ASC 가 그대로라 시전 입력 · 조준 · 판정이 걷는 때와 같은 길이다.
 - **그리모어(Q25)**: 탄 사람 ASC 에 `State.Mounted`(루즈 — 각 기기가 붙임) → MagicFX 의 거두기 판정이 「그냥 달릴 때 허리춤, 조준 · 시전하면 띄우고 `MountedCombatHoldSeconds` 4초 뒤 거둠」을 한다.
 - **물 위 달리기**: 켈피(`WaterMovement = RunOnSurface`)가 탄 채 물 볼륨(PhysicsVolume `bWaterVolume`)에 들어가 헤엄 상태가 되면 `MOVE_Flying` 으로 바꿔 볼륨 윗면 + 2cm 에 붙여 달린다. 발아래가 물이 아니면 내려선다. 물 볼륨이 없는 맵은 `WaterSurfaceTag`(`Grim.Water`) 태그 표면을 밟고 달린다(충돌 있는 표면 — 자리, 로그만). 안 탔을 때는 갈래 C 의 부력 헤엄 그대로.
 - 내리기: F(탄 동안 안내 「[F] 내리기」) → 생물 오른쪽 160cm 에 선다. 반항 단계면 8초마다 25% 로 떨어뜨린다. 탈것이 쓰러지거나 놓아지면 내려진다.
+
+### 탄 자세 (12-04) {#ride-pose}
+
+사용자 12-04: 「리깅 뒤에」 — 1번 지역 남은 종 리깅(6/6) 뒤 일곱째 일. 통과 기준은 [QA-CRE-200](../qa/creatures) 의 ⚠️(탄 사람이 선 자세 · 발이 등 속 30 cm)를 닫는 것.
+
+- **무엇**: 탈것에 탄 플레이어 캐릭터가 **앉은 자세**(다리를 벌려 탈것 몸통 양옆으로 내리고 손은 갈기 쪽)로 보이고, 다리 · 발이 탈것 몸에 묻히지 않는다. 선 채 · 걷기 · 달리기 내내 같은 자세다(탈것 속도에 따라 바뀌지 않는다).
+- **애셋 · 블루프린트 변경 없음**: 앉는 동작 클립도, 애님 블루프린트 `ABP_GrimPlayer` 변경도 없다 — 자세는 ini 수치(뼈 방향)이고 C++ 가 입힌다. 캐릭터 뼈대는 엔진 템플릿 마네킹(`Content/Characters/Mannequins`)에 우리 몸 `SKM_Body_A` 라 마켓 팩 파일(Q377 ①)과 얽히지 않는다.
+- **어디서**: `ABP_GrimPlayer` 의 C++ 부모 `UGrimSpellPoseAnimInstance` 의 프록시가 그래프(이동 · 점프 — 탄 동안엔 이동이 꺼져 서서 대기)를 평가한 뒤, [시전 자세](spell-feel)를 입히기 **앞**에 `GrimRidePose::Apply`(`Source/Grimoire/Creatures/GrimRidePose.h` · `.cpp`)를 부른다. 켜는 조건은 탄 사람 ASC 의 `State.Mounted`(각 기기가 붙이는 루즈 태그) — 무게 0 → 1 을 `BlendSeconds` 동안 넘긴다(타고 내리는 동작은 없다).
+- **하는 일**(컴포넌트 공간 — 마네킹 +X 왼쪽 · +Y 앞 · +Z 위):
+  1. **골반**: 탄 사람 액터가 탈것에서 돈 각(`RelativeYaw` = 탄 사람 요 − 탈것 요)만큼 되돌려, 골반 아래는 늘 탈것 앞을 본다. 위치는 기준 자세 자리에 둔다(`bPinPelvis` — 아래 「내려앉음」).
+  2. **윗몸**: 시전 중이거나 그리모어가 떠 있는 동안만 `TwistBones` 에 고르게 나눠 `MaxTwistDegrees` 까지 조준 쪽으로 돌아본다(`TwistInterpSpeed`). 끝나면 앞을 본다.
+  3. **다리 · 팔**: `Bones` 의 뼈마다 「뼈 → 자식 뼈」 방향을 `Direction` 으로 돌린다(뼈 축을 몰라도 됨 — 시전 자세 · 누운 자세와 같은 방식). `Side` 가 있으면 기준 자세에서 풀어 비틀림까지 정한다 — 무릎 경첩이 허벅지 · 정강이가 이루는 면에 맞는다(다리). `Side` 가 비면 지금 자세에서 가장 짧게 돌린다(팔 — 대기 동작의 흔들림이 남는다). 방향은 탈것 기준이고 `bTorso` 면 돌아본 윗몸 기준(팔).
+
+| `[/Script/Grimoire.GrimRidePoseSettings]` (`Config/DefaultGame.ini`) | 값 | 뜻 |
+|---|---|---|
+| `bEnabled` | True | 끄면 예전처럼 선 채 탄다 |
+| `BlendSeconds` | 0.25 | 타고 내릴 때 자세가 넘어가는 시간(초) |
+| `PelvisBone` · `bPinPelvis` | `pelvis` · True | 되돌리는 골반 뼈 · 위치를 기준 자세 자리에 고정 |
+| `TwistBones` | `spine_01` ~ `spine_05` | 윗몸이 돌아볼 때 각을 나눠 갖는 뼈(부모 먼저) |
+| `MaxTwistDegrees` · `TwistInterpSpeed` | 75 · 8 | 윗몸이 돌아보는 끝 각(도) · 빠르기 |
+| `Bones` — `thigh_l/r` | 방향 (±0.69, 0.50, −0.52) | 허벅지: 바깥 · 앞 · 아래(몸통 반폭 28 ~ 35 cm 를 넘게 벌림) |
+| `Bones` — `calf_l/r` | (±0.10, −0.20, −0.97) | 정강이: 거의 곧게 아래, 조금 뒤 |
+| `Bones` — `foot_l/r` | (±0.15, 0.97, −0.20) | 발: 앞, 발끝 조금 아래 |
+| `Bones` — `upperarm_l/r` · `lowerarm_l/r` | (±0.25, 0.25, −0.93) · (∓0.30, 0.90, −0.30), `bTorso` | 팔: 위팔은 몸 옆으로 내리고 아래팔은 앞 · 안쪽(갈기 쪽) |
+
+- **안장 높이**: 탑승 프로필 `SaddleOffset` = 켈피 (X −10, Y 0, Z 72) × 개체 크기(그 전 0, 0, 125). 셈(우리 켈피 GLB 를 블렌더에서 잰 값, 크기 1): 등 위(엉덩이 ~ 등 가운데) 149 ~ 153 cm − 캡슐 가운데 85 = 65, 골반 뼈는 앉은 자리보다 9 cm 위 → 74, 2 cm 눌러 앉혀 **72**. X −10 은 기갑(앞으로 165 ~ 178 cm 까지 솟는다) 뒤 등 가운데.
+- **내려앉음(작은 개체) — `bPinPelvis`**: 캐릭터 애님 그래프(템플릿에서 온 발 IK)는 서 있는 발 아래 가까이에 땅이 있으면 골반을 끌어내린다. 안장을 125 → 72 로 낮추자 크기 0.92 개체에서 그래프의 서 있는 발이 땅 위 49 cm 가 되어 걸렸고, 탄 사람이 50 cm 쯤 내려앉아 윗몸이 등을 뚫고 나왔다(크기 1.00 = 61 cm · 1.06 = 72 cm 에서는 안 걸렸다 — 블루프린트를 읽은 것이 아니라 잰 값으로 미룬 것). 그래프는 건드리지 않고 탄 동안 골반 위치를 기준 자세 자리에 둔다. 확인 값은 `Grim.Taming.Dump` 의 `seat`(골반 뼈가 탈것 캡슐 가운데보다 위인 cm) = 안장 Z × 크기 근처(0.92 → 66 · 1.06 → 77. 같은 개체도 판에 따라 64 ~ 66 — 플레이어 겉모습이 판마다 달라서로 보이나 확인하지 않았다). 같은 개체를 다시 부르려고 `Grim.Creature.Spawn` 에 `[씨앗]` 을 더했다.
+- **탄 채 시전**: `AGrimPlayerCharacter::FaceAimForCast` 가 시전 때 액터를 조준 쪽으로 돌리는데, 탄 동안엔 이동이 꺼져 있어 되돌아오지 않는다(캐릭터 코드는 그대로 뒀다). 자세가 이를 받는다 — 골반 아래는 탈것 앞, 윗몸만 75° 까지, 시전이 끝나면 앞. 처음에는 온몸이 138° 돌아 다리가 몸통을 가로질렀고 시전 뒤에도 뒤를 보고 앉아 달렸다. 마지막 빌드(크기 0.92 · 씨앗 12359, 34 장 PASS): 시전 「DA_Spell_Ember 시전(Bolt)」 중 `relYaw=-17 twist=-17 seat=64` → 시전 뒤 `relYaw=-17 twist=-0`(탈것이 17° 돌아 서 있던 판). 큰 각은 골반 고정 앞 빌드에서 봄(크기 1.00, 34 장 PASS): 시전 중 `relYaw=138 twist=75`(끝 각에서 잘림) → 뒤 `twist=0`.
+- **호스트가 보는 남의 탄 모습**: `ACharacter` 는 리슨 서버에서 원격 플레이어 메시에 `bOnlyAllowAutonomousTickPose` 를 켠다(이동 패킷이 올 때만 자세가 돈다). 탄 동안엔 이동 패킷이 없어 호스트 화면의 탄 사람이 선 자세에서 얼었다(`pose=0.05`). `UGrimMountComponent::AttachRider` 가 탄 동안 끄고 `DetachRider` 가 되돌린다. 마지막 빌드: `[Server] ride seed=28095 rider=GrimPlayerCharacter_1 pose=1.00 relYaw=-23 twist=-23 seat=68` · `[Client] ride seed=28095 rider=GrimPlayerCharacter_0 pose=1.00 relYaw=-24 twist=-24 seat=69`, 덤프 6/6 같음, `NETCHECK_RESULT fail=0`.
+- **알고 둔 것**([나중 퀄업 18](../art/rigging-guide#later-polish)): 붙는 곳이 캡슐이라 등 오르내림을 안 따른다 · 종마다 다른 자세가 없다(자세 하나 + 종마다 안장 높이) · 타고 내리는 동작이 없다 · 머리는 윗몸 75° 넘게 조준을 따라가지 않는다 · 시전 뒤 액터 요는 돈 채 남는다(보이는 몸만 앞).
+- **확인**: 자동화 `Grimoire.Creatures.RidePose`(회전 셈 · 무게 · 윗몸 각 · ini 자세 값이 말이 되는가), 그림 · 로그 [QA-CRE-200 · 215 ~ 218](../qa/creatures).
 
 ## 길들이기 화면 · 입력
 
@@ -631,7 +663,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 | `Grim.Taming.Act <Follow\|Wait\|Mount\|Feed\|Release\|Dismount\|Name> [종 id\|*] [이름] [지연초]` | 로컬 플레이어: 가장 가까운 내 생물에게(먹이는 야생도) — RPC 그대로 |
 | `Grim.Taming.Move <앞> <옆> <초> [지연초]` | 로컬 플레이어: 카메라 기준 이동 입력(헤드리스 탑승 이동) |
 | `Grim.Taming.Loyalty <사건\|Set> [값] [종 id\|*] [지연초]` | 서버: 길들인 생물에 충성도 사건(세기) 또는 값 |
-| `Grim.Taming.Dump [지연초]` | 이 프로세스에서 본 생물의 주인 · 충성도 · 이름 · 명령 · 탄 사람 · `State.Mounted` · 붙음 · 까닭 · 단계 태그 + 위치 줄 |
+| `Grim.Taming.Dump [지연초]` | 이 프로세스에서 본 생물의 주인 · 충성도 · 이름 · 명령 · 탄 사람 · `State.Mounted` · 붙음 · 까닭 · 단계 태그 + 위치 줄. 탄 사람이 있으면 `ride` 줄(탄 자세 무게 `pose` · 탈것에서 돈 각 `relYaw` · 윗몸 각 `twist` · 골반 높이 `seat`) |
 | `Grim.Taming.ForceRoll <0~1>` (콘솔 변수) | 포획 굴림 고정, 음수 = 끔 |
 
 - `Scripts/Creatures/net_check_taming.ps1` — 리슨 서버 + 클라이언트 헤드리스: 클라이언트가 물줄기 · 플라미스로 재칼로프를 약하게 → 파크툼 → 따라오기 → 켈피 파크툼 아쿠아 → 이름 → 타기 → 타고 달리기 → 탄 채 플라미스 → 내리기 → 기다리기. 덤프 여섯 번을 서버 · 클라이언트끼리 비교하고 꼭 있어야 할 줄(길들임 · 퀘스트 이벤트 · 탔다 · 내렸다 · 탄 채 발동)을 본다(`NETCHECK_RESULT fail=0`). 켈피를 타고 간 끝이 맵 가장자리면 `SpawnNearClient` 가 시선 앞 대신 좌우 · 뒤(45° 씩) · 가까운 거리(0.6배)로 바닥 있고 보이는 자리를 다시 찾는다. 포트가 쓰이고 있으면 빈 포트로 옮기고, 서버 로그에 `Join succeeded` 가 없으면(다른 실행의 서버에 붙음) 실패로 센다. 시간표는 두 플레이어가 모인 때부터(`Grim.Taming.AfterJoin`) 세고, 파크툼 직전에 서버가 클라이언트를 다시 재칼로프 앞에 두고 그 재칼로프를 3초 제자리에 묶으며(`Grim.Taming.Hold`), 켈피는 클라이언트 뒤(쫓아온 반대 = 맵 안쪽)에 놓는다 — 달아나는 재칼로프 · 맵 가장자리 때문에 흔들리던 것(2026-12-01).
@@ -655,7 +687,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 
 | 명령 | 하는 일 |
 |---|---|
-| `Grim.Creature.Spawn <종 id> [수] [지연초] [거리cm]` | 서버: 첫 플레이어 앞에 개체를 굴려 놓는다 |
+| `Grim.Creature.Spawn <종 id> [수] [지연초] [거리cm] [씨앗]` | 서버: 첫 플레이어 앞에 개체를 굴려 놓는다. 씨앗을 주면 같은 개체(크기 · 색 · 성별)가 다시 나온다(0 = 무작위) |
 | `Grim.Creature.Habitat <종 id> [상한] [지연초] [거리cm] [반크기cm]` | 서버: 첫 플레이어 앞에 서식 구역 |
 | `Grim.Creature.Damage <양> [지연초] [종 id\|*] [Element.*]` | 서버: 첫 플레이어가 쏜 것처럼 마법 피해 |
 | `Grim.Creature.Stimulus <Element.*> <세기> [지연초] [종 id\|*]` | 서버: 마법 출처 속성 자극 |
@@ -673,7 +705,7 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 - `Scripts/Creatures/import_local_body.ps1` · `.py` — [로컬 전용 리깅 몸](#local-rig-body)을 가져오고 `DA_<종>_LocalBody` 를 만든다(결과는 `Content\FabDerived` 에만 — 커밋되지 않는다).
 - `Scripts/Creatures/shoot_rig_ingame_seq.ps1 -Species <종> -OutDir <폴더> [-Pre "<콘솔 명령>"]` — `L_CreatureCheck` 에 그 종을 놓고 살아 있는 동안 · 죽인 뒤를 이어 찍고, 「리깅 몸 = 」 로그 줄을 보여 준다(로컬 몸 확인용).
 - `Scripts/Creatures/shoot_creature_burrow.ps1 -OutDir <폴더> [-Species Mandrake] [-RunSlomo 0.1] [-CalmWait 10] [-Distance 300 -Height 30 -Fov 30]` — 묻히는 종 행동 촬영(12-04): 확인 맵에 불러내(묻힌 채) 묻힘 → `Grim.Creature.Damage` 로 깨워 솟음 · 비명(느리게) → 달아남(더 느리게) → 가라앉아 돌아다님 → `Grim.Creature.Act Rebury` → 다시 깨워 `Grim.Creature.Kill` → 죽은 몸을 옆 · 앞 · 3/4 에서 찍는다(53 장). 로그에 「깨어남」 · 「비명」 이 두 번, 「다시 묻힘」 이 한 번 없으면 FAIL. `Grim.At` 은 실제 시간이라 느린 장면의 게임 시간 간격은 「간격 × slomo」 다.
-- `Scripts/Creatures/shoot_creature_mount.ps1 -OutDir <폴더> [-Species Kelpie] [-Slow 0.3] [-Distance 1150 -Height 160]` — 탈것 탄 채 촬영(12-04): 확인 맵에 불러내 길들이고(`Grim.Creature.Act Tame` · 충성도 100) 타서(`Grim.Taming.Act Mount`) 선 채 → 이동 입력 `-Slow`(걷기 칸 동작) → 입력 1(달리기) → 내리기를 옆 · 앞 · 3/4 에서 찍는다(37 장). 로그에서 탑승 · `anim=` 줄을 뽑는다. 언리얼을 강제로 끊지 않는다(`wait_unreal.ps1`).
+- `Scripts/Creatures/shoot_creature_mount.ps1 -OutDir <폴더> [-Species Kelpie] [-Slow 0.3] [-Distance 1150 -Height 160] [-ViewList "side:90,back:180,front:0,q34:45"] [-Seed <씨앗>] [-StartingSpells -Pre "<콘솔 명령>"]` — 탈것 탄 채 촬영(12-04). `-ViewList` 는 보기(이름:카메라 방위 — 앉은 자세의 다리 벌림은 뒤 · 앞에서 본다), `-Seed` 는 같은 개체 다시 부르기(작은 · 큰 개체의 안장 높이), `-StartingSpells` 는 시작 마법을 쥔 채(탄 채 시전: `-Pre "Grim.At 32 Grim.Magic.Cast Ember None 3"`). 불러낸 개체는 0.3 초 뒤 바로 길들여 세우고(야생은 돌아다녀 상호작용 거리 밖으로 나간다), 로그에 「탔다」 가 없으면 장 수가 맞아도 FAIL: 확인 맵에 불러내 길들이고(`Grim.Creature.Act Tame` · 충성도 100) 타서(`Grim.Taming.Act Mount`) 선 채 → 이동 입력 `-Slow`(걷기 칸 동작) → 입력 1(달리기) → 내리기를 옆 · 앞 · 3/4 에서 찍는다(37 장). 로그에서 탑승 · `anim=` 줄을 뽑는다. 언리얼을 강제로 끊지 않는다(`wait_unreal.ps1`).
 - `Scripts/Creatures/shoot_creature_ground.ps1 -Species <종> -OutDir <폴더> [-Map L_OpenBeta -Go "Grim.Go Habitat.<종>" -Start 60] [-Pre "<콘솔 명령>"] [-Time <0~1>] [-Fly <장 수>] [-KeepHud]` — 땅 종 게임 루프 촬영: 한가함(대기 · 걷기) → 맞고 달아남(달리기) → 죽음을 따라가는 카메라(`Grim.Creature.Cam`)로 옆 · 앞 · 3/4 에서 잇달아 찍고, 로그에서 리깅 몸 · 서식 구역 · ai 줄을 뽑아 준다. `-Go` 를 주면 불러내지 않고 그 명령으로 서식 구역 곁에 가서 스스로 나온 것을 찍는다(같은 종 구역이 여럿이면 `Grim.Go` 는 첫 줄 — 다른 줄은 `-Go "BugItGo <X> <Y> <Z> 0 0 0"`). `-Fly <장 수>` 는 나는 종에 보기마다 「뜨기(`Grim.Creature.Act Fly`) → 내려앉기」 장면을 더하고, `-Time` 은 시각(밤 그림은 밤 맵과 같이)이다. 그림에 개발용 표식이 안 찍히게 기본으로 HUD(`Grim.UI.HUD 0`)와 소프트 락온의 흰 고리(`Grim.Targeting.SoftLock 0`)를 끄고, 불러낸 뒤 플레이어를 옆 · 위로 치운다(`ghost` + `BugItGo` — `-KeepHud` 로 그대로 둠). 불러낸 뒤 플레이어는 6 m 옆 · `-ParkUp`(기본 12 m) 위로 치운다 — 더 멀리 치우면 때린 쪽이 `FleeSafeDistance`(20 m) 밖이 되어 생물이 맞고도 달아나지 않는다(12-04 에 두 번 그랬다). `-KeepPlayer` 는 치우지 않고 곁에 둔다(플레이어가 곁에 있을 때의 행동을 볼 때). [QA-CRE-184](../qa/creatures).
 - `Scripts/Creatures/wait_unreal.ps1` — 이 폴더의 촬영 스크립트(`shoot_*.ps1` 열 · `pie_creature_flight.ps1`)가 점 불러오기로 쓰는 기다림 도우미(`Wait-GrimUnreal` · `Write-GrimUnrealStuck`). 띄운 언리얼을 **강제로 끊지 않는다**: 끝날 때까지 기다리고, 평소의 세 배(적어도 10 분)를 넘기면 죽이지 않고 PID · 지난 시간 · 로그 마지막 줄을 찍은 뒤 스크립트가 종료 코드 3 으로 끝난다(12-04 — 맵을 여는 도중에 끊긴 에디터가 프로세스로 남아 PC 전체를 막았다. [QA 절차 — 함정](../dev/qa)).
 - `Scripts/Creatures/make_creature_sounds.py` — 생물 소리 셋을 코드로 합성(파이썬 `wave`)해 `/Game/Grimoire/Creatures/Sounds` 로 가져온다.

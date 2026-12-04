@@ -188,7 +188,7 @@
 
 - 상체만 쓰는 시전 동작 3종: 튕기기(Bolt) · 뻗고 유지(Stream) · 쓸기(Cone). 하체는 이동 애니메이션을 그대로 둬 **움직이면서 시전**한다(레퍼런스와 같음).
 - 시전 순간 캐릭터를 조준 방향(컨트롤 요)으로 0.1초 안에 돌리고 0.4초 동안 그쪽을 본다(그동안 이동 방향 회전을 끈다). 서버는 어빌리티 발동 콜백(`AbilityActivatedCallbacks`)에서, 소유 클라이언트는 예측 발동 · 시전 큐에서 같이 돌린다 — 다른 사람에게는 이동 복제로 간다. `AGrimPlayerCharacter::FaceAimForCast`, 수치 `CastFaceTurnTime` · `CastFaceHoldTime`.
-- **M1.5 임시 구현 (몽타주 없음)**: 애님 BP `ABP_GrimPlayer` = 템플릿 `ABP_Unarmed` 를 복제해 부모를 C++ `UGrimSpellPoseAnimInstance`(`Source/Grimoire/MagicFX/GrimSpellPoseAnimInstance.h`)로 바꾼 것. 시간 계산은 `Source/Grimoire/MagicFX/GrimMagicFXMath.h`. 이 클래스의 프록시가 그래프(이동 · 점프)를 평가한 **뒤** 컴포넌트 공간에서 뼈를 돌린다: 「뼈 → 자식 뼈」 방향을 목표 방향으로 무게만큼 돌리는 방식이라 뼈 축을 몰라도 된다.
+- **M1.5 임시 구현 (몽타주 없음)**: 애님 BP `ABP_GrimPlayer` = 템플릿 `ABP_Unarmed` 를 복제해 부모를 C++ `UGrimSpellPoseAnimInstance`(`Source/Grimoire/MagicFX/GrimSpellPoseAnimInstance.h`)로 바꾼 것. 시간 계산은 `Source/Grimoire/MagicFX/GrimMagicFXMath.h`. 이 클래스의 프록시가 그래프(이동 · 점프)를 평가한 **뒤** 컴포넌트 공간에서 뼈를 돌린다: 「뼈 → 자식 뼈」 방향을 목표 방향으로 무게만큼 돌리는 방식이라 뼈 축을 몰라도 된다. 탈것에 탄 동안에는 같은 프록시가 시전 자세 앞에 앉은 자세를 먼저 입힌다(골반 아래는 탈것 앞 · 윗몸만 조준 쪽 75° 까지 — [탄 자세](creatures#ride-pose)).
   - 오른팔(`upperarm_r` · `lowerarm_r`): 동작별 목표 방향 + 조준 높이(복제되는 `GetBaseAimRotation` 피치)만큼 든다. 상체(`spine_03`)는 짧게 비틀고 숙인다.
   - 왼팔(`upperarm_l` · `lowerarm_l`): 「책 받치기」 고정 — 무게 = 1 − 책 거두기 값.
   - 트리거: 시전 큐 → `PlayCastMotion`, 줄기 큐 Add/Remove → `BeginHoldMotion` · `EndHoldMotion`. 그래서 다른 사람 화면에도 같은 동작이 보인다.

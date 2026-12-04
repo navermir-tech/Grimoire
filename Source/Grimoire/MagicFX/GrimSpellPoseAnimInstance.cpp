@@ -2,6 +2,9 @@
 #include "MagicFX/GrimMagicFXMath.h"
 #include "MagicFX/GrimMagicFXStatics.h"
 #include "MagicFX/GrimGrimoireBook.h"
+#include "MagicFX/GrimMagicFXTags.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
 #include "Animation/AnimNodeBase.h"
 #include "BoneContainer.h"
 #include "BonePose.h"
@@ -85,6 +88,19 @@ void UGrimSpellPoseAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	BookHoldWeight = Book ? 1.f - Book->GetStowAlpha() : 0.f;
 	GrimMagicFXMath::ApplyBookHoldPose(PoseFrame, BookHoldWeight);
 	RightArmWeight = PoseFrame.RightArmWeight;
+
+	// 탈것 위(State.Mounted — 탑승 컴포넌트가 각 기기에서 붙인다)면 앉은 자세로 넘어간다.
+	const UGrimRidePoseSettings* Ride = UGrimRidePoseSettings::Get();
+	const UAbilitySystemComponent* ASC = Pawn ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn) : nullptr;
+	const bool bRiding = Ride->bEnabled && ASC && ASC->HasMatchingGameplayTag(GrimMagicFXTags::State_Mounted);
+	RidePoseWeight = GrimRidePoseMath::StepWeight(RidePoseWeight, bRiding, DeltaSeconds, Ride->BlendSeconds);
+	// 시전하면 캐릭터가 조준 쪽으로 돈다(FaceAimForCast) — 탄 채로는 골반 아래를 탈것 쪽에 두고, 시전 · 책을 띄운 동안만 윗몸이 돌아본다.
+	const AActor* MountActor = bRiding ? Pawn->GetAttachParentActor() : nullptr;
+	RideFrame.Weight = RidePoseWeight;
+	RideFrame.bPinPelvis = Ride->bPinPelvis;
+	RideFrame.RelativeYaw = MountActor ? FRotator::NormalizeAxis(Pawn->GetActorRotation().Yaw - MountActor->GetActorRotation().Yaw) : 0.f;
+	const float TwistActive = FMath::Max(BookHoldWeight, CurrentMotion != EGrimCastMotion::Auto ? 1.f : 0.f);
+	RideFrame.TwistYaw = FMath::FInterpTo(RideFrame.TwistYaw, GrimRidePoseMath::TargetTwist(RideFrame.RelativeYaw, Ride->MaxTwistDegrees, TwistActive), DeltaSeconds, Ride->TwistInterpSpeed);
 }
 
 // ---- 프록시 (애님 워커 스레드) ----
@@ -96,6 +112,19 @@ void FGrimSpellPoseAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, f
 	if (const UGrimSpellPoseAnimInstance* Instance = Cast<UGrimSpellPoseAnimInstance>(InAnimInstance))
 	{
 		Frame = Instance->PoseFrame;
+		RideFrame = Instance->RideFrame;
+		if (RideFrame.Weight <= 0.f)
+		{
+			RideBones.Reset();
+		}
+		else if (RideBones.IsEmpty())
+		{
+			// 탈 때 한 번 베낀다(워커 스레드가 설정 객체를 읽지 않게)
+			const UGrimRidePoseSettings* Ride = UGrimRidePoseSettings::Get();
+			RideBones = Ride->Bones;
+			RideTwistBones = Ride->TwistBones;
+			RidePelvis = Ride->PelvisBone;
+		}
 		bEnabled = Instance->bProceduralSpellPose;
 		RightUpperArm = Instance->RightUpperArmBone;
 		RightForearm = Instance->RightForearmBone;
@@ -111,9 +140,14 @@ bool FGrimSpellPoseAnimInstanceProxy::Evaluate_WithRoot(FPoseContext& Output, FA
 {
 	// 그래프(이동 · 점프)를 먼저 평가한다. 메인 그래프일 때만 시전 자세를 덧입힌다(레이어 그래프는 그대로).
 	EvaluateAnimationNode_WithRoot(Output, InRootNode);
-	if (bEnabled && InRootNode == GetRootNode())
+	if (InRootNode == GetRootNode())
 	{
-		ApplySpellPose(Output);
+		// 앉은 자세(골반 · 다리 · 팔) 먼저, 시전 자세(팔 · 상체)는 그 위에.
+		GrimRidePose::Apply(Output, RideBones, RidePelvis, RideTwistBones, RideFrame);
+		if (bEnabled)
+		{
+			ApplySpellPose(Output);
+		}
 	}
 	return true;
 }

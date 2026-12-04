@@ -121,13 +121,15 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 	{
 		if (Args.Num() < 1)
 		{
-			UE_LOG(LogGrimCreatures, Warning, TEXT("사용: Grim.Creature.Spawn <종 id> [수] [지연초] [거리cm]"));
+			UE_LOG(LogGrimCreatures, Warning, TEXT("사용: Grim.Creature.Spawn <종 id> [수] [지연초] [거리cm] [씨앗]"));
 			return;
 		}
 		const FName SpeciesId(*Args[0]);
 		const int32 Count = FMath::Max(1, static_cast<int32>(ArgFloat(Args, 1, 1.f)));
 		const float Distance = ArgFloat(Args, 3, 800.f);
-		RunInGameWorlds(ArgFloat(Args, 2, 0.f), [SpeciesId, Count, Distance](UWorld* World)
+		// 씨앗을 주면 같은 개체(크기 · 색 · 성별)가 다시 나온다 — 개체 크기에 따라 달라지는 것(안장 높이 등)을 다시 볼 때. 0 = 무작위
+		const int32 FixedSeed = static_cast<int32>(ArgFloat(Args, 4, 0.f));
+		RunInGameWorlds(ArgFloat(Args, 2, 0.f), [SpeciesId, Count, Distance, FixedSeed](UWorld* World)
 		{
 			if (World->GetNetMode() == NM_Client)
 			{
@@ -145,7 +147,7 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 				const FVector Point = PointNearPlayer(World, Distance, (i - (Count - 1) * 0.5f) * 150.f);
 				FVector Ground = Point;
 				UGrimEcosystemSubsystem::FindGround(World, Point, Ground);
-				const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, FMath::Rand() + 1, UGrimCreatureSettings::Get()->Roll);
+				const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, FixedSeed > 0 ? FixedSeed + i : FMath::Rand() + 1, UGrimCreatureSettings::Get()->Roll);
 				if (AGrimCreature::SpawnCreature(World, Species, Instance, Ground, FMath::FRandRange(0.f, 360.f)))
 				{
 					++Spawned;
@@ -675,7 +677,7 @@ namespace GrimCreatureDebugLocal // 유니티 빌드 이름 충돌 방지
 
 	FAutoConsoleCommand GFriendlySpawnCommand(TEXT("Grim.Spawn"), TEXT("생물 소환 치트: <종 이름 일부> [수] [거리m]. 예: Grim.Spawn Jack 3 / Grim.Spawn BlackDog"), FConsoleCommandWithArgsDelegate::CreateStatic(&FriendlySpawnCommand));
 	FAutoConsoleCommand GMarkCommand(TEXT("Grim.Creature.Mark"), TEXT("생물 위치 표시(기둥 · 이름 · 거리). [1/0]"), FConsoleCommandWithArgsDelegate::CreateStatic(&MarkCommand));
-	FAutoConsoleCommand GSpawnCommand(TEXT("Grim.Creature.Spawn"), TEXT("서버: 플레이어 앞에 생물. <종 id> [수] [지연초] [거리cm]"), FConsoleCommandWithArgsDelegate::CreateStatic(&SpawnCommand));
+	FAutoConsoleCommand GSpawnCommand(TEXT("Grim.Creature.Spawn"), TEXT("서버: 플레이어 앞에 생물. <종 id> [수] [지연초] [거리cm] [씨앗]"), FConsoleCommandWithArgsDelegate::CreateStatic(&SpawnCommand));
 	FAutoConsoleCommand GHabitatCommand(TEXT("Grim.Creature.Habitat"), TEXT("서버: 플레이어 앞에 서식 구역. <종 id> [상한] [지연초] [거리cm] [반크기cm]"), FConsoleCommandWithArgsDelegate::CreateStatic(&HabitatCommand));
 	FAutoConsoleCommand GDamageCommand(TEXT("Grim.Creature.Damage"), TEXT("서버: 첫 플레이어가 쏜 마법 피해. <양> [지연초] [종 id|*] [Element.*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&DamageCommand));
 	FAutoConsoleCommand GStimulusCommand(TEXT("Grim.Creature.Stimulus"), TEXT("서버: 생물에 속성 자극. <Element.*> <세기> [지연초] [종 id|*]"), FConsoleCommandWithArgsDelegate::CreateStatic(&StimulusCommand));
