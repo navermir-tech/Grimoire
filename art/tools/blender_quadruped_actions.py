@@ -273,6 +273,9 @@ DEATH_FRAMES = int(opt("--death-frames", "30" if DEATH_STYLE == "limp" else "24"
 LIFT_BONE = opt("--lift-bone", "")
 BOUND_AMP = float(opt("--bound-amp", "1.0"))  # 다람쥐 뜀 등 굽힘 · 몸 기울기 배율
 BOUND_AIR = float(opt("--bound-air", "1.0"))  # 다람쥐 뜀 몸 높이 배율
+BOUND_LIFT = float(opt("--bound-lift", "1.0"))  # 다람쥐 뜀 발 들기 배율(뜬 동안 땅과의 틈 — 한가할 때 뜀 hop 은 1.6). 1 = 달리기 그대로
+if BOUND_LIFT != 1.0:
+    rig_legs.GAITS["bound"]["lift_leg"] = {k: v * BOUND_LIFT for k, v in rig_legs.GAITS["bound"]["lift_leg"].items()}
 
 
 def gait_frames(name, action=None):

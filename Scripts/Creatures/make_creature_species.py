@@ -503,8 +503,8 @@ WOLPERTINGER = dict(
     secondary_element="Element.Earth",
     size_class=unreal.GrimCreatureSizeClass.SMALL,
     ability_tags=[],
-    # 걷기 22 · 달리기 135 = 세트 동작의 땅 속도(디딘 발 속도 — rig_check.py 로 잼: 21.8 · 135.2) → 둘 다 재생 배율 1
-    max_health=15.0, power=0.5, walk_speed=22.0, run_speed=135.0,
+    # 걷기 85 = 한가할 때 뜀(hop — 다람쥐 뜀 0.5 초 · 한 뜀 42 cm, 12-04 메인 「깡총깡총이 야생에서 보이게」. 앞은 네발 걷기 22) · 달리기 135 = 세트 동작의 땅 속도 → 둘 다 재생 배율 1
+    max_health=15.0, power=0.5, walk_speed=85.0, run_speed=135.0,
     temperament=unreal.GrimCreatureTemperament.TIMID,
     perception_radius=900.0, aggro_radius=0.0, flee_health_ratio=0.0,
     attacks=[],
@@ -700,14 +700,15 @@ RIG_BODY = {
         # 활공 칸(glide)은 비운다 — 같은 동작을 두 칸에 넣으면 내려오기 시작할 때 칸이 바뀌며 동작이 처음부터 다시 돈다.
         # 느린 걷기(walkslow) · 막 가만히(membrane_idle)는 세트에 있지만 게임에 넣을 칸이 없다.
         mesh=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_set",
-        walk=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setwalk",
+        # 걷기 칸 = 한가할 때 뜀(hop — 85 cm/s · 0.5 초 · 한 뜀 42 cm · 뜬 동안 땅과의 틈 4 ~ 7 cm). 네발 걷기(walk 21.8 cm/s)는 세트에 남아 있지만 칸이 없다.
+        walk=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_sethop",
         run=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setrun",
         idle=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setidle",
         death=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setdeath",
         flap=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setglide",
         takeoff=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setspread",
         land=f"{D}/Wolpertinger/Rig/SK_Wolpertinger_set/SkeletalMeshes/SK_Wolpertinger_setfold",
-        walk_anim_speed=21.8, run_anim_speed=135.2, run_min_speed=70.0, idle_speed=8.0, max_play_rate=2.0),
+        walk_anim_speed=85.0, run_anim_speed=135.2, run_min_speed=110.0, idle_speed=8.0, max_play_rate=2.0),
 }
 
 # 진짜 메시 몸 개체 색 · 성별 부위(Q254): 색 영역 번호(아래 color_regions 순서) · 성별 부풀림 cm(리깅 몸 정점 마스크 — 검은 개 목 = 수컷 덥수룩한 목털)
