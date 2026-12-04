@@ -99,7 +99,8 @@
 |---|---|---|
 | `Trial` | 지금 서클 + 1 의 시험을 시작 | `Trial.Started` · `Trial.Busy` · `Trial.Locked` · `Trial.NotReady` · `Trial.None` |
 | `Purify:<트리>` | 정화 의식 — `UGrimSkillTreeComponent::ResetTree(트리)`, 트리마다 메뉴 하나(Q31). 비용은 아직 무료(TODO 재화) | `Purify` · `Purify.Empty` |
-| `Repair` · `Erase` | 대리 수리 · 지우기 — 내구도 · 인챈트(M4) 전이라 「아직 할 수 없다」 대사만 | `Repair` · `Erase` |
+| `Repair` | 대리 수리 — 입은 장비를 솔로 고친다(`GrimTowerShop::TryRepair`, [건축 · 장비 설계](./building)) | `Repair` · `Repair.NoMoney` · `Repair.Nothing` |
+| `Erase` | 지우기 — 인챈트(M5) 전이라 「아직 할 수 없다」 대사만 | `Erase` |
 | `Shop` | 상점 창을 연다(Q317 — 서고지기) — 서버는 그 사람의 장부(오늘 판 수)를 먼저 보내고 첫 한 줄 맥락을 돌려준다. 창은 클라이언트가 그린다(`UGrimDialogueWidget` 의 상점 단계) | `Shop` |
 | `Buy:<아이템>` | 하나 사기 — 가방의 솔리두스(`Solidus`)로(`GrimTowerShop::TryBuy`, 값 `GrimTowerShop::FindPrice`). 서비스 목록에 적거나, `Shop` 이 있는 NPC 면 목록(`GetCatalog`)에 있는 물건을 받는다 | `Buy` · `Buy.NoMoney` · `Buy.BagFull` · `Refused` |
 | `Sell:<아이템>` | 하나 팔기(Q318 — `Shop` 이 있는 NPC 만) — 아이템 표 `SellSol`, 오늘 판 수로 값이 내려간다(`UGrimShopComponent::SellOne` → `GrimTowerShop::TrySell`), 솔을 가방에 넣는다(물건을 먼저 빼고 솔이 다 안 들어가면 되돌림) | `Sell` · `Sell.Refused`(안 사는 물건) · `Sell.None`(가방에 없음) · `Sell.BagFull` |

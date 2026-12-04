@@ -273,11 +273,12 @@ def moon(size=1024, seed=5):
     mare = smooth(-0.06, 0.20, m) * (0.75 + 0.25 * fbm3(d, 5.0, 4, 227))
     albedo = 0.66 - 0.40 * mare + 0.16 * fbm3(d, 9.0, 6, 221, 0.6)
     # 분화구: 구 위 점 + 반지름. 큰 것 몇 · 작은 것 많이
-    for i in range(420):
+    for i in range(900):
         v = rng.normal(size=3)
         v[2] = abs(v[2])
         v /= np.linalg.norm(v)
-        rad = 0.010 + 0.115 * rng.random() ** 7
+        rad = 0.007 + 0.095 * rng.random() ** 11
+        worn = 0.12 + 0.88 * rng.random() ** 2.5          # 오래된 것은 닳아 얕다
         cx, cy = int((v[0] / 1.02 + 1) / 2 * n), int((-v[1] / 1.02 + 1) / 2 * n)
         k = int(rad * 3.2 * n / 2) + 3
         y0, y1, x0, x1 = max(cy - k, 0), min(cy + k, n), max(cx - k, 0), min(cx + k, n)
@@ -285,8 +286,9 @@ def moon(size=1024, seed=5):
             continue
         sx, sy, sz = X[y0:y1, x0:x1], Y[y0:y1, x0:x1], z[y0:y1, x0:x1]
         dist = np.sqrt((sx - v[0]) ** 2 + (sy - v[1]) ** 2 + (sz - v[2]) ** 2) / rad
+        dist = dist * (1 + 0.10 * fbm3((sx, sy, sz), 0.9 / rad, 2, 900 + i))
         bowl = np.where(dist < 1, (dist ** 2 - 1) * 0.10, 0) + 0.045 * np.exp(-((dist - 1.05) / 0.16) ** 2)
-        soft = 1.0 if rad > 0.02 else 0.7
+        soft = worn * (1.0 if rad > 0.02 else 0.8)
         height[y0:y1, x0:x1] += (bowl * rad * soft).astype(F)
         albedo[y0:y1, x0:x1] += (0.035 * np.exp(-((dist - 1.0) / 0.5) ** 2) - 0.02 * np.exp(-dist ** 2 * 2)).astype(F)
     # 밝은 방사 줄기 셋
@@ -336,7 +338,7 @@ def aurora(size=1024, seed=301):
     s2 = 512
     g = ((np.arange(s2) + 0.5) / s2).astype(F)
     u, v = np.meshgrid(g, g)
-    pot = fbm2t(u, v, 4, 4, 4, seed + 51)
+    pot = fbm2t(u, v, 4, 4, 2, seed + 51, 0.35)
     fx = (np.roll(pot, -1, 0) - np.roll(pot, 1, 0))
     fy = -(np.roll(pot, -1, 1) - np.roll(pot, 1, 1))
     k = 0.5 / max(np.percentile(np.abs(fx), 99.5), np.percentile(np.abs(fy), 99.5))
