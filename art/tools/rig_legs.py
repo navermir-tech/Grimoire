@@ -406,6 +406,11 @@ GAITS = {
     # 두 발(새 · 페리톤): 한 발씩 — 두 발 디딤 ↔ 한 발 디딤
     "walk2": dict(beta=0.62, beta_min=0.5, phase={"BL": 0.0, "BR": 0.5}, stride=0.55, lift=0.14, v=60.0, drop=0.04),
     "run2": dict(beta=0.40, beta_min=0.25, phase={"BL": 0.0, "BR": 0.5}, stride=0.80, lift=0.22, v=250.0, drop=0.06),
+    # 다람쥐 뜀(바운드 — 볼퍼팅어 달리기 12-04, docs/art/rigging-guide.md #wolp-bound): 뒷발 둘이 함께 차고(0 ~ 0.28) 길게 뜬 뒤(0.28 ~ 0.6)
+    # 앞발 둘이 함께 닿고(0.6 ~ 0.88), 앞발이 뜨자마자 뒷발이 앞발 자리 가까이에 닿는다. 뜬 동안 뒷다리는 뒤로 · 앞다리는 앞으로 뻗는다(swing_ext).
+    # 몸(등 굽힘 · 기울기 · 높이 · 꼬리)은 blender_quadruped_actions.py BOUND 표. --gait run=bound 로만 쓴다
+    "bound": dict(beta=0.28, beta_min=0.22, phase={"BL": 0.0, "BR": 0.0, "FL": 0.6, "FR": 0.6}, stride=1.1, lift=0.4, v=135.0, drop=0.0,
+                  swing_ext={"B": (0.45, 0.0), "F": (0.0, 0.30)}, lift_leg={"F": 0.5, "B": 0.45}, mid_x={"F": 0.32}),
     "hopfast": dict(beta=0.25, beta_min=0.10, phase={"BL": 0.0, "BR": 0.03, "FL": 0.40, "FR": 0.46}, stride=0.70, lift=0.28, v=400.0, drop=0.07),
 }
 MIN_FRAMES = 6

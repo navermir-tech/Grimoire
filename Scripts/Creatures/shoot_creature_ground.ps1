@@ -38,7 +38,9 @@ param(
 	[double]$Time = 0.45, # 시각(0 자정 · 0.5 정오) — 밤 그림은 밤 맵(-Map L_CreatureCheck_Night)과 같이 0 쯤
 	[int]$Fly = 0,        # 나는 종: 보기마다 「뜨기(Grim.Creature.Act Fly) → 이만큼 찍기」 장면을 더한다(0 = 없음)
 	[double]$FlyEvery = 0.4,
-	[double]$FlyRest = 8   # 다음 보기 전에 내려앉기를 기다리는 초(공중에서 Act Fly 를 또 부르면 뜨지 않고 내려앉는다)
+	[double]$FlyRest = 8,  # 다음 보기 전에 내려앉기를 기다리는 초(공중에서 Act Fly 를 또 부르면 뜨지 않고 내려앉는다)
+	[int]$FallShots = 5,   # 죽인 바로 뒤 쓰러지는 장면 장 수 · 간격(죽기 동작을 프레임 줄로 볼 때 10 · 0.15 쯤)
+	[double]$FallEvery = 0.4
 )
 
 $Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -123,7 +125,7 @@ Add-At "Grim.Creature.Cam $Species $Distance $Height $Fov 90"
 $script:T += 0.3
 Add-At "Grim.Creature.Kill 0 $Species"
 $script:T += 0.2
-Add-Shots "dead_fall" 5 0.4
+Add-Shots "dead_fall" $FallShots $FallEvery
 $script:T += 1.0
 foreach ($V in $Views) { Add-View "dead" $V 1 0.4 }
 Add-At "Grim.Creature.Eco"
