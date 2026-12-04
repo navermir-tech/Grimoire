@@ -140,6 +140,7 @@ export default defineConfig({
             { text: '테스트 치트', link: '/dev/cheats' },
             { text: '레벨 디자인 노트', link: '/dev/level-design' },
             { text: '젬냥 목소리 — 내 목소리로 만들기(조사)', link: '/dev/gemew-voice' },
+            { text: '오픈 베타까지 남은 일', link: '/dev/openbeta-todo' },
             { text: '개발 기록 — 무엇을 · 어떻게', link: '/dev/history' },
             { text: '문서 갱신 체크리스트', link: '/dev/docs-checklist' },
           ],
