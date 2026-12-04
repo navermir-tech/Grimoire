@@ -24,6 +24,41 @@ function Get-UnrealLockText([string]$LockPath) {
 	"$([int]((Get-Date) - $Lock.LastWriteTime).TotalMinutes) 분 전(" + "$(Get-Content $LockPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim() + ")"
 }
 
+# 잠금을 잡으면 $true. 없을 때만 만든다. 부르기 전에 언리얼이 하나도 없는지 본다 — 그때 $StaleMinutes 분 넘은 잠금은 주인이 못 지우고 죽은 것이라 물려받는다.
+# 「보고 → 지운다」로 하면 그 사이 남이 만든 새 잠금을 지울 수 있어, 남이 못 여는 손잡이를 쥔 채 나이를 다시 보고 그 자리에서 내 것으로 고쳐 쓴다.
+function Lock-Unreal([string]$Path, [string]$Owner, [int]$StaleMinutes = 30) {
+	$Fresh = { ((Get-Date) - [IO.File]::GetLastWriteTime($Path)).TotalMinutes -le $StaleMinutes }
+	for ($Try = 0; $Try -lt 10; $Try++) {
+		try {
+			New-Item -ItemType File -Path $Path -Value $Owner -ErrorAction Stop | Out-Null
+			return $true
+		} catch {}
+		if (& $Fresh) { return $false } # 살아 있는 잠금은 열지 않는다 — 주인이 지우려고 읽는 순간을 막을 수 있다
+		try { $File = [IO.File]::Open($Path, "Open", "ReadWrite", "None") } catch { Start-Sleep -Milliseconds 100; continue } # 방금 풀렸거나 남이 읽는 중
+		try {
+			if (& $Fresh) { return $false }
+			$Bytes = [Text.Encoding]::UTF8.GetBytes($Owner)
+			$File.SetLength(0)
+			$File.Write($Bytes, 0, $Bytes.Length)
+			return $true
+		} finally { $File.Dispose() }
+	}
+	$false
+}
+
+# 내 잠금일 때만 지운다. 읽은 손잡이를 쥔 채 지워서, 읽고 지우는 사이에 남이 물려받지 못한다. 남이 잠깐 열고 있으면 다시 해 본다.
+function Unlock-Unreal([string]$Path, [string]$Owner) {
+	for ($Try = 0; $Try -lt 50 -and (Test-Path $Path); $Try++) {
+		$File = $null
+		try {
+			$File = [IO.File]::Open($Path, "Open", "Read", "Read, Delete")
+			if ((New-Object IO.StreamReader $File).ReadToEnd().Trim() -eq $Owner) { [IO.File]::Delete($Path) }
+			return
+		} catch { Start-Sleep -Milliseconds 100 } finally { if ($File) { $File.Dispose() } }
+	}
+	if (Test-Path $Path) { "[문지기] 잠금을 지우지 못함 — $(Get-UnrealLockText $Path)" }
+}
+
 # 점검이 도는 동안 1 초마다 PC 의 남은 메모리를 적는다 — 끝날 때 처음 · 최저를 찍으려고.
 function Start-UnrealMemoryWatch {
 	$Seen = [hashtable]::Synchronized(@{ First = 0; Min = 0; On = $true })
@@ -51,18 +86,13 @@ function Enter-UnrealGate {
 	$MinFreeGb = [double]$MinFreeGb # 인자 자리에서 바꾸면 잘못 적은 값이 문지기를 건너뛴다
 	$Refusal = Get-UnrealGateRefusal $MinFreeGb $LockPath
 	if (-not $Refusal) {
-		# 여기까지 왔으면 언리얼이 하나도 없다 — 오래된 잠금은 주인이 지우지 못하고 죽은 것
-		$Old = Get-Item $LockPath -ErrorAction SilentlyContinue
-		if ($Old -and ((Get-Date) - $Old.LastWriteTime).TotalMinutes -gt $StaleMinutes) {
-			"[문지기] 낡은 잠금을 지움 — $(Get-UnrealLockText $LockPath)"
-			Remove-Item $LockPath
-		}
 		New-Item -ItemType Directory -Force (Split-Path -Parent $LockPath) | Out-Null
 		$Owner = "$(Split-Path -Leaf $MyInvocation.ScriptName) PID $PID $(Get-Date -Format s)"
-		try {
-			New-Item -ItemType File -Path $LockPath -Value $Owner | Out-Null
+		$Before = Get-UnrealLockText $LockPath
+		if (Lock-Unreal $LockPath $Owner $StaleMinutes) {
 			$script:UnrealGate = @{ LockPath = $LockPath; Owner = $Owner; Since = Get-Date }
-		} catch {
+			if ($Before -ne "없음") { "[문지기] 남아 있던 잠금 대신 잡음 — $Before" }
+		} else {
 			$Refusal = "잠금 파일을 잡지 못했다(다른 세션이 쓰는 중) — 잠금 $(Get-UnrealLockText $LockPath)"
 		}
 		# 살핀 뒤 잠그기 전에 누가 띄웠을 수 있다 — 잠근 채로 한 번 더 본다
@@ -95,7 +125,7 @@ function Exit-UnrealGate([object[]]$Started) {
 			"[문지기] 메모리 — PC 남은 메모리 $([Math]::Round($Seen.First, 1)) → 최저 $([Math]::Round($Seen.Min, 1)) GB · 언리얼 최고 $($PeakGb -join ' + ') GB · $([int]((Get-Date) - $Gate.Since).TotalSeconds) 초"
 		}
 	} finally {
-		if ("$(Get-Content $Gate.LockPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim() -eq $Gate.Owner) { Remove-Item $Gate.LockPath }
+		Unlock-Unreal $Gate.LockPath $Gate.Owner
 		$script:UnrealGate = $null
 	}
 }
