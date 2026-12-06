@@ -306,6 +306,27 @@ $Check2Steps = @(
 	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600")
 )
 
+# 호박색 견주기(12-07 — G 0.42 는 밤 · 방에서 노랑으로 보였다). 같은 곳에서 G 0.42 · 0.30 · 0.22 와 붉은 두 겹을 차례로. 낮 · 밤 바깥 → 수호자 방
+$RingColorPlace = {
+	param([string]$Place)
+	@(
+		@(0.5, "Grim.Threat.Ring Blockable 1.5 1 0.42 0.04"),
+		@(0.6, "SHOT rcol-$Place-g42"),
+		@(1, "Grim.Threat.Ring Blockable 1.5 1 0.30 0.03"),
+		@(0.6, "SHOT rcol-$Place-g30"),
+		@(1, "Grim.Threat.Ring Blockable 1.5 1 0.22 0.02"),
+		@(0.6, "SHOT rcol-$Place-g22"),
+		@(1, "Grim.Threat.Ring Dodge 1.5"),
+		@(0.6, "SHOT rcol-$Place-dodge")
+	)
+}
+$RingColorSteps = @(@(0, "GrimSuperCheat 1"), @(0, "grim.Time.Set 12"), @(3, "stat none"))
+$RingColorSteps += & $RingColorPlace "day"
+$RingColorSteps += @(@(1, "grim.Time.Set 23"), @(4, "stat none"))
+$RingColorSteps += & $RingColorPlace "night"
+$RingColorSteps += @(@(1, "grim.Time.Set 12"), @(1, "Grim.Dungeon.Enter"), @(9, "Grim.Boss.Go"), @(1, "Grim.Boss.Hold 1"), @(0.5, "Grim.Boss.Cam"), @(0, "Grim.Boss.Exposure -1 -99"), @(5, "Grim.Boss.Cam"))
+$RingColorSteps += & $RingColorPlace "room"
+
 $Set = @($Set | ForEach-Object { $_ -split "," })
 $Steps = @()
 if ($Set -contains "all") { $Steps += $AllSteps }
@@ -314,6 +335,7 @@ if ($Set -contains "exposure") { $Steps += $ExposureSteps }
 if ($Set -contains "telegraph") { $Steps += $TelegraphSteps }
 if ($Set -contains "ring") { $Steps += $RingSteps }
 if ($Set -contains "check2") { $Steps += $Check2Steps }
+if ($Set -contains "ringcolor") { $Steps += $RingColorSteps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()

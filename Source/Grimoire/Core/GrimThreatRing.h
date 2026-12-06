@@ -124,6 +124,9 @@ public:
 	EGrimAttackGuard GetGuard() const { return Guard; }
 	AActor* GetTarget() const { return Target.Get(); }
 
+	/** 시험 · 그림용: 이 고리만 색을 바꾼다(값을 고르려고 같은 판에서 견준다 — Grim.Threat.Ring 의 R G B 인자) */
+	void SetColorOverride(const FLinearColor& Color) { ColorOverride = Color; bHasColorOverride = true; Tick(0.f); }
+
 	/** 지금 보이는가 — 같은 대상 · 같은 받는 법의 고리가 여럿이면 먼저 맞는 하나만 보인다(호박색 둘이 겹쳐 「두 겹 = 피해야 함」처럼 읽혔다 — 12-07 영상) */
 	bool IsShown() const;
 
@@ -153,4 +156,6 @@ private:
 	EGrimAttackGuard Guard = EGrimAttackGuard::Blockable;
 	float Windup = 0.8f;
 	float Elapsed = 0.f;
+	FLinearColor ColorOverride = FLinearColor::White;
+	bool bHasColorOverride = false;
 };

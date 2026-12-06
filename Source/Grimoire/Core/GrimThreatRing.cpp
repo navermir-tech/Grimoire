@@ -208,7 +208,7 @@ void AGrimThreatRing::Apply(UStaticMeshComponent* Mesh, UMaterialInstanceDynamic
 	Mesh->SetWorldScale3D(FVector(Half / 50.f, Half / 50.f, 1.f));
 	Mesh->SetHiddenInGame(Alpha <= 0.f);
 	// 원(Shape 0) — 채움 · 바탕 없이 가장자리와 어두운 테만
-	Dynamic->SetVectorParameterValue(TEXT("Color"), Style.Color);
+	Dynamic->SetVectorParameterValue(TEXT("Color"), bHasColorOverride ? ColorOverride : Style.Color);
 	Dynamic->SetScalarParameterValue(TEXT("Glow"), Settings->Glow);
 	Dynamic->SetScalarParameterValue(TEXT("Shape"), 0.f);
 	Dynamic->SetScalarParameterValue(TEXT("PX"), Half);
@@ -233,7 +233,7 @@ namespace
 	// 시험 · 그림: 내 머리 둘레에 고리. 인자: [Blockable|Dodge] [예고 초]
 	FAutoConsoleCommandWithWorldAndArgs GGrimThreatRingCommand(
 		TEXT("Grim.Threat.Ring"),
-		TEXT("내 머리 둘레에 예고 고리를 띄운다. 인자: [Blockable|Dodge] [초]. 예: Grim.Threat.Ring Dodge 1.5"),
+		TEXT("내 머리 둘레에 예고 고리를 띄운다. 인자: [Blockable|Dodge] [초] [R G B — 색 견주기]. 예: Grim.Threat.Ring Dodge 1.5 · Grim.Threat.Ring Blockable 1.5 1 0.25 0.02"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
@@ -244,7 +244,12 @@ namespace
 			}
 			const EGrimAttackGuard Guard = Args.Num() > 0 && Args[0].Equals(TEXT("Dodge"), ESearchCase::IgnoreCase) ? EGrimAttackGuard::Dodge : EGrimAttackGuard::Blockable;
 			const float Seconds = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 1.f;
-			AGrimThreatRing::Show(World, Pawn, Seconds, Guard, nullptr);
+			AGrimThreatRing* Ring = AGrimThreatRing::Show(World, Pawn, Seconds, Guard, nullptr);
+			// 색 견주기: 뒤에 R G B(선형)를 주면 이 고리만 그 색
+			if (Ring && Args.Num() > 4)
+			{
+				Ring->SetColorOverride(FLinearColor(FCString::Atof(*Args[2]), FCString::Atof(*Args[3]), FCString::Atof(*Args[4]), 1.f));
+			}
 		}));
 }
 #endif
