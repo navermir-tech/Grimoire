@@ -24,7 +24,7 @@ python Scripts\QA\playtest_report.py Saved\Playtest\m6_balance.csv
 - 콘솔(게임 안): `Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초] [끝나면 끄기 0|1]`, 멈춤 `Grim.Bot.Stop`. 목록은 `+` 로 잇는다(`-ExecCmds` 가 쉼표로 명령을 나눈다). 개발 빌드만(`#if !UE_BUILD_SHIPPING`).
 - 언리얼은 PC 에 하나: 화면 없는 `L_M1_Sandbox` 는 문지기 문턱 10 GB(`Enter-UnrealGate` — 줄을 서지 않으므로 스크립트가 30초마다 살펴서 될 때만 들어감), 영상은 12 GB(`Start-GrimUnreal` — 차례를 기다림). 바깥 타임아웃은 없다 — 자동 플레이어가 다 하면 `quit` 한다.
 - 결과: 저장소 밖 `C:\Dev\Grimoire-local\playtest\results\<이름>.csv` — 판이 끝날 때마다 한 줄을 바로 적는다(게임 인자 `-PlaytestOut=<폴더>`, 없으면 `Saved\Playtest`). 로그는 `Saved\Playtest\<이름>.log`(끝나면 결과 폴더로 복사). **끊기면** 같은 이름에 `-Resume` 을 붙여 다시 부른다 — 표에 이미 있는 판 · 실력의 판 수만큼 건너뛰고 이어 돈다. 영상은 저장소 밖 `C:\Dev\Grimoire-local\playtest\<날짜>\<판>_<실력>.mp4`, 문서용 장면 그림은 `Saved\Playtest\<이름>\stills\`(쓸 것만 `docs/public/qa/` 로).
-- 영상: 게임은 `-RenderOffscreen` 1280×720 으로 그리고 프레임마다 그림(`FScreenshotRequest`, 화면 메시지 끔 — 개발 글자 없음)을 남긴다. 이 PC 에 ffmpeg 가 없어 **이미 깔린 Blender 5.2** 의 영상 편집기로 H.264 MP4 를 굽는다(`Scripts\QA\frames_to_mp4.py`). 새로 받거나 깔지 않는다. 사용자 원격 화면으로 보내는 한도가 30 MiB 라 **24 MiB 를 넘으면 화질(LOW · VERYLOW) · 해상도(75 % · 50 %)를 낮춰 다시 굽는다**(12-07 — 100초 넘는 싸움은 MEDIUM 1280×720 이면 32 MiB 를 넘었다).
+- 영상: 게임은 `-RenderOffscreen` 1280×720 으로 그리고 프레임마다 그림(`FScreenshotRequest`, 화면 메시지 끔 — 개발 글자 없음)을 남긴다. 이 PC 에 ffmpeg 가 없어 **이미 깔린 Blender 5.2** 의 영상 편집기로 H.264 MP4 를 굽는다(`Scripts\QA\frames_to_mp4.py`). 새로 받거나 깔지 않는다. 사용자 원격 화면으로 보내는 한도가 30 MiB 라 **24 MiB 를 넘으면 화질(LOW · VERYLOW) · 해상도(75 % · 50 %)를 낮춰 다시 굽는다**(12-07 — 100초 넘는 싸움은 MEDIUM 1280×720 이면 32 MiB 를 넘었다). 75 % 로도 넘치는 긴 싸움(수호자 높은 실력 7분)은 한 파일을 640×360 으로 줄이고, 960×540 으로 나눈 조각(`…_part1.mp4` …)도 함께 굽는다.
 
 ## 무엇을 맞춰 두나 — 표준 캐릭터 {#standard}
 
