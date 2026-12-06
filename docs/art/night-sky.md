@@ -244,16 +244,20 @@ python -X utf8 art/tools/night_sky_preview.py check
 - **별 꼬리**: 실제 하루 길이로 돌려도 안 보인다.
 - **안개**: 밤에도 낮과 같은 빛을 내서 하늘을 회색으로 덮는다. 맑은 밤에만 그 빛을 0.25 배로 줄였다([Q427](../spec/decisions#q427)). 땅 밝기는 거의 그대로다. 견줌 그림: [안개 빛 네 값](/art/sky/12-night-fog-glow.jpg).
 
-### 더 접힌 오로라 — 시안, 사용자 확인 전 {#aurora-fold}
+### 더 접힌 오로라 — 「조금 더 접힘」 {#aurora-fold}
 
-사용자가 더 접힌 오로라를 시안으로 보고 싶다고 했다([Q432](../spec/decisions#q432)). 띠의 모양만 바꿨고 색 · 밝기 · 뜨는 확률은 그대로다. 같은 밤 같은 시각에 찍었다. 실제로는 밤새 천천히 흘러가며 모양이 달라진다.
+사용자가 더 접힌 오로라를 시안으로 보고 싶다고 했다([Q432](../spec/decisions#q432)). 두 판을 보고 「조금 더 접힘」을 골랐다([Q434](../spec/decisions#q434)). 띠의 모양만 바꿨고 색 · 밝기 · 뜨는 확률은 그대로다. 아래 시안 그림은 같은 밤 같은 시각에 찍었다. 실제로는 밤새 천천히 흘러가며 모양이 달라진다.
 
 ![위부터 지금 · 조금 더 접힘 · 더 많이 접힘. 왼쪽 — 북부 고지, 오른쪽 — 큰길 숲덩이](/qa/night-sky-aurora-fold.jpg)
 
-- **조금 더 접힘**: 지금 띠가 한 번 더 되감겨, 앞뒤로 겹친 고리가 보인다. 이 브랜치에 들어 있는 판이다.
-- **더 많이 접힘**: 굽이가 셋이고 잔주름이 있다. 하늘을 더 넓게 덮는다.
+- **조금 더 접힘 — 고른 판, 게임에 들어 있다**: 지금 띠가 한 번 더 되감겨, 앞뒤로 겹친 고리가 보인다.
+- **더 많이 접힘 — 안 고름**: 굽이가 셋이고 잔주름이 있다. 하늘을 더 넓게 덮는다.
 
-고른 판을 넣는 법: 환경 변수 `GRIM_AURORA_FOLD`(`little` · `more`)를 주고 `art/tools/make_night_sky.py aurora` → `Scripts/Environment/make_night_sky_assets.py` 를 차례로 돌린다. 정해지면 안 고른 판과 이 변수를 지운다.
+모양 값은 `art/tools/make_night_sky.py` 의 `FOLD`(되감기는 수 · 남북 폭 · 되감기는 정도 · 잔주름)와 `Scripts/Environment/make_night_sky_assets.py` 의 `OFFSET`(해가 진 뒤 처음 보이는 자리)이 짝이다. 바꾸면 `make_night_sky.py aurora` → `make_night_sky_assets.py` 를 차례로 돌린다. 안 고른 판과 고르는 환경 변수는 지웠다.
+
+넣은 뒤 게임 화면: 위 — 밤, 아래 — 같은 자리의 낮(오로라가 안 보인다). 왼쪽 — 북부 고지, 오른쪽 — 큰길 숲덩이. `shoot_night_sky.ps1 -Only aurora-highland,aurora-grove,day-highland,day-grove`.
+
+![위 — 밤, 아래 — 낮. 왼쪽 — 북부 고지, 오른쪽 — 큰길 숲덩이](/qa/night-sky-aurora-fold-final.jpg)
 
 ### 밤 구름 {#clouds}
 
