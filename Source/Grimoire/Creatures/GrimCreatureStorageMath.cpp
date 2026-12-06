@@ -121,7 +121,7 @@ int32 GrimCreatureStorageMath::FindBoxEntry(const TArray<FGrimCreatureBoxEntry>&
 	return Entries.IndexOfByPredicate([SpeciesId, Seed](const FGrimCreatureBoxEntry& E) { return E.Record.Instance.SpeciesId == SpeciesId && E.Record.Instance.Seed == Seed; });
 }
 
-bool GrimCreatureStorageMath::SerializeBoxEntries(FArchive& Ar, TArray<FGrimCreatureBoxEntry>& Entries)
+bool GrimCreatureStorageMath::SerializeBoxEntries(FArchive& Ar, TArray<FGrimCreatureBoxEntry>& Entries, int32 RecordVersion)
 {
 	int32 Count = Entries.Num();
 	Ar << Count;
@@ -137,7 +137,7 @@ bool GrimCreatureStorageMath::SerializeBoxEntries(FArchive& Ar, TArray<FGrimCrea
 	for (FGrimCreatureBoxEntry& Entry : Entries)
 	{
 		Ar << Entry.bReleased;
-		if (!GrimTamingMath::SerializeOwnedRecord(Ar, Entry.Record))
+		if (!GrimTamingMath::SerializeOwnedRecord(Ar, Entry.Record, RecordVersion))
 		{
 			return false;
 		}

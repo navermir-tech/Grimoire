@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "Creatures/GrimCreatureStorageTypes.h"
+#include "Creatures/GrimTamingMath.h"
 
 /** 옮기기 판정이 보는 수(서버가 모은다 — 순수 계산은 이것만 본다) */
 struct FGrimCreatureStorageCounts
@@ -50,7 +51,7 @@ namespace GrimCreatureStorageMath
 	GRIMOIRE_API int32 FindBoxEntry(const TArray<FGrimCreatureBoxEntry>& Entries, FName SpeciesId, int32 Seed);
 
 	/** 상자 칸 목록을 쓰고 읽는다(세이브 CreatureBox v1: int32 수, 항목마다 bool 풀어놓음 + 가진 개체 기록). 읽기에 실패하면 false */
-	GRIMOIRE_API bool SerializeBoxEntries(FArchive& Ar, TArray<FGrimCreatureBoxEntry>& Entries);
+	GRIMOIRE_API bool SerializeBoxEntries(FArchive& Ar, TArray<FGrimCreatureBoxEntry>& Entries, int32 RecordVersion = GrimTamingMath::OwnedRecordVersion);
 
 	/** 스킬북 TeachesSpell 이 노말 스킬("Skill:<ID>")이면 ID 를 꺼낸다 */
 	GRIMOIRE_API bool ParseNormalSkill(FName TeachesSpell, FName& OutSkillId);

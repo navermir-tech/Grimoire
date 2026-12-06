@@ -4,6 +4,7 @@
 >
 > M3 묶음 1(갈래 C)에서 **종 정의 · 생물 폰 · AI · 생태계 스폰 · 두 속성 상성 · 튜토리얼 이벤트**까지 만들었다. 묶음 2(갈래 T)에서 **길들이기(파크툼) · 충성도 · 성격 · 명령 · 탑승 · 세이브**를 더했다 — 아래 「길들이기」 · 「충성도」 · 「탑승」. 테스트: `Grimoire.Taming.*`.
 > R38(2026-11-06)에서 **데리고 다니는 수 · 생물 보관함(노말 스킬) · 거점 생물 상자 · 소지품 「생물」 탭**을 더했다 — 아래 「데리고 다니기 · 보관함 · 거점 상자」. 테스트: `Grimoire.Creatures.Storage.*`.
+> 2026-12-06 **번식 · 돌연변이**(갈래 B): 번식장 · 새끼 기록 · 개체 기록 v2(세대 · 부모 씨앗) — 아래 [번식](#breeding). 테스트: `Grimoire.Breeding.*`.
 > 2026-11-30 **종 행동**(Q203 · Q210 · Q211): 맨드레이크(묻힘 · 비명) · 어인 세이렌(공중 유영 · 홀림 노래 · 경고 울음 · 방범) · 검은 개(켜진 등잔 피하기)와 런타임 서식 구역 표 — 아래 「종 행동」. 스펙 [생물 행동](../spec/creature-behaviors). 테스트: `Grimoire.Creatures.Behavior.*`.
 
 ## 한눈에
@@ -42,6 +43,7 @@
 | `AGrimCreatureBox` | 거점 생물 상자(팰 상자 자리) — 칸 복제 · 풀어놓기 · 세계 세이브 `CreatureBox.<이름>` |
 | `UGrimCreatureStorageWidget` | 생물 목록 화면 — 소지품 「생물」 탭 · 상자 관리 화면 둘 다 |
 | `UGrimCreatureStorageTab` | 소지품 화면의 「생물」 탭(M4 탭 틀 `UGrimInventoryTab`, ini `+InventoryTabClasses=`, 순서 15) — 위 위젯을 끼우고 보일 때 · 숨을 때 알린다 |
+| `AGrimBreedingPen` · `GrimBreedingMath` · `UGrimBreedingTab` (`Creatures/Breeding/`) | 번식장(거점 시설) · 새끼 만들기(순수 계산) · 소지품 「번식장」 탭 — 아래 [번식](#breeding) |
 | `GrimCreatureStorageMath` · `UGrimCreatureStorageSettings` | 순수 계산(상한 · 옮기기 판정 · 갈 곳 · 보관 중 회복 · 상자 세이브) · 수치 `[/Script/Grimoire.GrimCreatureStorageSettings]` |
 
 ## 종 정의 `UGrimCreatureSpecies`
@@ -133,13 +135,14 @@
 
 ## 개체 기록 `FGrimCreatureInstance` (R23)
 
-`SpeciesId, Seed, Sex, Colors[] { PaletteIndex, bMutant, Color }, SizeScale, bGiant, bMutant, Personality, StatScale` + 길들이기 `OwnerId(FString — 세이브 PlayerId, 빈 문자열 = 야생), Loyalty(0~100), Nickname`.
+`SpeciesId, Seed, Sex, Colors[] { PaletteIndex, bMutant, Color }, SizeScale, bGiant, bMutant, Personality, StatScale` + 길들이기 `OwnerId(FString — 세이브 PlayerId, 빈 문자열 = 야생), Loyalty(0~100), Nickname` + 번식 `Generation(0 = 야생), MotherSeed, FatherSeed`(개체 기록 v2 — [번식](#breeding)).
 
 - **굴림**(`GrimCreatureMath::RollInstance(종, 씨앗, 설정 Roll)`): 서버가 생성 때 굴린다. 같은 종 + 같은 씨앗 = 같은 개체. 순서 고정: 성별(`MaleRatio`) → 거대(`GiantChance`) → 크기(0.9~1.1, 거대 1.3~1.5) → 돌연변이(`WildMutantChance` 3%, 영역 하나가 변이 팔레트) → 영역마다 팔레트 색 + 흔들림(색조 ±4° · 채도 · 밝기 ±8%, `bJitter` 끄면 그대로) → 성격(None 밖에서 하나).
 - 능력치 배율 `StatScale` = 1 + (크기 − 1) × `StatPerSize`(0.5 → ±5%), 거대면 × `GiantStatMultiplier`(1.5). 체력 = 종 `MaxHealth` × `StatScale`, 공격 피해 = `Damage × Power × StatScale`. 거대 개체는 `Creature.Ability.GiantRoar` 태그(기술 하나 더 — 효과는 자리만).
 - 성별 팔레트: 그 성별 팔레트가 비어 있지 않으면 그것, 아니면 기본. 성별 부위는 그 성별일 때만 만든다.
 - 클라이언트는 복제된 기록으로 칠한다(굴리지 않는다). 최종 색까지 복제 — 서버 · 클라이언트 색이 비트까지 같다.
-- 유전 IV · 번식(`FGrimGenome`)은 M5 계획.
+- **몸은 늘 기록의 색 · 크기로 만든다.** 씨앗은 개체를 가리키는 이름이다 — 굴림을 다시 하지 않는다. 번식장에서 난 새끼는 굴리지 않고 물려받은 색이라, 씨앗으로 다시 굴리면 다른 색이 된다([번식](#breeding)).
+- 능력치는 아직 `StatScale` 하나다. 여섯 개(체력 · 마나 · 힘 · 속도 · 지능 · 작업)로 나누기는 뒤로 미뤘다([M5 범위](./m5-plan#scope)).
 
 ## 생물 폰 `AGrimCreature`
 
@@ -746,15 +749,84 @@ Q118(2026-11-08)부터 **조건은 더하고 등급 · 거대 · 서클은 곱�
 - `Scripts/Creatures/make_creature_sounds.py` — 생물 소리 셋을 코드로 합성(파이썬 `wave`)해 `/Game/Grimoire/Creatures/Sounds` 로 가져온다.
 - 테스트 `Grimoire.Creatures.*`: `Roll`(개체 굴림) · `DualAffinity`(Q35 식 · 주 · 부 가리기 · 실제 GE) · `Loot` · `AIDecide`(활동 시간 · 판단) · `Population`(회복 · 접기 · 펼치기 · 무리) · `SpeciesAssets`(3종 에셋 · 먹이 관계 표 · 설정) · `Actor`(스폰 → 태그 · 체력 · 재질 → 약해짐 → 죽음 · 전리품 이벤트) · `Ecosystem`(구역 등록 · 접힌 기록).
 
+## 번식 · 돌연변이 (갈래 B) {#breeding}
+
+> 스펙 [마법 생물 「번식 · 돌연변이」](../spec/creatures#번식-·-돌연변이-r15) · 계획 [갈래 B](./m5-plan#lane-b) · 코드 `Source/Grimoire/Creatures/Breeding/` · 테스트 `Grimoire.Breeding.*`
+
+**게임에서 보이는 것**
+
+1. 거점에 「번식장」(건축 · 시설, 나무 12 · 돌 4 · 솜씨앗 4)을 짓는다.
+2. 생물 상자에서 같은 종 암수를 풀어놓는다.
+3. 번식장에서 F → 「번식장」 탭. 풀어놓은 내 생물이 한 줄씩 나온다. 두 마리를 누르면 넣을 수 있는지 바로 보인다. 안 되면 까닭이 한 줄 나온다: 종 → 성별 → 충성도 → 주인 차례로 먼저 걸린 것.
+4. 「넣기」 → 실제 20분(전설은 60분) 뒤 새끼가 주인의 생물 보관함에 들어간다. 부모는 그대로 풀어놓은 채 일한다.
+5. 보관함이 가득이거나 아직 안 배웠거나 주인이 접속해 있지 않으면 새끼는 번식장에서 기다린다. 5초마다 다시 넣어 본다. 둥지가 새끼의 첫 영역 색으로 바뀐다.
+
+| 무엇 | 어디 |
+|---|---|
+| 새끼 만들기 · 조건 · 시간(순수 계산) | `GrimBreedingMath` — `MakeChild(어미, 아비, 난수, …)` · `CheckPair` · `GetBreedSeconds` · `PickFreshSeed` |
+| 번식장 — 고르기 · 시간 세기 · 새끼 넣기 · 세이브 | `AGrimBreedingPen`(`AGrimStationBase` 를 상속, 조각 표 `BreedingPen`) |
+| 넣기 · 그만두기(서버 판정) | `UGrimBreedingOrderComponent`(PlayerState, 번식장이 붙인다) — 시설 거리 + 2 m 안 · 내 생물만 |
+| 화면 | `UGrimBreedingTab`(ini `+InventoryTabClasses=`, 순서 46) |
+| 수치 | `Config/DefaultGame.ini` `[/Script/Grimoire.GrimBreedingSettings] Tuning` |
+
+**새끼 기록** `GrimBreedingMath::MakeChild` — 굴리는 차례: 성별 → 영역 색 → 거대 → 크기 → 능력치 → 돌연변이 → 성격 → 씨앗.
+
+| 무엇 | 규칙 | 값(ini) |
+|---|---|---|
+| 성별 | 반반(종의 `MaleRatio` 는 야생 굴림만) | `MaleChance` 0.5 |
+| 색 | 영역마다 어미 · 아비 가운데 한쪽 색을 **그대로**(팔레트 번호 · 흔들린 색 · 돌연변이 표시까지). 흔들림을 새로 굴리지 않는다 | — |
+| 크기 | 부모 평균 ± 값(고르게). 보통 0.9 ~ 1.1, 거대 1.3 ~ 1.5 로 자른다 | `SizeSpread` 0.05 |
+| 거대 | 거대 부모 한 마리마다(제안) | `GiantInheritChancePerParent` 0.1 |
+| 능력치 | 반은 부모 한쪽 값 그대로, 반은 두 값 사이. 거대 배율을 뺀 「바탕 능력치」로 물려주고 새끼가 거대면 다시 곱한다 | `StatPickParentChance` 0.5 |
+| 돌연변이 | 3 % + 돌연변이 부모 한 마리마다 3 %(Q8). 걸리면 영역 하나를 종의 변이 팔레트 색으로. **물려받은 변이 색이 하나라도 있으면 새끼도 돌연변이**다 | `MutantChance` · `MutantChancePerMutantParent` 0.03 |
+| 성격 · 충성도 | 성격은 새로, 충성도는 길들인 직후와 같은 50 | `ChildLoyalty` 50 |
+| 핏줄 | 세대 = 부모 큰 세대 + 1, 어미 · 아비 씨앗 | — |
+
+**씨앗이 겹치면 안 된다** — 씨앗은 「종 + 씨앗」으로 개체를 가리키는 이름이다(옮기기 · 일꾼 끈 일 · 몸 다시 만들기). 번식장은 같은 종의 세계 생물 · 상자 칸 · 접속한 사람의 보관함 · 가진 기록 · 다른 번식장의 새끼가 쓰는 씨앗을 모아 피한다(`PickFreshSeed`). 새 씨앗은 32비트 정수로 굴린다(`GetUnsignedInt` 의 31비트) — `RandHelper(MAX_int32)` 는 float 비율이라 256 걸러 하나만 나와 1만 번에 몇 번씩 겹쳤다(테스트 `Grimoire.Breeding.Math.Inherit` 가 잡음).
+
+**시간** — 실제 `BreedSeconds` 1200초(Q8), 전설 × `LegendaryTimeScale` 3(Q161). 서버가 켜져 있는 동안 `TickSeconds` 1초마다 센다. 꺼져 있던 시간은 세지 않는다. 부모가 풀어놓은 자리에 없거나(상자로 거둠 · 데리고 다님 · 죽음) 조건이 깨지면(충성도가 50 아래로) 「멈춤」 — 시간이 서고 까닭이 보인다. 돌아오면 이어 센다. 넣은 사람은 새끼가 나기 전에 「그만두기」 할 수 있다.
+
+**후보** — 번식장이 거점 안이면 그 거점 안의 상자, 밖이면 `CandidateRadius` 30 m 안의 상자에서 풀어놓은 생물. 다른 번식장에 든 생물은 「번식 중」으로 보이고 넣을 수 없다.
+
+**복제 · 세이브**
+
+- 번식장의 상태 · 종 · 부모 씨앗 · 주인 · 지난 시간 · 걸리는 시간 · 기다리는 새끼 · 마지막 새끼 · 낳은 수를 모두에게 복제한다. 화면과 두 쪽 견주기가 이것을 쓴다.
+- World 「BreedingPen.<이름>」 v1: 위 값 + 기다리는 새끼(개체 기록 v2). 다시 켜면 남은 시간부터 이어진다.
+- **개체 기록 v2**(`GrimTamingMath::OwnedRecordVersion`): 기록 끝에 세대 · 어미 · 아비 씨앗을 더했다. 이 기록을 담는 세이브 셋의 버전을 올렸다 — `Creatures.Owned` v2 · `Creatures.Storage` v2 · `CreatureBox.<이름>` v2. 옛 v1 은 지금 값 그대로 읽고 핏줄은 0(야생)이다. 읽는 쪽은 세이브 버전을 기록 버전으로 넘겨야 한다(v1 바이트를 v2 로 읽으면 모자라 실패한다 — 테스트가 본다).
+
+**콘솔**(개발 빌드)
+
+| 명령 | 하는 일 |
+|---|---|
+| `Grim.Breed.Stage [Host\|Client] [종=Kelpie] [충성도=60] [밭 1\|0]` | (서버) 그 플레이어 곁에 거점 핵 · 생물 상자 · 번식장 · 저장고 · 밭을 놓고 그 플레이어의 암수 한 쌍을 풀어놓는다. 생물 보관함도 배우게 한다 |
+| `Grim.Breed.Start [Host\|Client]` | (서버) 곁의 번식장에 첫 암수 한 쌍을 넣는다. 클라이언트에서 치면 화면 「넣기」와 같은 길(복제된 후보 → `ServerStart`)로 부탁한다 |
+| `Grim.Breed.Skip [초=1200]` | (서버) 모든 번식장의 시간을 당긴다 |
+| `Grim.Breed.Loyalty <값> [종]` | (서버) 길들인 생물의 충성도를 정한다 |
+| `Grim.Breed.Check [<종A> <씨앗A> <종B> <씨앗B>]` | 두 마리를 넣을 수 있나 — 화면과 같은 판정 · 까닭. 인자가 없으면 곁 번식장 후보의 첫 암수 |
+| `Grim.Breed.Release [Host\|Client]` | (서버) 보관함의 마지막 새끼를 곁의 상자에 풀어놓는다 |
+| `Grim.Breed.Mouse <글자>` | (로컬 · 창 모드) 소지품 화면에서 그 글자의 버튼(탭 · 번식장 줄 · 넣기) 가운데에 슬레이트 마우스 누름 · 뗌 — OS 마우스 메시지가 들어오는 함수를 그대로 불러 창 찾기 · 맞히기까지 실제 입력과 같은 길(OS 커서는 안 움직임) |
+| `Grim.Breed.Stow [Host\|Client]` | (서버) 곁 상자에 풀어놓은 그 플레이어의 부모(0세대)를 모두 보관함으로 — 「M5 완료」 확인에서 새끼만 일꾼으로 남긴다 |
+| `grim.Breed.MutantChance <0~1>` | (개발 빌드 cvar) 돌연변이 확률을 이 값으로 고정하고 부모 덧붙임을 끈다. −1 = 끔(ini 값) |
+| `Grim.Breed.Pick <줄\|Start\|Cancel>` | (로컬) 열린 「번식장」 탭에서 그 줄(0부터) · 넣기 · 그만두기를 누른 셈 — 화면 찍기(`Scripts/Creatures/capture_breeding.ps1`) |
+| `Grim.Breed.Dump [Local\|Remote]` | 번식장 · 보관함의 새끼 · 세계의 새끼 — 색 「영역:팔레트[m]#RRGGBB」 |
+
+2인 확인: `Scripts/Creatures/net_check_breeding.ps1` — 서버가 클라이언트 곁에 켈피 한 쌍을 놓고, 클라이언트가 조건을 본 뒤(충성도 40 이면 그 까닭) 화면과 같은 RPC 로 넣고, 시간을 당겨 새끼가 클라이언트 보관함으로 → 풀어놓기. 번식장 · 보관함의 새끼 · 풀어놓은 새끼의 몸 색을 서버가 본 것과 클라이언트가 본 것으로 견준다. 저장: `Scripts/Creatures/check_breeding_save.ps1` — 번식 중에 끄고 켜도 남은 시간이 이어지고, 새끼 기록이 다시 켜도 같다. 「M5 완료」: `Scripts/Creatures/check_mutant_worker.ps1` — 돌연변이 확률 1 로 켈피 새끼를 내고 부모를 보관함에 넣은 뒤 새끼만 풀어놓아, 새끼 씨앗이 마른 밭에 물을 주는지 일꾼 덤프로 본다.
+
+**계획과 달라진 것 · 정할 것**
+
+- 부모를 번식장 안으로 옮기지 않는다. 풀어놓은 채 일하고, 번식장은 「종 + 씨앗」만 쥔다. 그래서 부모를 거두면 멈춘다.
+- 새끼는 번식장에서 바로 세계로 나오지 않고 보관함으로 간다(계획대로). 보관함을 아직 안 배웠으면 기다린다.
+- 「물려받은 변이 색도 돌연변이」는 이 갈래가 고른 것이다. 돌연변이 일꾼은 1.5배 빠르니(Q433) 돌연변이끼리 낳으면 돌연변이가 자주 난다 — 정할 것으로 올렸다.
+
 ## M3 범위
 
 - 묶음 1(이번): 위 전부 — 3종 · 생태계 스폰 · AI · 두 속성 상성 · 튜토리얼 이벤트.
 - 묶음 2(갈래 T, 이번): 길들이기(파크툼 6) · 충성도 · 성격 · 명령 · 탑승(켈피) · 세이브 참여 · 튜토리얼 `Creature.Tamed.Small` — 위 「길들이기」 · 「충성도」 · 「탑승」.
-- 번식 · 영역 다툼 · 날씨 반응은 M5. 그때의 설계(번식장 · 유전 IV)는 아래에 남겨 둔다. 노동은 [거점 일꾼](./creature-work).
+- 영역 다툼 · 날씨 반응은 다음. 번식은 [번식](#breeding), 노동은 [거점 일꾼](./creature-work).
 
 ## 나중 설계(M4~M5)
 
 - **노동**은 만들었다 — [거점 일꾼](./creature-work). 일꾼의 배고픔 · 피곤함은 아직 계획이다.
-- **번식** `UGrimBreedingComponent` + `AGrimBreedingPen`: 같은 `BreedingGroup` 암수(충성도 50 이상) → `GestationMinutes` 타이머(서버, 세이브). 자식: 스탯마다 부모 IV 하나 또는 평균 ±2, 색은 영역마다 부모 중 하나(+ 흔들림 새로), 성별 반반, 크기 부모 평균 ±0.05(거대 유전 `GiantInheritChance`). 돌연변이 `p = 3% + 부모 돌연변이 1마리당 +3%`(Q8) → 영역 하나 이상 변이 팔레트, IV 상한 40.
+- **번식**은 만들었다 — [번식](#breeding). 남은 것: 능력치 여섯 개(IV)와 돌연변이 IV 상한, 번식군(다른 종끼리), 알 · 자라는 과정.
 - 충성도 · 탑승은 M3 갈래 T 에서 만들었다(위). 일꾼의 작업 속도는 `GrimTamingMath::GetWorkSpeedScale`(단계 × 성격)을 쓴다.
 - **영역 다툼**: 대형 종 `TerritoryRadius` — 다른 대형 종이 들어오면 서로 공격, 체력 30% 이하면 후퇴.
