@@ -158,6 +158,14 @@ namespace GrimBotLocal
 		double CombatOn = 0.0;
 		double NextCombatSample = 0.0;
 		int32 MaxHunters = 0;
+		// 무효 판 세기(12-07 — 표가 두 번 오염됐다: 밤 시각 · 시작 자리, 바닥 끝 낙하). docs/dev/playtest 「무효 판」
+		bool bFell = false;
+		float MaxFieldMeters = 0.f;
+		int32 LeashBreaks = 0;
+		int32 BoundHits = 0;
+		bool bInBoundZone = false;
+		float StartHour = -1.f;
+		TMap<TWeakObjectPtr<AGrimHunter>, EGrimHunterState> HunterStates;
 		FDelegateHandle HealthHandle;
 		FDelegateHandle ManaHandle;
 		TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
@@ -558,6 +566,17 @@ namespace GrimBotLocal
 			CombatSamples = CombatOn = 0.0;
 			NextCombatSample = FightStart + 1.0;
 			MaxHunters = 0;
+			bFell = false;
+			MaxFieldMeters = 0.f;
+			LeashBreaks = 0;
+			BoundHits = 0;
+			bInBoundZone = false;
+			HunterStates.Reset();
+			StartHour = -1.f;
+			if (const UGrimTimeOfDaySubsystem* TimeOfDay = World.IsValid() ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr)
+			{
+				StartHour = TimeOfDay->GetHours();
+			}
 			bFirstHuntersSeen = false;
 			HornDecidedFor = EGrimBossPhase::Asleep;
 			if (UAbilitySystemComponent* ASC = GetASC())
@@ -845,6 +864,23 @@ namespace GrimBotLocal
 				}
 				MaxHunters = FMath::Max(MaxHunters, Alive.Num());
 				bFirstHuntersSeen |= Alive.Num() > 0;
+				// 싸우던 사냥꾼이 리쉬로 돌아감(싸움이 끊김)
+				for (AGrimHunter* Hunter : Alive)
+				{
+					const EGrimHunterState State = Hunter->GetState();
+					EGrimHunterState& Last = HunterStates.FindOrAdd(Hunter, State);
+					if (State == EGrimHunterState::Return && Last != EGrimHunterState::Return)
+					{
+						++LeashBreaks;
+					}
+					Last = State;
+				}
+				// 바닥 아래로 떨어짐 · 싸움터 반경 밖
+				if (bOriginSet)
+				{
+					bFell |= Player.Z < Origin.Z - 1000.f;
+					MaxFieldMeters = FMath::Max(MaxFieldMeters, static_cast<float>(FVector::Dist2D(Player, Origin) / 100.0));
+				}
 			}
 			bool bWin = false;
 			if (bBossFight)
@@ -881,6 +917,11 @@ namespace GrimBotLocal
 				if (Phase != EGrimBossPhase::Asleep)
 				{
 					bBossAwakeSeen = true;
+				}
+				else if (bBossAwakeSeen && LastBossPhase != EGrimBossPhase::Asleep)
+				{
+					// 깨어 있던 수호자가 다시 잠듦 = 방을 벗어나 되돌아감(싸움이 끊김)
+					++LeashBreaks;
 				}
 				if (Phase == EGrimBossPhase::Attack && LastBossPhase != EGrimBossPhase::Attack)
 				{
@@ -1013,10 +1054,14 @@ namespace GrimBotLocal
 			if (!Boss && bOriginSet && Settings->FieldRadiusMeters > 0.f && !MoveDir.IsNearlyZero())
 			{
 				const FVector FromOrigin = Player - Origin;
-				if (FromOrigin.Size2D() > Settings->FieldRadiusMeters * 100.f - 350.f)
+				const bool bInZone = FromOrigin.Size2D() > Settings->FieldRadiusMeters * 100.f - 350.f;
+				if (bInZone)
 				{
 					MoveDir = (MoveDir.GetSafeNormal2D() - FromOrigin.GetSafeNormal2D() * 1.2f).GetSafeNormal2D();
 				}
+				// 묶음에 걸린 횟수(들어갈 때마다 하나) — 많으면 봇이 벽에 몰려 사람과 다르게 싸운다
+				BoundHits += (bInZone && !bInBoundZone) ? 1 : 0;
+				bInBoundZone = bInZone;
 			}
 
 			// 보스 방에서 아직 깨어나지 않았으면 가운데로 걸어 들어간다
@@ -1130,15 +1175,39 @@ namespace GrimBotLocal
 			{
 				ByKind += FString::Printf(TEXT("%s%s:%d/%d"), ByKind.IsEmpty() ? TEXT("") : TEXT(";"), *Pair.Key.ToString(), Pair.Value.X, Pair.Value.Y);
 			}
-			const FString Line = FString::Printf(TEXT("%s,%s,%d,%s,%.1f,%.0f,%.0f,%.0f,%d,%d,%d,%d,%.2f,%d,%d,%d,%.0f,%.2f,%d,%s,%.0f"),
+			// 무효 까닭(없으면 -): 떨어짐 · 싸움터 밖 · 전투 상태가 한 번도 안 켜짐 · 적이 되돌아가 싸움이 끊김 · 시작 시각이 표준이 아님
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			TArray<FString> Invalid;
+			if (bFell)
+			{
+				Invalid.Add(TEXT("Fell"));
+			}
+			if (!Boss && Settings->FieldRadiusMeters > 0.f && MaxFieldMeters > Settings->FieldRadiusMeters + 3.f)
+			{
+				Invalid.Add(TEXT("OutOfField"));
+			}
+			if (CombatOn <= 0.0)
+			{
+				Invalid.Add(TEXT("NoCombat"));
+			}
+			if (LeashBreaks > 0)
+			{
+				Invalid.Add(TEXT("Leash"));
+			}
+			if (Settings->ResetHour >= 0.f && (StartHour < 0.f || FMath::Abs(StartHour - Settings->ResetHour) > 0.25f))
+			{
+				Invalid.Add(TEXT("Hour"));
+			}
+			const FString InvalidText = Invalid.IsEmpty() ? FString(TEXT("-")) : FString::Join(Invalid, TEXT(";"));
+			const FString Line = FString::Printf(TEXT("%s,%s,%d,%s,%.1f,%.0f,%.0f,%.0f,%d,%d,%d,%d,%.2f,%d,%d,%d,%.0f,%.2f,%d,%s,%.0f,%d,%.1f,%d,%d,%.2f,%s"),
 				*Scenario->Name.ToString(), *Tier->Name.ToString(), RunIndex + 1, *Run.Result, Run.Seconds, Run.Damage, Run.HealthLeft, Run.ManaSpent,
 				Run.Telegraphs, Run.Hits, Run.Tried, Run.EnemyLeft, Run.EnemyHealthLeft, Run.Casts[0], Run.Casts[1], Run.Casts[2], Run.HornBonus,
-				Run.InCombatShare, MaxHunters, *ByKind, WandLeft());
+				Run.InCombatShare, MaxHunters, *ByKind, WandLeft(), bFell ? 1 : 0, MaxFieldMeters, LeashBreaks, BoundHits, StartHour, *InvalidText);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] RESULT %s"), *Line);
 			const FString& Csv = CsvPath;
 			if (!IFileManager::Get().FileExists(*Csv))
 			{
-				FFileHelper::SaveStringToFile(TEXT("Scenario,Tier,Run,Result,Seconds,DamageTaken,HealthLeft,ManaSpent,Telegraphs,Hits,DodgeTried,EnemyLeft,EnemyHealthLeft,BigCasts,SmallCasts,BasicCasts,HornBonus,InCombatShare,MaxHunters,ByKind,WandLeft\n"),
+				FFileHelper::SaveStringToFile(TEXT("Scenario,Tier,Run,Result,Seconds,DamageTaken,HealthLeft,ManaSpent,Telegraphs,Hits,DodgeTried,EnemyLeft,EnemyHealthLeft,BigCasts,SmallCasts,BasicCasts,HornBonus,InCombatShare,MaxHunters,ByKind,WandLeft,Fell,MaxFieldMeters,LeashBreaks,BoundHits,StartHour,Invalid\n"),
 					*Csv, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 			}
 			FFileHelper::SaveStringToFile(Line + TEXT("\n"), *Csv, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);

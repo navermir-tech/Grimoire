@@ -2,6 +2,10 @@
 #
 #   python Scripts\QA\playtest_report.py Saved\Playtest\run_a.csv Saved\Playtest\run_b.csv
 #
+# 무효 판(표의 Invalid 칸이 - 가 아닌 판 — 떨어짐 · 싸움터 밖 · 전투 상태 안 켜짐 · 적이 되돌아감 · 시작 시각)은 빼고 센다.
+# 「유효 / 무효」 칸에 둘을 함께 적고, 무효 까닭별 수와 묶음에 걸린 횟수(봇이 25 m 묶음에 들어간 수, 판 평균)를 덧붙인다.
+# Invalid 칸이 없는 옛 표(12-07 전)는 모두 유효로 센다 — 옛 표는 무효를 세지 않았다는 뜻이다.
+#
 # 칸: 판 수 · 이김 비율 · 걸린 시간(가운데값, 이긴 판) · 받은 피해(평균) · 쓴 마나(평균) · 쓰러짐 · 예고 뒤 안 맞은 비율(예고 수 대비) · 남은 적 체력(진 판 평균) · 완드가 판 안에서 부러진 수.
 import csv
 import statistics
@@ -29,14 +33,37 @@ def main(paths):
     sys.stdout.reconfigure(encoding="utf-8")
     rows = load(paths)
     groups = OrderedDict()
+    invalid = OrderedDict()
+    bound = OrderedDict()
     for row in rows:
-        groups.setdefault((row["Scenario"], row["Tier"]), []).append(row)
+        key = (row["Scenario"], row["Tier"])
+        groups.setdefault(key, [])
+        invalid.setdefault(key, [])
+        bound.setdefault(key, []).append(float(row.get("BoundHits") or 0))
+        reason = (row.get("Invalid") or "-").strip()
+        if reason and reason != "-":
+            invalid[key].append(reason)
+        else:
+            groups[key].append(row)
     keys = sorted(groups, key=lambda k: (ORDER.index(k[0]) if k[0] in ORDER else 99, TIERS.index(k[1]) if k[1] in TIERS else 9))
-    print("| 판 | 실력 | 판 수 | 이김 | 시간(이긴 판 가운데값) | 받은 피해 | 쓴 마나 | 쓰러짐 | 예고 피함 | 진 판의 남은 적 체력 | 완드 부러짐 |")
+    print("| 판 | 실력 | 유효 / 무효 | 이김 | 시간(이긴 판 가운데값) | 받은 피해 | 쓴 마나 | 쓰러짐 | 예고 피함 | 진 판의 남은 적 체력 | 완드 부러짐 |")
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    notes = []
     for key in keys:
         group = groups[key]
         n = len(group)
+        bad = invalid[key]
+        if bad:
+            counts = OrderedDict()
+            for reason in bad:
+                for part in reason.split(";"):
+                    counts[part] = counts.get(part, 0) + 1
+            notes.append("%s %s 무효 %d — %s" % (key[0], key[1], len(bad), ", ".join("%s %d" % item for item in counts.items())))
+        if bound[key] and max(bound[key]) > 0:
+            notes.append("%s %s 묶음에 걸림 판 평균 %.1f 번(최대 %d)" % (key[0], key[1], statistics.mean(bound[key]), max(bound[key])))
+        if n == 0:
+            print("| %s | %s | 0 / %d | — | — | — | — | — | — | — | — |" % (key[0], key[1], len(bad)))
+            continue
         wins = [r for r in group if r["Result"] == "Win"]
         downs = sum(1 for r in group if r["Result"] == "Down")
         timeouts = sum(1 for r in group if r["Result"] == "Timeout")
@@ -50,8 +77,12 @@ def main(paths):
         left = "%d%%" % round(100.0 * statistics.mean(float(r["EnemyHealthLeft"]) for r in lost)) if lost else "—"
         broke = sum(1 for r in group if r.get("WandLeft") not in (None, "") and float(r["WandLeft"]) <= 0)
         down_text = "%d" % downs + (" (+시간 끝 %d)" % timeouts if timeouts else "")
-        print("| %s | %s | %d | %d%% | %s | %.0f | %.0f | %s | %s | %s | %d |" % (
-            key[0], key[1], n, round(100.0 * len(wins) / n), win_time, damage, mana, down_text, dodge, left, broke))
+        print("| %s | %s | %d / %d | %d%% | %s | %.0f | %.0f | %s | %s | %s | %d |" % (
+            key[0], key[1], n, len(bad), round(100.0 * len(wins) / n), win_time, damage, mana, down_text, dodge, left, broke))
+    if notes:
+        print()
+        for note in notes:
+            print("- " + note)
 
 
 if __name__ == "__main__":
