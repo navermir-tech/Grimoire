@@ -293,7 +293,7 @@ bool FGrimBreedingSaveTest::RunTest(const FString& Parameters)
 	}
 	const FGrimCreatureInstance& Back = Loaded[0].Instance;
 	TestEqual(TEXT("색 그대로"), GrimBreedingMath::DescribeColors(Back), GrimBreedingMath::DescribeColors(Child));
-	TestTrue(TEXT("흔들린 색까지 그대로"), Back.Colors.Num() == Child.Colors.Num() && Back.Colors[0].Color.Equals(Child.Colors[0].Color, 0.f));
+	TestTrue(TEXT("흔들린 색까지 그대로"), Back.Colors.Num() == Child.Colors.Num() && Back.Colors[0].Color == Child.Colors[0].Color);
 	TestEqual(TEXT("크기 그대로"), Back.SizeScale, Child.SizeScale);
 	TestEqual(TEXT("능력치 그대로"), Back.StatScale, Child.StatScale);
 	TestEqual(TEXT("돌연변이 그대로"), Back.bMutant, Child.bMutant);
@@ -420,7 +420,7 @@ bool FGrimBreedingKelpieTest::RunTest(const FString& Parameters)
 		for (int32 Region = 0; Region < Child.Colors.Num(); ++Region)
 		{
 			const FGrimCreatureRegionColor& C = Child.Colors[Region];
-			const bool bParent = C.Color.Equals(Mother.Colors[Region].Color, 0.f) || C.Color.Equals(Father.Colors[Region].Color, 0.f);
+			const bool bParent = C.Color == Mother.Colors[Region].Color || C.Color == Father.Colors[Region].Color; // Equals(x, 0) 은 「차이 < 0」 이라 늘 거짓
 			Bad += (bParent || C.bMutant) ? 0 : 1;
 		}
 		// 함정: 씨앗으로 다시 굴리면 다른 색이 된다 — 몸은 기록의 색을 써야 한다.

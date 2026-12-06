@@ -116,8 +116,10 @@ void UGrimBreedingTab::Refresh()
 	const FString MyId = GetMyId();
 	StateText->SetText(Pen->DescribeState());
 	const FGrimCreatureInstance& Last = Pen->GetLastChild();
+	const UGrimCreatureSpecies* LastSpecies = Last.IsValid() ? UGrimCreatureSettings::Get()->FindSpecies(Last.SpeciesId) : nullptr;
+	const FString LastName = LastSpecies ? LastSpecies->DisplayName.ToString() : Last.SpeciesId.ToString();
 	ChildText->SetText(Last.IsValid()
-		? FText::FromString(FString::Printf(TEXT("마지막 새끼: %s"), *DescribeCandidate(Last, Last.SpeciesId.ToString(), false)))
+		? FText::FromString(FString::Printf(TEXT("마지막 새끼: %s"), *DescribeCandidate(Last, LastName, false)))
 		: FText::GetEmpty());
 
 	Rows.Reset();
@@ -165,7 +167,14 @@ void UGrimBreedingTab::Refresh()
 	}
 	const APlayerController* Player = GetOwningPlayer();
 	const UGrimBreedingOrderComponent* Order = Player ? UGrimBreedingOrderComponent::FindFor(Player->PlayerState) : nullptr;
-	MessageText->SetText(Order ? Order->GetLastMessage() : FText::GetEmpty());
+	// 서버 알림(「번식을 시작했다 — …」)은 그 뒤 새끼가 나면 낡은 말이라 감춘다 — 알림이 온 때의 새끼 수와 견준다.
+	const FText Message = Order ? Order->GetLastMessage() : FText::GetEmpty();
+	if (!Message.ToString().Equals(ShownMessage))
+	{
+		ShownMessage = Message.ToString();
+		MessageChildCount = Pen->GetChildCount();
+	}
+	MessageText->SetText(Pen->GetChildCount() == MessageChildCount ? Message : FText::GetEmpty());
 }
 
 void UGrimBreedingTab::HandleClicked(int32 Id)

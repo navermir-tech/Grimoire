@@ -6,12 +6,12 @@
 #   powershell -File Scripts\Creatures\net_check_breeding.ps1       # 결과: Saved\NetCheckBreeding\server.log · client.log 요약 + 비교, NETCHECK_RESULT fail=0
 #
 # 시간표(초)는 두 플레이어가 모인 때(Grim.Taming.AfterJoin 2 …)부터 센다:
-#   2 거점 · 번식장 · 부모(클라이언트 몫) → 4 클라이언트 판정①(넣을 수 있다) → 5 충성도 40 → 7 판정②(충성도 까닭) → 8 충성도 60 → 10 클라이언트 넣기(RPC) →
-#   12 600초 당기기 → 14 덤프①(번식 중 · 남은 600초 안팎) → 16 1200초 당기기(새끼 → 클라이언트 보관함) → 19 덤프②(보관함 새끼) →
-#   21 풀어놓기(보관함 → 상자 → 세계) → 25 덤프③(세계의 새끼 몸 색).
+#   2 거점 · 번식장 · 부모(클라이언트 몫) → 5 클라이언트 판정①(넣을 수 있다) → 8 충성도 40 → 11 판정②(충성도 까닭) → 14 충성도 60 → 17 클라이언트 넣기(RPC) →
+#   20 600초 당기기 → 23 덤프①(번식 중 · 남은 600초 안팎) → 26 1200초 당기기(새끼 → 클라이언트 보관함) → 30 덤프②(보관함 새끼) →
+#   33 풀어놓기(보관함 → 상자 → 세계) → 38 덤프③(세계의 새끼 몸 색).
 param(
 	[int]$Port = 17796,
-	[int]$RunSeconds = 40,
+	[int]$RunSeconds = 50,
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox"
 )
 
@@ -31,24 +31,25 @@ function Join-Schedule([string[]]$Items) {
 	($Items | ForEach-Object { $Parts = $_ -split ' ', 2; "Grim.Taming.AfterJoin 2 $($Parts[0]) $($Parts[1])" }) -join ","
 }
 
+# 참가자의 「모인 때」 시계는 서버보다 1초 남짓 늦게 센다(12-07 측정 1.1초) — 서버가 값을 바꾸는 때와 클라이언트가 보는 때 사이를 6초씩 둔다.
 $ServerCmds = Join-Schedule @(
 	"2 Grim.Breed.Stage Client Kelpie 60 0",
-	"5 Grim.Breed.Loyalty 40 Kelpie",
-	"8 Grim.Breed.Loyalty 60 Kelpie",
-	"12 Grim.Breed.Skip 600",
-	"14 Grim.Breed.Dump Remote",
-	"16 Grim.Breed.Skip 1200",
-	"19 Grim.Breed.Dump Remote",
-	"21 Grim.Breed.Release Client",
-	"25 Grim.Breed.Dump Remote"
+	"8 Grim.Breed.Loyalty 40 Kelpie",
+	"14 Grim.Breed.Loyalty 60 Kelpie",
+	"20 Grim.Breed.Skip 600",
+	"23 Grim.Breed.Dump Remote",
+	"26 Grim.Breed.Skip 1200",
+	"30 Grim.Breed.Dump Remote",
+	"33 Grim.Breed.Release Client",
+	"38 Grim.Breed.Dump Remote"
 )
 $ClientCmds = Join-Schedule @(
-	"4 Grim.Breed.Check",
-	"7 Grim.Breed.Check",
-	"10 Grim.Breed.Start",
-	"14 Grim.Breed.Dump Local",
-	"19 Grim.Breed.Dump Local",
-	"25 Grim.Breed.Dump Local"
+	"5 Grim.Breed.Check",
+	"11 Grim.Breed.Check",
+	"17 Grim.Breed.Start",
+	"23 Grim.Breed.Dump Local",
+	"30 Grim.Breed.Dump Local",
+	"38 Grim.Breed.Dump Local"
 )
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
@@ -73,18 +74,21 @@ foreach ($Log in @($ServerLog, $ClientLog)) {
 
 # 덤프 덩어리: "BreedDump <Remote|Local>" 줄마다 새로 시작하고, 덩어리 안의 breed* 줄(역할 접두 · remain 뺌)을 모아 정렬한다.
 function Get-Blocks([string]$Path, [string]$Which) {
+	# 빈 ArrayList 는 거짓이고 「$x -ne $null」 은 모음을 거르는 식이라 — 덩어리 안인지는 따로 든 불로 본다.
 	$Blocks = New-Object System.Collections.ArrayList
-	$Current = $null
+	$Current = New-Object System.Collections.ArrayList
+	$InBlock = $false
 	foreach ($Line in (Get-Content -Encoding UTF8 $Path)) {
 		if ($Line -match '\[(Server|Client)\] BreedDump (Remote|Local)') {
-			if ($Current) { [void]$Blocks.Add(@($Current | Sort-Object)) }
-			$Current = if ($Matches[2] -eq $Which) { New-Object System.Collections.ArrayList } else { $null }
+			if ($InBlock) { [void]$Blocks.Add(@($Current | Sort-Object)) }
+			$Current = New-Object System.Collections.ArrayList
+			$InBlock = ($Matches[2] -eq $Which)
 		}
-		elseif ($Current -ne $null -and $Line -match '\[(Server|Client)\] (breed(pen|child|world) .*)$') {
+		elseif ($InBlock -and $Line -match '\[(Server|Client)\] (breed(pen|child|world) .*)$') {
 			[void]$Current.Add($Matches[2])
 		}
 	}
-	if ($Current) { [void]$Blocks.Add(@($Current | Sort-Object)) }
+	if ($InBlock) { [void]$Blocks.Add(@($Current | Sort-Object)) }
 	return ,$Blocks
 }
 function Get-Remain([string[]]$Block) { foreach ($L in $Block) { if ($L -match '^breedpen .*remain=(\d+)') { return [int]$Matches[1] } }; return -1 }
@@ -122,8 +126,9 @@ Test-Block 2 'breedworld Kelpie ' "풀어놓은 새끼(세계)"
 if ($C.Count -ge 3) {
 	$Child = @($C[1] | Where-Object { $_ -match '^breedchild' })[0]
 	$World = @($C[2] | Where-Object { $_ -match '^breedworld' })[0]
-	$ChildColors = if ($Child -match 'seed=(\d+) .* colors=(\S+)') { "$($Matches[1]) $($Matches[2])" } else { "" }
-	$WorldColors = if ($World -match 'seed=(\d+) .* colors=(\S+)') { "$($Matches[1]) $($Matches[2])" } else { "" }
+	# 색은 영역마다 빈칸으로 이어진다 — 줄 끝까지 견준다.
+	$ChildColors = if ($Child -match 'seed=(\d+) .* colors=(.+)$') { "$($Matches[1]) $($Matches[2])" } else { "" }
+	$WorldColors = if ($World -match 'seed=(\d+) .* colors=(.+)$') { "$($Matches[1]) $($Matches[2])" } else { "" }
 	if (-not $ChildColors -or $ChildColors -ne $WorldColors) { $Fail++; "풀어놓은 새끼 색이 기록과 다름: 「$ChildColors」 · 「$WorldColors」" } else { "풀어놓은 새끼 색 = 기록 색: $ChildColors" }
 }
 

@@ -7,6 +7,16 @@
 
 namespace GrimBreedingMathLocal // 유니티 빌드 이름 충돌 방지
 {
+	/**
+	 * 1 ~ MAX_int32 의 씨앗. RandHelper 는 float 비율(가수 24비트)이라 큰 범위에서 1600만 가지뿐이고 256 걸러 하나만 나온다
+	 * (1만 번에 몇 번씩 겹쳤다) → 32비트 정수를 그대로 쓴다.
+	 */
+	int32 RollSeed(FRandomStream& Rng)
+	{
+		const int32 Seed = static_cast<int32>(Rng.GetUnsignedInt() & 0x7FFFFFFFu);
+		return Seed != 0 ? Seed : 1;
+	}
+
 	EGrimCreaturePersonality RollPersonality(FRandomStream& Rng)
 	{
 		// 야생 굴림(GrimCreatureMath)과 같은 고르기 — None 과 숨은 _MAX 를 뺀 값 중 하나.
@@ -158,17 +168,17 @@ FGrimCreatureInstance GrimBreedingMath::MakeChild(const FGrimCreatureInstance& M
 	Child.Generation = FMath::Max(Mother.Generation, Father.Generation) + 1;
 	Child.MotherSeed = Mother.Seed;
 	Child.FatherSeed = Father.Seed;
-	Child.Seed = 1 + Rng.RandHelper(MAX_int32 - 1);
+	Child.Seed = GrimBreedingMathLocal::RollSeed(Rng);
 	return Child;
 }
 
 int32 GrimBreedingMath::PickFreshSeed(int32 Wanted, const TSet<int32>& Taken, FRandomStream& Rng)
 {
-	int32 Seed = Wanted != 0 ? Wanted : 1 + Rng.RandHelper(MAX_int32 - 1);
+	int32 Seed = Wanted != 0 ? Wanted : GrimBreedingMathLocal::RollSeed(Rng);
 	// 21억 가운데 몇 백이 차 있을 뿐이라 거의 늘 한 번에 끝난다. 그래도 끝없이 돌지 않게 센다.
 	for (int32 Try = 0; Try < 1000 && Taken.Contains(Seed); ++Try)
 	{
-		Seed = 1 + Rng.RandHelper(MAX_int32 - 1);
+		Seed = GrimBreedingMathLocal::RollSeed(Rng);
 	}
 	return Seed;
 }

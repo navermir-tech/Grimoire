@@ -33,10 +33,13 @@ $Steps = @(
 	@(17.5, "Grim.Breed.Loyalty 60 Kelpie"), @(19, "Grim.Breed.Pick Start"), @(20.5, "shot showui"),
 	@(21, "Grim.Breed.Skip 1200"), @(22.5, "shot showui"),
 	@(23, "Grim.Breed.Dump Local"), @(23.5, "Grim.Base.Bag Creatures"), @(25, "shot showui"),
-	@(26, "Grim.Base.Bag Close"), @(26.5, "Grim.Breed.Release Host"), @(30, "Grim.Breed.Dump Local"), @(31, "shot showui")
+	@(26, "Grim.Base.Bag Close"), @(26.5, "Grim.Breed.Release Host"), @(30, "Grim.Breed.Dump Local"), @(31, "shot showui"),
+	# 마우스: 거점 핵 화면을 열고 「일꾼」 탭 버튼을, 번식장 화면에서는 첫 줄을 슬레이트 마우스 누름으로(Grim.Breed.Mouse — OS 커서는 안 움직임)
+	@(33, "Grim.Base.Bag Base"), @(34.5, "Grim.Breed.Mouse 일꾼"), @(36, "shot showui"),
+	@(37, "Grim.Base.Bag Breeding"), @(38.5, "Grim.Breed.Mouse 충성도"), @(40, "shot showui")
 )
-if ($HoldSeconds -gt 0) { $Steps += , @(33, "Grim.Base.Bag Base") }
-$Names = @("empty", "pair_ok", "low_loyalty", "breeding", "hatched", "creatures_tab", "released")
+if ($HoldSeconds -gt 0) { $Steps += , @(42, "Grim.Base.Bag Base") }
+$Names = @("empty", "pair_ok", "low_loyalty", "breeding", "hatched", "creatures_tab", "released", "work_tab_mouse", "breeding_row_mouse")
 $exec = ($Steps | ForEach-Object { "Grim.At $($_[0]) $($_[1])" }) -join ","
 
 $p = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -BeforeLaunch { if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*" -Force -ErrorAction SilentlyContinue } } -ArgumentList @(
@@ -55,4 +58,4 @@ Get-ChildItem $ShotDir -Filter *.png -ErrorAction SilentlyContinue | Sort-Object
 	$i++
 }
 Write-Host "찍은 장 수: $i → $Out"
-Select-String -Encoding UTF8 -Path $Log -Pattern "BreedStage|BreedPick|BreedCheck|BreedStart|번식 시작|새끼|breedpen|breedchild|breedworld|Grim.Base.Bag|Warning: .*Grim" | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+Select-String -Encoding UTF8 -Path $Log -Pattern "BreedStage|BreedPick|BreedMouse|BreedCheck|BreedStart|번식 시작|새끼|breedpen|breedchild|breedworld|Grim.Base.Bag|Warning: .*Grim" | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }

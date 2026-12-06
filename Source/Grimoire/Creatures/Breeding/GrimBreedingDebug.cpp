@@ -19,6 +19,10 @@
 #include "Base/GrimStructureComponent.h"
 #include "Items/GrimInventoryComponent.h"
 #include "Items/GrimInventoryWidget.h"
+#include "UI/GrimUIData.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/TextBlock.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -426,6 +430,63 @@ namespace GrimBreedingDebugLocal // 유니티 빌드 이름 충돌 방지
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Skip));
 	FAutoConsoleCommandWithWorldAndArgs GRelease(TEXT("Grim.Breed.Release"), TEXT("서버: 보관함의 마지막 새끼를 곁의 상자에 풀어놓는다. [Host|Client]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Release));
+	/**
+	 * Grim.Breed.Mouse <글자> — 로컬(창 모드): 소지품 화면에서 그 글자를 가진 보이는 버튼(탭 · 번식장 줄 · 넣기)의 가운데에 마우스 누름 · 뗌을 보낸다.
+	 * OS 마우스 메시지가 들어오는 슬레이트 함수(OnMouseDown · OnMouseUp)를 그대로 불러 창 찾기 · 맞히기까지 실제 입력과 같은 길이다
+	 * (UGrimInventoryWidget::DebugRouteDoubleClick 과 같은 방법). OS 커서는 움직이지 않는다.
+	 */
+	void Mouse(const TArray<FString>& Args, UWorld* World)
+	{
+		const APlayerController* Local = World ? World->GetFirstPlayerController() : nullptr;
+		const APawn* LocalPawn = Local ? Local->GetPawn() : nullptr;
+		const UGrimInventoryComponent* Inventory = LocalPawn ? UGrimInventoryComponent::FindForActor(LocalPawn) : nullptr;
+		UGrimInventoryWidget* Widget = Inventory ? Inventory->GetWidget() : nullptr;
+		const FString Want = FString::Join(Args, TEXT(" "));
+		if (!Widget || !Widget->WidgetTree || Want.IsEmpty() || !FSlateApplication::IsInitialized())
+		{
+			UE_LOG(LogGrimCreatures, Warning, TEXT("Grim.Breed.Mouse: 소지품 화면 · 글자가 없다(창 모드에서)"));
+			return;
+		}
+		UGrimIdButton* Found = nullptr;
+		FString FoundText;
+		Widget->WidgetTree->ForEachWidget([&](UWidget* Each)
+		{
+			UGrimIdButton* Button = Cast<UGrimIdButton>(Each);
+			if (Found || !Button || !Button->IsVisible() || Button->GetCachedGeometry().GetLocalSize().IsNearlyZero())
+			{
+				return;
+			}
+			TArray<UWidget*> Children;
+			UWidgetTree::GetChildWidgets(Button, Children);
+			for (const UWidget* Child : Children)
+			{
+				const UTextBlock* Text = Cast<UTextBlock>(Child);
+				if (Text && Text->GetText().ToString().Contains(Want))
+				{
+					Found = Button;
+					FoundText = Text->GetText().ToString();
+					return;
+				}
+			}
+		});
+		const TSharedPtr<SWidget> Slate = Found ? Found->GetCachedWidget() : nullptr;
+		FSlateApplication& App = FSlateApplication::Get();
+		const TSharedPtr<SWindow> Window = Slate.IsValid() ? App.FindWidgetWindow(Slate.ToSharedRef()) : nullptr;
+		if (!Window.IsValid())
+		{
+			UE_LOG(LogGrimCreatures, Warning, TEXT("[%s] BreedMouse 「%s」: 보이는 버튼이 없다"), SideName(World), *Want);
+			return;
+		}
+		const FVector2D Center = FVector2D(Found->GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2f(0.5f, 0.5f)));
+		App.ProcessMouseMoveEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, Center, Center, TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState()));
+		App.OnMouseDown(Window->GetNativeWindow(), EMouseButtons::Left, Center);
+		App.OnMouseUp(EMouseButtons::Left, Center);
+		UE_LOG(LogGrimCreatures, Display, TEXT("[%s] BreedMouse 「%s」 → 버튼 「%s」 (%.0f, %.0f) 누름 → 고른 탭 %s"), SideName(World), *Want, *FoundText, Center.X, Center.Y,
+			*Widget->GetActiveTab().ToString());
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GMouse(TEXT("Grim.Breed.Mouse"), TEXT("로컬(창 모드): 소지품 화면에서 그 글자의 버튼 가운데에 슬레이트 마우스 누름 · 뗌"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Mouse));
 	FAutoConsoleCommandWithWorldAndArgs GStow(TEXT("Grim.Breed.Stow"), TEXT("서버: 곁 상자에 풀어놓은 부모(0세대)를 보관함으로. [Host|Client]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Stow));
 	FAutoConsoleCommandWithWorldAndArgs GPick(TEXT("Grim.Breed.Pick"), TEXT("로컬: 열린 번식장 탭에서 그 줄(0부터) · Start · Cancel 을 누른 셈"),

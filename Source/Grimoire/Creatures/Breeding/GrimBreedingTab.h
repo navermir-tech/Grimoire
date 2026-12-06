@@ -54,6 +54,10 @@ private:
 	/** 고른 두 마리(종 + 씨앗) */
 	TArray<TPair<FName, int32>> Selected;
 
+	/** 마지막으로 본 서버 알림과, 그때의 번식장 새끼 수(새끼가 나면 알림을 감춘다) */
+	FString ShownMessage;
+	int32 MessageChildCount = 0;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UWidgetTree> Tree;
 
