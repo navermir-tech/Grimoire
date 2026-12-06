@@ -301,7 +301,7 @@ S,마스터,1500,0.75,0.80,1.0
 - **정의** `DA_Spell_Cure`(`Scripts/Magic/make_spells.py` — `GRIM_SPELLS=DA_Spell_Cure` 로 그것만): 3서클 · `Element.Light.Holy`(새 네이티브 태그 — `Core/GrimGameplayTags`) · `Delivery = Ally` · 사거리 15m · 반지름 60 · 마나 25 · 쿨 6초 · Windup 0.1(즉발) · 피해 0 · `AllyHeal` 15 · `AllyEffects` = 질병 낫기 + 출혈 멎음. 연출은 이미 있는 빛 묶음 `VS_Light`(비어 있을 때만 스크립트가 넣는다 — 새 이펙트 없음). 태그 `Spell.Cure` · `Cooldown.Spell.Cure`.
 - **대상**(`UGrimSpellAbility::FindAllyTarget`, 서버): 아군 = 다른 플레이어 · **길들인 생물**(누구의 것이든 — 협동, 죽지 않은) · **젬냥**. 잡힌 대상이 아군이면 그것 → 아니면 시선(클라이언트 조준 — 서버가 검사한 것)을 따라 사거리만큼 폰 스윕(반지름 ≥ 60)해 처음 닿는 아군 → 없으면 **나**. 생물 · 젬냥에겐 HP 만 찬다(질병 · 출혈이 없다). 멀티플렉스가 길들인 생물을 포함하니 쿠라도 맞췄다(main 권고 2026-12-02).
 - **효과**(`ApplyAllyEffects`, 서버): HP +`AllyHeal` × 서클 위력 배율(`GetCirclePowerMultiplier` — 서클이 높을수록 조금 더), 생존 틱 GE(`UGrimSurvivalTickEffect` 의 `Survival.Health`)로 — 최대치로 자른다. 쓰러진 대상(`Status.Downed`)은 HP 를 채우지 않는다(일으키기는 사나 · 동료). 그다음 `AllyEffects` 를 차례로 건다. 대상 자리에 `GameplayCue.Spell.Impact`. 로그 「[Server] DA_Spell_Cure 아군 → <대상> HP a → b」.
-- **얻기**: `Items.csv` `Skillbook_Cure`(3서클이 되어야 읽는다), 스킬북 목록 출처 `TowerShop` · 300 솔 — 마법탑 서고지기 상점 목록에 저절로 붙는다(Q335). 푸르가는 3 → 4서클로 옮겼다(목록만 — 아직 없음).
+- **얻기**: `Items.csv` `Skillbook_Cure`(3서클이 되어야 읽는다), 스킬북 목록 출처 `Boss` — 유적 수호자 상자(`Chests.csv` `OldRuin_Guardian`)가 사람마다 첫 승리에 한 번 준다(Q422 · Q424, [유적 수호자](./ruin-guardian)). 12-06 까지는 서고지기가 300 솔에 팔았다. 푸르가는 3 → 4서클로 옮겼다(목록만 — 아직 없음).
 - 5서클 쿠라 멀티플렉스 · 7서클 쿠라 막시마는 목록에만 있다(그 서클 · 전달 방식 `Aura` 가 열릴 때).
 - 확인: `Grimoire.Magic.Cure`(효과 · 쓰러진 대상 · 상점 목록 · 에셋 값), 2인 `Scripts\Survival\net_check_bleeding.ps1`(호스트가 클라이언트에게 — 콘솔 `Grim.Magic.Cast Cure OtherPlayer`), [QA-MAG](../qa/magic).
 
