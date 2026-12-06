@@ -78,7 +78,8 @@ const UGrimSpellDefinition* UGrimHunterSettings::ResolveSpell(const FString& Nam
 	{
 		return nullptr;
 	}
-	const FString Path = NameOrPath.StartsWith(TEXT("/")) ? NameOrPath : FString::Format(*SpellPathFormat, { NameOrPath });
+	const FString AssetName = SpellAssetPrefix + NameOrPath;
+	const FString Path = NameOrPath.StartsWith(TEXT("/")) ? NameOrPath : FString::Printf(TEXT("%s/%s.%s"), *SpellFolder, *AssetName, *AssetName);
 	const UGrimSpellDefinition* Definition = Cast<UGrimSpellDefinition>(FSoftObjectPath(Path).TryLoad());
 	if (!Definition && !GrimHunterSettingsLocal::ReportedSpells().Contains(Path))
 	{

@@ -37,9 +37,12 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Data")
 	FString HunterLootCSV = TEXT("Grimoire/Data/HunterLoot.csv");
 
-	/** 표의 짧은 마법 이름 → 정의 경로. {0} = 이름 */
+	/** 표의 짧은 마법 이름 → 정의 경로: <SpellFolder>/<SpellAssetPrefix><이름>.<SpellAssetPrefix><이름> */
 	UPROPERTY(Config, EditAnywhere, Category = "Data")
-	FString SpellPathFormat = TEXT("/Game/Grimoire/Magic/Spells/Hunter/DA_HunterSpell_{0}.DA_HunterSpell_{0}");
+	FString SpellFolder = TEXT("/Game/Grimoire/Magic/Spells/Hunter");
+
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	FString SpellAssetPrefix = TEXT("DA_HunterSpell_");
 
 	/** 솔 아이템 ID */
 	UPROPERTY(Config, EditAnywhere, Category = "Data")

@@ -115,7 +115,7 @@ struct GRIMOIRE_API FGrimHunterDef
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float KeepMax = 2000.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float AttackRange = 2500.f;
 
-	/** 쓰는 마법(정의 경로 또는 짧은 이름 — UGrimHunterSettings::SpellPathFormat). 여럿이면 차례로 번갈아 */
+	/** 쓰는 마법(정의 경로 또는 짧은 이름 — UGrimHunterSettings::SpellFolder · SpellAssetPrefix). 여럿이면 차례로 번갈아 */
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") TArray<FString> Spells;
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float Damage = 8.f;
 	/** 완드 빛 — 쏘기 전에 보이는 시간 */
