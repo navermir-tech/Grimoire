@@ -2,7 +2,9 @@
 #include "Creatures/Boss/GrimBossSettings.h"
 #include "Creatures/Boss/GrimBossTypes.h"
 #include "World/Dungeon/GrimDungeonSettings.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -21,7 +23,7 @@ namespace GrimBossLairLocal
 	/** 문 앞 몇 cm 안이면 F */
 	constexpr float GateReach = 220.f;
 	/** 건너간 사람이 서는 자리 — 문에서 방 안쪽으로 */
-	constexpr float GateLanding = 250.f;
+	constexpr float GateLanding = 550.f;
 }
 
 AGrimBossLair::AGrimBossLair()
@@ -189,8 +191,43 @@ void AGrimBossLair::Build()
 		Light->RegisterComponent();
 		Pieces.Add(Light);
 	}
+	// 후처리 상자 — 방은 유적 첫 방의 상자 밖이라 자동 노출이 어둠을 낮처럼 끌어올린다(뿔 빛이 안 보임)
+	UBoxComponent* LookBox = NewObject<UBoxComponent>(this);
+	LookBox->SetupAttachment(GetRootComponent());
+	// 후처리가 「카메라가 상자 안인가」를 상자의 충돌 몸으로 잰다 — 충돌을 끄면 늘 밖으로 읽혀 노출이 안 먹었다. 묻기만 · 모든 채널 무시
+	LookBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	LookBox->SetCollisionResponseToAllChannels(ECR_Ignore);
+	LookBox->SetGenerateOverlapEvents(false);
+	LookBox->SetWorldLocation(Center + FVector(0.f, 0.f, Height * 0.5f));
+	LookBox->SetBoxExtent(FVector(Radius + 200.f, Radius + 200.f, Height * 0.5f + 100.f));
+	LookBox->RegisterComponent();
+	Pieces.Add(LookBox);
+	UPostProcessComponent* Look = NewObject<UPostProcessComponent>(this);
+	Look->SetupAttachment(LookBox);
+	Look->bUnbound = false;
+	Look->Priority = 10.f;
+	Look->RegisterComponent();
+	Pieces.Add(Look);
+
+	SetArenaExposure(Row->ArenaMinExposure, Row->ArenaMaxExposure);
+
 	UE_LOG(LogGrimBoss, Display, TEXT("[%s] 보스 %s 임시 방 — 반지름 %.0f · 기둥 %d · 등 %d"), GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"),
 		*BossId.ToString(), Radius, Pillars, Lights);
+}
+
+void AGrimBossLair::SetArenaExposure(float MinEV, float MaxEV)
+{
+	for (UActorComponent* Piece : Pieces)
+	{
+		if (UPostProcessComponent* Look = Cast<UPostProcessComponent>(Piece))
+		{
+			Look->Settings.bOverride_AutoExposureMinBrightness = true;
+			Look->Settings.AutoExposureMinBrightness = MinEV;
+			// 상한이 하한보다 낮으면(표의 기본 -99) 상한은 그대로 둔다
+			Look->Settings.bOverride_AutoExposureMaxBrightness = MaxEV >= MinEV;
+			Look->Settings.AutoExposureMaxBrightness = FMath::Max(MinEV, MaxEV);
+		}
+	}
 }
 
 bool AGrimBossLair::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffer& OutOffer) const

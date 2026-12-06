@@ -17,7 +17,8 @@ namespace GrimBossBarLocal
 	const FLinearColor NameColor(0.96f, 0.93f, 0.86f, 1.f);
 	constexpr float Width = 640.f;
 	constexpr float Height = 12.f;
-	constexpr float TopFraction = 0.07f;
+	// 화면 위에서 고정 24 px — HUD 알림(90 px) · 구역 띠(12 %) 보다 위에 끝나야 글씨가 겹치지 않는다(QA-DGN-027)
+	constexpr float TopOffset = 24.f;
 }
 
 TSharedRef<SWidget> UGrimBossBarWidget::RebuildWidget()
@@ -38,7 +39,8 @@ void UGrimBossBarWidget::BuildTree()
 
 	Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	UCanvasPanelSlot* ColumnSlot = Canvas->AddChildToCanvas(Column);
-	ColumnSlot->SetAnchors(FAnchors(0.5f, TopFraction));
+	ColumnSlot->SetAnchors(FAnchors(0.5f, 0.f));
+	ColumnSlot->SetPosition(FVector2D(0.f, TopOffset));
 	ColumnSlot->SetAlignment(FVector2D(0.5f, 0.f));
 	ColumnSlot->SetAutoSize(true);
 

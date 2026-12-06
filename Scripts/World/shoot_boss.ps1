@@ -1,4 +1,4 @@
-# 유적 수호자(보스) 화면 확인 — docs/qa/dungeon.md QA-DGN-020 · 023 · 025 · 027. 단독 게임 하나로 L_M1_Sandbox 를 열어
+﻿# 유적 수호자(보스) 화면 확인 — docs/qa/dungeon.md QA-DGN-020 · 023 · 025 · 027. 단독 게임 하나로 L_M1_Sandbox 를 열어
 # 던전(OldRuin_Sandbox)에 들어가 보스를 고정 카메라(Grim.Boss.Cam)로 찍는다: 잠듦 · 다리 세기(옆 · 앞 · 뒤 · 위) · 뿔 빛(평소 · 지침 · 성남) ·
 # 공격 셋의 예고(판단을 멈추고 Grim.Boss.Attack) · 진짜 돌진(찢어짐 보기) · 체력 막대 · 3서클 파크툼 · 쓰러짐.
 #
@@ -34,32 +34,50 @@ $Steps = @(
 	@(9, "Grim.Boss.Go"),
 	@(1, "Grim.Boss.Hold 1"),
 	# 잠듦 — 선 채 잠든 몸, 뿔 빛(Q435 를 기다리는 동안 기본 그대로)
-	@(1, "Grim.Boss.Cam 1000 25 260 140 55"),
+	@(1, "Grim.Boss.Cam 1100 25 300 200 55"),
 	@(3, "SHOT boss-sleep"),
-	@(1, "Grim.Boss.Cam 420 30 230 190 40"),
+	@(1, "Grim.Boss.Cam 350 35 60 horn 45"),
 	@(2, "SHOT boss-sleep-horn"),
+	# 들어선 자리의 플레이어 카메라(빛의 문 원판 너머로 보지 않는가) · 임시 방 자동 노출 견주기(고정 EV — 표의 ArenaMinExposure · ArenaMaxExposure 를 고른다. 끝나면 표 값으로)
+	@(0.5, "Grim.Boss.Cam"),
+	@(2, "SHOT boss-entry"),
+	@(0.5, "Grim.Boss.Cam 1100 25 300 200 55"),
+	@(0, "Grim.Boss.Exposure 0"),
+	@(3, "SHOT boss-ev0"),
+	@(0, "Grim.Boss.Exposure 1"),
+	@(3, "SHOT boss-ev1"),
+	@(0, "Grim.Boss.Exposure 2"),
+	@(3, "SHOT boss-ev2"),
+	@(0, "Grim.Boss.Exposure 3"),
+	@(3, "SHOT boss-ev3"),
+	@(0, "Grim.Boss.Exposure 4"),
+	@(3, "SHOT boss-ev4"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(3, "SHOT boss-ev-table"),
 	# 깨워서 준비(서 있음)에서 판단을 멈춘다
 	@(1, "Grim.Boss.Hold 0"),
-	@(0, "Grim.Boss.Wake"),
-	@(2.3, "Grim.Boss.Hold 1"),
-	@(2, "Grim.Boss.Dump"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Dump"),
 	# 다리 세기 — 옆 · 앞 · 뒤 · 위(뿔 1 · 다리 4 · 귀 2 · 꼬리 1)
-	@(0, "Grim.Boss.Cam 900 90 180 140 55"),
+	@(0, "Grim.Boss.Cam 1100 90 200 220 55"),
 	@(2, "SHOT boss-limbs-side"),
-	@(1, "Grim.Boss.Cam 900 0 200 150 55"),
+	@(1, "Grim.Boss.Cam 1100 0 200 220 55"),
 	@(2, "SHOT boss-limbs-front"),
-	@(1, "Grim.Boss.Cam 900 180 200 150 55"),
+	@(1, "Grim.Boss.Cam 1100 180 200 220 55"),
 	@(2, "SHOT boss-limbs-back"),
-	@(1, "Grim.Boss.Cam 500 45 900 100 60"),
+	@(1, "Grim.Boss.Cam 500 45 1000 150 60"),
 	@(2, "SHOT boss-limbs-top"),
 	# 뿔 빛 — 평소 · 지침(청백색, 고개 숙임) — 입이 빛나지 않는가
-	@(1, "Grim.Boss.Cam 420 30 260 240 40"),
+	@(1, "Grim.Boss.Cam 350 35 40 horn 45"),
 	@(2, "SHOT boss-glow-ready"),
-	@(0, "Grim.Boss.Tire"),
-	@(0, "Grim.Boss.Cam 420 30 200 90 45"),
-	@(2.5, "SHOT boss-glow-tired"),
-	# 공격 예고(판단을 멈춘 채 — 맞지 않고 움직이지 않는다)
-	@(1, "Grim.Boss.Cam 1500 60 350 180 60"),
+	@(1, "Grim.Boss.Tire"),
+	@(1.5, "Grim.Boss.Cam 350 35 40 horn 45"),
+	@(0.7, "SHOT boss-glow-tired"),
+	@(0.5, "Grim.Boss.Cam 320 5 -30 horn 50"),
+	@(0.7, "SHOT boss-glow-tired-front"),
+	# 공격 예고(판단을 멈춘 채 — 맞지 않고 움직이지 않는다). 뒤 옆 높이에서 보스와 노린 사람을 함께
+	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600"),
 	@(1, "Grim.Boss.Attack Beam"),
 	@(0.6, "SHOT boss-beam-windup"),
 	@(1, "Grim.Boss.Attack Beam"),
@@ -70,26 +88,27 @@ $Steps = @(
 	@(1.0, "SHOT boss-stomp-windup"),
 	@(1, "Grim.Boss.Attack Stomp"),
 	@(1.7, "SHOT boss-stomp-pillar"),
-	# 진짜 돌진 — 달리는 몸(엉덩이 위 찢어짐 · 뒷다리 늘어남 — 다듬을 것 19)
+	# 진짜 돌진 — 달리는 몸(엉덩이 위 찢어짐 · 뒷다리 늘어남 — 다듬을 것 19). 돌진 길 가운데의 옆에서
 	@(1, "Grim.Boss.Hold 0"),
-	@(0, "Grim.Boss.Cam 1800 90 300 150 65"),
+	@(0, "Grim.Boss.Cam 1000 90 250 200 60 700"),
 	@(0.5, "Grim.Boss.Attack Charge"),
-	@(1.8, "SHOT boss-charge-run1"),
-	@(0.35, "SHOT boss-charge-run2"),
-	@(0.35, "SHOT boss-charge-run3"),
+	@(1.75, "SHOT boss-charge-run1"),
+	@(0.2, "SHOT boss-charge-run2"),
+	@(0.2, "SHOT boss-charge-run3"),
 	@(3, "Grim.Boss.Hold 1"),
 	@(0, "Grim.Boss.Reset"),
 	@(1, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Dump"),
 	@(0, "Grim.Boss.Hold 0"),
-	@(0, "Grim.Boss.Wake"),
-	@(2.3, "Grim.Boss.Hold 1"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
 	# 체력 막대 — 플레이어 카메라
-	@(0.5, "Grim.Boss.Cam"),
+	@(0.3, "Grim.Boss.Cam"),
 	@(2, "SHOT boss-bar"),
 	# 성남 — 체력 반 아래(막대 색 · 뿔 빛)
 	@(1, "Grim.Boss.Damage 800"),
-	@(2, "SHOT boss-bar-enraged"),
-	@(0, "Grim.Boss.Cam 420 30 260 240 40"),
+	@(1.5, "SHOT boss-bar-enraged"),
+	@(0.5, "Grim.Boss.Cam 350 35 40 horn 45"),
 	@(2, "SHOT boss-glow-enraged"),
 	# 3서클 파크툼(QA-DGN-025) — 굴리지 않고 「서클이 너무 모자람」
 	@(1, "Grim.Boss.Cam"),
@@ -97,13 +116,13 @@ $Steps = @(
 	@(3, "Grim.Taming.Cast DA_Spell_Pactum Unicorn"),
 	@(1.5, "SHOT boss-pactum"),
 	# 쓰러짐
-	@(3, "Grim.Boss.Kill"),
-	@(0, "Grim.Boss.Cam 1100 40 350 80 55"),
-	@(3, "SHOT boss-dead"),
-	@(0, "Grim.Boss.Dump")
+	@(2, "Grim.Boss.Kill"),
+	@(0.5, "Grim.Boss.Cam 1300 40 400 100 55"),
+	@(3.5, "SHOT boss-dead"),
+	@(0.5, "Grim.Boss.Dump")
 )
 
-$Cmds = @("r.ScreenPercentage 100")
+$Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()
 $T = $Start
 foreach ($Step in $Steps) {
@@ -137,5 +156,5 @@ for ($i = 0; $i -lt $Names.Count; $i++) {
 	$Image.Dispose()
 	Write-Output "[OK]   $Jpg ← $($Pngs[$i].Name)"
 }
-Select-String -Encoding UTF8 -Path $Log -Pattern "LogGrimBoss|서클이 너무|TameCircleTooLow|길들이기|Taming" | ForEach-Object { $_.Line } | Select-Object -Last 60
+Select-String -Encoding UTF8 -Path $Log -Pattern "LogGrimBoss|LogGrimTaming|TameCircleTooLow" | ForEach-Object { $_.Line } | Select-Object -Last 60
 if ($Failed -eq 0) { Write-Output "PASS"; exit 0 } else { Write-Output "FAIL ($Failed)"; exit 1 }

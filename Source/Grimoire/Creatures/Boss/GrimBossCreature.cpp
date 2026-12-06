@@ -723,9 +723,9 @@ void AGrimBossCreature::TickAttackFX(float DeltaSeconds)
 				const float Yaw = GetActorRotation().Yaw + FGrimBossMath::BeamYawAt(*Attack, Elapsed);
 				const FVector Origin = GetHornLocation();
 				const FVector End = FVector(Origin.X, Origin.Y, Feet.Z + 30.f) + FRotator(0.f, Yaw, 0.f).Vector() * Attack->Range;
-				const float MidWidth = FMath::Clamp(2.f * FMath::Tan(FMath::DegreesToRadians(Attack->Width)) * Attack->Range * 0.5f, 40.f, 260.f);
+				const float MidWidth = FMath::Clamp(2.f * FMath::Tan(FMath::DegreesToRadians(Attack->Width)) * Attack->Range * 0.5f, 25.f, 50.f);
 				PlaceRod(BeamMesh, Origin, End, bActive ? MidWidth : 25.f);
-				SetFXMaterial(BeamMesh, bActive ? 8.f : 3.f, bActive ? 0.85f : 0.35f * FMath::Clamp(Elapsed / Windup, 0.f, 1.f));
+				SetFXMaterial(BeamMesh, bActive ? 2.5f : 3.f, bActive ? 0.6f : 0.35f * FMath::Clamp(Elapsed / Windup, 0.f, 1.f));
 				bBeam = true;
 			}
 			break;
@@ -758,7 +758,7 @@ void AGrimBossCreature::TickAttackFX(float DeltaSeconds)
 			{
 				const float Fade = 1.f - (Elapsed - Windup) / 0.6f;
 				PlaceDisc(StompPillar, Center, Attack->Width * 2.f, 700.f);
-				SetFXMaterial(StompPillar, 10.f, 0.8f * Fade);
+				SetFXMaterial(StompPillar, 1.2f, 0.15f * Fade); // 맞은 사람이 안에서 앞을 보게 옅게
 				bPillar = true;
 			}
 			break;

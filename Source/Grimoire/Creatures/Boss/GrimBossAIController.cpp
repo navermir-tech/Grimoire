@@ -403,12 +403,18 @@ void AGrimBossAIController::TickAttack(AGrimBossCreature* Boss, const FGrimBossR
 		{
 			const FVector Location = Boss->GetActorLocation();
 			const float Travelled = FVector::Dist2D(Location, ChargeStart);
-			const float Moved = FVector::Dist2D(Location, LastChargeLocation);
 			LastChargeLocation = Location;
-			StuckSeconds = (Elapsed > Attack.WindupSeconds + 0.2f && Moved < Attack.Speed * DeltaSeconds * 0.2f) ? StuckSeconds + DeltaSeconds : 0.f;
+			// 막힘은 이동 컴포넌트의 실제 속도로 본다(벽에 박으면 줄어든다). 틱 사이 거리를 이번 틱 시간에 견주면 긴 프레임(스크린숏 · 끊김)이 막힘으로 읽혔다
+			const UCharacterMovementComponent* ChargeMove = Boss->GetCharacterMovement();
+			const float NowSpeed = ChargeMove ? ChargeMove->Velocity.Size2D() : 0.f;
+			StuckSeconds = (Elapsed > Attack.WindupSeconds + 0.2f && NowSpeed < Attack.Speed * 0.25f) ? StuckSeconds + DeltaSeconds : 0.f;
 			const bool bOutOfArena = FVector::Dist2D(Location + ChargeDir * 200.f, Boss->GetHome()) > Row.ArenaRadius;
 			if (Travelled >= Attack.Range || Elapsed >= Attack.WindupSeconds + Attack.ActiveSeconds || StuckSeconds > 0.15f || bOutOfArena)
 			{
+				const UCharacterMovementComponent* Move = Boss->GetCharacterMovement();
+				UE_LOG(LogGrimBoss, Display, TEXT("[Server] 보스 %s 돌진 끝 — %s · 달린 %.0f cm · %.2f 초 · 속도 %.0f · 이동 모드 %d"), *Boss->GetBossId().ToString(),
+					Travelled >= Attack.Range ? TEXT("거리") : StuckSeconds > 0.15f ? TEXT("막힘") : bOutOfArena ? TEXT("방 끝") : TEXT("시간"),
+					Travelled, Elapsed - Attack.WindupSeconds, Move ? Move->Velocity.Size2D() : -1.f, Move ? static_cast<int32>(Move->MovementMode.GetValue()) : -1);
 				EndCharge(Boss);
 				FinishAttack(Boss, Row);
 				return;

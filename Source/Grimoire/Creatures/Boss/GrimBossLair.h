@@ -38,6 +38,9 @@ public:
 	FVector GetRoomGate() const;
 	FVector GetArenaGate() const;
 
+	/** 임시 방 후처리 상자의 자동 노출 하한 · 상한(EV100, 상한 < 하한이면 상한은 손대지 않음). Build 와 Grim.Boss.Exposure */
+	void SetArenaExposure(float MinEV, float MaxEV);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

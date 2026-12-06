@@ -4,6 +4,7 @@
 //   Grim.Boss.Hold <0|1>             판단을 멈춘다(상태 그대로 — 화면 견주기)
 //   Grim.Boss.Damage <양> [horn]     호스트가 친 것으로 몸 · 뿔에 피해
 //   Grim.Boss.Dump                   이 컴퓨터가 보는 보스 · 상자
+//   Grim.Boss.Attack <번호|이름> · Cam <거리> <각> <높이> [horn] [FOV] [앞으로] · Exposure <하한> [상한]   화면 확인
 //   Grim.Boss.Test                   두 사람 점검(들어가기 → 잠듦 → 깨어남 → 성남 → 약한 곳 → 쓰러뜨림 → 상자 → 다시 열기 → 되돌아감)
 #include "Creatures/Boss/GrimBossAIController.h"
 #include "Creatures/Boss/GrimBossChest.h"
@@ -68,7 +69,7 @@ namespace GrimBossDebugLocal
 		const FVector Gate = Lair.GetArenaGate();
 		const FVector Inward = (Lair.GetActorLocation() - Gate).GetSafeNormal2D();
 		const FVector Side = FVector(-Inward.Y, Inward.X, 0.f);
-		return Gate + Inward * 250.f + Side * (150.f * Index);
+		return Gate + Inward * 550.f + Side * (150.f * Index);
 	}
 
 	void Place(APawn* Pawn, const FVector& Foot, const FVector& LookAt)
@@ -507,6 +508,22 @@ namespace GrimBossDebugLocal
 			}
 		}));
 
+	// 화면 확인: 임시 방 자동 노출을 바꿔 본다(이 컴퓨터만). 표의 ArenaMinExposure · ArenaMaxExposure 를 고르는 데 쓴다
+	FAutoConsoleCommandWithWorldAndArgs GExposureCommand(TEXT("Grim.Boss.Exposure"), TEXT("임시 방 자동 노출 <하한 EV> [상한 EV — 없으면 하한과 같게(고정)]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const UGrimBossSubsystem* Bosses = World->GetSubsystem<UGrimBossSubsystem>();
+			AGrimBossLair* Lair = Bosses ? Bosses->GetLair() : nullptr;
+			if (!Lair || Args.Num() < 1)
+			{
+				return;
+			}
+			const float MinEV = FCString::Atof(*Args[0]);
+			const float MaxEV = Args.Num() > 1 ? FCString::Atof(*Args[1]) : MinEV;
+			Lair->SetArenaExposure(MinEV, MaxEV);
+			UE_LOG(LogGrimBoss, Display, TEXT("Grim.Boss.Exposure %.2f ~ %.2f"), MinEV, MaxEV);
+		}));
+
 	FAutoConsoleCommandWithWorldAndArgs GWakeCommand(TEXT("Grim.Boss.Wake"), TEXT("서버: 보스를 깨운다"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
@@ -581,8 +598,10 @@ namespace GrimBossDebugLocal
 			Brain->ForceAttack(Index);
 		}));
 
-	// 화면 확인: 보스 둘레의 자리에서 보스(높이 LookZ)를 보는 고정 카메라(Grim.Cam) — 거리 · 보스 앞에서 돈 각 · 높이 [바라볼 높이] [FOV]
-	FAutoConsoleCommandWithWorldAndArgs GCamCommand(TEXT("Grim.Boss.Cam"), TEXT("보스를 보는 고정 카메라 <거리> <앞에서 돈 각> <높이> [바라볼 높이=150] [FOV=60]. 인자 없으면 끔"),
+	// 화면 확인: 보스 둘레의 자리에서 보스를 보는 고정 카메라(Grim.Cam).
+	// 거리 · 보스 앞에서 돈 각 · 높이 [바라볼 곳=150] [FOV=60] [앞으로=0]. 바라볼 곳이 horn 이면 뿔을 보고 높이도 뿔에서 잰다, 숫자면 발에서의 높이.
+	// 앞으로 = 보스가 보는 쪽으로 그만큼 옮긴 자리를 본다(돌진 길 가운데)
+	FAutoConsoleCommandWithWorldAndArgs GCamCommand(TEXT("Grim.Boss.Cam"), TEXT("보스를 보는 고정 카메라 <거리> <앞에서 돈 각> <높이> [바라볼 곳=150|horn] [FOV=60] [앞으로=0]. 인자 없으면 끔"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const AGrimBossCreature* Boss = UGrimBossSubsystem::FindBoss(World);
@@ -594,11 +613,16 @@ namespace GrimBossDebugLocal
 			const float Distance = FCString::Atof(*Args[0]);
 			const float Around = FCString::Atof(*Args[1]);
 			const float Height = FCString::Atof(*Args[2]);
-			const float LookZ = Args.Num() > 3 ? FCString::Atof(*Args[3]) : 150.f;
+			const bool bHorn = Args.Num() > 3 && Args[3].Equals(TEXT("horn"), ESearchCase::IgnoreCase);
+			const float LookZ = Args.Num() > 3 && !bHorn ? FCString::Atof(*Args[3]) : 150.f;
 			const float Fov = Args.Num() > 4 ? FCString::Atof(*Args[4]) : 60.f;
-			const FVector Feet = Boss->GetActorLocation() - FVector(0.f, 0.f, Boss->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-			const FVector Look = Feet + FVector(0.f, 0.f, LookZ);
-			const FVector Eye = Feet + FRotator(0.f, Boss->GetActorRotation().Yaw + Around, 0.f).Vector() * Distance + FVector(0.f, 0.f, Height);
+			const float Ahead = Args.Num() > 5 ? FCString::Atof(*Args[5]) : 0.f;
+			const float Yaw = Boss->GetActorRotation().Yaw;
+			const FVector Feet = Boss->GetActorLocation() - FVector(0.f, 0.f, Boss->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())
+				+ FRotator(0.f, Yaw, 0.f).Vector() * Ahead;
+			const FVector Look = bHorn ? Boss->GetHornLocation() : Feet + FVector(0.f, 0.f, LookZ);
+			const FVector Base = bHorn ? Look : Feet;
+			const FVector Eye = Base + FRotator(0.f, Yaw + Around, 0.f).Vector() * Distance + FVector(0.f, 0.f, Height);
 			const FRotator View = (Look - Eye).Rotation();
 			GEngine->Exec(World, *FString::Printf(TEXT("Grim.Cam %.0f %.0f %.0f %.1f %.1f %.0f"), Eye.X, Eye.Y, Eye.Z, View.Pitch, View.Yaw, Fov));
 		}));
@@ -615,6 +639,14 @@ namespace GrimBossDebugLocal
 				{
 					Extra += FString::Printf(TEXT(" 공격 수 %d 사람 %d 빈 %.1f 초 약한 곳 +%.1f/-%.1f"), Brain->GetAttackCount(), Brain->GetWakePlayers(), Brain->GetEmptySeconds(),
 						Boss->GetTotalBonus(), Boss->GetTotalRefund());
+				}
+			}
+			if (const APlayerController* Local = GEngine->GetFirstLocalPlayerController(World); Local && Local->GetPawn())
+			{
+				if (const AGrimBossCreature* Seen = UGrimBossSubsystem::FindBoss(World))
+				{
+					Extra += FString::Printf(TEXT(" 내 폰 %s 보스까지 %.0f cm"), *Local->GetPawn()->GetActorLocation().ToCompactString(),
+						FVector::Dist2D(Local->GetPawn()->GetActorLocation(), Seen->GetActorLocation()));
 				}
 			}
 			UE_LOG(LogGrimBoss, Display, TEXT("[BossDump] %s {%s}%s"), World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), *UGrimBossSubsystem::DescribeBoss(World), *Extra);
