@@ -23,7 +23,8 @@ param(
 	[int]$ResX = 1280,
 	[int]$ResY = 720,
 	[double]$Hour = 11,
-	[string]$Start = ""   # "X,Y,요" — 시작 자리(cm · 도). 비우면 ini 의 FixedStart*
+	[string]$Start = "",  # "X,Y,요" — 시작 자리(cm · 도). 비우면 ini 의 FixedStart*
+	[string]$VideoSuffix = ""   # 영상 이름 뒤에 붙임(<판>_<실력><뒤>.mp4) — 같은 날 앞서 보낸 영상을 덮지 않게
 )
 . "$PSScriptRoot\unreal_gate.ps1"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -106,7 +107,7 @@ if ($Video) {
 	foreach ($Dir in Get-ChildItem -Directory (Join-Path $OutDir "$Name\frames") -ErrorAction SilentlyContinue) {
 		$Frames = @(Get-ChildItem $Dir.FullName -Filter *.png | Sort-Object Name)
 		if (-not $Frames.Count) { continue }
-		$Mp4 = Join-Path $VideoDir "$($Dir.Name).mp4"
+		$Mp4 = Join-Path $VideoDir "$($Dir.Name)$VideoSuffix.mp4"
 		& $Blender -b --factory-startup --python (Join-Path $PSScriptRoot "frames_to_mp4.py") -- $Dir.FullName $Mp4 $Fps 2>&1 | Select-String "frames_to_mp4|Error" | ForEach-Object { $_.Line }
 		if (Test-Path $Mp4) { Write-Output "[playtest] 영상 $Mp4 ($([Math]::Round((Get-Item $Mp4).Length / 1MB, 1)) MB, $($Frames.Count) 장)" }
 		foreach ($Part in 0.2, 0.45, 0.7, 0.95) {
