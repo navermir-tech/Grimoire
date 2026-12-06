@@ -34,6 +34,9 @@ scene.render.resolution_percentage = 100
 scene.render.fps = fps
 scene.frame_start = 1
 scene.frame_end = len(files)
+# Blender 5.x 는 영상을 media_type 으로 먼저 고른다(그 전에는 file_format 에 FFMPEG 가 바로 있었다)
+if hasattr(scene.render.image_settings, "media_type"):
+    scene.render.image_settings.media_type = "VIDEO"
 scene.render.image_settings.file_format = "FFMPEG"
 scene.render.ffmpeg.format = "MPEG4"
 scene.render.ffmpeg.codec = "H264"

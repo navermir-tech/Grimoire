@@ -16,21 +16,21 @@ struct FGrimThreatRingStyle
 	GENERATED_BODY()
 
 	UPROPERTY(Config, EditAnywhere, Category = "Threat")
-	FLinearColor Color = FLinearColor(1.f, 0.55f, 0.08f, 1.f);
+	FLinearColor Color = FLinearColor(1.f, 0.42f, 0.04f, 1.f);
 
 	/** 처음(예고 시작) · 끝(맞는 때)의 고리 반지름 — 머리 둘레로 좁혀 들어오다 끝에 닿으면 맞는다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
-	float StartRadius = 55.f;
+	float StartRadius = 40.f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
-	float EndRadius = 24.f;
+	float EndRadius = 18.f;
 
 	/** 고리 굵기 — 처음 · 끝(끝으로 갈수록 가늘어져 「지금」을 알린다) */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
-	float StartEdgeCm = 8.f;
+	float StartEdgeCm = 6.f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
-	float EndEdgeCm = 3.5f;
+	float EndEdgeCm = 3.f;
 
 	/** 바깥에 한 겹 더(색을 못 가리는 사람도 모양으로 가른다) */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat")
@@ -59,7 +59,7 @@ public:
 
 	/** 밝기 — 재질이 노출을 되돌려 1 ≈ 화면 흰 점(낮 · 어두운 방 같은 밝기) */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat")
-	float Glow = 1.6f;
+	float Glow = 1.3f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Threat")
 	float EdgeOpacity = 0.9f;
@@ -73,7 +73,7 @@ public:
 
 	/** 두 겹일 때 바깥 고리가 안 고리보다 큰 만큼 */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
-	float DoubleGapCm = 12.f;
+	float DoubleGapCm = 9.f;
 
 	/** 고리 가운데 높이(몸 캡슐 꼭대기에서 — 음수면 아래. 머리 가운데쯤) */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
