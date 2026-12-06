@@ -126,7 +126,9 @@ void AGrimSpellProjectile::BeginPlay()
 
 	if (Definition && Definition->BoltSpeed > 0.f && Definition->Range > 0.f && (HasAuthority() || bFake))
 	{
-		SetLifeSpan(Definition->Range / Definition->BoltSpeed);
+		// Lob(포물선)은 호가 길고 조준점 아래로도 떨어진다 — 땅 · 벽에 막혀 끝나는 것이 보통이라 수명은 넉넉히(안전장치)
+		const float LifeScale = Definition->Delivery == EGrimSpellDelivery::Lob ? UGrimMagicSettings::Get()->LobLifeSpanScale : 1.f;
+		SetLifeSpan(Definition->Range / Definition->BoltSpeed * LifeScale);
 	}
 
 	if (HasAuthority() && !bFake)
@@ -253,7 +255,8 @@ void AGrimSpellProjectile::ApplyDefinitionVisuals()
 	if (Definition->BoltSpeed > 0.f)
 	{
 		Movement->InitialSpeed = Definition->BoltSpeed;
-		Movement->MaxSpeed = Definition->BoltSpeed;
+		// Lob 은 떨어지며 빨라진다 — 속력 상한을 두지 않는다(0 = 없음)
+		Movement->MaxSpeed = Definition->Delivery == EGrimSpellDelivery::Lob ? 0.f : Definition->BoltSpeed;
 		// 이미 시작한 클라이언트 사본도 앞으로 날게 한다 — 위치는 복제가 바로잡는다.
 		if (Movement->HasBegunPlay() || (!HasAuthority() && !bFake))
 		{

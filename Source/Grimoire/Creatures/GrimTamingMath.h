@@ -97,11 +97,17 @@ namespace GrimTamingMath
 	 */
 	GRIMOIRE_API EGrimCreatureAIState DecideTamed(const FGrimTamedSenses& Senses);
 
-	/** 가진 개체 기록 하나를 쓰고 읽는다(세이브 Creatures.Owned v1 의 한 항목). 읽기에 실패하면 false */
-	GRIMOIRE_API bool SerializeOwnedRecord(FArchive& Ar, FGrimOwnedCreatureRecord& Record);
+	/**
+	 * 개체 기록 형식 버전. 1 = 처음(M3), 2 = 번식 세대 · 어미 · 아비 씨앗을 끝에 더함(갈래 B).
+	 * 이 형식을 담는 세이브(Creatures.Owned · Creatures.Storage · CreatureBox.* · BreedingPen.*)는 자기 세이브 버전을 이 버전으로 바꿔 넘긴다.
+	 */
+	constexpr int32 OwnedRecordVersion = 2;
+
+	/** 가진 개체 기록 하나를 쓰고 읽는다(세이브 Creatures.Owned 의 한 항목). RecordVersion = 읽을 때 쓴 형식(쓸 때는 늘 지금 형식). 읽기에 실패하면 false */
+	GRIMOIRE_API bool SerializeOwnedRecord(FArchive& Ar, FGrimOwnedCreatureRecord& Record, int32 RecordVersion = OwnedRecordVersion);
 
 	/** 기록 목록(수 + 항목). 읽기에 실패하면 false */
-	GRIMOIRE_API bool SerializeOwnedRecords(FArchive& Ar, TArray<FGrimOwnedCreatureRecord>& Records);
+	GRIMOIRE_API bool SerializeOwnedRecords(FArchive& Ar, TArray<FGrimOwnedCreatureRecord>& Records, int32 RecordVersion = OwnedRecordVersion);
 
 	/** 이름 다듬기(앞뒤 공백 · 줄바꿈 · 길이) */
 	GRIMOIRE_API FString SanitizeNickname(const FString& Raw, int32 MaxLength);

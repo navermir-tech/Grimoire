@@ -540,6 +540,7 @@ struct GRIMOIRE_API FGrimCreatureRegionColor
 
 /**
  * 개체 기록(R23) — 생성 · 부화 때 서버가 굴리고 복제 · 접힌 기록 · (다음 묶음) 세이브가 이것 그대로를 쓴다.
+ * 몸(색 · 크기)은 늘 이 기록의 값으로 만든다 — 씨앗으로 다시 굴리지 않는다. 번식장에서 난 새끼의 색은 굴린 것이 아니라 물려받은 것이다(갈래 B).
  * 길들이기(OwnerId · Loyalty · Nickname)는 UGrimCreatureTamingComponent 가 바꾸고 주인 세이브(Creatures.Owned)가 이것 그대로를 쓴다(갈래 T).
  */
 USTRUCT(BlueprintType)
@@ -589,6 +590,19 @@ struct GRIMOIRE_API FGrimCreatureInstance
 
 	UPROPERTY(BlueprintReadOnly, Category = "Creature|Taming")
 	FString Nickname;
+
+	// ── 번식(갈래 B — 개체 기록 v2) ──
+
+	/** 세대: 0 = 야생에서 잡음, 번식장에서 나면 부모 가운데 큰 세대 + 1 */
+	UPROPERTY(BlueprintReadOnly, Category = "Creature|Breeding")
+	int32 Generation = 0;
+
+	/** 어미 · 아비의 씨앗(같은 종). 야생 = 0 */
+	UPROPERTY(BlueprintReadOnly, Category = "Creature|Breeding")
+	int32 MotherSeed = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Creature|Breeding")
+	int32 FatherSeed = 0;
 
 	bool IsValid() const { return !SpeciesId.IsNone(); }
 	bool IsTamed() const { return !OwnerId.IsEmpty(); }

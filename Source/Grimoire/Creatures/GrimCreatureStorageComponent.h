@@ -40,6 +40,9 @@ public:
 	/** 폰 · 컨트롤러 · PlayerState 어느 것이든 */
 	static UGrimCreatureStorageComponent* FindForActor(const AActor* Actor);
 
+	/** 서버: 세이브 PlayerId 가 OwnerId 인 접속한 플레이어의 보관함(번식장이 새끼를 넣는 곳). 없으면 nullptr */
+	static UGrimCreatureStorageComponent* FindByOwnerId(const UWorld* World, const FString& OwnerId);
+
 	APlayerState* GetPlayerState() const;
 	APawn* GetPawn() const;
 	APlayerController* GetLocalOwningController() const;
@@ -85,7 +88,7 @@ public:
 	 */
 	EGrimCreatureStorageResult Transfer(AGrimCreatureBox* Box, FName SpeciesId, int32 Seed, EGrimCreaturePlace From, EGrimCreaturePlace To, bool bCheckReach);
 
-	/** 데리고 다니는 수를 넘는 기록(접속 때 다시 부르기)을 보관함에 받는다. 자리가 없거나 안 배웠으면 false */
+	/** 데리고 다니는 수를 넘는 기록(접속 때 다시 부르기) · 번식장의 새끼를 보관함에 받는다. 자리가 없거나 안 배웠으면 false */
 	bool AcceptOverflowRecord(const FGrimOwnedCreatureRecord& Record);
 
 	/** 풀어놓은 내 생물(세계)에 주인 PlayerState 를 잇는다 */
@@ -115,8 +118,8 @@ public:
 
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::Player; }
 	virtual FName GetSaveId() const override { return TEXT("Creatures.Storage"); }
-	virtual int32 GetSaveVersion() const override { return 1; }
-	/** v1: bool 배웠나, GrimTamingMath::SerializeOwnedRecords(보관함 기록) */
+	virtual int32 GetSaveVersion() const override { return 2; }
+	/** v1: bool 배웠나, GrimTamingMath::SerializeOwnedRecords(보관함 기록). v2: 개체 기록 v2(번식 세대 · 부모 씨앗) */
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 

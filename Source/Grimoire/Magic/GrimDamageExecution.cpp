@@ -136,6 +136,11 @@ float UGrimDamageExecution::CalcAffinityAgainst(const FGameplayTag& AttackElemen
 	return CombineDualAffinity(Primary, Secondary, bHasSecondary, UGrimDamageSettings::Get()->SecondaryElementWeight);
 }
 
+float UGrimDamageExecution::CalcDamageTakenScale(const FGameplayTagContainer* TargetTags, float CursedMultiplier)
+{
+	return TargetTags && TargetTags->HasTagExact(GrimMagicTags::Status_Cursed) ? FMath::Max(0.f, CursedMultiplier) : 1.f;
+}
+
 void UGrimDamageExecution::Execute_Implementation(const FGameplayEffectCustomExecutionParameters& ExecutionParams, FGameplayEffectCustomExecutionOutput& OutExecutionOutput) const
 {
 	const FGameplayEffectSpec& Spec = ExecutionParams.GetOwningSpec();
@@ -152,13 +157,16 @@ void UGrimDamageExecution::Execute_Implementation(const FGameplayEffectCustomExe
 
 	FGameplayTag DefendPrimary;
 	FGameplayTag DefendSecondary;
-	if (const FGameplayTagContainer* TargetTags = Spec.CapturedTargetTags.GetAggregatedTags())
+	const FGameplayTagContainer* TargetTags = Spec.CapturedTargetTags.GetAggregatedTags();
+	if (TargetTags)
 	{
 		ResolveDefenderElements(*TargetTags, DefendPrimary, DefendSecondary);
 	}
 
 	const float Affinity = CalcAffinityAgainst(AttackElement, DefendPrimary, DefendSecondary);
-	const float FinalDamage = GrimMagicMath::CalcDamage(BaseDamage, 1.f, Affinity);
+	// 받는 피해 배율(저주 — 마쿨라, Q401)은 여기 한 곳에서 곱한다.
+	const float Taken = CalcDamageTakenScale(TargetTags, UGrimDamageSettings::Get()->CursedDamageTakenMultiplier);
+	const float FinalDamage = GrimMagicMath::CalcDamage(BaseDamage, 1.f, Affinity) * Taken;
 	if (FinalDamage > 0.f)
 	{
 		OutExecutionOutput.AddOutputModifier(FGameplayModifierEvaluatedData(UGrimVitalAttributeSet::GetHealthAttribute(), EGameplayModOp::AddBase, -FinalDamage));

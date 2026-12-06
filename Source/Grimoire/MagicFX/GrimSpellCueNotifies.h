@@ -22,6 +22,25 @@ public:
 };
 
 /**
+ * GameplayCue.Magic.Curse — 저주(마쿨라 — UGrimGE_Curse)가 걸린 동안 대상 몸에 어두운 표지(설정 CurseMarkFX, 색 CurseMarkColor — 어둠 보라).
+ * 효과가 붙어 있는 동안(WhileActive — 늦게 들어온 사람도 본다) 대상에 붙이고, 풀리면(OnRemove) 거둔다. 큐 에셋은 GC_Magic_Curse.
+ */
+UCLASS(Blueprintable, meta = (DisplayName = "Grim Curse Mark Cue"))
+class GRIMOIRE_API UGrimCueNotify_Curse : public UGameplayCueNotify_Static
+{
+	GENERATED_BODY()
+
+public:
+	UGrimCueNotify_Curse(const FObjectInitializer& ObjectInitializer);
+
+	virtual bool WhileActive_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const override;
+	virtual bool OnRemove_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const override;
+
+	/** 붙인 표지 컴포넌트의 태그(거둘 때 찾는다) */
+	static const FName MarkComponentTag;
+};
+
+/**
  * GameplayCue.Spell.Impact — 맞은 곳. 터짐 파티클 + 속성색 펄스 · 소리 · 자국(그을음 · 젖음 데칼).
  * Location · Normal = 맞은 곳 · 표면 법선. 큐 에셋은 GC_Spell_Impact.
  */

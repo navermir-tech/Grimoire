@@ -246,8 +246,10 @@ EGrimCreatureAIState GrimTamingMath::DecideTamed(const FGrimTamedSenses& Senses)
 	return EGrimCreatureAIState::Idle;
 }
 
-bool GrimTamingMath::SerializeOwnedRecord(FArchive& Ar, FGrimOwnedCreatureRecord& Record)
+bool GrimTamingMath::SerializeOwnedRecord(FArchive& Ar, FGrimOwnedCreatureRecord& Record, int32 RecordVersion)
 {
+	// 쓸 때는 늘 지금 형식.
+	const int32 Version = Ar.IsLoading() ? RecordVersion : OwnedRecordVersion;
 	using namespace GrimTamingMathLocal;
 	FGrimCreatureInstance& I = Record.Instance;
 
@@ -311,8 +313,23 @@ bool GrimTamingMath::SerializeOwnedRecord(FArchive& Ar, FGrimOwnedCreatureRecord
 	}
 	Ar << Record.SavedUtcSeconds;
 
+	// v2(갈래 B): 번식 세대 · 어미 · 아비 씨앗. v1 기록은 야생 그대로(0).
+	if (Version >= 2)
+	{
+		Ar << I.Generation;
+		Ar << I.MotherSeed;
+		Ar << I.FatherSeed;
+	}
+	else if (Ar.IsLoading())
+	{
+		I.Generation = 0;
+		I.MotherSeed = 0;
+		I.FatherSeed = 0;
+	}
+
 	if (Ar.IsLoading())
 	{
+		I.Generation = FMath::Max(0, I.Generation);
 		I.SpeciesId = FName(*SpeciesId);
 		I.Sex = Sex == static_cast<uint8>(EGrimCreatureSex::Male) ? EGrimCreatureSex::Male : EGrimCreatureSex::Female;
 		I.Personality = Personality <= static_cast<uint8>(EGrimCreaturePersonality::Sleepyhead) ? static_cast<EGrimCreaturePersonality>(Personality) : EGrimCreaturePersonality::None;
@@ -323,7 +340,7 @@ bool GrimTamingMath::SerializeOwnedRecord(FArchive& Ar, FGrimOwnedCreatureRecord
 	return !Ar.IsError();
 }
 
-bool GrimTamingMath::SerializeOwnedRecords(FArchive& Ar, TArray<FGrimOwnedCreatureRecord>& Records)
+bool GrimTamingMath::SerializeOwnedRecords(FArchive& Ar, TArray<FGrimOwnedCreatureRecord>& Records, int32 RecordVersion)
 {
 	int32 Count = Records.Num();
 	Ar << Count;
@@ -338,7 +355,7 @@ bool GrimTamingMath::SerializeOwnedRecords(FArchive& Ar, TArray<FGrimOwnedCreatu
 	}
 	for (FGrimOwnedCreatureRecord& Record : Records)
 	{
-		if (!SerializeOwnedRecord(Ar, Record))
+		if (!SerializeOwnedRecord(Ar, Record, RecordVersion))
 		{
 			return false;
 		}

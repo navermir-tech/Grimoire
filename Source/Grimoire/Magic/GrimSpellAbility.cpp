@@ -16,6 +16,7 @@
 #include "Core/GrimElementalTypes.h"
 #include "Core/GrimSpellFXTypes.h"
 #include "Core/GrimTargetingTypes.h"
+#include "Core/GrimGameplayTags.h"
 #include "Survival/GrimSurvivalModel.h"
 #include "Survival/GrimSurvivalSettings.h"
 #include "Survival/GrimSurvivalTags.h"
@@ -29,6 +30,8 @@
 #include "Abilities/GameplayAbilityTargetTypes.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -273,7 +276,7 @@ void UGrimSpellAbility::SetDebugAimTarget(const APawn* Pawn, AActor* Target)
 }
 #endif
 
-FGameplayCueParameters UGrimSpellAbility::MakeSpellCueParameters(const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal)
+FGameplayCueParameters UGrimSpellAbility::MakeSpellCueParameters(const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal, const FVector* BeamOrigin)
 {
 	FGameplayCueParameters Parameters;
 	Parameters.SourceObject = Definition;
@@ -281,6 +284,13 @@ FGameplayCueParameters UGrimSpellAbility::MakeSpellCueParameters(const UGrimSpel
 	Parameters.EffectCauser = InstigatorPawn;
 	Parameters.Location = Location;
 	Parameters.Normal = Normal;
+	if (BeamOrigin)
+	{
+		// 큐 인자에는 시작점 칸이 없다 — 효과 문맥의 Origin 에 싣는다(문맥은 복제 때 함께 간다)
+		FGameplayEffectContextHandle Context(UAbilitySystemGlobals::Get().AllocGameplayEffectContext());
+		Context.AddOrigin(*BeamOrigin);
+		Parameters.EffectContext = Context;
+	}
 	if (Definition && Definition->Element.IsValid())
 	{
 		Parameters.AggregatedSourceTags.AddTag(Definition->Element);
@@ -288,13 +298,13 @@ FGameplayCueParameters UGrimSpellAbility::MakeSpellCueParameters(const UGrimSpel
 	return Parameters;
 }
 
-void UGrimSpellAbility::ExecuteSpellCue(UAbilitySystemComponent* ASC, const FGameplayTag& CueTag, const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal)
+void UGrimSpellAbility::ExecuteSpellCue(UAbilitySystemComponent* ASC, const FGameplayTag& CueTag, const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal, const FVector* BeamOrigin)
 {
 	if (!ASC || !CueTag.IsValid())
 	{
 		return;
 	}
-	ASC->ExecuteGameplayCue(CueTag, MakeSpellCueParameters(Definition, InstigatorPawn, Location, Normal));
+	ASC->ExecuteGameplayCue(CueTag, MakeSpellCueParameters(Definition, InstigatorPawn, Location, Normal, BeamOrigin));
 }
 
 FGameplayAbilityTargetDataHandle UGrimSpellAbility::MakeAimTargetData(const FGrimAimResult& Aim)
@@ -937,7 +947,13 @@ GrimSpellDelivery::FLaunch UGrimSpellAbility::ComputeLaunch(const UGrimSpellDefi
 	{
 		ViewDirection = Pawn->GetBaseAimRotation().Vector();
 	}
-	return GrimSpellDelivery::ComputeLaunch(Muzzle, Chest, AimPoint, ViewDirection, Settings->CloseAimDistance);
+	GrimSpellDelivery::FLaunch Launch = GrimSpellDelivery::ComputeLaunch(Muzzle, Chest, AimPoint, ViewDirection, Settings->CloseAimDistance);
+	// Lob(포물선 — 라피스): 조준점을 지나는 낮은 호로 던진다. 투사체 중력 ×1 = 월드 중력. 시전자 가짜 볼트 · 서버 투사체 · 시전 큐가 같은 방향을 쓴다.
+	if (Definition && Definition->Delivery == EGrimSpellDelivery::Lob && GetWorld())
+	{
+		Launch.Direction = GrimSpellDelivery::ComputeLobDirection(Launch.Start, AimPoint, Definition->BoltSpeed, GetWorld()->GetGravityZ(), Launch.Direction);
+	}
+	return Launch;
 }
 
 // ───────────────────────── 전달 ─────────────────────────
@@ -1204,6 +1220,8 @@ void UGrimSpellAbility::DeliverBeam(const UGrimSpellDefinition* Definition, cons
 	Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
 
 	TSet<AActor*> Done;
+	int32 TargetsHit = 0;
+	bool bStopped = false;
 	for (const FHitResult& Hit : Hits)
 	{
 		AActor* HitActor = Hit.GetActor();
@@ -1216,14 +1234,25 @@ void UGrimSpellAbility::DeliverBeam(const UGrimSpellDefinition* Definition, cons
 			continue;
 		}
 		Done.Add(HitActor);
+		// 빛줄기는 완드 끝(시작점)에서 맞은 곳까지 — Impact 처리기가 큐의 Origin 으로 긋는다.
+		ExecuteSpellCue(SourceASC, GrimCueTags::Spell_Impact, Definition, Avatar, Hit.ImpactPoint, Hit.ImpactNormal, &Launch.Start);
 		ApplySpellHit(Definition, SourceASC, DamageSpec, Avatar, HitActor);
-		ExecuteSpellCue(SourceASC, GrimCueTags::Spell_Impact, Definition, Avatar, Hit.ImpactPoint, Hit.ImpactNormal);
 
-		// 광선은 폰 · 물리체는 지나가고, 지형 · 사물에서 멈춘다.
-		if (IsBlockingType(Hit))
+		// 광선은 폰 · 물리체는 지나가고, 지형 · 사물에서 멈춘다. BeamMaxTargets 가 있으면 그만큼 맞힌 대상에서도 멈춘다(풀멘 = 1).
+		if (FindTargetASC(HitActor))
 		{
+			++TargetsHit;
+		}
+		if (IsBlockingType(Hit) || (Definition->BeamMaxTargets > 0 && TargetsHit >= Definition->BeamMaxTargets))
+		{
+			bStopped = true;
 			break;
 		}
+	}
+	// 아무 데도 막히지 않았다 — 사거리 끝까지 빛줄기만(맞은 것 없음).
+	if (!bStopped)
+	{
+		ExecuteSpellCue(SourceASC, GrimCueTags::Spell_Impact, Definition, Avatar, End, -Launch.Direction, &Launch.Start);
 	}
 }
 
@@ -1440,7 +1469,82 @@ bool UGrimSpellAbility::RollTiredMiss(const UAbilitySystemComponent* SourceASC, 
 	return FGrimSurvivalModel::RollMiss(Chance, Roll >= 0.f ? Roll : FMath::FRand());
 }
 
+namespace GrimSpellAbilityLocal
+{
+	/**
+	 * 감전 마비(서버): 생물 · 사냥꾼(플레이어가 조종하지 않는 캐릭터)은 생존 컴포넌트가 없어 걸음 배율(UGrimGE_Shock)을 안 읽는다 —
+	 * 이동을 Seconds 동안 멈췄다가 그때도 멈춰 있으면(다른 코드가 바꾸지 않았으면) 원래 이동 방식으로 돌린다. 쓰러진 생물은 돌리지 않는다.
+	 */
+	void PauseCharacterMovement(AActor* Actor, float Seconds)
+	{
+		ACharacter* Character = Cast<ACharacter>(Actor);
+		if (!Character || Seconds <= 0.f || !Character->HasAuthority() || Character->IsPlayerControlled())
+		{
+			return;
+		}
+		UCharacterMovementComponent* Move = Character->GetCharacterMovement();
+		if (!Move || Move->MovementMode == MOVE_None)
+		{
+			return; // 이미 멈춤(앞선 감전이 돌린다) · 쓰러짐
+		}
+		const EMovementMode PreviousMode = Move->MovementMode;
+		const uint8 PreviousCustom = Move->CustomMovementMode;
+		Move->StopMovementImmediately();
+		Move->DisableMovement();
+		TWeakObjectPtr<UCharacterMovementComponent> WeakMove(Move);
+		FTimerHandle Handle;
+		Character->GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Move, [WeakMove, PreviousMode, PreviousCustom]()
+		{
+			UCharacterMovementComponent* Live = WeakMove.Get();
+			const AGrimCreature* Creature = Live ? Cast<AGrimCreature>(Live->GetOwner()) : nullptr;
+			if (Live && Live->MovementMode == MOVE_None && IsValid(Live->GetOwner()) && !(Creature && Creature->IsDead()))
+			{
+				Live->SetMovementMode(PreviousMode, PreviousCustom);
+			}
+		}), Seconds, false);
+	}
+}
+
+bool UGrimSpellAbility::IsWetShockTarget(const UGrimSpellDefinition* Definition, const AActor* Actor)
+{
+	return Definition && Actor && Definition->WetShockDamageScale > 0.f && UGrimElementalStatics::GetStateIntensity(Actor, GrimTags::State_Wet) > 0.f;
+}
+
+FGameplayEffectSpecHandle UGrimSpellAbility::ScaleDamageSpec(const FGameplayEffectSpecHandle& DamageSpec, float Scale)
+{
+	if (!DamageSpec.IsValid() || FMath::IsNearlyEqual(Scale, 1.f))
+	{
+		return DamageSpec;
+	}
+	FGameplayEffectSpecHandle Scaled(new FGameplayEffectSpec(*DamageSpec.Data.Get()));
+	const float Base = Scaled.Data->GetSetByCallerMagnitude(GrimMagicTags::SetByCaller_Damage, false, 0.f);
+	Scaled.Data->SetSetByCallerMagnitude(GrimMagicTags::SetByCaller_Damage, Base * FMath::Max(0.f, Scale));
+	return Scaled;
+}
+
+void UGrimSpellAbility::ApplyTimedEffect(UAbilitySystemComponent* SourceASC, UAbilitySystemComponent* TargetASC, TSubclassOf<UGameplayEffect> EffectClass, float Seconds, const UGrimSpellDefinition* Definition)
+{
+	if (!TargetASC || !EffectClass || Seconds <= 0.f)
+	{
+		return;
+	}
+	UAbilitySystemComponent* Applier = SourceASC ? SourceASC : TargetASC;
+	FGameplayEffectContextHandle Context = Applier->MakeEffectContext();
+	Context.AddSourceObject(Definition);
+	const FGameplayEffectSpecHandle Spec = Applier->MakeOutgoingSpec(EffectClass, 1.f, Context);
+	if (Spec.IsValid())
+	{
+		Spec.Data->SetSetByCallerMagnitude(GrimMagicTags::SetByCaller_Duration, Seconds);
+		Applier->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+	}
+}
+
 void UGrimSpellAbility::ApplySpellHit(const UGrimSpellDefinition* Definition, UAbilitySystemComponent* SourceASC, const FGameplayEffectSpecHandle& DamageSpec, AActor* Instigator, AActor* HitActor, float StimulusIntensity)
+{
+	ApplySpellHitScaled(Definition, SourceASC, DamageSpec, Instigator, HitActor, StimulusIntensity, 1.f, true);
+}
+
+void UGrimSpellAbility::ApplySpellHitScaled(const UGrimSpellDefinition* Definition, UAbilitySystemComponent* SourceASC, const FGameplayEffectSpecHandle& DamageSpec, AActor* Instigator, AActor* HitActor, float StimulusIntensity, float DamageScale, bool bCanChain)
 {
 	if (!Definition || !HitActor || !HitActor->HasAuthority())
 	{
@@ -1463,20 +1567,40 @@ void UGrimSpellAbility::ApplySpellHit(const UGrimSpellDefinition* Definition, UA
 		return;
 	}
 
-	if (UAbilitySystemComponent* TargetASC = FindTargetASC(HitActor); TargetASC && DamageSpec.IsValid())
+	// 감전(풀멘): 젖었는지는 자극을 주기 전에 본다.
+	const bool bShock = IsWetShockTarget(Definition, HitActor);
+	const float Scale = DamageScale * (bShock ? Definition->WetShockDamageScale : 1.f);
+
+	if (UAbilitySystemComponent* TargetASC = FindTargetASC(HitActor))
 	{
 		// 플레이어끼리는 기본으로 피해가 없다(협동 — 속성 자극은 준다).
 		const bool bBothPlayers = Cast<APlayerState>(TargetASC->GetOwnerActor()) && SourceASC && Cast<APlayerState>(SourceASC->GetOwnerActor());
 		// 전투 금지 구역(마법탑 실내 — 중립 지대, R31): 피해만 막고 속성 자극은 그대로 준다(양초 · 아궁이 · 작물은 실내에서도 마법으로).
+		// 저주 · 감전도 피해와 같은 문을 지난다.
 		if ((!bBothPlayers || UGrimMagicSettings::Get()->bFriendlyFire) && !IsCombatBlocked(SourceASC, TargetASC))
 		{
-			if (SourceASC)
+			if (DamageSpec.IsValid())
 			{
-				SourceASC->ApplyGameplayEffectSpecToTarget(*DamageSpec.Data.Get(), TargetASC);
+				const FGameplayEffectSpecHandle Spec = ScaleDamageSpec(DamageSpec, Scale);
+				if (SourceASC)
+				{
+					SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+				}
+				else
+				{
+					TargetASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+				}
 			}
-			else
+			// 피해 뒤에 건다 — 저주를 거는 한 방은 늘어난 피해를 받지 않는다.
+			for (const TSubclassOf<UGameplayEffect>& EffectClass : Definition->HitEffects)
 			{
-				TargetASC->ApplyGameplayEffectSpecToSelf(*DamageSpec.Data.Get());
+				ApplyTimedEffect(SourceASC, TargetASC, EffectClass, Definition->HitEffectSeconds, Definition);
+			}
+			if (bShock)
+			{
+				ApplyTimedEffect(SourceASC, TargetASC, UGrimGE_Shock::StaticClass(), Definition->WetShockSeconds, Definition);
+				GrimSpellAbilityLocal::PauseCharacterMovement(HitActor, Definition->WetShockSeconds);
+				UE_LOG(LogGrimMagic, Display, TEXT("[Server] %s → %s 감전(젖음) 피해 ×%.2f 마비 %.2f초"), *Definition->GetName(), *HitActor->GetName(), Scale, Definition->WetShockSeconds);
 			}
 		}
 	}
@@ -1500,6 +1624,51 @@ void UGrimSpellAbility::ApplySpellHit(const UGrimSpellDefinition* Definition, UA
 		if (UGrimSpellbookComponent* Spellbook = UGrimSpellbookComponent::FindForASC(SourceASC))
 		{
 			Spellbook->AwardHitXP(Definition, HitActor);
+		}
+	}
+
+	// 젖은 대상에서 둘레의 젖은 대상으로 번개가 튄다(튄 대상은 다시 안 튄다). 빛줄기는 이 대상에서 튄 대상까지.
+	if (bShock && bCanChain && Definition->WetChainRadius > 0.f && Definition->WetChainMaxTargets > 0)
+	{
+		UWorld* World = HitActor->GetWorld();
+		const FVector From = GetTargetPointOf(HitActor);
+		TArray<FOverlapResult> Overlaps;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimSpellWetChain), false, HitActor);
+		if (Instigator)
+		{
+			Params.AddIgnoredActor(Instigator);
+		}
+		FCollisionObjectQueryParams Objects;
+		Objects.AddObjectTypesToQuery(ECC_Pawn);
+		Objects.AddObjectTypesToQuery(ECC_PhysicsBody);
+		if (World)
+		{
+			World->OverlapMultiByObjectType(Overlaps, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(Definition->WetChainRadius), Params);
+		}
+		TArray<AActor*> Actors;
+		TArray<GrimSpellDelivery::FChainCandidate> Candidates;
+		for (const FOverlapResult& Overlap : Overlaps)
+		{
+			AActor* Actor = Overlap.GetActor();
+			const UAbilitySystemComponent* CandidateASC = Actor ? FindTargetASC(Actor) : nullptr;
+			if (!CandidateASC || Actor == HitActor || Actor == Instigator || Actors.Contains(Actor))
+			{
+				continue;
+			}
+			// 협동: 플레이어가 쏜 번개는 다른 플레이어에게 튀지 않는다(피해가 없는 곳으로 빛줄기만 가지 않게)
+			if (!UGrimMagicSettings::Get()->bFriendlyFire && SourceASC && Cast<APlayerState>(SourceASC->GetOwnerActor()) && Cast<APlayerState>(CandidateASC->GetOwnerActor()))
+			{
+				continue;
+			}
+			Actors.Add(Actor);
+			Candidates.Add({ GetTargetPointOf(Actor), IsWetShockTarget(Definition, Actor) });
+		}
+		for (const int32 Index : GrimSpellDelivery::PickWetChainTargets(From, Candidates, Definition->WetChainRadius, Definition->WetChainMaxTargets))
+		{
+			AActor* Next = Actors[Index];
+			ExecuteSpellCue(SourceASC, GrimCueTags::Spell_Impact, Definition, Instigator, Candidates[Index].Point, (From - Candidates[Index].Point).GetSafeNormal(), &From);
+			UE_LOG(LogGrimMagic, Display, TEXT("[Server] %s 번개가 튐 %s → %s"), *Definition->GetName(), *HitActor->GetName(), *Next->GetName());
+			ApplySpellHitScaled(Definition, SourceASC, DamageSpec, Instigator, Next, -1.f, DamageScale * Definition->WetChainDamageScale, false);
 		}
 	}
 }

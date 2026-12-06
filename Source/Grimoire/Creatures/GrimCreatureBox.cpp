@@ -487,7 +487,7 @@ void AGrimCreatureBox::WriteSaveData(FArchive& Ar)
 void AGrimCreatureBox::ReadSaveData(FArchive& Ar, int32 Version)
 {
 	TArray<FGrimCreatureBoxEntry> Loaded;
-	if (!GrimCreatureStorageMath::SerializeBoxEntries(Ar, Loaded))
+	if (!GrimCreatureStorageMath::SerializeBoxEntries(Ar, Loaded, Version >= 2 ? 2 : 1))
 	{
 		UE_LOG(LogGrimTaming, Warning, TEXT("[Server] 거점 상자 %s 세이브를 읽지 못했다(v%d)"), *GetName(), Version);
 		return;

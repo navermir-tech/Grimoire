@@ -26,7 +26,7 @@
 
 ![서클 사다리 — 불 · 물 · 빛](/fx-showcase/q298-fix/ladder.jpg)
 
-**낮에 읽히나**(1080p 게임 카메라, 빈 판과의 차이 — 표 전체와 잡음은 `docs/public/fx-showcase/q298-fix/daytest.md`): 낮 10 m 세 배경(흙길 · 풀밭 · 하늘)에서 날아감 · 터짐의 지름 · 밝기 차를 고치기 전과 견준다. 1 서클 터짐은 보이는 지름 108 ~ 294 px 로 정한 지름(132 px)의 70 %(92 px)를 넘는다. 고치기 전보다 작은 칸(▼)이 48 칸 중 26 칸이지만, 같은 장면을 두 번 재면 날아감 지름 ±30 % · ΔL ±20 이 흔들려 대부분은 잡음과 가르지 못한다. 잡음보다 큰 것: 바람 밝기 대비(굴절 · 청록 — 알고 받음), 기본 공격 흙길, 물 · 빛 풀밭 날아감 지름.
+**낮에 읽히나**(1080p 게임 카메라, 빈 판과의 차이 — 표 전체와 잡음은 `docs/public/fx-showcase/q298-fix/daytest.md`): 낮 10 m 세 배경(흙길 · 풀밭 · 하늘)에서 날아감 · 터짐의 지름 · 밝기 차를 고치기 전과 견준다. 1 서클 터짐은 보이는 지름 108 ~ 294 px 로 정한 지름(132 px)의 70 %(92 px)를 넘는다. 고치기 전보다 작은 칸(▼)이 48 칸 중 26 칸이지만, 같은 장면을 두 번 재면 날아감 지름 ±30 % · ΔL ±20 이 흔들려 대부분은 잡음과 가르지 못한다. 잡음보다 큰 것: 바람 밝기 대비(굴절 · 청록 — 알고 받음), 기본 공격 흙길, 물 · 빛 풀밭 날아감 지름. 남은 약한 칸을 지금 손볼지는 묻는 중이다([Q445](../spec/decisions#q445)).
 
 ![낮에 읽히나 — 10 m](/fx-showcase/q298-fix/daytest.jpg)
 
@@ -80,6 +80,9 @@
 | 파크툼 테라 | `DA_Spell_Pactum_Terra` | 땅 | 2 | 볼트(계약) | 없음 → `VS_Earth`(`NS_Bolt_Dust`) + 흙 데칼 | 흙빛 · 짧은 알갱이 · 흙빛 고리 | 완성 | [보드](/fx-showcase/pactum_terra.jpg) · [GIF](/fx-showcase/pactum_terra.gif) |
 | 파크툼 움브라 | `DA_Spell_Pactum_Umbra` | 어둠(그림자) | 3 | 볼트(계약) | 없음 → `VS_Dark`(`NS_Bolt_Smoke`) | 보라 · 지그재그 연기 가닥 · 보라 고리 | 완성 | [보드](/fx-showcase/pactum_umbra.jpg) · [GIF](/fx-showcase/pactum_umbra.gif) |
 | 빛 볼트(마법 없음) | `VS_Light` | 빛 | — | 볼트 묶음만 | `VS_Light`(`NS_Bolt_Needle`) | 금빛 · 짧은 바늘 + 불티 · 금빛 고리 | 완성(쓰는 마법 없음) | [보드](/fx-showcase/light.jpg) · [GIF](/fx-showcase/light.gif) |
+| 라피스 | `DA_Spell_Lapis` | 땅 | 1 | 포물선(Lob) | `VS_Earth`(`NS_BoltEl_Earth_*` · 흙 데칼) | 땅 볼트와 같은 쐐기 돌이 호를 그리며 날아 흙 고리 · 흙 자국 | 땅 볼트 묶음 그대로(M6 갈래 C) — 흙빛 돌 · 흰 꼬리, 포물선은 4 m 에서 얕다 | [보드](/qa/magic-lane-c-colors.jpg) |
+| 풀멘 | `DA_Spell_Fulmen` | 빛 | 3 | 광선(Beam) | `VS_Fulmen` — 빛 섬광 · 빛 터짐 + `LaunchStreak` = `NS_Beam_Fulmen`(흰 심 · 금빛 겉 · 꺾인 가지 · 끝 번쩍임) | 완드 끝 → 맞은 곳까지 번개 한 줄(0.04 초 안팎에 긋고 0.2 초에 깜빡이며 사라짐), 튄 번개도 앞 대상 → 다음 대상으로 같은 줄 | 새로 만듦(M6 갈래 C) — 꺾인 가지가 이 거리에서 안 보여 창처럼 읽힘(사용자 판단) | [보드](/qa/magic-lane-c-colors.jpg) |
+| 마쿨라 · 저주 표지 | `DA_Spell_Macula` · `GameplayCue.Magic.Curse` · `GC_Magic_Curse` | 어둠 | 3 | 볼트 + 걸린 동안 | `VS_Dark`(보라 볼트) + `NS_Curse_Mark`(설정 `CurseMarkFX` · `CurseMarkColor` 보라) | 보라 볼트 · 맞은 대상 발치에 10 초 동안 도는 보랏빛 가닥 · 티끌 · 옅은 고리 — 빨강 없음(적 공격 경고와 헷갈리지 않게) | 새로 만듦(M6 갈래 C) — 표지가 흰빛에 가깝고 밝은 방에서 옅음(사용자 판단) | [보드](/qa/magic-lane-c-colors.jpg) · [표지 확대](/qa/magic-lane-c-curse.jpg) |
 | 아쿠엘 | `DA_Spell_WaterJet` | 물 | 1 | 줄기(누름) | `VS_WaterJet` — `NS_Stream_Trail` · `NS_Stream_Impact` + 물 데칼 | 섬광 · 포물선 빛줄기 · 물보라 고리 | 완성 | [보드](/fx-showcase/waterjet.jpg) · [GIF](/fx-showcase/waterjet.gif) |
 | 벤투스 | `DA_Spell_Breeze` | 바람 | 1 | 원뿔 | `VS_Breeze` — `NS_Cone_Trail` · `NS_Cone_Impact` | 섬광 · 깃털 빛줄기 부채꼴 · 고리 | 완성 | 옆 [보드](/fx-showcase/breeze.jpg) · [GIF](/fx-showcase/breeze.gif), 위 [보드](/fx-showcase/breeze_top.jpg) · [GIF](/fx-showcase/breeze_top.gif) |
 | 발사 빛줄기 | `NS_Bolt_Launch` | (볼트 색) | — | 볼트 둘레 | 볼트 묶음의 `LaunchStreak` | 원격 지연으로 앞당긴 볼트에만(혼자 · 호스트는 없음, Q110) | 완성 | [보드](/fx-showcase/launch.jpg) · [GIF](/fx-showcase/launch.gif) |
@@ -90,7 +93,7 @@
 | 양초 · 모닥불 젖음 | `State.Wet` | 물 | — | 상태 표시 | 몸 색을 `WetColor` 쪽으로 | 몸이 조금 어두워짐 | **임시** | [보드](/fx-showcase/state.jpg) |
 | 생물 · 플레이어 불붙음 | `State.Burning` | 불 | — | 상태 | — | 겉모습 없음(초당 피해 · 도망만) | **없음** | 찍을 것 없음 |
 | 생물 · 플레이어 젖음 | `State.Wet` | 물 | — | 상태 | — | 겉모습 없음 | **없음** | 찍을 것 없음 |
-| 감전 | — | (번개) | — | 상태 | — | 번개 속성 · 감전 상태 자체가 없다 | **없음** | 찍을 것 없음 |
+| 감전 | `Status.Shocked`(풀멘이 젖은 대상에) | 빛 | — | 상태 | — | 0.5 초라 몸 겉모습은 없다 — 번개 줄 · 튄 번개 줄로 보인다 | **없음**(몸) | 풀멘 그림 |
 | 파크툼 글라키에스 · 플로라 · 상투스 · 룩스 · 말레디카 | `Content/Grimoire/Data/PactumSpells.csv` 의 `bImplemented=False` | 얼음 · 풀 · 신성 · 빛 · 흑마법 | 3 · 2 · 4 · 3 · 4 | 볼트(계약) | — | 정의 에셋이 없다 | **자리만** | 찍을 것 없음 |
 
 애매해서 표 밖에 둔 것(마법 이펙트가 아니라 생물 행동 · 표정 · 꾸밈이라 이번에 다시 찍지 않았다):
@@ -131,7 +134,20 @@
 - **임시인 것.** 마법 실패는 엔진 기본 회색 불티라 작고, 실패인지 알아보기 어렵다. 젖음은 몸 색이 조금 어두워질 뿐이다.
 - **작아서 안 보이는 것.** 적중 데칼은 플라미스 그을음이 표적 옆에 옅게 남을 뿐이고, 땅 · 물 자국은 흰 표적에서 보이지 않는다. 책의 문양 무늬는 가까운 카메라에서도 빛 덩이로만 보인다.
 - **깨져 보이는 것.** 어두운 방에서 양초 · 모닥불이 꺼지면 자동 노출이 따라오는 몇 초 동안 화면이 새까맣다(상태 보드 어두운 방 넷째 칸).
-- **이펙트가 아예 없는 것.** 생물 · 플레이어의 불붙음 · 젖음 겉모습, 감전(상태 자체가 없음), 파크툼 다섯(자리만). 빛 볼트 묶음은 있지만 그것을 쓰는 마법이 없다.
+- **이펙트가 아예 없는 것.** 생물 · 플레이어의 불붙음 · 젖음 겉모습, 감전의 몸 겉모습(상태는 M6 에 생겼다 — 0.5 초), 파크툼 다섯(자리만). 빛 볼트 묶음 `VS_Light` 는 여전히 쓰는 마법이 없다(풀멘은 `VS_Fulmen`).
+
+## M6 갈래 C — 라피스 · 풀멘 · 마쿨라 {#m6-lane-c}
+
+> 마법 값 · 동작은 [마법 시스템 — 라피스 · 풀멘 · 마쿨라](./magic#lane-c-spells). QA [QA-MAG-078](../qa/magic).
+
+- **라피스** — 새 이펙트 없이 땅 볼트 묶음 `VS_Earth` 를 쓴다(쐐기 돌 · 흙 고리 · 흙 데칼). 다른 것은 날아가는 길만(포물선).
+- **풀멘** — `VS_Fulmen`(`make_magicfx_assets.py` 의 `lane_c` 걸음): 빛 볼트 묶음의 섬광 · 터짐에 발사 빛줄기 `LaunchStreak` = `NS_Beam_Fulmen`(명세 `art/fx/specs/spell/beam_fulmen.json`). Beam 은 투사체가 없어 Impact 큐가 완드 끝(큐 효과 맥락의 Origin)부터 맞은 곳까지 줄을 긋는다 — 긋는 시간 = 길이 ÷ `BeamDrawSpeed`(아래로 `BeamMinDrawTime`), 0.2 초에 깜빡이며 사라짐. 튄 번개는 앞 대상 → 다음 대상으로 같은 줄. 색은 빛 속성색(금빛) + 흰 심.
+  - **함정 — 시전 동작은 Flick**: 시전 동작을 비워 두면(AUTO) Beam 은 `Sweep` 이 되고, Sweep 시전은 묶음의 `Trail` 을 완드 끝에 붙여 `OneShotStopSeconds` 뒤 끈다. 묶음 모두 이 값이 0 이라 꺼지지 않아, 빛 볼트의 반복 `Trail` 이 쏜 뒤에도 완드 끝에 금빛 번쩍임으로 남았다(12-07 화면). `VS_Fulmen` 은 `cast_motion` = Flick, `Trail` · `TrailAccent` 없음으로 만든다. 다른 Beam · Cone 마법이 반복 `Trail` 을 쓰면 같은 일이 난다.
+- **마쿨라 · 저주 표지** — 볼트는 어둠 볼트 묶음 `VS_Dark`. 걸린 동안 `GC_Magic_Curse`(`UGrimCueNotify_Curse`)가 대상 몸에 `NS_Curse_Mark`(명세 `art/fx/specs/spell/curse_mark.json`)를 붙인다 — 발치에서 도는 보랏빛 가닥 · 위로 뜨는 티끌 · 옅게 퍼지는 고리, 크기는 몸 크기, 색은 설정 `CurseMarkColor`(보라). 저주가 풀리면 끈다.
+- 약한 칸(저주 표지 · 풀멘 가지 · 라피스 포물선)을 지금 손볼지는 묻는 중이다([Q448](../spec/decisions#q448)).
+  - 표지는 어빌리티 시스템이 있는 대상에만 걸린다 — 시험 표적 `GrimTrialTarget` 에는 안 보인다. 장면 `cast_macula_creature` 가 재칼로프를 2 m 앞 바닥에 세워(`Grim.Magic.Bring` — 소환은 하늘에서 바닥을 찾아 이 방에서는 지붕 위 Z 554 에 놓였다, 그 뒤 `Grim.Taming.Hold`) 맞힌다. `Grim.Magic.Cast … Creature` 는 컨트롤러를 건너뛴다(전에는 서버에서 `GrimCreatureAIController` 를 겨눠 볼트가 소환 자리로 날아갔다, 12-07).
+- **빨강을 쓰지 않는다** — 적의 공격 경고(빨강)와 헷갈리지 않게 세 마법 모두 속성색만 쓴다.
+- 찍기: 장면 `cast_lapis` · `cast_fulmen` · `cast_macula` · `cast_macula_creature`(기본 목록 밖 — `--only cast_ember,cast_lapis,cast_fulmen,cast_macula_creature` 로 불씨 옆에서), 밝은 방 · 어두운 방. 12-07 결과 [QA-MAG-078](../qa/magic).
 
 ## 찍는 법 (다시 돌리기)
 
