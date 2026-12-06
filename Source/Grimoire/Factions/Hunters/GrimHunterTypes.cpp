@@ -27,7 +27,7 @@ const FString& FGrimHunterDef::GetLine(EGrimHunterLine Line) const
 
 namespace GrimHunterMath
 {
-	FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& S, float AlertSeconds, float HomeArriveRadius)
+	FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& S, float AlertSeconds, float HomeArriveRadius, float LeashReengageMargin)
 	{
 		FGrimHunterDecision D;
 		D.State = S.State;
@@ -46,6 +46,8 @@ namespace GrimHunterMath
 		}
 
 		const bool bBeyondLeash = Def.LeashRadius > 0.f && S.HomeDistance > Def.LeashRadius;
+		// 돌아가다 다시 싸우는 문턱 — 줄보다 여유만큼 안쪽(줄 끝에서 0.25초마다 싸움 ↔ 돌아감이 오가던 것, 12-06 플레이테스트)
+		const bool bInsideReengage = Def.LeashRadius <= 0.f || S.HomeDistance <= FMath::Max(0.f, Def.LeashRadius - FMath::Max(0.f, LeashReengageMargin));
 		auto EnterFight = [&D, &Def, &S]()
 		{
 			D.State = EGrimHunterState::Fight;
@@ -144,7 +146,7 @@ namespace GrimHunterMath
 		}
 
 		case EGrimHunterState::Return:
-			if (S.bHasTarget && S.bProvoked && !bBeyondLeash)
+			if (S.bHasTarget && S.bProvoked && bInsideReengage)
 			{
 				EnterFight();
 				D.Move = EGrimHunterMove::Approach;

@@ -201,6 +201,47 @@ bool FGrimHunterDecideStatesTest::RunTest(const FString& Parameters)
 	Back.HomeDistance = Def.LeashRadius + 1.f;
 	TestEqual(TEXT("줄 밖에서 맞아도 계속 돌아감"), GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive).State, EGrimHunterState::Return);
 
+	// 줄 끝 오감 막기(12-06 플레이테스트): 줄 밖 → 돌아감 → 한 걸음 안쪽에서 맞아도, 여유만큼 들어오기 전에는 다시 싸우지 않는다
+	{
+		constexpr float Margin = 800.f;
+		FGrimHunterSenses Edge = Fighting(1500.f);
+		Edge.bProvoked = true;
+		Edge.HomeDistance = Def.LeashRadius + 10.f;
+		FGrimHunterDecision Step = GrimHunterMath::Decide(Def, Edge, AlertSeconds, HomeArrive, Margin);
+		TestEqual(TEXT("줄 밖 싸움 → 돌아감"), Step.State, EGrimHunterState::Return);
+		Edge.State = Step.State;
+		Edge.HomeDistance = Def.LeashRadius - 10.f;
+		Step = GrimHunterMath::Decide(Def, Edge, AlertSeconds, HomeArrive, Margin);
+		TestEqual(TEXT("줄 바로 안쪽에서 맞아도 계속 돌아감(여유 800)"), Step.State, EGrimHunterState::Return);
+		TestEqual(TEXT("돌아감은 집으로"), Step.Move, EGrimHunterMove::GoHome);
+		Edge.HomeDistance = Def.LeashRadius - Margin - 10.f;
+		TestEqual(TEXT("여유만큼 들어오면 맞으면 다시 싸움"), GrimHunterMath::Decide(Def, Edge, AlertSeconds, HomeArrive, Margin).State, EGrimHunterState::Fight);
+
+		// 오감 세기: 줄 끝을 0.25초마다 한 걸음(1 m)씩 들락이며 맞는 동안, 상태가 바뀐 횟수
+		int32 Flips = 0;
+		FGrimHunterSenses Walk = Fighting(1500.f);
+		Walk.bProvoked = true;
+		for (int32 Tick = 0; Tick < 40; ++Tick)
+		{
+			Walk.HomeDistance = Def.LeashRadius + ((Tick % 2 == 0) ? 50.f : -50.f);
+			const EGrimHunterState Next = GrimHunterMath::Decide(Def, Walk, AlertSeconds, HomeArrive, Margin).State;
+			Flips += Next != Walk.State ? 1 : 0;
+			Walk.State = Next;
+		}
+		TestEqual(TEXT("줄 끝을 들락여도 돌아감 한 번뿐"), Flips, 1);
+		int32 OldFlips = 0;
+		Walk = Fighting(1500.f);
+		Walk.bProvoked = true;
+		for (int32 Tick = 0; Tick < 40; ++Tick)
+		{
+			Walk.HomeDistance = Def.LeashRadius + ((Tick % 2 == 0) ? 50.f : -50.f);
+			const EGrimHunterState Next = GrimHunterMath::Decide(Def, Walk, AlertSeconds, HomeArrive, 0.f).State;
+			OldFlips += Next != Walk.State ? 1 : 0;
+			Walk.State = Next;
+		}
+		TestTrue(TEXT("여유 0(옛 거동)은 오감 — 시험이 버그를 잡는지"), OldFlips > 10);
+	}
+
 	// 쓰러짐
 	S = Fighting(1500.f);
 	S.HealthRatio = 0.f;

@@ -512,7 +512,7 @@ void AGrimHunter::Think()
 	Senses.bMinionsCalled = bMinionsCalled;
 	Senses.bCasting = bCasting;
 	Senses.bCastReady = !bCasting && Now >= NextCastTime;
-	ApplyDecision(GrimHunterMath::Decide(*Def, Senses, Settings->AlertSeconds, Settings->HomeArriveRadius));
+	ApplyDecision(GrimHunterMath::Decide(*Def, Senses, Settings->AlertSeconds, Settings->HomeArriveRadius, Settings->LeashReengageMargin));
 }
 
 void AGrimHunter::SetStateServer(EGrimHunterState NewState)

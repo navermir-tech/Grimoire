@@ -60,6 +60,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
 	float HomeArriveRadius = 150.f;
 
+	/** 줄(LeashRadius) 밖으로 나가 돌아가는 사냥꾼은 줄보다 이만큼 더 안쪽에 와야 맞아도 다시 싸운다(줄 끝에서 싸움 ↔ 돌아감이 오가지 않게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float LeashReengageMargin = 800.f;
+
 	/** 나를 친 이를 기억하는 시간 */
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
 	float ProvokedMemorySeconds = 10.f;
