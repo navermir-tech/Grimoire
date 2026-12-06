@@ -111,7 +111,7 @@
 |---|---|
 | **완료 기준** | 각인대에 완드와 각인석을 올리고 후보 하나를 고르면 「불 증폭 Ⅰ」이 붙고, 불 마법이 8 % 세진다 |
 | **먼저 필요한 것** | 공통 기반(각인석 아이템), B 가 `main` 에(`BuildPieces.csv`). C 가 `main` 에(피해 계산 파일을 이어받는다). 사냥꾼 · 유적은 없어도 되고, 탑 상점이 각인석을 판다 |
-| **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv` |
+| **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv`. E 를 열기 전에 [전투 플레이테스트](./openbeta-plan#playtest)가 기본 완드 내구도 한 칸을 200 → 400 으로 고친다([Q443](../spec/decisions#q443), 12-07). 기본 공격도 그대로 완드를 닳게 한다 |
 | **안 건드림** | 탑 대사 · 퀘스트 표(Q) |
 
 **만드는 법**
