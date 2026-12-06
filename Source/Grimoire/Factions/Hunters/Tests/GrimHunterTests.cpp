@@ -478,6 +478,10 @@ bool FGrimHunterWorldTest::RunTest(const FString& Parameters)
 	Shooter->EndCastServer();
 	TestEqual(TEXT("투사체 하나"), Test.CountProjectiles(), 1);
 	TestEqual(TEXT("시전 수"), Shooter->GetCastCount(), 1);
+	for (TActorIterator<AGrimHunterProjectile> It(Test.World); It; ++It)
+	{
+		TestEqual(TEXT("사냥꾼 볼트끼리 지나감"), AGrimHunterProjectile::ClassifyHitActor(*It), EGrimHunterHit::PassThrough);
+	}
 	Test.Tick(1.0f);
 	TestEqual(TEXT("사냥꾼끼리 안 맞음(체력 그대로)"), Other->GetHealth(), OtherHealth);
 

@@ -30,7 +30,9 @@ bool AGrimHunterProjectile::IsShielded(const AActor* Actor)
 
 EGrimHunterHit AGrimHunterProjectile::ClassifyHitActor(const AActor* HitActor)
 {
-	return GrimHunterMath::ClassifyHit(Cast<AGrimHunter>(HitActor) != nullptr, IsShielded(HitActor));
+	// 같은 자리에서 함께 쏜 사냥꾼 볼트끼리도 지나간다(12-06 화면 확인: 대장이 부른 추적자 둘의 볼트가 서로 맞아 하나가 사라짐)
+	const bool bFriendly = Cast<AGrimHunter>(HitActor) != nullptr || Cast<AGrimHunterProjectile>(HitActor) != nullptr;
+	return GrimHunterMath::ClassifyHit(bFriendly, IsShielded(HitActor));
 }
 
 void AGrimHunterProjectile::HandleHit(AActor* HitActor, const FHitResult& Hit, bool bHasHitResult)

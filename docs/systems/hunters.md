@@ -67,7 +67,7 @@
 
 | 맞은 것 | 결과 |
 |---|---|
-| 다른 사냥꾼 | 지나간다(피해 · 자극 없음) |
+| 다른 사냥꾼 · 다른 사냥꾼의 볼트 | 지나간다(피해 · 자극 없음). 볼트끼리도 지나간다 — 대장이 부른 추적자 둘이 같은 자리에서 함께 쏘면 서로 맞아 하나가 사라졌다(12-06 화면 확인) |
 | 방어막 태그(`BlockingTags`, 기본 `State.Shielded`)가 붙은 대상 | 막힌다 — 피해 0, 자극 없음, 터짐 큐만. 로그 「막음」 |
 | 그 밖 | 마법 투사체 그대로 |
 
@@ -110,7 +110,11 @@
 - 2인 `Scripts/Factions/net_check_hunters.ps1` — 추적자에게 맞음 → 방어막으로 막음 → 옆으로 피함 → 쓰러뜨려 전리품 → 대장 폭주 · 부하 부르기 순서로, 사냥꾼 체력 · 상태 · 막은 수 · 바닥 전리품 · 플레이어 체력을 두 쪽 덤프에서 견준다. 끝에 `NETCHECK_RESULT fail=0`.
 - 연출 시각은 각 화면의 로그로 남는다: `[Client] 사냥꾼 #N 완드 빛 0.80초`, `쓰러짐 — 사라지는 연출 시작`, `사라짐 0.9초(몸 숨김 · 불티)`.
 - `-AnalyzeOnly`(와 `-LogDir`)는 언리얼을 띄우지 않고 남은 두 로그만 다시 판정한다. 덤프의 플레이어 칸은 `p<PlayerId>:<체력>` 을 PlayerId 차례로 적는다(먼저 들어온 호스트가 첫 칸). 끝 표시는 실제로 실행된 줄(`AtLogins → HUNTERCHECK_DONE`)로 본다 — 명령줄에도 같은 글자가 찍히기 때문이다.
-- 볼트 정의 셋은 `Scripts/Factions/make_hunter_spells.ps1` 이 문지기를 거쳐 만든다(커맨드릿, 언리얼 하나).
+- 참가자 덤프는 서버 명령에서 2 초 넘게 떨어진 조용한 틈 가운데에 찍는다. 참가자의 `Grim.Save.At` 시계와 서버의 「접속 뒤 N 초」는 0.5 초 안팎만 어긋나서, 서버 명령 바로 뒤에 찍으면 두 쪽이 다른 순간을 본다(12-06 첫 판의 실패 셋이 그것이었다).
+- `Enter-UnrealGate` 는 차례를 기다리지 않고 바로 「띄우지 않음」(종료 코드 3)을 낸다. 다른 세션이 언리얼을 쓰는 중이면 2인 확인을 다시 부른다.
+- 볼트 정의 셋은 `Scripts/Factions/make_hunter_spells.ps1` 이 문지기를 거쳐 만든다(커맨드릿, 언리얼 하나). 표의 짧은 이름(`Fire`)은 설정 `SpellFolder` · `SpellAssetPrefix` 로 `/Game/Grimoire/Magic/Spells/Hunter/DA_HunterSpell_Fire` 가 된다.
+- 화면 `Scripts/Factions/shoot_hunters.ps1`(QA-HUN-001 · 004): RHI 단독 게임에서 재칼로프 무리 자리에 추적자 → 대장을 부르고, 1/5 속도로 완드 빛을, 1/4 속도로 사라짐을 찍는다(`Grim.At` 은 실제 시간이라 `slomo` 로 길게 본다). 앞 나무 줄에 가리지 않게 플레이어 뒤 9 m 위의 고정 카메라(`Grim.Cam`)로 본다. 그림은 `Saved\QA\hunters\`, 문서에 쓸 것만 `docs/public/qa/` 로.
+- 거점 `Scripts/Factions/check_hunters_work.ps1 [-Set Work|Guard]`(QA-HUN-006, 화면 없는 단독 게임 하나): `Work` = `Grim.Work.Stage Kelpie` · 물 주기 끔 · 마른 밭에 심음 → 도살자를 부르고 물 주기를 켬 → `[WorkDump]` · `[HunterDump]` · `Grim.Creature.Dump` 로 일 놓기와 다시 일하기를 본다. `Guard` = 켈피 + 세이렌, 방범 로그 「침입자 GrimHunter_N 영역=거점」.
 
 ### 무게 — 언리얼 둘로 줄여 잰다 {#perf}
 
