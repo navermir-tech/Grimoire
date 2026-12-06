@@ -127,7 +127,7 @@ def main():
     color = MEL.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -800, -500)
     color.set_editor_property("parameter_name", "Color")
     color.set_editor_property("default_value", unreal.LinearColor(1.0, 0.05, 0.03, 1.0))
-    glow = scalar(mat, "Glow", 4.0, -400)
+    glow = scalar(mat, "Glow", 1.6, -400)
 
     params = {}
     y = -200
@@ -145,7 +145,31 @@ def main():
     c2 = MEL.create_material_expression(mat, unreal.MaterialExpressionMultiply, -150, -350)
     MEL.connect_material_expressions(c1, "", c2, "A")
     MEL.connect_material_expressions(bright, "", c2, "B")
-    MEL.connect_material_property(c2, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    # 노출에 상관없이 같은 밝기(12-07: 어두운 방은 엔진이 노출을 올려 붉은 빛이 살구색 · 흰색으로 날아갔다).
+    # EyeAdaptationInverse = 빛 × lerp(1, 1/노출, ExposureLock). 1 이면 Glow 1 ≈ 화면 흰 점
+    emissive = c2
+    if hasattr(unreal, "MaterialExpressionEyeAdaptationInverse"):
+        lock = scalar(mat, "ExposureLock", 1.0, -50)
+        inverse = MEL.create_material_expression(mat, unreal.MaterialExpressionEyeAdaptationInverse, 0, -350)
+        try:
+            pins = list(MEL.get_material_expression_input_names(inverse))
+        except Exception:
+            pins = []
+        log("노출 고정 노드 입력: " + ", ".join(str(p) for p in pins))
+        light_pins = [p for p in pins if "light" in str(p).lower()] or ["LightValue", "Light Value", "LightValueInput"]
+        alpha_pins = [p for p in pins if "alpha" in str(p).lower()] or ["Alpha", "AlphaInput"]
+        ok_light = any(MEL.connect_material_expressions(c2, "", inverse, str(p)) for p in light_pins)
+        ok_alpha = any(MEL.connect_material_expressions(lock, "", inverse, str(p)) for p in alpha_pins)
+        ok = ok_light and ok_alpha
+        log("노출 고정 연결 — 빛 %s · 알파 %s" % (ok_light, ok_alpha))
+        if ok:
+            emissive = inverse
+            log("노출 고정 노드 연결")
+        else:
+            log("경고: 노출 고정 노드를 잇지 못함 — 그대로")
+    else:
+        log("경고: MaterialExpressionEyeAdaptationInverse 없음 — 그대로")
+    MEL.connect_material_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
 
     MEL.recompile_material(mat)

@@ -179,14 +179,14 @@ $TelegraphSteps = @(
 	@(1.5, "SHOT tg-day-limbs-side")
 )
 
-# 예고 고리(Q444) — 공격을 받을 사람 머리 위. 바깥 낮(보스를 호스트 앞 15 m 에 새로) 앞 · 플레이어 카메라, 수호자 공격 때 저절로 뜨는 붉은 두 겹
+# 예고 고리(Q444) — 공격을 받을 사람 머리 둘레. 바깥 낮(보스를 호스트 앞 15 m 에 새로) 앞 · 플레이어 카메라, 수호자 공격 때 저절로 뜨는 붉은 두 겹
 $RingSteps = @(
 	@(0, "GrimSuperCheat 1"),
 	@(0, "grim.Time.Set 12"),
 	@(1, "Grim.Boss.Respawn here"),
 	@(1, "Grim.Boss.Hold 1"),
-	# 플레이어 앞 4.5 m 에서 머리 높이를(보스 앞 15 m = 플레이어 자리)
-	@(0.5, "Grim.Boss.Cam 450 20 260 190 50 1500"),
+	# 플레이어를 보스 쪽(조금 옆)에서 4.5 m, 머리 높이(보스 앞 15 m = 플레이어 자리. 각 20 은 플레이어 뒤 건물 속이었다)
+	@(0.5, "Grim.Boss.Cam 450 160 200 170 50 1500"),
 	@(1, "Grim.Threat.Ring Blockable 1.5"),
 	@(0.2, "SHOT ring-day-block-start"),
 	@(1.0, "SHOT ring-day-block-end"),
@@ -205,7 +205,7 @@ $RingSteps = @(
 	@(2.6, "Grim.Boss.Hold 1"),
 	@(0.5, "Grim.Boss.Attack Stomp"),
 	@(0.8, "SHOT ring-player-boss-stomp"),
-	@(1.5, "Grim.Boss.Cam 450 20 260 190 50 1500"),
+	@(1.5, "Grim.Boss.Cam 450 160 200 170 50 1500"),
 	@(0.5, "Grim.Boss.Attack Stomp"),
 	@(0.8, "SHOT ring-day-boss-stomp")
 )
@@ -214,9 +214,7 @@ $RingSteps = @(
 $ExposureSteps = @(
 	@(0, "GrimSuperCheat 1"),
 	@(1, "Grim.Dungeon.Enter"),
-	# 앞 묶음(예고)이 보스를 바깥에 새로 놓았으면 방 집 자리로 되돌린다(잠든 채)
-	@(1, "Grim.Boss.Respawn"),
-	@(8, "Grim.Boss.Go"),
+	@(9, "Grim.Boss.Go"),
 	@(1, "Grim.Boss.Hold 1"),
 	@(0.5, "Grim.Boss.Cam"),
 	@(0, "Grim.Boss.Exposure -1 0"),
@@ -250,9 +248,10 @@ $ExposureSteps = @(
 $Set = @($Set | ForEach-Object { $_ -split "," })
 $Steps = @()
 if ($Set -contains "all") { $Steps += $AllSteps }
+# 노출은 맨 앞 — 예고 · 고리 묶음이 보스를 바깥(호스트 앞)에 새로 놓으면 던전 안에서는 바깥이 그려지지 않아 까맣다(12-07)
+if ($Set -contains "exposure") { $Steps += $ExposureSteps }
 if ($Set -contains "telegraph") { $Steps += $TelegraphSteps }
 if ($Set -contains "ring") { $Steps += $RingSteps }
-if ($Set -contains "exposure") { $Steps += $ExposureSteps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()

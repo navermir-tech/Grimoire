@@ -20,7 +20,8 @@ if not files:
 scene = bpy.context.scene
 scene.sequence_editor_create()
 editor = scene.sequence_editor
-strips = getattr(editor, "strips", None) or editor.sequences  # Blender 4.4+ 는 strips
+# Blender 4.4+ 는 strips(5.x 는 sequences 가 없다). 빈 모음은 거짓이라 `or` 로 고르면 안 된다
+strips = editor.strips if hasattr(editor, "strips") else editor.sequences
 strip = strips.new_image(name="frames", filepath=os.path.join(src, files[0]), channel=1, frame_start=1)
 for name in files[1:]:
     strip.elements.append(name)

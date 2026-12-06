@@ -1045,7 +1045,7 @@ void AGrimHunter::OnRep_Cast()
 		AGrimThreatRing::ClearFrom(GetWorld(), this, true);
 		return;
 	}
-	// 노리는 대상 머리 위 예고 고리(Q444 — 사냥꾼 볼트는 「막을 수 있음」)
+	// 노리는 대상 머리 둘레 예고 고리(Q444 — 사냥꾼 볼트는 「막을 수 있음」)
 	AGrimThreatRing::Show(GetWorld(), CastRep.Target, CastRep.Windup, CastRep.Guard, this);
 	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
 	FGrimFXPulseSpec Spec;

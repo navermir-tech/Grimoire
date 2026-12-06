@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -124,7 +125,19 @@ void AGrimThreatRing::Tick(float DeltaSeconds)
 	float Radius = 0.f;
 	float HalfHeight = 0.f;
 	Goal->GetSimpleCollisionCylinder(Radius, HalfHeight);
-	SetActorLocation(Goal->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + Settings->HeadLift));
+	const FVector Head = Goal->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + Settings->HeadLift);
+	// 이 화면의 카메라를 마주 보게(판의 +Z 가 카메라로). 카메라가 없으면(화면 없는 시험) 가로로 머리 위
+	const APlayerController* Viewer = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const FVector ToCamera = (Viewer && Viewer->PlayerCameraManager) ? (Viewer->PlayerCameraManager->GetCameraLocation() - Head) : FVector::ZeroVector;
+	if (ToCamera.SizeSquared() > 1.f)
+	{
+		const FVector Normal = ToCamera.GetSafeNormal();
+		SetActorLocationAndRotation(Head + Normal * FMath::Min(Settings->TowardCameraCm, ToCamera.Size() * 0.5f), FRotationMatrix::MakeFromZ(Normal).Rotator());
+	}
+	else
+	{
+		SetActorLocationAndRotation(Head, FRotator::ZeroRotator);
+	}
 
 	const FGrimThreatRingStyle& Style = Settings->GetStyle(Guard);
 	const float T = FMath::Clamp(Elapsed / Windup, 0.f, 1.f);
@@ -175,10 +188,10 @@ void AGrimThreatRing::Apply(UStaticMeshComponent* Mesh, UMaterialInstanceDynamic
 #if !UE_BUILD_SHIPPING
 namespace
 {
-	// 시험 · 그림: 내 몸 머리 위에 고리. 인자: [Blockable|Dodge] [예고 초]
+	// 시험 · 그림: 내 머리 둘레에 고리. 인자: [Blockable|Dodge] [예고 초]
 	FAutoConsoleCommandWithWorldAndArgs GGrimThreatRingCommand(
 		TEXT("Grim.Threat.Ring"),
-		TEXT("내 머리 위에 예고 고리를 띄운다. 인자: [Blockable|Dodge] [초]. 예: Grim.Threat.Ring Dodge 1.5"),
+		TEXT("내 머리 둘레에 예고 고리를 띄운다. 인자: [Blockable|Dodge] [초]. 예: Grim.Threat.Ring Dodge 1.5"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;

@@ -96,7 +96,7 @@ bool FGrimThreatRingShowTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("받는 법"), Ring->GetGuard(), EGrimAttackGuard::Blockable);
 		TestEqual(TEXT("대상"), Ring->GetTarget(), static_cast<AActor*>(First));
-		TestTrue(TEXT("머리 위"), Ring->GetActorLocation().Z > First->GetActorLocation().Z);
+		TestTrue(TEXT("머리 곁(1 m 안)"), FVector::Dist(Ring->GetActorLocation(), First->GetActorLocation()) < 100.f);
 	}
 	TestNull(TEXT("플레이어가 아닌 몸에는 그리지 않는다"), AGrimThreatRing::Show(World, Creature, 1.f, EGrimAttackGuard::Dodge, Attacker));
 	TestEqual(TEXT("고리 하나"), CountRings(World), 1);

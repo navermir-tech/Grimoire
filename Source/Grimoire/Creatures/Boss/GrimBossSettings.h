@@ -51,7 +51,7 @@ public:
 
 	/** 빛남 세기(무광 재질의 색 × 이 값 — 어두운 방에서 보이게) */
 	UPROPERTY(Config, EditAnywhere, Category = "Telegraph", meta = (ClampMin = "0"))
-	float TelegraphGlow = 4.f;
+	float TelegraphGlow = 1.6f;
 
 	/** 투명도: 아직 안 찬 안쪽 · 찬 안쪽 · 가장자리 띠(와 채움 앞줄) · 바깥 어두운 테 */
 	UPROPERTY(Config, EditAnywhere, Category = "Telegraph", meta = (ClampMin = "0", ClampMax = "1"))
