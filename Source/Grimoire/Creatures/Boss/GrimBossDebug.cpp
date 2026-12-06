@@ -1,6 +1,6 @@
 // 보스 콘솔(개발 빌드, 서버에서 — Dump 는 클라이언트도) — docs/systems/ruin-guardian 「콘솔」.
 //   Grim.Boss.Go [all|host|guests]   임시 방 문 앞으로(던전 안에서)
-//   Grim.Boss.Wake / Tire / Kill / Reset
+//   Grim.Boss.Wake / Tire / Kill / Reset / Respawn [here [보스]](쓰러진 뒤에도 새로 — 자동 플레이테스트. here = 호스트 앞 15 m 바깥 — 낮 예고 확인)
 //   Grim.Boss.Hold <0|1>             판단을 멈춘다(상태 그대로 — 화면 견주기)
 //   Grim.Boss.Damage <양> [horn]     호스트가 친 것으로 몸 · 뿔에 피해
 //   Grim.Boss.Dump                   이 컴퓨터가 보는 보스 · 상자
@@ -549,6 +549,31 @@ namespace GrimBossDebugLocal
 			{
 				Brain->ResetToSleep();
 			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs GRespawnCommand(TEXT("Grim.Boss.Respawn"), TEXT("서버: 보스를 지우고 잠든 보스를 새로 놓는다(쓰러진 뒤에도 — 자동 플레이테스트) [here [보스]] — here 는 호스트 앞 15 m, 호스트를 바라보게"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UGrimBossSubsystem* Bosses = World ? World->GetSubsystem<UGrimBossSubsystem>() : nullptr;
+			if (!Bosses)
+			{
+				return;
+			}
+			const APawn* Host = GetHostPawn(World);
+			if (Args.Num() > 0 && Args[0] == TEXT("here") && Host)
+			{
+				const FVector Forward = Host->GetActorForwardVector().GetSafeNormal2D();
+				FVector At = Host->GetActorLocation() + Forward * 1500.f;
+				// 발밑 땅 — 위에서 아래로
+				FHitResult Hit;
+				if (World->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 2000.f), At - FVector(0.f, 0.f, 4000.f), ECC_WorldStatic))
+				{
+					At = Hit.ImpactPoint;
+				}
+				Bosses->RespawnBoss(Args.Num() > 1 ? FName(*Args[1]) : FName(TEXT("RuinGuardian")), &At, (-Forward).Rotation().Yaw);
+				return;
+			}
+			Bosses->RespawnBoss();
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GHoldCommand(TEXT("Grim.Boss.Hold"), TEXT("서버: 보스 판단을 멈춘다 <0|1>"),

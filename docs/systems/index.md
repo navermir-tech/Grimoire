@@ -42,6 +42,7 @@
 | `Source/Grimoire/Core/` | 게임 모드 · 게임 상태 · 플레이어 상태(ASC 소유) · ASC · 공용 태그, 시스템 사이 약속(속성 자극 `IGrimElementalReceiver` · 세이브 `IGrimSaveParticipant` · 조준 `IGrimAimProvider` · `IGrimTargetable` · F 대상 `IGrimInteractable` · 연출 묶음 `UGrimSpellVisualSet`), 에디터 단축키 |
 | `Source/Grimoire/Core/Cheats/` | 치트 매니저(`GrimSuperCheat` 등) · 지연 명령 `Grim.At` · 고정 카메라 `Grim.Cam` ([테스트 치트](../dev/cheats)) |
 | `Source/Grimoire/Core/Perf/` | 성능 측정 콘솔 `Grim.Perf.*` ([성능 측정 방법](../dev/perf-measure)) |
+| `Source/Grimoire/Core/Playtest/` | 자동 플레이어 `Grim.Bot.Run` — 실제 입력 · GAS 길로 사냥꾼 · 보스와 싸워 판마다 잰다(개발 빌드, [자동 플레이테스트](../dev/playtest)) |
 | `Source/Grimoire/Character/` | 플레이어 캐릭터 · 컨트롤러 · 입력(Enhanced Input) |
 | `Source/Grimoire/Appearance/` | 외형(커스터마이징) — 카탈로그 · 조립 · NPC 생성 · 생성 화면 ([커스터마이징](./customization)) |
 | `Source/Grimoire/Magic/` | 마법 어트리뷰트 · 마법 정의 · 완드 · 시전 어빌리티 · 전달 방식 · 상성 피해 · 숙련도 · 서클 · 스킬북 · 기본 공격 · 슬롯 시전 · 파크툼 투사체 ([마법](./magic)) |

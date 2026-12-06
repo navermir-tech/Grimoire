@@ -263,11 +263,11 @@ struct GRIMOIRE_API FGrimBossRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Boss")
 	int32 ArenaLightCount = 4;
 
-	/** 임시 방의 자동 노출 하한(EV100). 유적 첫 방의 후처리 상자(make_dungeon_map.py DgnLook)와 같은 값 — 어두운 방을 낮처럼 끌어올리지 않게 */
+	/** 임시 방의 자동 노출 하한(EV100). −50 아래(−99)면 묶지 않고 엔진 자동 노출에 맡긴다(Q437 라 — 지금 값). 묶을 때는 유적 첫 방의 DgnLook 하한 −1 과 견준다 */
 	UPROPERTY(EditAnywhere, Category = "Boss")
 	float ArenaMinExposure = -1.f;
 
-	/** 임시 방의 자동 노출 상한(EV100). 하한보다 낮으면 쓰지 않는다(-99). 하한과 같으면 노출이 고정된다 */
+	/** 임시 방의 자동 노출 상한(EV100). −50 아래(−99)거나 하한보다 낮으면 묶지 않는다. 하한과 같으면 노출이 고정된다 */
 	UPROPERTY(EditAnywhere, Category = "Boss")
 	float ArenaMaxExposure = -99.f;
 

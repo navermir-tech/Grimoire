@@ -4,6 +4,7 @@
 #
 #   powershell -File Scripts\World\shoot_boss.ps1              # 창 없이(-RenderOffscreen)
 #   powershell -File Scripts\World\shoot_boss.ps1 -Windowed    # 창을 띄워(오프스크린에서 UI 가 안 찍히면)
+#   powershell -File Scripts\World\shoot_boss.ps1 -Set telegraph,exposure   # 붉은 예고(어두운 방 · 밝은 효과 위 · 바깥 낮)와 자동 노출 전후(Q437 다 · 라)
 #
 # 그림은 Saved\QA\boss\<이름>.jpg, 로그는 Saved\QA\boss.log. 판정은 사람이(그림을 열어) 하고, 로그의 [Server] 공격 · 서클 줄을 함께 본다.
 param(
@@ -12,7 +13,8 @@ param(
 	[int]$ResX = 1600,
 	[int]$ResY = 900,
 	[switch]$Windowed,
-	[int]$RunSeconds = 360
+	[int]$RunSeconds = 360,
+	[string[]]$Set = @("all")
 )
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
@@ -28,7 +30,7 @@ Remove-Item $Log -ErrorAction SilentlyContinue
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 # 차례표: @(앞 일과의 간격(초), 명령) — 명령이 "SHOT <이름>" 이면 그때 찍는다(UI 까지)
-$Steps = @(
+$AllSteps = @(
 	@(0, "GrimSuperCheat 1"),
 	@(1, "Grim.Dungeon.Enter"),
 	@(9, "Grim.Boss.Go"),
@@ -121,6 +123,101 @@ $Steps = @(
 	@(3.5, "SHOT boss-dead"),
 	@(0.5, "Grim.Boss.Dump")
 )
+
+# 붉은 예고(Q437 다) — 판단을 멈춘 채 공격마다 차오름 반쯤 · 거의 다 · 맞는 순간. 어두운 방 → 플레이어 눈높이 → 빛의 문 → 바깥 낮(보스를 호스트 앞에 새로)
+$TelegraphSteps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(0, "grim.Time.Set 12"),
+	@(1, "Grim.Dungeon.Enter"),
+	@(9, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(1, "Grim.Boss.Attack Beam"),
+	@(0.5, "SHOT tg-dark-beam-50"),
+	@(1.5, "Grim.Boss.Attack Beam"),
+	@(0.92, "SHOT tg-dark-beam-92"),
+	@(1.5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT tg-dark-beam-active"),
+	@(1.5, "Grim.Boss.Attack Charge"),
+	@(0.75, "SHOT tg-dark-charge-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT tg-dark-stomp-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT tg-dark-stomp-pillar"),
+	@(0.3, "SHOT tg-dark-stomp-pillar2"),
+	# 플레이어 카메라(실제로 보이는 크기)
+	@(1.5, "Grim.Boss.Cam"),
+	@(0.5, "Grim.Boss.Attack Charge"),
+	@(0.9, "SHOT tg-player-charge"),
+	@(1.5, "Grim.Boss.Attack Beam"),
+	@(0.6, "SHOT tg-player-beam"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(0.9, "SHOT tg-player-stomp"),
+	# 빛의 문(옛 그림의 「흰 공」) — 보스 앞쪽 끝을 등 뒤에서
+	@(1.5, "Grim.Boss.Cam 700 180 250 200 60 1250"),
+	@(1.5, "SHOT tg-gate"),
+	# 바깥 낮 — 던전을 나와 호스트 앞 15 m 에 보스를 새로(집이 그 자리)
+	@(0.5, "Grim.Boss.Cam"),
+	@(0, "Grim.Dungeon.Leave"),
+	@(6, "Grim.Boss.Respawn here"),
+	@(1, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(1, "Grim.Boss.Attack Beam"),
+	@(0.5, "SHOT tg-day-beam-50"),
+	@(1.5, "Grim.Boss.Attack Charge"),
+	@(0.75, "SHOT tg-day-charge-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT tg-day-stomp-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT tg-day-stomp-pillar"),
+	@(1.5, "Grim.Boss.Cam 1100 90 200 220 55"),
+	@(1.5, "SHOT tg-day-limbs-side")
+)
+
+# 임시 방 자동 노출 전후(Q437 라) — 같은 카메라에서 옛 고정(-1 ~ 0)과 표 값(-99 = 엔진에 맡김). 잠듦 · 넓게 · 빛줄기 · 빛기둥 · 들어선 자리
+$ExposureSteps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(1, "Grim.Dungeon.Enter"),
+	@(9, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT ex-before-entry"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT ex-after-entry"),
+	@(0.5, "Grim.Boss.Cam 1100 25 300 200 55"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT ex-before-wide"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT ex-after-wide"),
+	@(0, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT ex-before-beam"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT ex-after-beam"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT ex-before-pillar"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT ex-after-pillar"),
+	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600")
+)
+
+$Set = @($Set | ForEach-Object { $_ -split "," })
+$Steps = @()
+if ($Set -contains "all") { $Steps += $AllSteps }
+if ($Set -contains "telegraph") { $Steps += $TelegraphSteps }
+if ($Set -contains "exposure") { $Steps += $ExposureSteps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()

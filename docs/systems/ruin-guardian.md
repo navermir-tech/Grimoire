@@ -23,7 +23,7 @@
 |---|---|
 | `Content/Grimoire/Data/Bosses.csv` | 보스 한 줄: 종 · 어느 던전의 어디 · 체력 · 사람 수 배율 · 깨어나는 거리 · 지침 시간 · 약한 곳 배율 · 공격 셋 · 상자 · 뿔 빛 · 임시 방 |
 | `Content/Grimoire/Data/Chests.csv` 의 `OldRuin_Guardian` | 상자 내용(늘 각인석, 처음만 쿠라 책, 하루마다 다시 참) |
-| `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimBossSettings]` | 표 경로 · 막대를 띄우는 거리 |
+| `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimBossSettings]` | 표 경로 · 막대를 띄우는 거리 · 붉은 예고의 색 · 세기 · 층(`Telegraph*`) |
 
 ## 상태 {#states}
 
@@ -47,12 +47,61 @@
 
 | 공격 | 동작 | 먼저 보이는 것 | 맞는 것 |
 |---|---|---|---|
-| **넓게** — 앞발 구르기(성남부터) | `stomp` | 노린 사람 발밑에 빛 고리가 1.58초 동안 밝아진다 | 앞굽이 닿는 때 고리 안의 사람. 옅은 빛기둥이 솟는다(맞은 사람이 안에서 앞을 보게 불투명도 0.15) |
-| **가까이** — 돌진 | `chargeup` → `charge` | 뿔을 낮추고 땅을 두 번 긁는다(1.5초), 뿔이 밝아진다 | 1,200 cm/s 로 곧게 달리며 앞에 닿은 사람(한 번씩), 밀려남. 거리(1,800 cm) · 시간 · 방 끝 · 막힘(이동 속도가 ¼ 아래로 0.15초)에서 멈추고, 멈춘 까닭을 로그에 남긴다 |
-| **멀리** — 뿔 빛 부채꼴 | `beam` | 고개를 치켜든다(1.0초), 뿔이 밝아진다 | 1.0 ~ 2.1초에 고개를 오른 28° → 왼 28° 로 쓸며 뿔에서 빛줄기. 기둥 뒤는 안 맞는다 |
+| **넓게** — 앞발 구르기(성남부터) | `stomp` | 뒷발로 선다. 노린 사람 발밑에 **붉은 원**이 가운데에서 밖으로 1.58초 동안 차오른다 | 앞굽이 닿는 때 원 안의 사람. 금빛 기둥이 빨리 솟고 가늘어지며 사라진다(0.5초) |
+| **가까이** — 돌진 | `chargeup` → `charge` | 뿔을 낮추고 땅을 두 번 긁는다(1.5초), 뿔이 붉어진다. 달릴 길이 **붉은 직사각형**으로 몸 쪽에서 앞으로 차오른다 | 1,200 cm/s 로 곧게 달리며 앞에 닿은 사람(한 번씩), 밀려남. 거리(1,800 cm) · 시간 · 방 끝 · 막힘(이동 속도가 ¼ 아래로 0.15초)에서 멈추고, 멈춘 까닭을 로그에 남긴다 |
+| **멀리** — 뿔 빛 부채꼴 | `beam` | 고개를 치켜든다(1.0초), 뿔이 붉어진다. 쓸 땅이 **붉은 부채꼴**로 꼭짓점에서 밖으로 차오른다 | 1.0 ~ 2.1초에 고개를 오른 28° → 왼 28° 로 쓸며 뿔에서 빛줄기. 기둥 뒤는 안 맞는다 |
 
 - 공격력은 사람 수와 상관없이 그대로다. 피해는 생물 공격과 같은 피해 GE(신성)로 준다.
 - 부하는 부르지 않는다.
+- 붉은 표시가 다 차는 순간이 맞는 순간이다 — 아래 [예고](#telegraph).
+
+## 예고 — 붉은 바닥 표시 {#telegraph}
+
+> **화면 확인 전**(12-06): 코드 · 설정은 들어갔고 빌드는 된다. 재질 `M_GrimBoss_Telegraph` 를 만드는 커맨드릿과 그림(어두운 방 · 바깥 낮 · 밝은 효과 위)은 언리얼 문지기(남은 메모리 12 GB)를 기다린다 — 재질이 없으면 붉은 판이 안 보이고 경고만 남는다. 그림을 보고 이 줄을 지운다.
+
+[Q437](../spec/decisions#q437) 다(12-06): 「스킬 예고는 붉은색으로 — 다른 게임들의 레퍼런스를 확인해 봐」. 공격 셋의 맞는 땅을 **붉은 바닥 표시**로 미리 보이고, 맞는 빛(빛줄기 · 빛기둥 · 뿔)은 지금처럼 금빛으로 둔다 — 「붉은 것 = 곧 맞을 자리, 금빛 = 지금 맞는 것」.
+
+### 다른 게임은 어떻게 보이나 {#telegraph-research}
+
+글과 링크로만 남긴다(다른 게임 화면은 저장소 · 문서에 넣지 않는다 — 분위기 참고만).
+
+| 게임(갈래) | 색 | 모양 · 차오름 | 피할 수 없는 것 | 색맹 · 설정 | 출처 |
+|---|---|---|---|---|---|
+| 파이널 판타지 XIV(MMO) | 주황(적의 범위), 나머지 표식은 모양으로 | 원 · 부채꼴 · 직사각형 · 도넛. 표시가 사라지는 순간 맞는다, 보스 시전 막대가 시간을 알림 | 바닥 표시 없이 시전 이름 + 막대(방 전체 공격) | 모양 · 머리 위 표식으로 뜻을 나눔 | [AoE](https://ffxiv.consolegameswiki.com/wiki/AoE) · [표식 정리](https://ffxiv.consolegameswiki.com/wiki/Common_mechanics_and_markers) |
+| 월드 오브 워크래프트(MMO) | 11.1 의 「소용돌이」 다시 그림 — 가장자리만 뚜렷하게 | 가운데는 옅고 테두리가 선명. 효과 밀도를 줄이는 설정(다른 사람 주문 덜 보이기) | 화면 가장자리 붉은 빛 · 경고 글 | 색맹 필터(게임 설정) | [11.1 변경](https://thefilibusterblog.com/significant-changes-to-raid-mechanics-in-world-of-warcraft-patch-111/) · [소용돌이 그림](https://www.gameleap.com/articles/wow-tww-new-swirly-graphic-on-11-1-ptr) · [공식 소식](https://worldofwarcraft.blizzard.com/news/17964863) · [효과 밀도](https://www.pcgamer.com/games/world-of-warcraft/wow-snaps-up-one-of-ff14s-best-features-by-letting-players-choose-how-many-particle-effects-they-want-swamping-their-screens-during-raids) |
+| 길드 워 2(MMO) | 주황 · 빨강 원 | **가운데에서 밖으로 차오르는 원** — 다 차면 맞는다 | 「피할 수 없음」은 따로 표시가 없어 사람들이 헷갈려 함 | — | [표식 질문 1](https://en-forum.guildwars2.com/topic/103261-can-someone-explain-the-aoe-differet-markers-to-me/) · [표식 질문 2](https://en-forum.guildwars2.com/topic/24605-what-does-this-mark-of-damage-mean-whats-the-difference/) |
+| 엘더스크롤 온라인(MMO) | 적 범위는 붉은 바닥 | 원 · 부채꼴 | — | **적 범위 색을 사용자가 고름**(색맹 요청이 많았음) | [색 질문](https://forums.elderscrollsonline.com/en/discussion/358912/colored-combat-cues) |
+| 쓰론 앤 리버티(MMO) | 붉은 바닥 | **줄어드는 원**(밖에서 안으로) — 다 줄면 맞음. 보라 = 강한 공격(분노) | 보라 바닥은 막을 수 없음 | — | [분노 공격](https://maxroll.gg/throne-and-liberty/getting-started/fury-attack-guide) · [코넬리우스](https://alcasthq.com/tl-cornelius-guild-boss-guide) |
+| 로스트아크(액션 MMO) | **색이 뜻** — 빨강 = 피할 것, 노랑 = 막을 수 있음, 파랑 = 끊을 수 있음 | 부채꼴 · 원 · 선. 앞 · 뒤 공격(뒤 잡기) 색을 고를 수 있음 | 빨강은 피하는 것뿐 | 앞 · 뒤 표시 색 설정 | [전투 기술](https://vulkk.com/2022/02/11/how-to-use-advanced-combat-mechanics-in-lost-ark) · [설정](https://vulkk.com/2022/02/20/lost-ark-settings-and-ui-guide-what-should-you-change/) · [레이드 기본](https://maxroll.gg/lost-ark/resources/general-raid-guide) |
+| 디아블로 IV(액션 RPG) | 붉은 땅 | 원 · 선, 보스 패턴마다 | — | 접근성 설정(대비 · 색맹 · 효과 밝기) | [릴리트](https://segmentnext.com/diablo-4/bosses/lilith) · [접근성](https://news.blizzard.com/en-us/article/23954932/combatting-demons-with-accessibility-in-diablo-iv) |
+| 패스 오브 엑자일 2(액션 RPG) | 바닥 표시는 아껴 씀, 몸짓 위주 | — | — | 풀 · 땅 무늬가 표시를 가린다는 불만 → 경기장 풀을 걷어냄(0.2.0e) | [포럼](https://pathofexile.com/forum/view-thread/3626389) · [0.2.0e](https://opera.sportskeeda.com/mmo/path-exile-2-0-2-0e-patch-notes-poe2-massive-minion-buffs-monster-speed-reduction-big-qol-changes) · [읽기 쉬움](https://www.gamedeveloper.com/game-platforms/designing-for-difficulty-readability-in-arpgs) |
+| V 라이징(생존 · 액션) | 붉은 원 · 선 | 보스 몸짓(뒤로 젖힘) + 붉은 바닥, 차오름 | — | — | [보스 목록](https://gamerguides.com/v-rising/guide/bosses/v-blood-soul-shard-bosses) · [탈주르](https://itemlevel.net/v-rising-1-0-talzur-the-winged-horror-brutal-mode-guide) |
+| 엘든 링 · 세키로(대비) | 표시 없음 — 몸짓뿐. 세키로는 막을 수 없는 공격에 붉은 「위」 글자 | — | 붉은 글자 + 소리 | — | [세키로 전투](https://sekiroshadowsdietwice.wiki.fextralife.com/Combat) |
+
+함께 본 원칙: [적 공격과 예고](https://gamedeveloper.com/design/enemy-attacks-and-telegraphing)(몸짓 → 멈칫 → 공격), [색만으로 알리지 않기](https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/)(Game Accessibility Guidelines), 겨눔 줄([Laser Sight](https://www.tvtropes.org/pmwiki/pmwiki.php/Main/LaserSight) — 쏘기 직전에 고정되는 줄).
+
+**정리**: 붉은(또는 주황) 땅 + **차오름이 끝나는 순간 = 맞는 순간**이 가장 흔하다. 가운데가 옅고 테두리가 선명해야 효과가 많을 때도 읽힌다(WoW 11.1). 뜻은 색 하나가 아니라 **모양**으로 나눈다(FFXIV · 로스트아크). 피할 수 없는 공격은 바닥 표시 대신 글 · 화면 가장자리로. 색맹을 위해 밝기 대비 · 무늬 · 색 설정(ESO · 디아블로 IV).
+
+### 우리 예고 {#telegraph-design}
+
+| 공격 | 모양 | 차오름 | 맞는 때 |
+|---|---|---|---|
+| 멀리 — 빛 부채꼴 | **부채꼴** — 뿔 아래(머리 앞) 꼭짓점, 반지름 = 빛줄기 길이, 각 = 쓰는 각(±28°) + 굵기 | 꼭짓점에서 바깥으로(예고 1.0초에 다 참) | 다 차면 빛줄기가 쓸기 시작 — 쓰는 동안 표시는 옅게(0.55) 남고 금빛 줄기가 그 위를 지난다 |
+| 가까이 — 돌진 | **긴 직사각형** — 몸 앞에서 달릴 길 끝(1,800 cm, 방 끝이면 거기)까지, 너비 = 몸 + 닿는 거리 | 몸 쪽에서 앞으로(1.5초) | 다 차면 달린다 |
+| 넓게 — 앞발 구르기 | **원** — 노린 사람 발밑, 반지름 450 + 40 cm | 가운데에서 밖으로(1.58초) | 다 차면 앞굽이 닿고 금빛 기둥이 솟는다(0.5초 — 빨리 솟고 가늘어지며 사라짐) |
+
+- **그림 하나**: 재질 `M_GrimBoss_Telegraph`(반투명 · 빛을 받지 않음 · 양면, `Scripts/World/make_boss_telegraph.py` 가 만든다) 를 평평한 판 하나에 씌우고, 모양 · 크기 · 차오름을 재질 값으로 준다. 판은 땅에서 4 cm 위, 다른 반투명보다 먼저 그린다.
+- **층**(안에서 밖으로): 옅은 바탕(18 %) → 차오른 곳(42 %) → **밝은 테두리 띠**(20 cm, 90 %) → **어두운 바깥 줄**(12 cm, 55 % — 밝은 땅 · 밝은 효과 위에서 테두리를 떼어 보이게). 차오름의 앞줄(10 cm)도 테두리처럼 밝다 — 「얼마나 남았나」를 앞줄로 읽는다.
+- **색맹**: 붉은색 하나에 기대지 않는다 — 모양(부채꼴 · 직사각형 · 원)이 공격을 가르고, 어두운 바깥 줄 · 밝은 테두리의 **밝기 대비**와 차오름 앞줄로 시간을 읽는다. 색 · 세기는 ini 라 나중에 설정 메뉴(색 · 불투명도 고르기 — ESO · 디아블로 IV 처럼)로 열 수 있다.
+- **뿔도 붉게**: 예고 동안 뿔 빛의 색을 붉은색 쪽으로 85 % 옮긴다(`HornWindupTintBlend`) — 땅을 안 보고 보스만 봐도 「온다」. 지침의 청백색 · 성남 세기는 그대로.
+- 값은 모두 `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimBossSettings]` 「Telegraph」(색 `TelegraphColor` · 세기 `TelegraphGlow` · 층마다 불투명도 · 띠 너비 · 높이). 재질 기본 값은 쓰지 않는다 — 각 컴퓨터가 동적 재질 인스턴스에 표 값을 넣는다.
+
+### 옛 그림의 「흰 공」과 반투명 기둥 {#telegraph-old}
+
+옛 예고 그림(`docs/public/qa/dungeon-g-telegraph.jpg`, 12-06 오전)에 보이던 둘:
+
+- **흰 공** = 임시 방의 **빛 문**(돌아가는 문). 세운 원판(지름 1.6 m, 옅은 파랑 · 밝기 2.5)인데 틀이 없어 떠 있는 빛 공으로 읽혔다. → 돌 기둥 둘 · 위 돌(문틀)을 둘러 「문」으로 읽히게 했다(둥지 `AGrimBossLair`, 막는 충돌 있음).
+- **반투명 기둥** = 앞발 구르기의 **맞는 빛기둥**(지름 = 고리, 높이 9 m, 불투명도 0.15). 0.5초 내내 같은 굵기로 서 있어 「유리 원기둥」처럼 보였다. → 빨리 솟고(높이 900 cm × 솟음), 가늘어지며(지름 0.9 → 0.25 배), 사라진다(불투명도 0.28 × (1 − 시간)). 맞는 땅은 이제 붉은 원이 알린다.
 
 ## 약한 곳 — 뿔 {#weak-spot}
 
@@ -73,7 +122,7 @@
 |---|---|---|
 | 평소 | 기본 그대로 | 기본 |
 | 잠듦 | 기본 그대로 | 기본 × `SleepGlowScale`(지금 1 — 잠들어도 희미하게 빛난다. 뿔 빛은 지금대로 둔다, Q435) |
-| 공격 예고 | 기본 그대로 | 기본 × `WindupGlowScale` |
+| 공격 예고 | 기본에서 붉은 예고 색(`TelegraphColor`) 쪽으로 85 %(`HornWindupTintBlend`) | 기본 × `WindupGlowScale` |
 | 성남 | 기본 그대로 | 기본 × `EnragedGlowScale` |
 | **지침** | `TiredTint`(청백색) | 기본 × `TiredGlowScale` |
 
@@ -83,6 +132,7 @@
 |---|---|
 | `Grim.Boss.Go [all\|host\|guests]` | 던전에 들어가(안이면 그대로) 보스 방 입구 쪽으로 |
 | `Grim.Boss.Wake` · `Grim.Boss.Tire` · `Grim.Boss.Kill` | 깨우기 · 바로 지치게 · 쓰러뜨리기 |
+| `Grim.Boss.Respawn [here [보스]]` | 보스를 지우고 잠든 보스를 새로(쓰러진 뒤에도 — [자동 플레이테스트](../dev/playtest)). `here` 면 호스트 앞 15 m 바깥에 호스트를 보게 — 그 자리가 집(낮 예고 확인) |
 | `Grim.Boss.Damage <양> [horn]` | 호스트의 피해 GE 로 몸(또는 약한 곳)을 친다 — 마법이 맞을 때와 같은 차례 |
 | `Grim.Boss.Attack <번호\|이름>` | 깨어 있는 보스가 표의 공격 하나를 지금(가장 가까운 사람에게). `Grim.Boss.Hold 1` 과 함께 쓰면 예고만 보이고 맞지도 움직이지도 않는다 |
 | `Grim.Boss.Cam <거리> <앞에서 돈 각> <높이> [바라볼 높이\|horn] [FOV] [앞으로]` | 보스를 보는 고정 카메라(`Grim.Cam`). `horn` 이면 뿔을 보고 높이도 뿔에서 잰다, 앞으로 = 보스가 보는 쪽으로 옮긴 자리(돌진 길). 인자 없으면 끔(참가자도 된다) |
@@ -90,10 +140,10 @@
 | `Grim.Boss.Dump` | 이 컴퓨터가 보는 보스 · 상자(참가자도 된다) |
 | `Grim.Boss.Test` | 2인 확인을 차례로 돌려 두 쪽을 견준다 → `BOSSTEST_RESULT` 줄 |
 
-- 2인 점검 `Scripts/World/net_check_dungeon.ps1 -Boss`, 화면 확인 `Scripts/World/shoot_boss.ps1`(잠듦 · 다리 세기 · 뿔 빛 · 예고 · 돌진 · 막대 · 파크툼 · 쓰러짐 → `Saved/QA/boss/`), 자동화 테스트 `Grimoire.Boss.*`.
+- 2인 점검 `Scripts/World/net_check_dungeon.ps1 -Boss`, 화면 확인 `Scripts/World/shoot_boss.ps1`(잠듦 · 다리 세기 · 뿔 빛 · 예고 · 돌진 · 막대 · 파크툼 · 쓰러짐 → `Saved/QA/boss/`, `-Set telegraph` 는 붉은 예고를 어두운 방 · 바깥 낮에서, `-Set exposure` 는 자동 노출 전후), 자동화 테스트 `Grimoire.Boss.*`.
 
 ## 지금의 한계 {#limits}
 
-- R 의 방이 오기 전에는 보스가 **임시 방**(지름 36 m · 높이 14 m · 기둥 여섯, 기본 도형)에 있다. 던전 레벨 밖(같은 깊이, 첫 방에서 36 m)이라 걸어서는 안 이어지고, 첫 방 북쪽 양초 문 뒤의 막다른 칸에 선 **빛 문**에서 F 로 임시 방의 빛 문으로 간다(돌아오는 것도 같다 — 2.2 m 안 · 보이는 곳에서만, 닫힌 양초 문 너머로는 안 된다). 콘솔은 `Grim.Boss.Go`. 임시 방은 첫 방의 후처리 상자 밖이라 둥지가 자동 노출 하한 · 상한(`ArenaMinExposure` · `ArenaMaxExposure`)을 가진 후처리 상자를 함께 만든다 — 없으면 어두운 방이 낮처럼 밝아져 뿔 빛이 묻힌다(12-06 화면에서 봄). 지금 값은 하한 −1 · 상한 0(EV100): 화면에서 EV 0 ~ 4 를 찍어 보니 2 부터는 몸이 거의 안 보였고, −1 은 첫 방의 `DgnLook` 하한과 같다. 상한을 두어 빛기둥 같은 밝은 효과가 방 전체를 어둡게 끌어내리지 않게 한다. 상자는 충돌을 「묻기만」으로 켜 둔다: 후처리가 카메라가 안에 있는지를 상자의 충돌 몸으로 재므로, 충돌을 끄면 늘 밖으로 읽혀 노출이 먹지 않았다. 빛 문으로 들어서면 문에서 5.5 m 안쪽에 선다 — 2.5 m 이면 어깨 뒤 카메라가 빛 문 원판 너머에서 보아 화면이 파랗게 흐려졌다. R 이 방을 만들면 표의 `HomeOffset` 을 그 자리로 바꾸고 `TempArena` 를 끈다.
+- R 의 방이 오기 전에는 보스가 **임시 방**(지름 36 m · 높이 14 m · 기둥 여섯, 기본 도형)에 있다. 던전 레벨 밖(같은 깊이, 첫 방에서 36 m)이라 걸어서는 안 이어지고, 첫 방 북쪽 양초 문 뒤의 막다른 칸에 선 **빛 문**에서 F 로 임시 방의 빛 문으로 간다(돌아오는 것도 같다 — 2.2 m 안 · 보이는 곳에서만, 닫힌 양초 문 너머로는 안 된다). 콘솔은 `Grim.Boss.Go`. 임시 방은 첫 방의 후처리 상자 밖이라 둥지가 자동 노출 하한 · 상한(`ArenaMinExposure` · `ArenaMaxExposure`)을 가진 후처리 상자를 함께 만든다 — 없으면 어두운 방이 낮처럼 밝아져 뿔 빛이 묻힌다(12-06 화면에서 봄). 12-06 오전에는 하한 −1 · 상한 0(EV100)으로 묶었다(EV 0 ~ 4 를 찍어 보니 2 부터는 몸이 거의 안 보였고, −1 은 첫 방의 `DgnLook` 하한과 같다). [Q437](../spec/decisions#q437) 라(12-06 「자동 노출로」)에 따라 표 값을 **−99 · −99** 로 바꿨다 — −50 아래는 「덮어쓰지 않음」이라 엔진 자동 노출에 맡긴다(`Grim.Boss.Exposure -99 -99` 로도 본다). **화면 확인 전** — 같은 카메라의 전후 그림은 문지기를 기다린다. 상자는 충돌을 「묻기만」으로 켜 둔다: 후처리가 카메라가 안에 있는지를 상자의 충돌 몸으로 재므로, 충돌을 끄면 늘 밖으로 읽혀 노출이 먹지 않았다. 빛 문으로 들어서면 문에서 5.5 m 안쪽에 선다 — 2.5 m 이면 어깨 뒤 카메라가 빛 문 원판 너머에서 보아 화면이 파랗게 흐려졌다. R 이 방을 만들면 표의 `HomeOffset` 을 그 자리로 바꾸고 `TempArena` 를 끈다.
 - **안 본 것**(12-06): 두 사람 화면에서의 뿔 빛(상태가 복제되어 같은 빛이 되는 구조만 봄), 사람이 걸어서 빛 문을 지나는 것(콘솔로만 옮김), 움직이는 영상으로 본 돌진 중 찢어짐(정지 그림 셋에서는 안 보임 — 다듬을 것 19). [QA-DGN-023 · 027](../qa/dungeon).
 - **정한 값**([Q437](../spec/decisions#q437), 12-06): 체력 1500, 피해 빛줄기 20 · 돌진 30 · 구르기 35, 각인석 2 ~ 3 은 지금 값으로 간다. **아직 안 고친 것**: 방 밝기는 범위(−1 · 0)를 풀고 자동 노출에 맡긴다. 공격 예고는 붉은색으로 바꾸고 다른 게임의 예고 표기를 조사한다. 보스전 값은 Claude 가 직접 싸워 재고 영상을 남긴다([Q440](../spec/decisions#q440) 의 규칙).

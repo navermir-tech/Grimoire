@@ -171,6 +171,12 @@ void AGrimBossLair::Build()
 			UStaticMeshComponent* Door = AddPiece(Cylinder, nullptr, Gate + FVector(0.f, 0.f, 130.f), FRotator(90.f, 0.f, 0.f), FVector(1.6f, 1.6f, 0.04f), false);
 			Door->SetMaterial(0, Glow);
 			Door->SetCastShadow(false);
+			// 돌 문틀(기둥 둘 + 윗돌) — 원판만 있으면 방 안에서 「떠 있는 흰 공」으로 읽혔다(12-06 예고 그림)
+			for (const float Side : { -1.f, 1.f })
+			{
+				AddPiece(Cube, Stone, Gate + FVector(0.f, Side * 100.f, 140.f), FRotator::ZeroRotator, FVector(0.3f, 0.3f, 2.8f), true);
+			}
+			AddPiece(Cube, Stone, Gate + FVector(0.f, 0.f, 295.f), FRotator::ZeroRotator, FVector(0.4f, 2.4f, 0.3f), true);
 		}
 	}
 
@@ -221,10 +227,12 @@ void AGrimBossLair::SetArenaExposure(float MinEV, float MaxEV)
 	{
 		if (UPostProcessComponent* Look = Cast<UPostProcessComponent>(Piece))
 		{
-			Look->Settings.bOverride_AutoExposureMinBrightness = true;
+			// −50 아래(표의 −99)는 「묶지 않음」 — 엔진 자동 노출(월드 · 프로젝트 설정)에 맡긴다(Q437 라 「자동 노출로」, 2026-12-06)
+			const bool bMin = MinEV > -50.f;
+			Look->Settings.bOverride_AutoExposureMinBrightness = bMin;
 			Look->Settings.AutoExposureMinBrightness = MinEV;
 			// 상한이 하한보다 낮으면(표의 기본 -99) 상한은 그대로 둔다
-			Look->Settings.bOverride_AutoExposureMaxBrightness = MaxEV >= MinEV;
+			Look->Settings.bOverride_AutoExposureMaxBrightness = MaxEV > -50.f && (!bMin || MaxEV >= MinEV);
 			Look->Settings.AutoExposureMaxBrightness = FMath::Max(MinEV, MaxEV);
 		}
 	}
