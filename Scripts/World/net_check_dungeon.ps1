@@ -2,6 +2,7 @@
 #
 #   powershell -File Scripts\World\net_check_dungeon.ps1                 # 끝에 NETCHECK_RESULT fail=0
 #   powershell -File Scripts\World\net_check_dungeon.ps1 -Package <폴더>  # 패키지 실행 파일로(Grimoire.exe 가 있는 폴더)
+#   powershell -File Scripts\World\net_check_dungeon.ps1 -Boss           # 유적 수호자(보스) 두 사람 점검 — 끝에 NETCHECK_RESULT fail=0
 #
 # 순서: 호스트만 문에서 F 로 들어감(바깥 참가자에게 던전 액터가 안 보이는지) → 나옴 → 참가자가 F 로 들어가 죽음 → 밖에서 일어남 → 같은 던전에 다시 F
 #       → 안에서 접속 끊김 → 다시 접속하면 문 앞 → Grim.Dungeon.Test.
@@ -10,7 +11,9 @@ param(
 	[int]$Port = 17801,
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
 	[string]$Package = "",
-	[int]$TimeoutSeconds = 900
+	[int]$TimeoutSeconds = 900,
+	# 보스(docs/systems/ruin-guardian 「확인」): 둘이 들어감 → 잠듦 · 깨어남 · 성남 · 약한 곳 · 쓰러뜨림 · 상자 · 다시 열기 · 되돌아감(Grim.Boss.Test)
+	[switch]$Boss
 )
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -45,6 +48,43 @@ function Wait-Log([string]$Log, [string]$Pattern, [int]$Seconds) {
 }
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
+if ($Boss) {
+	$BossServerLog = Join-Path $OutDir "boss_server.log"
+	$BossClientLog = Join-Path $OutDir "boss_client.log"
+	Enter-UnrealGate -Map $Map
+	try {
+		Remove-Item $BossServerLog, $BossClientLog -ErrorAction SilentlyContinue
+		# 새 세이브(쿠라 책을 처음 받는지 보려고)
+		Remove-Item -Recurse -Force (Join-Path $Root "Saved\SaveGames\Grimoire\BossNetCheck") -ErrorAction SilentlyContinue
+		$Server = Start-Game "$Map`?listen?SaveSlot=BossNetCheck" $BossServerLog "Grim.Save.AtLogins 1 15 Grim.Boss.Test" @("-port=$Port", "-GrimPlayerId=BossHost")
+		$null = Wait-Log $BossServerLog "Bringing up level for play|LogLoad: Took .* seconds to LoadMap" 300
+		Start-Sleep -Seconds 5
+		$Client = Start-Game "127.0.0.1:$Port" $BossClientLog "Grim.Save.At 30 Grim.Boss.Dump" @("-GrimPlayerId=BossGuest")
+		$null = Wait-Log $BossServerLog "BOSSTEST_RESULT" $TimeoutSeconds
+		Start-Sleep -Seconds 2
+	} finally { Exit-UnrealGate $Client, $Server }
+	foreach ($Log in @($BossServerLog, $BossClientLog)) {
+		"===== $(Split-Path -Leaf $Log)"
+		Select-String -Encoding UTF8 -Path $Log -Pattern "LogGrimBoss|Welcomed by server|Error: " | ForEach-Object { $_.Line }
+	}
+	$Fail = 0
+	$Lines = @(Select-String -Encoding UTF8 -Path $BossServerLog -Pattern "BOSSTEST (PASS|FAIL) (.*)")
+	foreach ($Line in $Lines) {
+		if ($Line.Matches[0].Groups[1].Value -eq "FAIL") { $Fail++ }
+		"$($Line.Matches[0].Groups[1].Value) $($Line.Matches[0].Groups[2].Value)"
+	}
+	$Result = Select-String -Encoding UTF8 -Path $BossServerLog -Pattern "BOSSTEST_RESULT done=(\d) fail=(\d+) checks=(\d+) same=(\d+)/(\d+)" | Select-Object -Last 1
+	if (-not $Result) { $Fail++; "FAIL 시험이 끝나지 않음(BOSSTEST_RESULT 없음)" }
+	else {
+		$G = $Result.Matches[0].Groups
+		if ($G[1].Value -ne "1") { $Fail++; "FAIL 시험이 끝까지 못 감" }
+		if ($G[4].Value -ne $G[5].Value -or $G[5].Value -eq "0") { $Fail++; "FAIL 두 컴퓨터가 보는 보스가 다름 same=$($G[4].Value)/$($G[5].Value)" }
+		else { "PASS 두 컴퓨터가 보는 보스 · 상자가 같음 same=$($G[4].Value)/$($G[5].Value)" }
+		if ($Lines.Count -eq 0) { $Fail++ }
+	}
+	"NETCHECK_RESULT fail=$Fail"
+	return
+}
 Enter-UnrealGate -Map $Map
 try {
 	Remove-Item $ServerLog, $ClientLog, $BackLog -ErrorAction SilentlyContinue

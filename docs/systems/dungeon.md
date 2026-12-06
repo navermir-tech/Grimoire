@@ -1,6 +1,6 @@
 # 던전 — 같은 서버 안에 띄우기
 
-> 상태: **문 · 방 하나가 있는 빈 던전까지 구현**(M6 갈래 D, 2026-12-04). 방 여섯 · 수호자 · 퀘스트는 [M6 의 다른 갈래](./m6-plan)가 채운다(계획).
+> 상태: **문 · 방 하나가 있는 빈 던전까지 구현**(M6 갈래 D, 2026-12-04). 수호자(보스)는 [유적 수호자](./ruin-guardian)(갈래 G, 12-06), 방 여섯 · 퀘스트는 [M6 의 다른 갈래](./m6-plan)가 채운다(계획).
 
 그늘 계곡의 동굴 문에서 F 를 누르면 화면이 어두워졌다가 **옛 마법사 유적** 안에 선다. 안쪽 문에서 F 를 누르면 동굴 앞으로 돌아온다. 던전은 바깥 땅과 **같은 서버 안에** 레벨 하나를 더 띄운 것이고, 자리는 **입구 바로 아래 2 km** 다. 왜 이 방식인지는 [아래 P1 값](#p1-result)에 있다.
 
@@ -14,6 +14,7 @@
 | 조건 문 | `AGrimDungeonDoor` | 정해 둔 등잔이 **모두 켜지면** 열리고, 꺼져도 열린 채다. 다른 조건은 서버에서 `SetOpen` |
 | 상자 | `AGrimChest` | F 로 연다. 사람마다 게임 하루에 한 번. 던전 밖에 놓아도 된다 |
 | 상자 기록 | `UGrimDungeonRewardComponent` | 누가 언제 열었나 — 플레이어 세이브에 남는다 |
+| 수호자(보스) | `Source/Grimoire/Creatures/Boss/` | 던전 레벨이 뜨면 함께 생기고 내려가면 함께 사라진다. 보스 상자는 같은 상자 기록 · `Chests.csv` 를 쓴다 — [유적 수호자](./ruin-guardian) |
 
 수치는 코드가 아니라 여기에 있다.
 
@@ -56,12 +57,13 @@
 | `Grim.Dungeon.Dump` | 이 컴퓨터가 보는 문 · 상자 · 양초, 내 자리, 시각, 메모리(참가자도 된다) |
 | `Grim.Dungeon.Test <번>` | 드나들며 양쪽 상태를 견준다 → `DUNGEONTEST_RESULT` 줄 |
 
-- 2인 점검 `Scripts/World/net_check_dungeon.ps1`, 세이브 점검 `Scripts/World/check_dungeon_save.ps1`, 자동화 테스트 `Grimoire.Dungeon.*`. 본 것은 [QA — 던전](../qa/dungeon).
+- 2인 점검 `Scripts/World/net_check_dungeon.ps1`(보스는 `-Boss`), 세이브 점검 `Scripts/World/check_dungeon_save.ps1`, 자동화 테스트 `Grimoire.Dungeon.*`. 본 것은 [QA — 던전](../qa/dungeon).
 - 지금의 빈 유적 `Content/Grimoire/Maps/L_Dungeon_OldRuin` 은 `Scripts/World/make_dungeon_map.py` 가 만든다.
 
 ## 지금의 한계 {#limits}
 
 - 한 번에 던전 하나만 열린다. 오픈 베타에는 던전이 하나라 문제가 없다.
+- 수호자는 방 여섯이 오기 전까지 **임시 방**(던전 레벨 밖, 같은 깊이)에 있다. 첫 방 북쪽 양초 문 뒤의 막다른 칸에 빛 문이 있어 F 로 오간다 — [유적 수호자 — 지금의 한계](./ruin-guardian#limits).
 - 안에 있어도 미니맵과 구역 이름은 위의 그늘 계곡을 보여 준다.
 - `L_OpenBeta` 의 회색 동굴 입구는 절벽 중턱에 있어 걸어서 못 닿는다. 맵을 고치지 않고 문을 절벽 아래 길에 세웠다.
 
