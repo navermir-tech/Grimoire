@@ -30,21 +30,20 @@
 
 ### 다음에 열 것 {#next}
 
-**C 와 B 를 열었다**(2026-12-06, 사용자: 「다음 갈래는 둘다 열어.」). 코드 갈래 자리 둘이 찼다. 남은 것 가운데 지금 열 수 있는 것은 **R** 하나다. 새 세션은 사용자가 말하면 연다.
+**B 와 C 가 끝났다**(2026-12-07, `main` 에 있음). 코드 갈래 자리 둘이 모두 비었다. 지금 열 수 있는 것은 **R** 이고, **E** 는 [전투 플레이테스트](#playtest)가 `main` 에 들어온 뒤 연다. 새 세션은 사용자가 말하면 연다.
 
 | 차례 | 갈래 | 지금 열 수 있나 | 왜 이 차례인가 |
 |---|---|---|---|
 | — | [H 사냥꾼](./m6-plan#lane-h) · [G 유적 수호자](./m6-plan#lane-g) | **끝남**(12-06) | — |
-| — | [C 새 주문 · 책](./m6-plan#lane-c) | **하는 중**(12-06 엶) | 사냥꾼의 마쿨라 책과 서고의 넷째 책(라피스)이 C 에서 나온다. 각인대(E)도 기다린다 |
-| — | [B 번식](./m5-plan#lane-b) | **하는 중**(12-06 엶) | 각인대가 B 와 C 를 함께 기다린다. C 와 고치는 파일이 안 겹친다 |
-| **1** | [R 유적의 방](./m6-plan#lane-r) | 예 | 퀘스트(Q)가 R 만 기다린다. 맵과 스크립트만 만들어 코드 갈래 자리를 안 쓴다. 다만 맵 · 화면 확인으로 언리얼을 길게 쓴다 |
-| **2** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) | 아니요. R 뒤 | — |
-| **2** | [E 각인대](./m5-plan#lane-e) | 아니요. B · C 뒤 | — |
+| — | [B 번식](./m5-plan#lane-b) · [C 새 주문 · 책](./m6-plan#lane-c) | **끝남**(12-07) | — |
+| **1** | [R 유적의 방](./m6-plan#lane-r) | **예** | 퀘스트(Q)가 R 을 기다린다. 맵과 스크립트만 만들어 코드 갈래 자리를 안 쓴다. 다만 맵 · 화면 확인으로 언리얼을 길게 쓴다 |
+| **1** | [E 각인대](./m5-plan#lane-e) | 플레이테스트가 `main` 에 들어온 뒤 | B · C 는 `main` 에 있다. E 는 `Equipment.csv` 의 모든 줄에 열을 더하는데, 플레이테스트가 같은 표의 완드 내구도 한 칸을 고치는 중이다. 지금 열면 그 줄을 합칠 때 손으로 맞춘다 |
+| **2** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) | 아니요. R 과 플레이테스트 뒤 | — |
 | **3** | [S 쫓아오는 사냥꾼](./m6-plan#lane-s) | 아니요. Q 뒤 | — |
 
 - **코드 갈래는 동시에 둘까지.** 언리얼 자리는 하나이고 [여러 세션이 줄을 선다](#unreal).
   - 이번에는 셋째로 [전투 플레이테스트](#playtest) 세션이 열렸다. **사용자가 직접 시킨 일**이라 이 규칙 밖이다(12-06).
-- R 을 지금 열면 언리얼을 쓰는 세션이 더 는다(C · B · 플레이테스트 · 밤하늘 손질 다음). C · B 는 처음에 코드만 하므로 그동안 비는 차례가 있다. R 을 언제 열지는 사용자가 정한다.
+- 지금 언리얼을 쓰는 세션은 플레이테스트 하나다. R 과 E 를 함께 열어도 E 는 처음에 코드만 하므로 줄이 크게 늘지 않는다. 언제 열지는 사용자가 정한다.
 
 ### 전투 플레이테스트 — 갈래 밖 {#playtest}
 
@@ -74,7 +73,7 @@
 | **0. 먼저 해 보기** | ~~[P1 던전 시험](#p1)~~(통과) · ~~[P2 일꾼 길 시험](#p2)~~(통과) · ~~[K 첫 패키지 빌드](#package)~~(통과) · ~~유니콘의 몸~~(나옴) | 던전을 어떤 방식으로 만들지 정해진다 | ✅ P1 판정이 적혔다 |
 | **1** | ~~[D 던전 시스템](./m6-plan#lane-d)~~(끝남) + ~~[W 일꾼](./m5-plan#lane-w)~~(끝남) | 빈 던전에 들어갔다 나온다. 생물이 밭에 물을 준다 | ✅ D 가 `main` 에 있다 |
 | **2** | ~~[H 사냥꾼](./m6-plan#lane-h)~~(끝남) + ~~[G 유적 수호자](./m6-plan#lane-g)~~(끝남) | 사냥꾼과 싸운다. 임시 방에서 수호자와 싸운다 | ✅ H 가 `main` 에 있다 |
-| **3** | [C 새 주문 · 책](./m6-plan#lane-c)(하는 중) + [B 번식](./m5-plan#lane-b)(하는 중) + [R 유적의 방](./m6-plan#lane-r)(맵 · 스크립트) | 땅 · 빛 · 어둠 주문을 쏜다. 돌연변이 새끼가 태어난다. 유적의 방 여섯을 지난다 | C · B · R 이 `main` 에 있다 |
+| **3** | ~~[C 새 주문 · 책](./m6-plan#lane-c)~~(끝남) + ~~[B 번식](./m5-plan#lane-b)~~(끝남) + [R 유적의 방](./m6-plan#lane-r)(맵 · 스크립트) | 땅 · 빛 · 어둠 주문을 쏜다. 돌연변이 새끼가 태어난다. 유적의 방 여섯을 지난다 | ✅ C · B 가 `main` 에 있다. R 이 남았다 |
 | **4** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) + [E 각인대](./m5-plan#lane-e) | 퀘스트를 따라 유적을 깨고, 거기서 얻은 각인석으로 장비를 각인한다 | 두 마일스톤의 완료 기준을 지난다 |
 | **5** | [S 쫓아오는 사냥꾼](./m6-plan#lane-s) | 추적자가 찾아오고 밤에 거점을 친다 | S 가 `main` 에 있다 |
 | **6** | 통합 · 성능 세션 하나 → 사람 둘이 플레이. 플레이테스트가 남긴 [「더 볼 것」](#playtest) 둘도 여기서 | 오픈 베타 후보 빌드 | — |
@@ -96,7 +95,7 @@
 | 남긴 일 | 갈래 |
 |---|---|
 | ~~유니콘이 지키는 상자에 쿠라 책~~(끝남) | [G](./m6-plan#lane-g) |
-| 라피스 · 풀멘 · 마쿨라 책 아이템 | [C](./m6-plan#lane-c) |
+| ~~라피스 · 풀멘 · 마쿨라 책 아이템~~(끝남) | [C](./m6-plan#lane-c) |
 | 탑 상점의 각인석 값 | [E](./m5-plan#lane-e) |
 | ~~`HunterLoot.csv` 에 책 칸~~(끝남) | [H](./m6-plan#lane-h) |
 
@@ -110,17 +109,14 @@
 
 **메모리**(12-07): PC 를 다시 켠 뒤 커널 풀이 8.2 → 2.8 GB 로 줄었고, 사용자가 다른 앱을 닫아 지금 여유는 16 GB 다. 화면을 그리는 확인의 문턱(12 GB)을 넘어 **언리얼 줄이 다시 흐른다**.
 
-**지금 줄 선 차례**(2026-12-07). 합치기 직전인 세션은 누구든 맨 앞이다.
+**지금 줄 선 차례**(2026-12-07). B · C · 밤하늘이 `main` 에 들어가 줄이 비었다.
 
 | 차례 | 세션 | 남은 확인 |
 |---|---|---|
-| 1 | B 번식 | 돌연변이 일꾼 확인이 도는 중 |
-| 2 | [전투 플레이테스트](#playtest) | 붉은 예고 · 자동 노출의 그림, 판마다의 영상. 그 뒤 ④ ~ ⑥ 을 다시 잰다 |
-| 3 | C 새 주문 · 책 | 자동화 테스트 · 2인 확인 · 화면 |
-| 4 | 밤하늘 손질 | 오로라([Q434](../spec/decisions#q434) ①)의 네 장면 |
-| — | R 유적의 방(열면) | 맵을 만들며 화면을 자주 본다 |
+| 1 | [전투 플레이테스트](#playtest) | 2차 그림 → 영상 → Q443 · Q442 다시 재기 → 2인 고리 확인 |
+| — | R 유적의 방 · E 각인대(열면) | R 은 맵을 만들며 화면을 자주 본다. E 는 끝에 화면 · 2인 확인 |
 
-**얼마나 밀렸나**: 메모리가 모자라 한동안 멈췄다가 12-07 에 다시 흐른다. 넷이 줄을 서 있다. 기다린 시간은 재지 않았다.
+**얼마나 밀렸나**: 밀리지 않았다. 지금 언리얼을 쓰는 세션은 하나다.
 
 **언리얼 셋 — 접속 점검만 허락**([Q436](../spec/decisions#q436) ①, 12-06): `Scripts/Online/check_join.ps1` 은 서버와 손님 둘을 함께 띄워도 된다. 다른 점검은 그대로 둘까지다. 돌릴 곳은 다음 성능 · 문지기 세션이고, 그 세션이 없으면 통합 · 성능 세션이 돌린다(제안).
 
@@ -135,22 +131,22 @@
 | 파일 | 주인 | 다른 갈래는 |
 |---|---|---|
 | `Source/Grimoire/Creatures/GrimCreatureAIController.cpp` | 없음(W 끝남) | B 는 안 고친다 |
-| `Source/Grimoire/Creatures/GrimCreatureTypes.h` (개체 기록) | **B** | — |
-| `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | **B** | G 는 끝났고 이 파일을 안 고쳤다(값은 `Bosses.csv`) |
+| `Source/Grimoire/Creatures/GrimCreatureTypes.h` (개체 기록) | 없음(B 끝남) | — |
+| `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | 없음(B 끝남) | — |
 | `Source/Grimoire/Base/GrimBaseStations.*` (밭 · 시설 공통) | 없음(W 끝남) | B · E 는 자기 폴더에서 상속만 |
 | `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Content/Grimoire/Data/Equipment.csv` | **E** | E 를 열기 전에 [플레이테스트](#playtest)가 기본 완드 내구도 한 칸(200 → 400)을 고친다 |
-| `Source/Grimoire/Magic/GrimDamageExecution.cpp` | **C** 먼저(저주), 합친 뒤 **E** | — |
-| `Source/Grimoire/Magic/**` 나머지 · `Skillbooks.csv` | **C** | G 가 쿠라의 출처 한 칸을 고쳐 두었다 |
-| `Content/Grimoire/Data/Items.csv` | **C**(책 세 줄) | — |
+| `Source/Grimoire/Magic/GrimDamageExecution.cpp` | **E**(C 가 저주를 넣고 끝남) | — |
+| `Source/Grimoire/Magic/**` 나머지 · `Source/Grimoire/MagicFX/**` · `Skillbooks.csv` | 없음(C 끝남) | C 가 남긴 일은 [C 「다음에 넘긴 것」](./m6-plan#lane-c)의 맡을 곳이 고친다 |
+| `Content/Grimoire/Data/Items.csv` | 없음(C 가 책 세 줄을 넣고 끝남) | 줄 더하기만 |
 | `Source/Grimoire/Factions/Hunters/**` · `Hunters.csv` · `HunterLoot.csv` | **Q**(H 끝남) | C 는 안 고친다. 마쿨라 칸은 이미 있다. Q 를 열기 전에 [플레이테스트](#playtest)가 코드를 고친다(예고 · 줄 끝 오감). 두 표의 값은 안 고친다 |
 | `Source/Grimoire/Creatures/Boss/**` · `Config/DefaultGame.ini` 의 `GrimBossSettings` | **[플레이테스트](#playtest)**(G 끝남) | `Bosses.csv` 는 플레이테스트가 1인 배율 한 칸만, R 이 방을 만들 때 그 줄의 자리만 고친다 |
-| `Source/Grimoire/Save/GrimSaveSubsystem.cpp` · `GrimSaveDebug.cpp` | 없음(D 끝남) | B 는 자기 기록 버전만 올린다 |
+| `Source/Grimoire/Save/GrimSaveSubsystem.cpp` · `GrimSaveDebug.cpp` | 없음(D 끝남) | B 가 개체 기록을 v2 로 올렸다 |
 | `Content/Grimoire/Data/ClimateRegions.csv` | 없음(D 끝남) | — |
-| `Content/Grimoire/Data/BuildPieces.csv` | 줄 더하기만. **B → E** 순서로 합침 | — |
-| `Content/Grimoire/Data/Quests.csv` · `QuestSteps.csv` · `QuestObjectives.csv` · `TowerDialogue.csv` | **Q** | C 가 먼저 시험 보상 한 칸만 고친다. E 의 지우기 대사는 Q 가 합친 뒤 |
+| `Content/Grimoire/Data/BuildPieces.csv` | 줄 더하기만. B 는 끝났고 다음은 **E** | — |
+| `Content/Grimoire/Data/Quests.csv` · `QuestSteps.csv` · `QuestObjectives.csv` · `TowerDialogue.csv` | **Q** | C 가 시험 보상 한 칸을 고쳤다(끝남). E 의 지우기 대사는 Q 가 합친 뒤 |
 | `Content/Grimoire/Data/CreatureHabitats.csv` | 리깅 · 생물 세션 | H · Q 는 쓰지 않는다(새 표를 만든다) |
 | `Content/Grimoire/Maps/L_OpenBeta.umap` | **탑 세션** | 아무도 안 고친다. 던전 입구와 야영지는 표를 읽어 게임 중에 스폰한다 |
-| `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | **밤하늘** 세션(오로라를 [Q434](../spec/decisions#q434) ① 로 넣는 중) | 안 고친다. 던전은 하늘을 감추기만 한다 |
+| `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | 없음(밤하늘 끝남) | 던전은 하늘을 감추기만 한다 |
 | `Config/DefaultGame.ini` 나머지 | 파일 **끝에** 자기 섹션만 | 있는 섹션에 줄을 더할 때(쿡 목록 · 종 목록)는 합치기 직전에 |
 | `Source/Grimoire/Grimoire.Build.cs` | 끝에 한 줄 | — |
 | `docs/spec/decisions.md` | 문서 세션 | 정할 것은 보고에 적는다 |
@@ -161,8 +157,7 @@
 |---|---|---|
 | 리깅 | 유니콘 끝남. 지금 고치는 파일이 없다 | 없음 |
 | 옷 제작 | 사냥꾼 겉모습을 같은 조립 방식으로 쓴다 | 사냥꾼은 지금 견습생 옷을 입는다. 사냥꾼 옷도 이 세션이 만든다([Q428](../spec/decisions#q428)) |
-| 밤하늘 손질 | `Source/Grimoire/Environment/` · 환경 설정 | C · B 와 안 겹친다 |
-| [전투 플레이테스트](#playtest) | 수호자 코드(`Creatures/Boss/**`) · `GrimBossSettings` · 새 스크립트 · `Bosses.csv` 1인 배율 · `Equipment.csv` 완드 내구도 · 사냥꾼 코드(`Factions/Hunters/**`, 예고) | C · B 의 「소유」와 안 겹친다(소유 칸으로만 봄). E · Q 는 아직 안 열렸다 |
+| [전투 플레이테스트](#playtest) | 수호자 코드(`Creatures/Boss/**`) · `GrimBossSettings` · 새 스크립트 · `Bosses.csv` 1인 배율 · `Equipment.csv` 완드 내구도 · 사냥꾼 코드(`Factions/Hunters/**`, 예고) | 지금 도는 갈래가 없어 겹치지 않는다. E · Q 는 이 세션이 합쳐진 뒤 연다 |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 를 고치는 세션은 지금 없다.
 
@@ -259,7 +254,7 @@
 
 ## 사용자가 정할 것 {#ask}
 
-지금 열린 질문은 [결정 기록](../spec/decisions)에 있다. Q433 ~ Q440 은 12-06 에, Q441 ~ Q444 는 12-07 에 답했다(아래). **갈래를 막는 것은 없다.**
+지금 열린 질문은 [결정 기록](../spec/decisions)에 있다. Q433 ~ Q440 은 12-06 에, Q441 ~ Q444 는 12-07 에 답했다(아래). [Q445](../spec/decisions#q445) · [Q446](../spec/decisions#q446) · [Q447](../spec/decisions#q447) · [Q448](../spec/decisions#q448) 은 답을 기다린다. **갈래를 여는 것을 막는 것은 없다.**
 
 ### 답한 것 {#answered}
 
@@ -347,13 +342,11 @@
 
 | 세션 | 고칠 파일 | 끝의 뜻 | 언리얼 | 워크트리 | 먼저 읽을 문서 |
 |---|---|---|---|---|---|
-| **끝남**: W 일꾼 · D 던전 · G 유적 수호자 · H 사냥꾼 · K 패키지 · 밤하늘 적용 · 유니콘 메시와 리깅 | — | [W](./creature-work) · [D](./dungeon) · [G](./ruin-guardian) · [H](./hunters) · [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](./creatures#unicorn) | — | — | — |
-| **B 번식**(하는 중) | [B 「소유」](./m5-plan#lane-b) | B 「완료 기준」 + QA 표 | 길게 | 필요 | [마법 생물](../spec/creatures) · [생물 시스템](./creatures) |
-| **C 새 주문 · 책**(하는 중) | [C 「소유」](./m6-plan#lane-c) | C 「완료 기준」 + QA 표 | 길게 | 필요 | [스킬북](../spec/skillbooks) · [마법 시스템](./magic) · [이펙트 자체 제작](./magic-fx-authoring) |
+| **끝남**: W 일꾼 · B 번식 · D 던전 · G 유적 수호자 · H 사냥꾼 · C 새 주문 · K 패키지 · 밤하늘 적용 · 유니콘 메시와 리깅 | — | [W](./creature-work) · [B](./creatures#breeding) · [D](./dungeon) · [G](./ruin-guardian) · [H](./hunters) · [C](./magic#lane-c-spells) · [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](./creatures#unicorn) | — | — | — |
 | **R 유적의 방** | [R 「소유」](./m6-plan#lane-r) | R 「완료 기준」 + QA-DGN-010 ~ 012 | 길게(맵 · 그림) | 없음(맵 · 스크립트만) | [레벨 디자인 노트](../dev/level-design) · [1번 지역 이야기](../spec/world) · D 의 문서 |
 | **Q 야영지 · 퀘스트** | [Q 「소유」](./m6-plan#lane-q) | Q 「완료 기준」 + QA-HUN-010 ~ 012. 정한 사냥꾼 수([Q441](../spec/decisions#q441))로 야영지를 놓고, 플레이테스트 기록 · 영상과 대형 일곱의 4인 측정 | 길게 | 필요 | [튜토리얼 · 퀘스트](./tutorial) · [세력](../spec/factions) · [지도](../spec/map) |
 | **E 각인대** | [E 「소유」](./m5-plan#lane-e) | E 「완료 기준」 + QA-ENC-001 ~ 003 | 길게 | 필요 | [인챈트](../spec/enchants) · [장비](../spec/equipment) |
 | **S 쫓아오는 사냥꾼** | [S 「소유」](./m6-plan#lane-s) | S 「완료 기준」 + QA-HUN-020 ~ 021. 현상금 · 습격 값의 플레이테스트 기록과 영상 | 길게 | 필요 | [세력](../spec/factions) · [하우징](../spec/housing) |
-| **통합 · 성능** | 통합에서 나온 버그만. `check_join.ps1`(언리얼 셋 허락). 플레이테스트의 [「더 볼 것」](#playtest) 둘 | [M5](./m5-plan#done) · [M6](./m6-plan#done) 의 끝 조건 모두. 바꾼 전투 값마다 플레이테스트 기록과 영상 | 길게 | 필요 | [성능](./performance) · [QA 절차](../dev/qa) |
+| **통합 · 성능** | 통합에서 나온 버그만. `check_join.ps1`(언리얼 셋 허락). 플레이테스트의 [「더 볼 것」](#playtest) 둘. 앞 갈래가 못 본 것: 오로라 GPU 다시 재기 · 패키지 확인(밤하늘), QA-CRE-239 를 게임에서(B). [C 가 넘긴 것](./m6-plan#lane-c) 가운데 맡은 것 | [M5](./m5-plan#done) · [M6](./m6-plan#done) 의 끝 조건 모두. 바꾼 전투 값마다 플레이테스트 기록과 영상 | 길게 | 필요 | [성능](./performance) · [QA 절차](../dev/qa) |
 
 **모든 갈래의 공통 규칙**: 판정은 서버가 한다. 능력치 변화는 GE 로 건다. 수치는 표나 ini 에 둔다. 사물에 닿는 효과는 속성 자극 한 길로 보낸다([설계 원칙](./index)). 순수 계산은 `*Math` 로 떼어 테스트한다. `Content/Grimoire` 에 새 시스템 폴더를 만들면 [쿡 목록](../dev/packaging#cook-list)의 「늘 쿡할 폴더」에 한 줄을 더한다. 빠뜨리면 나눠 준 게임에서만 안 보인다. 보스전 · 필드 전투의 값을 정할 때는 Claude 가 직접 플레이테스트로 재고 영상을 남긴다. 사용자가 영상을 보고 정한다([Q440](../spec/decisions#q440), 12-06).
