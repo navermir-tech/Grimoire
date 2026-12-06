@@ -1009,6 +1009,16 @@ namespace GrimBotLocal
 				}
 			}
 
+			// 바깥 싸움: 시작 자리에서 FieldRadiusMeters 밖으로 나가지 않게(피하기 포함). 바닥 끝에서 떨어졌다(12-07)
+			if (!Boss && bOriginSet && Settings->FieldRadiusMeters > 0.f && !MoveDir.IsNearlyZero())
+			{
+				const FVector FromOrigin = Player - Origin;
+				if (FromOrigin.Size2D() > Settings->FieldRadiusMeters * 100.f - 350.f)
+				{
+					MoveDir = (MoveDir.GetSafeNormal2D() - FromOrigin.GetSafeNormal2D() * 1.2f).GetSafeNormal2D();
+				}
+			}
+
 			// 보스 방에서 아직 깨어나지 않았으면 가운데로 걸어 들어간다
 			if (Boss && Boss->GetPhase() == EGrimBossPhase::Asleep)
 			{

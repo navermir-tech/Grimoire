@@ -145,6 +145,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Standard", meta = (EditCondition = "bFixedStart"))
 	float FixedStartYaw = -90.f;
 
+	/** 바깥 싸움(보스 방 밖)에서 시작 자리로부터 이 반지름(m) 밖으로 나가지 않는다. 0 이면 끔.
+	 *  물러나며 옆으로 달리다 샌드박스 바닥 끝(±35 m)에서 떨어져 28초 동안 허공에 있었다 — 대장+넷 높은 실력은 10판 중 8 ~ 10판(12-07 영상 · 로그) */
+	UPROPERTY(Config, EditAnywhere, Category = "Bot", meta = (Units = "m"))
+	float FieldRadiusMeters = 25.f;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Bot")
 	TArray<FGrimBotTier> Tiers;
 
