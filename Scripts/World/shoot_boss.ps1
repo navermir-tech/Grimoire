@@ -6,6 +6,7 @@
 #   powershell -File Scripts\World\shoot_boss.ps1 -Windowed    # 창을 띄워(오프스크린에서 UI 가 안 찍히면)
 #   powershell -File Scripts\World\shoot_boss.ps1 -Set ring   # 예고 고리(Q444) — 머리 위 호박색 · 붉은 두 겹
 #   powershell -File Scripts\World\shoot_boss.ps1 -Set telegraph,exposure   # 붉은 예고(어두운 방 · 밝은 효과 위 · 바깥 낮)와 자동 노출 전후(Q437 다 · 라)
+#   powershell -File Scripts\World\shoot_boss.ps1 -Set check2   # 노출 셋(옛 고정 · 엔진 · 자동 + 상한)과 호박색 고리를 바깥 밤 · 수호자 방에서
 #
 # 그림은 Saved\QA\boss\<이름>.jpg, 로그는 Saved\QA\boss.log. 판정은 사람이(그림을 열어) 하고, 로그의 [Server] 공격 · 서클 줄을 함께 본다.
 param(
@@ -245,6 +246,66 @@ $ExposureSteps = @(
 	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600")
 )
 
+# 다시 보기(12-07 메인 확인) — 노출 셋(옛 고정 -1 ~ 0 · 엔진에 맡김 -99 · 하한만 -1 = 자동 + 상한)과 호박색 고리를 어두운 곳(바깥 밤 · 수호자 방)에서.
+# 바깥 밤을 먼저 찍는다(던전에 들어간 뒤에는 바깥이 그려지지 않는다)
+$Check2Steps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(0, "grim.Time.Set 23"),
+	@(4, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT rc-night-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT rc-night-dodge"),
+	@(1, "grim.Time.Set 12"),
+	@(1, "Grim.Dungeon.Enter"),
+	@(9, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT x3-fixed-entry"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT x3-auto-entry"),
+	@(0.5, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT rc-room-auto-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT rc-room-auto-dodge"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "SHOT x3-cap-entry"),
+	@(0.5, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT rc-room-cap-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT rc-room-cap-dodge"),
+	@(0.5, "Grim.Boss.Cam 1100 25 300 200 55"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT x3-fixed-wide"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT x3-auto-wide"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "SHOT x3-cap-wide"),
+	@(0, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT x3-fixed-pillar"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT x3-auto-pillar"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT x3-cap-pillar"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT x3-fixed-beam"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT x3-auto-beam"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT x3-cap-beam"),
+	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600")
+)
+
 $Set = @($Set | ForEach-Object { $_ -split "," })
 $Steps = @()
 if ($Set -contains "all") { $Steps += $AllSteps }
@@ -252,6 +313,7 @@ if ($Set -contains "all") { $Steps += $AllSteps }
 if ($Set -contains "exposure") { $Steps += $ExposureSteps }
 if ($Set -contains "telegraph") { $Steps += $TelegraphSteps }
 if ($Set -contains "ring") { $Steps += $RingSteps }
+if ($Set -contains "check2") { $Steps += $Check2Steps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()

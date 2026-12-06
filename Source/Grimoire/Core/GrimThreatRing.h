@@ -75,7 +75,15 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
 	float DoubleGapCm = 9.f;
 
-	/** 고리 가운데 높이(몸 캡슐 꼭대기에서 — 음수면 아래. 머리 가운데쯤) */
+	/** 고리 가운데를 따라갈 뼈(달리며 숙이면 머리가 캡슐 꼭대기보다 낮아 고리가 머리 위 허공에 떴다 — 12-07 영상). 없으면 캡슐 꼭대기 + HeadLift */
+	UPROPERTY(Config, EditAnywhere, Category = "Threat")
+	FName HeadBone = TEXT("head");
+
+	/** 뼈 원점(머리 밑동)에서 머리 가운데까지(월드 위로) */
+	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
+	float HeadBoneLift = 8.f;
+
+	/** 뼈가 없을 때 고리 가운데 높이(몸 캡슐 꼭대기에서 — 음수면 아래. 머리 가운데쯤) */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))
 	float HeadLift = -12.f;
 
@@ -116,7 +124,16 @@ public:
 	EGrimAttackGuard GetGuard() const { return Guard; }
 	AActor* GetTarget() const { return Target.Get(); }
 
+	/** 지금 보이는가 — 같은 대상 · 같은 받는 법의 고리가 여럿이면 먼저 맞는 하나만 보인다(호박색 둘이 겹쳐 「두 겹 = 피해야 함」처럼 읽혔다 — 12-07 영상) */
+	bool IsShown() const;
+
 private:
+	/** 남은 예고 시간(맞는 때까지) */
+	float TimeLeft() const { return Windup - Elapsed; }
+
+	/** 같은 대상 · 같은 받는 법에서 이 고리보다 먼저 맞는 고리가 있는가 */
+	bool HasSoonerSibling() const;
+
 	void Apply(UStaticMeshComponent* Mesh, UMaterialInstanceDynamic* Dynamic, float Radius, float EdgeCm, float Alpha) const;
 
 	UPROPERTY(VisibleAnywhere, Category = "Threat")

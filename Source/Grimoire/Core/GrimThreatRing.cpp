@@ -4,6 +4,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -122,10 +124,21 @@ void AGrimThreatRing::Tick(float DeltaSeconds)
 		Destroy();
 		return;
 	}
-	float Radius = 0.f;
-	float HalfHeight = 0.f;
-	Goal->GetSimpleCollisionCylinder(Radius, HalfHeight);
-	const FVector Head = Goal->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + Settings->HeadLift);
+	// 머리 뼈를 따라간다(달리며 숙인 머리). 뼈가 없으면 캡슐 꼭대기 기준
+	FVector Head;
+	const ACharacter* Body = Cast<ACharacter>(Goal);
+	const USkeletalMeshComponent* BodyMesh = Body ? Body->GetMesh() : nullptr;
+	if (BodyMesh && !Settings->HeadBone.IsNone() && BodyMesh->GetBoneIndex(Settings->HeadBone) != INDEX_NONE)
+	{
+		Head = BodyMesh->GetBoneLocation(Settings->HeadBone) + FVector(0.f, 0.f, Settings->HeadBoneLift);
+	}
+	else
+	{
+		float Radius = 0.f;
+		float HalfHeight = 0.f;
+		Goal->GetSimpleCollisionCylinder(Radius, HalfHeight);
+		Head = Goal->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + Settings->HeadLift);
+	}
 	// 이 화면의 카메라를 마주 보게(판의 +Z 가 카메라로). 카메라가 없으면(화면 없는 시험) 가로로 머리 위
 	const APlayerController* Viewer = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	const FVector ToCamera = (Viewer && Viewer->PlayerCameraManager) ? (Viewer->PlayerCameraManager->GetCameraLocation() - Head) : FVector::ZeroVector;
@@ -144,7 +157,8 @@ void AGrimThreatRing::Tick(float DeltaSeconds)
 	// 처음 0.15 동안 나타나고, 맞는 때 뒤 HoldSeconds 동안 사라진다
 	const float FadeIn = FMath::Clamp(Elapsed / 0.15f, 0.f, 1.f);
 	const float FadeOut = Elapsed > Windup ? 1.f - FMath::Clamp((Elapsed - Windup) / FMath::Max(0.01f, Settings->HoldSeconds), 0.f, 1.f) : 1.f;
-	const float Alpha = FadeIn * FadeOut;
+	// 같은 받는 법의 고리가 겹치면 먼저 맞는 것만(앞 고리가 끝나면 이 고리가 남은 시간만큼 이어서 보인다)
+	const float Alpha = HasSoonerSibling() ? 0.f : FadeIn * FadeOut;
 	const float RingRadius = FMath::Lerp(Style.StartRadius, Style.EndRadius, T);
 	const float Edge = FMath::Lerp(Style.StartEdgeCm, Style.EndEdgeCm, T);
 	Apply(Inner, InnerMaterial, RingRadius, Edge, Alpha);
@@ -152,6 +166,34 @@ void AGrimThreatRing::Tick(float DeltaSeconds)
 	{
 		Apply(Outer, OuterMaterial, RingRadius + Settings->DoubleGapCm, Edge, Alpha);
 	}
+}
+
+bool AGrimThreatRing::HasSoonerSibling() const
+{
+	const AActor* Goal = Target.Get();
+	if (!Goal || !GetWorld())
+	{
+		return false;
+	}
+	for (TActorIterator<AGrimThreatRing> It(GetWorld()); It; ++It)
+	{
+		const AGrimThreatRing* Other = *It;
+		if (Other == this || Other->IsActorBeingDestroyed() || Other->Target.Get() != Goal || Other->Guard != Guard || Other->Elapsed > Other->Windup)
+		{
+			continue;
+		}
+		// 남은 시간이 같으면 먼저 생긴 것(이름 순서가 아니라 고유 번호)
+		if (Other->TimeLeft() < TimeLeft() || (FMath::IsNearlyEqual(Other->TimeLeft(), TimeLeft()) && Other->GetUniqueID() < GetUniqueID()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AGrimThreatRing::IsShown() const
+{
+	return Inner && !Inner->bHiddenInGame;
 }
 
 void AGrimThreatRing::Apply(UStaticMeshComponent* Mesh, UMaterialInstanceDynamic* Dynamic, float Radius, float EdgeCm, float Alpha) const

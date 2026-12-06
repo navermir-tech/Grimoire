@@ -105,8 +105,32 @@ bool FGrimThreatRingShowTest::RunTest(const FString& Parameters)
 	AGrimThreatRing::Show(World, Second, 1.f, EGrimAttackGuard::Dodge, Attacker);
 	AGrimThreatRing::Show(World, First, 1.f, EGrimAttackGuard::Blockable, OtherAttacker);
 	TestEqual(TEXT("다른 대상 · 다른 공격자는 따로"), CountRings(World), 3);
+
+	// 같은 대상 · 같은 받는 법이 겹치면 먼저 맞는 하나만 보인다(호박색 둘이 「두 겹」처럼 읽히지 않게)
+	AActor* LateAttacker = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(FVector(2000.f, 0.f, 0.f)));
+	AGrimThreatRing* Sooner = nullptr;
+	for (TActorIterator<AGrimThreatRing> It(World); It; ++It)
+	{
+		if (It->GetTarget() == First && It->GetGuard() == EGrimAttackGuard::Blockable)
+		{
+			Sooner = *It;
+		}
+	}
+	AGrimThreatRing* Later = AGrimThreatRing::Show(World, First, 2.f, EGrimAttackGuard::Blockable, LateAttacker);
+	if (TestNotNull(TEXT("늦게 맞는 고리"), Later) && TestNotNull(TEXT("먼저 맞는 고리"), Sooner))
+	{
+		Sooner->Tick(0.f);
+		TestTrue(TEXT("먼저 맞는 고리는 보인다"), Sooner->IsShown());
+		TestFalse(TEXT("늦게 맞는 고리는 숨는다"), Later->IsShown());
+		AGrimThreatRing::ClearFrom(World, OtherAttacker, true);
+		Later->Tick(0.f);
+		TestTrue(TEXT("앞 고리가 거둬지면 이어서 보인다"), Later->IsShown());
+	}
+	AGrimThreatRing::ClearFrom(World, LateAttacker);
+	TestEqual(TEXT("다른 공격자 둘을 거둔 뒤"), CountRings(World), 2);
+
 	AGrimThreatRing::ClearFrom(World, Attacker, true);
-	TestEqual(TEXT("공격자가 쓰러지면 그 고리만 거둔다"), CountRings(World), 1);
+	TestEqual(TEXT("공격자가 쓰러지면 그 고리만 거둔다"), CountRings(World), 0);
 
 	World->EndPlay(EEndPlayReason::Quit);
 	GEngine->DestroyWorldContext(World);
