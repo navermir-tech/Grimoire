@@ -10,8 +10,8 @@
 # 언리얼은 하나. 화면 없는 L_M1_Sandbox 는 Enter-UnrealGate(문턱 10 GB — 줄을 서지 않으므로 살펴서 될 때만, 30초마다), 화면을 그리면 Start-GrimUnreal(문턱 12 GB — 차례를 기다림).
 # 바깥 타임아웃을 걸지 않는다 — 자동 플레이어가 다 하면 스스로 quit 한다.
 param(
-	[string]$Scenarios = "T1",
-	[string]$Tiers = "Mid",
+	[string[]]$Scenarios = @("T1"),
+	[string[]]$Tiers = @("Mid"),
 	[int]$Runs = 3,
 	[string]$Name = "",
 	[switch]$Video,
@@ -22,7 +22,8 @@ param(
 	[int]$Fps = 30,
 	[int]$ResX = 1280,
 	[int]$ResY = 720,
-	[double]$Hour = 11
+	[double]$Hour = 11,
+	[string]$Start = ""   # "X,Y,요" — 시작 자리(cm · 도). 비우면 ini 의 FixedStart*
 )
 . "$PSScriptRoot\unreal_gate.ps1"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -41,14 +42,22 @@ $Csv = Join-Path $ResultDir "$Name.csv"
 Remove-Item $Log -ErrorAction SilentlyContinue
 if (-not $Resume) { Remove-Item $Csv -ErrorAction SilentlyContinue }
 # 목록은 + 로 — -ExecCmds 는 쉼표로 명령을 나눈다
-$Scenarios = $Scenarios -replace "\s", "" -replace ",", "+"
-$Tiers = $Tiers -replace "\s", "" -replace ",", "+"
+# 목록: -File 로는 "T1,B1" 한 덩이, & 로 부르면 배열 — 둘 다 쉼표로 이은 뒤 + 로(-ExecCmds 가 쉼표로 명령을 나눔)
+$Scenarios = ($Scenarios -join ",") -replace "\s", "" -replace ",", "+"
+$Tiers = ($Tiers -join ",") -replace "\s", "" -replace ",", "+"
 
 $VideoArg = if ($Video) { $VideoSeconds } else { 0 }
-# 개발 글자(화면 메시지)를 끄고, 낮으로, 자동 플레이어 시작(맵이 뜨고 나서 — Grim.At 은 실제 시간)
+# 개발 글자(화면 메시지)를 끄고, 시각을 -Hour 로(기본 낮 11시), 자동 플레이어 시작(맵이 뜨고 나서 — Grim.At 은 실제 시간)
 $Cmds = @("DisableAllScreenMessages", "r.MotionBlurQuality 0", "Grim.At 6 grim.Time.Set $Hour", "Grim.At 8 Grim.Bot.Run $Scenarios $Tiers $Runs $Name $VideoArg 1") -join ","
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-benchmark", "-fps=$Fps",
-	"-abslog=`"$Log`"", "-PlaytestOut=`"$ResultDir`"", "-ExecCmds=`"$Cmds`"")
+	"-abslog=`"$Log`"", "-PlaytestOut=`"$ResultDir`"", "-ExecCmds=`"$Cmds`"",
+	# 판마다 되돌리는 시각도 같은 값으로(ini 의 ResetHour 를 이번 실행만 덮음 — 밤 판은 -Hour 23)
+	"-ini:Game:[/Script/Grimoire.GrimPlaytestSettings]:ResetHour=$Hour")
+if ($Start) {
+	$S = ($Start.Trim() -split "[,\s]+") | ForEach-Object { [double]$_ }   # & 로 부르면 배열이 빈칸으로 이어져 옴
+	$GameArgs += @("-ini:Game:[/Script/Grimoire.GrimPlaytestSettings]:bFixedStart=True", "-ini:Game:[/Script/Grimoire.GrimPlaytestSettings]:FixedStartX=$($S[0])",
+		"-ini:Game:[/Script/Grimoire.GrimPlaytestSettings]:FixedStartY=$($S[1])", "-ini:Game:[/Script/Grimoire.GrimPlaytestSettings]:FixedStartYaw=$($S[2])")
+}
 
 $Before = Get-Date
 if ($Video) {

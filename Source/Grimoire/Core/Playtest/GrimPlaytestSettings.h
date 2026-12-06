@@ -127,6 +127,24 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Standard")
 	float ResetFatigue = 0.f;
 
+	/** 판마다 되돌리는 시각(시, 0 ~ 24). 음수면 그대로. 하루가 48분이라 긴 측정에서 밤이 끼면 체온이 내려 회복이 멈추고 숫자가 흔들렸다(12-06) */
+	UPROPERTY(Config, EditAnywhere, Category = "Standard", meta = (ClampMax = "24"))
+	float ResetHour = 11.f;
+
+	/** 시작 자리를 정한다(켜면 X · Y · 요, 높이는 처음 선 자리). 끄면 플레이어 시작점 — 샌드박스에는 둘이 있어 실행마다 바뀌고,
+	 *  사냥꾼은 플레이어 앞에 나오므로 싸우는 땅이 달라진다(12-06: 대장+넷 중간이 시작점에 따라 0 ~ 40 % 와 60 ~ 80 %) */
+	UPROPERTY(Config, EditAnywhere, Category = "Standard")
+	bool bFixedStart = true;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Standard", meta = (EditCondition = "bFixedStart"))
+	float FixedStartX = 0.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Standard", meta = (EditCondition = "bFixedStart"))
+	float FixedStartY = 300.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Standard", meta = (EditCondition = "bFixedStart"))
+	float FixedStartYaw = -90.f;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Bot")
 	TArray<FGrimBotTier> Tiers;
 

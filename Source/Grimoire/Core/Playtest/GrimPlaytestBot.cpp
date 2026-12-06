@@ -22,6 +22,7 @@
 #include "Progression/GrimLevelComponent.h"
 #include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimVitalAttributeSet.h"
+#include "Environment/GrimTimeOfDaySubsystem.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Containers/Ticker.h"
@@ -283,6 +284,17 @@ namespace GrimBotLocal
 			{
 				Origin = Pawn->GetActorLocation();
 				OriginYaw = Pawn->GetActorRotation().Yaw;
+				if (Settings->bFixedStart)
+				{
+					Origin.X = Settings->FixedStartX;
+					Origin.Y = Settings->FixedStartY;
+					OriginYaw = Settings->FixedStartYaw;
+					Pawn->TeleportTo(Origin, FRotator(0.f, OriginYaw, 0.f));
+					if (APlayerController* StartPC = Cast<APlayerController>(Pawn->GetController()))
+					{
+						StartPC->SetControlRotation(FRotator(-10.f, OriginYaw, 0.f));
+					}
+				}
 				bOriginSet = true;
 				Exec(FString::Printf(TEXT("Grim.Level.Set %d"), Settings->StandardLevel));
 				StageStep = 1;
@@ -372,8 +384,8 @@ namespace GrimBotLocal
 					}
 				}
 				const UGrimLevelComponent* LevelComp = PS->GetCharacterLevel();
-				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 표준 — 레벨 %d(표 %d) · 서클 %.0f · HP %.0f · 마나 %.0f · 슬롯 %s · 시작 자리 %s 요 %.0f"),
-					LevelComp ? LevelComp->GetLevel() : -1, Settings->StandardLevel, Circle, MaxHealth, MaxMana, *Known, *Origin.ToCompactString(), OriginYaw);
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 표준 — 레벨 %d(표 %d) · 서클 %.0f · HP %.0f · 마나 %.0f · 슬롯 %s · 시작 자리 %s 요 %.0f · 판마다 시각 %.1f시"),
+					LevelComp ? LevelComp->GetLevel() : -1, Settings->StandardLevel, Circle, MaxHealth, MaxMana, *Known, *Origin.ToCompactString(), OriginYaw, Settings->ResetHour);
 				return true;
 			}
 			return false;
@@ -397,6 +409,13 @@ namespace GrimBotLocal
 			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetHungerAttribute(), Settings->ResetHunger);
 			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetBodyTemperatureAttribute(), Settings->ResetBodyTemperature);
 			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetFatigueAttribute(), Settings->ResetFatigue);
+			if (Settings->ResetHour >= 0.f)
+			{
+				if (UGrimTimeOfDaySubsystem* TimeOfDay = World.IsValid() ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr)
+				{
+					TimeOfDay->SetTimeOfDay(FMath::Clamp(Settings->ResetHour, 0.f, 24.f) / 24.f);
+				}
+			}
 			FGameplayTagContainer Cooldowns;
 			Cooldowns.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Cooldown")));
 			ASC->RemoveActiveEffectsWithGrantedTags(Cooldowns);
@@ -847,7 +866,9 @@ namespace GrimBotLocal
 			{
 				NextCombatSample = T + 1.0;
 				CombatSamples += 1.0;
-				if (const UGrimCombatStateComponent* Combat = Pawn->FindComponentByClass<UGrimCombatStateComponent>(); Combat && Combat->IsInCombat())
+				// 플레이어의 전투 상태는 몸이 아니라 PlayerState 에 붙는다
+				const AGrimPlayerState* GrimPS = Pawn->GetPlayerState<AGrimPlayerState>();
+				if (const UGrimCombatStateComponent* Combat = GrimPS ? GrimPS->GetCombatState() : nullptr; Combat && Combat->IsInCombat())
 				{
 					CombatOn += 1.0;
 				}
