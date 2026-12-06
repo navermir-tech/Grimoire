@@ -1385,7 +1385,9 @@ namespace GrimBotLocal
 			{
 				TArray<FString> Cells;
 				Lines[Index].ParseIntoArray(Cells, TEXT(","), false);
-				if (Cells.Num() > 2)
+				// 무효 판(마지막 칸 Invalid 가 - 가 아님)은 세지 않는다 — 같은 이름으로 다시 부르면 그만큼 더 돌려 채운다
+				const bool bInvalid = Cells.Num() >= 27 && !Cells.Last().TrimStartAndEnd().Equals(TEXT("-"));
+				if (Cells.Num() > 2 && !bInvalid)
 				{
 					++Bot->AlreadyDone.FindOrAdd(Cells[0] + TEXT(",") + Cells[1]);
 				}
