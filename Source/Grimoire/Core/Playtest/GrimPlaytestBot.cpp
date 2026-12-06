@@ -24,6 +24,12 @@
 #include "Survival/GrimVitalAttributeSet.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "AbilitySystemComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/CollisionProfile.h"
+#include "Materials/MaterialInterface.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -130,6 +136,7 @@ namespace GrimBotLocal
 		float OriginYaw = 0.f;
 		bool bOriginSet = false;
 		bool bInDungeon = false;
+		TWeakObjectPtr<AStaticMeshActor> FieldFloor;
 
 		TArray<FSpellInfo> Spells; // 0 = 큰 주문(이그니스), 1 = 작은 주문(플라미스) — 슬롯 순
 		FSpellInfo Basic;
@@ -277,6 +284,58 @@ namespace GrimBotLocal
 
 		// ── 준비 ──
 
+		// 플레이테스트 동안만 넓은 평평한 바닥을 깐다(FieldFloorMeters) — 시작 자리 밑 바닥보다 2 cm 낮게, 같은 재질로.
+		// 사냥꾼은 내비 없이 곧장 걸으므로(AddMovementInput) 실행 중에 깐 바닥에서도 길을 찾는다. 맵(.umap)은 고치지 않는다
+		void SpawnFieldFloor(ACharacter* Pawn)
+		{
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			UWorld* FloorWorld = Pawn ? Pawn->GetWorld() : nullptr;
+			if (!FloorWorld || Settings->FieldFloorMeters <= 0.f || FieldFloor.IsValid())
+			{
+				return;
+			}
+			const float HalfHeight = Pawn->GetCapsuleComponent() ? Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+			FHitResult Hit;
+			FCollisionQueryParams Query(SCENE_QUERY_STAT(GrimBotFieldFloor), false, Pawn);
+			if (!FloorWorld->LineTraceSingleByChannel(Hit, Origin + FVector(0.f, 0.f, 50.f), Origin - FVector(0.f, 0.f, HalfHeight + 2000.f), ECC_WorldStatic, Query))
+			{
+				UE_LOG(LogGrimBot, Warning, TEXT("[Bot] 넓은 바닥: 시작 자리 밑에 바닥이 없다 — 깔지 않는다"));
+				return;
+			}
+			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			if (!Cube)
+			{
+				UE_LOG(LogGrimBot, Warning, TEXT("[Bot] 넓은 바닥: 엔진 상자 메시가 없다 — 깔지 않는다"));
+				return;
+			}
+			// 엔진 상자는 100 cm, 가운데가 기준 — 윗면 = 바닥 − 2 cm
+			const float Top = Hit.ImpactPoint.Z - 2.f;
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AStaticMeshActor* Floor = FloorWorld->SpawnActor<AStaticMeshActor>(FVector(Origin.X, Origin.Y, Top - 50.f), FRotator::ZeroRotator, Params);
+			if (!Floor)
+			{
+				return;
+			}
+			UStaticMeshComponent* Mesh = Floor->GetStaticMeshComponent();
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetStaticMesh(Cube);
+			const float Side = Settings->FieldFloorMeters * 2.f;
+			Floor->SetActorScale3D(FVector(Side, Side, 1.f));
+			Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			if (const UPrimitiveComponent* Ground = Hit.GetComponent())
+			{
+				if (UMaterialInterface* GroundMaterial = Ground->GetMaterial(0))
+				{
+					Mesh->SetMaterial(0, GroundMaterial);
+				}
+			}
+			FieldFloor = Floor;
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 넓은 바닥 ±%.0f m (윗면 Z %.0f, 아래 바닥 %s)"), Settings->FieldFloorMeters, Top,
+				Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"));
+		}
+
+
 		bool SetupOnce()
 		{
 			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
@@ -304,6 +363,7 @@ namespace GrimBotLocal
 					}
 				}
 				bOriginSet = true;
+				SpawnFieldFloor(Pawn);
 				Exec(FString::Printf(TEXT("Grim.Level.Set %d"), Settings->StandardLevel));
 				StageStep = 1;
 			}
@@ -1190,7 +1250,8 @@ namespace GrimBotLocal
 			{
 				Invalid.Add(TEXT("NoCombat"));
 			}
-			if (LeashBreaks > 0)
+			// 되돌아감은 판이 시간 끝으로 끝났을 때만 무효 — 이김 · 쓰러짐으로 끝난 판은 싸움이 끝까지 갔다(12-07 m7: 되돌아간 판의 2/3 가 쓰러짐이라 빼면 표가 이김 쪽으로 치우쳤다)
+			if (LeashBreaks > 0 && FCString::Strcmp(Result, TEXT("Timeout")) == 0)
 			{
 				Invalid.Add(TEXT("Leash"));
 			}

@@ -2,7 +2,7 @@
 #
 #   python Scripts\QA\playtest_report.py Saved\Playtest\run_a.csv Saved\Playtest\run_b.csv
 #
-# 무효 판(표의 Invalid 칸이 - 가 아닌 판 — 떨어짐 · 싸움터 밖 · 전투 상태 안 켜짐 · 적이 되돌아감 · 시작 시각)은 빼고 센다.
+# 무효 판(표의 Invalid 칸이 - 가 아닌 판 — 떨어짐 · 싸움터 밖 · 전투 상태 안 켜짐 · 적이 되돌아감(시간 끝 판만) · 시작 시각)은 빼고 센다.
 # 「유효 / 무효」 칸에 둘을 함께 적고, 무효 까닭별 수와 묶음에 걸린 횟수(봇이 25 m 묶음에 들어간 수, 판 평균)를 덧붙인다.
 # Invalid 칸이 없는 옛 표(12-07 전)는 모두 유효로 센다 — 옛 표는 무효를 세지 않았다는 뜻이다.
 #
@@ -11,6 +11,15 @@ import csv
 import statistics
 import sys
 from collections import OrderedDict
+
+def invalid_reasons(row):
+    """무효 까닭(없으면 "-"). Leash(적이 되돌아감)는 시간 끝 판에서만 무효 — 이김 · 쓰러짐으로 끝난 판은 싸움이 끝까지 갔다.
+    12-07 의 봇은 Leash 를 결과와 상관없이 적었다(m7_1p_out) — 그 표도 여기서 같은 규칙으로 다시 가른다."""
+    parts = [p for p in (row.get("Invalid") or "-").strip().split(";") if p and p != "-"]
+    if row.get("Result") != "Timeout":
+        parts = [p for p in parts if p != "Leash"]
+    return ";".join(parts) if parts else "-"
+
 
 ORDER = ["T1", "B1", "T2", "Mix4", "Mix6", "Mix8", "Officer", "OfficerPlus", "Boss", "BossFar"]
 TIERS = ["Low", "Mid", "High"]
@@ -35,12 +44,14 @@ def main(paths):
     groups = OrderedDict()
     invalid = OrderedDict()
     bound = OrderedDict()
+    far = OrderedDict()
     for row in rows:
         key = (row["Scenario"], row["Tier"])
         groups.setdefault(key, [])
         invalid.setdefault(key, [])
         bound.setdefault(key, []).append(float(row.get("BoundHits") or 0))
-        reason = (row.get("Invalid") or "-").strip()
+        far.setdefault(key, []).append(float(row.get("MaxFieldMeters") or 0))
+        reason = invalid_reasons(row)
         if reason and reason != "-":
             invalid[key].append(reason)
         else:
@@ -60,7 +71,7 @@ def main(paths):
                     counts[part] = counts.get(part, 0) + 1
             notes.append("%s %s 무효 %d — %s" % (key[0], key[1], len(bad), ", ".join("%s %d" % item for item in counts.items())))
         if bound[key] and max(bound[key]) > 0:
-            notes.append("%s %s 묶음에 걸림 판 평균 %.1f 번(최대 %d)" % (key[0], key[1], statistics.mean(bound[key]), max(bound[key])))
+            notes.append("%s %s 묶음에 걸림 판 평균 %.1f 번(최대 %d) · 시작 자리에서 가장 멀리 판 평균 %.1f m(최대 %.1f)" % (key[0], key[1], statistics.mean(bound[key]), max(bound[key]), statistics.mean(far[key]), max(far[key])))
         if n == 0:
             print("| %s | %s | 0 / %d | — | — | — | — | — | — | — | — |" % (key[0], key[1], len(bad)))
             continue

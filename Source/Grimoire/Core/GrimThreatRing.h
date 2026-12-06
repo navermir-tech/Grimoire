@@ -16,7 +16,7 @@ struct FGrimThreatRingStyle
 	GENERATED_BODY()
 
 	UPROPERTY(Config, EditAnywhere, Category = "Threat")
-	FLinearColor Color = FLinearColor(1.f, 0.42f, 0.04f, 1.f);
+	FLinearColor Color = FLinearColor(1.f, 0.30f, 0.04f, 1.f);
 
 	/** 처음(예고 시작) · 끝(맞는 때)의 고리 반지름 — 머리 둘레로 좁혀 들어오다 끝에 닿으면 맞는다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Threat", meta = (Units = "cm"))

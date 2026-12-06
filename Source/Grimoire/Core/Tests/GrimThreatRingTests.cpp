@@ -44,7 +44,8 @@ bool FGrimThreatStyleTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("막을 수 있음은 한 겹"), Block.bDoubleRing);
 	TestTrue(TEXT("피해야 함은 두 겹"), Dodge.bDoubleRing);
 	TestTrue(TEXT("피해야 함은 붉은색(Q437)"), Dodge.Color.R > 0.8f && Dodge.Color.G < 0.2f);
-	TestTrue(TEXT("막을 수 있음은 붉지 않다(초록이 섞인 호박색)"), Block.Color.G > 0.3f);
+	// 12-07 색 견주기: G 0.22 는 밤에 붉은 고리와 가까워졌다 — 0.25 넘게, 붉은색의 G 보다 0.2 넘게(Q450)
+	TestTrue(TEXT("막을 수 있음은 붉지 않다(초록이 섞인 호박색)"), Block.Color.G >= 0.25f && Block.Color.G - Dodge.Color.G > 0.2f);
 	TestTrue(TEXT("좁혀 들어온다"), Block.StartRadius > Block.EndRadius && Dodge.StartRadius > Dodge.EndRadius);
 	TestTrue(TEXT("끝으로 갈수록 가늘다"), Block.StartEdgeCm > Block.EndEdgeCm && Dodge.StartEdgeCm > Dodge.EndEdgeCm);
 	TestFalse(TEXT("재질 경로"), Settings->Material.IsNull());
@@ -119,11 +120,13 @@ bool FGrimThreatRingShowTest::RunTest(const FString& Parameters)
 	AGrimThreatRing* Later = AGrimThreatRing::Show(World, First, 2.f, EGrimAttackGuard::Blockable, LateAttacker);
 	if (TestNotNull(TEXT("늦게 맞는 고리"), Later) && TestNotNull(TEXT("먼저 맞는 고리"), Sooner))
 	{
-		Sooner->Tick(0.f);
+		// 처음 0.15 초는 나타나는 중(투명) — 그 뒤를 본다
+		Sooner->Tick(0.2f);
+		Later->Tick(0.2f);
 		TestTrue(TEXT("먼저 맞는 고리는 보인다"), Sooner->IsShown());
 		TestFalse(TEXT("늦게 맞는 고리는 숨는다"), Later->IsShown());
 		AGrimThreatRing::ClearFrom(World, OtherAttacker, true);
-		Later->Tick(0.f);
+		Later->Tick(0.2f);
 		TestTrue(TEXT("앞 고리가 거둬지면 이어서 보인다"), Later->IsShown());
 	}
 	AGrimThreatRing::ClearFrom(World, LateAttacker);

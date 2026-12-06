@@ -236,7 +236,8 @@ bool FGrimBossTableTest::RunTest(const FString& Parameters)
 				Attack.Kind == EGrimBossAttackKind::Charge || Attack.TotalSeconds >= Attack.WindupSeconds + Attack.ActiveSeconds - KINDA_SMALL_NUMBER);
 			TestTrue(*FString::Printf(TEXT("%s %s 속성 태그"), *Id, *Attack.Name.ToString()), Attack.Element.IsValid());
 		}
-		TestEqual(*FString::Printf(TEXT("%s 1 명 배율"), *Id), FGrimBossMath::HealthScaleFor(Row.HealthScale, 1), 1.f, 0.001f);
+		// 1명은 Q442 로 0.8(12-07 자동 플레이테스트 — docs/dev/playtest)
+		TestEqual(*FString::Printf(TEXT("%s 1 명 배율"), *Id), FGrimBossMath::HealthScaleFor(Row.HealthScale, 1), 0.8f, 0.001f);
 		TestEqual(*FString::Printf(TEXT("%s 2 명 배율"), *Id), FGrimBossMath::HealthScaleFor(Row.HealthScale, 2), 1.6f, 0.001f);
 		TestEqual(*FString::Printf(TEXT("%s 4 명 배율"), *Id), FGrimBossMath::HealthScaleFor(Row.HealthScale, 4), 2.6f, 0.001f);
 		TestEqual(*FString::Printf(TEXT("%s 8 명 배율"), *Id), FGrimBossMath::HealthScaleFor(Row.HealthScale, 8), 4.5f, 0.001f);

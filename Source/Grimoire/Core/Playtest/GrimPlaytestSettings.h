@@ -150,6 +150,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Bot", meta = (Units = "m"))
 	float FieldRadiusMeters = 25.f;
 
+	/** 플레이테스트 동안만 시작 자리 둘레에 까는 넓은 평평한 바닥의 반 너비(m). 0 이면 깔지 않는다(맵을 고치지 않는다).
+	 *  샌드박스 바닥(±35 m)에 25 m 묶음을 두니 봇이 판마다 가장자리에 44 ~ 273 번 몰려 사람과 다르게 싸웠다(12-07 m7_1p_out) — 시험장 맵은 남의 점검이 함께 쓴다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Bot", meta = (Units = "m"))
+	float FieldFloorMeters = 0.f;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Bot")
 	TArray<FGrimBotTier> Tiers;
 
