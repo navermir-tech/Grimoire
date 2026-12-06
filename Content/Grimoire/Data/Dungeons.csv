@@ -1,0 +1,3 @@
+Name,Note,DisplayName,Map,Level,Entrance,Yaw,Exit,RecommendedCircle
+OldRuin,"그늘 계곡 절벽 길의 동굴(지도 924 · 3122) — 유니콘이 지키는 옛 마법사 유적(Q404). 권장 서클은 알리기만 한다(Q402)",옛 마법사 유적,L_OpenBeta,/Game/Grimoire/Maps/L_Dungeon_OldRuin,"(X=274250,Y=-7628,Z=8480)",-140,"(X=274110,Y=-7746,Z=8490)",3
+OldRuin_Sandbox,"점검용 — 가벼운 맵의 같은 유적",옛 마법사 유적,L_M1_Sandbox,/Game/Grimoire/Maps/L_Dungeon_OldRuin,"(X=-1500,Y=1500,Z=0)",-45,"(X=-1373,Y=1373,Z=0)",3

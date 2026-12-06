@@ -59,9 +59,9 @@ if ($Shipping) {
 	$InDev = if ($DevExe) { Find-Commands $DevExe.FullName $Names } else { @() }
 	Check "대조: 같은 찾기가 개발판에서는 명령을 찾음" ($InDev.Count -gt 0.9 * $Names.Count) "$($InDev.Count) / $($Names.Count)"
 	$Left = Find-Commands $Exe $Names
-	$Harmless = "^Grim\.(Online|UI)\.|^Grim\.Save\.(Now|Load|Dump|Delete)$|Reload" # 참가 · 화면 열기(메뉴와 같은 일) · 서버의 세이브 관리 · 표 다시 읽기 — 콘솔이 없어 칠 수도 없다
+	$Harmless = "^Grim\.(Online|UI)\.|Reload" # 참가 · 화면 열기(메뉴와 같은 일) · 표 다시 읽기 — 콘솔이 없어 칠 수도 없다
 	$Cheats = @($Left | Where-Object { $_ -notmatch $Harmless })
-	Check "치트 · 디버그 명령 0" ($Cheats.Count -eq 0) "남은 이름 $($Left.Count)(참가 · 화면 · 세이브 관리 · 표 다시 읽기 빼고 $($Cheats.Count): $($Cheats -join ' '))"
+	Check "치트 · 디버그 명령 0" ($Cheats.Count -eq 0) "남은 이름 $($Left.Count)(참가 · 화면 · 표 다시 읽기 빼고 $($Cheats.Count): $($Cheats -join ' '))"
 
 	Add-Type -AssemblyName System.Drawing
 	Add-Type -Namespace Grim -Name Win -MemberDefinition @"

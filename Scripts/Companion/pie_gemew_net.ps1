@@ -5,6 +5,7 @@
 # 결과: Saved\PieGemewNet\editor.log · client\*.png → python Scripts\Companion\compare_gemew_net.py Saved\PieGemewNet\editor.log
 # 다른 언리얼이나 측정이 돌고 있으면 띄우지 않고 끝난다(exit 3).
 param([string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox", [int]$MinFreeGb = 12)
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -27,9 +28,8 @@ $Items = @("2 Grim.Creature.Time 0.42 0", "3 Grim.Weather.Set All Clear 0", "6 G
 	"27 Grim.Taming.Move 1 0 0.45", "28 Grim.Taming.Move 1 0 0.45",
 	"42 Grim.Taming.Move 0 1 0.45", "43.2 Grim.Taming.Move 0 1 0.45", "44.4 Grim.Taming.Move 0 1 0.45")
 $Cmds = ($Items | ForEach-Object { $Parts = $_ -split ' ', 2; "Grim.Base.AfterJoin 2 $($Parts[0]) $($Parts[1])" }) -join ","
-$Before = Get-Date
 # 파이썬은 콘솔 명령 py 로 — -ExecutePythonScript 는 스크립트가 끝나면 에디터를 끈다
-$P = Start-Process -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", $Map, "-RenderOffscreen", "-nosound", "-unattended", "-nosplash", "-nop4",
+$P = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList @("`"$Project`"", $Map, "-RenderOffscreen", "-nosound", "-unattended", "-nosplash", "-nop4",
 	"`"-ini:Game:[/Script/Grimoire.GrimCompanionSettings]:Follow=(WalkRemaining=2000)`"", "-ini:EditorPerProjectUserSettings:[/Script/UnrealEd.LevelEditorPlaySettings]:PlayNetMode=PIE_ListenServer,[/Script/UnrealEd.LevelEditorPlaySettings]:PlayNumberOfClients=2,[/Script/UnrealEd.LevelEditorPlaySettings]:RunUnderOneProcess=True",
 	"-ini:EditorSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False",
 	"-abslog=`"$OutDir\editor.log`"", "-ExecCmds=`"py $($PSScriptRoot.Replace([char]92, [char]47))/pie_gemew_net.py,DisableAllScreenMessages,r.MotionBlurQuality 0,t.MaxFPS 30,$Cmds`"")

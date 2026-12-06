@@ -10,6 +10,7 @@
 param(
 	[int]$RunSeconds = 90
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -42,7 +43,7 @@ $Cmds = @(
 	"Grim.At 55 quit"
 ) -join ","
 
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-GrimStartingSpells", "-nullrhi", "-nosound",
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-GrimStartingSpells", "-nullrhi", "-nosound",
 	"-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 $Deadline = (Get-Date).AddSeconds($RunSeconds)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }

@@ -1,0 +1,235 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "AbilitySystemInterface.h"
+#include "GameplayAbilitySpecHandle.h"
+#include "Core/GrimTargetingTypes.h"
+#include "Factions/Hunters/GrimHunterTypes.h"
+#include "GrimHunter.generated.h"
+
+class UGrimAbilitySystemComponent;
+class UGrimVitalAttributeSet;
+class UGrimElementalStateComponent;
+class UGrimCombatStateComponent;
+class UGrimAppearanceComponent;
+class UGrimSpellDefinition;
+class UStaticMeshComponent;
+class UWidgetComponent;
+class AGrimFXPulse;
+class AGrimWand;
+struct FOnAttributeChangeData;
+
+/** 시전 복제 — 완드 빛을 모든 화면에(Serial 이 바뀌면 새 시전) */
+USTRUCT()
+struct FGrimHunterCastRep
+{
+	GENERATED_BODY()
+
+	UPROPERTY() uint8 Serial = 0;
+	UPROPERTY() bool bCasting = false;
+	UPROPERTY() float Windup = 0.f;
+	/** 쓰는 마법의 완드 빛 색 */
+	UPROPERTY() FLinearColor Color = FLinearColor::White;
+};
+
+/** 말풍선 복제 */
+USTRUCT()
+struct FGrimHunterSpeechRep
+{
+	GENERATED_BODY()
+
+	UPROPERTY() uint8 Serial = 0;
+	UPROPERTY() EGrimHunterLine Line = EGrimHunterLine::None;
+};
+
+/**
+ * 사냥꾼(R09 · M6 갈래 H) — 들판의 적 마법사. 생물을 물려받지 않고 부품을 가져다 쓴다(docs/systems/hunters).
+ *  - 판정은 서버: 0.25초마다 GrimHunterMath::Decide, 시전은 UGrimHunterCastAbility(완드 빛 → 발사).
+ *  - 겉모습: 탑 NPC 와 같은 몸(UGrimAppearanceComponent) + 표의 옷 색 · 완드 빛, 허리에 사냥꾼의 꿰맨 책. 동작은 플레이어 시전 동작.
+ *  - 쓰러지면 서버는 bDown 만 복제하고 각 화면이 사라짐 연출을 튼다. VanishSeconds 뒤 서버가 전리품을 떨어뜨리고 지운다.
+ */
+UCLASS()
+class GRIMOIRE_API AGrimHunter : public ACharacter, public IAbilitySystemInterface, public IGrimTargetable
+{
+	GENERATED_BODY()
+
+public:
+	AGrimHunter(const FObjectInitializer& ObjectInitializer);
+
+	/** 서버: 종류 Kind 를 FootLocation 에 세운다. Home 이 0 이면 선 자리가 집 */
+	static AGrimHunter* SpawnHunter(UWorld* World, FName Kind, const FVector& FootLocation, float Yaw, const FVector& Home = FVector::ZeroVector);
+
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+
+	// IGrimTargetable
+	virtual FVector GetTargetPoint() const override;
+	virtual EGrimTargetKind GetTargetKind() const override { return EGrimTargetKind::Enemy; }
+	virtual bool CanBeTargetedBy(const AActor* Requester) const override;
+
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	FName GetKind() const { return Kind; }
+	int32 GetSerial() const { return Serial; }
+	const FGrimHunterDef* GetDef() const;
+	EGrimHunterState GetState() const { return State; }
+	bool IsDown() const { return bDown; }
+	bool IsEnraged() const { return bEnraged; }
+	float GetHealth() const;
+	float GetMaxHealth() const;
+	AActor* GetTarget() const { return Target.Get(); }
+	const FVector& GetHome() const { return Home; }
+	int32 GetCastCount() const { return CastCount; }
+
+	/** 서버: 이 대상과 바로 싸운다(부하 · 시험용) */
+	void EngageServer(AActor* NewTarget);
+
+	/** 서버: 피해(시험용 — 상대 없는 피해로 친다. Killer 가 있으면 그 사람이 마지막으로 친 이) */
+	void ApplyDebugDamage(float Amount, AActor* Killer = nullptr);
+
+	// ── 시전(UGrimHunterCastAbility 가 부른다, 서버) ──
+	/** 완드 빛 시작. 돌려주는 값 = 완드 빛 시간 */
+	float BeginCastServer();
+	/** 발사: 대상이 아직 보이고 전투 금지가 아니면 볼트를 쏜다. 쐈으면 참 */
+	bool ReleaseCastServer();
+	/** 완드 빛 끝(취소 포함) */
+	void EndCastServer();
+
+	/** 이 사냥꾼의 볼트 시작 자리(완드 끝) */
+	FVector GetWandTip() const;
+
+	/** 전리품을 굴린다(서버). 표에 없는 아이템은 빼고 로그 */
+	TArray<FGrimHunterLootDrop> RollLootServer(int32 Seed) const;
+
+	/** 마지막 전리품(덤프 · 2인 확인) */
+	const TArray<FGrimHunterLootDrop>& GetLastLoot() const { return LastLoot; }
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	void InitServer();
+	void SetupLooks();
+	void AttachHipBook();
+	/** 각 화면: 손(WandBone)에 보이기만 하는 완드(복제 안 함) — 완드 빛 · 볼트가 그 끝에서 나온다 */
+	void AttachWand();
+	void Think();
+	void GatherTarget(FGrimHunterSenses& Senses);
+	void ApplyDecision(const FGrimHunterDecision& Decision);
+	void SetStateServer(EGrimHunterState NewState);
+	void SayServer(EGrimHunterLine Line);
+	void CallMinionsServer();
+	void TickMovementServer(float DeltaSeconds);
+	FVector PickPatrolPoint();
+	bool IsCombatBlockedWith(const AActor* Other) const;
+	bool HasLineOfSight(const AActor* Other) const;
+	static bool IsActorDowned(const AActor* Actor);
+
+	void HandleHealthChanged(const FOnAttributeChangeData& Data);
+	void GoDownServer(AActor* Killer);
+	void VanishServer();
+
+	UFUNCTION()
+	void OnRep_Down();
+
+	UFUNCTION()
+	void OnRep_Cast();
+
+	UFUNCTION()
+	void OnRep_Speech();
+
+	void TickVanishLocal(float DeltaSeconds);
+	void ShowSpeechLocal(EGrimHunterLine Line);
+
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UGrimAbilitySystemComponent> AbilitySystem;
+
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UGrimVitalAttributeSet> VitalAttributes;
+
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UGrimElementalStateComponent> ElementalState;
+
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UGrimCombatStateComponent> CombatState;
+
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UGrimAppearanceComponent> Appearance;
+
+	/** 허리의 꿰맨 책(Grimoires.csv 의 Hunter) */
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UStaticMeshComponent> HipBook;
+
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UStaticMeshComponent> HipHanger;
+
+	/** 말풍선 — 화면이 있는 쪽에서 처음 말할 때 만든다 */
+	UPROPERTY(Transient)
+	TObjectPtr<UWidgetComponent> Speech;
+
+	/** Hunters.csv 의 줄. 처음 한 번 복제 */
+	UPROPERTY(Replicated)
+	FName Kind;
+
+	/** 서버가 매긴 번호(2인 확인에서 같은 사냥꾼을 짝짓는다). 처음 한 번 복제 */
+	UPROPERTY(Replicated)
+	int32 Serial = 0;
+
+	UPROPERTY(Replicated)
+	EGrimHunterState State = EGrimHunterState::Patrol;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Down)
+	bool bDown = false;
+
+	UPROPERTY(Replicated)
+	bool bEnraged = false;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Cast)
+	FGrimHunterCastRep CastRep;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Speech)
+	FGrimHunterSpeechRep SpeechRep;
+
+	// ── 서버만 ──
+	FVector Home = FVector::ZeroVector;
+	TWeakObjectPtr<AActor> Target;
+	TWeakObjectPtr<AActor> LastAttacker;
+	TWeakObjectPtr<APlayerState> LastPlayerDamager;
+	double LastAttackedTime = -1000.0;
+	double LastSeenTime = -1.0;
+	double StateEnterTime = 0.0;
+	double NextCastTime = 0.0;
+	bool bCasting = false;
+	bool bMinionsCalled = false;
+	bool bServerInitialized = false;
+	int32 SpellCursor = 0;
+	int32 CastCount = 0;
+	FGameplayAbilitySpecHandle CastHandle;
+	FTimerHandle ThinkTimer;
+	FTimerHandle VanishTimer;
+	FDelegateHandle HealthChangedHandle;
+	TArray<FGrimHunterLootDrop> LastLoot;
+
+	/** 움직임: Think 가 정하고 Tick 이 걷는다 */
+	EGrimHunterMove Move = EGrimHunterMove::Hold;
+	FVector PatrolPoint = FVector::ZeroVector;
+	double PatrolPauseUntil = 0.0;
+	float StrafeSign = 1.f;
+	double StrafeSwitchTime = 0.0;
+	FVector StuckCheckLocation = FVector::ZeroVector;
+	double StuckCheckTime = 0.0;
+	double SidestepUntil = 0.0;
+	FVector SidestepDirection = FVector::ZeroVector;
+
+	// ── 각 화면 ──
+	double VanishStartTime = -1.0;
+	bool bVanishCurlStarted = false;
+	bool bVanishEmbersPlayed = false;
+	FVector MeshBaseLocation = FVector::ZeroVector;
+	FRotator MeshBaseRotation = FRotator::ZeroRotator;
+	TWeakObjectPtr<AGrimFXPulse> WandGlow;
+	TWeakObjectPtr<AGrimWand> HeldWand;
+	double SpeechHideTime = 0.0;
+	uint8 LastCastSerial = 0;
+};

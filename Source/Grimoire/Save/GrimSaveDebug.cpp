@@ -15,6 +15,8 @@
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
 
+#if !UE_BUILD_SHIPPING // 나눠 주는 판에는 하나도 넣지 않는다(QA-CHT-015)
+
 namespace GrimSaveDebugLocal // 유니티 빌드에서 다른 디버그 파일의 도우미와 부딪히지 않게 이름을 붙인다
 {
 	void ForEachGameWorldLater(float Delay, TFunction<void(UWorld*)> Fn)
@@ -128,8 +130,6 @@ namespace GrimSaveDebugLocal // 유니티 빌드에서 다른 디버그 파일�
 	FAutoConsoleCommand GDeleteCommand(TEXT("Grim.Save.Delete"),
 		TEXT("서버: 슬롯 폴더(세계 + 플레이어 파일)를 지운다. [슬롯(기본 = 지금 슬롯)] — 지금 슬롯이면 끌 때 지금 상태가 새로 저장된다"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&DeleteCommand));
-
-#if !UE_BUILD_SHIPPING
 
 	/** 시작한 뒤 이 프로세스(서버)에 원격 플레이어가 접속한 횟수 — Grim.Save.AtLogins 용 */
 	int32& RemoteLoginCount()
@@ -296,6 +296,6 @@ namespace GrimSaveDebugLocal // 유니티 빌드에서 다른 디버그 파일�
 	FAutoConsoleCommand GSetAttrCommand(TEXT("Grim.Save.SetAttr"),
 		TEXT("서버: 호스트 어트리뷰트 기본값을 바꾼다(시험용). <이름> <값> [지연초]. 예: Grim.Save.SetAttr Health 42"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&SetAttrCommand));
+}
 
 #endif
-}

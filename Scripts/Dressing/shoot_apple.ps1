@@ -13,6 +13,7 @@ param(
 	[double]$X = 23246,
 	[double]$Y = 2090
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -62,7 +63,7 @@ foreach ($N in $Names) { Remove-Item (Join-Path $ShotDir "$N.png") -ErrorAction 
 
 $GameArgs = @("`"$Project`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-RenderOffscreen", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Write-Output "PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds($RunSeconds)
 $Last = Join-Path $ShotDir "$($Names[-1]).png"

@@ -1,9 +1,11 @@
-// 던전 시험 콘솔(개발 빌드, 서버에서) — docs/systems/dungeon 「콘솔」.
-//   Grim.Dungeon.Enter [all|host|guests] [far|below]   던전을 띄우고 들어간다
-//   Grim.Dungeon.Leave [all|host|guests]               입구로 나온다
-//   Grim.Dungeon.Dump                                  이 컴퓨터가 보는 던전 상태 · 메모리(클라이언트도 됨)
-//   Grim.Dungeon.Test <번> [far|below]                 들어가기 → 문 · 상자 · 양초 바꾸기 → 견주기 → 나오기 → 내리기를 되풀이
-#include "World/Dungeon/GrimDungeonProp.h"
+// 던전 콘솔(개발 빌드, 서버에서) — docs/systems/dungeon 「콘솔」.
+//   Grim.Dungeon.Go [all|host|guests]      입구 문 앞으로. 이어서 그 컴퓨터에서 Grim.Meadow Interact = F
+//   Grim.Dungeon.Enter [all|host|guests]   문을 안 거치고 들어간다
+//   Grim.Dungeon.Leave [all|host|guests]   입구로 나온다
+//   Grim.Dungeon.Dump                      이 컴퓨터가 보는 던전 상태 · 메모리(클라이언트도 됨)
+//   Grim.Dungeon.Test <번>                 들어가기 → 문 · 상자 · 등잔 바꾸기 → 견주기 → 나오기 → 내리기를 되풀이
+#include "World/Dungeon/GrimChest.h"
+#include "World/Dungeon/GrimDungeonDoor.h"
 #include "World/Dungeon/GrimDungeonSubsystem.h"
 #include "World/Dungeon/GrimDungeonTicket.h"
 #include "Core/GrimGameplayTags.h"
@@ -24,13 +26,6 @@
 
 namespace GrimDungeonDebugLocal
 {
-	EGrimDungeonPlace ParsePlace(const TArray<FString>& Args)
-	{
-		return Args.Contains(TEXT("far")) ? EGrimDungeonPlace::Far
-			: Args.Contains(TEXT("below")) ? EGrimDungeonPlace::Below
-			: GetDefault<UGrimDungeonSettings>()->Place;
-	}
-
 	TArray<APlayerController*> GetPlayers(UWorld* World, const TArray<FString>& Args)
 	{
 		TArray<APlayerController*> Out;
@@ -55,7 +50,6 @@ namespace GrimDungeonDebugLocal
 	{
 		enum class EStep : uint8 { Enter, WaitInside, Change, WaitReport, Compare, WaitOut, WaitGone, Cleanup, WaitClean };
 		TWeakObjectPtr<UWorld> World;
-		EGrimDungeonPlace Place = EGrimDungeonPlace::Below;
 		int32 Rounds = 0, Round = 0, Same = 0, Compared = 0, FirstMB = 0, LastMB = 0;
 		float MaxEnter = 0.f, MaxLeave = 0.f, MaxDrop = 0.f, StepSeconds = 0.f;
 		EStep Step = EStep::Enter;
@@ -88,7 +82,7 @@ namespace GrimDungeonDebugLocal
 				{
 					if (Round % 2 == 1 || Player->IsLocalController())
 					{
-						Dungeon->Enter(Player, Place);
+						Dungeon->Enter(Player, Dungeon->GetFirstDungeonId());
 					}
 				}
 				Next(EStep::WaitInside);
@@ -96,10 +90,10 @@ namespace GrimDungeonDebugLocal
 			case EStep::WaitInside:
 				if (AllInside(*Dungeon, Players, Round % 2 == 0))
 				{
-					Change(*W, *Dungeon);
+					Change(*W, Round);
 					for (APlayerController* Player : Players)
 					{
-						Dungeon->Enter(Player, Place);
+						Dungeon->Enter(Player, Dungeon->GetFirstDungeonId());
 					}
 					Next(EStep::Change);
 				}
@@ -177,30 +171,36 @@ namespace GrimDungeonDebugLocal
 			});
 		}
 
-		void Change(UWorld& W, const UGrimDungeonSubsystem& Dungeon) const
+		static void Change(UWorld& W, int32 Round)
 		{
-			// 번마다 다른 조합 — 셋의 열림 · 켜짐이 번호의 비트다
-			int32 Bit = 0;
-			TArray<AGrimDungeonProp*> Props;
-			for (TActorIterator<AGrimDungeonProp> It(&W); It; ++It)
+			// 번마다 다른 조합 — 하나하나의 열림 · 켜짐이 번호의 비트다
+			TArray<AActor*> Things;
+			for (TActorIterator<AActor> It(&W); It; ++It)
 			{
-				Props.Add(*It);
+				if ((It->IsA<AGrimDungeonDoor>() || It->IsA<AGrimChest>() || It->IsA<AGrimElementalObject>()) && UGrimDungeonSubsystem::IsInDungeon(*It))
+				{
+					Things.Add(*It);
+				}
 			}
-			Props.Sort([](const AGrimDungeonProp& A, const AGrimDungeonProp& B) { return A.GetName() < B.GetName(); });
-			for (AGrimDungeonProp* Prop : Props)
-			{
-				Prop->SetOpen((((Round + 1) >> Bit++) & 1) != 0);
-			}
+			Things.Sort([](const AActor& A, const AActor& B) { return A.GetName() < B.GetName(); });
 			FGrimElementalStimulus Fire;
 			Fire.Element = GrimTags::Element_Fire;
 			Fire.Intensity = 1.f;
 			Fire.Source = EGrimStimulusSource::Environment;
-			for (TActorIterator<AGrimCandle> It(&W); It; ++It)
+			for (int32 Index = 0; Index < Things.Num(); ++Index)
 			{
-				const bool bSpawned = *It == Dungeon.GetSpawnedCandle();
-				if (FVector::Dist(It->GetActorLocation(), Dungeon.GetSpawnedCandle()->GetActorLocation()) < 3000.0 && (((Round + (bSpawned ? 1 : 0)) % 3) != 2))
+				const bool bOn = (((Round + 1) >> (Index % 3)) & 1) != 0;
+				if (AGrimDungeonDoor* Door = Cast<AGrimDungeonDoor>(Things[Index]))
 				{
-					UGrimElementalStatics::ApplyStimulusToActor(*It, Fire, nullptr);
+					Door->SetOpen(bOn);
+				}
+				else if (AGrimChest* Chest = Cast<AGrimChest>(Things[Index]))
+				{
+					Chest->SetOpen(bOn);
+				}
+				else if (bOn)
+				{
+					UGrimElementalStatics::ApplyStimulusToActor(Things[Index], Fire, nullptr);
 				}
 			}
 		}
@@ -232,12 +232,13 @@ namespace GrimDungeonDebugLocal
 	};
 
 	FAutoConsoleCommandWithWorldAndArgs GEnterCommand(
-		TEXT("Grim.Dungeon.Enter"), TEXT("서버: 던전을 띄우고 들어간다. [all|host|guests] [far|below]"),
+		TEXT("Grim.Dungeon.Enter"), TEXT("서버: 던전을 띄우고 들어간다. [all|host|guests]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			for (APlayerController* Player : GetPlayers(World, Args))
 			{
-				World->GetSubsystem<UGrimDungeonSubsystem>()->Enter(Player, ParsePlace(Args));
+				UGrimDungeonSubsystem* Dungeon = World->GetSubsystem<UGrimDungeonSubsystem>();
+				Dungeon->Enter(Player, Dungeon->GetFirstDungeonId());
 			}
 		}));
 
@@ -251,14 +252,20 @@ namespace GrimDungeonDebugLocal
 			}
 		}));
 
-	FAutoConsoleCommandWithWorldAndArgs GEntranceCommand(
-		TEXT("Grim.Dungeon.Entrance"), TEXT("서버: 지금 서 있는 자리를 입구로(이번 실행만)"),
+	FAutoConsoleCommandWithWorldAndArgs GGoCommand(
+		TEXT("Grim.Dungeon.Go"), TEXT("서버: 입구 문 앞으로 옮긴다. [all|host|guests]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const APlayerController* Player = GEngine->GetFirstLocalPlayerController(World);
-			if (Player && Player->GetPawn())
+			const UGrimDungeonSubsystem* Dungeon = World->GetSubsystem<UGrimDungeonSubsystem>();
+			const FGrimDungeonRow* Row = Dungeon->FindDungeon(Dungeon->GetFirstDungeonId());
+			for (APlayerController* Player : GetPlayers(World, Args))
 			{
-				GetMutableDefault<UGrimDungeonSettings>()->Entrance = Player->GetPawn()->GetActorLocation();
+				if (Row)
+				{
+					const FRotator Facing(0.0, Row->Yaw + 180.0, 0.0);
+					Player->GetPawn()->TeleportTo(Row->Exit + FVector(0.0, 0.0, 100.0), Facing);
+					Player->ClientSetRotation(Facing);
+				}
 			}
 		}));
 
@@ -268,20 +275,21 @@ namespace GrimDungeonDebugLocal
 		{
 			const APlayerController* Player = GEngine->GetFirstLocalPlayerController(World);
 			const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
-			const FVector Entrance = UGrimDungeonSubsystem::GetEntrance(World);
-			UE_LOG(LogGrimDungeon, Display, TEXT("[Dump] 맵 %s 폰 %s 입구 %s(떨어진 거리 %.0f cm) KillZ %.0f 시각 %.4f 메모리 %d MB {%s}"), *World->GetMapName(),
+			const UGrimDungeonSubsystem* Dungeon = World->GetSubsystem<UGrimDungeonSubsystem>();
+			const FGrimDungeonRow* Row = Dungeon->FindDungeon(Dungeon->GetFirstDungeonId());
+			const FVector Entrance = Row ? Row->Exit : FVector::ZeroVector;
+			UE_LOG(LogGrimDungeon, Display, TEXT("[Dump] 맵 %s 폰 %s 나오는 자리 %s(떨어진 거리 %.0f cm) KillZ %.0f 시각 %.4f 메모리 %d MB {%s}"), *World->GetMapName(),
 				Pawn ? *Pawn->GetActorLocation().ToCompactString() : TEXT("없음"), *Entrance.ToCompactString(),
 				Pawn ? FVector::Dist(Pawn->GetActorLocation(), Entrance) : -1.0, World->GetWorldSettings()->KillZ,
 				World->GetSubsystem<UGrimTimeOfDaySubsystem>()->GetTimeOfDay(), MemoryMB(), *UGrimDungeonSubsystem::DescribeState(World));
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GTestCommand(
-		TEXT("Grim.Dungeon.Test"), TEXT("서버: 들어가기 → 상태 견주기 → 나오기 → 내리기를 되풀이. <번> [far|below]"),
+		TEXT("Grim.Dungeon.Test"), TEXT("서버: 들어가기 → 상태 견주기 → 나오기 → 내리기를 되풀이. <번>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const TSharedRef<FTest> Test = MakeShared<FTest>();
 			Test->World = World;
-			Test->Place = ParsePlace(Args);
 			Test->Rounds = Args.Num() > 0 ? FMath::Max(1, FCString::Atoi(*Args[0])) : 10;
 			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Test](float DeltaSeconds) { return Test->Tick(DeltaSeconds); }));
 		}));

@@ -15,12 +15,12 @@ param(
 	# 누르고 있는 실제 초(줄기 같은 지속 마법). 0 = 한 번 누름
 	[double]$Hold = 0
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 $Moments = $MomentList.Split(",") | ForEach-Object { [double]$_ }
 $Setup = $SetupList.Split(";")
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Root = Split-Path (Split-Path $PSScriptRoot)
 $ShotDir = Join-Path $Root "Saved\Screenshots\WindowsEditor"
-if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*.png" -Force }
 
 $cmds = @()
 for ($i = 0; $i -lt $Setup.Count; $i++) { $cmds += "Grim.At $($Start + $i) $($Setup[$i])" }
@@ -33,7 +33,7 @@ foreach ($m in $Moments) { $cmds += "Grim.At $([math]::Round($press + $m / $Slom
 $last = $press + ($Moments | Measure-Object -Maximum).Maximum / $Slomo + 4
 $cmds += "Grim.At $last quit"
 
-$p = Start-Process -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
+$p = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -BeforeLaunch { if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*.png" -Force } } -ArgumentList @(
 	"`"$Root\Grimoire.uproject`"", $Map, "-game", "-windowed", "-ResX=1280", "-ResY=720", "-GrimStartingSpells",
 	"-nosound", "-unattended", "-ExecCmds=`"$($cmds -join ', ')`"")
 if (-not $p.WaitForExit([int](($last + 240) * 1000))) { $p.Kill() }

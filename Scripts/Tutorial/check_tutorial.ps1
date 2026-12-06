@@ -23,6 +23,7 @@ param(
 	# 맵 — 기본은 튜토리얼 맵. 마법탑 2판(옮긴 게임 액터)은 -Map /Game/Grimoire/Maps/L_OpenBeta 로 같은 단계를 밟는다
 	[string]$Map = "/Game/Grimoire/Maps/L_Tower"
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -105,7 +106,7 @@ $Cmds = @(
 
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=320", "-ResY=240", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList $GameArgs
 Start-Sleep -Seconds $RunSeconds
 if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
 

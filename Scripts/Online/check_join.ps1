@@ -9,6 +9,8 @@
 #   C1 메뉴 → 없는 포트로 IP 참가(실패 메시지) → 진짜 포트로 참가(이름 「시험손님」 — 한글이 서버에 그대로) → 150초 뒤 메인 메뉴로 → 끔
 #   C3 C1 이 들어가 있는 동안: LAN 찾기 → 참가 → 「서버가 가득 찼다」
 #   C2 C1 이 나간 뒤: 참가 → 호스트가 나가자 「호스트가 서버를 닫았다」 → 메인 메뉴로 돌아와 메시지
+# 언리얼을 함께 띄우므로 문지기(Scripts\QA\unreal_gate.ps1)를 거친다 — 다른 언리얼이 돌거나 메모리가 모자라면 기다리지 않고 아무것도 안 띄운 채 종료 코드 3 으로 끝난다.
+# 지금은 돌리지 않는다(2026-12-05) — 언리얼 셋을 잠깐 함께 띄워 「한 번에 하나, 예외는 2 인 점검의 둘」 규칙을 넘는다. 사용자 답(Q436)을 기다리는 중.
 param(
 	[int]$Port = 17791,
 	[int]$BadPort = 17799,
@@ -22,6 +24,8 @@ $Project = Join-Path $Root "Grimoire.uproject"
 $OutDir = Join-Path $Root "Saved\NetCheck"
 $SlotDir = Join-Path $Root "Saved\SaveGames\Grimoire\$Slot"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+Enter-UnrealGate
 Remove-Item -Recurse -Force $SlotDir -ErrorAction SilentlyContinue
 
 $Names = @("S", "C1", "C3", "C2")
@@ -90,26 +94,28 @@ $C2Cmds = @(
 	"Grim.Online.When Menu 300 quit"
 )
 
-Write-Host "S: 메뉴에서 서버 열기"
-$S = Start-Game "S" "JoinHost" "호스트" $SCmds @("-port=$Port")
-$null = Wait-Log "S" "\[Online\] 서버 열림" 300
+try {
+	Write-Host "S: 메뉴에서 서버 열기"
+	$S = Start-Game "S" "JoinHost" "호스트" $SCmds @("-port=$Port")
+	$null = Wait-Log "S" "\[Online\] 서버 열림" 300
 
-Write-Host "C1: 없는 포트 → 진짜 포트"
-$C1 = Start-Game "C1" "JoinGuest1" "시험손님" $C1Cmds
-$null = Wait-Log "S" "\[Online\] 접속: " 300
+	Write-Host "C1: 없는 포트 → 진짜 포트"
+	$C1 = Start-Game "C1" "JoinGuest1" "시험손님" $C1Cmds
+	$null = Wait-Log "S" "\[Online\] 접속: " 300
 
-Write-Host "C3: 가득 찬 서버"
-$C3 = Start-Game "C3" "JoinGuest3" "Guest3" $C3Cmds
-Wait-Exit $C3 300
+	Write-Host "C3: 가득 찬 서버"
+	$C3 = Start-Game "C3" "JoinGuest3" "Guest3" $C3Cmds
+	Wait-Exit $C3 300
 
-Write-Host "C1 이 메인 메뉴로 나가기를 기다림"
-$null = Wait-Log "S" "\[Online\] 나감: " 300
-Wait-Exit $C1 120
+	Write-Host "C1 이 메인 메뉴로 나가기를 기다림"
+	$null = Wait-Log "S" "\[Online\] 나감: " 300
+	Wait-Exit $C1 120
 
-Write-Host "C2: 호스트가 나가는 서버"
-$C2 = Start-Game "C2" "JoinGuest2" "Guest2" $C2Cmds
-Wait-Exit $C2 300
-Wait-Exit $S 90
+	Write-Host "C2: 호스트가 나가는 서버"
+	$C2 = Start-Game "C2" "JoinGuest2" "Guest2" $C2Cmds
+	Wait-Exit $C2 300
+	Wait-Exit $S 90
+} finally { Exit-UnrealGate $S, $C1, $C3, $C2 }
 
 # ───── 요약 ─────
 $Pattern = "LogGrimOnline: |LogGrimSave: .*(세이브 꺼짐|세계 저장|PlayerId .* 저장)|LogNet: .*(NetworkFailure|TravelFailure)|Error: "

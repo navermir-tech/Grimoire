@@ -2,7 +2,7 @@
 
 > 관련 요구사항: R04(환경 변화), R12(오픈월드 · 인스턴스 던전), R08(마법탑 = 시작 지점)
 >
-> 구현 상태(2026-11-06): 밤 · 낮, 지역 날씨(7종 · 전이 · 블렌드), 기후 지역 · 기온 곡선 · 더위 · 추위 등급, 비 자극 · 낙뢰 자극이 들어갔다 — [환경 · 날씨](../systems/environment), 코드 `Source/Grimoire/Environment/`. 땅은 오픈 베타 2 × 4 km 1번 지역만 그레이박스 — [지형](../systems/terrain), 맵 `Content/Grimoire/Maps/L_OpenBeta.umap`. 던전 인스턴스 · 분탑 · 이동진은 아직.
+> 구현 상태(2026-11-06): 밤 · 낮, 지역 날씨(7종 · 전이 · 블렌드), 기후 지역 · 기온 곡선 · 더위 · 추위 등급, 비 자극 · 낙뢰 자극이 들어갔다 — [환경 · 날씨](../systems/environment), 코드 `Source/Grimoire/Environment/`. 땅은 오픈 베타 2 × 4 km 1번 지역만 그레이박스 — [지형](../systems/terrain), 맵 `Content/Grimoire/Maps/L_OpenBeta.umap`. [던전](../systems/dungeon)은 빈 유적에 드나드는 것까지 됐고, 한 번에 하나만 열린다(2026-12-05). 분탑 · 이동진은 아직.
 
 ## 세계 구조 (R12)
 
@@ -92,7 +92,7 @@
 - 시간은 서버가 쥐고 모든 플레이어에게 같다.
 - **밤하늘**(확정, 게임에 있음): 별 · 은하수와 달 둘이 뜬다. 달은 여덟 밤에 한 바퀴 돈다. 오로라는 설산에서 늘, 다른 곳에서 가끔 보인다. 오픈 베타에서는 북부 고지에 더 자주 뜬다. 오로라가 뜨는 밤에는 오로라만 화려하고, 그 밖의 밤에는 푸른색과 보라색 은하수가 주인공이다([Q416](./decisions#q416), [Q406 ~ Q410](./decisions#q406), [Q417](./decisions#q417), [밤하늘](../art/night-sky)).
   - 은하수는 푸른빛과 보랏빛이 반반이다([Q426](./decisions#q426)).
-  - 오로라는 지금 색을 그대로 두고, 더 웅장하고 굴곡지게 만든다([Q427](./decisions#q427)). 조금 더 접히게 한 시안을 보고 모양을 정한다([Q432](./decisions#q432)).
+  - 오로라는 지금 색을 그대로 두고, 더 웅장하고 굴곡지게 만든다([Q427](./decisions#q427)). 더 접힌 시안 둘이 나와 모양을 묻는 중이다([Q434](./decisions#q434)).
   - 맑은 밤에는 구름이 거의 안 보이게 한다(아직 안 고침). 흐린 밤의 구름은 그대로다([Q430](./decisions#q430)).
   - 맑은 밤에는 안개가 스스로 내는 빛을 0.25 배로 줄인다. 안개의 짙기는 그대로다([Q427](./decisions#q427)).
 - 구현: `Source/Grimoire/Environment/GrimTimeOfDaySubsystem.h`. 낮 · 밤 비율은 `[/Script/Grimoire.GrimEnvironmentSettings]` 의 `DayLengthMinutes` · `DayRatio`.

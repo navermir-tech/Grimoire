@@ -16,6 +16,7 @@ param(
 	# 게임을 띄우지 않고 지난 로그만 다시 본다
 	[switch]$SkipRun
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -55,7 +56,7 @@ $Cmds = @(
 ) -join ","
 
 if (-not $SkipRun) {
-	$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_Tower", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"") + $Common)
+	$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", "/Game/Grimoire/Maps/L_Tower", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"") + $Common)
 	Start-Sleep -Seconds $RunSeconds
 	if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }
 }

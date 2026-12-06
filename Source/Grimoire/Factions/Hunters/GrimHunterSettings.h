@@ -1,0 +1,149 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "GameplayTagContainer.h"
+#include "Factions/Hunters/GrimHunterTypes.h"
+#include "GrimHunterSettings.generated.h"
+
+class UGrimSpellDefinition;
+class UNiagaraSystem;
+
+/**
+ * 사냥꾼(M6 갈래 H) — 정본은 Config/DefaultGame.ini 의 [/Script/Grimoire.GrimHunterSettings].
+ * 종류별 수치는 Content/Grimoire/Data/Hunters.csv, 전리품은 HunterLoot.csv. 설계: docs/systems/hunters.md
+ */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Grimoire Hunters"))
+class GRIMOIRE_API UGrimHunterSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	static const UGrimHunterSettings* Get() { return GetDefault<UGrimHunterSettings>(); }
+
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	/** 두 표(처음 한 번 읽는다 — Reload 로 다시) */
+	static const FGrimHunterCatalog& GetCatalog();
+	static void ReloadCatalog();
+
+	/** 짧은 이름(Fire) 또는 경로를 마법 정의로. 못 찾으면 nullptr(로그는 한 번) */
+	const UGrimSpellDefinition* ResolveSpell(const FString& NameOrPath) const;
+
+	/** Content 아래 상대 경로 */
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	FString HuntersCSV = TEXT("Grimoire/Data/Hunters.csv");
+
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	FString HunterLootCSV = TEXT("Grimoire/Data/HunterLoot.csv");
+
+	/** 표의 짧은 마법 이름 → 정의 경로: <SpellFolder>/<SpellAssetPrefix><이름>.<SpellAssetPrefix><이름> */
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	FString SpellFolder = TEXT("/Game/Grimoire/Magic/Spells/Hunter");
+
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	FString SpellAssetPrefix = TEXT("DA_HunterSpell_");
+
+	/** 솔 아이템 ID */
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	FName SolItem = TEXT("Solidus");
+
+	/** 생각 간격(서버) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0.05", Units = "s"))
+	float ThinkInterval = 0.25f;
+
+	/** 알아챔에 머무는 시간(말풍선을 보고 몸을 돌리는 틈) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
+	float AlertSeconds = 0.6f;
+
+	/** 집에 왔다고 보는 거리 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float HomeArriveRadius = 150.f;
+
+	/** 나를 친 이를 기억하는 시간 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
+	float ProvokedMemorySeconds = 10.f;
+
+	/** 순찰 때 한 자리에서 쉬는 시간(이 사이에서 고름) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (Units = "s"))
+	FVector2D PatrolPauseSeconds = FVector2D(2.f, 5.f);
+
+	/** 옆걸음 · 물러서기 속도(걷기 속도에 곱함) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0"))
+	float StrafeSpeedScale = 0.6f;
+
+	/** 옆걸음 방향을 바꾸는 간격 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (Units = "s"))
+	FVector2D StrafeSwitchSeconds = FVector2D(1.5f, 3.f);
+
+	/** 이만큼 움직이려 했는데 거의 안 움직였으면 막힌 것 — 잠깐 옆으로 비킨다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
+	float StuckSeconds = 1.0f;
+
+	/** 부하를 세우는 거리(대장 둘레) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float MinionSpawnRadius = 250.f;
+
+	/** 눈 높이(캡슐 가운데에서) · 대상 가슴 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (Units = "cm"))
+	float EyeHeight = 60.f;
+
+	/** 방어막 — 대상 ASC 에 이 태그 중 하나가 있으면 사냥꾼 투사체가 막힌다(스쿠툼 자리, M7) */
+	UPROPERTY(Config, EditAnywhere, Category = "Combat")
+	FGameplayTagContainer BlockingTags;
+
+	/** 쓰러지고 사라질 때까지(연출 1.2초 안 — Q405). 이 뒤 전리품이 떨어진다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Down", meta = (ClampMin = "0.1", Units = "s"))
+	float VanishSeconds = 1.2f;
+
+	/** 사라진 뒤 액터를 지우기까지(연출이 끝나게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Down", meta = (ClampMin = "0", Units = "s"))
+	float DestroyDelay = 0.6f;
+
+	/** 연출 단계 끝(비율, VanishSeconds 에 곱함): 무릎 · 말려듦 */
+	UPROPERTY(Config, EditAnywhere, Category = "Down", meta = (ClampMin = "0", ClampMax = "1"))
+	float KneelEnd = 0.3f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Down", meta = (ClampMin = "0", ClampMax = "1"))
+	float CurlEnd = 0.75f;
+
+	/** 무릎 꿇을 때 몸이 가라앉는 깊이 */
+	UPROPERTY(Config, EditAnywhere, Category = "Down", meta = (Units = "cm"))
+	float KneelDrop = 45.f;
+
+	/** 말려들 때 도는 양(도) */
+	UPROPERTY(Config, EditAnywhere, Category = "Down")
+	float CurlSpinDegrees = 540.f;
+
+	/** 사라진 자리의 어두운 불티 */
+	UPROPERTY(Config, EditAnywhere, Category = "Down")
+	TSoftObjectPtr<UNiagaraSystem> VanishEmbers;
+
+	/** 말려들 때 안으로 접히는 어두운 껍질 빛 색 */
+	UPROPERTY(Config, EditAnywhere, Category = "Down")
+	FLinearColor VanishColor = FLinearColor(0.35f, 0.12f, 0.55f);
+
+	/** 완드 빛(시전 전) — 시작 · 끝 지름, 빛 세기 */
+	UPROPERTY(Config, EditAnywhere, Category = "Cast", meta = (Units = "cm"))
+	float WandGlowStartSize = 3.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Cast", meta = (Units = "cm"))
+	float WandGlowEndSize = 16.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Cast", meta = (ClampMin = "0"))
+	float WandGlowLight = 2500.f;
+
+	/** 완드를 쥔 뼈. 완드 끝 = 그 뼈 자리 + 몸 방향 기준 WandTipOffset(X 앞 · Y 오른쪽 · Z 위) */
+	UPROPERTY(Config, EditAnywhere, Category = "Cast")
+	FName WandBone = TEXT("hand_r");
+
+	UPROPERTY(Config, EditAnywhere, Category = "Cast", meta = (Units = "cm"))
+	FVector WandTipOffset = FVector(25.f, 0.f, 5.f);
+
+	/** 말풍선이 떠 있는 시간 · 머리 위 높이 */
+	UPROPERTY(Config, EditAnywhere, Category = "Speech", meta = (ClampMin = "0", Units = "s"))
+	float SpeechSeconds = 3.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Speech", meta = (Units = "cm"))
+	float SpeechHeight = 120.f;
+};

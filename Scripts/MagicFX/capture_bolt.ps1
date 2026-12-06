@@ -27,6 +27,7 @@ param(
     [double]$Hold = 0,  # -Cast 로 줄기(WaterJet)처럼 누르고 있는 마법: 누르는 실제 초
     [string]$FxCmd = ""  # 연출만 띄울 명령(예: "Grim.FX.Spawn DA_Spell_Breeze Trail 30 -1000 150 0 0 0 ConeRange=1000") — Grim.FX.Bolt 대신
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path "$PSScriptRoot\..\.."
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -35,7 +36,6 @@ $Out = "$Root\Saved\BoltCapture\$Spell" + $(if ($Side) { "_side" } else { "" }) 
 $ShotDir = "$Root\Saved\Screenshots\WindowsEditor"
 if (Test-Path $Out) { Remove-Item "$Out\*" -Force }
 New-Item -ItemType Directory -Force $Out | Out-Null
-if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*" -Force -ErrorAction SilentlyContinue }
 
 # 14초에 표적 앞으로, 16초에 한 번 미리 쏴서 Niagara 컴파일을 끝내 두고(첫 사용 때 1~2초 걸려 시전 장면을 놓친다),
 # 20초에 느린 시간, 20.1초에 다시 시전.
@@ -56,7 +56,7 @@ for ($i = 0; $i -lt $Shots; $i++) {
 }
 $exec = $cmds -join ", "
 
-$p = Start-Process -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
+$p = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -BeforeLaunch { if (Test-Path $ShotDir) { Remove-Item "$ShotDir\*" -Force -ErrorAction SilentlyContinue } } -ArgumentList @(
     "`"$Project`"", "/Game/Grimoire/Maps/L_Tower", "-game", "-GrimStartingSpells", "-windowed", "-ResX=1280", "-ResY=720", "-nosound", "-nosplash",
     "-unattended", "-nop4", "-log", "-ExecCmds=`"$exec`"")
 # 마지막 장이 나올 때까지 기다렸다 끈다(quit 은 디버그 카메라 상태에서 멈출 때가 있다).

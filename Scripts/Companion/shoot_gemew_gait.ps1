@@ -11,6 +11,7 @@ param(
 	[int]$ResX = 960,
 	[int]$ResY = 540
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -74,10 +75,9 @@ AtG 43.5 "slomo 1"
 At ((Real 43.5) + 2) "quit"
 
 $CmdLine = "r.ScreenPercentage 100,DisableAllScreenMessages,r.MotionBlurQuality 0,r.Streaming.PoolSize 3000," + ($Cmds -join ",")
-$Before = Get-Date
 $GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
 	"-RenderOffscreen", "-abslog=`"$Log`"", "-ExecCmds=`"$CmdLine`"")
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
 $End = (Real 43.5) + 2
 "[젬냥 걸음 $Tag] $($Shots.Count) 장 · 약 $([int]$End) 초 · PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds($End + 240)

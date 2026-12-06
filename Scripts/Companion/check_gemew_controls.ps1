@@ -5,6 +5,7 @@
 #
 #   powershell -File Scripts\Companion\check_gemew_controls.ps1      # 결과: Saved\QA\check-gemew-controls.log + CONTROLS_RESULT fail=n
 param([string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox")
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -41,7 +42,7 @@ $Steps = @(
 	"35 quit"
 )
 $Cmds = ($Steps | ForEach-Object { $P = $_ -split ' ', 2; "Grim.Base.AfterJoin 1 $($P[0]) $($P[1])" }) -join ","
-$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", $Map, "-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
+$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList @("`"$Project`"", $Map, "-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 "[젬냥 조작 확인] PID $($Game.Id)"
 $Deadline = (Get-Date).AddSeconds(240)
 while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }

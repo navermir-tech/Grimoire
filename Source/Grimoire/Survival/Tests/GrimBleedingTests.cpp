@@ -21,6 +21,7 @@
 #include "AbilitySystemComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Serialization/Csv/CsvParser.h"
 #include "GameFramework/WorldSettings.h"
 
 namespace GrimBleedingTestsLocal // 유니티 빌드에서 다른 테스트 파일과 이름이 부딪히지 않게
@@ -308,7 +309,25 @@ bool FGrimCureTest::RunTest(const FString& Parameters)
 		Names = SavedNames;
 	}
 	const FGrimShopPrice* Price = GrimTowerShop::GetCatalog().FindByPredicate([](const FGrimShopPrice& Row) { return Row.ItemId == FName(TEXT("Skillbook_Cure")); });
-	TestTrue(TEXT("서고지기가 쿠라를 판다(300 솔)"), Price && Price->Price == 300);
+	TestNull(TEXT("서고지기는 쿠라를 팔지 않는다(유적 수호자 상자에서 — Q422 · Q424)"), Price);
+	{
+		// 보스 보상 책은 값이 0 이라 상점 목록 파서는 건너뛴다 — 목록의 쿠라 줄 출처를 바로 본다
+		FString BookList;
+		TestTrue(TEXT("스킬북 목록을 읽음"), UGrimItemSettings::LoadContentFile(UGrimShopSettings::Get()->SkillbookListCSV, BookList));
+		const FCsvParser Parser(BookList);
+		const FCsvParser::FRows& Rows = Parser.GetRows();
+		const int32 NameCol = Rows.Num() > 0 ? Rows[0].IndexOfByPredicate([](const TCHAR* Cell) { return FCString::Strcmp(Cell, TEXT("Name")) == 0; }) : INDEX_NONE;
+		const int32 SourcesCol = Rows.Num() > 0 ? Rows[0].IndexOfByPredicate([](const TCHAR* Cell) { return FCString::Strcmp(Cell, TEXT("Sources")) == 0; }) : INDEX_NONE;
+		TArray<FString> CureSources;
+		for (int32 Row = 1; Row < Rows.Num() && NameCol != INDEX_NONE && SourcesCol != INDEX_NONE; ++Row)
+		{
+			if (Rows[Row].IsValidIndex(FMath::Max(NameCol, SourcesCol)) && FCString::Strcmp(Rows[Row][NameCol], TEXT("Skillbook_Cure")) == 0)
+			{
+				FString(Rows[Row][SourcesCol]).ParseIntoArray(CureSources, TEXT("|"));
+			}
+		}
+		TestTrue(TEXT("쿠라를 얻는 곳은 보스(Boss) — 유적 수호자 상자"), CureSources.Contains(TEXT("Boss")));
+	}
 
 	// 에셋(에디터에서만 — make_spells.py 가 만든다)
 	if (GIsEditor)

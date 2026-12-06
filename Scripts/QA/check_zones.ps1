@@ -9,6 +9,7 @@ param(
 	[string]$Slot = "ZoneCheck",
 	[int]$TimeoutSeconds = 240
 )
+. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -28,7 +29,7 @@ $Logs = @()
 foreach ($Run in 1, 2) {
 	$Log = Join-Path $OutDir "zones_run$Run.log"
 	Remove-Item $Log -ErrorAction SilentlyContinue
-	$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", $Map, "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"") + $Common)
+	$Game = Start-GrimUnreal -FilePath $Exe -PassThru -ArgumentList (@("`"$Project`"", $Map, "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"") + $Common)
 	$Deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 	while (-not $Game.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
 	if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force; Write-Output "[경고] $Run 번 실행이 $TimeoutSeconds 초 안에 끝나지 않아 껐다" }

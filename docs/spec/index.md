@@ -79,7 +79,7 @@
 | 상태 | 요구사항 |
 |---|---|
 | 구현 | R01 완드 · R03 생존 스탯 · R04 밤낮 · 지역 날씨(`Source/Grimoire/Environment/`) · R07 4원소 · 빛/어둠 상성 · R16 속성 상호작용(`Source/Grimoire/Interaction/`) · R17 · R24 조준(`Source/Grimoire/Targeting/`) · R21 · R26 기본 자세 · 기본 공격(`Source/Grimoire/Magic/` · `Source/Grimoire/MagicFX/`) · R38 데리고 다니기 · 보관함(`Source/Grimoire/Creatures/`) |
-| 일부 | R02 · R14 · R23 생물(13종 · 생태계 스폰 · 개체 차이 · 길들이기 · 탑승 · 거점 일 셋 — 도감 없음) · R05 · R06 스킬북 · 서클(1→3) · R08 · R31 마법탑 튜토리얼(`Source/Grimoire/Quest/` · `Source/Grimoire/Factions/`) · R12 오픈월드(`L_OpenBeta` 2 × 4 km — 던전 없음) · R13 · R32 멀티(리슨 · IP 참가 — Steam · 전용 서버 없음) · R22 · R35 무속성 · 두 속성 상성 · R25 체온 저항 · R11 · R30 하우징 · 건축(`Source/Grimoire/Base/` — 거점 하나, 권한 화면 · 공용 거점 없음) · R18 · R28 장비 · 내구도 · 수리(인챈트 · 지우기 없음) · R20 신성 마법(쿠라 하나) · R37 생물 명단(오픈 베타 31종 가운데 12종) · R27 조작 · 그리모어 화면 · 레벨 · 성장 트리(`Source/Grimoire/Progression/` — 도감 · 인챈트 없음) · R29 생존 조정(스펙 변경 전 동작이 남음) · R33 파크툼 · R34 1번 지역만 · R39 커스터마이징(`Source/Grimoire/Appearance/`) |
+| 일부 | R02 · R14 · R23 생물(13종 · 생태계 스폰 · 개체 차이 · 길들이기 · 탑승 · 거점 일 셋 — 도감 없음) · R05 · R06 스킬북 · 서클(1→3) · R08 · R31 마법탑 튜토리얼(`Source/Grimoire/Quest/` · `Source/Grimoire/Factions/`) · R12 오픈월드(`L_OpenBeta` 2 × 4 km — 던전은 빈 유적 하나) · R13 · R32 멀티(리슨 · IP 참가 — Steam · 전용 서버 없음) · R22 · R35 무속성 · 두 속성 상성 · R25 체온 저항 · R11 · R30 하우징 · 건축(`Source/Grimoire/Base/` — 거점 하나, 권한 화면 · 공용 거점 없음) · R18 · R28 장비 · 내구도 · 수리(인챈트 · 지우기 없음) · R20 신성 마법(쿠라 하나) · R37 생물 명단(오픈 베타 31종 가운데 12종) · R27 조작 · 그리모어 화면 · 레벨 · 성장 트리(`Source/Grimoire/Progression/` — 도감 · 인챈트 없음) · R29 생존 조정(스펙 변경 전 동작이 남음) · R33 파크툼 · R34 1번 지역만 · R39 커스터마이징(`Source/Grimoire/Appearance/`) |
 | 아직 | R09 · R10 사냥꾼 · 최종 목표 · R15 번식 · 돌연변이 · R19 인챈트 · R36 지역 분탑 |
 
 ## 핵심 루프
