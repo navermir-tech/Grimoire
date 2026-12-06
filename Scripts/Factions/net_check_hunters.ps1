@@ -12,11 +12,14 @@
 param(
 	[int]$Port = 17811,
 	[string]$Map = "/Game/Grimoire/Maps/L_M1_Sandbox",
-	[int]$TimeoutSeconds = 400
+	[int]$TimeoutSeconds = 400,
+	# 띄우지 않고 남은 로그만 다시 판정(-LogDir 로 다른 폴더)
+	[switch]$AnalyzeOnly,
+	[string]$LogDir = ""
 )
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$OutDir = Join-Path $Root "Saved\NetCheck"
+$OutDir = if ($LogDir) { $LogDir } else { Join-Path $Root "Saved\NetCheck" }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "hunters_server.log"
 $ClientLog = Join-Path $OutDir "hunters_client.log"
@@ -59,6 +62,7 @@ $ServerCmds = ($Plan | ForEach-Object { "Grim.Save.AtLogins 1 $($_[0]) $($_[1])"
 # 참가자는 접속하고 곧 시계가 돈다 — 서버 덤프보다 1~2 초 뒤에 찍는다(그 틈엔 사냥꾼 체력이 안 바뀐다)
 $ClientCmds = (@(24, 26, 40, 42, 56, 64, 78, 88) | ForEach-Object { "Grim.Save.At $_ Grim.Hunters.Dump" }) + @("Grim.Save.At 96 Grim.Save.Quit") -join ","
 
+if (-not $AnalyzeOnly) {
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 Enter-UnrealGate -Map $Map
 try {
@@ -67,10 +71,12 @@ try {
 	$null = Wait-Log $ServerLog "Bringing up level for play|LogLoad: Took .* seconds to LoadMap" 300
 	Start-Sleep -Seconds 5
 	$Client = Start-Game "127.0.0.1:$Port" $ClientLog $ClientCmds @("-GrimPlayerId=HunterGuest")
-	$null = Wait-Log $ServerLog "HUNTERCHECK_DONE" $TimeoutSeconds
+	# 명령줄 · 명령 문자열에도 이름이 찍히므로, 실제로 실행될 때의 줄(「AtLogins → 명령」)로 본다
+	$null = Wait-Log $ServerLog "AtLogins → HUNTERCHECK_DONE" $TimeoutSeconds
 	$null = $Client.WaitForExit(30000)
 	Start-Sleep -Seconds 2
 } finally { Exit-UnrealGate $Client, $Server }
+}
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"
@@ -86,7 +92,8 @@ function Get-Hunters([string]$Log, [string]$Side) {
 	@(Select-String -Encoding UTF8 -Path $Log -Pattern "\[HunterDump\] $Side #(\d+) kind=(\w+) state=(\w+) hp=([\d.]+)/([\d.]+) down=(\d) enraged=(\d) casts=(\d+)" -ErrorAction SilentlyContinue |
 		ForEach-Object { $G = $_.Matches[0].Groups; [pscustomobject]@{ Serial = [int]$G[1].Value; Kind = $G[2].Value; State = $G[3].Value; Hp = [double]$G[4].Value; Down = $G[6].Value; Enraged = $G[7].Value; Casts = [int]$G[8].Value; LineNo = $_.LineNumber } })
 }
-function Get-HostHp([string]$Players) { if ($Players -match "HunterHost[^:]*:([\d.]+)") { [double]$Matches[1] } else { -1 } }
+# 덤프의 플레이어는 PlayerId 차례 — 먼저 들어온 호스트가 첫 칸
+function Get-HostHp([string]$Players) { if ($Players -match "^p\d+:([\d.]+)") { [double]$Matches[1] } else { -1 } }
 # N 번째 요약 바로 앞에 찍힌 사냥꾼 줄들
 function Get-HuntersAt([object[]]$Hunters, [object[]]$Summaries, [int]$Index) {
 	if ($Summaries.Count -le $Index) { return @() }
@@ -122,7 +129,7 @@ if ($S.Count -ge 8 -and $C.Count -ge 8) {
 	# ④ 전리품
 	Test-That "④ 쓰러뜨리면 사냥꾼이 없어짐(서버 $($S[5].Count) · 참가자 $($C[5].Count))" ($S[5].Count -eq 0 -and $C[5].Count -eq 0)
 	Test-That "④ 전리품이 두 쪽 같게: 서버 {$($S[5].Pickups)} · 참가자 {$($C[5].Pickups)}" ($S[5].Pickups -and $S[5].Pickups -eq $C[5].Pickups)
-	$Vanish = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "사냥꾼 사라짐 Tracker").Count
+	$Vanish = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "사냥꾼 사라짐 Tracker" | Where-Object { $_.LineNumber -lt $S[5].LineNo }).Count # ⑤ 의 부하 추적자는 빼고
 	Test-That "④ 전리품은 한 번만(사라짐 줄 $Vanish)" ($Vanish -eq 1)
 	$ClientVanish = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[Client\] 사냥꾼 #\d+ 사라짐 ([\d.]+)초" | Select-Object -First 1
 	Test-That "④ 참가자 화면에서도 사라지는 연출 — $(if ($ClientVanish) { $ClientVanish.Matches[0].Groups[1].Value } else { '없음' })초(1.2 안)" ($ClientVanish -and [double]$ClientVanish.Matches[0].Groups[1].Value -le 1.25)

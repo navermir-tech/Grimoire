@@ -118,8 +118,8 @@ namespace GrimHunterDebugLocal
 			{
 				PickupText.Add(FString::Printf(TEXT("%s=%d"), *Pair.Key.ToString(), Pair.Value));
 			}
-			// 플레이어 체력(막기 · 피하기 비교) — 이름 차례로
-			TArray<FString> PlayerText;
+			// 플레이어 체력(막기 · 피하기 비교) — PlayerId 차례로(복제되어 두 쪽이 같다. 먼저 들어온 호스트가 첫 칸)
+			TArray<TPair<int32, FString>> Players;
 			if (const AGameStateBase* GameState = World->GetGameState())
 			{
 				for (const APlayerState* PlayerState : GameState->PlayerArray)
@@ -127,12 +127,18 @@ namespace GrimHunterDebugLocal
 					const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerState);
 					if (PlayerState && ASC)
 					{
-						PlayerText.Add(FString::Printf(TEXT("%s:%.1f%s"), *PlayerState->GetPlayerName(), ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute()),
+						Players.Emplace(PlayerState->GetPlayerId(), FString::Printf(TEXT("p%d:%.1f%s"), PlayerState->GetPlayerId(),
+							ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute()),
 							ASC->HasMatchingGameplayTag(GrimHunterTags::State_Shielded) ? TEXT("(막음)") : TEXT("")));
 					}
 				}
 			}
-			PlayerText.Sort();
+			Players.Sort([](const TPair<int32, FString>& A, const TPair<int32, FString>& B) { return A.Key < B.Key; });
+			TArray<FString> PlayerText;
+			for (const TPair<int32, FString>& Entry : Players)
+			{
+				PlayerText.Add(Entry.Value);
+			}
 			UE_LOG(LogGrimHunters, Display, TEXT("[HunterDump] %s count=%d blocked=%d pickups={%s} players={%s}"), NetModeName(World), Hunters.Num(),
 				AGrimHunterProjectile::GetBlockedCount(), *FString::Join(PickupText, TEXT(",")), *FString::Join(PlayerText, TEXT(",")));
 		});
