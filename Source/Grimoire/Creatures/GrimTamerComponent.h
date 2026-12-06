@@ -116,8 +116,8 @@ public:
 
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::Player; }
 	virtual FName GetSaveId() const override { return TEXT("Creatures.Owned"); }
-	virtual int32 GetSaveVersion() const override { return 1; }
-	/** v1: int32 수, 항목마다 GrimTamingMath::SerializeOwnedRecord(개체 기록 · 체력 비율 · 명령 · 까닭 · 저장 시각) */
+	virtual int32 GetSaveVersion() const override { return 2; }
+	/** v1: int32 수, 항목마다 GrimTamingMath::SerializeOwnedRecord(개체 기록 · 체력 비율 · 명령 · 까닭 · 저장 시각). v2: 개체 기록 v2(번식 세대 · 부모 씨앗) */
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 

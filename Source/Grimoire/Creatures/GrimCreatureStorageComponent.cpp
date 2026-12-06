@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Controller.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -80,6 +81,25 @@ UGrimCreatureStorageComponent* UGrimCreatureStorageComponent::FindForActor(const
 		}
 	}
 	return PlayerState ? PlayerState->FindComponentByClass<UGrimCreatureStorageComponent>() : nullptr;
+}
+
+UGrimCreatureStorageComponent* UGrimCreatureStorageComponent::FindByOwnerId(const UWorld* World, const FString& OwnerId)
+{
+	const AGameStateBase* GameState = World && !OwnerId.IsEmpty() ? World->GetGameState() : nullptr;
+	if (!GameState)
+	{
+		return nullptr;
+	}
+	for (APlayerState* PlayerState : GameState->PlayerArray)
+	{
+		UGrimCreatureStorageComponent* Storage = FindForActor(PlayerState);
+		const UGrimTamerComponent* Tamer = Storage ? Storage->GetTamer() : nullptr;
+		if (Storage && (Tamer ? Tamer->GetPlayerId() : Storage->GetOwnerPlayerId()) == OwnerId)
+		{
+			return Storage;
+		}
+	}
+	return nullptr;
 }
 
 APlayerState* UGrimCreatureStorageComponent::GetPlayerState() const
@@ -709,7 +729,7 @@ void UGrimCreatureStorageComponent::ReadSaveData(FArchive& Ar, int32 Version)
 	bool bLearned = false;
 	Ar << bLearned;
 	TArray<FGrimOwnedCreatureRecord> Loaded;
-	if (Ar.IsError() || !GrimTamingMath::SerializeOwnedRecords(Ar, Loaded))
+	if (Ar.IsError() || !GrimTamingMath::SerializeOwnedRecords(Ar, Loaded, Version >= 2 ? 2 : 1))
 	{
 		UE_LOG(LogGrimTaming, Warning, TEXT("[Server] Creatures.Storage 를 읽지 못했다(v%d)"), Version);
 		return;

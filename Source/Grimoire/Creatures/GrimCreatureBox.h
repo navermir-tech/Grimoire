@@ -81,7 +81,8 @@ public:
 
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::World; }
 	virtual FName GetSaveId() const override;
-	virtual int32 GetSaveVersion() const override { return 1; }
+	/** v1: 칸 목록. v2: 개체 기록 v2(번식 세대 · 부모 씨앗) */
+	virtual int32 GetSaveVersion() const override { return 2; }
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 
