@@ -129,7 +129,7 @@ bool FGrimShopDataTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("레스티투오 400"), PriceOf(TEXT("Skillbook_Restituo")), 400);
 	TestEqual(TEXT("기본 완드 10(ini — Q71)"), PriceOf(TEXT("Wand_Basic")), 10);
 	TestEqual(TEXT("탑 서고에 없는 책(파크툼 테라 — 분탑)은 안 판다"), PriceOf(TEXT("Skillbook_Pactum_Terra")), static_cast<int32>(INDEX_NONE));
-	TestTrue(TEXT("목록은 싼 것부터"), Catalog.Num() >= 6 && Catalog[0].Price <= Catalog.Last().Price);
+	TestTrue(TEXT("목록은 싼 것부터"), Catalog.Num() >= 5 && Catalog[0].Price <= Catalog.Last().Price);
 	for (const FGrimShopPrice& Entry : Catalog)
 	{
 		TestNotNull(*FString::Printf(TEXT("목록 %s 은 아이템 표에"), *Entry.ItemId.ToString()), UGrimItemSettings::GetDatabase().Find(Entry.ItemId));

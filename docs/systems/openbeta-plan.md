@@ -1,6 +1,6 @@
 # 오픈 베타 작업 순서 — M5 · M6
 
-> 상태: **계획**(2026-12-04). 끝난 갈래는 [일꾼](./creature-work)과 [던전](./dungeon) 둘이다. 갈래마다 할 일은 [M5 작업 계획](./m5-plan)과 [M6 작업 계획](./m6-plan)에 있다.
+> 상태: **계획**(2026-12-04). 끝난 갈래는 [일꾼](./creature-work) · [던전](./dungeon) · [유적 수호자](./ruin-guardian) 셋이다. 갈래마다 할 일은 [M5 작업 계획](./m5-plan)과 [M6 작업 계획](./m6-plan)에 있다.
 >
 > 사용자(2026-12-04): 「오픈베타는 2 방향으로 할거야. / 오픈 베타에 m6까지 하자. 던전 1개 정도는 있어야함. / 오픈베타 땅은 2번 기준으로 할거임.」
 >
@@ -30,21 +30,21 @@
 
 ### 다음에 열 것 {#next}
 
-**H(사냥꾼)와 G(유적 수호자)를 열었다**(2026-12-06, 사용자 「둘 다 열어」). 코드 갈래 자리 둘이 다 찼다. C · B 는 둘 가운데 하나가 `main` 에 들어오면 연다. 새 세션은 사용자가 말하면 연다.
+**G(유적 수호자)가 `main` 에 들어와 코드 갈래 자리가 하나 비었다**(2026-12-06). H(사냥꾼)는 아직 하는 중이다. 지금 열 수 있는 것은 **C · B** 둘이고, **C 를 먼저 여는 것을 권한다**. 새 세션은 사용자가 말하면 연다.
 
 | 차례 | 갈래 | 지금 열 수 있나 | 왜 이 차례인가 |
 |---|---|---|---|
-| **1** | [H 사냥꾼](./m6-plan#lane-h) | **여는 중**(12-06) | 유적의 방(R) · 퀘스트(Q) · 쫓아오는 사냥꾼(S)이 모두 H 뒤에 온다 |
-| **1** | [G 유적 수호자](./m6-plan#lane-g) | **여는 중**(12-06) | 퀘스트가 G 도 기다린다. 유니콘의 몸과 빈 유적이 이미 있다 |
-| **2** | [C 새 주문 · 책](./m6-plan#lane-c) | 예. 자리가 나면 | 각인대(E)가 기다린다 |
-| **2** | [B 번식](./m5-plan#lane-b) | 예. 자리가 나면 | 각인대가 B 도 기다린다 |
+| — | [G 유적 수호자](./m6-plan#lane-g) | **끝남**(12-06) | — |
+| — | [H 사냥꾼](./m6-plan#lane-h) | **하는 중** — 자동화 · 2인 확인 통과. 화면 · QA-HUN-006 · P3 무게가 남음 | 유적의 방(R) · 퀘스트(Q) · 쫓아오는 사냥꾼(S)이 모두 H 뒤에 온다 |
+| **1** | [C 새 주문 · 책](./m6-plan#lane-c) | **지금 열 수 있다**(권함) | 사냥꾼이 떨굴 마쿨라 책과 서고의 넷째 책(라피스)이 C 에서 나온다. 쿠라가 빠져 서고는 지금 세 권이다 |
+| **2** | [B 번식](./m5-plan#lane-b) | 열 수 있다. H 가 끝나 자리가 나면 | 각인대(E)가 B 와 C 를 함께 기다린다 |
 | **2** | [R 유적의 방](./m6-plan#lane-r) | 아니요. H 뒤 | 방에 사냥꾼이 선다. 맵과 스크립트만 만들어서 코드 갈래 자리를 안 쓴다 |
-| **3** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) | 아니요. H · R · G 뒤 | — |
+| **3** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) | 아니요. H · R 뒤 | — |
 | **3** | [E 각인대](./m5-plan#lane-e) | 아니요. B · C 뒤 | — |
 | **4** | [S 쫓아오는 사냥꾼](./m6-plan#lane-s) | 아니요. Q 뒤 | — |
 
 - **코드 갈래는 동시에 둘까지.** 언리얼 자리는 하나이고 [여러 세션이 줄을 선다](#unreal).
-- H 와 G 는 각자 새 폴더에 써서 [안 겹친다](#files).
+- C 와 H 는 안 겹친다. H 는 마법을 부르기만 하고 `HunterLoot.csv` 의 마쿨라 칸은 C 의 책 아이템이 들어오면 그대로 떨어진다. 겹치는 파일은 [아래](#files).
 
 ### 단계 {#stages}
 
@@ -52,7 +52,7 @@
 |---|---|---|---|
 | **0. 먼저 해 보기** | ~~[P1 던전 시험](#p1)~~(통과) · ~~[P2 일꾼 길 시험](#p2)~~(통과) · ~~[K 첫 패키지 빌드](#package)~~(통과) · ~~유니콘의 몸~~(나옴) | 던전을 어떤 방식으로 만들지 정해진다 | ✅ P1 판정이 적혔다 |
 | **1** | ~~[D 던전 시스템](./m6-plan#lane-d)~~(끝남) + ~~[W 일꾼](./m5-plan#lane-w)~~(끝남) | 빈 던전에 들어갔다 나온다. 생물이 밭에 물을 준다 | ✅ D 가 `main` 에 있다 |
-| **2** | [H 사냥꾼](./m6-plan#lane-h) + [G 유적 수호자](./m6-plan#lane-g)(여는 중, 12-06) | 사냥꾼과 싸운다. 빈 유적에서 수호자와 싸운다 | H 가 `main` 에 있다 |
+| **2** | [H 사냥꾼](./m6-plan#lane-h)(하는 중) + ~~[G 유적 수호자](./m6-plan#lane-g)~~(끝남) | 사냥꾼과 싸운다. 임시 방에서 수호자와 싸운다 | H 가 `main` 에 있다 |
 | **3** | [C 새 주문 · 책](./m6-plan#lane-c) + [B 번식](./m5-plan#lane-b) + [R 유적의 방](./m6-plan#lane-r)(맵 · 스크립트) | 땅 · 빛 · 어둠 주문을 쏜다. 돌연변이 새끼가 태어난다. 유적의 방 여섯을 지난다 | C · B · R 이 `main` 에 있다 |
 | **4** | [Q 야영지 · 퀘스트](./m6-plan#lane-q) + [E 각인대](./m5-plan#lane-e) | 퀘스트를 따라 유적을 깨고, 거기서 얻은 각인석으로 장비를 각인한다 | 두 마일스톤의 완료 기준을 지난다 |
 | **5** | [S 쫓아오는 사냥꾼](./m6-plan#lane-s) | 추적자가 찾아오고 밤에 거점을 친다 | S 가 `main` 에 있다 |
@@ -74,7 +74,7 @@
 
 | 남긴 일 | 갈래 |
 |---|---|
-| 유니콘이 지키는 상자에 쿠라 책 | [G](./m6-plan#lane-g) |
+| ~~유니콘이 지키는 상자에 쿠라 책~~(끝남) | [G](./m6-plan#lane-g) |
 | 라피스 · 풀멘 · 마쿨라 책 아이템 | [C](./m6-plan#lane-c) |
 | 탑 상점의 각인석 값 | [E](./m5-plan#lane-e) |
 | `HunterLoot.csv` 에 책 칸 | [H](./m6-plan#lane-h) |
@@ -92,10 +92,10 @@
 | 차례 | 세션 | 남은 확인 |
 |---|---|---|
 | 1 | 밤하늘 손질 | 구름은 고쳤다. 오로라는 시안 둘을 냈고 [Q434](../spec/decisions#q434) 의 답을 기다린다 |
-| 2 | H 사냥꾼 | 막 열었다. 코드와 자동화 테스트부터 한다. 언리얼은 [P3](#p3)와 2인 확인 때 |
-| 3 | G 유적 수호자 | 막 열었다. 코드와 자동화 테스트부터 한다. 언리얼은 빈 유적에서 2인 확인 때 |
+| 2 | H 사냥꾼 | 자동화 6/6 · 2인 17/17 통과. 화면 · QA-HUN-006 · [P3](#p3) 무게가 남음 |
+| 3 | C 새 주문 · 책(열면) | 처음에는 코드와 자동화 테스트만. 언리얼은 끝에 화면 · 2인 확인 |
 
-**얼마나 밀렸나**: 아직 밀리지 않았다. H 와 G 는 처음에 코드와 자동화 테스트만 하므로 당분간 줄을 늘리지 않는다. 둘의 2인 확인이 겹치면 먼저 합칠 쪽이 앞이다.
+**얼마나 밀렸나**: 밀리지 않았다. G 는 끝났고 H 는 마지막 확인만 남았다. C 를 지금 열어도 처음에는 언리얼을 안 쓴다. 확인이 겹치면 먼저 합칠 쪽이 앞이다.
 
 **메인 체크아웃의 C++ 는 낡았다**(12-04 15:18 빌드). 다음 갈래는 자기 워크트리에서 빌드하니 급하지 않다. 메인 체크아웃에서 게임을 켜려면 먼저 빌드한다.
 
@@ -107,11 +107,11 @@
 |---|---|---|
 | `Source/Grimoire/Creatures/GrimCreatureAIController.cpp` | 없음(W 끝남) | B · G · H 는 안 고친다 |
 | `Source/Grimoire/Creatures/GrimCreatureTypes.h` (개체 기록) | **B** | — |
-| `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | **B** → **G** 차례로 | G 는 값을 `Bosses.csv` 에 두고, 이 파일은 B 가 합친 뒤에만 고친다 |
+| `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | **B** | G 는 끝났고 이 파일을 안 고쳤다(값은 `Bosses.csv`) |
 | `Source/Grimoire/Base/GrimBaseStations.*` (밭 · 시설 공통) | 없음(W 끝남) | B · E 는 자기 폴더에서 상속만 |
 | `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Content/Grimoire/Data/Equipment.csv` | **E** | — |
-| `Source/Grimoire/Magic/GrimDamageExecution.cpp` | **C** 먼저(저주), 합친 뒤 **E** | H 는 읽기만. G 의 「약한 곳은 두 배」는 보스 쪽에서 곱한다(제안) |
-| `Source/Grimoire/Magic/**` 나머지 · `Skillbooks.csv` | **C** | H 는 투사체를 부르기만 |
+| `Source/Grimoire/Magic/GrimDamageExecution.cpp` | **C** 먼저(저주), 합친 뒤 **E** | H 는 읽기만 |
+| `Source/Grimoire/Magic/**` 나머지 · `Skillbooks.csv` | **C** | H 는 투사체를 부르기만. G 가 쿠라의 출처 한 칸을 고쳐 두었다 |
 | `Content/Grimoire/Data/Items.csv` | **C**(책 세 줄) | — |
 | `Source/Grimoire/Save/GrimSaveSubsystem.cpp` · `GrimSaveDebug.cpp` | 없음(D 끝남) | B 는 자기 기록 버전만 올린다 |
 | `Content/Grimoire/Data/ClimateRegions.csv` | 없음(D 끝남) | — |
@@ -130,9 +130,8 @@
 |---|---|---|
 | 리깅 | 유니콘 끝남. 지금 고치는 파일이 없다 | 없음 |
 | 옷 제작 | 사냥꾼 겉모습을 같은 조립 방식으로 쓴다 | H 는 그 세션의 옷 파일을 안 고친다. 사냥꾼 옷과 그리모리도 이 세션이 만든다([Q428](../spec/decisions#q428)) |
-| 밤하늘 손질 | `Source/Grimoire/Environment/` · 환경 설정 | H · G 와 안 겹친다 |
-| **H** 사냥꾼(여는 중) | 새 `Factions/Hunters/` · `Hunters.csv` · `HunterLoot.csv` | G 와 안 겹친다. 마법은 부르기만 |
-| **G** 유적 수호자(여는 중) | 새 `Creatures/Boss/` · `Bosses.csv` · 보스 체력 막대 | H 와 안 겹친다. 종 데이터 파일은 B 가 합친 뒤에만 |
+| 밤하늘 손질 | `Source/Grimoire/Environment/` · 환경 설정 | H · C 와 안 겹친다 |
+| **H** 사냥꾼(하는 중) | 새 `Factions/Hunters/` · `Hunters.csv` · `HunterLoot.csv` | C 와 안 겹친다. 마법은 부르기만 |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 를 고치는 세션은 지금 없다.
 
@@ -278,11 +277,10 @@ H 갈래가 첫 사냥꾼이 걷는 날 바로 잰다. 따로 세션을 열지 �
 
 | 세션 | 고칠 파일 | 끝의 뜻 | 언리얼 | 워크트리 | 먼저 읽을 문서 |
 |---|---|---|---|---|---|
-| **끝남**: W 일꾼 · D 던전 · K 패키지 · 밤하늘 적용 · 유니콘 메시와 리깅 | — | [W](./creature-work) · [D](./dungeon) · [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](./creatures#unicorn) | — | — | — |
+| **끝남**: W 일꾼 · D 던전 · G 유적 수호자 · K 패키지 · 밤하늘 적용 · 유니콘 메시와 리깅 | — | [W](./creature-work) · [D](./dungeon) · [G](./ruin-guardian) · [K](../dev/packaging#result) · [밤하늘](../art/night-sky) · [유니콘](./creatures#unicorn) | — | — | — |
 | **H 사냥꾼** | [H 「소유」](./m6-plan#lane-h) | H 「완료 기준」 + QA-HUN-001 ~ 006 | 길게 | 필요 | [세력](../spec/factions) · [마법](./magic) · [전투 상태](./combat-state) |
 | **B 번식** | [B 「소유」](./m5-plan#lane-b) | B 「완료 기준」 + QA 표 | 길게 | 필요 | [마법 생물](../spec/creatures) · [생물 시스템](./creatures) |
 | **C 새 주문 · 책** | [C 「소유」](./m6-plan#lane-c) | C 「완료 기준」 + QA 표 | 길게 | 필요 | [스킬북](../spec/skillbooks) · [마법 시스템](./magic) · [이펙트 자체 제작](./magic-fx-authoring) |
-| **G 유적 수호자** | [G 「소유」](./m6-plan#lane-g) | G 「완료 기준」 + QA-DGN-020 ~ 023 · 025 ~ 027 | 길게 | 필요 | [유니콘의 동작 표](./creatures#unicorn) · [유니콘 시안](../art/ruin-guardian) · [생물 시스템](./creatures) · [생물 명단](../spec/creature-roster) |
 | **R 유적의 방** | [R 「소유」](./m6-plan#lane-r) | R 「완료 기준」 + QA-DGN-010 ~ 012 | 길게(맵 · 그림) | 없음(맵 · 스크립트만) | [레벨 디자인 노트](../dev/level-design) · [1번 지역 이야기](../spec/world) · D 의 문서 |
 | **Q 야영지 · 퀘스트** | [Q 「소유」](./m6-plan#lane-q) | Q 「완료 기준」 + QA-HUN-010 ~ 012 | 길게 | 필요 | [튜토리얼 · 퀘스트](./tutorial) · [세력](../spec/factions) · [지도](../spec/map) |
 | **E 각인대** | [E 「소유」](./m5-plan#lane-e) | E 「완료 기준」 + QA-ENC-001 ~ 003 | 길게 | 필요 | [인챈트](../spec/enchants) · [장비](../spec/equipment) |
