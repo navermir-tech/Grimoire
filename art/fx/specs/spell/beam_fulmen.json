@@ -1,0 +1,46 @@
+{
+  "_설명": "M6 갈래 C 풀멘(빛 3서클, Beam) 번개 — 완드 끝(또는 튄 번개의 앞 대상)부터 맞은 곳까지 한 번 긋는 흰 심 + 금빛 겉 + 꺾인 가지. 시스템 +Z = 맞은 쪽. User.Length(cm) · DrawTime(초)는 Impact 큐(UGrimCueNotify_SpellImpact — 큐의 Origin 이 있으면)가 넣는다(긋는 시간 = 길이 ÷ BeamDrawSpeed, 아래로 BeamMinDrawTime). 깜빡이며 0.2초에 사라진다. 색은 빛 속성색(금빛) — 빨강을 쓰지 않는다(적 공격 경고와 헷갈리지 않게).",
+  "folder": "/Game/Grimoire/MagicFX/Beam/Systems",
+  "systems": {
+    "NS_Beam_Fulmen": {
+      "user": {"Length": 1500.0, "DrawTime": 0.04},
+      "emitters": [
+        {"name": "Core", "kind": "still", "mi": "Streak", "aligned": true, "lifetime": [0.25, 0.25],
+         "disable": [["update", "GravityForce"], ["update", "Drag"]],
+         "spawn": [["Particles.Velocity", "vec3", "Engine.Owner.SystemZAxis"],
+                   ["Particles.Lifetime", "float", "User.DrawTime + 0.2"]],
+         "update": [["Particles.SpriteSize", "vec2", "float2(8.0, max(User.Length * saturate(Particles.Age / max(User.DrawTime, 0.01)), 1.0))"],
+                    ["Particles.Color", "color", "float4(lerp(User.Color.rgb, float3(1.0, 1.0, 1.0), 0.65), (0.55 + 0.45 * step(0.5, frac(Particles.Age * 24.0))) * pow(saturate(1.0 - (Particles.Age - User.DrawTime) / 0.2), 2.0))"]],
+         "renderer": {"PivotInUVSpace": {"x": 0.5, "y": 1.0}}},
+        {"name": "Sheath", "kind": "still", "mi": "Wisp", "aligned": true, "lifetime": [0.3, 0.3],
+         "disable": [["update", "GravityForce"], ["update", "Drag"]],
+         "spawn": [["Particles.Velocity", "vec3", "Engine.Owner.SystemZAxis"],
+                   ["Particles.Lifetime", "float", "User.DrawTime + 0.25"]],
+         "update": [["Particles.SpriteSize", "vec2", "float2(36.0, max(User.Length * saturate(Particles.Age / max(User.DrawTime, 0.01)), 1.0))"],
+                    ["Particles.Color", "color", "float4(User.Color.rgb, 0.5 * pow(saturate(1.0 - (Particles.Age - User.DrawTime) / 0.25), 2.0))"]],
+         "renderer": {"PivotInUVSpace": {"x": 0.5, "y": 1.0}}},
+        {"name": "Forks", "kind": "burst", "mi": "Streak", "aligned": true, "count": 14, "lifetime": [0.16, 0.3], "size": [1.0, 1.0],
+         "defs": {"T": "frac(Particles.Lifetime * 37.0)", "D": "normalize(Particles.Velocity + float3(0.001, 0.0, 0.0))"},
+         "disable": [["spawn", "ShapeLocation"], ["update", "ScaleSpriteSize"], ["update", "GravityForce"], ["update", "Drag"]],
+         "spawn": [["Particles.Position", "position", "Engine.Owner.Position + Engine.Owner.SystemZAxis * User.Length * {T} + {D} * 22.0"],
+                   ["Particles.Velocity", "vec3", "normalize(Engine.Owner.SystemZAxis + {D} * 0.9)"],
+                   ["Particles.SpriteSize", "vec2", "float2(4.0, User.Length * 0.08 + 24.0)"]],
+         "update": [["Particles.Color", "color", "float4(lerp(User.Color.rgb, float3(1.0, 1.0, 1.0), 0.4), (1.0 - Particles.NormalizedAge) * (0.4 + 0.6 * step(0.5, frac(Particles.Age * 30.0))))"]]},
+        {"name": "EndFlash", "kind": "still", "mi": "Flare", "aligned": false, "lifetime": [0.2, 0.2],
+         "disable": [["update", "GravityForce"], ["update", "Drag"]],
+         "spawn": [["Particles.Position", "position", "Engine.Owner.Position + Engine.Owner.SystemZAxis * User.Length"],
+                   ["Particles.Lifetime", "float", "User.DrawTime + 0.14"]],
+         "update": [["Particles.SpriteSize", "vec2", "float2(80.0, 80.0) * (1.0 - 0.6 * saturate((Particles.Age - User.DrawTime) / 0.14))"],
+                    ["Particles.Color", "color", "float4(lerp(User.Color.rgb, float3(1.0, 1.0, 1.0), 0.5), step(User.DrawTime, Particles.Age) * pow(saturate(1.0 - (Particles.Age - User.DrawTime) / 0.14), 1.5))"]]},
+        {"name": "Sparks", "kind": "burst", "mi": "Spark", "aligned": true, "count": 16, "lifetime": [0.2, 0.45], "size": [3.0, 6.0],
+         "disable": [["spawn", "ShapeLocation"], ["update", "ScaleSpriteSize"]],
+         "set": [["update", "Drag", "Drag", {"float": 6.0}],
+                 ["update", "GravityForce", "Gravity", {"vec3": [0.0, 0.0, -400.0]}]],
+         "spawn": [["Particles.Position", "position", "Engine.Owner.Position + Engine.Owner.SystemZAxis * User.Length"],
+                   ["Particles.Velocity", "vec3", "Particles.Velocity * 0.8"],
+                   ["Particles.SpriteSize", "vec2", "Particles.SpriteSize * float2(0.5, 3.0)"]],
+         "update": [["Particles.Color", "color", "float4(User.Color.rgb, 1.0 - Particles.NormalizedAge)"]]}
+      ]
+    }
+  }
+}

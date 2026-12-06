@@ -107,4 +107,23 @@ namespace GrimSpellDelivery
 	 * 시선 시작 → 조준점 방향이 서버가 아는 폰 조준 방향과 MaxAngleDeg 안.
 	 */
 	GRIMOIRE_API bool IsClientAimPlausible(const FVector& ClientViewOrigin, const FVector& ClientAimPoint, const FVector& ServerPawnLocation, const FVector& ServerAimDirection, float MaxOriginError, float MaxAngleDeg, float MaxDistance);
+
+	/**
+	 * Lob(포물선 — 라피스) 발사 방향: 조준점을 지나는 낮은 호. 닿지 않으면 그 쪽으로 가장 멀리 가는 45°(SolveLaunchDirection 과 같음).
+	 * 속력이 0 이거나 중력이 없으면 Fallback(곧게).
+	 */
+	GRIMOIRE_API FVector ComputeLobDirection(const FVector& Start, const FVector& AimPoint, float Speed, float GravityZ, const FVector& Fallback);
+
+	/** 번개가 튈 후보 하나(풀멘 감전) */
+	struct FChainCandidate
+	{
+		FVector Point = FVector::ZeroVector;
+		bool bWet = false;
+	};
+
+	/**
+	 * 풀멘 감전이 튈 대상: From 에서 Radius 안의 젖은 후보를 가까운 순으로 MaxTargets 까지 — 후보 배열의 번호를 돌려준다.
+	 * 마른 후보 · 반지름 밖은 안 튄다. Radius · MaxTargets 가 0 이하면 빈 배열.
+	 */
+	GRIMOIRE_API TArray<int32> PickWetChainTargets(const FVector& From, const TArray<FChainCandidate>& Candidates, float Radius, int32 MaxTargets);
 }

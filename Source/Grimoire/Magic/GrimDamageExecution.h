@@ -42,6 +42,12 @@ public:
 
 	/** 상성 표 + 두 속성 식으로 최종 배율(테스트 · 생물 AI 가 같은 식을 쓴다). */
 	static float CalcAffinityAgainst(const FGameplayTag& AttackElement, const FGameplayTag& DefendPrimary, const FGameplayTag& DefendSecondary);
+
+	/**
+	 * 받는 피해 배율(대상 상태): 저주(Status.Cursed — 마쿨라)면 CursedMultiplier, 아니면 1. 피해 배율은 이 함수 한 곳에서 곱한다
+	 * (상성 · 완드 · 격 차이 뒤). 대상 태그가 없으면 1.
+	 */
+	static float CalcDamageTakenScale(const FGameplayTagContainer* TargetTags, float CursedMultiplier);
 };
 
 /**
@@ -61,4 +67,8 @@ public:
 	/** 부속성 상성 반영 비율(Q35 — 0.5 = 절반). 0 이면 주속성만, 1 이면 두 상성을 곱한 것과 같다. */
 	UPROPERTY(Config, EditAnywhere, Category = "Combat", meta = (ClampMin = "0", ClampMax = "1"))
 	float SecondaryElementWeight = 0.5f;
+
+	/** 저주(마쿨라 — Status.Cursed)가 걸린 대상이 받는 피해 배율(Q401 — +15 %). 마법 · 생물 · 사냥꾼 피해 모두(UGrimDamageExecution 을 지나는 것) */
+	UPROPERTY(Config, EditAnywhere, Category = "Combat", meta = (ClampMin = "0"))
+	float CursedDamageTakenMultiplier = 1.15f;
 };

@@ -10,6 +10,8 @@
 #include "MagicFX/GrimMagicFXStatics.h"
 #include "MagicFX/GrimMagicFXVisualSet.h"
 #include "Core/GrimSpellFXTypes.h"
+#include "Core/GrimElementalTypes.h"
+#include "Survival/GrimVitalAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -296,6 +298,45 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 			});
 		});
 	}
+
+	/**
+	 * Grim.Magic.DumpTargets <클래스 이름 일부> [지연초] — 이 프로세스에서 본 그 클래스의 ASC 가진 액터마다 HP · 저주 · 감전 · 젖음을 로그로
+	 * (M6 갈래 C 2인 확인 — 서버와 클라이언트가 같은 피해 · 상태를 보는지, Scripts/Integration/net_check_delivery.ps1).
+	 */
+	void DumpTargetsCommand(const TArray<FString>& Args)
+	{
+		const FString Filter = Args.IsValidIndex(0) ? Args[0] : FString();
+		RunInGameWorlds(ParseFloat(Args, 1, 0.f), [Filter](UWorld* World)
+		{
+			static const FGameplayTag Cursed = FGameplayTag::RequestGameplayTag(TEXT("Status.Cursed"));
+			static const FGameplayTag Shocked = FGameplayTag::RequestGameplayTag(TEXT("Status.Shocked"));
+			static const FGameplayTag Wet = FGameplayTag::RequestGameplayTag(TEXT("State.Wet"));
+			const FGameplayAttribute Health = UGrimVitalAttributeSet::GetHealthAttribute();
+			int32 Count = 0;
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				if (!Filter.IsEmpty() && !It->GetClass()->GetName().Contains(Filter))
+				{
+					continue;
+				}
+				const UAbilitySystemComponent* ASC = UGrimSpellAbility::FindTargetASC(*It);
+				if (!ASC)
+				{
+					continue;
+				}
+				++Count;
+				const float HP = ASC->HasAttributeSetForAttribute(Health) ? ASC->GetNumericAttribute(Health) : -1.f;
+				UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget %s hp=%.1f cursed=%d shocked=%d wet=%.2f"), NetModeName(World), *It->GetClass()->GetName(), HP,
+					ASC->HasMatchingGameplayTag(Cursed) ? 1 : 0, ASC->HasMatchingGameplayTag(Shocked) ? 1 : 0, UGrimElementalStatics::GetStateIntensity(*It, Wet));
+			}
+			UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget 수 %d (%s)"), NetModeName(World), Count, *Filter);
+		});
+	}
+
+	FAutoConsoleCommand GDumpTargetsCommand(
+		TEXT("Grim.Magic.DumpTargets"),
+		TEXT("이 프로세스에서 본 대상(클래스 이름 일부)의 HP · 저주 · 감전 · 젖음을 로그로. <클래스 이름 일부> [지연초]"),
+		FConsoleCommandWithArgsDelegate::CreateStatic(&DumpTargetsCommand));
 
 	FAutoConsoleCommand GDumpWandsCommand(
 		TEXT("Grim.Magic.DumpWands"),

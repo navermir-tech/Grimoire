@@ -49,6 +49,21 @@ public:
 	 */
 	static void ApplySpellHit(const UGrimSpellDefinition* Definition, UAbilitySystemComponent* SourceASC, const FGameplayEffectSpecHandle& DamageSpec, AActor* Instigator, AActor* HitActor, float StimulusIntensity = -1.f);
 
+	/**
+	 * ApplySpellHit 의 본체. DamageScale = 피해 배율(번개가 튄 대상 — WetChainDamageScale), bCanChain = 젖었으면 둘레로 튀는가(튄 대상은 다시 안 튄다).
+	 * 순서: 지침 빗나감 → 젖음 확인(자극보다 먼저) → 피해(젖었으면 × WetShockDamageScale) · HitEffects · 감전 → 속성 자극 → 숙련도 → 번개가 튐.
+	 */
+	static void ApplySpellHitScaled(const UGrimSpellDefinition* Definition, UAbilitySystemComponent* SourceASC, const FGameplayEffectSpecHandle& DamageSpec, AActor* Instigator, AActor* HitActor, float StimulusIntensity, float DamageScale, bool bCanChain);
+
+	/** 이 대상이 정의의 감전 조건(WetShockDamageScale > 0 · State.Wet)에 드는가 */
+	static bool IsWetShockTarget(const UGrimSpellDefinition* Definition, const AActor* Actor);
+
+	/** 피해 Spec 을 배율만 바꿔 복사한다(SetByCaller.Magic.Damage × Scale). Scale 1 이면 그대로 */
+	static FGameplayEffectSpecHandle ScaleDamageSpec(const FGameplayEffectSpecHandle& DamageSpec, float Scale);
+
+	/** 대상 ASC 에 지속 GE 를 Seconds 초(SetByCaller.Magic.Duration) 건다 — 저주 · 감전. 서버 */
+	static void ApplyTimedEffect(UAbilitySystemComponent* SourceASC, UAbilitySystemComponent* TargetASC, TSubclassOf<UGameplayEffect> EffectClass, float Seconds, const UGrimSpellDefinition* Definition);
+
 	/** 대상 액터의 ASC. 폰이 직접 갖지 않으면 그 폰의 PlayerState 에서 찾는다. */
 	static UAbilitySystemComponent* FindTargetASC(AActor* Actor);
 
@@ -59,9 +74,10 @@ public:
 	 * 마법 연출 큐를 실행한다 — 큐 파라미터 약속(GrimSpellFXTypes.h): SourceObject = 정의, Location · Normal,
 	 * AggregatedSourceTags 에 Element, Instigator = 시전 폰. 처리기가 없어도 아무 일 없다.
 	 * 예측 창 안(시전자 활성화 · 서버의 TargetData 콜백)이면 GAS 가 예측 · 중복 제거를 맡는다.
+	 * BeamOrigin 을 주면 큐의 Origin 에 싣는다 — Impact 처리기가 거기서 맞은 곳까지 빛줄기(연출 묶음 LaunchStreak)를 긋는다(Beam · 번개가 튐).
 	 */
-	static void ExecuteSpellCue(UAbilitySystemComponent* ASC, const FGameplayTag& CueTag, const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal);
-	static FGameplayCueParameters MakeSpellCueParameters(const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal);
+	static void ExecuteSpellCue(UAbilitySystemComponent* ASC, const FGameplayTag& CueTag, const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal, const FVector* BeamOrigin = nullptr);
+	static FGameplayCueParameters MakeSpellCueParameters(const UGrimSpellDefinition* Definition, AActor* InstigatorPawn, const FVector& Location, const FVector& Normal, const FVector* BeamOrigin = nullptr);
 
 	/**
 	 * Stream 포물선을 월드에서 따라간다 — 서버 판정과 연출(MagicFX)이 같은 모양을 쓰도록 공개.

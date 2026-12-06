@@ -12,9 +12,17 @@
 #   65 6m 에 둠 → 67 불씨      (다시 켬)
 #   71 4m 에 둠 → 73 물줄기 1.5초 누름 → 79 덤프  기대: Burning 없음, Wet ≥ 1
 # 서버 · 클라이언트 덤프 줄의 states 가 같아야 한다.
+#
+# M6 갈래 C — 스킬북 주문 셋(라피스 · 풀멘 · 마쿨라). 대상 = 서버가 세운 유니콘(HP 1500 — 세 주문을 다 맞아도 산다):
+#   82 유니콘 · 클라이언트 GrimSuperCheat(받아치는 뿔에 쓰러지지 않게) → 83 · 85 · 87 책 셋을 앞에 → 84 · 86 · 88 읽기(3서클 둘은 봉인)
+#   89 · 91 서클 강제 승급(1 → 3, 봉인이 풀린다) → 93 숙련도 덤프(서클 3 · 셋 배움)
+#   95 유니콘 8m 앞에 둠(시전마다 직전에 Grim.Taming.Hold 로 제자리) → 97 마쿨라 → 100 대상 덤프  기대: 양쪽 cursed=1, hp 같음
+#             → 101 라피스 → 104 대상 덤프  기대: 양쪽 hp 같음(저주 중 ×1.15)
+#   105 서버가 유니콘을 적심(물 자극 1.0) → 107 풀멘 → 110 대상 덤프  기대: 양쪽 hp 같음, 서버 로그 「감전(젖음) 피해 ×1.50」
+# MagicTarget 줄(Grim.Magic.DumpTargets)의 hp · cursed 가 서버 · 클라이언트에서 같아야 한다. 감전(0.5초)은 덤프 사이에 풀려 hp 와 서버 로그로 본다.
 param(
 	[int]$Port = 17778,
-	[int]$RunSeconds = 80,
+	[int]$RunSeconds = 115,
 	[string]$LogCmds = ""
 )
 
@@ -42,7 +50,20 @@ $ServerCmds = @(
 	"Grim.Interaction.Dump 63",
 	"Grim.Magic.Place Candle 600 65",
 	"Grim.Magic.Place Candle 400 71",
-	"Grim.Interaction.Dump 79"
+	"Grim.Interaction.Dump 79",
+	"Grim.Creature.Spawn Unicorn 1 82 1500",
+	"Grim.Magic.SpawnSkillbook Lapis 150 83",
+	"Grim.Magic.SpawnSkillbook Fulmen 150 85",
+	"Grim.Magic.SpawnSkillbook Macula 150 87",
+	"Grim.Magic.Place Creature 800 95",
+	"Grim.Taming.Hold Unicorn 4 96.5 Client",
+	"Grim.Taming.Hold Unicorn 4 100.5 Client",
+	"Grim.Taming.Hold Unicorn 4 106.5 Client",
+	"Grim.Magic.DumpTargets Creature 100",
+	"Grim.Magic.DumpTargets Creature 104",
+	"Grim.Creature.Stimulus Element.Water 1.0 105 Unicorn",
+	"Grim.Magic.DumpTargets Creature 106",
+	"Grim.Magic.DumpTargets Creature 110"
 ) -join ","
 $ClientCmds = @(
 	"Grim.Magic.Cast Ember Candle 0 $(ClientAt 45)",
@@ -53,7 +74,21 @@ $ClientCmds = @(
 	"Grim.Interaction.Dump $(ClientAt 63)",
 	"Grim.Magic.Cast Ember Candle 0 $(ClientAt 67)",
 	"Grim.Magic.Cast WaterJet Candle 1.5 $(ClientAt 73)",
-	"Grim.Interaction.Dump $(ClientAt 79)"
+	"Grim.Interaction.Dump $(ClientAt 79)",
+	"Grim.At $(ClientAt 82) GrimSuperCheat 1",
+	"Grim.Magic.ReadSkillbook $(ClientAt 84)",
+	"Grim.Magic.ReadSkillbook $(ClientAt 86)",
+	"Grim.Magic.ReadSkillbook $(ClientAt 88)",
+	"Grim.Magic.CircleUp 1 $(ClientAt 89)",
+	"Grim.Magic.CircleUp 1 $(ClientAt 91)",
+	"Grim.Magic.Proficiency $(ClientAt 93)",
+	"Grim.Magic.Cast Macula Creature 0 $(ClientAt 97)",
+	"Grim.Magic.DumpTargets Creature $(ClientAt 100)",
+	"Grim.Magic.Cast Lapis Creature 0 $(ClientAt 101)",
+	"Grim.Magic.DumpTargets Creature $(ClientAt 104)",
+	"Grim.Magic.DumpTargets Creature $(ClientAt 106)",
+	"Grim.Magic.Cast Fulmen Creature 0 $(ClientAt 107)",
+	"Grim.Magic.DumpTargets Creature $(ClientAt 110)"
 ) -join ","
 
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
@@ -69,5 +104,5 @@ try {
 
 foreach ($Log in @($ServerLog, $ClientLog)) {
 	"===== $(Split-Path -Leaf $Log)"
-	Select-String -Path $Log -Pattern "LogGrimInteraction: Display: \[.*\] GrimCandle|LogGrimMagic:|LogGrimMagicDebug|LogNet: Join|Welcomed by server|Error: " | ForEach-Object { $_.Line }
+	Select-String -Path $Log -Pattern "LogGrimInteraction: Display: \[.*\] GrimCandle|LogGrimMagic:|LogGrimMagicDebug|LogGrimCreatures: .*(Spawn|소환)|LogNet: Join|Welcomed by server|Error: " | ForEach-Object { $_.Line }
 }

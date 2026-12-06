@@ -138,6 +138,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Delivery", meta = (ClampMin = "0", ClampMax = "180", Units = "deg"))
 	float HomingMaxAngle = 60.f;
 
+	/** Lob(포물선 — 라피스) 투사체 수명 = Range ÷ BoltSpeed × 이 값. 호가 직선보다 길고 아래로 떨어지니 Bolt 보다 넉넉히 */
+	UPROPERTY(Config, EditAnywhere, Category = "Delivery", meta = (ClampMin = "1"))
+	float LobLifeSpanScale = 3.f;
+
 	/** Cone 이 한 번에 맞히는 대상 상한(가까운 순). */
 	UPROPERTY(Config, EditAnywhere, Category = "Delivery", meta = (ClampMin = "1"))
 	int32 MaxConeTargets = 16;

@@ -31,19 +31,22 @@ ASC 는 **플레이어는 `AGrimPlayerState`**, **생물은 `AGrimCreature` 자�
 | `AbilityClass` | 비우면 공용 `UGrimSpellAbility` |
 | `ManaCost` · `ChannelManaPerSecond` · `Cooldown` · `CooldownTag` | 시전 비용 · 누르는 동안 초당 비용(Stream 만, Q19) · 쿨다운(`Cooldown.Spell.*`, 마법마다 달라야 서로 막지 않음) |
 | `CastMontage` · `CastWindup` · `bChanneled` | 시전 동작(연출 쪽이 Cast 큐에서 재생) · 입력부터 실제 발사까지 초(시전 시간 — 0.25초 아래는 즉발로 본다, 지침이면 그 이상만 ×1.3: `UGrimSpellAbility::GetCastTime`) · 누르고 있는 동안 지속 |
-| `Delivery` | `Bolt` · `Stream` · `Cone` · `Beam` · `Lob`(열거형만, Bolt 로 처리) · `Ally`(아군 하나 — 날아가지 않음, Q296 쿠라) — [투사체 · 시전 감각](./spell-feel#전달-방식-delivery-다시-정의) |
+| `Delivery` | `Bolt` · `Stream` · `Cone` · `Beam` · `Lob`(포물선 — 중력 ×1 을 받는 투사체, 조준점에 떨어지게 낮은 호로 던진다: 라피스) · `Ally`(아군 하나 — 날아가지 않음, Q296 쿠라) — [투사체 · 시전 감각](./spell-feel#전달-방식-delivery-다시-정의) |
 | `Radius` · `Range` | 판정 반지름(Bolt 구 · Stream 구간 스윕 · Beam 스윕) · 사거리(조준 트레이스 · 락온 거리 · Bolt 수명) |
 | `ProjectileClass` · `BoltSpeed` · `HomingStrength` | Bolt: 비우면 `AGrimSpellProjectile` · 속도 · 락온 대상 유도(초당 최대 회전 각, 0 = 없음) |
 | `StreamLaunchSpeed` · `StreamGravityScale` · `StreamTickInterval` · `StreamSegments` · `StreamSplashRadius` · `StreamStimulusInterval` | Stream: 뿜는 속도 · 중력 배율 · 서버 판정 주기 · 포물선 구간 수 · 떨어진 곳 물보라 반지름 · 한 대상에 자극을 주는 간격 |
 | `ConeHalfAngle` · `ConeRange` · `ConeFalloff` | Cone: 반각 · 거리 · 거리별 자극 세기 `FGrimConeFalloff { NearDistance, NearIntensity, FarIntensity, Exponent }` |
 | `Damage` · `ImpactEffect` | 기본 피해(0 이면 피해 없음). 비우면 `UGrimGE_SpellDamage` |
 | `AllyHeal` · `AllyEffects` | Ally: 대상 HP 를 채우는 양(× 서클 위력 배율, 쓰러진 대상은 안 채움) · 대상에게 거는 GE 목록(쿠라 = `UGrimCureDiseaseEffect` · `UGrimStopBleedingEffect`) |
+| `BeamMaxTargets` | Beam: 맞히는 대상(ASC 가 있는 것) 수. 0 = 다 지나가며 맞힘, 풀멘 = 1(첫 대상에서 멈춘다) |
+| `HitEffects` · `HitEffectSeconds` | 맞은 대상에 거는 지속 GE 목록 · 시간(`SetByCaller.Magic.Duration`). 피해가 들어가는 대상에만, 피해 **뒤에** 건다(마쿨라 = `UGrimGE_Curse` 10초) |
+| `WetShockDamageScale` · `WetShockSeconds` · `WetChainRadius` · `WetChainMaxTargets` · `WetChainDamageScale` | 젖은 대상 감전(풀멘): `State.Wet` 이면 피해 × 앞의 값 + 감전 · 둘레 반지름 안의 젖은 대상 몇까지 튀고 튄 피해 배율. 0 = 감전 없음 — [라피스 · 풀멘 · 마쿨라](#lane-c-spells) |
 | `Stimulus` | 사물에 주는 속성 자극 `FGrimElementalStimulus`(속성 · 세기 · 출처). Cone 은 세기를 `ConeFalloff` 로 바꾼다 |
 | `VisualSet` | 연출 묶음 `UGrimSpellVisualSet`(`Source/Grimoire/Core/GrimSpellFXTypes.h`). 연출 쪽(MagicFX) 큐 처리기가 읽는다. 비어도 게임은 돈다 |
 | `Color` | VisualSet 이 없을 때 투사체 임시 구 색(엔진 기본 구 + `BasicShapeMaterial` 의 `Color`). 스킬북 표지 색 |
 | `bTracksProficiency` · `ProficiencyProfile` · `ProficiencyExtraEffect` | 숙련도를 쌓는가(기본 공격 = false) · 경험 곡선 바꾸기 · 추가 효과 — [숙련도](#숙련도-q26) |
 
-- 에셋 `Content/Grimoire/Magic/Spells/DA_Spell_*` 은 스크립트가 만든다 — **스크립트가 수치의 정본**이다: `Scripts/Magic/make_spells.py`(플라미스 · 아쿠엘 · 벤투스 · 이그니스 · 쿠라), `Scripts/Magic/make_basic_attack.py`(기본 공격), `Scripts/Magic/make_pactum_spells.py`(파크툼 6 — 목록 `Content/Grimoire/Data/PactumSpells.csv`, [생물 — 파크툼 주문](./creatures#파크툼-주문)). 파크툼 볼트는 `Source/Grimoire/Magic/GrimPactumProjectile.h` 의 `AGrimPactumProjectile`(생물에 맞으면 피해 대신 포획 판정).
+- 에셋 `Content/Grimoire/Magic/Spells/DA_Spell_*` 은 스크립트가 만든다 — **스크립트가 수치의 정본**이다: `Scripts/Magic/make_spells.py`(플라미스 · 아쿠엘 · 벤투스 · 이그니스 · 쿠라 · 라피스 · 풀멘 · 마쿨라), `Scripts/Magic/make_basic_attack.py`(기본 공격), `Scripts/Magic/make_pactum_spells.py`(파크툼 6 — 목록 `Content/Grimoire/Data/PactumSpells.csv`, [생물 — 파크툼 주문](./creatures#파크툼-주문)). 파크툼 볼트는 `Source/Grimoire/Magic/GrimPactumProjectile.h` 의 `AGrimPactumProjectile`(생물에 맞으면 피해 대신 포획 판정).
 - 하나의 `UGrimSpellAbility` 클래스가 여러 마법을 낸다: 마법서가 `GiveAbility` 할 때 Spec 의 `SourceObject` 에 정의를 넣고, 어빌리티는 Spec 에서 정의를 꺼낸다.
 
 ### 시작 마법 (M1.5 제안값)
@@ -102,6 +105,7 @@ ASC 는 **플레이어는 `AGrimPlayerState`**, **생물은 `AGrimCreature` 자�
 5. 맞은 대상마다 `UGrimSpellAbility::ApplySpellHit`:
    - **지침 빗나감**(Q132, 2026-11-18): 대상에 ASC 가 있고(생물 · 플레이어) 시전자가 지침(피곤함 50~79)이면 먼저 `RollTiredMiss` — 빗나가면 피해 · 속성 자극 · 숙련도 경험 없이 끝나고 시전자 화면에 「MISS」(`UGrimSpellbookComponent::ClientShowMiss` → `AGrimMissText`). 사물은 늘 맞는다. 시전 시간(`GetCastTime` — 시전 시간 0.25초 이상인 마법만 ×1.3)도 지침을 본다 — [생존 — 피곤함](./survival#피곤함).
    - 대상 ASC(액터 → 폰이면 PlayerState 순으로 찾음)가 있으면 피해 GE 적용. 플레이어끼리는 `bFriendlyFire` 가 아니면 피해 없음. **전투 금지 구역**: 시전자나 대상 ASC 에 `Zone.NoCombat`(마법탑 실내 — `Source/Grimoire/Factions/GrimNoCombatVolume.h` 의 `AGrimNoCombatVolume` 이 붙인다)이 있으면 피해만 막고 속성 자극은 준다(`UGrimSpellAbility::IsCombatBlocked`, 주먹질도 같다). 피해 Spec 은 `SetByCaller.Magic.Damage = Damage × 완드 속성 위력` 과 에셋 태그 `Element.*` · `Spell.*` 를 가진다.
+   - 피해가 들어가는 대상에는 이어서 `HitEffects`(마쿨라 저주)를 걸고, 젖은 대상이면 감전 · 둘레로 튐(풀멘) — 본체는 `ApplySpellHitScaled`, [라피스 · 풀멘 · 마쿨라](#lane-c-spells).
    - `UGrimElementalStatics::ApplyStimulusToActor(대상, Stimulus, 시전 폰)` — 받는 쪽(`IGrimElementalReceiver`)이 있으면 반응 규칙. Magic 은 구현체를 모른다. Cone 은 세기를 거리별 값으로 바꿔 준다.
 
 ### 연출 큐 (GameplayCue)
@@ -112,7 +116,7 @@ Magic 은 그리지 않고 `GrimCueTags`(`Source/Grimoire/Core/GrimSpellFXTypes.
 |---|---|---|
 | `GameplayCue.Spell.Cast` (Execute) | 시전자: `ActivateAbility`(예측) / 서버: TargetData 콜백 · 호스트는 `BeginAuthorityCast`. **누르는 순간** 한 번 — 실제 발사는 `CastWindup` 뒤라 섬광은 처리기가 그만큼 늦춰도 된다 | 시작점(완드 끝 또는 가슴) · 발사 방향 |
 | `GameplayCue.Spell.Channel` (Add/Remove) | Stream(`bChanneled`)만. Cast 와 같은 곳에서 `K2_AddGameplayCueWithParams(.., bRemoveOnAbilityEnd)` → 어빌리티가 끝나면 거둔다 | 시작 때의 시작점 · 방향. 줄기 모양은 처리기가 `UGrimSpellAbility::TraceStreamArc` 로 매 프레임 같은 식을 그린다 |
-| `GameplayCue.Spell.Impact` (Execute) | 서버 확정 뒤(예측 키 없음 → 시전자 포함 모두): Bolt 투사체 명중, Stream 자극 때, Cone 대상마다, Beam 맞은 곳마다 | 맞은 곳 · 표면 법선(Cone 은 −발사 방향) |
+| `GameplayCue.Spell.Impact` (Execute) | 서버 확정 뒤(예측 키 없음 → 시전자 포함 모두): Bolt 투사체 명중, Stream 자극 때, Cone 대상마다, Beam 맞은 곳마다(아무것도 안 맞으면 끝점에 한 번), 풀멘이 튄 대상마다 | 맞은 곳 · 표면 법선(Cone 은 −발사 방향). Beam · 튄 번개는 **시작점**(완드 끝 · 앞 대상)을 효과 문맥의 Origin 에 싣는다 — 큐 인자에는 그 칸이 없다. 처리기가 Origin 에서 맞은 곳까지 `VisualSet.LaunchStreak` 을 긋는다 |
 | `GameplayCue.Magic.Fizzle` (Execute) | 마법이 걸리지 않음(Q64) — 서버 판정 뒤(모두). 처리기 `UGrimCueNotify_Fizzle`(`Source/Grimoire/Magic/GrimCastFailure.h`), 에셋 `GC_Magic_Fizzle`(`/Game/Grimoire/Magic/Cues`, `Scripts/Magic/make_fizzle_cue.py`) | 완드 끝(완드가 없으면 손 앞) · 계약 실패면 생물 자리, `RawMagnitude` = 까닭 |
 
 - Bolt 의 **꼬리**는 큐가 아니라 투사체(진짜 · 가짜 모두)가 `VisualSet.Trail` 을 직접 붙인다(움직이는 액터라서). 색은 `UGrimSpellVisualSet::TintNiagara`(`Source/Grimoire/Core/GrimSpellFXTypes.h`)가 Niagara 사용자 변수 중 이름에 `Color` 가 든 것 모두에 `ElementColor` 를 넣는다(팩마다 이름이 달라서 — 연기 · 흙 · 먼지 색은 둔다). VisualSet 의 `bHideProjectileMesh` 가 켜져 있으면 투사체의 색 구를 숨긴다(볼트 이펙트가 머리 빛까지 그릴 때 — 불씨 · 기본 공격). VisualSet 이 없으면 속성색 구만.
@@ -122,7 +126,8 @@ Magic 은 그리지 않고 `GrimCueTags`(`Source/Grimoire/Core/GrimSpellFXTypes.
 
 - 콘솔(`Source/Grimoire/Magic/GrimMagicDebug.cpp`) `Grim.Magic.Cast <마법 이름 일부> [대상 클래스|None] [누르는 초] [지연초]` — 로컬 플레이어가 원점에 가장 가까운 그 클래스 액터를 고정 조준해 시전(0.5초 뒤 누름). 대상 「OtherPlayer」 = 나 말고 가장 가까운 다른 플레이어(아군 마법 — 쿠라 2인 점검). `Grim.Magic.Place <대상 클래스> <거리cm> [지연초]` — 서버가 원격 클라이언트 폰을 그 대상 −X 쪽에 두고 대상을 보게. `Grim.FX.Bolt <마법 정의 이름> <X> <Y> <Z> <요> [피치] [터질 거리cm]` — 시전 없이 그 자리에서 볼트 연출만(판정 없는 가짜 투사체 + 섬광, 거리를 주면 거기서 터짐 연출 — `Scripts/MagicFX/capture_bolt.ps1` 이 쓴다).
 - 헤드리스 확인 스크립트는 시작 마법이 있어야 하므로 `-GrimStartingSpells` 를 붙여 띄운다.
-- `Scripts/Integration/net_check_delivery.ps1` — 헤드리스 리슨 서버 + 클라이언트에서 원격 클라이언트가 불씨 → 먼 미풍 → 가까운 미풍 → 불씨 → 물줄기(1.5초)를 양초에 쏘고 양쪽 `Grim.Interaction.Dump` 를 비교한다. 결과 `Saved/NetCheck/delivery_*.log`.
+- `Grim.Magic.DumpTargets <클래스 이름 일부> [지연초]` — 이 프로세스에서 본 그 클래스의 ASC 가진 액터마다 `MagicTarget <클래스> hp=… cursed=… shocked=… wet=…` 한 줄(2인 확인에서 서버 · 클라이언트가 같은 피해 · 상태를 보는지).
+- `Scripts/Integration/net_check_delivery.ps1` — 헤드리스 리슨 서버 + 클라이언트에서 원격 클라이언트가 불씨 → 먼 미풍 → 가까운 미풍 → 불씨 → 물줄기(1.5초)를 양초에 쏘고 양쪽 `Grim.Interaction.Dump` 를 비교한다. 이어서(M6 갈래 C) 서버가 유니콘(HP 1500)을 세우고 원격 클라이언트가 라피스 · 풀멘 · 마쿨라 책을 읽고 서클을 강제로 3 까지 올린 뒤 마쿨라 → 라피스 → (서버가 적심) → 풀멘을 쏘고 양쪽 `Grim.Magic.DumpTargets Creature` 를 비교한다. 결과 `Saved/NetCheck/delivery_*.log`.
 - 조작(실제 입력과 같은 길): `Grim.Input.Press <Basic|Slot1~4|Protego|Dodge> [대상 클래스|None] [누르는 초] [지연초] [횟수] [간격초]` · `Grim.Input.SlotSet <1부터> [지연초]` · `Grim.Input.Dump [지연초]`(플레이어마다 보이는 세트 · Spec 입력 태그 · 연타 번째). `Scripts/Integration/net_check_controls.ps1`(`-Shift 60` 선택) — 원격 클라이언트가 배우기 전 기본 공격 입력(= 주먹질) → 기본 공격 스킬북 읽기 → 슬롯 1(Bolt) → 기본 공격 4연타 → 슬롯 2(Stream) → 세트 2 의 빈 칸 → 세트 1 → 너무 빠른 연타를 하고 양쪽 로그를 비교한다. 결과 `Saved/NetCheck/controls_*.log`. 기기가 바빠 맵 로드가 늦으면 `-Shift` 로 시간표를 미룬다.
 
 ## 조작 (Q29)
@@ -305,6 +310,25 @@ S,마스터,1500,0.75,0.80,1.0
 - 5서클 쿠라 멀티플렉스 · 7서클 쿠라 막시마는 목록에만 있다(그 서클 · 전달 방식 `Aura` 가 열릴 때).
 - 확인: `Grimoire.Magic.Cure`(효과 · 쓰러진 대상 · 상점 목록 · 에셋 값), 2인 `Scripts\Survival\net_check_bleeding.ps1`(호스트가 클라이언트에게 — 콘솔 `Grim.Magic.Cast Cure OtherPlayer`), [QA-MAG](../qa/magic).
 
+### 라피스 · 풀멘 · 마쿨라 (M6 갈래 C) {#lane-c-spells}
+
+> 기획: [스킬북 — 오픈 베타 17권](../spec/skillbooks#openbeta-books), 작업: [M6 갈래 C](./m6-plan#lane-c). 수치는 제안값(스크립트 `Scripts/Magic/make_spells.py` 가 정본 — `GRIM_SPELLS=DA_Spell_Lapis,DA_Spell_Fulmen,DA_Spell_Macula`).
+
+| 에셋 | 마법 | 속성 · 서클 | 전달 | 마나 | 쿨 | Windup | 피해 | 그 밖 |
+|---|---|---|---|---|---|---|---|---|
+| `DA_Spell_Lapis` | 라피스 — 돌덩이 | 땅 · 1 | **Lob** 1800cm/s, 반지름 20, 25m | 10 | 1.0s | 0.1s | 14 | 땅 자극 1.0 — 불붙은 것은 흙으로 덮여 꺼지고(`Earth_Smother`), 깨지는 것(금 간 항아리 `Material.Fragile`)은 부서진다(`Fragile_BreakStone`) |
+| `DA_Spell_Fulmen` | 풀멘 — 번개 | 빛 · 3 | **Beam** 반지름 20, 25m, 첫 대상에서 멈춤(`BeamMaxTargets` 1) | 30 | 2.5s | 0.15s | 32 | 젖은 대상: 피해 ×1.5 + 0.5초 감전, 둘레 5m 의 젖은 대상 둘까지 튐(튄 피해 ×0.5) |
+| `DA_Spell_Macula` | 마쿨라 — 저주 | 어둠 · 3 | Bolt 5000cm/s, 반지름 20, 유도 40°/s, 25m | 25 | 3.0s | 0.15s | 12(이그니스 30 의 반 아래) | 10초 저주 — 받는 피해 ×1.15 |
+
+- **속성 태그**: 세 주문은 계열 태그 `Element.Earth` · `Element.Light` · `Element.Dark` 를 쓴다(스킬북 목록의 하위 이름 `Earth.Stone` · `Light.Radiance` · `Dark.Hex` 가 아님). 상성 찾기(`UGrimMagicSettings::FindAffinity`)가 정확히 같은 태그만 보고 하위 태그는 아직 등록되지 않았기 때문이다 — 10속성을 코드에 넣을 때 함께 옮긴다. 반응 규칙 · 연출 묶음 찾기는 부모 태그로 내려가므로 지금도 맞는다. 스킬북 목록의 각인(시길)은 하위 이름 그대로.
+- **포물선(Lob)** — `UGrimSpellAbility::ComputeLaunch` 가 발사 방향을 `GrimSpellDelivery::ComputeLobDirection`(조준점을 지나는 낮은 호 — 닿지 않으면 그 쪽 45°, `SolveLaunchDirection` 과 같은 식)으로 바꾼다. 투사체(`AGrimSpellProjectile`)는 Lob 이면 중력 ×1, 속력 상한 없음, 수명 = 사거리 ÷ 속력 × `LobLifeSpanScale`(ini, 3 — 땅 · 벽에 막혀 끝나는 것이 보통이라 안전장치). 땅 · 벽(`WorldStatic` · `WorldDynamic`)에 막히면 거기서 터진다. 연출은 이미 있는 땅 묶음 `VS_Earth`.
+- **번개(Beam) 한 대상** — `DeliverBeam` 은 맞은 것 가운데 ASC 가 있는 것을 세어 `BeamMaxTargets` 에서 멈춘다(사물은 세지 않고 자극만 주며 지나간다). 아무것도 막지 않았으면 끝점에 Impact 큐 한 번(빛줄기가 허공까지 그어지게).
+- **감전** — `ApplySpellHitScaled`(서버): 자극을 주기 **전에** 대상의 `State.Wet` 을 본다(`IsWetShockTarget`). 젖었으면 피해 Spec 사본의 `SetByCaller.Magic.Damage` 를 `WetShockDamageScale` 배(`ScaleDamageSpec`), 그 뒤 `UGrimGE_Shock`(`WetShockSeconds` 초 — `Status.Shocked` + `Status.Stunned`(시전 · 주먹질 막음, `CastBlockingTags`) + 걸음 배율 ×0). 생물 · 사냥꾼은 생존 컴포넌트가 없어 걸음 배율을 안 읽으므로, 서버가 그 캐릭터(플레이어가 아닌 `ACharacter`)의 이동을 같은 시간 멈췄다가 되돌린다(죽은 생물은 안 되돌림). 튐: 맞은 대상의 조준점 둘레 `WetChainRadius` 안의 폰 · 물리체 가운데 ASC 가 있고 젖은 것을 가까운 순으로 `WetChainMaxTargets` 까지(`GrimSpellDelivery::PickWetChainTargets`) — 앞 대상에서 그 대상까지 Impact 큐(빛줄기)를 긋고 피해 배율 × `WetChainDamageScale` 로 다시 맞힌다(튄 대상은 다시 안 튄다). 협동: 플레이어가 쏜 번개는 다른 플레이어에게 튀지 않는다(`bFriendlyFire` 가 꺼져 있을 때). 젖음은 감전한다고 지우지 않는다.
+- **저주** — `UGrimGE_Curse`(`Source/Grimoire/Magic/GrimMagicEffects.h`): 지속 `SetByCaller.Magic.Duration` 초, 대상에 `Status.Cursed`. 같은 대상에 다시 걸면 하나로 묶여 시간만 처음부터(겹쳐 세지 않는다 — 감전도 같다). 피해 뒤에 걸므로 거는 한 방은 늘어난 피해를 받지 않는다. 걸린 동안 `GameplayCue.Magic.Curse` — 처리기 `UGrimCueNotify_Curse`(MagicFX, 에셋 `GC_Magic_Curse`)가 대상 발치에 `CurseMarkFX`(`NS_Curse_Mark` — 보랏빛 가닥 · 티끌 · 옅은 고리, 몸 크기에 맞춰 0.6 ~ 3배)를 붙이고, 풀리면 끈다. 색 `CurseMarkColor`(보라)는 **빨강을 쓰지 않는다** — 적 공격 경고(빨강)와 헷갈리지 않게.
+- 스킬북 목록의 마쿨라 효과 칸에 있는 「회복 −50 %」는 아직 없다(후속).
+- **얻기**: 라피스 = 서고지기 60 솔(넷째 책), 풀멘 = 3서클 승급 시험 보상(`Quests.csv` `Trial_Circle3` 의 `RewardSpell`), 마쿨라 = 사냥꾼 전리품(`HunterLoot.csv` — 책 아이템이 생겨 이제 떨어진다). 책 아이템 `Skillbook_Lapis` · `Skillbook_Fulmen` · `Skillbook_Macula`(`Items.csv`).
+- 확인: `Grimoire.Magic.Curse` · `.WetShock` · `.Delivery.Lob`(벽에 막힘 — 실제 투사체를 월드에서 날린다) · `.Lapis.Stimulus`(규칙표 그대로) · `.SkillbookSpells`(에셋 값 · 책 아이템) · `.SkillbookSources`(12권의 얻는 길) · `Grimoire.Factions.LibraryBooks` · `Grimoire.MagicFX.Beam.DrawTime`, 2인 `Scripts/Integration/net_check_delivery.ps1`, [QA-MAG](../qa/magic).
+
 ## 서클
 
 > 스펙: [마법 — 서클 제도](../spec/magic#서클-제도-r06) · [성장 — 세 축의 역할(Q122)](../spec/progression#세-축의-역할-q122). M2 갈래 G(1→3서클), Q122(2026-11-07 — 서클 표 · 숙련도 자격 · 서클 보상).
@@ -352,7 +376,7 @@ S,마스터,1500,0.75,0.80,1.0
 ## 속성 태그 · 상성 표
 
 - 속성 태그 `Element.Water / Fire / Wind / Earth / Light / Dark` 는 `Source/Grimoire/Core/GrimGameplayTags.h`(네이티브). 그 밖에 지금 등록된 것: `Element.None`(무속성 — `Source/Grimoire/Magic/GrimMagicTags.h`), `Element.Earth.Plant` · `Element.Dark.Shadow`(생물이 먼저 써서 `Source/Grimoire/Creatures/GrimCreatureTags.h`). Magic 전용 태그(`SetByCaller.Magic.*` · `Cooldown.Spell.*` · `Spell.*`)는 `Source/Grimoire/Magic/GrimMagicTags.h`, 파크툼의 `Spell.Pactum.*` · `Cooldown.Spell.Pactum.*` 는 `Source/Grimoire/Creatures/GrimTamingTags.h`.
-- 피해 계산 `UGrimDamageExecution`(`UGrimGE_SpellDamage` 의 실행): `Health −= SetByCaller.Magic.Damage × 상성(공격 속성, 대상 속성)`. 공격 속성 = Spec 에셋 태그의 `Element.*`, 대상 속성 = 대상 ASC 태그의 `Element.*`(없으면 무속성 ×1).
+- 피해 계산 `UGrimDamageExecution`(`UGrimGE_SpellDamage` 의 실행): `Health −= SetByCaller.Magic.Damage × 상성(공격 속성, 대상 속성) × 받는 피해 배율`. 받는 피해 배율은 `CalcDamageTakenScale` — 대상에 `Status.Cursed`(마쿨라 저주)가 있으면 `UGrimDamageSettings::CursedDamageTakenMultiplier`(ini 1.15), 없으면 1. **곱하는 곳은 여기 한 곳**이다(생물 · 사냥꾼 · 보스의 공격도 같은 실행을 지나므로 저주는 그 피해도 키운다). 공격 속성 = Spec 에셋 태그의 `Element.*`, 대상 속성 = 대상 ASC 태그의 `Element.*`(없으면 무속성 ×1).
 - 상성 표는 `UGrimMagicSettings::ElementAffinities`(ini). 표만 바꾸면 밸런스가 바뀐다(Q2 · Q3).
 - **10속성 확정(Q2 · Q3, 코드 반영 전)**: 스펙이 무속성 + 6계열 10속성과 상성표(극성 ×1.5)를 정했다([마법 — 속성과 상성](../spec/magic#속성과-상성-r07)). 태그를 계열 아래로 나눈다 — `Element.None` · `Element.Water.Liquid` · `Element.Water.Ice` · `Element.Fire` · `Element.Wind` · `Element.Earth.Stone` · `Element.Earth.Plant` · `Element.Light.Holy` · `Element.Light.Radiance`(빛 — 번개류) · `Element.Dark.Hex`(흑마법) · `Element.Dark.Shadow`(그림자술). 태그 이름은 코드에 넣을 때 정한다(지금 네이티브로 있는 하위 태그는 `Element.Earth.Plant` · `Element.Dark.Shadow` 둘 — 나머지 `Water.Liquid` · `Water.Ice` · `Earth.Stone` · `Light.Holy` · `Light.Radiance` · `Dark.Hex` 는 (미구현), 부속성 표지 `SubElement.*` 만 미리 있다). 극성은 갈래 짝 `Holy ↔ Hex` · `Radiance ↔ Shadow` 만 표에 넣고, 계열 태그(`Element.Light` ↔ `Element.Dark`) 행은 없앤다. `Element.None` 은 표에 행이 없어 늘 `DefaultAffinity`(×1.0). 반응 규칙표는 하위 태그도 맞으므로 `Element.Water` 규칙은 물 · 얼음 둘 다에 걸린다. 번개 + 젖음 = 감전은 상성이 아니라 반응 규칙 한 줄이다.
 - 지금 코드 값(6속성, 10속성 확정 전):
@@ -365,7 +389,7 @@ S,마스터,1500,0.75,0.80,1.0
 | 그 외(같은 속성 포함) | ×1.0 (`DefaultAffinity`) |
 
 - **두 속성 대상(Q35, M3 갈래 C)**: 대상 ASC 가 `Element.*` 를 둘 가지면 그중 **부속성은 같은 이름의 표지 태그 `SubElement.*`** 도 함께 가진다(예: `Element.Earth.Plant` + `SubElement.Earth.Plant`). `UGrimDamageExecution::ResolveDefenderElements` 가 표지 없는 쪽을 주, 표지 있는 쪽을 부로 가리고, 배율 = 상성(공격, 주) × (1 + W × (상성(공격, 부) − 1)), W = `UGrimDamageSettings::SecondaryElementWeight`(ini `[/Script/Grimoire.GrimDamageSettings]`, 0.5). 표지 없이 둘이면 태그 순서대로(정하지 않은 동작 — 생물은 늘 표지를 단다). `Element.None` 은 대상 속성으로 치지 않는다. 표지 태그는 10속성 하위 이름까지 `Source/Grimoire/Magic/GrimDamageExecution.cpp` 에 미리 등록돼 있다. 자세히는 [생물 시스템 — 두 속성](./creatures#두-속성-상성-q35).
-- 테스트: `Grimoire.Magic.Affinity` · `Grimoire.Magic.Cost` · `Grimoire.Magic.Effects`(GE 실제 적용) · `Grimoire.Magic.StartingSpells`(에셋 값) · `Grimoire.Magic.Delivery.*`(시차 보정 · 유도 · 포물선 · 원뿔 · 거리별 세기 · 지연 보정 · TargetData 검증 · 시작 마법 전달 방식 · 줌인 조준은 대상을 따라가지 않음 `.ZoomAim`) — `Source/Grimoire/Magic/Tests/`.
+- 테스트: `Grimoire.Magic.Affinity` · `Grimoire.Magic.Cost` · `Grimoire.Magic.Effects`(GE 실제 적용) · `Grimoire.Magic.StartingSpells`(에셋 값) · `Grimoire.Magic.Delivery.*`(시차 보정 · 유도 · 포물선 · 원뿔 · 거리별 세기 · 지연 보정 · TargetData 검증 · 시작 마법 전달 방식 · 줌인 조준은 대상을 따라가지 않음 `.ZoomAim` · 라피스 포물선이 벽에 막힘 `.Lob`) · `Grimoire.Magic.Curse` · `Grimoire.Magic.WetShock` · `Grimoire.Magic.Lapis.Stimulus` · `Grimoire.Magic.SkillbookSpells` · `Grimoire.Magic.SkillbookSources` — `Source/Grimoire/Magic/Tests/`.
 
 ## 속성 상호작용 엔진 (R16)
 

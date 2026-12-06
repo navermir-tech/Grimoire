@@ -191,4 +191,41 @@ namespace GrimSpellDelivery
 		}
 		return FVector::DotProduct(ClientDir, ServerDir) >= FMath::Cos(FMath::DegreesToRadians(MaxAngleDeg));
 	}
+
+	FVector ComputeLobDirection(const FVector& Start, const FVector& AimPoint, float Speed, float GravityZ, const FVector& Fallback)
+	{
+		if (Speed <= 0.f || GravityZ >= 0.f)
+		{
+			return Fallback;
+		}
+		FVector Direction = Fallback;
+		SolveLaunchDirection(Start, AimPoint, Speed, GravityZ, Direction);
+		return Direction.IsNearlyZero() ? Fallback : Direction;
+	}
+
+	TArray<int32> PickWetChainTargets(const FVector& From, const TArray<FChainCandidate>& Candidates, float Radius, int32 MaxTargets)
+	{
+		TArray<int32> Picked;
+		if (Radius <= 0.f || MaxTargets <= 0)
+		{
+			return Picked;
+		}
+		const float RadiusSq = FMath::Square(Radius);
+		for (int32 Index = 0; Index < Candidates.Num(); ++Index)
+		{
+			if (Candidates[Index].bWet && FVector::DistSquared(From, Candidates[Index].Point) <= RadiusSq)
+			{
+				Picked.Add(Index);
+			}
+		}
+		Picked.Sort([&Candidates, &From](int32 A, int32 B)
+		{
+			return FVector::DistSquared(From, Candidates[A].Point) < FVector::DistSquared(From, Candidates[B].Point);
+		});
+		if (Picked.Num() > MaxTargets)
+		{
+			Picked.SetNum(MaxTargets);
+		}
+		return Picked;
+	}
 }

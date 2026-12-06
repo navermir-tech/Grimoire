@@ -262,6 +262,12 @@ namespace GrimMagicFXMath
 		const float Diameter = 2.f * Length * FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(HalfAngleDegrees, 1.f, 80.f)));
 		return FVector(Diameter, Diameter, Length);
 	}
+
+	float CalcBeamDrawTime(float Length, float DrawSpeed, float MinTime)
+	{
+		const float Floor = FMath::Max(MinTime, 0.f);
+		return DrawSpeed > 0.f ? FMath::Max(FMath::Max(Length, 0.f) / DrawSpeed, Floor) : Floor;
+	}
 }
 
 float GrimMagicFXMath::CalcCircleVisualScale(int32 Circle, const TArray<float>& Table)

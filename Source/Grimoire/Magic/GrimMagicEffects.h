@@ -45,3 +45,26 @@ class GRIMOIRE_API UGrimGE_ManaRegen : public UGameplayEffect
 public:
 	UGrimGE_ManaRegen();
 };
+
+/**
+ * 저주(마쿨라) — 지속 SetByCaller.Magic.Duration 초, 대상에 Status.Cursed. 받는 피해 배율은 UGrimDamageExecution 이 태그를 보고 곱한다.
+ * 같은 대상에 다시 걸면 하나로 묶여 시간만 처음부터(겹쳐 세지지 않는다). 걸린 동안 GameplayCue.Magic.Curse(몸의 어두운 표지).
+ */
+UCLASS()
+class GRIMOIRE_API UGrimGE_Curse : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UGrimGE_Curse();
+};
+
+/** 감전(풀멘이 젖은 대상에) — 지속 SetByCaller.Magic.Duration 초, 대상에 Status.Shocked. 다시 걸리면 시간만 처음부터. */
+UCLASS()
+class GRIMOIRE_API UGrimGE_Shock : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UGrimGE_Shock();
+};

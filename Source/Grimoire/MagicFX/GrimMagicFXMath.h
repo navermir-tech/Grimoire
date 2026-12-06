@@ -91,6 +91,9 @@ namespace GrimMagicFXMath
 	/** 원뿔 파동 크기(cm): X · Y = 끝 지름, Z = 길이. */
 	GRIMOIRE_API FVector CalcConeWaveSize(float Range, float HalfAngleDegrees);
 
+	/** Beam 빛줄기를 다 긋는 시간(초) = 길이 ÷ 속도, 아래로 MinTime. 속도가 0 이하면 MinTime */
+	GRIMOIRE_API float CalcBeamDrawTime(float Length, float DrawSpeed, float MinTime);
+
 	// ---- 연출 묶음 고르기 (Q113) ----
 
 	/** 태그로 찾되 없으면 부모 태그로 거슬러(Element.Water.Ice → Element.Water → Element). 끝까지 없으면 nullptr. */
