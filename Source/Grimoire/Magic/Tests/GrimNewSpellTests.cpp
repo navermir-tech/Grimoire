@@ -152,7 +152,7 @@ namespace GrimNewSpellTestsLocal // 유니티 빌드에서 다른 테스트 파�
 using namespace GrimNewSpellTestsLocal;
 
 // 마쿨라 저주: Status.Cursed 가 있는 대상은 받는 피해 ×1.15(ini 한 줄 — 곱은 UGrimDamageExecution 한 곳). 다시 걸면 하나로 묶여 시간만 처음부터.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicCurseTest, "Grimoire.Magic.Curse", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicCurseTest, "Grimoire.Magic.Curse", GrimNewSpellTestsLocal::WorldFlags)
 bool FGrimMagicCurseTest::RunTest(const FString& Parameters)
 {
 	TestEqual(TEXT("ini: 저주 중 받는 피해 ×1.15"), UGrimDamageSettings::Get()->CursedDamageTakenMultiplier, 1.15f, 1e-4f);
@@ -201,7 +201,7 @@ bool FGrimMagicCurseTest::RunTest(const FString& Parameters)
 }
 
 // 풀멘 감전: 젖은 대상은 피해 ×1.5 + 감전(Status.Shocked · 시전 막힘 · 걸음 0), 둘레 5m 의 젖은 대상 둘까지 튄다(×0.5), 마른 대상 · 먼 대상은 안 튄다.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicWetShockTest, "Grimoire.Magic.WetShock", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicWetShockTest, "Grimoire.Magic.WetShock", GrimNewSpellTestsLocal::WorldFlags)
 bool FGrimMagicWetShockTest::RunTest(const FString& Parameters)
 {
 	using namespace GrimSpellDelivery;
@@ -271,7 +271,7 @@ bool FGrimMagicWetShockTest::RunTest(const FString& Parameters)
 }
 
 // 라피스 포물선: 조준점을 지나는 낮은 호로 던지고, 가운데 벽이 있으면 벽에 막힌다(벽 너머로 안 간다). 벽이 없으면 벽 자리를 지나간다.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicLobTest, "Grimoire.Magic.Delivery.Lob", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicLobTest, "Grimoire.Magic.Delivery.Lob", GrimNewSpellTestsLocal::WorldFlags)
 bool FGrimMagicLobTest::RunTest(const FString& Parameters)
 {
 	using namespace GrimSpellDelivery;
@@ -339,7 +339,7 @@ bool FGrimMagicLobTest::RunTest(const FString& Parameters)
 }
 
 // 라피스의 땅 자극(규칙표 그대로): 불붙은 것은 흙으로 덮여 꺼지고, 깨지는 것(금 간 항아리)은 부서진다.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicLapisStimulusTest, "Grimoire.Magic.Lapis.Stimulus", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicLapisStimulusTest, "Grimoire.Magic.Lapis.Stimulus", GrimNewSpellTestsLocal::WorldFlags)
 bool FGrimMagicLapisStimulusTest::RunTest(const FString& Parameters)
 {
 	TArray<FString> Problems;
@@ -375,7 +375,7 @@ bool FGrimMagicLapisStimulusTest::RunTest(const FString& Parameters)
 }
 
 // 세 주문 에셋(make_spells.py 가 만든다 — 에디터에서만)과 책 아이템: 값 · 상태 · 배우는 책.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicSkillbookSpellsTest, "Grimoire.Magic.SkillbookSpells", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicSkillbookSpellsTest, "Grimoire.Magic.SkillbookSpells", GrimNewSpellTestsLocal::WorldFlags)
 bool FGrimMagicSkillbookSpellsTest::RunTest(const FString& Parameters)
 {
 	const FGrimItemDatabase& Items = UGrimItemSettings::GetDatabase();

@@ -480,15 +480,17 @@ def make_lane_c():
     noise = load(SND_NOISE)
     off = pulse(SHAPE.NONE, (0, 0, 0), (0, 0, 0), 0.1, 0.0)
     no_decal = decal(None, unreal.LinearColor(0, 0, 0, 1), 0.9, 0.0, 60.0, 1.0, 0.0)
-    trail, accent, impact = bolt_parts("Light", FX_BOLT_NEEDLE)
+    _, _, impact = bolt_parts("Light", FX_BOLT_NEEDLE)
     # 풀멘 — 빛 속성색(금빛 #F2D06B, VS_Light 와 같음). 번개 줄기는 LaunchStreak(NS_Beam_Fulmen — Impact 큐가 Origin → 맞은 곳으로 긋는다).
     # 빨강 없음(적 공격 경고와 헷갈리지 않게). 밤에 둘레가 잠깐 밝게 — 터짐 빛만(불씨 터짐 25 cd 보다 조금 약하게).
+    # 시전 동작은 FLICK 으로 못박는다 — AUTO 면 Beam 이 Sweep(원뿔과 같음)이 되어 시전 섬광이 Trail 을 완드 끝에 띄우는데,
+    # 빛 볼트 Trail 은 투사체에 붙어 도는 고리라 멈추지 않고 남는다(12-07 화면에서 찾음). Beam 은 투사체가 없어 Trail 도 쓰지 않는다.
     make_visual_set("VS_Fulmen", {
         "element_color": srgb("#F2D06B"),
-        "cast_motion": unreal.GrimCastMotion.AUTO,
+        "cast_motion": unreal.GrimCastMotion.FLICK,
         "muzzle_flash": bolt_cast("Light"),
-        "trail": trail,
-        "trail_accent": accent,
+        "trail": None,
+        "trail_accent": None,
         "impact": impact,
         "hide_projectile_mesh": True,
         "launch_streak": load(FX_BEAM_FULMEN),

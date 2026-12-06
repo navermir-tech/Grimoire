@@ -45,7 +45,7 @@ namespace GrimSkillbookSourceTestsLocal // 유니티 빌드에서 다른 테스�
 using namespace GrimSkillbookSourceTestsLocal;
 
 // 서고지기가 파는 책 = 쿠스토디아 · 레스티투오 · 파크툼 벤투스 · 라피스(네 권 — M6 갈래 C 가 라피스를 넣었다)
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimFactionsLibraryBooksTest, "Grimoire.Factions.LibraryBooks", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimFactionsLibraryBooksTest, "Grimoire.Factions.LibraryBooks", GrimSkillbookSourceTestsLocal::WorldFlags)
 bool FGrimFactionsLibraryBooksTest::RunTest(const FString& Parameters)
 {
 	GrimTowerShop::ResetCatalog();
@@ -76,7 +76,7 @@ bool FGrimFactionsLibraryBooksTest::RunTest(const FString& Parameters)
 }
 
 // 12권 모두 얻을 길이 있다(길 없는 책 0). 폐허 상자 두 권(파크툼 이그니스 · 테라)은 Q 갈래가 상자를 놓을 때까지 경고로만 센다.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicSkillbookSourcesTest, "Grimoire.Magic.SkillbookSources", WorldFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimMagicSkillbookSourcesTest, "Grimoire.Magic.SkillbookSources", GrimSkillbookSourceTestsLocal::WorldFlags)
 bool FGrimMagicSkillbookSourcesTest::RunTest(const FString& Parameters)
 {
 	GrimTowerShop::ResetCatalog();

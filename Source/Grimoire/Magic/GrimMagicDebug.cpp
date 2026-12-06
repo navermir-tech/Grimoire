@@ -114,7 +114,8 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 		double BestDistSq = TNumericLimits<double>::Max();
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
-			if (!It->GetClass()->GetName().Contains(Filter))
+			// 컨트롤러는 건너뛴다 — 「Creature」가 GrimCreatureAIController 에도 걸려, 서버에서는 폰이 아니라 소환 자리에 남은 컨트롤러를 겨눴다(12-07 화면)
+			if (It->IsA<AController>() || !It->GetClass()->GetName().Contains(Filter))
 			{
 				continue;
 			}
@@ -315,7 +316,7 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 			int32 Count = 0;
 			for (TActorIterator<AActor> It(World); It; ++It)
 			{
-				if (!Filter.IsEmpty() && !It->GetClass()->GetName().Contains(Filter))
+				if (It->IsA<AController>() || (!Filter.IsEmpty() && !It->GetClass()->GetName().Contains(Filter)))
 				{
 					continue;
 				}
@@ -326,8 +327,9 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 				}
 				++Count;
 				const float HP = ASC->HasAttributeSetForAttribute(Health) ? ASC->GetNumericAttribute(Health) : -1.f;
-				UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget %s hp=%.1f cursed=%d shocked=%d wet=%.2f"), NetModeName(World), *It->GetClass()->GetName(), HP,
-					ASC->HasMatchingGameplayTag(Cursed) ? 1 : 0, ASC->HasMatchingGameplayTag(Shocked) ? 1 : 0, UGrimElementalStatics::GetStateIntensity(*It, Wet));
+				UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget %s hp=%.1f cursed=%d shocked=%d wet=%.2f at=%s"), NetModeName(World), *It->GetClass()->GetName(), HP,
+					ASC->HasMatchingGameplayTag(Cursed) ? 1 : 0, ASC->HasMatchingGameplayTag(Shocked) ? 1 : 0, UGrimElementalStatics::GetStateIntensity(*It, Wet),
+					*It->GetActorLocation().ToCompactString());
 			}
 			UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget 수 %d (%s)"), NetModeName(World), Count, *Filter);
 		});

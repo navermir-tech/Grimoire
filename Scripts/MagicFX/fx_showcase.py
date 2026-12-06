@@ -92,9 +92,17 @@ SCENES = [
     dict(id="cast_lapis", kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Lapis GrimTrialTarget")],
          slow_at=0.42, phases=[(0.05, 30, 0.25), (1.0, 3, 1.0)]),
     dict(id="cast_fulmen", kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Fulmen GrimTrialTarget")],
-         slow_at=0.42, phases=[(0.05, 30, 0.2)]),
-    dict(id="cast_macula", kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Macula GrimTrialTarget")],
+         slow_at=0.42, phases=[(0.05, 30, 0.2), (1.5, 3, 1.0)]),
+    dict(id="cast_macula",kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Macula GrimTrialTarget")],
          slow_at=0.42, phases=[(0.05, 26, 0.25), (1.0, 6, 1.5)]),
+    # 저주 표지는 어빌리티 시스템이 있는 대상에만 걸린다(시험 표적은 없다) — 재칼로프를 2 m 앞에 세워(바로 제자리 14초) 마쿨라를 맞힌다.
+    #   덤프 줄(at=)로 재칼로프 자리와 cursed 를 로그에 남긴다
+    dict(id="cast_macula_creature", kind="cast", extra=True, cmds=[(0.0, "Grim.Creature.Spawn Jackalope 1 0 200"),
+                                                                 (0.05, "Grim.Taming.Hold Jackalope 14 0 Host"),
+                                                                 (1.2, "Grim.Magic.DumpTargets Creature"),
+                                                                 (1.5, "Grim.Magic.Cast Macula Creature"),
+                                                                 (3.5, "Grim.Magic.DumpTargets Creature")],
+         slow_at=1.92, phases=[(0.1, 10, 0.25), (1.0, 8, 1.2)]),
     # --- 속성 상태(양초 · 모닥불): 자극 명령으로 차례로 바꾸고 한 장씩
     dict(id="state", kind="state", cam=STATE_CAM, steps=[
         ("처음", None), ("불 1", "Element.Fire 1"), ("바람 0.5 — 커짐", "Element.Wind 0.5"),
@@ -138,7 +146,7 @@ def build_commands(light, scenes):
     at(t + 0.3, "DisableAllScreenMessages")
     at(t + 0.5, "Grim.Magic.CircleUp 1")   # 1 = 강제(숙련도 자격 없이)
     at(t + 0.7, "Grim.Magic.CircleUp 1")
-    learn = ["BasicAttack", "Pactum_Terra", "Pactum_Aqua"] + [n for n in ("Lapis", "Fulmen", "Macula") if any(s["id"] == "cast_" + n.lower() for s in scenes)]
+    learn = ["BasicAttack", "Pactum_Terra", "Pactum_Aqua"] + [n for n in ("Lapis", "Fulmen", "Macula") if any(s["id"].startswith("cast_" + n.lower()) for s in scenes)]
     for i, name in enumerate(learn):
         at(t + 1.0 + i * 0.8, f"Grim.Magic.SpawnSkillbook {name} 0")
         at(t + 1.4 + i * 0.8, "Grim.Magic.ReadSkillbook")
