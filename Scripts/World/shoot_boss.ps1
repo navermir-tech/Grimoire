@@ -4,6 +4,7 @@
 #
 #   powershell -File Scripts\World\shoot_boss.ps1              # 창 없이(-RenderOffscreen)
 #   powershell -File Scripts\World\shoot_boss.ps1 -Windowed    # 창을 띄워(오프스크린에서 UI 가 안 찍히면)
+#   powershell -File Scripts\World\shoot_boss.ps1 -Set ring   # 예고 고리(Q444) — 머리 위 호박색 · 붉은 두 겹
 #   powershell -File Scripts\World\shoot_boss.ps1 -Set telegraph,exposure   # 붉은 예고(어두운 방 · 밝은 효과 위 · 바깥 낮)와 자동 노출 전후(Q437 다 · 라)
 #
 # 그림은 Saved\QA\boss\<이름>.jpg, 로그는 Saved\QA\boss.log. 판정은 사람이(그림을 열어) 하고, 로그의 [Server] 공격 · 서클 줄을 함께 본다.
@@ -178,11 +179,44 @@ $TelegraphSteps = @(
 	@(1.5, "SHOT tg-day-limbs-side")
 )
 
+# 예고 고리(Q444) — 공격을 받을 사람 머리 위. 바깥 낮(보스를 호스트 앞 15 m 에 새로) 앞 · 플레이어 카메라, 수호자 공격 때 저절로 뜨는 붉은 두 겹
+$RingSteps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(0, "grim.Time.Set 12"),
+	@(1, "Grim.Boss.Respawn here"),
+	@(1, "Grim.Boss.Hold 1"),
+	# 플레이어 앞 4.5 m 에서 머리 높이를(보스 앞 15 m = 플레이어 자리)
+	@(0.5, "Grim.Boss.Cam 450 20 260 190 50 1500"),
+	@(1, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.2, "SHOT ring-day-block-start"),
+	@(1.0, "SHOT ring-day-block-end"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.2, "SHOT ring-day-dodge-start"),
+	@(1.0, "SHOT ring-day-dodge-end"),
+	# 플레이어 카메라(실제로 보이는 크기)
+	@(0.5, "Grim.Boss.Cam"),
+	@(0.5, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT ring-player-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT ring-player-dodge"),
+	# 수호자 공격 — 고리가 저절로(붉은 두 겹) + 땅의 붉은 원
+	@(1, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT ring-player-boss-stomp"),
+	@(1.5, "Grim.Boss.Cam 450 20 260 190 50 1500"),
+	@(0.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT ring-day-boss-stomp")
+)
+
 # 임시 방 자동 노출 전후(Q437 라) — 같은 카메라에서 옛 고정(-1 ~ 0)과 표 값(-99 = 엔진에 맡김). 잠듦 · 넓게 · 빛줄기 · 빛기둥 · 들어선 자리
 $ExposureSteps = @(
 	@(0, "GrimSuperCheat 1"),
 	@(1, "Grim.Dungeon.Enter"),
-	@(9, "Grim.Boss.Go"),
+	# 앞 묶음(예고)이 보스를 바깥에 새로 놓았으면 방 집 자리로 되돌린다(잠든 채)
+	@(1, "Grim.Boss.Respawn"),
+	@(8, "Grim.Boss.Go"),
 	@(1, "Grim.Boss.Hold 1"),
 	@(0.5, "Grim.Boss.Cam"),
 	@(0, "Grim.Boss.Exposure -1 0"),
@@ -217,6 +251,7 @@ $Set = @($Set | ForEach-Object { $_ -split "," })
 $Steps = @()
 if ($Set -contains "all") { $Steps += $AllSteps }
 if ($Set -contains "telegraph") { $Steps += $TelegraphSteps }
+if ($Set -contains "ring") { $Steps += $RingSteps }
 if ($Set -contains "exposure") { $Steps += $ExposureSteps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")

@@ -78,6 +78,9 @@ protected:
 	UFUNCTION()
 	void OnRep_Phase();
 
+	/** 공격 예고 동안 방 안 플레이어 머리 위에 예고 고리(각 컴퓨터) */
+	void ShowThreatRingsLocal();
+
 	UPROPERTY(Replicated)
 	FName BossId;
 

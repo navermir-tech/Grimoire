@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "GameplayTagContainer.h"
+#include "Core/GrimAttackGuard.h"
 #include "Factions/Hunters/GrimHunterTypes.h"
 #include "GrimHunterSettings.generated.h"
 
@@ -136,6 +137,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Cast", meta = (ClampMin = "0"))
 	float WandGlowLight = 2500.f;
+
+	/** 볼트의 받는 법(Q444) — 노리는 사람 머리 위 예고 고리의 색 · 겹. 나중에 방어막이 이 값을 본다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Cast")
+	EGrimAttackGuard BoltGuard = EGrimAttackGuard::Blockable;
 
 	/** 완드를 쥔 뼈. 완드 끝 = 그 뼈 자리 + 몸 방향 기준 WandTipOffset(X 앞 · Y 오른쪽 · Z 위) */
 	UPROPERTY(Config, EditAnywhere, Category = "Cast")

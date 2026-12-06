@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
 #include "GameplayTagContainer.h"
+#include "Core/GrimAttackGuard.h"
 #include "GrimBossTypes.generated.h"
 
 GRIMOIRE_API DECLARE_LOG_CATEGORY_EXTERN(LogGrimBoss, Log, All);
@@ -73,6 +74,10 @@ struct GRIMOIRE_API FGrimBossAttack
 	/** 빛줄기 반폭(도) · 돌진 · 구르기 맞는 반지름(cm) */
 	UPROPERTY(EditAnywhere, Category = "Boss")
 	float Width = 6.f;
+
+	/** 받는 법(Q444) — 수호자의 큰 공격은 막을 수 없다, 피해야 한다. 표에 적지 않으면 Dodge */
+	UPROPERTY(EditAnywhere, Category = "Boss")
+	EGrimAttackGuard Guard = EGrimAttackGuard::Dodge;
 
 	/** 빛줄기가 쓰는 반각(도 — 오른 +Sweep → 왼 −Sweep) */
 	UPROPERTY(EditAnywhere, Category = "Boss")

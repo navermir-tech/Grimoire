@@ -73,8 +73,44 @@
 | 방어막 태그(`BlockingTags`, 기본 `State.Shielded`)가 붙은 대상 | 막힌다 — 피해 0, 자극 없음, 터짐 큐만. 로그 「막음」 |
 | 그 밖 | 마법 투사체 그대로 |
 
-- **방어막 마법(스쿠툼)은 아직 없다**(M7). 막기는 태그 하나로 걸어 두었다. 스쿠툼이 생기면 펴는 동안 이 태그를 붙이면 된다. 그 전에는 시험용 `Grim.Hunters.Shield 1` 이 붙인다.
+- **방어막 마법(스쿠툼)은 아직 없다**(M7). 막을 수 있는지는 [예고](#telegraph)의 받는 법(`Blockable`)이 정한다. 막기는 태그 하나로 걸어 두었다. 스쿠툼이 생기면 펴는 동안 이 태그를 붙이면 된다. 그 전에는 시험용 `Grim.Hunters.Shield 1` 이 붙인다.
 - 벽 · 바위 · 땅은 볼트를 막는다(마법 투사체 그대로) — 숨어서 피할 수 있다.
+
+## 예고 — 막을 것 · 피할 것 {#telegraph}
+
+Q444(2026-12-07 사용자: 「호그와트 레거시 전투 레퍼런스 참고해서 예고 넣어줘. 나중에 방어막 / 방어막 강화(주문 쳐내기 — 반사) 이런 거 넣을 거야」). 방어막 자체는 아직 만들지 않는다 — 「이 공격은 막을 수 있는가」를 값 하나로 두고, 두 가지가 다르게 보이게만 한다.
+
+### 참고한 구조 — 호그와트 레거시 {#telegraph-reference}
+
+다른 게임의 화면은 참고만 한다(저장소 · 문서 · 메시지에 넣지 않는다). 가져온 것은 **무엇을 · 언제 · 어떻게 알리는가**의 짜임뿐이고, 모양 · 색 · 그림은 우리 것이다.
+
+| 무엇 | 그 게임 | 그리모리 |
+|---|---|---|
+| 어디에 | 적이 공격을 준비하면 **플레이어 머리 둘레**에 표시가 뜬다 — 적을 보지 않아도 「내가 노려진다」를 안다 | 공격을 받을 사람 머리 위 고리(`AGrimThreatRing`) |
+| 둘로 가름 | 노랑 · 주황 = 방어 주문(Protego)으로 막을 수 있음, 빨강(뾰족한 모양) = 막을 수 없음, 구르기로 피해야 함 | 호박색 한 겹 = 막을 수 있음, **붉은 두 겹 = 피해야 함**(Q437 「스킬 예고는 붉은색」과 같은 뜻 — 붉은색은 피해야 하는 것에만) |
+| 언제 | 표시가 맞는 때로 갈수록 줄어든다 — 그 끝에 막으면 「완벽한 막기」 | 고리가 예고 시간 동안 좁혀 들어오고 가늘어진다. 끝 반지름에 닿는 때 = 맞는 때 |
+| 막기와 잇기 | 막은 직후 반격(Stupefy), 길게 누르면 되받아치기 | 나중: 방어막(스쿠툼)이 `Blockable` 만 막고, 방어막 강화가 고리 끝 무렵 막으면 쳐내기 · 반사 |
+| 쉬운 난이도 | 표시 옆에 버튼 안내 | 나중(조작 안내 UI) |
+| 적의 방어막 | 방어막 색이 그걸 깨는 주문 계열을 알린다 | 범위 밖(적 방어막 없음) |
+
+글 · 영상 출처(2026-12-07 읽음):
+[eip.gg — Combat basics](https://eip.gg/hogwarts-legacy/guides/combat-basics/) ·
+[Prima Games — block · counter · stun](https://primagames.com/gaming/hogwarts-legacy-stupefy-block-counter-stun) ·
+[Fextralife 위키 — Combat](https://hogwartslegacy.wiki.fextralife.com/Combat) ·
+[Fextralife 위키 — Protego](https://hogwartslegacy.wiki.fextralife.com/Protego) ·
+[Upcomer — Protego 시점](https://upcomer.com/how-to-time-protego-to-block-attacks-in-hogwarts-legacy) ·
+[Destructoid — block · parry](https://www.destructoid.com/how-to-block-parry-attacks-in-hogwarts-legacy/) ·
+[GamerTweak — block · parry · dodge](https://gamertweak.com/block-parry-dodge-attacks-hogwarts-legacy/) ·
+[Steam 토론 — 표시 색](https://steamcommunity.com/app/990080/discussions/0/3771239049938171649/) ·
+[eip.gg — 방어막 깨기](https://eip.gg/hogwarts-legacy/guides/how-to-break-shields/)
+
+### 값과 길 {#telegraph-data}
+
+- **받는 법** `EGrimAttackGuard`(`Core/GrimAttackGuard.h`): `Blockable` · `Dodge`. 사냥꾼 볼트는 `UGrimHunterSettings::BoltGuard`(ini, 기본 `Blockable`), 수호자 공격은 `Bosses.csv` 의 `Attacks` 칸 `Guard`(적지 않으면 `Dodge`). 나중에 방어막이 이 값을 본다.
+- **겉모습** `UGrimThreatSettings`(`Config/DefaultGame.ini` `[/Script/Grimoire.GrimThreatSettings]`): 받는 법마다 색 · 처음 · 끝 반지름(110 → 42 cm) · 처음 · 끝 굵기(12 → 5 cm) · 두 겹 여부, 공용으로 밝기 · 불투명 · 어두운 테(밝은 하늘 · 효과 앞에서도 보이게) · 두 겹 간격 22 cm · 머리 위 18 cm · 끝난 뒤 0.15초. 그림은 수호자 바닥 예고와 같은 재질(`M_GrimBoss_Telegraph`) 의 원 모양을 채움 없이 가장자리만.
+- **복제**: 고리는 복제하지 않는다. 사냥꾼은 시전 상태(`FGrimHunterCastRep`)에 노리는 대상 · 받는 법을 함께 실어, 각 화면이 완드 빛과 같은 때 그 대상 머리 위에 띄운다. 수호자는 상태(`Phase` · `AttackIndex`)가 바뀔 때 각 화면이 방 안 플레이어마다 띄운다(남은 예고 시간 = 예고 − 지난 시간, 서버 시계). 그래서 2인이면 두 화면 모두 두 사람의 고리를 본다.
+- 쏘기 전에 시전이 끊기거나 공격자가 쓰러지면 아직 끝에 닿지 않은 고리를 거둔다. 플레이어가 아닌 대상(생물)에게는 그리지 않는다(`bShowOnCreatures`).
+- 시험 · 그림: `Grim.Threat.Ring [Blockable|Dodge] [초]` — 내 머리 위에 띄운다(개발 빌드). 로그 「예고 고리 〈대상〉 〈받는 법〉 〈초〉 ← 〈공격자〉」.
 
 ## 쓰러짐 — 순간이동처럼 사라진다 {#down}
 

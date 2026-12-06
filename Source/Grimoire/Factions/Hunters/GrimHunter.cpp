@@ -1,4 +1,5 @@
 #include "Factions/Hunters/GrimHunter.h"
+#include "Core/GrimThreatRing.h"
 #include "Factions/Hunters/GrimHunterCastAbility.h"
 #include "Factions/Hunters/GrimHunterProjectile.h"
 #include "Factions/Hunters/GrimHunterSettings.h"
@@ -777,6 +778,8 @@ float AGrimHunter::BeginCastServer()
 	CastRep.bCasting = true;
 	CastRep.Windup = Windup;
 	CastRep.Color = Definition ? Definition->Color : Def->GlowColor;
+	CastRep.Target = Target.Get();
+	CastRep.Guard = UGrimHunterSettings::Get()->BoltGuard;
 	if (GetCharacterMovement())
 	{
 		GetCharacterMovement()->StopMovementImmediately();
@@ -1038,8 +1041,12 @@ void AGrimHunter::OnRep_Cast()
 	}
 	if (!CastRep.bCasting || bDown)
 	{
+		// 쏘기 전에 끊긴 시전이면 예고 고리도 거둔다(쏜 뒤면 고리는 맞는 때까지 그대로)
+		AGrimThreatRing::ClearFrom(GetWorld(), this, true);
 		return;
 	}
+	// 노리는 대상 머리 위 예고 고리(Q444 — 사냥꾼 볼트는 「막을 수 있음」)
+	AGrimThreatRing::Show(GetWorld(), CastRep.Target, CastRep.Windup, CastRep.Guard, this);
 	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
 	FGrimFXPulseSpec Spec;
 	Spec.Shape = EGrimFXPulseShape::Sphere;
@@ -1118,6 +1125,7 @@ void AGrimHunter::OnRep_Down()
 	{
 		Glow->Destroy();
 	}
+	AGrimThreatRing::ClearFrom(GetWorld(), this, true);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	UE_LOG(LogGrimHunters, Display, TEXT("[%s] 사냥꾼 #%d 쓰러짐 — 사라지는 연출 시작"), GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), Serial);
 }

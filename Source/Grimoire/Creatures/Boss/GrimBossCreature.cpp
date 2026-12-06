@@ -7,6 +7,7 @@
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
+#include "Core/GrimThreatRing.h"
 #include "Magic/GrimMagicTags.h"
 #include "Magic/GrimSpellAbility.h"
 #include "Survival/GrimVitalAttributeSet.h"
@@ -21,6 +22,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -470,6 +472,39 @@ void AGrimBossCreature::OnRep_Phase()
 {
 	// 같은 동작이어도 새 상태면 처음부터(지침 → 준비 → 같은 공격)
 	PlayingAnim = NAME_None;
+	ShowThreatRingsLocal();
+}
+
+void AGrimBossCreature::ShowThreatRingsLocal()
+{
+	UWorld* World = GetWorld();
+	if (!World || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const FGrimBossAttack* Attack = (Phase == EGrimBossPhase::Attack && !IsDead()) ? GetAttack() : nullptr;
+	if (!Attack)
+	{
+		AGrimThreatRing::ClearFrom(World, this, true);
+		return;
+	}
+	// 방 안의 플레이어 머리 위마다(Q444 — 수호자의 큰 공격은 「피해야 함」). 집 자리는 서버만 알아 몸에서 방 지름 안으로 센다
+	const FGrimBossRow* Row = GetRow();
+	const float Reach = Row ? Row->ArenaRadius * 2.f : 4000.f;
+	const float Left = Attack->WindupSeconds - GetPhaseElapsed();
+	const AGameStateBase* GameState = World->GetGameState();
+	if (!GameState || Left <= 0.05f)
+	{
+		return;
+	}
+	for (const APlayerState* State : GameState->PlayerArray)
+	{
+		APawn* Pawn = State ? State->GetPawn() : nullptr;
+		if (Pawn && FVector::DistSquared2D(Pawn->GetActorLocation(), GetActorLocation()) <= FMath::Square(Reach))
+		{
+			AGrimThreatRing::Show(World, Pawn, Left, Attack->Guard, this);
+		}
+	}
 }
 
 UAnimSequence* AGrimBossCreature::LoadAnim(FName Name)
