@@ -1,4 +1,4 @@
-Name,Note,SolMin,SolMax,SolChance,Belongings,SkillbookChance
-Hunter_Tracker,"추적자 — 소지품처럼 떨어지는 솔(Q335 · Q317 덧붙임 「사냥꾼들 사냥해서도 획득 가능」). 사냥꾼 적이 생기면 생물 전리품처럼 땅에(마지막 일격 10초 먼저 — Q280). 잠정 값 — 지금은 읽는 코드 없음. 책은 마쿨라",4,10,0.9,"Grain:1-2:0.5|Salt:1:0.4|Wood:1-2:0.5|EnchantStone:1:0.4",0.1
-Hunter_Butcher,"도살자 — 잡은 생물의 재료를 지니고 다닌다(털 · 가죽 — 길들이지 않고 도살한 흔적). 책은 파크툼 움브라. 잠정",6,14,0.9,"JackalopeFur:1-2:0.6|BlackDogHide:1:0.4|JackalopeMeat:1-2:0.5|EnchantStone:1:0.5",0.1
-Hunter_Officer,"간부 — 솔 주머니 + 스킬북(흑마법 · 그림자술 — 스킬북 목록의 「사냥꾼」 출처). 잠정",25,50,1.0,"KelpieWaterEssence:1:0.5|SirenScale:1-2:0.5|EnchantStone:1:0.9",0.25
+Name,Note,SolMin,SolMax,SolChance,Belongings,Skillbook,SkillbookChance
+Hunter_Tracker,"추적자 — 소지품처럼 떨어지는 솔(Q335 · Q317 덧붙임 「사냥꾼들 사냥해서도 획득 가능」). 생물 전리품처럼 땅에(마지막으로 친 사람 10초 먼저 — Q280). 잠정 값. 책은 마쿨라(Q401 잠정) — 책 아이템은 C 갈래가 만든다. 아이템 표에 없으면 떨어뜨리지 않는다",4,10,0.9,"Grain:1-2:0.5|Salt:1:0.4|Wood:1-2:0.5|EnchantStone:1:0.4",Skillbook_Macula,0.1
+Hunter_Butcher,"도살자 — 잡은 생물의 재료를 지니고 다닌다(털 · 가죽 — 길들이지 않고 도살한 흔적). 책은 파크툼 움브라(Q401 잠정). 잠정",6,14,0.9,"JackalopeFur:1-2:0.6|BlackDogHide:1:0.4|JackalopeMeat:1-2:0.5|EnchantStone:1:0.5",Skillbook_Pactum_Umbra,0.1
+Hunter_Officer,"대장(간부) — 솔 주머니 + 스킬북(흑마법 · 그림자술 — 스킬북 목록의 「사냥꾼」 출처). 책은 마쿨라와 파크툼 움브라 가운데 하나(제안, 12-06 H 갈래). 잠정",25,50,1.0,"KelpieWaterEssence:1:0.5|SirenScale:1-2:0.5|EnchantStone:1:0.9",Skillbook_Macula|Skillbook_Pactum_Umbra,0.25
