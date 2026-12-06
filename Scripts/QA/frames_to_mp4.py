@@ -46,14 +46,33 @@ scene.render.ffmpeg.audio_codec = "NONE"
 scene.render.use_sequencer = True
 scene.render.filepath = out
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-bpy.ops.render.render(animation=True)
-# Blender 가 이름 뒤에 프레임 범위를 붙였으면 바로잡는다
-if not os.path.exists(out):
-    base, ext = os.path.splitext(out)
-    folder = os.path.dirname(os.path.abspath(out))
-    for name in os.listdir(folder):
-        full = os.path.join(folder, name)
-        if full.startswith(base) and name.endswith(ext) and full != out:
-            os.replace(full, out)
-            break
-print("[frames_to_mp4] %d 장 → %s (%d x %d, %d fps)" % (len(files), out, width, height, fps))
+
+
+def render_once():
+    if os.path.exists(out):
+        os.remove(out)
+    bpy.ops.render.render(animation=True)
+    # Blender 가 이름 뒤에 프레임 범위를 붙였으면 바로잡는다
+    if not os.path.exists(out):
+        base, ext = os.path.splitext(out)
+        folder = os.path.dirname(os.path.abspath(out))
+        for name in os.listdir(folder):
+            full = os.path.join(folder, name)
+            if full.startswith(base) and name.endswith(ext) and full != out:
+                os.replace(full, out)
+                break
+    return os.path.getsize(out) / (1024 * 1024) if os.path.exists(out) else 0.0
+
+
+# 사용자 원격 화면으로 보내는 한도(30 MiB) 아래로 — 넘으면 화질 · 크기를 낮춰 다시 굽는다(12-07 Mix4 32.5 MiB 가 안 갔다)
+max_mb = float(args[3]) if len(args) > 3 else 24.0
+tries = [(100, "MEDIUM"), (100, "LOW"), (75, "LOW"), (50, "LOW"), (50, "VERYLOW")]
+for percent, crf in tries:
+    scene.render.resolution_percentage = percent
+    scene.render.ffmpeg.constant_rate_factor = crf
+    size_mb = render_once()
+    if size_mb <= max_mb:
+        break
+    print("[frames_to_mp4] %.1f MiB > %.0f MiB — 더 작게 다시(%d %% · %s)" % (size_mb, max_mb, percent, crf))
+print("[frames_to_mp4] %d 장 → %s (%d x %d, %d fps, %.1f MiB)" % (len(files), out, scene.render.resolution_x * percent // 100,
+      scene.render.resolution_y * percent // 100, fps, size_mb))
