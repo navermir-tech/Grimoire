@@ -95,10 +95,12 @@ SCENES = [
          slow_at=0.42, phases=[(0.05, 30, 0.2), (1.5, 3, 1.0)]),
     dict(id="cast_macula",kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Macula GrimTrialTarget")],
          slow_at=0.42, phases=[(0.05, 26, 0.25), (1.0, 6, 1.5)]),
-    # 저주 표지는 어빌리티 시스템이 있는 대상에만 걸린다(시험 표적은 없다) — 재칼로프를 2 m 앞에 세워(바로 제자리 14초) 마쿨라를 맞힌다.
+    # 저주 표지는 어빌리티 시스템이 있는 대상에만 걸린다(시험 표적은 없다) — 재칼로프를 2 m 앞 바닥에 세워(제자리 14초) 마쿨라를 맞힌다.
+    #   소환은 하늘에서 바닥을 찾아 이 방에서는 지붕 위(Z 554)에 놓인다 → Grim.Magic.Bring 으로 방 바닥에 내린다.
     #   덤프 줄(at=)로 재칼로프 자리와 cursed 를 로그에 남긴다
     dict(id="cast_macula_creature", kind="cast", extra=True, cmds=[(0.0, "Grim.Creature.Spawn Jackalope 1 0 200"),
-                                                                 (0.05, "Grim.Taming.Hold Jackalope 14 0 Host"),
+                                                                 (0.1, "Grim.Magic.Bring GrimCreature 200"),
+                                                                 (0.2, "Grim.Taming.Hold Jackalope 14 0 Host"),
                                                                  (1.2, "Grim.Magic.DumpTargets Creature"),
                                                                  (1.5, "Grim.Magic.Cast Macula Creature"),
                                                                  (3.5, "Grim.Magic.DumpTargets Creature")],
