@@ -175,7 +175,7 @@ bool FGrimCastFailureBasicWandTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	TestEqual(TEXT("완드 칸"), Def->Row.Slot, EGrimEquipSlot::Wand);
-	TestEqual(TEXT("내구도 200(제안)"), Def->Row.MaxDurability, 200.f, 0.01f);
+	TestEqual(TEXT("내구도 400(Q443 ③ — 12-07 200 → 400)"), Def->Row.MaxDurability, 400.f, 0.01f);
 	TestEqual(TEXT("수리 재료 나무(기존 M4 규칙)"), Def->Row.RepairItem, FName(TEXT("Wood")));
 	TestNotNull(TEXT("아이템 표: 기본 완드"), UGrimItemSettings::GetDatabase().Find(BasicWand));
 	TestTrue(TEXT("ini: 시작 장비에 기본 완드"), UGrimBaseSettings::Get()->StartingEquipment.Contains(BasicWand));
@@ -195,7 +195,7 @@ bool FGrimCastFailureBasicWandTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("마법 쪽도 완드 있음으로 본다"), UGrimSpellAbility::IsWandMissing(ASC));
 
 	// 닳기 → 부러짐 → 주먹질(Q22 그대로)
-	Equipment->Wear(EGrimEquipSlot::Wand, 199.f);
+	Equipment->Wear(EGrimEquipSlot::Wand, Def->Row.MaxDurability - 1.f);
 	TestEqual(TEXT("닳는다"), UGrimEquipmentComponent::GetDurability(Equipment->GetSlot(EGrimEquipSlot::Wand)), 1.f, 0.01f);
 	Equipment->Wear(EGrimEquipSlot::Wand, 5.f);
 	TestTrue(TEXT("부러졌다"), Equipment->IsWandBroken());
