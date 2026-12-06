@@ -7,6 +7,7 @@
 //   Grim.Hunters.Loot <종류> [번=1000]                              — 전리품을 여러 번 굴려 아이템마다 최소 · 최대 · 나온 번
 //   Grim.Hunters.Clear                                             — 서버: 모두 지운다
 //   Grim.Hunters.Reload                                            — 두 표를 다시 읽는다
+//   Grim.Hunters.Cam [종류|Any] [거리 m=5] [옆 각도=70]               — 그 사냥꾼을 옆에서 보는 고정 카메라(화면 확인 shoot_hunters.ps1)
 #include "Factions/Hunters/GrimHunter.h"
 #include "Factions/Hunters/GrimHunterProjectile.h"
 #include "Factions/Hunters/GrimHunterSettings.h"
@@ -260,6 +261,50 @@ namespace GrimHunterDebugLocal
 		});
 	}
 
+	/** 그 종류에서 가장 나중에 선 사냥꾼(쓰러지지 않은 것을 먼저)을 대상 쪽에서 옆으로 돈 자리에서 보는 고정 카메라(Grim.Cam) — 화면 확인용 */
+	void Cam(const TArray<FString>& Args)
+	{
+		const FString KindText = Args.Num() > 0 ? Args[0] : TEXT("Any");
+		const bool bAny = KindText.Equals(TEXT("Any"), ESearchCase::IgnoreCase);
+		const float Distance = (Args.Num() > 1 ? FCString::Atof(*Args[1]) : 5.f) * 100.f;
+		const float Side = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 70.f;
+		ForGameWorlds(true, [&](UWorld* World)
+		{
+			AGrimHunter* Best = nullptr;
+			for (TActorIterator<AGrimHunter> It(World); It; ++It)
+			{
+				AGrimHunter* Hunter = *It;
+				if (Hunter->IsActorBeingDestroyed() || (!bAny && Hunter->GetKind() != FName(*KindText)))
+				{
+					continue;
+				}
+				const bool bBetter = !Best || (Best->IsDown() && !Hunter->IsDown()) || (Best->IsDown() == Hunter->IsDown() && Hunter->GetSerial() > Best->GetSerial());
+				if (bBetter)
+				{
+					Best = Hunter;
+				}
+			}
+			if (!Best)
+			{
+				UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Cam: %s 사냥꾼이 없다"), *KindText);
+				return;
+			}
+			const APawn* Player = FindPlayerPawn(World, 0);
+			const FVector Center = Best->GetActorLocation();
+			FVector Toward = Player ? (Player->GetActorLocation() - Center).GetSafeNormal2D() : Best->GetActorForwardVector().GetSafeNormal2D();
+			if (Toward.IsNearlyZero())
+			{
+				Toward = FVector::ForwardVector;
+			}
+			// 대상 쪽에서 옆으로 Side 도 돈 자리, 완드 높이(몸 가운데 + 40)를 본다
+			const FVector Camera = Center + FRotator(0.f, Side, 0.f).RotateVector(Toward) * Distance + FVector(0.f, 0.f, 60.f);
+			const FRotator Look = (Center + FVector(0.f, 0.f, 40.f) - Camera).Rotation();
+			GEngine->Exec(World, *FString::Printf(TEXT("Grim.Cam %.0f %.0f %.0f %.1f %.1f 50"), Camera.X, Camera.Y, Camera.Z, Look.Pitch, Look.Yaw));
+			UE_LOG(LogGrimHunters, Display, TEXT("Grim.Hunters.Cam #%d %s at %s ← 카메라 %s"), Best->GetSerial(), *Best->GetKind().ToString(), *Center.ToCompactString(), *Camera.ToCompactString());
+		});
+	}
+
+	FAutoConsoleCommand GCam(TEXT("Grim.Hunters.Cam"), TEXT("Grim.Hunters.Cam [종류|Any] [거리 m=5] [옆 각도=70] — 가장 나중에 선 그 종류 사냥꾼을 보는 고정 카메라(Grim.Cam, 인자 없는 Grim.Cam 으로 돌아옴)"), FConsoleCommandWithArgsDelegate::CreateStatic(&Cam));
 	FAutoConsoleCommand GSpawn(TEXT("Grim.Hunters.Spawn"), TEXT("Grim.Hunters.Spawn <Tracker|Butcher|Officer> [거리 m=15] [수=1] — 서버: 첫 플레이어 앞에 사냥꾼을 세운다"), FConsoleCommandWithArgsDelegate::CreateStatic(&Spawn));
 	FAutoConsoleCommand GDump(TEXT("Grim.Hunters.Dump"), TEXT("사냥꾼 · 바닥 전리품을 로그에([HunterDump])"), FConsoleCommandDelegate::CreateStatic(&Dump));
 	FAutoConsoleCommand GShield(TEXT("Grim.Hunters.Shield"), TEXT("Grim.Hunters.Shield <0|1> [플레이어 번호] — 서버: 방어막 태그(스쿠툼 자리)"), FConsoleCommandWithArgsDelegate::CreateStatic(&Shield));

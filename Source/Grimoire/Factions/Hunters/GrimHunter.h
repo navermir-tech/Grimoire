@@ -17,6 +17,7 @@ class UGrimSpellDefinition;
 class UStaticMeshComponent;
 class UWidgetComponent;
 class AGrimFXPulse;
+class AGrimWand;
 struct FOnAttributeChangeData;
 
 /** 시전 복제 — 완드 빛을 모든 화면에(Serial 이 바뀌면 새 시전) */
@@ -111,6 +112,8 @@ protected:
 	void InitServer();
 	void SetupLooks();
 	void AttachHipBook();
+	/** 각 화면: 손(WandBone)에 보이기만 하는 완드(복제 안 함) — 완드 빛 · 볼트가 그 끝에서 나온다 */
+	void AttachWand();
 	void Think();
 	void GatherTarget(FGrimHunterSenses& Senses);
 	void ApplyDecision(const FGrimHunterDecision& Decision);
@@ -226,6 +229,7 @@ protected:
 	FVector MeshBaseLocation = FVector::ZeroVector;
 	FRotator MeshBaseRotation = FRotator::ZeroRotator;
 	TWeakObjectPtr<AGrimFXPulse> WandGlow;
+	TWeakObjectPtr<AGrimWand> HeldWand;
 	double SpeechHideTime = 0.0;
 	uint8 LastCastSerial = 0;
 };

@@ -17,9 +17,11 @@
 #include "Items/GrimItemSettings.h"
 #include "Items/GrimItemStatics.h"
 #include "Magic/GrimMagicEffects.h"
+#include "Magic/GrimMagicSettings.h"
 #include "Magic/GrimMagicTags.h"
 #include "Magic/GrimSpellAbility.h"
 #include "Magic/GrimSpellDefinition.h"
+#include "Magic/GrimWand.h"
 #include "MagicFX/GrimFXPulse.h"
 #include "MagicFX/GrimGrimoireLooks.h"
 #include "Save/GrimPlayerIdentity.h"
@@ -229,6 +231,10 @@ void AGrimHunter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		Glow->Destroy();
 	}
+	if (AGrimWand* Wand = HeldWand.Get())
+	{
+		Wand->Destroy();
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -306,6 +312,33 @@ void AGrimHunter::InitServer()
 void AGrimHunter::SetupLooks()
 {
 	AttachHipBook();
+	AttachWand();
+}
+
+void AGrimHunter::AttachWand()
+{
+	// 12-06 화면 확인: 완드가 없어 빛이 손 앞 허공(손 + WandTipOffset)에 떴다 — 플레이어와 같은 완드를 손에 쥐어 준다.
+	// 보이기만 하는 것이라 각 화면이 따로 만들고 복제하지 않는다(서버 판정은 완드 끝 · 없으면 손 + WandTipOffset).
+	USkeletalMeshComponent* Body = GetMesh();
+	const FName Socket = UGrimHunterSettings::Get()->WandBone;
+	if (GetNetMode() == NM_DedicatedServer || HeldWand.IsValid() || !Body || !Body->DoesSocketExist(Socket))
+	{
+		return;
+	}
+	UClass* WandClass = UGrimMagicSettings::Get()->StartingWandClass.LoadSynchronous();
+	if (!WandClass)
+	{
+		WandClass = AGrimWand::StaticClass();
+	}
+	AGrimWand* Wand = GetWorld()->SpawnActorDeferred<AGrimWand>(WandClass, GetActorTransform(), this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Wand)
+	{
+		return;
+	}
+	Wand->SetReplicates(false);
+	Wand->FinishSpawning(GetActorTransform());
+	Wand->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Socket);
+	HeldWand = Wand;
 }
 
 void AGrimHunter::AttachHipBook()
@@ -851,6 +884,10 @@ FVector AGrimHunter::GetWandTip() const
 {
 	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
 	const USkeletalMeshComponent* Body = GetMesh();
+	if (const AGrimWand* Wand = HeldWand.Get())
+	{
+		return Wand->GetMuzzleTransform().GetLocation();
+	}
 	FVector Hand = GetActorLocation() + GetActorForwardVector() * 30.f + FVector(0.f, 0.f, 40.f);
 	if (Body && Body->GetSkeletalMeshAsset() && Body->GetBoneIndex(Settings->WandBone) != INDEX_NONE)
 	{
@@ -1015,7 +1052,11 @@ void AGrimHunter::OnRep_Cast()
 	if (AGrimFXPulse* Glow = AGrimFXPulse::Spawn(GetWorld(), Spec, GetWandTip(), GetActorForwardVector(), CastRep.Color))
 	{
 		const USkeletalMeshComponent* Body = GetMesh();
-		if (Body && Body->GetBoneIndex(Settings->WandBone) != INDEX_NONE)
+		if (AGrimWand* Wand = HeldWand.Get())
+		{
+			Glow->AttachToActor(Wand, FAttachmentTransformRules::KeepWorldTransform);
+		}
+		else if (Body && Body->GetBoneIndex(Settings->WandBone) != INDEX_NONE)
 		{
 			Glow->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform, Settings->WandBone);
 		}
