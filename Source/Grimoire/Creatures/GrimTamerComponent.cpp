@@ -329,7 +329,7 @@ void UGrimTamerComponent::WriteSaveData(FArchive& Ar)
 void UGrimTamerComponent::ReadSaveData(FArchive& Ar, int32 Version)
 {
 	TArray<FGrimOwnedCreatureRecord> Loaded;
-	if (!GrimTamingMath::SerializeOwnedRecords(Ar, Loaded))
+	if (!GrimTamingMath::SerializeOwnedRecords(Ar, Loaded, Version >= 2 ? 2 : 1))
 	{
 		UE_LOG(LogGrimTaming, Warning, TEXT("[Server] Creatures.Owned 를 읽지 못했다(v%d)"), Version);
 		return;

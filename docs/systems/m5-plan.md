@@ -46,9 +46,9 @@
 - AI 에 새 상태를 더하지 않았다. 하는 일은 태그로 보인다.
 - 심기 · 배고픔 · 피곤함은 없다.
 
-**임시 수치** — 표의 앞 넷은 사용자에게 묻는 중이다([Q433](../spec/decisions#q433)).
+**수치** — 앞 넷은 사용자가 **지금 값 그대로** 쓰기로 했다([Q433](../spec/decisions#q433), 2026-12-06). 알 스튜만 묻지 않은 임시 값이다.
 
-| 무엇 | 임시 값 |
+| 무엇 | 값 |
 |---|---|
 | 켈피가 파크툼 아쿠아 책을 떨굴 확률 | 10 %. 그래서 서고에서 이 책을 뺐다. 서고는 지금 세 권이고, [C](./m6-plan#lane-c) 가 라피스를 넣으면 네 권이다 |
 | 일을 켜고 끌 수 있는 사람 | 그 거점 안에 있는 누구나 |
@@ -63,7 +63,7 @@
 
 ## 갈래 B — 번식 · 돌연변이 {#lane-b}
 
-> 상태: **계획**
+> 상태: **하는 중**(2026-12-06 엶, 워크트리 세션 `breeding-lane`)
 
 | | |
 |---|---|
@@ -111,7 +111,7 @@
 |---|---|
 | **완료 기준** | 각인대에 완드와 각인석을 올리고 후보 하나를 고르면 「불 증폭 Ⅰ」이 붙고, 불 마법이 8 % 세진다 |
 | **먼저 필요한 것** | 공통 기반(각인석 아이템), B 가 `main` 에(`BuildPieces.csv`). C 가 `main` 에(피해 계산 파일을 이어받는다). 사냥꾼 · 유적은 없어도 되고, 탑 상점이 각인석을 판다 |
-| **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv` |
+| **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv`. E 를 열기 전에 [전투 플레이테스트](./openbeta-plan#playtest)가 기본 완드 내구도 한 칸을 200 → 400 으로 고친다([Q443](../spec/decisions#q443), 12-07). 기본 공격도 그대로 완드를 닳게 한다 |
 | **안 건드림** | 탑 대사 · 퀘스트 표(Q) |
 
 **만드는 법**
