@@ -468,6 +468,49 @@ def make_visual_sets(decal_mat):
     # 빛 — 금빛 + 밝은 바늘 · 반짝임.
     bolt_set("VS_Light", "#F2D06B", accent=FX_BOLT_NEEDLE, cast_pitch=2.0, impact_pitch=1.9, element="Light")
 
+
+
+# M6 갈래 C — 풀멘(빛 Beam) 연출 묶음과 마쿨라 저주 표지 큐. GRIM_FX_STEPS=lane_c 로 이것만 만든다(다른 묶음 · 큐는 그대로).
+FX_BEAM_FULMEN = "/Game/Grimoire/MagicFX/Beam/Systems/NS_Beam_Fulmen.NS_Beam_Fulmen"
+
+
+def make_lane_c():
+    shake = unreal.GrimSpellCameraShake.static_class()
+    ping = load(SND_PING)
+    noise = load(SND_NOISE)
+    off = pulse(SHAPE.NONE, (0, 0, 0), (0, 0, 0), 0.1, 0.0)
+    no_decal = decal(None, unreal.LinearColor(0, 0, 0, 1), 0.9, 0.0, 60.0, 1.0, 0.0)
+    _, _, impact = bolt_parts("Light", FX_BOLT_NEEDLE)
+    # 풀멘 — 빛 속성색(금빛 #F2D06B, VS_Light 와 같음). 번개 줄기는 LaunchStreak(NS_Beam_Fulmen — Impact 큐가 Origin → 맞은 곳으로 긋는다).
+    # 빨강 없음(적 공격 경고와 헷갈리지 않게). 밤에 둘레가 잠깐 밝게 — 터짐 빛만(불씨 터짐 25 cd 보다 조금 약하게).
+    # 시전 동작은 FLICK 으로 못박는다 — AUTO 면 Beam 이 Sweep(원뿔과 같음)이 되어 시전 섬광이 Trail 을 완드 끝에 띄우는데,
+    # 빛 볼트 Trail 은 투사체에 붙어 도는 고리라 멈추지 않고 남는다(12-07 화면에서 찾음). Beam 은 투사체가 없어 Trail 도 쓰지 않는다.
+    make_visual_set("VS_Fulmen", {
+        "element_color": srgb("#F2D06B"),
+        "cast_motion": unreal.GrimCastMotion.FLICK,
+        "muzzle_flash": bolt_cast("Light"),
+        "trail": None,
+        "trail_accent": None,
+        "impact": impact,
+        "hide_projectile_mesh": True,
+        "launch_streak": load(FX_BEAM_FULMEN),
+        "muzzle_flash_scale": 1.0,
+        "trail_scale": 1.0,
+        "impact_scale": 1.0,
+        "one_shot_stop_seconds": 0.0,
+        "cast_sound": ping, "cast_sound_volume": 0.12, "cast_sound_pitch": 2.2,
+        "impact_sound": noise, "impact_sound_volume": 0.35, "impact_sound_pitch": 2.4, "impact_sound_duration": 0.1,
+        "loop_sound": None,
+        "camera_shake": shake, "camera_shake_scale": 1.0,
+        "muzzle_pulse": pulse(SHAPE.NONE, (0, 0, 0), (0, 0, 0), 0.2, 0.0, light=6250.0, radius=700.0),
+        "cast_wave": off,
+        "impact_pulse": pulse(SHAPE.NONE, (0, 0, 0), (0, 0, 0), 0.35, 0.0, light=12500.0, radius=900.0, light_offset=60.0),
+        "impact_decal": no_decal,
+        "stream_bead_count": 0,
+    })
+    make_cue("GC_Magic_Curse", unreal.GrimCueNotify_Curse)
+
+
 # ---------------------------------------------------------------- 애님
 
 def make_anim_blueprint():
@@ -495,7 +538,7 @@ def main():
         if not EAL.does_directory_exist(folder):
             EAL.make_directory(folder)
 
-    # 일부만 다시 만들 때: 환경 변수 GRIM_FX_STEPS=visual_sets(쉼표로 여럿: materials · cues · visual_sets · anim). 비우면 전부.
+    # 일부만 다시 만들 때: 환경 변수 GRIM_FX_STEPS=visual_sets(쉼표로 여럿: materials · cues · visual_sets · lane_c · anim). 비우면 전부.
     steps = [s.strip() for s in os.environ.get("GRIM_FX_STEPS", "").split(",") if s.strip()]
 
     def want(step):
@@ -515,6 +558,8 @@ def main():
 
     if want("visual_sets"):
         make_visual_sets(decal_mat)
+    if want("lane_c"):
+        make_lane_c()
     if want("anim"):
         make_anim_blueprint()
 

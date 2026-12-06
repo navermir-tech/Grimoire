@@ -8,6 +8,7 @@
 class UGrimSpellVisualSet;
 class AGrimGrimoireBook;
 class UMaterialInterface;
+class UFXSystemAsset;
 
 /**
  * 연출 · 동작(MagicFX) 설정 — 정본은 Config/DefaultGame.ini 의 [/Script/Grimoire.GrimMagicFXSettings].
@@ -92,6 +93,21 @@ public:
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Circle")
 	TArray<float> CircleVisualScale = { 1.f, 1.27f, 1.64f, 2.f, 2.45f, 2.9f, 3.45f, 4.f };
+
+	/** Beam(풀멘 번개) 빛줄기가 완드 끝에서 맞은 곳까지 자라는 속도(cm/초) — 그리는 시간 = 길이 ÷ 이 값, BeamMinDrawTime 아래로는 안 줄인다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Beam", meta = (ClampMin = "1", Units = "cm/s"))
+	float BeamDrawSpeed = 40000.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Beam", meta = (ClampMin = "0", Units = "s"))
+	float BeamMinDrawTime = 0.03f;
+
+	/** 저주 표지(GameplayCue.Magic.Curse — UGrimCueNotify_Curse): 걸린 동안 대상 몸에 붙여 둘 Niagara. 비우면 표지 없음 */
+	UPROPERTY(Config, EditAnywhere, Category = "Curse")
+	TSoftObjectPtr<UFXSystemAsset> CurseMarkFX;
+
+	/** 저주 표지 색(어둠 보라 — 적의 공격 예고에 쓰는 붉은색과 헷갈리지 않게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Curse")
+	FLinearColor CurseMarkColor = FLinearColor(0.42f, 0.31f, 0.63f, 1.f);
 
 	/** 정의의 서클에 맞는 연출 배율(정의 · 필드가 없으면 1) */
 	static float GetCircleVisualScale(const UObject* Definition);

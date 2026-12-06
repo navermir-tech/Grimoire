@@ -655,4 +655,20 @@ bool FGrimCircleVisualScaleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 풀멘 빛줄기(M6 갈래 C): 길이 ÷ 긋는 속도, 아래로 최소 시간. 저주 표지 색은 보라(적 공격 경고의 빨강과 헷갈리지 않게 — 파랑 > 빨강).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimBeamDrawTimeTest, "Grimoire.MagicFX.Beam.DrawTime", GrimMagicFXTestFlags)
+bool FGrimBeamDrawTimeTest::RunTest(const FString& Parameters)
+{
+	using namespace GrimMagicFXMath;
+	TestEqual(TEXT("25m ÷ 400m/s = 0.0625초"), CalcBeamDrawTime(2500.f, 40000.f, 0.03f), 0.0625f, 1e-5f);
+	TestEqual(TEXT("짧으면 최소 시간"), CalcBeamDrawTime(100.f, 40000.f, 0.03f), 0.03f, 1e-5f);
+	TestEqual(TEXT("속도 0 → 최소 시간"), CalcBeamDrawTime(2500.f, 0.f, 0.03f), 0.03f, 1e-5f);
+	TestEqual(TEXT("음수 길이 → 최소 시간"), CalcBeamDrawTime(-10.f, 40000.f, 0.03f), 0.03f, 1e-5f);
+
+	const UGrimMagicFXSettings* Settings = GetDefault<UGrimMagicFXSettings>();
+	TestTrue(TEXT("빛줄기 긋는 속도 > 0"), Settings->BeamDrawSpeed > 0.f);
+	TestTrue(TEXT("저주 표지 색은 빨강이 아니다(파랑 > 빨강)"), Settings->CurseMarkColor.B > Settings->CurseMarkColor.R);
+	return true;
+}
+
 #endif

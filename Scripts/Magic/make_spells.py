@@ -1,4 +1,4 @@
-# 시작 마법 3개(불씨 = Bolt · 물줄기 = Stream · 미풍 = Cone)와 M2 스킬북 마법(화염구)의 DataAsset 을 만든다 / 고친다 (docs/systems/spell-feel · magic).
+# 시작 마법 3개(불씨 = Bolt · 물줄기 = Stream · 미풍 = Cone)와 스킬북 마법(이그니스 · 쿠라 · 라피스 · 풀멘 · 마쿨라)의 DataAsset 을 만든다 / 고친다 (docs/systems/spell-feel · magic).
 # 이 스크립트가 수치의 정본이다 — 에셋을 에디터에서 고쳤다면 여기에도 옮긴다.
 # 연출 묶음(VisualSet)은 연출 갈래(MagicFX)가 채운다 — 이 스크립트는 건드리지 않는다(있으면 그대로 둔다).
 #
@@ -123,6 +123,80 @@ SPELLS = [
         ally_effects=[unreal.GrimCureDiseaseEffect.static_class(), unreal.GrimStopBleedingEffect.static_class()],
         default_visual_set="/Game/Grimoire/MagicFX/VisualSets/VS_Light",
     ),
+    # 땅 1서클 라피스(M6 갈래 C): 포물선으로 던지는 돌덩이(Lob — 중력을 받는 투사체, 조준점에 떨어지게 각을 푼다).
+    # 땅 자극 1.0 → 불붙은 것은 흙으로 덮여 꺼지고(Earth_Smother), 금 간 항아리 같은 깨지는 것은 부서진다(Fragile_BreakStone).
+    # 연출은 이미 있는 땅 묶음 VS_Earth.
+    dict(
+        asset="DA_Spell_Lapis",
+        name="라피스",
+        description="돌덩이를 포물선으로 던진다. 깨지는 것을 부수고 불을 흙으로 덮어 끈다. 사서에게서 1서클 스킬북을 산다.",
+        spell_tag="Spell.Lapis",
+        element="Element.Earth",
+        cooldown_tag="Cooldown.Spell.Lapis",
+        delivery=unreal.GrimSpellDelivery.LOB,
+        mana_cost=10.0,
+        cooldown=1.0,
+        cast_windup=0.1,
+        radius=20.0,
+        range=2500.0,
+        damage=14.0,
+        stimulus=1.0,
+        color=unreal.LinearColor(0.6, 0.45, 0.25, 1.0),    # 땅 흙빛
+        bolt_speed=1800.0,
+        default_visual_set="/Game/Grimoire/MagicFX/VisualSets/VS_Earth",
+    ),
+    # 빛 3서클 풀멘(M6 갈래 C): 곧은 번개(Beam — 첫 대상에서 멈춘다). 젖은 대상(State.Wet)은 피해 ×1.5 + 0.5초 감전(마비),
+    # 둘레 5m 안의 젖은 대상 둘까지 번개가 튄다(튄 피해 ×0.5). 3서클 승급 시험 보상. 연출 VS_Fulmen(금 · 흰 번개 — 빨강 없음).
+    dict(
+        asset="DA_Spell_Fulmen",
+        name="풀멘",
+        description="곧은 번개를 쏜다. 젖은 대상은 감전되어 잠깐 굳고, 둘레의 젖은 대상으로 번개가 튄다. 3서클 승급 시험에서 얻는다.",
+        spell_tag="Spell.Fulmen",
+        element="Element.Light",
+        cooldown_tag="Cooldown.Spell.Fulmen",
+        delivery=unreal.GrimSpellDelivery.BEAM,
+        circle=3,
+        mana_cost=30.0,
+        cooldown=2.5,
+        cast_windup=0.15,
+        radius=20.0,
+        range=2500.0,
+        damage=32.0,
+        stimulus=0.0,
+        color=unreal.LinearColor(0.95, 0.82, 0.42, 1.0),   # 빛 금빛
+        beam_max_targets=1,
+        wet_shock_damage_scale=1.5,
+        wet_shock_seconds=0.5,
+        wet_chain_radius=500.0,
+        wet_chain_max_targets=2,
+        wet_chain_damage_scale=0.5,
+        default_visual_set="/Game/Grimoire/MagicFX/VisualSets/VS_Fulmen",
+    ),
+    # 어둠 3서클 마쿨라(M6 갈래 C): 작은 피해(12 — 이그니스 30 의 절반 아래) + 10초 저주(Status.Cursed — 받는 피해 ×1.15,
+    # 곱은 UGrimDamageExecution 한 곳). 사냥꾼 대장 · 유적에서 얻는다(HunterLoot.csv). 연출은 이미 있는 어둠 묶음 VS_Dark.
+    dict(
+        asset="DA_Spell_Macula",
+        name="마쿨라",
+        description="어둠의 얼룩을 쏜다. 맞은 대상은 10초 동안 받는 피해가 15 % 늘어난다. 3서클 스킬북으로 배운다.",
+        spell_tag="Spell.Macula",
+        element="Element.Dark",
+        cooldown_tag="Cooldown.Spell.Macula",
+        delivery=unreal.GrimSpellDelivery.BOLT,
+        circle=3,
+        mana_cost=25.0,
+        cooldown=3.0,
+        cast_windup=0.15,
+        radius=20.0,
+        range=2500.0,
+        damage=12.0,
+        stimulus=0.0,
+        color=unreal.LinearColor(0.42, 0.31, 0.63, 1.0),   # 어둠 보라
+        bolt_speed=5000.0,
+        homing_strength=40.0,
+        hit_effects=[unreal.GrimGE_Curse.static_class()],
+        hit_effect_seconds=10.0,
+        default_visual_set="/Game/Grimoire/MagicFX/VisualSets/VS_Dark",
+    ),
 ]
 
 # 일부만 다시 만들 때: 환경 변수 GRIM_SPELLS=DA_Spell_Fireball(쉼표로 여럿). 비우면 전부.
@@ -147,6 +221,14 @@ DEFAULTS = dict(
     cone_falloff=dict(near_distance=0.0, near_intensity=1.0, far_intensity=1.0, exponent=1.0),
     ally_heal=0.0,
     ally_effects=[],
+    beam_max_targets=0,
+    hit_effects=[],
+    hit_effect_seconds=0.0,
+    wet_shock_damage_scale=0.0,
+    wet_shock_seconds=0.0,
+    wet_chain_radius=0.0,
+    wet_chain_max_targets=0,
+    wet_chain_damage_scale=1.0,
     default_visual_set="",
 )
 
@@ -220,6 +302,11 @@ def main():
         spell.set_editor_property("color", values["color"])
         spell.set_editor_property("ally_heal", values["ally_heal"])
         spell.set_editor_property("ally_effects", values["ally_effects"])
+        spell.set_editor_property("beam_max_targets", values["beam_max_targets"])
+        spell.set_editor_property("hit_effects", values["hit_effects"])
+        spell.set_editor_property("hit_effect_seconds", values["hit_effect_seconds"])
+        for key in ("wet_shock_damage_scale", "wet_shock_seconds", "wet_chain_radius", "wet_chain_max_targets", "wet_chain_damage_scale"):
+            spell.set_editor_property(key, values[key])
         # 연출 묶음은 연출 갈래 몫 — 비어 있을 때만 기본값(이미 있는 묶음)을 넣는다
         if values["default_visual_set"] and spell.get_editor_property("visual_set") is None:
             visual = unreal.load_asset(values["default_visual_set"])

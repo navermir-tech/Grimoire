@@ -134,6 +134,7 @@
 | `Grim.Magic.Cast <마법 이름 일부> [대상 클래스\|None] [누르는 초] [지연초]` | (로컬) 대상 고정 조준으로 시전. 대상 OtherPlayer = 나 말고 가장 가까운 다른 플레이어(쿠라 — 2026-12-02) |
 | `Grim.Magic.SyncAimView 0\|1`(콘솔 변수, 기본 1) | 원격 클라이언트가 마법 조준보다 먼저 지금 시선을 서버에 보낸다(`Server_SyncAimView`). 0 = 예전 동작 — 같은 바이너리 전후 확인용 |
 | `Grim.Magic.Place <대상 클래스> <거리cm> [지연초]` | (서버) 원격 클라이언트 폰을 대상 앞에 두고 보게(호스트는 사선 밖으로 비킨다) |
+| `Grim.Magic.Bring <대상 클래스> <거리cm> [지연초]` | (서버) 대상을 첫 플레이어 앞 거리만큼의 바닥 위로 옮김 — 지붕 있는 찍기 방에서 소환한 생물이 지붕 위에 놓일 때(`fx_showcase.py` 의 `cast_macula_creature`) |
 | `Grim.Magic.DumpWands [지연초]` | 완드 부착 부모 · 소켓 · 손에서 떨어진 거리 |
 | `Grim.Magic.CircleUp [강제 0\|1] [지연초]` | (로컬) 서클 승급(서클 표의 숙련도 자격 확인 — 모자라면 까닭 알림, 1 이면 무시) |
 | `Grim.Magic.ReadSkillbook [지연초]` · `Grim.Magic.SpawnSkillbook <마법 이름 일부> [앞cm] [지연초]` | (로컬) 곁의 스킬북 읽기 · (서버) 플레이어마다 앞에 스킬북 |

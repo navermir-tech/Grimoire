@@ -17,7 +17,7 @@ class UTexture2D;
 
 /**
  * 마법이 대상에 닿는 방식 (spell-feel 「전달 방식」). 속성의 물리에 맞춘다.
- * M1.5 는 Bolt · Stream · Cone 을 구현한다. Beam 은 M1 의 구 스윕 판정 그대로, Lob 은 아직 열거형만(Bolt 로 처리).
+ * Bolt · Stream · Cone · Beam(구 스윕) · Lob(중력을 받는 투사체 — 조준점을 지나는 낮은 호로 던진다, 라피스) · Ally.
  */
 UENUM(BlueprintType)
 enum class EGrimSpellDelivery : uint8
@@ -30,7 +30,7 @@ enum class EGrimSpellDelivery : uint8
 	Cone,
 	/** 대상까지 이어지는 빛줄기(후속: 빛 속성). 구 스윕 */
 	Beam,
-	/** 호를 그려 떨어지는 덩어리(후속: 땅 속성). 아직 Bolt 로 처리 */
+	/** 호를 그려 떨어지는 덩어리(라피스 — 땅). Bolt 와 같은 투사체에 중력 ×1, 발사 방향은 조준점을 지나는 낮은 호(GrimSpellDelivery::SolveLaunchDirection). 벽 · 땅에 막힌다 */
 	Lob,
 	/** 아군 하나(Q296 — 쿠라): 겨눈 곳(Range 안)의 다른 플레이어, 없으면 나. 날아가지 않고 바로 — AllyHeal · AllyEffects 를 건다 */
 	Ally
@@ -142,6 +142,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Delivery|Bolt", meta = (ClampMin = "0", Units = "deg", EditCondition = "Delivery == EGrimSpellDelivery::Bolt || Delivery == EGrimSpellDelivery::Lob"))
 	float HomingStrength = 0.f;
 
+	/** Beam 이 맞히는 대상(ASC 가 있는 것) 수. 0 = 다 지나가며 맞힘. 풀멘 = 1(곧은 번개는 첫 대상에서 멈추고, 젖었으면 둘레로 튄다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Delivery|Beam", meta = (ClampMin = "0", EditCondition = "Delivery == EGrimSpellDelivery::Beam"))
+	int32 BeamMaxTargets = 0;
+
 	/** 줄기를 뿜는 속도. 조준점을 지나는 낮은 호로 쏜다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Delivery|Stream", meta = (ClampMin = "0", Units = "cm/s", EditCondition = "Delivery == EGrimSpellDelivery::Stream"))
 	float StreamLaunchSpeed = 0.f;
@@ -193,6 +197,36 @@ public:
 	/** Ally: 대상에게 거는 GE(예: UGrimCureDiseaseEffect · UGrimStopBleedingEffect — 질병 낫기 · 출혈 멎음) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Ally", meta = (EditCondition = "Delivery == EGrimSpellDelivery::Ally"))
 	TArray<TSubclassOf<UGameplayEffect>> AllyEffects;
+
+	/**
+	 * 맞은 대상 ASC 에 거는 지속 GE(마쿨라 = UGrimGE_Curse — 10초 저주). 피해가 들어가는 대상에만 건다
+	 * (플레이어끼리 · 전투 금지 구역 · 지침 빗나감이면 안 건다). 시간은 HitEffectSeconds(SetByCaller.Magic.Duration).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Hit")
+	TArray<TSubclassOf<UGameplayEffect>> HitEffects;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Hit", meta = (ClampMin = "0", Units = "s"))
+	float HitEffectSeconds = 0.f;
+
+	/**
+	 * 젖은 대상 감전(풀멘): 맞은 대상에 State.Wet 이 있으면 피해 × 이 값 + 감전(UGrimGE_Shock, WetShockSeconds 마비).
+	 * 0 = 감전 없음. 감전된 대상에서 둘레 WetChainRadius 안의 젖은 대상 WetChainMaxTargets 까지 번개가 튄다(가까운 순).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Shock", meta = (ClampMin = "0"))
+	float WetShockDamageScale = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Shock", meta = (ClampMin = "0", Units = "s"))
+	float WetShockSeconds = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Shock", meta = (ClampMin = "0", Units = "cm"))
+	float WetChainRadius = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Shock", meta = (ClampMin = "0"))
+	int32 WetChainMaxTargets = 0;
+
+	/** 튄 대상의 피해 = 기본 피해 × WetShockDamageScale × 이 값(감전은 그대로 건다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact|Shock", meta = (ClampMin = "0"))
+	float WetChainDamageScale = 1.f;
 
 	/** 사물에 주는 속성 자극 (R16). Cone 은 세기를 ConeFalloff 로 바꾼다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Impact")

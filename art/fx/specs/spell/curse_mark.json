@@ -1,0 +1,31 @@
+{
+  "_설명": "M6 갈래 C 마쿨라 저주 표지 — 저주가 걸린 동안(10초) 대상 발치에서 도는 어두운 보랏빛 가닥 · 티끌 · 옅은 고리. UGrimCueNotify_Curse(GameplayCue.Magic.Curse)가 대상 몸에 붙이고 크기는 몸 크기(Engine.Owner.Scale — 0.6 ~ 3), 색은 설정 CurseMarkColor(보라 — 빨강을 쓰지 않는다: 적 공격 경고와 헷갈리지 않게). 저주가 풀리면 큐가 끄고(Deactivate) 남은 입자가 사라진다.",
+  "folder": "/Game/Grimoire/MagicFX/Curse/Systems",
+  "systems": {
+    "NS_Curse_Mark": {
+      "emitters": [
+        {"name": "Wisps", "kind": "stream", "mi": "Wisp", "aligned": true, "rate": 10.0, "lifetime": [0.9, 1.4], "max_life": 1.4,
+         "defs": {"A": "frac(Particles.Lifetime * 37.0) * 6.2832"},
+         "disable": [["spawn", "ShapeLocation"], ["spawn", "AddVelocity"], ["update", "GravityForce"], ["update", "Drag"], ["update", "ScaleColor"]],
+         "spawn": [["Particles.Position", "position", "Engine.Owner.Position + (float3(cos({A}), sin({A}), 0.0) * 42.0 + float3(0.0, 0.0, 6.0)) * Engine.Owner.Scale.x"],
+                   ["Particles.Velocity", "vec3", "float3(-sin({A}), cos({A}), 1.6) * 28.0 * Engine.Owner.Scale.x"],
+                   ["Particles.SpriteSize", "vec2", "float2(14.0, 42.0) * Engine.Owner.Scale.x"]],
+         "update": [["Particles.Color", "color", "float4(User.Color.rgb, 0.75 * sin(Particles.NormalizedAge * 3.1416))"]]},
+        {"name": "Motes", "kind": "stream", "mi": "Spark", "aligned": true, "rate": 14.0, "lifetime": [0.6, 1.1], "size": [2.0, 4.0], "max_life": 1.1,
+         "defs": {"A": "frac(Particles.Lifetime * 53.0) * 6.2832", "R": "frac(Particles.Lifetime * 91.0)"},
+         "disable": [["spawn", "ShapeLocation"], ["spawn", "AddVelocity"], ["update", "GravityForce"], ["update", "ScaleColor"]],
+         "set": [["update", "Drag", "Drag", {"float": 1.0}]],
+         "spawn": [["Particles.Position", "position", "Engine.Owner.Position + float3(cos({A}), sin({A}), 0.0) * (15.0 + 30.0 * {R}) * Engine.Owner.Scale.x"],
+                   ["Particles.Velocity", "vec3", "float3(0.0, 0.0, 70.0) * Engine.Owner.Scale.x"],
+                   ["Particles.SpriteSize", "vec2", "Particles.SpriteSize * float2(0.6, 2.5) * Engine.Owner.Scale.x"]],
+         "update": [["Particles.Color", "color", "float4(User.Color.rgb * 0.8, 1.0 - Particles.NormalizedAge)"]]},
+        {"name": "Ring", "kind": "stream", "mi": "Ring", "aligned": false, "rate": 1.2, "lifetime": [0.9, 0.9], "max_life": 0.9,
+         "disable": [["spawn", "ShapeLocation"], ["spawn", "AddVelocity"], ["update", "GravityForce"], ["update", "Drag"], ["update", "ScaleColor"]],
+         "spawn": [["Particles.Position", "position", "Engine.Owner.Position + float3(0.0, 0.0, 8.0) * Engine.Owner.Scale.x"],
+                   ["Particles.Velocity", "vec3", "float3(0.0, 0.0, 0.0)"]],
+         "update": [["Particles.SpriteSize", "vec2", "float2(1.0, 1.0) * lerp(50.0, 115.0, Particles.NormalizedAge) * Engine.Owner.Scale.x"],
+                    ["Particles.Color", "color", "float4(User.Color.rgb, 0.45 * (1.0 - Particles.NormalizedAge))"]]}
+      ]
+    }
+  }
+}

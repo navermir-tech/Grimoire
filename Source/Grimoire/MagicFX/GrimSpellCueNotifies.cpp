@@ -11,6 +11,9 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Magic/GrimMagicTags.h"
 #include "GameFramework/Pawn.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogGrimMagicFX, Log, All);
@@ -190,6 +193,27 @@ bool UGrimCueNotify_SpellImpact::OnExecute_Implementation(AActor* MyTarget, cons
 		return false;
 	}
 
+	// Beam · 튀는 번개(풀멘): 큐의 Origin(완드 끝 · 앞 대상)에서 맞은 곳까지 빛줄기를 한 번 긋는다 — 연출 묶음의 LaunchStreak(Length · DrawTime).
+	// Origin(효과 문맥 — UGrimSpellAbility::MakeSpellCueParameters)은 Beam 판정만 싣는다(Bolt 터짐은 비어 있다).
+	const FGameplayEffectContext* CueContext = Parameters.EffectContext.Get();
+	const bool bHasBeamOrigin = CueContext && CueContext->HasOrigin();
+	const FVector BeamOrigin = bHasBeamOrigin ? CueContext->GetOrigin() : FVector::ZeroVector;
+	if (bHasBeamOrigin && VisualSet->LaunchStreak)
+	{
+		const float Length = FVector::Dist(BeamOrigin, Location);
+		if (Length > 1.f)
+		{
+			const FVector Direction = (Location - BeamOrigin) / Length;
+			const UGrimMagicFXSettings* FXSettings = UGrimMagicFXSettings::Get();
+			UFXSystemComponent* Beam = UGrimMagicFXStatics::SpawnFX(World, VisualSet->LaunchStreak, BeamOrigin, AxisRotation(Direction), 1.f, Color, true, 0.f);
+			if (UNiagaraComponent* Niagara = Cast<UNiagaraComponent>(Beam))
+			{
+				Niagara->SetVariableFloat(TEXT("Length"), Length);
+				Niagara->SetVariableFloat(TEXT("DrawTime"), GrimMagicFXMath::CalcBeamDrawTime(Length, FXSettings->BeamDrawSpeed, FXSettings->BeamMinDrawTime));
+			}
+		}
+	}
+
 	const float CircleScale = UGrimMagicFXSettings::GetCircleVisualScale(Parameters.SourceObject.Get());   // 서클 사다리(Q298)
 	UGrimMagicFXStatics::SpawnFX(World, VisualSet->Impact, Location, AxisRotation(Normal), (Extended ? Extended->ImpactScale : 1.f) * CircleScale, Color, true, Extended ? Extended->OneShotStopSeconds : 0.6f);
 	UGrimMagicFXStatics::PlaySound(World, VisualSet->ImpactSound, Location, Extended ? Extended->ImpactSoundVolume : 0.4f, Extended ? Extended->ImpactSoundPitch : 1.f, Extended ? Extended->ImpactSoundDuration : 0.f);
@@ -198,6 +222,73 @@ bool UGrimCueNotify_SpellImpact::OnExecute_Implementation(AActor* MyTarget, cons
 	{
 		AGrimFXPulse::Spawn(World, Extended->ImpactPulse, Location + Normal * 2.f, Normal, Color);
 		UGrimMagicFXStatics::SpawnImpactDecal(World, Extended->ImpactDecal, Location, Normal);
+	}
+	return true;
+}
+
+// ---- Curse (마쿨라 저주 표지) ----
+
+const FName UGrimCueNotify_Curse::MarkComponentTag(TEXT("GrimCurseMark"));
+
+UGrimCueNotify_Curse::UGrimCueNotify_Curse(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	GameplayCueTag = GrimMagicTags::GameplayCue_Magic_Curse;
+}
+
+bool UGrimCueNotify_Curse::WhileActive_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const
+{
+	if (!MyTarget || MyTarget->GetNetMode() == NM_DedicatedServer || !MyTarget->GetRootComponent())
+	{
+		return false;
+	}
+	// 이미 붙어 있으면 그대로(다시 걸려 시간만 늘었을 때)
+	for (const UActorComponent* Component : MyTarget->GetComponentsByTag(UNiagaraComponent::StaticClass(), MarkComponentTag))
+	{
+		if (IsValid(Component))
+		{
+			return true;
+		}
+	}
+	const UGrimMagicFXSettings* Settings = UGrimMagicFXSettings::Get();
+	UNiagaraSystem* System = Cast<UNiagaraSystem>(Settings->CurseMarkFX.LoadSynchronous());
+	if (!System)
+	{
+		return false;
+	}
+	// 크기는 몸에 맞춘다 — 경계 반지름 50 cm = 1(작은 생물 0.6 ~ 큰 생물 3)
+	FVector Origin;
+	FVector Extent;
+	MyTarget->GetActorBounds(true, Origin, Extent);
+	const float Scale = FMath::Clamp(FVector2D(Extent.X, Extent.Y).Size() / 50.f, 0.6f, 3.f);
+	UNiagaraComponent* Mark = UNiagaraFunctionLibrary::SpawnSystemAttached(System, MyTarget->GetRootComponent(), NAME_None,
+		FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, false);
+	if (!Mark)
+	{
+		return false;
+	}
+	Mark->ComponentTags.AddUnique(MarkComponentTag);
+	Mark->SetWorldScale3D(FVector(Scale));
+	// 발치에서 피어오르게 — 몸 가운데에서 경계 높이만큼 아래
+	Mark->SetWorldLocation(FVector(Origin.X, Origin.Y, Origin.Z - Extent.Z));
+	UGrimSpellVisualSet::TintNiagara(Mark, Settings->CurseMarkColor);
+	return true;
+}
+
+bool UGrimCueNotify_Curse::OnRemove_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const
+{
+	if (!MyTarget)
+	{
+		return false;
+	}
+	for (UActorComponent* Component : MyTarget->GetComponentsByTag(UNiagaraComponent::StaticClass(), MarkComponentTag))
+	{
+		if (UNiagaraComponent* Mark = Cast<UNiagaraComponent>(Component))
+		{
+			Mark->Deactivate(); // 남은 연기는 마저 흩어지고 사라진다
+			Mark->SetAutoDestroy(true);
+			Mark->ComponentTags.Remove(MarkComponentTag);
+		}
 	}
 	return true;
 }

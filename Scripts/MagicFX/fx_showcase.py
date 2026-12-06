@@ -87,6 +87,24 @@ SCENES = [
     dict(id="fizzle", kind="cast", cmds=[(0.0, "Grim.Magic.Cast Ember GrimTrialTarget"),
                                           (0.25, "Grim.Magic.Cast Ember GrimTrialTarget")],
          slow_at=0.7, phases=[(0.1, 20, 0.25)]),
+    # --- M6 갈래 C(기본 목록에는 없다 — --only cast_ember,cast_lapis,cast_fulmen,cast_macula 로 있던 마법 옆에서 견준다)
+    #     라피스 = 포물선 돌(VS_Earth), 풀멘 = 번개 줄(VS_Fulmen · NS_Beam_Fulmen — 0.25초 안팎이라 촘촘히), 마쿨라 = 보라 볼트 + 10초 저주 표지
+    dict(id="cast_lapis", kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Lapis GrimTrialTarget")],
+         slow_at=0.42, phases=[(0.05, 30, 0.25), (1.0, 3, 1.0)]),
+    dict(id="cast_fulmen", kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Fulmen GrimTrialTarget")],
+         slow_at=0.42, phases=[(0.05, 30, 0.2), (1.5, 3, 1.0)]),
+    dict(id="cast_macula",kind="cast", extra=True, cmds=[(0.0, "Grim.Magic.Cast Macula GrimTrialTarget")],
+         slow_at=0.42, phases=[(0.05, 26, 0.25), (1.0, 6, 1.5)]),
+    # 저주 표지는 어빌리티 시스템이 있는 대상에만 걸린다(시험 표적은 없다) — 재칼로프를 2 m 앞 바닥에 세워(제자리 14초) 마쿨라를 맞힌다.
+    #   소환은 하늘에서 바닥을 찾아 이 방에서는 지붕 위(Z 554)에 놓인다 → Grim.Magic.Bring 으로 방 바닥에 내린다.
+    #   덤프 줄(at=)로 재칼로프 자리와 cursed 를 로그에 남긴다
+    dict(id="cast_macula_creature", kind="cast", extra=True, cmds=[(0.0, "Grim.Creature.Spawn Jackalope 1 0 200"),
+                                                                 (0.1, "Grim.Magic.Bring GrimCreature 200"),
+                                                                 (0.2, "Grim.Taming.Hold Jackalope 14 0 Host"),
+                                                                 (1.2, "Grim.Magic.DumpTargets Creature"),
+                                                                 (1.5, "Grim.Magic.Cast Macula Creature"),
+                                                                 (3.5, "Grim.Magic.DumpTargets Creature")],
+         slow_at=1.92, phases=[(0.1, 10, 0.25), (1.0, 8, 1.2)]),
     # --- 속성 상태(양초 · 모닥불): 자극 명령으로 차례로 바꾸고 한 장씩
     dict(id="state", kind="state", cam=STATE_CAM, steps=[
         ("처음", None), ("불 1", "Element.Fire 1"), ("바람 0.5 — 커짐", "Element.Wind 0.5"),
@@ -130,7 +148,7 @@ def build_commands(light, scenes):
     at(t + 0.3, "DisableAllScreenMessages")
     at(t + 0.5, "Grim.Magic.CircleUp 1")   # 1 = 강제(숙련도 자격 없이)
     at(t + 0.7, "Grim.Magic.CircleUp 1")
-    learn = ["BasicAttack", "Pactum_Terra", "Pactum_Aqua"]
+    learn = ["BasicAttack", "Pactum_Terra", "Pactum_Aqua"] + [n for n in ("Lapis", "Fulmen", "Macula") if any(s["id"].startswith("cast_" + n.lower()) for s in scenes)]
     for i, name in enumerate(learn):
         at(t + 1.0 + i * 0.8, f"Grim.Magic.SpawnSkillbook {name} 0")
         at(t + 1.4 + i * 0.8, "Grim.Magic.ReadSkillbook")

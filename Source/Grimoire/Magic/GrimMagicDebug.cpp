@@ -10,6 +10,8 @@
 #include "MagicFX/GrimMagicFXStatics.h"
 #include "MagicFX/GrimMagicFXVisualSet.h"
 #include "Core/GrimSpellFXTypes.h"
+#include "Core/GrimElementalTypes.h"
+#include "Survival/GrimVitalAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -17,6 +19,8 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -112,7 +116,8 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 		double BestDistSq = TNumericLimits<double>::Max();
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
-			if (!It->GetClass()->GetName().Contains(Filter))
+			// 컨트롤러는 건너뛴다 — 「Creature」가 GrimCreatureAIController 에도 걸려, 서버에서는 폰이 아니라 소환 자리에 남은 컨트롤러를 겨눴다(12-07 화면)
+			if (It->IsA<AController>() || !It->GetClass()->GetName().Contains(Filter))
 			{
 				continue;
 			}
@@ -215,6 +220,50 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 	}
 
 	/**
+	 * Grim.Magic.Bring <TargetClass> <DistanceCm> [Delay] — 서버: 대상(원점에 가장 가까운 그 클래스)을 첫 플레이어 앞 Distance 의
+	 * 바닥 위로 옮긴다. 생물 소환은 하늘에서 아래로 바닥을 찾아 지붕 있는 방(L_FXShowcase)에서는 지붕 위에 놓이므로, 찍기 장면이 쓴다.
+	 */
+	void BringCommand(const TArray<FString>& Args)
+	{
+		if (Args.Num() < 2)
+		{
+			UE_LOG(LogGrimMagicDebug, Warning, TEXT("사용: Grim.Magic.Bring <대상 클래스 이름 일부> <거리cm> [지연초]"));
+			return;
+		}
+		const FString Filter = Args[0];
+		const float Distance = FCString::Atof(*Args[1]);
+		RunInGameWorlds(ParseFloat(Args, 2, 0.f), [Filter, Distance](UWorld* World)
+		{
+			if (World->GetNetMode() == NM_Client)
+			{
+				return;
+			}
+			AActor* Target = FindTestTarget(World, Filter);
+			const APlayerController* PC = World->GetFirstPlayerController();
+			const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+			if (!Target || !Pawn)
+			{
+				UE_LOG(LogGrimMagicDebug, Warning, TEXT("[%s] Bring: 대상 · 플레이어 없음 %s"), NetModeName(World), *Filter);
+				return;
+			}
+			FVector Point = Pawn->GetActorLocation() + Pawn->GetActorForwardVector().GetSafeNormal2D() * Distance;
+			// 플레이어 허리 높이에서 아래로 — 지붕을 건너뛰고 방 바닥을 찾는다
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimMagicBring), false);
+			Params.AddIgnoredActor(Pawn);
+			Params.AddIgnoredActor(Target);
+			FHitResult Hit;
+			if (World->LineTraceSingleByChannel(Hit, Point + FVector(0.f, 0.f, 50.f), Point - FVector(0.f, 0.f, 1000.f), ECC_Visibility, Params))
+			{
+				Point.Z = Hit.ImpactPoint.Z;
+			}
+			const ACharacter* Character = Cast<ACharacter>(Target);
+			Point.Z += (Character && Character->GetCapsuleComponent() ? Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.f) + 2.f;
+			Target->SetActorLocation(Point, false, nullptr, ETeleportType::TeleportPhysics);
+			UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] Bring %s → %s"), NetModeName(World), *Target->GetName(), *Point.ToCompactString());
+		});
+	}
+
+	/**
 	 * Grim.Magic.Cast <Spell> [TargetClass] [HoldSeconds] [Delay] — 로컬 플레이어가 정의 이름에 Spell 이 든 마법을 시전한다.
 	 * 대상(원점에 가장 가까운 그 클래스)을 보도록 돌린 뒤 0.5초 뒤에 누르고(서버가 새 시선을 받도록), HoldSeconds 뒤에 뗀다.
 	 * 조준은 그 대상으로 고정된다(소프트 락온 대신).
@@ -297,6 +346,46 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 		});
 	}
 
+	/**
+	 * Grim.Magic.DumpTargets <클래스 이름 일부> [지연초] — 이 프로세스에서 본 그 클래스의 ASC 가진 액터마다 HP · 저주 · 감전 · 젖음을 로그로
+	 * (M6 갈래 C 2인 확인 — 서버와 클라이언트가 같은 피해 · 상태를 보는지, Scripts/Integration/net_check_delivery.ps1).
+	 */
+	void DumpTargetsCommand(const TArray<FString>& Args)
+	{
+		const FString Filter = Args.IsValidIndex(0) ? Args[0] : FString();
+		RunInGameWorlds(ParseFloat(Args, 1, 0.f), [Filter](UWorld* World)
+		{
+			static const FGameplayTag Cursed = FGameplayTag::RequestGameplayTag(TEXT("Status.Cursed"));
+			static const FGameplayTag Shocked = FGameplayTag::RequestGameplayTag(TEXT("Status.Shocked"));
+			static const FGameplayTag Wet = FGameplayTag::RequestGameplayTag(TEXT("State.Wet"));
+			const FGameplayAttribute Health = UGrimVitalAttributeSet::GetHealthAttribute();
+			int32 Count = 0;
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				if (It->IsA<AController>() || (!Filter.IsEmpty() && !It->GetClass()->GetName().Contains(Filter)))
+				{
+					continue;
+				}
+				const UAbilitySystemComponent* ASC = UGrimSpellAbility::FindTargetASC(*It);
+				if (!ASC)
+				{
+					continue;
+				}
+				++Count;
+				const float HP = ASC->HasAttributeSetForAttribute(Health) ? ASC->GetNumericAttribute(Health) : -1.f;
+				UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget %s hp=%.1f cursed=%d shocked=%d wet=%.2f at=%s"), NetModeName(World), *It->GetClass()->GetName(), HP,
+					ASC->HasMatchingGameplayTag(Cursed) ? 1 : 0, ASC->HasMatchingGameplayTag(Shocked) ? 1 : 0, UGrimElementalStatics::GetStateIntensity(*It, Wet),
+					*It->GetActorLocation().ToCompactString());
+			}
+			UE_LOG(LogGrimMagicDebug, Display, TEXT("[%s] MagicTarget 수 %d (%s)"), NetModeName(World), Count, *Filter);
+		});
+	}
+
+	FAutoConsoleCommand GDumpTargetsCommand(
+		TEXT("Grim.Magic.DumpTargets"),
+		TEXT("이 프로세스에서 본 대상(클래스 이름 일부)의 HP · 저주 · 감전 · 젖음을 로그로. <클래스 이름 일부> [지연초]"),
+		FConsoleCommandWithArgsDelegate::CreateStatic(&DumpTargetsCommand));
+
 	FAutoConsoleCommand GDumpWandsCommand(
 		TEXT("Grim.Magic.DumpWands"),
 		TEXT("이 프로세스에서 본 완드의 부착 부모 · 소켓 · 손에서 떨어진 거리를 로그로. [지연초]"),
@@ -306,6 +395,11 @@ namespace GrimMagicDebugLocal // 유니티 빌드에서 GrimInteractionDebug 의
 		TEXT("Grim.Magic.Place"),
 		TEXT("서버: 원격 클라이언트 폰을 대상 앞 거리만큼에 두고 대상을 보게. <대상 클래스> <거리cm> [지연초]"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&PlaceCommand));
+
+	FAutoConsoleCommand GBringCommand(
+		TEXT("Grim.Magic.Bring"),
+		TEXT("서버: 대상을 첫 플레이어 앞 거리만큼의 바닥 위로 옮김(찍기용). <대상 클래스> <거리cm> [지연초]"),
+		FConsoleCommandWithArgsDelegate::CreateStatic(&BringCommand));
 
 	FAutoConsoleCommand GCastCommand(
 		TEXT("Grim.Magic.Cast"),
