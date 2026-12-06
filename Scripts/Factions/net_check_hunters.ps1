@@ -59,8 +59,9 @@ $Plan = @(
 	@(88, "Grim.Hunters.Loot Tracker 2000"), @(88, "Grim.Hunters.Loot Butcher 2000"), @(88, "Grim.Hunters.Loot Officer 2000"),
 	@(92, "HUNTERCHECK_DONE"))
 $ServerCmds = ($Plan | ForEach-Object { "Grim.Save.AtLogins 1 $($_[0]) $($_[1])" }) -join ","
-# 참가자는 접속하고 곧 시계가 돈다 — 서버 덤프보다 1~2 초 뒤에 찍는다(그 틈엔 사냥꾼 체력이 안 바뀐다)
-$ClientCmds = (@(24, 26, 40, 42, 56, 64, 78, 88) | ForEach-Object { "Grim.Save.At $_ Grim.Hunters.Dump" }) + @("Grim.Save.At 96 Grim.Save.Quit") -join ","
+# 참가자 시계는 서버 「접속 뒤 N 초」와 0.5 초 안팎만 어긋난다(12-06 2인 확인) — 그래서 서버 명령 바로 뒤가 아니라
+# 앞뒤 서버 명령에서 2 초 넘게 떨어진 조용한 틈 가운데에 찍는다: [1] 30(방어막 23~39) · [5] 60(사라짐 끝 ~58 ~ 대장 64) · [6] 75(폭주 70 ~ 모두 쓰러뜨림 78)
+$ClientCmds = (@(22, 30, 40, 48, 52, 60, 75, 88) | ForEach-Object { "Grim.Save.At $_ Grim.Hunters.Dump" }) + @("Grim.Save.At 96 Grim.Save.Quit") -join ","
 
 if (-not $AnalyzeOnly) {
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
@@ -121,7 +122,9 @@ if ($S.Count -ge 8 -and $C.Count -ge 8) {
 	$HpB0 = Get-HostHp $S[1].Players; $HpB1 = Get-HostHp $S[2].Players
 	Test-That "② 방어막 동안 막은 수가 늘어남($($S[1].Blocked) → $($S[2].Blocked))" ($S[2].Blocked -ge $S[1].Blocked + 2)
 	Test-That "② 막으면 피해 0(체력 $HpB0 → $HpB1)" ($HpB1 -ge $HpB0)
-	Test-That "② 참가자 화면의 호스트 체력도 같음($(Get-HostHp $C[1].Players) = $HpB0)" ([Math]::Abs((Get-HostHp $C[1].Players) - $HpB0) -lt 1.0)
+	# 방어막 동안 호스트 체력은 저절로 차오르기만 한다 — 참가자가 본 값이 서버의 그 구간 처음 · 끝 사이면 같은 흐름
+	$HpCB = Get-HostHp $C[1].Players
+	Test-That "② 참가자 화면의 호스트 체력도 서버 흐름 안($HpB0 ≤ $HpCB ≤ $HpB1)" ($HpCB -ge $HpB0 - 1.0 -and $HpCB -le $HpB1 + 1.0)
 	# ③ 피함
 	$HpC0 = Get-HostHp $S[3].Players; $HpC1 = Get-HostHp $S[4].Players
 	$CastsC0 = (Get-HuntersAt $SH $S 3 | Select-Object -First 1).Casts; $CastsC1 = (Get-HuntersAt $SH $S 4 | Select-Object -First 1).Casts
