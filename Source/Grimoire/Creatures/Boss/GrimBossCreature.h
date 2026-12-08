@@ -78,6 +78,9 @@ protected:
 	UFUNCTION()
 	void OnRep_Phase();
 
+	/** 공격 예고 동안 방 안 플레이어 머리 위에 예고 고리(각 컴퓨터) */
+	void ShowThreatRingsLocal();
+
 	UPROPERTY(Replicated)
 	FName BossId;
 
@@ -100,8 +103,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Boss")
 	TObjectPtr<UStaticMeshComponent> BeamMesh;
 
+	/** 땅의 붉은 예고(엔진 기본 판 + M_GrimBoss_Telegraph — 원 · 띠 · 부채꼴) */
 	UPROPERTY(VisibleAnywhere, Category = "Boss")
-	TObjectPtr<UStaticMeshComponent> StompRing;
+	TObjectPtr<UStaticMeshComponent> TelegraphMesh;
 
 	UPROPERTY(VisibleAnywhere, Category = "Boss")
 	TObjectPtr<UStaticMeshComponent> StompPillar;
@@ -120,6 +124,8 @@ private:
 	void TickAttackFX(float DeltaSeconds);
 	void TickBar();
 	void SetFXMaterial(UStaticMeshComponent* FXMesh, float Glow, float Opacity);
+	/** 땅의 예고를 놓는다. Shape 0 원 · 1 띠 · 2 부채꼴. Center = 원 가운데 · 띠 시작 · 부채꼴 꼭짓점(땅), Yaw = 띠 · 부채꼴이 보는 쪽 */
+	void PlaceTelegraph(int32 Shape, const FVector& Center, float Yaw, float HalfX, float HalfY, float HalfAngleDeg, float Progress, float Fade);
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UAnimSequence>> Anims;
@@ -150,6 +156,9 @@ private:
 	TArray<FLinearColor> GlowBaseTint;
 	float GlowScaleNow = 1.f;
 	float TiredBlendNow = 0.f;
+	float WindupBlendNow = 0.f;
+	/** 예고 재질을 못 실었다 — 프레임마다 다시 찾지 않는다(경고 한 번) */
+	bool bTelegraphMaterialMissing = false;
 	mutable TWeakObjectPtr<USkeletalMeshComponent> RigCache;
 	TWeakObjectPtr<USkeletalMeshComponent> GlowRig;
 	TWeakObjectPtr<USkeletalMeshComponent> TunedRig;

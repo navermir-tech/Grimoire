@@ -12,6 +12,7 @@
 4. ⏸ 는 왜 못 돌렸는지(사람 눈 · 실제 키 입력 · 2대 PC 등)를 적는다. 보고에 ⏸ 수를 밝힌다 — 사용자가 볼 것은 ⏸ 뿐이어야 한다.
 5. 보고에 「통과 n · 실패 n · 보류 n」 한 줄.
 6. 렌더 · 틱 · 스폰 · 레벨 · 에셋을 바꿨으면 `Scripts\Perf\measure.ps1 -Only Render`, 복제를 바꿨으면 `-Only Net` 으로 재고 [성능 예산](../qa/perf)과 비교한 줄을 남긴다. 최적화 세션을 언제 여는지는 [성능 — 언제 재나](../systems/performance#언제-재나-·-최적화-세션).
+7. 보스 · 들판 전투의 밸런스(체력 · 피해 · 예고 · 쉬는 시간 · 사냥꾼 수)를 정하거나 바꾸면 [자동 플레이테스트](./playtest)로 1인(3서클 표준 캐릭터) 판을 실력 셋으로 돌려 표를 남기고, 판마다 영상 하나를 사람에게 보인다(Q440) — 사용자는 표와 영상으로 판단한다.
 
 ## 항목 형식
 
@@ -64,7 +65,7 @@
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Grimoire.uproject" -ExecCmds="Automation RunTests Grimoire; Quit" -unattended -nopause -nosplash -NullRHI -log
 
 # ①②④ 한 번에 — 자동화 + 모든 점검 스크립트를 차례로(약 35분). 결과 Saved\QA\summary.txt
-powershell -File Scripts\QA\run_all.ps1                              # 전부(join 은 Q436 답이 올 때까지 건너뜀)
+powershell -File Scripts\QA\run_all.ps1                              # 전부(join 은 아직 건너뜀 — Q436 답으로 허락됐고, 건너뛰기 블록은 다음 문지기 세션이 지운다)
 powershell -File Scripts\QA\run_all.ps1 -Only automation,cheats    # 고른 것만
 
 # ③ QA 스크린숏 — docs/public/qa/qa-*.jpg
@@ -103,7 +104,7 @@ powershell -File Scripts\QA\shoot_qa.ps1
   - 맵을 안 받아서 화면 없는 `L_M1_Sandbox` 점검도 12 GB 를 기다린다(2 인 점검은 10 GB). 기다림이 길어질 수 있다.
   - 언리얼 둘 이상을 **함께** 띄우는 스크립트에는 쓰지 않는다 — 둘째가 첫째가 끝나기를 기다린다. 2 인 점검처럼 `Enter-UnrealGate` 로 감싼다.
 - **이미 잠금을 잡은 세션이 부를 때**: 잠금에 적은 글을 환경 변수 `GRIM_UNREAL_LOCK` 에 넣고 부른다(`$env:GRIM_UNREAL_LOCK = (Get-Content C:\Dev\Grimoire-local\locks\unreal.lock -Raw)`). 글이 같으면 그 잠금으로 지나가고, 끝나도 풀지 않는다. 안 넣으면 자기 잠금에 막힌다. `Scripts/MagicFX/run_when_free.ps1` 이 이렇게 잠금을 잡고 넘긴다 — 파이썬으로 언리얼을 띄우는 `fx_showcase.py` 는 이것으로 부른다(바로 부르면 잠금을 안 잡는다).
-- **`check_join` · `check_save` · `check_terrain`** 은 `Enter-UnrealGate` 로 감쌌다(앞의 둘은 언리얼을 함께 띄우고, `check_terrain` 은 `&` 로 바로 부른다). 전에는 바로 띄웠지만 이제 자리가 없으면 기다리지 않고 **종료 코드 3** 으로 끝난다. `check_join` 은 잠깐 셋이 함께 돌아(서버 + 손님 둘) 「예외는 2 인 점검의 둘」 을 넘는다 — **사용자 답이 올 때까지 돌리지 않는다**. `run_all.ps1` 을 전부로 돌리면 「건너뜀 — Q436 답을 기다림」 을 찍고 넘어가고, `-Only join` 처럼 이름을 대면 돈다. Q436 답이 오면 이 건너뛰기를 되돌린다.
+- **`check_join` · `check_save` · `check_terrain`** 은 `Enter-UnrealGate` 로 감쌌다(앞의 둘은 언리얼을 함께 띄우고, `check_terrain` 은 `&` 로 바로 부른다). 전에는 바로 띄웠지만 이제 자리가 없으면 기다리지 않고 **종료 코드 3** 으로 끝난다. `check_join` 은 잠깐 셋이 함께 돈다(서버 + 손님 둘, 모두 화면 없이). 사용자가 12-06 에 **이 점검만 셋을 허락**했다([Q436](../spec/decisions#q436) ①) — 다른 점검은 그대로 둘까지다. `run_all.ps1` 은 아직 전부로 돌리면 「건너뜀 — Q436 답을 기다림」 을 찍고 넘어가고(`-Only join` 처럼 이름을 대면 돈다), 이 건너뛰기 블록은 다음 성능 · 문지기 세션이 지운다.
 - **잠금을 안 잡던 55 개를 바꾸는 차례**
   - 대부분은 머리에 문지기를 부르는 한 줄을 더하고 `Start-Process` 를 `Start-GrimUnreal` 로 바꾼다. `&` 로 바로 부르는 `import_local_body` · `import_rig_bodies` 는 `check_terrain` 처럼 감싼다.
   - **순서와 주인**

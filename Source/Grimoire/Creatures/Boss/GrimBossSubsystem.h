@@ -37,6 +37,12 @@ public:
 	static AGrimBossCreature* FindBoss(const UWorld* World);
 	static AGrimBossChest* FindChest(const UWorld* World);
 
+	/**
+	 * 서버 · 시험용(Grim.Boss.Respawn — 자동 플레이테스트 · 예고 화면 확인): 지금 보스를 지우고 잠든 보스를 새로 놓는다. 방 · 상자는 그대로.
+	 * At 이 없으면 방 자리, 있으면 그 자리(바깥 낮 — 보스의 집이 그 자리가 된다). BossId 가 없으면 방의 보스
+	 */
+	bool RespawnBoss(FName BossId = NAME_None, const FVector* At = nullptr, float Yaw = 0.f);
+
 private:
 	void SpawnFor(FName BossId, const FVector& DungeonOrigin);
 	void HandleBossDied(AGrimCreature* Creature, AActor* Killer);

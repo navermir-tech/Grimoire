@@ -146,6 +146,7 @@ export default defineConfig({
             { text: '성능 측정 방법', link: '/dev/perf-measure' },
             { text: '빌드 나눠 주는 법', link: '/dev/packaging' },
             { text: 'QA 절차', link: '/dev/qa' },
+            { text: '자동 플레이테스트 — 전투 밸런스', link: '/dev/playtest' },
             { text: '메이크 툴 쓰는 법', link: '/dev/make-tool' },
             { text: '테스트 치트', link: '/dev/cheats' },
             { text: '레벨 디자인 노트', link: '/dev/level-design' },

@@ -1,0 +1,1480 @@
+// 자동 플레이테스트 — 실제 플레이어 캐릭터를 키 · 마우스 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로
+// 움직이고 주문을 쏘아 사냥꾼 · 보스와 싸우고, 판마다 결과를 잰다. docs/dev/playtest.
+//   Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초 0=없음] [끝나면 끄기 0|1]
+//   Grim.Bot.Stop
+// 값(마나 · 재사용 대기 · 피해 · 맞음)은 게임의 GAS · 서버 판정 그대로다. 치트로 값을 고정하지 않는다. 판 사이에만 HP · 마나 · 생존 값을 되돌린다.
+// 사람이 보는 것만 본다: 보스의 공격 상태(복제) · 사냥꾼의 완드 빛(복제 CastRep — 반사로 읽는다, 사냥꾼 코드는 고치지 않음).
+#include "Core/Playtest/GrimPlaytestBotMath.h"
+#include "Core/Playtest/GrimPlaytestSettings.h"
+#include "Core/GrimCombatStateComponent.h"
+#include "Core/GrimPlayerState.h"
+#include "Core/GrimTargetingTypes.h"
+#include "Base/GrimEquipmentComponent.h"
+#include "Creatures/Boss/GrimBossCreature.h"
+#include "Creatures/Boss/GrimBossMath.h"
+#include "Creatures/Boss/GrimBossSettings.h"
+#include "Creatures/Boss/GrimBossSubsystem.h"
+#include "Factions/Hunters/GrimHunter.h"
+#include "Magic/GrimMagicAttributeSet.h"
+#include "Magic/GrimProgressionComponent.h"
+#include "Magic/GrimSpellDefinition.h"
+#include "Magic/GrimSpellbookComponent.h"
+#include "Progression/GrimLevelComponent.h"
+#include "Survival/GrimSurvivalComponent.h"
+#include "Survival/GrimVitalAttributeSet.h"
+#include "Environment/GrimTimeOfDaySubsystem.h"
+#include "AbilitySystemComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/CollisionProfile.h"
+#include "Materials/MaterialInterface.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Containers/Ticker.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameplayEffectExtension.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformFileManager.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+
+#if !UE_BUILD_SHIPPING
+
+DEFINE_LOG_CATEGORY_STATIC(LogGrimBot, Log, All);
+
+namespace GrimBotLocal
+{
+	enum class EStage : uint8 { Setup, Prepare, Fight, Gap, Done };
+
+	/** 적이 나를 노린 예고 하나 */
+	struct FTelegraph
+	{
+		TWeakObjectPtr<AActor> Source;
+		FName Kind;
+		double Start = 0.0;
+		double End = 0.0;
+		bool bHit = false;
+		bool bTried = false;
+	};
+
+	/** 피하기 — 언제부터 어디로 */
+	struct FDodge
+	{
+		double Begin = 0.0;
+		double Until = 0.0;
+		FVector Goal = FVector::ZeroVector;
+		FVector Dir = FVector::ZeroVector;
+		bool bToGoal = false;
+		bool bPlanned = false;
+		FName Kind;
+		TWeakObjectPtr<AActor> Source;
+		int32 Side = 1;
+	};
+
+	struct FRunResult
+	{
+		FString Result;
+		double Seconds = 0.0;
+		float Damage = 0.f;
+		float HealthLeft = 0.f;
+		float ManaSpent = 0.f;
+		int32 Telegraphs = 0;
+		int32 Hits = 0;
+		int32 Tried = 0;
+		int32 EnemyLeft = 0;
+		float EnemyHealthLeft = 0.f;
+		int32 Casts[3] = { 0, 0, 0 };
+		float HornBonus = 0.f;
+		float InCombatShare = 0.f;
+		TMap<FName, FIntPoint> ByKind; // X = 맞음, Y = 모두
+	};
+
+	struct FSpellInfo
+	{
+		TWeakObjectPtr<UGrimSpellDefinition> Def;
+		FKey Key;
+		float ManaCost = 0.f;
+		float Range = 0.f;
+		FGameplayTag CooldownTag;
+	};
+
+	struct FBot : public TSharedFromThis<FBot>
+	{
+		TWeakObjectPtr<UWorld> World;
+		TArray<FName> ScenarioNames;
+		TArray<FName> TierNames;
+		int32 RunsEach = 1;
+		FString OutName;
+		float VideoSeconds = 0.f;
+		bool bQuitAtEnd = false;
+		/** 판마다 한 줄씩 바로 적는 표 — -PlaytestOut=<폴더> 가 있으면 그 폴더(저장소 밖), 없으면 Saved/Playtest */
+		FString CsvPath;
+		/** 이미 표에 있는 판 수(「판,실력」 → 수) — 끊긴 측정을 같은 이름으로 다시 부르면 그다음부터 */
+		TMap<FString, int32> AlreadyDone;
+		float HornBonusAtStart = 0.f;
+		bool bStop = false;
+
+		int32 ScenarioIndex = 0;
+		int32 TierIndex = 0;
+		int32 RunIndex = 0;
+		EStage Stage = EStage::Setup;
+		double StageStart = -1.0;
+		int32 StageStep = 0;
+		FRandomStream Rng;
+
+		FVector Origin = FVector::ZeroVector;
+		float OriginYaw = 0.f;
+		bool bOriginSet = false;
+		bool bInDungeon = false;
+		TWeakObjectPtr<AStaticMeshActor> FieldFloor;
+
+		TArray<FSpellInfo> Spells; // 0 = 큰 주문(이그니스), 1 = 작은 주문(플라미스) — 슬롯 순
+		FSpellInfo Basic;
+
+		// 이번 판
+		const FGrimBotScenario* Scenario = nullptr;
+		const FGrimBotTier* Tier = nullptr;
+		double FightStart = 0.0;
+		FRunResult Run;
+		TArray<FTelegraph> Telegraphs;
+		TArray<FDodge> Dodges;
+		TMap<TWeakObjectPtr<AGrimHunter>, uint8> SeenCastSerial;
+		EGrimBossPhase LastBossPhase = EGrimBossPhase::Asleep;
+		bool bBossAwakeSeen = false;
+		TSet<FKey> Held;
+		TArray<TPair<FKey, double>> PendingRelease;
+		double NextCastTime = 0.0;
+		double HoldStillUntil = 0.0;
+		FVector AimOffset = FVector::ZeroVector;
+		double NextStrafeFlip = 0.0;
+		int32 StrafeSide = 1;
+		double OutOfBandSince = -1.0;
+		bool bHornThisTired = false;
+		EGrimBossPhase HornDecidedFor = EGrimBossPhase::Asleep;
+		double CombatSamples = 0.0;
+		double CombatOn = 0.0;
+		double NextCombatSample = 0.0;
+		int32 MaxHunters = 0;
+		// 무효 판 세기(12-07 — 표가 두 번 오염됐다: 밤 시각 · 시작 자리, 바닥 끝 낙하). docs/dev/playtest 「무효 판」
+		bool bFell = false;
+		float MaxFieldMeters = 0.f;
+		int32 LeashBreaks = 0;
+		int32 BoundHits = 0;
+		bool bInBoundZone = false;
+		float StartHour = -1.f;
+		TMap<TWeakObjectPtr<AGrimHunter>, EGrimHunterState> HunterStates;
+		FDelegateHandle HealthHandle;
+		FDelegateHandle ManaHandle;
+		TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
+		int32 Frame = 0;
+		FString FrameDir;
+		bool bFirstHuntersSeen = false;
+
+		// ── 바탕 ──
+
+		APlayerController* GetPC() const
+		{
+			UWorld* Live = World.Get();
+			return Live ? Live->GetFirstPlayerController() : nullptr;
+		}
+
+		ACharacter* GetPawn() const
+		{
+			APlayerController* PC = GetPC();
+			return PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+		}
+
+		AGrimPlayerState* GetPS() const
+		{
+			APlayerController* PC = GetPC();
+			return PC ? PC->GetPlayerState<AGrimPlayerState>() : nullptr;
+		}
+
+		UAbilitySystemComponent* GetASC() const
+		{
+			AGrimPlayerState* PS = GetPS();
+			return PS ? PS->GetAbilitySystemComponent() : nullptr;
+		}
+
+		double Now() const
+		{
+			const UWorld* Live = World.Get();
+			return Live ? Live->GetTimeSeconds() : 0.0;
+		}
+
+		void Exec(const FString& Command) const
+		{
+			if (UWorld* Live = World.Get(); Live && GEngine)
+			{
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 명령 %s"), *Command);
+				GEngine->Exec(Live, *Command);
+			}
+		}
+
+		static void Send(APlayerController* PC, const FKey& Key, EInputEvent Event, float Amount)
+		{
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, Event, Amount, Event == IE_Axis ? 1 : -1));
+		}
+
+		void SetHeld(APlayerController* PC, const TSet<FKey>& Want)
+		{
+			for (auto It = Held.CreateIterator(); It; ++It)
+			{
+				if (!Want.Contains(*It))
+				{
+					Send(PC, *It, IE_Released, 0.f);
+					It.RemoveCurrent();
+				}
+			}
+			for (const FKey& Key : Want)
+			{
+				if (!Held.Contains(Key))
+				{
+					Send(PC, Key, IE_Pressed, 1.f);
+					Held.Add(Key);
+				}
+			}
+		}
+
+		void ReleaseAll()
+		{
+			if (APlayerController* PC = GetPC())
+			{
+				SetHeld(PC, TSet<FKey>());
+				for (const TPair<FKey, double>& Pending : PendingRelease)
+				{
+					Send(PC, Pending.Key, IE_Released, 0.f);
+				}
+			}
+			PendingRelease.Reset();
+		}
+
+		void Tap(APlayerController* PC, const FKey& Key)
+		{
+			Send(PC, Key, IE_Pressed, 1.f);
+			PendingRelease.Add(TPair<FKey, double>(Key, Now() + 0.08));
+		}
+
+		/** 마우스로 그쪽을 본다(사람처럼 한 틱에 조금씩). 다 봤으면 true */
+		static bool Look(APlayerController* PC, float Yaw, float Pitch)
+		{
+			const FRotator NowRot = PC->GetControlRotation();
+			const float DYaw = FMath::FindDeltaAngleDegrees(NowRot.Yaw, Yaw);
+			const float DPitch = FMath::FindDeltaAngleDegrees(NowRot.Pitch, Pitch);
+			if (FMath::Abs(DYaw) > 0.6f)
+			{
+				Send(PC, EKeys::MouseX, IE_Axis, FMath::Clamp(DYaw * 0.35f, -14.f, 14.f));
+			}
+			if (FMath::Abs(DPitch) > 0.6f)
+			{
+				Send(PC, EKeys::MouseY, IE_Axis, FMath::Clamp(DPitch * 0.35f, -14.f, 14.f));
+			}
+			return FMath::Abs(DYaw) <= 3.f && FMath::Abs(DPitch) <= 3.f;
+		}
+
+		// ── 준비 ──
+
+		// 플레이테스트 동안만 넓은 평평한 바닥을 깐다(FieldFloorMeters) — 시작 자리 밑 바닥보다 2 cm 낮게, 같은 재질로.
+		// 사냥꾼은 내비 없이 곧장 걸으므로(AddMovementInput) 실행 중에 깐 바닥에서도 길을 찾는다. 맵(.umap)은 고치지 않는다
+		void SpawnFieldFloor(ACharacter* Pawn)
+		{
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			UWorld* FloorWorld = Pawn ? Pawn->GetWorld() : nullptr;
+			if (!FloorWorld || Settings->FieldFloorMeters <= 0.f || FieldFloor.IsValid())
+			{
+				return;
+			}
+			const float HalfHeight = Pawn->GetCapsuleComponent() ? Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+			FHitResult Hit;
+			FCollisionQueryParams Query(SCENE_QUERY_STAT(GrimBotFieldFloor), false, Pawn);
+			if (!FloorWorld->LineTraceSingleByChannel(Hit, Origin + FVector(0.f, 0.f, 50.f), Origin - FVector(0.f, 0.f, HalfHeight + 2000.f), ECC_WorldStatic, Query))
+			{
+				UE_LOG(LogGrimBot, Warning, TEXT("[Bot] 넓은 바닥: 시작 자리 밑에 바닥이 없다 — 깔지 않는다"));
+				return;
+			}
+			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			if (!Cube)
+			{
+				UE_LOG(LogGrimBot, Warning, TEXT("[Bot] 넓은 바닥: 엔진 상자 메시가 없다 — 깔지 않는다"));
+				return;
+			}
+			// 엔진 상자는 100 cm, 가운데가 기준 — 윗면 = 바닥 − 2 cm
+			const float Top = Hit.ImpactPoint.Z - 2.f;
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AStaticMeshActor* Floor = FloorWorld->SpawnActor<AStaticMeshActor>(FVector(Origin.X, Origin.Y, Top - 50.f), FRotator::ZeroRotator, Params);
+			if (!Floor)
+			{
+				return;
+			}
+			UStaticMeshComponent* Mesh = Floor->GetStaticMeshComponent();
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetStaticMesh(Cube);
+			const float Side = Settings->FieldFloorMeters * 2.f;
+			Floor->SetActorScale3D(FVector(Side, Side, 1.f));
+			Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			if (const UPrimitiveComponent* Ground = Hit.GetComponent())
+			{
+				if (UMaterialInterface* GroundMaterial = Ground->GetMaterial(0))
+				{
+					Mesh->SetMaterial(0, GroundMaterial);
+				}
+			}
+			FieldFloor = Floor;
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 넓은 바닥 ±%.0f m (윗면 Z %.0f, 아래 바닥 %s)"), Settings->FieldFloorMeters, Top,
+				Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"));
+		}
+
+
+		bool SetupOnce()
+		{
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			AGrimPlayerState* PS = GetPS();
+			ACharacter* Pawn = GetPawn();
+			UAbilitySystemComponent* ASC = GetASC();
+			if (!PS || !Pawn || !ASC)
+			{
+				return false;
+			}
+			const double T = Now() - StageStart;
+			if (StageStep == 0)
+			{
+				Origin = Pawn->GetActorLocation();
+				OriginYaw = Pawn->GetActorRotation().Yaw;
+				if (Settings->bFixedStart)
+				{
+					Origin.X = Settings->FixedStartX;
+					Origin.Y = Settings->FixedStartY;
+					OriginYaw = Settings->FixedStartYaw;
+					Pawn->TeleportTo(Origin, FRotator(0.f, OriginYaw, 0.f));
+					if (APlayerController* StartPC = Cast<APlayerController>(Pawn->GetController()))
+					{
+						StartPC->SetControlRotation(FRotator(-10.f, OriginYaw, 0.f));
+					}
+				}
+				bOriginSet = true;
+				SpawnFieldFloor(Pawn);
+				Exec(FString::Printf(TEXT("Grim.Level.Set %d"), Settings->StandardLevel));
+				StageStep = 1;
+			}
+			else if (StageStep == 1 && T > 0.5)
+			{
+				// 서클은 하나씩(승급 차례 그대로, 숙련도 자격만 건너뜀)
+				const float Circle = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetCircleAttribute());
+				if (Circle + 0.5f < Settings->StandardCircle)
+				{
+					if (UGrimProgressionComponent* Progression = PS->GetProgression())
+					{
+						Progression->RequestCircleUp(true);
+					}
+					StageStart = Now();
+					return false;
+				}
+				StageStep = 2;
+			}
+			else if (StageStep == 2)
+			{
+				UGrimSpellbookComponent* Book = PS->GetSpellbook();
+				if (!Book)
+				{
+					return false;
+				}
+				Spells.Reset();
+				for (const FGrimBotSpell& Entry : Settings->StandardSpells)
+				{
+					UGrimSpellDefinition* Def = Cast<UGrimSpellDefinition>(Entry.Spell.TryLoad());
+					if (!Def)
+					{
+						UE_LOG(LogGrimBot, Warning, TEXT("[Bot] 주문을 못 실음 %s"), *Entry.Spell.ToString());
+						continue;
+					}
+					if (!Book->KnowsSpell(Def))
+					{
+						Book->LearnSpell(Def);
+					}
+					const float Need = Entry.ProficiencyXP - Book->GetProficiencyXP(Def);
+					if (Need > 0.f)
+					{
+						Book->AddProficiencyXP(Def, Need);
+					}
+					FSpellInfo Info;
+					Info.Def = Def;
+					Info.ManaCost = Def->ManaCost;
+					Info.Range = Def->Range;
+					Info.CooldownTag = Def->CooldownTag;
+					if (Entry.Slot >= 1 && Entry.Slot <= 4)
+					{
+						Book->AssignSlot(Entry.Slot - 1, Def);
+						static const FKey SlotKeys[4] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
+						Info.Key = SlotKeys[Entry.Slot - 1];
+						if (Entry.Slot <= 2)
+						{
+							Spells.Add(Info);
+						}
+					}
+					else
+					{
+						Info.Key = EKeys::LeftMouseButton;
+						Basic = Info;
+					}
+				}
+				StageStep = 3;
+				StageStart = Now();
+			}
+			else if (StageStep == 3 && T > 0.5)
+			{
+				// 숙련도 경험치가 캐릭터 경험치로도 들어가 레벨이 오른다 — 표준 레벨로 되돌린다(표준 HP · 마나)
+				Exec(FString::Printf(TEXT("Grim.Level.Set %d"), Settings->StandardLevel));
+				StageStep = 4;
+				StageStart = Now();
+			}
+			else if (StageStep == 4 && T > 1.0)
+			{
+				const float MaxHealth = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMaxHealthAttribute());
+				const float MaxMana = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetMaxManaAttribute());
+				const float Circle = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetCircleAttribute());
+				FString Known;
+				if (UGrimSpellbookComponent* Book = PS->GetSpellbook())
+				{
+					for (const UGrimSpellDefinition* Def : Book->GetSlotSpells())
+					{
+						Known += Def ? Def->GetName() + TEXT(" ") : TEXT("- ");
+					}
+				}
+				const UGrimLevelComponent* LevelComp = PS->GetCharacterLevel();
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 표준 — 레벨 %d(표 %d) · 서클 %.0f · HP %.0f · 마나 %.0f · 슬롯 %s · 시작 자리 %s 요 %.0f · 판마다 시각 %.1f시"),
+					LevelComp ? LevelComp->GetLevel() : -1, Settings->StandardLevel, Circle, MaxHealth, MaxMana, *Known, *Origin.ToCompactString(), OriginYaw, Settings->ResetHour);
+				return true;
+			}
+			return false;
+		}
+
+		void ResetPlayer()
+		{
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			AGrimPlayerState* PS = GetPS();
+			UAbilitySystemComponent* ASC = GetASC();
+			if (!PS || !ASC)
+			{
+				return;
+			}
+			if (UGrimSurvivalComponent* Survival = PS->GetSurvival(); Survival && Survival->IsDowned())
+			{
+				Survival->Revive();
+			}
+			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetHealthAttribute(), ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMaxHealthAttribute()));
+			ASC->SetNumericAttributeBase(UGrimMagicAttributeSet::GetManaAttribute(), ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetMaxManaAttribute()));
+			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetHungerAttribute(), Settings->ResetHunger);
+			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetBodyTemperatureAttribute(), Settings->ResetBodyTemperature);
+			ASC->SetNumericAttributeBase(UGrimVitalAttributeSet::GetFatigueAttribute(), Settings->ResetFatigue);
+			if (Settings->ResetHour >= 0.f)
+			{
+				if (UGrimTimeOfDaySubsystem* TimeOfDay = World.IsValid() ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr)
+				{
+					TimeOfDay->SetTimeOfDay(FMath::Clamp(Settings->ResetHour, 0.f, 24.f) / 24.f);
+				}
+			}
+			FGameplayTagContainer Cooldowns;
+			Cooldowns.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Cooldown")));
+			ASC->RemoveActiveEffectsWithGrantedTags(Cooldowns);
+			// 완드 내구도도 새것으로(200 · 한 번 쓸 때 1 — 판이 길면 판 안에서 부러질 수 있다. 판마다 남은 내구도를 적는다)
+			if (UGrimEquipmentComponent* Equipment = UGrimEquipmentComponent::FindForActor(PS))
+			{
+				FGrimItemInstance Wand = Equipment->GetSlot(EGrimEquipSlot::Wand);
+				if (!Wand.ItemId.IsNone())
+				{
+					Wand.Durability = -1.f;
+					Wand.RepairCount = 0;
+					Equipment->SetSlotItem(EGrimEquipSlot::Wand, Wand);
+				}
+			}
+		}
+
+		float WandLeft() const
+		{
+			const UGrimEquipmentComponent* Equipment = UGrimEquipmentComponent::FindForActor(GetPS());
+			if (!Equipment)
+			{
+				return -1.f;
+			}
+			const FGrimItemInstance& Wand = Equipment->GetSlot(EGrimEquipSlot::Wand);
+			const float Left = UGrimEquipmentComponent::GetDurability(Wand);
+			return Left < 0.f ? UGrimEquipmentComponent::GetMaxDurability(Wand) : Left;
+		}
+
+		/** 판 준비 — 끝나면 true */
+		bool Prepare()
+		{
+			ACharacter* Pawn = GetPawn();
+			APlayerController* PC = GetPC();
+			if (!Pawn || !PC)
+			{
+				return false;
+			}
+			const double T = Now() - StageStart;
+			const bool bBoss = Scenario->Hunters.IsEmpty();
+			if (StageStep == 0)
+			{
+				ReleaseAll();
+				Exec(TEXT("Grim.Hunters.Clear"));
+				ResetPlayer();
+				if (!bBoss)
+				{
+					Pawn->TeleportTo(Origin, FRotator(0.f, OriginYaw, 0.f));
+					PC->SetControlRotation(FRotator(-10.f, OriginYaw, 0.f));
+					StageStep = 1;
+				}
+				else
+				{
+					if (!bInDungeon)
+					{
+						Exec(TEXT("Grim.Dungeon.Enter"));
+						bInDungeon = true;
+						StageStep = 10;
+					}
+					else
+					{
+						StageStep = 11;
+					}
+				}
+				StageStart = Now();
+				return false;
+			}
+			// 사냥꾼
+			if (StageStep == 1 && T > 0.6)
+			{
+				TArray<FString> Groups;
+				Scenario->Hunters.ParseIntoArray(Groups, TEXT("|"));
+				for (const FString& Group : Groups)
+				{
+					TArray<FString> Parts;
+					Group.ParseIntoArray(Parts, TEXT(":"));
+					if (Parts.Num() >= 1)
+					{
+						const FString Count = Parts.IsValidIndex(1) ? Parts[1] : TEXT("1");
+						const float Meters = Parts.IsValidIndex(2) ? FCString::Atof(*Parts[2]) : Scenario->SpawnMeters;
+						Exec(FString::Printf(TEXT("Grim.Hunters.Spawn %s %.1f %s"), *Parts[0], Meters, *Count));
+					}
+				}
+				StageStep = 2;
+				StageStart = Now();
+				return false;
+			}
+			if (StageStep == 2 && T > 0.5)
+			{
+				Exec(TEXT("Grim.Hunters.Engage"));
+				return true;
+			}
+			// 보스
+			if (StageStep == 10 && T > 9.0)
+			{
+				StageStep = 11;
+				StageStart = Now();
+				return false;
+			}
+			if (StageStep == 11)
+			{
+				AGrimBossCreature* Boss = UGrimBossSubsystem::FindBoss(World.Get());
+				if (!Boss || Boss->IsDead() || Boss->GetPhase() != EGrimBossPhase::Asleep)
+				{
+					Exec(TEXT("Grim.Boss.Respawn"));
+				}
+				StageStep = 12;
+				StageStart = Now();
+				return false;
+			}
+			if (StageStep == 12 && T > 1.0)
+			{
+				Exec(TEXT("Grim.Boss.Go"));
+				StageStep = 13;
+				StageStart = Now();
+				return false;
+			}
+			if (StageStep == 13 && T > 1.0)
+			{
+				ResetPlayer();
+				return true;
+			}
+			return false;
+		}
+
+		// ── 판 ──
+
+		void BeginFight()
+		{
+			Run = FRunResult();
+			Telegraphs.Reset();
+			Dodges.Reset();
+			SeenCastSerial.Reset();
+			LastBossPhase = EGrimBossPhase::Asleep;
+			bBossAwakeSeen = false;
+			FightStart = Now();
+			NextCastTime = FightStart + 0.5;
+			HoldStillUntil = 0.0;
+			NextStrafeFlip = FightStart;
+			OutOfBandSince = -1.0;
+			CombatSamples = CombatOn = 0.0;
+			NextCombatSample = FightStart + 1.0;
+			MaxHunters = 0;
+			bFell = false;
+			MaxFieldMeters = 0.f;
+			LeashBreaks = 0;
+			BoundHits = 0;
+			bInBoundZone = false;
+			HunterStates.Reset();
+			StartHour = -1.f;
+			if (const UGrimTimeOfDaySubsystem* TimeOfDay = World.IsValid() ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr)
+			{
+				StartHour = TimeOfDay->GetHours();
+			}
+			bFirstHuntersSeen = false;
+			HornDecidedFor = EGrimBossPhase::Asleep;
+			if (UAbilitySystemComponent* ASC = GetASC())
+			{
+				BoundASC = ASC;
+				HealthHandle = ASC->GetGameplayAttributeValueChangeDelegate(UGrimVitalAttributeSet::GetHealthAttribute()).AddSP(this, &FBot::OnHealth);
+				ManaHandle = ASC->GetGameplayAttributeValueChangeDelegate(UGrimMagicAttributeSet::GetManaAttribute()).AddSP(this, &FBot::OnMana);
+			}
+			Frame = 0;
+			FrameDir.Reset();
+			if (VideoSeconds > 0.f && RunIndex == 0)
+			{
+				FrameDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Playtest") / OutName / TEXT("frames") / FString::Printf(TEXT("%s_%s"), *Scenario->Name.ToString(), *Tier->Name.ToString()));
+				IFileManager::Get().DeleteDirectory(*FrameDir, false, true);
+				IFileManager::Get().MakeDirectory(*FrameDir, true);
+			}
+			// 보스의 뿔 보너스 합은 보스가 사는 동안 쌓인다(쓰러진 뒤 잠들어도 같은 보스) — 판마다 시작 값을 빼서 적는다
+			const AGrimBossCreature* StartBoss = Scenario->Hunters.IsEmpty() ? UGrimBossSubsystem::FindBoss(World.Get()) : nullptr;
+			HornBonusAtStart = StartBoss ? StartBoss->GetTotalBonus() : 0.f;
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 판 시작 %s · %s · %d/%d"), *Scenario->Name.ToString(), *Tier->Name.ToString(), RunIndex + 1, RunsEach);
+		}
+
+		void Unbind()
+		{
+			if (UAbilitySystemComponent* ASC = BoundASC.Get())
+			{
+				ASC->GetGameplayAttributeValueChangeDelegate(UGrimVitalAttributeSet::GetHealthAttribute()).Remove(HealthHandle);
+				ASC->GetGameplayAttributeValueChangeDelegate(UGrimMagicAttributeSet::GetManaAttribute()).Remove(ManaHandle);
+			}
+			BoundASC.Reset();
+		}
+
+		void OnHealth(const FOnAttributeChangeData& Data)
+		{
+			if (Stage != EStage::Fight || Data.NewValue >= Data.OldValue)
+			{
+				return;
+			}
+			Run.Damage += Data.OldValue - Data.NewValue;
+			AActor* Source = nullptr;
+			if (Data.GEModData)
+			{
+				const FGameplayEffectContextHandle& Context = Data.GEModData->EffectSpec.GetEffectContext();
+				if (const UAbilitySystemComponent* SourceASC = Context.GetInstigatorAbilitySystemComponent())
+				{
+					Source = SourceASC->GetAvatarActor();
+				}
+				if (!Source)
+				{
+					Source = Context.GetInstigator();
+				}
+			}
+			// 가장 이른 열린 예고(같은 출처)에 맞음 표시
+			const double T = Now();
+			for (FTelegraph& Telegraph : Telegraphs)
+			{
+				if (!Telegraph.bHit && T >= Telegraph.Start && T <= Telegraph.End && (!Source || Telegraph.Source.Get() == Source))
+				{
+					Telegraph.bHit = true;
+					break;
+				}
+			}
+		}
+
+		void OnMana(const FOnAttributeChangeData& Data)
+		{
+			if (Stage == EStage::Fight && Data.NewValue < Data.OldValue)
+			{
+				Run.ManaSpent += Data.OldValue - Data.NewValue;
+			}
+		}
+
+		static bool ReadCast(const AGrimHunter* Hunter, uint8& OutSerial, bool& bOutCasting, float& OutWindup)
+		{
+			static FStructProperty* CastProp = FindFProperty<FStructProperty>(AGrimHunter::StaticClass(), TEXT("CastRep"));
+			if (!CastProp)
+			{
+				return false;
+			}
+			const void* Value = CastProp->ContainerPtrToValuePtr<void>(Hunter);
+			const FByteProperty* SerialProp = FindFProperty<FByteProperty>(CastProp->Struct, TEXT("Serial"));
+			const FBoolProperty* CastingProp = FindFProperty<FBoolProperty>(CastProp->Struct, TEXT("bCasting"));
+			const FFloatProperty* WindupProp = FindFProperty<FFloatProperty>(CastProp->Struct, TEXT("Windup"));
+			if (!SerialProp || !CastingProp || !WindupProp)
+			{
+				return false;
+			}
+			OutSerial = SerialProp->GetPropertyValue_InContainer(Value);
+			bOutCasting = CastingProp->GetPropertyValue_InContainer(Value);
+			OutWindup = WindupProp->GetPropertyValue_InContainer(Value);
+			return true;
+		}
+
+		float ReactionDelay()
+		{
+			return FMath::Max(0.08f, Tier->ReactionSeconds + Rng.FRandRange(-Tier->ReactionJitter, Tier->ReactionJitter));
+		}
+
+		void AddTelegraph(AActor* Source, FName Kind, double End)
+		{
+			FTelegraph& Telegraph = Telegraphs.AddDefaulted_GetRef();
+			Telegraph.Source = Source;
+			Telegraph.Kind = Kind;
+			Telegraph.Start = Now();
+			Telegraph.End = End;
+			const bool bDodge = Rng.FRand() < Tier->DodgeChance;
+			Telegraph.bTried = bDodge;
+			if (bDodge)
+			{
+				FDodge& Dodge = Dodges.AddDefaulted_GetRef();
+				Dodge.Begin = Now() + ReactionDelay();
+				Dodge.Kind = Kind;
+				Dodge.Source = Source;
+				Dodge.Side = Rng.FRand() < 0.5f ? -1 : 1;
+				Dodge.Until = End;
+			}
+		}
+
+		TArray<FVector> ArenaPillars(const AGrimBossCreature* Boss, float& OutRadius) const
+		{
+			TArray<FVector> Pillars;
+			OutRadius = 0.f;
+			if (const FGrimBossRow* Row = Boss ? Boss->GetRow() : nullptr; Row && Row->bTempArena)
+			{
+				OutRadius = Row->PillarRadius;
+				for (int32 Index = 0; Index < Row->PillarCount; ++Index)
+				{
+					const float Yaw = Row->HomeYaw + 360.f * (Index + 0.5f) / Row->PillarCount;
+					Pillars.Add(Boss->GetHome() + FRotator(0.f, Yaw, 0.f).Vector() * Row->PillarRing);
+				}
+			}
+			return Pillars;
+		}
+
+		float SprintSpeed() const
+		{
+			const ACharacter* Pawn = GetPawn();
+			const UCharacterMovementComponent* Move = Pawn ? Pawn->GetCharacterMovement() : nullptr;
+			return Move ? Move->MaxWalkSpeed * 1.5f : 750.f;
+		}
+
+		/** 피하기 길을 정한다(반응 시간이 지난 첫 틱) */
+		void PlanDodge(FDodge& Dodge, const FVector& Player, AGrimBossCreature* Boss)
+		{
+			Dodge.bPlanned = true;
+			AActor* Source = Dodge.Source.Get();
+			if (!Source)
+			{
+				Dodge.Until = 0.0;
+				return;
+			}
+			const FVector From = Source->GetActorLocation();
+			const FVector Away = (Player - From).GetSafeNormal2D();
+			const FVector Side = FVector::CrossProduct(FVector::UpVector, Away) * Dodge.Side;
+			if (Boss && Source == Boss)
+			{
+				const FGrimBossAttack* Attack = Boss->GetAttack();
+				if (!Attack)
+				{
+					Dodge.Until = 0.0;
+					return;
+				}
+				switch (Attack->Kind)
+				{
+				case EGrimBossAttackKind::Charge:
+				{
+					// 달릴 줄에서 옆으로 — 이미 선 쪽으로
+					const FVector ChargeDir = (FVector(Boss->GetAttackPoint()) - From).GetSafeNormal2D();
+					const FVector Lateral = FVector::CrossProduct(FVector::UpVector, ChargeDir);
+					const float Offset = FVector::DotProduct(Player - From, Lateral);
+					Dodge.Dir = Lateral * (FMath::Abs(Offset) > 30.f ? FMath::Sign(Offset) : Dodge.Side);
+					Dodge.Until = Now() + FMath::Max(0.6, Attack->WindupSeconds - Boss->GetPhaseElapsed() + 0.5);
+					break;
+				}
+				case EGrimBossAttackKind::Stomp:
+				{
+					const FVector Center = Boss->GetAttackPoint();
+					FVector Out = (Player - Center).GetSafeNormal2D();
+					if (Out.IsNearlyZero())
+					{
+						Out = Side;
+					}
+					Dodge.Dir = Out;
+					Dodge.Until = Now() + FMath::Max(0.4, Attack->WindupSeconds - Boss->GetPhaseElapsed() + 0.2);
+					break;
+				}
+				case EGrimBossAttackKind::Beam:
+				{
+					Dodge.Until = Now() + FMath::Max(0.3, Attack->WindupSeconds + Attack->ActiveSeconds - Boss->GetPhaseElapsed());
+					if (Tier->bSmartEscape)
+					{
+						float PillarRadius = 0.f;
+						const TArray<FVector> Pillars = ArenaPillars(Boss, PillarRadius);
+						bool bSafe = false;
+						Dodge.Goal = FGrimBotMath::PlanBeamEscape(*Attack, Boss->GetPhaseElapsed(), Boss->GetHornLocation(), Boss->GetActorRotation().Yaw, Player,
+							SprintSpeed(), Pillars, PillarRadius, bSafe);
+						Dodge.bToGoal = true;
+						UE_LOG(LogGrimBot, Verbose, TEXT("[Bot] 빛줄기 피할 곳 %s 안전=%d"), *Dodge.Goal.ToCompactString(), bSafe ? 1 : 0);
+					}
+					else
+					{
+						Dodge.Dir = Side;
+					}
+					break;
+				}
+				}
+				return;
+			}
+			// 사냥꾼 볼트: 옆으로 달린다. 도살자처럼 가까우면 물러나며 옆으로
+			Dodge.Dir = FVector::Distance(Player, From) < 600.f ? (Side + Away).GetSafeNormal2D() : Side;
+		}
+
+		/** 지금 피하는 중이면 방향을 돌려준다 */
+		bool ActiveDodge(const FVector& Player, AGrimBossCreature* Boss, FVector& OutDir)
+		{
+			const double T = Now();
+			Dodges.RemoveAll([T](const FDodge& Dodge) { return Dodge.bPlanned && T >= Dodge.Until; });
+			for (FDodge& Dodge : Dodges)
+			{
+				if (T < Dodge.Begin)
+				{
+					continue;
+				}
+				if (!Dodge.bPlanned)
+				{
+					PlanDodge(Dodge, Player, Boss);
+					if (T >= Dodge.Until)
+					{
+						continue;
+					}
+				}
+				if (Dodge.bToGoal)
+				{
+					const FVector To = Dodge.Goal - Player;
+					if (To.Size2D() < 60.f)
+					{
+						OutDir = FVector::ZeroVector;
+						return true;
+					}
+					OutDir = To.GetSafeNormal2D();
+					return true;
+				}
+				OutDir = Dodge.Dir;
+				return true;
+			}
+			return false;
+		}
+
+		void TickFight(float DeltaSeconds)
+		{
+			UWorld* Live = World.Get();
+			APlayerController* PC = GetPC();
+			ACharacter* Pawn = GetPawn();
+			AGrimPlayerState* PS = GetPS();
+			UAbilitySystemComponent* ASC = GetASC();
+			if (!Live || !PC || !Pawn || !PS || !ASC)
+			{
+				return;
+			}
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			const double T = Now();
+			const double Elapsed = T - FightStart;
+			const FVector Player = Pawn->GetActorLocation();
+			const bool bBossFight = Scenario->Hunters.IsEmpty();
+
+			// 영상 — 첫 판만, 개발 글자 없이 HUD 포함
+			if (!FrameDir.IsEmpty() && Elapsed <= VideoSeconds)
+			{
+				FScreenshotRequest::RequestScreenshot(FrameDir / FString::Printf(TEXT("%05d.png"), Frame++), true, false);
+			}
+
+			// 끝났나
+			UGrimSurvivalComponent* Survival = PS->GetSurvival();
+			const bool bDown = Survival && Survival->IsDowned();
+			AGrimBossCreature* Boss = bBossFight ? UGrimBossSubsystem::FindBoss(Live) : nullptr;
+			TArray<AGrimHunter*> Alive;
+			if (!bBossFight)
+			{
+				for (TActorIterator<AGrimHunter> It(Live); It; ++It)
+				{
+					if (!It->IsDown())
+					{
+						Alive.Add(*It);
+					}
+				}
+				MaxHunters = FMath::Max(MaxHunters, Alive.Num());
+				bFirstHuntersSeen |= Alive.Num() > 0;
+				// 싸우던 사냥꾼이 리쉬로 돌아감(싸움이 끊김)
+				for (AGrimHunter* Hunter : Alive)
+				{
+					const EGrimHunterState State = Hunter->GetState();
+					EGrimHunterState& Last = HunterStates.FindOrAdd(Hunter, State);
+					if (State == EGrimHunterState::Return && Last != EGrimHunterState::Return)
+					{
+						++LeashBreaks;
+					}
+					Last = State;
+				}
+				// 바닥 아래로 떨어짐 · 싸움터 반경 밖
+				if (bOriginSet)
+				{
+					bFell |= Player.Z < Origin.Z - 1000.f;
+					MaxFieldMeters = FMath::Max(MaxFieldMeters, static_cast<float>(FVector::Dist2D(Player, Origin) / 100.0));
+				}
+			}
+			bool bWin = false;
+			if (bBossFight)
+			{
+				bWin = Boss && (Boss->IsDead() || Boss->GetPhase() == EGrimBossPhase::Dead);
+			}
+			else
+			{
+				bWin = bFirstHuntersSeen && Alive.Num() == 0;
+			}
+			if (bDown || bWin || Elapsed > Scenario->TimeoutSeconds)
+			{
+				FinishRun(bWin ? TEXT("Win") : bDown ? TEXT("Down") : TEXT("Timeout"), Boss, Alive);
+				return;
+			}
+
+			// 전투 상태 표본(1초마다)
+			if (T >= NextCombatSample)
+			{
+				NextCombatSample = T + 1.0;
+				CombatSamples += 1.0;
+				// 플레이어의 전투 상태는 몸이 아니라 PlayerState 에 붙는다
+				const AGrimPlayerState* GrimPS = Pawn->GetPlayerState<AGrimPlayerState>();
+				if (const UGrimCombatStateComponent* Combat = GrimPS ? GrimPS->GetCombatState() : nullptr; Combat && Combat->IsInCombat())
+				{
+					CombatOn += 1.0;
+				}
+			}
+
+			// 예고 보기
+			if (Boss)
+			{
+				const EGrimBossPhase Phase = Boss->GetPhase();
+				if (Phase != EGrimBossPhase::Asleep)
+				{
+					bBossAwakeSeen = true;
+				}
+				else if (bBossAwakeSeen && LastBossPhase != EGrimBossPhase::Asleep)
+				{
+					// 깨어 있던 수호자가 다시 잠듦 = 방을 벗어나 되돌아감(싸움이 끊김)
+					++LeashBreaks;
+				}
+				if (Phase == EGrimBossPhase::Attack && LastBossPhase != EGrimBossPhase::Attack)
+				{
+					if (const FGrimBossAttack* Attack = Boss->GetAttack())
+					{
+						AddTelegraph(Boss, Attack->Name, T - Boss->GetPhaseElapsed() + Attack->TotalSeconds + 0.3);
+					}
+				}
+				LastBossPhase = Phase;
+			}
+			for (AGrimHunter* Hunter : Alive)
+			{
+				uint8 Serial = 0;
+				bool bCasting = false;
+				float Windup = 0.f;
+				if (!ReadCast(Hunter, Serial, bCasting, Windup))
+				{
+					continue;
+				}
+				uint8& Seen = SeenCastSerial.FindOrAdd(Hunter, 0);
+				if (bCasting && Serial != Seen)
+				{
+					Seen = Serial;
+					if (Hunter->GetTarget() == Pawn)
+					{
+						const float Flight = FVector::Dist(Hunter->GetActorLocation(), Player) / 2200.f;
+						AddTelegraph(Hunter, Hunter->GetKind(), T + Windup + Flight + 0.4);
+					}
+				}
+			}
+
+			// 노릴 것
+			AActor* Target = nullptr;
+			FVector AimPoint = FVector::ZeroVector;
+			float Distance = 0.f;
+			bool bTargetIsButcher = false;
+			if (Boss)
+			{
+				Target = Boss;
+				const bool bTired = Boss->GetPhase() == EGrimBossPhase::Tired;
+				if (bTired && HornDecidedFor != EGrimBossPhase::Tired)
+				{
+					bHornThisTired = Rng.FRand() < Tier->HornChance;
+				}
+				HornDecidedFor = Boss->GetPhase();
+				AimPoint = (bTired && bHornThisTired) ? Boss->GetHornLocation() : Boss->GetTargetPoint();
+				Distance = FVector::Dist2D(Player, Boss->GetActorLocation());
+			}
+			else if (Alive.Num() > 0)
+			{
+				// 가장 가까운 것 — 도살자가 물러설 거리 안이면 그것부터
+				float Best = TNumericLimits<float>::Max();
+				for (AGrimHunter* Hunter : Alive)
+				{
+					float D = FVector::Dist2D(Player, Hunter->GetActorLocation());
+					if (Hunter->GetKind() == TEXT("Butcher") && D < Settings->ButcherFleeMeters * 100.f)
+					{
+						D *= 0.5f;
+					}
+					if (D < Best)
+					{
+						Best = D;
+						Target = Hunter;
+					}
+				}
+				if (AGrimHunter* Hunter = Cast<AGrimHunter>(Target))
+				{
+					AimPoint = Hunter->GetTargetPoint();
+					Distance = FVector::Dist2D(Player, Hunter->GetActorLocation());
+					bTargetIsButcher = Hunter->GetKind() == TEXT("Butcher");
+				}
+			}
+
+			// 움직임
+			FVector MoveDir = FVector::ZeroVector;
+			bool bSprint = false;
+			const bool bDodging = ActiveDodge(Player, Boss, MoveDir);
+			if (bDodging)
+			{
+				bSprint = true;
+			}
+			else if (Target && T >= HoldStillUntil)
+			{
+				const FVector Toward = (Target->GetActorLocation() - Player).GetSafeNormal2D();
+				FVector2D Band = Scenario->KeepMeters.Y > 0.0 ? Scenario->KeepMeters : Boss ? Settings->KeepMetersBoss : Settings->KeepMetersRanged;
+				Band *= 100.0;
+				if (bTargetIsButcher)
+				{
+					Band = FVector2D(Settings->ButcherFleeMeters * 100.f, Settings->KeepMetersRanged.Y * 100.f);
+				}
+				if (T >= NextStrafeFlip)
+				{
+					StrafeSide = Rng.FRand() < 0.5f ? -1 : 1;
+					NextStrafeFlip = T + Rng.FRandRange(1.5f, 3.5f);
+				}
+				const FVector Strafe = FVector::CrossProduct(FVector::UpVector, Toward) * StrafeSide;
+				const bool bOut = Distance < Band.X || Distance > Band.Y;
+				if (bOut && OutOfBandSince < 0.0)
+				{
+					OutOfBandSince = T;
+				}
+				else if (!bOut)
+				{
+					OutOfBandSince = -1.0;
+				}
+				if (bOut && T - OutOfBandSince >= Tier->RepositionDelay)
+				{
+					MoveDir = Distance < Band.X ? (-Toward + Strafe * 0.4f) : (Toward + Strafe * 0.3f);
+					bSprint = Distance < Band.X * 0.7f;
+				}
+				else
+				{
+					MoveDir = Strafe;
+				}
+				// 보스 방 밖으로 나가지 않게
+				if (Boss)
+				{
+					if (const FGrimBossRow* Row = Boss->GetRow())
+					{
+						const FVector FromHome = Player - Boss->GetHome();
+						if (FromHome.Size2D() > Row->ArenaRadius - 350.f)
+						{
+							MoveDir = (MoveDir.GetSafeNormal2D() - FromHome.GetSafeNormal2D() * 1.2f).GetSafeNormal2D();
+						}
+					}
+				}
+			}
+
+			// 바깥 싸움: 시작 자리에서 FieldRadiusMeters 밖으로 나가지 않게(피하기 포함). 바닥 끝에서 떨어졌다(12-07)
+			if (!Boss && bOriginSet && Settings->FieldRadiusMeters > 0.f && !MoveDir.IsNearlyZero())
+			{
+				const FVector FromOrigin = Player - Origin;
+				const bool bInZone = FromOrigin.Size2D() > Settings->FieldRadiusMeters * 100.f - 350.f;
+				if (bInZone)
+				{
+					MoveDir = (MoveDir.GetSafeNormal2D() - FromOrigin.GetSafeNormal2D() * 1.2f).GetSafeNormal2D();
+				}
+				// 묶음에 걸린 횟수(들어갈 때마다 하나) — 많으면 봇이 벽에 몰려 사람과 다르게 싸운다
+				BoundHits += (bInZone && !bInBoundZone) ? 1 : 0;
+				bInBoundZone = bInZone;
+			}
+
+			// 보스 방에서 아직 깨어나지 않았으면 가운데로 걸어 들어간다
+			if (Boss && Boss->GetPhase() == EGrimBossPhase::Asleep)
+			{
+				MoveDir = (Boss->GetHome() - Player).GetSafeNormal2D();
+				bSprint = false;
+			}
+
+			// 보기 · 겨누기
+			const FVector Camera = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : Player;
+			bool bAimed = false;
+			if (Target)
+			{
+				const FRotator Want = ((AimPoint + AimOffset) - Camera).Rotation();
+				bAimed = Look(PC, Want.Yaw, FMath::Clamp(Want.Pitch, -60.f, 60.f));
+			}
+
+			// 이동 키
+			TSet<FKey> Want;
+			bool bW, bS, bA, bD;
+			FGrimBotMath::MoveKeys(MoveDir, PC->GetControlRotation().Yaw, bW, bS, bA, bD);
+			if (bW) Want.Add(EKeys::W);
+			if (bS) Want.Add(EKeys::S);
+			if (bA) Want.Add(EKeys::A);
+			if (bD) Want.Add(EKeys::D);
+			if (bSprint && !MoveDir.IsNearlyZero()) Want.Add(EKeys::LeftShift);
+			SetHeld(PC, Want);
+
+			// 주문
+			const bool bAsleep = Boss && Boss->GetPhase() == EGrimBossPhase::Asleep;
+			if (Target && bAimed && !bAsleep && T >= NextCastTime && (!bDodging || Tier->bCastWhileDodging))
+			{
+				const float Mana = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetManaAttribute());
+				int32 Pick = INDEX_NONE;
+				for (int32 Index = 0; Index < Spells.Num(); ++Index)
+				{
+					const FSpellInfo& Info = Spells[Index];
+					if (Info.Def.IsValid() && Mana >= Info.ManaCost + Settings->ManaReserve && Distance <= Info.Range * 0.95f
+						&& !(Info.CooldownTag.IsValid() && ASC->HasMatchingGameplayTag(Info.CooldownTag)))
+					{
+						Pick = Index;
+						break;
+					}
+				}
+				const FKey Key = Pick != INDEX_NONE ? Spells[Pick].Key : Basic.Key;
+				// 기본 공격도 사거리 안에서만(사람도 닿지 않는 적에게 헛치지 않는다 — 한 번에 완드 내구도 1)
+				const bool bBasicInRange = Basic.Def.IsValid() && (Basic.Range <= 0.f || Distance <= Basic.Range * 0.95f);
+				if (Pick != INDEX_NONE || bBasicInRange)
+				{
+					Tap(PC, Key);
+					++Run.Casts[Pick == INDEX_NONE ? 2 : Pick];
+					NextCastTime = T + (Pick == INDEX_NONE ? 0.35 : 0.3);
+					const float Error = Tier->AimErrorCm;
+					AimOffset = FVector(Rng.FRandRange(-Error, Error), Rng.FRandRange(-Error, Error), Rng.FRandRange(-Error, Error) * 0.5f);
+					if (!Tier->bCastWhileDodging)
+					{
+						HoldStillUntil = T + 0.3;
+					}
+				}
+			}
+			for (int32 Index = PendingRelease.Num() - 1; Index >= 0; --Index)
+			{
+				if (T >= PendingRelease[Index].Value)
+				{
+					Send(PC, PendingRelease[Index].Key, IE_Released, 0.f);
+					PendingRelease.RemoveAt(Index);
+				}
+			}
+		}
+
+		void FinishRun(const TCHAR* Result, AGrimBossCreature* Boss, const TArray<AGrimHunter*>& Alive)
+		{
+			ReleaseAll();
+			UAbilitySystemComponent* ASC = GetASC();
+			Run.Result = Result;
+			Run.Seconds = Now() - FightStart;
+			Run.HealthLeft = ASC ? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute()) : 0.f;
+			for (const FTelegraph& Telegraph : Telegraphs)
+			{
+				++Run.Telegraphs;
+				Run.Hits += Telegraph.bHit ? 1 : 0;
+				Run.Tried += Telegraph.bTried ? 1 : 0;
+				FIntPoint& Kind = Run.ByKind.FindOrAdd(Telegraph.Kind);
+				Kind.X += Telegraph.bHit ? 1 : 0;
+				++Kind.Y;
+			}
+			if (Boss)
+			{
+				Run.EnemyLeft = Boss->IsDead() ? 0 : 1;
+				Run.EnemyHealthLeft = Boss->GetMaxHealth() > 0.f ? FMath::Max(0.f, Boss->GetHealth()) / Boss->GetMaxHealth() : 0.f;
+				Run.HornBonus = Boss->GetTotalBonus() - HornBonusAtStart;
+			}
+			else
+			{
+				float Left = 0.f;
+				float Max = 0.f;
+				for (const AGrimHunter* Hunter : Alive)
+				{
+					Left += Hunter->GetHealth();
+					Max += Hunter->GetMaxHealth();
+				}
+				Run.EnemyLeft = Alive.Num();
+				Run.EnemyHealthLeft = Max > 0.f ? Left / Max : 0.f;
+			}
+			Run.InCombatShare = CombatSamples > 0.0 ? static_cast<float>(CombatOn / CombatSamples) : 0.f;
+			Unbind();
+
+			FString ByKind;
+			for (const TPair<FName, FIntPoint>& Pair : Run.ByKind)
+			{
+				ByKind += FString::Printf(TEXT("%s%s:%d/%d"), ByKind.IsEmpty() ? TEXT("") : TEXT(";"), *Pair.Key.ToString(), Pair.Value.X, Pair.Value.Y);
+			}
+			// 무효 까닭(없으면 -): 떨어짐 · 싸움터 밖 · 전투 상태가 한 번도 안 켜짐 · 적이 되돌아가 싸움이 끊김 · 시작 시각이 표준이 아님
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			TArray<FString> Invalid;
+			if (bFell)
+			{
+				Invalid.Add(TEXT("Fell"));
+			}
+			if (!Boss && Settings->FieldRadiusMeters > 0.f && MaxFieldMeters > Settings->FieldRadiusMeters + 3.f)
+			{
+				Invalid.Add(TEXT("OutOfField"));
+			}
+			if (CombatOn <= 0.0)
+			{
+				Invalid.Add(TEXT("NoCombat"));
+			}
+			// 되돌아감은 판이 시간 끝으로 끝났을 때만 무효 — 이김 · 쓰러짐으로 끝난 판은 싸움이 끝까지 갔다(12-07 m7: 되돌아간 판의 2/3 가 쓰러짐이라 빼면 표가 이김 쪽으로 치우쳤다)
+			if (LeashBreaks > 0 && FCString::Strcmp(Result, TEXT("Timeout")) == 0)
+			{
+				Invalid.Add(TEXT("Leash"));
+			}
+			if (Settings->ResetHour >= 0.f && (StartHour < 0.f || FMath::Abs(StartHour - Settings->ResetHour) > 0.25f))
+			{
+				Invalid.Add(TEXT("Hour"));
+			}
+			const FString InvalidText = Invalid.IsEmpty() ? FString(TEXT("-")) : FString::Join(Invalid, TEXT(";"));
+			const FString Line = FString::Printf(TEXT("%s,%s,%d,%s,%.1f,%.0f,%.0f,%.0f,%d,%d,%d,%d,%.2f,%d,%d,%d,%.0f,%.2f,%d,%s,%.0f,%d,%.1f,%d,%d,%.2f,%s"),
+				*Scenario->Name.ToString(), *Tier->Name.ToString(), RunIndex + 1, *Run.Result, Run.Seconds, Run.Damage, Run.HealthLeft, Run.ManaSpent,
+				Run.Telegraphs, Run.Hits, Run.Tried, Run.EnemyLeft, Run.EnemyHealthLeft, Run.Casts[0], Run.Casts[1], Run.Casts[2], Run.HornBonus,
+				Run.InCombatShare, MaxHunters, *ByKind, WandLeft(), bFell ? 1 : 0, MaxFieldMeters, LeashBreaks, BoundHits, StartHour, *InvalidText);
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] RESULT %s"), *Line);
+			const FString& Csv = CsvPath;
+			if (!IFileManager::Get().FileExists(*Csv))
+			{
+				FFileHelper::SaveStringToFile(TEXT("Scenario,Tier,Run,Result,Seconds,DamageTaken,HealthLeft,ManaSpent,Telegraphs,Hits,DodgeTried,EnemyLeft,EnemyHealthLeft,BigCasts,SmallCasts,BasicCasts,HornBonus,InCombatShare,MaxHunters,ByKind,WandLeft,Fell,MaxFieldMeters,LeashBreaks,BoundHits,StartHour,Invalid\n"),
+					*Csv, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			}
+			FFileHelper::SaveStringToFile(Line + TEXT("\n"), *Csv, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+			if (!FrameDir.IsEmpty())
+			{
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] FRAMES %s %d"), *FrameDir, Frame);
+			}
+			Stage = EStage::Gap;
+			StageStart = Now();
+		}
+
+		/** 다음 판으로. 다 했으면 false */
+		bool Advance()
+		{
+			++RunIndex;
+			if (RunIndex >= RunsEach)
+			{
+				RunIndex = 0;
+				++TierIndex;
+				if (TierIndex >= TierNames.Num())
+				{
+					TierIndex = 0;
+					++ScenarioIndex;
+				}
+			}
+			return ScenarioIndex < ScenarioNames.Num();
+		}
+
+		/** 다음에 돌 판을 고른다 — 표에 이미 있는 판은 건너뛴다(이어 돌리기). bFirst 면 지금 자리부터 */
+		bool SelectNext(bool bFirst)
+		{
+			if (!bFirst && !Advance())
+			{
+				return false;
+			}
+			while (true)
+			{
+				if (!Select())
+				{
+					return false;
+				}
+				const int32 Done = AlreadyDone.FindRef(Scenario->Name.ToString() + TEXT(",") + Tier->Name.ToString());
+				if (RunIndex >= Done)
+				{
+					return true;
+				}
+				if (!Advance())
+				{
+					return false;
+				}
+			}
+		}
+
+		bool Select()
+		{
+			const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+			Scenario = Settings->FindScenario(ScenarioNames[ScenarioIndex]);
+			Tier = Settings->FindTier(TierNames[TierIndex]);
+			if (!Scenario || !Tier)
+			{
+				UE_LOG(LogGrimBot, Warning, TEXT("[Bot] 판 %s · 실력 %s 이 설정에 없다"), *ScenarioNames[ScenarioIndex].ToString(), *TierNames[TierIndex].ToString());
+				return false;
+			}
+			return true;
+		}
+
+		bool Tick(float DeltaSeconds)
+		{
+			UWorld* Live = World.Get();
+			if (!Live || bStop)
+			{
+				ReleaseAll();
+				Unbind();
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 멈춤"));
+				return false;
+			}
+			if (StageStart < 0.0)
+			{
+				StageStart = Now();
+			}
+			switch (Stage)
+			{
+			case EStage::Setup:
+				if (SetupOnce())
+				{
+					if (!SelectNext(true))
+					{
+						Stage = EStage::Done;
+						break;
+					}
+					Stage = EStage::Prepare;
+					StageStep = 0;
+					StageStart = Now();
+				}
+				break;
+			case EStage::Prepare:
+				if (Prepare())
+				{
+					Stage = EStage::Fight;
+					BeginFight();
+				}
+				break;
+			case EStage::Fight:
+				TickFight(DeltaSeconds);
+				break;
+			case EStage::Gap:
+				if (Now() - StageStart > UGrimPlaytestSettings::Get()->GapSeconds)
+				{
+					Exec(TEXT("Grim.Hunters.Clear"));
+					if (!SelectNext(false))
+					{
+						Stage = EStage::Done;
+						break;
+					}
+					Stage = EStage::Prepare;
+					StageStep = 0;
+					StageStart = Now();
+				}
+				break;
+			case EStage::Done:
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] DONE %s"), *OutName);
+				if (bQuitAtEnd)
+				{
+					Exec(TEXT("quit"));
+				}
+				return false;
+			}
+			return true;
+		}
+	};
+
+	TWeakPtr<FBot> GActive;
+
+	void RunCommand(const TArray<FString>& Args, UWorld* World)
+	{
+		if (Args.Num() < 3 || !World)
+		{
+			UE_LOG(LogGrimBot, Warning, TEXT("사용: Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초] [끝나면 끄기 0|1]"));
+			return;
+		}
+		if (TSharedPtr<FBot> Old = GActive.Pin())
+		{
+			Old->bStop = true;
+		}
+		TSharedRef<FBot> Bot = MakeShared<FBot>();
+		Bot->World = World;
+		// 목록은 + 로 잇는다(-ExecCmds 가 쉼표로 명령을 나누므로). 콘솔에서는 쉼표도 된다
+		TArray<FString> Parts;
+		Args[0].Replace(TEXT("+"), TEXT(",")).ParseIntoArray(Parts, TEXT(","));
+		for (const FString& Part : Parts)
+		{
+			Bot->ScenarioNames.Add(FName(*Part));
+		}
+		Args[1].Replace(TEXT("+"), TEXT(",")).ParseIntoArray(Parts, TEXT(","));
+		for (const FString& Part : Parts)
+		{
+			Bot->TierNames.Add(FName(*Part));
+		}
+		Bot->RunsEach = FMath::Max(1, FCString::Atoi(*Args[2]));
+		Bot->OutName = Args.IsValidIndex(3) ? Args[3] : FDateTime::Now().ToString(TEXT("bot_%Y%m%d_%H%M%S"));
+		Bot->VideoSeconds = Args.IsValidIndex(4) ? FCString::Atof(*Args[4]) : 0.f;
+		Bot->bQuitAtEnd = Args.IsValidIndex(5) && FCString::Atoi(*Args[5]) != 0;
+		Bot->Rng.Initialize(FCrc::StrCrc32(*Bot->OutName));
+		FString OutDir;
+		if (!FParse::Value(FCommandLine::Get(), TEXT("PlaytestOut="), OutDir))
+		{
+			OutDir = FPaths::ProjectSavedDir() / TEXT("Playtest");
+		}
+		IFileManager::Get().MakeDirectory(*OutDir, true);
+		Bot->CsvPath = FPaths::ConvertRelativePathToFull(OutDir / (Bot->OutName + TEXT(".csv")));
+		TArray<FString> Lines;
+		if (FFileHelper::LoadFileToStringArray(Lines, *Bot->CsvPath))
+		{
+			for (int32 Index = 1; Index < Lines.Num(); ++Index)
+			{
+				TArray<FString> Cells;
+				Lines[Index].ParseIntoArray(Cells, TEXT(","), false);
+				// 무효 판(마지막 칸 Invalid 가 - 가 아님)은 세지 않는다 — 같은 이름으로 다시 부르면 그만큼 더 돌려 채운다
+				const bool bInvalid = Cells.Num() >= 27 && !Cells.Last().TrimStartAndEnd().Equals(TEXT("-"));
+				if (Cells.Num() > 2 && !bInvalid)
+				{
+					++Bot->AlreadyDone.FindOrAdd(Cells[0] + TEXT(",") + Cells[1]);
+				}
+			}
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 이어 돌림 — 표에 이미 %d 판(%s)"), Lines.Num() - 1, *Bot->CsvPath);
+		}
+		GActive = Bot;
+		UE_LOG(LogGrimBot, Display, TEXT("[Bot] 시작 %s — 판 %d · 실력 %d · %d 번씩"), *Bot->OutName, Bot->ScenarioNames.Num(), Bot->TierNames.Num(), Bot->RunsEach);
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Bot](float DeltaSeconds) { return Bot->Tick(DeltaSeconds); }));
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GRunCommand(
+		TEXT("Grim.Bot.Run"),
+		TEXT("자동 플레이어로 싸워 잰다: <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초 0=없음] [끝나면 끄기 0|1] — docs/dev/playtest"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunCommand));
+
+	FAutoConsoleCommand GStopCommand(
+		TEXT("Grim.Bot.Stop"),
+		TEXT("자동 플레이어를 멈춘다"),
+		FConsoleCommandDelegate::CreateLambda([]()
+		{
+			if (TSharedPtr<FBot> Bot = GActive.Pin())
+			{
+				Bot->bStop = true;
+			}
+		}));
+}
+
+#endif

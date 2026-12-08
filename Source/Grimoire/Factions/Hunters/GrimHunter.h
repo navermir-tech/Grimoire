@@ -5,6 +5,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayAbilitySpecHandle.h"
 #include "Core/GrimTargetingTypes.h"
+#include "Core/GrimAttackGuard.h"
 #include "Factions/Hunters/GrimHunterTypes.h"
 #include "GrimHunter.generated.h"
 
@@ -31,6 +32,10 @@ struct FGrimHunterCastRep
 	UPROPERTY() float Windup = 0.f;
 	/** 쓰는 마법의 완드 빛 색 */
 	UPROPERTY() FLinearColor Color = FLinearColor::White;
+	/** 노리는 대상 — 각 화면이 그 머리 위에 예고 고리를 띄운다(Q444) */
+	UPROPERTY() TObjectPtr<AActor> Target;
+	/** 받는 법(막을 수 있음 · 피해야 함) */
+	UPROPERTY() EGrimAttackGuard Guard = EGrimAttackGuard::Blockable;
 };
 
 /** 말풍선 복제 */

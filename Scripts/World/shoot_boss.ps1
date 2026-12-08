@@ -4,6 +4,9 @@
 #
 #   powershell -File Scripts\World\shoot_boss.ps1              # 창 없이(-RenderOffscreen)
 #   powershell -File Scripts\World\shoot_boss.ps1 -Windowed    # 창을 띄워(오프스크린에서 UI 가 안 찍히면)
+#   powershell -File Scripts\World\shoot_boss.ps1 -Set ring   # 예고 고리(Q444) — 머리 위 호박색 · 붉은 두 겹
+#   powershell -File Scripts\World\shoot_boss.ps1 -Set telegraph,exposure   # 붉은 예고(어두운 방 · 밝은 효과 위 · 바깥 낮)와 자동 노출 전후(Q437 다 · 라)
+#   powershell -File Scripts\World\shoot_boss.ps1 -Set check2   # 노출 셋(옛 고정 · 엔진 · 자동 + 상한)과 호박색 고리를 바깥 밤 · 수호자 방에서
 #
 # 그림은 Saved\QA\boss\<이름>.jpg, 로그는 Saved\QA\boss.log. 판정은 사람이(그림을 열어) 하고, 로그의 [Server] 공격 · 서클 줄을 함께 본다.
 param(
@@ -12,7 +15,8 @@ param(
 	[int]$ResX = 1600,
 	[int]$ResY = 900,
 	[switch]$Windowed,
-	[int]$RunSeconds = 360
+	[int]$RunSeconds = 360,
+	[string[]]$Set = @("all")
 )
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 
@@ -28,7 +32,7 @@ Remove-Item $Log -ErrorAction SilentlyContinue
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 # 차례표: @(앞 일과의 간격(초), 명령) — 명령이 "SHOT <이름>" 이면 그때 찍는다(UI 까지)
-$Steps = @(
+$AllSteps = @(
 	@(0, "GrimSuperCheat 1"),
 	@(1, "Grim.Dungeon.Enter"),
 	@(9, "Grim.Boss.Go"),
@@ -121,6 +125,217 @@ $Steps = @(
 	@(3.5, "SHOT boss-dead"),
 	@(0.5, "Grim.Boss.Dump")
 )
+
+# 붉은 예고(Q437 다) — 판단을 멈춘 채 공격마다 차오름 반쯤 · 거의 다 · 맞는 순간. 어두운 방 → 플레이어 눈높이 → 빛의 문 → 바깥 낮(보스를 호스트 앞에 새로)
+$TelegraphSteps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(0, "grim.Time.Set 12"),
+	@(1, "Grim.Dungeon.Enter"),
+	@(9, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(1, "Grim.Boss.Attack Beam"),
+	@(0.5, "SHOT tg-dark-beam-50"),
+	@(1.5, "Grim.Boss.Attack Beam"),
+	@(0.92, "SHOT tg-dark-beam-92"),
+	@(1.5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT tg-dark-beam-active"),
+	@(1.5, "Grim.Boss.Attack Charge"),
+	@(0.75, "SHOT tg-dark-charge-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT tg-dark-stomp-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT tg-dark-stomp-pillar"),
+	@(0.3, "SHOT tg-dark-stomp-pillar2"),
+	# 플레이어 카메라(실제로 보이는 크기)
+	@(1.5, "Grim.Boss.Cam"),
+	@(0.5, "Grim.Boss.Attack Charge"),
+	@(0.9, "SHOT tg-player-charge"),
+	@(1.5, "Grim.Boss.Attack Beam"),
+	@(0.6, "SHOT tg-player-beam"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(0.9, "SHOT tg-player-stomp"),
+	# 빛의 문(옛 그림의 「흰 공」) — 보스 앞쪽 끝을 등 뒤에서
+	@(1.5, "Grim.Boss.Cam 700 180 250 200 60 1250"),
+	@(1.5, "SHOT tg-gate"),
+	# 바깥 낮 — 던전을 나와 호스트 앞 15 m 에 보스를 새로(집이 그 자리)
+	@(0.5, "Grim.Boss.Cam"),
+	@(0, "Grim.Dungeon.Leave"),
+	@(6, "Grim.Boss.Respawn here"),
+	@(1, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(1, "Grim.Boss.Attack Beam"),
+	@(0.5, "SHOT tg-day-beam-50"),
+	@(1.5, "Grim.Boss.Attack Charge"),
+	@(0.75, "SHOT tg-day-charge-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT tg-day-stomp-50"),
+	@(1.5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT tg-day-stomp-pillar"),
+	@(1.5, "Grim.Boss.Cam 1100 90 200 220 55"),
+	@(1.5, "SHOT tg-day-limbs-side")
+)
+
+# 예고 고리(Q444) — 공격을 받을 사람 머리 둘레. 바깥 낮(보스를 호스트 앞 15 m 에 새로) 앞 · 플레이어 카메라, 수호자 공격 때 저절로 뜨는 붉은 두 겹
+$RingSteps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(0, "grim.Time.Set 12"),
+	@(1, "Grim.Boss.Respawn here"),
+	@(1, "Grim.Boss.Hold 1"),
+	# 플레이어를 보스 쪽(조금 옆)에서 4.5 m, 머리 높이(보스 앞 15 m = 플레이어 자리. 각 20 은 플레이어 뒤 건물 속이었다)
+	@(0.5, "Grim.Boss.Cam 450 160 200 170 50 1500"),
+	@(1, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.2, "SHOT ring-day-block-start"),
+	@(1.0, "SHOT ring-day-block-end"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.2, "SHOT ring-day-dodge-start"),
+	@(1.0, "SHOT ring-day-dodge-end"),
+	# 플레이어 카메라(실제로 보이는 크기)
+	@(0.5, "Grim.Boss.Cam"),
+	@(0.5, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT ring-player-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT ring-player-dodge"),
+	# 수호자 공격 — 고리가 저절로(붉은 두 겹) + 땅의 붉은 원
+	@(1, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT ring-player-boss-stomp"),
+	@(1.5, "Grim.Boss.Cam 450 160 200 170 50 1500"),
+	@(0.5, "Grim.Boss.Attack Stomp"),
+	@(0.8, "SHOT ring-day-boss-stomp")
+)
+
+# 임시 방 자동 노출 전후(Q437 라) — 같은 카메라에서 옛 고정(-1 ~ 0)과 표 값(-99 = 엔진에 맡김). 잠듦 · 넓게 · 빛줄기 · 빛기둥 · 들어선 자리
+$ExposureSteps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(1, "Grim.Dungeon.Enter"),
+	@(9, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT ex-before-entry"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT ex-after-entry"),
+	@(0.5, "Grim.Boss.Cam 1100 25 300 200 55"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT ex-before-wide"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT ex-after-wide"),
+	@(0, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT ex-before-beam"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT ex-after-beam"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT ex-before-pillar"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT ex-after-pillar"),
+	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600")
+)
+
+# 다시 보기(12-07 메인 확인) — 노출 셋(옛 고정 -1 ~ 0 · 엔진에 맡김 -99 · 하한만 -1 = 자동 + 상한)과 호박색 고리를 어두운 곳(바깥 밤 · 수호자 방)에서.
+# 바깥 밤을 먼저 찍는다(던전에 들어간 뒤에는 바깥이 그려지지 않는다)
+$Check2Steps = @(
+	@(0, "GrimSuperCheat 1"),
+	@(0, "grim.Time.Set 23"),
+	@(4, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT rc-night-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT rc-night-dodge"),
+	@(1, "grim.Time.Set 12"),
+	@(1, "Grim.Dungeon.Enter"),
+	@(9, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT x3-fixed-entry"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT x3-auto-entry"),
+	@(0.5, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT rc-room-auto-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT rc-room-auto-dodge"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "SHOT x3-cap-entry"),
+	@(0.5, "Grim.Threat.Ring Blockable 1.5"),
+	@(0.6, "SHOT rc-room-cap-block"),
+	@(1, "Grim.Threat.Ring Dodge 1.5"),
+	@(0.6, "SHOT rc-room-cap-dodge"),
+	@(0.5, "Grim.Boss.Cam 1100 25 300 200 55"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "SHOT x3-fixed-wide"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "SHOT x3-auto-wide"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "SHOT x3-cap-wide"),
+	@(0, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT x3-fixed-pillar"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT x3-auto-pillar"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT x3-cap-pillar"),
+	@(0, "Grim.Boss.Exposure -1 0"),
+	@(4, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT x3-fixed-beam"),
+	@(0, "Grim.Boss.Exposure -99 -99"),
+	@(5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT x3-auto-beam"),
+	@(0, "Grim.Boss.Exposure -1 -99"),
+	@(5, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT x3-cap-beam"),
+	@(1, "Grim.Boss.Cam 1500 150 900 150 70 600")
+)
+
+# 호박색 견주기(12-07 — G 0.42 는 밤 · 방에서 노랑으로 보였다). 같은 곳에서 G 0.42 · 0.30 · 0.22 와 붉은 두 겹을 차례로. 낮 · 밤 바깥 → 수호자 방
+$RingColorPlace = {
+	param([string]$Place)
+	@(
+		@(0.5, "Grim.Threat.Ring Blockable 1.5 1 0.42 0.04"),
+		@(0.6, "SHOT rcol-$Place-g42"),
+		@(1, "Grim.Threat.Ring Blockable 1.5 1 0.30 0.03"),
+		@(0.6, "SHOT rcol-$Place-g30"),
+		@(1, "Grim.Threat.Ring Blockable 1.5 1 0.22 0.02"),
+		@(0.6, "SHOT rcol-$Place-g22"),
+		@(1, "Grim.Threat.Ring Dodge 1.5"),
+		@(0.6, "SHOT rcol-$Place-dodge")
+	)
+}
+$RingColorSteps = @(@(0, "GrimSuperCheat 1"), @(0, "grim.Time.Set 12"), @(3, "stat none"))
+$RingColorSteps += & $RingColorPlace "day"
+$RingColorSteps += @(@(1, "grim.Time.Set 23"), @(4, "stat none"))
+$RingColorSteps += & $RingColorPlace "night"
+$RingColorSteps += @(@(1, "grim.Time.Set 12"), @(1, "Grim.Dungeon.Enter"), @(9, "Grim.Boss.Go"), @(1, "Grim.Boss.Hold 1"), @(0.5, "Grim.Boss.Cam"), @(0, "Grim.Boss.Exposure -1 -99"), @(5, "Grim.Boss.Cam"))
+$RingColorSteps += & $RingColorPlace "room"
+
+$Set = @($Set | ForEach-Object { $_ -split "," })
+$Steps = @()
+if ($Set -contains "all") { $Steps += $AllSteps }
+# 노출은 맨 앞 — 예고 · 고리 묶음이 보스를 바깥(호스트 앞)에 새로 놓으면 던전 안에서는 바깥이 그려지지 않아 까맣다(12-07)
+if ($Set -contains "exposure") { $Steps += $ExposureSteps }
+if ($Set -contains "telegraph") { $Steps += $TelegraphSteps }
+if ($Set -contains "ring") { $Steps += $RingSteps }
+if ($Set -contains "check2") { $Steps += $Check2Steps }
+if ($Set -contains "ringcolor") { $Steps += $RingColorSteps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()

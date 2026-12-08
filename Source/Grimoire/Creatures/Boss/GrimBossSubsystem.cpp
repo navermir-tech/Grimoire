@@ -53,6 +53,37 @@ void UGrimBossSubsystem::Tick(float DeltaTime)
 	}
 }
 
+bool UGrimBossSubsystem::RespawnBoss(FName BossId, const FVector* At, float Yaw)
+{
+	UWorld* World = GetWorld();
+	AGrimBossLair* CurrentLair = Lair.Get();
+	if (!World || World->GetNetMode() == NM_Client || (!CurrentLair && !At))
+	{
+		return false;
+	}
+	if (BossId.IsNone() && CurrentLair)
+	{
+		BossId = CurrentLair->GetBossId();
+	}
+	const FGrimBossRow* Row = UGrimBossSettings::Get()->FindBoss(BossId);
+	if (!Row)
+	{
+		return false;
+	}
+	if (AGrimBossCreature* Old = Boss.Get())
+	{
+		Old->OnCreatureDiedNative.RemoveAll(this);
+		Old->Destroy();
+	}
+	Boss = At ? AGrimBossCreature::SpawnBoss(World, BossId, *At, Yaw) : AGrimBossCreature::SpawnBoss(World, BossId, CurrentLair->GetActorLocation(), Row->HomeYaw);
+	if (AGrimBossCreature* NewBoss = Boss.Get())
+	{
+		NewBoss->OnCreatureDiedNative.AddUObject(this, &UGrimBossSubsystem::HandleBossDied);
+	}
+	UE_LOG(LogGrimBoss, Display, TEXT("[Server] 보스 %s 새로 놓음(시험)"), *BossId.ToString());
+	return Boss.IsValid();
+}
+
 void UGrimBossSubsystem::SpawnFor(FName BossId, const FVector& DungeonOrigin)
 {
 	UWorld* World = GetWorld();

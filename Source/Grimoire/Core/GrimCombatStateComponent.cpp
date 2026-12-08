@@ -4,12 +4,14 @@
 #include "Creatures/GrimCreatureSpecies.h"
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimEcosystemSubsystem.h"
+#include "Factions/Hunters/GrimHunter.h"
 #include "Survival/GrimVitalAttributeSet.h"
 #include "Grimoire.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "GameplayEffectExtension.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -305,7 +307,14 @@ AActor* UGrimCombatStateComponent::FindNearestThreat(float Radius, float& OutDis
 		return Best;
 	}
 
-	// 플레이어(Q338): 나를 노린 생물 · 야생 공격적 종 · 화난 생물. 겁 많은 종 · 길들인 생물 · 다른 플레이어(PvP 없음)는 위협이 아니다.
+	// 플레이어(Q338): 나를 노린 생물 · 야생 공격적 종 · 화난 생물 · 사냥꾼(늘 적대, 쓰러지지 않은). 겁 많은 종 · 길들인 생물 · 다른 플레이어(PvP 없음)는 위협이 아니다.
+	for (TActorIterator<AGrimHunter> It(World); It; ++It)
+	{
+		if (!It->IsDown() && !It->IsActorBeingDestroyed())
+		{
+			Consider(*It);
+		}
+	}
 	if (Ecosystem)
 	{
 		for (const TWeakObjectPtr<AGrimCreature>& Weak : Ecosystem->GetCreatures())

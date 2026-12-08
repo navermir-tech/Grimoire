@@ -7,6 +7,7 @@
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
+#include "Core/GrimThreatRing.h"
 #include "Magic/GrimMagicTags.h"
 #include "Magic/GrimSpellAbility.h"
 #include "Survival/GrimVitalAttributeSet.h"
@@ -21,6 +22,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -90,8 +92,15 @@ AGrimBossCreature::AGrimBossCreature(const FObjectInitializer& ObjectInitializer
 		return FX;
 	};
 	BeamMesh = MakeFX(TEXT("BeamMesh"));
-	StompRing = MakeFX(TEXT("StompRing"));
 	StompPillar = MakeFX(TEXT("StompPillar"));
+	TelegraphMesh = MakeFX(TEXT("TelegraphMesh"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	if (Plane.Succeeded())
+	{
+		TelegraphMesh->SetStaticMesh(Plane.Object.Get());
+	}
+	// 반투명 예고가 다른 반투명(빛줄기 · 볼트)보다 먼저 그려져 그 밑에 깔리게
+	TelegraphMesh->SetTranslucentSortPriority(-1);
 }
 
 AGrimBossCreature* AGrimBossCreature::SpawnBoss(UWorld* World, FName InBossId, const FVector& FootLocation, float Yaw)
@@ -463,6 +472,39 @@ void AGrimBossCreature::OnRep_Phase()
 {
 	// 같은 동작이어도 새 상태면 처음부터(지침 → 준비 → 같은 공격)
 	PlayingAnim = NAME_None;
+	ShowThreatRingsLocal();
+}
+
+void AGrimBossCreature::ShowThreatRingsLocal()
+{
+	UWorld* World = GetWorld();
+	if (!World || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const FGrimBossAttack* Attack = (Phase == EGrimBossPhase::Attack && !IsDead()) ? GetAttack() : nullptr;
+	if (!Attack)
+	{
+		AGrimThreatRing::ClearFrom(World, this, true);
+		return;
+	}
+	// 방 안의 플레이어 머리 위마다(Q444 — 수호자의 큰 공격은 「피해야 함」). 집 자리는 서버만 알아 몸에서 방 지름 안으로 센다
+	const FGrimBossRow* Row = GetRow();
+	const float Reach = Row ? Row->ArenaRadius * 2.f : 4000.f;
+	const float Left = Attack->WindupSeconds - GetPhaseElapsed();
+	const AGameStateBase* GameState = World->GetGameState();
+	if (!GameState || Left <= 0.05f)
+	{
+		return;
+	}
+	for (const APlayerState* State : GameState->PlayerArray)
+	{
+		APawn* Pawn = State ? State->GetPawn() : nullptr;
+		if (Pawn && FVector::DistSquared2D(Pawn->GetActorLocation(), GetActorLocation()) <= FMath::Square(Reach))
+		{
+			AGrimThreatRing::Show(World, Pawn, Left, Attack->Guard, this);
+		}
+	}
 }
 
 UAnimSequence* AGrimBossCreature::LoadAnim(FName Name)
@@ -642,6 +684,7 @@ void AGrimBossCreature::TickGlow(USkeletalMeshComponent* Rig, float DeltaSeconds
 	}
 	float Target = 1.f;
 	float TiredTarget = 0.f;
+	float WindupTarget = 0.f;
 	const FGrimBossAttack* Attack = GetAttack();
 	switch (Phase)
 	{
@@ -649,8 +692,9 @@ void AGrimBossCreature::TickGlow(USkeletalMeshComponent* Rig, float DeltaSeconds
 		Target = Row->SleepGlowScale;
 		break;
 	case EGrimBossPhase::Attack:
-		// 예고: 맞기 전까지 뿔이 차오른다
+		// 예고: 맞기 전까지 뿔이 차오르고, 예고 동안은 붉게(땅의 예고와 같은 색)
 		Target = (Attack && GetPhaseElapsed() < Attack->WindupSeconds + Attack->ActiveSeconds) ? Row->WindupGlowScale : 1.f;
+		WindupTarget = (Attack && GetPhaseElapsed() < Attack->WindupSeconds) ? 1.f : 0.f;
 		break;
 	case EGrimBossPhase::Tired:
 		Target = Row->TiredGlowScale;
@@ -665,12 +709,15 @@ void AGrimBossCreature::TickGlow(USkeletalMeshComponent* Rig, float DeltaSeconds
 	}
 	GlowScaleNow = FMath::FInterpTo(GlowScaleNow, Target, DeltaSeconds, 6.f);
 	TiredBlendNow = FMath::FInterpTo(TiredBlendNow, TiredTarget, DeltaSeconds, 8.f);
+	WindupBlendNow = FMath::FInterpTo(WindupBlendNow, WindupTarget, DeltaSeconds, 12.f);
 	for (int32 Index = 0; Index < GlowMaterials.Num(); ++Index)
 	{
 		if (UMaterialInstanceDynamic* Dynamic = GlowMaterials[Index])
 		{
+			const FLinearColor Tint = FMath::Lerp(FLinearColor::LerpUsingHSV(GlowBaseTint[Index], Row->TiredTint, TiredBlendNow), Settings->TelegraphColor,
+				WindupBlendNow * Settings->HornWindupTintBlend);
 			Dynamic->SetScalarParameterValue(Settings->GlowStrengthParameter, GlowBaseStrength[Index] * GlowScaleNow);
-			Dynamic->SetVectorParameterValue(Settings->GlowTintParameter, FLinearColor::LerpUsingHSV(GlowBaseTint[Index], Row->TiredTint, TiredBlendNow));
+			Dynamic->SetVectorParameterValue(Settings->GlowTintParameter, Tint);
 		}
 	}
 }
@@ -700,18 +747,76 @@ void AGrimBossCreature::SetFXMaterial(UStaticMeshComponent* FXMesh, float Glow, 
 	Dynamic->SetScalarParameterValue(GrimBossCreatureLocal::OpacityParameter, Opacity);
 }
 
+void AGrimBossCreature::PlaceTelegraph(int32 Shape, const FVector& Center, float Yaw, float HalfX, float HalfY, float HalfAngleDeg, float Progress, float Fade)
+{
+	const UGrimBossSettings* Settings = UGrimBossSettings::Get();
+	if (!TelegraphMesh || bTelegraphMaterialMissing)
+	{
+		return;
+	}
+	TObjectPtr<UMaterialInstanceDynamic>* Found = FXMaterials.Find(TelegraphMesh);
+	UMaterialInstanceDynamic* Dynamic = Found ? Found->Get() : nullptr;
+	if (!Dynamic)
+	{
+		UMaterialInterface* Base = Cast<UMaterialInterface>(Settings->TelegraphMaterial.TryLoad());
+		if (!Base)
+		{
+			// 재질은 Scripts/World/make_boss_telegraph.ps1 이 만든다 — 없으면 붉은 판 없이(몸짓 · 뿔 빛 · 맞는 빛만)
+			UE_LOG(LogGrimBoss, Warning, TEXT("보스 예고 재질 %s 이 없다 — 붉은 바닥 예고를 그리지 않는다"), *Settings->TelegraphMaterial.ToString());
+			bTelegraphMaterialMissing = true;
+			TelegraphMesh->SetHiddenInGame(true);
+			return;
+		}
+		Dynamic = UMaterialInstanceDynamic::Create(Base, this);
+		TelegraphMesh->SetMaterial(0, Dynamic);
+		FXMaterials.Add(TelegraphMesh, Dynamic);
+	}
+	const float Outline = Settings->TelegraphOutlineCm;
+	// 판(100 cm)의 반 크기 — 띠는 시작점에서 앞으로 HalfX*2, 원 · 부채꼴은 가운데가 꼭짓점
+	const float PX = HalfX + Outline;
+	const float PY = (Shape == 1 ? HalfY : HalfX) + Outline;
+	const FRotator Rotation(0.f, Yaw, 0.f);
+	const FVector PlaneCenter = Shape == 1 ? Center + Rotation.Vector() * HalfX : Center;
+	TelegraphMesh->SetWorldLocationAndRotation(PlaneCenter + FVector(0.f, 0.f, Settings->TelegraphLift), Rotation);
+	TelegraphMesh->SetWorldScale3D(FVector(PX / 50.f, PY / 50.f, 1.f));
+	TelegraphMesh->SetHiddenInGame(false);
+
+	const float Alpha = FMath::Clamp(Fade, 0.f, 1.f);
+	Dynamic->SetVectorParameterValue(TEXT("Color"), Settings->TelegraphColor);
+	Dynamic->SetScalarParameterValue(TEXT("Glow"), Settings->TelegraphGlow);
+	Dynamic->SetScalarParameterValue(TEXT("Shape"), static_cast<float>(Shape));
+	Dynamic->SetScalarParameterValue(TEXT("PX"), PX);
+	Dynamic->SetScalarParameterValue(TEXT("PY"), PY);
+	Dynamic->SetScalarParameterValue(TEXT("HX"), HalfX);
+	Dynamic->SetScalarParameterValue(TEXT("HY"), Shape == 1 ? HalfY : HalfX);
+	Dynamic->SetScalarParameterValue(TEXT("Half"), FMath::DegreesToRadians(HalfAngleDeg));
+	Dynamic->SetScalarParameterValue(TEXT("Swap"), Settings->bTelegraphSwapUV ? 1.f : 0.f);
+	Dynamic->SetScalarParameterValue(TEXT("Flip"), Settings->bTelegraphFlipU ? -1.f : 1.f);
+	Dynamic->SetScalarParameterValue(TEXT("Progress"), FMath::Clamp(Progress, 0.f, 1.f));
+	Dynamic->SetScalarParameterValue(TEXT("EdgeCm"), Settings->TelegraphEdgeCm);
+	Dynamic->SetScalarParameterValue(TEXT("OutlineCm"), Outline);
+	Dynamic->SetScalarParameterValue(TEXT("FrontCm"), Settings->TelegraphFrontCm);
+	Dynamic->SetScalarParameterValue(TEXT("AreaA"), Settings->TelegraphAreaOpacity * Alpha);
+	Dynamic->SetScalarParameterValue(TEXT("FillA"), Settings->TelegraphFillOpacity * Alpha);
+	Dynamic->SetScalarParameterValue(TEXT("EdgeA"), Settings->TelegraphEdgeOpacity * Alpha);
+	Dynamic->SetScalarParameterValue(TEXT("OutlineA"), Settings->TelegraphOutlineOpacity * Alpha);
+}
+
 void AGrimBossCreature::TickAttackFX(float DeltaSeconds)
 {
 	using namespace GrimBossCreatureLocal;
 	const FGrimBossAttack* Attack = (Phase == EGrimBossPhase::Attack && !IsDead()) ? GetAttack() : nullptr;
 	const float Elapsed = GetPhaseElapsed();
 	bool bBeam = false;
-	bool bRing = false;
+	bool bTelegraph = false;
 	bool bPillar = false;
 	if (Attack)
 	{
 		const float Windup = FMath::Max(0.01f, Attack->WindupSeconds);
+		const float Progress = FMath::Clamp(Elapsed / Windup, 0.f, 1.f);
 		const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		// 맞는 판정은 사람 몸 가운데까지라 그 여유(40 cm — 서버 판정과 같은 값)만큼 넓게 그린다
+		const float PlayerSlack = 40.f;
 		switch (Attack->Kind)
 		{
 		case EGrimBossAttackKind::Beam:
@@ -719,46 +824,79 @@ void AGrimBossCreature::TickAttackFX(float DeltaSeconds)
 			const bool bActive = FGrimBossMath::IsAttackActive(*Attack, Elapsed);
 			if (Elapsed < Windup + Attack->ActiveSeconds)
 			{
-				// 예고: 빛줄기가 쓸기 시작할 쪽에 가는 겨눔 줄 → 맞는 동안 굵게 쓴다
-				const float Yaw = GetActorRotation().Yaw + FGrimBossMath::BeamYawAt(*Attack, Elapsed);
-				const FVector Origin = GetHornLocation();
-				const FVector End = FVector(Origin.X, Origin.Y, Feet.Z + 30.f) + FRotator(0.f, Yaw, 0.f).Vector() * Attack->Range;
-				const float MidWidth = FMath::Clamp(2.f * FMath::Tan(FMath::DegreesToRadians(Attack->Width)) * Attack->Range * 0.5f, 25.f, 50.f);
-				PlaceRod(BeamMesh, Origin, End, bActive ? MidWidth : 25.f);
-				SetFXMaterial(BeamMesh, bActive ? 2.5f : 3.f, bActive ? 0.6f : 0.35f * FMath::Clamp(Elapsed / Windup, 0.f, 1.f));
-				bBeam = true;
+				// 땅: 빛줄기가 쓸 부채꼴 전체(뿔 아래 꼭짓점). 예고 동안 꼭짓점에서 끝까지 차오르고, 쓰는 동안은 옅게 남는다
+				// 꼭짓점은 뿔의 어림 자리(표의 HornOffset)를 땅에 — 고개를 쳐드는 동작에 따라 흔들리지 않게
+				const FVector Horn = GetHornLocation();
+				const FGrimBossRow* Row = GetRow();
+				const FVector Apex = Feet + GetActorForwardVector().GetSafeNormal2D() * (Row ? Row->HornOffset.X : 200.f);
+				const float Half = FMath::Abs(Attack->Sweep) + Attack->Width;
+				PlaceTelegraph(2, Apex, GetActorRotation().Yaw, Attack->Range + PlayerSlack, Attack->Range + PlayerSlack, Half, bActive ? 1.f : Progress, bActive ? 0.55f : 1.f);
+				bTelegraph = true;
+				if (bActive)
+				{
+					// 맞는 동안: 뿔에서 굵은 빛줄기(공격 빛 — 금빛)
+					const float Yaw = GetActorRotation().Yaw + FGrimBossMath::BeamYawAt(*Attack, Elapsed);
+					const FVector End = FVector(Horn.X, Horn.Y, Feet.Z + 30.f) + FRotator(0.f, Yaw, 0.f).Vector() * Attack->Range;
+					const float MidWidth = FMath::Clamp(2.f * FMath::Tan(FMath::DegreesToRadians(Attack->Width)) * Attack->Range * 0.5f, 25.f, 50.f);
+					PlaceRod(BeamMesh, Horn, End, MidWidth);
+					SetFXMaterial(BeamMesh, 2.5f, 0.6f);
+					bBeam = true;
+				}
 			}
 			break;
 		}
 		case EGrimBossAttackKind::Charge:
 			if (Elapsed < Windup)
 			{
-				// 예고: 달릴 줄을 땅에 긋는다
-				const FVector From = FVector(Feet.X, Feet.Y, Feet.Z + 5.f);
+				// 땅: 달릴 띠(폭 = 서버가 맞히는 너비). 보스 앞에서 끝까지 차오른다. 방 끝에서 멈추는 것까지 줄인다
+				const FVector From(Feet.X, Feet.Y, Feet.Z);
 				const FVector Dir = (FVector(AttackPoint) - From).GetSafeNormal2D();
 				if (!Dir.IsNearlyZero())
 				{
-					PlaceRod(BeamMesh, From, From + Dir * Attack->Range, 30.f);
-					SetFXMaterial(BeamMesh, 2.f, 0.3f * FMath::Clamp(Elapsed / Windup, 0.f, 1.f));
-					bBeam = true;
+					float Length = Attack->Range;
+					if (const FGrimBossRow* Row = GetRow())
+					{
+						// 서버는 「몸 앞 2 m 가 방 끝을 넘으면」 멈춘다 — 그 거리까지
+						const FVector Rel = From - Home;
+						const float B = FVector::DotProduct(FVector(Rel.X, Rel.Y, 0.f), Dir);
+						const float C = Rel.SizeSquared2D() - FMath::Square(Row->ArenaRadius);
+						const float Disc = B * B - C;
+						if (Disc > 0.f)
+						{
+							Length = FMath::Clamp(-B + FMath::Sqrt(Disc) - 200.f, 200.f, Attack->Range);
+						}
+					}
+					const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+					// 서버: 몸 앞(반지름)에서 반지름 + Width 안의 사람 가운데 — 띠의 반폭은 그 + 몸 여유
+					const float HalfWidth = Radius + Attack->Width + PlayerSlack * 0.5f;
+					PlaceTelegraph(1, From, Dir.Rotation().Yaw, (Length + 2.f * Radius + Attack->Width) * 0.5f, HalfWidth, 0.f, Progress, 1.f);
+					bTelegraph = true;
 				}
 			}
 			break;
 		case EGrimBossAttackKind::Stomp:
 		{
 			const FVector Center = AttackPoint;
+			const float Radius = Attack->Width + PlayerSlack;
 			if (Elapsed < Windup)
 			{
-				const float Alpha = FMath::Clamp(Elapsed / Windup, 0.f, 1.f);
-				PlaceDisc(StompRing, Center, Attack->Width * 2.f * FMath::Lerp(0.3f, 1.f, Alpha), 3.f);
-				SetFXMaterial(StompRing, 2.f + 4.f * Alpha, 0.2f + 0.4f * Alpha);
-				bRing = true;
+				// 땅: 맞는 원 전체(처음부터 크기 그대로) + 가운데에서 가장자리로 차오르는 채움
+				PlaceTelegraph(0, Center, 0.f, Radius, Radius, 0.f, Progress, 1.f);
+				bTelegraph = true;
 			}
-			else if (Elapsed < Windup + 0.6f)
+			else if (Elapsed < Windup + 0.5f)
 			{
-				const float Fade = 1.f - (Elapsed - Windup) / 0.6f;
-				PlaceDisc(StompPillar, Center, Attack->Width * 2.f, 700.f);
-				SetFXMaterial(StompPillar, 1.2f, 0.15f * Fade); // 맞은 사람이 안에서 앞을 보게 옅게
+				// 맞는 때: 원이 가득 찬 채 0.35초에 사라지고, 빛기둥이 솟으며 가늘어진다(공격 빛 — 금빛)
+				const float T = (Elapsed - Windup) / 0.5f;
+				if (T < 0.7f)
+				{
+					PlaceTelegraph(0, Center, 0.f, Radius, Radius, 0.f, 1.f, 1.f - T / 0.7f);
+					bTelegraph = true;
+				}
+				const float Rise = FMath::Clamp(T / 0.25f, 0.f, 1.f);
+				const float Diameter = Attack->Width * 2.f * FMath::Lerp(0.9f, 0.25f, FMath::Clamp(T, 0.f, 1.f));
+				PlaceDisc(StompPillar, Center, Diameter, 900.f * Rise);
+				SetFXMaterial(StompPillar, 2.f, 0.28f * (1.f - T));
 				bPillar = true;
 			}
 			break;
@@ -769,9 +907,9 @@ void AGrimBossCreature::TickAttackFX(float DeltaSeconds)
 	{
 		BeamMesh->SetHiddenInGame(true);
 	}
-	if (!bRing)
+	if (!bTelegraph)
 	{
-		StompRing->SetHiddenInGame(true);
+		TelegraphMesh->SetHiddenInGame(true);
 	}
 	if (!bPillar)
 	{

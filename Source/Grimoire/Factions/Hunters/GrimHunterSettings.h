@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "GameplayTagContainer.h"
+#include "Core/GrimAttackGuard.h"
 #include "Factions/Hunters/GrimHunterTypes.h"
 #include "GrimHunterSettings.generated.h"
 
@@ -59,6 +60,10 @@ public:
 	/** 집에 왔다고 보는 거리 */
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
 	float HomeArriveRadius = 150.f;
+
+	/** 줄(LeashRadius) 밖으로 나가 돌아가는 사냥꾼은 줄보다 이만큼 더 안쪽에 와야 맞아도 다시 싸운다(줄 끝에서 싸움 ↔ 돌아감이 오가지 않게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float LeashReengageMargin = 800.f;
 
 	/** 나를 친 이를 기억하는 시간 */
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
@@ -132,6 +137,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Cast", meta = (ClampMin = "0"))
 	float WandGlowLight = 2500.f;
+
+	/** 볼트의 받는 법(Q444) — 노리는 사람 머리 위 예고 고리의 색 · 겹. 나중에 방어막이 이 값을 본다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Cast")
+	EGrimAttackGuard BoltGuard = EGrimAttackGuard::Blockable;
 
 	/** 완드를 쥔 뼈. 완드 끝 = 그 뼈 자리 + 몸 방향 기준 WandTipOffset(X 앞 · Y 오른쪽 · Z 위) */
 	UPROPERTY(Config, EditAnywhere, Category = "Cast")

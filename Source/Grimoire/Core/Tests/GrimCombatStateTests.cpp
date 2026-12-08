@@ -11,6 +11,9 @@
 #include "Creatures/GrimCreatureMath.h"
 #include "Creatures/GrimCreatureSettings.h"
 #include "Creatures/GrimCreatureSpecies.h"
+#include "Factions/Hunters/GrimHunter.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Survival/GrimSurvivalModel.h"
 #include "Survival/GrimSurvivalSettings.h"
 #include "Survival/GrimVitalAttributeSet.h"
@@ -153,6 +156,48 @@ bool FGrimCombatPlayerTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("끝난 지 20초 회복 ×1.5"), Combat->GetRecoveryScaleAt(T0 + 31.5), 1.5f);
 	TestEqual(TEXT("끝난 지 70초 회복 ×1"), Combat->GetRecoveryScaleAt(T0 + 81.5), 1.f);
 	TestTrue(TEXT("알림 글(위협 없음)"), Combat->DescribeCombat().Contains(TEXT("조용히")));
+	return true;
+}
+
+// 플레이어: 반경 안의 사냥꾼은 위협(12-06 플레이테스트 — 생물만 세어 사냥꾼과 싸우는 동안 위협이 없었다), 반경 밖은 아님
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimCombatHunterThreatTest, "Grimoire.Combat.HunterThreat", GrimCombatStateTestsLocal::WorldFlags)
+bool FGrimCombatHunterThreatTest::RunTest(const FString& Parameters)
+{
+	using namespace GrimCombatStateTestsLocal;
+	FCombatTestWorld TestWorld;
+	AGrimPlayerState* Player = TestWorld.World->SpawnActor<AGrimPlayerState>();
+	APlayerController* Controller = TestWorld.World->SpawnActor<APlayerController>();
+	APawn* Pawn = TestWorld.World->SpawnActor<APawn>(FVector::ZeroVector, FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("플레이어"), Player) || !TestNotNull(TEXT("컨트롤러"), Controller) || !TestNotNull(TEXT("몸"), Pawn))
+	{
+		return false;
+	}
+	Controller->PlayerState = Player;
+	Controller->Possess(Pawn);
+	if (!TestEqual(TEXT("플레이어 상태의 몸"), Player->GetPawn(), Pawn))
+	{
+		return false;
+	}
+	UGrimCombatStateComponent* Combat = Player->GetCombatState();
+	if (!TestNotNull(TEXT("전투 상태"), Combat))
+	{
+		return false;
+	}
+	const float Radius = Combat->GetClearRadius();
+	AGrimHunter* Far = AGrimHunter::SpawnHunter(TestWorld.World, TEXT("Tracker"), FVector(Radius + 2000.f, 0.f, 0.f), 180.f);
+	if (!TestNotNull(TEXT("먼 사냥꾼"), Far))
+	{
+		return false;
+	}
+	float Distance = -1.f;
+	TestNull(TEXT("반경 밖 사냥꾼은 위협 아님"), Combat->FindNearestThreat(Radius, Distance));
+	AGrimHunter* Near = AGrimHunter::SpawnHunter(TestWorld.World, TEXT("Butcher"), FVector(Radius * 0.5f, 0.f, 0.f), 180.f);
+	if (!TestNotNull(TEXT("가까운 사냥꾼"), Near))
+	{
+		return false;
+	}
+	TestEqual(TEXT("반경 안 사냥꾼은 위협"), Combat->FindNearestThreat(Radius, Distance), static_cast<AActor*>(Near));
+	TestTrue(TEXT("거리"), FMath::IsNearlyEqual(Distance, Radius * 0.5f, 50.f));
 	return true;
 }
 

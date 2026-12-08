@@ -51,7 +51,8 @@
 ```
 
 - **봄**: 보는 거리 안, 보는 각 안(뒤는 못 봄. 다만 가까운 거리 `HearRadius` 안은 각과 상관없이), 그리고 눈에서 대상 가슴까지 가리는 것이 없다. 싸움 중에는 각을 보지 않는다.
-- **놓침**: 마지막으로 본 뒤 `LoseSightSeconds` 가 지나면 돌아간다. 집(스폰 자리)에서 `LeashRadius` 를 넘어도 돌아간다. 돌아가는 동안 체력은 그대로다.
+- **놓침**: 마지막으로 본 뒤 `LoseSightSeconds` 가 지나면 돌아간다. 집(스폰 자리)에서 `LeashRadius` 를 넘어도 돌아간다. 돌아가는 동안 체력은 그대로다. 줄을 넘어 돌아가는 사냥꾼은 맞아도 줄보다 `LeashReengageMargin`(ini, 8 m) 더 안쪽에 와야 다시 싸운다 — 12-06 1인 플레이테스트에서 줄 끝에서 생각할 때마다(0.25초) 싸움 ↔ 돌아감을 오가다 결국 집으로 가 버려 대장 판의 「시간 끝」 대부분이 이것이었다([자동 플레이테스트](../dev/playtest#results)).
+- **전투 상태**: 플레이어의 「둘레에 위협이 없다」 판정(`FindNearestThreat`, Core)은 쓰러지지 않은 사냥꾼을 반경(`ClearRadius`) 안의 위협으로 센다 — 12-06 전에는 생물만 세어, 곁에 사냥꾼이 서 있어도 10초 뒤 「전투 끝」이 되었다(시험 `Grimoire.Combat.HunterThreat`).
 - **대상 고르기**: 맞힌 이(10초 기억)가 먼저, 다음은 종류의 규칙 — 추적자 · 대장은 보이는 가장 가까운 플레이어, 도살자는 보이는 가장 가까운 생물을 먼저, 없으면 플레이어. 쓰러진 플레이어는 노리지 않는다.
 - **쏘기**: 대상이 사거리 안이고 보이고 쉬는 시간이 끝났을 때. **나나 대상이 전투 금지 구역(`Zone.NoCombat`)이면 쏘지 않는다** — 그 자리에서 기다린다.
 - **폭주**(대장): 체력이 `EnrageHealthRatio` 아래로 처음 내려가면 한 번. 쉬는 시간 × `EnrageCooldownScale`, 피해 × `EnrageDamageScale`, 완드 빛은 × `EnrageWindupScale`(그래도 0.6초 넘게 보인다). 말풍선.
@@ -72,8 +73,45 @@
 | 방어막 태그(`BlockingTags`, 기본 `State.Shielded`)가 붙은 대상 | 막힌다 — 피해 0, 자극 없음, 터짐 큐만. 로그 「막음」 |
 | 그 밖 | 마법 투사체 그대로 |
 
-- **방어막 마법(스쿠툼)은 아직 없다**(M7). 막기는 태그 하나로 걸어 두었다. 스쿠툼이 생기면 펴는 동안 이 태그를 붙이면 된다. 그 전에는 시험용 `Grim.Hunters.Shield 1` 이 붙인다.
+- **방어막 마법(스쿠툼)은 아직 없다**(M7). 막을 수 있는지는 [예고](#telegraph)의 받는 법(`Blockable`)이 정한다. 막기는 태그 하나로 걸어 두었다. 스쿠툼이 생기면 펴는 동안 이 태그를 붙이면 된다. 그 전에는 시험용 `Grim.Hunters.Shield 1` 이 붙인다.
 - 벽 · 바위 · 땅은 볼트를 막는다(마법 투사체 그대로) — 숨어서 피할 수 있다.
+
+## 예고 — 막을 것 · 피할 것 {#telegraph}
+
+Q444(2026-12-07 사용자: 「호그와트 레거시 전투 레퍼런스 참고해서 예고 넣어줘. 나중에 방어막 / 방어막 강화(주문 쳐내기 — 반사) 이런 거 넣을 거야」). 방어막 자체는 아직 만들지 않는다 — 「이 공격은 막을 수 있는가」를 값 하나로 두고, 두 가지가 다르게 보이게만 한다.
+
+### 참고한 구조 — 호그와트 레거시 {#telegraph-reference}
+
+다른 게임의 화면은 참고만 한다(저장소 · 문서 · 메시지에 넣지 않는다). 가져온 것은 **무엇을 · 언제 · 어떻게 알리는가**의 짜임뿐이고, 모양 · 색 · 그림은 우리 것이다.
+
+| 무엇 | 그 게임 | 그리모리 |
+|---|---|---|
+| 어디에 | 적이 공격을 준비하면 **플레이어 머리 둘레**에 표시가 뜬다 — 적을 보지 않아도 「내가 노려진다」를 안다 | 공격을 받을 사람 머리 둘레 고리(`AGrimThreatRing`) — 각 화면의 카메라를 마주 본다 |
+| 둘로 가름 | 노랑 · 주황 = 방어 주문(Protego)으로 막을 수 있음, 빨강(뾰족한 모양) = 막을 수 없음, 구르기로 피해야 함 | 호박색 한 겹 = 막을 수 있음, **붉은 두 겹 = 피해야 함**(Q437 「스킬 예고는 붉은색」과 같은 뜻 — 붉은색은 피해야 하는 것에만) |
+| 언제 | 표시가 맞는 때로 갈수록 줄어든다 — 그 끝에 막으면 「완벽한 막기」 | 고리가 예고 시간 동안 좁혀 들어오고 가늘어진다. 끝 반지름에 닿는 때 = 맞는 때 |
+| 막기와 잇기 | 막은 직후 반격(Stupefy), 길게 누르면 되받아치기 | 나중: 방어막(스쿠툼)이 `Blockable` 만 막고, 방어막 강화가 고리 끝 무렵 막으면 쳐내기 · 반사 |
+| 쉬운 난이도 | 표시 옆에 버튼 안내 | 나중(조작 안내 UI) |
+| 적의 방어막 | 방어막 색이 그걸 깨는 주문 계열을 알린다 | 범위 밖(적 방어막 없음) |
+
+글 · 영상 출처(2026-12-07 읽음):
+[eip.gg — Combat basics](https://eip.gg/hogwarts-legacy/guides/combat-basics/) ·
+[Prima Games — block · counter · stun](https://primagames.com/gaming/hogwarts-legacy-stupefy-block-counter-stun) ·
+[Fextralife 위키 — Combat](https://hogwartslegacy.wiki.fextralife.com/Combat) ·
+[Fextralife 위키 — Protego](https://hogwartslegacy.wiki.fextralife.com/Protego) ·
+[Upcomer — Protego 시점](https://upcomer.com/how-to-time-protego-to-block-attacks-in-hogwarts-legacy) ·
+[Destructoid — block · parry](https://www.destructoid.com/how-to-block-parry-attacks-in-hogwarts-legacy/) ·
+[GamerTweak — block · parry · dodge](https://gamertweak.com/block-parry-dodge-attacks-hogwarts-legacy/) ·
+[Steam 토론 — 표시 색](https://steamcommunity.com/app/990080/discussions/0/3771239049938171649/) ·
+[eip.gg — 방어막 깨기](https://eip.gg/hogwarts-legacy/guides/how-to-break-shields/)
+
+### 값과 길 {#telegraph-data}
+
+- **받는 법** `EGrimAttackGuard`(`Core/GrimAttackGuard.h`): `Blockable` · `Dodge`. 사냥꾼 볼트는 `UGrimHunterSettings::BoltGuard`(ini, 기본 `Blockable`), 수호자 공격은 `Bosses.csv` 의 `Attacks` 칸 `Guard`(적지 않으면 `Dodge`). 나중에 방어막이 이 값을 본다.
+- **겉모습** `UGrimThreatSettings`(`Config/DefaultGame.ini` `[/Script/Grimoire.GrimThreatSettings]`): 받는 법마다 색(막을 수 있음 호박색 1.0 · 0.30 · 0.04 — 12-07 낮 · 밤 · 수호자 방에서 G 0.42 · 0.30 · 0.22 를 견줘 0.42 는 노랑, 0.22 는 밤에 붉은색과 가까워 0.30 — [Q450](../spec/decisions#q450) 답 전 임시 값, 피해야 함 붉은색 1.0 · 0.05 · 0.03) · 처음 · 끝 반지름(40 → 18 cm) · 처음 · 끝 굵기(6 → 3 cm) · 두 겹 여부, 공용으로 밝기 1.3(재질이 노출을 되돌려 1 ≈ 화면 흰 점) · 불투명 · 어두운 테(밝은 하늘 · 효과 앞에서도 보이게) · 두 겹 간격 9 cm · 가운데 = 머리 뼈 `head` + 8 cm(뼈가 없으면 캡슐 꼭대기 − 12 cm — 달리며 숙이면 머리가 캡슐보다 낮아 고리가 머리 위 허공에 떴다, 12-07 Mix4 영상) · 카메라 쪽으로 35 cm(몸에 안 가리게) · 끝난 뒤 0.15초. 고리는 그 화면의 카메라를 마주 본다 — 처음엔 머리 위 18 cm 의 가로 고리(110 → 42 cm)였는데 3인칭 카메라가 그보다 낮아 머리 위 허공에 큰 타원으로 떴고, 마주 보게 한 뒤 55 cm 는 머리보다 훨씬 커 앞을 가렸으며 호박색(G 0.55)은 노랗게 보였다(12-07 그림 두 번). 그림은 수호자 바닥 예고와 같은 재질(`M_GrimBoss_Telegraph`) 의 원 모양을 채움 없이 가장자리만.
+- **복제**: 고리는 복제하지 않는다. 사냥꾼은 시전 상태(`FGrimHunterCastRep`)에 노리는 대상 · 받는 법을 함께 실어, 각 화면이 완드 빛과 같은 때 그 대상 머리 둘레에 띄운다. 수호자는 상태(`Phase` · `AttackIndex`)가 바뀔 때 각 화면이 방 안 플레이어마다 띄운다(남은 예고 시간 = 예고 − 지난 시간, 서버 시계). 그래서 2인이면 두 화면 모두 두 사람의 고리를 본다.
+- **겹침**: 같은 대상에 같은 받는 법의 고리가 여럿이면(사냥꾼 둘이 함께 시전) **먼저 맞는 하나만** 보이고, 그것이 끝나면 다음 것이 남은 시간만큼 이어서 보인다 — 호박색 둘이 겹쳐 「두 겹 = 피해야 함」처럼 읽혔다(12-07 Mix4 영상). 받는 법이 다르면(호박색 + 붉은색) 둘 다 보인다.
+- 쏘기 전에 시전이 끊기거나 공격자가 쓰러지면 아직 끝에 닿지 않은 고리를 거둔다. 플레이어가 아닌 대상(생물)에게는 그리지 않는다(`bShowOnCreatures`).
+- 시험 · 그림: `Grim.Threat.Ring [Blockable|Dodge] [초]` — 내 머리 둘레에 띄운다(개발 빌드). 로그 「예고 고리 〈대상〉 〈받는 법〉 〈초〉 ← 〈공격자〉」.
 
 ## 쓰러짐 — 순간이동처럼 사라진다 {#down}
 
@@ -145,7 +183,6 @@
 
 ## 남은 것 · 나중 {#later}
 
-- 전투 상태의 「둘레에 위협이 없다」 판정(`FindNearestThreat`, Core)은 사냥꾼을 아직 위협으로 세지 않는다. 사냥꾼에게 맞으면 싸움은 시작되지만, 곁에 사냥꾼이 서 있기만 하면 10초 뒤 「전투 끝」이 된다.
 - 길찾기는 곧장 걷기다. 막히면 잠깐 옆으로 비킨다. 야영지(Q)를 놓을 때 집 둘레를 비우면 충분하다.
 - 겉모습 · 동작 · 목소리는 임시([대신 쓸 것](./openbeta-plan#substitutes)).
 - **예고**(12-07, [Q444](../spec/decisions#q444)): 호그와트 레거시의 전투를 참고해 예고를 넣는다. 나중에 방어막 · 방어막 강화(주문 쳐내기 · 반사)가 들어오므로 「막을 수 있는 공격 / 피해야 하는 공격」을 가를 수 있게 만든다. 전투 플레이테스트 세션이 조사하고 만든다(구조만 참고, 그 화면 그림은 저장소 · 사이트에 넣지 않는다). 만든 고리(막을 수 있음 한 겹 · 피해야 함 붉은 두 겹)는 아직 그 브랜치에 있고, 색은 [Q450](../spec/decisions#q450) 에서 묻는다.

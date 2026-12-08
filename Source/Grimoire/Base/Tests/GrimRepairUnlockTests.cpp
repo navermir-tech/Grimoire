@@ -165,7 +165,9 @@ bool FGrimRepairUnlockTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("가방 나무 − 쓴 수"), Bag->CountOf(TEXT("Wood")), 10 - Used);
 	const FGrimItemInstance& Wand = Equipment->GetSlot(EGrimEquipSlot::Wand);
 	TestEqual(TEXT("수리 횟수 1"), Wand.RepairCount, 1);
-	TestEqual(TEXT("최대치 −10%(200 → 180)"), UGrimEquipmentComponent::GetMaxDurability(Wand), 180.f, 0.01f);
+	const FGrimEquipmentDefinition* BasicDef = UGrimBaseSettings::GetDatabase().FindEquipment(TEXT("Wand_Basic"));
+	const float BasicMax = BasicDef ? BasicDef->Row.MaxDurability : 0.f; // 장비 표 값(Q443 ③ — 400)
+	TestEqual(TEXT("최대치 −10%(표 값 × 0.9)"), UGrimEquipmentComponent::GetMaxDurability(Wand), BasicMax * 0.9f, 0.01f);
 
 	// ── 거점 핵 「전체 수리」: 막시마 전엔 잠김 ──
 	TestFalse(TEXT("막시마 모름"), Builder->KnowsBaseRepairSkill());
@@ -289,7 +291,7 @@ bool FGrimRepairNpcServiceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("멀쩡하면 고칠 것 없음"), GrimTowerShop::TryRepair(Bag, &Fee), GrimDialogueContexts::RepairNothing);
 	TestEqual(TEXT("값 0"), Fee, 0);
 
-	Equipment->Wear(EGrimEquipSlot::Wand, 120.f); // 200 중 80 남음 → 25% 단위 재료 몫
+	Equipment->Wear(EGrimEquipSlot::Wand, 120.f); // 최대(표 — 400) 중 120 닳음 → 25% 단위 재료 몫
 	const int32 Units = Equipment->GetRepairUnitsNeeded();
 	TestTrue(TEXT("재료 몫 > 0"), Units > 0);
 	TestEqual(TEXT("솔 없음 → 모자람"), GrimTowerShop::TryRepair(Bag, &Fee), GrimDialogueContexts::RepairNoMoney);

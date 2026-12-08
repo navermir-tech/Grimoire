@@ -257,8 +257,9 @@ struct GRIMOIRE_API FGrimHunterCandidate
 /** 순수 계산 — 액터를 모른다(자동화 테스트 Grimoire.Hunters.*) */
 namespace GrimHunterMath
 {
-	/** 생각 한 번. AlertSeconds = 알아챔에 머무는 시간, HomeArriveRadius = 집에 왔다고 보는 거리 */
-	GRIMOIRE_API FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& Senses, float AlertSeconds, float HomeArriveRadius);
+	/** 생각 한 번. AlertSeconds = 알아챔에 머무는 시간, HomeArriveRadius = 집에 왔다고 보는 거리,
+	 *  LeashReengageMargin = 줄 밖으로 나가 돌아가는 사냥꾼이 다시 싸우려면 줄보다 이만큼 더 안쪽이어야 한다(줄 끝에서 싸움 ↔ 돌아감이 오가지 않게) */
+	GRIMOIRE_API FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& Senses, float AlertSeconds, float HomeArriveRadius, float LeashReengageMargin = 0.f);
 
 	/** 대상 고르기: 나를 친 이 → 지금 대상 → 종류의 규칙(생물 먼저 / 플레이어만). 없으면 INDEX_NONE */
 	GRIMOIRE_API int32 ChooseTarget(EGrimHunterCreaturePolicy Policy, const TArray<FGrimHunterCandidate>& Candidates);

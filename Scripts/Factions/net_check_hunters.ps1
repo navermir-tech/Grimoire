@@ -147,5 +147,13 @@ if ($S.Count -ge 8 -and $C.Count -ge 8) {
 	Test-That "⑤ 모두 쓰러뜨림(서버 $($SLast.Count) · 참가자 $($CLast.Count)), 전리품 같음 {$($SLast.Pickups)} = {$($CLast.Pickups)}" ($S.Count -ge 8 -and $SLast.Count -eq 0 -and $CLast.Count -eq 0 -and $SLast.Pickups -eq $CLast.Pickups)
 	$ClientCast = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[Client\] 사냥꾼 #\d+ 완드 빛 ([\d.]+)초" | Select-Object -First 1
 	Test-That "참가자에게도 완드 빛이 먼저 보임 — $(if ($ClientCast) { $ClientCast.Matches[0].Groups[1].Value } else { '없음' })초" ($ClientCast -and [double]$ClientCast.Matches[0].Groups[1].Value -ge 0.5)
+	# 예고 고리(Q444) — 볼트는 막을 수 있음. 두 화면 모두 노린 사람 머리 둘레에 띄운다
+	$RingPattern = "\[(Server|Client)\] 예고 고리 (\S+) (Blockable|Dodge) ([\d.]+)초 ← (\S+)"
+	$ServerRings = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern $RingPattern)
+	$ClientRings = @(Select-String -Encoding UTF8 -Path $ClientLog -Pattern $RingPattern)
+	$Kinds = @(($ServerRings + $ClientRings) | ForEach-Object { $_.Matches[0].Groups[3].Value } | Sort-Object -Unique)
+	Test-That "예고 고리 — 서버 화면 $($ServerRings.Count) · 참가자 화면 $($ClientRings.Count) · 받는 법 [$($Kinds -join ',')]" ($ServerRings.Count -gt 0 -and $ClientRings.Count -gt 0 -and ($Kinds -join ',') -eq "Blockable")
+	$Targets = @($ClientRings | ForEach-Object { $_.Matches[0].Groups[2].Value } | Sort-Object -Unique)
+	"  참가자 화면에서 고리가 뜬 사람: $($Targets -join ', ')"
 }
 "NETCHECK_RESULT fail=$Fail"
