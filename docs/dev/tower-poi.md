@@ -69,7 +69,7 @@ C++ 를 새로 쓰지 않는다. 표에 줄을 더하고 맵에 놓기만 한다
 | 단계 | 상태 | 어디에 |
 |---|---|---|
 | 설계 · 위에서 본 그림 | 끝(사용자 컨펌, Q452) | 이 문서 · `Scripts/LevelDesign/tower_poi.json` · `tower_poi_map.py` |
-| 블록아웃 | 끝 — `L_OpenBeta` 에 놓음 48(기본 도형 · 탑 키트 33, 반응 소품 12, 돌 받침 문 · 상자 · 채집 셀), 그 자리 그레이박스 POI 블록 33 숨김(지우지 않음), 검사 FAIL 0 | `tower_poi_place.py` · `run_place.ps1` · 숨긴 목록 `tower_poi_hidden.json` |
+| 블록아웃 | 끝 — `L_OpenBeta` 에 놓음 48(기본 도형 · 탑 키트 33, 반응 소품 12, 돌 받침 문 · 상자 · 채집 셀), 그 자리 그레이박스 POI 블록 33 과 그 표시(`DevLabels/Poi/<이름>` 원판 · 기둥 · 글씨) 12 를 숨김(모두 45, 지우지 않음), 검사 FAIL 0 | `tower_poi_place.py` · `run_place.ps1` · 숨긴 목록 `tower_poi_hidden.json` |
 | 기능 | 이미 있는 것만 — 새 C++ 없음. 표 줄 셋(`Chests.csv` `TowerYard_Brazier`, `Journal.csv` `Page_TowerMap`, `CreatureHabitats.csv` `OpenBeta_Jackalope_TowerBurrow`) | 위 「놀이 — 이미 있는 것으로」 |
 | 재미 시험 | 진행 중 — 키 · 마우스만 쓰는 한 바퀴 각본 | `make_tour.py` → `play/tower_poi_tour.txt`, `run_tour.ps1 [-Video]` |
 | 트라이포 | 재미 확인 뒤, 사용자 허락을 받고서만 | — |
@@ -85,6 +85,18 @@ powershell -File Scripts\LevelDesign\run_place.ps1 -Revert   # 걷고 숨긴 그
 - 자리 검사: 튜토리얼 표지 둘레(`Tut_Yard` 600 · `Tut_CreatureSpot` 800 · `Tut_Campfire` 250 · `Tut_CampSite` 300 · `Tut_BaseSite` 600 cm) · 가르침 띠 소품 2 m · 길 가장자리 1 m. 결과는 `Saved/TowerPoi/report.json` 의 `checks`.
 - 땅 높이는 랜드스케이프만 본다. 다중 트레이스도 첫 막는 것에서 멈추므로 이 스크립트가 놓은 것과 막은 것(나무 · 소품)을 빼고 다시 쏜다.
 - `-Revert` 뒤에도 `__ExternalObjects__/…/L_OpenBeta` 의 파일 13 개는 남는다 — 무엇인지 아직 안 봤다.
+
+한 바퀴 실행기(`run_tour.ps1`) 쓰는 법 — 띄우기 전에 `-PlanOnly` 로 조립된 명령을 먼저 본다:
+
+```powershell
+powershell -File Scripts\LevelDesign\run_tour.ps1 -PlanOnly   # 명령 30 개 · 명령줄 · 상한만 찍고 띄우지 않음
+powershell -File Scripts\LevelDesign\run_tour.ps1             # 그림(shot)만
+powershell -File Scripts\LevelDesign\run_tour.ps1 -Video      # 프레임마다 그림 → 블렌더로 MP4
+```
+
+- 띄우기 전 검사: 각본 파일이 있는지, 명령마다 쉼표 · 따옴표 · `System.` 이 없는지, 명령이 30 개인지, 마지막이 `Grim.Play.Run <각본>` 인지. 하나라도 어긋나면 띄우지 않는다(exit 4).
+- 끝내기: 맵 로딩 중(`LogLoad: Took … LoadMap(L_OpenBeta)` 전)에는 끊지 않는다. 맵이 뜬 뒤 ① 각본이 `[Play …] 끝` 을 찍거나 ② 각본을 못 읽었거나(`사용: Grim.Play.Run` 경고) ③ 상한(시작 대기 + 각본 길이 + 10 분, 영상은 각본 길이 3 배)을 넘기면 띄운 PID 하나만 닫는다. 각본 길이는 walk 12 초(막힘 포기) · wait · key 적힌 초 · 나머지 2 초로 잡는다(지금 1034 초 → 상한 1664 초, 영상 3733 초).
+- 2026-12-09 2차는 `-ExecCmds` 조립에서 `(…) -join ",", "다음"` 의 쉼표가 `-join` 보다 먼저 묶여 각본 경로가 깨졌고, 상한이 없어 게임이 2 시간 빈 채로 차례를 잡았다. 위 두 가지는 그 뒤에 넣었다.
 
 ## 리소스 — 덩어리부터
 
