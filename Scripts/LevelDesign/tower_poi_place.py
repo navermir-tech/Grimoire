@@ -229,10 +229,12 @@ hidden = []
 for poi in DESIGN["Pois"]:
     cluster = next((p.get("Cluster", "") for p in RAW["Pois"] if p["Name"] == poi["Name"]), "")
     folder = f"Poi/{cluster}/{poi['Name']}"
+    marker = f"DevLabels/Poi/{poi['Name']}"      # landmark_greybox.py 의 원판(Footprint) · 기둥(Post) · 떠 있는 글씨 — 지은 자리는 글씨도 걷는다(발견을 미리 알려 줌)
     for a in all_actors:
-        if a.actor_has_tag(TAG) or a.actor_has_tag("DevLabel"):
+        if a.actor_has_tag(TAG):
             continue
-        if str(a.get_folder_path()).startswith(folder):
+        path = str(a.get_folder_path())
+        if (path.startswith(folder) and not a.actor_has_tag("DevLabel")) or path == marker or path.startswith(marker + "/"):
             hidden.append(a.get_actor_label())
             report["hidden"].append({"poi": poi["Name"], "label": a.get_actor_label(), "class": a.get_class().get_name()})
             if not DRY:

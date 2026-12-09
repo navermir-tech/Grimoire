@@ -13,18 +13,23 @@ say 1 꺼진 화로 제단
 look 85 -4
 shot Saved/TowerPoi/play/10_brazier_from_path.png
 wait 0.5
-walk 9109 1626 120
-walk 9219 2851 120
-walk 9328 4077 120
-walk 9438 5303 60
-look 85 -12
+walk 10100 933 120
+walk 11200 1467 120
+walk 12300 2000 150
+look 125 -4
+shot Saved/TowerPoi/play/10b_brazier_from_wall_end.png
+wait 0.5
+walk 11500 3142 120
+walk 10701 4284 120
+walk 9901 5427 60
+look 125 -12
 wait 0.4
 key One 0.15
 wait 1.6
 shot Saved/TowerPoi/play/11_brazier_lit.png
 wait 0.5
-walk 9050 6192 60
-look 114 -12
+walk 9176 6271 60
+look 131 -12
 wait 0.4
 key One 0.15
 wait 1.6
@@ -123,46 +128,47 @@ wait 1.6
 shot Saved/TowerPoi/play/32_thirsty_watered.png
 wait 0.5
 say 4 재칼로프 굴
-walk 19761 -8606 120
-walk 18801 -9505 120
-walk 17840 -10404 120
-walk 16880 -11303 120
-walk 15920 -12202 120
-walk 14960 -13101 120
-walk 14000 -14000 150
-look -130 -5
+walk 19814 -8805 120
+walk 18907 -9902 120
+walk 18000 -11000 150
+walk 16800 -11360 120
+walk 15600 -11720 120
+walk 14400 -12080 120
+walk 13200 -12440 120
+walk 12000 -12800 150
+look -113 -5
 shot Saved/TowerPoi/play/40_burrow_approach.png
 wait 0.5
-walk 13028 -15089 120
-walk 12056 -16178 120
-walk 11084 -17267 120
-walk 10112 -18355 120
-walk 9140 -19444 60
-look -132 -12
+walk 11405 -14114 120
+walk 10810 -15428 120
+walk 10215 -16742 120
+walk 9620 -18056 120
+walk 9026 -19370 60
+look -114 -12
 wait 0.4
 key One 0.15
 wait 1.6
-walk 9251 -19793 60
-look 108 -12
+walk 8665 -19395 60
+look 4 -12
 wait 0.4
 key One 0.15
 wait 1.6
-walk 9257 -19724 60
-look -95 -12
+walk 8959 -19807 60
+look -55 -12
 wait 0.4
 key One 0.15
 wait 1.6
 wait 3
-look -133 -10
+look -78 -10
 shot Saved/TowerPoi/play/41_burrow_burnt.png
 wait 0.5
 say 돌아가기
-walk 8791 -18335 120
-walk 8326 -16946 120
-walk 7861 -15557 120
-walk 7396 -14168 120
-walk 6930 -12778 120
-walk 6465 -11389 120
+walk 8536 -18406 120
+walk 8113 -17005 120
+walk 7691 -15604 120
+walk 7268 -14203 120
+walk 6845 -12802 120
+walk 6423 -11401 120
 walk 6000 -10000 150
 walk 5714 -8571 120
 walk 5429 -7143 120

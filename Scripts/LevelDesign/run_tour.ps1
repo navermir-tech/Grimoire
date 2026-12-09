@@ -18,7 +18,8 @@ $Shots = "$Root\Saved\Screenshots"
 if ($Video) { Remove-Item "$Shots\*" -Recurse -ErrorAction SilentlyContinue }
 
 $Cmds = @("DisableAllScreenMessages", "r.MotionBlurQuality 0", "Grim.At 6 grim.Time.Set 11",
-	"Grim.Base.AfterJoin 1 $($Start - 5) Grim.Quest.Run Skip",
+	# 튜토리얼 25 단계를 하나씩 건너뛴다(Skip 은 한 번에 한 단계 — QuestSteps.csv Tutorial_00 ~ 24)
+	((0..24) | ForEach-Object { "Grim.Base.AfterJoin 1 $($Start - 10 + $_ * 0.25) Grim.Quest.Run Skip" }) -join ",",
 	"Grim.Base.AfterJoin 1 $($Start - 2) Grim.Quest.Run Teleport Tut_Yard",
 	"Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script") -join ","
 $GameArgs = @("`"$Root\Grimoire.uproject`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-windowed", "-ResX=1280", "-ResY=720", "-RenderOffscreen",

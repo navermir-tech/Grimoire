@@ -83,6 +83,10 @@ lines.append("say 1 꺼진 화로 제단")
 B = "Poi_Yard_Brazier_"
 face(B + "Brazier", -4)
 shot("10_brazier_from_path")
+# 큰길 동쪽 담(Wall_TowerRoad_E, 길 거리 46 ~ 98 m)이 길과 제단 사이를 막는다 — 담 끝(길 거리 약 108 m)을 돌아 들어간다
+walk_map([(1020, 503)])
+face(B + "Brazier", -4)
+shot("10b_brazier_from_wall_end")
 stand_near(B + "Brazier", 700)
 cast(B + "Brazier")
 shot("11_brazier_lit")
@@ -140,7 +144,7 @@ shot("32_thirsty_watered")
 
 lines.append("say 4 재칼로프 굴")
 R = "Poi_Pond_Burrow_"
-walk_to(*w(860, 520), reach=150)
+walk_map([(890, 560), (872, 500)])        # 곧장 가면 (853, 514) 큰 나무에 걸린다(12-09 1차) — 동쪽으로 돌아
 face(R + "Mound_0", -5)
 shot("40_burrow_approach")
 for k in range(3):
