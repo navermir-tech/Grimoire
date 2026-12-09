@@ -1,6 +1,6 @@
 # 옛 마법사 유적 — 방 여섯 설계
 
-> 상태: **만드는 중**(M6 갈래 R, 2026-12-09). 계획은 [M6 — 갈래 R](../systems/m6-plan#lane-r), 드나드는 코드는 [던전](../systems/dungeon), 마지막 방의 보스는 [유적 수호자](../systems/ruin-guardian), 확인은 [QA — 던전](../qa/dungeon) 의 QA-DGN-010 ~ 013.
+> 상태: **만드는 중**(M6 갈래 R, 2026-12-09). 계획은 [M6 — 갈래 R](../systems/m6-plan#lane-r), 드나드는 코드는 [던전](../systems/dungeon), 마지막 방의 보스는 [유적 수호자](../systems/ruin-guardian), 확인은 [QA — 던전](../qa/dungeon) 의 QA-DGN-010 ~ 013 — 걷기(010)는 12-09 통과(막힘 0), 문 · 무게(011 · 012)는 확인 전.
 
 그늘 계곡의 동굴 문으로 들어가면 사냥꾼이 벽을 뚫고 들어온 **들머리**에 선다. 꺼진 등잔을 켜 **어두운 회랑**의 문을 열고, **무너진 방**에서 마른 덩굴을 태우거나 옆굴로 돌아가고, **물에 잠긴 방**의 젖은 등잔을 말려 켜면, 싸움 없는 **옛 서고**를 지나 **수호자의 방**에 닿는다. 1서클 주문 셋(플라미스 · 아쿠엘 · 벤투스)만으로 끝까지 풀린다.
 
@@ -10,13 +10,14 @@
 |---|---|
 | `Scripts/Dungeon/ruin_rooms.json` | **방 목록의 정본** — 방마다 크기 · 높이 · 문 자리, 조건 문과 그 등잔, 불 · 마른 풀 · 빛 · 사냥꾼 자리 · 생물 구역 · 상자 · 꾸밈. 단위 cm, 레벨 원점 바닥 = 들어온 사람이 서는 자리(+X 를 본다) |
 | `Scripts/Dungeon/build_ruin.py` · `build_ruin.ps1` | 맵 `Content/Grimoire/Maps/L_Dungeon_OldRuin` 의 액터를 모두 지우고 목록대로 다시 놓는다(문지기를 거친 커맨드릿). 다시 돌려도 같다 |
-| `Scripts/Dungeon/check_ruin_walk.py` · `check_ruin_walk.ps1` | 걷기 점검(QA-DGN-010) — 길을 따라 사람 크기 캡슐을 쓸고, 50 cm 마다 바닥, 점마다 머리 위를 본다 → `WALK_RESULT` 줄 |
+| `Scripts/Dungeon/check_ruin_walk.py` · `check_ruin_walk.ps1` | 걷기 점검(QA-DGN-010) — 맵에서 폰을 막는 상자를 모두 모아 길을 따라 20 cm 마다 사람 크기 몸(반지름 45 cm, 큰 몸 90 cm)과 겹치나, 발밑 바닥 · 머리 위를 본다 → `WALK_RESULT` 줄. 물리 트레이스는 쓰지 않는다 — 커맨드릿(`-nullrhi`) 월드에서는 정적 메시 몸체가 트레이스에 안 잡히고 BoxComponent 만 잡힌다(12-09 확인). 문은 닫혀 있어도 뺀다 |
 | `Scripts/Dungeon/shoot_ruin.ps1` | 화면 · 퍼즐 확인(QA-DGN-011) — 방마다 그림, 1서클 주문을 콘솔로 쏘아 두 가지 방법으로 문을 연다 → `[DOOR]` 줄 · `Saved\QA\ruin\*.jpg` |
 
 - D 갈래의 빈 방(`Scripts/World/make_dungeon_map.py`)을 이 스크립트가 대신한다. 그 스크립트를 다시 돌리면 방 여섯이 빈 방 하나로 돌아가니 돌리지 않는다.
 - 벽은 선(동서 · 남북)마다 모아 **겹치는 곳을 한 번만** 짓는다. 두 방이 같은 벽을 두 번 지으면 겉면이 겹쳐 깜빡인다. 바닥은 방 안쪽만 깔고 문 자리에 문턱 판을 놓는다.
 - 메시 · 재질은 저장소에 있는 우리 것만 쓴다 — 탑 키트(`Content/Grimoire/Environment/Tower*/`)의 책장 · 책상 · 받침 · 룬 고리 · 마법진 · 이끼 · 덩굴 · 선돌 · 천막 · 상자, 바위 `SM_Rock_MeadowA`, 재질 `MI_GrimEnv_StoneIn` · `MI_GrimEnv_Flagstone` · `MI_Terrain_DarkStone`. 새 팩 파일은 없다.
 - 이름은 `Dgn` 으로 시작한다(세이브 점검 `Scripts/World/check_dungeon_save.ps1` 이 던전 것을 이름으로 찾는다). `GrimCandle_0` 만 일부러 `L_M1_Sandbox` 의 양초와 같은 이름이다 — 세이브에 던전 것이 섞이는지 재는 표본.
+- 바닥 · 벽에 붙는 얇은 꾸밈(이끼 · 낙엽 · 담쟁이 · 덩굴 · 룬 고리 · 마법진)은 충돌을 끈다(목록에서 `"collide": true` 로 되돌릴 수 있다). 빌드 로그 `[build_ruin] 꾸밈 … 크기` 줄로 메시 크기를 본다 — 탑 키트의 `Ivy_Thin`(34 m) · `Vines_Thin`(15 × 18 m)은 탑 외벽 규모라 담쟁이는 빼고 덩굴은 0.2 · 0.35 로 줄였다.
 - `Grim.Go Ruin_R3` 처럼 방 표지(태그 `Ruin_<방>`)로 옮겨 다닌다.
 
 ## 방 여섯 {#rooms}
