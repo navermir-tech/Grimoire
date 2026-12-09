@@ -114,6 +114,7 @@
 18. 세계 사물은 **휴면**(`DORM_DormantAll`) 으로 시작하고 상태가 바뀔 때만 깨운다(`FlushNetDormancy`). 상호작용 사물 · 거점 조각 · 작물 모두.
     **맵에 놓인** 것은 한 걸음 더 — `DORM_Initial`(바뀌기 전까지 서버 복제 목록에서 빠진다). `DormantAll` 은 클라이언트에게 한 번 관련돼야 휴면 목록으로 빠져서, 멀리 있는 소품은 늘 「활성」으로 남아 복제 객체 예산(300)을 채운다(2026-11-30 — 맵의 원소 사물 205 개가 그랬다).
     원소 사물(`AGrimElementalObject` 와 자식)은 BeginPlay 에서 알아서 한다(`Grim.Net.StartupDormancy`, 0 = 예전). 새 맵 사물 클래스도 같게 하되, **바꾸기 전에** `FlushNetDormancy` 하는 길이 모든 변경(처음 상태 · 세이브 읽기 포함)에 있어야 한다.
+    **셀 레벨 WorldSettings 는 서버가 복제하지 않는다**(2026-12-09, `Core/GrimNetLevelPolicy.cpp` · `Grim.Net.SubLevelWorldSettings`, 0 = 엔진 그대로). 엔진은 레벨을 붙일 때 그 레벨의 WorldSettings 를 무조건 복제 목록에 넣는다(`ULevel::SortActorList`). 에디터는 월드 파티션 셀을 실행 중에 만들며 복제를 끄지만, **쿡 패키지는 `bReplicates=false` 만 저장되고 `RemoteRole` 은 `Transient` 라 생성자 값(SimulatedProxy)으로 남아** 셀마다 「늘 관련」 복제 액터가 됐다(`L_OpenBeta` 셀 143 개 — 아래 측정 기록). 그래서 **복제 객체 수는 패키지로 잰 값이 기준**이다 — 에디터 `-game` 은 이 차이를 못 본다.
 19. `NetUpdateFrequency` 를 액터마다 정한다: 플레이어 · 탈것 60 ~ 100, 생물 10 ~ 30, 사물 1 ~ 4. `NetCullDistanceSquared` 는 생물 150 m, 사물 100 m 기본.
 20. 목록은 FastArray(`FFastArraySerializer`), 매 프레임 RPC 금지, 연출은 GameplayCue · Unreliable 멀티캐스트.
 21. **리슨 vs 전용**: 리슨 호스트는 렌더 + 서버를 한 스레드에 진다 — 서버 몫 4 ms 를 넘기는 기능(전체 지도 AI, 모든 사물 매 틱 갱신)은 만들지 않는다.
@@ -149,6 +150,27 @@
 ## 측정 기록
 
 <!-- 측정할 때마다 위에 새 절을 더한다(최신이 위). 자세한 표는 Saved/Perf/<Label>/summary.md -->
+
+### 2026-12-09 복제 객체 — 쿡 패키지의 셀 WorldSettings
+
+브랜치 `claude/perf-repl-objects-8a75fc`. 사용자 「복제 객체가 한계에 닿은 원인은 알아봐 봐」 — 사냥꾼 4인 패키지 판이 298 / 300 이었다([사냥꾼 무게](./hunters#perf)).
+`perf_hunters.ps1 -Set Large -Cycles 1 -Cycles40 1`(L_OpenBeta, 헤드리스 호스트 + 참가자 1, 생물 23 → 40 · 대형 야영지 일곱). 전 = `-ExtraArgs "-dpcvars=Grim.Net.SubLevelWorldSettings=0"`. 패키지는 `Scripts/Build/package.ps1`(이 워크트리 — 팩 정션 없음).
+
+| 판(서버) | 복제 객체(활성) — 생물 23 · 야영지 · 생물 40 · 야영지 | 연결 채널 | 그중 WorldSettings 채널 | 월드 틱 ms |
+|---|---|---|---|---|
+| 패키지 전 | 263(243) · 275(255) · 283(263) · **297(277)** | 98 · 110 · 118 · 132 | 24 | 0.85 · 1.05 · 0.97 · 1.42 |
+| 패키지 후 | 112(91) · 122(101) · 132(111) · **142(121)** | 67 · 77 · 87 · 97 | 1(영속 레벨) | 0.81 · 1.18 · 0.93 · 1.18 |
+| 에디터 `-game` 전 | 117(98) · 128(109) · 137(118) · 148(129) | 72 · 83 · 92 · 103 | 1 | (다른 세션 부하 — 판정 안 함) |
+| 에디터 `-game` 후 | 112(91) · 121(100) · 132(111) · 141(120) | 67 · 76 · 87 · 95 | 1 | 〃 |
+
+**클래스별(패키지 전, 생물 40 · 야영지 판)**: `WorldSettings` 144 · 생물 47 · 채집 칸 `GrimHarvestCell` 28(활성 10) · 반응 소품 12 · 보관함 11 · 침대 8 · 사냥꾼 7 · 사냥꾼 볼트 4 · 밭 4 · 땅 픽업 3 · 작업대 · 시험 표적 · 탑 NPC 각 2, 플레이어 몫(컨트롤러 · 상태 · 캐릭터 · 완드 · 마법서 · `GameplayDebuggerCategoryReplicator` — 개발 빌드만)은 사람마다 하나씩. 후에는 `WorldSettings` 가 1(영속 레벨)이 되고 나머지는 같다.
+
+- **원인**: 서버가 읽은 레벨 144 = 영속 레벨 + 월드 파티션 셀 143. 엔진은 레벨을 붙일 때 WorldSettings 를 무조건 복제 목록에 넣는다(`ULevel::SortActorList`). 에디터는 셀을 실행 중에 만들며 복제를 끄지만(`CreateEmptyLevelForRuntimeCell` — `bReplicates` · `RemoteRole` 둘 다), 쿡 데이터는 `bReplicates=false` 만 남고 `RemoteRole` 은 `Transient` 라 읽을 때 SimulatedProxy 로 남는다. 넷 드라이버는 `RemoteRole` 만 보므로 셀 143 개가 「늘 관련」 복제 액터였다(`GrimPerfNetWS` 줄: `sublevel_ws_breplicates=0` 인데 `sublevel_ws_replicated=143`). 에디터에서 재면 안 보인다.
+- **실제 비용이었다**: 세는 방식만의 문제가 아니다. 서버는 매 넷 틱 143 개를 복제 고려 목록에 올리고, 클라이언트가 읽은 셀(그 사람 근처) 24 개는 연결마다 액터 채널을 열어 복제했다(채널 98 ~ 132 중 24). 대역폭 · 월드 틱 차이는 이 크기에서 흔들림 안이다(한 판씩이라 판정하지 않음) — 이번 것은 **예산 여유**를 만든 것.
+- **고침**(규칙 18): 서버가 `LevelAddedToWorld` 때 영속 레벨이 아닌 레벨의 WorldSettings 를 `SetReplicates(false)`(`Core/GrimNetLevelPolicy.cpp`, `Grim.Net.SubLevelWorldSettings` 1 기본 · 0 = 엔진 그대로). 연결은 `ObjectSystemReady` 에서 한다 — 처음에 `EndOfEngineInit` 에 걸었더니 패키지는 첫 맵의 셀이 붙은 뒤에야 연결돼 하나도 못 봤다(`hook_calls=0`, 버린 판 `wsfix-pkg-after-v1` · `-v2`). 후 판 `hook_stopped=143`, 클라이언트 로그 오류 없음. 에디터는 `hook_already_off=143`(할 일 없음).
+- **11-30 의 「275 ~ 293」 은 다른 원인**이었다 — 에디터 측정이라 WorldSettings 는 없고, 맵에 놓인 원소 사물 205 개였다(그날 `DORM_Initial` 로 80 ~ 95 — 위 11-30 패스). 그 뒤 다시 늘지 않았다: 에디터 117 ~ 148 은 생물(23 ~ 47, 11-30 은 18) · 사냥꾼 7 몫이고, 맵 사물은 반응 소품 12 · 채집 칸 활성 10 언저리다.
+- 300 예산의 정의(무엇을 세나 — [Q309](../spec/decisions#q309))는 바꾸지 않았다. 4인 판은 다시 재지 않았다 — 298 − 143 ≈ 155 로 어림.
+- 로그: `Saved/Perf/hunters/wsfix-pkg-before` · `wsfix-pkg-after` · `wsfix-ed-before` · `wsfix-ed-after`. 측정 도구: `Grim.Perf.Net` 이 `GrimPerfNetWS`(레벨 · WorldSettings 출처 · 고침 횟수) · `GrimPerfNetChan`(채널이 가장 많은 연결의 클래스별 채널) 줄을 더 찍는다. 테스트 321/321(새 `Grimoire.Net.SubLevelWorldSettings`).
 
 ### 2026-11-30 최적화 패스(통합 뒤 — 복제 객체 · 드로 콜)
 
@@ -295,7 +317,7 @@ GPU 에서는 **그림자 깊이(가상 섀도 맵) 2.0 ~ 2.7 ms** 가 가장 �
 
 우선순위 순. 끝내면 지우고 「측정 기록」에 한 절을 남긴다.
 
-- **먼저 — 마법탑 갈래의 맵 적용**(2026-11-30 최적화 패스): `nanite_pack_props.py`(SWAP) → `apply_draw_distances.py`. 적용 전 앞마당 드로 콜은 2,007 / 2,000(QA-PRF-003 ⚠️). 복제 객체는 됐다(80 ~ 95 / 300 — 규칙 18). 땅 픽업이 쌓이는 것(Q284)은 이번 측정에 0 개라 다음에 본다.
+- **먼저 — 마법탑 갈래의 맵 적용**(2026-11-30 최적화 패스): `nanite_pack_props.py`(SWAP) → `apply_draw_distances.py`. 적용 전 앞마당 드로 콜은 2,007 / 2,000(QA-PRF-003 ⚠️). 복제 객체는 됐다(에디터 80 ~ 95 / 300 — 규칙 18, 패키지는 셀 WorldSettings 를 빼 112 ~ 142 — 2026-12-09). 땅 픽업이 쌓이는 것(Q284)은 이번 측정에 0 개라 다음에 본다.
 
 1. **쿡한 Development 빌드로 측정** — 에디터 바이너리는 렌더 · 게임 스레드가 무겁다. `measure.ps1 -Cooked` 를 더해 패키지 실행 파일로 같은 자리를 잰다. 측정은 다른 게임 · 에디터를 끈 채로.
 2. **늘 로드 그레이박스 826개 → 인스턴스 · 공간 로드** — 기본 도형 StaticMeshActor 하나하나가 프리미티브 · 그림자 캐스터라 렌더 스레드(가시성 · RDG)를 키운다.

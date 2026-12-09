@@ -6,6 +6,7 @@
 //     URO 1 = 게임 생물과 같이 갱신 비율 최적화 · 그려질 때만 뼈(AGrimCreature::BuildRigBody), 강제 LOD 0 ~ = 그 LOD 로만(깃 날개 LOD 별 값 — rigging-guide 「번개매 언리얼」) —
 //     생물 몸 면 수 견줌(Q307 — docs/art/creature-3d.md 「Q307 견줌」, Scripts/Perf/measure_rig.ps1). 수 0 = 지우기만
 // 줄 형식은 「키=값」 을 | 로 이은 것 — 요약 스크립트(Scripts/Perf/summarize.ps1)가 그대로 표로 옮긴다.
+#include "Core/GrimNetLevelPolicy.h"
 #include "Creatures/GrimCreature.h"
 #include "World/GrimDevLabel.h"
 #include "Containers/Ticker.h"
@@ -236,7 +237,7 @@ namespace GrimPerfLocal
 		}
 
 		// WorldSettings 가 어디서 오나(2026-12-09 — 쿡 패키지에서 144): 월드의 레벨 수, 레벨마다 WorldSettings 가 복제 상태인지, 복제 목록 · 연결 채널에 몇이 있나
-		int32 Levels = 0, SubLevelSettings = 0, SubLevelReplicated = 0, InList = 0, InListPersistent = 0;
+		int32 Levels = 0, SubLevelSettings = 0, SubLevelReplicated = 0, SubLevelReplicatesFlag = 0, InList = 0, InListPersistent = 0;
 		for (const ULevel* Level : World->GetLevels())
 		{
 			++Levels;
@@ -245,6 +246,7 @@ namespace GrimPerfLocal
 			{
 				++SubLevelSettings;
 				SubLevelReplicated += Settings->GetRemoteRole() != ROLE_None ? 1 : 0;
+				SubLevelReplicatesFlag += Settings->GetIsReplicated() ? 1 : 0;
 			}
 		}
 		for (const TSharedPtr<FNetworkObjectInfo>& Info : Driver->GetNetworkObjectList().GetAllObjects())
@@ -276,8 +278,10 @@ namespace GrimPerfLocal
 			}
 			MaxSettingsChannels = SettingsChannels;
 		}
-		UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetWS|name=%s|levels=%d|sublevel_ws=%d|sublevel_ws_replicated=%d|ws_in_list=%d|ws_in_list_persistent=%d|ws_channels=%d|channels=%d"),
-			*Name, Levels, SubLevelSettings, SubLevelReplicated, InList, InListPersistent, MaxSettingsChannels, MaxChannels);
+		const GrimNetLevelPolicy::FStats& Hook = GrimNetLevelPolicy::GetStats();
+		UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetWS|name=%s|levels=%d|sublevel_ws=%d|sublevel_ws_replicated=%d|sublevel_ws_breplicates=%d|ws_in_list=%d|ws_in_list_persistent=%d|ws_channels=%d|channels=%d|hook_calls=%d|hook_skipped=%d|hook_not_sublevel=%d|hook_already_off=%d|hook_no_authority=%d|hook_stopped=%d"),
+			*Name, Levels, SubLevelSettings, SubLevelReplicated, SubLevelReplicatesFlag, InList, InListPersistent, MaxSettingsChannels, MaxChannels,
+			Hook.Calls, Hook.Skipped, Hook.NotSubLevel, Hook.AlreadyOff, Hook.NoAuthority, Hook.Stopped);
 		ChannelsByClass.ValueSort([](int32 A, int32 B) { return A > B; });
 		Shown = 0;
 		for (const TPair<FString, int32>& Pair : ChannelsByClass)

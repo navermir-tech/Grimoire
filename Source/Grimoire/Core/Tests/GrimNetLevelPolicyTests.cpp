@@ -26,7 +26,17 @@ bool FGrimNetSubLevelWorldSettingsTest::RunTest(const FString& Parameters)
 	}
 	AWorldSettings* MainSettings = World->PersistentLevel->GetWorldSettings(false);
 	AWorldSettings* CellSettings = CellWorld->PersistentLevel->GetWorldSettings(false);
-	TestTrue(TEXT("WorldSettings 는 기본으로 복제된다(엔진 기본 — 쿡된 셀에 남는 값)"), CellSettings && CellSettings->GetIsReplicated() && CellSettings->GetRemoteRole() != ROLE_None);
+	if (!TestNotNull(TEXT("셀 WorldSettings"), CellSettings))
+	{
+		return false;
+	}
+	// 쿡된 셀을 읽은 상태: 저장된 bReplicates=false, RemoteRole 은 Transient 라 생성자 값 SimulatedProxy 그대로(넷 드라이버는 RemoteRole 만 본다)
+	if (FBoolProperty* ReplicatesProp = FindFProperty<FBoolProperty>(AActor::StaticClass(), TEXT("bReplicates")))
+	{
+		ReplicatesProp->SetPropertyValue_InContainer(CellSettings, false);
+	}
+	TestFalse(TEXT("쿡된 셀 흉내: bReplicates 꺼짐"), CellSettings->GetIsReplicated());
+	TestNotEqual(TEXT("쿡된 셀 흉내: RemoteRole 은 그대로 SimulatedProxy — 이것이 복제 목록에 남는 까닭"), CellSettings->GetRemoteRole(), ROLE_None);
 
 	TestFalse(TEXT("영속 레벨은 대상이 아니다"), GrimNetLevelPolicy::IsSubLevelWorldSettings(World, World->PersistentLevel));
 	TestFalse(TEXT("영속 레벨 WorldSettings 는 그대로"), GrimNetLevelPolicy::StopSubLevelWorldSettingsReplication(World, World->PersistentLevel));
