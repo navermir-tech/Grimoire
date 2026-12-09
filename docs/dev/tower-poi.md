@@ -64,6 +64,28 @@ C++ 를 새로 쓰지 않는다. 표에 줄을 더하고 맵에 놓기만 한다
 
 표에 더하는 줄(줄 더하기만, 있는 줄은 안 고침): `Chests.csv` 한 줄(`TowerYard_Brazier`), `Journal.csv` 한 줄(`Page_TowerMap`).
 
+## 진행
+
+| 단계 | 상태 | 어디에 |
+|---|---|---|
+| 설계 · 위에서 본 그림 | 끝(사용자 컨펌, Q452) | 이 문서 · `Scripts/LevelDesign/tower_poi.json` · `tower_poi_map.py` |
+| 블록아웃 | 끝 — `L_OpenBeta` 에 놓음 48(기본 도형 · 탑 키트 33, 반응 소품 12, 돌 받침 문 · 상자 · 채집 셀), 그 자리 그레이박스 POI 블록 33 숨김(지우지 않음), 검사 FAIL 0 | `tower_poi_place.py` · `run_place.ps1` · 숨긴 목록 `tower_poi_hidden.json` |
+| 기능 | 이미 있는 것만 — 새 C++ 없음. 표 줄 셋(`Chests.csv` `TowerYard_Brazier`, `Journal.csv` `Page_TowerMap`, `CreatureHabitats.csv` `OpenBeta_Jackalope_TowerBurrow`) | 위 「놀이 — 이미 있는 것으로」 |
+| 재미 시험 | 진행 중 — 키 · 마우스만 쓰는 한 바퀴 각본 | `make_tour.py` → `play/tower_poi_tour.txt`, `run_tour.ps1 [-Video]` |
+| 트라이포 | 재미 확인 뒤, 사용자 허락을 받고서만 | — |
+
+배치 스크립트 쓰는 법:
+
+```powershell
+powershell -File Scripts\LevelDesign\run_place.ps1           # 놓기(다시 돌리면 지난 것을 걷고 같은 수로 다시)
+powershell -File Scripts\LevelDesign\run_place.ps1 -Dry      # 자리 · 검사만
+powershell -File Scripts\LevelDesign\run_place.ps1 -Revert   # 걷고 숨긴 그레이박스 되돌리기
+```
+
+- 자리 검사: 튜토리얼 표지 둘레(`Tut_Yard` 600 · `Tut_CreatureSpot` 800 · `Tut_Campfire` 250 · `Tut_CampSite` 300 · `Tut_BaseSite` 600 cm) · 가르침 띠 소품 2 m · 길 가장자리 1 m. 결과는 `Saved/TowerPoi/report.json` 의 `checks`.
+- 땅 높이는 랜드스케이프만 본다. 다중 트레이스도 첫 막는 것에서 멈추므로 이 스크립트가 놓은 것과 막은 것(나무 · 소품)을 빼고 다시 쏜다.
+- `-Revert` 뒤에도 `__ExternalObjects__/…/L_OpenBeta` 의 파일 13 개는 남는다 — 무엇인지 아직 안 봤다.
+
 ## 리소스 — 덩어리부터
 
 | 무엇 | 블록아웃에 쓰는 것 | 재미가 확인되면(트라이포 후보) |
