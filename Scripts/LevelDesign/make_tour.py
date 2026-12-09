@@ -89,17 +89,23 @@ face(B + "Brazier", -4)
 shot("10b_brazier_from_wall_end")
 # 담 끝에서 제단 쪽 곧은 줄(남동 126°)은 (10662, 4391) 에서 막혔다 — 같은 자리에서 141° 줄은 지나갔다(12-09 2차). 그 줄을 따라 들어간다
 walk_to(10778, 4196, reach=120)
-walk_to(9830, 5020, reach=100)
-stand_near(B + "Brazier", 500)
+# 선돌 여섯(원 지름 약 18 m, 가운데 = 받침 · 상자)이 제단을 두른다 — 곧장 대상 쪽으로 서면 선돌에 막히거나
+# 선돌이 불길을 가린다(12-09 4차: 제단 쪽 자리가 Stone_5 뒤, 숨은 등잔 자리가 Stone_0 뒤). 선돌 틈으로 드나든다.
+walk_to(10300, 5650, reach=120)        # 동쪽 바깥
+walk_to(9752, 5798, reach=100)         # Stone_4 · Stone_5 틈 — 제단까지 3.2 m
 cast(B + "Brazier")
 shot("11_brazier_lit")
-stand_near(B + "LampSeen", 500)
+walk_to(9450, 5600, reach=100)         # 제단 남쪽으로 돌아
+walk_to(9150, 6350, reach=100)         # 원 안 북동 — 보이는 등잔까지 4.2 m
 cast(B + "LampSeen")
 shot("12_lamp_seen_lit")
-# 숨은 등잔 — 선돌 바깥을 돌아서
-stand_near(B + "LampHidden", 500, from_label=B + "Stone_0")
+# 숨은 등잔 — Stone_0 바깥. Stone_0 · Stone_5 틈으로 나가 남쪽에서 본다(불길이 선돌에서 1.5 m 비킴)
+walk_to(9450, 5600, reach=100)
+walk_to(9201, 5247, reach=100)         # 틈
+walk_to(9150, 4750, reach=100)
 cast(B + "LampHidden")
 lines.append("wait 4")
+walk_to(9201, 5247, reach=100)         # 틈으로 다시 들어가
 face(B + "Chest", -15)
 shot("13_pillar_risen")
 stand_near(B + "Chest", 160)
@@ -107,6 +113,7 @@ face(B + "Chest", -20)
 lines.append("key F 0.15")
 lines.append("wait 2")
 shot("14_chest_open")
+walk_to(9752, 5798, reach=120)         # 동쪽 틈으로 나간다(곧장 돌무더기로 가면 Stone_4 에 막힘 — 12-09 4차)
 
 lines.append("say 2 길손의 돌무더기")
 walk_map([(1040, 545)])
