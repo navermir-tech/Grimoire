@@ -42,6 +42,18 @@ void AGrimChest::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(AGrimChest, bOpen);
 }
 
+void AGrimChest::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	FGrimChestLook::RepairLid(Lid, LidHinge);
+}
+
+void AGrimChest::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	FGrimChestLook::RepairLid(Lid, LidHinge);
+}
+
 void AGrimChest::BeginPlay()
 {
 	Super::BeginPlay();

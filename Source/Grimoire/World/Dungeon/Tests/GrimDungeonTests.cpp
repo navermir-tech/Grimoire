@@ -129,6 +129,17 @@ bool FGrimDungeonLooksTest::RunTest(const FString& Parameters)
 	AGrimBossChest* Boss = World->SpawnActor<AGrimBossChest>(FVector(500.0, 0.0, 0.0), FRotator::ZeroRotator);
 	CheckChest(Boss, TEXT("수호자의 상자"), [Boss](bool bOpen) { Boss->SetOpen(bOpen); });
 	TestTrue(TEXT("수호자의 상자는 금빛 모서리"), Part(Boss, TEXT("CornerFL")) != nullptr);
+
+	// 예전 맵에 저장된 상자: 뚜껑이 루트에 달린 채 읽혀도 경첩에 다시 달린다(서고 상자가 그랬다 — 12-09 그림)
+	{
+		UStaticMeshComponent* Lid = Cast<UStaticMeshComponent>(Part(Chest, TEXT("Lid")));
+		USceneComponent* Hinge = Part(Chest, TEXT("LidHinge"));
+		const FTransform Want = Lid->GetRelativeTransform();
+		Lid->AttachToComponent(Chest->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		Lid->SetRelativeLocation(FVector(0.0, 0.0, 55.0));
+		FGrimChestLook::RepairLid(Lid, Hinge);
+		TestTrue(TEXT("옛 붙임: 뚜껑이 경첩으로 돌아간다"), Lid->GetAttachParent() == Hinge && Lid->GetRelativeTransform().Equals(Want, 0.01));
+	}
 	TestTrue(TEXT("수호자의 상자가 더 크다"), Part(Boss, TEXT("Box"))->Bounds.BoxExtent.Y > Part(Chest, TEXT("Box"))->Bounds.BoxExtent.Y);
 
 	// 나가는 문(맵에 놓인 것) — 돌 문틀, 비석 없음, 문 구멍은 폰만 막는다

@@ -29,7 +29,8 @@ AGrimDungeonGate::AGrimDungeonGate()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Stone(TEXT("/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone.MI_GrimEnv_Stone"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> StoneDark(TEXT("/Game/Grimoire/Environment/Materials/MI_GrimEnv_StoneDark.MI_GrimEnv_StoneDark"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Dark(TEXT("/Game/Grimoire/Terrain/MI_Terrain_Dark.MI_Terrain_Dark"));
+	// 통로 끝은 빛을 안 받는 검정 — 어두운 방의 자동 노출이 끌어올려도 갈색이 되지 않는다
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Dark(TEXT("/Engine/EngineDebugMaterials/BlackUnlitMaterial.BlackUnlitMaterial"));
 
 	// 탑 키트 돌 문틀(구멍 200 × 300 cm, 메시 X = 너비 · Y = 두께, 피벗 = 밑 가운데). 너비가 Y 로 가게 90° 돌려 문 앞에서 40 cm 뒤에 세운다.
 	// 피벗이 달라도 바운드로 밑면을 바닥에 앉힌다
@@ -134,8 +135,8 @@ void AGrimDungeonGate::BeginPlay()
 	const FGrimDungeonRow* Row = DungeonId.IsNone() ? nullptr : GetWorld()->GetSubsystem<UGrimDungeonSubsystem>()->FindDungeon(DungeonId);
 	if (Row && GetNetMode() != NM_DedicatedServer)
 	{
-		// 비석에 새긴 글: 이름 / 권장 서클. 돌빛에 묻히는 바랜 금빛
-		const FLinearColor Carved(0.62f, 0.52f, 0.32f, 0.9f);
+		// 비석에 새긴 글: 이름 / 권장 서클. 돌보다 어두운 바랜 금빛(글 위젯은 빛을 안 받아 노출만큼 밝아진다)
+		const FLinearColor Carved(0.36f, 0.29f, 0.18f, 0.95f);
 		Sign->SetSlateWidget(SNew(SBox).VAlign(VAlign_Center)
 		[
 			SNew(SVerticalBox)

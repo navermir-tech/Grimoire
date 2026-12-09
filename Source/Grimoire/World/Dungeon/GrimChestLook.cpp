@@ -20,6 +20,20 @@ void FGrimChestLook::FitMesh(UStaticMeshComponent* Component, const FVector& Cen
 	Component->SetRelativeLocation(Center - Bounds.Origin * Scale);
 }
 
+void FGrimChestLook::RepairLid(UStaticMeshComponent* Lid, USceneComponent* LidHinge)
+{
+	if (!Lid || !LidHinge || Lid->GetAttachParent() == LidHinge)
+	{
+		return;
+	}
+	const USceneComponent* Archetype = Cast<USceneComponent>(Lid->GetArchetype());
+	Lid->AttachToComponent(LidHinge, FAttachmentTransformRules::KeepRelativeTransform);
+	if (Archetype)
+	{
+		Lid->SetRelativeTransform(Archetype->GetRelativeTransform());
+	}
+}
+
 FGrimChestLook::FParts FGrimChestLook::Build(AActor* Owner, USceneComponent* Root) const
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Crate(TEXT("/Game/Grimoire/Environment/Tower2/PackNanite/SM_WoodenCrate.SM_WoodenCrate"));

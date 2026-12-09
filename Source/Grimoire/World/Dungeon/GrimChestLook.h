@@ -35,6 +35,12 @@ struct GRIMOIRE_API FGrimChestLook
 	/** 열림 각(경첩 피치, 도) */
 	static constexpr double OpenPitch = 80.0;
 
+	/**
+	 * 맵에 놓인 상자는 예전(뚜껑이 루트에 달림)에 저장된 붙임을 그대로 읽는다 — 뚜껑을 경첩에 다시 달고 자리를 클래스 기본값으로.
+	 * PostInitializeComponents · OnConstruction 에서 부른다(스폰한 상자는 할 일이 없다)
+	 */
+	static void RepairLid(UStaticMeshComponent* Lid, USceneComponent* LidHinge);
+
 	/** 메시 바운드(피벗이 어디든)가 Center 를 가운데로 Size 크기가 되게 놓는다 */
 	static void FitMesh(UStaticMeshComponent* Component, const FVector& Center, const FVector& Size);
 };

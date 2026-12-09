@@ -33,14 +33,16 @@
 
 | 것 | 생김새 | 코드 |
 |---|---|---|
-| 문(입구 · 나가는 문 모두) | 탑 키트 돌 문틀 `SM_TowerIn_DoorFrame200`(구멍 200 × 300 cm)을 문 앞 40 cm 뒤에 세우고, 그 뒤로 2.2 m 들어가는 돌 통로(벽 둘 · 천장 · 바닥, `MI_GrimEnv_StoneDark`) 끝에 검은 판(`MI_Terrain_Dark`) — 어두운 통로로 보인다. 문 구멍은 보이지 않는 판이 폰만 막는다(마법 · 카메라는 지나감). 유적 안에서는 통로가 벽에 묻힌다 | `AGrimDungeonGate` 생성자 |
+| 문(입구 · 나가는 문 모두) | 탑 키트 돌 문틀 `SM_TowerIn_DoorFrame200`(구멍 200 × 300 cm)을 문 앞 40 cm 뒤에 세우고, 그 뒤로 2.2 m 들어가는 돌 통로(벽 둘 · 천장 · 바닥, `MI_GrimEnv_StoneDark`) 끝에 빛을 안 받는 검은 판(엔진 `BlackUnlitMaterial` — 바깥 낮에는 새까맣고, 유적 안에서는 방의 밝은 빛 · 후처리 때문에 짙은 보랏빛 어둠으로 보인다. 처음 판의 `MI_Terrain_Dark` 는 유적 안에서 밝은 갈색으로 떴다) — 어두운 통로로 보인다. 문 구멍은 보이지 않는 판이 폰만 막는다(마법 · 카메라는 지나감). 유적 안에서는 통로가 벽에 묻힌다 | `AGrimDungeonGate` 생성자 |
 | 입구 글 | 공중 글씨를 없앴다. **입구**(표로 스폰, `DungeonId` 있음)만 문 오른쪽 비석(70 × 18 × 120 cm, `MI_GrimEnv_Stone`) 앞면에 이름 · 권장 서클을 바랜 금빛으로 새긴다(30 m 밖에서는 안 그림). **나가는 문**(맵에 놓임)은 비석 · 글이 없고, 다가가면 F 안내 「밖으로 나가기」만 — 유적 안에서 갈 곳은 하나라 행선지를 적을 까닭이 없다 | `AGrimDungeonGate::ApplyKind` |
 | 던전 상자 | 나무 상자 메시(`Tower2/PackNanite/SM_WoodenCrate`)를 깊이 60 · 너비 100 · 높이 45 cm 로, 뚜껑은 같은 메시를 14 cm 로 납작하게. 쇠 띠 둘 · 위아래 테(`MI_GrimEnv_Iron`) · 놋쇠 자물쇠(`MI_GrimEnv_Brass`) | `FGrimChestLook`(`World/Dungeon/GrimChestLook.*`) |
 | 수호자의 상자 | 같은 짜임을 80 · 140 · 60 cm + 뚜껑 18 cm 로 키우고 자물쇠 · 모서리 넷이 금빛(`MI_GrimEnv_Gilt`) | 같음(`bGuardian`) |
 
 - **여닫힘은 그대로**: 열면 5 초(`ChestCloseSeconds`) 뒤 닫힌다. 뚜껑 · 뚜껑의 띠 · 자물쇠 판은 몸통 윗면 뒤 모서리의 경첩(`LidHinge`)에 달려, 경첩 피치만 0° ↔ 80° 로 돌린다(복제되는 것은 전처럼 `bOpen` 하나).
+- **맵에 놓인 옛 상자**(서고 상자 `DgnChest`)는 뚜껑이 루트에 달린 채 저장돼 있어 첫 그림에서 뚜껑이 바닥 앞에 깔리고 안 젖혀졌다 → `FGrimChestLook::RepairLid` 가 `PostInitializeComponents` · `OnConstruction` 에서 경첩에 다시 단다(맵을 다시 짓지 않아도 됨). 스폰하는 수호자의 상자는 처음부터 맞다.
 - 메시 피벗이 어디든 바운드로 맞춘다(`FGrimChestLook::FitMesh` — 문틀도 바운드로 밑면을 바닥에 앉힘). F 거리는 몸통 바운드 가운데에서 잰다.
-- 확인: 자동화 `Grimoire.Dungeon.Looks`(문틀 메시 · 바닥 · 비석 유무 · 폰만 막음, 두 상자의 경첩 · 열림 각), 그림 `Scripts/Dungeon/shoot_props.ps1`([QA — 던전](../qa/dungeon) QA-DGN-040 ~ 042).
+- 들머리 나가는 문 뒤의 깨진 돌(`ruin_rooms.json` 의 rubble (-640, 0, 250), 120 × 260 × 500 cm)은 예전 큐브 문(높이 370 · 너비 380)에 가려졌는데, 새 문틀(높이 342 · 너비 271)보다 커서 위 · 옆으로 드러난다 — 맵 몫이라 갈래 R 에 넘겼고, R 이 (-640, -480, 220) · 120 × 240 × 440 으로 옮겼다(12-09, 다음 맵 다시 짓기에 들어감). 회랑의 켜진 돌 등잔(`override_initial_state`)은 이 브랜치가 main 에 합쳐지고 main 바이너리를 다시 빌드한 뒤 R 이 쓴다.
+- 확인: 자동화 `Grimoire.Dungeon.Looks`(문틀 메시 · 바닥 · 비석 유무 · 폰만 막음, 두 상자의 경첩 · 열림 각 · 옛 붙임 고침), 그림 `Scripts/Dungeon/shoot_props.ps1`([QA — 던전](../qa/dungeon) QA-DGN-040 ~ 042).
 
 ## 들어가고 나오는 순서 {#flow}
 
