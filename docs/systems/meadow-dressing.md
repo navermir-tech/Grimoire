@@ -12,7 +12,7 @@
 
 | 클래스 | 하는 일 | 복제 | 구현 |
 |---|---|---|---|
-| `AGrimReactiveProp` | 반응 소품 공통 액터. `AGrimElementalObject`(몸 · 불꽃 · 빛 · 상태 컴포넌트 · 소프트 락온)를 이어받아 표의 메시 · 재질 · 맞는 상자(HitBox) · 바뀐 모습 · 덧붙은 메시 · 고리/한 번 이펙트 · 보상 · 되돌리기 · 바람에 날려 감 · 튀어 오름 · 수집(F)을 입힌다 | 휴면 — 맵에 놓인 것은 처음 휴면(`DORM_Initial`, 바뀌기 전까지 복제 목록에서 빠짐 — [성능](./performance) 규칙 18), 스폰한 것은 DormantAll. `PropId` · `JournalOverride`(처음만) · `CollectedBy` · 자리(날려 갈 때만 깨운다) · 상태는 상태 컴포넌트의 FastArray | `Source/Grimoire/Dressing/GrimReactiveProp.h` |
+| `AGrimReactiveProp` | 반응 소품 공통 액터. `AGrimElementalObject`(몸 · 불꽃 · 빛 · 상태 컴포넌트 · 소프트 락온)를 이어받아 표의 메시 · 재질 · 맞는 상자(HitBox) · 바뀐 모습 · 덧붙은 메시 · 고리/한 번 이펙트 · 보상 · 되돌리기 · 바람에 날려 감 · 튀어 오름 · 수집(F)을 입힌다 | 휴면 — 맵에 놓인 것은 처음 휴면(`DORM_Initial`, 바뀌기 전까지 복제 목록에서 빠짐 — [성능](./performance) 규칙 18), 스폰한 것은 DormantAll. `PropId` · `JournalOverride` · 처음 상태 덮어쓰기(처음만) · `CollectedBy` · 자리(날려 갈 때만 깨운다) · 상태는 상태 컴포넌트의 FastArray | `Source/Grimoire/Dressing/GrimReactiveProp.h` |
 | `AGrimHarvestCell` | 채집 셀 관리자(손 채집 — F 로 바로 가방). 점(종류 · 변환)은 레벨 데이터, 종류별 ISM 으로 그리고, 거둔 점만 FastArray 로 복제. 공유 · 사람별 · 여러 번 쳐야 하는 것 · 게임 일수/아침/시간 재생 | 휴면, `Points`(처음만) · `Harvested`(FastArray). 늘 로드(`bIsSpatiallyLoaded` 끔 — 16 개 남짓) | `Source/Grimoire/Dressing/GrimHarvestCell.h` |
 | `UGrimJournalComponent` | 도감 「발견」 임시 목록(도감 탭 전). 새 줄은 HUD 위쪽 알림, 쪽(Page)이 설정만큼 찰 때마다 한 번 보상 | 소유자만 | `Source/Grimoire/Dressing/GrimJournalComponent.h` |
 | `UGrimDressingSubsystem` | 서버: PlayerState 가 생기자마자 도감을 붙인다(가방 `UGrimItemSubsystem` 과 같은 방식 — PlayerState 파일을 고치지 않는다) | — | `Source/Grimoire/Dressing/GrimDressingSubsystem.h` |
@@ -20,6 +20,30 @@
 | `UGrimDressingSettings` | 표 경로 · 줍기 거리 · 쪽 보상(잠정 — Q152) · 자원 재생 게임 일수(`ResourceRespawnGameDays` 3 — 서버 설정) | — | `Source/Grimoire/Dressing/GrimDressingSettings.h` |
 
 상태 컴포넌트에 `UGrimElementalStateComponent::ResetStates`(규칙을 거치지 않고 처음 상태로 — 아침 되돌리기)를 더했다.
+
+### 액터마다 처음 상태 {#initial-override}
+
+표의 `InitialState` · `InitialIntensity` 는 그 행의 모든 소품에 같다. **어떤 자리만 다르게 시작**하려면 액터에 덮어쓰기를 켠다(2026-12-09 — 유적 회랑의 켜진 돌 등잔).
+
+| 속성(C++ / 배치 Python) | 뜻 |
+|---|---|
+| `bOverrideInitialState` / `override_initial_state` | 켜면 아래 둘이 표 대신 이 액터의 처음 상태 |
+| `InitialStateOverride` / `initial_state_override` | 처음 상태 태그. **비우면 아무 상태 없이 시작**(표에서 시든 꽃 D03 을 이 자리만 멀쩡하게) |
+| `InitialIntensityOverride` / `initial_intensity_override` | 세기(기본 1) |
+
+- 처음 상태를 쓰는 곳이 모두 이것을 따른다: 상태 컴포넌트의 `InitialStates`(시작할 때 입힘) · `IsAtInitialState` · 되돌림(`ResetToInitial` — 아침 · 초 · 게임 3일) · 퀘스트의 「처음 상태인가」. 세이브는 상태 컴포넌트가 지속 상태만 저장하므로(불 `State.Burning` 도 지속), 켜진 채 시작한 등잔을 끈 채 저장하면 꺼진 채 읽히고 다음 아침에 다시 켜진다.
+- 세 값 모두 처음만 복제한다(`COND_InitialOnly`) — 서버에서 스폰한 소품도 클라이언트가 같은 처음 상태를 안다.
+- 코드: 에디터 세부 패널 「Dressing」, 스폰 전 `SetInitialStateOverride(태그, 세기)` · `ClearInitialStateOverride()`, 읽기 `GetInitialState`.
+- 배치 스크립트 예(`build_ruin.py` 의 `tag()` 를 쓴다):
+
+  ```python
+  lamp.set_editor_property("prop_id", unreal.Name("D04_StoneLamp"))
+  lamp.set_editor_property("override_initial_state", True)
+  lamp.set_editor_property("initial_state_override", tag("State.Burning"))
+  lamp.set_editor_property("initial_intensity_override", 1.0)
+  ```
+
+- 확인: 자동화 `Grimoire.Dressing.InitialOverride`([QA — 초원](../qa/meadow)).
 
 ### 상태 → 모습 · 보상
 
@@ -181,7 +205,7 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 ## 콘솔 · 확인
 
 - 콘솔(개발 빌드): `Grim.Meadow Dump` · `Grim.Meadow Spawn <PropId> [앞 cm] [Host|Client|All]` · `Grim.Meadow SpawnCell <Kind> …` · `Grim.Meadow Hit <Element> <세기> [반경] [PropId]` · `Grim.Meadow Dawn` · `Grim.Meadow Interact` · `Grim.Meadow Go <PropId|Cell> [번째] [거리]` · `Grim.Meadow Reload` · `Grim.Journal` — [테스트 치트](../dev/cheats).
-- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `.FirstSources`(Q335 · Q336 — 채집점 여섯 행 · 항아리는 바람에 안 깨지고 기본 공격에 깨져 솔 한 무더기 · 빈 항아리 · 3일 뒤 · 둥지 꿀 1~2) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
+- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.InitialOverride`(액터마다 처음 상태 — 켜진 채 시작하는 등잔이 물에 꺼졌다 아침에 다시 켜짐 · 세이브 왕복 · 빈 덮어쓰기) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `.FirstSources`(Q335 · Q336 — 채집점 여섯 행 · 항아리는 바람에 안 깨지고 기본 공격에 깨져 솔 한 무더기 · 빈 항아리 · 3일 뒤 · 둥지 꿀 1~2) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
 - 2인: `Scripts/Dressing/net_check_meadow.ps1`(리슨 + 클라이언트 — 상태 복제 · 클라이언트 F 채집 · 사람별 책장 · 클라이언트 앞 픽업 저절로 줍기 · 남이 친 열매는 10초 못 줍기 · 아침엔 그대로 · 게임 3일 뒤 재생 · 안 주운 것은 게임 하루 뒤 양쪽에서 사라짐).
 - 첫 얻는 곳 2인: `Scripts/Dressing/net_check_gather.ps1 [-Placed]`(`-Placed` = `L_OpenBeta` 에 놓인 것으로 — 스폰 없이 `Grim.Meadow Go <PropId|채집점 종류>` 로 데려간다. 놓인 것끼리 수백 m 라 클라이언트에는 곁의 것만 복제되므로 확인할 곳마다 데려가고, 3일 뒤 검사는 첫 항아리 둘레 50 m 만. 기본은 `L_M1_Sandbox` — 호스트가 기본 공격으로 깬 항아리의 솔은 곁의 클라이언트가 10초 뒤에야 · 호스트가 바람으로 흔든 둥지의 꿀 · 클라이언트가 F 로 허브 · 깨움콩 씨앗 · 소금을 바로 가방에 · 3일 뒤 깨진 항아리가 다시).
 - 사과나무 그림: `Scripts/Dressing/shoot_apple.ps1`(실제 벤투스 시전 → 떨어짐 → 걸어가 줍기 → 3일 뒤 — 콘솔로 스폰한 나무).

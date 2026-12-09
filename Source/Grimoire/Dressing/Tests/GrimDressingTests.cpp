@@ -716,6 +716,92 @@ bool FGrimDressingHarvestTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 액터마다 처음 상태(12-09, 갈래 R): 표에서는 꺼진 돌 등잔(D04)을 어떤 자리에서는 켜진 채 시작 — 되돌림 · 세이브 · IsAtInitialState 가 그 액터의 처음 상태를 따른다
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDressingInitialOverrideTest, "Grimoire.Dressing.InitialOverride", GrimDressingTest::Flags)
+bool FGrimDressingInitialOverrideTest::RunTest(const FString& Parameters)
+{
+	FGrimDressingData::Reset();
+	TestTrue(TEXT("덮어쓰기 켬 복제"), GrimDressingTest::HasReplicatedProperty(AGrimReactiveProp::StaticClass(), TEXT("bOverrideInitialState")));
+	TestTrue(TEXT("덮어쓴 상태 복제"), GrimDressingTest::HasReplicatedProperty(AGrimReactiveProp::StaticClass(), TEXT("InitialStateOverride")));
+	TestTrue(TEXT("덮어쓴 세기 복제"), GrimDressingTest::HasReplicatedProperty(AGrimReactiveProp::StaticClass(), TEXT("InitialIntensityOverride")));
+
+	GrimDressingTest::FScopedGameWorld TestWorld;
+	auto SpawnLitLamp = [&](const FVector& Location)
+	{
+		const FTransform Transform(Location);
+		AGrimReactiveProp* Prop = TestWorld.World->SpawnActorDeferred<AGrimReactiveProp>(AGrimReactiveProp::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		Prop->SetPropId(TEXT("D04_StoneLamp"));
+		Prop->SetInitialStateOverride(GrimTags::State_Burning, 1.f);
+		Prop->FinishSpawning(Transform);
+		return Prop;
+	};
+
+	// 표대로인 등잔과 켜진 채 시작하는 등잔
+	AGrimReactiveProp* Plain = TestWorld.SpawnProp(TEXT("D04_StoneLamp"), FVector(0.f, 0.f, 0.f));
+	AGrimReactiveProp* Lit = SpawnLitLamp(FVector(500.f, 0.f, 0.f));
+	FGameplayTag Initial;
+	float Intensity = 0.f;
+	TestFalse(TEXT("표대로: 처음 상태 없음"), Plain->GetInitialState(Initial, Intensity));
+	TestFalse(TEXT("표대로: 꺼진 채 시작"), Plain->GetElementalState()->HasState(GrimTags::State_Burning));
+	TestTrue(TEXT("표대로: 처음 상태"), Plain->IsAtInitialState());
+	TestTrue(TEXT("덮어쓰기: 처음 상태 = 불 1"), Lit->GetInitialState(Initial, Intensity) && Initial == GrimTags::State_Burning && FMath::IsNearlyEqual(Intensity, 1.f));
+	TestTrue(TEXT("덮어쓰기: 켜진 채 시작"), Lit->GetElementalState()->HasState(GrimTags::State_Burning));
+	TestTrue(TEXT("덮어쓰기: 켜진 것이 처음 상태"), Lit->IsAtInitialState());
+
+	// 물에 꺼지면 처음이 아니고, 아침에 켜진 채로 돌아간다(표대로인 등잔은 아침에 꺼진다)
+	UGrimElementalStatics::ApplyStimulusToActor(Lit, GrimDressingTest::Stim(GrimTags::Element_Water, 1.f), nullptr);
+	TestFalse(TEXT("덮어쓰기: 물에 꺼진다"), Lit->GetElementalState()->HasState(GrimTags::State_Burning));
+	TestFalse(TEXT("덮어쓰기: 꺼진 것은 처음이 아니다"), Lit->IsAtInitialState());
+	UGrimElementalStatics::ApplyStimulusToActor(Plain, GrimDressingTest::Stim(GrimTags::Element_Fire, 1.f), nullptr);
+	TestFalse(TEXT("표대로: 켜진 것은 처음이 아니다"), Plain->IsAtInitialState());
+	Lit->HandleDawn();
+	Plain->HandleDawn();
+	TestTrue(TEXT("덮어쓰기: 아침에 다시 켜진다"), Lit->GetElementalState()->HasState(GrimTags::State_Burning) && Lit->IsAtInitialState());
+	TestFalse(TEXT("덮어쓰기: 젖음도 걷힌다"), Lit->GetElementalState()->HasState(GrimTags::State_Wet));
+	TestTrue(TEXT("표대로: 아침에 꺼진다"), !Plain->GetElementalState()->HasState(GrimTags::State_Burning) && Plain->IsAtInitialState());
+
+	// 세이브 왕복: 꺼진 채 저장 → 켜진 채 시작하는 새 등잔에 읽으면 꺼진 채, 아침에 다시 켜진다
+	UGrimElementalStatics::ApplyStimulusToActor(Lit, GrimDressingTest::Stim(GrimTags::Element_Wind, 3.f), nullptr);
+	TestFalse(TEXT("돌풍에 꺼진다"), Lit->GetElementalState()->HasState(GrimTags::State_Burning));
+	auto RoundTrip = [&](AGrimReactiveProp* From)
+	{
+		TArray<uint8> StateBytes;
+		TArray<uint8> PropBytes;
+		{
+			FMemoryWriter StateWriter(StateBytes);
+			From->GetElementalState()->WriteSaveData(StateWriter);
+			FMemoryWriter PropWriter(PropBytes);
+			From->WriteSaveData(PropWriter);
+		}
+		AGrimReactiveProp* Loaded = SpawnLitLamp(From->GetActorLocation() + FVector(0.f, 300.f, 0.f));
+		FMemoryReader StateReader(StateBytes);
+		Loaded->GetElementalState()->ReadSaveData(StateReader, Loaded->GetElementalState()->GetSaveVersion());
+		FMemoryReader PropReader(PropBytes);
+		Loaded->ReadSaveData(PropReader, Loaded->GetSaveVersion());
+		return Loaded;
+	};
+	AGrimReactiveProp* LoadedOff = RoundTrip(Lit);
+	TestFalse(TEXT("세이브: 꺼진 채 읽힌다"), LoadedOff->GetElementalState()->HasState(GrimTags::State_Burning));
+	TestFalse(TEXT("세이브: 꺼진 것은 처음이 아니다"), LoadedOff->IsAtInitialState());
+	LoadedOff->HandleDawn();
+	TestTrue(TEXT("세이브: 아침에 다시 켜진다"), LoadedOff->GetElementalState()->HasState(GrimTags::State_Burning) && LoadedOff->IsAtInitialState());
+	AGrimReactiveProp* LoadedOn = RoundTrip(LoadedOff);
+	TestTrue(TEXT("세이브: 켜진 채 저장하면 켜진 채"), LoadedOn->GetElementalState()->HasState(GrimTags::State_Burning) && LoadedOn->IsAtInitialState());
+
+	// 빈 태그로 덮어쓰기 = 아무 상태 없이 시작(표에서 시든 꽃 D03 을 이 자리만 멀쩡하게)
+	AGrimReactiveProp* Flower = TestWorld.World->SpawnActorDeferred<AGrimReactiveProp>(AGrimReactiveProp::StaticClass(), FTransform(FVector(1500.f, 0.f, 0.f)));
+	Flower->SetPropId(TEXT("D03_ThirstyFlower"));
+	Flower->SetInitialStateOverride(FGameplayTag(), 0.f);
+	Flower->FinishSpawning(FTransform(FVector(1500.f, 0.f, 0.f)));
+	TestFalse(TEXT("빈 덮어쓰기: 시들지 않은 채 시작"), Flower->GetElementalState()->HasState(GrimDressingTags::State_Wilted));
+	TestTrue(TEXT("빈 덮어쓰기: 그것이 처음 상태"), Flower->IsAtInitialState());
+	Flower->ClearInitialStateOverride();
+	TestTrue(TEXT("덮어쓰기를 끄면 표의 처음 상태(시듦)"), Flower->GetInitialState(Initial, Intensity) && Initial == GrimDressingTags::State_Wilted);
+	TestFalse(TEXT("덮어쓰기를 끄면 시들지 않은 지금은 처음이 아니다"), Flower->IsAtInitialState());
+	FGrimDressingData::Reset();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDressingReplicationTest, "Grimoire.Dressing.Replication", GrimDressingTest::Flags)
 bool FGrimDressingReplicationTest::RunTest(const FString& Parameters)
 {
