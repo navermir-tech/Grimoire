@@ -2,6 +2,7 @@
 #
 #   powershell -File Scripts\Factions\perf_hunters.ps1                                         # 2인(언리얼 둘) 6 → 12 → 18 늘리기. 끝에 PERF_HUNTERS 표
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -UserApproved       # 4인(언리얼 넷) 대형 야영지 일곱, 세 번 되풀이
+#   ... -Set Large -Cycles40 3                                                                  # 그 뒤 생물을 진짜 40 으로 세 번 더(예산 판정 판)
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -UserApproved -Package C:\Dev\Grimoire-local\builds\<폴더> -InstanceGb 1.5   # 패키지 exe 로
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -PlanOnly          # 띄우지 않고 명령 시간표만
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -AnalyzeOnly -LogDir Saved\Perf\hunters\4p-large-1   # 남은 로그만 다시 표로
@@ -25,6 +26,7 @@ param(
 	[ValidateRange(1, 3)][int]$Guests = 1,
 	[ValidateSet("Ramp", "Large")][string]$Set = "Ramp",
 	[ValidateRange(1, 5)][int]$Cycles = 3,
+	[ValidateRange(0, 5)][int]$Cycles40 = 0,
 	[int]$GuestGap = 15,
 	[double]$MinFreeGb = 0,
 	[double]$GuestMinFreeGb = 4,
@@ -67,10 +69,14 @@ if ($Set -eq "Ramp") {
 	$Phases += , @("h-creatures40", $T0, $Gather)
 	foreach ($N in 6, 12, 18) { $Phases += , @("h-hunters$N", ($T0 + 35 * ($N / 6)), "$Camp;Grim.Hunters.Spawn Officer 25 2;Grim.Hunters.Engage") }
 } else {
-	for ($K = 0; $K -lt $Cycles; $K++) {
+	# base = 생물만, camp = 대형 일곱. 뒤 숫자는 생물 수 — Grim.Spawn 은 한 번에 20 까지라 $Gather 는 20 + 원래 무리 3 = 23(12-06 2인 표의 「생물 40」도 이것).
+	# -Cycles40 은 그 뒤 같은 자리에 17 마리를 더 불러 진짜 40 으로 되풀이한다(예산 판정은 이쪽).
+	for ($K = 0; $K -lt $Cycles + $Cycles40; $K++) {
 		$B = $T0 + 60 * $K
-		$Phases += , @("c$($K + 1)-creatures40", $B, $(if ($K -eq 0) { $Gather } else { "Grim.Hunters.Clear" }))
-		$Phases += , @("c$($K + 1)-large7", ($B + 35), "$Camp;Grim.Hunters.Spawn Officer 25 1;Grim.Hunters.Engage")
+		$Herd = if ($K -lt $Cycles) { 23 } else { 40 }
+		$Pre = if ($K -eq 0) { $Gather } elseif ($K -eq $Cycles) { "Grim.Hunters.Clear;Grim.Spawn Jackalope 17 15" } else { "Grim.Hunters.Clear" }
+		$Phases += , @("c$($K + 1)-base$Herd", $B, $Pre)
+		$Phases += , @("c$($K + 1)-camp$Herd", ($B + 35), "$Camp;Grim.Hunters.Spawn Officer 25 1;Grim.Hunters.Engage")
 	}
 }
 $End = $Phases[-1][1] + 25
@@ -177,12 +183,13 @@ for ($Index = 0; $Index -lt $Phases.Count; $Index++) {
 "|---|---|---|---|---|---|---|---|---|---|---|"
 foreach ($R in $Rows) { "| $($R.Name) | $($R.Hunters) | $($R.Creatures) | $($R.Connections) | $($R.World) | $($R.Frame) | $($R.Out) | $($R.Guest) | $($R.In) | $($R.Objects) | $($R.Channels) |" }
 if ($Set -eq "Large") {
-	# 되풀이 묶음: 같은 조건 구간끼리 평균 · 최소 ~ 최대
+	# 되풀이 묶음: 같은 조건 구간끼리 평균 · 최소 ~ 최대. 첫 되풀이(c1)는 데우는 판이라 뺀다(12-09 2인: c1 만 2.4 ms, 뒤는 1.2 ~ 1.4) — 위 표에는 다 있다.
 	""
-	"| 조건 | 판 | 서버 월드 틱 ms 평균(최소 ~ 최대) | 서버 → 참가자 kB/s 평균(최소 ~ 최대) | 참가자별 받은 kB/s 최대 | 연결 채널 최대 |"
+	"| 조건(c1 뺌) | 판 | 서버 월드 틱 ms 평균(최소 ~ 최대) | 서버 → 참가자 kB/s 평균(최소 ~ 최대) | 참가자별 받은 kB/s 최대 | 연결 채널 최대 |"
 	"|---|---|---|---|---|---|"
-	foreach ($Kind in "creatures40", "large7") {
-		$Group = @($Rows | Where-Object { $_.Name -like "*-$Kind" -and $_.World })
+	foreach ($Kind in "base23", "camp23", "base40", "camp40") {
+		$Group = @($Rows | Where-Object { $_.Name -like "*-$Kind" -and $_.Name -notlike "c1-*" -and $_.World })
+		if (-not ($Phases | Where-Object { $_[0] -like "*-$Kind" })) { continue }
 		if (-not $Group.Count) { "| $Kind | 0 | - | - | - | - |"; continue }
 		$W = @($Group | ForEach-Object { [double]$_.World }); $O = @($Group | ForEach-Object { [double]$_.Out })
 		$G = @($Group | ForEach-Object { $_.Guest -split " / " } | Where-Object { $_ -ne "-" } | ForEach-Object { [double]$_ })
