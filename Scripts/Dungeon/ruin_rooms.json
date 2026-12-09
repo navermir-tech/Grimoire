@@ -7,7 +7,7 @@
     "floor": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Flagstone",
     "ceiling": "/Game/Grimoire/Terrain/MI_Terrain_DarkStone",
     "rubble": "/Game/Grimoire/Terrain/MI_Terrain_DarkStone",
-    "vine": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Leaf",
+    "vine": "/Game/Grimoire/Dressing/Materials/MI_Meadow_DryGrass",
     "water": "/Game/Grimoire/Environment/Sea/MI_Grim_Sea",
     "pool": "/Game/Grimoire/Terrain/MI_Terrain_DarkStone"
   },
@@ -96,16 +96,15 @@
     {"name": "DoorFlooded", "at": [8450, 0], "width": 300, "height": 350, "lamps": ["LampF1", "LampF2", "LampF3"], "look": "stone"}
   ],
   "lamps": [
-    {"name": "LampC1", "kind": "stonelamp", "at": [1500, 175, 0], "note": "곁의 벽 촛불(TorchC1)에서 불이 옮아 처음부터 켜짐"},
-    {"name": "LampC2", "kind": "stonelamp", "at": [2150, -175, 0]},
-    {"name": "LampC3", "kind": "stonelamp", "at": [2850, 175, 0], "note": "마른 풀 곁 — 풀에 불을 붙이면 둘 다 켜짐"},
-    {"name": "LampC4", "kind": "stonelamp", "at": [2850, -175, 0]},
+    {"name": "LampC1", "kind": "candle", "lit": 1, "at": [1500, 175, 95], "stand": true, "note": "처음부터 켜짐 — 무엇을 할지 보여 줌. 돌 등잔(D04)은 표의 처음 상태만 써서 액터마다 켤 수 없어 받침 위 양초로(12-09)"},
+    {"name": "LampC2", "kind": "candle", "at": [2150, -175, 95], "stand": true},
+    {"name": "LampC3", "kind": "candle", "at": [2850, 175, 95], "stand": true, "note": "마른 풀 곁 — 풀에 불을 붙이면 둘 다 켜짐"},
+    {"name": "LampC4", "kind": "candle", "at": [2850, -175, 95], "stand": true},
     {"name": "LampF1", "kind": "candle", "wet": 2, "at": [7300, 550, 95], "stand": true, "note": "물 가운데 섬"},
     {"name": "LampF2", "kind": "candle", "wet": 2, "at": [8150, 750, 95], "stand": true},
     {"name": "LampF3", "kind": "candle", "wet": 2, "at": [8150, -750, 95], "stand": true}
   ],
   "fires": [
-    {"name": "TorchC1", "kind": "candle", "lit": 1, "at": [1430, 215, 70], "stand": "low", "note": "벽 촛불 — 등잔 C1 과 1.2 m 안"},
     {"name": "GrimCandle_0", "kind": "candle", "lit": 0, "at": [260, -230, 70], "stand": "crate", "note": "이름을 L_M1_Sandbox 양초와 같게 둔다(check_dungeon_save.ps1 이 세이브 이름 섞임을 잰다)"},
     {"name": "CampfireR1", "kind": "campfire", "lit": 1, "at": [420, 260, 0], "shadow": true, "note": "사냥꾼 모닥불 — 첫 방의 켜진 빛"},
     {"name": "BrazierF1", "kind": "campfire", "lit": 1, "at": [6900, -230, 0], "note": "둑길 화로(불붙은 길)"},
@@ -161,8 +160,6 @@
     {"mesh": "Rocks/SM_Rock_MeadowA", "at": [3950, -850, 0], "yaw": 300, "scale": 1.5},
     {"mesh": "Tower2/SM_Tower2_StandingStone_A", "at": [4100, 500, 0], "yaw": 0, "pitch": 70, "scale": 1.0},
     {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [4300, 0, 1], "yaw": 40, "scale": 1.4},
-    {"mesh": "Tower2/SM_Tower2_Vines_Thin", "at": [4880, -300, 0], "yaw": 90, "scale": 0.2},
-    {"mesh": "Tower2/SM_Tower2_Vines_Thin", "at": [4880, 300, 0], "yaw": 90, "scale": 0.2},
     {"mesh": "Rocks/SM_Rock_MeadowA", "at": [5900, 900, 0], "yaw": 70, "scale": 1.8},
     {"mesh": "Tower2/SM_Tower2_LeafLitter", "at": [5400, -300, 1], "yaw": 0, "scale": 1.2},
     {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [6400, 700, 1], "yaw": 0, "scale": 1.2},
@@ -174,7 +171,6 @@
     {"mesh": "Tower/SM_TowerIn_Desk", "at": [9000, 560, 0], "yaw": 180, "scale": 1.0},
     {"mesh": "Tower/SM_TowerIn_RuneCircle", "at": [9400, -150, 2], "yaw": 0, "scale": 1.0},
     {"mesh": "Tower2/SM_Tower2_MagicCircle", "at": [12300, 0, 2], "yaw": 0, "scale": 1.0},
-    {"mesh": "Tower2/SM_Tower2_Vines_Thin", "at": [11050, -1250, 0], "yaw": 40, "scale": 0.35},
     {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [11200, 900, 1], "yaw": 0, "scale": 1.5}
   ],
   "rubble": [

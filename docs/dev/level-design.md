@@ -747,3 +747,18 @@ Q180 답(사용자): 「탑을 콘셉처럼 가늘게 하지 않고 플레이어
 - **3판(Q238 · 아트 톤, 2026-11-30)** — [마법탑 실내 「3판」](../art/tower-interior#_3판-—-더-높고-크게-q238-2026-11-30): 지름 38 m · 처마 64 m · 1층 9 m · 윗탑 4단, 대홀 창가(큰 아치 창 셋), 깨진 돌 · 트레이서리 · 첨탑 · 문장. **시작 자리는 4층 「내 방」**(PlayerStart (1351, −94), 바닥 19 m, 태그 `TowerRoom1` — 2 ~ 8 은 다른 4층 방, 게임 모드가 고른다 — Q230). 순서에 셋이 더해졌다: `tower2_apply.py` → `Scripts/Environment/world_look.py`(하늘 컨트롤러 안개 · 대기 · 해 빛줄기 + 전역 색 보정, 되돌리기 `GRIM_WORLD_LOOK_REVERT=1`) → `Scripts/Tutorial/tower_yard_ground.py`(탑 둘레 · 앞마당 바닥 겹 · 나무, 되돌리기 `GRIM_TOWER_YARD_REVERT=1`) → 검사 `Scripts/QA/check_tower_embeds.py`(벽 속 장식, PASS/FAIL).
 - **함정(3판)**: 2판 자리 반지름을 그대로 쓰면 키운 탑에서 방 가운데로 떠 버린다 → `tower2_plan.rr()` 로 옮긴다(새 자리는 `P.Abs`). 언리얼 파이썬은 `MaterialExpressionCameraDepthFade` 가 없다(픽셀 깊이 ÷ 거리로 대신). `isinstance(액터, unreal.load_class(...))` 는 타입 오류 — 클래스 이름으로 비교한다.
 - **그림 거리(2026-11-30 최적화)**: `tower2_apply.py` · `build_openbeta.py` 로 탑 방 · 그레이박스를 다시 만든 뒤에는 **`GRIM_PACK_NANITE_SWAP=1` 로 `Scripts/Perf/nanite_pack_props.py`(탑 실내 팩 소품 → 나나이트 복사본), 그다음 `Scripts/Perf/apply_draw_distances.py` 를 한 번 더** 돌린다 — 탑 실내 소품(`Tower2/Rooms` · `Tower2/Stations`, 나나이트 아님) 80 m, 공사 중 표시 · 작은 POI · 구간 그레이박스(3 m 이하) 250 m([성능](../systems/performance) 규칙 27). 다시 만들면 값이 사라져 언덕 · 탑 문 앞 드로 콜이 2,000 근처로 돌아간다.
+
+## 14. 옛 마법사 유적 — 방 여섯 (2026-12-09)
+
+M6 갈래 R. 그늘 계곡 동굴 문 아래 2 km 의 인스턴스 던전 `L_Dungeon_OldRuin` 을 빈 방 하나에서 방 여섯으로 — 설계 · 방마다의 두 가지 풀이 · 파일은 [옛 마법사 유적 — 방 여섯](./ruin-rooms).
+
+- **자료 한 곳**: `Scripts/Dungeon/ruin_rooms.json`(방 · 문 · 등잔 · 불 · 빛 · 적 자리 · 상자 · 꾸밈). `build_ruin.ps1` 이 맵 액터를 모두 지우고 목록대로 다시 놓는다. 손으로 고친 맵은 다음 빌드에 사라지니 목록을 고친다.
+- **검증 셋**: 걷기 `check_ruin_walk.ps1`(QA-DGN-010), 그림 · 퍼즐 `shoot_ruin.ps1`(방마다 고정 카메라 · 눈높이, 1서클 주문을 콘솔로 쏘아 두 가지 방법으로 문을 연다 — QA-DGN-011), 무게 `shoot_ruin.ps1 -Set weight`(QA-DGN-012).
+- **함정**:
+  - 커맨드릿(`-nullrhi`) 월드에서는 정적 메시 몸체가 물리 트레이스에 안 잡힌다(BoxComponent 만) → 걷기 점검은 폰 막는 상자의 겹침으로 본다.
+  - 탑 키트의 `Ivy_Thin`(34 m) · `Vines_Thin`(15 × 18 m)은 탑 외벽 규모다 — 방 안에 그대로 두면 회랑을 통째로 막고, 줄여도 속이 찬 기둥처럼 보인다. 빌드 로그 `[build_ruin] 꾸밈 … 크기` 줄로 크기를 먼저 본다.
+  - 돌 등잔(`D04_StoneLamp`)은 표의 처음 상태만 쓴다(`AGrimReactiveProp` 이 액터마다의 처음 상태를 덮어씀) — 처음부터 켠 등잔 · 젖은 등잔은 받침 위 양초(`AGrimCandle`)로.
+  - 처음부터 켜진 양초는 곁으로 번지지 않는다 — 번짐은 「붙을 때」의 반응이다.
+  - 수호자 표가 임시 방(`bTempArena`)을 켠 채면 둥지가 `HomeOffset` 자리에 둥근 방 · 기둥 · 상자를 만들어 방과 겹친다(12-09 에 (3600, 0) 이 무너진 방 한가운데였다) — 방이 생기면 표를 진짜 방으로.
+  - 확인 게임은 `-GrimStartingSpells` 로 띄운다 — 없으면 1서클 주문을 몰라 「마법 없음」.
+

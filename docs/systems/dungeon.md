@@ -58,12 +58,12 @@
 | `Grim.Dungeon.Test <번>` | 드나들며 양쪽 상태를 견준다 → `DUNGEONTEST_RESULT` 줄 |
 
 - 2인 점검 `Scripts/World/net_check_dungeon.ps1`(보스는 `-Boss`), 세이브 점검 `Scripts/World/check_dungeon_save.ps1`, 자동화 테스트 `Grimoire.Dungeon.*`. 본 것은 [QA — 던전](../qa/dungeon).
-- 지금의 빈 유적 `Content/Grimoire/Maps/L_Dungeon_OldRuin` 은 `Scripts/World/make_dungeon_map.py` 가 만든다.
+- 유적 맵 `Content/Grimoire/Maps/L_Dungeon_OldRuin`(방 여섯)은 `Scripts/Dungeon/build_ruin.py` 가 방 목록 `ruin_rooms.json` 대로 만든다 — [옛 마법사 유적 — 방 여섯](../dev/ruin-rooms). 예전의 빈 방 스크립트 `Scripts/World/make_dungeon_map.py` 는 다시 돌리지 않는다(방 여섯이 빈 방 하나로 돌아간다).
 
 ## 지금의 한계 {#limits}
 
 - 한 번에 던전 하나만 열린다. 오픈 베타에는 던전이 하나라 문제가 없다.
-- 수호자는 방 여섯이 오기 전까지 **임시 방**(던전 레벨 밖, 같은 깊이)에 있다. 첫 방 북쪽 양초 문 뒤의 막다른 칸에 빛 문이 있어 F 로 오간다 — [유적 수호자 — 지금의 한계](./ruin-guardian#limits).
+- (12-09 에 풀림) 수호자의 임시 방은 꺼졌다 — 수호자는 유적의 수호자의 방(던전 원점 + (12300, 0))에 있고 들머리에서 걸어서 닿는다. [유적 수호자 — 지금의 한계](./ruin-guardian#limits).
 - 안에 있어도 미니맵과 구역 이름은 위의 그늘 계곡을 보여 준다.
 - `L_OpenBeta` 의 회색 동굴 입구는 절벽 중턱에 있어 걸어서 못 닿는다. 맵을 고치지 않고 문을 절벽 아래 길에 세웠다.
 

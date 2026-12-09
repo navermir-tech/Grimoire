@@ -98,11 +98,11 @@ $RoomSteps = @(
 # 방법 A — 플라미스만: 등잔마다 쏜다(회랑 둘 · 덩굴 · 젖은 등잔은 셋씩)
 $PuzzleA = @(
 	@(1, "Grim.Dungeon.Dump"),
-	@(0.5, (Stand 1850 -60 2150 -175 50)),
+	@(0.5, (Stand 1750 -175 2150 -175 110)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 2500 40 2850 175 50)),
+	@(3, (Stand 2500 40 2850 175 110)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 2500 -40 2850 -175 50)),
+	@(3, (Stand 2500 -40 2850 -175 110)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
 	@(4, "Grim.Dungeon.Dump"),
 	@(0.5, "SHOT pa-corridor"),
@@ -132,7 +132,7 @@ $PuzzleA = @(
 $PuzzleB = @(
 	@(0, "Grim.Dungeon.Enter"),
 	@(9, "Grim.Dungeon.Dump"),
-	@(0.5, (Stand 1850 -60 2150 -175 50)),
+	@(0.5, (Stand 1750 -175 2150 -175 110)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
 	@(3, (Stand 2300 0 2700 0 0)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
@@ -142,14 +142,15 @@ $PuzzleB = @(
 	@(1.5, "Grim.Magic.Cast Breeze None 0.3"),
 	@(3, "Grim.Magic.Cast Breeze None 0.3"),
 	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 7700 0 8150 0 110)),
+	@(3, (Stand 7900 300 8150 750 110)),
+	@(1.5, "Grim.Magic.Cast Breeze None 0.3"),
+	@(3, "Grim.Magic.Cast Breeze None 0.3"),
+	@(3, "Grim.Magic.Cast Ember None 0.2"),
+	@(3, (Stand 7900 -300 8150 -750 110)),
 	@(1.5, "Grim.Magic.Cast Breeze None 0.3"),
 	@(3, "Grim.Magic.Cast Breeze None 0.3"),
 	@(3, "Grim.Dungeon.Dump"),
-	@(0.5, (Stand 7900 300 8150 750 110)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 7900 -300 8150 -750 110)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
+	@(0.5, "Grim.Magic.Cast Ember None 0.2"),
 	@(4, "Grim.Dungeon.Dump"),
 	@(0.5, "SHOT pb-flooded")
 )
@@ -213,7 +214,7 @@ foreach ($Step in $Steps) {
 $Cmds += "Grim.At $([int]$T + 5) quit"
 $Cmds = $Cmds -join ","
 
-$GameArgs = @("`"$Project`"", $Map, "-game", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
+$GameArgs = @("`"$Project`"", $Map, "-game", "-GrimStartingSpells", "-nosound", "-unattended", "-nosplash", "-nop4", "-log",
 	"-windowed", "-ResX=$ResX", "-ResY=$ResY", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 if (-not $Windowed) { $GameArgs += "-RenderOffscreen" }
 $Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
@@ -244,6 +245,19 @@ foreach ($D in $Dumps) {
 	$Doors = @([regex]::Matches($D, "Door\w+=\d") | ForEach-Object { $_.Value }) -join " "
 	$Lamps = @([regex]::Matches($D, "(Lamp\w+|VineGrass\d|Grass\w+)=[\d.]+/\d") | ForEach-Object { $_.Value }) -join " "
 	Write-Output "[DOOR] $i  $Doors  |  $Lamps"
+}
+# 퍼즐 판정 — 처음 Dump 에 LampC1 켜짐, 방법 A 에서 문 셋이 다 열림, 다시 들어가 모두 닫힌 뒤 방법 B 에서 회랑 · 물 문이 열림(덩굴 문은 닫힌 채 — 옆굴로 돌아감)
+if ($Set -contains "all" -or $Set -contains "puzzle") {
+	$Open = { param($D, $Name) $D -match "$Name=1" }
+	if ($Dumps.Count -eq 0 -or $Dumps[0] -notmatch "LampC1=[\d.]+/1") { Write-Output "[FAIL] 처음 Dump 에 LampC1 이 안 켜짐"; $Failed++ }
+	$Phase = "A"
+	foreach ($D in $Dumps) {
+		if ($Phase -eq "A" -and (& $Open $D "DoorCorridor") -and (& $Open $D "DoorVines") -and (& $Open $D "DoorFlooded")) { $Phase = "Reset" }
+		elseif ($Phase -eq "Reset" -and $D -match "DoorCorridor=0" -and $D -match "DoorFlooded=0") { $Phase = "B" }
+		elseif ($Phase -eq "B" -and (& $Open $D "DoorCorridor") -and (& $Open $D "DoorFlooded")) { $Phase = "Done" }
+	}
+	if ($Phase -eq "Done") { Write-Output "[PUZZLE] 방법 A 문 셋 · 방법 B 회랑 · 물 문 열림" }
+	else { Write-Output "[FAIL] 퍼즐 — 멈춘 단계 $Phase(A = 방법 A 에서 문 셋이 다 안 열림, Reset = 다시 들어가도 닫히지 않음, B = 방법 B 에서 안 열림)"; $Failed++ }
 }
 Select-String -Encoding UTF8 -Path $Log -Pattern "Cast:|LogGrimDungeon.*(Warning|Error)|LogGrimBoss.*(Warning|Error|Dump)|Error: " | ForEach-Object { $_.Line } | Select-Object -Last 30
 # 무게 — 자리마다 한 줄
