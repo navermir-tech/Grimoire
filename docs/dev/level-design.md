@@ -757,7 +757,9 @@ M6 갈래 R. 그늘 계곡 동굴 문 아래 2 km 의 인스턴스 던전 `L_Dun
 - **함정**:
   - 커맨드릿(`-nullrhi`) 월드에서는 정적 메시 몸체가 물리 트레이스에 안 잡힌다(BoxComponent 만) → 걷기 점검은 폰 막는 상자의 겹침으로 본다.
   - 탑 키트의 `Ivy_Thin`(34 m) · `Vines_Thin`(15 × 18 m)은 탑 외벽 규모다 — 방 안에 그대로 두면 회랑을 통째로 막고, 줄여도 속이 찬 기둥처럼 보인다. 빌드 로그 `[build_ruin] 꾸밈 … 크기` 줄로 크기를 먼저 본다.
-  - 돌 등잔(`D04_StoneLamp`)은 표의 처음 상태만 쓴다(`AGrimReactiveProp` 이 액터마다의 처음 상태를 덮어씀) — 처음부터 켠 등잔 · 젖은 등잔은 받침 위 양초(`AGrimCandle`)로.
+  - 돌 등잔(`D04_StoneLamp`)을 켜진 채 · 젖은 채 시작하려면 액터에 `override_initial_state` True + `initial_state_override`(태그) + `initial_intensity_override` 를 준다 — 그냥 두면 표의 처음 상태가 액터 값을 덮어쓴다(12-09 `30d5a5796` 전에는 이 길이 없어 양초를 썼다).
+  - 커맨드릿에서 `set_collision_enabled(NO_COLLISION)` 만 하면 저장 뒤 다시 열 때 기본 프로필(BlockAll)이 돌아온다 — 충돌을 끄는 꾸밈은 `set_collision_profile_name("NoCollision")` 까지.
+  - 엔진 큐브는 면마다 텍스처 한 장이라 긴 벽을 한 덩이로 지으면 돌결이 늘어지고, 옆 벽 끝마다 끊으면 짧은 조각에 눌린다 — 4 m 조각으로 나누고 높이가 같은 이웃 조각은 합친다. 벽 끝면이 다른 벽 안쪽 면과 같은 자리면 깜빡이니 2 cm 안으로.
   - 처음부터 켜진 양초는 곁으로 번지지 않는다 — 번짐은 「붙을 때」의 반응이다.
   - 수호자 표가 임시 방(`bTempArena`)을 켠 채면 둥지가 `HomeOffset` 자리에 둥근 방 · 기둥 · 상자를 만들어 방과 겹친다(12-09 에 (3600, 0) 이 무너진 방 한가운데였다) — 방이 생기면 표를 진짜 방으로.
   - 확인 게임은 `-GrimStartingSpells` 로 띄운다 — 없으면 1서클 주문을 몰라 「마법 없음」.
