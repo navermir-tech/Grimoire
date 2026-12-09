@@ -6,14 +6,17 @@
 #include "Enchant/GrimEnchantTypes.h"
 #include "GrimEnchantSettings.generated.h"
 
-/** 공격 속성 태그 → 인챈트 속성 키(Fire …). 정확히 같은 태그만 맞춘다(물 Element.Water 와 얼음 Element.Water.Ice 가 섞이지 않게) */
+/**
+ * 공격 속성 태그 이름 → 인챈트 속성 키(Fire …). 정확히 같은 이름만 맞춘다(물 Element.Water 와 얼음 Element.Water.Ice 가 섞이지 않게).
+ * 태그가 아니라 이름으로 든다 — 얼음 · 흑마법 · 빛(Radiance)처럼 아직 등록되지 않은 태그도 미리 적어 둘 수 있고, 태그가 생기면 그대로 맞는다.
+ */
 USTRUCT(BlueprintType)
 struct GRIMOIRE_API FGrimEnchantElementKey
 {
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enchant")
-	FGameplayTag Tag;
+	FName Tag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enchant")
 	FName Key;
@@ -67,6 +70,8 @@ public:
 
 	/** 그 공격 속성 태그의 인챈트 속성 키. 태그가 없거나 모르면 Arcane(무속성) */
 	FName GetElementKey(const FGameplayTag& AttackElement) const;
+	/** 같은 일을 태그 이름으로(등록 전 태그도 — 테스트 · 표 검사용) */
+	FName GetElementKeyByName(FName AttackElementName) const;
 
 	/** 그 인챈트 속성의 각인 재료(아이템 ID 또는 #묶음) */
 	FString GetMaterialFor(FName Element) const;

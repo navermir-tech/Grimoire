@@ -121,7 +121,7 @@ TArray<TPair<FName, TArray<FName>>> GrimEnchantMath::GetGroupExclusions(const FG
 		}
 		if (!Blocked.IsEmpty())
 		{
-			Out.Emplace(Have.Id, MoveTemp(Blocked));
+			Out.Emplace(HaveDef->Row.ExclusiveGroup, MoveTemp(Blocked));
 		}
 	}
 	return Out;

@@ -76,7 +76,7 @@ namespace GrimEnchantMath
 	/** 이 장비(부위 · 붙은 것)에 각인대가 그 인챈트를 낼 수 있나: 켠 줄 · 각인대 굴림 · 부위 · 같은 이름 없음 · 묶음 겹침 없음 */
 	GRIMOIRE_API bool IsEligible(const FGrimEnchantDefinition& Def, EGrimEquipSlot Slot, const TArray<FGrimEnchantRef>& Existing, const FGrimEnchantDatabase& Database);
 
-	/** 묶음 때문에 후보에서 빠진 인챈트(화면의 회색 줄 — Q54). 붙은 인챈트 ID → 빠진 인챈트 ID 들 */
+	/** 묶음 때문에 후보에서 빠진 인챈트(화면의 회색 줄 — Q54). 묶음(ExclusiveGroup) → 빠진 인챈트 ID 들. 붙은 인챈트는 묶음마다 하나뿐이라 화면은 묶음으로 그 인챈트를 찾는다 */
 	GRIMOIRE_API TArray<TPair<FName, TArray<FName>>> GetGroupExclusions(const FGrimEnchantDatabase& Database, EGrimEquipSlot Slot, const TArray<FGrimEnchantRef>& Existing);
 
 	/** 한 장비 안에 같은 이름 · 같은 묶음이 둘 이상 있나(쌓기 규칙 1 · 2) */

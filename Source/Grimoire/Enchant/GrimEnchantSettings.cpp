@@ -49,14 +49,19 @@ void UGrimEnchantSettings::ReloadData()
 
 FName UGrimEnchantSettings::GetElementKey(const FGameplayTag& AttackElement) const
 {
+	return GetElementKeyByName(AttackElement.IsValid() ? AttackElement.GetTagName() : NAME_None);
+}
+
+FName UGrimEnchantSettings::GetElementKeyByName(FName AttackElementName) const
+{
 	static const FName Arcane(TEXT("Arcane"));
-	if (!AttackElement.IsValid())
+	if (AttackElementName.IsNone())
 	{
 		return Arcane;
 	}
 	for (const FGrimEnchantElementKey& Entry : ElementKeys)
 	{
-		if (Entry.Tag == AttackElement)
+		if (Entry.Tag == AttackElementName)
 		{
 			return Entry.Key;
 		}

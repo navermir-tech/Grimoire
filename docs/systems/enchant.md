@@ -43,6 +43,8 @@ UGrimEquipmentComponent::Server_Enchant(각인대, 칸, 후보 번호, 화면이
 
 공격 GE 의 속성 태그와 **정확히 같은 것**만 맞춘다(부모 태그로 넓히지 않는다 — 물 `Element.Water` 와 얼음 `Element.Water.Ice` 가 다른 증폭이라서). 표에 없는 태그 · 태그 없음 = `Arcane`(무속성 — 순수 증폭).
 
+ini 는 태그가 아니라 **태그 이름**으로 든다(`+ElementKeys=(Tag="Element.Fire",Key="Fire")`). 얼음 `Element.Water.Ice` · 흑마법 `Element.Dark.Hex` · 빛 `Element.Light.Radiance` 는 아직 게임에 등록된 태그가 아니다(`Skillbooks.csv` 의 계획 마법만 적고 있다 — 지금 공격은 `Element.Water` · `Element.Dark` · `Element.Light` 등만 단다). 그래서 얼음 · 흑마법 증폭 · 저항은 그 태그를 단 마법이 생길 때 일하기 시작하고, 그 전엔 후보에 나와도 효과가 0 이다(빛 증폭은 `Element.Light` 로 일한다).
+
 | 태그 | 키 | 태그 | 키 |
 |---|---|---|---|
 | `Element.Water` | Water | `Element.Light.Holy` | Holy |

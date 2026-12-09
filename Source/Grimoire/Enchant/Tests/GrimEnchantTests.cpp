@@ -182,7 +182,7 @@ bool FGrimEnchantTableTest::RunTest(const FString& Parameters)
 	// 공격 태그 → 속성 키(정확히 같은 태그만, 없으면 무속성)
 	TestEqual(TEXT("불"), Settings->GetElementKey(GrimTags::Element_Fire), FName(TEXT("Fire")));
 	TestEqual(TEXT("물"), Settings->GetElementKey(FGameplayTag::RequestGameplayTag(TEXT("Element.Water"))), FName(TEXT("Water")));
-	TestEqual(TEXT("얼음은 물과 따로"), Settings->GetElementKey(FGameplayTag::RequestGameplayTag(TEXT("Element.Water.Ice"))), FName(TEXT("Ice")));
+	TestEqual(TEXT("얼음은 물과 따로"), Settings->GetElementKeyByName(TEXT("Element.Water.Ice")), FName(TEXT("Ice")));
 	TestEqual(TEXT("신성"), Settings->GetElementKey(FGameplayTag::RequestGameplayTag(TEXT("Element.Light.Holy"))), FName(TEXT("Holy")));
 	TestEqual(TEXT("무속성 태그"), Settings->GetElementKey(FGameplayTag::RequestGameplayTag(TEXT("Element.None"))), FName(TEXT("Arcane")));
 	TestEqual(TEXT("태그 없음 = 무속성"), Settings->GetElementKey(FGameplayTag()), FName(TEXT("Arcane")));
