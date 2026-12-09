@@ -154,7 +154,7 @@
 ### 2026-12-09 복제 객체 — 쿡 패키지의 셀 WorldSettings
 
 브랜치 `claude/perf-repl-objects-8a75fc`. 사용자 「복제 객체가 한계에 닿은 원인은 알아봐 봐」 — 사냥꾼 4인 패키지 판이 298 / 300 이었다([사냥꾼 무게](./hunters#perf)).
-`perf_hunters.ps1 -Set Large -Cycles 1 -Cycles40 1`(L_OpenBeta, 헤드리스 호스트 + 참가자 1, 생물 23 → 40 · 대형 야영지 일곱). 전 = `-ExtraArgs "-dpcvars=Grim.Net.SubLevelWorldSettings=0"`. 패키지는 `Scripts/Build/package.ps1`(이 워크트리 — 팩 정션 없음).
+`perf_hunters.ps1 -Set Large -Cycles 1 -Cycles40 1`(L_OpenBeta, 헤드리스 호스트 + 참가자 1, 생물 23 → 40 · 대형 야영지 일곱). 전 = `-ExtraArgs "-dpcvars=Grim.Net.SubLevelWorldSettings=0"`. 패키지는 `Scripts/Build/package.ps1`(이 워크트리 — 팩 정션 없음). 패키지 전 · 후는 다른 빌드다 — 전은 첫 패키지(20:34, 고침이 늦게 연결돼 원래 못 듣던 판), 후는 마지막 패키지(21:26). 같은 빌드로 다시 재려 했으나 PC 남은 메모리가 문턱(12 GB) 아래에 머물러 못 했다. 고침이 셀을 못 본 두 판(`wsfix-pkg-after-v1` · `-v2`)도 261 ~ 291 로 「전」 과 같았다.
 
 | 판(서버) | 복제 객체(활성) — 생물 23 · 야영지 · 생물 40 · 야영지 | 연결 채널 | 그중 WorldSettings 채널 | 월드 틱 ms |
 |---|---|---|---|---|
