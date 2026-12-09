@@ -13,7 +13,7 @@
 | 보스 | `AGrimBossCreature` | 생물(`AGrimCreature`)을 물려받는다. 상태를 복제하고, 각 컴퓨터가 동작 · 뿔 빛 · 공격 빛을 그린다 |
 | 보스 AI | `AGrimBossAIController` | 생물 AI 를 물려받는다. 생물 판단 대신 서버에서 잠 → 깨어남 → 공격 → 지침을 돌린다 |
 | 약한 곳 | `AGrimBossWeakSpot` | 뿔에 붙은 맞는 자리(서버에만). 맞으면 보스에게 피해를 넘기고 「뿔에 맞음」을 알린다 |
-| 상자 | `AGrimBossChest` | 보스가 살아 있는 동안 잠겨 있다. 보상 길은 [던전 상자](./dungeon#parts)와 같다(`Chests.csv` · 사람마다 기록) |
+| 상자 | `AGrimBossChest` | 보스가 살아 있는 동안 잠겨 있다. 보상 길은 [던전 상자](./dungeon#parts)와 같다(`Chests.csv` · 사람마다 기록). 생김새는 던전 상자보다 큰 나무 상자 + 금빛 자물쇠 · 모서리([상자 · 문 생김새](./dungeon#looks)) |
 | 체력 막대 | `UGrimBossBarWidget` | 깨어난 보스 곁에 있으면 화면 위 24 px 에 이름과 체력(성나면 주황). HUD 알림(위 90 px)보다 위라 겹치지 않는다 |
 | 순수 계산 | `FGrimBossMath` | 사람 수 체력 · 깨어남 · 약한 곳 배율 · 반 체력 · 되돌아감 · 공격 고르기 — 자동화 테스트 `Grimoire.Boss.*` |
 

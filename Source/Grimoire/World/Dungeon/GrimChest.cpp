@@ -1,4 +1,5 @@
 #include "World/Dungeon/GrimChest.h"
+#include "World/Dungeon/GrimChestLook.h"
 #include "World/Dungeon/GrimDungeonMath.h"
 #include "World/Dungeon/GrimDungeonRewardComponent.h"
 #include "World/Dungeon/GrimDungeonSettings.h"
@@ -24,19 +25,14 @@ AGrimChest::AGrimChest()
 {
 	bReplicates = true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Wood(TEXT("/Game/Grimoire/Terrain/MI_Terrain_TreeTrunk.MI_Terrain_TreeTrunk"));
-	Box = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Box"));
-	Lid = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Lid"));
-	for (UStaticMeshComponent* Part : { Box.Get(), Lid.Get() })
-	{
-		Part->SetupAttachment(RootComponent);
-		Part->SetStaticMesh(Cube.Object);
-		Part->SetMaterial(0, Wood.Object);
-	}
-	Box->SetRelativeLocation(FVector(0.0, 0.0, 25.0));
-	Box->SetRelativeScale3D(FVector(0.6, 1.0, 0.5));
-	Lid->SetRelativeScale3D(FVector(0.6, 1.0, 0.1));
+	// 나무 상자 몸통 + 뚜껑 + 쇠 띠 · 놋쇠 자물쇠(docs/systems/dungeon.md 「상자 · 문 생김새」). 깊이 60 · 너비 100 · 높이 45 + 뚜껑 14 cm
+	FGrimChestLook Look;
+	Look.BodySize = FVector(60.0, 100.0, 45.0);
+	Look.LidHeight = 14.0;
+	const FGrimChestLook::FParts Parts = Look.Build(this, RootComponent);
+	Box = Parts.Box;
+	LidHinge = Parts.LidHinge;
+	Lid = Parts.Lid;
 	OnRep_Open();
 }
 
@@ -63,7 +59,7 @@ void AGrimChest::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 bool AGrimChest::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffer& OutOffer) const
 {
-	OutOffer.Distance = FVector::Dist(Pawn->GetActorLocation(), Box->GetComponentLocation());
+	OutOffer.Distance = FVector::Dist(Pawn->GetActorLocation(), Box->Bounds.Origin);
 	OutOffer.Prompt = LOCTEXT("OpenChest", "상자 열기");
 	return OutOffer.Distance <= GetDefault<UGrimDungeonSettings>()->InteractDistance;
 }
@@ -129,8 +125,8 @@ void AGrimChest::SetOpen(bool bInOpen)
 
 void AGrimChest::OnRep_Open()
 {
-	// 뒤쪽 모서리를 축으로 젖힌다
-	Lid->SetRelativeLocationAndRotation(bOpen ? FVector(-28.0, 0.0, 80.0) : FVector(0.0, 0.0, 55.0), FRotator(bOpen ? 80.0 : 0.0, 0.0, 0.0));
+	// 뒤 모서리 경첩을 축으로 젖힌다
+	LidHinge->SetRelativeRotation(FRotator(bOpen ? FGrimChestLook::OpenPitch : 0.0, 0.0, 0.0));
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -9,10 +9,10 @@
 | 것 | 코드(`Source/Grimoire/World/Dungeon/`) | 하는 일 |
 |---|---|---|
 | 던전 관리 | `UGrimDungeonSubsystem` | 표를 읽어 문을 세우고, 레벨을 띄우고 내린다 |
-| 문 | `AGrimDungeonGate` | 입구와 나가는 문. 위에 「옛 마법사 유적 — 권장 3서클」. 서클로 막지는 않는다 |
+| 문 | `AGrimDungeonGate` | 입구와 나가는 문. 돌 문틀 + 어두운 통로([생김새](#looks)). 입구는 곁 비석에 「옛 마법사 유적 / 권장 3서클」을 새겼다. 서클로 막지는 않는다 |
 | 들어간 사람의 표 | `AGrimDungeonTicket` | 사람마다 하나. 화면을 어둡게 하고 그 사람을 옮긴다 |
 | 조건 문 | `AGrimDungeonDoor` | 정해 둔 등잔이 **모두 켜지면** 열리고, 꺼져도 열린 채다. 다른 조건은 서버에서 `SetOpen` |
-| 상자 | `AGrimChest` | F 로 연다. 사람마다 게임 하루에 한 번. 던전 밖에 놓아도 된다 |
+| 상자 | `AGrimChest` | F 로 연다. 사람마다 게임 하루에 한 번. 던전 밖에 놓아도 된다. 생김새는 수호자의 상자와 함께 `FGrimChestLook`([생김새](#looks)) |
 | 상자 기록 | `UGrimDungeonRewardComponent` | 누가 언제 열었나 — 플레이어 세이브에 남는다 |
 | 수호자(보스) | `Source/Grimoire/Creatures/Boss/` | 던전 레벨이 뜨면 함께 생기고 내려가면 함께 사라진다. 보스 상자는 같은 상자 기록 · `Chests.csv` 를 쓴다 — [유적 수호자](./ruin-guardian) |
 
@@ -26,6 +26,21 @@
 | `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimDungeonSettings]` | 깊이 · 어두워지는 시간 · 빈 던전을 내리는 시간 · F 거리 |
 
 **새 던전을 더하려면**: 레벨을 만들고(원점 바닥이 도착 자리, +X 를 본다), `Dungeons.csv` 에 한 줄, 같은 ini 의 `MapsToCook` 에 한 줄.
+
+## 상자 · 문 생김새 {#looks}
+
+그레이박스 큐브(검은 판 위에 뜬 「밖으로」 글씨 · 갈색 상자)를 12-09 에 프로젝트 메시로 바꿨다. 새 에셋은 없다 — 모두 이미 있는 메시 · 재질이고, 맵이 아니라 **클래스 기본값**이라 유적 맵을 다시 짓지 않아도 바뀐다.
+
+| 것 | 생김새 | 코드 |
+|---|---|---|
+| 문(입구 · 나가는 문 모두) | 탑 키트 돌 문틀 `SM_TowerIn_DoorFrame200`(구멍 200 × 300 cm)을 문 앞 40 cm 뒤에 세우고, 그 뒤로 2.2 m 들어가는 돌 통로(벽 둘 · 천장 · 바닥, `MI_GrimEnv_StoneDark`) 끝에 검은 판(`MI_Terrain_Dark`) — 어두운 통로로 보인다. 문 구멍은 보이지 않는 판이 폰만 막는다(마법 · 카메라는 지나감). 유적 안에서는 통로가 벽에 묻힌다 | `AGrimDungeonGate` 생성자 |
+| 입구 글 | 공중 글씨를 없앴다. **입구**(표로 스폰, `DungeonId` 있음)만 문 오른쪽 비석(70 × 18 × 120 cm, `MI_GrimEnv_Stone`) 앞면에 이름 · 권장 서클을 바랜 금빛으로 새긴다(30 m 밖에서는 안 그림). **나가는 문**(맵에 놓임)은 비석 · 글이 없고, 다가가면 F 안내 「밖으로 나가기」만 — 유적 안에서 갈 곳은 하나라 행선지를 적을 까닭이 없다 | `AGrimDungeonGate::ApplyKind` |
+| 던전 상자 | 나무 상자 메시(`Tower2/PackNanite/SM_WoodenCrate`)를 깊이 60 · 너비 100 · 높이 45 cm 로, 뚜껑은 같은 메시를 14 cm 로 납작하게. 쇠 띠 둘 · 위아래 테(`MI_GrimEnv_Iron`) · 놋쇠 자물쇠(`MI_GrimEnv_Brass`) | `FGrimChestLook`(`World/Dungeon/GrimChestLook.*`) |
+| 수호자의 상자 | 같은 짜임을 80 · 140 · 60 cm + 뚜껑 18 cm 로 키우고 자물쇠 · 모서리 넷이 금빛(`MI_GrimEnv_Gilt`) | 같음(`bGuardian`) |
+
+- **여닫힘은 그대로**: 열면 5 초(`ChestCloseSeconds`) 뒤 닫힌다. 뚜껑 · 뚜껑의 띠 · 자물쇠 판은 몸통 윗면 뒤 모서리의 경첩(`LidHinge`)에 달려, 경첩 피치만 0° ↔ 80° 로 돌린다(복제되는 것은 전처럼 `bOpen` 하나).
+- 메시 피벗이 어디든 바운드로 맞춘다(`FGrimChestLook::FitMesh` — 문틀도 바운드로 밑면을 바닥에 앉힘). F 거리는 몸통 바운드 가운데에서 잰다.
+- 확인: 자동화 `Grimoire.Dungeon.Looks`(문틀 메시 · 바닥 · 비석 유무 · 폰만 막음, 두 상자의 경첩 · 열림 각), 그림 `Scripts/Dungeon/shoot_props.ps1`([QA — 던전](../qa/dungeon) QA-DGN-040 ~ 042).
 
 ## 들어가고 나오는 순서 {#flow}
 

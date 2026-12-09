@@ -1,5 +1,6 @@
 #include "Creatures/Boss/GrimBossChest.h"
 #include "Creatures/Boss/GrimBossTypes.h"
+#include "World/Dungeon/GrimChestLook.h"
 #include "World/Dungeon/GrimDungeonMath.h"
 #include "World/Dungeon/GrimDungeonRewardComponent.h"
 #include "World/Dungeon/GrimDungeonSettings.h"
@@ -24,20 +25,15 @@ AGrimBossChest::AGrimBossChest()
 {
 	bReplicates = true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Wood(TEXT("/Game/Grimoire/Terrain/MI_Terrain_TreeTrunk.MI_Terrain_TreeTrunk"));
-	Box = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Box"));
-	Lid = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Lid"));
-	for (UStaticMeshComponent* Part : { Box.Get(), Lid.Get() })
-	{
-		Part->SetupAttachment(RootComponent);
-		Part->SetStaticMesh(Cube.Object);
-		Part->SetMaterial(0, Wood.Object);
-	}
-	// 들머리 상자보다 크다(수호자의 상자)
-	Box->SetRelativeLocation(FVector(0.0, 0.0, 35.0));
-	Box->SetRelativeScale3D(FVector(0.8, 1.4, 0.7));
-	Lid->SetRelativeScale3D(FVector(0.8, 1.4, 0.12));
+	// 던전 상자보다 크고 자물쇠 · 모서리가 금빛(수호자의 상자). 깊이 80 · 너비 140 · 높이 60 + 뚜껑 18 cm
+	FGrimChestLook Look;
+	Look.BodySize = FVector(80.0, 140.0, 60.0);
+	Look.LidHeight = 18.0;
+	Look.bGuardian = true;
+	const FGrimChestLook::FParts Parts = Look.Build(this, RootComponent);
+	Box = Parts.Box;
+	LidHinge = Parts.LidHinge;
+	Lid = Parts.Lid;
 	OnRep_State();
 }
 
@@ -65,7 +61,7 @@ void AGrimBossChest::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 bool AGrimBossChest::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffer& OutOffer) const
 {
-	OutOffer.Distance = FVector::Dist(Pawn->GetActorLocation(), Box->GetComponentLocation());
+	OutOffer.Distance = FVector::Dist(Pawn->GetActorLocation(), Box->Bounds.Origin);
 	OutOffer.Prompt = bLocked ? LOCTEXT("LockedChest", "잠긴 상자") : LOCTEXT("OpenGuardianChest", "수호자의 상자 열기");
 	return OutOffer.Distance <= GetDefault<UGrimDungeonSettings>()->InteractDistance + 40.f;
 }
@@ -151,8 +147,8 @@ void AGrimBossChest::SetOpen(bool bInOpen)
 
 void AGrimBossChest::OnRep_State()
 {
-	// 뒤쪽 모서리를 축으로 젖힌다
-	Lid->SetRelativeLocationAndRotation(bOpen ? FVector(-38.0, 0.0, 112.0) : FVector(0.0, 0.0, 76.0), FRotator(bOpen ? 80.0 : 0.0, 0.0, 0.0));
+	// 뒤 모서리 경첩을 축으로 젖힌다
+	LidHinge->SetRelativeRotation(FRotator(bOpen ? FGrimChestLook::OpenPitch : 0.0, 0.0, 0.0));
 }
 
 #undef LOCTEXT_NAMESPACE
