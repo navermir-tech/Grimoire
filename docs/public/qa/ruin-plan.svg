@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1236" height="380" viewBox="0 0 1236 380" font-family="sans-serif">
+<rect width="1236" height="380" fill="#1d1b22"/>
+<rect x="26.0" y="114.0" width="128.0" height="112.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<text x="90.0" y="130.0" fill="#e8e0f0" font-size="13" text-anchor="middle">R1 들머리</text>
+<rect x="162.0" y="150.0" width="208.0" height="40.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<text x="266.0" y="146.0" fill="#e8e0f0" font-size="13" text-anchor="middle">R2 어두운 회랑</text>
+<rect x="378.0" y="82.0" width="96.0" height="176.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<text x="426.0" y="98.0" fill="#e8e0f0" font-size="13" text-anchor="middle">R3 무너진 방</text>
+<rect x="482.0" y="82.0" width="88.0" height="176.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<text x="526.0" y="98.0" fill="#e8e0f0" font-size="13" text-anchor="middle">(뒤)</text>
+<rect x="410.0" y="50.0" width="128.0" height="24.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<text x="474.0" y="66.0" fill="#e8e0f0" font-size="13" text-anchor="middle">T3 옆굴</text>
+<rect x="578.0" y="90.0" width="176.0" height="160.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<rect x="618.0" y="110.0" width="96.0" height="120.0" fill="#2f5b7a"/>
+<rect x="618.0" y="158.0" width="96.0" height="24.0" fill="#3b3644"/>
+<rect x="654.0" y="114.0" width="24.0" height="24.0" fill="#3b3644"/>
+<text x="666.0" y="106.0" fill="#e8e0f0" font-size="13" text-anchor="middle">R4 물에 잠긴 방</text>
+<rect x="762.0" y="98.0" width="144.0" height="144.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<text x="834.0" y="114.0" fill="#e8e0f0" font-size="13" text-anchor="middle">R5 옛 서고</text>
+<rect x="914.0" y="146.0" width="16.0" height="48.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<circle cx="1066.0" cy="170.0" r="144.0" fill="#3b3644" stroke="#8a8195" stroke-width="2"/>
+<circle cx="1145.7" cy="124.0" r="8.0" fill="#8a8195"/>
+<circle cx="1066.0" cy="78.0" r="8.0" fill="#8a8195"/>
+<circle cx="986.3" cy="124.0" r="8.0" fill="#8a8195"/>
+<circle cx="986.3" cy="216.0" r="8.0" fill="#8a8195"/>
+<circle cx="1066.0" cy="262.0" r="8.0" fill="#8a8195"/>
+<circle cx="1145.7" cy="216.0" r="8.0" fill="#8a8195"/>
+<text x="1066.0" y="44.0" fill="#e8e0f0" font-size="13" text-anchor="middle">R6 수호자의 방</text>
+<text x="1066.0" y="174.0" fill="#f3d27a" font-size="12" text-anchor="middle">유니콘</text>
+<rect x="1133.0" y="166.0" width="10" height="8" fill="#c9a25a"/>
+<text x="1190.0" y="174.0" fill="#9fd3ff" font-size="11" text-anchor="middle">밖</text>
+<rect x="370.0" y="158.0" width="8" height="24.0" fill="#c96a3a"/>
+<rect x="474.0" y="158.0" width="8" height="24.0" fill="#4e8a3c"/>
+<rect x="754.0" y="158.0" width="8" height="24.0" fill="#c96a3a"/>
+<circle cx="202.0" cy="156.0" r="4" fill="#f0c060"/>
+<circle cx="254.0" cy="184.0" r="4" fill="#f0c060"/>
+<circle cx="310.0" cy="156.0" r="4" fill="#f0c060"/>
+<circle cx="310.0" cy="184.0" r="4" fill="#f0c060"/>
+<circle cx="666.0" cy="126.0" r="4" fill="#6fb7ff"/>
+<circle cx="734.0" cy="110.0" r="4" fill="#6fb7ff"/>
+<circle cx="734.0" cy="230.0" r="4" fill="#6fb7ff"/>
+<circle cx="196.4" cy="152.8" r="3" fill="#ff7a30"/>
+<circle cx="115.6" cy="149.2" r="3" fill="#ff7a30"/>
+<circle cx="634.0" cy="188.4" r="3" fill="#ff7a30"/>
+<circle cx="698.0" cy="151.6" r="3" fill="#ff7a30"/>
+<circle cx="826.0" cy="134.0" r="3" fill="#ff7a30"/>
+<circle cx="802.0" cy="226.0" r="3" fill="#ff7a30"/>
+<circle cx="858.0" cy="226.0" r="3" fill="#ff7a30"/>
+<circle cx="310.0" cy="163.6" r="2.5" fill="#b8a050"/>
+<circle cx="310.0" cy="176.4" r="2.5" fill="#b8a050"/>
+<circle cx="298.0" cy="170.0" r="2.5" fill="#b8a050"/>
+<circle cx="467.6" cy="178.8" r="2.5" fill="#b8a050"/>
+<circle cx="467.6" cy="170.0" r="2.5" fill="#b8a050"/>
+<circle cx="467.6" cy="161.2" r="2.5" fill="#b8a050"/>
+<text x="138.0" y="204.4" fill="#ff6060" font-size="13" text-anchor="middle">✕</text>
+<text x="142.8" y="143.6" fill="#ff6060" font-size="13" text-anchor="middle">✕</text>
+<rect x="490.0" y="126.0" width="72.0" height="120.0" fill="none" stroke="#ff6060" stroke-dasharray="4 3"/>
+<rect x="869.0" y="226.8" width="10" height="8" fill="#c9a25a"/>
+<polygon points="76.0,164.0 90.0,170.0 76.0,176.0" fill="#9fd3ff"/>
+<rect x="14" y="340" width="12" height="12" fill="#9fd3ff"/>
+<text x="30" y="351" fill="#e8e0f0" font-size="12">들어온 자리</text>
+<rect x="104" y="340" width="12" height="12" fill="#f0c060"/>
+<text x="120" y="351" fill="#e8e0f0" font-size="12">등잔</text>
+<rect x="146" y="340" width="12" height="12" fill="#6fb7ff"/>
+<text x="162" y="351" fill="#e8e0f0" font-size="12">젖은 등잔</text>
+<rect x="224" y="340" width="12" height="12" fill="#ff7a30"/>
+<text x="240" y="351" fill="#e8e0f0" font-size="12">켜진 불</text>
+<rect x="290" y="340" width="12" height="12" fill="#b8a050"/>
+<text x="306" y="351" fill="#e8e0f0" font-size="12">마른 풀</text>
+<rect x="356" y="340" width="12" height="12" fill="#c96a3a"/>
+<text x="372" y="351" fill="#e8e0f0" font-size="12">등잔 문</text>
+<rect x="422" y="340" width="12" height="12" fill="#4e8a3c"/>
+<text x="438" y="351" fill="#e8e0f0" font-size="12">덩굴 문</text>
+<rect x="488" y="340" width="12" height="12" fill="#c9a25a"/>
+<text x="504" y="351" fill="#e8e0f0" font-size="12">상자</text>
+<rect x="530" y="340" width="12" height="12" fill="#ff6060"/>
+<text x="546" y="351" fill="#e8e0f0" font-size="12">적(✕ 사냥꾼 · 점선 생물)</text>
+<line x1="1146.0" y1="362" x2="1226" y2="362" stroke="#e8e0f0" stroke-width="2"/>
+<text x="1186.0" y="358" fill="#e8e0f0" font-size="12" text-anchor="middle">10 m</text>
+</svg>
