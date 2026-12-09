@@ -54,8 +54,9 @@
 
 - **범위**: 덩어리(블록아웃) 수준으로, 탑 근처 한 묶음 3 ~ 5곳부터.
 - **순서**: 필요한 리소스는 블렌더로 먼저 만든다 → 기능을 넣는다 → 재미는 Claude 가 재고 영상을 남기고 사용자가 판정한다 → 트라이포로 더 뽑는 것은 재미를 확인한 뒤 사용자 허락을 받고.
-- **고치는 곳**: `L_OpenBeta.umap`(마법탑 세션에서 주인을 넘겨받음). `Chests.csv` · `Journal.csv` 는 줄 더하기만([R](./m6-plan#lane-r) 과 같다).
+- **고치는 곳**: `L_OpenBeta.umap`(마법탑 세션에서 주인을 넘겨받음). `Chests.csv` · `Journal.csv` 는 줄 더하기만([R](./m6-plan#lane-r) 과 같다). `CreatureHabitats.csv` 는 재칼로프 서식지 **한 줄만** 더한다(아래 설계 컨펌의 나 ①).
 - **C++**: 필요하면 먼저 메인에 알린다. 그때 코드 갈래 둘째 자리를 쓴다(E 와 둘).
+- **설계 컨펌**(12-09): 사용자가 「컨펌, 가·나 추천대로」라고 답했다. 탑 근처 한 묶음(꺼진 화로 제단 · 길손의 돌무더기 · 빛가루 약초 밭 · 재칼로프 굴)의 설계를 그대로 간다. [Q452](../spec/decisions#q452) 가 ① — 등잔 · 모닥불을 0 ~ 300 m 에 둔다. 나 ① — 이 세션이 `CreatureHabitats.csv` 에 재칼로프 서식지 한 줄만 더한다(메인 허락 — 그 표의 다른 줄은 생물 세션 몫 그대로). 다(① 의 보상)는 잠정 값이고 재미 시험 뒤 바꾼다.
 
 ### 전투 플레이테스트 — 갈래 밖 {#playtest}
 
@@ -175,7 +176,7 @@
 | `Content/Grimoire/Data/ClimateRegions.csv` | 없음(D 끝남) | — |
 | `Content/Grimoire/Data/BuildPieces.csv` | 줄 더하기만. B 는 끝났고 다음은 **E** | — |
 | `Content/Grimoire/Data/Quests.csv` · `QuestSteps.csv` · `QuestObjectives.csv` · `TowerDialogue.csv` | **Q** | C 가 시험 보상 한 칸을 고쳤다(끝남). E 의 지우기 대사는 Q 가 합친 뒤 |
-| `Content/Grimoire/Data/CreatureHabitats.csv` | 리깅 · 생물 세션 | H · Q 는 쓰지 않는다(새 표를 만든다) |
+| `Content/Grimoire/Data/CreatureHabitats.csv` | 리깅 · 생물 세션. [탑 둘레 흥미지점](#tower-poi) 세션은 재칼로프 서식지 **한 줄만** 더한다([Q452](../spec/decisions#q452) 나 ①, 12-09 메인 허락) | H · Q 는 쓰지 않는다(새 표를 만든다). 흥미지점 세션은 있는 줄을 고치지 않는다 |
 | `Content/Grimoire/Maps/L_OpenBeta.umap` | **[탑 둘레 흥미지점](#tower-poi) 세션**(12-09~, 탑 세션에서 넘겨받음) | 그 세션만 고친다. 던전 입구와 야영지는 표를 읽어 게임 중에 스폰한다 |
 | `Content/Grimoire/Data/Chests.csv` · `Journal.csv` | 줄 더하기만 — [R](./m6-plan#lane-r) · [탑 둘레 흥미지점](#tower-poi) | 있는 줄은 고치지 않는다 |
 | `Source/Grimoire/Environment/**` · `Content/Grimoire/Environment/Sky/**` · `Config/DefaultGame.ini` 의 환경 섹션 | 없음(밤하늘 끝남) | 던전은 하늘을 감추기만 한다 |
@@ -193,7 +194,7 @@
 | [R 유적의 방](./m6-plan#lane-r) | 메인 체크아웃에서 맵 · 스크립트를 커밋한다. `Bosses.csv` 의 RuinGuardian 줄(`HomeOffset` · `TempArena`) — 같은 줄의 노출 칸도 R 이 [Q449](../spec/decisions#q449) ③(하한 −1 · 상한 풂)으로 고친다(12-09). `Chests.csv`(`OldRuin_Library`) · `Journal.csv`(쪽지)에 줄 하나씩 — 메인 허락(12-09). 1번 방 사냥꾼은 표지만 두고 [Q](./m6-plan#lane-q) 가 세운다 | 그 줄을 고치기 직전에 메인에 알린다. 같은 체크아웃의 세션은 자기 파일만 `git add` 한다 |
 | [E 각인대](./m5-plan#lane-e) | `Equipment.csv` — 참나무 완드 내구도 300 → **600**([Q446](../spec/decisions#q446) ②, 12-09) | E 가 자기 브랜치에서 고친다. 이 표를 고치는 다른 세션은 없다 |
 | [E 각인대](./m5-plan#lane-e) | 소유 밖 `Source/Grimoire/Base/GrimBaseTypes.h` — 장비 표 줄 필드 둘(`EnchantSlots` · `MaxEnchantLevel`)을 더함(12-09, 메인 허락) | 지금 그 파일을 고치는 다른 갈래가 없어 겹치지 않는다. 진행: C++ 빌드 통과, 자동화 테스트 · 2인 확인은 메모리 문턱(12 GB) 대기 |
-| [탑 둘레 흥미지점](#tower-poi) | `L_OpenBeta.umap` 의 주인. `Chests.csv` · `Journal.csv` 에 줄 더하기 | R 과 같은 표는 줄 더하기만이라 겹치지 않는다. C++ 가 필요하면 먼저 메인에 알린다 |
+| [탑 둘레 흥미지점](#tower-poi) | `L_OpenBeta.umap` 의 주인. `Chests.csv` · `Journal.csv` 에 줄 더하기. `CreatureHabitats.csv` 에 재칼로프 서식지 한 줄([Q452](../spec/decisions#q452) 나 ①, 12-09 메인 허락) | R 과 같은 표는 줄 더하기만이라 겹치지 않는다. `CreatureHabitats.csv` 의 다른 줄은 생물 세션 몫이다. C++ 가 필요하면 먼저 메인에 알린다 |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 는 12-09 부터 [탑 둘레 흥미지점](#tower-poi) 세션이 고친다.
 
