@@ -2,6 +2,7 @@
 #
 #   powershell -File Scripts\Factions\perf_hunters.ps1                                         # 2인(언리얼 둘) 6 → 12 → 18 늘리기. 끝에 PERF_HUNTERS 표
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -UserApproved       # 4인(언리얼 넷) 대형 야영지 일곱, 세 번 되풀이
+#   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -UserApproved -Package C:\Dev\Grimoire-local\builds\<폴더> -InstanceGb 1.5   # 패키지 exe 로
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -PlanOnly          # 띄우지 않고 명령 시간표만
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -AnalyzeOnly -LogDir Saved\Perf\hunters\4p-large-1   # 남은 로그만 다시 표로
 #
@@ -14,6 +15,9 @@
 #
 # 언리얼을 셋 이상 띄우는 것(-Guests 2 이상)은 사용자 허락이 있을 때만이다 — -UserApproved 없이는 띄우지 않는다(31 GB 메모리, 12-09 「4인 사냥꾼도 측정해줘」가 한 번 허락).
 # 메모리: 2인 12-06 에 언리얼 2.6 + 2.7 GB. 4인은 약 10.7 GB 라 문지기 문턱을 14 GB 로 올리고(낮추지 않는다), 참가자를 띄우기 전마다 남은 메모리가 -GuestMinFreeGb 이상인지 본다.
+# -Package: 에디터 -game 대신 쿡한 Development 패키지(docs/dev/packaging)의 exe 를 호스트 · 참가자 모두에 쓴다(버전이 섞이면 접속이 깨진다).
+#   셋 이상일 때 문턱은 (인스턴스 수 × -InstanceGb) + -GuestMinFreeGb — 패키지 2인 판의 「언리얼 최고」로 -InstanceGb 를 준다. 문지기 기본(12 GB) 아래로는 내려가지 않는다.
+#   문지기는 UnrealEditor 만 보므로, 패키지로 띄울 때는 다른 Grimoire.exe 가 돌면 띄우지 않는다.
 param(
 	[int]$Port = 17821,
 	[string]$Map = "/Game/Grimoire/Maps/L_OpenBeta",
@@ -28,7 +32,9 @@ param(
 	[switch]$UserApproved,
 	[switch]$AnalyzeOnly,
 	[switch]$PlanOnly,
-	[string]$LogDir = ""
+	[string]$LogDir = "",
+	[string]$Package = "",
+	[double]$InstanceGb = 2.7
 )
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -37,9 +43,17 @@ $OutDir = if ($LogDir) { if ([IO.Path]::IsPathRooted($LogDir)) { $LogDir } else 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $ServerLog = Join-Path $OutDir "net-server.log"
 $ClientLogs = @(1..$Guests | ForEach-Object { Join-Path $OutDir $(if ($Guests -eq 1) { "net-client.log" } else { "net-client$_.log" }) })
-$Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
-$Project = Join-Path $Root "Grimoire.uproject"
-$Common = @("-game", "-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush", "-windowed", "-ResX=320", "-ResY=240")
+if ($Package) {
+	$Exe = if (Test-Path $Package -PathType Leaf) { $Package } else { Join-Path $Package "Windows\Grimoire\Binaries\Win64\Grimoire.exe" }
+	if (-not (Test-Path $Exe)) { "[perf_hunters] 패키지 exe 가 없다 — $Exe"; exit 1 }
+	$ProjectArg = @()
+	$Common = @()
+} else {
+	$Exe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+	$ProjectArg = @("`"$(Join-Path $Root "Grimoire.uproject")`"")
+	$Common = @("-game")
+}
+$Common += @("-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush", "-windowed", "-ResX=320", "-ResY=240")
 
 # 참가자 i(0 부터)를 띄우는 시각(서버 초). 마지막 참가자가 들어온 뒤 첫 구간을 잰다 — 2인 판은 예전처럼 70 초.
 $GuestAt = @(0..($Guests - 1) | ForEach-Object { $ClientStart + $_ * $GuestGap })
@@ -87,12 +101,18 @@ if (-not $AnalyzeOnly) {
 	. "$PSScriptRoot\..\QA\unreal_gate.ps1"
 	# 문턱은 문지기 기본값 아래로 내려가지 않는다. 참가자가 늘면 한 사람당 2.7 GB 를 더 본다(4인 14 GB).
 	$Floor = [double](Get-UnrealMinFreeGb $Map)
-	$Need = [Math]::Max([Math]::Max($Floor, $MinFreeGb), $(if ($Guests -ge 2) { 14 } else { 0 }))
+	# 셋 이상이면 에디터는 14 GB(4인), 패키지는 인스턴스 수 × -InstanceGb + 바닥 -GuestMinFreeGb
+	$Crowd = if ($Guests -lt 2) { 0 } elseif ($Package) { [Math]::Ceiling(($Guests + 1) * $InstanceGb + $GuestMinFreeGb) } else { 14 }
+	$Need = [Math]::Max([Math]::Max($Floor, $MinFreeGb), $Crowd)
+	if ($Package) {
+		$Games = @(Get-Process -Name Grimoire -ErrorAction SilentlyContinue)
+		if ($Games.Count) { "[perf_hunters] 띄우지 않음: 다른 Grimoire.exe 가 돈다 — PID $(($Games | ForEach-Object Id) -join ', ')"; exit 3 }
+	}
 	Enter-UnrealGate -Map $Map -MinFreeGb $Need
 	$Started = @()
 	try {
 		Remove-Item (@($ServerLog) + $ClientLogs) -ErrorAction SilentlyContinue
-		$Server = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden -ArgumentList (@("`"$Project`"", "$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$($ServerCmds -join ",")`"", "-GrimPlayerId=PerfHost") + $Common)
+		$Server = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden -ArgumentList ($ProjectArg + @("$Map`?listen", "-port=$Port", "-abslog=`"$ServerLog`"", "-ExecCmds=`"$($ServerCmds -join ",")`"", "-GrimPlayerId=PerfHost") + $Common)
 		$Started += $Server
 		"[perf_hunters] 호스트 PID $($Server.Id) · 문턱 $Need GB · 구간 $($Phases.Count) · 끝 $End 초"
 		$Launched = Get-Date
@@ -103,7 +123,7 @@ if (-not $AnalyzeOnly) {
 			$FreeGb = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
 			if ($I -gt 0 -and $FreeGb -lt $GuestMinFreeGb) { $Aborted = "참가자 $($I + 1) 앞 남은 메모리 $([Math]::Round($FreeGb, 1)) GB < $GuestMinFreeGb GB"; break }
 			$Offset = [int]((Get-Date) - $Launched).TotalSeconds
-			$Client = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden -ArgumentList (@("`"$Project`"", "127.0.0.1:$Port", "-abslog=`"$($ClientLogs[$I])`"", "-ExecCmds=`"$((& $ClientCmdsOf $Offset) -join ",")`"", "-GrimPlayerId=PerfGuest$($I + 1)") + $Common)
+			$Client = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden -ArgumentList ($ProjectArg + @("127.0.0.1:$Port", "-abslog=`"$($ClientLogs[$I])`"", "-ExecCmds=`"$((& $ClientCmdsOf $Offset) -join ",")`"", "-GrimPlayerId=PerfGuest$($I + 1)") + $Common)
 			$Started += $Client
 			"[perf_hunters] 참가자 $($I + 1) PID $($Client.Id) · 서버 +$Offset 초 · 그때 남은 메모리 $([Math]::Round($FreeGb, 1)) GB"
 		}
@@ -152,7 +172,7 @@ for ($Index = 0; $Index -lt $Phases.Count; $Index++) {
 		Channels = Get-Field $N 'net_channels'
 	}
 }
-"PERF_HUNTERS ($Set · 호스트 + 참가자 $Guests = 언리얼 $($Guests + 1))"
+"PERF_HUNTERS ($Set · 호스트 + 참가자 $Guests = 언리얼 $($Guests + 1) · $(if ($Package) { "패키지 $Exe" } else { "에디터 -game" }))"
 "| 구간 | 사냥꾼(서버) | 생물 | 연결 | 서버 월드 틱 ms | 서버 프레임 ms | 서버 → 참가자 kB/s(연결 평균) | 참가자별 받은 kB/s | 참가자 → 서버 kB/s | 복제 객체(활성) | 연결 채널 최대 |"
 "|---|---|---|---|---|---|---|---|---|---|---|"
 foreach ($R in $Rows) { "| $($R.Name) | $($R.Hunters) | $($R.Creatures) | $($R.Connections) | $($R.World) | $($R.Frame) | $($R.Out) | $($R.Guest) | $($R.In) | $($R.Objects) | $($R.Channels) |" }
