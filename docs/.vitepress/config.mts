@@ -83,6 +83,7 @@ export default defineConfig({
             { text: '거점 일꾼', link: '/systems/creature-work' },
             { text: '젬냥 동행(계약 전)', link: '/systems/companion' },
             { text: '건축 · 농사 · 생산', link: '/systems/building' },
+            { text: '인챈트 · 각인대', link: '/systems/enchant' },
             { text: '월드 · 멀티플레이 · 세이브', link: '/systems/world-multiplayer' },
             { text: '던전', link: '/systems/dungeon' },
             { text: '사냥꾼', link: '/systems/hunters' },

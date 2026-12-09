@@ -1,8 +1,8 @@
-Name,Slot,MaxDurability,RepairItem,WearPerUse,ColdResist,HeatResist,Tier,HealthRegenBonus
-Wand_Basic,Wand,400,Wood,1,0,0,1,0
-Wand_Oak,Wand,300,Wood,1,0,0,1,0
-FurHood,Head,120,JackalopeFur,1,1,0,1,0
-HideRobe,Body,200,BlackDogHide,1,1,0,1,0
-WildgrassRing,Ring,120,Herb,1,0,0,1,0.1
-KelpieCloak,Cloak,150,KelpieMane,1,0,1,1,0
-AntlerNecklace,Necklace,120,JackalopeAntler,1,1,0,1,0
+Name,Slot,MaxDurability,RepairItem,WearPerUse,ColdResist,HeatResist,Tier,HealthRegenBonus,EnchantSlots,MaxEnchantLevel
+Wand_Basic,Wand,400,Wood,1,0,0,1,0,1,1
+Wand_Oak,Wand,600,Wood,1,0,0,1,0,1,1
+FurHood,Head,120,JackalopeFur,1,1,0,1,0,1,1
+HideRobe,Body,200,BlackDogHide,1,1,0,1,0,1,1
+WildgrassRing,Ring,120,Herb,1,0,0,1,0.1,1,1
+KelpieCloak,Cloak,150,KelpieMane,1,0,1,1,0,1,1
+AntlerNecklace,Necklace,120,JackalopeAntler,1,1,0,1,0,1,1

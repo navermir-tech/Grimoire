@@ -1,5 +1,9 @@
 #include "Magic/GrimDamageExecution.h"
+#include "Enchant/GrimEnchantAttributeSet.h"
+#include "Enchant/GrimEnchantMath.h"
+#include "Enchant/GrimEnchantSettings.h"
 #include "Magic/GrimMagicMath.h"
+#include "AbilitySystemComponent.h"
 #include "Magic/GrimMagicSettings.h"
 #include "Magic/GrimMagicTags.h"
 #include "Survival/GrimVitalAttributeSet.h"
@@ -42,6 +46,24 @@ namespace GrimDamageExecutionLocal
 	bool IsDefenderElement(const FGameplayTag& Tag)
 	{
 		return Tag.IsValid() && Tag != ElementRoot() && Tag.MatchesTag(ElementRoot()) && !(ElementNone().IsValid() && Tag == ElementNone());
+	}
+
+	/** 인챈트 어트리뷰트 값(세트가 없으면 0) */
+	float ReadEnchant(const UAbilitySystemComponent* ASC, const FGameplayAttribute& Attribute)
+	{
+		return ASC && Attribute.IsValid() && ASC->HasAttributeSetForAttribute(Attribute) ? ASC->GetNumericAttribute(Attribute) : 0.f;
+	}
+
+	float GetEnchantOutgoingScale(const UAbilitySystemComponent* Source, FName ElementKey)
+	{
+		return GrimEnchantMath::GetOutgoingScale(ReadEnchant(Source, UGrimEnchantAttributeSet::GetPowerAttributeFor(ElementKey)),
+			ReadEnchant(Source, UGrimEnchantAttributeSet::GetSpellPowerAttribute()));
+	}
+
+	float GetEnchantIncomingScale(const UAbilitySystemComponent* Target, FName ElementKey)
+	{
+		return GrimEnchantMath::GetIncomingScale(ReadEnchant(Target, UGrimEnchantAttributeSet::GetTakenAttributeFor(ElementKey)),
+			ReadEnchant(Target, UGrimEnchantAttributeSet::GetAllTakenAttribute()), UGrimEnchantSettings::Get()->MaxDamageReduction);
 	}
 }
 
@@ -166,7 +188,15 @@ void UGrimDamageExecution::Execute_Implementation(const FGameplayEffectCustomExe
 	const float Affinity = CalcAffinityAgainst(AttackElement, DefendPrimary, DefendSecondary);
 	// 받는 피해 배율(저주 — 마쿨라, Q401)은 여기 한 곳에서 곱한다.
 	const float Taken = CalcDamageTakenScale(TargetTags, UGrimDamageSettings::Get()->CursedDamageTakenMultiplier);
-	const float FinalDamage = GrimMagicMath::CalcDamage(BaseDamage, 1.f, Affinity) * Taken;
+	// 인챈트(갈래 E): 주는 쪽의 속성 위력 % · 받는 쪽의 속성 저항 · 보호 % 도 여기 한 곳에서 곱한다. 세트가 없는 쪽(생물 · 사냥꾼)은 1.
+	const FName ElementKey = UGrimEnchantSettings::Get()->GetElementKey(AttackElement);
+	const float EnchantOut = GrimDamageExecutionLocal::GetEnchantOutgoingScale(ExecutionParams.GetSourceAbilitySystemComponent(), ElementKey);
+	const float EnchantIn = GrimDamageExecutionLocal::GetEnchantIncomingScale(ExecutionParams.GetTargetAbilitySystemComponent(), ElementKey);
+	const float FinalDamage = GrimMagicMath::CalcDamage(BaseDamage, EnchantOut, Affinity) * Taken * EnchantIn;
+	if (!FMath::IsNearlyEqual(EnchantOut, 1.f) || !FMath::IsNearlyEqual(EnchantIn, 1.f))
+	{
+		UE_LOG(LogGrimEnchant, Verbose, TEXT("인챈트 피해 %s: 기본 %.2f × 위력 %.3f × 상성 %.2f × 받는 %.3f → %.2f"), *ElementKey.ToString(), BaseDamage, EnchantOut, Affinity, EnchantIn, FinalDamage);
+	}
 	if (FinalDamage > 0.f)
 	{
 		OutExecutionOutput.AddOutputModifier(FGameplayModifierEvaluatedData(UGrimVitalAttributeSet::GetHealthAttribute(), EGameplayModOp::AddBase, -FinalDamage));

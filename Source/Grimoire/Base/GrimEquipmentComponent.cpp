@@ -1,5 +1,9 @@
 #include "Base/GrimEquipmentComponent.h"
 #include "Base/GrimBaseEffects.h"
+#include "Enchant/GrimEnchantEffects.h"
+#include "Enchant/GrimEnchantMath.h"
+#include "Enchant/GrimEnchantService.h"
+#include "Enchant/GrimEnchantSettings.h"
 #include "Base/GrimBaseSettings.h"
 #include "Base/GrimBaseTags.h"
 #include "Core/GrimPlayerState.h"
@@ -64,6 +68,7 @@ void UGrimEquipmentComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(UGrimEquipmentComponent, Slots, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UGrimEquipmentComponent, EnchantSeed, COND_OwnerOnly);
 }
 
 void UGrimEquipmentComponent::OnRep_Slots()
@@ -152,6 +157,10 @@ void UGrimEquipmentComponent::BeginPlay()
 	}
 	// 처음 들어온 플레이어의 시작 장비(Q71 기본 완드). 세이브가 있으면 곧 ReadSaveData 가 칸을 통째로 바꾼다.
 	GiveStartingEquipment();
+	if (EnchantSeed == 0)
+	{
+		SetEnchantSeed(FMath::Rand());
+	}
 	BindASC();
 	if (!CommittedHandle.IsValid())
 	{
@@ -270,6 +279,8 @@ void UGrimEquipmentComponent::Wear(EGrimEquipSlot Slot, float Amount)
 	{
 		return;
 	}
+	// 견고(Item 범위 인챈트 — 그 장비만): 닳는 양 −20 / 36 / 50 %.
+	Amount *= GrimEnchantMath::GetItemWearScale(UGrimEnchantSettings::GetDatabase(), FGrimEnchantRef::ParseAll(Slots[Index].Enchantments));
 	const float Next = FMath::Max(0.f, Current - Amount);
 	Slots[Index].Durability = Next;
 	if (Next <= 0.f)
@@ -321,6 +332,7 @@ void UGrimEquipmentComponent::RefreshEffects()
 	float Cold = 0.f;
 	float Heat = 0.f;
 	float RegenBonus = 0.f;
+	TArray<TArray<FGrimEnchantRef>> Enchants;
 	for (const FGrimItemInstance& Item : Slots)
 	{
 		const FGrimEquipmentDefinition* Def = UGrimBaseSettings::GetDatabase().FindEquipment(Item.ItemId);
@@ -329,8 +341,12 @@ void UGrimEquipmentComponent::RefreshEffects()
 			Cold += Def->Row.ColdResist;
 			Heat += Def->Row.HeatResist;
 			RegenBonus += Def->Row.HealthRegenBonus;
+			// 닳아 부러진 장비의 인챈트는 일하지 않는다.
+			Enchants.Add(FGrimEnchantRef::ParseAll(Item.Enchantments));
 		}
 	}
+	// 인챈트 합 → 장비 GE 하나(+ 마나 샘). 값이 표 · 상한대로 다시 계산된다.
+	GrimEnchantEffects::Refresh(ASC, GrimEnchantMath::SumPlayerStats(UGrimEnchantSettings::GetDatabase(), Enchants), EnchantHandle, ManaSpringHandle);
 	if (ResistHandle.IsValid())
 	{
 		ASC->RemoveActiveGameplayEffect(ResistHandle);
@@ -426,6 +442,41 @@ void UGrimEquipmentComponent::Server_Unequip_Implementation(uint8 Slot)
 	}
 }
 
+// ───── 각인대 ─────
+
+void UGrimEquipmentComponent::AdvanceEnchantSeed()
+{
+	SetEnchantSeed(GrimEnchantMath::NextPlayerSeed(EnchantSeed));
+}
+
+void UGrimEquipmentComponent::SetEnchantSeed(int32 Seed)
+{
+	// 0 은 「아직 안 정함」 — 굴린 값이 0 이어도 1 로 둔다.
+	EnchantSeed = Seed == 0 ? 1 : Seed;
+	OnEquipmentChanged.Broadcast(this);
+}
+
+void UGrimEquipmentComponent::Server_Enchant_Implementation(AActor* Table, uint8 Slot, uint8 CandidateIndex, FName ExpectedId)
+{
+	if (Slot >= static_cast<uint8>(EGrimEquipSlot::Count))
+	{
+		return;
+	}
+	FGrimEnchantCandidate Applied;
+	const EGrimEnchantBlock Block = GrimEnchantService::Enchant(*this, Table, static_cast<EGrimEquipSlot>(Slot), CandidateIndex, ExpectedId, true, Applied);
+	Client_EnchantResult(GrimEnchantService::ResultText(Block, Applied), Block == EGrimEnchantBlock::Ok);
+}
+
+void UGrimEquipmentComponent::Client_EnchantResult_Implementation(const FText& Message, bool bSuccess)
+{
+	LastEnchantMessage = Message;
+	++EnchantResultCount;
+	const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+	const bool bServer = PlayerState && PlayerState->HasAuthority();
+	UE_LOG(LogGrimEnchant, Display, TEXT("[%s] 각인대: %s (%s)"), bServer ? TEXT("Server") : TEXT("Client"), *Message.ToString(), bSuccess ? TEXT("됨") : TEXT("막힘"));
+	OnEquipmentChanged.Broadcast(this);
+}
+
 void UGrimEquipmentComponent::SetSlotItem(EGrimEquipSlot Slot, const FGrimItemInstance& Item)
 {
 	const int32 Index = static_cast<int32>(Slot);
@@ -509,7 +560,7 @@ int32 UGrimEquipmentComponent::RepairWith(TFunctionRef<int32(FName RepairItem, i
 	return Used;
 }
 
-// ───── 세이브 (Base.Equipment v2 — 형식은 v1 그대로) ─────
+// ───── 세이브 (Base.Equipment v3 — v1 · v2 형식 + 끝에 각인 씨앗) ─────
 
 void UGrimEquipmentComponent::WriteSaveData(FArchive& Ar)
 {
@@ -519,6 +570,9 @@ void UGrimEquipmentComponent::WriteSaveData(FArchive& Ar)
 	{
 		Item.Serialize(Ar);
 	}
+	// 인챈트는 FGrimItemInstance::Enchantments 로 칸마다 이미 들어간다. 씨앗만 더한다(같은 장비를 다시 올려도 후보가 그대로).
+	int32 Seed = EnchantSeed;
+	Ar << Seed;
 }
 
 void UGrimEquipmentComponent::ReadSaveData(FArchive& Ar, int32 Version)
@@ -539,9 +593,18 @@ void UGrimEquipmentComponent::ReadSaveData(FArchive& Ar, int32 Version)
 			Loaded[static_cast<int32>(Def->Row.Slot)] = Item;
 		}
 	}
+	int32 Seed = 0;
+	if (Version >= 3 && !Ar.IsError())
+	{
+		Ar << Seed;
+	}
 	if (!Ar.IsError())
 	{
 		Slots = Loaded;
+		if (Seed != 0)
+		{
+			EnchantSeed = Seed;
+		}
 		// v1 세이브는 완드 칸이 비어도 보이지 않는 기본 완드로 시전했다(Q71 전) — 주먹만 남지 않게 시작 장비를 넣는다.
 		if (Version < 2)
 		{

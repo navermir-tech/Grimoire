@@ -26,7 +26,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FGrimOnEquipmentChanged, UGrimEquipmentCompo
  *  - 완드 칸이 비면(Q71) Status.WandMissing — 부러짐과 같이 마법 불가 · 주먹만. 처음 들어오면 StartingEquipment(기본 완드)를 입힌다.
  *  - 체온 보정: 장비의 ColdResist · HeatResist 합을 무한 GE(SetByCaller) 하나로 건다.
  *  - 수리: RepairAll — 「수리」 마법을 작업대에 걸 때(가방의 재료로).
- *  - 세이브: Player 「Base.Equipment」 v2(칸 수 + FGrimItemInstance — v1 과 형식이 같고, v1 을 읽으면 빈 칸에 시작 장비를 넣는다).
+ *  - 세이브: Player 「Base.Equipment」 v3(칸 수 + FGrimItemInstance + 각인 씨앗 — v1 을 읽으면 빈 칸에 시작 장비를 넣고, v2 까지는 씨앗을 새로 정한다).
+ *  - 인챈트(갈래 E — docs/systems/enchant): 칸의 Enchantments(「Amplify.Fire:1」)를 합쳐 장비 GE 하나로 건다(GrimEnchantEffects).
+ *    견고(Item 범위)는 Wear 가 그 장비의 닳는 양에 곱한다. 각인대 「새기기」는 Server_Enchant → GrimEnchantService::Enchant.
  */
 UCLASS(ClassGroup = (Grimoire), meta = (BlueprintSpawnableComponent))
 class GRIMOIRE_API UGrimEquipmentComponent : public UActorComponent, public IGrimSaveParticipant
@@ -83,11 +85,35 @@ public:
 
 	FGrimOnEquipmentChanged OnEquipmentChanged;
 
+	// ───── 인챈트(갈래 E — docs/systems/enchant) ─────
+
+	/** 각인대 후보 씨앗(플레이어마다 — 각인하면 바뀐다, Q23). 서버가 정하고 소유 클라이언트에 복제 · 세이브 */
+	int32 GetEnchantSeed() const { return EnchantSeed; }
+
+	/** 서버: 각인한 뒤 다음 씨앗으로 */
+	void AdvanceEnchantSeed();
+
+	/** 서버 · 콘솔 · 테스트: 씨앗을 정한다(0 이면 1) */
+	void SetEnchantSeed(int32 Seed);
+
+	/** 화면 「새기기」 — 서버가 다시 판정한다(GrimEnchantService::Enchant). ExpectedId = 화면이 본 그 후보의 인챈트 */
+	UFUNCTION(Server, Reliable)
+	void Server_Enchant(AActor* Table, uint8 Slot, uint8 CandidateIndex, FName ExpectedId);
+
+	/** 결과 알림(소유 클라이언트) */
+	UFUNCTION(Client, Reliable)
+	void Client_EnchantResult(const FText& Message, bool bSuccess);
+
+	/** 마지막 각인 결과 글과 받은 횟수(화면이 새 알림인지 본다) */
+	const FText& GetLastEnchantMessage() const { return LastEnchantMessage; }
+	int32 GetEnchantResultCount() const { return EnchantResultCount; }
+
 	// ───── 세이브 ─────
 
 	virtual EGrimSaveScope GetSaveScope() const override { return EGrimSaveScope::Player; }
 	virtual FName GetSaveId() const override { return TEXT("Base.Equipment"); }
-	virtual int32 GetSaveVersion() const override { return 2; }
+	/** v3: v2 + 각인 씨앗(int32) */
+	virtual int32 GetSaveVersion() const override { return 3; }
 	virtual void WriteSaveData(FArchive& Ar) override;
 	virtual void ReadSaveData(FArchive& Ar, int32 Version) override;
 
@@ -114,7 +140,15 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Slots)
 	TArray<FGrimItemInstance> Slots;
 
+	UPROPERTY(Replicated)
+	int32 EnchantSeed = 0;
+
+	FText LastEnchantMessage;
+	int32 EnchantResultCount = 0;
+
 	FActiveGameplayEffectHandle ResistHandle;
+	FActiveGameplayEffectHandle EnchantHandle;
+	FActiveGameplayEffectHandle ManaSpringHandle;
 	FDelegateHandle CommittedHandle;
 	FDelegateHandle HealthHandle;
 	FTimerHandle AccessoryTimer;
