@@ -13,11 +13,9 @@ $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Out = "$Root\Saved\TowerPoi"
 New-Item -ItemType Directory -Force "$Out\play" | Out-Null
-Remove-Item "$Out\play\*.png" -ErrorAction SilentlyContinue
 $Log = "$Out\$Name.log"
-Remove-Item $Log -ErrorAction SilentlyContinue
 $Shots = "$Root\Saved\Screenshots"
-if ($Video) { Remove-Item "$Shots\*" -Recurse -ErrorAction SilentlyContinue }
+# 지난 판의 로그 · 그림 · 프레임 지우기는 -PlanOnly 검사를 지난 뒤, 띄우기 바로 전에 한다(12-09: -PlanOnly 가 2차 로그 · 프레임 11034 장을 지웠다)
 
 # 명령을 하나씩 목록에 넣고 마지막에 한 번만 잇는다.
 # (2026-12-09 2차: `(…) -join ",", "다음"` 은 쉼표가 -join 보다 먼저 묶여 배열 전체가 구분자가 됐다 → 각본 경로가 깨져 게임이 2 시간 빈 채로 떠 있었다)
@@ -68,7 +66,11 @@ $CmdList | ForEach-Object { Write-Host "    $_" }
 Write-Host "[run_tour] 각본 상한 $([int]$ScriptSec) 초 × $Slow → 맵이 뜬 뒤 $LimitSec 초 안에 「끝」이 없으면 띄운 PID 를 닫는다"
 Write-Host "[run_tour] 명령줄: $($GameArgs -join ' ')"
 if ($Bad) { $Bad | ForEach-Object { Write-Host "[run_tour] 검사 실패 — $_" }; exit 4 }
-if ($PlanOnly) { Write-Host "[run_tour] -PlanOnly — 띄우지 않음"; exit 0 }
+if ($PlanOnly) { Write-Host "[run_tour] -PlanOnly — 띄우지 않음(로그 · 그림 · 프레임도 그대로)"; exit 0 }
+
+Remove-Item "$Out\play\*.png" -ErrorAction SilentlyContinue
+Remove-Item $Log -ErrorAction SilentlyContinue
+if ($Video) { Remove-Item "$Shots\*" -Recurse -ErrorAction SilentlyContinue }
 
 $Before = Get-Date
 $P = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -PassThru -ArgumentList $GameArgs
