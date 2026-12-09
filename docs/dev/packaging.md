@@ -42,6 +42,25 @@ powershell -File Scripts\Build\check_package.ps1 -Package <만든 폴더> -Shipp
 
 ![12-05 나눠 준 판 — 베다 · 마렌 · 체형 A 와 B · 펼치고 거둔 그리모리 · 맑은 한밤](/qa/package-look.jpg)
 
+## 여러 명 확인은 패키지로 {#multi}
+
+화면 없는 여러 명 확인(호스트 + 참가자)은 에디터 대신 Development 패키지로 띄운다. 언리얼 하나가 차지하는 메모리가 훨씬 작아서, 같은 PC 에서 4인을 문턱 12 GB 로 띄울 수 있다(2026-12-09 [사냥꾼 무게 4인](../systems/hunters#perf)).
+
+| 띄우는 것 | 인스턴스 하나 메모리 |
+|---|---|
+| 에디터 `-game -nullrhi` | 2.6 GB |
+| 패키지 Development `Grimoire.exe -nullrhi` | 호스트 0.7 · 참가자 0.6 GB |
+
+```powershell
+powershell -File Scripts\Build\package.ps1                      # 팩 정션 없는 워크트리에서 — 위 「만들기」
+powershell -File Scripts\Factions\perf_hunters.ps1 -Package C:\Dev\Grimoire-local\builds\<만든 폴더> -Guests 3 -UserApproved -InstanceGb 1.5
+```
+
+- **문턱**: 스크립트는 「인스턴스 수 × `-InstanceGb` + 바닥(`-GuestMinFreeGb`, 기본 4)」 을 [문지기](./qa) 문턱 12 GB 와 견줘 큰 쪽을 쓴다. 12 GB 아래로는 내리지 않는다. 언리얼 셋 이상(`-Guests 2` 이상)은 사용자 허락이 있어야 하고, 그때만 `-UserApproved` 를 준다.
+- **개발 명령**: Development 패키지에서도 `Grim.*` 개발 명령(`Grim.Perf.*` · `Grim.Spawn` · `Grim.Hunters.*` · `GrimSuperCheat`)이 된다. 모두 `#if !UE_BUILD_SHIPPING` 이라 Shipping 에서는 없다.
+- **폴더**: 패키지는 `C:\Dev\Grimoire-local\builds\` 에 둔다. 커밋하지 않는다. 다른 확인 스크립트도 같은 폴더를 `-Package` 로 받는다.
+- **복제 객체 수**: 쿡된 패키지는 `WorldSettings` 144 개가 복제 목록에 들어 에디터보다 약 145 많게 잡힌다(`L_OpenBeta`, 사냥꾼 0 일 때 260 언저리). 예산(300)과 견줄 때는 이 몫을 따로 본다 — [사냥꾼 — 무게](../systems/hunters#perf).
+
 ## 무엇이 들어가나 {#cook-list}
 
 `Config/DefaultGame.ini` 의 `[/Script/UnrealEd.ProjectPackagingSettings]` 가 정한다.
