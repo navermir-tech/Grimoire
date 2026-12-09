@@ -19,23 +19,24 @@ walk 12300 2000 150
 look 125 -4
 shot Saved/TowerPoi/play/10b_brazier_from_wall_end.png
 wait 0.5
-walk 11500 3142 120
-walk 10701 4284 120
-walk 9901 5427 60
-look 125 -12
+walk 11539 3098 120
+walk 10778 4196 120
+walk 9830 5020 100
+walk 9660 5526 100
+look 109 -12
 wait 0.4
 key One 0.15
 wait 1.6
 shot Saved/TowerPoi/play/11_brazier_lit.png
 wait 0.5
-walk 9176 6271 60
-look 131 -12
+walk 9142 6244 100
+look 126 -12
 wait 0.4
 key One 0.15
 wait 1.6
 shot Saved/TowerPoi/play/12_lamp_seen_lit.png
 wait 0.5
-walk 8854 5459 60
+walk 8854 5459 100
 look -105 -12
 wait 0.4
 key One 0.15
@@ -44,7 +45,7 @@ wait 4
 look 85 -15
 shot Saved/TowerPoi/play/13_pillar_risen.png
 wait 0.5
-walk 8886 5841 60
+walk 8886 5841 100
 look 85 -20
 key F 0.15
 wait 2
@@ -63,31 +64,31 @@ wait 0.5
 walk 17370 4870 120
 walk 18241 5741 120
 walk 19111 6611 120
-walk 19982 7482 60
+walk 19982 7482 100
 look 45 -12
 wait 0.4
 key One 0.15
 wait 1.6
 shot Saved/TowerPoi/play/21_campfire_lit.png
 wait 0.5
-walk 20475 7612 60
+walk 20427 7599 100
 look 15 -35
 key F 0.15
 wait 2
 shot Saved/TowerPoi/play/22_map_page.png
 wait 0.5
-walk 20518 7486 60
+walk 20489 7474 100
 say 항아리 — 기본 공격
-look -71 -20
+look -64 -20
 key LeftMouseButton 0.15
 wait 1.5
 shot Saved/TowerPoi/play/23_pot.png
 wait 0.5
 say 3 빛가루 약초 밭
-walk 21315 6289 120
-walk 22111 5092 120
-walk 22907 3895 120
-walk 23704 2697 120
+walk 21291 6279 120
+walk 22093 5084 120
+walk 22896 3890 120
+walk 23698 2695 120
 walk 24500 1500 150
 walk 25000 167 120
 walk 25500 -1167 120
@@ -98,11 +99,11 @@ walk 27500 -6500 150
 look -171 -6
 shot Saved/TowerPoi/play/30_herbs_from_loop.png
 wait 0.5
-walk 26259 -6691 120
-walk 25019 -6882 120
-walk 23778 -7073 120
-walk 22537 -7264 120
-walk 21297 -7454 60
+walk 26230 -6695 120
+walk 24959 -6891 120
+walk 23689 -7086 120
+walk 22419 -7282 120
+walk 21148 -7477 100
 look -171 -30
 key F 0.15
 wait 2
@@ -110,17 +111,17 @@ key F 0.15
 wait 2
 shot Saved/TowerPoi/play/31_herbs_gather.png
 wait 0.5
-walk 21333 -7386 60
-look 62 -12
+walk 21265 -7339 100
+look 50 -12
 wait 0.4
 key Two 0.15
 wait 1.6
-walk 21299 -7752 60
-look -95 -12
+walk 21263 -7750 100
+look -90 -12
 wait 0.4
 key Two 0.15
 wait 1.6
-walk 20721 -7707 60
+walk 20721 -7707 100
 look 176 -12
 wait 0.4
 key Two 0.15
@@ -143,17 +144,17 @@ walk 11405 -14114 120
 walk 10810 -15428 120
 walk 10215 -16742 120
 walk 9620 -18056 120
-walk 9026 -19370 60
+walk 9026 -19370 100
 look -114 -12
 wait 0.4
 key One 0.15
 wait 1.6
-walk 8665 -19395 60
+walk 8665 -19395 100
 look 4 -12
 wait 0.4
 key One 0.15
 wait 1.6
-walk 8959 -19807 60
+walk 8959 -19807 100
 look -55 -12
 wait 0.4
 key One 0.15
@@ -163,19 +164,46 @@ look -78 -10
 shot Saved/TowerPoi/play/41_burrow_burnt.png
 wait 0.5
 say 돌아가기
-walk 8536 -18406 120
-walk 8113 -17005 120
-walk 7691 -15604 120
-walk 7268 -14203 120
-walk 6845 -12802 120
-walk 6423 -11401 120
-walk 6000 -10000 150
-walk 5714 -8571 120
-walk 5429 -7143 120
-walk 5143 -5714 120
-walk 4857 -4286 120
-walk 4571 -2857 120
-walk 4286 -1429 120
+walk 9466 -18639 120
+walk 9972 -17471 120
+walk 10479 -16303 120
+walk 10986 -15136 120
+walk 11493 -13968 120
+walk 12000 -12800 150
+walk 13200 -12440 120
+walk 14400 -12080 120
+walk 15600 -11720 120
+walk 16800 -11360 120
+walk 18000 -11000 150
+walk 19188 -10438 120
+walk 20375 -9875 120
+walk 21562 -9312 120
+walk 22750 -8750 120
+walk 23938 -8188 120
+walk 25125 -7625 120
+walk 26312 -7062 120
+walk 27500 -6500 150
+walk 27000 -5167 120
+walk 26500 -3833 120
+walk 26000 -2500 150
+walk 25500 -1167 120
+walk 25000 167 120
+walk 24500 1500 150
+walk 23167 1917 120
+walk 21833 2333 120
+walk 20500 2750 120
+walk 19167 3167 120
+walk 17833 3583 120
+walk 16500 4000 150
+walk 15250 3400 120
+walk 14000 2800 120
+walk 12750 2200 120
+walk 11500 1600 120
+walk 10250 1000 120
+walk 9000 400 150
+walk 7750 300 120
+walk 6500 200 120
+walk 5250 100 120
 walk 4000 0 150
 look 0 -3
 shot Saved/TowerPoi/play/50_back_tower.png

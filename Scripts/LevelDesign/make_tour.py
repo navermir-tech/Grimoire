@@ -57,7 +57,7 @@ def stand_near(label, dist_cm, from_label=None):
     x, y, _ = at(label)
     fx, fy = (at(from_label)[:2] if from_label else pos)
     d = math.hypot(fx - x, fy - y) or 1.0
-    walk_to(x + (fx - x) / d * dist_cm, y + (fy - y) / d * dist_cm, reach=60)
+    walk_to(x + (fx - x) / d * dist_cm, y + (fy - y) / d * dist_cm, reach=100)   # 60 이면 소품 · 돌 둘레를 맴돌다 막힘(12-09 2차 지도 쪽)
 
 
 def cast(label, key="One", pitch=-12):
@@ -87,7 +87,10 @@ shot("10_brazier_from_path")
 walk_map([(1020, 503)])
 face(B + "Brazier", -4)
 shot("10b_brazier_from_wall_end")
-stand_near(B + "Brazier", 700)
+# 담 끝에서 제단 쪽 곧은 줄(남동 126°)은 (10662, 4391) 에서 막혔다 — 같은 자리에서 141° 줄은 지나갔다(12-09 2차). 그 줄을 따라 들어간다
+walk_to(10778, 4196, reach=120)
+walk_to(9830, 5020, reach=100)
+stand_near(B + "Brazier", 500)
 cast(B + "Brazier")
 shot("11_brazier_lit")
 stand_near(B + "LampSeen", 500)
@@ -113,7 +116,7 @@ shot("20_cairn_from_path")
 stand_near(C + "Campfire", 450)
 cast(C + "Campfire")
 shot("21_campfire_lit")
-stand_near(C + "MapScrap", 150)
+stand_near(C + "MapScrap", 200)
 face(C + "MapScrap", -35)
 lines.append("key F 0.15")
 lines.append("wait 2")
@@ -130,7 +133,7 @@ walk_map([(1015, 625), (975, 640), (935, 655)])
 H = "Poi_PondEast_Herbs_"
 face(H + "HarvestCell", -6)
 shot("30_herbs_from_loop")
-stand_near(H + "HarvestCell", 300)
+stand_near(H + "HarvestCell", 150)      # 3 m 에서는 F 안내가 안 떴다(12-09 2차)
 face(H + "HarvestCell", -30)
 lines.append("key F 0.15")
 lines.append("wait 2")
@@ -155,7 +158,8 @@ face(R + "Mound_0", -10)
 shot("41_burrow_burnt")
 
 lines.append("say 돌아가기")
-walk_map([(900, 440), (1000, 420)])
+# 굴에서 탑으로 곧장(900, 440)은 연못가 (830, 462) 에서 막혔다(12-09 2차) — 들어온 길을 되짚어 길로 나간다
+walk_map([(872, 500), (890, 560), (935, 655), (975, 640), (1015, 625), (1040, 545), (1004, 470), (1000, 420)])
 lines.append("look 0 -3")
 shot("50_back_tower")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

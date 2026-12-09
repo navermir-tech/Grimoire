@@ -26,6 +26,9 @@ $CmdList.Add("DisableAllScreenMessages")
 $CmdList.Add("r.MotionBlurQuality 0")
 $CmdList.Add("Grim.At 6 grim.Time.Set 11")
 foreach ($i in 0..24) { $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 10 + $i * 0.25) Grim.Quest.Run Skip") }   # 튜토리얼 25 단계(Skip 은 한 번에 한 단계 — QuestSteps.csv Tutorial_00 ~ 24)
+$CmdList.Add("Grim.DevLabels 0")      # 떠 있는 개발 글씨(POI 설명 · 구역 이름) 끔 — 출시 빌드는 늘 숨김. GrimDevLabel 은 틱마다 다시 보이게 해서 숨김(hidden in game)이 안 먹는다
+# 튜토리얼 건너뛰기가 시각을 해 질 녘(19.7 시)으로 옮긴다(12-09 2차) — 건너뛴 뒤 다시 낮 11 시로
+$CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 3) grim.Time.Set 11")
 $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 2) Grim.Quest.Run Teleport Tut_Yard")
 $CmdList.Add("Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script")
 
@@ -33,7 +36,7 @@ $CmdList.Add("Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script")
 $Bad = @()
 if (-not (Test-Path "$Root\$Script" -PathType Leaf)) { $Bad += "각본 파일 없음: $Script" }
 foreach ($c in $CmdList) { if ($c -match '[,"]' -or $c -match 'System\.') { $Bad += "명령에 쉼표 · 따옴표 · System. 이 섞임: $c" } }
-if ($CmdList.Count -ne 30) { $Bad += "명령 수 $($CmdList.Count) (기대 30)" }
+if ($CmdList.Count -ne 32) { $Bad += "명령 수 $($CmdList.Count) (기대 32)" }
 $Cmds = $CmdList -join ","
 if (($Cmds -split ",").Count -ne $CmdList.Count) { $Bad += "이은 뒤 나눈 수가 다름" }
 if (-not $Cmds.EndsWith("Grim.Play.Run $Script")) { $Bad += "마지막 명령이 각본 실행이 아님" }
@@ -95,5 +98,17 @@ Get-Content $Log -Encoding UTF8 | Select-String "LogGrimPlaytest|Error:|런타�
 Get-ChildItem "$Out\play\*.png" | ForEach-Object { Write-Host "[run_tour] 그림 $($_.Name)" }
 if ($Video) {
 	$Frames = Get-ChildItem $Shots -Recurse -Filter *.png | Sort-Object FullName
-	Write-Host "[run_tour] 프레임 $($Frames.Count) 장 — $(if ($Frames) { $Frames[0].DirectoryName })"
+	$FrameDir = if ($Frames) { $Frames[0].DirectoryName } else { $null }
+	Write-Host "[run_tour] 프레임 $($Frames.Count) 장 — $FrameDir"
+	# -dumpmovie 중에는 shot 요청이 저장되지 않는다(12-09 2차) — 로그에서 shot 바로 앞의 MovieFrame 번호를 찾아 그 프레임(+3)을 shot 이름으로 복사
+	if ($FrameDir) {
+		$Last = $null
+		foreach ($line in Get-Content $Log -Encoding UTF8) {
+			if ($line -match 'Screenshot "MovieFrame(\d+)"') { $Last = [int]$Matches[1]; continue }
+			if ($line -match '\[Play \+\s*[\d.]+\] shot \S+/([^/\s]+\.png)' -and $null -ne $Last) {
+				$Src = Join-Path $FrameDir ("MovieFrame{0:D5}.png" -f ($Last + 3))
+				if (Test-Path $Src) { Copy-Item $Src "$Out\play\$($Matches[1])"; Write-Host "[run_tour] 그림 $($Matches[1]) ← $(Split-Path $Src -Leaf)" }
+			}
+		}
+	}
 }
