@@ -165,6 +165,7 @@
 | `Source/Grimoire/Creatures/GrimCreatureSpecies.h` · `Scripts/Creatures/make_creature_species.py` | 없음(B 끝남) | — |
 | `Source/Grimoire/Base/GrimBaseStations.*` (밭 · 시설 공통) | 없음(W 끝남) | B · E 는 자기 폴더에서 상속만 |
 | `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Content/Grimoire/Data/Equipment.csv` | **E** | [플레이테스트](#playtest)가 기본 완드 내구도 한 칸(200 → 400)을 고쳐 합쳤다(12-08). E 는 그 위에서 연다 |
+| `Source/Grimoire/Base/GrimBaseTypes.h` | 주인 없음 | **E** 가 장비 표 줄에 필드 둘(`EnchantSlots` · `MaxEnchantLevel`)을 더했다(12-09, 메인 허락). 지금 이 파일을 고치는 다른 갈래는 없다. 고칠 일이 생기면 먼저 메인에 알린다 |
 | `Source/Grimoire/Magic/GrimDamageExecution.cpp` | **E**(C 가 저주를 넣고 끝남) | — |
 | `Source/Grimoire/Magic/**` 나머지 · `Source/Grimoire/MagicFX/**` · `Skillbooks.csv` | 없음(C 끝남) | C 가 남긴 일은 [C 「다음에 넘긴 것」](./m6-plan#lane-c)의 맡을 곳이 고친다 |
 | `Content/Grimoire/Data/Items.csv` | 없음(C 가 책 세 줄을 넣고 끝남) | 줄 더하기만 |
@@ -191,6 +192,7 @@
 | [전투 플레이테스트](#playtest) | 수호자 코드(`Creatures/Boss/**`) · `GrimBossSettings` · 새 스크립트 · `Bosses.csv` 1인 배율 · `Equipment.csv` 완드 내구도 · 사냥꾼 코드(`Factions/Hunters/**`, 예고) | 합침(12-08, `5d7177b8`). 노출 · 고리 색은 12-09 답으로 정했다. 겹침 없음 |
 | [R 유적의 방](./m6-plan#lane-r) | 메인 체크아웃에서 맵 · 스크립트를 커밋한다. `Bosses.csv` 의 RuinGuardian 줄(`HomeOffset` · `TempArena`) — 같은 줄의 노출 칸도 R 이 [Q449](../spec/decisions#q449) ③(하한 −1 · 상한 풂)으로 고친다(12-09). `Chests.csv`(`OldRuin_Library`) · `Journal.csv`(쪽지)에 줄 하나씩 — 메인 허락(12-09). 1번 방 사냥꾼은 표지만 두고 [Q](./m6-plan#lane-q) 가 세운다 | 그 줄을 고치기 직전에 메인에 알린다. 같은 체크아웃의 세션은 자기 파일만 `git add` 한다 |
 | [E 각인대](./m5-plan#lane-e) | `Equipment.csv` — 참나무 완드 내구도 300 → **600**([Q446](../spec/decisions#q446) ②, 12-09) | E 가 자기 브랜치에서 고친다. 이 표를 고치는 다른 세션은 없다 |
+| [E 각인대](./m5-plan#lane-e) | 소유 밖 `Source/Grimoire/Base/GrimBaseTypes.h` — 장비 표 줄 필드 둘(`EnchantSlots` · `MaxEnchantLevel`)을 더함(12-09, 메인 허락) | 지금 그 파일을 고치는 다른 갈래가 없어 겹치지 않는다. 진행: C++ 빌드 통과, 자동화 테스트 · 2인 확인은 메모리 문턱(12 GB) 대기 |
 | [탑 둘레 흥미지점](#tower-poi) | `L_OpenBeta.umap` 의 주인. `Chests.csv` · `Journal.csv` 에 줄 더하기 | R 과 같은 표는 줄 더하기만이라 겹치지 않는다. C++ 가 필요하면 먼저 메인에 알린다 |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 는 12-09 부터 [탑 둘레 흥미지점](#tower-poi) 세션이 고친다.

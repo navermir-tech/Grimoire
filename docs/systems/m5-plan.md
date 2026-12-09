@@ -119,7 +119,7 @@
 |---|---|
 | **완료 기준** | 각인대에 완드와 각인석을 올리고 후보 하나를 고르면 「불 증폭 Ⅰ」이 붙고, 불 마법이 8 % 세진다 |
 | **먼저 필요한 것** | 공통 기반(각인석 아이템) · B · C 가 `main` 에 있다(✅ 12-07). [전투 플레이테스트](./openbeta-plan#playtest)도 `main` 에 있다(✅ 12-08) — 같은 `Equipment.csv` 의 완드 내구도를 고쳐 합쳤다. 12-09 에 열었다. 사냥꾼 · 유적은 없어도 되고, 탑 상점이 각인석을 판다 |
-| **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv`. [전투 플레이테스트](./openbeta-plan#playtest)가 기본 완드 내구도 한 칸을 200 → 400 으로 고쳐 합쳤다([Q443](../spec/decisions#q443), 12-08). 기본 공격도 그대로 완드를 닳게 한다 |
+| **소유** | 새 `Source/Grimoire/Enchant/**` · `Source/Grimoire/Base/GrimEquipmentComponent.*` · `Source/Grimoire/Magic/GrimDamageExecution.cpp` · `Enchants.csv` · `EnchantLevels.csv` · `Equipment.csv`. 소유 밖 `Source/Grimoire/Base/GrimBaseTypes.h` 에 장비 표 줄 필드 둘(`EnchantSlots` · `MaxEnchantLevel`)을 더했다(12-09, 메인 허락). [전투 플레이테스트](./openbeta-plan#playtest)가 기본 완드 내구도 한 칸을 200 → 400 으로 고쳐 합쳤다([Q443](../spec/decisions#q443), 12-08). 기본 공격도 그대로 완드를 닳게 한다 |
 | **안 건드림** | 탑 대사 · 퀘스트 표(Q) |
 
 **만드는 법**
