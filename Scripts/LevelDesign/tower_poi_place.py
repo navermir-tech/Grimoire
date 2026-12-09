@@ -1,0 +1,327 @@
+# 탑 문턱 묶음 블록아웃 — L_OpenBeta 에 흥미지점 넷의 덩어리 · 놀이 사물을 놓는다(docs/dev/tower-poi.md, 설계 정본 tower_poi.json).
+#
+#   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\LevelDesign\tower_poi_place.py" -unattended -nop4 -nosplash -AllowCommandletRendering
+#   (언리얼은 문지기를 거쳐 띄운다 — Scripts/LevelDesign/run_place.ps1)
+#   GRIM_TOWER_POI_REVERT=1 이면 이 스크립트가 놓은 것(태그 TowerPoi)을 걷고, 숨긴 그레이박스 POI 블록을 다시 보이게 하고 끝.
+#   GRIM_TOWER_POI_DRY=1 이면 맵을 바꾸지 않고 자리 · 검사만 Saved/TowerPoi/report.json 에 적는다.
+#
+# 무엇을: 흥미지점마다 그 자리의 그레이박스 POI 블록(landmark_greybox.py 가 놓은 폴더 Poi/<묶음>/<이름>)을 게임에서 숨기고,
+#   - 덩어리: 기본 도형(엔진 BasicShapes, 회색) · 탑 둘레 키트(선돌 · 돌무더기) — 정적 · 복제 안 함
+#   - 놀이: 반응 소품(AGrimReactiveProp, 표의 PropId) · 문(AGrimDungeonDoor — Lamps 가 모두 타면 Body 가 솟음) · 상자(AGrimChest, Chests.csv 행)
+#           · 채집 셀(AGrimHarvestCell, 점) — 모두 처음 휴면인 이미 있는 클래스(C++ 새로 없음)
+# 검사: 튜토리얼 표지 둘레 · 길 가장자리 · 가르침 띠 소품과 겹치면 report 의 checks 에 FAIL.
+import json
+import math
+import os
+import random
+import sys
+
+sys.dont_write_bytecode = True
+import unreal  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(HERE, "..", "Terrain"))
+import landmark_greybox  # noqa: E402
+
+MAP_PATH = "/Game/Grimoire/Maps/L_OpenBeta"
+TAG = "TowerPoi"
+REVERT = os.environ.get("GRIM_TOWER_POI_REVERT") == "1"
+DRY = os.environ.get("GRIM_TOWER_POI_DRY") == "1"
+DESIGN = json.load(open(os.path.join(HERE, "tower_poi.json"), encoding="utf-8"))
+RAW = json.load(open(os.path.join(HERE, "..", "Terrain", "openbeta_layout.json"), encoding="utf-8"))
+HIDDEN_JSON = os.path.join(HERE, "tower_poi_hidden.json")
+REPORT = os.path.join(ROOT, "Saved", "TowerPoi", "report.json")
+K2 = "/Game/Grimoire/Environment/Tower2/{0}/StaticMeshes/{0}"
+SHAPES = {"Cube": "/Engine/BasicShapes/Cube", "Sphere": "/Engine/BasicShapes/Sphere", "Cylinder": "/Engine/BasicShapes/Cylinder"}
+# 튜토리얼 표지 둘레 비움(cm) — tower_surround_place.py 의 KEEP 과 같다
+KEEP = {"Tut_Yard": 600, "Tut_CreatureSpot": 800, "Tut_Campfire": 250, "Tut_CampSite": 300, "Tut_BaseSite": 600}
+ORIGIN = RAW["WorldOrigin"]
+rng = random.Random(20261209)
+report = {"placed": [], "hidden": [], "checks": [], "pois": {}}
+
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+eal = unreal.EditorAssetLibrary
+
+
+def log(msg):
+    unreal.log(f"tower_poi_place: {msg}")
+
+
+def m2w(u, v):
+    return (v - ORIGIN["Y"]) * 100.0, (u - ORIGIN["X"]) * 100.0
+
+
+if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
+    raise RuntimeError(f"맵을 열지 못했다: {MAP_PATH}")
+world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+wpbl = unreal.WorldPartitionBlueprintLibrary
+descs = wpbl.get_actor_descs()
+descs = descs[1] if isinstance(descs, tuple) else descs
+wpbl.load_actors([d.guid for d in descs])
+all_actors = actors.get_all_level_actors()
+by_label = {a.get_actor_label(): a for a in all_actors}
+
+
+def set_hidden(a, hidden):
+    a.modify()      # 고침 표시 — 없으면 커맨드렛 저장에 숨김이 안 들어간다(tower_surround_place.py 12-01)
+    a.set_actor_hidden_in_game(hidden)
+    a.set_is_temporarily_hidden_in_editor(hidden)
+    a.set_actor_enable_collision(not hidden)
+
+
+# ───── 지난번 것 걷기 · 숨긴 것 되돌리기 ─────
+old_files = []
+if not DRY:
+    for a in [a for a in all_actors if a.actor_has_tag(TAG)]:
+        package = a.get_package().get_name()
+        if package.startswith("/Game/__ExternalActors__/"):
+            old_files.append(os.path.join(ROOT, "Content", *package[len("/Game/"):].split("/")) + ".uasset")
+        actors.destroy_actor(a)
+    hidden_prev = json.load(open(HIDDEN_JSON, encoding="utf-8")) if os.path.exists(HIDDEN_JSON) else []
+    for label in hidden_prev:
+        if label in by_label:
+            set_hidden(by_label[label], False)
+    log(f"지난 {TAG} 액터 {len(old_files)}개 걷음 · 숨겼던 {len(hidden_prev)}개 되돌림")
+    if REVERT:
+        if os.path.exists(HIDDEN_JSON):
+            os.remove(HIDDEN_JSON)
+        if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
+            raise RuntimeError("저장 실패")
+        for path in old_files:
+            if os.path.exists(path):
+                os.remove(path)
+        log("되돌리기 끝")
+        raise SystemExit(0)
+    all_actors = actors.get_all_level_actors()
+    by_label = {a.get_actor_label(): a for a in all_actors}
+
+
+ground_ref = 5000.0
+
+
+def ground_at(x, y):
+    hits = unreal.SystemLibrary.line_trace_multi(world, unreal.Vector(x, y, ground_ref + 30000), unreal.Vector(x, y, ground_ref - 30000),
+                                                 unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [], unreal.DrawDebugTrace.NONE, True)
+    for hit in hits or []:
+        t = hit.to_tuple()
+        actor = t[9] if len(t) > 9 else None
+        if actor and "Landscape" in actor.get_class().get_name():
+            return t[4].z
+    return None
+
+
+def path_edge_m(u, v):
+    best = 1e9
+    for p in RAW["Paths"]:
+        pts = p["Points"]
+        d = min(landmark_greybox._segment_distance(u, v, pts[i]["X"], pts[i]["Y"], pts[i + 1]["X"], pts[i + 1]["Y"]) for i in range(len(pts) - 1))
+        best = min(best, d - p["Width"] / 2)
+    return best
+
+
+# 피할 것: 튜토리얼 표지 · 가르침 띠 소품(tower_surround_moved.json 의 이름)
+keep = [(by_label[k].get_actor_location(), r) for k, r in KEEP.items() if k in by_label]
+teach_names = [k for k in json.load(open(os.path.join(HERE, "..", "Tutorial", "tower_surround_moved.json"), encoding="utf-8")) if not k.startswith("_")]
+teach = [by_label[k].get_actor_location() for k in teach_names if k in by_label]
+log(f"튜토리얼 표지 {len(keep)} · 가르침 띠 소품 {len(teach)}")
+
+
+def check(name, x, y, r_cm, on_path_ok=False):
+    u, v = y / 100.0 + ORIGIN["X"], x / 100.0 + ORIGIN["Y"]
+    why = []
+    for loc, kr in keep:
+        if math.hypot(loc.x - x, loc.y - y) < kr + r_cm:
+            why.append("튜토리얼 표지 둘레")
+    for loc in teach:
+        if math.hypot(loc.x - x, loc.y - y) < 200 + r_cm:
+            why.append("가르침 띠 소품 2 m")
+    if not on_path_ok and path_edge_m(u, v) < 1.0 + r_cm / 100.0:
+        why.append(f"길 가장자리 {path_edge_m(u, v):.1f} m")
+    if why:
+        report["checks"].append({"piece": name, "fail": why})
+        log(f"FAIL {name}: {', '.join(why)}")
+
+
+def local(poi, lx, ly):
+    """흥미지점 가운데 기준 동(lx) · 북(ly) m → 월드 cm"""
+    return m2w(poi["Center"]["X"] + lx, poi["Center"]["Y"] + ly)
+
+
+def stamp(a, poi, label, folder_extra=""):
+    a.set_actor_label(f"{TAG}_{poi['Name']}_{label}")
+    a.set_folder_path(f"{TAG}/{poi['Name']}{folder_extra}")
+    tags = [unreal.Name(TAG), unreal.Name(f"{TAG}.{poi['Name']}")]
+    a.set_editor_property("tags", tags)
+    loc = a.get_actor_location()
+    report["placed"].append({"poi": poi["Name"], "label": a.get_actor_label(), "class": a.get_class().get_name(), "x": round(loc.x), "y": round(loc.y), "z": round(loc.z)})
+    return a
+
+
+def shape(poi, kind, label, lx, ly, sx, sy, sz, z_off=0.0, yaw=0.0, pitch=0.0, sink=0.0, block=True):
+    """기본 도형 덩어리 — 크기는 m. 바닥(구는 가운데)을 땅에 · sink m 만큼 묻는다"""
+    x, y = local(poi, lx, ly)
+    g = ground_at(x, y)
+    if g is None:
+        log(f"경고: 땅 없음 {label}")
+        return None
+    check(f"{poi['Name']}/{label}", x, y, max(sx, sy) * 50)
+    if DRY:
+        return None
+    zc = g + (sz * 50.0 if kind != "Sphere" else 0.0) + (z_off - sink) * 100.0
+    a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, zc), unreal.Rotator(roll=0, pitch=pitch, yaw=yaw))
+    c = a.static_mesh_component
+    c.set_static_mesh(unreal.load_asset(SHAPES[kind]))
+    c.set_mobility(unreal.ComponentMobility.STATIC)
+    c.set_collision_profile_name("BlockAll" if block else "NoCollision")
+    a.set_actor_scale3d(unreal.Vector(sx, sy, sz))
+    return stamp(a, poi, label, "/Blockout")
+
+
+def kit(poi, mesh_name, label, lx, ly, yaw, scale=1.0, sink=0.3):
+    x, y = local(poi, lx, ly)
+    g = ground_at(x, y)
+    mesh = unreal.load_asset(K2.format(mesh_name))
+    if g is None or mesh is None:
+        log(f"경고: 땅 · 메시 없음 {label} {mesh_name}")
+        return None
+    check(f"{poi['Name']}/{label}", x, y, 80)
+    if DRY:
+        return None
+    a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, g - sink * 100.0), unreal.Rotator(0, 0, yaw))
+    c = a.static_mesh_component
+    c.set_static_mesh(mesh)
+    c.set_mobility(unreal.ComponentMobility.STATIC)
+    a.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+    return stamp(a, poi, label, "/Blockout")
+
+
+def prop(poi, prop_id, label, lx, ly, yaw=None, scale=1.0, journal=None):
+    x, y = local(poi, lx, ly)
+    g = ground_at(x, y)
+    if g is None:
+        log(f"경고: 땅 없음 {label}")
+        return None
+    check(f"{poi['Name']}/{label}", x, y, 100)
+    if DRY:
+        return None
+    a = actors.spawn_actor_from_class(unreal.GrimReactiveProp, unreal.Vector(x, y, g), unreal.Rotator(0, 0, rng.uniform(0, 360) if yaw is None else yaw))
+    a.set_editor_property("prop_id", prop_id)
+    if journal:
+        a.set_editor_property("journal_override", journal)
+    a.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+    return stamp(a, poi, label, "/Play")
+
+
+# ───── 그레이박스 POI 블록 숨기기(지우지 않음 — 되돌리기는 tower_poi_hidden.json) ─────
+hidden = []
+for poi in DESIGN["Pois"]:
+    cluster = next((p.get("Cluster", "") for p in RAW["Pois"] if p["Name"] == poi["Name"]), "")
+    folder = f"Poi/{cluster}/{poi['Name']}"
+    for a in all_actors:
+        if a.actor_has_tag(TAG) or a.actor_has_tag("DevLabel"):
+            continue
+        if str(a.get_folder_path()).startswith(folder):
+            hidden.append(a.get_actor_label())
+            report["hidden"].append({"poi": poi["Name"], "label": a.get_actor_label(), "class": a.get_class().get_name()})
+            if not DRY:
+                set_hidden(a, True)
+log(f"그레이박스 POI 블록 숨김 {len(hidden)}")
+
+POIS = {p["Name"]: p for p in DESIGN["Pois"]}
+
+# ═════ 1. 꺼진 화로 제단 — 불 셋 ═════
+p = POIS["Poi_Yard_Brazier"]
+ring_r = 9.0
+lamp_hidden_deg = 195.0      # 선돌 뒤에 숨는 등잔(서남서 — 탑에서 오는 쪽에서 가려지게 선돌 바깥)
+for k in range(6):
+    a_deg = lamp_hidden_deg + k * 60.0
+    kit(p, "SM_Tower2_StandingStone_" + ("A" if k % 2 else "B"), f"Stone_{k}", ring_r * math.cos(math.radians(a_deg)), ring_r * math.sin(math.radians(a_deg)),
+        a_deg + 90 + rng.uniform(-10, 10), rng.uniform(0.95, 1.15))
+brazier = prop(p, "D20_Campfire", "Brazier", 0.0, 5.0, scale=1.3)
+shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15)       # 화로 받침(낮은 원통)
+lamp_a = prop(p, "D04_StoneLamp", "LampSeen", 6.5, -1.5, yaw=0)
+lamp_b = prop(p, "D04_StoneLamp", "LampHidden", (ring_r + 1.6) * math.cos(math.radians(lamp_hidden_deg)), (ring_r + 1.6) * math.sin(math.radians(lamp_hidden_deg)), yaw=0)
+door_spec = next(x for x in p["Pieces"] if x["Use"] == "Door")
+rise = door_spec.get("RiseCm", 390)
+x, y = local(p, 0.0, -1.0)
+g = ground_at(x, y)
+check(f"{p['Name']}/Pillar", x, y, 80)
+if not DRY and g is not None:
+    height = 400.0
+    top0 = g - (rise - 40.0)                       # 처음 꼭대기: 땅 아래(솟은 뒤 땅 위 40 cm)
+    door = actors.spawn_actor_from_class(unreal.GrimDungeonDoor, unreal.Vector(x, y, top0 - height / 2), unreal.Rotator(0, 0, 0))
+    door.set_actor_scale3d(unreal.Vector(1.4, 1.4, height / 100.0))
+    door.set_editor_property("open_offset", unreal.Vector(0, 0, rise))
+    door.set_editor_property("open_seconds", 3.0)
+    door.set_editor_property("lamps", [a for a in (brazier, lamp_a, lamp_b) if a])
+    stamp(door, p, "Pillar", "/Play")
+    chest = actors.spawn_actor_from_class(unreal.GrimChest, unreal.Vector(x, y, top0), unreal.Rotator(0, 0, 200))
+    chest.set_editor_property("chest_id", next(x for x in p["Pieces"] if x["Use"] == "Chest")["ChestId"])
+    rule = unreal.AttachmentRule.KEEP_WORLD
+    chest.get_root_component().attach_to_component(door.get_editor_property("body"), "", rule, rule, rule, False)
+    stamp(chest, p, "Chest", "/Play")
+report["pois"][p["Name"]] = {"lamps": 3, "rise_cm": rise}
+
+# ═════ 2. 길손의 돌무더기 ═════
+p = POIS["Poi_Yard_Cairn"]
+kit(p, "SM_Tower2_Cairn", "Cairn", 0.0, 0.0, rng.uniform(0, 360), 1.2, sink=0.1)
+prop(p, "D20_Campfire", "Campfire", 3.0, -2.0)
+for k in range(6):     # 모닥불 돌 고리(덩어리)
+    a_deg = k * 60.0
+    shape(p, "Sphere", f"FireRing_{k}", 3.0 + 1.0 * math.cos(math.radians(a_deg)), -2.0 + 1.0 * math.sin(math.radians(a_deg)), 0.4, 0.35, 0.28, block=False)
+prop(p, "D21_Page", "MapScrap", 1.5, 1.2, journal="Page_TowerMap")
+prop(p, "D07_CrackedPot", "Pot", -2.5, 1.0)
+shape(p, "Cube", "Bedroll", -1.0, -2.6, 1.9, 0.8, 0.15, yaw=rng.uniform(-20, 20), block=False)   # 길손의 깔개
+
+# ═════ 3. 빛가루 약초 밭 ═════
+p = POIS["Poi_PondEast_Herbs"]
+border_r = 5.5
+for k in range(14):         # 낮은 돌 테(틈 둘 — 드나드는 곳)
+    if k in (3, 10):
+        continue
+    a_deg = k * (360.0 / 14)
+    shape(p, "Cube", f"Border_{k:02d}", border_r * math.cos(math.radians(a_deg)), border_r * math.sin(math.radians(a_deg)), 2.3, 0.45, 0.35,
+          yaw=a_deg + 90, sink=0.1)
+pts = []
+for kind, n in (("D12_Managrass", 6), ("D12_Herb", 4)):
+    for k in range(n):
+        a = rng.uniform(0, math.tau)
+        d = rng.uniform(0.8, 4.3)
+        x, y = local(p, d * math.cos(a), d * math.sin(a))
+        g = ground_at(x, y)
+        if g is None:
+            continue
+        s = rng.uniform(0.85, 1.05)
+        pts.append(unreal.GrimHarvestPoint(kind=kind, transform=unreal.Transform(unreal.Vector(x, y, g), unreal.Rotator(0, 0, rng.uniform(0, 360)), unreal.Vector(s, s, s))))
+if not DRY and pts:
+    x, y = local(p, 0, 0)
+    cell = actors.spawn_actor_from_class(unreal.GrimHarvestCell, unreal.Vector(x, y, ground_at(x, y) or 0.0), unreal.Rotator(0, 0, 0))
+    cell.set_editor_property("points", pts)
+    cell.set_editor_property("is_spatially_loaded", False)
+    stamp(cell, p, "HarvestCell", "/Play")
+for k in range(3):
+    a = math.radians(40 + k * 110 + rng.uniform(-15, 15))
+    prop(p, "D03_ThirstyFlower", f"Thirsty_{k}", 7.0 * math.cos(a), 7.0 * math.sin(a))
+report["pois"][p["Name"]] = {"harvest_points": len(pts)}
+
+# ═════ 4. 재칼로프 굴 ═════
+p = POIS["Poi_Pond_Burrow"]
+for k, (lx, ly, s) in enumerate([(0.0, 0.0, 1.0), (4.5, 2.5, 0.8), (-3.5, 3.5, 0.75)]):
+    shape(p, "Sphere", f"Mound_{k}", lx, ly, 4.2 * s, 3.6 * s, 1.7 * s, sink=0.0)
+    # 굴 어귀(탑 쪽 — 남동)를 덮는 마른 풀 · 검은 구멍
+    hx, hy = lx + 1.7 * s, ly - 1.2 * s
+    shape(p, "Cylinder", f"Hole_{k}", hx, hy, 0.9 * s, 0.9 * s, 0.08, z_off=0.35 * s, pitch=-60, block=False)
+    prop(p, "D02_DryGrass", f"DryGrass_{k}", hx + 0.5, hy - 0.4)
+
+# ───── 저장 · 보고 ─────
+if not DRY:
+    json.dump(hidden, open(HIDDEN_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
+        raise RuntimeError("저장 실패")
+    for path in old_files:
+        if os.path.exists(path):
+            os.remove(path)
+os.makedirs(os.path.dirname(REPORT), exist_ok=True)
+json.dump(report, open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+log(("(자리만 — 맵 안 바꿈) " if DRY else "") + f"놓음 {len(report['placed'])} · 숨김 {len(report['hidden'])} · FAIL {len(report['checks'])}")

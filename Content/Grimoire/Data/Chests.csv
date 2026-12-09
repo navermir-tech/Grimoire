@@ -1,3 +1,4 @@
 Name,Note,Items,FirstItems,ResetDays
 OldRuin_Entry,"유적 들머리 상자 — 사람마다 게임 하루에 한 번. 잠정 값. 수호자의 방 상자(쿠라 책 · 각인석)는 G 갈래가 줄을 더한다","((ItemId=""EnchantStone"",Min=1,Max=2))",,1
 OldRuin_Guardian,"수호자의 방 상자 — 보스를 쓰러뜨리면 풀린다(G 갈래). 처음 열면 쿠라 책(사람마다 한 번 — Q422 · Q424), 늘 각인석(사람마다 게임 하루에 한 번). 잠정 값","((ItemId=""EnchantStone"",Min=2,Max=3))","((ItemId=""Skillbook_Cure"",Min=1,Max=1))",1
+TowerYard_Brazier,"탑 문턱 묶음 1 — 꺼진 화로 제단(불 셋을 함께 켜면 땅속 돌 받침이 솟는다). 처음 열면 따뜻함 물약, 늘 솔(사람마다 게임 하루에 한 번). 잠정 값 — docs/dev/tower-poi","((ItemId=""Solidus"",Min=3,Max=6))","((ItemId=""WarmthPotion"",Min=1,Max=1),(ItemId=""Solidus"",Min=15,Max=15))",1
