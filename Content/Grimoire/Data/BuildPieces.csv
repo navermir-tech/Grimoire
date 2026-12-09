@@ -25,3 +25,4 @@ AntlerCandle,"뿔 촛대","재칼로프 뿔로 받친 촛대. 꾸밈 — 놓아 
 KelpieRug,"켈피 갈기 깔개","켈피 갈기를 촘촘히 엮은 푸른 깔개. 꾸밈.",Station,None,KelpieMane:4|WindCotton:2,40,KelpieMane,"(X=90,Y=60,Z=2)","(R=0.2,G=0.38,B=0.42,A=1.0)",/Script/Grimoire.GrimBaseDecor,41
 ScaleChime,"비늘 풍경","세이렌 비늘을 줄에 매단 풍경. 바람이 불면 물결빛으로 반짝인다. 꾸밈.",Station,None,SirenScale:4|Wood:2,40,SirenScale,"(X=15,Y=15,Z=60)","(R=0.35,G=0.7,B=0.72,A=1.0)",/Script/Grimoire.GrimBaseDecor,42
 BreedingPen,"번식장","낮은 울과 짚 둥지. F 로 열어 풀어놓은 내 생물 가운데 같은 종 암수 한 쌍(둘 다 충성도 50 이상)을 넣으면 20분 뒤 새끼가 주인의 생물 보관함으로 간다. 전설은 세 배.",Station,Wood,"Wood:12|Stone:4|WindCotton:4",200,Wood,"(X=90,Y=70,Z=45)","(R=0.46,G=0.32,B=0.16,A=1.0)",/Script/Grimoire.GrimBreedingPen,39
+EnchantTable,"각인대","돌 받침에 펼친 마법서. F 로 열어 입은 장비 하나를 올리고, 후보 셋 가운데 하나를 골라 각인석 · 속성 재료 · 마나로 인챈트를 새긴다.",Station,Stone,"Stone:6|Wood:4|EnchantStone:1",180,Stone,"(X=30,Y=36,Z=65)","(R=0.42,G=0.4,B=0.46,A=1.0)",/Script/Grimoire.GrimEnchantTable,43

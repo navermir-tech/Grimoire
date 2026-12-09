@@ -26,7 +26,7 @@
 
 ![서클 사다리 — 불 · 물 · 빛](/fx-showcase/q298-fix/ladder.jpg)
 
-**낮에 읽히나**(1080p 게임 카메라, 빈 판과의 차이 — 표 전체와 잡음은 `docs/public/fx-showcase/q298-fix/daytest.md`): 낮 10 m 세 배경(흙길 · 풀밭 · 하늘)에서 날아감 · 터짐의 지름 · 밝기 차를 고치기 전과 견준다. 1 서클 터짐은 보이는 지름 108 ~ 294 px 로 정한 지름(132 px)의 70 %(92 px)를 넘는다. 고치기 전보다 작은 칸(▼)이 48 칸 중 26 칸이지만, 같은 장면을 두 번 재면 날아감 지름 ±30 % · ΔL ±20 이 흔들려 대부분은 잡음과 가르지 못한다. 잡음보다 큰 것: 바람 밝기 대비(굴절 · 청록 — 알고 받음), 기본 공격 흙길, 물 · 빛 풀밭 날아감 지름. 남은 약한 칸을 지금 손볼지는 묻는 중이다([Q445](../spec/decisions#q445)).
+**낮에 읽히나**(1080p 게임 카메라, 빈 판과의 차이 — 표 전체와 잡음은 `docs/public/fx-showcase/q298-fix/daytest.md`): 낮 10 m 세 배경(흙길 · 풀밭 · 하늘)에서 날아감 · 터짐의 지름 · 밝기 차를 고치기 전과 견준다. 1 서클 터짐은 보이는 지름 108 ~ 294 px 로 정한 지름(132 px)의 70 %(92 px)를 넘는다. 고치기 전보다 작은 칸(▼)이 48 칸 중 26 칸이지만, 같은 장면을 두 번 재면 날아감 지름 ±30 % · ΔL ±20 이 흔들려 대부분은 잡음과 가르지 못한다. 잡음보다 큰 것: 바람 밝기 대비(굴절 · 청록 — 알고 받음), 기본 공격 흙길, 물 · 빛 풀밭 날아감 지름. 남은 약한 칸은 넷 다 이펙트 퀄업 단계로 미뤘다([Q445](../spec/decisions#q445), 12-09 보류).
 
 ![낮에 읽히나 — 10 m](/fx-showcase/q298-fix/daytest.jpg)
 
@@ -144,7 +144,7 @@
 - **풀멘** — `VS_Fulmen`(`make_magicfx_assets.py` 의 `lane_c` 걸음): 빛 볼트 묶음의 섬광 · 터짐에 발사 빛줄기 `LaunchStreak` = `NS_Beam_Fulmen`(명세 `art/fx/specs/spell/beam_fulmen.json`). Beam 은 투사체가 없어 Impact 큐가 완드 끝(큐 효과 맥락의 Origin)부터 맞은 곳까지 줄을 긋는다 — 긋는 시간 = 길이 ÷ `BeamDrawSpeed`(아래로 `BeamMinDrawTime`), 0.2 초에 깜빡이며 사라짐. 튄 번개는 앞 대상 → 다음 대상으로 같은 줄. 색은 빛 속성색(금빛) + 흰 심.
   - **함정 — 시전 동작은 Flick**: 시전 동작을 비워 두면(AUTO) Beam 은 `Sweep` 이 되고, Sweep 시전은 묶음의 `Trail` 을 완드 끝에 붙여 `OneShotStopSeconds` 뒤 끈다. 묶음 모두 이 값이 0 이라 꺼지지 않아, 빛 볼트의 반복 `Trail` 이 쏜 뒤에도 완드 끝에 금빛 번쩍임으로 남았다(12-07 화면). `VS_Fulmen` 은 `cast_motion` = Flick, `Trail` · `TrailAccent` 없음으로 만든다. 다른 Beam · Cone 마법이 반복 `Trail` 을 쓰면 같은 일이 난다.
 - **마쿨라 · 저주 표지** — 볼트는 어둠 볼트 묶음 `VS_Dark`. 걸린 동안 `GC_Magic_Curse`(`UGrimCueNotify_Curse`)가 대상 몸에 `NS_Curse_Mark`(명세 `art/fx/specs/spell/curse_mark.json`)를 붙인다 — 발치에서 도는 보랏빛 가닥 · 위로 뜨는 티끌 · 옅게 퍼지는 고리, 크기는 몸 크기, 색은 설정 `CurseMarkColor`(보라). 저주가 풀리면 끈다.
-- 약한 칸(저주 표지 · 풀멘 가지 · 라피스 포물선)을 지금 손볼지는 묻는 중이다([Q448](../spec/decisions#q448)).
+- 약한 칸(저주 표지 · 풀멘 가지 · 라피스 포물선)은 퀄업 단계로 미뤘다([Q448](../spec/decisions#q448), 12-09 보류).
   - 표지는 어빌리티 시스템이 있는 대상에만 걸린다 — 시험 표적 `GrimTrialTarget` 에는 안 보인다. 장면 `cast_macula_creature` 가 재칼로프를 2 m 앞 바닥에 세워(`Grim.Magic.Bring` — 소환은 하늘에서 바닥을 찾아 이 방에서는 지붕 위 Z 554 에 놓였다, 그 뒤 `Grim.Taming.Hold`) 맞힌다. `Grim.Magic.Cast … Creature` 는 컨트롤러를 건너뛴다(전에는 서버에서 `GrimCreatureAIController` 를 겨눠 볼트가 소환 자리로 날아갔다, 12-07).
 - **빨강을 쓰지 않는다** — 적의 공격 경고(빨강)와 헷갈리지 않게 세 마법 모두 속성색만 쓴다.
 - 찍기: 장면 `cast_lapis` · `cast_fulmen` · `cast_macula` · `cast_macula_creature`(기본 목록 밖 — `--only cast_ember,cast_lapis,cast_fulmen,cast_macula_creature` 로 불씨 옆에서), 밝은 방 · 어두운 방. 12-07 결과 [QA-MAG-078](../qa/magic).

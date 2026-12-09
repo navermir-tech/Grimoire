@@ -61,8 +61,16 @@ public:
 
 	const FGrimReactivePropRow* GetRow() const;
 
-	/** 처음 상태(표의 InitialState)와 같은가 */
+	/** 처음 상태(이 액터의 덮어쓰기 → 표의 InitialState)와 같은가 */
 	bool IsAtInitialState() const;
+
+	/** 이 액터의 처음 상태: 덮어쓰기(bOverrideInitialState)가 켜져 있으면 그것, 아니면 표. 상태가 없는 처음이면 false */
+	bool GetInitialState(FGameplayTag& OutState, float& OutIntensity) const;
+
+	/** 서버 스폰 전에(SpawnActorDeferred) 또는 에디터에서 — 이 자리만 처음 상태를 표 대신 이것으로. 빈 태그 = 아무 상태 없이 시작 */
+	void SetInitialStateOverride(FGameplayTag NewState, float NewIntensity = 1.f);
+	void ClearInitialStateOverride();
+	bool HasInitialStateOverride() const { return bOverrideInitialState; }
 
 	/** 서버: 처음 상태로 되돌린다(아침 · 시간 · 콘솔). 수집 기록 · 자리는 그대로 */
 	void ResetToInitial();
@@ -108,6 +116,20 @@ protected:
 	/** 도감 줄(Journal.csv) — 비우면 표 행의 JournalId. 책장마다 다른 쪽을 주려고 배치 스크립트가 적는다 */
 	UPROPERTY(EditAnywhere, Replicated, Category = "Dressing")
 	FName JournalOverride;
+
+	/**
+	 * 이 자리만 처음 상태를 표(InitialState · InitialIntensity) 대신 아래 둘로 — 예: 표에서는 꺼진 돌 등잔(D04)을 유적 회랑에서는 켜진 채(State.Burning 1).
+	 * 되돌림(아침 · 초 · 다시 나기) · IsAtInitialState · 세이브 뒤 모습이 모두 이것을 따른다. 배치 스크립트(Python): override_initial_state · initial_state_override · initial_intensity_override
+	 */
+	UPROPERTY(EditAnywhere, Replicated, Category = "Dressing", meta = (InlineEditConditionToggle))
+	bool bOverrideInitialState = false;
+
+	/** 비우면 아무 상태 없이 시작(표에서 시든 꽃을 이 자리만 멀쩡하게) */
+	UPROPERTY(EditAnywhere, Replicated, Category = "Dressing", meta = (EditCondition = "bOverrideInitialState", Categories = "State"))
+	FGameplayTag InitialStateOverride;
+
+	UPROPERTY(EditAnywhere, Replicated, Category = "Dressing", meta = (EditCondition = "bOverrideInitialState", ClampMin = "0"))
+	float InitialIntensityOverride = 1.f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UBoxComponent> HitBox;

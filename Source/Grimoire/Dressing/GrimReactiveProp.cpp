@@ -105,6 +105,9 @@ void AGrimReactiveProp::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(AGrimReactiveProp, PropId, COND_InitialOnly);
 	DOREPLIFETIME_CONDITION(AGrimReactiveProp, JournalOverride, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(AGrimReactiveProp, bOverrideInitialState, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(AGrimReactiveProp, InitialStateOverride, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(AGrimReactiveProp, InitialIntensityOverride, COND_InitialOnly);
 	DOREPLIFETIME(AGrimReactiveProp, CollectedBy);
 }
 
@@ -182,10 +185,13 @@ void AGrimReactiveProp::ApplyDefinition()
 			ElementalState->Material.AddTag(Tag);
 		}
 	}
+	// 처음 상태: 이 액터의 덮어쓰기 → 표. 상태 컴포넌트 BeginPlay 가 이것을 입히고 되돌림(ResetToInitial)도 이것으로 간다
 	ElementalState->InitialStates.Reset();
-	if (Row->InitialState.IsValid() && Row->InitialIntensity > 0.f)
+	FGameplayTag Initial;
+	float InitialIntensity = 0.f;
+	if (GetInitialState(Initial, InitialIntensity))
 	{
-		ElementalState->InitialStates.Add(Row->InitialState, Row->InitialIntensity);
+		ElementalState->InitialStates.Add(Initial, InitialIntensity);
 	}
 
 	HitBox->SetBoxExtent(Row->HitExtent, false);
@@ -596,10 +602,42 @@ void AGrimReactiveProp::Tick(float DeltaSeconds)
 
 // ───── 되돌리기 ─────
 
+bool AGrimReactiveProp::GetInitialState(FGameplayTag& OutState, float& OutIntensity) const
+{
+	OutState = FGameplayTag();
+	OutIntensity = 0.f;
+	if (bOverrideInitialState)
+	{
+		OutState = InitialStateOverride;
+		OutIntensity = InitialIntensityOverride;
+	}
+	else if (const FGrimReactivePropRow* Row = GetRow())
+	{
+		OutState = Row->InitialState;
+		OutIntensity = Row->InitialIntensity;
+	}
+	return OutState.IsValid() && OutIntensity > 0.f;
+}
+
+void AGrimReactiveProp::SetInitialStateOverride(FGameplayTag NewState, float NewIntensity)
+{
+	bOverrideInitialState = true;
+	InitialStateOverride = NewState;
+	InitialIntensityOverride = NewIntensity;
+	ApplyDefinition();
+}
+
+void AGrimReactiveProp::ClearInitialStateOverride()
+{
+	bOverrideInitialState = false;
+	ApplyDefinition();
+}
+
 bool AGrimReactiveProp::IsAtInitialState() const
 {
-	const FGrimReactivePropRow* Row = GetRow();
-	const bool bWantInitial = Row && Row->InitialState.IsValid() && Row->InitialIntensity > 0.f;
+	FGameplayTag Initial;
+	float InitialIntensity = 0.f;
+	const bool bWantInitial = GetInitialState(Initial, InitialIntensity);
 	int32 Live = 0;
 	for (const FGrimElementalState& Item : ElementalState->GetStates().Items)
 	{
@@ -608,7 +646,7 @@ bool AGrimReactiveProp::IsAtInitialState() const
 			continue;
 		}
 		++Live;
-		if (!bWantInitial || Item.StateTag != Row->InitialState)
+		if (!bWantInitial || Item.StateTag != Initial)
 		{
 			return false;
 		}

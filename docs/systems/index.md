@@ -63,6 +63,7 @@
 | `Source/Grimoire/Save/` | 세이브 서브시스템 · 파일 · 레코드 · 플레이어 id |
 | `Source/Grimoire/UI/` | HUD · 미니맵 · 큰 지도 · 그리모어 화면 · 레벨 · 성장 트리 · 메뉴 위젯 (C++ UMG · Slate — 위젯 블루프린트 없음) |
 | `Source/Grimoire/Base/` | 거점 핵 · 건축 · 시설 · 밭 · 장비 · 내구도 · 수리 ([건축](./building)) |
+| `Source/Grimoire/Enchant/` | 인챈트 표 · 후보 굴림(`GrimEnchantMath`) · 각인대 시설 · 탭 · 효과 GE · 어트리뷰트 ([인챈트 · 각인대](./enchant)) |
 
 클래스 접두는 `Grim` (예: `AGrimWand`, `UGrimSpellDefinition`).
 

@@ -244,7 +244,7 @@ bool FGrimCastFailureBasicWandTest::RunTest(const FString& Parameters)
 	Equipment->ReadSaveData(ReaderV1, 1);
 	TestEqual(TEXT("v1: 빈 칸에 기본 완드"), Equipment->GetSlot(EGrimEquipSlot::Wand).ItemId, BasicWand);
 	TestFalse(TEXT("v1: 다시 완드 있음"), UGrimSpellAbility::IsWandMissing(ASC));
-	TestEqual(TEXT("저장 버전 2"), Equipment->GetSaveVersion(), 2);
+	TestEqual(TEXT("저장 버전 3(인챈트 씨앗 — 갈래 E)"), Equipment->GetSaveVersion(), 3);
 
 	Player->Destroy();
 	return true;

@@ -2,7 +2,7 @@
 
 > 관련 요구사항: R19(인챈트), R18(내구도), R27(성장 요소 — 인챈트는 무작위 · 재화는 특수 광석), R28(같은 장비 합치기), R25 · R29(체온 · 피곤함)
 >
-> 규칙의 뼈대(각인대 · 후보 3개 · 각인서 · 지우기 · 합치기)는 [장비 — 인챈트](./equipment#인챈트-—-강화-r19)에 있다. 이 문서는 **무엇을 붙일 수 있고 단계마다 얼마나 센가**를 정한다. 수치의 정본은 `Content/Grimoire/Data/Enchants.csv` · `EnchantLevels.csv` 이고, 이 문서의 표는 그 사본이다. 상태(2026-11-18 사용자 답): 칸 · 단계(Q51) · 예산과 상한(Q52) · 견고와 자가 회복 + 알리는 법(Q54) · 비용(Q55) · 장비 수명 기준(Q56) · 넣지 않은 인챈트(Q57)는 **제안대로 확정** — 다만 플레이해 보고 언제든 바꿀 수 있게 값은 모두 데이터에 둔다. **피곤함 · 배고픔은 인챈트로 못 막는다**(Q53 — 「포만」을 뺐다). 구현 상태: 두 CSV 는 있지만 아직 읽는 코드가 없다(인챈트 시스템 M5 계획) — 아이템 한 칸 `FGrimItemInstance` 의 `Enchantments`(인챈트 ID 배열)만 저장 · 복제된다.
+> 규칙의 뼈대(각인대 · 후보 3개 · 각인서 · 지우기 · 합치기)는 [장비 — 인챈트](./equipment#인챈트-—-강화-r19)에 있다. 이 문서는 **무엇을 붙일 수 있고 단계마다 얼마나 센가**를 정한다. 수치의 정본은 `Content/Grimoire/Data/Enchants.csv` · `EnchantLevels.csv` 이고, 이 문서의 표는 그 사본이다. 상태(2026-11-18 사용자 답): 칸 · 단계(Q51) · 예산과 상한(Q52) · 견고와 자가 회복 + 알리는 법(Q54) · 비용(Q55) · 장비 수명 기준(Q56) · 넣지 않은 인챈트(Q57)는 **제안대로 확정** — 다만 플레이해 보고 언제든 바꿀 수 있게 값은 모두 데이터에 둔다. **피곤함 · 배고픔은 인챈트로 못 막는다**(Q53 — 「포만」을 뺐다). 구현 상태(2026-12-09, [M5 갈래 E](../systems/m5-plan#lane-e)): 각인대 · 후보 3개 · 효과가 **있다** — 기술 설계는 [인챈트 · 각인대(시스템)](../systems/enchant). 오픈 베타는 52줄 가운데 **32줄만 켠다**(`Enchants.csv` 의 `bEnabled`). 각인서 · 지우기 · 합치기 · 숨은 인챈트 공개는 아직 없다.
 
 ## 한눈에
 
@@ -26,7 +26,7 @@
 - **장신구(반지 · 목걸이)는 등급과 상관없이 1칸**이다. 장신구는 이미 제 보정(「마나석 반지」 같은)을 하나 갖고 있어서다.
 - 각인대가 후보에 내놓는 단계는 **서클**로도 막힌다: 서클 1~3 = Ⅰ, 4~6 = Ⅱ 까지, 7 이상 = Ⅲ 까지. 실제 상한은 `min(서클 상한, 장비 최고 단계)`.
 - 서클이 모자라도 **합치기(Ⅱ + Ⅱ = Ⅲ)와 각인서**로는 장비 최고 단계까지 올릴 수 있다 — 무작위 대신 노력으로 가는 길.
-- 이 두 열(`EnchantSlots` · `MaxEnchantLevel`)은 장비 표에 넣는다(계획 — 아래). 지금은 이 문서가 정본.
+- 이 두 열(`EnchantSlots` · `MaxEnchantLevel`)은 장비 표 `Equipment.csv` 에 **있다**(2026-12-09). 지금 장비 7종은 모두 등급 1 이라 1칸 · Ⅰ.
 
 ### 바꿀 수 있는 구조 (Q51)
 
@@ -34,13 +34,13 @@
 
 | 값 | 두는 곳 | 지금 |
 |---|---|---|
-| 장비마다 인챈트 칸 수 · 최고 단계 | 장비 표 `Content/Grimoire/Data/Equipment.csv` 의 `EnchantSlots` · `MaxEnchantLevel` 열(계획) — 등급별 기본값을 장비 줄마다 적는다. 장신구의 「늘 1칸」도 규칙이 아니라 그 줄의 값 1 | 열이 아직 없다(M5 계획) |
+| 장비마다 인챈트 칸 수 · 최고 단계 | 장비 표 `Content/Grimoire/Data/Equipment.csv` 의 `EnchantSlots` · `MaxEnchantLevel` 열 — 등급별 기본값을 장비 줄마다 적는다. 장신구의 「늘 1칸」도 규칙이 아니라 그 줄의 값 1 | **있다** — 코드가 읽는다(2026-12-09) |
 | 서클별 각인대 후보 최고 단계(1~3 Ⅰ · 4~6 Ⅱ · 7+ Ⅲ) | 서클 표 `Content/Grimoire/Data/Circles.csv` 의 `MaxEnchantTier` | **있다** — 코드가 읽는다(`FGrimCircleMath::GetMaxEnchantTier`, 그리모어 「서클」 탭에 보임) |
-| 단계별 값 배율 · 비용 · 문턱 | `Content/Grimoire/Data/EnchantLevels.csv`(`ValueScale` · `OreCost` · `MaterialCount` · `ManaCost` · `MinCircleOnTable` · `MinGearTier`) | 표는 있고 읽는 코드는 없다(M5 계획) |
-| 인챈트마다 최고 단계 · 단계값 · 쌓기 상한 · 묶음 | `Content/Grimoire/Data/Enchants.csv`(`MaxLevel` · `Tier1~3` · `StackCap` · `ExclusiveGroup`) | 표는 있고 읽는 코드는 없다(M5 계획) |
+| 단계별 값 배율 · 비용 · 문턱 | `Content/Grimoire/Data/EnchantLevels.csv`(`ValueScale` · `OreCost` · `MaterialCount` · `ManaCost` · `MinGearTier`) | **있다** — 코드가 읽는다. `MinCircleOnTable` 열은 뺐다(서클 상한은 `Circles.csv` 한 곳 — 아래 ③) |
+| 인챈트마다 최고 단계 · 단계값 · 쌓기 상한 · 묶음 · 켜기 | `Content/Grimoire/Data/Enchants.csv`(`MaxLevel` · `Tier1~3` · `StackCap` · `ExclusiveGroup` · `bEnabled`) | **있다** — 코드가 읽는다. 켠 줄의 능력치에 효과 코드가 없으면 표 문제로 잡는다(`Grimoire.Enchant.Table`) |
 
-- **코드에 박힌 숫자는 지금 없다**(2026-11-18 확인): 인챈트 칸 · 단계를 세는 코드가 아직 없어서다. 아이템 한 칸 `FGrimItemInstance` 는 인챈트 ID 를 **길이 제한 없는 배열**로 들고(`Source/Grimoire/Items/GrimItemTypes.h` — 저장을 읽을 때만 깨진 파일을 막는 안전 상한 64), 단계 이름 글자는 Ⅴ 까지 준비돼 있다(`Source/Grimoire/UI/GrimGrimoireWidget.cpp`). 칸을 3 → 4 로, 단계를 Ⅲ → Ⅳ 로 늘려도 저장 형식은 그대로다.
-- M5 에서 만들 때 지킬 것(계획): ① 칸 수 · 최고 단계를 `if (Tier >= 3)` 같은 식으로 코드에 적지 않는다 — 장비 표의 두 열만 읽는다 ② 단계 수(지금 3)도 `EnchantLevels.csv` 의 줄 수에서 읽는다 ③ 서클별 후보 단계는 `Circles.csv` 한 곳만 정본으로 삼는다(`EnchantLevels.csv` 의 `MinCircleOnTable` 과 같은 뜻이라 둘이 어긋날 수 있다 — 만들 때 하나로 합친다).
+- **코드에 박힌 숫자는 지금 없다**(2026-12-09 다시 확인 — 칸 · 단계 · 값 · 비용 · 상한 · 후보 수 · 덤 확률 · 받는 피해 바닥은 모두 표 · ini 에서 읽는다). 아이템 한 칸 `FGrimItemInstance` 는 인챈트 ID 를 **길이 제한 없는 배열**로 들고(`Source/Grimoire/Items/GrimItemTypes.h` — 저장을 읽을 때만 깨진 파일을 막는 안전 상한 64), 단계 이름 글자는 Ⅴ 까지 준비돼 있다(`Source/Grimoire/UI/GrimGrimoireWidget.cpp`). 칸을 3 → 4 로, 단계를 Ⅲ → Ⅳ 로 늘려도 저장 형식은 그대로다.
+- M5 에서 지킨 것(2026-12-09): ① 칸 수 · 최고 단계는 장비 표의 두 열만 읽는다 ② 단계 수(지금 3)는 `EnchantLevels.csv` 의 줄 수에서 읽는다 ③ 서클별 후보 단계는 `Circles.csv` 한 곳만 정본이다 — `EnchantLevels.csv` 의 `MinCircleOnTable` 열은 지웠다. 후보 최고 단계 = min(장비 `MaxEnchantLevel`, 서클 `MaxEnchantTier`, 단계 줄 수, 장비 등급이 `MinGearTier` 를 넘는 가장 높은 단계).
 - **값을 줄였을 때**(제안): 표에서 칸 수 · 최고 단계를 낮춰도 **이미 붙은 인챈트는 지우지 않는다** — 넘친 칸 · 단계는 그대로 일하고, 그 장비에 새로 각인 · 합치기만 못 한다. 밸런스를 고쳐도 플레이어가 가진 것을 빼앗지 않게.
 
 ## 예산 모델 — 왜 이 숫자인가
@@ -109,7 +109,7 @@
 
 ### 함께 못 하는 묶음을 알리는 법 (Q54)
 
-사용자 요청(2026-11-18): 「견고랑 자가회복이 한장비에 안된다는걸 어떻게 유저한테 알릴지」. 네 묶음(증폭 · 수호 · 체온 · 내구) 모두 같은 방식으로 알린다. 원칙은 둘 — **재료를 쓰기 전에 알게 하고, 막을 때는 까닭을 한 줄로 말한다**(계약 실패 알림 Q64 와 같은 태도). 상태: 아래 설계를 사용자가 **확정**(2026-11-18, 「ㅇㅋ」) — 구현은 M5 계획(각인대 화면과 함께).
+사용자 요청(2026-11-18): 「견고랑 자가회복이 한장비에 안된다는걸 어떻게 유저한테 알릴지」. 네 묶음(증폭 · 수호 · 체온 · 내구) 모두 같은 방식으로 알린다. 원칙은 둘 — **재료를 쓰기 전에 알게 하고, 막을 때는 까닭을 한 줄로 말한다**(계약 실패 알림 Q64 와 같은 태도). 상태: 아래 설계를 사용자가 **확정**(2026-11-18, 「ㅇㅋ」). 구현(2026-12-09): **각인대 후보의 묶음 꼬리표 · 후보에서 빠질 때의 회색 줄**이 있다. 장비 툴팁 · 각인서 · 합치기 · 처음 만날 때 알림은 그 기능과 함께(아직).
 
 | 때 | 플레이어가 보는 것 |
 |---|---|
@@ -120,7 +120,7 @@
 | **같은 장비를 합칠 때** | 미리보기의 「사라질 인챈트」(빨간 줄 — [장비 — 합치기](./equipment#같은-장비-합치기-r28-—-마인크래프트-모루-규칙))에 까닭을 붙인다 — 「자가 회복 — 대상에 견고가 있어 사라진다(내구 묶음)」. 사라질 것이 하나라도 있으면 확인을 한 번 더 받는다(「그래도 합치기」) |
 | **처음 만날 때** | 묶음이 있는 인챈트(견고 · 자가 회복 각인서 …)를 처음 얻으면 알림 한 줄 — 「자가 회복은 견고와 한 장비에 함께 붙지 않는다」. 한 번만 뜨고 그리모어 도움말에 남는다 |
 
-- 문구는 코드에 적지 않는다 — 묶음 이름과 설명은 `Enchants.csv` 의 `ExclusiveGroup` 에 맞춘 문자열 표 하나에서 읽는다(계획). 묶음을 더하거나 풀어도(Q51 「바꿀 수 있는 구조」) 화면이 따라온다.
+- 문구는 코드에 적지 않는다 — 묶음 화면 이름은 `Config/DefaultGame.ini` `[/Script/Grimoire.GrimEnchantSettings]` 의 `GroupNames`(`Enchants.csv` 의 `ExclusiveGroup` → 「증폭 · 수호 · 체온 · 내구」)에서 읽는다. 묶음을 더하거나 풀어도(Q51 「바꿀 수 있는 구조」) 화면이 따라온다.
 - 꼬리표는 색만으로 구분하지 않고 글자(묶음 이름)를 함께 쓴다.
 
 ## 인챈트 목록
@@ -239,6 +239,7 @@
 - 빈칸이 남은 장비는 각인대에 다시 올릴 수 있다(새 씨앗). 칸이 다 찼으면 합치기 · 각인서 · 지우기로만 손댄다.
 - 무작위는 `RollWeight` 를 가중치로, 그 부위에 붙을 수 있고 이미 붙은 것 · 묶음과 겹치지 않는 것 중에서 고른다.
 - **각인은 그 인챈트 속성의 마법을 거는 것**이다([장비](./equipment#인챈트-—-강화-r19)). 보이는 후보의 속성 마법을 하나도 모르면 **멀티 동료가 대신 걸거나**, 마법탑 공용 각인대에서 솔을 내고 **대리 시전**을 맡긴다 — 여러 속성을 배울 이유, 동료와 함께할 이유가 된다.
+- **지금 만든 것**(2026-12-09, 오픈 베타 — [시스템](../systems/enchant)): 각인대(거점 시설) · 후보 3개 · 숨은 덤 · 값(각인석 · 속성 재료 · 마나) · 묶음 꼬리표가 있다. 다만 ① 「그 속성 마법을 알아야 한다」는 **오픈 베타에 넣지 않는다**(사용자 결정 12-09 「넷 다 추천대로」) — 마나만 낸다(대리 시전 · 공용 각인대도 아직) ② 속성 소재는 지역 부산물 대신 **임시 대응**: 물 · 얼음 = 물 묶음(켈피 갈기 · 물 정수 · 세이렌 비늘) 하나, 식물 = 식물 묶음 하나, 나머지 = 마나초 하나(`Config/DefaultGame.ini` 의 `ElementMaterials` · `DefaultMaterial` — 오픈 베타 동안 이대로, 결정 12-09) ③ 후보는 **플레이어 씨앗**(장비 · 칸 · 이미 붙은 수와 섞음)으로 굴린다 — 같은 장비를 다시 올려도 같고, 새기면 씨앗이 바뀐다(Q23). ④ 얼음 · 흑마법 증폭 · 저항 넷은 그 속성 마법이 생길 때까지 표에서 끈다(켠 줄 28 — 결정 12-09) ⑤ 마법탑 상점 각인석 25 솔(결정 12-09).
 
 ### 각인서 · 합치기
 
@@ -346,11 +347,11 @@
 
 | 파일 | 내용 |
 |---|---|
-| `Content/Grimoire/Data/Enchants.csv` | 52줄(이 문서의 52줄 — Q53 으로 뺀 `Satiety` 「포만」 줄은 지웠다) — `Name`(속성 붙은 것은 `Amplify.Fire` · `Resist.Fire`), `Category`, `Element`(각인 마법 · 소재 속성), `Slots`(`Wand\|Head\|…`), `ExclusiveGroup`, `Stat`(어트리뷰트 키 — 트리 표와 같은 이름), `Unit`, `BaseValue`(단위), `MaxLevel`, `Tier1~3`, `StackCap`, `Scope`(`Player` = 플레이어 능력치에 더함 · `Item` = 그 장비에만), `RollWeight`, `bTableRoll`(거짓이면 각인서 전용) |
-| `Content/Grimoire/Data/EnchantLevels.csv` | 단계 Ⅰ~Ⅲ — `ValueScale`(k), `PowerPoints`, `OreCost`, `MaterialCount`, `MaterialGrade`, `ManaCost`, `MinCircleOnTable`, `MinGearTier` |
+| `Content/Grimoire/Data/Enchants.csv` | 52줄(이 문서의 52줄 — Q53 으로 뺀 `Satiety` 「포만」 줄은 지웠다) — `Name`(속성 붙은 것은 `Amplify.Fire` · `Resist.Fire`), `Category`, `Element`(각인 마법 · 소재 속성), `Slots`(`Wand\|Head\|…`), `ExclusiveGroup`, `Stat`(어트리뷰트 키 — 트리 표와 같은 이름), `Unit`, `BaseValue`(단위), `MaxLevel`, `Tier1~3`, `StackCap`, `Scope`(`Player` = 플레이어 능력치에 더함 · `Item` = 그 장비에만), `RollWeight`, `bTableRoll`(거짓이면 각인서 전용), `bEnabled`(오픈 베타에 켠 32줄 — 끈 줄은 후보 · 효과 모두 없다) |
+| `Content/Grimoire/Data/EnchantLevels.csv` | 단계 Ⅰ~Ⅲ — `ValueScale`(k), `PowerPoints`, `OreCost`, `MaterialCount`, `MaterialGrade`, `ManaCost`, `MinGearTier`(`MinCircleOnTable` 은 2026-12-09 지움 — 서클 상한은 `Circles.csv` 한 곳) |
 
 - `Tier1~3` 은 `round(BaseValue × ValueScale)` 로 만든 값이다. 밸런스를 바꿀 때는 `BaseValue` 나 `ValueScale` 을 고치고 단계값을 다시 계산한다(손으로 한 칸만 고치면 규칙이 깨진다).
-- 전체 상한(마나 0.5 · 피해 감소 50% · 이동 25% · 시전 30% · 질병 75%)은 구현 때 `Config/DefaultGame.ini` 로 간다(M5). 구현 설계(설계안)는 [건축 · 장비 시스템](../systems/building)의 `UGrimEnchantDefinition`.
+- 전체 상한 가운데 **인챈트 피해 감소 50%** 는 `Config/DefaultGame.ini` 의 `MaxDamageReduction` 에 있다(2026-12-09). 마나 0.5 · 이동 25% · 시전 30% · 질병 75% 는 그 능력치를 쓰는 인챈트를 켤 때(이동 · 시전은 아직 끈 줄). 구현은 [인챈트 · 각인대(시스템)](../systems/enchant).
 
 ## 미결
 

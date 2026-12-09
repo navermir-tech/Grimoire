@@ -31,11 +31,17 @@ public:
 	void SetOpen(bool bInOpen);
 
 protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> Box;
+
+	/** 뚜껑 경첩(몸통 윗면 뒤 모서리) — 피치만 돌려 연다. 뚜껑 · 자물쇠가 달려 있다(FGrimChestLook) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USceneComponent> LidHinge;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> Lid;
