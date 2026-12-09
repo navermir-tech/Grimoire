@@ -1,10 +1,11 @@
 {
-  "_doc": "옛 마법사 유적(L_Dungeon_OldRuin)의 방 목록 — build_ruin.py 가 이 파일만 읽어 맵을 다시 만든다. 단위 cm, 레벨 원점 바닥 = 들어온 사람이 서는 자리(+X 를 본다), 바닥 윗면 Z 0. 설계 까닭은 docs/dev/ruin-rooms.md",
+  "_doc": "옛 마법사 유적 — 별빛 신전(docs/dev/ruin-temple). 들머리 · 회랑은 동굴 방(rooms), 그 뒤는 섬(islands) · 비탈(ramps) · 솟는 다리와 물 빠짐(rising — 조건 문) · 하늘(sky). 단위 cm, 원점 바닥 = 들어온 자리(+X). Scripts/Dungeon/build_ruin.ps1 이 맵을 다시 짓는다",
   "map": "/Game/Grimoire/Maps/L_Dungeon_OldRuin",
   "wall_thickness": 100,
   "tile": 400,
   "beam_spacing": 450,
   "beam_size": [45, 60],
+  "z_range": [-1300, 1600],
   "dress_materials": {"Rock_MeadowA": {"*": "rock"}, "_note": "들판 바위의 흰 잎 무늬가 유적 안에서 데칼처럼 떠 보여 돌 재질로 덮는다(12-09 메인 검토)"},
   "materials": {
     "wall": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_AshlarTile",
@@ -19,147 +20,202 @@
     "arena_pillar": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone",
     "beam": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_StoneDark",
     "cloth": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Cloth",
-    "rock": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone"
+    "rock": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone",
+    "trim": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_StoneDark",
+    "bridge": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_Flagstone",
+    "rock_under": "/Game/Grimoire/Terrain/MI_Terrain_DarkStone",
+    "temple_floor": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_TerracePave",
+    "temple_wall": "/Game/Grimoire/Environment/Materials/MI_GrimEnv_StoneTint"
   },
   "rooms": [
-    {
-      "id": "R1", "name": "들머리", "box": [-700, 900, -700, 700], "height": 600,
-      "marker": [0, 0], "openings": [
-        {"side": "E", "at": 0, "width": 300, "height": 350, "to": "R2"}
-      ],
-      "note": "사냥꾼이 동굴 벽(서쪽)을 뚫고 들어온 자리. 천막 · 모닥불 · 추적자 둘. 처음부터 켜진 빛(모닥불 + 고정 빛)"
-    },
-    {
-      "id": "R2", "name": "어두운 회랑", "box": [1000, 3600, -250, 250], "height": 450,
-      "marker": [1200, 0], "openings": [
-        {"side": "W", "at": 0, "width": 300, "height": 350, "to": "R1"},
-        {"side": "E", "at": 0, "width": 300, "height": 350, "to": "R3", "door": "DoorCorridor"}
-      ],
-      "note": "꺼진 돌 등잔 넷 · 닫힌 문. 첫 등잔은 곁의 벽 촛불에서 불이 옮아 처음부터 켜져 있다(무엇을 할지 보여 줌)"
-    },
-    {
-      "id": "R3", "name": "무너진 방 — 앞", "box": [3700, 4900, -1100, 1100], "height": 700, "ceiling_hole": [4420, 300, 360],
-      "marker": [3900, 0], "openings": [
-        {"side": "W", "at": 0, "width": 300, "height": 350, "to": "R2"},
-        {"side": "E", "at": 0, "width": 300, "height": 350, "to": "R3B", "door": "DoorVines"},
-        {"side": "N", "at": 4250, "width": 260, "height": 320, "to": "T3"}
-      ],
-      "note": "무너진 둥근 천장 · 돌 무더기. 마른 덩굴로 막힌 지름길(가운데)과 북쪽 옆굴로 돌아가는 길"
-    },
-    {
-      "id": "R3B", "name": "무너진 방 — 뒤", "box": [5000, 6100, -1100, 1100], "height": 700,
-      "marker": [5300, -600], "openings": [
-        {"side": "W", "at": 0, "width": 300, "height": 350, "to": "R3"},
-        {"side": "N", "at": 5550, "width": 260, "height": 320, "to": "T3"},
-        {"side": "E", "at": 0, "width": 300, "height": 380, "to": "R4"}
-      ],
-      "note": "동굴에서 들어온 생물 둘(검은 개 — 정동걸음 종 데이터가 없어 계획의 대안)"
-    },
-    {
-      "id": "T3", "name": "옆굴", "box": [4100, 5700, 1200, 1500], "height": 350,
-      "marker": [4900, 1350], "openings": [
-        {"side": "S", "at": 4250, "width": 260, "height": 320, "to": "R3"},
-        {"side": "S", "at": 5550, "width": 260, "height": 320, "to": "R3B"}
-      ],
-      "note": "덩굴을 안 태우고 돌아가는 좁은 굴(약 16 m)"
-    },
-    {
-      "id": "R4", "name": "물에 잠긴 방", "box": [6200, 8400, -1000, 1000], "height": 600,
-      "marker": [6400, 0], "openings": [
-        {"side": "W", "at": 0, "width": 300, "height": 380, "to": "R3B"},
-        {"side": "E", "at": 0, "width": 300, "height": 350, "to": "R5", "door": "DoorFlooded"}
-      ],
-      "pool": {"box": [6700, 7900, -750, 750], "depth": 40, "water": 12, "causeway": [-150, 150], "island": [7300, 550, 150]},
-      "note": "물웅덩이를 가로지르는 둑길(양옆에 불붙은 화로). 젖은 등잔 셋 — 플라미스로 말리고 켜거나, 벤투스로 말린 뒤 켠다"
-    },
-    {
-      "id": "R5", "name": "옛 서고", "box": [8500, 10300, -900, 900], "height": 600,
-      "marker": [8800, 0], "openings": [
-        {"side": "W", "at": 0, "width": 300, "height": 350, "to": "R4"},
-        {"side": "E", "at": 0, "width": 400, "height": 450, "to": "P56"}
-      ],
-      "note": "싸움 없음. 모닥불(몸 녹이기) · 책장 · 쪽지 · 상자(각인석)"
-    },
-    {
-      "id": "P56", "name": "수호자의 방 어귀", "box": [10400, 10600, -300, 300], "height": 500,
-      "marker": [10450, 0], "openings": [
-        {"side": "W", "at": 0, "width": 400, "height": 450, "to": "R5"},
-        {"side": "E", "at": 0, "width": 400, "height": 450, "to": "R6"}
-      ],
-      "note": "서고와 둥근 방을 잇는 짧은 길"
-    }
+    {"id": "R1", "name": "들머리", "box": [-700, 900, -700, 700], "height": 600, "marker": [0, 0], "openings": [{"side": "E", "at": 0, "width": 300, "height": 350, "to": "R2"}], "note": "사냥꾼이 동굴 벽(서쪽)을 뚫고 들어온 자리. 천막 · 모닥불 · 추적자 둘. 처음부터 켜진 빛(모닥불 + 고정 빛)", "beams": 450},
+    {"id": "R2", "name": "어두운 회랑", "box": [1000, 3600, -250, 250], "height": 450, "marker": [1200, 0], "openings": [{"side": "W", "at": 0, "width": 300, "height": 350, "to": "R1"}, {"side": "E", "at": 0, "width": 300, "height": 350, "to": "R3", "door": "DoorCorridor"}], "note": "꺼진 돌 등잔 넷 · 닫힌 문. 첫 등잔은 곁의 벽 촛불에서 불이 옮아 처음부터 켜져 있다(무엇을 할지 보여 줌)", "beams": 450},
+    {"id": "C1", "name": "불 — 옛 서고", "z": -400, "box": [4000, 5100, 2500, 4300], "height": 520, "no_floor": true, "marker": [4600, 2700, -400], "openings": [{"side": "S", "at": 4700, "width": 400, "height": 420}, {"side": "S", "at": 4200, "width": 300, "height": 350}, {"side": "E", "at": 3400, "width": 300, "height": 380}], "note": "테라스 비탈이 남쪽 문으로 바로 든다. 남서 문은 아래 물길(고리)의 끝"},
+    {"id": "C2", "name": "불의 인장 감실", "z": -400, "box": [6400, 6800, 3100, 3700], "height": 420, "beams": 0, "no_floor": true, "marker": [6600, 3400, -400], "openings": [{"side": "W", "at": 3400, "width": 300, "height": 350}, {"side": "E", "at": 3400, "width": 300, "height": 350}], "note": "서쪽 = 마른 덩굴 문, 동쪽 = 불의 다리"},
+    {"id": "W1", "name": "아래 물길", "z": -1100, "box": [4050, 4350, -3400, 1100], "height": 690, "no_floor": true, "beams": 0, "open_sides": ["N"], "openings": [{"side": "E", "at": -3200, "width": 260, "height": 300}], "marker": [4200, -3300, -1100], "note": "물이 빠진 웅덩이 바닥에서 테라스 밑을 지나 서고로 오르는 굴(고리) — 바닥은 비탈(ramps)"},
+    {"id": "W0", "name": "물길 어귀", "z": -1100, "box": [4450, 4900, -3400, -3000], "height": 340, "beams": 0, "open_sides": ["E"], "openings": [{"side": "W", "at": -3200, "width": 260, "height": 300}]},
+    {"id": "W2", "name": "물길 오르막", "z": -700, "box": [4050, 4350, 1100, 2400], "height": 560, "no_floor": true, "beams": 0, "open_sides": ["S", "N"]},
+    {"id": "E1", "name": "바람 — 탑 밑 방", "z": -400, "box": [7800, 8600, 2900, 3900], "height": 520, "no_floor": true, "marker": [8000, 3400, -400], "openings": [{"side": "W", "at": 3400, "width": 300, "height": 380}, {"side": "E", "at": 3400, "width": 300, "height": 380}], "note": "잠기는 싸움 방(C++ 전 — 표지만)"}
+  ],
+  "islands": [
+    {"id": "B", "name": "별빛 테라스", "z": 0, "box": [3700, 5300, -1100, 1100], "floor_mat": "temple_floor", "under": [[0.0, 300]], "marker": [4000, 0, 0], "note": "하늘이 처음 보이는 자리 — 가운데 성소 · 수호자의 섬이 보인다"},
+    {"id": "C", "name": "불 — 무너진 열주", "z": -400, "box": [3900, 6900, 2400, 4400], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [5800, 3400, -400]},
+    {"id": "D", "name": "물 — 잠긴 정원", "z": -600, "box": [4500, 6900, -4400, -2400], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [5800, -2600, -600], "pool": {"box": [5000, 6400, -4000, -2900], "depth": 500, "rail": 120, "gaps": [["W", -3200, 260, 0, 300], ["E", -3050, 240, 0, 600]]}},
+    {"id": "E", "name": "바람 — 부서진 탑", "z": -400, "box": [7700, 9900, 2600, 4200], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [7900, 3400, -400]},
+    {"id": "F", "name": "가운데 성소", "z": 0, "circle": [8600, 0, 900], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.2, 800], [0.45, 1200]], "marker": [8000, 0, 0]}
+  ],
+  "ramps": [
+    {"from": [4700, 1050, 0], "to": [4700, 2550, -400], "width": 400, "curb": 40, "note": "테라스 → 불의 섬(서고 남문)"},
+    {"from": [4700, -1050, 0], "to": [4700, -2450, -600], "width": 400, "curb": 40, "note": "테라스 → 물의 섬"},
+    {"from": [4200, -3400, -1100], "to": [4200, 1100, -700], "width": 300, "note": "아래 물길 바닥"},
+    {"from": [4200, 1100, -700], "to": [4200, 2400, -400], "width": 300, "note": "물길 오르막 → 서고"},
+    {"from": [6500, -3050, -600], "to": [5500, -3050, -1100], "width": 220, "note": "웅덩이로 내려가는 비탈(물이 빠지면 쓴다 — 머리의 수문이 막음)"},
+    {"from": [9500, 0, 0], "to": [10550, 0, 0], "width": 500, "curb": 60, "mat": "bridge", "note": "성소 → 수호자의 섬 긴 다리"},
+    {"from": [8850, 3000, -400], "to": [9650, 3000, -175], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 1/8"},
+    {"from": [9650, 3000, -175], "to": [9650, 3800, 50], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 2/8"},
+    {"from": [9650, 3800, 50], "to": [8850, 3800, 275], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 3/8"},
+    {"from": [8850, 3800, 275], "to": [8850, 3000, 500], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 4/8"},
+    {"from": [8850, 3000, 500], "to": [9650, 3000, 725], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 5/8"},
+    {"from": [9650, 3000, 725], "to": [9650, 3800, 950], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 6/8"},
+    {"from": [9650, 3800, 950], "to": [8850, 3800, 1175], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 7/8"},
+    {"from": [8850, 3800, 1175], "to": [8850, 3000, 1400], "width": 300, "mat": "temple_floor", "note": "바람 탑 비탈 8/8"}
+  ],
+  "blocks": [
+    {"base": "DgnTowerCore", "folder": "E_바람 — 부서진 탑", "at": [9250, 3400, 450.0], "size": [500, 500, 1700], "mat": "temple_wall"},
+    {"base": "DgnTowerTop", "folder": "E_바람 — 부서진 탑", "at": [9250, 3250, 1350], "size": [500, 800, 100], "mat": "temple_floor", "note": "꼭대기 마당(바람의 인장 셋) — 가운데 기둥 위 · 남쪽 길 위"},
+    {"base": "DgnTowerLanding", "folder": "E_바람 — 부서진 탑", "at": [8800, 2800, 1350], "size": [400, 400, 100], "mat": "temple_floor", "note": "비탈이 끝나는 자리 · 돌아가는 비탈 다리의 머리"},
+    {"base": "DgnCliff", "folder": "B_별빛 테라스", "at": [3445, 1700, 300], "size": [490, 2700, 3600], "mat": "rock_under", "note": "북쪽"},
+    {"base": "DgnCliff", "folder": "B_별빛 테라스", "at": [3445, -1700, 300], "size": [490, 2700, 3600], "mat": "rock_under", "note": "남쪽"},
+    {"base": "DgnCliff", "folder": "B_별빛 테라스", "at": [3445, 0, 1220], "size": [490, 700, 1300], "mat": "rock_under", "note": "회랑 위"},
+    {"base": "DgnStarGate", "folder": "B_별빛 테라스", "at": [3715, 0, 450], "size": [30, 520, 60], "mat": "trim", "collide": false, "note": "별문 상인방"},
+    {"base": "DgnStarGate", "folder": "B_별빛 테라스", "at": [3715, 230, 200], "size": [30, 60, 500], "mat": "trim", "collide": false},
+    {"base": "DgnStarGate", "folder": "B_별빛 테라스", "at": [3715, -230, 200], "size": [30, 60, 500], "mat": "trim", "collide": false},
+    {"base": "DgnColonnade", "folder": "C_불 — 무너진 열주", "at": [5400, 2700, 10.0], "size": [140, 140, 820], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnColonnadeBase", "folder": "C_불 — 무너진 열주", "at": [5400, 2700, -370], "size": [190, 190, 60], "mat": "trim", "cylinder": true},
+    {"base": "DgnColonnade", "folder": "C_불 — 무너진 열주", "at": [5400, 4100, 10.0], "size": [140, 140, 820], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnColonnadeBase", "folder": "C_불 — 무너진 열주", "at": [5400, 4100, -370], "size": [190, 190, 60], "mat": "trim", "cylinder": true},
+    {"base": "DgnColonnadeLintel", "folder": "C_불 — 무너진 열주", "at": [5400, 2700, 460], "size": [520, 170, 80], "mat": "trim", "collide": false},
+    {"base": "DgnColonnade", "folder": "C_불 — 무너진 열주", "at": [5800, 2700, 10.0], "size": [140, 140, 820], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnColonnadeBase", "folder": "C_불 — 무너진 열주", "at": [5800, 2700, -370], "size": [190, 190, 60], "mat": "trim", "cylinder": true},
+    {"base": "DgnColonnade", "folder": "C_불 — 무너진 열주", "at": [5800, 4100, -190.0], "size": [140, 140, 420], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnColonnadeBase", "folder": "C_불 — 무너진 열주", "at": [5800, 4100, -370], "size": [190, 190, 60], "mat": "trim", "cylinder": true},
+    {"base": "DgnColonnadeLintel", "folder": "C_불 — 무너진 열주", "at": [5800, 2700, 460], "size": [520, 170, 80], "mat": "trim", "collide": false},
+    {"base": "DgnColonnade", "folder": "C_불 — 무너진 열주", "at": [6200, 2700, -190.0], "size": [140, 140, 420], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnColonnadeBase", "folder": "C_불 — 무너진 열주", "at": [6200, 2700, -370], "size": [190, 190, 60], "mat": "trim", "cylinder": true},
+    {"base": "DgnColonnade", "folder": "C_불 — 무너진 열주", "at": [6200, 4100, 10.0], "size": [140, 140, 820], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnColonnadeBase", "folder": "C_불 — 무너진 열주", "at": [6200, 4100, -370], "size": [190, 190, 60], "mat": "trim", "cylinder": true},
+    {"base": "DgnColonnadeLintel", "folder": "C_불 — 무너진 열주", "at": [6200, 4100, 460], "size": [300, 170, 80], "mat": "trim", "collide": false},
+    {"base": "DgnColonnadeFallen", "folder": "C_불 — 무너진 열주", "at": [6150, 2950, -330], "size": [140, 140, 380], "rot": [90, 70, 0], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumPillar", "folder": "F_가운데 성소", "at": [9223.538290724795, 359.99999999999994, 260.0], "size": [120, 120, 520], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumPillar", "folder": "F_가운데 성소", "at": [8600.0, 720.0, 450.0], "size": [120, 120, 900], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumPillar", "folder": "F_가운데 성소", "at": [7976.461709275204, 359.99999999999994, 450.0], "size": [120, 120, 900], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumPillar", "folder": "F_가운데 성소", "at": [7976.461709275204, -360.00000000000006, 260.0], "size": [120, 120, 520], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumPillar", "folder": "F_가운데 성소", "at": [8600.0, -720.0, 450.0], "size": [120, 120, 900], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumPillar", "folder": "F_가운데 성소", "at": [9223.538290724795, -360.00000000000034, 450.0], "size": [120, 120, 900], "mat": "arena_pillar", "cylinder": true},
+    {"base": "DgnSanctumAltar", "folder": "F_가운데 성소", "at": [8600, 0, 45], "size": [260, 260, 90], "mat": "trim", "cylinder": true},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [4075.0, 1100, 45], "size": [750, 50, 90], "mat": "trim"},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [5125.0, 1100, 45], "size": [350, 50, 90], "mat": "trim"},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [4075.0, -1100, 45], "size": [750, 50, 90], "mat": "trim"},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [5125.0, -1100, 45], "size": [350, 50, 90], "mat": "trim"},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [5275, -675.0, 45], "size": [50, 850, 90], "mat": "trim"},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [5275, 385.0, 45], "size": [50, 270, 90], "mat": "trim"},
+    {"base": "DgnParapet", "folder": "B_별빛 테라스", "at": [5275, 1060.0, 45], "size": [50, 80, 90], "mat": "trim"}
+  ],
+  "rising": [
+    {"name": "DoorBridgeFire", "kind": "bridge", "from": [6900, 3400, -400], "to": [7750, 3400, -400], "width": 360, "drop": 1400, "seconds": 5, "lamps": ["LampSealC"], "note": "② 불의 인장을 켜면 바람 탑 쪽으로 솟는다"},
+    {"name": "DoorDrain", "kind": "water", "box": [5000, 6400, -4000, -2900], "z": -650, "drop": 430, "seconds": 8, "lamps": ["LampF1", "LampF2", "LampF3"], "note": "③ 젖은 등잔 셋을 켜면 물이 빠진다"},
+    {"name": "DoorBridgeCenter", "kind": "bridge", "from": [5300, 0, 0], "to": [7750, 0, 0], "width": 420, "drop": 1600, "seconds": 6, "lamps": ["LampSealC", "LampSealD", "LampWindA", "LampWindB", "LampWindC"], "note": "④ 인장 셋(바람은 등잔 셋)이 모두 켜지면 가운데 다리가 솟는다"},
+    {"name": "DoorBridgeReturnE", "kind": "bridge", "from": [8610, 2700, 1400], "to": [5150, 700, 0], "width": 300, "drop": 1500, "seconds": 5, "lamps": ["LampWindA", "LampWindB", "LampWindC"], "note": "탑 꼭대기에서 테라스로 내려가는 지름길 비탈 다리"}
   ],
   "arena": {
-    "id": "R6", "name": "수호자의 방", "center": [12300, 0], "radius": 1800, "height": 1400,
-    "segments": 32, "entrance_width": 400, "entrance_height": 450,
+    "id": "R6",
+    "name": "수호자의 방",
+    "center": [12300, 0],
+    "radius": 1800,
+    "height": 1400,
+    "segments": 32,
+    "entrance_width": 400,
+    "entrance_height": 450,
     "pillars": {"count": 6, "ring": 1150, "radius": 100},
     "marker": [10900, 0],
     "exit_gate": [13850, 0, 180],
-    "look": {"wall": "arena_wall", "trim": "arena_trim", "pillar": "arena_pillar", "plinth": [90, 50], "cornice": [70, 60], "broken_pillars": {"1": 700, "4": 1000},
-             "_note": "쌓은 돌 벽 · 아래 띠 · 위 처마 · 기둥 받침과 머리, 기둥 둘은 부러져 토막 · 돌 부스러기(12-09 메인 검토 — 그레이박스로 읽힘)"},
-    "note": "지름 36 m · 천장 14 m · 기둥 여섯(계획 「수호자 콘셉트」). 보스 자리 = 가운데(Bosses.csv HomeOffset), 상자 = 보스 뒤 9 m(표의 ChestOffset), 나가는 문은 그 뒤"
+    "look": {"wall": "arena_wall", "trim": "arena_trim", "pillar": "arena_pillar", "plinth": [90, 50], "cornice": [70, 60], "broken_pillars": {"1": 700, "4": 1000}, "_note": "쌓은 돌 벽 · 아래 띠 · 위 처마 · 기둥 받침과 머리, 기둥 둘은 부러져 토막 · 돌 부스러기(12-09 메인 검토 — 그레이박스로 읽힘)"},
+    "note": "지붕 없는 둥근 열주 — 낮은 무너진 담 · 기둥 여섯(둘 부러짐). 보스 자리 = 가운데(Bosses.csv HomeOffset (12300, 0, 0))",
+    "open_sky": true,
+    "under": [[0.0, 400], [0.15, 800], [0.4, 1300]],
+    "wall_height": 320
+  },
+  "sky": {
+    "_note": "하늘은 따로 — 던전 하늘 따로 쓰기(C++)가 막히면 이 덩이만 거대 지하 동굴(Q-T3 ②)로 바꾼다",
+    "dome": {"center": [8000, 0, 0], "radius": 30000, "material": "/Game/Grimoire/Environment/Sky/MI_Sky_NightAurora"},
+    "sea": {"center": [8000, 0, -4500], "size": 60000, "material": "/Game/Grimoire/Environment/Sea/MI_Grim_Sea"}
+  },
+  "devices": {
+    "_note": "AGrimDungeonSky · RespawnPoint · FallVolume · Flash · Arena. 클래스가 없으면 build_ruin 이 건너뛰고 Sky 폴더의 돔 · 해 대신 빛을 쓴다",
+    "sky": {"at": [8000, 0, 0], "props": {"dome_radius": 60000.0}},
+    "respawn": [{"name": "RespawnB", "at": [4100, 0, 0], "yaw": 0}, {"name": "RespawnC", "at": [4700, 2800, -400], "yaw": 90}, {"name": "RespawnD", "at": [4700, -2700, -600], "yaw": -90}, {"name": "RespawnE", "at": [7900, 3400, -400], "yaw": 0}, {"name": "RespawnETop", "at": [8800, 2800, 1400], "yaw": 45}, {"name": "RespawnF", "at": [8000, 0, 0], "yaw": 0}, {"name": "RespawnG", "at": [10750, 0, 0], "yaw": 0}],
+    "fall": {"at": [8000, 0, -3200], "scale": [1.0, 1.0, 1.0]},
+    "flash": {"at": [3700, 0, 200], "yaw": 0},
+    "arenas": [{"name": "ArenaE1", "box": [7800, 8600, 2900, 3900], "z": [-400, 120], "lock_doors": [{"name": "DoorE1W", "at": [7750, 3400, -400]}, {"name": "DoorE1E", "at": [8650, 3400, -400]}], "width": 300, "height": 380}]
   },
   "gates": [
     {"name": "DgnExit", "at": [-480, 0, 0], "yaw": 0, "note": "들어온 자리 뒤 — 밖으로"}
   ],
   "doors": [
     {"name": "DoorCorridor", "at": [3650, 0], "width": 300, "height": 350, "lamps": ["LampC1", "LampC2", "LampC3", "LampC4"], "look": "stone"},
-    {"name": "DoorVines", "at": [4950, 0], "width": 300, "height": 350, "lamps": ["VineGrass0", "VineGrass1", "VineGrass2"], "look": "vine"},
-    {"name": "DoorFlooded", "at": [8450, 0], "width": 300, "height": 350, "lamps": ["LampF1", "LampF2", "LampF3"], "look": "stone"}
+    {"name": "DoorVineC", "at": [6350, 3400, -400], "width": 300, "height": 350, "lamps": ["VineC0", "VineC1", "VineC2"], "look": "vine", "note": "불의 인장 감실 앞 마른 덩굴 — 태우면 열림"},
+    {"name": "DoorTunnelC", "at": [4200, 2450, -400], "yaw": 90, "width": 300, "height": 350, "lamps": ["LampF1", "LampF2", "LampF3"], "look": "stone", "note": "서고 남서 문 — 물이 빠질 때 함께 열려 아래 물길(고리)이 이어진다"},
+    {"name": "DoorSluice", "at": [6450, -3050, -600], "width": 240, "height": 260, "lamps": ["LampF1", "LampF2", "LampF3"], "look": "stone", "note": "웅덩이로 내려가는 계단 머리의 수문 — 물이 빠질 때 함께"}
   ],
   "lamps": [
     {"name": "LampC1", "kind": "stonelamp", "lit": 1, "at": [1500, 175, 95], "stand": true, "note": "처음부터 켜짐 — 무엇을 할지 보여 줌. 받침 위 돌 등잔(D04) — 액터마다 처음 상태(override_initial_state)로 켠다(12-09, 한때 양초였음)"},
     {"name": "LampC2", "kind": "stonelamp", "at": [2150, -175, 95], "stand": true},
     {"name": "LampC3", "kind": "stonelamp", "at": [2850, 175, 95], "stand": true, "note": "마른 풀 곁 — 풀에 불을 붙이면 둘 다 켜짐"},
     {"name": "LampC4", "kind": "stonelamp", "at": [2850, -175, 95], "stand": true},
-    {"name": "LampF1", "kind": "candle", "wet": 2, "at": [7300, 550, 95], "stand": true, "note": "물 가운데 섬"},
-    {"name": "LampF2", "kind": "candle", "wet": 2, "at": [8150, 750, 95], "stand": true},
-    {"name": "LampF3", "kind": "candle", "wet": 2, "at": [8150, -750, 95], "stand": true}
+    {"name": "LampF1", "kind": "candle", "wet": 2, "at": [4800, -3450, 0], "floor": -600, "stand": true, "note": "웅덩이 서쪽 둑"},
+    {"name": "LampF2", "kind": "candle", "wet": 2, "at": [6650, -2700, 0], "floor": -600, "stand": true},
+    {"name": "LampF3", "kind": "candle", "wet": 2, "at": [6650, -4150, 0], "floor": -600, "stand": true},
+    {"name": "LampSealC", "kind": "campfire", "at": [6650, 3400, -400], "note": "불의 인장(화로)"},
+    {"name": "LampSealD", "kind": "campfire", "at": [4650, -3340, -1100], "note": "물의 인장 — 물이 빠진 웅덩이 바닥에서 드는 굴 어귀(지붕 밑 — 물 위에서 쏘아 켤 수 없게)"},
+    {"name": "LampWindA", "kind": "stonelamp", "wet": 2, "at": [9150, 2950, 0], "floor": 1400, "stand": true, "note": "바람의 인장 — 탑 꼭대기 젖은 돌 등잔 셋"},
+    {"name": "LampWindB", "kind": "stonelamp", "wet": 2, "at": [9400, 3400, 0], "floor": 1400, "stand": true},
+    {"name": "LampWindC", "kind": "stonelamp", "wet": 2, "at": [9150, 3550, 0], "floor": 1400, "stand": true}
   ],
   "fires": [
     {"name": "GrimCandle_0", "kind": "candle", "lit": 0, "at": [260, -230, 70], "stand": "crate", "note": "이름을 L_M1_Sandbox 양초와 같게 둔다(check_dungeon_save.ps1 이 세이브 이름 섞임을 잰다)"},
     {"name": "CampfireR1", "kind": "campfire", "lit": 1, "at": [420, 260, 0], "shadow": true, "note": "사냥꾼 모닥불 — 첫 방의 켜진 빛"},
-    {"name": "BrazierF1", "kind": "campfire", "lit": 1, "at": [6900, -230, 0], "note": "둑길 화로(불붙은 길)"},
-    {"name": "BrazierF2", "kind": "campfire", "lit": 1, "at": [7700, 230, 0]},
-    {"name": "HearthR5", "kind": "campfire", "lit": 1, "at": [9300, 450, 0], "shadow": true, "note": "서고 모닥불 — 쉬며 몸 녹이기(던전은 8 °C)"},
-    {"name": "CandleR5a", "kind": "candle", "lit": 1, "at": [9000, -700, 95], "stand": true},
-    {"name": "CandleR5b", "kind": "candle", "lit": 1, "at": [9700, -700, 95], "stand": true},
-    {"name": "BrazierR6a", "kind": "campfire", "lit": 1, "at": [10850, 520, 0], "note": "수호자의 방 어귀 화로 둘 — 들어서면 따뜻한 빛, 안쪽은 차가운 빛"},
-    {"name": "BrazierR6b", "kind": "campfire", "lit": 1, "at": [10850, -520, 0]}
+    {"name": "HearthC", "kind": "campfire", "lit": 1, "at": [4300, 4000, -400], "shadow": true, "note": "서고 모닥불 — 쉬며 몸 녹이기"},
+    {"name": "CandleCa", "kind": "candle", "lit": 1, "at": [4400, 2650, 0], "floor": -400, "stand": true},
+    {"name": "CandleCb", "kind": "candle", "lit": 1, "at": [5000, 3900, 0], "floor": -400, "stand": true},
+    {"name": "BrazierB1", "kind": "campfire", "lit": 1, "at": [5150, 500, 0], "note": "테라스 끝 화로 — 가운데 다리 자리"},
+    {"name": "BrazierB2", "kind": "campfire", "lit": 1, "at": [5150, -500, 0]},
+    {"name": "CandleW", "kind": "candle", "lit": 1, "at": [4120, -1600, 0], "floor": -940.0, "stand": "low", "note": "물길 가운데 — 숨은 상자 자리 곁 빛"},
+    {"name": "HearthF", "kind": "campfire", "lit": 1, "at": [8300, 350, 0], "shadow": true, "note": "성소 쉼터 모닥불"},
+    {"name": "BrazierG1", "kind": "campfire", "lit": 1, "at": [10850, 520, 0]},
+    {"name": "BrazierG2", "kind": "campfire", "lit": 1, "at": [10850, -520, 0]}
   ],
   "grass": [
     {"name": "GrassC0", "at": [2850, 80, 0]},
     {"name": "GrassC1", "at": [2850, -80, 0]},
     {"name": "GrassC2", "at": [2700, 0, 0]},
-    {"name": "VineGrass0", "at": [4820, -110, 0]},
-    {"name": "VineGrass1", "at": [4820, 0, 0]},
-    {"name": "VineGrass2", "at": [4820, 110, 0]}
+    {"name": "VineC0", "at": [6220, 3290, -400]},
+    {"name": "VineC1", "at": [6220, 3400, -400]},
+    {"name": "VineC2", "at": [6220, 3510, -400]}
   ],
   "lights": [
-    {"name": "LightR3Gap", "kind": "spot", "cone": 40, "at": [4420, 300, 1150], "color": [1.0, 0.78, 0.5], "candela": 900, "radius": 1800, "shadow": true, "note": "무너진 천장 구멍으로 드는 따뜻한 틈빛 — 걸친 돌판 가장자리를 비춘다(12-09 메인 검토: 초록을 줄이고)"},
     {"name": "LightR1Breach", "at": [-450, -420, 420], "color": [0.55, 0.65, 1.0], "candela": 30, "radius": 1400, "shadow": false, "note": "무너진 벽 틈의 푸른 빛(처음부터 켜진 빛 — 끌 수 없음)"},
     {"name": "LightR1Camp", "at": [500, 300, 280], "color": [1.0, 0.62, 0.3], "candela": 60, "radius": 1300, "shadow": false},
-    {"name": "LightR3Moss", "at": [4300, -700, 520], "color": [0.45, 0.75, 0.6], "candela": 6, "radius": 1200, "shadow": false, "note": "이끼 빛 — 길만 읽힐 만큼"},
-    {"name": "LightR3BMoss", "at": [5600, 700, 520], "color": [0.45, 0.75, 0.6], "candela": 7, "radius": 1100, "shadow": false},
-    {"name": "LightT3", "at": [4900, 1350, 280], "color": [0.45, 0.75, 0.6], "candela": 5, "radius": 900, "shadow": false},
-    {"name": "LightR4Water", "at": [7300, 0, 480], "color": [0.5, 0.7, 1.0], "candela": 12, "radius": 1600, "shadow": false},
-    {"name": "LightR5", "at": [9400, 0, 450], "color": [1.0, 0.75, 0.45], "candela": 35, "radius": 1500, "shadow": false},
+    {"name": "LightSunB", "at": [6000, -1500, 3200], "color": [1.0, 0.78, 0.55], "candela": 2500, "radius": 9000, "shadow": true, "sun_standin": true, "note": "해 대신 — 저녁 금빛(바깥 해를 쓰지 않는다)"},
+    {"name": "LightSkyFill", "at": [7000, 1500, 2500], "color": [0.55, 0.62, 1.0], "candela": 2500, "radius": 9000, "shadow": false, "note": "하늘 푸른 채움 — 섬 윤곽이 읽히게(던전 하늘 액터의 스카이라이트가 오면 줄인다)"},
+    {"name": "LightC", "at": [5800, 3400, 500], "color": [1.0, 0.7, 0.45], "candela": 120, "radius": 2500, "shadow": false},
+    {"name": "LightC1", "at": [4550, 3400, 0], "color": [1.0, 0.75, 0.5], "candela": 40, "radius": 1300, "shadow": false},
+    {"name": "LightD", "at": [5700, -3450, 300], "color": [0.55, 0.75, 1.0], "candela": 120, "radius": 2500, "shadow": false},
+    {"name": "LightW", "at": [4200, -400, -500], "color": [0.5, 0.8, 0.85], "candela": 15, "radius": 1600, "shadow": false},
+    {"name": "LightE1", "at": [8200, 3400, 0], "color": [1.0, 0.75, 0.5], "candela": 45, "radius": 1200, "shadow": false},
+    {"name": "LightETop", "at": [9400, 3400, 2000], "color": [0.8, 0.85, 1.0], "candela": 200, "radius": 2500, "shadow": false},
+    {"name": "LightF", "at": [8600, 0, 700], "color": [1.0, 0.85, 0.6], "candela": 150, "radius": 2500, "shadow": false},
     {"name": "LightR6a", "at": [12300, 0, 1250], "color": [0.85, 0.85, 1.0], "candela": 120, "radius": 2600, "shadow": true},
     {"name": "LightR6b", "at": [11000, 0, 600], "color": [1.0, 0.8, 0.55], "candela": 30, "radius": 1400, "shadow": false},
     {"name": "LightR6c", "at": [13500, 900, 600], "color": [0.7, 0.8, 1.0], "candela": 25, "radius": 1400, "shadow": false},
     {"name": "LightR6d", "at": [13500, -900, 600], "color": [0.7, 0.8, 1.0], "candela": 25, "radius": 1400, "shadow": false}
   ],
   "hunters": [
-    {"name": "HunterSpawn_0", "kind": "Tracker", "at": [700, -380, 0], "yaw": 180},
-    {"name": "HunterSpawn_1", "kind": "Tracker", "at": [760, 380, 0], "yaw": 200}
+    {"name": "HunterSpawn_0", "kind": "Tracker", "at": [5900, 3200, -400], "yaw": 180, "tags": ["Ruin_C"]},
+    {"name": "HunterSpawn_1", "kind": "Tracker", "at": [6100, 3700, -400], "yaw": 200, "tags": ["Ruin_C"]},
+    {"name": "HunterSpawn_2", "kind": "Officer", "at": [8350, 3400, -400], "yaw": 180, "tags": ["Ruin_E", "LockRoom_E1"]},
+    {"name": "HunterSpawn_3", "kind": "Tracker", "at": [8300, 3100, -400], "yaw": 150, "party": true, "tags": ["Ruin_E", "LockRoom_E1"], "note": "2인 이상만(Q-T4) — 혼자면 대장 하나"}
+  ],
+  "markers": [
+    {"name": "LockRoom_E1", "at": [8200, 3400, -400], "tags": ["LockRoom", "E1"], "note": "잠기는 싸움 방 — 방 상자 [7800, 8600, 2900, 3900], 문 서 · 동(C++ 가 생기면)"},
+    {"name": "HiddenChestSpot", "at": [4270, -1600, -940], "tags": ["HiddenChest"], "note": "숨은 상자 자리 — Chests.csv 줄을 메인에 청함(줄이 생기면 chests 로)"}
   ],
   "habitats": [
-    {"name": "HabitatR3B", "species": "DA_Creature_BlackDog", "count": 2, "center": [5550, -200, 250], "extent": [450, 750, 300], "seed": 404, "note": "정동걸음(Q413) 종 데이터가 없어 검은 개 둘"}
+    {"name": "HabitatD", "species": "DA_Creature_BlackDog", "count": 3, "center": [6650, -3400, -350], "extent": [220, 900, 300], "seed": 405, "note": "물의 정원 동쪽 둑 — 검은 개 셋"}
   ],
   "chests": [
-    {"name": "DgnChest", "id": "OldRuin_Library", "at": [9900, -760, 0], "yaw": 90, "note": "서고 상자(각인석) — Chests.csv OldRuin_Library"}
+    {"name": "DgnChest", "id": "OldRuin_Library", "at": [4150, 3600, -400], "yaw": 0, "folder": "C1_불 — 옛 서고", "note": "서고 상자 — 1서클 혼자 기준(QA-DGN-057)"}
   ],
-  "note_prop": {"name": "WizardNote", "at": [9000, 560, 100], "journal": "OldRuin_Note", "note": "마법사의 쪽지 — Journal.csv OldRuin_Note(F 로 주우면 도감에 한 줄)"},
+  "note_prop": {"name": "WizardNote", "at": [4500, 3950, -300], "journal": "OldRuin_Note", "note": "마법사의 쪽지 — Journal.csv OldRuin_Note(F 로 주우면 도감에 한 줄)"},
   "dress": [
     {"mesh": "Tower2/SM_Camp_Tent_1", "at": [450, 520, 0], "yaw": 200, "pitch": 3, "scale": 1.0, "materials": {"cloth": "cloth", "canvas": "cloth", "fabric": "cloth", "tent": "cloth"}},
     {"mesh": "Tower2/SM_Camp_Crate_0", "at": [330, -330, 0], "yaw": 70, "scale": 0.9},
@@ -170,21 +226,28 @@
     {"mesh": "Rocks/SM_Rock_MeadowA", "at": [-420, -560, 0], "yaw": 250, "scale": 1.0},
     {"mesh": "Tower/SM_TowerIn_RuneCircle", "at": [150, 0, 2], "yaw": 0, "scale": 1.0},
     {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [1800, -150, 1], "yaw": 0, "scale": 1.0},
-    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [4650, 700, 0], "yaw": 10, "scale": 2.0},
-    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [4500, -700, 0], "yaw": 120, "scale": 2.0},
-    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [3950, -850, 0], "yaw": 300, "scale": 1.5},
-    {"mesh": "Tower2/SM_Tower2_StandingStone_A", "at": [4100, 500, 0], "yaw": 0, "pitch": 70, "scale": 1.0},
-    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [4300, 0, 1], "yaw": 40, "scale": 1.4},
-    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [5900, 900, 0], "yaw": 70, "scale": 1.8},
-    {"mesh": "Tower2/SM_Tower2_LeafLitter", "at": [5400, -300, 1], "yaw": 0, "scale": 1.2},
-    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [6400, 700, 1], "yaw": 0, "scale": 1.2},
-    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [8700, 840, 0], "yaw": 180, "scale": 1.0},
-    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [9200, 840, 0], "yaw": 180, "scale": 1.0},
-    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [10000, 840, 0], "yaw": 180, "scale": 1.0},
-    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [8700, -840, 0], "yaw": 0, "scale": 1.0},
-    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [10050, -840, 0], "yaw": 0, "scale": 1.0, "roll": 14},
-    {"mesh": "Tower/SM_TowerIn_Desk", "at": [9000, 560, 0], "yaw": 180, "scale": 1.0},
-    {"mesh": "Tower/SM_TowerIn_RuneCircle", "at": [9400, -150, 2], "yaw": 0, "scale": 1.0},
+    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [4150, 4240, -400], "yaw": 180},
+    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [4650, 4240, -400], "yaw": 180},
+    {"mesh": "Tower/SM_TowerIn_Bookcase", "at": [4060, 3000, -400], "yaw": 90, "roll": 12},
+    {"mesh": "Tower/SM_TowerIn_Desk", "at": [4500, 3950, -400], "yaw": 180},
+    {"mesh": "Tower/SM_TowerIn_RuneCircle", "at": [4550, 3300, -398]},
+    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [5600, 3400, -399], "scale": 1.6},
+    {"mesh": "Tower2/SM_Tower2_LeafLitter", "at": [6000, 2600, -399], "scale": 1.4},
+    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [6600, 4200, -400], "yaw": 60, "scale": 1.3},
+    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [5250, 4250, -400], "yaw": 200, "scale": 1.0},
+    {"mesh": "Tower2/SM_Tower2_StandingStone_A", "at": [4000, -600, 0], "yaw": 20, "scale": 1.4, "note": "테라스 서쪽 선돌"},
+    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [4500, 300, 1], "scale": 1.5},
+    {"mesh": "Tower2/SM_Tower2_LeafLitter", "at": [4300, -700, 1], "scale": 1.2},
+    {"mesh": "Tower2/SM_Tower2_StandingStone_B", "at": [5000, -4250, -600], "yaw": 40, "scale": 1.2},
+    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [4800, -2700, -599], "scale": 1.6},
+    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [5700, -4250, -599], "scale": 1.4},
+    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [4700, -4200, -600], "yaw": 100, "scale": 1.2},
+    {"mesh": "Tower/SM_TowerIn_RuneCircle", "at": [5700, -3450, -1098], "scale": 1.0, "note": "웅덩이 바닥 룬 — 물이 빠지면 보인다"},
+    {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [9600, 3900, -399], "scale": 1.4},
+    {"mesh": "Rocks/SM_Rock_MeadowA", "at": [7900, 4050, -400], "yaw": 30, "scale": 1.0},
+    {"mesh": "Tower2/SM_Tower2_MagicCircle", "at": [9250, 3250, 1402], "scale": 0.35, "note": "탑 꼭대기 문양"},
+    {"mesh": "Tower2/SM_Tower2_MagicCircle", "at": [8600, 0, 2], "scale": 0.35, "note": "성소 바닥 문양"},
+    {"mesh": "Tower2/SM_Tower2_StandingStone_A", "at": [9150, -550, 0], "yaw": 160, "scale": 1.1},
     {"mesh": "Tower2/SM_Tower2_MagicCircle", "at": [12300, 0, 2], "yaw": 0, "scale": 1.0},
     {"mesh": "Tower2/SM_Tower2_MossPatch", "at": [11200, 900, 1], "yaw": 0, "scale": 1.5},
     {"mesh": "Tower/SM_TowerIn_DoorFrame400", "at": [13900, 0, 0], "yaw": 90, "scale": 1.0, "collide": false, "note": "나가는 문 둘레 돌 문틀"},
@@ -198,14 +261,19 @@
     {"mesh": "Tower2/SM_Tower2_LeafLitter", "at": [11000, 1100, 1], "yaw": 10, "scale": 1.2}
   ],
   "rubble": [
-    {"at": [4300, 0, 700], "size": [500, 500, 120], "rot": [0, 15, 8], "note": "무너진 천장 자국(천장에 걸친 돌판)"},
-    {"at": [3950, 400, 60], "size": [220, 160, 120], "rot": [10, 30, 5]},
-    {"at": [4450, -250, 50], "size": [180, 200, 100], "rot": [-6, 70, 12]},
-    {"at": [5800, -850, 70], "size": [260, 200, 140], "rot": [8, 20, -10]}
+    {"at": [5300, 2550, -360], "size": [180, 140, 90], "rot": [8, 30, 6]},
+    {"at": [6450, 4250, -350], "size": [220, 160, 100], "rot": [-6, 70, 10]},
+    {"at": [7500, 4100, -350], "size": [160, 200, 100], "rot": [5, 20, -8]}
   ],
   "look": {
     "ruin_min_ev": -1.0,
-    "_ruin_note": "방 1 ~ 5 를 감싸는 후처리 — 어두운 방의 자동 노출이 너무 끌어올리지 않게(D 의 DgnLook 과 같은 하한 -1)",
+    "_ruin_note": "동굴 · 섬 · 성소를 감싸는 후처리 — 어두운 동굴의 자동 노출 하한 -1",
     "_arena_note": "수호자의 방 노출은 Bosses.csv RuinGuardian 의 ArenaMinExposure · ArenaMaxExposure 를 읽어 넣는다(-50 아래 = 덮어쓰지 않음 · 엔진 자동). 표가 바뀌면 build_ruin 을 다시 돌린다"
+  },
+  "walk_paths": {
+    "main": [[0, 0, 0], [950, 0, 0], [2000, 0, 0], [2850, 0, 0], [3650, 0, 0], [4300, 0, 0], [5250, 0, 0], [7750, 0, 0], [8100, 0, 0], [8300, -350, 0], [8900, -350, 0], [9100, 0, 0], [9500, 0, 0], [10550, 0, 0], [11300, 0, 0], [12900, 400, 0], [13400, 0, 0], [13650, 0, 0]],
+    "fire": [[4700, 0, 0], [4700, 1050, 0], [4700, 2550, -400], [4700, 3400, -400], [5100, 3400, -400], [6000, 3400, -400], [6350, 3400, -400], [6500, 3400, -400], [6900, 3400, -400], [7750, 3400, -400], [8200, 3400, -400], [8700, 3400, -400], [8850, 3400, -400], [8850, 3000, -400], [9650, 3000, -175], [9650, 3800, 50], [8850, 3800, 275], [8850, 3000, 500], [9650, 3000, 725], [9650, 3800, 950], [8850, 3800, 1175], [8850, 3000, 1400], [8800, 2800, 1400], [9250, 3250, 1400]],
+    "return_e": [[9250, 3250, 1400], [8800, 2800, 1400], [8620, 2705, 1400], [5150, 700, 0], [4900, 600, 0]],
+    "water": [[4700, 0, 0], [4700, -1050, 0], [4700, -2450, -600], [4700, -2600, -600], [6800, -2550, -600], [6800, -4200, -600], [6800, -3050, -600], [6500, -3050, -600], [5500, -3050, -1100], [5400, -3300, -1100], [5000, -3200, -1100], [4450, -3200, -1100], [4200, -3200, -1082.2222222222222], [4200, 1100, -700], [4200, 2400, -400], [4200, 2900, -400]]
   }
 }

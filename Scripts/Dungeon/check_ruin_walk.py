@@ -1,6 +1,8 @@
 # 옛 마법사 유적 걷기 점검(QA-DGN-010) — 에디터에서 맵을 열고, 방 목록의 길을 따라 사람 크기 몸이 지나가는지 본다.
+#   - 길은 방 목록 walk_paths 의 [x, y, 바닥 높이] — 점 사이 높이는 곧게 잇는다(비탈 · 탑 길)
 #   - 막힘: 걷는 높이(발이 계단 높이 45 cm 위 ~ 머리 230 cm)에서 반지름 45 cm 몸이 폰을 막는 것에 닿으면. 조건 문(DungeonDoor)은 열린다고 보고 뺀다
-#   - 바닥: 20 cm 마다 발밑에 윗면이 -60 ~ +45 cm 인 것이 있는가(물웅덩이 -40 포함)
+#     — 솟는 다리(태그 DgnBridge)는 다 솟은 자리에 놓고 바닥으로 센다
+#   - 바닥: 20 cm 마다 발밑에 윗면이 길 높이 -60 ~ +45 cm 인 것이 있는가(기운 판은 그 자리의 윗면)
 #   - 머리: 길의 점마다 머리 위 20 ~ 250 cm 에 아랫면이 있는가
 #   - 큰 몸: 따라오는 생물 크기(반지름 90 cm)로 한 번 더 — 막혀도 실패로 치지 않고 적기만(켈피 · 그리뮤가 옆에 오는지)
 #
@@ -19,14 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "ruin_rooms.json"), encoding="utf-8") as f:
     PLAN = json.load(f)
 
-# 길 — 들머리에서 수호자의 방 나가는 문까지(가운데 길), 그리고 덩굴을 안 태우고 옆굴로 돌아가는 길
-PATHS = {
-    "main": [(0, 0), (950, 0), (2000, 0), (2500, 0), (2850, 0), (3650, 0), (4300, 0), (4950, 0), (5550, 0), (6150, 0), (6450, 0), (7300, 0),
-             (8200, 0), (8450, 0), (9400, 0), (10350, 0), (10500, 0), (10750, 0), (11600, 300), (12900, 400), (13400, 0), (13650, 0)],
-    "detour": [(4300, 0), (4250, 900), (4250, 1150), (4250, 1350), (5550, 1350), (5550, 1150), (5550, 600), (5550, 0)],
-    "pool": [(6450, -850), (7950, -850), (7950, -500), (7300, -300), (7300, 330)],  # 젖은 등잔 받침 앞까지(받침은 막는다)
-    "library": [(8600, 0), (9000, 300), (9900, -500), (10200, 0)],
-}
+# 길 — 방 목록 walk_paths(가운데 길 · 불 · 물 · 탑에서 내려오는 길)
+PATHS = {name: [tuple(p) for p in points] for name, points in PLAN["walk_paths"].items()}
 STEP = 20
 RADIUS = 45
 BIG_RADIUS = 90
@@ -53,9 +49,17 @@ def dot(a, b):
 # 폰을 막는 상자: (이름, 원점, 축 셋, 최소, 최대) — 최소 · 최대는 축 방향 cm(크기 반영)
 boxes = []
 skipped = {}
+bridges = 0
 for actor in actor_subsystem.get_all_level_actors():
+    shift = (0.0, 0.0, 0.0)
     if isinstance(actor, unreal.GrimDungeonDoor):
-        continue
+        if unreal.Name("DgnBridge") not in actor.tags:
+            continue
+        # 열린(솟은) 자리: 몸통 상대 위치 = OpenOffset / 액터 배율 → 세계로는 액터 회전 × OpenOffset
+        o = actor.get_editor_property("open_offset")
+        f, r, u = v3(actor.get_actor_forward_vector()), v3(actor.get_actor_right_vector()), v3(actor.get_actor_up_vector())
+        shift = tuple(f[i] * o.x + r[i] * o.y + u[i] * o.z for i in range(3))
+        bridges += 1
     for comp in actor.get_components_by_class(unreal.PrimitiveComponent):
         if comp.get_collision_enabled() == NOCOLL or comp.get_collision_response_to_channel(PAWN) != BLOCK:
             continue
@@ -75,8 +79,9 @@ for actor in actor_subsystem.get_all_level_actors():
             skipped[comp.get_class().get_name()] = skipped.get(comp.get_class().get_name(), 0) + 1
             continue
         axes = (v3(comp.get_forward_vector()), v3(comp.get_right_vector()), v3(comp.get_up_vector()))
-        boxes.append((actor.get_actor_label(), v3(comp.get_world_location()), axes, lo, hi))
-unreal.log(f"[walk] 폰을 막는 상자 {len(boxes)} · 상자로 못 본 것 {skipped or '없음'}")
+        at = v3(comp.get_world_location())
+        boxes.append((actor.get_actor_label(), tuple(at[i] + shift[i] for i in range(3)), axes, lo, hi))
+unreal.log(f"[walk] 폰을 막는 상자 {len(boxes)}(솟은 다리 {bridges}) · 상자로 못 본 것 {skipped or '없음'}")
 
 
 def local(box, p):
@@ -96,26 +101,30 @@ def inside(box, p, grow_xy=0.0):
     return True
 
 
-def body_hit(x, y, radius):
+def body_hit(x, y, floor, radius):
     for box in boxes:
         for z in BODY_Z:
-            if inside(box, (x, y, z), radius):
+            if inside(box, (x, y, floor + z), radius):
                 return box[0]
     return None
 
 
 def top_and_bottom(box, x, y):
-    """(x, y) 가 상자의 옆 범위 안이면 그 자리의 윗면 · 아랫면 높이(축이 거의 서 있는 상자만), 아니면 None"""
-    _, o, axes, lo, hi = box
-    up = max(range(3), key=lambda i: abs(axes[i][2]))
-    if abs(axes[up][2]) < 0.9:
-        return None
-    q = local(box, (x, y, o[2]))
+    """(x, y) 를 지나는 세로줄이 상자를 지나는 구간 (윗면, 아랫면) — 기운 상자(비탈 · 다리)도. 안 지나면 None"""
+    _, _, axes, lo, hi = box
+    q0 = local(box, (x, y, 0.0))
+    zlo, zhi = -1e9, 1e9
     for i in range(3):
-        if i != up and (q[i] < lo[i] or q[i] > hi[i]):
-            return None
-    a, b = o[2] + lo[up] * axes[up][2], o[2] + hi[up] * axes[up][2]
-    return max(a, b), min(a, b)
+        u = axes[i][2]
+        if abs(u) < 1e-6:
+            if q0[i] < lo[i] or q0[i] > hi[i]:
+                return None
+            continue
+        a, b = (lo[i] - q0[i]) / u, (hi[i] - q0[i]) / u
+        zlo, zhi = max(zlo, min(a, b)), min(zhi, max(a, b))
+    if zlo > zhi:
+        return None
+    return zhi, zlo
 
 
 blocked = 0
@@ -131,28 +140,30 @@ for name, points in PATHS.items():
         for i in range(steps + 1):
             t = i / steps
             x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            fz = a[2] + (b[2] - a[2]) * t
             if hit_here is None:
-                h = body_hit(x, y, RADIUS)
+                h = body_hit(x, y, fz, RADIUS)
                 if h:
-                    hit_here = (x, y, h)
+                    hit_here = (x, y, h, fz)
             if big_here is None:
-                h = body_hit(x, y, BIG_RADIUS)
+                h = body_hit(x, y, fz, BIG_RADIUS)
                 if h:
-                    big_here = (x, y, h)
+                    big_here = (x, y, h, fz)
             tops = [tb for tb in (top_and_bottom(box, x, y) for box in boxes) if tb]
-            if not any(-60 <= top <= 45 for top, _ in tops):
+            if not any(fz - 60 <= top <= fz + 45 for top, _ in tops):
                 gaps += 1
-                unreal.log(f"[walk] {name} 바닥 없음 ({x:.0f}, {y:.0f}) 윗면들={sorted(round(t) for t, _ in tops)}")
-            ceil = [bot for top, bot in tops if 20 < bot < 250]
+                near = sorted(round(t - fz) for t, _ in tops if abs(t - fz) < 1500)
+                unreal.log(f"[walk] {name} 바닥 없음 ({x:.0f}, {y:.0f}, {fz:.0f}) 길 높이 기준 윗면들={near}")
+            ceil = [bot - fz for top, bot in tops if fz + 20 < bot < fz + 250]
             if ceil:
                 low += 1
-                unreal.log(f"[walk] {name} 머리 닿음 ({x:.0f}, {y:.0f}) 아랫면 {min(ceil):.0f}")
+                unreal.log(f"[walk] {name} 머리 닿음 ({x:.0f}, {y:.0f}, {fz:.0f}) 아랫면 +{min(ceil):.0f}")
         if hit_here:
             blocked += 1
-            unreal.log(f"[walk] {name} 막힘 {a} → {b}: ({hit_here[0]:.0f}, {hit_here[1]:.0f}) {hit_here[2]}")
+            unreal.log(f"[walk] {name} 막힘 {a} → {b}: ({hit_here[0]:.0f}, {hit_here[1]:.0f}, {hit_here[3]:.0f}) {hit_here[2]}")
         if big_here:
             big_blocked += 1
-            unreal.log(f"[walk] {name} 큰 몸(반지름 {BIG_RADIUS}) 막힘 {a} → {b}: ({big_here[0]:.0f}, {big_here[1]:.0f}) {big_here[2]}")
+            unreal.log(f"[walk] {name} 큰 몸(반지름 {BIG_RADIUS}) 막힘 {a} → {b}: ({big_here[0]:.0f}, {big_here[1]:.0f}, {big_here[3]:.0f}) {big_here[2]}")
     unreal.log(f"[walk] 길 {name}: 점 {len(points)}")
 
 # 문 폭 — 방 목록의 문 자리가 사람(90 cm) · 큰 몸(180 cm)보다 넓은가
