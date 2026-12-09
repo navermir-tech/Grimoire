@@ -7,6 +7,7 @@
 #   powershell -File Scripts\Dungeon\shoot_ruin.ps1                 # 전부
 #   powershell -File Scripts\Dungeon\shoot_ruin.ps1 -Set rooms       # 그림만
 #   powershell -File Scripts\Dungeon\shoot_ruin.ps1 -Set puzzle      # 퍼즐만
+#   powershell -File Scripts\Dungeon\shoot_ruin.ps1 -Set guardian    # 수호자의 방(QA-DGN-031 과 같은 자리 — 표가 진짜 방을 가리킨 뒤)
 #
 # 그림 Saved\QA\ruin\<이름>.jpg, 로그 Saved\QA\ruin.log. 끝에 [DOOR] 줄(단계마다 문 셋이 열렸나)과 PASS/FAIL.
 param(
@@ -153,10 +154,52 @@ $PuzzleB = @(
 	@(0.5, "SHOT pb-flooded")
 )
 
+# 수호자의 방(표 bTempArena False 뒤) — QA-DGN-031 의 check2 와 같은 자리 · 카메라(shoot_boss.ps1). 노출은 맵의 DgnLookGuardian(표 −1 · −99) 그대로
+$GuardianSteps = @(
+	@(1, "Grim.Boss.Go"),
+	@(1, "Grim.Boss.Hold 1"),
+	@(4, "SHOT g-entry"),
+	@(0.5, "Grim.Boss.Cam 1100 25 300 200 55"),
+	@(4, "SHOT g-wide"),
+	@(0, "Grim.Boss.Hold 0"),
+	@(0.2, "Grim.Boss.Wake"),
+	@(2.6, "Grim.Boss.Hold 1"),
+	@(0.5, "Grim.Boss.Cam 1500 150 900 150 70 600"),
+	@(4, "Grim.Boss.Attack Stomp"),
+	@(1.72, "SHOT g-pillar"),
+	@(4, "Grim.Boss.Attack Beam"),
+	@(1.5, "SHOT g-beam"),
+	@(1, "Grim.Boss.Cam"),
+	@(0.5, (Cam 10650 -500 950 12600 0 150 85)),
+	@(3, "SHOT g-overview"),
+	@(0.5, "Grim.Boss.Dump")
+)
+
+# 방마다 무게(QA-DGN-012) — 눈높이 자리에서 안정 6 초 뒤 8 초 표본(GrimPerf| 줄). 예산은 docs/systems/performance.md(1080p Epic: GPU 7 · 게임 7 · 렌더 10 ms, 드로 콜 2,000)
+# -Set weight -ResX 1920 -ResY 1080 으로 돌린다. 셰이더 예열 몫을 버리려고 첫 자리를 한 번 더 잰다
+$WeightSpots = @(
+	@("warm", 0, 0, 900, 0, 150),
+	@("r1", 0, 0, 900, 0, 150),
+	@("r2", 1150, 0, 3600, 0, 150),
+	@("r3", 3850, 0, 4950, 0, 150),
+	@("r3b", 5100, -800, 6100, 600, 150),
+	@("r4", 6350, 0, 8400, 0, 150),
+	@("r5", 8650, 0, 10300, 0, 150),
+	@("r6", 10700, 0, 12300, 0, 250)
+)
+$WeightSteps = @()
+foreach ($S in $WeightSpots) {
+	$WeightSteps += ,@(0.5, (Stand $S[1] $S[2] $S[3] $S[4] $S[5]))
+	$WeightSteps += ,@(6, "Grim.Perf.Sample ruin-$($S[0]) 8")
+	$WeightSteps += ,@(8.5, "SHOT w-$($S[0])")
+}
+
 $Set = @($Set | ForEach-Object { $_ -split "," })
 $Steps = @() + $Enter
 if ($Set -contains "all" -or $Set -contains "rooms") { $Steps += $RoomSteps }
 if ($Set -contains "all" -or $Set -contains "puzzle") { $Steps += $PuzzleA; $Steps += $PuzzleB }
+if ($Set -contains "guardian") { $Steps += $GuardianSteps }
+if ($Set -contains "weight") { $Steps += $WeightSteps }
 
 $Cmds = @("r.ScreenPercentage 100", "r.MotionBlurQuality 0")
 $Names = @()
@@ -202,5 +245,11 @@ foreach ($D in $Dumps) {
 	$Lamps = @([regex]::Matches($D, "(Lamp\w+|VineGrass\d|Grass\w+)=[\d.]+/\d") | ForEach-Object { $_.Value }) -join " "
 	Write-Output "[DOOR] $i  $Doors  |  $Lamps"
 }
-Select-String -Encoding UTF8 -Path $Log -Pattern "Cast:|LogGrimDungeon.*(Warning|Error)|Error: " | ForEach-Object { $_.Line } | Select-Object -Last 30
+Select-String -Encoding UTF8 -Path $Log -Pattern "Cast:|LogGrimDungeon.*(Warning|Error)|LogGrimBoss.*(Warning|Error|Dump)|Error: " | ForEach-Object { $_.Line } | Select-Object -Last 30
+# 무게 — 자리마다 한 줄
+Select-String -Encoding UTF8 -Path $Log -Pattern "GrimPerf\|name=(ruin-\w+)\|.*" | ForEach-Object {
+	$L = $_.Line
+	$V = @{}; foreach ($K in "name", "fps", "frame_ms", "p95_ms", "game_ms", "render_ms", "gpu_ms", "draws", "prims") { if ($L -match "\|$K=([^|]+)") { $V[$K] = $Matches[1] } }
+	Write-Output ("[WEIGHT] {0,-9} fps {1,6}  frame {2,6}  p95 {3,6}  game {4,5}  render {5,5}  gpu {6,5}  draws {7,5}  prims {8,6}" -f $V.name, $V.fps, $V.frame_ms, $V.p95_ms, $V.game_ms, $V.render_ms, $V.gpu_ms, $V.draws, $V.prims)
+}
 if ($Failed -eq 0) { Write-Output "PASS(그림 $($Names.Count))"; exit 0 } else { Write-Output "FAIL ($Failed)"; exit 1 }

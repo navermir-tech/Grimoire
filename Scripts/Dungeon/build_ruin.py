@@ -364,6 +364,7 @@ for room in PLAN["rooms"] + [arena]:
     marker.set_editor_property("tags", [unreal.Name(f"Ruin_{room['id']}")])
 
 # ── 꾸밈 ───────────────────────────────────────────────────────────────────
+NO_COLLIDE_DRESS = ("MossPatch", "LeafLitter", "Ivy", "Vines", "RuneCircle", "MagicCircle")
 for entry in PLAN["dress"]:
     mesh = mesh_asset(entry["mesh"])
     scale = entry.get("scale", 1.0)
@@ -372,6 +373,13 @@ for entry in PLAN["dress"]:
     comp = actor.static_mesh_component
     comp.set_static_mesh(mesh)
     comp.set_editor_property("ld_max_draw_distance", 8000.0)  # 성능 규칙 27 — 실내 소품 80 m
+    # 바닥 · 벽에 붙는 얇은 꾸밈(이끼 · 낙엽 · 덩굴 · 바닥 문양)은 발에 걸리지 않게 충돌을 끈다
+    if not entry.get("collide", not any(k in entry["mesh"] for k in NO_COLLIDE_DRESS)):
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    bb = mesh.get_bounding_box()
+    size = [round((hi - lo) * scale) for lo, hi in ((bb.min.x, bb.max.x), (bb.min.y, bb.max.y), (bb.min.z, bb.max.z))]
+    unreal.log(f"[build_ruin] 꾸밈 {actor.get_actor_label()} {entry['mesh']} 크기 {size} 피벗→가운데 "
+               f"({round((bb.min.x + bb.max.x) / 2 * scale)}, {round((bb.min.y + bb.max.y) / 2 * scale)}) 충돌 {comp.get_collision_enabled() != unreal.CollisionEnabled.NO_COLLISION}")
 for entry in PLAN["rubble"]:
     block("DgnRubble", "Dress", tuple(entry["at"]), tuple(entry["size"]), MATS["rubble"], rot=tuple(entry["rot"]))
 
