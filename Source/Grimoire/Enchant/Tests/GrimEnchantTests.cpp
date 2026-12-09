@@ -126,7 +126,7 @@ namespace GrimEnchantTestsLocal // 유니티 빌드에서 다른 테스트 파�
 	}
 }
 
-// 표: Enchants.csv 52줄(켬 32) · 단계 3 · 문제 없음, 장비 표의 칸 · 최고 단계, 기본 완드 400(Q443) · 참나무 완드 600(Q446 ② 12-09).
+// 표: Enchants.csv 52줄(켬 28 — 얼음 · 흑마법 증폭 · 저항은 그 마법이 생길 때까지 끔, 12-09 결정) · 단계 3 · 문제 없음, 장비 표의 칸 · 최고 단계, 기본 완드 400(Q443) · 참나무 완드 600(Q446 ② 12-09).
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimEnchantTableTest, "Grimoire.Enchant.Table", GrimEnchantTestsLocal::Flags)
 bool FGrimEnchantTableTest::RunTest(const FString& Parameters)
 {
@@ -142,7 +142,12 @@ bool FGrimEnchantTableTest::RunTest(const FString& Parameters)
 		AddError(Problem);
 	}
 	TestEqual(TEXT("인챈트 52줄"), Database.Enchants.Num(), 52);
-	TestEqual(TEXT("오픈 베타 켠 줄 32"), Database.CountEnabled(), 32);
+	TestEqual(TEXT("오픈 베타 켠 줄 28"), Database.CountEnabled(), 28);
+	for (const TCHAR* Off : { TEXT("Amplify.Ice"), TEXT("Amplify.Hex"), TEXT("Resist.Ice"), TEXT("Resist.Hex") })
+	{
+		const FGrimEnchantDefinition* Def = Database.Find(FName(Off));
+		TestTrue(*FString::Printf(TEXT("%s 꺼짐(그 마법이 생길 때까지)"), Off), Def && !Def->Row.bEnabled);
+	}
 	TestEqual(TEXT("단계 3(Ⅰ~Ⅲ)"), Database.GetLevelCount(), 3);
 	TestEqual(TEXT("단계 글자"), Database.GetLevelText(1), FString(TEXT("Ⅰ")));
 
@@ -242,7 +247,7 @@ bool FGrimEnchantRollTest::RunTest(const FString& Parameters)
 	{
 		Disabled += Pair.Value.Row.bEnabled ? 0 : 1;
 	}
-	TestEqual(TEXT("끈 줄 20"), Disabled, 20);
+	TestEqual(TEXT("끈 줄 24"), Disabled, 24);
 
 	// 묶음: 칸 둘(가정)인 몸 장비 — 보이는 것과 덤이 같은 묶음이 아니고, 따뜻함 · 시원함이 함께 나오지 않는다.
 	int32 BonusSeen = 0;

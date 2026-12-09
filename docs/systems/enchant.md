@@ -2,7 +2,7 @@
 
 > 관련 요구사항: R19(인챈트), R18(내구도), R27 · R28. 기획(무엇)은 [인챈트 목록 · 밸런스](../spec/enchants) · [장비 — 인챈트](../spec/equipment#인챈트-—-강화-r19), 작업 계획은 [M5 갈래 E](./m5-plan#lane-e).
 >
-> 상태: **구현**(2026-12-09, 오픈 베타 범위). 각인대 · 후보 3개 · 숨은 덤 · 값 · 효과 32줄이 있다. 각인서 · 합치기 · 지우기(에라도) · 장비 툴팁의 인챈트 줄 · 「그 속성 마법을 알아야 각인」은 아직 없다.
+> 상태: **구현**(2026-12-09, 오픈 베타 범위). 각인대 · 후보 3개 · 숨은 덤 · 값 · 효과 28줄이 있다. 각인서 · 합치기 · 지우기(에라도) · 장비 툴팁의 인챈트 줄은 아직 없다. 「그 속성 마법을 알아야 각인」은 오픈 베타에 넣지 않는다(결정 12-09).
 
 ## 한눈에
 
@@ -28,13 +28,13 @@ UGrimEquipmentComponent::Server_Enchant(각인대, 칸, 후보 번호, 화면이
 
 | 파일 · 섹션 | 무엇 |
 |---|---|
-| `Content/Grimoire/Data/Enchants.csv` | 52줄. `bEnabled` = 오픈 베타에 켠 32줄(속성 증폭 12 · 속성 저항 10 · 보호 · 마나 순환 · 생기 · 강건 · 온기 · 서늘함 · 건강 · 마나 그릇 · 견고 · 마나 샘). 끈 줄은 후보에도 효과에도 없다 |
+| `Content/Grimoire/Data/Enchants.csv` | 52줄. `bEnabled` = 오픈 베타에 켠 28줄(속성 증폭 10 · 속성 저항 8 · 보호 · 마나 순환 · 생기 · 강건 · 온기 · 서늘함 · 건강 · 마나 그릇 · 견고 · 마나 샘). 끈 줄은 후보에도 효과에도 없다. 얼음 · 흑마법 증폭 · 저항 넷(`Amplify.Ice` · `Amplify.Hex` · `Resist.Ice` · `Resist.Hex`)은 그 속성 마법이 생길 때까지 끈다(사용자 결정 12-09 「넷 다 추천대로」) |
 | `Content/Grimoire/Data/EnchantLevels.csv` | 단계 Ⅰ~Ⅲ — 값 배율 · 각인석 수(`OreCost`) · 재료 수(`MaterialCount`) · 마나(`ManaCost`) · 장비 등급 문턱(`MinGearTier`). 줄 수 = 단계 수 |
 | `Content/Grimoire/Data/Equipment.csv` | 장비마다 `EnchantSlots` · `MaxEnchantLevel`(지금 7종 모두 1 · 1) |
 | `Content/Grimoire/Data/Circles.csv` | 서클별 후보 최고 단계 `MaxEnchantTier`(한 곳) |
 | `Content/Grimoire/Data/BuildPieces.csv` | `EnchantTable` 「각인대」 — 돌 6 · 나무 4 · 각인석 1(제안) |
 | `Config/DefaultGame.ini` `[/Script/Grimoire.GrimEnchantSettings]` | 표 경로, 각인석 아이템, 속성 재료(`ElementMaterials` · `DefaultMaterial`), 공격 태그 → 속성 키(`ElementKeys`), `MaxDamageReduction` 0.5, `CandidateCount` 3, `BonusEnchantChance` 0.3, `ReachExtra` 200, 묶음 이름 `GroupNames` |
-| 같은 파일 `[/Script/Grimoire.GrimShopSettings]` | 각인석 값 `+Prices=(ItemId="EnchantStone",Price=25)` — **제안 값**(사용자 확인 전). 상점이 실제로 팔려면 탑 NPC 서비스 `Buy:EnchantStone`(`TowerNpcs.csv`, 탑 대화 갈래 몫)이 있어야 하고 지금은 없다 |
+| 같은 파일 `[/Script/Grimoire.GrimShopSettings]` | 각인석 값 `+Prices=(ItemId="EnchantStone",Price=25)` — **결정(12-09)**. 상점이 실제로 팔려면 탑 NPC 서비스 `Buy:EnchantStone`(`TowerNpcs.csv`, 탑 대화 갈래 몫)이 있어야 하고 지금은 없다 |
 | 같은 파일 `[/Script/Grimoire.GrimItemSettings]` | `+InventoryTabClasses=/Script/Grimoire.GrimEnchantTab`(탭 순서 47 = 번식장 다음) |
 
 - 표를 고친 뒤 게임 안에서 다시 읽기: `Grim.Enchant.Reload`.
@@ -44,7 +44,7 @@ UGrimEquipmentComponent::Server_Enchant(각인대, 칸, 후보 번호, 화면이
 
 공격 GE 의 속성 태그와 **정확히 같은 것**만 맞춘다(부모 태그로 넓히지 않는다 — 물 `Element.Water` 와 얼음 `Element.Water.Ice` 가 다른 증폭이라서). 표에 없는 태그 · 태그 없음 = `Arcane`(무속성 — 순수 증폭).
 
-ini 는 태그가 아니라 **태그 이름**으로 든다(`+ElementKeys=(Tag="Element.Fire",Key="Fire")`). 얼음 `Element.Water.Ice` · 흑마법 `Element.Dark.Hex` · 빛 `Element.Light.Radiance` 는 아직 게임에 등록된 태그가 아니다(`Skillbooks.csv` 의 계획 마법만 적고 있다 — 지금 공격은 `Element.Water` · `Element.Dark` · `Element.Light` 등만 단다). 그래서 얼음 · 흑마법 증폭 · 저항은 그 태그를 단 마법이 생길 때 일하기 시작하고, 그 전엔 후보에 나와도 효과가 0 이다(빛 증폭은 `Element.Light` 로 일한다).
+ini 는 태그가 아니라 **태그 이름**으로 든다(`+ElementKeys=(Tag="Element.Fire",Key="Fire")`). 얼음 `Element.Water.Ice` · 흑마법 `Element.Dark.Hex` · 빛 `Element.Light.Radiance` 는 아직 게임에 등록된 태그가 아니다(`Skillbooks.csv` 의 계획 마법만 적고 있다 — 지금 공격은 `Element.Water` · `Element.Dark` · `Element.Light` 등만 단다). 그래서 얼음 · 흑마법 증폭 · 저항 넷은 표에서 꺼 두었다(결정 12-09) — 그 태그를 단 마법이 생기면 `bEnabled` 를 켠다(빛 증폭은 `Element.Light` 로 일해 켜 둔다).
 
 | 태그 | 키 | 태그 | 키 |
 |---|---|---|---|
@@ -75,7 +75,7 @@ ini 는 태그가 아니라 **태그 이름**으로 든다(`+ElementKeys=(Tag="E
 6. 칸에 보이는 것 + 덤을 붙이고 씨앗을 바꾼다 → `SetSlotItem` → 효과 다시 걸기
 7. 결과 글을 그 플레이어에게(`Client_EnchantResult` — 탭 아래 줄): 「「불 증폭 Ⅰ」을(를) 새겼다」 또는 까닭 한 줄
 
-속성 재료(임시 — 사용자 확인 전 제안): 물 · 얼음 = `#Water`(켈피 갈기 · 물 정수 · 세이렌 비늘), 식물 = `#Plant`, 나머지 = 마나초. 「그 속성 마법을 알아야 각인」(기획)은 아직 보지 않는다.
+속성 재료(결정 12-09 — 오픈 베타 동안 이대로): 물 · 얼음 = `#Water`(켈피 갈기 · 물 정수 · 세이렌 비늘), 식물 = `#Plant`, 나머지 = 마나초. 「그 속성 마법을 알아야 각인」(기획)은 오픈 베타에 넣지 않는다(결정 12-09).
 
 ## 효과
 
@@ -168,7 +168,8 @@ ini 는 태그가 아니라 **태그 이름**으로 든다(`+ElementKeys=(Tag="E
 ## 아직 없는 것 · 다음
 
 - 각인서 · 합치기(R28) · 지우기(에라도, QA-ENC-004) · 장비 툴팁의 인챈트 줄 · 처음 만날 때 묶음 알림.
-- 「그 속성 마법을 알아야 각인」 · 대리 시전 · 마법탑 공용 각인대.
+- 「그 속성 마법을 알아야 각인」(오픈 베타 뒤) · 대리 시전 · 마법탑 공용 각인대.
 - 지역 · 돌연변이 · 보스 소재(지금은 임시 재료 대응). 각인대 아트(지금 상자 셋).
-- 끈 20줄(이동 · 시전 속도 · 채집 · 생물 …)은 그 능력치 코드가 생길 때 줄을 켠다 — 켜기 전에 표 검사가 효과 코드를 요구한다.
+- 얼음 · 흑마법 증폭 · 저항 넷은 그 태그(`Element.Water.Ice` · `Element.Dark.Hex`)를 단 마법이 생길 때 켠다.
+- 그 밖의 끈 20줄(이동 · 시전 속도 · 채집 · 생물 …)은 그 능력치 코드가 생길 때 줄을 켠다 — 켜기 전에 표 검사가 효과 코드를 요구한다.
 - 생기 상한(50 %)은 인챈트 합에만 걸린다 — 반지 기본 효과와 함께 세는 것은 아직([장비](../spec/equipment)).
