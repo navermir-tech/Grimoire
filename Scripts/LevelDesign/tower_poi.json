@@ -1,0 +1,85 @@
+{
+  "_comment": "탑 문턱 묶음(마법탑 둘레 0~300 m 흥미지점 넷) — 설계의 정본. 좌표는 openbeta_layout.json 과 같은 지도 m(u = 동, v = 북). tower_poi_map.py 가 그림을, tower_poi_place.py 가 L_OpenBeta 블록아웃을 이 파일에서 만든다. 문서: docs/dev/tower-poi.md",
+  "Cluster": "S1_TowerThreshold",
+  "Tower": {"X": 1000, "Y": 380},
+  "Loop": [[1000, 398], [1060, 470], [1075, 585], [925, 590], [800, 470], [1000, 398]],
+  "Pois": [
+    {
+      "Name": "Poi_Yard_Brazier",
+      "Label": "꺼진 화로 제단 — 불 셋",
+      "Magic": true,
+      "Kind": "Puzzle",
+      "Size": "Medium",
+      "Center": {"X": 1060, "Y": 470},
+      "Radius": 10,
+      "What": "선돌 여섯이 두른 원 안 식은 화로 + 원 둘레 돌 등잔 둘(하나는 선돌 뒤) + 원 가운데 땅속 돌 받침과 그 위 상자",
+      "Play": "불 마법으로 화로 · 등잔 셋을 함께 켜 두면 땅속 돌 받침이 상자를 싣고 솟아오른다. 바람은 등잔을 끈다",
+      "Reward": "처음: 따뜻함 물약 1 · 솔 15 / 그 뒤 게임 하루마다 솔 3~6 (잠정 — Chests.csv TowerYard_Brazier)",
+      "Dwell": "1~2분",
+      "Pieces": [
+        {"Use": "D20_Campfire", "Role": "화로", "At": [0, 6]},
+        {"Use": "D04_StoneLamp", "Role": "등잔(보임)", "At": [7.5, -2]},
+        {"Use": "D04_StoneLamp", "Role": "등잔(선돌 뒤)", "At": [-8.5, -3]},
+        {"Use": "Door", "Role": "땅속 돌 받침(390 cm 솟음)", "At": [0, -1], "Lamps": [0, 1, 2], "RiseCm": 390},
+        {"Use": "Chest", "Role": "상자 TowerYard_Brazier(돌 받침에 붙임)", "At": [0, -1], "ChestId": "TowerYard_Brazier"},
+        {"Use": "Block", "Role": "선돌 원 6", "Ring": 9, "Count": 6}
+      ]
+    },
+    {
+      "Name": "Poi_Yard_Cairn",
+      "Label": "길손의 돌무더기",
+      "Magic": false,
+      "Kind": "Story",
+      "Size": "Medium",
+      "Center": {"X": 1075, "Y": 585},
+      "Radius": 8,
+      "What": "큰길 굽이의 돌무더기 · 식은 모닥불 · 낡은 지도 쪽 · 금 간 항아리 — 탑을 찾아온 첫 길손의 흔적",
+      "Play": "모닥불을 다시 지펴 몸을 녹이고(추위 쉼터), 지도 쪽을 주워 다음 곳(약초 밭 · 굴)을 알고, 항아리를 깬다",
+      "Reward": "도감 한 줄(지도 조각) · 항아리 솔",
+      "Dwell": "1분",
+      "Pieces": [
+        {"Use": "Block", "Role": "돌무더기", "At": [0, 0]},
+        {"Use": "D20_Campfire", "Role": "식은 모닥불", "At": [3, -2]},
+        {"Use": "D21_Page", "Role": "지도 조각(새 도감 줄)", "At": [1.5, 1.2]},
+        {"Use": "D07_CrackedPot", "Role": "금 간 항아리", "At": [-2.5, 1]}
+      ]
+    },
+    {
+      "Name": "Poi_PondEast_Herbs",
+      "Label": "빛가루 약초 밭",
+      "LabelSide": "up",
+      "Magic": true,
+      "Kind": "Resource",
+      "Size": "Medium",
+      "Center": {"X": 925, "Y": 590},
+      "Radius": 12,
+      "What": "낮은 돌 테 안 마나초 · 허브 밭(빛가루가 날림) + 목마른 들꽃 셋, 곁에 볼퍼팅어 서식지(있음)",
+      "Play": "F 로 마나초 · 허브를 뽑고, 물 마법으로 시든 꽃을 살려 꽃잎을 얻는다",
+      "Reward": "마나초 · 허브 · 들꽃잎(게임 3일 뒤 다시)",
+      "Dwell": "1~3분",
+      "Pieces": [
+        {"Use": "Block", "Role": "낮은 돌 테", "At": [0, 0]},
+        {"Use": "D12_Managrass", "Role": "마나초", "Scatter": [0, 0, 5], "Count": 6},
+        {"Use": "D12_Herb", "Role": "허브", "Scatter": [0, 0, 5], "Count": 4},
+        {"Use": "D03_ThirstyFlower", "Role": "목마른 들꽃", "Scatter": [0, 0, 8], "Count": 3}
+      ]
+    },
+    {
+      "Name": "Poi_Pond_Burrow",
+      "Label": "재칼로프 굴",
+      "Magic": false,
+      "Kind": "Creature",
+      "Size": "Medium",
+      "Center": {"X": 800, "Y": 470},
+      "Radius": 10,
+      "What": "연못 동쪽 둔덕의 굴 셋 · 굴 어귀를 덮은 마른 풀",
+      "Play": "마른 풀을 태우면 굴 어귀가 드러나고(마른 풀 밑 돌 · 재), 굴에서 재칼로프가 나온다 — 길들이기 연습",
+      "Reward": "마른 풀 밑 보상 · 재칼로프(사냥 · 길들이기)",
+      "Dwell": "1~3분",
+      "Pieces": [
+        {"Use": "Block", "Role": "굴 둔덕 셋", "At": [0, 0]},
+        {"Use": "D02_DryGrass", "Role": "굴 어귀 마른 풀", "Scatter": [0, 0, 6], "Count": 3}
+      ]
+    }
+  ]
+}

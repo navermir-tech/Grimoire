@@ -150,6 +150,7 @@ export default defineConfig({
             { text: '메이크 툴 쓰는 법', link: '/dev/make-tool' },
             { text: '테스트 치트', link: '/dev/cheats' },
             { text: '레벨 디자인 노트', link: '/dev/level-design' },
+            { text: '탑 문턱 묶음 — 흥미지점', link: '/dev/tower-poi' },
             { text: '젬냥 목소리 — 내 목소리로 만들기(조사)', link: '/dev/gemew-voice' },
             { text: '오픈 베타까지 남은 일', link: '/dev/openbeta-todo' },
             { text: '개발 기록 — 무엇을 · 어떻게', link: '/dev/history' },
