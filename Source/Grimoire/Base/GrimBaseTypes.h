@@ -186,6 +186,14 @@ struct GRIMOIRE_API FGrimEquipmentRow : public FTableRowBase
 	/** 재료 등급 1~5(장비 스펙 「재료 등급」). 서클 표(Circles.csv)의 EquipTier 이하여야 입는다(Q122) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (ClampMin = "1"))
 	int32 Tier = 1;
+
+	/** 인챈트 칸 수(Q51 — 숫자는 이 열에만. 장신구의 「늘 1칸」도 그 줄의 값). 0 = 각인대에 못 올린다. docs/systems/enchant */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enchant", meta = (ClampMin = "0"))
+	int32 EnchantSlots = 0;
+
+	/** 이 장비에 붙는 인챈트 최고 단계(Q51). 각인대 후보는 min(이 값, 서클 표 MaxEnchantTier) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enchant", meta = (ClampMin = "0"))
+	int32 MaxEnchantLevel = 0;
 };
 
 struct GRIMOIRE_API FGrimBuildPieceDefinition
