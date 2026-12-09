@@ -1,13 +1,13 @@
 Name,DisplayName,Description,Category,Element,Slots,ExclusiveGroup,Stat,Unit,BaseValue,MaxLevel,Tier1,Tier2,Tier3,StackCap,Scope,RollWeight,bTableRoll,bEnabled
 Amplify.Water,물 증폭,물 속성 마법 위력 +n%,Offense,Water,Wand,Amplify,Water.Power,%,8,3,8,14,20,20,Player,3,True,True
-Amplify.Ice,얼음 증폭,얼음 속성 마법 위력 +n%,Offense,Ice,Wand,Amplify,Ice.Power,%,8,3,8,14,20,20,Player,3,True,True
+Amplify.Ice,얼음 증폭,얼음 속성 마법 위력 +n%,Offense,Ice,Wand,Amplify,Ice.Power,%,8,3,8,14,20,20,Player,3,True,False
 Amplify.Fire,불 증폭,불 속성 마법 위력 +n%,Offense,Fire,Wand,Amplify,Fire.Power,%,8,3,8,14,20,20,Player,3,True,True
 Amplify.Wind,바람 증폭,바람 속성 마법 위력 +n%,Offense,Wind,Wand,Amplify,Wind.Power,%,8,3,8,14,20,20,Player,3,True,True
 Amplify.Earth,땅 증폭,땅 속성 마법 위력 +n%,Offense,Earth,Wand,Amplify,Earth.Power,%,8,3,8,14,20,20,Player,3,True,True
 Amplify.Plant,풀 증폭,풀 속성 마법 위력 +n%,Offense,Plant,Wand,Amplify,Plant.Power,%,8,3,8,14,20,20,Player,3,True,True
 Amplify.Holy,신성 증폭,신성 속성 마법 위력 +n%,Offense,Holy,Wand,Amplify,Holy.Power,%,8,3,8,14,20,20,Player,3,True,True
 Amplify.Light,빛 증폭,빛 속성 마법 위력 +n%,Offense,Light,Wand,Amplify,Light.Power,%,8,3,8,14,20,20,Player,3,True,True
-Amplify.Hex,흑마법 증폭,흑마법 속성 마법 위력 +n%,Offense,Hex,Wand,Amplify,Hex.Power,%,8,3,8,14,20,20,Player,3,True,True
+Amplify.Hex,흑마법 증폭,흑마법 속성 마법 위력 +n%,Offense,Hex,Wand,Amplify,Hex.Power,%,8,3,8,14,20,20,Player,3,True,False
 Amplify.Shadow,그림자술 증폭,그림자술 속성 마법 위력 +n%,Offense,Shadow,Wand,Amplify,Shadow.Power,%,8,3,8,14,20,20,Player,3,True,True
 Amplify.Arcane,순수 증폭,무속성 마법 · 기본 공격 위력 +n%,Offense,Arcane,Wand,Amplify,Arcane.Power|BasicAttack.Power,%,8,3,8,14,20,20,Player,5,True,True
 Amplify.All,만물 증폭,모든 마법 위력 +n%,Offense,Arcane,Wand,Amplify,SpellPower,%,3,3,3,5,8,8,Player,2,True,True
@@ -16,14 +16,14 @@ QuickCast,빠른 영창,시전 속도 +n% — 시전 시간이 있는 마법만(
 FarSight,먼 시야,마법 사거리 · 락온 거리 +n%,Offense,Light,Wand,,SpellRange,%,10,3,10,18,25,25,Player,5,True,False
 Deepen,심화,내 마법이 거는 속성 상태(화상 · 빙결 · 휘감김 · 저주 …)의 확률 · 지속 +n%,Offense,Hex,Wand,,StatusPotency,%,8,3,8,14,20,20,Player,3,True,False
 Resist.Water,물 저항,물 속성 피해 −n%,Defense,Water,Head|Body|Cloak|Hands|Feet,Guard,Water.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
-Resist.Ice,얼음 저항,얼음 속성 피해 −n%,Defense,Ice,Head|Body|Cloak|Hands|Feet,Guard,Ice.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
+Resist.Ice,얼음 저항,얼음 속성 피해 −n%,Defense,Ice,Head|Body|Cloak|Hands|Feet,Guard,Ice.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,False
 Resist.Fire,불 저항,불 속성 피해 −n%,Defense,Fire,Head|Body|Cloak|Hands|Feet,Guard,Fire.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
 Resist.Wind,바람 저항,바람 속성 피해 −n%,Defense,Wind,Head|Body|Cloak|Hands|Feet,Guard,Wind.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
 Resist.Earth,땅 저항,땅 속성 피해 −n%,Defense,Earth,Head|Body|Cloak|Hands|Feet,Guard,Earth.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
 Resist.Plant,풀 저항,풀 속성 피해 −n%,Defense,Plant,Head|Body|Cloak|Hands|Feet,Guard,Plant.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
 Resist.Holy,신성 저항,신성 속성 피해 −n%,Defense,Holy,Head|Body|Cloak|Hands|Feet,Guard,Holy.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
 Resist.Light,빛 저항,빛 속성 피해 −n%,Defense,Light,Head|Body|Cloak|Hands|Feet,Guard,Light.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
-Resist.Hex,흑마법 저항,흑마법 속성 피해 −n%,Defense,Hex,Head|Body|Cloak|Hands|Feet,Guard,Hex.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
+Resist.Hex,흑마법 저항,흑마법 속성 피해 −n%,Defense,Hex,Head|Body|Cloak|Hands|Feet,Guard,Hex.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,False
 Resist.Shadow,그림자술 저항,그림자술 속성 피해 −n%,Defense,Shadow,Head|Body|Cloak|Hands|Feet,Guard,Shadow.DamageTaken,%,-8,3,-8,-14,-20,-40,Player,2,True,True
 Protection,보호,받는 모든 피해 −n%,Defense,Earth,Head|Body|Cloak|Hands|Feet,Guard,DamageTaken,%,-3,3,-3,-5,-8,-20,Player,10,True,True
 Steadfast,강인,밀려남 · 경직 −n%,Defense,Earth,Cloak|Feet,,KnockbackTaken,%,-20,3,-20,-36,-50,-60,Player,4,True,False
