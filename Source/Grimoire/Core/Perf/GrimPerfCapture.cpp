@@ -21,6 +21,8 @@
 #include "Landscape.h"
 #include "Misc/App.h"
 #include "Engine/NetworkObjectList.h"
+#include "Engine/Level.h"
+#include "GameFramework/WorldSettings.h"
 #include "RenderTimer.h"
 #include "RHIStats.h"
 #include "DynamicRHI.h"
@@ -231,6 +233,60 @@ namespace GrimPerfLocal
 				break;
 			}
 			UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetClass|name=%s|class=%s|all=%d|active=%d"), *Name, *Pair.Key, Pair.Value.X, Pair.Value.Y);
+		}
+
+		// WorldSettings 가 어디서 오나(2026-12-09 — 쿡 패키지에서 144): 월드의 레벨 수, 레벨마다 WorldSettings 가 복제 상태인지, 복제 목록 · 연결 채널에 몇이 있나
+		int32 Levels = 0, SubLevelSettings = 0, SubLevelReplicated = 0, InList = 0, InListPersistent = 0;
+		for (const ULevel* Level : World->GetLevels())
+		{
+			++Levels;
+			const AWorldSettings* Settings = Level ? Level->GetWorldSettings(false) : nullptr;
+			if (Settings && Level != World->PersistentLevel)
+			{
+				++SubLevelSettings;
+				SubLevelReplicated += Settings->GetRemoteRole() != ROLE_None ? 1 : 0;
+			}
+		}
+		for (const TSharedPtr<FNetworkObjectInfo>& Info : Driver->GetNetworkObjectList().GetAllObjects())
+		{
+			if (const AActor* Actor = Info.IsValid() ? Info->Actor : nullptr; Actor && Actor->IsA<AWorldSettings>())
+			{
+				++InList;
+				InListPersistent += Actor->GetLevel() == World->PersistentLevel ? 1 : 0;
+			}
+		}
+		int32 MaxChannels = 0, MaxSettingsChannels = 0;
+		TMap<FString, int32> ChannelsByClass; // 채널이 가장 많은 연결 하나의 클래스별 채널 수
+		for (const UNetConnection* Connection : Driver->ClientConnections)
+		{
+			if (!Connection || Connection->ActorChannelsNum() < MaxChannels)
+			{
+				continue;
+			}
+			MaxChannels = Connection->ActorChannelsNum();
+			ChannelsByClass.Reset();
+			int32 SettingsChannels = 0;
+			for (auto It = Connection->ActorChannelConstIterator(); It; ++It)
+			{
+				if (const AActor* Actor = It.Key().Get())
+				{
+					++ChannelsByClass.FindOrAdd(Actor->GetClass()->GetName());
+					SettingsChannels += Actor->IsA<AWorldSettings>() ? 1 : 0;
+				}
+			}
+			MaxSettingsChannels = SettingsChannels;
+		}
+		UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetWS|name=%s|levels=%d|sublevel_ws=%d|sublevel_ws_replicated=%d|ws_in_list=%d|ws_in_list_persistent=%d|ws_channels=%d|channels=%d"),
+			*Name, Levels, SubLevelSettings, SubLevelReplicated, InList, InListPersistent, MaxSettingsChannels, MaxChannels);
+		ChannelsByClass.ValueSort([](int32 A, int32 B) { return A > B; });
+		Shown = 0;
+		for (const TPair<FString, int32>& Pair : ChannelsByClass)
+		{
+			if (Shown++ >= 12)
+			{
+				break;
+			}
+			UE_LOG(LogGrimPerf, Display, TEXT("GrimPerfNetChan|name=%s|class=%s|channels=%d"), *Name, *Pair.Key, Pair.Value);
 		}
 	}
 
