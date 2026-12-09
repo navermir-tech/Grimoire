@@ -98,16 +98,26 @@ if not DRY:
 
 
 ground_ref = 5000.0
+spawned = []
 
 
 def ground_at(x, y):
-    hits = unreal.SystemLibrary.line_trace_multi(world, unreal.Vector(x, y, ground_ref + 30000), unreal.Vector(x, y, ground_ref - 30000),
-                                                 unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [], unreal.DrawDebugTrace.NONE, True)
-    for hit in hits or []:
-        t = hit.to_tuple()
-        actor = t[9] if len(t) > 9 else None
-        if actor and "Landscape" in actor.get_class().get_name():
-            return t[4].z
+    # 다중 트레이스도 첫 막는 것에서 멈춘다 — 이 스크립트가 놓은 것 · 막은 것(나무 · 소품)을 빼고 다시 쏜다(12-09 「땅 없음 BrazierBase」)
+    ignore = list(spawned)
+    for _ in range(6):
+        hits = unreal.SystemLibrary.line_trace_multi(world, unreal.Vector(x, y, ground_ref + 30000), unreal.Vector(x, y, ground_ref - 30000),
+                                                     unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+        blockers = []
+        for hit in hits or []:
+            t = hit.to_tuple()
+            actor = t[9] if len(t) > 9 else None
+            if actor and "Landscape" in actor.get_class().get_name():
+                return t[4].z
+            if actor:
+                blockers.append(actor)
+        if not blockers:
+            return None
+        ignore += blockers
     return None
 
 
@@ -149,6 +159,7 @@ def local(poi, lx, ly):
 
 
 def stamp(a, poi, label, folder_extra=""):
+    spawned.append(a)
     a.set_actor_label(f"{TAG}_{poi['Name']}_{label}")
     a.set_folder_path(f"{TAG}/{poi['Name']}{folder_extra}")
     tags = [unreal.Name(TAG), unreal.Name(f"{TAG}.{poi['Name']}")]
@@ -196,7 +207,7 @@ def kit(poi, mesh_name, label, lx, ly, yaw, scale=1.0, sink=0.3):
     return stamp(a, poi, label, "/Blockout")
 
 
-def prop(poi, prop_id, label, lx, ly, yaw=None, scale=1.0, journal=None):
+def prop(poi, prop_id, label, lx, ly, yaw=None, scale=1.0, journal=None, z_off=0.0):
     x, y = local(poi, lx, ly)
     g = ground_at(x, y)
     if g is None:
@@ -205,7 +216,7 @@ def prop(poi, prop_id, label, lx, ly, yaw=None, scale=1.0, journal=None):
     check(f"{poi['Name']}/{label}", x, y, 100)
     if DRY:
         return None
-    a = actors.spawn_actor_from_class(unreal.GrimReactiveProp, unreal.Vector(x, y, g), unreal.Rotator(0, 0, rng.uniform(0, 360) if yaw is None else yaw))
+    a = actors.spawn_actor_from_class(unreal.GrimReactiveProp, unreal.Vector(x, y, g + z_off * 100.0), unreal.Rotator(0, 0, rng.uniform(0, 360) if yaw is None else yaw))
     a.set_editor_property("prop_id", prop_id)
     if journal:
         a.set_editor_property("journal_override", journal)
@@ -238,8 +249,8 @@ for k in range(6):
     a_deg = lamp_hidden_deg + k * 60.0
     kit(p, "SM_Tower2_StandingStone_" + ("A" if k % 2 else "B"), f"Stone_{k}", ring_r * math.cos(math.radians(a_deg)), ring_r * math.sin(math.radians(a_deg)),
         a_deg + 90 + rng.uniform(-10, 10), rng.uniform(0.95, 1.15))
-brazier = prop(p, "D20_Campfire", "Brazier", 0.0, 5.0, scale=1.3)
-shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15)       # 화로 받침(낮은 원통)
+shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15)       # 화로 받침(낮은 원통) — 윗면 땅 위 0.2 m
+brazier = prop(p, "D20_Campfire", "Brazier", 0.0, 5.0, scale=1.3, z_off=0.2)
 lamp_a = prop(p, "D04_StoneLamp", "LampSeen", 6.5, -1.5, yaw=0)
 lamp_b = prop(p, "D04_StoneLamp", "LampHidden", (ring_r + 1.6) * math.cos(math.radians(lamp_hidden_deg)), (ring_r + 1.6) * math.sin(math.radians(lamp_hidden_deg)), yaw=0)
 door_spec = next(x for x in p["Pieces"] if x["Use"] == "Door")
@@ -259,7 +270,7 @@ if not DRY and g is not None:
     chest = actors.spawn_actor_from_class(unreal.GrimChest, unreal.Vector(x, y, top0), unreal.Rotator(0, 0, 200))
     chest.set_editor_property("chest_id", next(x for x in p["Pieces"] if x["Use"] == "Chest")["ChestId"])
     rule = unreal.AttachmentRule.KEEP_WORLD
-    chest.get_root_component().attach_to_component(door.get_editor_property("body"), "", rule, rule, rule, False)
+    chest.attach_to_component(door.get_editor_property("body"), unreal.Name(""), rule, rule, rule, False)   # Actor.K2_AttachToComponent
     stamp(chest, p, "Chest", "/Play")
 report["pois"][p["Name"]] = {"lamps": 3, "rise_cm": rise}
 
