@@ -143,9 +143,9 @@
     {"name": "HabitatR3B", "species": "DA_Creature_BlackDog", "count": 2, "center": [5550, -200, 250], "extent": [450, 750, 300], "seed": 404, "note": "정동걸음(Q413) 종 데이터가 없어 검은 개 둘"}
   ],
   "chests": [
-    {"name": "DgnChest", "id": "OldRuin_Entry", "at": [9900, -760, 0], "yaw": 90, "note": "서고 상자(각인석). 새 줄 OldRuin_Library 를 메인에 물음 — 오기 전엔 들머리 상자 줄을 옮겨 씀"}
+    {"name": "DgnChest", "id": "OldRuin_Library", "at": [9900, -760, 0], "yaw": 90, "note": "서고 상자(각인석) — Chests.csv OldRuin_Library"}
   ],
-  "note_prop": {"name": "WizardNote", "at": [9000, 560, 100], "journal": "", "note": "마법사의 쪽지 — Journal.csv 줄을 메인에 물음"},
+  "note_prop": {"name": "WizardNote", "at": [9000, 560, 100], "journal": "OldRuin_Note", "note": "마법사의 쪽지 — Journal.csv OldRuin_Note(F 로 주우면 도감에 한 줄)"},
   "dress": [
     {"mesh": "Tower2/SM_Camp_Tent_1", "at": [450, 520, 0], "yaw": 200, "scale": 1.0},
     {"mesh": "Tower2/SM_Camp_Crate_0", "at": [330, -330, 0], "yaw": 70, "scale": 0.9},

@@ -307,6 +307,17 @@ for entry in PLAN["gates"]:
 for entry in PLAN["chests"]:
     chest = place(unreal.GrimChest, entry["name"], "R5_옛 서고", tuple(entry["at"]), yaw=entry["yaw"])
     chest.set_editor_property("chest_id", unreal.Name(entry["id"]))
+# 표에 줄이 있나 — Journal.csv 는 Scripts/Dressing/make_meadow_tables.py --overwrite 로 다시 만들면 손으로 더한 줄이 지워진다(docs/dev/ruin-rooms.md)
+DATA = os.path.join(ROOT, "Content", "Grimoire", "Data")
+with open(os.path.join(DATA, "Chests.csv"), encoding="utf-8-sig") as f:
+    chest_ids = {row["Name"] for row in csv.DictReader(f)}
+with open(os.path.join(DATA, "Journal.csv"), encoding="utf-8-sig") as f:
+    journal_ids = {row["Name"] for row in csv.DictReader(f)}
+for entry in PLAN["chests"]:
+    if entry["id"] not in chest_ids:
+        raise RuntimeError(f"Chests.csv 에 줄 없음: {entry['id']}")
+if PLAN["note_prop"].get("journal") and PLAN["note_prop"]["journal"] not in journal_ids:
+    raise RuntimeError(f"Journal.csv 에 줄 없음: {PLAN['note_prop']['journal']} — 문서 「표 두 줄」대로 다시 더한다")
 note = PLAN["note_prop"]
 note_actor = place(unreal.GrimReactiveProp, f"Dgn{note['name']}", "R5_옛 서고", tuple(note["at"]))
 note_actor.set_editor_property("prop_id", unreal.Name("D21_Page"))
