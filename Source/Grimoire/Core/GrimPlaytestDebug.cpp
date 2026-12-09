@@ -1,15 +1,34 @@
 // 사람처럼 해 보기 — 「콘솔 없이 되는가」를 볼 때 쓴다(docs/dev/qa.md). 각본 파일의 줄을 차례로 하되, 걷기 · 시선 · 누르기를 모두
 // 플레이어 컨트롤러의 키 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로 넣는다. 순간이동 · 상호작용 직접 호출은 없다.
 #include "Core/GrimInteractable.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "Animation/AnimMontage.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Containers/Ticker.h"
+#include "Engine/StaticMesh.h"
+#include "PhysicsEngine/BodySetup.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "EnhancedInputSubsystems.h"
+#include "EnhancedPlayerInput.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
+#include "InputAction.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Survival/GrimVitalAttributeSet.h"
 #include "UnrealClient.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -17,6 +36,103 @@ DEFINE_LOG_CATEGORY_STATIC(LogGrimPlaytest, Log, All);
 
 namespace GrimPlaytestLocal
 {
+	/** 0 이면 막혔을 때만, 0 보다 크면 walk 동안 그 초마다 「추적」 줄을 찍는다 */
+	TAutoConsoleVariable<float> CVarTrace(TEXT("Grim.Play.Trace"), 0.f,
+		TEXT("Grim.Play.Run 의 walk 동안 이동 진단 줄 간격(초). 0 = 1 초 넘게 못 움직일 때만 찍는다"));
+
+	/** 막은 것이 메시면 — 메시 이름 · 인스턴스 자리 · 충돌 모양(단순 도형 수 · 복잡 충돌을 단순으로 쓰는지) */
+	FString DescribeMesh(const FHitResult& Hit)
+	{
+		const UStaticMeshComponent* MeshComp = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		const UStaticMesh* Mesh = MeshComp ? MeshComp->GetStaticMesh() : nullptr;
+		if (!Mesh)
+		{
+			return FString();
+		}
+		FString Out = FString::Printf(TEXT(" [메시 %s · 충돌 %s"), *Mesh->GetName(), *MeshComp->GetCollisionProfileName().ToString());
+		if (const UBodySetup* Body = Mesh->GetBodySetup())
+		{
+			Out += FString::Printf(TEXT(" · 단순 도형 %d · %s"), Body->AggGeom.GetElementCount(), *UEnum::GetValueAsString(Body->CollisionTraceFlag.GetValue()));
+		}
+		FTransform Instance;
+		if (const UInstancedStaticMeshComponent* Instanced = Cast<UInstancedStaticMeshComponent>(MeshComp); Instanced && Instanced->GetInstanceTransform(Hit.Item, Instance, true))
+		{
+			Out += FString::Printf(TEXT(" · 인스턴스 %d %s 배율 %.2f"), Hit.Item, *Instance.GetLocation().ToCompactString(), Instance.GetScale3D().Z);
+		}
+		return Out + TEXT("]");
+	}
+
+	/** 걸음이 안 될 때 원인을 가를 것들 — 이동 모드 · 속도 · 가속 · 입력 벡터 · 키 상태 · 입력 동작 값 · 몽타주 · GAS 태그 · 포커스 · 셀 */
+	FString Diagnose(APlayerController* PC)
+	{
+		APawn* Pawn = PC->GetPawn();
+		const ACharacter* Character = Cast<ACharacter>(Pawn);
+		const UCharacterMovementComponent* Move = Character ? Character->GetCharacterMovement() : nullptr;
+		FString Out;
+		if (Move)
+		{
+			const FFindFloorResult& Floor = Move->CurrentFloor;
+			Out += FString::Printf(TEXT("모드 %s · 속도 %.0f · 가속 %.0f · 최대 %.0f(걷기 %.0f) · 틱 %d · 바닥 %s%s(%s) · 받침 %s"),
+				*Move->GetMovementName(), Move->Velocity.Size2D(), Move->GetCurrentAcceleration().Size2D(), Move->GetMaxSpeed(), Move->MaxWalkSpeed,
+				Move->IsComponentTickEnabled() ? 1 : 0, Floor.bBlockingHit ? TEXT("닿음") : TEXT("없음"), Floor.bWalkableFloor ? TEXT("") : TEXT(" 못걸음"),
+				*GetNameSafe(Floor.HitResult.GetActor()), *GetNameSafe(Character->GetMovementBase() ? Character->GetMovementBase()->GetOwner() : nullptr));
+		}
+		const FVector Last = Pawn->GetLastMovementInputVector();
+		Out += FString::Printf(TEXT(" | 입력 %.2f %.2f · 무시 %d · W %d"), Last.X, Last.Y, PC->IsMoveInputIgnored() ? 1 : 0, PC->IsInputKeyDown(EKeys::W) ? 1 : 0);
+		// 앞 30 cm 를 이동과 같은 방식(캡슐 · 그 채널 · 그 응답)으로 쓸어 무엇에 막히는지
+		if (const UCapsuleComponent* Capsule = Character ? Character->GetCapsuleComponent() : nullptr; Capsule && !Last.IsNearlyZero())
+		{
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimPlayStallSweep), false, Pawn);
+			FCollisionResponseParams Response;
+			Capsule->InitSweepCollisionParams(Params, Response);
+			const FVector Start = Capsule->GetComponentLocation();
+			const FVector Dir = Last.GetSafeNormal2D();
+			for (const float Up : { 0.f, 50.f })
+			{
+				FHitResult Hit;
+				const FVector From = Start + FVector(0.f, 0.f, Up);
+				const bool bHit = PC->GetWorld()->SweepSingleByChannel(Hit, From, From + Dir * 30.f, Capsule->GetComponentQuat(), Capsule->GetCollisionObjectType(),
+					Capsule->GetCollisionShape(), Params, Response);
+				Out += bHit ? FString::Printf(TEXT(" · 앞(+%.0f) %s/%s %.0fcm 법선 %.2f %.2f %.2f%s%s"), Up, *GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent()),
+					Hit.Distance, Hit.ImpactNormal.X, Hit.ImpactNormal.Y, Hit.ImpactNormal.Z, Hit.bStartPenetrating ? TEXT(" 겹침") : TEXT(""), *DescribeMesh(Hit))
+					: FString::Printf(TEXT(" · 앞(+%.0f) 빔"), Up);
+			}
+		}
+		static const FSoftObjectPath MovePath(TEXT("/Game/Input/Actions/IA_Move.IA_Move"));
+		const UInputAction* MoveAction = Cast<UInputAction>(MovePath.ResolveObject());
+		const UEnhancedInputLocalPlayerSubsystem* Input = PC->GetLocalPlayer() ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()) : nullptr;
+		const UEnhancedPlayerInput* PlayerInput = Input ? Input->GetPlayerInput() : nullptr;
+		if (MoveAction && PlayerInput)
+		{
+			const FInputActionInstance* Instance = PlayerInput->FindActionInstanceData(MoveAction);
+			const FVector2D Value = PlayerInput->GetActionValue(MoveAction).Get<FVector2D>();
+			Out += FString::Printf(TEXT(" · IA_Move %.2f %.2f(%s)"), Value.X, Value.Y, Instance ? *UEnum::GetValueAsString(Instance->GetTriggerEvent()) : TEXT("없음"));
+		}
+		const UAnimMontage* Montage = Character ? Character->GetCurrentMontage() : nullptr;
+		Out += FString::Printf(TEXT(" | 몽타주 %s · 루트모션 %d"), *GetNameSafe(Montage), Character && Character->HasAnyRootMotion() ? 1 : 0);
+		const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn);
+		if (!ASC && PC->PlayerState)
+		{
+			ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PC->PlayerState);
+		}
+		if (ASC)
+		{
+			FGameplayTagContainer Tags;
+			ASC->GetOwnedGameplayTags(Tags);
+			bool bFound = false;
+			const float Scale = ASC->GetGameplayAttributeValue(UGrimVitalAttributeSet::GetMoveSpeedScaleAttribute(), bFound);
+			Out += FString::Printf(TEXT(" · 걸음배율 %.2f · 태그 %s"), bFound ? Scale : -1.f, *Tags.ToStringSimple());
+		}
+		const TSharedPtr<SWidget> Focus = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetUserFocusedWidget(0) : nullptr;
+		UGameViewportClient* Viewport = GEngine ? GEngine->GameViewport : nullptr;
+		Out += FString::Printf(TEXT(" | 포커스 %s · 뷰포트 입력무시 %d"), Focus ? *Focus->GetTypeAsString() : TEXT("없음"), Viewport && Viewport->IgnoreInput() ? 1 : 0);
+		if (UWorldPartitionSubsystem* Partition = PC->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>())
+		{
+			Out += FString::Printf(TEXT(" · 셀 다 받음 %d"), Partition->IsAllStreamingCompleted() ? 1 : 0);
+		}
+		return Out;
+	}
+
 	/** 각본 한 번 — 줄: walk X Y [닿음 cm] · look 요 피치 · pitch 피치 · key 키 [누르는 초] · wait 초 · shot 파일 · say 글 */
 	struct FRun
 	{
@@ -28,6 +144,10 @@ namespace GrimPlaytestLocal
 		int32 Presses = 0;
 		bool bHolding = false;
 		FKey HeldKey;
+		FVector LastPos = FVector::ZeroVector;
+		double LastMovedAt = 0.0;
+		double NextTraceAt = 0.0;
+		int32 WalkIndex = INDEX_NONE;
 
 		static void Send(APlayerController* PC, const FKey& Key, EInputEvent Event, float Amount)
 		{
@@ -104,13 +224,30 @@ namespace GrimPlaytestLocal
 			if (S[0] == TEXT("walk"))
 			{
 				const FVector To(Num(1, 0.f), Num(2, 0.f), 0.f);
-				const FVector Delta = To - PC->GetPawn()->GetActorLocation();
+				const FVector Here = PC->GetPawn()->GetActorLocation();
+				const FVector Delta = To - Here;
+				const double Now = Live->GetTimeSeconds();
+				if (WalkIndex != Index || FVector::Dist2D(Here, LastPos) > 5.0)
+				{
+					WalkIndex = Index;
+					LastPos = Here;
+					LastMovedAt = Now;
+				}
 				Look(PC, static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X))), TOptional<float>());
 				Hold(PC, EKeys::W);
 				bDone = Delta.Size2D() < Num(3, 45.f);
+				// 진단: Grim.Play.Trace 초마다, 또는 1 초 넘게 제자리면 1 초마다
+				const float Every = CVarTrace.GetValueOnGameThread();
+				const bool bStill = Now - LastMovedAt > 1.0;
+				if (!bDone && (Every > 0.f || bStill) && Now >= NextTraceAt)
+				{
+					NextTraceAt = Now + (Every > 0.f ? Every : 1.0);
+					UE_LOG(LogGrimPlaytest, Display, TEXT("[Play +%5.1f] %s %.0f %.0f %.0f | %s"), Now - RunStart, bStill ? TEXT("제자리") : TEXT("추적"),
+						Here.X, Here.Y, Here.Z, *Diagnose(PC));
+				}
 				if (!bDone && T > 12.0)
 				{
-					Note = TEXT(" — 막힘(12 초)");
+					Note = TEXT(" — 막힘(12 초) | ") + Diagnose(PC);
 					bDone = true;
 				}
 				if (bDone)
