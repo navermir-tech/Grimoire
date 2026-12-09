@@ -84,7 +84,7 @@ powershell -File Scripts\LevelDesign\run_place.ps1 -Revert   # 걷고 숨긴 그
 
 - 자리 검사: 튜토리얼 표지 둘레(`Tut_Yard` 600 · `Tut_CreatureSpot` 800 · `Tut_Campfire` 250 · `Tut_CampSite` 300 · `Tut_BaseSite` 600 cm) · 가르침 띠 소품 2 m · 길 가장자리 1 m. 결과는 `Saved/TowerPoi/report.json` 의 `checks`.
 - 땅 높이는 랜드스케이프만 본다. 다중 트레이스도 첫 막는 것에서 멈추므로 이 스크립트가 놓은 것과 막은 것(나무 · 소품)을 빼고 다시 쏜다.
-- `-Revert` 뒤에도 `__ExternalObjects__/…/L_OpenBeta` 의 파일 13 개는 남는다 — 무엇인지 아직 안 봤다.
+- `__ExternalObjects__/…/L_OpenBeta` 의 이 브랜치 파일 13 개는 **월드 아웃라이너 폴더 객체**(`ActorFolder` — 한 파일 한 액터 맵은 폴더도 따로 저장한다)다: `TowerPoi` 하나 + 흥미지점 넷 × (`TowerPoi/<이름>` · `/Blockout` · `/Play`) = 13. 놓은 48 개가 쓰고 있으니 맵과 함께 둔다. `-Revert` 는 액터만 걷어 빈 폴더 13 개가 남는다 — 묶음을 아주 걷을 때는 에디터 아웃라이너에서 `TowerPoi` 폴더를 지우고 저장한다.
 
 한 바퀴 실행기(`run_tour.ps1`) 쓰는 법 — 띄우기 전에 `-PlanOnly` 로 조립된 명령을 먼저 본다:
 
