@@ -1,9 +1,11 @@
 ﻿# 탑 문턱 묶음 한 바퀴를 게임에서 해 본다 — Grim.Play.Run 각본(make_tour.py 가 만든 play/tower_poi_tour.txt), 키 · 마우스 입력만.
 #   powershell -File Scripts\LevelDesign\run_tour.ps1                 # 그림(shot)만
 #   powershell -File Scripts\LevelDesign\run_tour.ps1 -Video          # 프레임마다 그림(-dumpmovie) → 블렌더로 MP4
-# 문지기(Scripts/QA/unreal_gate.ps1)로 차례를 기다린다. 바깥 시간제한은 없다 — 각본이 「끝」을 찍으면(맵은 이미 떠 있다) 띄운 PID 만 닫는다.
+#   powershell -File Scripts\LevelDesign\run_tour.ps1 -PlanOnly       # 조립된 명령 · 명령줄 · 상한만 찍고 띄우지 않음(띄우기 전에 먼저 본다)
+# 문지기(Scripts/QA/unreal_gate.ps1)로 차례를 기다린다. 맵 로딩 중에는 끊지 않는다. 맵이 뜬 뒤 각본이 「끝」을 찍거나,
+# 각본을 못 읽었거나(사용: 경고), 상한(각본 길이 + 10 분)을 넘기면 띄운 PID 하나만 닫는다.
 # 준비 명령(치트 아님 — 시작 자리 · 시각): 튜토리얼 건너뛰기, 앞마당(Tut_Yard)으로, 낮 11시. 시작 마법(플라미스 · 아쿠엘 · 벤투스)은 -GrimStartingSpells.
-param([switch]$Video, [int]$Fps = 20, [int]$Start = 30, [string]$Script = "Scripts/LevelDesign/play/tower_poi_tour.txt", [string]$Name = "tour")
+param([switch]$Video, [switch]$PlanOnly,[int]$Fps = 20, [int]$Start = 30, [string]$Script = "Scripts/LevelDesign/play/tower_poi_tour.txt", [string]$Name = "tour")
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 . "$Root\Scripts\QA\unreal_gate.ps1"
@@ -17,24 +19,73 @@ Remove-Item $Log -ErrorAction SilentlyContinue
 $Shots = "$Root\Saved\Screenshots"
 if ($Video) { Remove-Item "$Shots\*" -Recurse -ErrorAction SilentlyContinue }
 
-$Cmds = @("DisableAllScreenMessages", "r.MotionBlurQuality 0", "Grim.At 6 grim.Time.Set 11",
-	# 튜토리얼 25 단계를 하나씩 건너뛴다(Skip 은 한 번에 한 단계 — QuestSteps.csv Tutorial_00 ~ 24)
-	((0..24) | ForEach-Object { "Grim.Base.AfterJoin 1 $($Start - 10 + $_ * 0.25) Grim.Quest.Run Skip" }) -join ",",
-	"Grim.Base.AfterJoin 1 $($Start - 2) Grim.Quest.Run Teleport Tut_Yard",
-	"Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script") -join ","
+# 명령을 하나씩 목록에 넣고 마지막에 한 번만 잇는다.
+# (2026-12-09 2차: `(…) -join ",", "다음"` 은 쉼표가 -join 보다 먼저 묶여 배열 전체가 구분자가 됐다 → 각본 경로가 깨져 게임이 2 시간 빈 채로 떠 있었다)
+$CmdList = New-Object System.Collections.Generic.List[string]
+$CmdList.Add("DisableAllScreenMessages")
+$CmdList.Add("r.MotionBlurQuality 0")
+$CmdList.Add("Grim.At 6 grim.Time.Set 11")
+foreach ($i in 0..24) { $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 10 + $i * 0.25) Grim.Quest.Run Skip") }   # 튜토리얼 25 단계(Skip 은 한 번에 한 단계 — QuestSteps.csv Tutorial_00 ~ 24)
+$CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 2) Grim.Quest.Run Teleport Tut_Yard")
+$CmdList.Add("Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script")
+
+# 띄우기 전 검사 — 하나라도 어긋나면 언리얼을 띄우지 않는다
+$Bad = @()
+if (-not (Test-Path "$Root\$Script" -PathType Leaf)) { $Bad += "각본 파일 없음: $Script" }
+foreach ($c in $CmdList) { if ($c -match '[,"]' -or $c -match 'System\.') { $Bad += "명령에 쉼표 · 따옴표 · System. 이 섞임: $c" } }
+if ($CmdList.Count -ne 30) { $Bad += "명령 수 $($CmdList.Count) (기대 30)" }
+$Cmds = $CmdList -join ","
+if (($Cmds -split ",").Count -ne $CmdList.Count) { $Bad += "이은 뒤 나눈 수가 다름" }
+if (-not $Cmds.EndsWith("Grim.Play.Run $Script")) { $Bad += "마지막 명령이 각본 실행이 아님" }
+
+# 각본 길이 상한(초) — walk 는 12 초에 포기, wait · key 는 적힌 초, 나머지 줄은 2 초로 잡는다. 영상(-benchmark 고정 프레임)은 실제 시간이 늘어 3 배.
+$ScriptSec = 0.0
+if (Test-Path "$Root\$Script") {
+	foreach ($line in Get-Content "$Root\$Script" -Encoding UTF8) {
+		$parts = -split $line
+		if ($parts.Count -eq 0 -or $parts[0].StartsWith("#")) { continue }
+		$num = 0.0
+		switch ($parts[0]) {
+			"walk" { $ScriptSec += 12 }
+			"wait" { if ([double]::TryParse($parts[-1], [ref]$num)) { $ScriptSec += $num } else { $ScriptSec += 2 } }
+			"key"  { if ($parts.Count -ge 3 -and [double]::TryParse($parts[-1], [ref]$num)) { $ScriptSec += $num + 1 } else { $ScriptSec += 1 } }
+			default { $ScriptSec += 2 }
+		}
+	}
+}
+$Slow = if ($Video) { 3 } else { 1 }
+$LimitSec = [int]($Start + $ScriptSec * $Slow + 600)     # 맵이 뜬 때부터 센다(각본 길이 + 시작 대기 + 10 분)
+
 $GameArgs = @("`"$Root\Grimoire.uproject`"", "/Game/Grimoire/Maps/L_OpenBeta", "-game", "-windowed", "-ResX=1280", "-ResY=720", "-RenderOffscreen",
 	"-nosound", "-unattended", "-nosplash", "-nop4", "-GrimStartingSpells", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 if ($Video) { $GameArgs += @("-benchmark", "-fps=$Fps", "-dumpmovie") }
+
+Write-Host "[run_tour] 명령 $($CmdList.Count) 개:"
+$CmdList | ForEach-Object { Write-Host "    $_" }
+Write-Host "[run_tour] 각본 상한 $([int]$ScriptSec) 초 × $Slow → 맵이 뜬 뒤 $LimitSec 초 안에 「끝」이 없으면 띄운 PID 를 닫는다"
+Write-Host "[run_tour] 명령줄: $($GameArgs -join ' ')"
+if ($Bad) { $Bad | ForEach-Object { Write-Host "[run_tour] 검사 실패 — $_" }; exit 4 }
+if ($PlanOnly) { Write-Host "[run_tour] -PlanOnly — 띄우지 않음"; exit 0 }
 
 $Before = Get-Date
 $P = Start-GrimUnreal -FilePath "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -PassThru -ArgumentList $GameArgs
 if (-not $P) { Write-Host "[run_tour] 띄우지 못함(문지기)"; exit 3 }
 Write-Host "[run_tour] PID $($P.Id) — 로그 $Log"
+$Loaded = $null      # 맵 로딩이 끝난 때(LogLoad: Took … LoadMap(L_OpenBeta)). 그 전에는 어떤 이유로도 끊지 않는다.
+$Why = $null
 while (-not $P.HasExited) {
 	Start-Sleep -Seconds 3
-	if (Select-String -Path $Log -Encoding UTF8 -Pattern "\[Play .*\] 끝" -Quiet -ErrorAction SilentlyContinue) {
-		Start-Sleep -Seconds 4
-		if (-not $P.HasExited) { Stop-Process -Id $P.Id }      # 맵이 뜬 뒤 각본이 끝난 때만 — 띄운 PID 하나
+	if (-not (Test-Path $Log)) { continue }
+	if (-not $Loaded) {
+		if (Select-String -Path $Log -Encoding UTF8 -Pattern "LogLoad: Took .*LoadMap\(/Game/Grimoire/Maps/L_OpenBeta\)" -Quiet) { $Loaded = Get-Date; Write-Host "[run_tour] 맵 뜸 — $([int]($Loaded - $Before).TotalSeconds) 초" }
+		continue
+	}
+	if (Select-String -Path $Log -Encoding UTF8 -Pattern "\[Play .*\] 끝" -Quiet) { Start-Sleep -Seconds 4; $Why = "각본 끝" }
+	elseif (Select-String -Path $Log -Encoding UTF8 -Pattern "사용: Grim\.Play\.Run" -Quiet) { $Why = "각본을 읽지 못함(사용: 경고)" }
+	elseif (((Get-Date) - $Loaded).TotalSeconds -gt $LimitSec) { $Why = "상한 $LimitSec 초 넘김 — 각본 「끝」 없음" }
+	if ($Why) {
+		Write-Host "[run_tour] 닫음 — $Why"
+		if (-not $P.HasExited) { Stop-Process -Id $P.Id }      # 맵이 뜬 뒤에만 — 띄운 PID 하나
 		break
 	}
 }
