@@ -34,6 +34,7 @@ UGrimEquipmentComponent::Server_Enchant(각인대, 칸, 후보 번호, 화면이
 | `Content/Grimoire/Data/Circles.csv` | 서클별 후보 최고 단계 `MaxEnchantTier`(한 곳) |
 | `Content/Grimoire/Data/BuildPieces.csv` | `EnchantTable` 「각인대」 — 돌 6 · 나무 4 · 각인석 1(제안) |
 | `Config/DefaultGame.ini` `[/Script/Grimoire.GrimEnchantSettings]` | 표 경로, 각인석 아이템, 속성 재료(`ElementMaterials` · `DefaultMaterial`), 공격 태그 → 속성 키(`ElementKeys`), `MaxDamageReduction` 0.5, `CandidateCount` 3, `BonusEnchantChance` 0.3, `ReachExtra` 200, 묶음 이름 `GroupNames` |
+| 같은 파일 `[/Script/Grimoire.GrimShopSettings]` | 각인석 값 `+Prices=(ItemId="EnchantStone",Price=25)` — **제안 값**(사용자 확인 전). 상점이 실제로 팔려면 탑 NPC 서비스 `Buy:EnchantStone`(`TowerNpcs.csv`, 탑 대화 갈래 몫)이 있어야 하고 지금은 없다 |
 | 같은 파일 `[/Script/Grimoire.GrimItemSettings]` | `+InventoryTabClasses=/Script/Grimoire.GrimEnchantTab`(탭 순서 47 = 번식장 다음) |
 
 - 표를 고친 뒤 게임 안에서 다시 읽기: `Grim.Enchant.Reload`.
@@ -153,6 +154,7 @@ ini 는 태그가 아니라 **태그 이름**으로 든다(`+ElementKeys=(Tag="E
 |---|---|
 | `Grim.Enchant.Stage [Host\|Client] [각인석=5]` | 서버: 그 플레이어 앞에 각인대 + 각인석 · 재료 · 마나 |
 | `Grim.Enchant.Want [Host\|Client] <인챈트 ID> [칸]` | 서버: 그 인챈트가 후보에 나오는 씨앗을 찾아 둔다 |
+| `Grim.Enchant.Seed [Host\|Client] <씨앗>` | 서버: 그 플레이어 씨앗을 그 값으로(2인 확인의 다시 읽기용) |
 | `Grim.Enchant.Check [Host\|Client] [칸]` | 이 기기가 보는 후보 · 까닭 · 값 |
 | `Grim.Enchant.Apply [Host\|Client] <번호\|ID> [칸]` | 새기기(클라이언트는 화면과 같은 RPC) |
 | `Grim.Enchant.Dump [Local\|Remote]` | 장비 인챈트 · 씨앗 · 각인석(서버는 능력치 · 불 배율도) |

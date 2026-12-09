@@ -167,6 +167,26 @@ namespace GrimEnchantDebugLocal // 유니티 빌드 이름 충돌 방지
 		UE_LOG(LogGrimEnchant, Display, TEXT("[Server] EnchantStage %s: 각인대 %s · 각인석 %d"), *Who, *Table->GetName(), Stones);
 	}
 
+	/** Grim.Enchant.Seed [Host|Client=Host] <씨앗> — 서버: 그 플레이어 씨앗을 그 값으로(다시 읽기가 씨앗을 되돌리는지 보는 2인 확인용) */
+	void Seed(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client)
+		{
+			return;
+		}
+		int32 Arg = 0;
+		const FString Who = Args.IsValidIndex(0) && IsWho(Args[0]) ? Args[Arg++] : TEXT("Host");
+		const int32 Value = Args.IsValidIndex(Arg) ? FCString::Atoi(*Args[Arg]) : 1;
+		UGrimEquipmentComponent* Equipment = UGrimEquipmentComponent::FindForActor(PickController(World, Who));
+		if (!Equipment)
+		{
+			UE_LOG(LogGrimEnchant, Warning, TEXT("Grim.Enchant.Seed: 장비가 없다"));
+			return;
+		}
+		Equipment->SetEnchantSeed(Value);
+		UE_LOG(LogGrimEnchant, Display, TEXT("[Server] EnchantSeed %s: 씨앗 %d"), *Who, Equipment->GetEnchantSeed());
+	}
+
 	/**
 	 * Grim.Enchant.Want [Host|Client=Host] <인챈트 ID> [칸=Wand] — 서버: 그 인챈트가 후보에 나오는 씨앗을 찾아 그 플레이어 씨앗으로 둔다(확인 · 화면 찍기용).
 	 * 씨앗은 소유 클라이언트로 복제되므로 클라이언트 화면도 같은 후보를 본다.
@@ -353,6 +373,8 @@ namespace GrimEnchantDebugLocal // 유니티 빌드 이름 충돌 방지
 
 	FAutoConsoleCommandWithWorldAndArgs GStage(TEXT("Grim.Enchant.Stage"), TEXT("서버: 그 플레이어 앞에 각인대를 놓고 각인석 · 재료 · 마나를 준다. [Host|Client] [각인석=5]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Stage));
+	FAutoConsoleCommandWithWorldAndArgs GSeed(TEXT("Grim.Enchant.Seed"), TEXT("서버: 그 플레이어 인챈트 씨앗을 그 값으로. [Host|Client] <씨앗>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Seed));
 	FAutoConsoleCommandWithWorldAndArgs GWant(TEXT("Grim.Enchant.Want"), TEXT("서버: 그 인챈트가 후보에 나오는 씨앗을 찾아 둔다. [Host|Client] <인챈트 ID> [칸=Wand]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Want));
 	FAutoConsoleCommandWithWorldAndArgs GCheck(TEXT("Grim.Enchant.Check"), TEXT("이 기기가 보는 후보 · 까닭 · 값. [Host|Client] [칸=Wand]"),

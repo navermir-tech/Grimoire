@@ -8,7 +8,7 @@
 #
 # 시간표(초, 두 플레이어가 모인 때부터 — Grim.Taming.AfterJoin 2 …):
 #   2 각인대 · 각인석 5 · 재료 · 마나(클라이언트 몫) → 4 불 증폭 씨앗 → 8 덤프①(새기기 전) · 클라이언트 후보 보기 → 11 클라이언트 새기기(RPC) →
-#   15 덤프②(새긴 뒤) → 17 클라이언트 다시 새기기(칸 다 참 — 막힘) → 21 저장 → 23 씨앗 흩뜨림(물 증폭 씨앗) → 26 다시 읽기 → 30 덤프③(②와 같아야).
+#   15 덤프②(새긴 뒤) → 17 클라이언트 다시 새기기(칸 다 참 — 막힘) → 21 저장 → 23 씨앗 흩뜨림(777) → 26 다시 읽기 → 30 덤프③(②와 같아야).
 param(
 	[int]$Port = 17797,
 	[int]$RunSeconds = 40,
@@ -42,7 +42,7 @@ $ServerCmds = Join-Schedule @(
 	"8 Grim.Enchant.Dump Remote",
 	"15 Grim.Enchant.Dump Remote",
 	"21 Grim.Save.Now",
-	"23 Grim.Enchant.Want Client Amplify.Water",
+	"23 Grim.Enchant.Seed Client 777",
 	"26 Grim.Save.Load",
 	"30 Grim.Enchant.Dump Remote"
 )
@@ -135,5 +135,5 @@ $Seen = if ($ClientText -match 'enchantcheck slot=Wand item=Wand_Basic seed=(-?\
 if (-not $Want -or $Want -ne $Seen) { $Fail++; "후보가 다름: 서버 「$Want」 · 클라이언트 「$Seen」" } else { "후보 같음(씨앗 후보): $Seen" }
 if ($Seen -notmatch 'Amplify\.Fire:1') { $Fail++; "클라이언트 후보에 불 증폭 Ⅰ 없음" }
 foreach ($Want in @("EnchantApply 요청: 후보", "각인대: 「불 증폭 Ⅰ」을(를) 새겼다 (됨)", "각인대: 인챈트 칸이 다 찼다 (막힘)")) { if ($ClientText -notmatch [regex]::Escape($Want)) { $Fail++; "클라이언트 로그에 없음: $Want" } }
-foreach ($Want in @("EnchantStage Client: 각인대", "Amplify.Fire:1(덤 0) — 각인석 1 · 마나 30", "Fire.Power=8", "fireScale=1.080")) { if ($ServerText -notmatch [regex]::Escape($Want)) { $Fail++; "서버 로그에 없음: $Want" } }
+foreach ($Want in @("EnchantSeed Client: 씨앗 777", "Amplify.Fire:1(덤 0) — 각인석 1 · 마나 30", "Fire.Power=8", "fireScale=1.080")) { if ($ServerText -notmatch [regex]::Escape($Want)) { $Fail++; "서버 로그에 없음: $Want" } }
 "NETCHECK_RESULT fail=$Fail"
