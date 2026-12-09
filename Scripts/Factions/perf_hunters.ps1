@@ -5,6 +5,7 @@
 #   ... -Set Large -Cycles40 3                                                                  # 그 뒤 생물을 진짜 40 으로 세 번 더(예산 판정 판)
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -UserApproved -Package C:\Dev\Grimoire-local\builds\<폴더> -InstanceGb 1.5   # 패키지 exe 로
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -Guests 3 -Set Large -PlanOnly          # 띄우지 않고 명령 시간표만
+#   ... -ExtraArgs "-dpcvars=Grim.Net.SubLevelWorldSettings=0"                                  # 호스트 · 참가자 모두에 더할 명령줄(전후 측정)
 #   powershell -File Scripts\Factions\perf_hunters.ps1 -AnalyzeOnly -LogDir Saved\Perf\hunters\4p-large-1   # 남은 로그만 다시 표로
 #
 # Ramp: L_OpenBeta 에서 생물 40(재칼로프 무리) 옆에 사냥꾼을 6 → 12 → 18 로 늘리며(추적자 · 도살자 · 대장을 고르게) 모두 호스트와 싸우게 한다.
@@ -36,7 +37,8 @@ param(
 	[switch]$PlanOnly,
 	[string]$LogDir = "",
 	[string]$Package = "",
-	[double]$InstanceGb = 2.7
+	[double]$InstanceGb = 2.7,
+	[string]$ExtraArgs = ""
 )
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -55,6 +57,7 @@ if ($Package) {
 	$ProjectArg = @("`"$(Join-Path $Root "Grimoire.uproject")`"")
 	$Common = @("-game")
 }
+if ($ExtraArgs) { $Common += @($ExtraArgs -split " " | Where-Object { $_ }) }
 $Common += @("-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-forcelogflush", "-windowed", "-ResX=320", "-ResY=240")
 
 # 참가자 i(0 부터)를 띄우는 시각(서버 초). 마지막 참가자가 들어온 뒤 첫 구간을 잰다 — 2인 판은 예전처럼 70 초.
