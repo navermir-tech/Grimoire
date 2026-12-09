@@ -70,11 +70,12 @@ if ($Set -eq "Ramp") {
 	foreach ($N in 6, 12, 18) { $Phases += , @("h-hunters$N", ($T0 + 35 * ($N / 6)), "$Camp;Grim.Hunters.Spawn Officer 25 2;Grim.Hunters.Engage") }
 } else {
 	# base = 생물만, camp = 대형 일곱. 뒤 숫자는 생물 수 — Grim.Spawn 은 한 번에 20 까지라 $Gather 는 20 + 원래 무리 3 = 23(12-06 2인 표의 「생물 40」도 이것).
-	# -Cycles40 은 그 뒤 같은 자리에 17 마리를 더 불러 진짜 40 으로 되풀이한다(예산 판정은 이쪽).
+	# -Cycles40 은 그 뒤 같은 자리에 20 마리를 더 불러(Grim.Spawn 두 번 = 40) 되풀이한다(예산 판정은 이쪽). 실제 수는 표의 「생물」 칸 — 원래 무리(에디터 3 · 패키지 9 언저리)가 더해진다.
+	# 되풀이 간격 70 초: 일곱 재기(B+35 ~ B+55)가 다음 되풀이의 Clear(B+60)보다 먼저 끝나게(60 초였던 12-09 첫 두 판은 마지막 5 초가 겹쳤다).
 	for ($K = 0; $K -lt $Cycles + $Cycles40; $K++) {
-		$B = $T0 + 60 * $K
+		$B = $T0 + 70 * $K
 		$Herd = if ($K -lt $Cycles) { 23 } else { 40 }
-		$Pre = if ($K -eq 0) { $Gather } elseif ($K -eq $Cycles) { "Grim.Hunters.Clear;Grim.Spawn Jackalope 17 15" } else { "Grim.Hunters.Clear" }
+		$Pre = if ($K -eq 0) { $Gather } elseif ($K -eq $Cycles) { "Grim.Hunters.Clear;Grim.Spawn Jackalope 20 15" } else { "Grim.Hunters.Clear" }
 		$Phases += , @("c$($K + 1)-base$Herd", $B, $Pre)
 		$Phases += , @("c$($K + 1)-camp$Herd", ($B + 35), "$Camp;Grim.Hunters.Spawn Officer 25 1;Grim.Hunters.Engage")
 	}
