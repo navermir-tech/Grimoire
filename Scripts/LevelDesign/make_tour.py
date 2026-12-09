@@ -1,0 +1,159 @@
+# 탑 문턱 묶음 한 바퀴 각본 만들기 — Grim.Play.Run 용(Source/Grimoire/Core/GrimPlaytestDebug.cpp: walk X Y [닿음] · look 요 피치 · key 키 [초] · wait 초 · shot 파일).
+#   python Scripts/LevelDesign/make_tour.py            → Scripts/LevelDesign/play/tower_poi_tour.txt
+# 자리는 Saved/TowerPoi/report.json(tower_poi_place.py 가 놓은 실제 자리, 월드 cm)에서 읽는다. 걷기는 길(Path_Main · Path_PondLoop)을 따라 15 m 마다 점 —
+# Grim.Play.Run 의 walk 는 한 줄에 12 초를 넘으면 「막힘」으로 넘어간다.
+# 시전: 1 = 플라미스(불) · 2 = 아쿠엘(물) — 시작 마법(-GrimStartingSpells, DefaultGame.ini StartingSpells 순서)이 슬롯 1 · 2 · 3 에 든다고 본다. 조준은 락온에 맡긴다.
+import json
+import math
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+REPORT = os.path.join(ROOT, "Saved", "TowerPoi", "report.json")
+OUT = os.path.join(HERE, "play", "tower_poi_tour.txt")
+SHOT = "Saved/TowerPoi/play/{}.png"
+ORIGIN = (1000.0, 380.0)
+STEP_CM = 1500.0
+
+placed = {p["label"].replace("TowerPoi_", ""): p for p in json.load(open(REPORT, encoding="utf-8"))["placed"]}
+lines = ["# 만든 것: Scripts/LevelDesign/make_tour.py — 손으로 고치지 않는다", "wait 2", "say 시작"]
+pos = None
+
+
+def w(u, v):
+    return ((v - ORIGIN[1]) * 100.0, (u - ORIGIN[0]) * 100.0)
+
+
+def at(label):
+    p = placed[label]
+    return (p["x"], p["y"], p["z"])
+
+
+def walk_to(x, y, reach=60):
+    global pos
+    if pos is not None:
+        d = math.hypot(x - pos[0], y - pos[1])
+        n = max(1, int(math.ceil(d / STEP_CM)))
+        for k in range(1, n):
+            t = k / n
+            lines.append(f"walk {pos[0] + (x - pos[0]) * t:.0f} {pos[1] + (y - pos[1]) * t:.0f} 120")
+    lines.append(f"walk {x:.0f} {y:.0f} {reach}")
+    pos = (x, y)
+
+
+def walk_map(points):
+    for u, v in points:
+        walk_to(*w(u, v), reach=150)
+
+
+def face(label, pitch=-12):
+    x, y, _ = at(label)
+    yaw = math.degrees(math.atan2(y - pos[1], x - pos[0]))
+    lines.append(f"look {yaw:.0f} {pitch}")
+
+
+def stand_near(label, dist_cm, from_label=None):
+    """대상에서 dist_cm 떨어진 자리 — 지금 자리 쪽(또는 from_label 쪽)"""
+    x, y, _ = at(label)
+    fx, fy = (at(from_label)[:2] if from_label else pos)
+    d = math.hypot(fx - x, fy - y) or 1.0
+    walk_to(x + (fx - x) / d * dist_cm, y + (fy - y) / d * dist_cm, reach=60)
+
+
+def cast(label, key="One", pitch=-12):
+    face(label, pitch)
+    lines.append("wait 0.4")
+    lines.append(f"key {key} 0.15")
+    lines.append("wait 1.6")
+
+
+def shot(name, pitch=-8):
+    lines.append(f"shot {SHOT.format(name)}")
+    lines.append("wait 0.5")
+
+
+# 탑 앞에서 큰길 북쪽으로 — 탑 쪽에서 첫 흥미지점이 보이는가
+lines.append("# ── 출발: 탑 앞마당(Grim.Quest.Run Teleport Tut_Yard) ──")
+pos = None
+walk_to(*w(1002, 430), reach=150)
+lines.append("look 45 -3")
+shot("00_yard_look_ne")
+walk_map([(1004, 470)])
+lines.append("say 1 꺼진 화로 제단")
+B = "Poi_Yard_Brazier_"
+face(B + "Brazier", -4)
+shot("10_brazier_from_path")
+stand_near(B + "Brazier", 700)
+cast(B + "Brazier")
+shot("11_brazier_lit")
+stand_near(B + "LampSeen", 500)
+cast(B + "LampSeen")
+shot("12_lamp_seen_lit")
+# 숨은 등잔 — 선돌 바깥을 돌아서
+stand_near(B + "LampHidden", 500, from_label=B + "Stone_0")
+cast(B + "LampHidden")
+lines.append("wait 4")
+face(B + "Chest", -15)
+shot("13_pillar_risen")
+stand_near(B + "Chest", 160)
+face(B + "Chest", -20)
+lines.append("key F 0.15")
+lines.append("wait 2")
+shot("14_chest_open")
+
+lines.append("say 2 길손의 돌무더기")
+walk_map([(1040, 545)])
+C = "Poi_Yard_Cairn_"
+face(C + "Cairn", -4)
+shot("20_cairn_from_path")
+stand_near(C + "Campfire", 450)
+cast(C + "Campfire")
+shot("21_campfire_lit")
+stand_near(C + "MapScrap", 150)
+face(C + "MapScrap", -35)
+lines.append("key F 0.15")
+lines.append("wait 2")
+shot("22_map_page")
+stand_near(C + "Pot", 250)
+lines.append("say 항아리 — 기본 공격")
+face(C + "Pot", -20)
+lines.append("key LeftMouseButton 0.15")
+lines.append("wait 1.5")
+shot("23_pot")
+
+lines.append("say 3 빛가루 약초 밭")
+walk_map([(1015, 625), (975, 640), (935, 655)])
+H = "Poi_PondEast_Herbs_"
+face(H + "HarvestCell", -6)
+shot("30_herbs_from_loop")
+stand_near(H + "HarvestCell", 300)
+face(H + "HarvestCell", -30)
+lines.append("key F 0.15")
+lines.append("wait 2")
+lines.append("key F 0.15")
+lines.append("wait 2")
+shot("31_herbs_gather")
+for k in range(3):
+    stand_near(H + f"Thirsty_{k}", 400)
+    cast(H + f"Thirsty_{k}", key="Two")
+shot("32_thirsty_watered")
+
+lines.append("say 4 재칼로프 굴")
+R = "Poi_Pond_Burrow_"
+walk_to(*w(860, 520), reach=150)
+face(R + "Mound_0", -5)
+shot("40_burrow_approach")
+for k in range(3):
+    stand_near(R + f"DryGrass_{k}", 450)
+    cast(R + f"DryGrass_{k}")
+lines.append("wait 3")
+face(R + "Mound_0", -10)
+shot("41_burrow_burnt")
+
+lines.append("say 돌아가기")
+walk_map([(900, 440), (1000, 420)])
+lines.append("look 0 -3")
+shot("50_back_tower")
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+print(f"make_tour: {len(lines)} 줄 → {OUT}")

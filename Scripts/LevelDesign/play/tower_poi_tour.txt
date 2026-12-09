@@ -1,0 +1,176 @@
+# 만든 것: Scripts/LevelDesign/make_tour.py — 손으로 고치지 않는다
+wait 2
+say 시작
+# ── 출발: 탑 앞마당(Grim.Quest.Run Teleport Tut_Yard) ──
+walk 5000 200 150
+look 45 -3
+shot Saved/TowerPoi/play/00_yard_look_ne.png
+wait 0.5
+walk 6333 267 120
+walk 7667 333 120
+walk 9000 400 150
+say 1 꺼진 화로 제단
+look 85 -4
+shot Saved/TowerPoi/play/10_brazier_from_path.png
+wait 0.5
+walk 9109 1626 120
+walk 9219 2851 120
+walk 9328 4077 120
+walk 9438 5303 60
+look 85 -12
+wait 0.4
+key One 0.15
+wait 1.6
+shot Saved/TowerPoi/play/11_brazier_lit.png
+wait 0.5
+walk 9050 6192 60
+look 114 -12
+wait 0.4
+key One 0.15
+wait 1.6
+shot Saved/TowerPoi/play/12_lamp_seen_lit.png
+wait 0.5
+walk 8854 5459 60
+look -105 -12
+wait 0.4
+key One 0.15
+wait 1.6
+wait 4
+look 85 -15
+shot Saved/TowerPoi/play/13_pillar_risen.png
+wait 0.5
+walk 8886 5841 60
+look 85 -20
+key F 0.15
+wait 2
+shot Saved/TowerPoi/play/14_chest_open.png
+wait 0.5
+say 2 길손의 돌무더기
+walk 10155 5534 120
+walk 11424 5227 120
+walk 12693 4920 120
+walk 13962 4614 120
+walk 15231 4307 120
+walk 16500 4000 150
+look 41 -4
+shot Saved/TowerPoi/play/20_cairn_from_path.png
+wait 0.5
+walk 17370 4870 120
+walk 18241 5741 120
+walk 19111 6611 120
+walk 19982 7482 60
+look 45 -12
+wait 0.4
+key One 0.15
+wait 1.6
+shot Saved/TowerPoi/play/21_campfire_lit.png
+wait 0.5
+walk 20475 7612 60
+look 15 -35
+key F 0.15
+wait 2
+shot Saved/TowerPoi/play/22_map_page.png
+wait 0.5
+walk 20518 7486 60
+say 항아리 — 기본 공격
+look -71 -20
+key LeftMouseButton 0.15
+wait 1.5
+shot Saved/TowerPoi/play/23_pot.png
+wait 0.5
+say 3 빛가루 약초 밭
+walk 21315 6289 120
+walk 22111 5092 120
+walk 22907 3895 120
+walk 23704 2697 120
+walk 24500 1500 150
+walk 25000 167 120
+walk 25500 -1167 120
+walk 26000 -2500 150
+walk 26500 -3833 120
+walk 27000 -5167 120
+walk 27500 -6500 150
+look -171 -6
+shot Saved/TowerPoi/play/30_herbs_from_loop.png
+wait 0.5
+walk 26259 -6691 120
+walk 25019 -6882 120
+walk 23778 -7073 120
+walk 22537 -7264 120
+walk 21297 -7454 60
+look -171 -30
+key F 0.15
+wait 2
+key F 0.15
+wait 2
+shot Saved/TowerPoi/play/31_herbs_gather.png
+wait 0.5
+walk 21333 -7386 60
+look 62 -12
+wait 0.4
+key Two 0.15
+wait 1.6
+walk 21299 -7752 60
+look -95 -12
+wait 0.4
+key Two 0.15
+wait 1.6
+walk 20721 -7707 60
+look 176 -12
+wait 0.4
+key Two 0.15
+wait 1.6
+shot Saved/TowerPoi/play/32_thirsty_watered.png
+wait 0.5
+say 4 재칼로프 굴
+walk 19761 -8606 120
+walk 18801 -9505 120
+walk 17840 -10404 120
+walk 16880 -11303 120
+walk 15920 -12202 120
+walk 14960 -13101 120
+walk 14000 -14000 150
+look -130 -5
+shot Saved/TowerPoi/play/40_burrow_approach.png
+wait 0.5
+walk 13028 -15089 120
+walk 12056 -16178 120
+walk 11084 -17267 120
+walk 10112 -18355 120
+walk 9140 -19444 60
+look -132 -12
+wait 0.4
+key One 0.15
+wait 1.6
+walk 9251 -19793 60
+look 108 -12
+wait 0.4
+key One 0.15
+wait 1.6
+walk 9257 -19724 60
+look -95 -12
+wait 0.4
+key One 0.15
+wait 1.6
+wait 3
+look -133 -10
+shot Saved/TowerPoi/play/41_burrow_burnt.png
+wait 0.5
+say 돌아가기
+walk 8791 -18335 120
+walk 8326 -16946 120
+walk 7861 -15557 120
+walk 7396 -14168 120
+walk 6930 -12778 120
+walk 6465 -11389 120
+walk 6000 -10000 150
+walk 5714 -8571 120
+walk 5429 -7143 120
+walk 5143 -5714 120
+walk 4857 -4286 120
+walk 4571 -2857 120
+walk 4286 -1429 120
+walk 4000 0 150
+look 0 -3
+shot Saved/TowerPoi/play/50_back_tower.png
+wait 0.5
