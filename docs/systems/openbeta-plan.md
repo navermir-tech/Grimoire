@@ -175,7 +175,7 @@
 | 리깅 | 유니콘 끝남. 지금 고치는 파일이 없다 | 없음 |
 | 옷 제작 | 사냥꾼 겉모습을 같은 조립 방식으로 쓴다 | 사냥꾼은 지금 견습생 옷을 입는다. 사냥꾼 옷도 이 세션이 만든다([Q428](../spec/decisions#q428)) |
 | [전투 플레이테스트](#playtest) | 수호자 코드(`Creatures/Boss/**`) · `GrimBossSettings` · 새 스크립트 · `Bosses.csv` 1인 배율 · `Equipment.csv` 완드 내구도 · 사냥꾼 코드(`Factions/Hunters/**`, 예고) | 합침(12-08, `5d7177b8`). 임시 값: 보스 방 노출 −99 / −99, 호박색 고리 G 0.30 — [Q449](../spec/decisions#q449) · [Q450](../spec/decisions#q450) 답이 오면 값만 바꾼다. 겹침 없음 |
-| [R 유적의 방](./m6-plan#lane-r) | 메인 체크아웃에서 맵 · 스크립트를 커밋한다. `Bosses.csv` 의 RuinGuardian 줄(`HomeOffset` · `TempArena`) — 같은 줄의 노출 칸이 [Q449](../spec/decisions#q449) 답을 기다린다 | 그 줄을 고치기 직전에 메인에 알린다. 같은 체크아웃의 세션은 자기 파일만 `git add` 한다 |
+| [R 유적의 방](./m6-plan#lane-r) | 메인 체크아웃에서 맵 · 스크립트를 커밋한다. `Bosses.csv` 의 RuinGuardian 줄(`HomeOffset` · `TempArena`) — 같은 줄의 노출 칸이 [Q449](../spec/decisions#q449) 답을 기다린다. `Chests.csv`(`OldRuin_Library`) · `Journal.csv`(쪽지)에 줄 하나씩 — 메인 허락(12-09). 1번 방 사냥꾼은 표지만 두고 [Q](./m6-plan#lane-q) 가 세운다 | 그 줄을 고치기 직전에 메인에 알린다. 같은 체크아웃의 세션은 자기 파일만 `git add` 한다 |
 | [E 각인대](./m5-plan#lane-e) | `Equipment.csv` — 참나무 완드 내구도가 [Q446](../spec/decisions#q446) 답을 기다린다 | E 는 그 칸을 고치지 않는다. 답이 오면 E 가 고친다(제안) |
 
 - 마법탑 세션은 일을 마쳤다. `L_OpenBeta` 를 고치는 세션은 지금 없다.
