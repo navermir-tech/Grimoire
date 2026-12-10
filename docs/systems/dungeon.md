@@ -11,7 +11,7 @@
 | 던전 관리 | `UGrimDungeonSubsystem` | 표를 읽어 문을 세우고, 레벨을 띄우고 내린다 |
 | 문 | `AGrimDungeonGate` | 입구와 나가는 문. 돌 문틀 + 어두운 통로([생김새](#looks)). 입구는 곁 비석에 「옛 마법사 유적 / 권장 3서클」을 새겼다. 서클로 막지는 않는다 |
 | 들어간 사람의 표 | `AGrimDungeonTicket` | 사람마다 하나. 화면을 어둡게 하고 그 사람을 옮긴다 |
-| 조건 문 | `AGrimDungeonDoor` | 정해 둔 등잔이 **모두 켜지면** 열리고, 꺼져도 열린 채다. 다른 조건은 서버에서 `SetOpen` |
+| 조건 문 | `AGrimDungeonDoor` | 정해 둔 등잔이 **모두 켜지면** 열리고, 꺼져도 열린 채다. 다른 조건은 서버에서 `SetOpen`. 열릴 때 효과 · 소리 · 빛을 낼 수 있다([문 열림 알림](#door-cue)) |
 | 상자 | `AGrimChest` | F 로 연다. 사람마다 게임 하루에 한 번. 던전 밖에 놓아도 된다. 생김새는 수호자의 상자와 함께 `FGrimChestLook`([생김새](#looks)) |
 | 상자 기록 | `UGrimDungeonRewardComponent` | 누가 언제 열었나 — 플레이어 세이브에 남는다 |
 | 던전 하늘 | `AGrimDungeonSky` | 던전 안에 있는 사람의 화면에서만 켜지는 해 · 하늘 · 안개([별빛 신전 장치](#temple)) |
@@ -123,6 +123,24 @@
 ### 별문 {#star-gate}
 
 `AGrimDungeonFlash` 를 별문 문틀 안에 놓는다(상자 기본 1.2 × 4 × 4 m). 지나가는 사람의 화면만 하얗게(살짝 금빛) 0.25 초에 번졌다가 0.9 초에 걷힌다 — 걸어서 지나가는 것은 그대로이고 옮기지 않는다. 서버가 그 사람의 컴퓨터에 화면 페이드를 보낸다. 같은 사람은 3 초(`Cooldown`) 안에 다시 번지지 않는다. 색 · 시간은 액터 속성.
+
+### 문 열림 알림 {#door-cue}
+
+문(장치) — 화로 받침 · 솟는 다리 · 물 빠짐 등 `AGrimDungeonDoor` 로 움직이는 것 — 이 열리는 「풀었다」 순간에 낼 효과다(12-10). 맵에서 문마다 고르는 칸(분류 `Dungeon|Open Cue`)이고, **모두 비어 있으면 아무것도 내지 않는다**(기본 — 지금 맵 그대로).
+
+| 칸(Python 이름) | 뜻 | 기본 |
+|---|---|---|
+| `OpenFx`(`open_fx`) | 터뜨릴 나이아가라 | 없음 |
+| `OpenSound`(`open_sound`) | 낼 소리 | 없음 |
+| `OpenCueOffset`(`open_cue_offset`) | 효과 · 소리 · 빛의 자리(cm, 문 방향 기준, 문 배율은 안 탄다) | 0 |
+| `OpenFxScale`(`open_fx_scale`) | 나이아가라 크기 | 1 |
+| `OpenLightIntensity`(`open_light_intensity`) | 짧은 빛 번쩍임 세기(칸델라). 0 이면 없음 | 0 |
+| `OpenLightColor` · `OpenLightRadius` · `OpenLightSeconds` | 빛 색 · 닿는 거리(cm) · 꺼질 때까지(초, 고르게 줄어듦) | 금빛 (1, .85, .55) · 800 · 0.6 |
+| `OpenCueWhen`(`open_cue_when`) | `OnStart` 열리기 시작할 때 · `OnFullyOpen` 다 열렸을 때 | `OnStart` |
+
+- **모든 사람에게**: 서버가 연 시각(`OpenedAt`)을 열림과 함께 복제하고, 받은 컴퓨터마다 스스로 낸다(데디케이티드 서버는 안 냄). 늦게 들어와 이미 열린 문을 받으면(연 지 `OpenSeconds` + 2 초가 지남) 조용하다.
+- 닫힐 때 · 처음 열린 문(`bStartOpen`)은 내지 않는다. 싸움 방이 끝나 드나드는 문을 다시 열면 그때 또 낸다.
+- **추천 값**(우리 에셋, 저장소에 있음): 금빛 터짐 `/Game/Grimoire/MagicFX/Bolt/Elements/NS_BoltEl_Light_Impact`(화로 받침 · 별 장치), 돌 먼지 `/Game/Grimoire/MagicFX/Bolt/Systems/NS_Bolt_Dust`(솟는 다리 · 돌문, 크기 2~3), 물 `/Game/Grimoire/MagicFX/Bolt/Elements/NS_BoltEl_Water_Impact`(물 빠짐), 흙 `NS_BoltEl_Earth_Impact` · 불 `NS_BoltEl_Fire_Impact`. 빛은 30~60 칸델라 · 0.6 초가 어두운 신전에서 눈에 띈다. **소리는 쓸 만한 것이 아직 없다**(저장소의 소리는 생물 울음뿐) — 소리 에셋이 생기면 채운다. 팩(`NiagaraExamples` 등)의 효과는 로컬 전용이라 맵에 쓰려면 [마켓 에셋](../dev/market-assets) 절차를 따른다.
 
 ### 바람솜 막 {#veil}
 

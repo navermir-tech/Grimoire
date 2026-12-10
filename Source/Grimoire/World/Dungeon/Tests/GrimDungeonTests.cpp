@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Environment/GrimSkyController.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -477,6 +478,71 @@ bool FGrimDungeonFlashTest::RunTest(const FString& Parameters)
 	Player->Possess(Pawn);
 	TestTrue(TEXT("사람이 지나가면 번진다"), Flash->FlashFor(Pawn));
 	TestFalse(TEXT("곧바로 다시는 안 번진다"), Flash->FlashFor(Pawn));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonDoorCueTest, "Grimoire.Dungeon.DoorCue",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonDoorCueTest::RunTest(const FString& Parameters)
+{
+	// 문 열림 알림: 비어 있으면 아무것도 안 낸다(지금 맵 그대로), 채우면 열릴 때 한 번 — 시작 때 또는 다 열렸을 때
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonDoorCueWorld"));
+	UWorld* World = Scoped.World;
+	auto SpawnDoor = [World](const FVector& At, float LightIntensity, EGrimDoorCueMoment When, bool bStartOpen)
+	{
+		AGrimDungeonDoor* Door = World->SpawnActorDeferred<AGrimDungeonDoor>(AGrimDungeonDoor::StaticClass(), FTransform(At));
+		Door->OpenLightIntensity = LightIntensity;
+		Door->OpenCueWhen = When;
+		Door->bStartOpen = bStartOpen;
+		Door->FinishSpawning(FTransform(At));
+		return Door;
+	};
+	auto Run = [](AGrimDungeonDoor* Door, float Seconds)
+	{
+		for (float T = 0.f; T < Seconds; T += 0.1f)
+		{
+			Door->Tick(0.1f);
+		}
+	};
+
+	AGrimDungeonDoor* Plain = SpawnDoor(FVector(0.0, 0.0, 0.0), 0.f, EGrimDoorCueMoment::OnStart, false);
+	Plain->SetOpen(true);
+	Run(Plain, 2.f);
+	TestEqual(TEXT("빈 칸이면 알림 없음"), Plain->GetOpenCueCount(), 0);
+	TestNull(TEXT("빈 칸이면 빛도 안 만든다"), Plain->GetOpenLight());
+
+	AGrimDungeonDoor* Start = SpawnDoor(FVector(1000.0, 0.0, 0.0), 30.f, EGrimDoorCueMoment::OnStart, false);
+	Start->SetOpen(true);
+	TestEqual(TEXT("열리기 시작하면 바로 알림"), Start->GetOpenCueCount(), 1);
+	UPointLightComponent* Light = Start->GetOpenLight();
+	if (TestNotNull(TEXT("빛 번쩍임"), Light))
+	{
+		TestTrue(TEXT("빛이 켜진다"), Light->IsVisible() && FMath::IsNearlyEqual(Light->Intensity, 30.f));
+		Run(Start, 0.3f);
+		TestTrue(TEXT("빛이 줄어든다"), Light->Intensity < 30.f && Light->Intensity > 0.f);
+		Run(Start, 1.f);
+		TestFalse(TEXT("빛이 꺼진다"), Light->IsVisible());
+	}
+	Run(Start, 2.f);
+	TestEqual(TEXT("다 열려도 다시 안 낸다"), Start->GetOpenCueCount(), 1);
+	Start->SetOpen(false);
+	Run(Start, 2.f);
+	TestEqual(TEXT("닫힐 때는 안 낸다"), Start->GetOpenCueCount(), 1);
+	Start->SetOpen(true);
+	TestEqual(TEXT("다시 열면 또 낸다(싸움 방)"), Start->GetOpenCueCount(), 2);
+
+	AGrimDungeonDoor* Full = SpawnDoor(FVector(2000.0, 0.0, 0.0), 30.f, EGrimDoorCueMoment::OnFullyOpen, false);
+	Full->SetOpen(true);
+	TestEqual(TEXT("다 열렸을 때 내는 문은 시작에 조용"), Full->GetOpenCueCount(), 0);
+	Run(Full, 0.5f);
+	TestEqual(TEXT("움직이는 동안 조용"), Full->GetOpenCueCount(), 0);
+	Run(Full, 1.5f);
+	TestEqual(TEXT("다 열리면 한 번"), Full->GetOpenCueCount(), 1);
+
+	AGrimDungeonDoor* Early = SpawnDoor(FVector(3000.0, 0.0, 0.0), 30.f, EGrimDoorCueMoment::OnStart, true);
+	Run(Early, 2.f);
+	TestEqual(TEXT("처음 열린 문은 조용"), Early->GetOpenCueCount(), 0);
 	return true;
 }
 
