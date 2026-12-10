@@ -461,7 +461,8 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("DgnOfficer 완드 빛 1.0"), DgnOfficer->CastWindup, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
 		TestEqual(TEXT("DgnOfficer 부하는 0.75 에"), DgnOfficer->MinionHealthRatio, 0.75f);
-		TestEqual(TEXT("DgnOfficer 체력 · 피해 · 폭주 문턱은 들판과 같다"), FVector(DgnOfficer->MaxHealth, DgnOfficer->Damage, DgnOfficer->EnrageHealthRatio), FVector(FieldOfficer->MaxHealth, FieldOfficer->Damage, FieldOfficer->EnrageHealthRatio));
+		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
+		TestEqual(TEXT("DgnOfficer 체력 · 피해는 들판과 같다"), FVector2D(DgnOfficer->MaxHealth, DgnOfficer->Damage), FVector2D(FieldOfficer->MaxHealth, FieldOfficer->Damage));
 		TestEqual(TEXT("DgnOfficer 부하 · 혼자 부하는 들판과 같다"), FIntPoint(DgnOfficer->MinionCount, DgnOfficer->MinionCountSolo), FIntPoint(FieldOfficer->MinionCount, FieldOfficer->MinionCountSolo));
 	}
 	if (const FGrimHunterDef* OfficerDef = Catalog.FindHunter(TEXT("Officer")))
