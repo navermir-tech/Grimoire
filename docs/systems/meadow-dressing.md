@@ -45,6 +45,17 @@
 
 - 확인: 자동화 `Grimoire.Dressing.InitialOverride`([QA — 초원](../qa/meadow)).
 
+### 걷히는 막 — 몸이 숨으면 안 막는다 {#veil}
+
+바뀐 모습이 몸을 숨기는 소품(행 `bAltHidesBody`)은 **그 모습일 때 폰을 막지 않는다** — 막는 상자(`BlockExtent`)도 맞음 상자의 폰 막기(`bBlocksPawn`)도 끈다. 서버 · 클라이언트가 상태가 바뀔 때마다 같이 맞춘다(`AGrimReactiveProp::UpdateBlocking`, 12-09). 지금 이 규칙에 걸리는 행은 막는 것이 없던 마른 풀(D02)과 새 막뿐이라 다른 소품은 그대로다.
+
+| 행 | 하는 일 |
+|---|---|
+| `D01_CottonVeil` 바람솜 막 | 던전 별빛 신전의 바람 탑 꼭대기 길을 막는 솜 덩이(몸 = 솜 송이 메시 × (3, 1.5, 3), 막는 상자 240 × 60 × 240 cm). 바람 0.5 이상(`Seedhead_Scatter`)에 `State.Spent` → 흩날림 연출, 몸이 숨고 길이 열린다. 보상 없음, 다시 나지 않음(`Never`). 크기 · 모양은 맵에서 액터 배율로 |
+
+- 마른 풀로 막을 짓고 싶으면 D02 처럼 `Material.Flammable` + `AltState=State.Charred` + `bAltHidesBody` 에 `BlockExtent` 를 주면 불로 걷히는 막이 된다(행만 더하면 됨).
+- 확인: 자동화 `Grimoire.Dressing.Veil`([QA — 초원](../qa/meadow) QA-MDW-083). 쓰는 곳은 [던전 — 바람솜 막](./dungeon#veil).
+
 ### 상태 → 모습 · 보상
 
 1. 서버: 자극 → 규칙표 → 상태 변화(복제) → 소품의 `OnStateChangedNative` 처리기
@@ -205,7 +216,7 @@ Q280~Q284 답(12-01)을 더했다. 규칙(무엇)은 [생존 — 채집 · 줍�
 ## 콘솔 · 확인
 
 - 콘솔(개발 빌드): `Grim.Meadow Dump` · `Grim.Meadow Spawn <PropId> [앞 cm] [Host|Client|All]` · `Grim.Meadow SpawnCell <Kind> …` · `Grim.Meadow Hit <Element> <세기> [반경] [PropId]` · `Grim.Meadow Dawn` · `Grim.Meadow Interact` · `Grim.Meadow Go <PropId|Cell> [번째] [거리]` · `Grim.Meadow Reload` · `Grim.Journal` — [테스트 치트](../dev/cheats).
-- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.InitialOverride`(액터마다 처음 상태 — 켜진 채 시작하는 등잔이 물에 꺼졌다 아침에 다시 켜짐 · 세이브 왕복 · 빈 덮어쓰기) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `.FirstSources`(Q335 · Q336 — 채집점 여섯 행 · 항아리는 바람에 안 깨지고 기본 공격에 깨져 솔 한 무더기 · 빈 항아리 · 3일 뒤 · 둥지 꿀 1~2) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
+- 자동화: `Grimoire.Dressing.Tables`(표 · 에셋 · 보상 문법 · EFT) · `.Rewards` · `.ReactionRules`(규칙표의 다섯 행 + 마른 풀 · 등잔) · `.PropReact`(소품마다 반응 · 보상 · 아침 되돌리기 · 날려 감) · `.InitialOverride`(액터마다 처음 상태 — 켜진 채 시작하는 등잔이 물에 꺼졌다 아침에 다시 켜짐 · 세이브 왕복 · 빈 덮어쓰기) · `.Veil`(바람솜 막 — 처음엔 막고 바람에 걷히면 지나감, 켜진 등잔은 그대로 막음) · `.HarvestRespawn`(공유 · 사람별 · 두 번 · 초 · 게임 3일 · 수집품은 안 남 · 세이브 v2 · v1 왕복) · `.AppleTree`(사용자 예 — 바람 · 충격 → 땅 → 가까이 가면 저절로 → 3일 뒤 · 세이브에서 보상 안 겹침) · `.FirstSources`(Q335 · Q336 — 채집점 여섯 행 · 항아리는 바람에 안 깨지고 기본 공격에 깨져 솔 한 무더기 · 빈 항아리 · 3일 뒤 · 둥지 꿀 1~2) · `Grimoire.Items.AutoPickup`(거리 · 0.6초 · 가까운 사람 · 버린 사람 · 우선권 · 가방 참 · 마스코트 길) · `.PickupExpire`(게임 하루 · 세이브 v2 · v1 · 다른 날) · `.LootPriority`(전리품 — 마지막 일격 · 길들인 생물의 주인 · 환경은 없음) · `.Replication`(복제 · 휴면 설정, 서버 → 클라이언트 콜백으로 셀 모습). 테스트는 `Source/Grimoire/Dressing/Tests/GrimDressingTests.cpp`.
 - 2인: `Scripts/Dressing/net_check_meadow.ps1`(리슨 + 클라이언트 — 상태 복제 · 클라이언트 F 채집 · 사람별 책장 · 클라이언트 앞 픽업 저절로 줍기 · 남이 친 열매는 10초 못 줍기 · 아침엔 그대로 · 게임 3일 뒤 재생 · 안 주운 것은 게임 하루 뒤 양쪽에서 사라짐).
 - 첫 얻는 곳 2인: `Scripts/Dressing/net_check_gather.ps1 [-Placed]`(`-Placed` = `L_OpenBeta` 에 놓인 것으로 — 스폰 없이 `Grim.Meadow Go <PropId|채집점 종류>` 로 데려간다. 놓인 것끼리 수백 m 라 클라이언트에는 곁의 것만 복제되므로 확인할 곳마다 데려가고, 3일 뒤 검사는 첫 항아리 둘레 50 m 만. 기본은 `L_M1_Sandbox` — 호스트가 기본 공격으로 깬 항아리의 솔은 곁의 클라이언트가 10초 뒤에야 · 호스트가 바람으로 흔든 둥지의 꿀 · 클라이언트가 F 로 허브 · 깨움콩 씨앗 · 소금을 바로 가방에 · 3일 뒤 깨진 항아리가 다시).
 - 사과나무 그림: `Scripts/Dressing/shoot_apple.ps1`(실제 벤투스 시전 → 떨어짐 → 걸어가 줍기 → 3일 뒤 — 콘솔로 스폰한 나무).

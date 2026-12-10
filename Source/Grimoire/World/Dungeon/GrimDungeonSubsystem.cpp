@@ -1,6 +1,8 @@
 #include "World/Dungeon/GrimDungeonSubsystem.h"
+#include "Factions/Hunters/GrimHunter.h"
 #include "World/Dungeon/GrimChest.h"
 #include "World/Dungeon/GrimDungeonDoor.h"
+#include "World/Dungeon/GrimDungeonFall.h"
 #include "World/Dungeon/GrimDungeonGate.h"
 #include "World/Dungeon/GrimDungeonMath.h"
 #include "World/Dungeon/GrimDungeonRewardComponent.h"
@@ -136,6 +138,69 @@ const FGrimChestRow* UGrimDungeonSubsystem::FindChest(FName ChestId)
 	return Chests.Find(ChestId);
 }
 
+void UGrimDungeonSubsystem::SetRespawnPoint(const AController* Controller, AGrimDungeonRespawnPoint* Point)
+{
+	if (Controller)
+	{
+		RespawnPoints.Add(Controller, Point);
+	}
+}
+
+AGrimDungeonRespawnPoint* UGrimDungeonSubsystem::GetRespawnPoint(const AController* Controller) const
+{
+	const TWeakObjectPtr<AGrimDungeonRespawnPoint>* Found = RespawnPoints.Find(Controller);
+	return Found ? Found->Get() : nullptr;
+}
+
+int32 UGrimDungeonSubsystem::CountPlayers(const UWorld* World)
+{
+	int32 Count = 0;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		Count += It->Get() && It->Get()->PlayerState ? 1 : 0;
+	}
+	return Count;
+}
+
+int32 UGrimDungeonSubsystem::PlaceHunters(UWorld* World, ULevel* InLevel, int32 Players)
+{
+	static const FName MarkerTag(TEXT("HunterSpawn"));
+	static const FName PartyTag(TEXT("Party"));
+	if (!World || !InLevel || World->GetNetMode() == NM_Client)
+	{
+		return 0;
+	}
+	const int32 PartyPlayers = GetDefault<UGrimDungeonSettings>()->PartyPlayers;
+	// 표지를 먼저 모은다 — 세운 사냥꾼이 같은 레벨의 액터 목록에 들어갈 수 있다
+	TArray<AActor*> Found;
+	for (AActor* Marker : InLevel->Actors)
+	{
+		if (IsValid(Marker) && Marker->Tags.Num() >= 2 && Marker->Tags[0] == MarkerTag)
+		{
+			Found.Add(Marker);
+		}
+	}
+	const int32 Markers = Found.Num();
+	int32 Placed = 0;
+	for (AActor* Marker : Found)
+	{
+		if (!FGrimDungeonMath::ShouldPlaceEnemy(Marker->Tags.Contains(PartyTag), Players, PartyPlayers))
+		{
+			continue;
+		}
+		const FVector Feet = Marker->GetActorLocation();
+		if (AGrimHunter::SpawnHunter(World, Marker->Tags[1], Feet, Marker->GetActorRotation().Yaw, Feet))
+		{
+			++Placed;
+		}
+	}
+	if (Markers > 0)
+	{
+		UE_LOG(LogGrimDungeon, Display, TEXT("[Server] 사냥꾼 표지 %d 곳에 %d 명 세움(사람 %d · Party 는 %d 명부터)"), Markers, Placed, Players, PartyPlayers);
+	}
+	return Placed;
+}
+
 ULevelStreamingDynamic* UGrimDungeonSubsystem::LoadLevel(UWorld* World, const FString& LevelPackage, const FString& InInstanceName, const FVector& Origin)
 {
 	ULevelStreamingDynamic::FLoadLevelInstanceParams Params(World, LevelPackage, FTransform(Origin));
@@ -219,6 +284,7 @@ void UGrimDungeonSubsystem::Close()
 	}
 	Level->SetIsRequestingUnloadAndRemoval(true);
 	Level = nullptr;
+	bHuntersPlaced = false;
 	// 안에서 스폰된 것(떨어진 아이템 · 적)은 바깥 레벨에 속해 같이 안 내려간다 — 두면 다음에 열 때 그 자리에 있다
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -243,6 +309,12 @@ void UGrimDungeonSubsystem::Tick(float DeltaTime)
 	if (FGrimDungeonMath::ShouldClose(Tickets.Num(), EmptySeconds, GetDefault<UGrimDungeonSettings>()->UnloadDelaySeconds))
 	{
 		Close();
+	}
+	// 던전 레벨이 서버에 뜨면 한 번 — 쓰러진 사냥꾼은 그 던전이 열려 있는 동안 다시 서지 않는다
+	if (!bHuntersPlaced && Level && Level->IsLevelVisible() && Level->GetLoadedLevel())
+	{
+		bHuntersPlaced = true;
+		PlaceHunters(World, Level->GetLoadedLevel(), CountPlayers(World));
 	}
 	RescueStrays(*World);
 }

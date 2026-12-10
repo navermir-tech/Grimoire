@@ -39,4 +39,20 @@ public:
 	/** 연 상자가 다시 닫힐 때까지(초) — 보상은 사람마다라 다른 사람도 연다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Dungeon", meta = (ClampMin = "0.5"))
 	float ChestCloseSeconds = 5.f;
+
+	/** 사냥꾼 표지의 셋째 태그가 Party 면 사람이 이 수 이상일 때만 선다 — 혼자면 그 적은 빠진다(Q-T4) */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon|Fights", meta = (ClampMin = "1"))
+	int32 PartyPlayers = 2;
+
+	/** 잠기는 싸움 방: 첫 사람이 들어선 뒤 이만큼(초) 기다렸다 잠근다 — 던전 안 사람이 모두 들어오면 바로 */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon|Fights", meta = (ClampMin = "0"))
+	float ArenaLockGraceSeconds = 3.f;
+
+	/** 잠긴 방 안에 서 있는 사람이 이만큼(초) 없으면 문을 다시 연다(모두 쓰러지거나 나감) */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon|Fights", meta = (ClampMin = "0"))
+	float ArenaEmptyResetSeconds = 4.f;
+
+	/** 떨어지면 최대 HP 의 이만큼을 잃는다(0 ~ 1) */
+	UPROPERTY(Config, EditAnywhere, Category = "Dungeon|Fall", meta = (ClampMin = "0", ClampMax = "1"))
+	float FallDamageFraction = 0.1f;
 };
