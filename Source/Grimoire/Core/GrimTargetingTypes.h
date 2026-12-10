@@ -77,6 +77,12 @@ class GRIMOIRE_API IGrimAimProvider
 public:
 	/** MaxRange = 마법 사거리(cm). 그 안에서 고른 조준 결과. */
 	virtual FGrimAimResult GetCurrentAim(float MaxRange) const = 0;
+
+	/**
+	 * 시전하는 순간의 조준 — 대상을 「이 마법에 반응하나」 기준으로 그 자리에서 다시 고를 수 있다(숫자 키 시전은 고른 마법을
+	 * 바꾸지 않아, 고른 마법 기준이면 첫 시전이 엉뚱한 것을 맞혔다 — 12-11 탑 문턱 13차). 기본은 GetCurrentAim 그대로.
+	 */
+	virtual FGrimAimResult GetCurrentAimForSpell(float MaxRange, const class UGrimSpellDefinition* Spell) const { return GetCurrentAim(MaxRange); }
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

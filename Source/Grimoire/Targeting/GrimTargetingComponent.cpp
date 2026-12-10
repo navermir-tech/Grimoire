@@ -123,6 +123,10 @@ EGrimAimMode UGrimTargetingComponent::GetAimMode() const
 
 const UGrimSpellDefinition* UGrimTargetingComponent::GetSelectedSpell() const
 {
+	if (const UGrimSpellDefinition* Override = CastSpellOverride.Get())
+	{
+		return Override;
+	}
 	const APlayerController* PC = GetPlayerController();
 	const AGrimPlayerState* PlayerState = PC ? PC->GetPlayerState<AGrimPlayerState>() : nullptr;
 	const UGrimSpellbookComponent* Spellbook = PlayerState ? PlayerState->GetSpellbook() : nullptr;
@@ -706,6 +710,20 @@ FGrimAimResult UGrimTargetingComponent::GetCurrentAim(float MaxRange) const
 	Result.Mode = EGrimAimMode::Free;
 	Result.AimPoint = FreeAimPoint(Result.ViewOrigin, ViewRotation, MaxRange);
 	return Result;
+}
+
+FGrimAimResult UGrimTargetingComponent::GetCurrentAimForSpell(float MaxRange, const UGrimSpellDefinition* Spell) const
+{
+	// 시전할 마법 기준으로 대상을 그 자리에서 다시 고른다 — 고른 마법이 불인 채 물 슬롯을 눌러도 물에 반응하는 퍼즐 표적이 조준점 우선을 받는다.
+	// 소프트 락온만(줌 · 고정은 사람이 고른 대상 그대로). 고르기는 소유 클라이언트 쪽, 서버는 거리 · 시야만 다시 본다(마법 쪽 TargetData 검증).
+	if (Spell && bSoftLockEnabled && !bLocked && !bZoomActive)
+	{
+		UGrimTargetingComponent* Self = const_cast<UGrimTargetingComponent*>(this);   // 고르기 결과(지금 대상)를 바로 바꿔 화면 표시와 맞춘다
+		CastSpellOverride = Spell;
+		Self->UpdateSoftSelection(0.f, false);
+		CastSpellOverride.Reset();
+	}
+	return GetCurrentAim(MaxRange);
 }
 
 void UGrimTargetingComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

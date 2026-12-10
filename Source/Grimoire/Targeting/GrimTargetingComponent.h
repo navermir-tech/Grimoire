@@ -35,6 +35,8 @@ public:
 
 	// IGrimAimProvider
 	virtual FGrimAimResult GetCurrentAim(float MaxRange) const override;
+	/** 소프트 락온(줌 · 고정 아님)이면 Spell 을 「고른 마법」 자리에 잠시 넣고 소프트 선택을 바로 한 번 돌린 뒤 조준을 돌려준다 */
+	virtual FGrimAimResult GetCurrentAimForSpell(float MaxRange, const UGrimSpellDefinition* Spell) const override;
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -156,6 +158,8 @@ protected:
 	bool HasLineOfSight(const FVector& From, const AActor* Target, const FVector& Point) const;
 	bool ReactsToSelectedSpell(const AActor* Target) const;
 	const UGrimSpellDefinition* GetSelectedSpell() const;
+	/** 시전하는 순간에만 — GetSelectedSpell 이 주문서 선택 대신 이것을 돌려준다(GetCurrentAimForSpell) */
+	mutable TWeakObjectPtr<const UGrimSpellDefinition> CastSpellOverride;
 	float GetSelectionRange() const;
 	float GetLockedRange() const;
 	FVector FreeAimPoint(const FVector& ViewLocation, const FRotator& ViewRotation, float MaxRange) const;

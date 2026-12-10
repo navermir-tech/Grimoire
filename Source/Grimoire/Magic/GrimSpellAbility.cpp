@@ -814,7 +814,7 @@ FGrimAimResult UGrimSpellAbility::ComputeLocalAim(const UGrimSpellDefinition* De
 	if (const IGrimAimProvider* Provider = UGrimTargetingStatics::FindAimProvider(Pawn))
 	{
 		const float AimRange = GetAimRange(Definition);
-		FGrimAimResult Aim = Provider->GetCurrentAim(AimRange);
+		FGrimAimResult Aim = Provider->GetCurrentAimForSpell(AimRange, Definition);
 		// 고정 락온(Locked)은 사거리 밖 대상도 돌려준다 — 사거리로 자르는 건 마법 쪽. 밖이면 대상을 놓고 카메라 정면으로.
 		if (Aim.HasTarget() && Pawn && FVector::DistSquared(GetTargetPointOf(Aim.Target.Get()), Pawn->GetActorLocation()) > FMath::Square(AimRange))
 		{
