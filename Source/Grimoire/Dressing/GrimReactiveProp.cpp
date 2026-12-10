@@ -315,7 +315,14 @@ FVector AGrimReactiveProp::GetTargetPoint() const
 
 bool AGrimReactiveProp::CanBeTargetedBy(const AActor* Requester) const
 {
-	return Super::CanBeTargetedBy(Requester) && !IsCollectedByLocalPlayer();
+	// 쓸모가 끝나 몸이 숨은 것(다 탄 덩굴 · 걷힌 막)은 락온이 잡지 않는다 — 주문이 빈자리에 헛맞지 않게
+	return Super::CanBeTargetedBy(Requester) && !IsCollectedByLocalPlayer() && !IsBodyCleared();
+}
+
+bool AGrimReactiveProp::IsBodyCleared() const
+{
+	const FGrimReactivePropRow* Row = GetRow();
+	return Row && Row->bAltHidesBody && Row->AltState.IsValid() && ElementalState && ElementalState->HasState(Row->AltState);
 }
 
 // ───── 상태 → 모습 · 보상 ─────
@@ -373,7 +380,7 @@ void AGrimReactiveProp::UpdateBlocking()
 		return;
 	}
 	// 몸이 숨는 바뀐 모습(바람에 걷힌 솜 막 · 다 탄 마른 풀)이면 지나갈 수 있다
-	const bool bCleared = Row->bAltHidesBody && Row->AltState.IsValid() && ElementalState->HasState(Row->AltState);
+	const bool bCleared = IsBodyCleared();
 	HitBox->SetCollisionResponseToChannel(ECC_Pawn, Row->bBlocksPawn && !bCleared ? ECR_Block : ECR_Overlap);
 	const bool bHasBlocker = Row->BlockExtent.GetMin() > 0.f;
 	PawnBlocker->SetCollisionEnabled(bHasBlocker && !bCleared ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);

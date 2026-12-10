@@ -167,6 +167,8 @@ private:
 	void RefreshPropVisuals();
 	/** 폰을 막을까 — 바뀐 모습이 몸을 숨기면(bAltHidesBody: 걷힌 막 · 다 탄 풀) 막지 않는다. 서버 · 클라이언트 모두 */
 	void UpdateBlocking();
+	/** 몸이 숨는 바뀐 모습인가(걷힌 막 · 다 탄 마른 풀 — bAltHidesBody 이고 AltState) — 막지 않고 락온 후보도 아니다 */
+	bool IsBodyCleared() const;
 	void HandlePropStateChanged(UGrimElementalStateComponent* Component, FGameplayTag StateTag, float OldIntensity, float NewIntensity);
 	void SpawnReward();
 	void DriftWithWind();

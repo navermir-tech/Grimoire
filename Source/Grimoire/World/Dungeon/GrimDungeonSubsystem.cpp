@@ -189,8 +189,13 @@ int32 UGrimDungeonSubsystem::PlaceHunters(UWorld* World, ULevel* InLevel, int32 
 			continue;
 		}
 		const FVector Feet = Marker->GetActorLocation();
-		if (AGrimHunter::SpawnHunter(World, Marker->Tags[1], Feet, Marker->GetActorRotation().Yaw, Feet))
+		if (AGrimHunter* Hunter = AGrimHunter::SpawnHunter(World, Marker->Tags[1], Feet, Marker->GetActorRotation().Yaw, Feet))
 		{
+			// 셋째 이후 태그(Party · 싸움 방 LockRoom_* 등)를 물려준다 — 싸움 방이 자리와 상관없이 센다
+			for (int32 i = 2; i < Marker->Tags.Num(); ++i)
+			{
+				Hunter->Tags.AddUnique(Marker->Tags[i]);
+			}
 			++Placed;
 		}
 	}

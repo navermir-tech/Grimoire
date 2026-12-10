@@ -13,6 +13,7 @@ class UBoxComponent;
  * 사람이 들어서고 방에 적이 있으면 잠시 뒤(던전 안 사람이 모두 들어오면 바로) LockDoors 를 닫는다.
  * 방의 적(잠글 때 안에 있던 적 + 그 뒤 들어온 적 — 대장이 부른 추적자 포함)이 모두 쓰러지면 LockDoors 와 OpenOnClear 를 연다(그대로 열림).
  * 잠긴 방 안에 서 있는 사람이 없으면(모두 쓰러짐 · 나감) 문을 다시 열고 처음으로 — 밖에 남은 사람이 갇히지 않는다.
+ * EnemyTag 를 주면 그 태그를 단 적은 자리와 상관없이 이 방의 적이다(순찰하다 문 밖에 나가 있어도). 잠글 때 방 밖에 있으면 방 안으로 불러들인다.
  * 서버에서만 돈다(문이 복제된다). 이 액터는 복제하지 않는다.
  */
 UCLASS()
@@ -46,6 +47,17 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Arena")
 	TArray<TObjectPtr<AGrimDungeonDoor>> OpenOnClear;
 
+	/**
+	 * 이 방의 적 태그(예: LockRoom_E1). 비우면 상자 안에서 본 적만 센다(예전대로).
+	 * 주면 이 태그를 단 살아 있는 적을 자리와 상관없이 센다 — 사냥꾼은 표지의 셋째 이후 태그를 물려받는다.
+	 * 잠글 때 상자 밖에 있는 그 적은 집(표지) 자리로, 집이 방 밖이면 방 가운데로 옮긴다(문이 닫혀 걸어 들어올 수 없다).
+	 */
+	UPROPERTY(EditAnywhere, Category = "Arena")
+	FName EnemyTag;
+
+	/** 상자 안인가 */
+	bool IsInside(const FVector& Location) const;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -57,6 +69,10 @@ private:
 	/** 상자 안의 서 있는 사람 · 적 */
 	void Scan(int32& OutPlayersInside, TArray<AActor*>& OutEnemiesInside) const;
 	static int32 CountPlayersInDungeon(const UWorld* World);
+	/** EnemyTag 를 단 살아 있는 적 */
+	void FindTagged(TArray<AActor*>& OutTagged) const;
+	/** 방 밖의 적을 방 안으로 옮긴다 */
+	void CallIn(AActor* Enemy) const;
 
 	EArena ArenaState = EArena::Idle;
 	float StepSeconds = 0.f;

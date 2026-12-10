@@ -311,7 +311,7 @@ bool FGrimDungeonHuntersTest::RunTest(const FString& Parameters)
 	};
 	// 영(0) 자리는 SpawnHunter 가 「집 없음」으로 본다 — 던전은 원점에 없으므로 표지도 원점 밖에
 	const FVector TrackerAt(100.0, 300.0, 0.0);
-	Marker(TrackerAt, 90.f, { TEXT("HunterSpawn"), TEXT("Tracker") });
+	Marker(TrackerAt, 90.f, { TEXT("HunterSpawn"), TEXT("Tracker"), TEXT("LockRoom_E1") });
 	Marker(FVector(600.0, 0.0, 0.0), 0.f, { TEXT("HunterSpawn"), TEXT("Officer"), TEXT("Party") });
 	Marker(FVector(1200.0, 0.0, 0.0), 0.f, { TEXT("HunterSpawn"), TEXT("NoSuchHunter") });
 	Marker(FVector(1800.0, 0.0, 0.0), 0.f, { TEXT("Other"), TEXT("Tracker") });
@@ -323,6 +323,7 @@ bool FGrimDungeonHuntersTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("종류는 둘째 태그"), It->GetKind(), FName(TEXT("Tracker")));
 		TestTrue(TEXT("집 = 표지 자리"), It->GetHome().Equals(TrackerAt, 1.0));
 		TestEqual(TEXT("방향 = 표지 요"), It->GetActorRotation().Yaw, 90.0, 1.0);
+		TestTrue(TEXT("셋째 이후 태그를 물려받는다(싸움 방)"), It->Tags.Contains(TEXT("LockRoom_E1")));
 		It->Destroy();
 	}
 	TestEqual(TEXT("둘: 추적자 + 대장"), UGrimDungeonSubsystem::PlaceHunters(World, World->PersistentLevel, Party), 2);
@@ -423,6 +424,36 @@ bool FGrimDungeonArenaTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("빈 채 4 초 — 처음으로"), Arena2->GetArenaState() == EArena::Idle);
 	TestTrue(TEXT("빈 방은 문을 다시 연다"), Entry2->IsOpen());
 	TestTrue(TEXT("적은 남는다"), Hunter2 && AGrimDungeonArena::IsLiveEnemy(Hunter2));
+
+	// 셋째 방: EnemyTag — 순찰하다 문 밖에 나간 이 방의 적도 센다. 잠글 때 집(방 안 표지)으로 불러들인다
+	const FVector Room3(16000.0, 0.0, 0.0);
+	AGrimDungeonDoor* Entry3 = SpawnDoor(Room3 + FVector(-2000.0, 0.0, 0.0), true);
+	AGrimDungeonArena* Arena3 = World->SpawnActorDeferred<AGrimDungeonArena>(AGrimDungeonArena::StaticClass(), FTransform(Room3));
+	Arena3->LockDoors.Add(Entry3);
+	Arena3->EnemyTag = TEXT("LockRoom_T");
+	Arena3->FinishSpawning(FTransform(Room3));
+	const FVector Home3 = Room3 + FVector(500.0, 300.0, 0.0);
+	AGrimHunter* Out3 = AGrimHunter::SpawnHunter(World, TEXT("Tracker"), Room3 + FVector(4000.0, 0.0, 0.0), 0.f, Home3);
+	if (!TestNotNull(TEXT("셋째 방 추적자"), Out3))
+	{
+		return false;
+	}
+	Out3->Tags.Add(TEXT("LockRoom_T"));
+	AGrimHunter* Stranger = AGrimHunter::SpawnHunter(World, TEXT("Tracker"), Room3 + FVector(5000.0, 0.0, 0.0), 0.f);
+	TestFalse(TEXT("방 밖 · 태그 있는 적"), Arena3->IsInside(Out3->GetActorLocation()));
+	Player->SetActorLocation(Room3 + FVector(-300.0, 0.0, 100.0));
+	Arena3->Evaluate(0.25f);
+	TestTrue(TEXT("방 밖에 있어도 이 방의 적이 있으니 바로 열리지 않는다"), Arena3->GetArenaState() == EArena::Arming);
+	Arena3->Evaluate(0.25f);
+	TestTrue(TEXT("셋째 방 잠김"), Arena3->GetArenaState() == EArena::Locked);
+	TestEqual(TEXT("태그 단 적 하나만(태그 없는 방 밖 적은 아니다)"), Arena3->NumEnemiesAlive(), 1);
+	TestTrue(TEXT("잠글 때 방 안으로 불러들인다"), Arena3->IsInside(Out3->GetActorLocation()));
+	TestTrue(TEXT("집(표지) 자리로"), FVector::Dist2D(Out3->GetActorLocation(), Home3) < 150.0);
+	TestFalse(TEXT("태그 없는 적은 그대로 밖"), Stranger && Arena3->IsInside(Stranger->GetActorLocation()));
+	Out3->ApplyDebugDamage(100000.f);
+	Arena3->Evaluate(0.25f);
+	TestTrue(TEXT("불러들인 적을 쓰러뜨리면 끝"), Arena3->GetArenaState() == EArena::Cleared);
+	TestTrue(TEXT("셋째 방 문 열림"), Entry3->IsOpen());
 	return true;
 }
 
