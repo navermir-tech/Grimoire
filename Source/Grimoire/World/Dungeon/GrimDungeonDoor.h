@@ -27,6 +27,12 @@ public:
 	/** 서버 */
 	void SetOpen(bool bInOpen);
 	bool IsOpen() const { return bOpen; }
+	/** 0 = 닫힘 ~ 1 = 열림(움직이는 중이면 그 사이) */
+	float GetOpenAlpha() const { return OpenAlpha; }
+
+	/** 처음부터 열려 있다 — 잠기는 싸움 방의 드나드는 문(AGrimDungeonArena 가 닫았다 연다) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dungeon")
+	bool bStartOpen = false;
 
 protected:
 	virtual void BeginPlay() override;

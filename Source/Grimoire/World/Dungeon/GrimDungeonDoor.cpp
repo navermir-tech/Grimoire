@@ -28,6 +28,17 @@ void AGrimDungeonDoor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 void AGrimDungeonDoor::BeginPlay()
 {
 	Super::BeginPlay();
+	if (bStartOpen)
+	{
+		// 처음 열린 문은 열린 자리에서 시작한다. 클라이언트는 받은 bOpen 쪽으로 틱이 맞춘다(늦게 들어와 이미 닫혀 있으면 닫힌다)
+		OpenAlpha = 1.f;
+		Body->SetRelativeLocation(OpenOffset / GetActorScale3D());
+		if (HasAuthority())
+		{
+			bOpen = true;
+		}
+		SetActorTickEnabled(true);
+	}
 	if (HasAuthority())
 	{
 		for (AGrimElementalObject* Lamp : Lamps)
