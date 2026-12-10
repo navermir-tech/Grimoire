@@ -169,7 +169,10 @@ def stamp(a, poi, label, folder_extra=""):
     return a
 
 
-def shape(poi, kind, label, lx, ly, sx, sy, sz, z_off=0.0, yaw=0.0, pitch=0.0, sink=0.0, block=True):
+ENV_MAT = "/Game/Grimoire/Environment/Materials/{0}"
+
+
+def shape(poi, kind, label, lx, ly, sx, sy, sz, z_off=0.0, yaw=0.0, pitch=0.0, sink=0.0, block=True, mat=None):
     """기본 도형 덩어리 — 크기는 m. 바닥(구는 가운데)을 땅에 · sink m 만큼 묻는다"""
     x, y = local(poi, lx, ly)
     g = ground_at(x, y)
@@ -186,6 +189,31 @@ def shape(poi, kind, label, lx, ly, sx, sy, sz, z_off=0.0, yaw=0.0, pitch=0.0, s
     c.set_mobility(unreal.ComponentMobility.STATIC)
     c.set_collision_profile_name("BlockAll" if block else "NoCollision")
     a.set_actor_scale3d(unreal.Vector(sx, sy, sz))
+    if mat:       # 엔진 기본 재질(민 회색)은 그림체에서 가장 먼저 눈에 띈다(12-10 메인 검토) — 우리 MI_GrimEnv_*
+        c.set_material(0, unreal.load_asset(ENV_MAT.format(mat)))
+    return stamp(a, poi, label, "/Blockout")
+
+
+def mesh_fit(poi, path, label, lx, ly, size_m, yaw=None, sink=0.1, block=False, height_m=None):
+    """우리 메시 하나 — 가로 큰 쪽이 size_m(높이를 주면 높이로) 되게 크기를 맞춘다"""
+    x, y = local(poi, lx, ly)
+    g = ground_at(x, y)
+    mesh = unreal.load_asset(path)
+    if g is None or mesh is None:
+        log(f"경고: 땅 · 메시 없음 {label} {path}")
+        return None
+    check(f"{poi['Name']}/{label}", x, y, size_m * 50)
+    if DRY:
+        return None
+    ext = mesh.get_bounds().box_extent
+    s = (height_m * 50.0 / max(ext.z, 1.0)) if height_m else (size_m * 50.0 / max(ext.x, ext.y, 1.0))
+    a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, g - sink * 100.0), unreal.Rotator(0, 0, rng.uniform(0, 360) if yaw is None else yaw))
+    c = a.static_mesh_component
+    c.set_static_mesh(mesh)
+    c.set_mobility(unreal.ComponentMobility.STATIC)
+    if not block:
+        c.set_collision_profile_name("NoCollision")
+    a.set_actor_scale3d(unreal.Vector(s, s, s))
     return stamp(a, poi, label, "/Blockout")
 
 
@@ -207,6 +235,19 @@ def kit(poi, mesh_name, label, lx, ly, yaw, scale=1.0, sink=0.3):
     return stamp(a, poi, label, "/Blockout")
 
 
+def set_prop_extra(a, name, value):
+    """자리마다 값(CreaturesOnReward · ExtraRewards) — 그 칸이 없는 빌드면 건너뛰고 알린다"""
+    try:
+        a.set_editor_property(name, value)
+    except Exception as e:
+        log(f"{name} 칸 없음 — 건너뜀({e})")
+
+
+# 흥미지점에서 마법으로 푸는 것(불 붙일 화로 · 등잔 · 모닥불, 물 줄 꽃, 태울 굴 어귀 풀, 깰 항아리). 들판의 같은 마른 풀은 퍼즐이 아니다 — 태그 없음
+PUZZLE_TAG = "Grim.Target.Puzzle"
+PUZZLE_PROPS = {"D20_Campfire", "D04_StoneLamp", "D03_ThirstyFlower", "D02_DryGrass", "D07_CrackedPot"}
+
+
 def prop(poi, prop_id, label, lx, ly, yaw=None, scale=1.0, journal=None, z_off=0.0):
     x, y = local(poi, lx, ly)
     g = ground_at(x, y)
@@ -221,7 +262,10 @@ def prop(poi, prop_id, label, lx, ly, yaw=None, scale=1.0, journal=None, z_off=0
     if journal:
         a.set_editor_property("journal_override", journal)
     a.set_actor_scale3d(unreal.Vector(scale, scale, scale))
-    return stamp(a, poi, label, "/Play")
+    stamp(a, poi, label, "/Play")
+    if prop_id in PUZZLE_PROPS:    # 퍼즐 표적 — 소프트 락온 조준점 우선(docs/systems/magic.md#aim-priority, ini AimPriorityActorTag)
+        a.set_editor_property("tags", list(a.tags) + [unreal.Name(PUZZLE_TAG)])
+    return a
 
 
 # ───── 그레이박스 POI 블록 숨기기(지우지 않음 — 되돌리기는 tower_poi_hidden.json) ─────
@@ -251,7 +295,7 @@ for k in range(6):
     a_deg = lamp_hidden_deg + k * 60.0
     kit(p, "SM_Tower2_StandingStone_" + ("A" if k % 2 else "B"), f"Stone_{k}", ring_r * math.cos(math.radians(a_deg)), ring_r * math.sin(math.radians(a_deg)),
         a_deg + 90 + rng.uniform(-10, 10), rng.uniform(0.95, 1.15))
-shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15)       # 화로 받침(낮은 원통) — 윗면 땅 위 0.2 m
+shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15, mat="MI_GrimEnv_Flagstone")       # 화로 받침(낮은 원통) — 윗면 땅 위 0.2 m
 brazier = prop(p, "D20_Campfire", "Brazier", 0.0, 5.0, scale=1.3, z_off=0.2)
 lamp_a = prop(p, "D04_StoneLamp", "LampSeen", 6.5, -1.5, yaw=0)
 lamp_b = prop(p, "D04_StoneLamp", "LampHidden", (ring_r + 1.6) * math.cos(math.radians(lamp_hidden_deg)), (ring_r + 1.6) * math.sin(math.radians(lamp_hidden_deg)), yaw=0)
@@ -268,7 +312,20 @@ if not DRY and g is not None:
     door.set_editor_property("open_offset", unreal.Vector(0, 0, rise))
     door.set_editor_property("open_seconds", 3.0)
     door.set_editor_property("lamps", [a for a in (brazier, lamp_a, lamp_b) if a])
-    door.get_editor_property("body").set_material(0, unreal.load_asset("/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone"))
+    body = door.get_editor_property("body")
+    body.set_material(0, unreal.load_asset(ENV_MAT.format("MI_GrimEnv_AshlarTile")))   # 깎은 돌 쌓기(민 돌은 회색 상자로 읽혔다 — 12-10 메인 검토)
+    # 룬 띠(꼭대기 25 cm 아래) · 갓돌 — 몸체에 붙여 함께 솟는다. 충돌 없음(몸체가 막는다)
+    rule = unreal.AttachmentRule.KEEP_WORLD
+    for label, (sxy, sz, dz, mat) in {"PillarRune": (1.47, 0.14, -25.0, "MI_GrimEnv_RuneInlay"), "PillarCap": (1.58, 0.10, -3.0, "MI_GrimEnv_Slate")}.items():
+        trim = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, top0 + dz), unreal.Rotator(0, 0, 0))
+        tc = trim.static_mesh_component
+        tc.set_static_mesh(unreal.load_asset(SHAPES["Cube"]))
+        tc.set_mobility(unreal.ComponentMobility.MOVABLE)
+        tc.set_collision_profile_name("NoCollision")
+        tc.set_material(0, unreal.load_asset(ENV_MAT.format(mat)))
+        trim.set_actor_scale3d(unreal.Vector(sxy, sxy, sz))
+        trim.attach_to_component(body, unreal.Name(""), rule, rule, rule, False)
+        stamp(trim, p, label, "/Play")
     # 솟을 때 알림(던전 소품 f5982f0e6 의 Open Cue 칸, docs/systems/dungeon.md#door-cue) — 그 칸이 없는 빌드에서는 건너뛴다
     try:
         door.set_editor_property("open_fx", unreal.load_asset("/Game/Grimoire/MagicFX/Bolt/Elements/NS_BoltEl_Light_Impact"))
@@ -300,10 +357,15 @@ kit(p, "SM_Tower2_Cairn", "Cairn", 0.0, 0.0, rng.uniform(0, 360), 1.2, sink=0.1)
 prop(p, "D20_Campfire", "Campfire", 3.0, -2.0)
 for k in range(6):     # 모닥불 돌 고리(덩어리)
     a_deg = k * 60.0
-    shape(p, "Sphere", f"FireRing_{k}", 3.0 + 1.0 * math.cos(math.radians(a_deg)), -2.0 + 1.0 * math.sin(math.radians(a_deg)), 0.4, 0.35, 0.28, block=False)
+    mesh_fit(p, "/Game/Grimoire/Environment/Rocks/SM_Rock_MeadowA/StaticMeshes/SM_Rock_MeadowA", f"FireRing_{k}", 3.0 + 1.0 * math.cos(math.radians(a_deg)), -2.0 + 1.0 * math.sin(math.radians(a_deg)), 0.4, sink=0.05)
 prop(p, "D21_Page", "MapScrap", 1.5, 1.2, journal="Page_TowerMap")
 prop(p, "D07_CrackedPot", "Pot", -2.5, 1.0)
-shape(p, "Cube", "Bedroll", -1.0, -2.6, 1.9, 0.8, 0.15, yaw=rng.uniform(-20, 20), block=False)   # 길손의 깔개
+mesh_fit(p, "/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll", "Bedroll", -1.0, -2.6, 1.9, yaw=rng.uniform(-20, 20), sink=0.0)   # 길손의 깔개
+# 큰길에서 보이는 높은 표지(12-10 메인 검토 — 돌무더기가 낮아 3390 프레임에서 안 보임): 길 표지 돌(깎은 돌 세 단 · 푸른 룬 구슬) 4.2 m
+mesh_fit(p, "/Game/Grimoire/Environment/Tower2/SM_Camp_Waystone/StaticMeshes/SM_Camp_Waystone", "Marker", -2.2, 2.4, 0, yaw=rng.uniform(0, 360), sink=0.1, block=True, height_m=4.2)
+# 깃대 6.5 m + 붉은 천(나무 · 깃발 재질) — 표지 돌보다 높고 색이 들판에서 튄다
+shape(p, "Cylinder", "FlagPole", -1.4, 3.2, 0.12, 0.12, 6.5, sink=0.3, mat="MI_GrimEnv_Wood")
+shape(p, "Cube", "FlagCloth", -1.4, 3.2 + 0.55, 0.04, 1.0, 1.3, z_off=4.8, block=False, mat="MI_GrimEnv_Banner")
 
 # ═════ 3. 빛가루 약초 밭 ═════
 p = POIS["Poi_PondEast_Herbs"]
@@ -312,8 +374,9 @@ for k in range(14):         # 낮은 돌 테(틈 둘 — 드나드는 곳)
     if k in (3, 10):
         continue
     a_deg = k * (360.0 / 14)
-    shape(p, "Cube", f"Border_{k:02d}", border_r * math.cos(math.radians(a_deg)), border_r * math.sin(math.radians(a_deg)), 2.3, 0.45, 0.35,
-          yaw=a_deg + 90, sink=0.1)
+    for j in (-0.6, 0.6):    # 낮은 돌 테 = 들 바위 둘씩(회색 긴 상자 → 우리 바위, 12-10 메인 검토)
+        b_deg = a_deg + j * (360.0 / 14) / 2.2
+        mesh_fit(p, "/Game/Grimoire/Environment/Rocks/SM_Rock_MeadowA/StaticMeshes/SM_Rock_MeadowA", f"Border_{k:02d}_{0 if j < 0 else 1}", border_r * math.cos(math.radians(b_deg)), border_r * math.sin(math.radians(b_deg)), rng.uniform(0.7, 1.0), sink=0.12)
 pts = []
 for kind, n in (("D12_Managrass", 6), ("D12_Herb", 4)):
     for k in range(n):
@@ -333,17 +396,22 @@ if not DRY and pts:
     stamp(cell, p, "HarvestCell", "/Play")
 for k in range(3):
     a = math.radians(40 + k * 110 + rng.uniform(-15, 15))
-    prop(p, "D03_ThirstyFlower", f"Thirsty_{k}", 7.0 * math.cos(a), 7.0 * math.sin(a))
+    # 1.8 배 — 물 준 싹이 화면에서 안 읽혔다(12-10 메인 검토 6061 프레임). 피면 마나초 씨앗을 더 준다(자리 값, C++ ExtraRewards)
+    flower = prop(p, "D03_ThirstyFlower", f"Thirsty_{k}", 7.0 * math.cos(a), 7.0 * math.sin(a), scale=1.8)
+    if flower:
+        set_prop_extra(flower, "extra_rewards", "ManagrassSeed:1")
 report["pois"][p["Name"]] = {"harvest_points": len(pts)}
 
 # ═════ 4. 재칼로프 굴 ═════
 p = POIS["Poi_Pond_Burrow"]
 for k, (lx, ly, s) in enumerate([(0.0, 0.0, 1.0), (4.5, 2.5, 0.8), (-3.5, 3.5, 0.75)]):
-    shape(p, "Sphere", f"Mound_{k}", lx, ly, 4.2 * s, 3.6 * s, 1.7 * s, sink=0.0)
+    shape(p, "Sphere", f"Mound_{k}", lx, ly, 4.2 * s, 3.6 * s, 1.7 * s, sink=0.0, mat="MI_GrimEnv_Soil")
     # 굴 어귀(탑 쪽 — 남동)를 덮는 마른 풀 · 검은 구멍
     hx, hy = lx + 1.7 * s, ly - 1.2 * s
-    shape(p, "Cylinder", f"Hole_{k}", hx, hy, 0.9 * s, 0.9 * s, 0.08, z_off=0.35 * s, pitch=-60, block=False)
-    prop(p, "D02_DryGrass", f"DryGrass_{k}", hx + 0.5, hy - 0.4)
+    shape(p, "Cylinder", f"Hole_{k}", hx, hy, 0.9 * s, 0.9 * s, 0.08, z_off=0.35 * s, pitch=-60, block=False, mat="MI_GrimEnv_StoneDark")
+    grass = prop(p, "D02_DryGrass", f"DryGrass_{k}", hx + 0.5, hy - 0.4)
+    if grass:      # 다 타면 굴에서 재칼로프가 튀어나와(겁 많음) 달아난다 — 자리 값, C++ CreaturesOnReward(12-10 메인 검토)
+        set_prop_extra(grass, "creatures_on_reward", "Jackalope:1")
 
 # ───── 저장 · 보고 ─────
 if not DRY:

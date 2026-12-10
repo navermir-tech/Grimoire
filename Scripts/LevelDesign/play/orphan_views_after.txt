@@ -1,0 +1,11 @@
+# 옛 그릇 · 숨은 상자 지우기 after 그림(12-10 — docs/dev/tower-poi.md#orphans). 고정 카메라 · 순간이동은 run_tour.ps1 -Extra 가 친다:
+#   -Extra "0.5|Grim.Terrain.Teleport 8851 102~3|Grim.Cam 8856 402 4040 -4 89 60~9|Grim.Terrain.Teleport 10630 4607~11.5|Grim.Cam 10400 4800 3720 -6 140 60~18|Grim.Terrain.Teleport 16146 3850~20.5|Grim.Cam 16376 4043 3100 -2 40 50"
+wait 8
+shot Saved/TowerPoi/orphans/after_brazier_road.png
+wait 9
+shot Saved/TowerPoi/orphans/after_brazier_yard.png
+wait 9
+shot Saved/TowerPoi/orphans/after_cairn_road.png
+wait 1
+say 끝
+quit

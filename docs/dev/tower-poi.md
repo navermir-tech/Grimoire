@@ -135,6 +135,18 @@ powershell -File Scripts\LevelDesign\run_tour.ps1 -Video      # 프레임마다 
 - 고친 것(이 판정 중): 문 열림 알림 자리 · 크기, 각본 돌아서기 문턱 10°, **F 가 상자 대신 곁의 젬냥을 쓰다듬던 것**(F 안내 우선순위 — [동행](../systems/companion#interact-priority), QA-GEM-014). 받침 둘레 탐침(네 쪽 × 2 · 1.5 m): 고치기 전 상자 5 · 젬냥 3 → 고친 뒤 상자 6 · 젬냥 1 · 없음 1(동쪽 두 자리는 블록 상자에 막혀 2.5 m 밖).
 - 트라이포 후보(재미 확인됨, 허락 전): 1 의 받침 · 화로. 3 · 4 는 결과를 키운 뒤 다시 판정.
 
+## 옛 탑 아트 숨은 충돌 정리(12-10) {#orphans}
+
+받침 상자 탐침에서 동쪽 두 자리가 2.5 m 밖에서 막혔다. 막은 것은 `TA_Block_Poi_Yard_Brazier` 였다 — 마법탑 아트 시범(`Scripts/Tutorial/tower_art_dress.py`, 11-18)이 옛 앞마당 화로 그릇 `SM_Tower_Brazier` 둘레에 놓은 **숨은 충돌 상자**(게임에서 숨김 · BlockAll)다. 그릇도 그대로 남아 새 기둥이 그 서쪽을 뚫고 솟았고, 돌무더기에도 옛 `SM_Tower_Cairn` + 숨은 상자가 우리 `SM_Tower2_Cairn` 과 같은 자리에 겹쳐 있었다. 메인 결정(L_OpenBeta 는 이 세션 몫, 아트 시범 · 아트 톤 2차 세션은 끝남): 다시 지은 POI 의 옛 메시와 숨은 상자를 짝으로 지우고 다시 생기지 않게 막는다.
+
+| 단계 | 무엇 | 결과 |
+|---|---|---|
+| 훑기 | `Scripts/LevelDesign/tower_art_orphans.py` — 태그 `TowerArt` · 폴더 `TowerArt/Collision` 의 숨은 상자마다 둘레에 보이는 메시가 있는지 표(`Saved/TowerPoi/tower_art_orphans.md`). 월드 파티션 액터를 모두 올린다(첫 판은 늘 로드되는 것만 봐 다시 지은 POI 를 못 알아챘다) | 19 중 17 덮는 메시 있음(통 5 · 석등 6 · 구슬등 4 · 우물 · 헛간) — 둠. 고아 0 |
+| 지우기 | `GRIM_ORPHANS_APPLY=1` — 고아 + 다시 지은 POI(라벨 `TowerPoi_<POI>_*` 가 있는 곳)의 옛 메시(`TowerArt/Yard/POI`)와 그 숨은 상자 | `TA_Block_Poi_Yard_Brazier` · `TA_Block_Poi_Yard_Cairn` · `TA_Tower_Brazier_00` · `TA_Tower_Cairn_00` 지움, 외부 액터 파일 넷 정리 |
+| 막기 | `tower_art_dress.py` 의 앞마당 POI 줄은 그 POI 에 `TowerPoi_<POI>_*` 가 있으면 그릇 · 숨은 상자를 건너뛴다. `tutorial_props_dress.py` 의 앞마당 화로(장작 · 상자 높이)도 건너뛴다. 두 스크립트에 확인 모드 `GRIM_DRESS_NOSAVE=1`(저장 · 기록 파일 · 파일 지우기 없음) | `tower_art_orphans_verify.py` 로 두 스크립트를 저장 없이 돌린 뒤 다시 훑기 — 둘 다 「건너뜀」, 옛 것 0 |
+| 그림 | `play/orphan_views_before.txt` · `_after.txt` + `run_tour.ps1 -Extra`(순간이동 · `Grim.Cam` 고정 카메라) — 화로 큰길 · 앞마당, 돌무더기 큰길 | 앞마당: 선돌 뒤 옛 그릇만 사라지고 풀밭 그대로. 큰길 두 자리는 돌담 · 거리 때문에 원래 안 보여 전 · 뒤가 같다(돌무더기 가까이는 7 · 8차 `21_campfire_lit.png`) |
+| 탐침 | `play/tower_poi_chest_probe.txt` | 여덟 자리 모두 「[F] 상자 열기」(고치기 전 상자 6 · 젬냥 1 · 없음 1) — QA-LVL-227 · QA-GEM-014 |
+
 ## 알려진 문제 — 한 바퀴에서 찾은 것
 
 | 무엇 | 재현 | 누구 몫 |

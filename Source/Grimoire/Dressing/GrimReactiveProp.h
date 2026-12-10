@@ -118,6 +118,17 @@ protected:
 	FName JournalOverride;
 
 	/**
+	 * 이 자리만: 보상 상태(표의 RewardState)가 되는 순간 서버가 둘레에 낼 생물 「종:최소-최대|…」(예: Jackalope:1).
+	 * 나온 생물은 제 성질대로(겁 많은 재칼로프는 곁의 사람을 보고 달아남). 비우면 없음 — 탑 문턱 굴 어귀 마른 풀(12-10). 배치 스크립트: creatures_on_reward
+	 */
+	UPROPERTY(EditAnywhere, Category = "Dressing")
+	FString CreaturesOnReward;
+
+	/** 이 자리만: 표의 보상에 더해 모두 놓는 것 「아이템:최소-최대|…」(BonusRewards 문법) — 탑 문턱 약초 밭 꽃의 마나초 씨앗(12-10). 배치 스크립트: extra_rewards */
+	UPROPERTY(EditAnywhere, Category = "Dressing")
+	FString ExtraRewards;
+
+	/**
 	 * 이 자리만 처음 상태를 표(InitialState · InitialIntensity) 대신 아래 둘로 — 예: 표에서는 꺼진 돌 등잔(D04)을 유적 회랑에서는 켜진 채(State.Burning 1).
 	 * 되돌림(아침 · 초 · 다시 나기) · IsAtInitialState · 세이브 뒤 모습이 모두 이것을 따른다. 배치 스크립트(Python): override_initial_state · initial_state_override · initial_intensity_override
 	 */
