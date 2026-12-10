@@ -28,13 +28,15 @@ $CmdList.Add("Grim.DevLabels 0")      # 떠 있는 개발 글씨(POI 설명 · �
 # 튜토리얼 건너뛰기가 시각을 해 질 녘(19.7 시)으로 옮긴다(12-09 2차) — 건너뛴 뒤 다시 낮 11 시로
 $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 3) grim.Time.Set 11")
 $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 2) Grim.Quest.Run Teleport Tut_Yard")
+# 건너뛰기 중에 젬냥 이름 창(Q356)이 열려 글 칸이 키보드 포커스를 쥔다(12-10 — 영상 프레임엔 안 보이지만 화면 그림엔 가운데를 가림) — 「나중에」로 닫는다
+$CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 1) Grim.Gemew.NameWindow Later")
 $CmdList.Add("Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script")
 
 # 띄우기 전 검사 — 하나라도 어긋나면 언리얼을 띄우지 않는다
 $Bad = @()
 if (-not (Test-Path "$Root\$Script" -PathType Leaf)) { $Bad += "각본 파일 없음: $Script" }
 foreach ($c in $CmdList) { if ($c -match '[,"]' -or $c -match 'System\.') { $Bad += "명령에 쉼표 · 따옴표 · System. 이 섞임: $c" } }
-if ($CmdList.Count -ne 32) { $Bad += "명령 수 $($CmdList.Count) (기대 32)" }
+if ($CmdList.Count -ne 33) { $Bad += "명령 수 $($CmdList.Count) (기대 33)" }
 $Cmds = $CmdList -join ","
 if (($Cmds -split ",").Count -ne $CmdList.Count) { $Bad += "이은 뒤 나눈 수가 다름" }
 if (-not $Cmds.EndsWith("Grim.Play.Run $Script")) { $Bad += "마지막 명령이 각본 실행이 아님" }
