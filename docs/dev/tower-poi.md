@@ -53,14 +53,14 @@
 
 ## 놀이 — 이미 있는 것으로
 
-C++ 를 새로 쓰지 않는다. 표에 줄을 더하고 맵에 놓기만 한다.
+처음 설계는 「C++ 를 새로 쓰지 않는다 — 표에 줄을 더하고 맵에 놓기만」이었다. 재미 시험(1~15차)에서 막힌 것을 풀려고 C++ 를 조금 보탰다(아래 「기능」 줄).
 
 | 곳 | 쓰는 것 | 메모 |
 |---|---|---|
 | 1 | `AGrimReactiveProp`(`D20_Campfire` 하나 · `D04_StoneLamp` 둘) + `AGrimDungeonDoor`(`Lamps` 셋, `OpenOffset` Z +390 cm) + `AGrimChest`(새 행 `TowerYard_Brazier`) | 문은 「`Lamps` 가 모두 탈 때」 열리고 그 뒤 열린 채다. 상자를 문의 `Body`(땅속 돌 받침)에 붙여 같이 솟게 한다 — 상자는 F 가 거리(250 cm)만 보므로, 땅 위에 두고 덮개로 가리면 덮개 위에서도 열린다. 땅속 약 4 m 면 닿지 않는다 |
 | 2 | `D20_Campfire` · `D21_Page`(`JournalOverride` = 새 줄 `Page_TowerMap`) · `D07_CrackedPot` | 돌무더기는 탑 둘레 키트 `SM_Tower2_Cairn` |
-| 3 | 채집점 `D12_Managrass` · `D12_Herb`(`AGrimHarvestCell` 점) · `D03_ThirstyFlower` 셋 · 마나초 빛 폴리지 | 볼퍼팅어 서식지 `OpenBeta_Wolpertinger_HerbPatch` 가 이미 곁에 있다 |
-| 4 | `D02_DryGrass` 셋 · 굴 둔덕(블록아웃) | 재칼로프는 `CreatureHabitats.csv` 의 `OpenBeta_Jackalope_TowerBurrow`(가운데 지도 806 · 466 = 월드 X 8600 · Y −19400 · Z 3400 — 굴에서 남동 7 m 로 옮겨 성능 측정 자리 `pond` 에서 113 m, 반크기 10 m, 상한 3, `Habitat.Meadow`, 씨앗 3111)로 나온다 — 생물 세션의 표지만 메인 허락으로 이 세션이 한 줄 더함(Q452 나 ①) |
+| 3 | 채집점 `D12_Managrass` · `D12_Herb`(`AGrimHarvestCell` 점) · 들꽃 덤불 `D03_ThirstyBush` 셋(보랏빛 · 옆으로 한 줄 1.6 m, 피면 마나초 씨앗 덤 — 자리 값 `extra_rewards`) · 마나초 빛 폴리지 | 볼퍼팅어 서식지 `OpenBeta_Wolpertinger_HerbPatch` 가 이미 곁에 있다 |
+| 4 | `D02_DryGrass` 셋(타면 재칼로프 — 자리 값 `creatures_on_reward`) · 굴 둔덕 셋(짙은 흙 `MI_GrimEnv_SoilDark` 타원체 · 앞 비탈의 검은 굴 입 · 둘레 풀 · 잔돌) | 재칼로프는 `CreatureHabitats.csv` 의 `OpenBeta_Jackalope_TowerBurrow`(가운데 지도 806 · 466 = 월드 X 8600 · Y −19400 · Z 3400 — 굴에서 남동 7 m 로 옮겨 성능 측정 자리 `pond` 에서 113 m, 반크기 10 m, 상한 3, `Habitat.Meadow`, 씨앗 3111)로 나온다 — 생물 세션의 표지만 메인 허락으로 이 세션이 한 줄 더함(Q452 나 ①) |
 
 표에 더하는 줄(줄 더하기만, 있는 줄은 안 고침): `Chests.csv` 한 줄(`TowerYard_Brazier`), `Journal.csv` 한 줄(`Page_TowerMap`).
 
@@ -69,9 +69,10 @@ C++ 를 새로 쓰지 않는다. 표에 줄을 더하고 맵에 놓기만 한다
 | 단계 | 상태 | 어디에 |
 |---|---|---|
 | 설계 · 위에서 본 그림 | 끝(사용자 컨펌, Q452) | 이 문서 · `Scripts/LevelDesign/tower_poi.json` · `tower_poi_map.py` |
-| 블록아웃 | 끝 — `L_OpenBeta` 에 놓음 48(기본 도형 · 탑 키트 33, 반응 소품 12, 돌 받침 문 · 상자 · 채집 셀), 그 자리 그레이박스 POI 블록 33 과 그 표시(`DevLabels/Poi/<이름>` 원판 · 기둥 · 글씨) 12 를 숨김(모두 45, 지우지 않음), 검사 FAIL 0 | `tower_poi_place.py` · `run_place.ps1` · 숨긴 목록 `tower_poi_hidden.json` |
-| 기능 | 이미 있는 것만 — 새 C++ 없음. 표 줄 셋(`Chests.csv` `TowerYard_Brazier`, `Journal.csv` `Page_TowerMap`, `CreatureHabitats.csv` `OpenBeta_Jackalope_TowerBurrow`) | 위 「놀이 — 이미 있는 것으로」 |
+| 블록아웃 | 끝 — `L_OpenBeta` 에 놓음 129(15차 기준 — 처음 48: 기본 도형 · 탑 키트 33, 반응 소품 12, 돌 받침 문 · 상자 · 채집 셀), 그 자리 그레이박스 POI 블록 33 과 그 표시(`DevLabels/Poi/<이름>` 원판 · 기둥 · 글씨) 12 를 숨김(모두 45, 지우지 않음), 검사 FAIL 0 | `tower_poi_place.py` · `run_place.ps1` · 숨긴 목록 `tower_poi_hidden.json` |
+| 기능 | 거의 이미 있는 것 — 보탠 C++: 반응 소품 자리 값 `ExtraRewards` · `CreaturesOnReward`([초원 꾸밈](../systems/meadow-dressing)), F 안내 우선순위(동행 양보), 소프트 락온 조준점 우선 · 퍼즐 표적 · 겉보기 반지름 · 지금 대상 덤 한계 · 시전할 마법 기준 다시 고르기 · 점검 로그([magic#aim-priority](../systems/magic#aim-priority)). 표 줄 셋(`Chests.csv` `TowerYard_Brazier`, `Journal.csv` `Page_TowerMap`, `CreatureHabitats.csv` `OpenBeta_Jackalope_TowerBurrow`) | 위 「놀이 — 이미 있는 것으로」 |
 | 재미 시험 | **15차 판정(Claude 12-11)** — 1 제단 ✅ · 2 돌무더기 ✅ · 3 약초 밭 ✅(보랏빛 덤불 셋을 옆으로 한 줄, 불이 골라진 채 바로 물을 눌러도 셋 다 핌) · 4 굴 ✅(짙은 흙 둔덕의 검은 굴 입이 길에서 보임), [「14~15차」](#fun14) · [「10~13차」](#fun10) · [「9차」](#fun9).
+| 남은 메모(12-11) | 사용자 컨펌 때 더 다듬을지 묻는다 — 둔덕 몸 · 앞 비탈이 두 겹으로 보임(다듬으면 Blender 한 덩이 둔덕 메시, 그때 정함) · 돌무더기 깃발 천이 역광에 검음 · 둘레길에서 약초 밭이 안 보임(QA-LVL-218 3 — 높은 표지) · 렌더 예산(QA-LVL-215 GPU · 드로 콜 — 성능 세션 몫) · 사람 손맛(사용자가 직접 한 바퀴) | QA-LVL-215 · 218 |
 | 트라이포 | 재미 확인 뒤, 사용자 허락을 받고서만 | — |
 
 배치 스크립트 쓰는 법:
