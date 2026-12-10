@@ -89,6 +89,17 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
 	float MinionSpawnRadius = 250.f;
 
+	/**
+	 * 부하 자리를 대장에서 선 검사했는데 벽에 막혀 이보다 가까워지면 그 자리를 버리고 대장 곁(옆 캡슐 하나)에 세운다.
+	 * 12-10 신전 E1: 벽 검사 없이 대장 「뒤」에 세워 잠긴 방 벽 너머에 선 부하가 방을 안 열리게 했다(QA-DGN-059)
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float MinionMinDistance = 90.f;
+
+	/** 부른 부하가 대장에게서 물려받는 태그의 머리(잠기는 싸움 방 LockRoom_* — 방이 부하도 세고 밖이면 불러들인다). 비우면 안 물려받는다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think")
+	FString MinionInheritTagPrefix = TEXT("LockRoom_");
+
 	/** 눈 높이(캡슐 가운데에서) · 대상 가슴 */
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (Units = "cm"))
 	float EyeHeight = 60.f;

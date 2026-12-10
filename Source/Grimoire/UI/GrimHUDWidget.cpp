@@ -14,6 +14,7 @@
 #include "Magic/GrimSpellDefinition.h"
 #include "Core/GrimAbilitySystemComponent.h"
 #include "Core/GrimPlayerState.h"
+#include "World/Dungeon/GrimDungeonArena.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -130,6 +131,11 @@ void UGrimHUDWidget::BuildTree()
 	ToastText->SetJustification(ETextJustify::Center);
 	ToastText->SetVisibility(ESlateVisibility::Collapsed);
 	Place(Canvas, ToastText, FVector2D(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 90.f));
+
+	ArenaText = GrimUIData::MakeText(WidgetTree, FText::GetEmpty(), 18, UGrimUISettings::Get()->ArenaLockedColor, true);
+	ArenaText->SetJustification(ETextJustify::Center);
+	ArenaText->SetVisibility(ESlateVisibility::Collapsed);
+	Place(Canvas, ArenaText, FVector2D(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, 56.f));
 
 	PromptText = GrimUIData::MakeText(WidgetTree, FText::GetEmpty(), 16, FLinearColor(1.f, 0.95f, 0.8f), true);
 	PromptText->SetJustification(ETextJustify::Center);
@@ -264,6 +270,7 @@ void UGrimHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	{
 		PromptTimer = 0.2f;
 		RefreshPrompt(Spellbook);
+		RefreshArena();
 	}
 
 	if (ToastRemaining > 0.f)
@@ -276,6 +283,24 @@ void UGrimHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			ToastText->SetVisibility(ESlateVisibility::Collapsed);
 		}
 	}
+}
+
+void UGrimHUDWidget::RefreshArena()
+{
+	if (!ArenaText)
+	{
+		return;
+	}
+	const APlayerController* PC = GetOwningPlayer();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	const AGrimDungeonArena* Arena = Pawn ? AGrimDungeonArena::FindLockedAt(GetWorld(), Pawn->GetActorLocation()) : nullptr;
+	if (!Arena)
+	{
+		ArenaText->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+	ArenaText->SetText(FText::Format(LOCTEXT("ArenaLocked", "잠김 — 남은 적 {0}"), FText::AsNumber(Arena->GetEnemiesLeft())));
+	ArenaText->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
 void UGrimHUDWidget::RefreshVitals(UAbilitySystemComponent* ASC)

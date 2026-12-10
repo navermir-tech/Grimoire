@@ -4,6 +4,7 @@
 #include "Factions/Hunters/GrimHunterProjectile.h"
 #include "Factions/Hunters/GrimHunterSettings.h"
 #include "Factions/Hunters/GrimHunterSpeechWidget.h"
+#include "World/Dungeon/GrimDungeonArena.h"
 #include "Appearance/GrimAppearanceComponent.h"
 #include "Appearance/GrimAppearanceSettings.h"
 #include "Appearance/GrimAppearanceTypes.h"
@@ -609,16 +610,92 @@ void AGrimHunter::CallMinionsServer()
 	bMinionsCalled = true;
 	const float Radius = UGrimHunterSettings::Get()->MinionSpawnRadius;
 	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const FString& TagPrefix = UGrimHunterSettings::Get()->MinionInheritTagPrefix;
 	for (int32 Index = 0; Index < Def->MinionCount; ++Index)
 	{
 		const float Yaw = GetActorRotation().Yaw + 180.f + (Index - (Def->MinionCount - 1) * 0.5f) * 70.f;
-		const FVector Spot = UGrimItemStatics::FindDropLocation(GetWorld(), Feet + FRotator(0.f, Yaw, 0.f).Vector() * Radius + FVector(0.f, 0.f, 100.f), 0.f, this);
+		// 바라는 자리(대장 뒤)에서 벽 · 잠긴 방 상자를 따져 고친다 — 벽 너머에 서면 잠긴 방이 안 열렸다(12-10 신전 E1, QA-DGN-059)
+		const FVector Want = Feet + FRotator(0.f, Yaw, 0.f).Vector() * Radius;
+		const FVector Resolved = ResolveMinionSpot(GetWorld(), this, Want, Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight());
+		const FVector Spot = UGrimItemStatics::FindDropLocation(GetWorld(), Resolved + FVector(0.f, 0.f, 100.f), 0.f, this);
 		if (AGrimHunter* Minion = SpawnHunter(GetWorld(), Def->MinionKind, Spot, GetActorRotation().Yaw, Home))
 		{
+			// 잠기는 싸움 방 태그를 물려받는다 — 방이 부하도 세고, 밖에 있으면 불러들인다
+			if (!TagPrefix.IsEmpty())
+			{
+				for (const FName& Tag : Tags)
+				{
+					if (Tag.ToString().StartsWith(TagPrefix))
+					{
+						Minion->Tags.AddUnique(Tag);
+					}
+				}
+			}
 			Minion->EngageServer(Target.Get());
-			UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 부하 부름 %s(%s)"), *GetName(), *Minion->GetName(), *Def->MinionKind.ToString());
+			UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 부하 부름 %s(%s) 자리 %s%s"), *GetName(), *Minion->GetName(), *Def->MinionKind.ToString(),
+				*Spot.ToCompactString(), Resolved.Equals(Want, 1.0) ? TEXT("") : TEXT(" (벽 · 방에 맞춰 고침)"));
 		}
 	}
+}
+
+FVector AGrimHunter::ResolveMinionSpot(UWorld* World, const AActor* Summoner, const FVector& WantFeet, float Radius, float HalfHeight)
+{
+	if (!World || !Summoner)
+	{
+		return WantFeet;
+	}
+	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
+	float SummonerHalf = HalfHeight;
+	if (const ACharacter* Character = Cast<ACharacter>(Summoner))
+	{
+		SummonerHalf = Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	}
+	const FVector Center = Summoner->GetActorLocation();
+	const FVector SummonerFeet = Center - FVector(0.f, 0.f, SummonerHalf);
+	FVector Want = WantFeet;
+	if (const AGrimDungeonArena* Arena = AGrimDungeonArena::FindForEnemy(World, Summoner))
+	{
+		Want = Arena->ClampInside(Want, Radius + 10.f);
+	}
+	// 바닥을 긁지 않게 캡슐을 조금 줄여 몸 높이로 쓴다
+	const float Lift = 15.f;
+	const FCollisionShape Shape = FCollisionShape::MakeCapsule(Radius, FMath::Max(Radius, HalfHeight - Lift));
+	FCollisionObjectQueryParams Objects;
+	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimMinionSpot), false, Summoner);
+	const FVector Start = SummonerFeet + FVector(0.f, 0.f, HalfHeight + Lift);
+	// 대장 몸 가운데 → ToFeet 로 쓸어 갈 수 있는 데까지. 막히지 않았으면 true
+	auto Sweep = [&](const FVector& ToFeet, FVector& OutFeet)
+	{
+		const FVector End(ToFeet.X, ToFeet.Y, Start.Z);
+		FHitResult Hit;
+		if (!World->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Objects, Shape, Params))
+		{
+			OutFeet = FVector(ToFeet.X, ToFeet.Y, SummonerFeet.Z);
+			return true;
+		}
+		const FVector Dir = (End - Start).GetSafeNormal();
+		const FVector Stop = Start + Dir * FMath::Max(0.f, Hit.Distance - 5.f);
+		OutFeet = FVector(Stop.X, Stop.Y, SummonerFeet.Z);
+		return false;
+	};
+	FVector Feet;
+	if (Sweep(Want, Feet) || FVector::Dist2D(Feet, SummonerFeet) >= Settings->MinionMinDistance)
+	{
+		return Feet;
+	}
+	// 벽에 바짝 붙은 대장 — 옆 캡슐 하나(오른쪽, 안 되면 왼쪽), 그것도 막히면 대장 발 자리(스폰이 비켜 세운다)
+	const FVector Side = FRotator(0.f, Summoner->GetActorRotation().Yaw + 90.f, 0.f).Vector() * (Radius * 2.f + 10.f);
+	for (const float Sign : { 1.f, -1.f })
+	{
+		if (Sweep(SummonerFeet + Side * Sign, Feet))
+		{
+			return Feet;
+		}
+	}
+	return SummonerFeet;
 }
 
 void AGrimHunter::EngageServer(AActor* NewTarget)

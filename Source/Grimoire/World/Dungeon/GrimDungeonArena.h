@@ -14,7 +14,8 @@ class UBoxComponent;
  * 방의 적(잠글 때 안에 있던 적 + 그 뒤 들어온 적 — 대장이 부른 추적자 포함)이 모두 쓰러지면 LockDoors 와 OpenOnClear 를 연다(그대로 열림).
  * 잠긴 방 안에 서 있는 사람이 없으면(모두 쓰러짐 · 나감) 문을 다시 열고 처음으로 — 밖에 남은 사람이 갇히지 않는다.
  * EnemyTag 를 주면 그 태그를 단 적은 자리와 상관없이 이 방의 적이다(순찰하다 문 밖에 나가 있어도). 잠글 때 방 밖에 있으면 방 안으로 불러들인다.
- * 서버에서만 돈다(문이 복제된다). 이 액터는 복제하지 않는다.
+ * 서버에서만 돈다(문이 복제된다). 잠김 · 남은 적 수만 복제한다(HUD 「잠김 — 남은 적 N」, QA-DGN-059).
+ * 잠긴 동안 EnemyTag 를 단 적이 상자 밖에 있으면(잠근 뒤 부른 부하가 벽 너머 등) 그때도 불러들인다.
  */
 UCLASS()
 class GRIMOIRE_API AGrimDungeonArena : public AActor
@@ -57,6 +58,20 @@ public:
 
 	/** 상자 안인가 */
 	bool IsInside(const FVector& Location) const;
+	/** 상자 안(가장자리에서 Margin 안쪽)으로 끌어들인 자리(높이는 그대로 — 상자 높이 밖이면 상자 안으로) */
+	FVector ClampInside(const FVector& Location, float Margin) const;
+
+	/** 이 적이 속한 잠기는 싸움 방(적의 태그 중 하나가 방의 EnemyTag) — 없으면 null */
+	static AGrimDungeonArena* FindForEnemy(UWorld* World, const AActor* Enemy);
+
+	/** 잠겼나(클라이언트도 — 복제) */
+	bool IsLocked() const { return bRepLocked; }
+	/** 잠긴 동안 남은 적(클라이언트도 — 복제) */
+	int32 GetEnemiesLeft() const { return RepEnemiesLeft; }
+	/** 이 자리가 들어 있는 잠긴 방(HUD — 「잠김 — 남은 적 N」). 없으면 null */
+	static const AGrimDungeonArena* FindLockedAt(UWorld* World, const FVector& Location);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -81,4 +96,10 @@ private:
 
 	/** 잠그기 전: 방에서 본 적. 잠근 뒤: 싸우는 적 */
 	TArray<TWeakObjectPtr<AActor>> Enemies;
+
+	/** HUD 용 — 잠김 · 남은 적(서버가 살필 때 고친다) */
+	UPROPERTY(Replicated)
+	bool bRepLocked = false;
+	UPROPERTY(Replicated)
+	int32 RepEnemiesLeft = 0;
 };

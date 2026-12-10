@@ -12,6 +12,7 @@
 #include "Components/BoxComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Net/UnrealNetwork.h"
 #include "EngineUtils.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
@@ -28,7 +29,10 @@ namespace GrimDungeonArenaLocal
 AGrimDungeonArena::AGrimDungeonArena()
 {
 	PrimaryActorTick.bCanEverTick = true;
-	bReplicates = false;
+	// 잠김 · 남은 적 수만(HUD). 맵에 놓인 방이라 늘 보인다
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	SetNetUpdateFrequency(4.f);
 	Area = CreateDefaultSubobject<UBoxComponent>(TEXT("Area"));
 	SetRootComponent(Area);
 	Area->InitBoxExtent(FVector(1200.f, 1200.f, 400.f));
@@ -108,6 +112,56 @@ bool AGrimDungeonArena::IsInside(const FVector& Location) const
 	const FVector Local = Area->GetComponentTransform().InverseTransformPosition(Location);
 	const FVector Extent = Area->GetUnscaledBoxExtent();
 	return FMath::Abs(Local.X) <= Extent.X && FMath::Abs(Local.Y) <= Extent.Y && FMath::Abs(Local.Z) <= Extent.Z;
+}
+
+void AGrimDungeonArena::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AGrimDungeonArena, bRepLocked);
+	DOREPLIFETIME(AGrimDungeonArena, RepEnemiesLeft);
+}
+
+FVector AGrimDungeonArena::ClampInside(const FVector& Location, float Margin) const
+{
+	const FTransform& Transform = Area->GetComponentTransform();
+	const FVector Extent = Area->GetUnscaledBoxExtent();
+	FVector Local = Transform.InverseTransformPosition(Location);
+	Local.X = FMath::Clamp(Local.X, -FMath::Max(0.f, Extent.X - Margin), FMath::Max(0.f, Extent.X - Margin));
+	Local.Y = FMath::Clamp(Local.Y, -FMath::Max(0.f, Extent.Y - Margin), FMath::Max(0.f, Extent.Y - Margin));
+	Local.Z = FMath::Clamp(Local.Z, -Extent.Z, Extent.Z);
+	return Transform.TransformPosition(Local);
+}
+
+AGrimDungeonArena* AGrimDungeonArena::FindForEnemy(UWorld* World, const AActor* Enemy)
+{
+	if (!World || !Enemy || Enemy->Tags.IsEmpty())
+	{
+		return nullptr;
+	}
+	for (TActorIterator<AGrimDungeonArena> It(World); It; ++It)
+	{
+		if (!It->EnemyTag.IsNone() && Enemy->Tags.Contains(It->EnemyTag))
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+const AGrimDungeonArena* AGrimDungeonArena::FindLockedAt(UWorld* World, const FVector& Location)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	for (TActorIterator<AGrimDungeonArena> It(World); It; ++It)
+	{
+		if (It->IsLocked() && It->IsInside(Location))
+		{
+			return *It;
+		}
+	}
+	return nullptr;
 }
 
 void AGrimDungeonArena::FindTagged(TArray<AActor*>& OutTagged) const
@@ -232,9 +286,28 @@ void AGrimDungeonArena::Evaluate(float DeltaSeconds)
 			}
 		}
 	}
+	else if (ArenaState == EArena::Locked)
+	{
+		// 잠긴 동안 상자 밖의 이 방 적(잠근 뒤 대장이 부른 부하가 벽 너머에 선 것 등)도 불러들인다 — 못 잡는 적이 방을 막지 않게
+		for (AActor* Enemy : Tagged)
+		{
+			if (!IsInside(Enemy->GetActorLocation()))
+			{
+				CallIn(Enemy);
+			}
+		}
+	}
 	if (Next != ArenaState)
 	{
 		SetArenaState(Next);
+	}
+	const bool bLocked = ArenaState == EArena::Locked;
+	const int32 Left = bLocked ? NumEnemiesAlive() : 0;
+	if (bLocked != bRepLocked || Left != RepEnemiesLeft)
+	{
+		bRepLocked = bLocked;
+		RepEnemiesLeft = Left;
+		ForceNetUpdate();
 	}
 }
 

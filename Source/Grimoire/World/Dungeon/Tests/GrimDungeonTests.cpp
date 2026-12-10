@@ -26,6 +26,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "World/Dungeon/GrimDungeonRewardComponent.h"
@@ -454,6 +455,87 @@ bool FGrimDungeonArenaTest::RunTest(const FString& Parameters)
 	Arena3->Evaluate(0.25f);
 	TestTrue(TEXT("불러들인 적을 쓰러뜨리면 끝"), Arena3->GetArenaState() == EArena::Cleared);
 	TestTrue(TEXT("셋째 방 문 열림"), Entry3->IsOpen());
+
+	// 넷째 방(QA-DGN-059): 대장이 부른 부하 — 벽 너머 자리는 방 안 · 대장 곁으로, 방 태그를 물려받아 방이 세고, HUD 수(복제 값)가 준다
+	const FVector Room4(24000.0, 0.0, 0.0);
+	AGrimDungeonArena* Arena4 = World->SpawnActorDeferred<AGrimDungeonArena>(AGrimDungeonArena::StaticClass(), FTransform(Room4));
+	Arena4->EnemyTag = TEXT("LockRoom_W");
+	Arena4->FinishSpawning(FTransform(Room4));
+	// 동쪽 벽(방 가운데에서 +700, 두께 40, 길이 30 m, 높이 5 m)
+	UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	AStaticMeshActor* Wall = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(Room4 + FVector(700.0, 0.0, 150.0)));
+	if (!TestNotNull(TEXT("벽 메시"), CubeMesh) || !TestNotNull(TEXT("벽"), Wall))
+	{
+		return false;
+	}
+	// 게임 월드에서 등록된 고정(Static) 메시는 메시를 바꿀 수 없다 — 움직일 수 있게 하고 바꾼다
+	Wall->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Wall->GetStaticMeshComponent()->SetStaticMesh(CubeMesh);
+	Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+	Wall->SetActorScale3D(FVector(0.4, 30.0, 5.0));
+	// 대장은 벽 앞 150 cm 에서 서쪽(사람 쪽)을 본다 → 「뒤」 250 cm 는 벽 너머
+	AGrimHunter* Officer = AGrimHunter::SpawnHunter(World, TEXT("Officer"), Room4 + FVector(550.0, 0.0, 0.0), 180.f);
+	if (!TestNotNull(TEXT("넷째 방 대장"), Officer))
+	{
+		return false;
+	}
+	Officer->Tags.Add(TEXT("Ruin_E"));
+	Officer->Tags.Add(TEXT("LockRoom_W"));
+	const FVector Behind = Room4 + FVector(800.0, 0.0, 0.0);
+	const FVector Spot = AGrimHunter::ResolveMinionSpot(World, Officer, Behind, 34.f, 88.f);
+	TestTrue(TEXT("벽 너머 자리는 벽 앞으로 당긴다"), Spot.X < Room4.X + 680.0);
+	TestTrue(TEXT("당긴 자리는 방 안"), Arena4->IsInside(Spot + FVector(0.0, 0.0, 90.0)));
+	TestTrue(TEXT("너무 가까우면 대장 곁(옆)"), FVector::Dist2D(Spot, Officer->GetActorLocation()) < 200.0);
+	const FVector FarOut = Arena4->ClampInside(Room4 + FVector(0.0, 5000.0, 0.0), 50.f);
+	TestTrue(TEXT("방 상자 밖 자리는 상자 안으로"), Arena4->IsInside(FarOut) && FarOut.Y <= Room4.Y + 1150.0 + 1.0);
+	TestTrue(TEXT("태그로 방을 찾는다"), AGrimDungeonArena::FindForEnemy(World, Officer) == Arena4);
+
+	Player->SetActorLocation(Room4 + FVector(-300.0, 0.0, 100.0));
+	Arena4->Evaluate(0.25f);
+	Arena4->Evaluate(0.25f);
+	TestTrue(TEXT("넷째 방 잠김"), Arena4->GetArenaState() == EArena::Locked);
+	TestEqual(TEXT("잠글 때 대장 하나"), Arena4->NumEnemiesAlive(), 1);
+	TestTrue(TEXT("잠긴 방을 찾는다(HUD)"), AGrimDungeonArena::FindLockedAt(World, Player->GetActorLocation()) == Arena4);
+	TestEqual(TEXT("HUD 수 1"), Arena4->GetEnemiesLeft(), 1);
+	Officer->EngageServer(Player);
+	Officer->CallMinionsForTest();
+	TArray<AGrimHunter*> Minions;
+	for (TActorIterator<AGrimHunter> It(World); It; ++It)
+	{
+		if (*It != Officer && It->GetKind() == TEXT("Tracker") && It->Tags.Contains(TEXT("LockRoom_W")))
+		{
+			Minions.Add(*It);
+		}
+	}
+	TestEqual(TEXT("부하 둘이 방 태그를 물려받는다"), Minions.Num(), 2);
+	for (const AGrimHunter* Minion : Minions)
+	{
+		TestFalse(TEXT("부하는 방 태그 말고는 안 물려받는다"), Minion->Tags.Contains(TEXT("Ruin_E")));
+		TestTrue(TEXT("부하는 벽 이쪽(방 안)"), Minion->GetActorLocation().X < Room4.X + 680.0 && Arena4->IsInside(Minion->GetActorLocation()));
+	}
+	Arena4->Evaluate(0.25f);
+	TestEqual(TEXT("방이 부하도 센다"), Arena4->NumEnemiesAlive(), 3);
+	TestEqual(TEXT("HUD 수 3"), Arena4->GetEnemiesLeft(), 3);
+	// 잠근 뒤 벽 너머로 간(밀려난) 이 방 적은 불러들인다
+	if (Minions.Num() > 0)
+	{
+		Minions[0]->SetActorLocation(Room4 + FVector(4000.0, 0.0, 98.0), false, nullptr, ETeleportType::TeleportPhysics);
+		Arena4->Evaluate(0.25f);
+		TestTrue(TEXT("잠긴 동안 밖의 이 방 적을 불러들인다"), Arena4->IsInside(Minions[0]->GetActorLocation()));
+		Minions[0]->ApplyDebugDamage(100000.f);
+	}
+	Arena4->Evaluate(0.25f);
+	TestEqual(TEXT("하나 쓰러지면 HUD 수 2"), Arena4->GetEnemiesLeft(), 2);
+	for (AGrimHunter* Minion : Minions)
+	{
+		Minion->ApplyDebugDamage(100000.f);
+	}
+	Officer->ApplyDebugDamage(100000.f);
+	Arena4->Evaluate(0.25f);
+	TestTrue(TEXT("넷째 방 끝"), Arena4->GetArenaState() == EArena::Cleared);
+	TestEqual(TEXT("끝나면 HUD 수 0"), Arena4->GetEnemiesLeft(), 0);
+	TestFalse(TEXT("끝나면 잠김 아님"), Arena4->IsLocked());
+	TestNull(TEXT("끝난 방은 HUD 에 안 나온다"), AGrimDungeonArena::FindLockedAt(World, Player->GetActorLocation()));
 	return true;
 }
 

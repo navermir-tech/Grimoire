@@ -46,6 +46,8 @@ protected:
 	void RefreshVitals(UAbilitySystemComponent* ASC);
 	void RefreshSlots(UAbilitySystemComponent* ASC, const UGrimSpellbookComponent* Spellbook);
 	void RefreshPrompt(const UGrimSpellbookComponent* Spellbook);
+	/** 잠긴 싸움 방 안이면 위에 「잠김 — 남은 적 N」(QA-DGN-059) */
+	void RefreshArena();
 
 	UFUNCTION()
 	void HandleGradeUp(UGrimSpellbookComponent* Spellbook, const UGrimSpellDefinition* Spell, int32 GradeIndex);
@@ -93,6 +95,7 @@ private:
 	UTextBlock* ToastText = nullptr;
 	UTextBlock* PromptText = nullptr;
 	UTextBlock* StatusText = nullptr;
+	UTextBlock* ArenaText = nullptr;
 
 	float ToastRemaining = 0.f;
 	float PromptTimer = 0.f;

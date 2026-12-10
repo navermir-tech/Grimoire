@@ -57,6 +57,8 @@
 - **쏘기**: 대상이 사거리 안이고 보이고 쉬는 시간이 끝났을 때. **나나 대상이 전투 금지 구역(`Zone.NoCombat`)이면 쏘지 않는다** — 그 자리에서 기다린다.
 - **폭주**(대장): 체력이 `EnrageHealthRatio` 아래로 처음 내려가면 한 번. 쉬는 시간 × `EnrageCooldownScale`, 피해 × `EnrageDamageScale`, 완드 빛은 × `EnrageWindupScale`(그래도 0.6초 넘게 보인다). 말풍선.
 - **부하 부르기**(대장): 처음 싸움에 들어갈 때 한 번, `MinionKind` 를 `MinionCount` 명 곁에 세운다. 부하의 집은 대장의 집이다.
+  - 자리(`AGrimHunter::ResolveMinionSpot`): 바라는 자리는 대장 뒤 `MinionSpawnRadius`(250 cm) ± 35°. 대장이 잠기는 싸움 방의 적이면 먼저 그 방 상자 안(가장자리에서 캡슐 + 10 cm)으로 맞춘다. 대장 몸 가운데에서 그 자리로 캡슐을 쓸어(WorldStatic · WorldDynamic) 막히면 막힌 곳 앞까지 당기고, 그래도 대장에서 `MinionMinDistance`(90 cm)보다 가까우면 대장 곁(오른쪽, 안 되면 왼쪽 캡슐 하나 — 둘 다 막히면 대장 발 자리, 스폰이 비켜 세운다). 서버 로그 「부하 부름 … 자리 …」, 고친 자리면 「(벽 · 방에 맞춰 고침)」.
+  - 태그: 대장의 태그 중 `MinionInheritTagPrefix`(`LockRoom_`)로 시작하는 것을 물려받는다 — 잠기는 싸움 방이 부하도 세고, 밖이면 불러들인다([던전 — 잠기는 싸움 방](dungeon#fights)). 12-10 신전 E1 에서 벽 검사 없이 대장 뒤에 세운 부하가 방 벽 너머에 서서 방이 17 분 동안 안 열렸다([QA-DGN-059](../qa/dungeon)).
 
 ## 시전 — 보이고 나서 쏜다 {#cast}
 

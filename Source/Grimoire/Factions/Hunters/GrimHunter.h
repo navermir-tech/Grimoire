@@ -65,6 +65,12 @@ public:
 	/** 서버: 종류 Kind 를 FootLocation 에 세운다. Home 이 0 이면 선 자리가 집 */
 	static AGrimHunter* SpawnHunter(UWorld* World, FName Kind, const FVector& FootLocation, float Yaw, const FVector& Home = FVector::ZeroVector);
 
+	/**
+	 * 부하를 세울 발 자리. 대장 몸 가운데 → 바라는 자리로 캡슐을 쓸어 벽에 막히면 막힌 곳 앞까지 당기고,
+	 * 그래도 MinionMinDistance 보다 가까우면 대장 곁(옆 캡슐 하나 — 그것도 막히면 대장 발 자리)으로. 대장이 잠기는 싸움 방의 적이면 그 방 상자 안으로 제한
+	 */
+	static FVector ResolveMinionSpot(UWorld* World, const AActor* Summoner, const FVector& WantFeet, float Radius, float HalfHeight);
+
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	// IGrimTargetable
@@ -92,6 +98,9 @@ public:
 
 	/** 서버: 피해(시험용 — 상대 없는 피해로 친다. Killer 가 있으면 그 사람이 마지막으로 친 이) */
 	void ApplyDebugDamage(float Amount, AActor* Killer = nullptr);
+
+	/** 서버: 지금 부하를 부른다(시험용 — 싸움 시작 때와 같은 길. 한 판에 한 번) */
+	void CallMinionsForTest() { CallMinionsServer(); }
 
 	// ── 시전(UGrimHunterCastAbility 가 부른다, 서버) ──
 	/** 완드 빛 시작. 돌려주는 값 = 완드 빛 시간 */
