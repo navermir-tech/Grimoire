@@ -427,10 +427,14 @@ hu, hv = HERB_APPROACH_UV[0] - p["Center"]["X"], HERB_APPROACH_UV[1] - p["Center
 hn = math.hypot(hu, hv)
 hu, hv = hu / hn, hv / hn
 cx0, cy0 = hu * 1.8 - hv * 2.6, hv * 1.8 + hu * 2.6      # 밭 가운데에서 길 쪽 1.8 m · 옆 2.6 m(F 로 캐는 자리와 겹치지 않게)
+# 14차: 셋을 세모(반지름 0.8 m)로 두면 캐는 자리에서 볼 때 앞 덤불의 맞는 상자(1.3 배 — 폭 117 cm · 높이 52 cm)가 뒤 덤불 가운데로 가는
+# 시야 선을 막아, 핀 앞 덤불만 물을 세 번 받았다 → 캐는 자리(밭 가운데)에서 보아 옆으로 한 줄, 1.6 m 간격(사이 43 cm)
+gn = math.hypot(cx0, cy0)
+ru, rv = -cy0 / gn, cx0 / gn                                # 밭 가운데 → 덤불 무더기에 수직(줄 방향)
 for k in range(3):
-    a = math.radians(90 + k * 120)
+    off = (k - 1) * 1.6
     # 피면 마나초 씨앗을 더 준다(자리 값, C++ ExtraRewards)
-    flower = prop(p, "D03_ThirstyBush", f"Thirsty_{k}", cx0 + 0.8 * math.cos(a), cy0 + 0.8 * math.sin(a), scale=1.3)
+    flower = prop(p, "D03_ThirstyBush", f"Thirsty_{k}", cx0 + ru * off, cy0 + rv * off, scale=1.3)
     if flower:
         set_prop_extra(flower, "extra_rewards", "ManagrassSeed:1")
 report["pois"][p["Name"]] = {"harvest_points": len(pts)}
@@ -500,21 +504,18 @@ for k, (off_side, off_back, s) in enumerate([(0.0, 0.0, 1.0), (5.0, 1.2, 0.8), (
                 break
         x_, y_ = at_m(a, b)
         mesh_fit(p, ROCK, f"MoundPebble_{k}_{j}", x_, y_, rng.uniform(0.22, 0.38) * s, sink=0.0, z_off=z - 0.06)
-    # 굴 어귀(12차 — 11차엔 좁은 앞턱이 둔덕 밖으로 튀어나와 묻힌 토관 끝으로 읽힘): 넓은 앞 비탈 면에 면을 따라 눕힌 검은 원판,
-    # 그 위 · 양옆에 낮은 흙 턱(작은 타원체 셋, 반쯤 묻힘)을 초승달로 둘러 원판이 면보다 들어가 보이게
+    # 굴 어귀(11차엔 좁은 앞턱이 둔덕 밖으로 튀어나와 묻힌 토관 끝으로 읽힘 → 13차 넓은 앞 비탈 + 흙 턱 셋은 턱이 손가락처럼 보이고 구멍을 가림)
+    # 14차: 흙 턱 없이, 넓은 앞 비탈의 아래 가파른 곳(약 66°)에 옆으로 넓은 검은 타원 — 아랫단이 땅에 닿는 굴 입
     ca, cb, xa, xb, hh, sk = parts[2]
-    f = 0.75
+    f = 0.85
     hz = hh * math.sqrt(1.0 - f * f) - sk
     slope = math.atan2(hh * f, xb * math.sqrt(1.0 - f * f))     # 그 자리 비탈(수평에서, 라디안)
     nb, nz = math.sin(slope), math.cos(slope)                    # 바깥 법선(앞 · 위)
     tb, tz = -math.cos(slope), math.sin(slope)                   # 면을 따라 위로
     hb = cb + xb * f
-    hd = 0.6 * s
-    x_, y_ = at_m(0.0, hb + 0.01 * nb)
-    shape(p, "Cylinder", f"Hole_{k}", x_, y_, hd, hd, 0.01, z_off=hz + 0.01 * nz, yaw=face_yaw, pitch=-math.degrees(slope), block=False, mat=hole_mat)
-    for j, (a, up, w, d, hgt) in enumerate([(0.0, 0.34, 0.55, 0.22, 0.2), (-0.33, 0.1, 0.24, 0.22, 0.3), (0.33, 0.1, 0.24, 0.22, 0.3)]):
-        x_, y_ = at_m(a * s, hb + (up * tb + 0.02 * nb) * s)
-        shape(p, "Sphere", f"HoleRim_{k}_{j}", x_, y_, w * s, d * s, hgt * s, z_off=hz + (up * tz + 0.02 * nz) * s, yaw=side_yaw, block=False, mat=soil_mat)
+    x_, y_ = at_m(0.0, hb + 0.015 * nb)
+    # 원판 지역 X = 비탈을 따라(높이), Y = 옆(너비) — 요가 다가오는 쪽, 피치가 X 를 기울인다
+    shape(p, "Cylinder", f"Hole_{k}", x_, y_, 0.5 * s, 0.78 * s, 0.01, z_off=hz + 0.015 * nz, yaw=face_yaw, pitch=-math.degrees(slope), block=False, mat=hole_mat)
     # 파낸 흙더미 — 구멍 곁 낮은 무더기(굴이라는 표시)
     x_, y_ = at_m(0.75 * s * sgn, hb + 0.35)
     shape(p, "Sphere", f"Spoil_{k}", x_, y_, 0.9 * s, 0.7 * s, 0.4 * s, yaw=side_yaw + 25, sink=0.08, block=False, mat=soil_mat)

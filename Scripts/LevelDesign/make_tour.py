@@ -200,8 +200,10 @@ shot("31_herbs_gather")
 # (10차: 닿음 100 이라 캔 자리에 그대로 서서 겨눔이 비낌, 11차: 3.5 m 자리가 캔 자리 0.9 m 옆이라 거꾸로 돌아서서 11 m 헤맴)
 cxs = [at(H + f"Thirsty_{k}") for k in range(3)]
 mx, my = sum(c[0] for c in cxs) / 3, sum(c[1] for c in cxs) / 3
-# 서는 쪽은 캔 자리에 가까운 덤불 꼭짓점 방향 — 셋이 좌우로 벌어져 보인다(다른 쪽이면 둘이 한 줄로 겹쳐, 겉보기 반지름 규칙상 앞의 것만 물을 받음)
-vx, vy = max(((c[0] - mx, c[1] - my) for c in cxs), key=lambda v: (v[0] * (pos[0] - mx) + v[1] * (pos[1] - my)) / (math.hypot(*v) or 1.0))
+# 덤불 셋은 옆으로 한 줄(14차) — 줄에 수직으로, 캔 자리 쪽에 서서 셋이 좌우로 벌어져 보이게(앞뒤로 겹치면 앞 덤불이 시야 선을 막는다)
+vx, vy = -(cxs[2][1] - cxs[0][1]), cxs[2][0] - cxs[0][0]
+if vx * (pos[0] - mx) + vy * (pos[1] - my) < 0:
+    vx, vy = -vx, -vy
 vn = math.hypot(vx, vy) or 1.0
 walk_to(mx + vx / vn * 450, my + vy / vn * 450, reach=40)
 # 사람처럼 바로 2(물)를 누른다 — 시전하는 순간 시전할 마법 기준으로 대상을 다시 고르므로(12-11) 불이 골라진 채여도 덤불이 우선.
