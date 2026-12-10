@@ -14,6 +14,15 @@ void UGrimInteractableSubsystem::Unregister(UObject* Interactable)
 	Interactables.Remove(Interactable);
 }
 
+bool UGrimInteractableSubsystem::IsPreferred(const FGrimInteractionOffer& Candidate, const FGrimInteractionOffer& Best)
+{
+	if (Candidate.Priority != Best.Priority)
+	{
+		return Candidate.Priority > Best.Priority;
+	}
+	return Candidate.Distance < Best.Distance;
+}
+
 UObject* UGrimInteractableSubsystem::FindBest(const APawn* Pawn, FGrimInteractionOffer& OutOffer) const
 {
 	if (!Pawn)
@@ -30,7 +39,7 @@ UObject* UGrimInteractableSubsystem::FindBest(const APawn* Pawn, FGrimInteractio
 			continue;
 		}
 		FGrimInteractionOffer Offer;
-		if (Interactable->GetInteractionOffer(Pawn, Offer) && Offer.Distance < OutOffer.Distance)
+		if (Interactable->GetInteractionOffer(Pawn, Offer) && (!Best || IsPreferred(Offer, OutOffer)))
 		{
 			OutOffer = Offer;
 			Best = Object;

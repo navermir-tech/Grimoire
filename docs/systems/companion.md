@@ -155,7 +155,8 @@
 `FGrimCompanionControls`(`Source/Grimoire/Companion/GrimCompanionControls.h` — UObject 아님, 동행 컴포넌트가 주인 기기에서만 만든다). 요청은 모두 컴포넌트의 서버 RPC.
 
 - **F 짧게 = 쓰다듬기, F 길게(`MenuHoldSeconds` 0.4 초) = 동행 원형 메뉴**: 위 쓰다듬기 · 오른쪽 기다려 / 따라와(지금 상태의 반대) · 아래 먹이 · 왼쪽 이름. 메뉴가 떠 있는 동안 시점이 멈추고(`SetIgnoreLookInput`) 마우스를 그 쪽으로 밀면(`MenuDeadZone` 25) 칸이 밝아지며, F 를 떼면 한다. 1 ~ 4 키로 바로 고를 수도 있다. 가운데에서 떼면 닫힘.
-- F 가 젬냥을 가리킬 때만 잡는다 — 가방 위젯과 같은 차례(주울 것 → 냄비 → F 대상 중 가장 가까운 것)로 다시 골라 보고, 가방 · 창이 커서를 띄웠으면 손대지 않는다. 가방 위젯의 F(누르는 순간 `Server_Interact`)는 **주인 젬냥이면 서버에서 건너뛴다**(`AGrimGemew::Interact`) — 그러지 않으면 길게 눌러도 쓰다듬어진다. 남의 젬냥은 예전처럼 F 로 바로(피함).
+- <a id="interact-priority"></a>**F 안내 우선순위(12-10)**: F 대상(`IGrimInteractable`)의 제안 `FGrimInteractionOffer` 에 `Priority` 가 있다 — 세계 물건(상자 · 문 · 채집물 · 소품)은 0, 젬냥 쓰다듬기는 `PetInteractPriority`(DefaultGame.ini, 기본 -1). `UGrimInteractableSubsystem::FindBest` 는 **우선순위가 높은 것 중 가장 가까운 것**을 고른다(`IsPreferred`). 그래서 바로 옆을 따라오는 젬냥이 더 가까워도 상자 · 문이 닿는 거리 안이면 그쪽 안내가 뜨고, 다른 안내가 없을 때만 「젬냥 쓰다듬기」가 뜬다. 고르기는 누르는 기기에서 하고 서버는 고른 대상의 `Interact` 가 자기 제안(거리)을 다시 검사한다 — 서버 권위는 전과 같다. 까닭: 탑 문턱 받침 상자 앞에서 F 가 젬냥을 쓰다듬음([탑 문턱](../dev/tower-poi)). 자동화 `Grimoire.Interaction.Priority` · `Grimoire.Interaction.ChestVsPet`, QA-GEM-014.
+- F 가 젬냥을 가리킬 때만 잡는다 — 가방 위젯과 같은 차례(주울 것 → 냄비 → F 대상 중 우선순위 · 거리로 고른 것)로 다시 골라 보고, 가방 · 창이 커서를 띄웠으면 손대지 않는다. 가방 위젯의 F(누르는 순간 `Server_Interact`)는 **주인 젬냥이면 서버에서 건너뛴다**(`AGrimGemew::Interact`) — 그러지 않으면 길게 눌러도 쓰다듬어진다. 남의 젬냥은 예전처럼 F 로 바로(피함).
 - 먹이: 가방에서 `FavoriteFoods` 차례로, 없으면 가방 앞쪽의 음식. 없으면 「가방에 줄 먹이가 없다.」 안내.
 - 이름 창: 글 입력(`MaxNameLength` 글자) · 「정하기」(Enter) · 「나중에」 — 여는 동안 UI 입력 · 커서, 닫으면 게임 입력. 「나중에」면 「이름은 젬냥 곁에서 F 를 길게 눌러 언제든 지을 수 있다.」. 첫 아침에 서버가 `Client_NamePrompt` 로 청하고, 메뉴 「이름」으로 언제든. 창이 떠 있는 동안 사람은 움직일 수 없다(키가 글 칸으로 간다 — 일부러 그렇다, 단추 · Enter 로 닫는다). 각본 실행 `Grim.Play.Run` 은 걷기 전에 사람처럼 「나중에」를 누른다([QA 절차](../dev/qa)).
 - 그리지 않는 기기(-nullrhi 점검)는 위젯 없이 같은 길을 탄다 — 점검은 `Grim.Gemew.Hold` · `Grim.Gemew.NameWindow`.

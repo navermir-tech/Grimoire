@@ -513,7 +513,13 @@ M1 규칙(11행 — 원본은 CSV):
 1. 후보 수집: 캐릭터 위치에서 **사거리 구 오버랩**(오브젝트 종류 `CandidateObjectChannels` = WorldDynamic · Pawn · PhysicsBody — 전용 충돌 채널은 만들지 않았다) → 액터 또는 그 컴포넌트의 `IGrimTargetable` 만. 자기 폰과 폰에 붙은 것(완드)은 뺀다. 사거리 = 선택된 마법의 `Range`(없으면 `DefaultSelectionRange` 2500).
 2. 거르기: `CanBeTargetedBy`, **아군(`Ally`) · 종류 없음 제외**, 원뿔(반각 25°, 지금 대상은 +5° 여유), 사거리, 캐릭터 뒤(카메라와 캐릭터 사이) 제외.
 3. 점수: `Center × (1 − 각도 / 반각) + Distance × (1 − 거리 / 사거리) + Kind × 종류 가중 + Keep × (지금 대상이면 1)`, 각 항은 0~1 로 자른다. 종류 가중은 적 1.0 · 반응 사물 0.5 · 생물 0.4 · 그 밖의 사물 0.1. **반응 사물** = 선택된 마법의 자극(`Stimulus`, 속성이 비면 `Element`)으로 반응 규칙표에 맞는 행이 있는 사물(`FGrimElementalReactionLibrary::FindStimulusRule` 조회만 — 휴면을 깨우지 않는다).
-4. 정렬 · 상한: `bEnemiesBeforeObjects`(기본 켬)면 **보이는 적이 있으면 점수와 상관없이 적이 먼저**(스펙 「전투 중에는 적이 사물보다 먼저」), 그 안에서 점수 순. 후보 상한 32.
+4. 정렬 · 상한 {#aim-priority}: **조준점 우선(12-10)** — 조준점에서 `AimPriorityHalfAngleDegrees`(9°) 안에 든 **적과 퍼즐 표적**이 먼저, 그 안에서는 조준점에 가까운 순(지금 대상은 `AimPriorityKeepDegrees` 2° 덤 — 조준점 근처 두 후보 사이에서 떨지 않게). 그 각 밖은 예전대로 `bEnemiesBeforeObjects`(기본 켬)면 **보이는 적이 있으면 점수와 상관없이 적이 먼저**(스펙 「전투 중에는 적이 사물보다 먼저」), 그 안에서 점수 순. 후보 상한 32.
+   - 왜: 「산 적 우선」만이면 퍼즐 표적(덩굴 · 젖은 촛불)을 조준점 한가운데 두고 쏴도 옆 · 뒤의 적에게 불이 갔다(탑 문턱 · 신전 판, 12-10 메인 검토). **「반응 사물 먼저」로 바꾸지 않은 까닭**: 싸움 한가운데 발밑 마른 풀 · 등잔이 적을 가로채면 안 된다 — 사람이 조준점으로 「이것」이라고 고른 것만 이긴다. 그래서 같은 규칙이 적에게도 적용된다(조준점 위의 적이 곁의 풀을 이김).
+   - **퍼즐 표적** = 액터 태그 `Grim.Target.Puzzle`(ini `AimPriorityActorTag`)가 있고 지금 마법에 반응하는 사물. 배치 스크립트가 단다 — 신전의 젖은 촛불 · 덩굴 · 인장(신전 갈래 `build_ruin.py`), 탑 문턱 흥미지점의 화로 · 등잔 · 모닥불 · 목마른 꽃 · 굴 어귀 마른 풀 · 항아리(`tower_poi_place.py` 의 `PUZZLE_PROPS`). 같은 표 행(`D02_DryGrass`)이라도 굴 어귀는 퍼즐, 들판은 주변 소품이다 — 그래서 표 칸이 아니라 자리마다 붙는 액터 태그다.
+   - **주변 소품(태그 없음 — 들판 마른 풀 · 덤불)과 생물은 덤이 없다**: 처음(12-10 오전)에는 각 안의 반응 사물 모두에 덤을 줬는데, 들판 검은 개 판에서 조준점을 조금 내리자 발밑 풀이 둘레를 도는 개를 3 번 가로챘다(소프트 락온이 적에게 붙어 주던 도움이 사라지는 회귀, QA-CHR-025). 적이 아예 없으면 조준점 근처 풀이 잡히는 것은 예전대로(점수 순).
+   - 반응하지 않는 사물(종류 `Object`)은 퍼즐 표적이어도 덤을 받지 않는다(지금 마법에 반응하지 않는 것이 적을 가로채지 않게).
+   - **이동 기준(`Movement`)에서는 끈다** — 조준점이 아니라 이동 방향이 축이라 「조준점에 둔 것」이 없다. 고정 락온 처음 고르기도 예전 규칙 그대로. 각을 0 으로 하면 예전 동작과 똑같다.
+   - 순수 수학 `FGrimTargetingMath::SortAndCap(…, AimHalfAngle, AimKeep)` — 테스트 `Grimoire.Targeting.Priority.Aim`.
 5. 시야: 점수 상위 **8개만** 원뿔 꼭짓점 → 조준점 라인 트레이스(`VisibilityChannel` = Visibility). 처음 보이는 것이 대상. 지금 대상은 **0.3초까지** 가려져도 유지하고, 넘으면 풀린다.
 6. 대상은 **로컬에서만** 고른다(입력 반응성). 시전할 때 어빌리티가 `TargetData`(대상 액터 + 조준점)를 서버로 보낸다 — `FGameplayAbilityTargetData_SingleTargetHit` 하나에 시선 시작 · 조준점 · 대상 · 모드를 싣고, 서버는 시선 · 사거리 · 대상 가능 여부를 다시 검사해 어긋나면 서버 조준으로 바꾼다(치트 방지 최소한, [시전 흐름](#시전-흐름) 3). 서버는 원격 시전자에 대해 조준 제공자를 부르지 않는다.
 
@@ -574,7 +580,8 @@ M1 규칙(11행 — 원본은 CSV):
 | `MaxCandidates` · `MaxVisibilityTraces` | 32 · 8 | 후보 상한, 시야 트레이스 상한 |
 | `OcclusionGraceSeconds` | 0.3초 | 소프트 대상 가림 허용 |
 | `Weights` | Center 1 · Distance 0.5 · Kind 1 · Keep 0.3 · 적 1 · 생물 0.4 · 반응 사물 0.5 · 사물 0.1 | 점수 |
-| `bEnemiesBeforeObjects` | 켬 | 보이는 적 우선 |
+| `bEnemiesBeforeObjects` | 켬 | 보이는 적 우선(조준점 각 밖) |
+| `AimPriorityHalfAngleDegrees` · `AimPriorityKeepDegrees` · `AimPriorityActorTag` | 9° · 2° · `Grim.Target.Puzzle` | [조준점 우선](#aim-priority) 각(0 = 끔, 예전 동작) · 지금 대상 덤 · 퍼즐 표적 액터 태그 |
 | `LockedMaxRange` · `LockedOcclusionGraceSeconds` | 3000cm · 1초 | 고정 해제 조건 |
 | `LockCamera*` | 속도 8 · 피치 −5° · −60°~40° | 고정 카메라 |
 | `LockSwitch*` | 문턱 6 · 쉼 0.2초 · 쿨다운 0.35초 · 60° | 옆 대상 넘기기 |

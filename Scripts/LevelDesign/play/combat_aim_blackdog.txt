@@ -1,0 +1,48 @@
+# 들판 전투 락온 확인(12-10) — 탑 앞마당. 앞 6 · 9 m 에 마른 풀(불에 반응), 15 m 에 검은 개(run_tour -Extra 로 놓음).
+# 조준점을 개에 둔 채 좌우로 옆걸음하며 플라미스(1) — 락온이 풀로 튀지 않는지(LogGrimTargeting Verbose 「대상」 줄) · 불이 어디 맞는지(Bolt 줄)
+look 45 -3
+key W 0.4
+wait 6
+say 개 나옴
+look 45 -6
+key One 0.15
+wait 1.2
+key A 0.6
+look 45 -6
+key One 0.15
+wait 1.2
+key D 1.2
+look 45 -6
+key One 0.15
+wait 1.2
+key A 0.6
+look 45 -8
+key One 0.15
+wait 1.2
+key D 0.6
+look 45 -8
+key One 0.15
+wait 1.2
+key A 0.6
+look 45 -10
+key One 0.15
+wait 1.2
+key S 0.8
+look 45 -8
+key One 0.15
+wait 1.2
+key D 0.6
+look 45 -8
+key One 0.15
+wait 1.2
+key A 0.6
+look 45 -8
+key One 0.15
+wait 1.2
+key S 0.8
+look 45 -6
+key One 0.15
+wait 1.2
+say 끝
+wait 1
+quit

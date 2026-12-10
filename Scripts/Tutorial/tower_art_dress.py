@@ -22,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 REMOVED_JSON = os.path.join(HERE, "tower_art_removed.json")
 REVERT = os.environ.get("GRIM_TOWER_ART_REVERT") == "1"
+# GRIM_DRESS_NOSAVE=1: 저장 · 파일 쓰기 · 지우기 없이 돌려 본다(확인용 — Scripts/LevelDesign/tower_art_orphans_verify.py)
+NOSAVE = os.environ.get("GRIM_DRESS_NOSAVE") == "1"
 # 2026-11-30 Q180 답: 탑 몸 · 실내는 마법탑 2판(Scripts/Tutorial/tower2_apply.py, docs/art/tower-interior.md)이 짓는다.
 # 이 스크립트는 그레이박스 숨기기 · 앞마당 · 석등 줄 · POI · 폴리지만. 시범 1판(둥근 기단 · 네모 방)을 다시 보려면 GRIM_TOWER_ART_V1=1.
 V1 = os.environ.get("GRIM_TOWER_ART_V1") == "1"
@@ -418,6 +420,11 @@ for post in lantern_posts:
     spots.append((p.x, p.y))
 # 앞마당 POI: 꺼진 화로 제단 · 길손의 돌무더기
 for name, mesh_base, yaw, size in (("Poi_Yard_Brazier", "SM_Tower_Brazier", 200, (240, 240, 100)), ("Poi_Yard_Cairn", "SM_Tower_Cairn", 250, (110, 110, 100))):
+    # 탑 문턱 흥미지점(Scripts/LevelDesign/tower_poi_place.py — 라벨 TowerPoi_<POI>_*)이 새로 지은 자리에는 옛 그릇 · 숨은 충돌을 놓지 않는다.
+    # 남기면 새 기둥이 옛 그릇을 뚫고 솟고, 숨은 상자가 상자 가는 길을 막았다(12-10, docs/dev/tower-poi.md#orphans)
+    if any(a.get_actor_label().startswith(f"TowerPoi_{name}_") for a in actors):
+        log(f"{name}: 탑 문턱 흥미지점이 지은 자리 — 옛 {mesh_base} · 숨은 충돌 건너뜀")
+        continue
     p = poi_spots[name]
     g = ground_at(p.x, p.y, p.z)
     place(tripo_or_blender(mesh_base), p.x, p.y, g, yaw=yaw, folder="Yard/POI")
@@ -466,18 +473,20 @@ for mesh_path, types in fts.items():
 if skipped_shared:
     log("폴리지 타입 여럿이 쓰는 메시는 두었다: " + "; ".join(skipped_shared))
 
-with open(REMOVED_JSON, "w", encoding="utf-8") as f:
-    json.dump({"_comment": "tower_art_dress.py 가 탑 구역에서 숨긴 액터 · 뺀 팩 폴리지 인스턴스(되돌리기: GRIM_TOWER_ART_REVERT=1)",
-               "hidden": sorted(hidden_labels), "foliage": removed, "foliage_skipped_shared_mesh": skipped_shared}, f, ensure_ascii=False, indent=1)
-
 # ───── 10. 저장 ─────
-if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
-    raise RuntimeError("저장 실패")
-gone_files = 0
-for path in old_files:
-    if os.path.exists(path):
-        os.remove(path)
-        gone_files += 1
-log(f"지난 외부 액터 파일 {gone_files} 지움")
+if NOSAVE:
+    log("저장 안 함(GRIM_DRESS_NOSAVE) — 기록 파일 · 맵 · 지난 외부 액터 파일 그대로")
+else:
+    with open(REMOVED_JSON, "w", encoding="utf-8") as f:
+        json.dump({"_comment": "tower_art_dress.py 가 탑 구역에서 숨긴 액터 · 뺀 팩 폴리지 인스턴스(되돌리기: GRIM_TOWER_ART_REVERT=1)",
+                   "hidden": sorted(hidden_labels), "foliage": removed, "foliage_skipped_shared_mesh": skipped_shared}, f, ensure_ascii=False, indent=1)
+    if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
+        raise RuntimeError("저장 실패")
+    gone_files = 0
+    for path in old_files:
+        if os.path.exists(path):
+            os.remove(path)
+            gone_files += 1
+    log(f"지난 외부 액터 파일 {gone_files} 지움")
 log("개수 " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
 log("끝")

@@ -153,6 +153,7 @@ export default defineConfig({
             { text: '레벨 디자인 노트', link: '/dev/level-design' },
             { text: '옛 마법사 유적 — 방 여섯', link: '/dev/ruin-rooms' },
             { text: '옛 마법사 유적 — 별빛 신전(다시 짜기 안)', link: '/dev/ruin-temple' },
+            { text: '탑 문턱 묶음 — 흥미지점', link: '/dev/tower-poi' },
             { text: '젬냥 목소리 — 내 목소리로 만들기(조사)', link: '/dev/gemew-voice' },
             { text: '오픈 베타까지 남은 일', link: '/dev/openbeta-todo' },
             { text: '개발 기록 — 무엇을 · 어떻게', link: '/dev/history' },

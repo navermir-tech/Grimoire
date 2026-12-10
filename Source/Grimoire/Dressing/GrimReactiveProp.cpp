@@ -3,6 +3,9 @@
 #include "Dressing/GrimDressingTypes.h"
 #include "Dressing/GrimHarvestCell.h"
 #include "Dressing/GrimJournalComponent.h"
+#include "Creatures/GrimCreature.h"
+#include "Creatures/GrimCreatureMath.h"
+#include "Creatures/GrimCreatureSettings.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Interaction/GrimElementalStateComponent.h"
 #include "Items/GrimItemPickup.h"
@@ -32,6 +35,35 @@
 
 namespace GrimReactivePropLocal
 {
+	/** CreaturesOnReward(「종:최소-최대|…」 — 자리마다 값)대로 소품 자리 둘레에 생물을 낸다 — 서버만 */
+	void SpawnCreaturesOnReward(AActor* Prop, const FString& Spec, FRandomStream& Stream)
+	{
+		UWorld* World = Prop ? Prop->GetWorld() : nullptr;
+		if (!World || !Prop->HasAuthority() || Spec.IsEmpty())
+		{
+			return;
+		}
+		const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
+		for (const FGrimRewardEntry& Entry : FGrimDressingData::ParseRewards(Spec))
+		{
+			UGrimCreatureSpecies* Species = Settings->FindSpecies(Entry.Item);
+			if (!Species)
+			{
+				UE_LOG(LogGrimDressing, Warning, TEXT("[Server] %s: CreaturesOnReward 의 종 %s 이(가) 없다"), *Prop->GetName(), *Entry.Item.ToString());
+				continue;
+			}
+			const int32 Count = Stream.RandRange(Entry.Min, Entry.Max);
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const float Angle = Stream.FRandRange(0.f, 2.f * PI);
+				const FVector Foot = Prop->GetActorLocation() + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * 60.f;
+				const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, Stream.RandRange(1, MAX_int32 - 1), Settings->Roll);
+				AGrimCreature* Creature = AGrimCreature::SpawnCreature(World, Species, Instance, Foot, FMath::RadiansToDegrees(Angle));
+				UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s: 생물 %s 나옴(%s)"), *Prop->GetName(), *Entry.Item.ToString(), *GetNameSafe(Creature));
+			}
+		}
+	}
+
 	/** 점검(2인 net_check_gather.ps1)용: 0~1 이면 「하나 고르기」 굴림을 이 값으로 고정한다(금 간 항아리 셋 중 하나). -1 = 꺼짐 */
 	TAutoConsoleVariable<float> CVarForceRewardRoll(TEXT("Grim.Dressing.ForceRewardRoll"), -1.f,
 		TEXT("개발 · 점검: 0~1 이면 꾸밈 소품의 보상 고르기 굴림을 이 값으로(0 = 표의 첫 보상). -1 = 꺼짐"), ECVF_Cheat);
@@ -344,6 +376,7 @@ void AGrimReactiveProp::HandlePropStateChanged(UGrimElementalStateComponent* Com
 		if (Row->RewardState.IsValid() && StateTag == Row->RewardState)
 		{
 			SpawnReward();
+			GrimReactivePropLocal::SpawnCreaturesOnReward(this, CreaturesOnReward, RewardStream);
 		}
 		if (Row->DriftState.IsValid() && StateTag == Row->DriftState)
 		{
@@ -493,7 +526,7 @@ FString AGrimReactiveProp::ResolveInstigatorKey(const AActor* Instigator)
 void AGrimReactiveProp::SpawnReward()
 {
 	const FGrimReactivePropRow* Row = GetRow();
-	if (!Row || (Row->Rewards.IsEmpty() && Row->BonusRewards.IsEmpty()))
+	if (!Row || (Row->Rewards.IsEmpty() && Row->BonusRewards.IsEmpty() && ExtraRewards.IsEmpty()))
 	{
 		return;
 	}
@@ -542,6 +575,11 @@ void AGrimReactiveProp::SpawnReward()
 		{
 			Drop(Entry.Item, 1);
 		}
+	}
+	// 이 자리만 더 놓는 것(배치 스크립트가 적음)
+	for (const FGrimRewardEntry& Entry : FGrimDressingData::ParseRewards(ExtraRewards))
+	{
+		Drop(Entry.Item, RewardStream.RandRange(Entry.Min, Entry.Max));
 	}
 }
 

@@ -1,0 +1,122 @@
+# 받침 상자 안내 확인 — 사람 기준: 받침 둘레 네 쪽 2 m · 1.5 m 에 서서 평소 시선(-8)으로 F 안내가 뜨는가(12-10 메인 요청)
+wait 2
+say 시작
+# ── 출발: 탑 앞마당(Grim.Quest.Run Teleport Tut_Yard) ──
+walk 5000 200 150
+look 45 -3
+shot Saved/TowerPoi/play/00_yard_look_ne.png
+wait 0.5
+look 3 -4
+walk 6333 267 120
+walk 7667 333 120
+walk 9000 400 150
+say 1 꺼진 화로 제단
+look 85 -4
+shot Saved/TowerPoi/play/10_brazier_from_path.png
+wait 0.5
+look 26 -4
+walk 10100 933 120
+walk 11200 1467 120
+walk 12300 2000 150
+look 125 -4
+shot Saved/TowerPoi/play/10b_brazier_from_wall_end.png
+wait 0.5
+walk 11539 3098 120
+walk 10778 4196 120
+look 108 -4
+walk 10539 4923 120
+walk 10300 5650 120
+look 165 -4
+walk 9752 5798 100
+look 141 -12
+wait 0.4
+key One 0.15
+wait 1.6
+shot Saved/TowerPoi/play/11_brazier_lit.png
+wait 0.5
+look -147 -4
+walk 9450 5600 100
+look 112 -4
+walk 9150 6350 100
+look 135 -12
+wait 0.4
+key One 0.15
+wait 1.6
+shot Saved/TowerPoi/play/12_lamp_seen_lit.png
+wait 0.5
+look -68 -4
+walk 9450 5600 100
+look -125 -4
+walk 9201 5247 100
+look -96 -4
+walk 9150 4750 100
+look 152 -12
+wait 0.4
+key One 0.15
+wait 1.6
+look 101 -8
+wait 4
+look 84 -4
+walk 9201 5247 100
+look 112 -4
+walk 8975 5815 30
+look 112 -8
+wait 1.5
+say 탐침 -68° 200 cm
+wait 0.5
+look 112 -4
+walk 8956 5861 30
+look 112 -8
+wait 1.5
+say 탐침 -68° 150 cm
+wait 0.5
+look -68 -4
+walk 8997 5759 80
+look 45 -4
+walk 9139 5898 80
+look 107 -4
+walk 9085 6075 30
+look -158 -8
+wait 1.5
+say 탐침 22° 200 cm
+wait 0.5
+look -158 -4
+walk 9039 6056 30
+look -158 -8
+wait 1.5
+say 탐침 22° 150 cm
+wait 0.5
+look 22 -4
+walk 9141 6097 80
+look 135 -4
+walk 9002 6239 80
+look -163 -4
+walk 8825 6185 30
+look -68 -8
+wait 1.5
+say 탐침 112° 200 cm
+wait 0.5
+look -68 -4
+walk 8844 6139 30
+look -68 -8
+wait 1.5
+say 탐침 112° 150 cm
+wait 0.5
+look 112 -4
+walk 8803 6241 80
+look -135 -4
+walk 8661 6102 80
+look -73 -4
+walk 8715 5925 30
+look 22 -8
+wait 1.5
+say 탐침 202° 200 cm
+wait 0.5
+look 22 -4
+walk 8761 5944 30
+look 22 -8
+wait 1.5
+say 탐침 202° 150 cm
+wait 0.5
+look -158 -4
+walk 8659 5903 80

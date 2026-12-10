@@ -520,6 +520,7 @@ bool AGrimGemew::GetInteractionOffer(const APawn* Pawn, FGrimInteractionOffer& O
 		return false;
 	}
 	OutOffer.Distance = Distance;
+	OutOffer.Priority = UGrimCompanionSettings::Get()->PetInteractPriority;   // 상자 · 문이 닿으면 양보
 	// 주인: 짧게 = 쓰다듬기, 길게 = 동행 메뉴(Q356 — 주인 기기의 FGrimCompanionControls 가 F 를 맡는다)
 	const bool bOwner = Pawn->GetPlayerState() == OwnerPlayerState;
 	OutOffer.Prompt = FText::FromString(bOwner ? FString::Printf(TEXT("%s 쓰다듬기 (길게: 동행 메뉴)"), *GetDisplayName()) : FString::Printf(TEXT("%s 쓰다듬기"), *GetDisplayName()));

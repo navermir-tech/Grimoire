@@ -23,6 +23,7 @@ KIT = "/Game/Grimoire/Environment/Tower2/{0}/StaticMeshes/{0}"
 BASIC_MAT = "/Engine/BasicShapes/BasicShapeMaterial"
 SPROUT = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Grass_Flowers_Foliage/Meshes/SM_Fol_Plant_6"
 TAG = "TutorialPropsDress"
+NOSAVE = os.environ.get("GRIM_DRESS_NOSAVE") == "1"     # 저장 · 에셋 저장 · 파일 지우기 없이 돌려 본다(확인용)
 
 
 def log(msg):
@@ -81,7 +82,8 @@ def solid_copy(src, dest):
     m = eal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(src, dest)
     m.modify()
     m.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)      # 상자 충돌은 커맨드렛에서 못 단다
-    eal.save_loaded_asset(m, False)
+    if not NOSAVE:
+        eal.save_loaded_asset(m, False)
     return m
 
 
@@ -126,6 +128,10 @@ for a in actors:
     elif cls == "GrimCampfire" and lab == "Poi_Yard_Brazier_Brazier":
         bowl = next((b for b in actors if b.get_actor_label().startswith("TA_Tower_Brazier")), None)
         block = next((b for b in actors if b.get_actor_label() == "TA_Block_Poi_Yard_Brazier"), None)
+        # 탑 문턱 흥미지점(tower_poi_place.py)이 이 자리를 다시 지었다 — 옛 그릇 · 숨은 상자는 지웠고 이 화로는 숨긴 그레이박스다. 아무것도 만들지 않는다(12-10)
+        if any(b.get_actor_label().startswith("TowerPoi_Poi_Yard_Brazier_") for b in actors):
+            log("앞마당 화로: 탑 문턱 흥미지점이 지은 자리 — 건너뜀")
+            continue
         if bowl is None or block is None:
             log("경고: 화로 메시 · 막는 상자 없음")
             continue
@@ -173,7 +179,10 @@ if slab:
             b.set_editor_property("tags", [unreal.Name(TAG)])
     changed.append("BaseSite_Slab")
 log(f"{'되돌림' if REVERT else '바꿈'} {len(changed)}: {changed}")
-if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
-    raise RuntimeError("저장 실패")
-gone = sum(1 for p in old_files if os.path.exists(p) and (os.remove(p) or True))
-log(f"지난 외부 액터 파일 {gone} 지움 · 끝")
+if NOSAVE:
+    log("저장 안 함(GRIM_DRESS_NOSAVE) · 끝")
+else:
+    if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
+        raise RuntimeError("저장 실패")
+    gone = sum(1 for p in old_files if os.path.exists(p) and (os.remove(p) or True))
+    log(f"지난 외부 액터 파일 {gone} 지움 · 끝")

@@ -45,6 +45,18 @@
 
 - 확인: 자동화 `Grimoire.Dressing.InitialOverride`([QA — 초원](../qa/meadow)).
 
+### 자리마다 덧 보상 · 나오는 생물 {#per-instance-reward}
+
+표의 보상은 그 행 모두에 같다. 어떤 자리만 더 주거나 생물을 내려면 액터 값을 쓴다(2026-12-10 — 탑 문턱 흥미지점, `tower_poi_place.py`).
+
+| 속성(C++ / 배치 Python) | 뜻 |
+|---|---|
+| `ExtraRewards` / `extra_rewards` | 표의 보상(`Rewards` · `BonusRewards`)에 더해 보상 상태에서 모두 놓는 것 「아이템:최소-최대\|…」(BonusRewards 문법). 예: 약초 밭 목마른 꽃 `ManagrassSeed:1` |
+| `CreaturesOnReward` / `creatures_on_reward` | 보상 상태(`RewardState`)가 되는 순간 서버가 소품 둘레 60 cm 에 내는 생물 「종:최소-최대\|…」. 나온 생물은 제 성질대로 움직인다(겁 많은 재칼로프는 곁의 사람을 보고 달아남). 예: 굴 어귀 마른 풀 `Jackalope:1` — 다 타면 재칼로프가 튀어나옴 |
+
+- 서버만, 보상과 같은 때(세이브에서 되돌린 상태는 새 일이 아니라 다시 내지 않는다). 종 · 아이템 id 가 없으면 경고 로그(`LogGrimDressing`)만 남기고 건너뛴다. 개체는 소품의 보상 난수(`RewardStream`)로 굴려 같은 씨앗이면 같다.
+- 복제하지 않는다(서버만 쓰는 값). 배치 스크립트: `a.set_editor_property("creatures_on_reward", "Jackalope:1")`.
+
 ### 걷히는 막 — 몸이 숨으면 안 막는다 {#veil}
 
 바뀐 모습이 몸을 숨기는 소품(행 `bAltHidesBody`)은 **그 모습일 때 폰을 막지 않는다** — 막는 상자(`BlockExtent`)도 맞음 상자의 폰 막기(`bBlocksPawn`)도 끈다. 서버 · 클라이언트가 상태가 바뀔 때마다 같이 맞춘다(`AGrimReactiveProp::UpdateBlocking`, 12-09). 지금 이 규칙에 걸리는 행은 막는 것이 없던 마른 풀(D02)과 새 막뿐이라 다른 소품은 그대로다. 같은 모습이면 **락온 후보도 아니다**(`CanBeTargetedBy` 거짓, 12-10 — 다 탄 덩굴을 락온이 계속 잡아 불의 인장 주문이 헛맞던 것, 신전 1인 판). 켜진 등잔처럼 몸이 남는 바뀐 모습은 그대로 잡는다(끌 수 있다).
