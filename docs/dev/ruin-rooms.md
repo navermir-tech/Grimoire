@@ -59,7 +59,7 @@
 
 ## 사냥꾼 자리 표지 {#hunter-markers}
 
-> 상태: **표지만 있음** — 세우는 코드는 갈래 Q 가 만든다(계획).
+> 상태: **세움(12-09)** — 던전 레벨이 서버에 뜨면 `UGrimDungeonSubsystem::PlaceHunters` 가 세운다(dungeon-props 세션, [던전 — 사냥꾼 표지](../systems/dungeon#hunters)). 셋째 태그 `Party` 를 붙이면 2인 이상일 때만 선다.
 
 | | |
 |---|---|

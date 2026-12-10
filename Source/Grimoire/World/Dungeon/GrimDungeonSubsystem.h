@@ -6,6 +6,7 @@
 #include "GrimDungeonSubsystem.generated.h"
 
 class AGrimDungeonTicket;
+class AGrimDungeonRespawnPoint;
 class ULevelStreamingDynamic;
 
 /**
@@ -54,6 +55,18 @@ public:
 	/** 던전 안의 문 · 상자 · 등잔 상태를 한 줄로(이 컴퓨터가 보는 그대로 — 양쪽을 견준다) */
 	static FString DescribeState(const UWorld* World);
 
+	/**
+	 * 서버: 레벨의 사냥꾼 표지(태그 HunterSpawn · 종류(Hunters.csv 줄) · 선택 Party)마다 사냥꾼을 세운다. 집 = 표지 자리, 방향 = 표지 요.
+	 * Party 표지는 사람이 PartyPlayers 이상일 때만. 세운 수를 돌려준다
+	 */
+	static int32 PlaceHunters(UWorld* World, ULevel* InLevel, int32 Players);
+	/** 서버: 이 사람이 마지막으로 밟은 섬 입구(떨어짐 되돌리기) */
+	void SetRespawnPoint(const AController* Controller, AGrimDungeonRespawnPoint* Point);
+	AGrimDungeonRespawnPoint* GetRespawnPoint(const AController* Controller) const;
+
+	/** 서버에 들어온 사람 수(파티 = 서버 전체) */
+	static int32 CountPlayers(const UWorld* World);
+
 	/** 레벨을 띄운다. 서버와 클라이언트가 같은 InstanceName · 같은 자리를 써야 안의 액터가 이어진다 */
 	static ULevelStreamingDynamic* LoadLevel(UWorld* World, const FString& LevelPackage, const FString& InstanceName, const FVector& Origin);
 
@@ -70,6 +83,9 @@ private:
 	TArray<TObjectPtr<AGrimDungeonTicket>> Tickets;
 
 	FDelegateHandle ActorSpawnedHandle;
+	/** 이번에 연 던전에 사냥꾼을 세웠나(내리면 다시) */
+	bool bHuntersPlaced = false;
+	TMap<TWeakObjectPtr<const AController>, TWeakObjectPtr<AGrimDungeonRespawnPoint>> RespawnPoints;
 	FName OpenDungeonId;
 	FString InstanceName;
 	int32 InstanceCount = 0;

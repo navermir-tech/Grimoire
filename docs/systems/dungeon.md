@@ -14,6 +14,11 @@
 | 조건 문 | `AGrimDungeonDoor` | 정해 둔 등잔이 **모두 켜지면** 열리고, 꺼져도 열린 채다. 다른 조건은 서버에서 `SetOpen` |
 | 상자 | `AGrimChest` | F 로 연다. 사람마다 게임 하루에 한 번. 던전 밖에 놓아도 된다. 생김새는 수호자의 상자와 함께 `FGrimChestLook`([생김새](#looks)) |
 | 상자 기록 | `UGrimDungeonRewardComponent` | 누가 언제 열었나 — 플레이어 세이브에 남는다 |
+| 던전 하늘 | `AGrimDungeonSky` | 던전 안에 있는 사람의 화면에서만 켜지는 해 · 하늘 · 안개([별빛 신전 장치](#temple)) |
+| 사냥꾼 표지 | `UGrimDungeonSubsystem::PlaceHunters` | 던전 레벨이 서버에 뜨면 `HunterSpawn` 표지마다 사냥꾼을 세운다([사냥꾼 표지](#hunters)) |
+| 잠기는 싸움 방 | `AGrimDungeonArena` | 들어서면 문을 닫고 방의 적이 다 쓰러지면 문 · 원판을 연다([잠기는 싸움 방](#fights)) |
+| 떨어짐 되돌리기 | `AGrimDungeonRespawnPoint` · `AGrimDungeonFallVolume` | 구름 바다에 떨어지면 마지막으로 밟은 섬 입구로([떨어짐](#fall)) |
+| 별문 연출 | `AGrimDungeonFlash` | 지나가는 사람의 화면이 하얗게 번졌다 걷힌다([별문](#star-gate)) |
 | 수호자(보스) | `Source/Grimoire/Creatures/Boss/` | 던전 레벨이 뜨면 함께 생기고 내려가면 함께 사라진다. 보스 상자는 같은 상자 기록 · `Chests.csv` 를 쓴다 — [유적 수호자](./ruin-guardian) |
 
 수치는 코드가 아니라 여기에 있다.
@@ -23,7 +28,7 @@
 | `Content/Grimoire/Data/Dungeons.csv` | 던전 한 줄: 이름 · 어느 맵의 어디에 문 · 나와서 서는 자리 · 안의 레벨 · 권장 서클 |
 | `Content/Grimoire/Data/Chests.csv` | 상자 한 줄: 늘 주는 것 · 그 사람이 처음 열 때만 주는 것 · 며칠마다 다시 차나(0 = 한 번만) |
 | `Content/Grimoire/Data/ClimateRegions.csv` 의 `Ruin` | 던전 안의 기온과 추위. 날씨와 낮밤이 바뀌어도 그대로다 |
-| `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimDungeonSettings]` | 깊이 · 어두워지는 시간 · 빈 던전을 내리는 시간 · F 거리 |
+| `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimDungeonSettings]` | 깊이 · 어두워지는 시간 · 빈 던전을 내리는 시간 · F 거리 · Party 표지 사람 수 · 싸움 방 기다림 · 떨어짐 피해 |
 
 **새 던전을 더하려면**: 레벨을 만들고(원점 바닥이 도착 자리, +X 를 본다), `Dungeons.csv` 에 한 줄, 같은 ini 의 `MapsToCook` 에 한 줄.
 
@@ -61,7 +66,67 @@
 - **쓰러져 밖에서 일어나면** 나온 것으로 친다. 곧바로 다시 들어갈 수 있다. 모두 쓰러지면 던전이 비는 것과 같다.
 - **접속이 끊기거나 게임을 끄면** 다음에는 입구 앞에서 시작한다.
 - **탄 채로는 못 들어간다** — 그때 F 는 내리기다. 쓰러진 동안에도 못 들어간다.
-- 들어간 사람의 화면에서만 하늘과 안개를 끈다. 높이 안개는 아래로 갈수록 짙어져 2 km 아래에서는 화면을 다 덮기 때문이다.
+- 들어간 사람의 화면에서만 바깥 하늘과 안개를 끈다. 높이 안개는 아래로 갈수록 짙어져 2 km 아래에서는 화면을 다 덮기 때문이다. 던전 맵에 `AGrimDungeonSky` 가 있으면 그때 그것을 켠다(나오면 맞바꿈) — [던전 하늘](#sky).
+
+## 별빛 신전 장치 {#temple}
+
+유적을 [별빛 신전](../dev/ruin-temple)(떠 있는 섬 · 하늘 · 갈래 셋)으로 다시 짓는 데 쓰는 C++ 다(12-09). 모두 **던전 맵에 놓는 액터 · 표지**이고 값은 액터 속성 · ini · 표에 있다. 맵은 갈래 R 이 `build_ruin.py` 로 짓는다.
+
+### 던전 하늘 {#sky}
+
+던전은 바깥 땅 아래 2 km 의 **같은 월드**다. 방향광 · 스카이라이트 · 높이 안개는 월드에 하나씩만 먹으므로 바깥 하늘(`AGrimSkyController`)과 던전 하늘을 한 화면에 같이 켤 수 없다. 그래서 **컴퓨터마다** 맞바꾼다.
+
+- 들어갈 때 표(`AGrimDungeonTicket::ClientMoved`)가 그 사람의 컴퓨터에서 `AGrimDungeonSky::SetLocalInside(true)` — 바깥 하늘을 숨기고 던전 하늘을 켠다. 나올 때 반대. 리슨 호스트가 밖에 있고 손님만 안에 있으면 호스트 화면의 던전 하늘은 숨은 채다(던전 레벨은 호스트에도 떠 있으므로 꼭 숨겨야 한다).
+- 던전 하늘은 복제하지 않는다 — 레벨에 놓인 것이 컴퓨터마다 따로 있다. 처음에는 숨어 있다.
+- 짜임: 해(방향광, 높이 `SunElevation` · 방향 `SunYaw` · `SunIntensity` · `SunColor` · 그림자), 스카이라이트(색 · 아래 반구 색 — 켜질 때 다시 담는다), 높이 안개(액터 자리 + `FogHeightOffset` 기준, 짙기 · 옅어짐 · 색 · 시작 거리), 하늘 돔(밤하늘과 같은 구 메시, 재질 기본 `MI_Sky_NightAurora` — `Aurora` · `Stars` · `AirColor`, 달 없음, 그림자 · 충돌 없음), 노출 보정(`ExposureBias`, 켜졌을 때만 먹는 후처리).
+- **돔 반지름은 2 km 보다 작게**(기본 600 m). 바깥 땅이 2 km 위에 있어 돔이 크면 위로 바깥 물건의 밑면이 보일 수 있다.
+- 맵에 놓기 전에 `Grim.Dungeon.SkyPreview 1` 로 내 화면에서 미리 본다.
+- 돔에는 해 원반이 없다 — 해는 빛 · 그림자 방향만 준다(낮은 금빛 빛, 12-09 그림 `Saved/QA/temple/sky-preview-*.jpg`). 해를 보이게 하려면 별문 · 탑 너머에 빛나는 메시를 맵에 둔다.
+- 안이 막힌 방(지금의 유적)은 하늘이 바뀌어도 그대로 보인다. 던전 하늘은 하늘이 열린 섬에서 보인다.
+
+### 사냥꾼 표지 {#hunters}
+
+던전 레벨이 서버에 뜨면 한 번, 레벨 안의 표지(아무 액터 — 보통 `TargetPoint`)마다 사냥꾼을 하나 세운다. 클라이언트는 아무것도 안 한다(사냥꾼이 복제된다).
+
+| 태그 | 뜻 |
+|---|---|
+| 첫째 `HunterSpawn` | 사냥꾼 표지 |
+| 둘째 종류 | `Hunters.csv` 의 줄 이름 — `Tracker`(추적자) · `Butcher`(도살자) · `Officer`(대장). 대장은 싸움이 시작되면 추적자 둘을 부른다 |
+| 셋째 `Party`(선택) | 사람이 `PartyPlayers`(ini, 2) 이상일 때만 선다 — 혼자면 빠진다(Q-T4 ①). 사람 수는 서버에 들어온 사람 전체(서버 = 한 파티) |
+
+- 표지 자리(바닥)가 발 자리 · 집, 표지의 요가 보는 쪽.
+- 쓰러진 사냥꾼은 그 던전이 열려 있는 동안 다시 서지 않는다. 던전이 내려가면 함께 사라지고(안에서 스폰된 것 지우기), 다시 열면 다시 선다.
+
+### 잠기는 싸움 방 {#fights}
+
+`AGrimDungeonArena` 를 방에 놓고 상자(`Area`)를 방에 맞춘다. 서버에서 0.25 초마다 살핀다(이 액터는 복제하지 않고, 문이 복제된다).
+
+| 속성 | 뜻 |
+|---|---|
+| `LockDoors` | 잠그면 닫고 끝나면 여는 드나드는 문(`AGrimDungeonDoor`, **`bStartOpen` 을 켠다** — 처음부터 열린 문) |
+| `OpenOnClear` | 다 쓰러뜨리면 여는 것 — 원판(문의 `OpenOffset` 을 위로) · 다리 · 다음 문. 그대로 열림 |
+
+1. 서 있는 사람이 상자에 들어서고 방에 적이 있으면 채비. `ArenaLockGraceSeconds`(3 초) 뒤, 또는 던전 안에 서 있는 사람이 모두 들어오면 바로 `LockDoors` 를 닫는다.
+2. 잠글 때 상자 안에 있던 적 + 그 뒤 들어온 적(대장이 부른 추적자 포함)을 센다. 잠글 때 방 밖에 있던 적은 이 싸움에서 빠진다(문 밖에 남아 안 끝나는 싸움이 되지 않게).
+3. 센 적이 모두 쓰러지면 `LockDoors` · `OpenOnClear` 를 연다. 다시 잠기지 않는다.
+4. **한 사람이 밖에 남으면**: 기다림이 지나면 그 사람은 밖에 둔 채 잠근다. 잠긴 방 안에 서 있는 사람이 `ArenaEmptyResetSeconds`(4 초) 동안 없으면(모두 쓰러짐 · 나감) 문을 다시 열고 처음으로 — 적은 그대로 남는다. 밖의 사람이 갇히거나 영영 못 들어가는 일은 없다.
+5. 적이 이미 없는 방(밖에서 다 쓰러뜨림 · 적 없는 방)에 들어서면 바로 끝 — 원판이 오른다.
+
+- 적 = 쓰러지지 않은 사냥꾼 · 죽지 않고 길들지 않은 생물(검은 개 등 — 생물 구역 볼륨으로 세운 것도). 사람 = 플레이어 상태가 있는 폰 중 쓰러지지 않은 것.
+- 문이 닫힐 때 문 자리에 선 사람을 밀어내지는 않는다 — 문은 방 상자 밖, 문턱이 짧은 자리에 둔다.
+
+### 떨어짐 되돌리기 {#fall}
+
+- **섬 입구 표지** `AGrimDungeonRespawnPoint`: 상자(기본 6 × 6 × 3 m)에 들어선 사람의 「마지막 섬」이 된다(서버, 사람마다). 돌아오면 상자 바닥 가운데에 화살 방향을 보고 선다.
+- **구름 바다** `AGrimDungeonFallVolume`: 섬 아래 넓은 상자(기본 200 × 200 × 10 m). 닿은 사람을 마지막 섬 입구로(없으면 가장 가까운 입구로) 옮기고 최대 HP 의 `FallDamageFraction`(0.1)을 깎는다 — HP 1 은 남겨 떨어져 쓰러지지는 않는다. 길들인 생물은 주인 뒤로 옮긴다. 적은 그대로 떨어져 월드의 낙하 사망 높이에서 사라진다(싸움 방은 사라진 적을 쓰러진 것으로 센다).
+
+### 별문 {#star-gate}
+
+`AGrimDungeonFlash` 를 별문 문틀 안에 놓는다(상자 기본 1.2 × 4 × 4 m). 지나가는 사람의 화면만 하얗게(살짝 금빛) 0.25 초에 번졌다가 0.9 초에 걷힌다 — 걸어서 지나가는 것은 그대로이고 옮기지 않는다. 서버가 그 사람의 컴퓨터에 화면 페이드를 보낸다. 같은 사람은 3 초(`Cooldown`) 안에 다시 번지지 않는다. 색 · 시간은 액터 속성.
+
+### 바람솜 막 {#veil}
+
+반응 소품 표 `ReactiveProps.csv` 의 `D01_CottonVeil` 한 줄이다(새 클래스 없음). 처음에는 폰을 막고(`BlockExtent`), 바람 0.5 이상에 흩날려 걷히면(`Seedhead_Scatter` → `State.Spent`, 몸이 숨음) 지나갈 수 있다. 다시 나지 않는다. 막의 크기 · 모양은 맵에서 액터 배율로 맞춘다. 규칙: **바뀐 모습이 몸을 숨기는 소품(`bAltHidesBody`)은 그 모습일 때 폰을 막지 않는다**(12-09 — 다 탄 마른 풀도 같다). [초원 꾸밈 — 바람솜 막](./meadow-dressing#veil).
 
 ## 세이브 {#save}
 
@@ -79,6 +144,7 @@
 | `Grim.Dungeon.Leave [all\|host\|guests]` | 입구로 나온다 |
 | `Grim.Dungeon.Dump` | 이 컴퓨터가 보는 문 · 상자 · 양초, 내 자리, 시각, 메모리(참가자도 된다) |
 | `Grim.Dungeon.Test <번>` | 드나들며 양쪽 상태를 견준다 → `DUNGEONTEST_RESULT` 줄 |
+| `Grim.Dungeon.SkyPreview [1\|0] [해높이] [해요]` | 내 화면만: 기본값 던전 하늘을 내 발밑에 세워 켜고 바깥 하늘을 끈다(맵에 놓기 전 미리 보기), 0 = 걷고 표가 정한 대로 되돌린다(던전 안이면 바깥 하늘은 숨긴 채) |
 
 - 2인 점검 `Scripts/World/net_check_dungeon.ps1`(보스는 `-Boss`), 세이브 점검 `Scripts/World/check_dungeon_save.ps1`, 자동화 테스트 `Grimoire.Dungeon.*`. 본 것은 [QA — 던전](../qa/dungeon).
 - 유적 맵 `Content/Grimoire/Maps/L_Dungeon_OldRuin`(방 여섯)은 `Scripts/Dungeon/build_ruin.py` 가 방 목록 `ruin_rooms.json` 대로 만든다 — [옛 마법사 유적 — 방 여섯](../dev/ruin-rooms). 예전의 빈 방 스크립트 `Scripts/World/make_dungeon_map.py` 는 다시 돌리지 않는다(방 여섯이 빈 방 하나로 돌아간다).
