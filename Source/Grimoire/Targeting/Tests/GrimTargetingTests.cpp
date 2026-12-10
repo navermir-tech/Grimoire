@@ -332,6 +332,26 @@ bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("①-5 겉보기 반지름 각 = atan(25 / 300)"), FGrimTargetingMath::ApparentRadiusDegrees(25.f, 300.f), FMath::RadiansToDegrees(FMath::Atan(25.f / 300.f)), 0.01f);
 		TestEqual(TEXT("①-5 반지름 0 이면 0"), FGrimTargetingMath::ApparentRadiusDegrees(0.f, 300.f), 0.f);
 	}
+	// ①-6 지금 대상 덤(Keep 2°)은 조준점이 다른 표적 몸 위인 것을 이기지 못한다(12-11 신전 판 15 — 걸어오며 잡힌 먼 등잔 C4 가
+	//      조준점 아래의 가까운 등잔 C2 를 이김). 몸 위가 아니면 덤은 그대로(떨림 막기)
+	{
+		auto L = [&](float Angle, float Radius, float Dist, bool bCurrent)
+		{
+			FGrimTargetCandidate C = Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, Angle, Dist, bCurrent, Weights));
+			C.RadiusDegrees = Radius;
+			return C;
+		};
+		TArray<FGrimTargetCandidate> OnBody;
+		OnBody.Add(L(2.0f, 0.8f, 1000.f, true));    // 먼 등잔 — 지금 대상, 몸 밖 1.2°
+		OnBody.Add(L(1.0f, 4.0f, 300.f, false));    // 가까운 등잔 — 조준점이 몸 위
+		FGrimTargetingMath::SortAndCap(OnBody, true, 32, Aim, Keep);
+		TestTrue(TEXT("①-6 조준점이 몸 위인 가까운 등잔이 덤 받은 지금 대상을 이김"), OnBody[0].Distance < 500.f);
+		TArray<FGrimTargetCandidate> Near;
+		Near.Add(L(2.0f, 0.8f, 1000.f, true));      // 지금 대상, 몸 밖 1.2°
+		Near.Add(L(2.0f, 1.5f, 300.f, false));      // 다른 것도 몸 밖 0.5° — 덤으로 지금 대상 유지
+		FGrimTargetingMath::SortAndCap(Near, true, 32, Aim, Keep);
+		TestTrue(TEXT("①-6 둘 다 몸 밖이면 덤으로 지금 대상 유지(떨림 막기)"), Near[0].bIsCurrent);
+	}
 	// ② 적이 조준점(1°), 마른 풀이 곁(6°, 더 가까움)
 	{
 		TArray<FGrimTargetCandidate> C;

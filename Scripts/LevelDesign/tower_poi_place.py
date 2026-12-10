@@ -170,6 +170,7 @@ def stamp(a, poi, label, folder_extra=""):
 
 
 ENV_MAT = "/Game/Grimoire/Environment/Materials/{0}"
+FLOWER_MAT = "/Game/Grimoire/Dressing/Materials/{0}"
 
 
 def shape(poi, kind, label, lx, ly, sx, sy, sz, z_off=0.0, yaw=0.0, pitch=0.0, sink=0.0, block=True, mat=None):
@@ -243,16 +244,17 @@ def set_prop_extra(a, name, value):
         log(f"{name} 칸 없음 — 건너뜀({e})")
 
 
-def derived_mi(name, parent, vectors=(), scalars=()):
+def derived_mi(name, parent, vectors=(), scalars=(), folder=None):
     """우리 MI_GrimEnv_* 를 부모로 한 재질 하나(색 · 발광만 바꿈) — 있으면 값만 다시 넣는다. 이름을 돌려준다(shape 의 mat)"""
     if DRY:
         return name
-    folder = ENV_MAT.format("").rstrip("/")
-    path = ENV_MAT.format(name)
+    base = folder or ENV_MAT                     # 꽃 재질은 Dressing/Materials(M_GrimFlower 의 자식)
+    folder = base.format("").rstrip("/")
+    path = base.format(name)
     mel = unreal.MaterialEditingLibrary
     mi = eal.load_asset(path) if eal.does_asset_exist(path) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    mel.set_material_instance_parent(mi, unreal.load_asset(ENV_MAT.format(parent)))
+    mel.set_material_instance_parent(mi, unreal.load_asset(base.format(parent)))
     for k, v in vectors:
         mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(v[0], v[1], v[2], 1.0))
     for k, v in scalars:
@@ -417,11 +419,18 @@ if not DRY and pts:
     cell.set_editor_property("points", pts)
     cell.set_editor_property("is_spatially_loaded", False)
     stamp(cell, p, "HarvestCell", "/Play")
+# 들꽃 덤불 셋(D03 변형, ReactiveProps.csv D03_ThirstyBush) — 10차(메인 9차 검토): 들판이 노랑 · 흰 꽃 천지라 노랑 · 흰 덤불이 피어도 묻혔다.
+# → 핀 덤불은 들판에 없는 보랏빛(MI_Grim_FlowerViolet)으로 허리 높이, 셋을 한자리(밭 안, 다가오는 길 쪽)에 모아 「밭이 살아났다」로 읽히게.
+flower_mat = derived_mi("MI_Grim_FlowerViolet", "MI_Grim_FlowerMana", vectors=[("PetalColor", (0.26, 0.05, 0.85))], scalars=[("EmissiveStrength", 0.5)], folder=FLOWER_MAT)
+HERB_APPROACH_UV = (935, 655)        # 약초 밭으로 들어오는 길목(make_tour.py walk_map 마지막 점)
+hu, hv = HERB_APPROACH_UV[0] - p["Center"]["X"], HERB_APPROACH_UV[1] - p["Center"]["Y"]
+hn = math.hypot(hu, hv)
+hu, hv = hu / hn, hv / hn
+cx0, cy0 = hu * 1.8 - hv * 2.6, hv * 1.8 + hu * 2.6      # 밭 가운데에서 길 쪽 1.8 m · 옆 2.6 m(F 로 캐는 자리와 겹치지 않게)
 for k in range(3):
-    a = math.radians(40 + k * 110 + rng.uniform(-15, 15))
-    # 들꽃 덤불(D03 변형 — 피면 빛이 터지고 꽃 덤불째 핌, ReactiveProps.csv D03_ThirstyBush). 1.8 배 D03 도 4 m 에서 핀 것이 안 읽혔다(8차).
+    a = math.radians(90 + k * 120)
     # 피면 마나초 씨앗을 더 준다(자리 값, C++ ExtraRewards)
-    flower = prop(p, "D03_ThirstyBush", f"Thirsty_{k}", 7.0 * math.cos(a), 7.0 * math.sin(a), scale=1.3)
+    flower = prop(p, "D03_ThirstyBush", f"Thirsty_{k}", cx0 + 0.8 * math.cos(a), cy0 + 0.8 * math.sin(a), scale=1.3)
     if flower:
         set_prop_extra(flower, "extra_rewards", "ManagrassSeed:1")
 report["pois"][p["Name"]] = {"harvest_points": len(pts)}
@@ -437,24 +446,81 @@ du, dv = du / dn, dv / dn            # 다가오는 쪽(지역 lx = u, ly = v)
 pu, pv = -dv, du                     # 옆
 face_yaw = math.degrees(math.atan2(du, dv))      # 월드 X = v, Y = u
 side_yaw = math.degrees(math.atan2(pu, pv))
-hole_mat = derived_mi("MI_GrimEnv_HoleDark", "MI_GrimEnv_StoneDark", vectors=[("Tint", (0.05, 0.04, 0.035))], scalars=[("MossAmount", 0.0)])
+hole_mat = derived_mi("MI_GrimEnv_HoleDark", "MI_GrimEnv_StoneDark", vectors=[("Tint", (0.02, 0.015, 0.012))], scalars=[("MossAmount", 0.0)])
+# 10차(메인 9차 검토): 매끈한 베이지 빵 덩어리 · 풀 안 보임 · 구멍이 둔덕 위 검은 호 → 어두운 흙 · 둘레 아래 풀 · 한쪽이 솟은 등 · 다가오는 쪽 옆면의 40~50 cm 구멍
+# MI_GrimEnv_Soil 은 이미 Tint 0.36 · 0.26 · 0.18(돌 결 · 탈색 0.3) — 같은 값 근처로는 그대로 베이지였다(10차). 탈색을 다 하고 어둡게, 결(Macro)을 세게
+soil_mat = derived_mi("MI_GrimEnv_SoilDark", "MI_GrimEnv_Soil", vectors=[("Tint", (0.15, 0.10, 0.065))], scalars=[("Desaturate", 1.0), ("MacroStrength", 0.8), ("MossAmount", 0.3)])
 GRASS = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Grass_Flowers_Foliage/Meshes/SM_Fol_Grass_Clump_{0}"
+ROCK = "/Game/Grimoire/Environment/Rocks/SM_Rock_MeadowA/StaticMeshes/SM_Rock_MeadowA"
 for k, (off_side, off_back, s) in enumerate([(0.0, 0.0, 1.0), (5.0, 1.2, 0.8), (-4.8, 0.9, 0.75)]):
     lx, ly = pu * off_side - du * off_back, pv * off_side - dv * off_back
-    ra, rb, h, sink = 2.4 * s, 2.0 * s, 0.65 * s, 0.2 * s       # 옆 반지름 · 앞뒤 반지름 · 타원체 높이 반 · 묻기(m) — 땅 위 0.45 m
-    shape(p, "Sphere", f"Mound_{k}", lx, ly, 2 * ra, 2 * rb, 2 * h, yaw=side_yaw, sink=sink, block=True, mat="MI_GrimEnv_Soil")
-    for j in range(7):               # 둔덕을 덮는 풀 더미 — 둘레 다섯 + 등 둘
-        if j < 5:
-            t = math.radians(rng.uniform(0, 360)); fr = rng.uniform(0.75, 0.95)
-        else:
-            t = math.radians(rng.uniform(0, 360)); fr = rng.uniform(0.0, 0.45)
-        cx, cy = fr * ra * math.cos(t), fr * rb * math.sin(t)
-        top = h * math.sqrt(max(0.0, 1.0 - fr * fr)) - sink
-        mesh_fit(p, GRASS.format(rng.choice((1, 2, 3))), f"MoundGrass_{k}_{j}", lx + pu * cx + du * cy, ly + pv * cx + dv * cy, rng.uniform(0.7, 1.1), sink=0.05, z_off=max(0.0, top - 0.05))
-    # 굴 어귀: 둔덕 앞 비탈에 박힌 검은 구멍(위로 45° 젖혀 바깥을 봄) — 아랫반은 땅 · 둔덕 속
-    hx, hy = lx + du * rb * 0.68, ly + dv * rb * 0.68
-    shape(p, "Cylinder", f"Hole_{k}", hx, hy, 0.75 * s, 0.75 * s, 0.05, z_off=0.06, yaw=face_yaw, pitch=-45, block=False, mat=hole_mat)
-    grass = prop(p, "D02_DryGrass", f"DryGrass_{k}", hx + du * 0.8, hy + dv * 0.8)   # 구멍 앞(다가오는 쪽) — 탄 뒤 구멍이 드러난다
+    sgn = 1 if k % 2 == 0 else -1
+
+    def at_m(a, b):           # 둔덕 지역(옆 a · 앞 b, m) → 흥미지점 지역 좌표
+        return lx + pu * a + du * b, ly + pv * a + dv * b
+
+    # 둔덕 = 타원체 셋의 합: 몸 · 솟은 등(뒤 · 한쪽으로 치우쳐 몸을 거의 덮음) · 넓은 앞 비탈(구멍이 서는 가파른 면)
+    ra, rb, h, sink = 2.0 * s, 1.5 * s, 0.75 * s, 0.2 * s
+    parts = [(0.0, 0.0, ra, rb, h, sink),
+             (ra * 0.2 * sgn, -rb * 0.25, 0.8 * ra, 0.75 * rb, h + 0.25 * s, sink),
+             (0.0, rb * 0.72, 0.85 * ra, 0.45 * s, 0.62 * s, 0.05 * s)]
+
+    def surf(a, b):           # 그 자리 둔덕 겉 높이(m, 땅 위) — 없으면 음수
+        best = -1.0
+        for (ca, cb, xa, xb, hh, sk) in parts:
+            q = ((a - ca) / xa) ** 2 + ((b - cb) / xb) ** 2
+            if q < 1.0:
+                best = max(best, hh * math.sqrt(1.0 - q) - sk)
+        return best
+
+    for j, (ca, cb, xa, xb, hh, sk) in enumerate(parts):
+        x_, y_ = at_m(ca, cb)
+        shape(p, "Sphere", ("Mound_{0}", "MoundHump_{0}", "MoundFront_{0}")[j].format(k), x_, y_, 2 * xa, 2 * xb, 2 * hh, yaw=side_yaw, sink=sk, block=True, mat=soil_mat)
+    for j in range(12):              # 둔덕 아래 둘레를 두르는 풀 — 땅에 서서 흙의 아랫단을 가린다(구멍 앞은 비움)
+        t = (j + rng.uniform(-0.3, 0.3)) * math.tau / 12
+        if math.cos(t) > 0.8:
+            continue
+        fr = rng.uniform(0.92, 1.08)
+        x_, y_ = at_m(fr * ra * math.sin(t), fr * rb * math.cos(t))
+        mesh_fit(p, GRASS.format(rng.choice((1, 2, 3))), f"MoundGrass_{k}_{j}", x_, y_, rng.uniform(1.1, 1.6) * s, sink=0.05)
+    # 겉의 매끈한 반죽 느낌을 깬다(11차 메인 검토): 등 · 옆에 작은 풀 더미와 잔돌
+    for j in range(5):
+        for _ in range(20):
+            a, b = rng.uniform(-0.75, 0.75) * ra, rng.uniform(-0.8, 0.35) * rb
+            z = surf(a, b)
+            if z > 0.15:
+                break
+        x_, y_ = at_m(a, b)
+        mesh_fit(p, GRASS.format(rng.choice((1, 2, 3))), f"MoundTopGrass_{k}_{j}", x_, y_, rng.uniform(0.5, 0.8) * s, sink=0.0, z_off=z - 0.06)
+    for j in range(3):
+        for _ in range(20):
+            a, b = rng.uniform(-0.85, 0.85) * ra, rng.uniform(-0.85, 0.3) * rb
+            z = surf(a, b)
+            if z > 0.1:
+                break
+        x_, y_ = at_m(a, b)
+        mesh_fit(p, ROCK, f"MoundPebble_{k}_{j}", x_, y_, rng.uniform(0.22, 0.38) * s, sink=0.0, z_off=z - 0.06)
+    # 굴 어귀(12차 — 11차엔 좁은 앞턱이 둔덕 밖으로 튀어나와 묻힌 토관 끝으로 읽힘): 넓은 앞 비탈 면에 면을 따라 눕힌 검은 원판,
+    # 그 위 · 양옆에 낮은 흙 턱(작은 타원체 셋, 반쯤 묻힘)을 초승달로 둘러 원판이 면보다 들어가 보이게
+    ca, cb, xa, xb, hh, sk = parts[2]
+    f = 0.75
+    hz = hh * math.sqrt(1.0 - f * f) - sk
+    slope = math.atan2(hh * f, xb * math.sqrt(1.0 - f * f))     # 그 자리 비탈(수평에서, 라디안)
+    nb, nz = math.sin(slope), math.cos(slope)                    # 바깥 법선(앞 · 위)
+    tb, tz = -math.cos(slope), math.sin(slope)                   # 면을 따라 위로
+    hb = cb + xb * f
+    hd = 0.6 * s
+    x_, y_ = at_m(0.0, hb + 0.01 * nb)
+    shape(p, "Cylinder", f"Hole_{k}", x_, y_, hd, hd, 0.01, z_off=hz + 0.01 * nz, yaw=face_yaw, pitch=-math.degrees(slope), block=False, mat=hole_mat)
+    for j, (a, up, w, d, hgt) in enumerate([(0.0, 0.34, 0.55, 0.22, 0.2), (-0.33, 0.1, 0.24, 0.22, 0.3), (0.33, 0.1, 0.24, 0.22, 0.3)]):
+        x_, y_ = at_m(a * s, hb + (up * tb + 0.02 * nb) * s)
+        shape(p, "Sphere", f"HoleRim_{k}_{j}", x_, y_, w * s, d * s, hgt * s, z_off=hz + (up * tz + 0.02 * nz) * s, yaw=side_yaw, block=False, mat=soil_mat)
+    # 파낸 흙더미 — 구멍 곁 낮은 무더기(굴이라는 표시)
+    x_, y_ = at_m(0.75 * s * sgn, hb + 0.35)
+    shape(p, "Sphere", f"Spoil_{k}", x_, y_, 0.9 * s, 0.7 * s, 0.4 * s, yaw=side_yaw + 25, sink=0.08, block=False, mat=soil_mat)
+    # 마른 풀은 구멍 앞이 아니라 옆(흙더미 반대쪽) — 10차엔 앞을 가려 구멍이 안 보였다
+    x_, y_ = at_m(-0.85 * sgn, hb + 0.45)
+    grass = prop(p, "D02_DryGrass", f"DryGrass_{k}", x_, y_)
     if grass:      # 다 타면 굴에서 재칼로프가 튀어나와(겁 많음) 멈칫했다 달아난다 — 자리 값, C++ CreaturesOnReward(플레이어 쪽에 나옴, ini CreatureSpawn*)
         set_prop_extra(grass, "creatures_on_reward", "Jackalope:1")
 

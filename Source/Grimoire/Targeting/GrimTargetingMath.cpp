@@ -84,8 +84,15 @@ void FGrimTargetingMath::SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bo
 		{
 			// 조준점 각 — 지금 대상은 Keep 만큼 덜 친다(조준 안에 들어오는 문턱과 그 안의 차례 모두)
 			// 겉보기 반지름만큼 덜 친다 — 조준점이 몸 위면 0(가까운 큰 표적이 한 줄 뒤의 작은 표적에 지지 않게)
-			const float AimA = FMath::Max(0.f, A.AngleDegrees - A.RadiusDegrees) - (A.bIsCurrent ? Keep : 0.f);
-			const float AimB = FMath::Max(0.f, B.AngleDegrees - B.RadiusDegrees) - (B.bIsCurrent ? Keep : 0.f);
+			// 지금 대상의 덤은 조준점이 다른 표적의 몸 위(0)인 것까지는 이기지 못한다 — 0 바로 위에서 멈춘다(12-11 신전 판 15:
+			// 걸어오며 잡힌 먼 등잔 C4 가 덤 2° 로 조준점 아래의 가까운 등잔 C2 를 이겼다). 둘 다 몸 위면 가까운 것
+			auto AimOf = [Keep](const FGrimTargetCandidate& C)
+			{
+				const float Raw = FMath::Max(0.f, C.AngleDegrees - C.RadiusDegrees);
+				return (C.bIsCurrent && Raw > 0.f) ? FMath::Max(0.001f, Raw - Keep) : Raw;
+			};
+			const float AimA = AimOf(A);
+			const float AimB = AimOf(B);
 			// 덤은 적과 퍼즐 표적만 — 주변 소품(들판 풀)은 조준점 아래 있어도 곁의 적을 가로채지 않는다.
 			// 퍼즐 표적이어도 지금 마법에 반응하지 않으면(Object) 덤이 없다 — 쏴도 아무 일이 없다
 			auto Eligible = [](const FGrimTargetCandidate& C)
