@@ -162,6 +162,15 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Selection")
 	FName AimPriorityActorTag = TEXT("Grim.Target.Puzzle");
 
+	/** 조준점 각을 「가운데까지의 각 − 겉보기 반지름 각(atan(경계 반지름 / 거리))」, 0 아래 없음으로 잰다 — 조준점이 가까운 표적의 몸 위면 그것이 이긴다.
+	 *  같으면(둘 다 몸 위) 가까운 것. 신전 회랑 들머리에서 가까운 등잔 C2 를 겨눴는데 한 줄 뒤의 C4 가 잡혀 문이 안 열렸다(12-10 갈래 R 사슬 23). 끄면 가운데 각만 */
+	UPROPERTY(Config, EditAnywhere, Category = "Selection")
+	bool bAimPriorityUseApparentRadius = true;
+
+	/** 그 경계 반지름(cm — 충돌 컴포넌트 경계 상자의 가장 긴 반)의 상한. 큰 생물 · 덩치가 조준점 각을 다 먹지 않게 */
+	UPROPERTY(Config, EditAnywhere, Category = "Selection", meta = (ClampMin = "0"))
+	float AimPriorityRadiusMaxCm = 100.f;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Selection")
 	FGrimTargetScoreWeights Weights;
 

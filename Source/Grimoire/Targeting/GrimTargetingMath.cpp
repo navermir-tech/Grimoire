@@ -64,6 +64,11 @@ float FGrimTargetingMath::Score(float AngleDegrees, float HalfAngleDegrees, floa
 		+ (bIsCurrent ? Weights.Keep : 0.f);
 }
 
+float FGrimTargetingMath::ApparentRadiusDegrees(float RadiusCm, float DistanceCm)
+{
+	return (RadiusCm > 0.f && DistanceCm > 0.f) ? FMath::RadiansToDegrees(FMath::Atan2(RadiusCm, DistanceCm)) : 0.f;
+}
+
 void FGrimTargetingMath::ScoreCandidate(FGrimTargetCandidate& Candidate, float HalfAngleDegrees, float Range, const FGrimTargetScoreWeights& Weights)
 {
 	Candidate.Score = Score(Candidate.AngleDegrees, HalfAngleDegrees, Candidate.Distance, Range, Candidate.Category, Candidate.bIsCurrent, Weights);
@@ -78,8 +83,9 @@ void FGrimTargetingMath::SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bo
 		if (AimHalfAngleDegrees > 0.f)
 		{
 			// 조준점 각 — 지금 대상은 Keep 만큼 덜 친다(조준 안에 들어오는 문턱과 그 안의 차례 모두)
-			const float AimA = A.AngleDegrees - (A.bIsCurrent ? Keep : 0.f);
-			const float AimB = B.AngleDegrees - (B.bIsCurrent ? Keep : 0.f);
+			// 겉보기 반지름만큼 덜 친다 — 조준점이 몸 위면 0(가까운 큰 표적이 한 줄 뒤의 작은 표적에 지지 않게)
+			const float AimA = FMath::Max(0.f, A.AngleDegrees - A.RadiusDegrees) - (A.bIsCurrent ? Keep : 0.f);
+			const float AimB = FMath::Max(0.f, B.AngleDegrees - B.RadiusDegrees) - (B.bIsCurrent ? Keep : 0.f);
 			// 덤은 적과 퍼즐 표적만 — 주변 소품(들판 풀)은 조준점 아래 있어도 곁의 적을 가로채지 않는다.
 			// 퍼즐 표적이어도 지금 마법에 반응하지 않으면(Object) 덤이 없다 — 쏴도 아무 일이 없다
 			auto Eligible = [](const FGrimTargetCandidate& C)
@@ -95,6 +101,10 @@ void FGrimTargetingMath::SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bo
 			if (bAAimed && AimA != AimB)
 			{
 				return AimA < AimB;
+			}
+			if (bAAimed && A.Distance != B.Distance)
+			{
+				return A.Distance < B.Distance;   // 조준점이 둘의 몸 위 — 앞의 것이 뒤의 것을 가린다
 			}
 		}
 		if (bEnemiesFirst)

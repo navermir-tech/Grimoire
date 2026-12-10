@@ -32,6 +32,12 @@ namespace GrimTargetingComponentPrivate
 		TEXT("1 = 소프트 락온 후보(점수)를 그린다"),
 		ECVF_Cheat);
 
+	TAutoConsoleVariable<int32> CVarTargetingLogChoice(
+		TEXT("Grim.Targeting.LogChoice"),
+		0,
+		TEXT("1 = 소프트 락온 대상이 바뀔 때 앞 후보 셋(조준점과의 각 · 갈래 · 퍼즐 표적)을 로그로(각본 · 한 바퀴 점검)"),
+		ECVF_Cheat);
+
 	/** 폰과 폰에 붙은 것(완드 등)은 시야 · 후보에서 뺀다 */
 	void AddPawnIgnores(FCollisionQueryParams& Params, const APawn* Pawn)
 	{
@@ -250,6 +256,12 @@ void UGrimTargetingComponent::GatherCandidates(const FSelectionFrame& Frame, flo
 		}
 		const FVector AnglePoint = Frame.bFlattenAngle ? FVector(Candidate.Point.X, Candidate.Point.Y, Frame.ConeOrigin.Z) : Candidate.Point;
 		Candidate.AngleDegrees = FGrimTargetingMath::AngleFromAxisDegrees(Frame.ConeOrigin, Frame.ConeAxis, AnglePoint);
+		if (Settings->bAimPriorityUseApparentRadius)
+		{
+			// 충돌 컴포넌트 경계(반응 소품의 맞음 상자 · 생물 캡슐)의 가장 긴 반 — 상한 AimPriorityRadiusMaxCm
+			const float Radius = FMath::Min(static_cast<float>(Actor->GetComponentsBoundingBox(false).GetExtent().GetMax()), Settings->AimPriorityRadiusMaxCm);
+			Candidate.RadiusDegrees = FGrimTargetingMath::ApparentRadiusDegrees(Radius, FVector::Dist(Frame.ConeOrigin, Candidate.Point));
+		}
 
 		const float AllowedHalfAngle = HalfAngleDegrees + (Candidate.bIsCurrent ? Settings->CurrentTargetExtraHalfAngleDegrees : 0.f);
 		if (!FGrimTargetingMath::IsInsideCone(Candidate.AngleDegrees, Candidate.Distance, AllowedHalfAngle, Frame.Range))
@@ -331,6 +343,19 @@ void UGrimTargetingComponent::UpdateSoftSelection(float DeltaSinceLast, bool bFo
 		}
 	}
 
+	if (Chosen != CurrentTarget.Get() && GrimTargetingComponentPrivate::CVarTargetingLogChoice.GetValueOnGameThread() > 0)
+	{
+		static const TCHAR* CategoryNames[] = { TEXT("없음"), TEXT("적"), TEXT("생물"), TEXT("반응"), TEXT("사물") };
+		FString Line;
+		for (int32 Index = 0; Index < FMath::Min(Candidates.Num(), 3); ++Index)
+		{
+			const FGrimTargetCandidate& C = Candidates[Index];
+			Line += FString::Printf(TEXT(" | %s %.1f°(반지름 %.1f°) %s%s %.0fcm"), *GetNameSafe(C.Actor.Get()), C.AngleDegrees, C.RadiusDegrees,
+				CategoryNames[FMath::Min(static_cast<int32>(C.Category), 4)], C.bPuzzle ? TEXT(" 퍼즐") : TEXT(""), C.Distance);
+		}
+		UE_LOG(LogGrimTargeting, Log, TEXT("%s: 대상 → %s (조준점 우선 %.0f°)%s"), *GetNameSafe(GetOwner()), *GetNameSafe(Chosen),
+			bAimed ? Settings->AimPriorityHalfAngleDegrees : 0.f, *Line);
+	}
 	LastCandidates = MoveTemp(Candidates);
 	SetTarget(Chosen, ChosenKind, false);
 }

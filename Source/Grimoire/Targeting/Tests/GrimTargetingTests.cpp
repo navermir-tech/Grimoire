@@ -290,6 +290,48 @@ bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
 		TestEqual(TEXT("①-4 조준점에 더 가까운 적"), C[0].Category, EGrimTargetCategory::Enemy);
 	}
+	// ①-5 한 줄에 선 등잔 둘(신전 회랑 들머리 C2 · C4, 12-10 갈래 R 사슬 23) — 카메라 170 cm, 등잔 불 60 cm(받침 위), 맞음 상자 반 25 cm.
+	//      가까운 것 3 m · 먼 것 10 m. 조준점은 가까운 등잔 몸 위(가운데에서 20 cm 위)이고 먼 등잔이 그 조준선 위에 선다
+	{
+		const FVector Eye(0.f, 0.f, 170.f);
+		const FVector NearLamp(300.f, 0.f, 60.f);
+		const FVector Axis = (NearLamp + FVector(0.f, 0.f, 20.f) - Eye).GetSafeNormal();
+		const FVector FarLamp = Eye + Axis * FVector::Dist(Eye, FVector(1000.f, 0.f, 60.f));
+		const float LampRadius = 25.f;
+		auto Lamp = [&](const FVector& P, bool bApparent)
+		{
+			FGrimTargetCandidate L = Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, FGrimTargetingMath::AngleFromAxisDegrees(Eye, Axis, P), FVector::Dist(Eye, P), false, Weights));
+			L.RadiusDegrees = bApparent ? FGrimTargetingMath::ApparentRadiusDegrees(LampRadius, FVector::Dist(Eye, P)) : 0.f;
+			return L;
+		};
+		TestTrue(TEXT("①-5 가까운 등잔의 가운데 각은 겉보기 반지름 안(몸 위)"), Lamp(NearLamp, true).AngleDegrees < Lamp(NearLamp, true).RadiusDegrees);
+		TArray<FGrimTargetCandidate> Old;
+		Old.Add(Lamp(NearLamp, false));
+		Old.Add(Lamp(FarLamp, false));
+		FGrimTargetingMath::SortAndCap(Old, true, 32, Aim, Keep);
+		TestTrue(TEXT("①-5 가운데 각만 보면 한 줄 뒤 먼 등잔 — 고친 까닭"), Old[0].Distance > 500.f);
+		TArray<FGrimTargetCandidate> C;
+		C.Add(Lamp(FarLamp, true));
+		C.Add(Lamp(NearLamp, true));
+		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
+		TestTrue(TEXT("①-5 조준점이 가까운 등잔 몸 위면 가까운 등잔"), C[0].Distance < 500.f);
+		// 먼 등잔 쪽으로 각을 옮김: 조준선이 먼 등잔 가운데, 가까운 등잔은 그 조준선에서 8° 비낌
+		const FVector FarAxis = (FarLamp - Eye).GetSafeNormal();
+		const FVector NearOff = Eye + FarAxis.RotateAngleAxis(8.f, FVector::UpVector) * FVector::Dist(Eye, NearLamp);
+		auto LampOn = [&](const FVector& P)
+		{
+			FGrimTargetCandidate L = Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, FGrimTargetingMath::AngleFromAxisDegrees(Eye, FarAxis, P), FVector::Dist(Eye, P), false, Weights));
+			L.RadiusDegrees = FGrimTargetingMath::ApparentRadiusDegrees(LampRadius, FVector::Dist(Eye, P));
+			return L;
+		};
+		TArray<FGrimTargetCandidate> F;
+		F.Add(LampOn(NearOff));
+		F.Add(LampOn(FarLamp));
+		FGrimTargetingMath::SortAndCap(F, true, 32, Aim, Keep);
+		TestTrue(TEXT("①-5 조준점을 먼 등잔으로 옮기면 먼 등잔"), F[0].Distance > 500.f);
+		TestEqual(TEXT("①-5 겉보기 반지름 각 = atan(25 / 300)"), FGrimTargetingMath::ApparentRadiusDegrees(25.f, 300.f), FMath::RadiansToDegrees(FMath::Atan(25.f / 300.f)), 0.01f);
+		TestEqual(TEXT("①-5 반지름 0 이면 0"), FGrimTargetingMath::ApparentRadiusDegrees(0.f, 300.f), 0.f);
+	}
 	// ② 적이 조준점(1°), 마른 풀이 곁(6°, 더 가까움)
 	{
 		TArray<FGrimTargetCandidate> C;
