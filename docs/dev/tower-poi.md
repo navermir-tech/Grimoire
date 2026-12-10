@@ -89,7 +89,7 @@ powershell -File Scripts\LevelDesign\run_place.ps1 -Revert   # 걷고 숨긴 그
 한 바퀴 실행기(`run_tour.ps1`) 쓰는 법 — 띄우기 전에 `-PlanOnly` 로 조립된 명령을 먼저 본다:
 
 ```powershell
-powershell -File Scripts\LevelDesign\run_tour.ps1 -PlanOnly   # 명령 33 개 · 명령줄 · 상한만 찍고 띄우지 않음
+powershell -File Scripts\LevelDesign\run_tour.ps1 -PlanOnly   # 명령 32 개 · 명령줄 · 상한만 찍고 띄우지 않음
 powershell -File Scripts\LevelDesign\run_tour.ps1             # 그림(shot)만
 powershell -File Scripts\LevelDesign\run_tour.ps1 -Video      # 프레임마다 그림 → 블렌더로 MP4
 ```
