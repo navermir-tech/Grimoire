@@ -16,7 +16,8 @@ ORIGIN = (1000.0, 380.0)
 STEP_CM = 1500.0
 
 placed = {p["label"].replace("TowerPoi_", ""): p for p in json.load(open(REPORT, encoding="utf-8"))["placed"]}
-lines = ["# 만든 것: Scripts/LevelDesign/make_tour.py — 손으로 고치지 않는다", "wait 2", "say 시작"]
+# 젬냥 이름 창(Q356)은 처음에 「나중에」로 닫는다 — 키 · 마우스 줄이 오기 전 그림을 가렸다(12-10 메인 검토)
+lines = ["# 만든 것: Scripts/LevelDesign/make_tour.py — 손으로 고치지 않는다", "name later", "wait 2", "say 시작"]
 pos = None
 
 
@@ -170,6 +171,9 @@ for k in range(3):
     stand_near(H + f"Thirsty_{k}", 400)
     cast(H + f"Thirsty_{k}", key="Two")
 shot("32_thirsty_watered")
+lines.append("wait 3")                    # 피는 데 걸림 — 1.8 배 꽃 · 나비 · 마나초 씨앗(8차 손질)
+face(H + "Thirsty_2", -15)
+shot("33_thirsty_bloomed")
 
 lines.append("say 4 재칼로프 굴")
 R = "Poi_Pond_Burrow_"
@@ -182,6 +186,9 @@ for k in range(3):
 lines.append("wait 3")
 face(R + "Mound_0", -10)
 shot("41_burrow_burnt")
+lines.append("wait 2")                    # 다 탄 풀마다 재칼로프가 튀어나와 달아난다(8차 손질 — CreaturesOnReward)
+face(R + "DryGrass_2", -8)
+shot("42_jackalope_flees")
 
 lines.append("say 돌아가기")
 # 굴에서 탑으로 곧장(900, 440)은 연못가 (830, 462) 에서 막혔다(12-09 2차) — 들어온 길을 되짚어 길로 나간다

@@ -1,4 +1,5 @@
 # 만든 것: Scripts/LevelDesign/make_tour.py — 손으로 고치지 않는다
+name later
 wait 2
 say 시작
 # ── 출발: 탑 앞마당(Grim.Quest.Run Teleport Tut_Yard) ──
@@ -132,29 +133,33 @@ wait 2
 shot Saved/TowerPoi/play/31_herbs_gather.png
 wait 0.5
 look 50 -4
-walk 21265 -7339 100
+walk 21263 -7339 100
 look 50 -12
 wait 0.4
 key Two 0.15
 wait 1.6
-look -90 -4
-walk 21263 -7750 100
-look -90 -12
+look -75 -4
+walk 21346 -7650 100
+look -75 -12
 wait 0.4
 key Two 0.15
 wait 1.6
-look 176 -4
-walk 20721 -7707 100
-look 176 -12
+look 169 -4
+walk 20695 -7523 100
+look 169 -12
 wait 0.4
 key Two 0.15
 wait 1.6
 shot Saved/TowerPoi/play/32_thirsty_watered.png
 wait 0.5
+wait 3
+look 169 -15
+shot Saved/TowerPoi/play/33_thirsty_bloomed.png
+wait 0.5
 say 4 재칼로프 굴
-look -130 -4
-walk 19814 -8805 120
-walk 18907 -9902 120
+look -128 -4
+walk 19796 -8682 120
+walk 18898 -9841 120
 walk 18000 -11000 150
 look -163 -4
 walk 16800 -11360 120
@@ -189,6 +194,10 @@ wait 1.6
 wait 3
 look -78 -10
 shot Saved/TowerPoi/play/41_burrow_burnt.png
+wait 0.5
+wait 2
+look -55 -8
+shot Saved/TowerPoi/play/42_jackalope_flees.png
 wait 0.5
 say 돌아가기
 look 67 -4
