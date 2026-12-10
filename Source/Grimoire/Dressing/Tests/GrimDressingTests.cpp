@@ -864,15 +864,18 @@ bool FGrimDressingVeilTest::RunTest(const FString& Parameters)
 	auto Blocker = [](AGrimReactiveProp* Prop) { return Cast<UBoxComponent>(Prop->GetDefaultSubobjectByName(TEXT("PawnBlocker"))); };
 	TestTrue(TEXT("처음: 폰을 막는다"), Blocker(Veil)->IsCollisionEnabled() && Blocker(Veil)->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block);
 	TestTrue(TEXT("처음: 다시 나지 않는 막"), Veil->GetRow()->ResetRule == EGrimPropReset::Never);
+	TestTrue(TEXT("처음: 락온 후보"), Veil->CanBeTargetedBy(nullptr));
 
 	UGrimElementalStatics::ApplyStimulusToActor(Veil, GrimDressingTest::Stim(GrimTags::Element_Wind, 1.f), nullptr);
 	TestTrue(TEXT("바람: 걷혔다(State.Spent)"), Veil->GetElementalState()->HasState(GrimDressingTags::State_Spent));
 	TestFalse(TEXT("바람: 이제 막지 않는다"), Blocker(Veil)->IsCollisionEnabled());
+	TestFalse(TEXT("바람: 걷힌 막은 락온 후보가 아니다"), Veil->CanBeTargetedBy(nullptr));
 
 	// 몸이 숨지 않는 바뀐 모습(등잔 켜짐)은 그대로 막는다 — 등잔은 행 bBlocksPawn(맞음 상자)
 	UGrimElementalStatics::ApplyStimulusToActor(Lamp, GrimDressingTest::Stim(GrimTags::Element_Fire, 1.f), nullptr);
 	const UBoxComponent* LampHit = Cast<UBoxComponent>(Lamp->GetDefaultSubobjectByName(TEXT("HitBox")));
 	TestTrue(TEXT("켜진 등잔은 여전히 폰을 막는다"), LampHit && LampHit->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block);
+	TestTrue(TEXT("켜진 등잔은 여전히 락온 후보(끌 수 있다)"), Lamp->CanBeTargetedBy(nullptr));
 	return true;
 }
 

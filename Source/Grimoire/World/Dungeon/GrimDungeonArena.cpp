@@ -12,6 +12,9 @@
 #include "Components/BoxComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -100,6 +103,53 @@ int32 AGrimDungeonArena::CountPlayersInDungeon(const UWorld* World)
 	return Count;
 }
 
+bool AGrimDungeonArena::IsInside(const FVector& Location) const
+{
+	const FVector Local = Area->GetComponentTransform().InverseTransformPosition(Location);
+	const FVector Extent = Area->GetUnscaledBoxExtent();
+	return FMath::Abs(Local.X) <= Extent.X && FMath::Abs(Local.Y) <= Extent.Y && FMath::Abs(Local.Z) <= Extent.Z;
+}
+
+void AGrimDungeonArena::FindTagged(TArray<AActor*>& OutTagged) const
+{
+	if (EnemyTag.IsNone())
+	{
+		return;
+	}
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	{
+		if (It->Tags.Contains(EnemyTag) && IsLiveEnemy(*It))
+		{
+			OutTagged.Add(*It);
+		}
+	}
+}
+
+void AGrimDungeonArena::CallIn(AActor* Enemy) const
+{
+	// 사냥꾼은 집(표지 = 발 자리)으로, 집이 방 밖이거나 없으면 방 가운데로. 높이는 발 + 캡슐 반
+	FVector Feet = Enemy->GetActorLocation();
+	float HalfHeight = 0.f;
+	if (const ACharacter* Character = Cast<ACharacter>(Enemy))
+	{
+		HalfHeight = Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		Feet.Z -= HalfHeight;
+	}
+	if (const AGrimHunter* Hunter = Cast<AGrimHunter>(Enemy))
+	{
+		Feet = Hunter->GetHome();
+	}
+	FVector To = Feet + FVector(0.f, 0.f, HalfHeight + 2.f);
+	if (!IsInside(To))
+	{
+		const FVector Center = Area->GetComponentLocation();
+		To = FVector(Center.X, Center.Y, To.Z);
+	}
+	const FVector From = Enemy->GetActorLocation();
+	Enemy->TeleportTo(To, Enemy->GetActorRotation());
+	UE_LOG(LogGrimDungeon, Display, TEXT("[Server] 싸움 방 %s — 방 밖의 %s 를 불러들임(%s → %s)"), *GetName(), *Enemy->GetName(), *From.ToCompactString(), *Enemy->GetActorLocation().ToCompactString());
+}
+
 void AGrimDungeonArena::Scan(int32& OutPlayersInside, TArray<AActor*>& OutEnemiesInside) const
 {
 	OutPlayersInside = 0;
@@ -142,6 +192,13 @@ void AGrimDungeonArena::Evaluate(float DeltaSeconds)
 	{
 		Enemies.AddUnique(Enemy);
 	}
+	// 이 방 태그를 단 적은 어디 있든 센다
+	TArray<AActor*> Tagged;
+	FindTagged(Tagged);
+	for (AActor* Enemy : Tagged)
+	{
+		Enemies.AddUnique(Enemy);
+	}
 	Enemies.RemoveAll([](const TWeakObjectPtr<AActor>& Enemy) { return !Enemy.IsValid(); });
 
 	StepSeconds += DeltaSeconds;
@@ -160,10 +217,19 @@ void AGrimDungeonArena::Evaluate(float DeltaSeconds)
 	if (Next == EArena::Locked && ArenaState != EArena::Locked)
 	{
 		// 잠글 때 방 밖에 있는 적은 이 싸움에서 뺀다(문 밖에 남아 끝나지 않는 싸움이 되지 않게). 그 뒤 들어오면 다시 센다
+		// 이 방 태그를 단 적은 빼지 않고 방 안으로 불러들인다
 		Enemies.Reset();
 		for (AActor* Enemy : Inside)
 		{
 			Enemies.Add(Enemy);
+		}
+		for (AActor* Enemy : Tagged)
+		{
+			if (!Inside.Contains(Enemy))
+			{
+				CallIn(Enemy);
+				Enemies.AddUnique(Enemy);
+			}
 		}
 	}
 	if (Next != ArenaState)

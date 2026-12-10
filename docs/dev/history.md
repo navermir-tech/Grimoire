@@ -16,6 +16,7 @@
 
 | 날짜 | 마일스톤 · 갈래 | 무엇을 | 합치기 |
 |---|---|---|---|
+| 12-10 | M6 — 신전 1인 판 C++ 고침 둘(dungeon-props) | 갈래 R 의 별빛 신전 1인 재미 판에서: ① 잠기는 싸움 방 `EnemyTag` — 순찰 반지름(600)이 방(8 × 10 m)보다 커 대장이 문 밖에 있으면 방이 바로 열리던 것을, 그 태그의 적은 자리와 상관없이 세고 잠글 때 집(표지)으로 불러들이게(사냥꾼은 표지 셋째 이후 태그를 물려받음) ② 다 탄 덩굴 · 걷힌 막(`bAltHidesBody`)은 소프트 락온 후보에서 뺌 — 불의 인장이 빈자리에 헛맞던 것. 「산 적이 덩굴보다 먼저」는 손대지 않음 — [싸움 방](../systems/dungeon#fights) · [걷히는 막](../systems/meadow-dressing#veil) | `claude/dungeon-props-50cd35` |
 | 12-10 | 첫 표본 나무 질문 | 이동 멈춤 세션이 확인한 「캡슐 없는 `SM_GrimOak_A/B/C` — 쓰는 곳 0, 볼록 덩이만이라 다시 놓으면 BUG-015」를 미결 Q458 로 — ① 지운다(추천, 목업 스크립트 이름도) / ② 남기고 충돌만 캡슐로 | main |
 | 12-10 | 이동 멈춤 뒤 둘 | ① 캡슐 없는 `SM_GrimOak_A/B/C` 는 안 쓰임(에셋 레지스트리 참조 0 — `tree_collision.py` 가 쓰는 곳을 적는다, 지울지는 메인 질문). ② 젬냥 이름 창이 열린 채 각본이 걸은 것은 게임 버그가 아니라 `Grim.Play` 가 창을 지나친 것 — 키 · 마우스 줄 전에 사람처럼 「나중에」, `name <이름>\|later` · `quit`(게임이 스스로 닫힘) 줄, 자동화 `Grimoire.Core.Playtest.NameWindowGate`([QA-LVL-224 · 225](../qa/level-art)) | `claude/move-stall-d3848f` |
 | 12-10 | M6 — 문 열림 알림(dungeon-props) | `AGrimDungeonDoor` 에 「풀었다」 순간 칸: `OpenFx`(나이아가라 · 자리 · 크기) · `OpenSound` · 짧은 빛 번쩍임 · 낼 때(시작 · 다 열림). 비면 지금 그대로, 연 시각을 복제해 모든 클라이언트가 내고 늦게 받은 열림은 조용 — [던전 — 문 열림 알림](../systems/dungeon#door-cue) | `claude/dungeon-props-50cd35` |
