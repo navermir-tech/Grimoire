@@ -268,7 +268,17 @@ if not DRY and g is not None:
     door.set_editor_property("open_offset", unreal.Vector(0, 0, rise))
     door.set_editor_property("open_seconds", 3.0)
     door.set_editor_property("lamps", [a for a in (brazier, lamp_a, lamp_b) if a])
-    door.get_editor_property("body").set_material(0, unreal.load_asset("/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone"))   # 엔진 큐브 기본 재질은 어두운 민 상자로 보였다(12-10) — 선돌 · 탑과 같은 돌
+    door.get_editor_property("body").set_material(0, unreal.load_asset("/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone"))
+    # 솟을 때 알림(던전 소품 f5982f0e6 의 Open Cue 칸, docs/systems/dungeon.md#door-cue) — 그 칸이 없는 빌드에서는 건너뛴다
+    try:
+        door.set_editor_property("open_fx", unreal.load_asset("/Game/Grimoire/MagicFX/Bolt/Elements/NS_BoltEl_Light_Impact"))
+        door.set_editor_property("open_fx_scale", 2.0)
+        door.set_editor_property("open_light_intensity", 45.0)
+        door.set_editor_property("open_light_color", unreal.LinearColor(1.0, 0.78, 0.45, 1.0))   # 등잔 불빛과 같은 따뜻한 빛
+        door.set_editor_property("open_cue_when", unreal.GrimDoorCueMoment.ON_START)
+        log("받침 알림: 빛 터짐 · 빛 45 cd(솟기 시작할 때)")
+    except Exception as e:
+        log(f"받침 알림 칸 없음 — 건너뜀({e})")   # 엔진 큐브 기본 재질은 어두운 민 상자로 보였다(12-10) — 선돌 · 탑과 같은 돌
     stamp(door, p, "Pillar", "/Play")
     # 상자 앞(+X)을 플레이어가 들어오는 선돌 틈(Stone_0 · Stone_5 사이) 쪽으로 — 200° 일 때는 뒤에서 봐서 연 뚜껑이 검은 판 둘로 보였다(12-10)
     gx, gy = local(p, ring_r * math.cos(math.radians(lamp_hidden_deg - 30.0)), ring_r * math.sin(math.radians(lamp_hidden_deg - 30.0)))
