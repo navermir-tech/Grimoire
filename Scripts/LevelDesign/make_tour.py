@@ -70,12 +70,12 @@ def face(label, pitch=-12):
     heading = yaw
 
 
-def stand_near(label, dist_cm, from_label=None):
+def stand_near(label, dist_cm, from_label=None, reach=100):
     """대상에서 dist_cm 떨어진 자리 — 지금 자리 쪽(또는 from_label 쪽)"""
     x, y, _ = at(label)
     fx, fy = (at(from_label)[:2] if from_label else pos)
     d = math.hypot(fx - x, fy - y) or 1.0
-    walk_to(x + (fx - x) / d * dist_cm, y + (fy - y) / d * dist_cm, reach=100)   # 60 이면 소품 · 돌 둘레를 맴돌다 막힘(12-09 2차 지도 쪽)
+    walk_to(x + (fx - x) / d * dist_cm, y + (fy - y) / d * dist_cm, reach=reach)   # 60 이면 소품 · 돌 둘레를 맴돌다 막힘(12-09 2차 지도 쪽)
 
 
 def cast(label, key="One", pitch=-12):
@@ -127,8 +127,8 @@ lines.append("wait 4")
 walk_to(9201, 5247, reach=100)         # 틈으로 다시 들어가
 face(B + "Chest", -15)
 shot("13_pillar_risen")
-stand_near(B + "Chest", 160)
-face(B + "Chest", -20)
+stand_near(B + "Chest", 120, reach=40)   # 받침이 땅 위 90 cm 로 높아진 뒤 2.5 m(닿음 100)에서는 F 안내가 없었다(12-10)
+face(B + "Chest", -12)
 lines.append("key F 0.15")
 lines.append("wait 2")
 shot("14_chest_open")

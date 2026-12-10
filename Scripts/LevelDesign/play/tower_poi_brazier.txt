@@ -61,11 +61,11 @@ walk 9201 5247 100
 look 112 -15
 shot Saved/TowerPoi/play/13_pillar_risen.png
 wait 0.5
-walk 8959 5851 100
-look 112 -20
+walk 8945 5889 40
+look 112 -12
 key F 0.15
 wait 2
 shot Saved/TowerPoi/play/14_chest_open.png
 wait 0.5
-look -4 -4
+look -6 -4
 walk 9752 5798 120
