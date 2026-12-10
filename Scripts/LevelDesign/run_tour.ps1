@@ -5,7 +5,7 @@
 # 문지기(Scripts/QA/unreal_gate.ps1)로 차례를 기다린다. 맵 로딩 중에는 끊지 않는다. 맵이 뜬 뒤 각본이 「끝」을 찍거나,
 # 각본을 못 읽었거나(사용: 경고), 상한(각본 길이 + 10 분)을 넘기면 띄운 PID 하나만 닫는다.
 # 준비 명령(치트 아님 — 시작 자리 · 시각): 튜토리얼 건너뛰기, 앞마당(Tut_Yard)으로, 낮 11시. 시작 마법(플라미스 · 아쿠엘 · 벤투스)은 -GrimStartingSpells.
-param([switch]$Video, [switch]$PlanOnly,[int]$Fps = 20, [int]$Start = 30, [string]$Script = "Scripts/LevelDesign/play/tower_poi_tour.txt", [string]$Name = "tour", [int]$AppearanceSeed = 3)
+param([switch]$Video, [switch]$PlanOnly,[int]$Fps = 20, [int]$Start = 30, [string]$Script = "Scripts/LevelDesign/play/tower_poi_tour.txt", [string]$Name = "tour", [int]$AppearanceSeed = 3, [string]$Extra = "")
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 . "$Root\Scripts\QA\unreal_gate.ps1"
@@ -32,13 +32,16 @@ $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 2) Grim.Quest.Run Teleport Tut_Ya
 $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 1.5) Grim.Appearance.Randomize $AppearanceSeed")
 $CmdList.Add("Grim.Base.AfterJoin 1 $($Start - 1) Grim.Appearance.Dump")
 # 건너뛰기 중에 열리는 젬냥 이름 창(Q356)은 Grim.Play.Run 이 키 · 마우스 줄 앞에서 「나중에」로 닫는다(main 24285baee, QA-LVL-225)
+# 덧붙일 명령(-Extra "초|명령~초|명령" — 각본 시작에서 그 초 뒤, 예: "4|Grim.Creature.Spawn BlackDog 1 0 1500"). 쉼표는 못 쓴다
+$ExtraList = @($Extra.Split("~") | Where-Object { $_.Trim() })
+foreach ($E in $ExtraList) { $At, $C = $E.Split("|", 2); $CmdList.Add("Grim.Base.AfterJoin 1 $($Start + [double]$At) $C") }
 $CmdList.Add("Grim.Base.AfterJoin 1 $Start Grim.Play.Run $Script")
 
 # 띄우기 전 검사 — 하나라도 어긋나면 언리얼을 띄우지 않는다
 $Bad = @()
 if (-not (Test-Path "$Root\$Script" -PathType Leaf)) { $Bad += "각본 파일 없음: $Script" }
 foreach ($c in $CmdList) { if ($c -match '[,"]' -or $c -match 'System\.') { $Bad += "명령에 쉼표 · 따옴표 · System. 이 섞임: $c" } }
-if ($CmdList.Count -ne 34) { $Bad += "명령 수 $($CmdList.Count) (기대 34)" }
+if ($CmdList.Count -ne 34 + $ExtraList.Count) { $Bad += "명령 수 $($CmdList.Count) (기대 $(34 + $ExtraList.Count))" }
 $Cmds = $CmdList -join ","
 if (($Cmds -split ",").Count -ne $CmdList.Count) { $Bad += "이은 뒤 나눈 수가 다름" }
 if (-not $Cmds.EndsWith("Grim.Play.Run $Script")) { $Bad += "마지막 명령이 각본 실행이 아님" }
