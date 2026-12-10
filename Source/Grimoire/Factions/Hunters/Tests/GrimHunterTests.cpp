@@ -250,6 +250,54 @@ bool FGrimHunterDecideStatesTest::RunTest(const FString& Parameters)
 }
 
 // 순수: 싸움 안의 움직임 · 시전 · 전투 금지 · 폭주(체력 반) · 부하 부르기
+// 순수: 잠긴 싸움 방 안 — 오래 못 봐도 · 줄을 넘어도 돌아가지 않고 다가감, 대상이 없으면 돌아감, 돌아가던 중 잠기면 다시 싸움, 안 잠기면 예전대로(QA-DGN-063)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimHunterDecideArenaTest, "Grimoire.Hunters.Decide.Arena", GrimHunterTestsLocal::PureFlags)
+bool FGrimHunterDecideArenaTest::RunTest(const FString& Parameters)
+{
+	using namespace GrimHunterTestsLocal;
+	const FGrimHunterDef Def = MakeTracker();
+
+	FGrimHunterSenses S = Fighting(1500.f);
+	S.bTargetVisible = false;
+	S.SecondsSinceSeen = Def.LoseSightSeconds + 1.f;
+	S.bArenaLocked = true;
+	FGrimHunterDecision D = GrimHunterMath::Decide(Def, S, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("잠김: 오래 못 봐도 싸움"), D.State, EGrimHunterState::Fight);
+	TestEqual(TEXT("잠김: 안 보이면 다가감"), D.Move, EGrimHunterMove::Approach);
+
+	S.bArenaLocked = false;
+	D = GrimHunterMath::Decide(Def, S, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("풀림: 오래 못 보면 돌아감(예전대로)"), D.State, EGrimHunterState::Return);
+
+	FGrimHunterSenses Far = Fighting(1500.f);
+	Far.HomeDistance = Def.LeashRadius + 500.f;
+	Far.bArenaLocked = true;
+	D = GrimHunterMath::Decide(Def, Far, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("잠김: 줄을 넘어도 싸움"), D.State, EGrimHunterState::Fight);
+	Far.bArenaLocked = false;
+	D = GrimHunterMath::Decide(Def, Far, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("풀림: 줄을 넘으면 돌아감(예전대로)"), D.State, EGrimHunterState::Return);
+
+	FGrimHunterSenses None = Fighting(1500.f);
+	None.bHasTarget = false;
+	None.bArenaLocked = true;
+	D = GrimHunterMath::Decide(Def, None, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("잠김이어도 대상이 없으면 돌아감"), D.State, EGrimHunterState::Return);
+
+	FGrimHunterSenses Back;
+	Back.State = EGrimHunterState::Return;
+	Back.bHasTarget = true;
+	Back.HomeDistance = 3000.f;
+	Back.bArenaLocked = true;
+	D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("돌아가던 중 잠기면 다시 싸움"), D.State, EGrimHunterState::Fight);
+	TestEqual(TEXT("다시 싸우면 다가감"), D.Move, EGrimHunterMove::Approach);
+	Back.bArenaLocked = false;
+	D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("풀림: 안 맞으면 계속 돌아감(예전대로)"), D.State, EGrimHunterState::Return);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimHunterDecideFightTest, "Grimoire.Hunters.Decide.Fight", GrimHunterTestsLocal::PureFlags)
 bool FGrimHunterDecideFightTest::RunTest(const FString& Parameters)
 {
@@ -460,7 +508,7 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("DgnOfficer 역할은 대장"), DgnOfficer->Role, EGrimHunterRole::Officer);
 		TestEqual(TEXT("DgnOfficer 완드 빛 1.0"), DgnOfficer->CastWindup, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
-		TestEqual(TEXT("DgnOfficer 부하는 0.75 에"), DgnOfficer->MinionHealthRatio, 0.75f);
+		TestEqual(TEXT("DgnOfficer 부하는 0.5 에(12-11 E1 — 대장 혼자 싸우는 때를 둠)"), DgnOfficer->MinionHealthRatio, 0.5f);
 		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
 		TestEqual(TEXT("DgnOfficer 체력 220(12-11 E1 표본)"), DgnOfficer->MaxHealth, 220.f);
 		TestEqual(TEXT("DgnOfficer 피해는 들판과 같다"), DgnOfficer->Damage, FieldOfficer->Damage);

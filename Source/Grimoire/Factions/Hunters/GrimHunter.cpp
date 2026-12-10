@@ -513,6 +513,10 @@ void AGrimHunter::Think()
 	Senses.HealthRatio = Max > 0.f ? GetHealth() / Max : 0.f;
 	Senses.bEnraged = bEnraged;
 	Senses.bMinionsCalled = bMinionsCalled;
+	if (const AGrimDungeonArena* Arena = AGrimDungeonArena::FindForEnemy(GetWorld(), this))
+	{
+		Senses.bArenaLocked = Arena->IsLocked();
+	}
 	Senses.bCasting = bCasting;
 	Senses.bCastReady = !bCasting && Now >= NextCastTime;
 	ApplyDecision(GrimHunterMath::Decide(*Def, Senses, Settings->AlertSeconds, Settings->HomeArriveRadius, Settings->LeashReengageMargin));

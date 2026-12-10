@@ -106,9 +106,10 @@ namespace GrimHunterMath
 
 		case EGrimHunterState::Fight:
 		{
+			// 잠긴 싸움 방 안에서는 대상이 아예 없을 때만 돌아간다 — 기둥 뒤로 8 초 못 봤다고 방 안 집으로 가 싸움이 멎던 것(12-11 신전 E1 표본 Low4 · Mid3)
 			const bool bLost = !S.bHasTarget
-				|| (!S.bTargetVisible && !S.bProvoked && (S.SecondsSinceSeen < 0.f || S.SecondsSinceSeen >= Def.LoseSightSeconds));
-			if (bLost || bBeyondLeash)
+				|| (!S.bArenaLocked && !S.bTargetVisible && !S.bProvoked && (S.SecondsSinceSeen < 0.f || S.SecondsSinceSeen >= Def.LoseSightSeconds));
+			if (bLost || (bBeyondLeash && !S.bArenaLocked))
 			{
 				EnterReturn();
 				break;
@@ -145,7 +146,7 @@ namespace GrimHunterMath
 		}
 
 		case EGrimHunterState::Return:
-			if (S.bHasTarget && S.bProvoked && bInsideReengage)
+			if (S.bHasTarget && (S.bArenaLocked || (S.bProvoked && bInsideReengage)))
 			{
 				EnterFight();
 				D.Move = EGrimHunterMove::Approach;

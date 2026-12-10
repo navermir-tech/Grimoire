@@ -223,6 +223,8 @@ struct GRIMOIRE_API FGrimHunterCatalog
 /** 생각 한 번의 입력 — 액터가 모은다 */
 struct GRIMOIRE_API FGrimHunterSenses
 {
+	/** 이 사냥꾼이 속한 잠기는 싸움 방(EnemyTag)이 잠겨 있다 — 놓침 · 줄로 집에 돌아가지 않는다(12-11 신전 E1, QA-DGN-063) */
+	bool bArenaLocked = false;
 	EGrimHunterState State = EGrimHunterState::Patrol;
 	/** 지금 상태에 머문 시간 */
 	float StateSeconds = 0.f;
