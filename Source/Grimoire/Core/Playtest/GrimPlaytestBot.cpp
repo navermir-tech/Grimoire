@@ -1,9 +1,11 @@
 // 자동 플레이테스트 — 실제 플레이어 캐릭터를 키 · 마우스 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로
 // 움직이고 주문을 쏘아 사냥꾼 · 보스와 싸우고, 판마다 결과를 잰다. docs/dev/playtest.
 //   Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초 0=없음] [끝나면 끄기 0|1]
+//   Grim.Bot.Here <실력> <Hunters|Boss> [반경 m] [시간 끝 초] [결과 이름]   — 지금 자리에서 한 판(신전 각본의 bot 줄)
 //   Grim.Bot.Stop
 // 값(마나 · 재사용 대기 · 피해 · 맞음)은 게임의 GAS · 서버 판정 그대로다. 치트로 값을 고정하지 않는다. 판 사이에만 HP · 마나 · 생존 값을 되돌린다.
 // 사람이 보는 것만 본다: 보스의 공격 상태(복제) · 사냥꾼의 완드 빛(복제 CastRep — 반사로 읽는다, 사냥꾼 코드는 고치지 않음).
+#include "Core/Playtest/GrimPlaytestBot.h"
 #include "Core/Playtest/GrimPlaytestBotMath.h"
 #include "Core/Playtest/GrimPlaytestSettings.h"
 #include "Core/GrimCombatStateComponent.h"
@@ -123,6 +125,11 @@ namespace GrimBotLocal
 		TMap<FString, int32> AlreadyDone;
 		float HornBonusAtStart = 0.f;
 		bool bStop = false;
+		/** 「여기서 싸우기」(Grim.Bot.Here — 신전 각본이 싸움만 맡긴다): 바닥 · 순간이동 · 레벨 · 주문 배우기 · 적 부르기 없이 지금 자리에서,
+		 *  지금 슬롯의 주문으로, 반경 안의 적만 세어 한 판 싸우고 멈춘다(끄지 않음) */
+		bool bHere = false;
+		float HereRadiusCm = 2000.f;
+		FGrimBotScenario HereScenario;
 
 		int32 ScenarioIndex = 0;
 		int32 TierIndex = 0;
@@ -347,6 +354,10 @@ namespace GrimBotLocal
 				return false;
 			}
 			const double T = Now() - StageStart;
+			if (bHere)
+			{
+				return SetupHere(PS, Pawn);
+			}
 			if (StageStep == 0)
 			{
 				Origin = Pawn->GetActorLocation();
@@ -457,6 +468,54 @@ namespace GrimBotLocal
 				return true;
 			}
 			return false;
+		}
+
+		/** 여기서 싸우기 준비 — 지금 슬롯에서 표준 주문(큰 · 작은)과 기본 공격의 키를 찾는다. 슬롯은 바꾸지 않는다(각본이 이어 쓴다) */
+		bool SetupHere(AGrimPlayerState* PS, ACharacter* Pawn)
+		{
+			UGrimSpellbookComponent* Book = PS->GetSpellbook();
+			if (!Book)
+			{
+				return false;
+			}
+			Origin = Pawn->GetActorLocation();
+			OriginYaw = Pawn->GetActorRotation().Yaw;
+			bOriginSet = true;
+			Spells.Reset();
+			Basic = FSpellInfo();
+			static const FKey SlotKeys[4] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
+			const TArray<TObjectPtr<UGrimSpellDefinition>>& Slots = Book->GetSlotSpells();
+			FString Found;
+			for (const FGrimBotSpell& Entry : UGrimPlaytestSettings::Get()->StandardSpells)
+			{
+				UGrimSpellDefinition* Def = Cast<UGrimSpellDefinition>(Entry.Spell.TryLoad());
+				if (!Def)
+				{
+					continue;
+				}
+				FSpellInfo Info;
+				Info.Def = Def;
+				Info.ManaCost = Def->ManaCost;
+				Info.Range = Def->Range;
+				Info.CooldownTag = Def->CooldownTag;
+				if (Entry.Slot >= 1 && Entry.Slot <= 2)
+				{
+					const int32 Index = Slots.IndexOfByKey(Def);
+					if (Index != INDEX_NONE && Index < 4)
+					{
+						Info.Key = SlotKeys[Index];
+						Spells.Add(Info);
+						Found += FString::Printf(TEXT("%s=%d "), *Def->GetName(), Index + 1);
+					}
+				}
+				else if (Entry.Slot == 0)
+				{
+					Info.Key = EKeys::LeftMouseButton;
+					Basic = Info;
+				}
+			}
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 여기서 싸우기 — 자리 %s · 반경 %.0f m · 슬롯 %s"), *Origin.ToCompactString(), HereRadiusCm / 100.f, *Found);
+			return true;
 		}
 
 		void ResetPlayer()
@@ -917,7 +976,8 @@ namespace GrimBotLocal
 			{
 				for (TActorIterator<AGrimHunter> It(Live); It; ++It)
 				{
-					if (!It->IsDown())
+					// 여기서 싸우기: 다른 섬 · 방의 사냥꾼은 세지 않는다(반경 · 높이 10 m 안만)
+					if (!It->IsDown() && (!bHere || (FVector::Dist2D(It->GetActorLocation(), Origin) <= HereRadiusCm && FMath::Abs(It->GetActorLocation().Z - Origin.Z) < 1000.f)))
 					{
 						Alive.Add(*It);
 					}
@@ -1242,7 +1302,7 @@ namespace GrimBotLocal
 			{
 				Invalid.Add(TEXT("Fell"));
 			}
-			if (!Boss && Settings->FieldRadiusMeters > 0.f && MaxFieldMeters > Settings->FieldRadiusMeters + 3.f)
+			if (!bHere && !Boss && Settings->FieldRadiusMeters > 0.f && MaxFieldMeters > Settings->FieldRadiusMeters + 3.f)
 			{
 				Invalid.Add(TEXT("OutOfField"));
 			}
@@ -1255,7 +1315,7 @@ namespace GrimBotLocal
 			{
 				Invalid.Add(TEXT("Leash"));
 			}
-			if (Settings->ResetHour >= 0.f && (StartHour < 0.f || FMath::Abs(StartHour - Settings->ResetHour) > 0.25f))
+			if (!bHere && Settings->ResetHour >= 0.f && (StartHour < 0.f || FMath::Abs(StartHour - Settings->ResetHour) > 0.25f))
 			{
 				Invalid.Add(TEXT("Hour"));
 			}
@@ -1276,7 +1336,7 @@ namespace GrimBotLocal
 			{
 				UE_LOG(LogGrimBot, Display, TEXT("[Bot] FRAMES %s %d"), *FrameDir, Frame);
 			}
-			Stage = EStage::Gap;
+			Stage = bHere ? EStage::Done : EStage::Gap;
 			StageStart = Now();
 		}
 
@@ -1354,6 +1414,12 @@ namespace GrimBotLocal
 			case EStage::Setup:
 				if (SetupOnce())
 				{
+					if (bHere)
+					{
+						Stage = EStage::Fight;
+						BeginFight();
+						break;
+					}
 					if (!SelectNext(true))
 					{
 						Stage = EStage::Done;
@@ -1465,6 +1531,46 @@ namespace GrimBotLocal
 		TEXT("자동 플레이어로 싸워 잰다: <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초 0=없음] [끝나면 끄기 0|1] — docs/dev/playtest"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunCommand));
 
+	/** Grim.Bot.Here <실력> <Hunters|Boss> [반경 m=20] [시간 끝 초=300] [결과 이름] — 지금 자리에서 한 판(신전 각본의 bot 줄) */
+	void HereCommand(const TArray<FString>& Args, UWorld* World)
+	{
+		const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
+		const FGrimBotTier* Tier = Args.Num() >= 2 ? Settings->FindTier(FName(*Args[0])) : nullptr;
+		if (!World || !Tier)
+		{
+			UE_LOG(LogGrimBot, Warning, TEXT("사용: Grim.Bot.Here <실력> <Hunters|Boss> [반경 m] [시간 끝 초] [결과 이름]"));
+			return;
+		}
+		if (TSharedPtr<FBot> Old = GActive.Pin())
+		{
+			Old->bStop = true;
+		}
+		TSharedRef<FBot> Bot = MakeShared<FBot>();
+		Bot->World = World;
+		Bot->bHere = true;
+		const bool bBoss = Args[1].Equals(TEXT("Boss"), ESearchCase::IgnoreCase);
+		Bot->HereRadiusCm = (Args.IsValidIndex(2) ? FCString::Atof(*Args[2]) : 20.f) * 100.f;
+		Bot->HereScenario.Name = FName(bBoss ? TEXT("HereBoss") : TEXT("HereHunters"));
+		Bot->HereScenario.Hunters = bBoss ? FString() : FString(TEXT("here"));
+		Bot->HereScenario.TimeoutSeconds = Args.IsValidIndex(3) ? FCString::Atof(*Args[3]) : 300.f;
+		Bot->Scenario = &Bot->HereScenario;
+		Bot->Tier = Tier;
+		Bot->TierNames.Add(Tier->Name);
+		Bot->OutName = Args.IsValidIndex(4) ? Args[4] : TEXT("here");
+		Bot->Rng.Initialize(FCrc::StrCrc32(*Bot->OutName));
+		const FString OutDir = FPaths::ProjectSavedDir() / TEXT("Playtest");
+		IFileManager::Get().MakeDirectory(*OutDir, true);
+		Bot->CsvPath = FPaths::ConvertRelativePathToFull(OutDir / (Bot->OutName + TEXT(".csv")));
+		GActive = Bot;
+		UE_LOG(LogGrimBot, Display, TEXT("[Bot] 여기서 시작 %s — 실력 %s · %s"), *Bot->OutName, *Tier->Name.ToString(), bBoss ? TEXT("보스") : TEXT("사냥꾼"));
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Bot](float DeltaSeconds) { return Bot->Tick(DeltaSeconds); }));
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GHereCommand(
+		TEXT("Grim.Bot.Here"),
+		TEXT("자동 플레이어가 지금 자리에서 한 판 싸운다(바닥 · 레벨 · 주문 · 적 부르기 없이, 반경 안 적만): <실력> <Hunters|Boss> [반경 m=20] [시간 끝 초=300] [결과 이름]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&HereCommand));
+
 	FAutoConsoleCommand GStopCommand(
 		TEXT("Grim.Bot.Stop"),
 		TEXT("자동 플레이어를 멈춘다"),
@@ -1475,6 +1581,18 @@ namespace GrimBotLocal
 				Bot->bStop = true;
 			}
 		}));
+}
+
+bool GrimPlaytestBot::IsRunning()
+{
+	return GrimBotLocal::GActive.IsValid();
+}
+
+#else
+
+bool GrimPlaytestBot::IsRunning()
+{
+	return false;
 }
 
 #endif

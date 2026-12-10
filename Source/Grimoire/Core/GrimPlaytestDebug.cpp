@@ -1,6 +1,7 @@
 // 사람처럼 해 보기 — 「콘솔 없이 되는가」를 볼 때 쓴다(docs/dev/qa.md). 각본 파일의 줄을 차례로 하되, 걷기 · 시선 · 누르기를 모두
 // 플레이어 컨트롤러의 키 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로 넣는다. 순간이동 · 상호작용 직접 호출은 없다.
 #include "Core/GrimInteractable.h"
+#include "Core/Playtest/GrimPlaytestBot.h"
 #include "Core/GrimPlaytestGate.h"
 #include "Companion/GrimCompanionComponent.h"
 #include "Companion/GrimCompanionControls.h"
@@ -151,6 +152,8 @@ namespace GrimPlaytestLocal
 		double LastMovedAt = 0.0;
 		double NextTraceAt = 0.0;
 		int32 WalkIndex = INDEX_NONE;
+		/** bot 줄: 자동 플레이어(Grim.Bot.Here)를 불렀나 — 끝날 때까지 다음 줄로 안 간다 */
+		bool bBotStarted = false;
 
 		static void Send(APlayerController* PC, const FKey& Key, EInputEvent Event, float Amount)
 		{
@@ -327,6 +330,24 @@ namespace GrimPlaytestLocal
 			else if (S[0] == TEXT("wait"))
 			{
 				bDone = T > Num(1, 1.f);
+			}
+			else if (S[0] == TEXT("bot"))
+			{
+				// bot <실력> <Hunters|Boss> [반경 m] [시간 끝 초] [결과 이름] — 싸움만 표준 자동 플레이어(피하기 · 거리 규칙)에 맡긴다.
+				// 12-11 신전: 각본의 옆걸음은 예고를 37 ~ 44 % 만 피해 표준 Low(82 ~ 88 %)보다 훨씬 약했다
+				if (!bBotStarted)
+				{
+					Release(PC);
+					TArray<FString> Rest(S);
+					Rest.RemoveAt(0);
+					GEngine->Exec(Live, *(TEXT("Grim.Bot.Here ") + FString::Join(Rest, TEXT(" "))));
+					bBotStarted = true;
+				}
+				else if (T > 0.5 && !GrimPlaytestBot::IsRunning())
+				{
+					bBotStarted = false;
+					bDone = true;
+				}
 			}
 			else
 			{

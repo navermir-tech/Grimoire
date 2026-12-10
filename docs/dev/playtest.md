@@ -21,7 +21,7 @@ powershell -File Scripts\QA\playtest.ps1 -Scenarios Boss -Tiers Mid -Runs 1 -Vid
 python Scripts\QA\playtest_report.py Saved\Playtest\m6_balance.csv
 ```
 
-- 콘솔(게임 안): `Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초] [끝나면 끄기 0|1]`, 멈춤 `Grim.Bot.Stop`. 목록은 `+` 로 잇는다(`-ExecCmds` 가 쉼표로 명령을 나눈다). 개발 빌드만(`#if !UE_BUILD_SHIPPING`).
+- 콘솔(게임 안): `Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초] [끝나면 끄기 0|1]`, 멈춤 `Grim.Bot.Stop`. 지금 자리에서 한 판만은 `Grim.Bot.Here`([아래](#here)). 목록은 `+` 로 잇는다(`-ExecCmds` 가 쉼표로 명령을 나눈다). 개발 빌드만(`#if !UE_BUILD_SHIPPING`).
 - 언리얼은 PC 에 하나: 화면 없는 `L_M1_Sandbox` 는 문지기 문턱 10 GB(`Enter-UnrealGate` — 줄을 서지 않으므로 스크립트가 30초마다 살펴서 될 때만 들어감), 영상은 12 GB(`Start-GrimUnreal` — 차례를 기다림). 바깥 타임아웃은 없다 — 자동 플레이어가 다 하면 `quit` 한다.
 - 결과: 저장소 밖 `C:\Dev\Grimoire-local\playtest\results\<이름>.csv` — 판이 끝날 때마다 한 줄을 바로 적는다(게임 인자 `-PlaytestOut=<폴더>`, 없으면 `Saved\Playtest`). 로그는 `Saved\Playtest\<이름>.log`(끝나면 결과 폴더로 복사). **끊기면** 같은 이름에 `-Resume` 을 붙여 다시 부른다 — 표에 이미 있는 판 · 실력의 판 수만큼 건너뛰고 이어 돈다. 영상은 저장소 밖 `C:\Dev\Grimoire-local\playtest\<날짜>\<판>_<실력>.mp4`(같은 날 다시 찍을 때는 `-VideoSuffix _ring2` 처럼 뒤를 붙여 앞서 보낸 영상을 덮지 않는다), 문서용 장면 그림은 `Saved\Playtest\<이름>\stills\`(쓸 것만 `docs/public/qa/` 로).
 - 영상: 게임은 `-RenderOffscreen` 1280×720 으로 그리고 프레임마다 그림(`FScreenshotRequest`, 화면 메시지 끔 — 개발 글자 없음)을 남긴다. 이 PC 에 ffmpeg 가 없어 **이미 깔린 Blender 5.2** 의 영상 편집기로 H.264 MP4 를 굽는다(`Scripts\QA\frames_to_mp4.py`). 새로 받거나 깔지 않는다. 사용자 원격 화면으로 보내는 한도가 30 MiB 라 **24 MiB 를 넘으면 화질(LOW · VERYLOW) · 해상도(75 % · 50 %)를 낮춰 다시 굽는다**(12-07 — 100초 넘는 싸움은 MEDIUM 1280×720 이면 32 MiB 를 넘었다). 75 % 로도 넘치는 긴 싸움(수호자 높은 실력 7분)은 한 파일을 640×360 으로 줄이고, 960×540 으로 나눈 조각(`…_part1.mp4` …)도 함께 굽는다.
@@ -72,6 +72,25 @@ python Scripts\QA\playtest_report.py Saved\Playtest\m6_balance.csv
 - **거리**: 사냥꾼 11 ~ 17 m(도살자가 7 m 안이면 물러남), 보스 6 ~ 10 m. 1.5 ~ 3.5초마다 옆걸음 방향을 바꾼다. 보스 방 밖으로 안 나간다.
 - **쏘기**: 마우스로 겨눔(목표 + 실력의 흔들림, 쏠 때마다 다시 굴림). 지친 보스는 확률로 뿔을 겨눔. 이그니스 → 플라미스 → 기본 공격 차례(마나가 비용 + 10 남을 때, 사거리 안, 쉬는 중 아님).
 - **잰다**(쏜 수는 「누른 수」 — 완드가 부러진 뒤의 헛누름도 센다): 받은 피해 · 쓴 마나(마나가 줄어든 양) · 예고 수 · 그 예고에 맞은 수(같은 적이 친 첫 피해를 그 적의 가장 이른 열린 예고에 붙임) · 쏜 수 · 지친 뿔 보너스 · 「전투 중」 비율.
+
+## Here — 지금 자리에서 한 판 {#here}
+
+`Grim.Bot.Here <실력> <Hunters|Boss> [반경 m=20] [시간 끝 초=300] [결과 이름=here]`
+
+던전 · 레벨 안의 정해진 싸움을 표준 자동 플레이어가 맡는다. 신전 재미 판에서 E1 · 수호자 싸움에 쓴다(`make_temple_play.py c3 bot`). 12-11 신전 판 12 · 13 에서 각본의 옆걸음이 예고를 37 ~ 44 % 만 피해 표준 Low(82 ~ 88 %)의 절반이었다. 그래서 싸움만 이 봇에게 맡긴다.
+
+싸우는 법(예고 보고 피하기 · 거리 띠 · 시전 고르기 · 조준 오차)과 결과 줄 칸은 `Grim.Bot.Run` 과 같다. 다른 점:
+
+| | `Grim.Bot.Run` | `Grim.Bot.Here` |
+|---|---|---|
+| 자리 | 넓은 바닥을 깔고 정한 시작 자리로 순간이동 | 지금 자리 그대로(바닥 · 순간이동 없음) |
+| 캐릭터 | 표준 레벨 · 서클로 맞추고 표준 주문을 배워 슬롯에 놓음 | 아무것도 안 바꿈. 지금 슬롯에서 표준 주문(화염구 · 불씨)의 키를 찾아 씀(각본이 이어 쓴다) |
+| 적 | 판의 사냥꾼 · 보스를 부름 | 부르지 않음. 반경(2D) · 높이 10 m 안에 있는 사냥꾼만 셈(다른 섬 · 방은 안 셈). 보스는 그 월드의 보스 |
+| 판 수 | 판 × 실력 × 번 | 한 판. 끝나면 멈추고 게임을 끄지 않음 |
+| 무효 | 떨어짐 · 싸움터 밖 · 전투 안 켜짐 · 되돌아감 · 시각 | 싸움터 밖 · 시각은 보지 않음(던전이라) |
+| 결과 | `-PlaytestOut` 폴더 또는 `Saved/Playtest/<이름>.csv` | `Saved/Playtest/<이름>.csv`(판 이름 `HereHunters` · `HereBoss`) |
+
+각본(`Grim.Play.Run`)의 `bot <실력> <Hunters|Boss> [반경] [시간 끝] [이름]` 줄이 이 명령을 부르고, 봇이 끝날 때까지 다음 줄로 가지 않는다(`GrimPlaytestBot::IsRunning`).
 
 ## 무효 판 — 스스로 세고 뺀다 {#invalid}
 
