@@ -1,8 +1,8 @@
-﻿# 옛 마법사 유적의 방 여섯 — 화면 확인과 퍼즐 확인(docs/qa/dungeon.md QA-DGN-011 · docs/dev/ruin-rooms.md).
+﻿# 옛 마법사 유적 — 별빛 신전 화면 확인과 퍼즐 확인(docs/qa/dungeon.md QA-DGN-011 · 050~058 · docs/dev/ruin-temple.md).
 # 단독 게임 하나로 L_M1_Sandbox 를 열어 던전(OldRuin_Sandbox — 같은 유적)에 들어가
-#   ① 방마다 고정 카메라(위에서 비스듬히)와 플레이어 눈높이 그림을 찍고
-#   ② 1서클 주문(Grim.Magic.Cast — 플라미스 Ember · 아쿠엘 WaterJet · 벤투스 Breeze)으로 문을 연다. 방법 A 로 연 뒤
-#      나왔다가(30 초 뒤 던전이 내려감) 다시 들어가 방법 B 로 연다. 단계마다 Grim.Dungeon.Dump 로 문 · 등잔 상태를 로그에.
+#   ① 섬마다 고정 카메라와 플레이어 눈높이 그림(드러나는 순간)을 찍고
+#   ② 1서클 주문(Grim.Magic.Cast — 플라미스 Ember · 아쿠엘 WaterJet · 벤투스 Breeze)으로 회랑 → 불 → 물 → 바람 인장을 켜
+#      솟는 다리 셋 · 물 빠짐을 연 뒤 나왔다가(30 초 뒤 던전이 내려감) 다 닫혔는지 본다. 단계마다 Grim.Dungeon.Dump 로 문 · 등잔 상태를 로그에.
 #
 #   powershell -File Scripts\Dungeon\shoot_ruin.ps1                 # 전부
 #   powershell -File Scripts\Dungeon\shoot_ruin.ps1 -Set rooms       # 그림만
@@ -46,12 +46,12 @@ function Cam([double]$x, [double]$y, [double]$z, [double]$tx, [double]$ty, [doub
 	$pitch = [math]::Atan2($tz - $z, $flat) * 180 / [math]::PI
 	"Grim.Cam $(W $x $y) $(WZ $z) $(F $pitch) $(F $yaw) $(F $fov)"
 }
-# 플레이어를 (x, y) 에 세우고 (tx, ty, tz) 쪽을 보게 — 조준은 시점 방향(대상 고정 없음, 가까운 것은 소프트 락온)
-function Stand([double]$x, [double]$y, [double]$tx, [double]$ty, [double]$tz = 60) {
+# 플레이어를 (x, y) 바닥 높이 z 에 세우고 (tx, ty, tz) 쪽을 보게 — 조준은 시점 방향(대상 고정 없음, 가까운 것은 소프트 락온)
+function Stand([double]$x, [double]$y, [double]$tx, [double]$ty, [double]$tz = 60, [double]$z = 0) {
 	$yaw = [math]::Atan2($ty - $y, $tx - $x) * 180 / [math]::PI
 	$flat = [math]::Sqrt(($tx - $x) * ($tx - $x) + ($ty - $y) * ($ty - $y))
-	$pitch = [math]::Atan2($tz - 160, $flat) * 180 / [math]::PI
-	"Grim.Perf.Goto $(W $x $y) $(F $yaw) $(F $pitch) 0 $(WZ 0)"
+	$pitch = [math]::Atan2($tz - ($z + 160), $flat) * 180 / [math]::PI
+	"Grim.Perf.Goto $(W $x $y) $(F $yaw) $(F $pitch) 0 $(WZ $z)"
 }
 
 # 차례표: @(앞 일과의 간격(초), 명령) — "SHOT <이름>" 이면 그때 찍는다
@@ -61,41 +61,57 @@ $Enter = @(
 	@(9, "Grim.Dungeon.Dump")
 )
 
+# 별빛 신전(docs/dev/ruin-temple) — 높이: 테라스 · 성소 · 수호자 0, 불 섬 · 바람 섬 -400, 물 섬 -600(웅덩이 바닥 -1100), 탑 꼭대기 +1400
 $RoomSteps = @(
 	@(0.5, "SHOT r1-arrival"),
 	@(0.5, (Cam 850 -620 430 -300 150 60 90)),
 	@(2, "SHOT r1-overview"),
 	@(0.5, (Cam 1080 0 260 3500 0 60 75)),
 	@(2, "SHOT r2-overview"),
-	@(0.5, (Cam 3800 -1000 620 4900 200 60 85)),
-	@(2, "SHOT r3-overview"),
-	@(0.5, (Cam 6000 1000 620 5100 -500 60 85)),
-	@(2, "SHOT r3b-overview"),
-	@(0.5, (Cam 4150 1350 250 5700 1350 60 75)),
-	@(2, "SHOT t3-overview"),
-	@(0.5, (Cam 6300 -900 520 7700 400 -20 85)),
-	@(2, "SHOT r4-overview"),
-	@(0.5, (Cam 8600 -820 470 9900 400 60 85)),
-	@(2, "SHOT r5-overview"),
+	@(0.5, (Cam 2000 -7500 3800 8000 0 -600 75)),
+	@(3, "SHOT temple-overview"),
+	@(0.5, (Cam 3800 -950 650 8600 0 0 85)),
+	@(2, "SHOT b-overview"),
+	@(0.5, (Cam 5000 2600 0 4200 4100 -350 85)),
+	@(2, "SHOT c1-overview"),
+	@(0.5, (Cam 4700 2900 350 6800 3500 -300 85)),
+	@(2, "SHOT c-colonnade"),
+	@(0.5, (Cam 4600 -2500 600 6000 -3500 -900 85)),
+	@(2, "SHOT d-overview"),
+	@(0.5, (Cam 7300 1700 900 9300 3400 500 85)),
+	@(2, "SHOT e-overview"),
+	@(0.5, (Cam 7500 -1000 600 8600 0 100 85)),
+	@(2, "SHOT f-overview"),
 	@(0.5, (Cam 10650 -500 950 12600 0 150 85)),
-	@(3, "SHOT r6-overview"),
+	@(3, "SHOT g-overview"),
 	@(0.5, "Grim.Cam"),
-	# 플레이어 눈높이 — 들어선 자리에서 다음 방 쪽을
-	@(0.5, (Stand 1150 0 3600 0 150)),
-	@(2.5, "SHOT r2-eye"),
-	@(0.5, (Stand 3850 0 4950 0 150)),
-	@(2.5, "SHOT r3-eye"),
-	@(0.5, (Stand 6350 0 8400 0 150)),
-	@(2.5, "SHOT r4-eye"),
-	@(0.5, (Stand 8650 0 10300 0 150)),
-	@(2.5, "SHOT r5-eye"),
-	@(0.5, (Stand 10700 0 12300 0 250)),
-	@(3, "SHOT r6-eye"),
+	# 플레이어 눈높이 — 드러나는 순간들(QA-DGN-051)
+	@(0.5, (Stand 3300 0 8600 0 300)),
+	@(2.5, "SHOT b-gate-eye"),
+	@(0.5, (Stand 4100 0 8600 0 300)),
+	@(2.5, "SHOT b-eye"),
+	@(0.5, (Stand 4700 900 4700 3400 -300)),
+	@(2.5, "SHOT c-ramp-eye"),
+	@(0.5, (Stand 5000 3400 6800 3400 -250 -400)),
+	@(2.5, "SHOT c-eye"),
+	@(0.5, (Stand 4700 -2600 6400 -3450 -900 -600)),
+	@(2.5, "SHOT d-eye"),
+	@(0.5, (Stand 4200 -3000 4200 0 -800 -1064)),
+	@(2.5, "SHOT w-eye"),
+	@(0.5, (Stand 8200 3400 9300 3400 0 -400)),
+	@(2.5, "SHOT e1-eye"),
+	@(0.5, (Stand 8800 2800 8600 0 0 1400)),
+	@(2.5, "SHOT e-top-eye"),
+	@(0.5, (Stand 9400 0 12300 0 250)),
+	@(3, "SHOT f-eye"),
 	@(0.5, (Stand 0 0 900 0 150)),
 	@(1, "Grim.Dungeon.Dump")
 )
 
-# 방법 A — 플라미스만: 등잔마다 쏜다(회랑 둘 · 덩굴 · 젖은 등잔은 셋씩)
+# 신전 퍼즐 한 바퀴 — 1서클 주문만(Ember · WaterJet · Breeze). 회랑 등잔 → 불(덩굴 · 화로) → 물(젖은 촛불 셋 → 물 빠짐 → 바닥 화로) → 바람(젖은 돌 등잔 셋)
+# 한 걸음짜리 묶음은 ,@( … ) 로 — @( @( … ) ) 는 풀려서 걸음이 사라진다. 젖은 촛불은 플라미스 세 번(불이 말린다), 젖은 돌 등잔은 벤투스 둘로 말린 뒤 플라미스. 끝 Dump 에 다리 셋 · 물 · 수문 · 덩굴 문이 다 열려야 한다
+$Ember3 = @(@(1.5, "Grim.Magic.Cast Ember None 0.2"), @(3, "Grim.Magic.Cast Ember None 0.2"), @(3, "Grim.Magic.Cast Ember None 0.2"))
+$Wind = @(@(1.5, "Grim.Magic.Cast Breeze None 0.3"), @(3, "Grim.Magic.Cast Breeze None 0.3"), @(3, "Grim.Magic.Cast Ember None 0.2"), @(3, "Grim.Magic.Cast Ember None 0.2"))
 $PuzzleA = @(
 	@(1, "Grim.Dungeon.Dump"),
 	@(0.5, (Stand 1750 -175 2150 -175 110)),
@@ -106,54 +122,50 @@ $PuzzleA = @(
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
 	@(4, "Grim.Dungeon.Dump"),
 	@(0.5, "SHOT pa-corridor"),
-	@(0.5, (Stand 4400 0 4820 0 20)),
+	# 불 — 덩굴 문을 태우고 감실 화로(불의 인장)
+	@(0.5, (Stand 5800 3400 6220 3400 -380 -400)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
+	@(6, "Grim.Dungeon.Dump"),
+	@(0.5, (Stand 6450 3400 6650 3400 -330 -400)),
+	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
+	@(3, "Grim.Magic.Cast Ember None 0.2"),
+	@(7, "Grim.Dungeon.Dump"),
+	@(0.5, (Cam 6500 2700 300 7400 3400 -450 85)),
+	@(1, "SHOT pa-fire-bridge"),
+	@(0.5, "Grim.Cam"),
+	# 물 — 둑을 지키는 검은 개를 먼저 치운다(소프트 락온이 개를 잡는다 — 싸움 자체는 재미 판에서 본다). 젖은 촛불 셋, 물이 빠지면 굴 어귀 화로
+	@(0.5, "Grim.Creature.Kill 0 *"),
+	@(0.5, (Stand 4800 -3100 4800 -3450 -480 -600))
+) + $Ember3 + @(
+	,@(3, (Stand 6650 -3050 6650 -2700 -480 -600))
+) + $Ember3 + @(
+	,@(3, (Stand 6650 -3800 6650 -4150 -480 -600))
+) + $Ember3 + @(
+	@(10, "Grim.Dungeon.Dump"),
+	@(0.5, (Cam 4800 -2600 400 5700 -3450 -1100 85)),
+	@(1, "SHOT pa-drained"),
+	@(0.5, "Grim.Cam"),
+	@(0.5, (Stand 4900 -3200 4650 -3340 -1050 -1100)),
+	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
+	@(3, "Grim.Magic.Cast Ember None 0.2"),
 	@(4, "Grim.Dungeon.Dump"),
-	@(0.5, "SHOT pa-vines"),
-	@(0.5, (Stand 7300 0 7300 550 110)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 7900 300 8150 750 110)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 7900 -300 8150 -750 110)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(4, "Grim.Dungeon.Dump"),
-	@(0.5, "SHOT pa-flooded"),
+	# 바람 — 탑 꼭대기 젖은 돌 등잔 셋
+	@(0.5, (Stand 9300 3150 9150 2950 1500 1400))
+) + $Wind + @(
+	,@(3, (Stand 9150 3250 9400 3400 1500 1400))
+) + $Wind + @(
+	,@(3, (Stand 9350 3200 9150 3550 1500 1400))
+) + $Wind + @(
+	@(8, "Grim.Dungeon.Dump"),
+	@(0.5, (Cam 4200 -900 700 8600 0 0 85)),
+	@(1, "SHOT pa-center-bridge"),
+	@(0.5, (Cam 9600 1800 1900 6500 800 0 85)),
+	@(1, "SHOT pa-return-bridge"),
+	@(0.5, "Grim.Cam"),
 	@(0.5, "Grim.Dungeon.Leave"),
 	@(45, "Grim.Dungeon.Dump")
 )
-
-# 방법 B — 불을 옮긴다: 회랑은 마른 풀 한 번(곁의 등잔 둘) + 등잔 하나, 젖은 등잔은 벤투스로 말린 뒤 플라미스 한 번씩. 덩굴 대신 옆굴로 돌아감(걷기 점검이 본다)
-$PuzzleB = @(
-	@(0, "Grim.Dungeon.Enter"),
-	@(9, "Grim.Dungeon.Dump"),
-	@(0.5, (Stand 1750 -175 2150 -175 110)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 2300 0 2700 0 0)),
-	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(6, "Grim.Dungeon.Dump"),
-	@(0.5, "SHOT pb-corridor"),
-	@(0.5, (Stand 7300 0 7300 550 110)),
-	@(1.5, "Grim.Magic.Cast Breeze None 0.3"),
-	@(3, "Grim.Magic.Cast Breeze None 0.3"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 7900 300 8150 750 110)),
-	@(1.5, "Grim.Magic.Cast Breeze None 0.3"),
-	@(3, "Grim.Magic.Cast Breeze None 0.3"),
-	@(3, "Grim.Magic.Cast Ember None 0.2"),
-	@(3, (Stand 7900 -300 8150 -750 110)),
-	@(1.5, "Grim.Magic.Cast Breeze None 0.3"),
-	@(3, "Grim.Magic.Cast Breeze None 0.3"),
-	@(3, "Grim.Dungeon.Dump"),
-	@(0.5, "Grim.Magic.Cast Ember None 0.2"),
-	@(4, "Grim.Dungeon.Dump"),
-	@(0.5, "SHOT pb-flooded")
-)
+$PuzzleB = @()
 
 # 수호자의 방(표 bTempArena False 뒤) — QA-DGN-031 의 check2 와 같은 자리 · 카메라(shoot_boss.ps1). 노출은 맵의 DgnLookGuardian(표 −1 · −99) 그대로
 $GuardianSteps = @(
@@ -178,19 +190,23 @@ $GuardianSteps = @(
 
 # 방마다 무게(QA-DGN-012) — 눈높이 자리에서 안정 6 초 뒤 8 초 표본(GrimPerf| 줄). 예산은 docs/systems/performance.md(1080p Epic: GPU 7 · 게임 7 · 렌더 10 ms, 드로 콜 2,000)
 # -Set weight -ResX 1920 -ResY 1080 으로 돌린다. 셰이더 예열 몫을 버리려고 첫 자리를 한 번 더 잰다
+# 신전 선(docs/dev/ruin-temple 「무게」): 드로 1,000 · GPU 6.5 ms. 하늘 · 섬이 한눈에 드는 자리(테라스 · 탑 꼭대기)가 가장 무겁다
 $WeightSpots = @(
-	@("warm", 0, 0, 900, 0, 150),
-	@("r1", 0, 0, 900, 0, 150),
-	@("r2", 1150, 0, 3600, 0, 150),
-	@("r3", 3850, 0, 4950, 0, 150),
-	@("r3b", 5100, -800, 6100, 600, 150),
-	@("r4", 6350, 0, 8400, 0, 150),
-	@("r5", 8650, 0, 10300, 0, 150),
-	@("r6", 10700, 0, 12300, 0, 250)
+	@("warm", 0, 0, 900, 0, 150, 0),
+	@("r1", 0, 0, 900, 0, 150, 0),
+	@("r2", 1150, 0, 3600, 0, 150, 0),
+	@("b", 4100, 0, 8600, 0, 300, 0),
+	@("b-north", 4700, 900, 4700, 3400, -300, 0),
+	@("c", 5000, 3400, 6800, 3400, -250, -400),
+	@("d", 4700, -2600, 6400, -3450, -900, -600),
+	@("w", 4200, -3000, 4200, 0, -800, -1064),
+	@("e-top", 8800, 2800, 8600, 0, 0, 1400),
+	@("f", 9400, 0, 12300, 0, 250, 0),
+	@("g", 10700, 0, 12300, 0, 250, 0)
 )
 $WeightSteps = @()
 foreach ($S in $WeightSpots) {
-	$WeightSteps += ,@(0.5, (Stand $S[1] $S[2] $S[3] $S[4] $S[5]))
+	$WeightSteps += ,@(0.5, (Stand $S[1] $S[2] $S[3] $S[4] $S[5] $S[6]))
 	$WeightSteps += ,@(6, "Grim.Perf.Sample ruin-$($S[0]) 8")
 	$WeightSteps += ,@(8.5, "SHOT w-$($S[0])")
 }
@@ -198,7 +214,7 @@ foreach ($S in $WeightSpots) {
 $Set = @($Set | ForEach-Object { $_ -split "," })
 $Steps = @() + $Enter
 if ($Set -contains "all" -or $Set -contains "rooms") { $Steps += $RoomSteps }
-if ($Set -contains "all" -or $Set -contains "puzzle") { $Steps += $PuzzleA; $Steps += $PuzzleB }
+if ($Set -contains "all" -or $Set -contains "puzzle") { $Steps += $PuzzleA }
 if ($Set -contains "guardian") { $Steps += $GuardianSteps }
 if ($Set -contains "weight") { $Steps += $WeightSteps }
 
@@ -243,21 +259,23 @@ $i = 0
 foreach ($D in $Dumps) {
 	$i++
 	$Doors = @([regex]::Matches($D, "Door\w+=\d") | ForEach-Object { $_.Value }) -join " "
-	$Lamps = @([regex]::Matches($D, "(Lamp\w+|VineGrass\d|Grass\w+)=[\d.]+/\d") | ForEach-Object { $_.Value }) -join " "
+	$Lamps = @([regex]::Matches($D, "(Lamp\w+|Vine\w+|Grass\w+)=[\d.]+/\d") | ForEach-Object { $_.Value }) -join " "
 	Write-Output "[DOOR] $i  $Doors  |  $Lamps"
 }
-# 퍼즐 판정 — 처음 Dump 에 LampC1 켜짐, 방법 A 에서 문 셋이 다 열림, 다시 들어가 모두 닫힌 뒤 방법 B 에서 회랑 · 물 문이 열림(덩굴 문은 닫힌 채 — 옆굴로 돌아감)
+# 퍼즐 판정 — 처음 Dump 에 LampC1 켜짐, 한 바퀴 안에 회랑 · 덩굴 · 불 다리 · 물 · 수문 · 가운데 다리 · 탑 다리가 다 열림, 나왔다 다시 보면 다 닫힘
+$TempleDoors = @("DoorCorridor", "DoorVineC", "DoorBridgeFire", "DoorDrain", "DoorSluice", "DoorTunnelC", "DoorBridgeCenter", "DoorBridgeReturnE")
 if ($Set -contains "all" -or $Set -contains "puzzle") {
-	$Open = { param($D, $Name) $D -match "$Name=1" }
 	if ($Dumps.Count -eq 0 -or $Dumps[0] -notmatch "LampC1=[\d.]+/1") { Write-Output "[FAIL] 처음 Dump 에 LampC1 이 안 켜짐"; $Failed++ }
-	$Phase = "A"
-	foreach ($D in $Dumps) {
-		if ($Phase -eq "A" -and (& $Open $D "DoorCorridor") -and (& $Open $D "DoorVines") -and (& $Open $D "DoorFlooded")) { $Phase = "Reset" }
-		elseif ($Phase -eq "Reset" -and $D -match "DoorCorridor=0" -and $D -match "DoorFlooded=0") { $Phase = "B" }
-		elseif ($Phase -eq "B" -and (& $Open $D "DoorCorridor") -and (& $Open $D "DoorFlooded")) { $Phase = "Done" }
+	$Seen = @{}
+	foreach ($D in $Dumps) { foreach ($Name in $TempleDoors) { if ($D -match "$Name=1") { $Seen[$Name] = $true } } }
+	$Missing = @($TempleDoors | Where-Object { -not $Seen[$_] })
+	if ($Missing.Count -eq 0) { Write-Output "[PUZZLE] 문 · 다리 $($TempleDoors.Count) 다 열림" }
+	else { Write-Output "[FAIL] 퍼즐 — 안 열린 것 $($Missing -join ', ')"; $Failed++ }
+	if ($Dumps.Count -gt 0) {
+		$Last = $Dumps[$Dumps.Count - 1]
+		$StillOpen = @($TempleDoors | Where-Object { $Last -match "$_=1" })
+		if ($StillOpen.Count -gt 0) { Write-Output "[FAIL] 나왔다 다시 봐도 열린 채: $($StillOpen -join ', ')"; $Failed++ }
 	}
-	if ($Phase -eq "Done") { Write-Output "[PUZZLE] 방법 A 문 셋 · 방법 B 회랑 · 물 문 열림" }
-	else { Write-Output "[FAIL] 퍼즐 — 멈춘 단계 $Phase(A = 방법 A 에서 문 셋이 다 안 열림, Reset = 다시 들어가도 닫히지 않음, B = 방법 B 에서 안 열림)"; $Failed++ }
 }
 Select-String -Encoding UTF8 -Path $Log -Pattern "Cast:|LogGrimDungeon.*(Warning|Error)|LogGrimBoss.*(Warning|Error|Dump)|Error: " | ForEach-Object { $_.Line } | Select-Object -Last 30
 # 무게 — 자리마다 한 줄

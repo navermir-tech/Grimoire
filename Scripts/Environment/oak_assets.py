@@ -231,6 +231,11 @@ def finish_tree(mesh, name):
         cap.set_editor_property("radius", max(info["trunk_r"], 0.1) * 100.0 * 0.9)
         cap.set_editor_property("length", max(h - info["trunk_r"] * 100.0, 10.0))
         geom.set_editor_property("sphyl_elems", [cap])
+        # 가져오기(Interchange)가 remove_collisions 뒤에 나무 전체 볼록 껍질을 붙여 놓는다 — 수관이 보이지 않는 벽이 돼 나무 6 m 밖에서 걸음이 멈췄다(12-09).
+        # 줄기 캡슐 말고는 모두 지운다. 이미 들어간 메시는 tree_collision.py 로 검사 · 고친다.
+        geom.set_editor_property("convex_elems", [])
+        geom.set_editor_property("box_elems", [])
+        geom.set_editor_property("sphere_elems", [])
         body.set_editor_property("agg_geom", geom)
         body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
     eal.save_loaded_asset(mesh, False)
