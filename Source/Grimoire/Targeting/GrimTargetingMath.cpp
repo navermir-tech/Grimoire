@@ -69,10 +69,29 @@ void FGrimTargetingMath::ScoreCandidate(FGrimTargetCandidate& Candidate, float H
 	Candidate.Score = Score(Candidate.AngleDegrees, HalfAngleDegrees, Candidate.Distance, Range, Candidate.Category, Candidate.bIsCurrent, Weights);
 }
 
-void FGrimTargetingMath::SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bool bEnemiesFirst, int32 MaxCount)
+void FGrimTargetingMath::SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bool bEnemiesFirst, int32 MaxCount,
+	float AimHalfAngleDegrees, float AimKeepDegrees)
 {
-	Candidates.StableSort([bEnemiesFirst](const FGrimTargetCandidate& A, const FGrimTargetCandidate& B)
+	const float Keep = FMath::Max(0.f, AimKeepDegrees);
+	Candidates.StableSort([bEnemiesFirst, AimHalfAngleDegrees, Keep](const FGrimTargetCandidate& A, const FGrimTargetCandidate& B)
 	{
+		if (AimHalfAngleDegrees > 0.f)
+		{
+			// 조준점 각 — 지금 대상은 Keep 만큼 덜 친다(조준 안에 들어오는 문턱과 그 안의 차례 모두)
+			const float AimA = A.AngleDegrees - (A.bIsCurrent ? Keep : 0.f);
+			const float AimB = B.AngleDegrees - (B.bIsCurrent ? Keep : 0.f);
+			// 지금 마법에 반응하지 않는 사물(Object)은 조준해도 앞세우지 않는다 — 쏴도 아무 일이 없다
+			const bool bAAimed = AimA <= AimHalfAngleDegrees && A.Category != EGrimTargetCategory::Object;
+			const bool bBAimed = AimB <= AimHalfAngleDegrees && B.Category != EGrimTargetCategory::Object;
+			if (bAAimed != bBAimed)
+			{
+				return bAAimed;
+			}
+			if (bAAimed && AimA != AimB)
+			{
+				return AimA < AimB;
+			}
+		}
 		if (bEnemiesFirst)
 		{
 			const bool bAEnemy = A.Category == EGrimTargetCategory::Enemy;

@@ -301,7 +301,10 @@ void UGrimTargetingComponent::UpdateSoftSelection(float DeltaSinceLast, bool bFo
 
 	TArray<FGrimTargetCandidate> Candidates;
 	GatherCandidates(Frame, Settings->ConeHalfAngleDegrees, Candidates);
-	FGrimTargetingMath::SortAndCap(Candidates, Settings->bEnemiesBeforeObjects, Settings->MaxCandidates);
+	// 조준점 우선은 카메라 기준일 때만(이동 기준은 조준점이 없다 — 이동 방향 원뿔)
+	const bool bAimed = Reference != EGrimTargetingReference::Movement;
+	FGrimTargetingMath::SortAndCap(Candidates, Settings->bEnemiesBeforeObjects, Settings->MaxCandidates,
+		bAimed ? Settings->AimPriorityHalfAngleDegrees : 0.f, Settings->AimPriorityKeepDegrees);
 
 	// 점수 순으로 상위 MaxVisibilityTraces 개만 시야를 본다. 지금 대상은 잠깐(OcclusionGraceSeconds) 가려져도 유지.
 	AActor* Chosen = nullptr;

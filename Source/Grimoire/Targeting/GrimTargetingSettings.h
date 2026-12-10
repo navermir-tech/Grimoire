@@ -145,9 +145,18 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Selection", meta = (ClampMin = "0", Units = "s"))
 	float OcclusionGraceSeconds = 0.3f;
 
-	/** 보이는 적이 하나라도 있으면 사물보다 먼저 잡는다(전투 중 적 우선) */
+	/** 보이는 적이 하나라도 있으면 사물보다 먼저 잡는다(전투 중 적 우선) — 단 조준점 각(AimPriorityHalfAngleDegrees) 안의 것이 먼저 */
 	UPROPERTY(Config, EditAnywhere, Category = "Selection")
 	bool bEnemiesBeforeObjects = true;
+
+	/** 조준점에서 이 각(도) 안에 든 후보는 종류와 상관없이 먼저, 그 안에서는 조준점에 가까운 순 — 조준한 퍼즐 표적(덩굴 · 젖은 촛불)이
+	 *  곁 · 뒤의 산 적에게 밀리지 않게(12-10 신전). 0 이면 예전(적 우선 · 점수 순)과 똑같다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Selection", meta = (ClampMin = "0", ClampMax = "45"))
+	float AimPriorityHalfAngleDegrees = 9.f;
+
+	/** 조준점 각 안에서 지금 대상을 이만큼(도) 더 가깝게 친다 — 나란히 선 둘 사이에서 락온이 흔들리지 않게 */
+	UPROPERTY(Config, EditAnywhere, Category = "Selection", meta = (ClampMin = "0"))
+	float AimPriorityKeepDegrees = 2.f;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Selection")
 	FGrimTargetScoreWeights Weights;
