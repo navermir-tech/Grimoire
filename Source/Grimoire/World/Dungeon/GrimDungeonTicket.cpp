@@ -1,5 +1,6 @@
 #include "World/Dungeon/GrimDungeonTicket.h"
 #include "World/Dungeon/GrimDungeonMath.h"
+#include "World/Dungeon/GrimDungeonSky.h"
 #include "World/Dungeon/GrimDungeonSettings.h"
 #include "World/Dungeon/GrimDungeonSubsystem.h"
 #include "Companion/GrimCompanionComponent.h"
@@ -8,7 +9,6 @@
 #include "Creatures/GrimCreatureTamingComponent.h"
 #include "Creatures/GrimTamerComponent.h"
 #include "Creatures/GrimTamingSubsystem.h"
-#include "Environment/GrimSkyController.h"
 #include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -103,10 +103,8 @@ void AGrimDungeonTicket::SetSkyHidden(bool bHide)
 	if (bSkyHidden != bHide)
 	{
 		bSkyHidden = bHide;
-		for (TActorIterator<AGrimSkyController> It(GetWorld()); It; ++It)
-		{
-			It->SetActorHiddenInGame(bHide);
-		}
+		// 바깥 하늘을 끄고 던전 맵의 하늘(있으면)을 켠다 — 이 컴퓨터만
+		AGrimDungeonSky::SetLocalInside(GetWorld(), bHide);
 	}
 }
 

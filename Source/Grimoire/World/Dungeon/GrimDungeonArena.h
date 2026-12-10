@@ -1,0 +1,68 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "World/Dungeon/GrimDungeonMath.h"
+#include "GrimDungeonArena.generated.h"
+
+class AGrimDungeonDoor;
+class UBoxComponent;
+
+/**
+ * 잠기는 싸움 방(docs/systems/dungeon 「잠기는 싸움 방」). 던전 맵에 놓고 상자(Area)를 방에 맞춘다.
+ * 사람이 들어서고 방에 적이 있으면 잠시 뒤(던전 안 사람이 모두 들어오면 바로) LockDoors 를 닫는다.
+ * 방의 적(잠글 때 안에 있던 적 + 그 뒤 들어온 적 — 대장이 부른 추적자 포함)이 모두 쓰러지면 LockDoors 와 OpenOnClear 를 연다(그대로 열림).
+ * 잠긴 방 안에 서 있는 사람이 없으면(모두 쓰러짐 · 나감) 문을 다시 열고 처음으로 — 밖에 남은 사람이 갇히지 않는다.
+ * 서버에서만 돈다(문이 복제된다). 이 액터는 복제하지 않는다.
+ */
+UCLASS()
+class GRIMOIRE_API AGrimDungeonArena : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AGrimDungeonArena();
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	using EArena = FGrimDungeonMath::EArena;
+	EArena GetArenaState() const { return ArenaState; }
+	/** 지금 세는 적(잠그기 전에는 방에서 본 적) 중 서 있는 수 */
+	int32 NumEnemiesAlive() const;
+
+	/** 서버: 한 번 살핀다(틱이 0.25 초마다 부른다 — 테스트도) */
+	void Evaluate(float DeltaSeconds);
+
+	/** 쓰러지지 않은 적인가(사냥꾼 · 길들지 않은 생물) */
+	static bool IsLiveEnemy(const AActor* Actor);
+	/** 서 있는 사람(플레이어 폰, 쓰러짐 아님)인가 */
+	static bool IsStandingPlayer(const AActor* Actor);
+
+	/** 잠그면 닫고 끝나면 여는 드나드는 문 — 문은 bStartOpen 으로 둔다 */
+	UPROPERTY(EditAnywhere, Category = "Arena")
+	TArray<TObjectPtr<AGrimDungeonDoor>> LockDoors;
+
+	/** 다 쓰러뜨리면 여는 것(원판 · 다리 · 다음 문) — 그대로 열림 */
+	UPROPERTY(EditAnywhere, Category = "Arena")
+	TArray<TObjectPtr<AGrimDungeonDoor>> OpenOnClear;
+
+protected:
+	virtual void BeginPlay() override;
+
+	UPROPERTY(VisibleAnywhere, Category = "Arena")
+	TObjectPtr<UBoxComponent> Area;
+
+private:
+	void SetArenaState(EArena NewState);
+	/** 상자 안의 서 있는 사람 · 적 */
+	void Scan(int32& OutPlayersInside, TArray<AActor*>& OutEnemiesInside) const;
+	static int32 CountPlayersInDungeon(const UWorld* World);
+
+	EArena ArenaState = EArena::Idle;
+	float StepSeconds = 0.f;
+	float EmptySeconds = 0.f;
+	float ScanAccum = 0.f;
+
+	/** 잠그기 전: 방에서 본 적. 잠근 뒤: 싸우는 적 */
+	TArray<TWeakObjectPtr<AActor>> Enemies;
+};

@@ -3,6 +3,24 @@
 #include "World/Dungeon/GrimChestLook.h"
 #include "World/Dungeon/GrimDungeonGate.h"
 #include "World/Dungeon/GrimDungeonMath.h"
+#include "World/Dungeon/GrimDungeonSky.h"
+#include "World/Dungeon/GrimDungeonArena.h"
+#include "World/Dungeon/GrimDungeonDoor.h"
+#include "World/Dungeon/GrimDungeonFall.h"
+#include "World/Dungeon/GrimDungeonFlash.h"
+#include "GameFramework/PlayerController.h"
+#include "Factions/Hunters/GrimHunter.h"
+#include "AIController.h"
+#include "EngineUtils.h"
+#include "Engine/TargetPoint.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/PlayerState.h"
+#include "Environment/GrimSkyController.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Creatures/Boss/GrimBossChest.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -165,6 +183,366 @@ bool FGrimDungeonLooksTest::RunTest(const FString& Parameters)
 	World->EndPlay(EEndPlayReason::Quit);
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonSkyTest, "Grimoire.Dungeon.Sky",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonSkyTest::RunTest(const FString& Parameters)
+{
+	// 던전 하늘은 이 컴퓨터의 사람이 던전 안에 있을 때만 켜지고, 그동안 바깥 하늘은 꺼진다
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("GrimDungeonSkyWorld"));
+	FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+	Context.SetCurrentWorld(World);
+	World->InitializeActorsForPlay(FURL());
+	World->BeginPlay();
+	World->GetWorldSettings()->NotifyBeginPlay();
+
+	AGrimSkyController* Outside = World->SpawnActor<AGrimSkyController>();
+	const FTransform At(FRotator::ZeroRotator, FVector(0.0, 0.0, -200000.0));
+	AGrimDungeonSky* Sky = World->SpawnActorDeferred<AGrimDungeonSky>(AGrimDungeonSky::StaticClass(), At);
+	Sky->SunElevation = 20.f;
+	Sky->SunYaw = 90.f;
+	Sky->FogHeightOffset = -500.f;
+	Sky->DomeRadius = 50000.f;
+	Sky->FinishSpawning(At);
+
+	TestFalse(TEXT("복제하지 않는다(컴퓨터마다 따로)"), Sky->GetIsReplicated());
+	TestTrue(TEXT("처음에는 숨어 있다"), Sky->IsHidden() && !Sky->IsShown());
+	TestFalse(TEXT("처음에는 노출을 안 건드린다"), Sky->GetPostProcess()->bEnabled);
+	TestFalse(TEXT("바깥 하늘은 보인다"), Outside && Outside->IsHidden());
+
+	// 해: 빛은 해가 있는 쪽(요 90 · 높이 20)에서 온다
+	const FVector LightDir = Sky->GetSun()->GetForwardVector();
+	const FVector SunDir = FRotator(20.f, 90.f, 0.f).Vector();
+	TestTrue(TEXT("해 빛 방향"), LightDir.Equals(-SunDir, 0.01));
+	TestEqual(TEXT("안개 높이 기준"), Sky->GetFog()->GetComponentLocation().Z, -200500.0, 1.0);
+	UStaticMeshComponent* Dome = Sky->GetDome();
+	TestTrue(TEXT("돔 메시"), Dome->GetStaticMesh() != nullptr);
+	if (Dome->GetStaticMesh())
+	{
+		TestEqual(TEXT("돔 반지름"), Dome->Bounds.BoxExtent.GetMax(), 50000.0, 500.0);
+	}
+	const UMaterialInstanceDynamic* DomeMID = Cast<UMaterialInstanceDynamic>(Dome->GetMaterial(0));
+	TestTrue(TEXT("돔 재질은 오로라 하늘"), DomeMID && DomeMID->Parent && DomeMID->Parent->GetName() == TEXT("MI_Sky_NightAurora"));
+	TestFalse(TEXT("돔은 그림자 없음 · 충돌 없음"), Dome->CastShadow || Dome->IsCollisionEnabled());
+
+	AGrimDungeonSky::SetLocalInside(World, true);
+	TestTrue(TEXT("들어가면 켜진다"), !Sky->IsHidden() && Sky->IsShown() && Sky->GetPostProcess()->bEnabled);
+	TestTrue(TEXT("들어가면 바깥 하늘은 꺼진다"), !Outside || Outside->IsHidden());
+
+	AGrimDungeonSky::SetLocalInside(World, false);
+	TestTrue(TEXT("나오면 숨는다"), Sky->IsHidden() && !Sky->GetPostProcess()->bEnabled);
+	TestFalse(TEXT("나오면 바깥 하늘이 돌아온다"), Outside && Outside->IsHidden());
+
+	World->EndPlay(EEndPlayReason::Quit);
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+	return true;
+}
+
+namespace GrimDungeonTestLocal
+{
+	/** 시험용 게임 월드 */
+	struct FScopedWorld
+	{
+		UWorld* World = nullptr;
+		explicit FScopedWorld(const TCHAR* Name)
+		{
+			World = UWorld::CreateWorld(EWorldType::Game, false, Name);
+			FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+			Context.SetCurrentWorld(World);
+			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
+			World->GetWorldSettings()->NotifyBeginPlay();
+		}
+		~FScopedWorld()
+		{
+			World->EndPlay(EEndPlayReason::Quit);
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+		}
+		/** 사람(플레이어 상태가 붙은 캐릭터) — Controller 를 주면 그가 조종한다 */
+		ACharacter* SpawnPlayer(const FVector& Location, bool bWithController = false)
+		{
+			ACharacter* Pawn = World->SpawnActor<ACharacter>(ACharacter::StaticClass(), FTransform(Location));
+			if (bWithController)
+			{
+				AAIController* Controller = World->SpawnActor<AAIController>();
+				Controller->Possess(Pawn);
+			}
+			Pawn->SetPlayerState(World->SpawnActor<APlayerState>());
+			return Pawn;
+		}
+		int32 NumHunters() const
+		{
+			int32 Count = 0;
+			for (TActorIterator<AGrimHunter> It(World); It; ++It)
+			{
+				Count += IsValid(*It) ? 1 : 0;
+			}
+			return Count;
+		}
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonHuntersTest, "Grimoire.Dungeon.Hunters",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonHuntersTest::RunTest(const FString& Parameters)
+{
+	// 사냥꾼 표지(HunterSpawn · 종류 · 선택 Party)마다 하나 — Party 는 사람이 PartyPlayers 이상일 때만(Q-T4)
+	const int32 Party = GetDefault<UGrimDungeonSettings>()->PartyPlayers;
+	TestTrue(TEXT("보통 표지는 혼자여도"), FGrimDungeonMath::ShouldPlaceEnemy(false, 1, Party));
+	TestFalse(TEXT("Party 표지는 혼자면 빠짐"), FGrimDungeonMath::ShouldPlaceEnemy(true, Party - 1, Party));
+	TestTrue(TEXT("Party 표지는 여럿이면"), FGrimDungeonMath::ShouldPlaceEnemy(true, Party, Party));
+
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonHuntersWorld"));
+	UWorld* World = Scoped.World;
+	auto Marker = [World](const FVector& At, float Yaw, std::initializer_list<const TCHAR*> Tags)
+	{
+		ATargetPoint* Point = World->SpawnActor<ATargetPoint>(ATargetPoint::StaticClass(), FTransform(FRotator(0.f, Yaw, 0.f), At));
+		for (const TCHAR* Tag : Tags)
+		{
+			Point->Tags.Add(Tag);
+		}
+		return Point;
+	};
+	// 영(0) 자리는 SpawnHunter 가 「집 없음」으로 본다 — 던전은 원점에 없으므로 표지도 원점 밖에
+	const FVector TrackerAt(100.0, 300.0, 0.0);
+	Marker(TrackerAt, 90.f, { TEXT("HunterSpawn"), TEXT("Tracker") });
+	Marker(FVector(600.0, 0.0, 0.0), 0.f, { TEXT("HunterSpawn"), TEXT("Officer"), TEXT("Party") });
+	Marker(FVector(1200.0, 0.0, 0.0), 0.f, { TEXT("HunterSpawn"), TEXT("NoSuchHunter") });
+	Marker(FVector(1800.0, 0.0, 0.0), 0.f, { TEXT("Other"), TEXT("Tracker") });
+
+	TestEqual(TEXT("혼자: 추적자 하나만"), UGrimDungeonSubsystem::PlaceHunters(World, World->PersistentLevel, 1), 1);
+	TestEqual(TEXT("혼자: 월드에 하나"), Scoped.NumHunters(), 1);
+	for (TActorIterator<AGrimHunter> It(World); It; ++It)
+	{
+		TestEqual(TEXT("종류는 둘째 태그"), It->GetKind(), FName(TEXT("Tracker")));
+		TestTrue(TEXT("집 = 표지 자리"), It->GetHome().Equals(TrackerAt, 1.0));
+		TestEqual(TEXT("방향 = 표지 요"), It->GetActorRotation().Yaw, 90.0, 1.0);
+		It->Destroy();
+	}
+	TestEqual(TEXT("둘: 추적자 + 대장"), UGrimDungeonSubsystem::PlaceHunters(World, World->PersistentLevel, Party), 2);
+	bool bOfficer = false;
+	for (TActorIterator<AGrimHunter> It(World); It; ++It)
+	{
+		bOfficer |= It->GetKind() == TEXT("Officer");
+	}
+	TestTrue(TEXT("둘: 대장이 섰다"), bOfficer);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonArenaTest, "Grimoire.Dungeon.Arena",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonArenaTest::RunTest(const FString& Parameters)
+{
+	using EArena = FGrimDungeonMath::EArena;
+	FGrimDungeonMath::FArenaInput In;
+	In.GraceSeconds = 3.f;
+	In.EmptyResetSeconds = 4.f;
+	// 순수 단계
+	TestTrue(TEXT("아무도 없으면 그대로"), FGrimDungeonMath::NextArena(EArena::Idle, In) == EArena::Idle);
+	In.PlayersInside = 1; In.PlayersInDungeon = 2; In.EnemiesAlive = 2;
+	TestTrue(TEXT("들어서면 잠글 채비"), FGrimDungeonMath::NextArena(EArena::Idle, In) == EArena::Arming);
+	TestTrue(TEXT("한 사람이 밖이면 기다린다"), FGrimDungeonMath::NextArena(EArena::Arming, In) == EArena::Arming);
+	In.StepSeconds = 3.f;
+	TestTrue(TEXT("기다림이 지나면 잠근다(밖의 사람은 밖에)"), FGrimDungeonMath::NextArena(EArena::Arming, In) == EArena::Locked);
+	In.StepSeconds = 0.f; In.PlayersInside = 2;
+	TestTrue(TEXT("모두 들어오면 바로 잠근다"), FGrimDungeonMath::NextArena(EArena::Arming, In) == EArena::Locked);
+	In.PlayersInside = 0; In.EmptySeconds = 3.f;
+	TestTrue(TEXT("잠긴 방이 잠깐 비면 그대로"), FGrimDungeonMath::NextArena(EArena::Locked, In) == EArena::Locked);
+	In.EmptySeconds = 4.f;
+	TestTrue(TEXT("잠긴 방이 비면 처음으로(문 열림)"), FGrimDungeonMath::NextArena(EArena::Locked, In) == EArena::Idle);
+	In.PlayersInside = 1; In.EnemiesAlive = 0;
+	TestTrue(TEXT("적이 다 쓰러지면 끝"), FGrimDungeonMath::NextArena(EArena::Locked, In) == EArena::Cleared);
+	TestTrue(TEXT("적 없는 방에 들어서면 바로 끝"), FGrimDungeonMath::NextArena(EArena::Idle, In) == EArena::Cleared);
+
+	// 액터: 문 · 원판과 함께
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonArenaWorld"));
+	UWorld* World = Scoped.World;
+	auto SpawnDoor = [World](const FVector& At, bool bStartOpen)
+	{
+		AGrimDungeonDoor* Door = World->SpawnActorDeferred<AGrimDungeonDoor>(AGrimDungeonDoor::StaticClass(), FTransform(At));
+		Door->bStartOpen = bStartOpen;
+		Door->FinishSpawning(FTransform(At));
+		return Door;
+	};
+	AGrimDungeonDoor* Entry = SpawnDoor(FVector(-2000.0, 0.0, 0.0), true);
+	AGrimDungeonDoor* Disc = SpawnDoor(FVector(0.0, 2000.0, 0.0), false);
+	TestTrue(TEXT("드나드는 문은 열린 채 시작"), Entry->IsOpen() && FMath::IsNearlyEqual(Entry->GetOpenAlpha(), 1.f));
+	TestFalse(TEXT("원판은 닫힌 채"), Disc->IsOpen());
+
+	AGrimDungeonArena* Arena = World->SpawnActorDeferred<AGrimDungeonArena>(AGrimDungeonArena::StaticClass(), FTransform::Identity);
+	Arena->LockDoors.Add(Entry);
+	Arena->OpenOnClear.Add(Disc);
+	Arena->FinishSpawning(FTransform::Identity);
+	AGrimHunter* Hunter = AGrimHunter::SpawnHunter(World, TEXT("Tracker"), FVector(400.0, 0.0, 0.0), 0.f);
+	if (!TestNotNull(TEXT("방 안의 추적자"), Hunter))
+	{
+		return false;
+	}
+	Arena->Evaluate(0.25f);
+	TestTrue(TEXT("사람이 없으면 그대로"), Arena->GetArenaState() == EArena::Idle);
+	ACharacter* Player = Scoped.SpawnPlayer(FVector(-300.0, 0.0, 100.0));
+	TestTrue(TEXT("서 있는 사람"), AGrimDungeonArena::IsStandingPlayer(Player));
+	TestTrue(TEXT("살아 있는 적"), AGrimDungeonArena::IsLiveEnemy(Hunter));
+	Arena->Evaluate(0.25f);
+	TestTrue(TEXT("들어서면 채비"), Arena->GetArenaState() == EArena::Arming);
+	// 던전 안에 센 사람이 없는 시험 월드라 곧바로 잠근다
+	Arena->Evaluate(0.25f);
+	TestTrue(TEXT("잠김"), Arena->GetArenaState() == EArena::Locked);
+	TestFalse(TEXT("잠기면 문이 닫힌다"), Entry->IsOpen());
+	TestEqual(TEXT("싸우는 적 하나"), Arena->NumEnemiesAlive(), 1);
+
+	Hunter->ApplyDebugDamage(100000.f);
+	TestFalse(TEXT("쓰러진 적은 세지 않는다"), AGrimDungeonArena::IsLiveEnemy(Hunter));
+	Arena->Evaluate(0.25f);
+	TestTrue(TEXT("다 쓰러뜨리면 끝"), Arena->GetArenaState() == EArena::Cleared);
+	TestTrue(TEXT("끝나면 문이 열린다"), Entry->IsOpen());
+	TestTrue(TEXT("끝나면 원판도"), Disc->IsOpen());
+
+	// 둘째 방: 잠긴 채 모두 나가면(쓰러짐 · 밖) 문을 다시 연다
+	AGrimDungeonDoor* Entry2 = SpawnDoor(FVector(8000.0, -2000.0, 0.0), true);
+	AGrimDungeonArena* Arena2 = World->SpawnActorDeferred<AGrimDungeonArena>(AGrimDungeonArena::StaticClass(), FTransform(FVector(8000.0, 0.0, 0.0)));
+	Arena2->LockDoors.Add(Entry2);
+	Arena2->FinishSpawning(FTransform(FVector(8000.0, 0.0, 0.0)));
+	AGrimHunter* Hunter2 = AGrimHunter::SpawnHunter(World, TEXT("Tracker"), FVector(8400.0, 0.0, 0.0), 0.f);
+	Player->SetActorLocation(FVector(7700.0, 0.0, 100.0));
+	Arena2->Evaluate(0.25f);
+	Arena2->Evaluate(0.25f);
+	TestTrue(TEXT("둘째 방 잠김"), Arena2->GetArenaState() == EArena::Locked);
+	Player->SetActorLocation(FVector(20000.0, 0.0, 100.0));
+	for (int32 i = 0; i < 20; ++i)
+	{
+		Arena2->Evaluate(0.25f);
+	}
+	TestTrue(TEXT("빈 채 4 초 — 처음으로"), Arena2->GetArenaState() == EArena::Idle);
+	TestTrue(TEXT("빈 방은 문을 다시 연다"), Entry2->IsOpen());
+	TestTrue(TEXT("적은 남는다"), Hunter2 && AGrimDungeonArena::IsLiveEnemy(Hunter2));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonFallTest, "Grimoire.Dungeon.Fall",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonFallTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("피해 = 최대 HP 의 비율"), FGrimDungeonMath::GetFallDamage(100.f, 100.f, 0.1f), 10.f, 0.01f);
+	TestEqual(TEXT("HP 1 은 남긴다"), FGrimDungeonMath::GetFallDamage(5.f, 100.f, 0.1f), 4.f, 0.01f);
+	TestEqual(TEXT("HP 1 이면 피해 없음"), FGrimDungeonMath::GetFallDamage(1.f, 100.f, 0.1f), 0.f, 0.01f);
+
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonFallWorld"));
+	UWorld* World = Scoped.World;
+	World->GetSubsystem<UGrimDungeonSubsystem>();
+	AGrimDungeonRespawnPoint* Near = World->SpawnActor<AGrimDungeonRespawnPoint>(AGrimDungeonRespawnPoint::StaticClass(), FTransform(FRotator(0.f, 90.f, 0.f), FVector(5000.0, 0.0, 150.0)));
+	AGrimDungeonRespawnPoint* Far = World->SpawnActor<AGrimDungeonRespawnPoint>(AGrimDungeonRespawnPoint::StaticClass(), FTransform(FRotator(0.f, 180.f, 0.f), FVector(-5000.0, 0.0, 150.0)));
+
+	ACharacter* Faller = Scoped.SpawnPlayer(FVector(5200.0, 300.0, -3000.0), true);
+	TestTrue(TEXT("밟은 섬이 없으면 가장 가까운 입구로"), AGrimDungeonFallVolume::Recover(Faller));
+	TestTrue(TEXT("가까운 입구 바닥 위"), Faller->GetActorLocation().Equals(Near->GetReturnTransform().GetLocation(), 50.0));
+
+	if (UGrimDungeonSubsystem* Dungeon = World->GetSubsystem<UGrimDungeonSubsystem>())
+	{
+		Dungeon->SetRespawnPoint(Faller->GetController(), Far);
+		Faller->SetActorLocation(FVector(5200.0, 300.0, -3000.0));
+		TestTrue(TEXT("밟은 섬이 있으면 그리로"), AGrimDungeonFallVolume::Recover(Faller));
+		TestTrue(TEXT("마지막 섬 입구"), Faller->GetActorLocation().Equals(Far->GetReturnTransform().GetLocation(), 50.0));
+	}
+	else
+	{
+		AddWarning(TEXT("시험 월드에 던전 서브시스템이 없다 — 마지막 섬 기억은 2 인 점검에서"));
+	}
+
+	// 사람이 아닌 것(주인 없는 폰)은 옮기지 않는다
+	ACharacter* Stray = World->SpawnActor<ACharacter>(ACharacter::StaticClass(), FTransform(FVector(0.0, 0.0, -3000.0)));
+	TestFalse(TEXT("사람 아닌 폰은 그대로 떨어진다"), AGrimDungeonFallVolume::Recover(Stray));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonFlashTest, "Grimoire.Dungeon.Flash",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonFlashTest::RunTest(const FString& Parameters)
+{
+	// 별문: 사람(플레이어 컨트롤러가 조종)만 번지고, 같은 사람은 Cooldown 동안 다시 안 번진다
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonFlashWorld"));
+	UWorld* World = Scoped.World;
+	AGrimDungeonFlash* Flash = World->SpawnActor<AGrimDungeonFlash>(AGrimDungeonFlash::StaticClass(), FTransform::Identity);
+	ACharacter* Pawn = World->SpawnActor<ACharacter>(ACharacter::StaticClass(), FTransform(FVector(0.0, 0.0, 100.0)));
+	TestFalse(TEXT("조종하는 사람이 없으면 안 번진다"), Flash->FlashFor(Pawn));
+	APlayerController* Player = World->SpawnActor<APlayerController>();
+	Player->Possess(Pawn);
+	TestTrue(TEXT("사람이 지나가면 번진다"), Flash->FlashFor(Pawn));
+	TestFalse(TEXT("곧바로 다시는 안 번진다"), Flash->FlashFor(Pawn));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonDoorCueTest, "Grimoire.Dungeon.DoorCue",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonDoorCueTest::RunTest(const FString& Parameters)
+{
+	// 문 열림 알림: 비어 있으면 아무것도 안 낸다(지금 맵 그대로), 채우면 열릴 때 한 번 — 시작 때 또는 다 열렸을 때
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonDoorCueWorld"));
+	UWorld* World = Scoped.World;
+	auto SpawnDoor = [World](const FVector& At, float LightIntensity, EGrimDoorCueMoment When, bool bStartOpen)
+	{
+		AGrimDungeonDoor* Door = World->SpawnActorDeferred<AGrimDungeonDoor>(AGrimDungeonDoor::StaticClass(), FTransform(At));
+		Door->OpenLightIntensity = LightIntensity;
+		Door->OpenCueWhen = When;
+		Door->bStartOpen = bStartOpen;
+		Door->FinishSpawning(FTransform(At));
+		return Door;
+	};
+	auto Run = [](AGrimDungeonDoor* Door, float Seconds)
+	{
+		for (float T = 0.f; T < Seconds; T += 0.1f)
+		{
+			Door->Tick(0.1f);
+		}
+	};
+
+	AGrimDungeonDoor* Plain = SpawnDoor(FVector(0.0, 0.0, 0.0), 0.f, EGrimDoorCueMoment::OnStart, false);
+	Plain->SetOpen(true);
+	Run(Plain, 2.f);
+	TestEqual(TEXT("빈 칸이면 알림 없음"), Plain->GetOpenCueCount(), 0);
+	TestNull(TEXT("빈 칸이면 빛도 안 만든다"), Plain->GetOpenLight());
+
+	AGrimDungeonDoor* Start = SpawnDoor(FVector(1000.0, 0.0, 0.0), 30.f, EGrimDoorCueMoment::OnStart, false);
+	Start->SetOpen(true);
+	TestEqual(TEXT("열리기 시작하면 바로 알림"), Start->GetOpenCueCount(), 1);
+	UPointLightComponent* Light = Start->GetOpenLight();
+	if (TestNotNull(TEXT("빛 번쩍임"), Light))
+	{
+		TestTrue(TEXT("빛이 켜진다"), Light->IsVisible() && FMath::IsNearlyEqual(Light->Intensity, 30.f));
+		Run(Start, 0.3f);
+		TestTrue(TEXT("빛이 줄어든다"), Light->Intensity < 30.f && Light->Intensity > 0.f);
+		Run(Start, 1.f);
+		TestFalse(TEXT("빛이 꺼진다"), Light->IsVisible());
+	}
+	Run(Start, 2.f);
+	TestEqual(TEXT("다 열려도 다시 안 낸다"), Start->GetOpenCueCount(), 1);
+	Start->SetOpen(false);
+	Run(Start, 2.f);
+	TestEqual(TEXT("닫힐 때는 안 낸다"), Start->GetOpenCueCount(), 1);
+	Start->SetOpen(true);
+	TestEqual(TEXT("다시 열면 또 낸다(싸움 방)"), Start->GetOpenCueCount(), 2);
+
+	AGrimDungeonDoor* Full = SpawnDoor(FVector(2000.0, 0.0, 0.0), 30.f, EGrimDoorCueMoment::OnFullyOpen, false);
+	Full->SetOpen(true);
+	TestEqual(TEXT("다 열렸을 때 내는 문은 시작에 조용"), Full->GetOpenCueCount(), 0);
+	Run(Full, 0.5f);
+	TestEqual(TEXT("움직이는 동안 조용"), Full->GetOpenCueCount(), 0);
+	Run(Full, 1.5f);
+	TestEqual(TEXT("다 열리면 한 번"), Full->GetOpenCueCount(), 1);
+
+	AGrimDungeonDoor* Early = SpawnDoor(FVector(3000.0, 0.0, 0.0), 30.f, EGrimDoorCueMoment::OnStart, true);
+	Run(Early, 2.f);
+	TestEqual(TEXT("처음 열린 문은 조용"), Early->GetOpenCueCount(), 0);
 	return true;
 }
 

@@ -1,0 +1,9 @@
+# 젬냥 이름 창 각본 점검(2026-12-09) — 시작하면 이름 창이 떠 있다(튜토리얼 건너뛰기 → 젬냥이 따라옴 → 첫 이름 창).
+# 사람의 W 는 창의 글 칸으로 가니, 걷는 줄 전에 Grim.Play 가 「나중에」를 누르고 로그에 「젬냥 이름 창이 떠 있다 — 사람처럼 「나중에」」를 남긴다.
+# 그 뒤 walk 진단 줄(Grim.Play.Trace)의 포커스가 글 칸(SEditableText)이 아니고 뷰포트 입력무시가 0 이어야 한다.
+wait 2
+shot Saved/MoveStall/name_window_open.png
+walk 5000 200 150
+shot Saved/MoveStall/name_window_after.png
+say 끝
+quit

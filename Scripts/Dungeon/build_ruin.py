@@ -138,25 +138,28 @@ def chunks(lo, hi, size=None):
 
 
 def side_line(room, side):
+    """벽 선 열쇠 (축, 자리, 바닥 높이) — 높이가 다른 방(섬 위 건물 · 굴)의 벽은 서로 섞지 않는다"""
     x0, x1, y0, y1 = room["box"]
+    z = room.get("z", 0)
     if side == "W":
-        return ("x", x0 - T / 2)
+        return ("x", x0 - T / 2, z)
     if side == "E":
-        return ("x", x1 + T / 2)
+        return ("x", x1 + T / 2, z)
     if side == "S":
-        return ("y", y0 - T / 2)
-    return ("y", y1 + T / 2)
+        return ("y", y0 - T / 2, z)
+    return ("y", y1 + T / 2, z)
 
 
 for room in PLAN["rooms"]:
     x0, x1, y0, y1 = room["box"]
     h = room["height"]
+    rz = room.get("z", 0)
     open_sides = room.get("open_sides", [])
     folder = f"{room['id']}_{room['name']}"
     if not room.get("no_floor"):
         for fa, fb in chunks(x0, x1):
             for ga, gb in chunks(y0, y1):
-                block("DgnFloor", folder, ((fa + fb) / 2, (ga + gb) / 2, -T / 2), (fb - fa, gb - ga, T), MATS["floor"])
+                block("DgnFloor", folder, ((fa + fb) / 2, (ga + gb) / 2, rz - T / 2), (fb - fa, gb - ga, T), MATS[room.get("floor_mat", "floor")])
     ex0 = x0 - (0 if "W" in open_sides else T)
     ex1 = x1 + (0 if "E" in open_sides else T)
     ey0 = y0 - (0 if "S" in open_sides else T)
@@ -172,16 +175,16 @@ for room in PLAN["rooms"]:
         hx, hy, hs = hole_at
         hx0, hx1, hy0, hy1 = hx - hs / 2, hx + hs / 2, hy - hs / 2, hy + hs / 2
         for bx0, bx1, by0, by1 in [(cx0, hx0, cy0, cy1), (hx1, cx1, cy0, cy1), (hx0, hx1, cy0, hy0), (hx0, hx1, hy1, cy1)]:
-            block("DgnCeiling", folder, ((bx0 + bx1) / 2, (by0 + by1) / 2, h + T / 2), (bx1 - bx0, by1 - by0, T), MATS["ceiling"])
+            block("DgnCeiling", folder, ((bx0 + bx1) / 2, (by0 + by1) / 2, rz + h + T / 2), (bx1 - bx0, by1 - by0, T), MATS["ceiling"])
         shaft = 400
         for sx, sy, sw, sd in [(hx0 - 30, hy, 60, hs + 120), (hx1 + 30, hy, 60, hs + 120), (hx, hy0 - 30, hs, 60), (hx, hy1 + 30, hs, 60)]:
-            block("DgnCeilingShaft", folder, (sx, sy, h + T + shaft / 2 - T / 2), (sw, sd, shaft + T), MATS["rubble"], collide=False)
-        block("DgnCeilingShaft", folder, (hx, hy, h + T + shaft), (hs + 120, hs + 120, 60), MATS["rubble"], collide=False)
-    else:
-        block("DgnCeiling", folder, ((cx0 + cx1) / 2, (cy0 + cy1) / 2, h + T / 2), (cx1 - cx0, cy1 - cy0, T), MATS["ceiling"])
+            block("DgnCeilingShaft", folder, (sx, sy, rz + h + T + shaft / 2 - T / 2), (sw, sd, shaft + T), MATS["rubble"], collide=False)
+        block("DgnCeilingShaft", folder, (hx, hy, rz + h + T + shaft), (hs + 120, hs + 120, 60), MATS["rubble"], collide=False)
+    elif not room.get("no_ceiling"):
+        block("DgnCeiling", folder, ((cx0 + cx1) / 2, (cy0 + cy1) / 2, rz + h + T / 2), (cx1 - cx0, cy1 - cy0, T), MATS["ceiling"])
     # 천장 들보 — 짧은 쪽으로 걸친 돌 들보(민판 천장이 덜 비게, 12-09 메인 검토). 충돌 없음 · 그림자 없음
     spacing = room.get("beams", PLAN.get("beam_spacing", 450))
-    if spacing:
+    if spacing and not room.get("no_ceiling"):
         bw, bh = PLAN.get("beam_size", [45, 60])
         along_x = (x1 - x0) >= (y1 - y0)
         a0, a1 = (x0, x1) if along_x else (y0, y1)
@@ -192,9 +195,9 @@ for room in PLAN["rooms"]:
             if hole_at and abs(at - (hole_at[0] if along_x else hole_at[1])) < hole_at[2] / 2 + bw:
                 continue
             if along_x:
-                block("DgnBeam", folder, (at, (y0 + y1) / 2, h - bh / 2), (bw, y1 - y0 + T, bh), MATS["beam"], collide=False, shadow=False)
+                block("DgnBeam", folder, (at, (y0 + y1) / 2, rz + h - bh / 2), (bw, y1 - y0 + T, bh), MATS["beam"], collide=False, shadow=False)
             else:
-                block("DgnBeam", folder, ((x0 + x1) / 2, at, h - bh / 2), (x1 - x0 + T, bw, bh), MATS["beam"], collide=False, shadow=False)
+                block("DgnBeam", folder, ((x0 + x1) / 2, at, rz + h - bh / 2), (x1 - x0 + T, bw, bh), MATS["beam"], collide=False, shadow=False)
     for side in "WESN":
         if side in open_sides:
             continue
@@ -205,13 +208,15 @@ for room in PLAN["rooms"]:
         key = side_line(room, opening["side"])
         half = opening["width"] / 2.0
         holes.setdefault(key, []).append((opening["at"] - half, opening["at"] + half, opening["height"]))
-        thresholds.append((key, opening["at"], opening["width"]))
+        if not room.get("no_floor"):  # 섬 위 방은 섬 판이 문턱까지 덮는다(겹친 면 깜빡임)
+            thresholds.append((key, opening["at"], opening["width"]))
 
 
 def wall_piece(key, lo, hi, z0, z1, folder):
     if hi - lo < 1 or z1 - z0 < 1:
         return
-    axis, value = key
+    axis, value, base = key
+    z0, z1 = z0 + base, z1 + base
     # 큐브 한 면 = 텍스처 한 장이라 긴 벽을 한 덩이로 지으면 돌결이 늘어진다 → TILE cm 아래 조각으로(12-09 그림)
     for a, b in chunks(lo, hi):
         for za, zb in chunks(z0, z1):
@@ -245,8 +250,8 @@ for key, spans in lines.items():
         wall_piece(key, a, b, hole if hole > 0 else -T, tall + T, "Walls")
 
 for key, at, width in thresholds:
-    axis, value = key
-    center = (value, at, -T / 2) if axis == "x" else (at, value, -T / 2)
+    axis, value, base = key
+    center = (value, at, base - T / 2) if axis == "x" else (at, value, base - T / 2)
     size = (T, width, T) if axis == "x" else (width, T, T)
     block("DgnThreshold", "Walls", center, size, MATS["floor"])
 log(f"벽 선 {len(lines)} · 문 자리 {len(thresholds)}")
@@ -284,7 +289,10 @@ aheight = arena["height"]
 ALOOK = arena.get("look", {})
 afolder = f"{arena['id']}_{arena['name']}"
 block("DgnArenaFloor", afolder, (acx, acy, -T / 2), ((radius + T) * 2, (radius + T) * 2, T), MATS["floor"], mesh=CYLINDER)
-block("DgnArenaCeiling", afolder, (acx, acy, aheight + T / 2), ((radius + T) * 2, (radius + T) * 2, T), MATS["ceiling"], mesh=CYLINDER)
+OPEN_SKY = arena.get("open_sky", False)
+wall_h = arena.get("wall_height", aheight) if OPEN_SKY else aheight  # 지붕 없는 둥근 열주: 낮은 담만(떨어지지 않게)
+if not OPEN_SKY:
+    block("DgnArenaCeiling", afolder, (acx, acy, aheight + T / 2), ((radius + T) * 2, (radius + T) * 2, T), MATS["ceiling"], mesh=CYLINDER)
 segments = arena["segments"]
 seg_len = 2 * math.pi * (radius + T) / segments * 1.04
 for index in range(segments):
@@ -292,14 +300,17 @@ for index in range(segments):
     cx = acx + math.cos(angle) * (radius + T / 2)
     cy = acy + math.sin(angle) * (radius + T / 2)
     yaw = math.degrees(angle) + 90
-    if index == 0:  # 어귀 — 위에 상인방만
-        z0 = arena["entrance_height"]
-        block("DgnArenaWall", afolder, (cx, cy, (z0 + aheight + T) / 2), (seg_len, T, aheight + T - z0), MATS["wall"], rot=(0, yaw, 0))
+    if index == 0:  # 어귀 — 위에 상인방만(지붕 없으면 비운다)
+        if not OPEN_SKY:
+            z0 = arena["entrance_height"]
+            block("DgnArenaWall", afolder, (cx, cy, (z0 + aheight + T) / 2), (seg_len, T, aheight + T - z0), MATS["wall"], rot=(0, yaw, 0))
         continue
-    block("DgnArenaWall", afolder, (cx, cy, (aheight + T - T) / 2), (seg_len, T, aheight + T + T), MATS[ALOOK.get("wall", "wall")], rot=(0, yaw, 0))
+    # 지붕 없으면 담 높이를 조각마다 조금씩 달리해 무너진 담으로
+    seg_h = wall_h * (1.0 - 0.35 * ((index * 7) % 5) / 4.0) if OPEN_SKY else aheight + T
+    block("DgnArenaWall", afolder, (cx, cy, (seg_h - T) / 2), (seg_len, T, seg_h + T), MATS[ALOOK.get("wall", "wall")], rot=(0, yaw, 0))
 # 벽 아래 돌 띠 · 위 처마 띠 — 맨 원통이 아니라 쌓은 방으로 읽히게(12-09 메인 검토 「그레이박스로 읽힘」)
 for band, z_of in (("plinth", lambda h: h / 2), ("cornice", lambda h: aheight - h / 2 - 40)):
-    if band not in ALOOK:
+    if band not in ALOOK or (OPEN_SKY and band == "cornice"):
         continue
     bh, depth = ALOOK[band]
     for index in range(segments):
@@ -342,8 +353,10 @@ for index in range(pillars["count"]):
             block("DgnArenaRubble", afolder, (rx, ry, sz / 2 - 8), (sz * 1.4, sz, sz), MATS["rubble"], rot=(7 * k, 40 * k + index * 17, -6 * k))
     else:
         block("DgnArenaPillarCap", afolder, (px, py, aheight - 40), (pr * 2.5, pr * 2.5, 80), MATS[ALOOK.get("trim", "wall")], mesh=CYLINDER)
-        # 서 있는 기둥 머리에서 가운데로 걸친 들보 · 벽 쪽으로도 하나
+        # 서 있는 기둥 머리에서 가운데로 걸친 들보 · 벽 쪽으로도 하나(지붕 없으면 없음)
         ring = pillars["ring"]
+        if OPEN_SKY:
+            continue
         block("DgnBeam", afolder, (acx + math.cos(angle) * ring / 2, acy + math.sin(angle) * ring / 2, aheight - 40),
               (ring, 70, 80), MATS["beam"], rot=(0, math.degrees(angle), 0), collide=False, shadow=False)
         block("DgnBeam", afolder, (acx + math.cos(angle) * (ring + radius) / 2, acy + math.sin(angle) * (ring + radius) / 2, aheight - 40),
@@ -352,20 +365,170 @@ gx, gy, gyaw = arena["exit_gate"]
 place(unreal.GrimDungeonGate, "DgnExitGuardian", afolder, (gx, gy, 0), yaw=gyaw)
 log(f"둥근 방 가운데 ({acx}, {acy}) 지름 {radius * 2 / 100:.0f} m · 천장 {aheight / 100:.0f} m · 기둥 {pillars['count']}")
 
+
+# ── 별빛 신전: 섬 · 비탈 · 다리 · 절벽 · 하늘(docs/dev/ruin-temple) ─────────────────
+
+
+def tilt(p0, p1):
+    """p0 → p1 으로 기운 판의 (가운데, 길이, yaw, pitch, 윗면 방향)"""
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    flat = math.hypot(dx, dy)
+    yaw = math.atan2(dy, dx)
+    pitch = math.atan2(dz, flat)
+    up = (-math.sin(pitch) * math.cos(yaw), -math.sin(pitch) * math.sin(yaw), math.cos(pitch))
+    mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2)
+    return mid, math.hypot(flat, dz), math.degrees(yaw), math.degrees(pitch), up
+
+
+def ramp(name, folder, p0, p1, width, material, thick=T, extend=60, curb=0):
+    """윗면이 p0 → p1 을 지나는 비탈(평평하면 다리). curb > 0 이면 양옆에 낮은 턱"""
+    mid, length, yaw, pitch, up = tilt(p0, p1)
+    center = tuple(m - u * thick / 2 for m, u in zip(mid, up))
+    block(name, folder, center, (length + extend, width, thick), material, rot=(pitch, yaw, 0))
+    if curb:
+        side = (-math.sin(math.radians(yaw)), math.cos(math.radians(yaw)), 0)
+        for sgn in (-1, 1):
+            c = tuple(m + u * curb / 2 + sd * sgn * (width / 2 - 15) for m, u, sd in zip(mid, up, side))
+            block(name + "Curb", folder, c, (length, 30, curb), MATS["trim"], rot=(pitch, yaw, 0))
+
+
+def under_body(folder, box, top, layers, circle=None, start=None):
+    """떠 있는 섬의 밑덩이 — 아래로 갈수록 좁아지는 돌덩이 층(충돌 · 그림자 없음). start = 첫 층 윗면(웅덩이가 있으면 그 밑)"""
+    z = top - T if start is None else start
+    for inset, depth in layers:
+        if circle:
+            cx, cy, r = circle
+            rr = r * (1 - inset)
+            block("DgnIslandUnder", folder, (cx, cy, z - depth / 2), (rr * 2, rr * 2, depth), MATS["rock_under"], mesh=CYLINDER, collide=False, shadow=False)
+        else:
+            x0, x1, y0, y1 = box
+            ix, iy = (x1 - x0) * inset / 2, (y1 - y0) * inset / 2
+            block("DgnIslandUnder", folder, ((x0 + x1) / 2, (y0 + y1) / 2, z - depth / 2), (x1 - x0 - 2 * ix, y1 - y0 - 2 * iy, depth),
+                  MATS["rock_under"], collide=False, shadow=False)
+        z -= depth
+
+
+def pool_walls(folder, pool, top):
+    """섬 바닥에 판 웅덩이의 네 벽 · 밑판 · 둘레 난간.
+    gaps = [[변, 자리, 폭, 아래, 위]] — 바닥에서 아래~위(cm)를 비운다(굴 입구 · 계단 자리). 위가 깊이 이상이면 난간도 비운다"""
+    px0, px1, py0, py1 = pool["box"]
+    depth = pool["depth"]
+    bed = top - depth
+    rail = pool.get("rail", 0)
+    block("DgnPoolBed", folder, ((px0 + px1) / 2, (py0 + py1) / 2, bed - T / 2), (px1 - px0, py1 - py0, T), MATS["pool"])
+    sides = {"W": ("x", px0 - T / 2, py0 - T, py1 + T), "E": ("x", px1 + T / 2, py0 - T, py1 + T),
+             "S": ("y", py0 - T / 2, px0, px1), "N": ("y", py1 + T / 2, px0, px1)}
+
+    def piece(axis, value, a, b, z0, z1, base="DgnPoolWall", mat="wall"):
+        if b - a < 1 or z1 - z0 < 1:
+            return
+        mid = (a + b) / 2
+        center = (value, mid, (z0 + z1) / 2) if axis == "x" else (mid, value, (z0 + z1) / 2)
+        size = (T, b - a, z1 - z0) if axis == "x" else (b - a, T, z1 - z0)
+        block(base, folder, center, size, MATS[mat])
+
+    for side, (axis, value, lo, hi) in sides.items():
+        gaps = sorted((g[1] - g[2] / 2, g[1] + g[2] / 2, g[3], g[4]) for g in pool.get("gaps", []) if g[0] == side)
+        at = lo
+        for a, b, g0, g1 in gaps:
+            piece(axis, value, at, a, bed - T, top)
+            if rail:
+                piece(axis, value, at, a, top, top + rail, "DgnPoolRail", "trim")
+            piece(axis, value, a, b, bed - T, bed + g0)          # 구멍 밑(굴 바닥)
+            piece(axis, value, a, b, bed + g1, top)             # 구멍 위
+            at = b
+        piece(axis, value, at, hi, bed - T, top)
+        if rail:
+            piece(axis, value, at, hi, top, top + rail, "DgnPoolRail", "trim")
+
+
+for isl in PLAN.get("islands", []):
+    folder = f"{isl['id']}_{isl['name']}"
+    top = isl["z"]
+    fmat = MATS[isl.get("floor_mat", "floor")]
+    if "circle" in isl:
+        cx, cy, r = isl["circle"]
+        block("DgnIsland", folder, (cx, cy, top - T / 2), (r * 2, r * 2, T), fmat, mesh=CYLINDER)
+        under_body(folder, None, top, isl.get("under", []), circle=isl["circle"])
+    else:
+        x0, x1, y0, y1 = isl["box"]
+        pool = isl.get("pool")
+        parts = [(x0, x1, y0, y1)]
+        if pool:
+            px0, px1, py0, py1 = pool["box"]
+            parts = [(x0, px0 - T, y0, y1), (px1 + T, x1, y0, y1), (px0 - T, px1 + T, y0, py0 - T), (px0 - T, px1 + T, py1 + T, y1)]
+            pool_walls(folder, pool, top)
+        for bx0, bx1, by0, by1 in parts:
+            if bx1 - bx0 < 1 or by1 - by0 < 1:
+                continue
+            for fa, fb in chunks(bx0, bx1):
+                for ga, gb in chunks(by0, by1):
+                    block("DgnIsland", folder, ((fa + fb) / 2, (ga + gb) / 2, top - T / 2), (fb - fa, gb - ga, T), fmat)
+        under_body(folder, isl["box"], top, isl.get("under", []), start=(top - pool["depth"] - T) if pool else None)
+    log(f"섬 {isl['id']} 높이 {top / 100:+.0f} m")
+
+if arena.get("under"):
+    under_body(afolder, None, 0, arena["under"], circle=(acx, acy, radius + T))
+
+for entry in PLAN.get("ramps", []):
+    ramp("DgnRamp", "Ramps", entry["from"], entry["to"], entry["width"], MATS[entry.get("mat", "floor")],
+         thick=entry.get("thick", T), curb=entry.get("curb", 0))
+for entry in PLAN.get("blocks", []):
+    block(entry.get("base", "DgnBlock"), entry.get("folder", "Dress"), tuple(entry["at"]), tuple(entry["size"]), MATS[entry.get("mat", "rubble")],
+          rot=tuple(entry.get("rot", (0, 0, 0))), mesh=CYLINDER if entry.get("cylinder") else None,
+          collide=entry.get("collide", True), shadow=entry.get("shadow", True))
+
+DEV = PLAN.get("devices", {})
+HAS_DUNGEON_SKY = hasattr(unreal, "GrimDungeonSky")
+SKY = PLAN.get("sky")
+if SKY and HAS_DUNGEON_SKY:
+    # 던전 하늘 액터(dungeon-props)가 돔 · 해 · 스카이라이트 · 안개를 갖는다 — 들어간 사람 화면에서만 켜짐. 바다 판만 맵에
+    entry = DEV["sky"]
+    dsky = place(unreal.GrimDungeonSky, "DgnDungeonSky", "Sky", tuple(entry["at"]))
+    for key, value in entry.get("props", {}).items():
+        dsky.set_editor_property(key, value)
+    sea = SKY.get("sea")
+    if sea:
+        block("DgnSkySea", "Sky", tuple(sea["center"]), (sea["size"], sea["size"], 100), unreal.load_asset(sea["material"]),
+              mesh=PLANE, collide=False, shadow=False)
+    log("던전 하늘 액터 GrimDungeonSky — 맵 돔 · 해 대신 빛은 뺀다")
+elif SKY:
+    # 하늘은 따로 떼어 둔다 — 던전 하늘 따로 쓰기(C++)가 막히면 이 덩이만 바꾼다(거대 지하 동굴 안 Q-T3 ②)
+    dome = SKY["dome"]
+    r = dome["radius"]
+    sky_mat = unreal.load_asset(dome["material"])
+    if sky_mat is None:
+        raise RuntimeError("하늘 재질 없음: " + dome["material"])
+    # 바깥 밤하늘과 같은 안쪽 면 구(SM_SkySphere — Config NightSkyMesh)
+    sphere = unreal.load_asset("/Engine/EngineSky/SM_SkySphere")
+    ext = sphere.get_bounds().box_extent
+    k = r / max(ext.x, ext.y, ext.z)
+    sky = place(unreal.StaticMeshActor, "DgnSkyDome", "Sky", tuple(dome["center"]), scale=(k, k, k))
+    comp = sky.static_mesh_component
+    comp.set_static_mesh(sphere)
+    comp.set_material(0, sky_mat)
+    comp.set_editor_property("cast_shadow", False)
+    no_collision(comp)
+    sea = SKY.get("sea")
+    if sea:
+        sea_mat = unreal.load_asset(sea["material"])
+        block("DgnSkySea", "Sky", tuple(sea["center"]), (sea["size"], sea["size"], 100), sea_mat, mesh=PLANE, collide=False, shadow=False)
+    log(f"하늘 돔 반지름 {r / 100:.0f} m · 바다 {sea['center'][2] / 100 if sea else '-'} m")
+
 # ── 문 · 등잔 · 불 · 풀 ─────────────────────────────────────────────────────
 elementals = {}
 PEDESTAL = mesh_asset("Tower/SM_TowerIn_Pedestal")
 CRATE = mesh_asset("Tower2/SM_Camp_Crate_0")
 
 
-def stand_under(name, at, kind, folder):
-    """촛불 받침을 놓고 그 윗면 높이를 돌려준다"""
+def stand_under(name, at, kind, folder, floor=0.0):
+    """촛불 받침을 놓고 그 윗면 높이를 돌려준다(floor = 받침이 서는 바닥 높이)"""
     mesh = CRATE if kind == "crate" else PEDESTAL
     height, bottom = mesh_height(mesh)
     scale = 0.6 if kind == "low" else 1.0
-    stand = place(unreal.StaticMeshActor, f"{name}_Stand", folder, (at[0], at[1], -bottom * scale), scale=(scale, scale, scale))
+    stand = place(unreal.StaticMeshActor, f"{name}_Stand", folder, (at[0], at[1], floor - bottom * scale), scale=(scale, scale, scale))
     stand.static_mesh_component.set_static_mesh(mesh)
-    return height * scale
+    return floor + height * scale
 
 
 def elemental(entry, folder):
@@ -373,7 +536,7 @@ def elemental(entry, folder):
     x, y, z = entry["at"]
     stand = entry.get("stand")
     if stand:
-        z = stand_under(entry["name"], entry["at"], "pedestal" if stand is True else stand, folder)
+        z = stand_under(entry["name"], entry["at"], "pedestal" if stand is True else stand, folder, entry.get("floor", 0))
     if kind == "stonelamp":
         actor = place(unreal.GrimReactiveProp, entry["name"], folder, (x, y, z))
         actor.set_editor_property("prop_id", unreal.Name("D04_StoneLamp"))
@@ -410,20 +573,52 @@ for entry in PLAN["grass"]:
     elementals[entry["name"]] = grass
 
 for entry in PLAN["doors"]:
-    x, y = entry["at"]
+    x, y = entry["at"][:2]
+    dz = entry["at"][2] if len(entry["at"]) > 2 else 0
     width, height = entry["width"], entry["height"]
-    door = place(unreal.GrimDungeonDoor, entry["name"], "Puzzle", (x, y, height / 2), scale=(0.5, width / 100.0, height / 100.0))
+    door = place(unreal.GrimDungeonDoor, entry["name"], "Puzzle", (x, y, dz + height / 2), yaw=entry.get("yaw", 0),
+                 scale=(0.5, width / 100.0, height / 100.0))
     door.set_editor_property("lamps", [elementals[name] for name in entry["lamps"]])
     door.set_editor_property("open_offset", unreal.Vector(0, 0, -(height + 30)))  # 바닥 밑으로 내려간다
     body = door.get_component_by_class(unreal.StaticMeshComponent)
     body.set_material(0, MATS["vine"] if entry["look"] == "vine" else MATS["wall"])
     log(f"문 {entry['name']} — 등잔 {', '.join(entry['lamps'])}")
 
+
+# ── 솟는 다리 · 물 빠짐(조건 문을 다리 · 물낯으로) ─────────────────────────────
+for entry in PLAN.get("rising", []):
+    lamps = [elementals[name] for name in entry["lamps"]]
+    if entry["kind"] == "water":
+        x0, x1, y0, y1 = entry["box"]
+        door = place(unreal.GrimDungeonDoor, entry["name"], "Puzzle", ((x0 + x1) / 2, (y0 + y1) / 2, entry["z"]),
+                     scale=((x1 - x0) / 100.0, (y1 - y0) / 100.0, 1.0))
+        body = door.get_component_by_class(unreal.StaticMeshComponent)
+        body.set_static_mesh(PLANE)
+        body.set_material(0, MATS["water"])
+        body.set_editor_property("cast_shadow", False)
+        no_collision(body)
+        door.set_editor_property("open_offset", unreal.Vector(0, 0, -entry["drop"]))
+    else:
+        # 다리: 열리면(등잔이 모두 켜지면) 아래에서 drop 만큼 솟아 from → to 를 잇는다. OpenOffset 은 액터 축 기준이라 기운 다리는 (sin, 0, cos)
+        thick = entry.get("thick", 80)
+        mid, length, yaw, pitch, up = tilt(entry["from"], entry["to"])
+        center = (mid[0] - up[0] * thick / 2, mid[1] - up[1] * thick / 2, mid[2] - up[2] * thick / 2 - entry["drop"])
+        door = place(unreal.GrimDungeonDoor, entry["name"], "Puzzle", center, yaw=yaw, pitch=pitch,
+                     scale=((length + 60) / 100.0, entry["width"] / 100.0, thick / 100.0))
+        body = door.get_component_by_class(unreal.StaticMeshComponent)
+        body.set_material(0, MATS[entry.get("mat", "bridge")])
+        p = math.radians(pitch)
+        door.set_editor_property("open_offset", unreal.Vector(entry["drop"] * math.sin(p), 0, entry["drop"] * math.cos(p)))
+        door.set_editor_property("tags", [unreal.Name("DgnBridge")])
+    door.set_editor_property("open_seconds", float(entry.get("seconds", 4.0)))
+    door.set_editor_property("lamps", lamps)
+    log(f"솟는 것 {entry['name']}({entry['kind']}) — 등잔 {', '.join(entry['lamps'])}")
+
 # ── 나가는 문 · 상자 · 쪽지 ────────────────────────────────────────────────
 for entry in PLAN["gates"]:
     place(unreal.GrimDungeonGate, entry["name"], "R1_들머리", tuple(entry["at"]), yaw=entry["yaw"])
 for entry in PLAN["chests"]:
-    chest = place(unreal.GrimChest, entry["name"], "R5_옛 서고", tuple(entry["at"]), yaw=entry["yaw"])
+    chest = place(unreal.GrimChest, entry["name"], entry.get("folder", "Chests"), tuple(entry["at"]), yaw=entry["yaw"])
     chest.set_editor_property("chest_id", unreal.Name(entry["id"]))
 # 표에 줄이 있나 — Journal.csv 는 Scripts/Dressing/make_meadow_tables.py --overwrite 로 다시 만들면 손으로 더한 줄이 지워진다(docs/dev/ruin-rooms.md)
 DATA = os.path.join(ROOT, "Content", "Grimoire", "Data")
@@ -437,7 +632,7 @@ for entry in PLAN["chests"]:
 if PLAN["note_prop"].get("journal") and PLAN["note_prop"]["journal"] not in journal_ids:
     raise RuntimeError(f"Journal.csv 에 줄 없음: {PLAN['note_prop']['journal']} — 문서 「표 두 줄」대로 다시 더한다")
 note = PLAN["note_prop"]
-note_actor = place(unreal.GrimReactiveProp, f"Dgn{note['name']}", "R5_옛 서고", tuple(note["at"]))
+note_actor = place(unreal.GrimReactiveProp, f"Dgn{note['name']}", "Chests", tuple(note["at"]))
 note_actor.set_editor_property("prop_id", unreal.Name("D21_Page"))
 if note.get("journal"):
     note_actor.set_editor_property("journal_override", unreal.Name(note["journal"]))
@@ -445,6 +640,8 @@ if note.get("journal"):
 # ── 빛 ─────────────────────────────────────────────────────────────────────
 shadow_lights = 0
 for entry in PLAN["lights"]:
+    if HAS_DUNGEON_SKY and entry.get("sun_standin"):
+        continue
     if entry.get("kind") == "spot":
         light = place(unreal.SpotLight, f"Dgn{entry['name']}", "Lights", tuple(entry["at"]), pitch=-90.0)
         comp = light.spot_light_component
@@ -465,10 +662,15 @@ log(f"고정 빛 {len(PLAN['lights'])}(그림자 {shadow_lights})")
 
 # ── 사냥꾼 자리 표지(스폰은 코드가 — 아직 없음) · 생물 서식 구역 ─────────────────
 for entry in PLAN["hunters"]:
-    marker = place(unreal.TargetPoint, f"Dgn{entry['name']}", "R1_들머리", tuple(entry["at"]), yaw=entry["yaw"])
-    marker.set_editor_property("tags", [unreal.Name("HunterSpawn"), unreal.Name(entry["kind"])])
+    marker = place(unreal.TargetPoint, f"Dgn{entry['name']}", "Hunters", tuple(entry["at"]), yaw=entry["yaw"])
+    # 태그 [0] HunterSpawn [1] 종류 [2] Party(2인 이상만 — 선택) — 순서를 코드가 읽는다(docs/systems/dungeon#temple)
+    marker.set_editor_property("tags", [unreal.Name(t) for t in ["HunterSpawn", entry["kind"]] + (["Party"] if entry.get("party") else []) + entry.get("tags", [])])
+# 잠기는 싸움 방 · 숨은 상자 같은 자리 표지 — C++ 가 생기면 그 이름 · 태그를 읽는다(지금은 표지만)
+for entry in PLAN.get("markers", []):
+    marker = place(unreal.TargetPoint, f"Dgn{entry['name']}", "Markers", tuple(entry["at"]), yaw=entry.get("yaw", 0))
+    marker.set_editor_property("tags", [unreal.Name(t) for t in entry["tags"]])
 for entry in PLAN["habitats"]:
-    volume = place(unreal.GrimHabitatVolume, f"Dgn{entry['name']}", "R3B_무너진 방 — 뒤", tuple(entry["center"]))
+    volume = place(unreal.GrimHabitatVolume, f"Dgn{entry['name']}", "Habitats", tuple(entry["center"]))
     species = unreal.load_asset(f"/Game/Grimoire/Creatures/Species/{entry['species']}")
     if species is None:
         raise RuntimeError(f"종 없음: {entry['species']}")
@@ -481,10 +683,45 @@ for entry in PLAN["habitats"]:
     volume.set_editor_property("random_seed", entry["seed"])
     volume.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*entry["extent"]))
 
+# ── 던전 소품 C++ 장치 — 클래스가 합쳐진 뒤에만(그 전 빌드는 건너뛰고 적는다) ───────────────────
+def device(cls_name, *args, **kwargs):
+    if not hasattr(unreal, cls_name):
+        log(f"장치 {cls_name} 없음(아직 합쳐지지 않음) — 건너뜀")
+        return None
+    return place(getattr(unreal, cls_name), *args, **kwargs)
+
+
+for entry in DEV.get("respawn", []):
+    device("GrimDungeonRespawnPoint", f"Dgn{entry['name']}", "Devices", tuple(entry["at"]), yaw=entry.get("yaw", 0))
+if DEV.get("fall"):
+    device("GrimDungeonFallVolume", "DgnFallVolume", "Devices", tuple(DEV["fall"]["at"]), scale=tuple(DEV["fall"].get("scale", (1, 1, 1))))
+if DEV.get("flash"):
+    device("GrimDungeonFlash", "DgnStarGateFlash", "Devices", tuple(DEV["flash"]["at"]), yaw=DEV["flash"].get("yaw", 0))
+for entry in DEV.get("arenas", []):
+    arena_actor = device("GrimDungeonArena", f"Dgn{entry['name']}", "Devices", (0, 0, 0))
+    if arena_actor is None:
+        continue
+    x0, x1, y0, y1 = entry["box"]
+    z0, z1 = entry["z"]
+    arena_actor.set_actor_location(unreal.Vector((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), False, False)
+    arena_actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2))
+    lock = []
+    for d in entry["lock_doors"]:
+        x, y, dz = d["at"]
+        door = place(unreal.GrimDungeonDoor, d["name"], "Devices", (x, y, dz + entry["height"] / 2),
+                     scale=(0.5, entry["width"] / 100.0, entry["height"] / 100.0))
+        door.set_editor_property("start_open", True)  # bStartOpen — 파이썬은 b 를 뗀다
+        door.set_editor_property("open_offset", unreal.Vector(0, 0, -(entry["height"] + 30)))
+        door.get_component_by_class(unreal.StaticMeshComponent).set_material(0, MATS["wall"])
+        lock.append(door)
+    arena_actor.set_editor_property("lock_doors", lock)
+    log(f"잠기는 싸움 방 {entry['name']} — 문 {len(lock)}")
+
 # ── 방 표지(Grim.Go Ruin_R3 처럼 옮겨 다닌다 · 걷기 점검의 길) ───────────────────
-for room in PLAN["rooms"] + [arena]:
-    mx, my = room["marker"]
-    marker = place(unreal.TargetPoint, f"DgnMark_{room['id']}", "Markers", (mx, my, 0))
+for room in [r for r in PLAN["rooms"] + PLAN.get("islands", []) + [arena] if "marker" in r]:
+    mx, my = room["marker"][:2]
+    mz = room["marker"][2] if len(room["marker"]) > 2 else room.get("z", 0)
+    marker = place(unreal.TargetPoint, f"DgnMark_{room['id']}", "Markers", (mx, my, mz))
     marker.set_editor_property("tags", [unreal.Name(f"Ruin_{room['id']}")])
 
 # ── 꾸밈 ───────────────────────────────────────────────────────────────────
@@ -521,14 +758,17 @@ for entry in PLAN["rubble"]:
     block("DgnRubble", "Dress", tuple(entry["at"]), tuple(entry["size"]), MATS["rubble"], rot=tuple(entry["rot"]))
 
 # ── 기후 · 후처리(노출) ─────────────────────────────────────────────────────
-all_x0 = min(room["box"][0] for room in PLAN["rooms"]) - T
-all_x1 = acx + radius + T
-all_y0 = min(min(room["box"][2] for room in PLAN["rooms"]), acy - radius) - T
-all_y1 = max(max(room["box"][3] for room in PLAN["rooms"]), acy + radius) + T
-region = place(unreal.GrimClimateRegionVolume, "DgnClimate", "Look", ((all_x0 + all_x1) / 2, (all_y0 + all_y1) / 2, 600))
+BOXES = [room["box"] for room in PLAN["rooms"]] + [isl["box"] for isl in PLAN.get("islands", []) if "box" in isl] + \
+    [[c[0] - c[2], c[0] + c[2], c[1] - c[2], c[1] + c[2]] for c in (isl["circle"] for isl in PLAN.get("islands", []) if "circle" in isl)]
+all_x0 = min(b[0] for b in BOXES) - T
+all_x1 = max(max(b[1] for b in BOXES), acx + radius) + T
+all_y0 = min(min(b[2] for b in BOXES), acy - radius) - T
+all_y1 = max(max(b[3] for b in BOXES), acy + radius) + T
+ZLO, ZHI = PLAN.get("z_range", [-200, 1400])
+region = place(unreal.GrimClimateRegionVolume, "DgnClimate", "Look", ((all_x0 + all_x1) / 2, (all_y0 + all_y1) / 2, (ZLO + ZHI) / 2))
 region.set_editor_property("region_id", "Ruin")
 region.set_editor_property("blend_distance", 1.0)
-region.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector((all_x1 - all_x0) / 2, (all_y1 - all_y0) / 2, 900))
+region.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector((all_x1 - all_x0) / 2, (all_y1 - all_y0) / 2, (ZHI - ZLO) / 2 + 300))
 
 
 def look_volume(name, center, half, min_ev, max_ev, priority):
@@ -546,9 +786,9 @@ def look_volume(name, center, half, min_ev, max_ev, priority):
     return volume
 
 
-rooms_x1 = max(room["box"][1] for room in PLAN["rooms"]) + T
-look_volume("DgnLook", ((all_x0 + rooms_x1) / 2, (all_y0 + all_y1) / 2, 400), ((rooms_x1 - all_x0) / 2, (all_y1 - all_y0) / 2, 600),
-            PLAN["look"]["ruin_min_ev"], None, 10.0)
+rooms_x1 = acx - radius - T
+look_volume("DgnLook", ((all_x0 + rooms_x1) / 2, (all_y0 + all_y1) / 2, (ZLO + ZHI) / 2), ((rooms_x1 - all_x0) / 2, (all_y1 - all_y0) / 2, (ZHI - ZLO) / 2 + 300),
+            PLAN["look"]["ruin_min_ev"], PLAN["look"].get("ruin_max_ev"), 10.0)
 with open(os.path.join(ROOT, "Content", "Grimoire", "Data", "Bosses.csv"), encoding="utf-8-sig") as f:
     boss = next(row for row in csv.DictReader(f) if row["Name"] == "RuinGuardian")
 arena_min, arena_max = float(boss["ArenaMinExposure"]), float(boss["ArenaMaxExposure"])

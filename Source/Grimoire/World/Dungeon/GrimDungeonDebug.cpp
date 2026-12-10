@@ -6,6 +6,7 @@
 //   Grim.Dungeon.Test <번>                 들어가기 → 문 · 상자 · 등잔 바꾸기 → 견주기 → 나오기 → 내리기를 되풀이
 #include "World/Dungeon/GrimChest.h"
 #include "World/Dungeon/GrimDungeonDoor.h"
+#include "World/Dungeon/GrimDungeonSky.h"
 #include "World/Dungeon/GrimDungeonSubsystem.h"
 #include "World/Dungeon/GrimDungeonTicket.h"
 #include "Core/GrimGameplayTags.h"
@@ -292,6 +293,42 @@ namespace GrimDungeonDebugLocal
 			Test->World = World;
 			Test->Rounds = Args.Num() > 0 ? FMath::Max(1, FCString::Atoi(*Args[0])) : 10;
 			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Test](float DeltaSeconds) { return Test->Tick(DeltaSeconds); }));
+		}));
+
+	/** 미리 보기로 세운 던전 하늘(이 컴퓨터만) */
+	TWeakObjectPtr<AGrimDungeonSky> GPreviewSky;
+
+	FAutoConsoleCommandWithWorldAndArgs GSkyPreviewCommand(
+		TEXT("Grim.Dungeon.SkyPreview"), TEXT("내 화면만: 1 = 던전 하늘(AGrimDungeonSky 기본값)을 내 발밑에 세워 켜고 바깥 하늘을 끈다, 0 = 걷는다. [1|0] [해높이] [해요]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (GPreviewSky.IsValid())
+			{
+				GPreviewSky->Destroy();
+				GPreviewSky.Reset();
+			}
+			const bool bOn = Args.IsEmpty() || Args[0] != TEXT("0");
+			const APlayerController* Player = World->GetFirstPlayerController();
+			if (!bOn || !Player || !Player->GetPawn())
+			{
+				// 끄면 표가 정해 둔 대로 — 던전 안이면 바깥 하늘은 숨긴 채(안개가 방을 덮지 않게)
+				AGrimDungeonSky::SetLocalInside(World, Player && Player->GetPawn() && UGrimDungeonSubsystem::IsInDungeon(Player->GetPawn()));
+				return;
+			}
+			const FTransform At(Player->GetPawn()->GetActorLocation() - FVector(0.0, 0.0, 100.0));
+			AGrimDungeonSky* Sky = World->SpawnActorDeferred<AGrimDungeonSky>(AGrimDungeonSky::StaticClass(), At);
+			if (Args.Num() > 1)
+			{
+				Sky->SunElevation = FCString::Atof(*Args[1]);
+			}
+			if (Args.Num() > 2)
+			{
+				Sky->SunYaw = FCString::Atof(*Args[2]);
+			}
+			Sky->FinishSpawning(At);
+			GPreviewSky = Sky;
+			AGrimDungeonSky::SetLocalInside(World, true);
+			UE_LOG(LogGrimDungeon, Display, TEXT("[Grim.Dungeon.SkyPreview] 던전 하늘 %s — 해 높이 %.0f · 요 %.0f"), *At.GetLocation().ToCompactString(), Sky->SunElevation, Sky->SunYaw);
 		}));
 }
 
