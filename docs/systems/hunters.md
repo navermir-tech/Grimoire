@@ -22,7 +22,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `Content/Grimoire/Data/Hunters.csv` | 종류 한 줄: 체력 · 걸음 · 보는 거리와 각 · 놓치는 시간 · 집에서 멀어질 수 있는 거리 · 지키는 거리 · 마법(정의 · 피해 · 완드 빛 · 쉬는 시간 · 사거리) · 생물을 노리나 · 폭주 · 부하(혼자일 때 수 `MinionCountSolo` 포함) · 속성 · 옷 색 · 말풍선 · 전리품 줄 |
+| `Content/Grimoire/Data/Hunters.csv` | 종류 한 줄: 체력 · 걸음 · 보는 거리와 각 · 놓치는 시간 · 집에서 멀어질 수 있는 거리 · 지키는 거리 · 마법(정의 · 피해 · 완드 빛 · 쉬는 시간 · 사거리) · 생물을 노리나 · 폭주 · 부하(혼자일 때 수 `MinionCountSolo` · 부르는 체력 `MinionHealthRatio` 포함) · 속성 · 옷 색 · 말풍선 · 전리품 줄 |
 | `Content/Grimoire/Data/HunterLoot.csv` | 전리품 한 줄: 솔 범위와 확률 · 소지품 · **책(`Skillbook`)** 과 확률 |
 | `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimHunterSettings]` | 생각 간격 · 사라지는 시간 · 방어막 태그 · 이펙트 경로 · 표 경로 |
 | `Content/Grimoire/Magic/Spells/Hunter/DA_HunterSpell_*` | 사냥꾼 볼트 셋(불 · 바람 · 어둠). `Scripts/Factions/make_hunter_spells.py` 가 만든다(`make_hunter_spells.ps1` 이 문지기를 거쳐 커맨드릿으로 돌림) — 속도 · 크기 · 유도의 정본. 피해 · 완드 빛 · 쉬는 시간은 표가 정한다. 정의의 완드 빛은 0(시전 큐가 한 번 더 기다리지 않게), 숙련도 없음, 태그 `Spell.Hunter.Fire|Wind|Dark` · `Cooldown.Spell.Hunter`(사냥꾼 코드가 들여옴). 이펙트는 속성별 볼트 묶음(`VS_Ember` · `VS_Wind` · `VS_Dark`) |
@@ -57,6 +57,7 @@
 - **쏘기**: 대상이 사거리 안이고 보이고 쉬는 시간이 끝났을 때. **나나 대상이 전투 금지 구역(`Zone.NoCombat`)이면 쏘지 않는다** — 그 자리에서 기다린다.
 - **폭주**(대장): 체력이 `EnrageHealthRatio` 아래로 처음 내려가면 한 번. 쉬는 시간 × `EnrageCooldownScale`, 피해 × `EnrageDamageScale`, 완드 빛은 × `EnrageWindupScale`(그래도 0.6초 넘게 보인다). 말풍선.
 - **부하 부르기**(대장): 처음 싸움에 들어갈 때 한 번, `MinionKind` 를 `MinionCount` 명 곁에 세운다. 부하의 집은 대장의 집이다.
+  - 언제 부르나: 싸우는 중 체력이 `MinionHealthRatio` 아래로 내려가면 한 번(비우면 1 = 싸움에 들어가자마자). 대장 0.5 — 12-11 신전 노치트 판 12 에서 부하가 하나여도 HP 가득 찬 3서클 혼자가 49 초에 쓰러져, 처음엔 대장 하나만 상대하게 했다. 같은 날 대장 어둠 피해도 14 → 10. 들판 대장에게도 같이 걸린다(되돌림 검사는 [플레이테스트](../dev/playtest#wide) 아래 「12-11」).
   - 혼자면 줄인다([Q456](../spec/decisions#q456) 「혼자면 적 수를 줄임」): 게임의 사람 수가 `GrimDungeonSettings.PartyPlayers`(2) 보다 적으면 `MinionCountSolo` 명(Hunters.csv 끝 칸, 비우면 -1 = `MinionCount` 그대로). 대장은 혼자 1 · 둘 이상 2. 12-10 신전 노치트 판 10 · 11 에서 3서클 혼자가 대장 + 추적자 둘에게 15 · 26 초에 쓰러져 하나도 못 쓰러뜨렸다([QA-DGN-060](../qa/dungeon)).
   - 자리(`AGrimHunter::ResolveMinionSpot`): 바라는 자리는 대장 뒤 `MinionSpawnRadius`(250 cm) ± 35°. 대장이 잠기는 싸움 방의 적이면 먼저 그 방 상자 안(가장자리에서 캡슐 + 10 cm)으로 맞춘다. 대장 몸 가운데에서 그 자리로 캡슐을 쓸어(WorldStatic · WorldDynamic) 막히면 막힌 곳 앞까지 당기고, 그래도 대장에서 `MinionMinDistance`(90 cm)보다 가까우면 대장 곁(오른쪽, 안 되면 왼쪽 캡슐 하나 — 둘 다 막히면 대장 발 자리, 스폰이 비켜 세운다). 서버 로그 「부하 부름 … 자리 …」, 고친 자리면 「(벽 · 방에 맞춰 고침)」.
   - 태그: 대장의 태그 중 `MinionInheritTagPrefix`(`LockRoom_`)로 시작하는 것을 물려받는다 — 잠기는 싸움 방이 부하도 세고, 밖이면 불러들인다([던전 — 잠기는 싸움 방](dungeon#fights)). 12-10 신전 E1 에서 벽 검사 없이 대장 뒤에 세운 부하가 방 벽 너머에 서서 방이 17 분 동안 안 열렸다([QA-DGN-059](../qa/dungeon)).

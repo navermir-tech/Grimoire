@@ -320,6 +320,24 @@ bool FGrimHunterDecideFightTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("부하는 한 번만"), GrimHunterMath::Decide(Officer, Patrol, AlertSeconds, HomeArrive).bCallMinions);
 	TestFalse(TEXT("추적자는 부하 없음"), GrimHunterMath::Decide(Def, Patrol, AlertSeconds, HomeArrive).bCallMinions);
 
+	// 반 체력에 부하(12-11, MinionHealthRatio 0.5) — 가득 찬 채 싸움에 들어가면 안 부르고, 싸우다 반 아래로 내려가면 부른다
+	FGrimHunterDef Half = MakeOfficer();
+	Half.MinionHealthRatio = 0.5f;
+	FGrimHunterSenses Enter;
+	Enter.bHasTarget = true;
+	Enter.bProvoked = true;
+	Enter.HealthRatio = 1.f;
+	D = GrimHunterMath::Decide(Half, Enter, AlertSeconds, HomeArrive);
+	TestEqual(TEXT("반 체력 대장: 맞으면 싸움"), D.State, EGrimHunterState::Fight);
+	TestFalse(TEXT("반 체력 대장: 가득 차면 아직 안 부름"), D.bCallMinions);
+	FGrimHunterSenses F = Fighting(1000.f);
+	F.HealthRatio = 0.6f;
+	TestFalse(TEXT("싸우는 중 0.6 — 안 부름"), GrimHunterMath::Decide(Half, F, AlertSeconds, HomeArrive).bCallMinions);
+	F.HealthRatio = 0.5f;
+	TestTrue(TEXT("싸우는 중 0.5 — 부름"), GrimHunterMath::Decide(Half, F, AlertSeconds, HomeArrive).bCallMinions);
+	F.bMinionsCalled = true;
+	TestFalse(TEXT("싸우는 중에도 한 번만"), GrimHunterMath::Decide(Half, F, AlertSeconds, HomeArrive).bCallMinions);
+
 	TestEqual(TEXT("폭주 완드 빛 ×0.75"), GrimHunterMath::GetWindup(Officer, true), 0.6f);
 	TestEqual(TEXT("폭주 쉬는 시간 ×0.5"), GrimHunterMath::GetCooldown(Officer, true), 1.1f);
 	TestEqual(TEXT("폭주 피해 ×1.3"), GrimHunterMath::GetDamage(Officer, true), 14.f * 1.3f);
@@ -438,6 +456,8 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("대장은 혼자면 부하 하나(MinionCountSolo)"), OfficerDef->MinionCountSolo, 1);
 		TestEqual(TEXT("대장은 둘 이상이면 둘"), OfficerDef->MinionCount, 2);
+		TestEqual(TEXT("대장은 반 체력에 부하(MinionHealthRatio)"), OfficerDef->MinionHealthRatio, 0.5f);
+		TestEqual(TEXT("대장 어둠 피해 10(12-11)"), OfficerDef->Damage, 10.f);
 	}
 	if (const FGrimHunterDef* TrackerDef = Catalog.FindHunter(TEXT("Tracker")))
 	{

@@ -51,10 +51,7 @@ namespace GrimHunterMath
 		auto EnterFight = [&D, &Def, &S]()
 		{
 			D.State = EGrimHunterState::Fight;
-			if (Def.MinionCount > 0 && !Def.MinionKind.IsNone() && !S.bMinionsCalled)
-			{
-				D.bCallMinions = true;
-			}
+			D.bCallMinions = Def.WantsMinions(S.bMinionsCalled, S.HealthRatio);
 		};
 		auto EnterReturn = [&D]()
 		{
@@ -116,6 +113,8 @@ namespace GrimHunterMath
 				EnterReturn();
 				break;
 			}
+			// 싸우는 중 체력이 MinionHealthRatio 아래로 — 그때 부하를 부른다(한 번)
+			D.bCallMinions = Def.WantsMinions(S.bMinionsCalled, S.HealthRatio);
 			if (S.bCasting)
 			{
 				D.Move = EGrimHunterMove::Hold;
@@ -449,6 +448,7 @@ namespace GrimHunterMath
 			Def.MinionKind = Local::NameOrNone(C.Get(Row, TEXT("MinionKind")));
 			Def.MinionCount = C.GetInt(Row, TEXT("MinionCount"), 0);
 			Def.MinionCountSolo = C.GetInt(Row, TEXT("MinionCountSolo"), -1);
+			Def.MinionHealthRatio = FMath::Clamp(C.GetFloat(Row, TEXT("MinionHealthRatio"), 1.f), 0.f, 1.f);
 			Def.BodyElement = Local::NameOrNone(C.Get(Row, TEXT("BodyElement")));
 			Def.AppearanceRule = Local::NameOrNone(C.Get(Row, TEXT("AppearanceRule")));
 			Def.ClothPrimary = Local::NameOrNone(C.Get(Row, TEXT("ClothPrimary")));

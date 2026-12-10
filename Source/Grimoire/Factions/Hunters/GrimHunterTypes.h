@@ -136,6 +136,14 @@ struct GRIMOIRE_API FGrimHunterDef
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") int32 MinionCount = 0;
 	/** 혼자일 때(게임의 사람 수 < UGrimDungeonSettings.PartyPlayers) 부르는 부하 수(Q456 「혼자면 적 수를 줄임」). -1 = MinionCount 그대로 */
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") int32 MinionCountSolo = -1;
+	/** 부하를 부르는 체력 비율 — 싸우는 중 체력이 이 아래로 내려가면 한 번 부른다. 1 = 싸움에 들어가자마자(예전 동작).
+	 *  12-11 별빛 신전 노치트 판 12: 혼자 3서클이 대장 + 부하에게 49 초에 쓰러짐 → 대장 0.5(처음엔 하나만 상대) */
+	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float MinionHealthRatio = 1.f;
+	/** 지금 부하를 부를 때인가 — 부하가 있고, 아직 안 불렀고, 체력이 문턱 이하 */
+	bool WantsMinions(bool bMinionsCalled, float HealthRatio) const
+	{
+		return MinionCount > 0 && !MinionKind.IsNone() && !bMinionsCalled && HealthRatio <= MinionHealthRatio;
+	}
 
 	/** 사람 수에 맞춘 부하 수 — 혼자(Players < PartyPlayers)면 MinionCountSolo(있으면) */
 	int32 MinionCountFor(int32 Players, int32 PartyPlayers) const
