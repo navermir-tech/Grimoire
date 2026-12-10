@@ -29,9 +29,25 @@ def at(label):
     return (p["x"], p["y"], p["z"])
 
 
+heading = None   # 마지막 걸음 · 시선 방향(°)
+
+
+def turn_toward(x, y):
+    """크게 꺾이는 걸음 앞에서 제자리로 돌아선다 — 영상 판(-benchmark -fps=20)은 틱마다 25 cm 가고 마우스 돌기가 틱마다 막혀,
+    가까운 목표를 비스듬히 잡으면 그 둘레를 맴돈다(12-10 5차: 제단 선돌 틈에서 막힘 4, 영상 없는 판은 0)"""
+    global heading
+    if pos is None:
+        return
+    yaw = math.degrees(math.atan2(y - pos[1], x - pos[0]))
+    if heading is None or abs((yaw - heading + 180.0) % 360.0 - 180.0) > 30.0:
+        lines.append(f"look {yaw:.0f} -4")
+    heading = yaw
+
+
 def walk_to(x, y, reach=60):
     global pos
     if pos is not None:
+        turn_toward(x, y)
         d = math.hypot(x - pos[0], y - pos[1])
         n = max(1, int(math.ceil(d / STEP_CM)))
         for k in range(1, n):
@@ -48,8 +64,10 @@ def walk_map(points):
 
 def face(label, pitch=-12):
     x, y, _ = at(label)
+    global heading
     yaw = math.degrees(math.atan2(y - pos[1], x - pos[0]))
     lines.append(f"look {yaw:.0f} {pitch}")
+    heading = yaw
 
 
 def stand_near(label, dist_cm, from_label=None):
@@ -76,7 +94,7 @@ def shot(name, pitch=-8):
 lines.append("# ── 출발: 탑 앞마당(Grim.Quest.Run Teleport Tut_Yard) ──")
 pos = None
 walk_to(*w(1002, 430), reach=150)
-lines.append("look 45 -3")
+lines.append("look 45 -3"); heading = 45
 shot("00_yard_look_ne")
 walk_map([(1004, 470)])
 lines.append("say 1 꺼진 화로 제단")
@@ -167,7 +185,7 @@ shot("41_burrow_burnt")
 lines.append("say 돌아가기")
 # 굴에서 탑으로 곧장(900, 440)은 연못가 (830, 462) 에서 막혔다(12-09 2차) — 들어온 길을 되짚어 길로 나간다
 walk_map([(872, 500), (890, 560), (935, 655), (975, 640), (1015, 625), (1040, 545), (1004, 470), (1000, 420)])
-lines.append("look 0 -3")
+lines.append("look 0 -3"); heading = 0
 shot("50_back_tower")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
