@@ -1,6 +1,9 @@
 // 사람처럼 해 보기 — 「콘솔 없이 되는가」를 볼 때 쓴다(docs/dev/qa.md). 각본 파일의 줄을 차례로 하되, 걷기 · 시선 · 누르기를 모두
 // 플레이어 컨트롤러의 키 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로 넣는다. 순간이동 · 상호작용 직접 호출은 없다.
 #include "Core/GrimInteractable.h"
+#include "Core/Playtest/GrimPlaytestBot.h"
+#include "Magic/GrimMagicAttributeSet.h"
+#include "Survival/GrimVitalAttributeSet.h"
 #include "Core/GrimPlaytestGate.h"
 #include "Companion/GrimCompanionComponent.h"
 #include "Companion/GrimCompanionControls.h"
@@ -151,6 +154,8 @@ namespace GrimPlaytestLocal
 		double LastMovedAt = 0.0;
 		double NextTraceAt = 0.0;
 		int32 WalkIndex = INDEX_NONE;
+		/** bot 줄: 자동 플레이어(Grim.Bot.Here)를 불렀나 — 끝날 때까지 다음 줄로 안 간다 */
+		bool bBotStarted = false;
 
 		static void Send(APlayerController* PC, const FKey& Key, EInputEvent Event, float Amount)
 		{
@@ -327,6 +332,51 @@ namespace GrimPlaytestLocal
 			else if (S[0] == TEXT("wait"))
 			{
 				bDone = T > Num(1, 1.f);
+			}
+			else if (S[0] == TEXT("rest"))
+			{
+				// rest [최대 초=240] — 사람처럼 HP · 마나가 가득 찰 때까지 그 자리에서 쉰다(12-11 신전: 잠기는 방 · 수호자 앞)
+				const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PC->PlayerState);
+				bool bFull = false;
+				if (ASC)
+				{
+					const float HP = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute());
+					const float MaxHP = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMaxHealthAttribute());
+					const float MP = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetManaAttribute());
+					const float MaxMP = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetMaxManaAttribute());
+					bFull = HP >= MaxHP - 0.5f && MP >= MaxMP - 0.5f;
+					if (bFull || T > Num(1, 240.f))
+					{
+						Note = FString::Printf(TEXT(" — %.1f 초 쉼 · HP %.0f/%.0f · 마나 %.0f/%.0f"), T, HP, MaxHP, MP, MaxMP);
+					}
+				}
+				bDone = bFull || T > Num(1, 240.f);
+			}
+			else if (S[0] == TEXT("cmd"))
+			{
+				// cmd <콘솔 명령 …> — 플레이어 컨트롤러로 친다(치트 매니저 명령 GrimSuperCheat 도 닿는다). 각본에서 길만 치트로 가고 싸움은 끈 채 할 때
+				TArray<FString> Rest(S);
+				Rest.RemoveAt(0);
+				PC->ConsoleCommand(FString::Join(Rest, TEXT(" ")));
+				bDone = true;
+			}
+			else if (S[0] == TEXT("bot"))
+			{
+				// bot <실력> <Hunters|Boss> [반경 m] [시간 끝 초] [결과 이름] — 싸움만 표준 자동 플레이어(피하기 · 거리 규칙)에 맡긴다.
+				// 12-11 신전: 각본의 옆걸음은 예고를 37 ~ 44 % 만 피해 표준 Low(82 ~ 88 %)보다 훨씬 약했다
+				if (!bBotStarted)
+				{
+					Release(PC);
+					TArray<FString> Rest(S);
+					Rest.RemoveAt(0);
+					GEngine->Exec(Live, *(TEXT("Grim.Bot.Here ") + FString::Join(Rest, TEXT(" "))));
+					bBotStarted = true;
+				}
+				else if (T > 0.5 && !GrimPlaytestBot::IsRunning())
+				{
+					bBotStarted = false;
+					bDone = true;
+				}
 			}
 			else
 			{

@@ -451,7 +451,21 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("HunterLoot.csv 읽힘"), UGrimItemSettings::LoadContentFile(Settings->HunterLootCSV, Text) && GrimHunterMath::ParseLootCSV(Text, ParsedLoot, Problems));
 	TestEqual(TEXT("HunterLoot.csv 문제 없음"), Problems.Num(), 0);
 
-	TestEqual(TEXT("사냥꾼 세 종류"), Catalog.Hunters.Num(), 3);
+	TestEqual(TEXT("사냥꾼 네 줄(신전 대장 DgnOfficer 포함)"), Catalog.Hunters.Num(), 4);
+	// 신전 E1 전용 대장(12-11) — Officer 와 같고 완드 빛 · 폭주 완드 빛 배율 · 부하 문턱만 다르다
+	const FGrimHunterDef* FieldOfficer = Catalog.FindHunter(TEXT("Officer"));
+	const FGrimHunterDef* DgnOfficer = Catalog.FindHunter(TEXT("DgnOfficer"));
+	if (TestNotNull(TEXT("DgnOfficer 줄"), DgnOfficer) && FieldOfficer)
+	{
+		TestEqual(TEXT("DgnOfficer 역할은 대장"), DgnOfficer->Role, EGrimHunterRole::Officer);
+		TestEqual(TEXT("DgnOfficer 완드 빛 1.0"), DgnOfficer->CastWindup, 1.f);
+		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
+		TestEqual(TEXT("DgnOfficer 부하는 0.75 에"), DgnOfficer->MinionHealthRatio, 0.75f);
+		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
+		TestEqual(TEXT("DgnOfficer 체력 220(12-11 E1 표본)"), DgnOfficer->MaxHealth, 220.f);
+		TestEqual(TEXT("DgnOfficer 피해는 들판과 같다"), DgnOfficer->Damage, FieldOfficer->Damage);
+		TestEqual(TEXT("DgnOfficer 부하 · 혼자 부하는 들판과 같다"), FIntPoint(DgnOfficer->MinionCount, DgnOfficer->MinionCountSolo), FIntPoint(FieldOfficer->MinionCount, FieldOfficer->MinionCountSolo));
+	}
 	if (const FGrimHunterDef* OfficerDef = Catalog.FindHunter(TEXT("Officer")))
 	{
 		TestEqual(TEXT("대장은 혼자면 부하 하나(MinionCountSolo)"), OfficerDef->MinionCountSolo, 1);

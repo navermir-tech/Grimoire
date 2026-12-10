@@ -1,0 +1,300 @@
+# 별빛 신전 1인 재미 판 각본을 만든다 — Scripts/Dungeon/play/temple_solo.txt (Grim.Play.Run, 키 · 마우스 입력만)
+#   python Scripts/Dungeon/make_temple_play.py
+# 던전 안 자리(cm) → 바깥 좌표: 원점 (-1500, 1500, -200000)(shoot_ruin.ps1 과 같다). 바닥 높이 z 는 조준에만 쓴다.
+# 주문 키: -GrimStartingSpells 의 순서대로 1 Ember · 2 WaterJet · 3 Breeze(로그의 Grim.Input.Dump 로 확인). 기본 공격은 좌클릭.
+# "mark <이름>" 줄은 러너가 모르는 말이라 바로 넘어가며 로그에 [Play +초] 로 남는다 → 구간 시간
+import math
+import os
+import sys
+
+# c3 = 유적 권장 3서클 판(play_temple.ps1 -Circle 3 — 이그니스 Fireball 을 배워 슬롯 4) → temple_solo_c3.txt
+C3 = len(sys.argv) > 1 and sys.argv[1] == "c3"
+# puzzle: 퍼즐 표적을 적보다 먼저 쏜다(「다 쓰러뜨린 뒤 쏘기」 없음) — 락온이 조준점 9° 안의 Grim.Target.Puzzle 을 먼저 잡는지 보는 판(흥미지점 C++ 합친 뒤)
+PUZZLE_FIRST = "puzzle" in sys.argv[1:]
+# 싸움(E1 · 수호자)만 표준 자동 플레이어 Low 에 맡긴다(Grim.Bot.Here — 예고를 보고 피하고 거리 규칙을 지킨다). 퍼즐 · 걷기는 각본 그대로.
+# 12-11 메인: 각본 옆걸음은 예고 피함 37 ~ 44 % 로 표준 Low(82 ~ 88 %)의 절반이라 「피하지 않는 봇에게 어려운가」를 재게 된다
+BOT = "bot" in sys.argv[1:] or "botmid" in sys.argv[1:]
+NL = chr(10)
+BOT_TIER = "Mid" if "botmid" in sys.argv[1:] else "Low"
+# E1 표본(12-11 메인): 길은 치트로 가고 문 앞에서 치트를 꺼(끄면 HP · 마나가 가득 찬다) 싸움만 노치트 봇 — e1 <Low|Mid> <번호>
+E1ONLY = None
+if "e1" in sys.argv[1:]:
+    _i = sys.argv.index("e1")
+    E1ONLY = (sys.argv[_i + 1], int(sys.argv[_i + 2]))
+    BOT, BOT_TIER = True, E1ONLY[0]
+
+OX, OY = -1500.0, 1500.0
+EYE = 160.0
+lines = ["# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)"]
+# 지금 자리 · 시선 — 길이 30° 넘게 꺾이면 걷기 전에 제자리에서 먼저 돈다.
+# 영상 판(-benchmark -fps=20)은 틱마다 25 cm 를 가는데 마우스 돌기는 틱마다 제한되어, 비스듬한 가까운 목표 둘레를 맴돈다(흥미지점 세션 12-10)
+state = {"pos": (0.0, 0.0), "yaw": 0.0}
+
+
+def w(x, y):
+    return f"{x + OX:.0f} {y + OY:.0f}"
+
+
+def walk(*pts, r=None):
+    for p in pts:
+        x0, y0 = state["pos"]
+        if math.hypot(p[0] - x0, p[1] - y0) > 1:
+            yaw = math.degrees(math.atan2(p[1] - y0, p[0] - x0))
+            turn = (yaw - state["yaw"] + 180) % 360 - 180
+            if abs(turn) > 30:
+                lines.append(f"look {yaw:.0f} 0")
+            state["yaw"] = yaw
+        lines.append(f"walk {w(p[0], p[1])}" + (f" {r}" if r else ""))
+        state["pos"] = (float(p[0]), float(p[1]))
+
+
+# 카메라는 폰 눈높이에서 어깨 오른쪽 55 · 위 65 · 뒤 270 cm(CameraBoom). 폰에서 잰 요 · 피치는 4 m 앞 표적에서 4 ~ 5° 비껴
+# 조준점이 엉뚱한 표적에 섰다(12-11 흥미지점 세션, 판 15 회랑 C2 · C4) — 카메라 자리에서 다시 재기를 세 번 되풀이한다
+CAM = (-270.0, 55.0, 65.0)
+
+
+def aim(fx, fy, fz, tx, ty, tz):
+    yaw = math.degrees(math.atan2(ty - fy, tx - fx))
+    pitch = 0.0
+    for _ in range(3):
+        c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        cx = fx + CAM[0] * c - CAM[1] * s_
+        cy = fy + CAM[0] * s_ + CAM[1] * c
+        cz = fz + EYE + CAM[2]
+        yaw = math.degrees(math.atan2(ty - cy, tx - cx))
+        pitch = math.degrees(math.atan2(tz - cz, math.hypot(tx - cx, ty - cy)))
+    lines.append(f"look {yaw:.1f} {pitch:.1f}")
+    # 고른 대상이 바뀐 뒤 쏜다(락온 고르기 주기 0.05 초)
+    lines.append("wait 0.2")
+    state["yaw"] = yaw
+
+
+def cast(key, n=1, gap=1.4):
+    for _ in range(n):
+        lines.append(f"key {key} 0.15")
+        lines.append(f"wait {gap}")
+
+
+def fight(fx, fy, fz, tx, ty, tz, seconds):
+    """그쪽을 보고 기본 공격 · 플라미스를 섞어 누른다(소프트 락온이 가까운 적을 잡는다)"""
+    aim(fx, fy, fz, tx, ty, tz)
+    t = 0.0
+    if C3:
+        # 사람처럼: 쏘는 사이 옆걸음(A · D 번갈아 — 사냥꾼 볼트는 투사체라 피할 수 있다), 마나는 아껴 쓴다 —
+        # 이그니스(21.8)는 두 바퀴에 한 번, 플라미스(8.5) 한 번, 나머지는 기본 공격. 12-10 판 10: 제자리에서 돌림을 쉬지 않고 써
+        # 마나를 초당 ~17 쓰고(최대 112) 볼트를 다 맞아 E1 에서 15 초에 쓰러졌다
+        lap = 0
+        while t < seconds:
+            side = "A" if lap % 2 == 0 else "D"
+            if lap % 2 == 0:
+                lines.extend(["key Four 0.15", "wait 0.35"])
+            lines.extend(["key One 0.15", "wait 0.4", f"key {side} 0.6", "key LeftMouseButton 0.1", "wait 0.35", "key LeftMouseButton 0.1", "wait 0.35"])
+            t += 2.4 if lap % 2 == 0 else 1.9
+            lap += 1
+        return
+    while t < seconds:
+        lines.append("key LeftMouseButton 0.1")
+        lines.append("wait 0.45")
+        t += 0.55
+        if int(t / 0.55) % 5 == 0:
+            lines.append("key One 0.15")
+            lines.append("wait 0.9")
+            t += 1.05
+
+
+def mark(name):
+    lines.append(f"mark {name}")
+
+
+mark("시작_도착")
+lines.append("wait 2")
+walk((950, 0), (1750, -100))
+mark("회랑")
+# C2 는 옆에서 — (1750, -100) 에서 겨누면 C2 와 먼 C4 가 거의 한 줄이라, 조준점 우선 락온(흥미지점 합침 a79cd14f1)이 C4 를 잡아
+# 회랑 문이 안 열렸다(12-10 판 12 · 퍼즐 판 막힘 95)
+# 12-11 겉보기 반지름 락온(26286f899): 원래 자리 (1750, -100) 에서 먼저 C2 를 겨눠 본다(로그 Grim.Targeting.LogChoice 로 무엇을 잡았나 본다).
+# 놓쳐도 회랑 문이 열리게 옆 자리에서 한 번 더(이미 켜진 등잔을 또 맞혀도 그대로다)
+aim(1750, -100, 0, 2150, -175, 120)
+cast("One")
+walk((1850, 150))
+aim(1850, 150, 0, 2150, -175, 120)
+cast("One")
+walk((2500, 40))
+aim(2500, 40, 0, 2850, 175, 110)
+cast("One")
+walk((2500, -40))
+aim(2500, -40, 0, 2850, -175, 110)
+cast("One")
+lines.append("wait 4")
+walk((2850, 0), (3650, 0), (4300, 0))
+mark("테라스")
+lines.append("look 0 2")
+state["yaw"] = 0.0
+lines.append("wait 3")
+lines.append("shot Saved/QA/play/temple_terrace.png")
+
+# ── 불 섬: 사냥꾼 추적자 둘 · 덩굴 문 · 감실 화로(불의 인장) ──
+walk((4700, 0), (4700, 1050), (4700, 2550), (4700, 3400))
+mark("불섬_도착")
+# 추적자 둘 — 한 놈씩 그쪽을 보고(12-10 첫 판: 25 초에 하나만 쓰러지고 남은 하나가 덩굴 쪽에 남았다)
+# 12-10 메인 ②: 추적자 집을 서쪽 둑(4500, 3900) · (4800, 4200)으로 — 덩굴(6220)에서 1400 ~ 1700 떨어짐
+if not PUZZLE_FIRST:
+    fight(4700, 3400, -400, 4500, 3900, -300, 30)
+    mark("불섬_둘째")
+    fight(4700, 3400, -400, 4800, 4200, -300, 30)
+    mark("불섬_싸움끝")
+# 덩굴 앞(덩굴은 x 6220 — 지나치면 문에 붙어 문 몸만 맞는다)에서 세 번
+walk((5900, 3400))
+aim(5900, 3400, -400, 6220, 3400, -360)
+cast("One", 3, gap=3)
+lines.append("wait 3")
+walk((6350, 3400), (6450, 3400))
+aim(6450, 3400, -400, 6650, 3400, -330)
+cast("One", 2, gap=3)
+lines.append("wait 6")
+mark("불인장_다리")
+if PUZZLE_FIRST:
+    # 퍼즐을 먼저 푼 뒤 따라온 추적자 둘과 싸운다(서쪽 둑 쪽을 보고)
+    fight(6450, 3400, -400, 5400, 3700, -300, 30)
+    mark("불섬_둘째")
+    fight(6450, 3400, -400, 5000, 3900, -300, 30)
+    mark("불섬_싸움끝")
+
+# ── 탑 밑 방(잠기는 싸움 방 — 사냥꾼 대장) → 바람 탑 ──
+# 문 바로 안의 가림 벽(x 7950)을 남쪽으로 돌아 든다
+# 문 앞에서 숨 고르기 — 사람은 마나가 바닥인 채 잠기는 방에 들지 않는다. 12-11 판 13: 각본이 불섬에서 적이 다 쓰러진 뒤에도
+# 정해진 시간만큼 마법을 눌러 마나 ~40 으로 들어가 잠긴 지 8 초에 「마나가 모자라다」. 마나 112 · 회복 2/s(싸움 뒤 ×1.5)라 40 초면 가득
+walk((6900, 3400))
+mark("E1_문앞_쉼")
+if E1ONLY:
+    lines.append("cmd GrimSuperCheat 0")
+# 가득 찰 때까지 쉰다(rest — 각본 기본 최대 240 초). 12-11 판 13: 마나 ~40 으로 들어가 잠긴 지 8 초에 「마나가 모자라다」
+lines.append("rest 240")
+walk((7750, 3400), (7850, 3400), (7850, 3050), (8100, 3050))
+mark("E1_싸움")
+if BOT:
+    lines.append(f"bot {BOT_TIER} Hunters 12 240 " + (f"temple_e1_{E1ONLY[0].lower()}{E1ONLY[1]}" if E1ONLY else "temple_e1"))
+    if E1ONLY:
+        lines.append("wait 2")
+        lines.append("quit")
+        out = os.path.join(os.path.dirname(__file__), "play", f"temple_e1_{E1ONLY[0].lower()}{E1ONLY[1]}.txt")
+        open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+        print(f"{out}: {len(lines)} 줄")
+        sys.exit(0)
+    lines.append("look 0 -5")
+    state["yaw"] = 0.0
+    mark("E1_싸움끝")
+else:
+    # 대장(체력 300)이 추적자 둘을 부른다(12-10 2회차: 40 초에 대장 체력 23 만 깎여 방이 안 열렸다) — 넉넉히, 대장 쪽을 보며
+    fight(8100, 3050, -400, 8250, 3400, -300, 50)
+    mark("E1_싸움_50초")
+    fight(8100, 3050, -400, 8400, 3300, -300, 50)
+    mark("E1_싸움_100초")
+    fight(8100, 3050, -400, 8300, 3650, -300, 50)
+    mark("E1_대장끝")
+    # 둘러보며 남은 적(12-10 6회차: 부른 추적자 하나가 가림 벽 남쪽 기둥 뒤에 서서 방이 안 열렸다 — 앞만 쏘던 각본 탓, 사람은 돌아본다)
+    for tx, ty in ((7900, 3150), (7900, 3600), (8150, 3800), (8500, 3700), (8550, 3200), (8300, 2950)):
+        fight(8100, 3050, -400, tx, ty, -260, 8)
+    mark("E1_싸움끝")
+# 방 가운데에서 동쪽 문(탑으로 나가는 문) 쪽을 보고 찍는다 — 12-10 메인: 벽 모서리에 붙어 찍혀 방이 안 보였다. HUD 체력 · 마나는 치트 없는 판의 판정 근거
+walk((8200, 3400))
+lines.append("look 0 -5")
+state["yaw"] = 0.0
+lines.append("wait 1.5")
+lines.append("shot Saved/QA/play/temple_e1_after.png")
+# (8450, 3050) 를 거쳐 가면 무너진 모서리 돌(DgnTowerRubble, (8450, 2950) 300 × 240)에 걸린다(12-10 판 8 막힘 1) — 위로 비껴 간다
+walk((8450, 3400), (8700, 3400), (8850, 3400), (8850, 3000))
+mark("탑_오름")
+for lap in range(2):
+    walk((9650, 3000), (9650, 3800), (8850, 3800), (8850, 3000))
+walk((8800, 2800))
+mark("탑_꼭대기")
+lines.append("look 180 -5")
+state["yaw"] = 180.0
+lines.append("wait 3")
+lines.append("shot Saved/QA/play/temple_tower_top.png")
+for stand, lamp in (((9300, 3150), (9150, 2950)), ((9150, 3250), (9400, 3400)), ((9350, 3200), (9150, 3550))):
+    walk(stand, r=30)
+    aim(stand[0], stand[1], 1400, lamp[0], lamp[1], 1500)
+    cast("Three", 2, gap=2.5)
+    cast("One", 2, gap=2.5)
+lines.append("wait 8")
+mark("바람인장_다리")
+walk((8800, 2800), (8620, 2705), (5150, 700), (4900, 600))
+mark("테라스_돌아옴")
+
+# ── 물 섬: 검은 개 · 젖은 촛불 셋 → 물 빠짐 → 굴 어귀 화로(물의 인장) → 굴 → 서고 ──
+walk((4700, 0), (4700, -1050), (4700, -2450), (4700, -2600))
+mark("물섬_도착")
+# 검은 개 셋 — 12-10 4회차: 20 초에 하나만 쓰러져, 셋째 촛불을 쏠 때 락온이 남은 개를 잡아 수문이 안 열렸다. 다 쓰러뜨릴 때까지(둘레를 돌며)
+if not PUZZLE_FIRST:
+    fight(4700, -2600, -600, 5600, -4200, -500, 30)
+    mark("물섬_싸움_30초")
+    fight(4700, -2600, -600, 5200, -4200, -500, 30)
+    mark("물섬_싸움_60초")
+    fight(4700, -2600, -600, 6000, -4200, -500, 30)
+    mark("물섬_싸움끝")
+walk((4800, -3100), r=30)
+aim(4800, -3100, -600, 4800, -3450, -480)
+cast("One", 3, gap=3)
+walk((6800, -2550), (6800, -3050), (6650, -3050))
+aim(6650, -3050, -600, 6650, -2700, -480)
+cast("One", 3, gap=3)
+walk((6800, -3050), (6800, -3800), (6650, -3800))
+aim(6650, -3800, -600, 6650, -4150, -480)
+cast("One", 3, gap=3)
+if PUZZLE_FIRST:
+    # 촛불을 먼저 켠 뒤 개 셋과 싸운다(웅덩이 남쪽 둑 쪽)
+    fight(6650, -3800, -600, 5600, -4200, -500, 30)
+    mark("물섬_싸움_30초")
+    fight(6650, -3800, -600, 6000, -4300, -500, 30)
+    mark("물섬_싸움끝")
+lines.append("wait 10")
+mark("물빠짐")
+lines.append("shot Saved/QA/play/temple_drained.png")
+walk((6800, -3050), (6500, -3050), (5500, -3050), (5400, -3300), (5000, -3200), (4900, -3200))
+aim(4900, -3200, -1100, 4650, -3340, -1050)
+cast("One", 2, gap=3)
+mark("물인장")
+walk((4450, -3200), (4200, -3200), (4200, 1100), (4200, 2400), (4200, 2900))
+mark("서고_도착")
+walk((4700, 2900), (4700, 2550), (4700, 1050), (4700, 0))
+mark("테라스_셋째")
+
+# ── 가운데 다리 → 성소 → 수호자 섬 ──
+walk((5250, 0), (7750, 0), (8100, 0), (8300, -350), (8900, -350), (9100, 0), (9500, 0))
+mark("성소")
+lines.append("look 0 5")
+state["yaw"] = 0.0
+lines.append("wait 3")
+lines.append("shot Saved/QA/play/temple_sanctum.png")
+walk((10550, 0), (11300, 0))
+mark("수호자섬")
+lines.append("wait 4")
+lines.append("shot Saved/QA/play/temple_guardian.png")
+mark("수호자앞")
+# 사람도 쉬고 들어간다(12-11 메인) — 수호자 섬 앞에서 HP · 마나가 가득 찰 때까지
+lines.append("rest 240")
+# 수호자 싸움(둥근 방 R6, 보스 자리 (12300, 0)) — 들어가서 가운데를 보며 쏜다. 치트 없는 판이면 받은 피해 · 남은 HP 를 그림으로 남긴다
+walk((11800, 0))
+# 돌진이 사람을 입구 밖으로 밀어낸다(12-10 판 8: 밖에서 쏘는 동안 방이 6 초 비어 수호자가 네 번 처음으로) —
+# 사람처럼 5 초마다 방 안 자리로 걸어 돌아온다(이미 그 자리면 걷기는 바로 끝난다)
+targets = ((12300, 0), (12300, 400), (12300, -400), (12000, 300), (12000, -300), (12500, 0))
+# 끝까지(최대 300 초) — 12-11 판 13: 실제로 한 바퀴(걸어 돌아옴 + 5 초 × 4)가 ~38 초라 여덟 바퀴. 쓰러진 시각은 서버 로그로 잰다
+if BOT:
+    lines.append(f"bot {BOT_TIER} Boss 20 300 temple_guardian")
+    mark("수호자_싸움끝")
+for i in range(0 if BOT else 8):
+    tx, ty = targets[i % len(targets)]
+    for _ in range(4):
+        lines.append(f"walk {w(11800, 0)}")
+        fight(11800, 0, 0, tx, ty, 120, 5)
+    mark(f"수호자_싸움_{i + 1}바퀴")
+lines.append("shot Saved/QA/play/temple_guardian_after.png")
+mark("끝_수호자")
+
+out = os.path.join(os.path.dirname(__file__), "play", ("temple_solo_c3" if C3 else "temple_solo") + ("_puzzle" if PUZZLE_FIRST else "") + (("_botmid" if BOT_TIER == "Mid" else "_bot") if BOT else "") + ".txt")
+os.makedirs(os.path.dirname(out), exist_ok=True)
+with open(out, "w", encoding="utf-8", newline="\n") as f:
+    f.write("\n".join(lines) + "\n")
+print(f"{out}: {len(lines)} 줄")
