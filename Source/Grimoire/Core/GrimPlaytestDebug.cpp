@@ -1,6 +1,9 @@
 // 사람처럼 해 보기 — 「콘솔 없이 되는가」를 볼 때 쓴다(docs/dev/qa.md). 각본 파일의 줄을 차례로 하되, 걷기 · 시선 · 누르기를 모두
 // 플레이어 컨트롤러의 키 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로 넣는다. 순간이동 · 상호작용 직접 호출은 없다.
 #include "Core/GrimInteractable.h"
+#include "Core/GrimPlaytestGate.h"
+#include "Companion/GrimCompanionComponent.h"
+#include "Companion/GrimCompanionControls.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
@@ -75,7 +78,7 @@ namespace GrimPlaytestLocal
 			Out += FString::Printf(TEXT("모드 %s · 속도 %.0f · 가속 %.0f · 최대 %.0f(걷기 %.0f) · 틱 %d · 바닥 %s%s(%s) · 받침 %s"),
 				*Move->GetMovementName(), Move->Velocity.Size2D(), Move->GetCurrentAcceleration().Size2D(), Move->GetMaxSpeed(), Move->MaxWalkSpeed,
 				Move->IsComponentTickEnabled() ? 1 : 0, Floor.bBlockingHit ? TEXT("닿음") : TEXT("없음"), Floor.bWalkableFloor ? TEXT("") : TEXT(" 못걸음"),
-				*GetNameSafe(Floor.HitResult.GetActor()), *GetNameSafe(Character->GetMovementBase() ? Character->GetMovementBase()->GetOwner() : nullptr));
+				*GetNameSafe(Floor.HitResult.GetActor()), *GetNameSafe(Cast<UPrimitiveComponent>(Character->GetMovementBaseObject()) ? Cast<UPrimitiveComponent>(Character->GetMovementBaseObject())->GetOwner() : nullptr));
 		}
 		const FVector Last = Pawn->GetLastMovementInputVector();
 		Out += FString::Printf(TEXT(" | 입력 %.2f %.2f · 무시 %d · W %d"), Last.X, Last.Y, PC->IsMoveInputIgnored() ? 1 : 0, PC->IsInputKeyDown(EKeys::W) ? 1 : 0);
@@ -133,7 +136,7 @@ namespace GrimPlaytestLocal
 		return Out;
 	}
 
-	/** 각본 한 번 — 줄: walk X Y [닿음 cm] · look 요 피치 · pitch 피치 · key 키 [누르는 초] · wait 초 · shot 파일 · say 글 */
+	/** 각본 한 번 — 줄: walk X Y [닿음 cm] · look 요 피치 · pitch 피치 · key 키 [누르는 초] · wait 초 · shot 파일 · say 글 · name 이름|later(젬냥 이름 창) · quit(게임을 스스로 닫는다 — 밖에서 끄지 않게) */
 	struct FRun
 	{
 		TWeakObjectPtr<UWorld> World;
@@ -217,6 +220,18 @@ namespace GrimPlaytestLocal
 				return false;
 			}
 			const TArray<FString>& S = Steps[Index];
+			// 젬냥 이름 창이 떠 있으면 사람은 걷거나 누르기 전에 창부터 닫는다(GrimPlaytestGate.h)
+			UGrimCompanionComponent* Companion = PC->PlayerState ? PC->PlayerState->FindComponentByClass<UGrimCompanionComponent>() : nullptr;
+			FGrimCompanionControls* Controls = Companion ? Companion->GetControls() : nullptr;
+			const bool bNameOpen = Controls && Controls->IsNameWindowOpen();
+			if (FGrimPlayGate::Decide(S[0], bNameOpen) == EGrimPlayGate::NameLater)
+			{
+				Release(PC);
+				Report(PC, TEXT("젬냥 이름 창이 떠 있다 — 사람처럼 「나중에」"));
+				Controls->ChooseLater(PC);
+				StepStart = Live->GetTimeSeconds();
+				return true;
+			}
 			const double T = Live->GetTimeSeconds() - StepStart;
 			auto Num = [&S](int32 I, float Default) { return S.IsValidIndex(I) ? FCString::Atof(*S[I]) : Default; };
 			bool bDone = false;
@@ -280,6 +295,34 @@ namespace GrimPlaytestLocal
 			{
 				FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir(), S[1]), true, false);
 				bDone = true;
+			}
+			else if (S[0] == TEXT("name"))
+			{
+				// 창이 뜰 때까지 8 초 기다린다. 이름이면 글 칸에 넣고 「정하기」, later 면 「나중에」 — 창의 두 단추와 같은 길
+				if (bNameOpen)
+				{
+					const FString Name = S.IsValidIndex(1) ? FString::Join(TArrayView<const FString>(S).RightChop(1), TEXT(" ")) : FString();
+					if (Name.IsEmpty() || Name == TEXT("later"))
+					{
+						Controls->ChooseLater(PC);
+					}
+					else
+					{
+						Controls->SubmitNameForTest(PC, Name);
+					}
+					bDone = true;
+				}
+				else if (T > 8.0)
+				{
+					Note = TEXT(" — 이름 창 없음(8 초)");
+					bDone = true;
+				}
+			}
+			else if (S[0] == TEXT("quit"))
+			{
+				Report(PC, TEXT("quit — 게임을 닫는다"));
+				FPlatformMisc::RequestExit(false, TEXT("Grim.Play.Run quit"));
+				return false;
 			}
 			else if (S[0] == TEXT("wait"))
 			{
