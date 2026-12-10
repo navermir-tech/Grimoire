@@ -13,6 +13,8 @@ from oak_assets import ROOT, import_tex, import_tree, log, make_bark, make_leaf 
 
 TAG = "OakSample"
 REVERT = os.environ.get("GRIM_OAK_REVERT") == "1"
+if not REVERT:  # 2026-12-10 Q458: 첫 표본 A/B/C 메시는 그림체 판정에서 지웠다(뜬 잎 덩이 · 말뚝 뿌리 · 볼록 덩이 충돌 = BUG-015). 다시 가져오지 않는다 — 지금 나무는 tower_trees.py
+    raise SystemExit("oak_samples.py: 첫 표본 A/B/C 는 Q458 로 지웠다 — 다시 가져오지 않는다(docs/art/art-tone-pass2.md)")
 PLACES = [("A", 9800, -4200, 20.0, 1.0), ("B", 7600, -7600, 140.0, 1.05), ("C", 8600, -5600, 75.0, 1.0), ("C", 10900, -3300, 300.0, 0.8),
           ("A", 12500, 1500, 250.0, 0.88), ("B", 11400, -6400, 205.0, 0.9)]
 actor_subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)

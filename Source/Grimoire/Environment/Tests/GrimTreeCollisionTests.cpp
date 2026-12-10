@@ -40,7 +40,7 @@ bool FGrimTreeCollisionCapsuleOnlyTest::RunTest(const FString& Parameters)
 		const FKAggregateGeom& Geom = Body->AggGeom;
 		if (Geom.SphylElems.Num() == 0)
 		{
-			// 캡슐이 없는 메시(열매 · 옛 Oak_A/B/C)는 이 규칙 밖이다 — 배치할 때 충돌을 끄는 쪽이다.
+			// 캡슐이 없는 메시(열매 SM_GrimApple<n>_Fruit)는 이 규칙 밖이다 — 배치할 때 충돌을 끄는 쪽이다. 옛 표본 Oak_A/B/C 는 Q458 로 지웠다(12-10).
 			AddInfo(FString::Printf(TEXT("%s: 캡슐 없음(볼록 %d) — 건너뜀"), *Asset.AssetName.ToString(), Geom.ConvexElems.Num()));
 			continue;
 		}

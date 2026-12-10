@@ -76,7 +76,7 @@
   - 뺀 자리마다 키가 비슷한 종을 놓는다. 이웃 넷과 같은 변형은 피하고, 돌림 · 크기 0.85~1.15 를 흔든다.
   - 배치에 이유를 둔다: 탑 몸을 가리면 한 단계 작은 종(시야 규칙 — 탑 둘레 꾸밈과 같고, 보는 자리에 바다 · 남동 높은 데를 더함), 숲 가장자리 덤불, 큰 바위 곁 덤불, 탑 앞 50~300 m 빈 잔디에 작은 숲 덩이(큰 · 중간 나무 + 덤불, 길 7 m · 튜토리얼 자리 피함).
   - 폴리지(HISM): 나무 컬 360~480 m · 그림자, 덤불 120~160 m · 그림자 없음. LOD 셋(100 · 50 · 25 %), 줄기만 캡슐 충돌(잎은 막지 않음).
-  - **충돌은 줄기 캡슐 하나뿐**(12-09 고침): GLB 가져오기가 `remove_collisions` 뒤에도 나무 전체를 감싼 볼록 덩이 하나를 붙여, 캡슐 나무 14 종(`SM_GrimOak_Big/Mid/Small/Bush*` · `SM_GrimApple1~3`) 모두 수관이 보이지 않는 벽이었다. 머리가 덩이 아랫면에 끼여 줄기에서 3~6 m 떨어진 곳에서 W 를 눌러도 멈췄다(BUG-015). `oak_assets.py` 가 캡슐을 넣을 때 볼록 · 상자 · 구를 지운다. 이미 있는 메시는 `Scripts/Environment/tree_collision.py`(읽기만 · `GRIM_TREE_COLLISION_FIX=1` 이면 고쳐 저장, 보고서 `Saved/TreeCollision/report.txt`)로 고친다. 자동화 `Grimoire.Environment.Trees.CapsuleOnlyCollision` 이 지킨다. 캡슐이 없는 `SM_GrimOak_A/B/C` · `_Fruit` 는 볼록 덩이만 있다 — 열매는 충돌 없이 놓인다. `SM_GrimOak_A/B/C`(첫 표본 나무 — 표본 액터는 걷었다)는 **안 쓰인다**: 에셋 레지스트리로 거슬러 올라가도 맵 · 외부 액터 · 폴리지 타입 · 블루프린트 어디에도 없다(12-10, `tree_collision.py` 보고서 「쓰는 곳 0」). 맵 저장 없는 목업 `tower_mock_35.py` 만 이름을 적는다. 지울지는 메인 질문.
+  - **충돌은 줄기 캡슐 하나뿐**(12-09 고침): GLB 가져오기가 `remove_collisions` 뒤에도 나무 전체를 감싼 볼록 덩이 하나를 붙여, 캡슐 나무 14 종(`SM_GrimOak_Big/Mid/Small/Bush*` · `SM_GrimApple1~3`) 모두 수관이 보이지 않는 벽이었다. 머리가 덩이 아랫면에 끼여 줄기에서 3~6 m 떨어진 곳에서 W 를 눌러도 멈췄다(BUG-015). `oak_assets.py` 가 캡슐을 넣을 때 볼록 · 상자 · 구를 지운다. 이미 있는 메시는 `Scripts/Environment/tree_collision.py`(읽기만 · `GRIM_TREE_COLLISION_FIX=1` 이면 고쳐 저장, 보고서 `Saved/TreeCollision/report.txt`)로 고친다. 자동화 `Grimoire.Environment.Trees.CapsuleOnlyCollision` 이 지킨다. 캡슐이 없는 것은 열매 `SM_GrimApple<n>_Fruit` 뿐이다(볼록 덩이만 — 충돌 없이 놓인다). 캡슐 없이 볼록 덩이만 있던 첫 표본 나무 `SM_GrimOak_A/B/C` 는 쓰는 곳이 0 이었고(12-10, `tree_collision.py` 보고서), 그림체 판정에서 **지웠다**([아래 — 첫 표본 나무 판정](#첫-표본-나무-판정)). 목업 `tower_mock_35.py` 의 나무 목록은 `Big3` · `Small1` · `Small2` 로 바꿨고, `oak_samples.py` 는 다시 가져오지 않고 멈춘다.
   - 표본 액터 여섯(`OakSample`)은 걷었다. 되돌리기 `GRIM_TREES_REVERT=1`.
 - **사람이 블렌더에서 손보기**:
   - 생성기 `art/tools/blender_oak.py`: 종 표 `SPECIES` — 키 `height` · 퍼짐 `spread` · 큰 가지 수 `limbs` · 갈라지는 높이 `split` · 가지 각 `limb_angle` · 굽음 `gnarl` · 줄기 굵기 `trunk_r` · 기울기 `lean` · 덩이 수 `masses` · 카드 수 `cards` · 뿌리 판 수 `roots` · 덩이 크기 `mass_scale` · 덩이 납작함 `mass_flat`. 시드를 바꾸면 같은 종의 다른 나무가 나온다.
@@ -85,6 +85,30 @@
   - 텍스처: 잎 덩이 아틀라스 · 껍질 — GPT(codex) 그림 `art/trees/raw/` → `art/tools/make_tree_textures.py` → `art/trees/textures/T_GrimOak_Leaves.png`(2 × 2 칸, 알파) · `T_GrimOak_Bark.png` · `_N.png`. 프롬프트 `art/trees/prompts/`. 칸을 다시 그리면 모든 나무가 바뀐다.
   - 재질 값(언리얼 `M_GrimLeafCard` · `M_GrimBark`): `Scripts/Environment/oak_assets.py`.
 - **먼 LOD 그림자**: 덤불 · 작은 · 중간 나무는 가장 먼 LOD(LOD2 — 화면 15 % 아래)에서 그림자를 끈다(`enable_section_cast_shadow` — 큰 나무만 멀리서도 그림자). 같은 구도에서 차이가 안 보였다. 언덕 그림자 깊이(2.15 ms)는 다음 측정에서 다시 본다.
+
+### 첫 표본 나무 판정 (2026-12-10 — Q458 「그림체랑 어울리면 냅두고 안어울리면 지워」) {#첫-표본-나무-판정}
+
+- **대상**: 첫 표본 나무 `SM_GrimOak_A`(큰) · `B`(작은) · `C`(덤불). 12-01 1단계에서 처음 세운 셋이고, 그 뒤 다듬기 · 검수 2판(뜬 잎 · 꺾임 · 끊김 고침)은 `Big/Mid/Small/Bush` 에만 들어갔다. 원본 GLB(`art/trees/SM_GrimOak_A.glb` · `_B` · `_C`)는 첫 판 생성기 그대로다.
+- **그림**(언리얼 없이 블렌더 EEVEE — `art/tools/blender_tree_lineup.py`): 원본 GLB 를 미리 보기와 같은 재질로 한 장면에 실제 크기로 세우고 같은 해 · 같은 하늘 · 같은 거리에서 찍었다. 한 줄(270 m) · 종마다 짝 근접(눈높이) · 섞어 심은 숲(눈높이) · 뜬 잎 표시(잎 면 가운데에서 가장 가까운 껍질 정점까지 > 0.45 m 자홍 · > 1 m 빨강).
+- **뜬 잎 잰 값**(GLB 에서 바로, 잎 면 중 껍질에서 1 m 넘게 뜬 비율): A **43 %** · B **25 %** · C **9 %**(가장 먼 잎 3.45 · 2.72 · 1.31 m). 지금 나무 14 종(Big · Mid · Small · Bush · Apple)은 모두 **0 %**(가장 먼 잎 0.57 ~ 0.80 m).
+
+![첫 표본 A · B · C 와 지금 나무 — 짝 근접 · 뜬 잎 표시 · 콘셉트](/art/trees/q458-oak-abc-pairs.jpg)
+
+![한 줄(같은 거리) · 섞어 심은 숲(눈높이) — 자홍 글자 = 첫 표본](/art/trees/q458-oak-abc-lineup.jpg)
+
+| 기준 | A/B/C | 지금 나무 | 한 줄 |
+|---|---|---|---|
+| 고품질 모델링 | ✗ | ✓ | A · B 는 잎 덩이가 가지 없이 떠 있다(콘셉트 참나무는 굵은 가지가 덩이마다 들어간다). B 는 말뚝 뿌리 · 줄기 중간 혹, C 는 줄기가 안 보이고 잎이 땅까지 덮는다 |
+| 형태 과장 | △ | △ | 큰 잎 덩이는 같다. A 는 덩이가 한 판으로 뭉치고 가장자리에 납작한 카드가 날린다 — 줄기 · 큰 가지 · 덩이 층이 읽히는 것은 지금 나무 |
+| 회화적 색감 | △ | ✓ | 같은 잎 · 껍질 텍스처와 재질이라 색은 같다. 덩이 밑 · 속 그늘(12-01 다듬기 전)이 없어 덩이가 조금 더 밝고 평평하다 |
+| 사실적 PBR | △ | △ | 같은 껍질 노멀 · 잎 재질 |
+| 영화 같은 조명 | — | — | 블렌더 중립 조명이라 볼 수 없음 |
+| 디테일한 환경 | — | — | 나무 하나로는 볼 수 없음 |
+| 대기 원근 | — | — | 볼 수 없음 |
+| 판타지 미감 | △ | △ | 둘 다 평범한 참나무 |
+
+- **「같은 손으로 만든 것처럼 보이나」**: 멀리(한 줄 270 m · 섞어 심은 숲)서는 같은 무리로 섞인다 — 같은 텍스처 · 재질 · 생성기다. 눈높이로 다가가면 떠 있는 잎 덩이와 B 의 말뚝 뿌리가 「덜 다듬은 첫 판」으로 드러난다. 이 흠이 12-01 사용자 지적(「가지 없이 잎만 · 인위적으로 꺾인 가지」)으로 검수 2판에서 고친 바로 그것이다. 같은 크기의 종(Big · Small · Bush)이 이미 있어 대신할 것도 있다.
+- **판정: 지움**(메인도 그림을 보고 동의). 에셋 레지스트리 참조 0(4 단계, QA-LVL-224)이 이미 확인돼 언리얼 없이 `git rm` 으로 세 `.uasset` 을 지웠다 — 사용자 게임으로 메모리가 모자라 문지기 차례가 오래 안 왔다. 지운 뒤 `Content/` 의 모든 `.uasset` · `.umap` 에서 이름을 찾아 0 곳(같은 방법이 쓰이는 열매 · `Mid3` 는 찾는다). 언리얼로 다시 열어 레지스트리 · 참조 · 리디렉터를 보는 것은 `Scripts/Environment/drop_oak_samples.py`(읽기만 — `GRIM_DROP_OAK=1` 이면 남은 것을 지운다, 보고서 `Saved/TreeCollision/drop_oak_samples.txt`)와 `tree_collision.py` 로 다음 언리얼 판에서 채운다. 원본 GLB · 미리 보기는 `art/trees/` 에 기록으로 남는다(게임에 들어가지 않음). [QA-LVL-226](../qa/level-art).
 
 ### 잎 색 · 지면 색 변화 (2026-12-01 — 메인 「잎 채도 · 밝기 낮추고 위아래 대비」, 2단계 나머지)
 

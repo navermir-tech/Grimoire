@@ -4,7 +4,7 @@
 #   UnrealEditor-Cmd.exe Grimoire.uproject -run=pythonscript -script="<경로>\Scripts\Environment\oak_samples.py" -unattended -nop4 -nosplash -nullrhi
 #   GRIM_OAK_REVERT=1 이면 세운 표본만 지운다(에셋은 둔다).
 #
-# - 에셋: /Game/Grimoire/Environment/Trees — SM_GrimOak_A · B(나나이트 끔: 잎 카드는 가는 면), 재질 M_GrimBark · M_GrimLeafCard 와 인스턴스.
+# - 에셋: /Game/Grimoire/Environment/Trees — SM_GrimOak_A · B(12-10 Q458 로 지움 — 지금은 Big/Mid/Small/Bush · Apple)(나나이트 끔: 잎 카드는 가는 면), 재질 M_GrimBark · M_GrimLeafCard 와 인스턴스.
 # - 잎 재질: 가림(마스크) · 양면 잎 셰이딩. 색 = 아틀라스 × 정점 색 R(수관 속 그늘 — 블렌더가 굽힌 법선과 함께 넣었다) × 잎 색조(해 받는 쪽 따뜻하게),
 #   바람 = 높이 비율 × 두 사인(줄기는 덜) — 꽃 재질(M_GrimFlower)과 같은 방식.
 # - 배치: 콘셉트 tower-exterior 와 같은 구도(t2-exterior 자리)에서 보이는 곳 둘 + 가까이 본 자리. 정적 액터(복제 없음), 태그 OakSample.

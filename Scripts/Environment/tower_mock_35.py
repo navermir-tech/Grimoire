@@ -30,7 +30,7 @@ FALLS_BEARING = 248.0
 FALLS_SPEC = ((-14984, -37087), (-15659, -38756))
 WATERFALL = "/Game/WaterMaterials/Meshes/SM_Waterfall_Arc"
 FOAM = "/Game/WaterMaterials/Particles/P_Waterfall_Foam"
-OAKS = [f"/Game/Grimoire/Environment/Trees/SM_GrimOak_{n}/StaticMeshes/SM_GrimOak_{n}" for n in ("Mid1", "Mid2", "Mid3", "Big1", "Big2", "A", "B", "C")]
+OAKS = [f"/Game/Grimoire/Environment/Trees/SM_GrimOak_{n}/StaticMeshes/SM_GrimOak_{n}" for n in ("Mid1", "Mid2", "Mid3", "Big1", "Big2", "Big3", "Small1", "Small2")]  # 첫 표본 A/B/C 는 Q458 로 지움(12-10) — 같은 크기의 지금 나무로
 TREES = [(-3534, -16629), (-2195, -20885), (0, -16000), (2509, -23869), (3950, -18585), (-4537, -28643), (-1152, -32980), (2615, -29886), (8098, -35077), (-9193, -36871), (1379, -39476), (6729, -25114)]
 
 # ─── 카메라(사양 ②) — 이름, X, Y, Z 전, Z 뒤, Yaw, Pitch, 시각, FOV ───
