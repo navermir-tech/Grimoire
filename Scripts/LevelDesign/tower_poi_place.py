@@ -272,7 +272,9 @@ if not DRY and g is not None:
     # 솟을 때 알림(던전 소품 f5982f0e6 의 Open Cue 칸, docs/systems/dungeon.md#door-cue) — 그 칸이 없는 빌드에서는 건너뛴다
     try:
         door.set_editor_property("open_fx", unreal.load_asset("/Game/Grimoire/MagicFX/Bolt/Elements/NS_BoltEl_Light_Impact"))
-        door.set_editor_property("open_fx_scale", 2.0)
+        door.set_editor_property("open_fx_scale", unreal.Vector(2.0, 2.0, 2.0))
+        # 알림 자리 = 문 액터 자리(처음 기둥 가운데 — 땅 아래 rise - 90 + height/2 cm) + 이 값. 솟기 시작할 때 땅 위 30 cm 에서 터지게
+        door.set_editor_property("open_cue_offset", unreal.Vector(0, 0, (rise - 90.0) + height / 2 + 30.0))
         door.set_editor_property("open_light_intensity", 45.0)
         door.set_editor_property("open_light_color", unreal.LinearColor(1.0, 0.78, 0.45, 1.0))   # 등잔 불빛과 같은 따뜻한 빛
         door.set_editor_property("open_cue_when", unreal.GrimDoorCueMoment.ON_START)
