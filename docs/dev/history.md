@@ -16,6 +16,7 @@
 
 | 날짜 | 마일스톤 · 갈래 | 무엇을 | 합치기 |
 |---|---|---|---|
+| 12-10 | F 안내 우선순위(탑 문턱 세션) | 받침 상자 앞에서 F 가 바로 옆을 따라오는 젬냥을 쓰다듬던 것 — `FindBest` 가 가장 가까운 것 하나만 골랐다. 제안에 `Priority`(세계 물건 0 · 젬냥 `PetInteractPriority` -1, ini)를 두고 「우선순위 높은 것 중 가장 가까운 것」. 고르기는 클라이언트, 서버 검사는 대상의 `Interact` 그대로. 자동화 `Grimoire.Interaction.*`, QA-GEM-014 — [동행](../systems/companion#interact-priority) | `c3076096c` |
 | 12-10 | 첫 표본 나무 질문 | 이동 멈춤 세션이 확인한 「캡슐 없는 `SM_GrimOak_A/B/C` — 쓰는 곳 0, 볼록 덩이만이라 다시 놓으면 BUG-015」를 미결 Q458 로 — ① 지운다(추천, 목업 스크립트 이름도) / ② 남기고 충돌만 캡슐로 | main |
 | 12-10 | 이동 멈춤 뒤 둘 | ① 캡슐 없는 `SM_GrimOak_A/B/C` 는 안 쓰임(에셋 레지스트리 참조 0 — `tree_collision.py` 가 쓰는 곳을 적는다, 지울지는 메인 질문). ② 젬냥 이름 창이 열린 채 각본이 걸은 것은 게임 버그가 아니라 `Grim.Play` 가 창을 지나친 것 — 키 · 마우스 줄 전에 사람처럼 「나중에」, `name <이름>\|later` · `quit`(게임이 스스로 닫힘) 줄, 자동화 `Grimoire.Core.Playtest.NameWindowGate`([QA-LVL-224 · 225](../qa/level-art)) | `claude/move-stall-d3848f` |
 | 12-10 | M6 — 문 열림 알림(dungeon-props) | `AGrimDungeonDoor` 에 「풀었다」 순간 칸: `OpenFx`(나이아가라 · 자리 · 크기) · `OpenSound` · 짧은 빛 번쩍임 · 낼 때(시작 · 다 열림). 비면 지금 그대로, 연 시각을 복제해 모든 클라이언트가 내고 늦게 받은 열림은 조용 — [던전 — 문 열림 알림](../systems/dungeon#door-cue) | `claude/dungeon-props-50cd35` |
