@@ -35,7 +35,7 @@ namespace GrimTargetingComponentPrivate
 	TAutoConsoleVariable<int32> CVarTargetingLogChoice(
 		TEXT("Grim.Targeting.LogChoice"),
 		0,
-		TEXT("1 = 소프트 락온 대상이 바뀔 때 앞 후보 셋(조준점과의 각 · 갈래 · 퍼즐 표적)을 로그로(각본 · 한 바퀴 점검)"),
+		TEXT("1 = 소프트 락온 대상이 바뀔 때 앞 후보 셋(조준점과의 각 · 갈래 · 퍼즐 표적)을 로그로(각본 · 한 바퀴 점검). 2 = 거기에 더해 적이 후보인 고르기마다 한 줄(「적 후보 표」 — 적을 고른 비율 세기)"),
 		ECVF_Cheat);
 
 	/** 폰과 폰에 붙은 것(완드 등)은 시야 · 후보에서 뺀다 */
@@ -327,6 +327,8 @@ void UGrimTargetingComponent::UpdateSoftSelection(float DeltaSinceLast, bool bFo
 	AActor* Chosen = nullptr;
 	EGrimTargetKind ChosenKind = EGrimTargetKind::None;
 	const int32 TraceCount = FMath::Min(Candidates.Num(), Settings->MaxVisibilityTraces);
+	TArray<int8, TInlineAllocator<8>> Seen;   // 시야를 본 후보만 0 · 1(LogChoice 2 의 적 후보 표)
+	Seen.Init(-1, TraceCount);
 	for (int32 Index = 0; Index < TraceCount; ++Index)
 	{
 		const FGrimTargetCandidate& Candidate = Candidates[Index];
@@ -336,6 +338,7 @@ void UGrimTargetingComponent::UpdateSoftSelection(float DeltaSinceLast, bool bFo
 			continue;
 		}
 		const bool bVisible = HasLineOfSight(Frame.ConeOrigin, Actor, Candidate.Point);
+		Seen[Index] = bVisible ? 1 : 0;
 		const bool bEligible = Candidate.bIsCurrent
 			? Occlusion.Update(bVisible, DeltaSinceLast, Settings->OcclusionGraceSeconds)
 			: bVisible;
@@ -347,17 +350,37 @@ void UGrimTargetingComponent::UpdateSoftSelection(float DeltaSinceLast, bool bFo
 		}
 	}
 
-	if (Chosen != CurrentTarget.Get() && GrimTargetingComponentPrivate::CVarTargetingLogChoice.GetValueOnGameThread() > 0)
+	if (GrimTargetingComponentPrivate::CVarTargetingLogChoice.GetValueOnGameThread() > 1)
+	{
+		// 적 후보 표: 적이 후보인 고르기마다 — 고른 것 · 적의 순위 · 각 · 시야(보임 / 가림 / 안 봄 = 앞 후보에서 이미 골라 시야를 안 봄)
+		for (int32 Index = 0; Index < Candidates.Num(); ++Index)
+		{
+			const FGrimTargetCandidate& C = Candidates[Index];
+			if (C.Category != EGrimTargetCategory::Enemy)
+			{
+				continue;
+			}
+			const int8 Vis = Index < TraceCount ? Seen[Index] : -1;
+			UE_LOG(LogGrimTargeting, Log, TEXT("%s: 적 후보 표 | 고름 %s | 적 %s 순위 %d 각 %.1f°(반지름 %.1f°) %.0fcm 시야 %s | %s"), *GetNameSafe(GetOwner()),
+				*GetNameSafe(Chosen), *GetNameSafe(C.Actor.Get()), Index + 1, C.AngleDegrees, C.RadiusDegrees, C.Distance,
+				Vis > 0 ? TEXT("보임") : (Vis == 0 ? TEXT("가림") : TEXT("안 봄")), CastSpellOverride.IsValid() ? TEXT("시전") : TEXT("틱"));
+		}
+	}
+	// 시전 순간(시전할 마법 기준 다시 고르기)은 대상이 그대로여도 남긴다
+	if ((Chosen != CurrentTarget.Get() || CastSpellOverride.IsValid()) && GrimTargetingComponentPrivate::CVarTargetingLogChoice.GetValueOnGameThread() > 0)
 	{
 		static const TCHAR* CategoryNames[] = { TEXT("없음"), TEXT("적"), TEXT("생물"), TEXT("반응"), TEXT("사물") };
 		FString Line;
 		for (int32 Index = 0; Index < FMath::Min(Candidates.Num(), 3); ++Index)
 		{
 			const FGrimTargetCandidate& C = Candidates[Index];
-			Line += FString::Printf(TEXT(" | %s %.1f°(반지름 %.1f°) %s%s %.0fcm"), *GetNameSafe(C.Actor.Get()), C.AngleDegrees, C.RadiusDegrees,
-				CategoryNames[FMath::Min(static_cast<int32>(C.Category), 4)], C.bPuzzle ? TEXT(" 퍼즐") : TEXT(""), C.Distance);
+			const int8 Vis = Index < TraceCount ? Seen[Index] : -1;
+			Line += FString::Printf(TEXT(" | %s %.1f°(반지름 %.1f°) %s%s %.0fcm%s"), *GetNameSafe(C.Actor.Get()), C.AngleDegrees, C.RadiusDegrees,
+				CategoryNames[FMath::Min(static_cast<int32>(C.Category), 4)], C.bPuzzle ? TEXT(" 퍼즐") : TEXT(""), C.Distance,
+				Vis > 0 ? TEXT(" 보임") : (Vis == 0 ? TEXT(" 가림") : TEXT("")));
 		}
-		UE_LOG(LogGrimTargeting, Log, TEXT("%s: 대상 → %s (조준점 우선 %.0f°)%s"), *GetNameSafe(GetOwner()), *GetNameSafe(Chosen),
+		const FString Label = CastSpellOverride.IsValid() ? FString::Printf(TEXT("시전 대상(%s)"), *GetNameSafe(CastSpellOverride.Get())) : FString(TEXT("대상"));
+		UE_LOG(LogGrimTargeting, Log, TEXT("%s: %s → %s (조준점 우선 %.0f°)%s"), *GetNameSafe(GetOwner()), *Label, *GetNameSafe(Chosen),
 			bAimed ? Settings->AimPriorityHalfAngleDegrees : 0.f, *Line);
 	}
 	LastCandidates = MoveTemp(Candidates);
