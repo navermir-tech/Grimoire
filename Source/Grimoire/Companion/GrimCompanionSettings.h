@@ -432,6 +432,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Pet", meta = (ClampMin = "0"))
 	float PetRadius = 220.f;
 
+	/** 쓰다듬기 F 안내의 우선순위 — 세계 물건(상자 · 문 · 채집물)은 0. 낮으면 그것들이 닿을 때 양보하고,
+	 *  다른 안내가 없을 때만 쓰다듬기가 뜬다(FGrimInteractionOffer::Priority) */
+	UPROPERTY(Config, EditAnywhere, Category = "Pet")
+	int32 PetInteractPriority = -1;
+
 	/** 좋아하는 먹이(먹이 주기 요청 — 기분 FedFavorite) */
 	UPROPERTY(Config, EditAnywhere, Category = "Pet")
 	TArray<FName> FavoriteFoods;

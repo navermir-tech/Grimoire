@@ -7,11 +7,16 @@
 
 class APawn;
 
-/** F 로 할 수 있는 일 하나(가장 가까운 것 고르기 · 안내 글). */
+/** F 로 할 수 있는 일 하나(우선순위 높은 것 중 가장 가까운 것 고르기 · 안내 글). */
 struct FGrimInteractionOffer
 {
-	/** 폰에서 대상 자리까지 거리(cm) — 작을수록 먼저 */
+	/** 폰에서 대상 자리까지 거리(cm) — 같은 우선순위끼리는 작을수록 먼저 */
 	float Distance = TNumericLimits<float>::Max();
+
+	/** 클수록 먼저(거리보다 앞선다). 세계 물건(상자 · 문 · 채집물 · 소품)은 0,
+	 *  따라다니는 동행(젬냥 쓰다듬기)은 설정값(UGrimCompanionSettings::PetInteractPriority, 기본 -1)이라
+	 *  세계 물건이 닿는 거리 안에 있으면 양보한다(12-10: 받침 상자 앞에서 F 가 젬냥을 쓰다듬음) */
+	int32 Priority = 0;
 
 	/** 화면 안내(예: 「책장 줍기」). 키 이름은 부르는 쪽이 붙인다 */
 	FText Prompt;
@@ -56,8 +61,12 @@ public:
 	void Register(UObject* Interactable);
 	void Unregister(UObject* Interactable);
 
-	/** 이 폰이 할 수 있는 가장 가까운 일. 없으면 nullptr */
+	/** 이 폰이 할 수 있는 일 중 우선순위가 가장 높고, 그중 가장 가까운 것. 없으면 nullptr.
+	 *  고르기는 부르는 기기(클라이언트)에서 하고, 서버는 고른 대상의 Interact 가 자기 제안을 다시 검사한다 */
 	UObject* FindBest(const APawn* Pawn, FGrimInteractionOffer& OutOffer) const;
+
+	/** Candidate 가 Best 보다 먼저인가 — 우선순위가 크면 먼저, 같으면 가까운 쪽(FindBest 의 규칙, 시험용으로 드러냄) */
+	static bool IsPreferred(const FGrimInteractionOffer& Candidate, const FGrimInteractionOffer& Best);
 
 	int32 Num() const { return Interactables.Num(); }
 
