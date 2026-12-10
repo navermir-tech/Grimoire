@@ -1,0 +1,308 @@
+# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)
+mark 시작_도착
+wait 2
+walk -550 1500
+walk 250 1400
+mark 회랑
+look -17.9 -8.8
+wait 0.2
+key One 0.15
+wait 1.4
+look 68 0
+walk 350 1650
+look -54.0 -8.4
+wait 0.2
+key One 0.15
+wait 1.4
+look -10 0
+walk 1000 1540
+look 13.3 -10.1
+wait 0.2
+key One 0.15
+wait 1.4
+look -90 0
+walk 1000 1460
+look -28.9 -10.1
+wait 0.2
+key One 0.15
+wait 1.4
+wait 4
+look 7 0
+walk 1350 1500
+walk 2150 1500
+walk 2800 1500
+mark 테라스
+look 0 2
+wait 3
+shot Saved/QA/play/temple_terrace.png
+walk 3200 1500
+look 90 0
+walk 3200 2550
+walk 3200 4050
+walk 3200 4900
+mark 불섬_도착
+look 106.2 -8.8
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 불섬_둘째
+look 79.0 -6.6
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 불섬_싸움끝
+look 0 0
+walk 4400 4900
+look -8.9 -17.5
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+wait 3
+walk 4850 4900
+walk 4950 4900
+look -12.8 -18.4
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+wait 6
+mark 불인장_다리
+walk 5400 4900
+mark E1_문앞_쉼
+cmd GrimSuperCheat 0
+rest 240
+walk 6250 4900
+walk 6350 4900
+look -90 0
+walk 6350 4550
+look 0 0
+walk 6600 4550
+mark E1_싸움
+bot Low Hunters 12 240 temple_e1_low3
+wait 2
+quit

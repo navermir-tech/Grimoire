@@ -462,7 +462,7 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
 		TestEqual(TEXT("DgnOfficer 부하는 0.75 에"), DgnOfficer->MinionHealthRatio, 0.75f);
 		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
-		TestEqual(TEXT("DgnOfficer 체력 250(12-11 판 18)"), DgnOfficer->MaxHealth, 250.f);
+		TestEqual(TEXT("DgnOfficer 체력 220(12-11 E1 표본)"), DgnOfficer->MaxHealth, 220.f);
 		TestEqual(TEXT("DgnOfficer 피해는 들판과 같다"), DgnOfficer->Damage, FieldOfficer->Damage);
 		TestEqual(TEXT("DgnOfficer 부하 · 혼자 부하는 들판과 같다"), FIntPoint(DgnOfficer->MinionCount, DgnOfficer->MinionCountSolo), FIntPoint(FieldOfficer->MinionCount, FieldOfficer->MinionCountSolo));
 	}

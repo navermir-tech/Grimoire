@@ -2,6 +2,8 @@
 // 플레이어 컨트롤러의 키 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로 넣는다. 순간이동 · 상호작용 직접 호출은 없다.
 #include "Core/GrimInteractable.h"
 #include "Core/Playtest/GrimPlaytestBot.h"
+#include "Magic/GrimMagicAttributeSet.h"
+#include "Survival/GrimVitalAttributeSet.h"
 #include "Core/GrimPlaytestGate.h"
 #include "Companion/GrimCompanionComponent.h"
 #include "Companion/GrimCompanionControls.h"
@@ -330,6 +332,33 @@ namespace GrimPlaytestLocal
 			else if (S[0] == TEXT("wait"))
 			{
 				bDone = T > Num(1, 1.f);
+			}
+			else if (S[0] == TEXT("rest"))
+			{
+				// rest [최대 초=240] — 사람처럼 HP · 마나가 가득 찰 때까지 그 자리에서 쉰다(12-11 신전: 잠기는 방 · 수호자 앞)
+				const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PC->PlayerState);
+				bool bFull = false;
+				if (ASC)
+				{
+					const float HP = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetHealthAttribute());
+					const float MaxHP = ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMaxHealthAttribute());
+					const float MP = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetManaAttribute());
+					const float MaxMP = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetMaxManaAttribute());
+					bFull = HP >= MaxHP - 0.5f && MP >= MaxMP - 0.5f;
+					if (bFull || T > Num(1, 240.f))
+					{
+						Note = FString::Printf(TEXT(" — %.1f 초 쉼 · HP %.0f/%.0f · 마나 %.0f/%.0f"), T, HP, MaxHP, MP, MaxMP);
+					}
+				}
+				bDone = bFull || T > Num(1, 240.f);
+			}
+			else if (S[0] == TEXT("cmd"))
+			{
+				// cmd <콘솔 명령 …> — 플레이어 컨트롤러로 친다(치트 매니저 명령 GrimSuperCheat 도 닿는다). 각본에서 길만 치트로 가고 싸움은 끈 채 할 때
+				TArray<FString> Rest(S);
+				Rest.RemoveAt(0);
+				PC->ConsoleCommand(FString::Join(Rest, TEXT(" ")));
+				bDone = true;
 			}
 			else if (S[0] == TEXT("bot"))
 			{
