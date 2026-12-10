@@ -262,14 +262,18 @@ g = ground_at(x, y)
 check(f"{p['Name']}/Pillar", x, y, 80)
 if not DRY and g is not None:
     height = 400.0
-    top0 = g - (rise - 40.0)                       # 처음 꼭대기: 땅 아래(솟은 뒤 땅 위 40 cm)
+    top0 = g - (rise - 90.0)                       # 처음 꼭대기: 땅 아래(솟은 뒤 땅 위 90 cm — 제단 높이. 40 cm 는 「솟았다」가 안 읽혔다, 12-10 메인 검토)
     door = actors.spawn_actor_from_class(unreal.GrimDungeonDoor, unreal.Vector(x, y, top0 - height / 2), unreal.Rotator(0, 0, 0))
     door.set_actor_scale3d(unreal.Vector(1.4, 1.4, height / 100.0))
     door.set_editor_property("open_offset", unreal.Vector(0, 0, rise))
     door.set_editor_property("open_seconds", 3.0)
     door.set_editor_property("lamps", [a for a in (brazier, lamp_a, lamp_b) if a])
+    door.get_editor_property("body").set_material(0, unreal.load_asset("/Game/Grimoire/Environment/Materials/MI_GrimEnv_Stone"))   # 엔진 큐브 기본 재질은 어두운 민 상자로 보였다(12-10) — 선돌 · 탑과 같은 돌
     stamp(door, p, "Pillar", "/Play")
-    chest = actors.spawn_actor_from_class(unreal.GrimChest, unreal.Vector(x, y, top0), unreal.Rotator(0, 0, 200))
+    # 상자 앞(+X)을 플레이어가 들어오는 선돌 틈(Stone_0 · Stone_5 사이) 쪽으로 — 200° 일 때는 뒤에서 봐서 연 뚜껑이 검은 판 둘로 보였다(12-10)
+    gx, gy = local(p, ring_r * math.cos(math.radians(lamp_hidden_deg - 30.0)), ring_r * math.sin(math.radians(lamp_hidden_deg - 30.0)))
+    chest_yaw = math.degrees(math.atan2(gy - y, gx - x))
+    chest = actors.spawn_actor_from_class(unreal.GrimChest, unreal.Vector(x, y, top0), unreal.Rotator(0, 0, chest_yaw))
     chest.set_editor_property("chest_id", next(x for x in p["Pieces"] if x["Use"] == "Chest")["ChestId"])
     rule = unreal.AttachmentRule.KEEP_WORLD
     chest.attach_to_component(door.get_editor_property("body"), unreal.Name(""), rule, rule, rule, False)   # Actor.K2_AttachToComponent
