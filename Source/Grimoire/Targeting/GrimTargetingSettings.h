@@ -149,14 +149,18 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Selection")
 	bool bEnemiesBeforeObjects = true;
 
-	/** 조준점에서 이 각(도) 안에 든 후보는 종류와 상관없이 먼저, 그 안에서는 조준점에 가까운 순 — 조준한 퍼즐 표적(덩굴 · 젖은 촛불)이
-	 *  곁 · 뒤의 산 적에게 밀리지 않게(12-10 신전). 0 이면 예전(적 우선 · 점수 순)과 똑같다 */
+	/** 조준점에서 이 각(도) 안에 든 적과 퍼즐 표적(AimPriorityActorTag)이 먼저, 그 안에서는 조준점에 가까운 순 — 조준한 퍼즐 표적(덩굴 · 젖은 촛불)이
+	 *  곁 · 뒤의 산 적에게 밀리지 않게(12-10 신전). 들판 풀 같은 주변 소품은 덤이 없다. 0 이면 예전(적 우선 · 점수 순)과 똑같다 */
 	UPROPERTY(Config, EditAnywhere, Category = "Selection", meta = (ClampMin = "0", ClampMax = "45"))
 	float AimPriorityHalfAngleDegrees = 9.f;
 
 	/** 조준점 각 안에서 지금 대상을 이만큼(도) 더 가깝게 친다 — 나란히 선 둘 사이에서 락온이 흔들리지 않게 */
 	UPROPERTY(Config, EditAnywhere, Category = "Selection", meta = (ClampMin = "0"))
 	float AimPriorityKeepDegrees = 2.f;
+
+	/** 퍼즐 표적 표시 — 이 액터 태그(Actor Tags)가 있는 반응 사물만 조준점 우선을 받는다. 배치 스크립트가 단다(같은 마른 풀 행도 굴 어귀는 퍼즐, 들판은 주변 소품) */
+	UPROPERTY(Config, EditAnywhere, Category = "Selection")
+	FName AimPriorityActorTag = TEXT("Grim.Target.Puzzle");
 
 	UPROPERTY(Config, EditAnywhere, Category = "Selection")
 	FGrimTargetScoreWeights Weights;

@@ -231,7 +231,8 @@ bool FGrimTargetingFlickTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-// 조준점 우선(12-10 신전): 조준한 촛불이 곁의 적에게 밀리지 않고, 적을 조준하면 곁의 풀이 아니라 적, 조준 각 안에 아무것도 없으면 적 우선
+// 조준점 우선(12-10 신전): 조준한 퍼즐 표적(촛불)이 곁의 적에게 밀리지 않고, 적을 조준하면 곁의 풀이 아니라 적, 조준 각 안에 아무것도 없으면 적 우선.
+// 퍼즐 표적이 아닌 주변 풀은 조준점 아래 있어도 곁의 적을 가로채지 않는다(12-10 검은 개 판)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimTargetingAimPriorityTest, "Grimoire.Targeting.Priority.Aim", GrimTargetingTestsPrivate::TestFlags)
 bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 {
@@ -241,12 +242,14 @@ bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 	const float Aim = Settings->AimPriorityHalfAngleDegrees;
 	const float Keep = Settings->AimPriorityKeepDegrees;
 	TestTrue(TEXT("조준점 각은 8 ~ 10°(DefaultGame.ini)"), Aim >= 8.f && Aim <= 10.f);
+	TestFalse(TEXT("퍼즐 표적 태그가 정해져 있다(DefaultGame.ini)"), Settings->AimPriorityActorTag.IsNone());
+	auto Puzzle = [](FGrimTargetCandidate C) { C.bPuzzle = true; return C; };
 
 	// ① 적이 가깝고(곁 14°, 6 m) 젖은 촛불이 조준점(1°, 12 m)
 	{
 		TArray<FGrimTargetCandidate> C;
 		C.Add(MakeCandidate(EGrimTargetCategory::Enemy, 14.f, 600.f, false, Weights));
-		C.Add(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 1200.f, false, Weights));
+		C.Add(Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 1200.f, false, Weights)));
 		TArray<FGrimTargetCandidate> Old = C;
 		FGrimTargetingMath::SortAndCap(Old, true, 32);
 		TestEqual(TEXT("① 예전(각 0): 적이 1등 — 고친 까닭"), Old[0].Category, EGrimTargetCategory::Enemy);
@@ -257,14 +260,40 @@ bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 	{
 		TArray<FGrimTargetCandidate> C;
 		C.Add(MakeCandidate(EGrimTargetCategory::Enemy, 14.f, 600.f, true, Weights));
-		C.Add(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 1200.f, false, Weights));
+		C.Add(Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 1200.f, false, Weights)));
 		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
 		TestEqual(TEXT("①-2 지금 대상인 적보다 조준한 촛불"), C[0].Category, EGrimTargetCategory::ReactiveObject);
+	}
+	// ①-3 주변 풀(퍼즐 아님)이 조준점(1°, 4 m)이고 적이 곁(14°) → 적. 같은 자리라도 퍼즐 표적이면 → 퍼즐 표적
+	{
+		TArray<FGrimTargetCandidate> C;
+		C.Add(MakeCandidate(EGrimTargetCategory::Enemy, 14.f, 900.f, false, Weights));
+		C.Add(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 400.f, false, Weights));
+		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
+		TestEqual(TEXT("①-3 조준점 아래 주변 풀보다 곁의 적"), C[0].Category, EGrimTargetCategory::Enemy);
+		TArray<FGrimTargetCandidate> P;
+		P.Add(MakeCandidate(EGrimTargetCategory::Enemy, 14.f, 900.f, false, Weights));
+		P.Add(Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 400.f, false, Weights)));
+		FGrimTargetingMath::SortAndCap(P, true, 32, Aim, Keep);
+		TestEqual(TEXT("①-3 같은 자리의 퍼즐 표적(굴 어귀 풀)은 적보다 먼저"), P[0].Category, EGrimTargetCategory::ReactiveObject);
+		TArray<FGrimTargetCandidate> N;
+		N.Add(MakeCandidate(EGrimTargetCategory::ReactiveObject, 1.f, 400.f, false, Weights));
+		N.Add(MakeCandidate(EGrimTargetCategory::Creature, 20.f, 900.f, false, Weights));
+		FGrimTargetingMath::SortAndCap(N, true, 32, Aim, Keep);
+		TestEqual(TEXT("①-3 적이 없으면 조준점 근처 주변 풀(예전대로)"), N[0].Category, EGrimTargetCategory::ReactiveObject);
+	}
+	// ①-4 퍼즐 표적이 조준점(5°)이고 적이 더 조준점(1°) → 적(덤 안에서는 조준점에 가까운 순)
+	{
+		TArray<FGrimTargetCandidate> C;
+		C.Add(Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, 5.f, 600.f, false, Weights)));
+		C.Add(MakeCandidate(EGrimTargetCategory::Enemy, 1.f, 900.f, false, Weights));
+		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
+		TestEqual(TEXT("①-4 조준점에 더 가까운 적"), C[0].Category, EGrimTargetCategory::Enemy);
 	}
 	// ② 적이 조준점(1°), 마른 풀이 곁(6°, 더 가까움)
 	{
 		TArray<FGrimTargetCandidate> C;
-		C.Add(MakeCandidate(EGrimTargetCategory::ReactiveObject, 6.f, 300.f, false, Weights));
+		C.Add(Puzzle(MakeCandidate(EGrimTargetCategory::ReactiveObject, 6.f, 300.f, false, Weights)));
 		C.Add(MakeCandidate(EGrimTargetCategory::Enemy, 1.f, 900.f, false, Weights));
 		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
 		TestEqual(TEXT("② 조준한 적이 1등(곁의 풀이 빼앗지 않음)"), C[0].Category, EGrimTargetCategory::Enemy);
@@ -280,7 +309,7 @@ bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 	// ③-2 반응 없는 사물(돌)이 조준점이어도 곁의 적이 먼저(쏴도 아무 일 없는 것은 앞세우지 않음)
 	{
 		TArray<FGrimTargetCandidate> C;
-		C.Add(MakeCandidate(EGrimTargetCategory::Object, 1.f, 500.f, false, Weights));
+		C.Add(Puzzle(MakeCandidate(EGrimTargetCategory::Object, 1.f, 500.f, false, Weights)));
 		C.Add(MakeCandidate(EGrimTargetCategory::Enemy, 14.f, 900.f, false, Weights));
 		FGrimTargetingMath::SortAndCap(C, true, 32, Aim, Keep);
 		TestEqual(TEXT("③-2 반응 없는 사물은 조준해도 적보다 뒤"), C[0].Category, EGrimTargetCategory::Enemy);

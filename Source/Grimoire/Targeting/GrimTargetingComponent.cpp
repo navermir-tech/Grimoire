@@ -241,6 +241,7 @@ void UGrimTargetingComponent::GatherCandidates(const FSelectionFrame& Frame, flo
 		Candidate.Point = Targetable->GetTargetPoint();
 		Candidate.Distance = FVector::Dist(Frame.PawnLocation, Candidate.Point);
 		Candidate.bIsCurrent = Actor == Current;
+		Candidate.bPuzzle = !Settings->AimPriorityActorTag.IsNone() && Actor->ActorHasTag(Settings->AimPriorityActorTag);
 
 		// 카메라와 캐릭터 사이(캐릭터 뒤)는 원뿔 안이어도 뺀다.
 		if (FVector::DotProduct(Candidate.Point - Frame.PawnLocation, Frame.ConeAxis) < 0.f)

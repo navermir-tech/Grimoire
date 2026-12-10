@@ -80,9 +80,14 @@ void FGrimTargetingMath::SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bo
 			// 조준점 각 — 지금 대상은 Keep 만큼 덜 친다(조준 안에 들어오는 문턱과 그 안의 차례 모두)
 			const float AimA = A.AngleDegrees - (A.bIsCurrent ? Keep : 0.f);
 			const float AimB = B.AngleDegrees - (B.bIsCurrent ? Keep : 0.f);
-			// 지금 마법에 반응하지 않는 사물(Object)은 조준해도 앞세우지 않는다 — 쏴도 아무 일이 없다
-			const bool bAAimed = AimA <= AimHalfAngleDegrees && A.Category != EGrimTargetCategory::Object;
-			const bool bBAimed = AimB <= AimHalfAngleDegrees && B.Category != EGrimTargetCategory::Object;
+			// 덤은 적과 퍼즐 표적만 — 주변 소품(들판 풀)은 조준점 아래 있어도 곁의 적을 가로채지 않는다.
+			// 퍼즐 표적이어도 지금 마법에 반응하지 않으면(Object) 덤이 없다 — 쏴도 아무 일이 없다
+			auto Eligible = [](const FGrimTargetCandidate& C)
+			{
+				return C.Category == EGrimTargetCategory::Enemy || (C.bPuzzle && C.Category == EGrimTargetCategory::ReactiveObject);
+			};
+			const bool bAAimed = AimA <= AimHalfAngleDegrees && Eligible(A);
+			const bool bBAimed = AimB <= AimHalfAngleDegrees && Eligible(B);
 			if (bAAimed != bBAimed)
 			{
 				return bAAimed;

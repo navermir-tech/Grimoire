@@ -30,6 +30,8 @@ struct FGrimTargetCandidate
 	/** 캐릭터에서 조준점까지(cm) */
 	float Distance = 0.f;
 	bool bIsCurrent = false;
+	/** 퍼즐 표적(액터 태그 UGrimTargetingSettings::AimPriorityActorTag — 신전 촛불 · 덩굴 · 인장, 흥미지점 화로 · 굴 풀) — 조준점 우선을 받는다 */
+	bool bPuzzle = false;
 	float Score = 0.f;
 };
 
@@ -59,9 +61,9 @@ struct GRIMOIRE_API FGrimTargetingMath
 
 	/**
 	 * 좋은 순으로 정렬하고 MaxCount 개로 자른다.
-	 * AimHalfAngleDegrees > 0 이면 조준점에서 그 각 안의 후보(적 · 생물 · 지금 마법에 반응하는 사물 — 반응 없는 사물은 빼고)가 맨 앞 — 그 안에서는 조준점에 가까운 순
-	 * (지금 대상은 AimKeepDegrees 만큼 더 가깝게 쳐 두 후보 사이에서 흔들리지 않게). 조준한 촛불이 곁의 적에게 밀리지 않고,
-	 * 풀숲의 적을 조준하면 풀이 아니라 적이 잡힌다. 그 각 밖은 예전대로:
+	 * AimHalfAngleDegrees > 0 이면 조준점에서 그 각 안의 적과 퍼즐 표적(bPuzzle 이면서 지금 마법에 반응하는 사물)이 맨 앞 — 그 안에서는 조준점에 가까운 순
+	 * (지금 대상은 AimKeepDegrees 만큼 더 가깝게 쳐 두 후보 사이에서 흔들리지 않게). 조준한 촛불이 곁의 적에게 밀리지 않는다.
+	 * 퍼즐 표적이 아닌 주변 소품(들판 마른 풀 · 덤불)과 생물은 덤이 없다 — 싸움 중 조준점 아래 풀이 곁의 적을 가로채지 않게(12-10 검은 개 판). 그 밖은 예전대로:
 	 * bEnemiesFirst 면 적이 점수와 상관없이 다른 종류보다 앞(전투 중 적 우선), 그 안에서는 점수 순. 각 0 이면 예전과 똑같다.
 	 */
 	static void SortAndCap(TArray<FGrimTargetCandidate>& Candidates, bool bEnemiesFirst, int32 MaxCount,
