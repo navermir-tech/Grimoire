@@ -44,6 +44,21 @@ namespace GrimReactivePropLocal
 			return;
 		}
 		const UGrimCreatureSettings* Settings = UGrimCreatureSettings::Get();
+		const UGrimDressingSettings* Dressing = GetDefault<UGrimDressingSettings>();
+		// 가장 가까운 플레이어 쪽으로 낸다 — 둔덕 · 풀 너머에 나오면 화면에 안 잡혔다(탑 문턱 8차)
+		const FVector Origin = Prop->GetActorLocation();
+		const APawn* Nearest = nullptr;
+		double NearestDistSq = FMath::Square(static_cast<double>(Dressing->CreatureSpawnTowardPlayerRadius));
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
+			const double DistSq = Pawn ? FVector::DistSquared2D(Pawn->GetActorLocation(), Origin) : TNumericLimits<double>::Max();
+			if (Pawn && DistSq < NearestDistSq)
+			{
+				Nearest = Pawn;
+				NearestDistSq = DistSq;
+			}
+		}
 		for (const FGrimRewardEntry& Entry : FGrimDressingData::ParseRewards(Spec))
 		{
 			UGrimCreatureSpecies* Species = Settings->FindSpecies(Entry.Item);
@@ -55,10 +70,19 @@ namespace GrimReactivePropLocal
 			const int32 Count = Stream.RandRange(Entry.Min, Entry.Max);
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
-				const float Angle = Stream.FRandRange(0.f, 2.f * PI);
-				const FVector Foot = Prop->GetActorLocation() + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * 60.f;
+				// 플레이어가 있으면 그 쪽 ±35°, 없으면 아무 쪽. 얼굴은 플레이어(없으면 나온 쪽)
+				const FVector ToPlayer = Nearest ? FVector(Nearest->GetActorLocation() - Origin).GetSafeNormal2D() : FVector::ZeroVector;
+				const float Angle = ToPlayer.IsNearlyZero()
+					? Stream.FRandRange(0.f, 2.f * PI)
+					: FMath::Atan2(ToPlayer.Y, ToPlayer.X) + FMath::DegreesToRadians(Stream.FRandRange(-35.f, 35.f));
+				const FVector Foot = Origin + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * Dressing->CreatureSpawnDistance;
+				const float FaceYaw = Nearest ? FVector(Nearest->GetActorLocation() - Foot).Rotation().Yaw : FMath::RadiansToDegrees(Angle);
 				const FGrimCreatureInstance Instance = GrimCreatureMath::RollInstance(*Species, Stream.RandRange(1, MAX_int32 - 1), Settings->Roll);
-				AGrimCreature* Creature = AGrimCreature::SpawnCreature(World, Species, Instance, Foot, FMath::RadiansToDegrees(Angle));
+				AGrimCreature* Creature = AGrimCreature::SpawnCreature(World, Species, Instance, Foot, FaceYaw);
+				if (Creature && Dressing->CreatureSpawnPauseSeconds > 0.f)
+				{
+					Creature->StunCreature(Dressing->CreatureSpawnPauseSeconds);   // 「멈칫」 — 기절과 같은 멈춤(연출 없음), 끝나면 제 성질대로
+				}
 				UE_LOG(LogGrimDressing, Log, TEXT("[Server] %s: 생물 %s 나옴(%s)"), *Prop->GetName(), *Entry.Item.ToString(), *GetNameSafe(Creature));
 			}
 		}

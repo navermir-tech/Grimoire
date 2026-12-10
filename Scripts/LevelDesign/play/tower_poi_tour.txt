@@ -133,33 +133,36 @@ wait 2
 shot Saved/TowerPoi/play/31_herbs_gather.png
 wait 0.5
 look 50 -4
-walk 21263 -7339 100
-look 50 -12
+walk 21327 -7262 100
+look 50 -20
+wait 0.4
+key Two 0.15
+wait 0.5
+shot Saved/TowerPoi/play/32_thirsty_bloom_burst.png
+wait 0.5
+wait 1.1
+look -81 -4
+walk 21402 -7741 100
+look -81 -20
 wait 0.4
 key Two 0.15
 wait 1.6
-look -75 -4
-walk 21346 -7650 100
-look -75 -12
-wait 0.4
-key Two 0.15
-wait 1.6
-look 169 -4
-walk 20695 -7523 100
-look 169 -12
+look 165 -4
+walk 20592 -7524 100
+look 165 -20
 wait 0.4
 key Two 0.15
 wait 1.6
 shot Saved/TowerPoi/play/32_thirsty_watered.png
 wait 0.5
 wait 3
-look 169 -15
+look 165 -18
 shot Saved/TowerPoi/play/33_thirsty_bloomed.png
 wait 0.5
 say 4 재칼로프 굴
-look -128 -4
-walk 19796 -8682 120
-walk 18898 -9841 120
+look -127 -4
+walk 19728 -8682 120
+walk 18864 -9841 120
 walk 18000 -11000 150
 look -163 -4
 walk 16800 -11360 120
@@ -170,42 +173,44 @@ walk 12000 -12800 150
 look -113 -5
 shot Saved/TowerPoi/play/40_burrow_approach.png
 wait 0.5
-walk 11405 -14114 120
-walk 10810 -15428 120
-walk 10215 -16742 120
-walk 9620 -18056 120
-walk 9026 -19370 100
-look -114 -12
+walk 11451 -14117 120
+walk 10902 -15434 120
+walk 10354 -16751 120
+walk 9805 -18068 120
+walk 9256 -19386 100
+look -113 -12
 wait 0.4
 key One 0.15
 wait 1.6
-look -176 -4
-walk 8665 -19395 100
-look 4 -12
+wait 6.7
+shot Saved/TowerPoi/play/42_jackalope_pops.png
+wait 0.5
+wait 0.8
+shot Saved/TowerPoi/play/43_jackalope_flees.png
+wait 0.5
+look -73 -4
+walk 9354 -19699 100
+look -73 -12
 wait 0.4
 key One 0.15
 wait 1.6
-look -55 -4
-walk 8959 -19807 100
-look -55 -12
+look -178 -4
+walk 9042 -19712 100
+look -178 -12
 wait 0.4
 key One 0.15
 wait 1.6
 wait 3
-look -78 -10
+look -98 -10
 shot Saved/TowerPoi/play/41_burrow_burnt.png
-wait 0.5
-wait 2
-look -55 -8
-shot Saved/TowerPoi/play/42_jackalope_flees.png
 wait 0.5
 say 돌아가기
 look 67 -4
-walk 9466 -18639 120
-walk 9972 -17471 120
-walk 10479 -16303 120
-walk 10986 -15136 120
-walk 11493 -13968 120
+walk 9535 -18560 120
+walk 10028 -17408 120
+walk 10521 -16256 120
+walk 11014 -15104 120
+walk 11507 -13952 120
 walk 12000 -12800 150
 look 17 -4
 walk 13200 -12440 120

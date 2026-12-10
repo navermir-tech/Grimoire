@@ -517,6 +517,8 @@ M1 규칙(11행 — 원본은 CSV):
    - 왜: 「산 적 우선」만이면 퍼즐 표적(덩굴 · 젖은 촛불)을 조준점 한가운데 두고 쏴도 옆 · 뒤의 적에게 불이 갔다(탑 문턱 · 신전 판, 12-10 메인 검토). **「반응 사물 먼저」로 바꾸지 않은 까닭**: 싸움 한가운데 발밑 마른 풀 · 등잔이 적을 가로채면 안 된다 — 사람이 조준점으로 「이것」이라고 고른 것만 이긴다. 그래서 같은 규칙이 적에게도 적용된다(조준점 위의 적이 곁의 풀을 이김).
    - **퍼즐 표적** = 액터 태그 `Grim.Target.Puzzle`(ini `AimPriorityActorTag`)가 있고 지금 마법에 반응하는 사물. 배치 스크립트가 단다 — 신전의 젖은 촛불 · 덩굴 · 인장(신전 갈래 `build_ruin.py`), 탑 문턱 흥미지점의 화로 · 등잔 · 모닥불 · 목마른 꽃 · 굴 어귀 마른 풀 · 항아리(`tower_poi_place.py` 의 `PUZZLE_PROPS`). 같은 표 행(`D02_DryGrass`)이라도 굴 어귀는 퍼즐, 들판은 주변 소품이다 — 그래서 표 칸이 아니라 자리마다 붙는 액터 태그다.
    - **주변 소품(태그 없음 — 들판 마른 풀 · 덤불)과 생물은 덤이 없다**: 처음(12-10 오전)에는 각 안의 반응 사물 모두에 덤을 줬는데, 들판 검은 개 판에서 조준점을 조금 내리자 발밑 풀이 둘레를 도는 개를 3 번 가로챘다(소프트 락온이 적에게 붙어 주던 도움이 사라지는 회귀, QA-CHR-025). 적이 아예 없으면 조준점 근처 풀이 잡히는 것은 예전대로(점수 순).
+   - **겉보기 반지름(12-10 밤)**: 조준점 각 = max(0, 가운데까지의 각 − atan(경계 반지름 / 거리)) — 조준점이 표적의 몸 위면 0. 둘 다 0(조준점이 둘의 몸 위)이면 **가까운 것**(앞의 것이 뒤의 것을 가린다). 반지름은 충돌 컴포넌트 경계 상자의 가장 긴 반, 상한 `AimPriorityRadiusMaxCm`(100 cm — 큰 생물이 각을 다 먹지 않게). 끄기 `bAimPriorityUseApparentRadius`. 왜: 신전 회랑 들머리 (1750, -100) 에서 가까운 등잔 C2 를 겨눴는데 거의 한 줄 뒤의 C4 가 가운데 각이 더 작아 잡혔고 회랑 문이 안 열렸다(갈래 R 사슬 23, 막힘 95) — 화면에서는 C2 가 훨씬 큰데 가운데 각만 봤다. 테스트 ①-5(카메라 170 cm, 등잔 불 60 cm · 반 25 cm, 3 m · 10 m 한 줄: 예전 규칙은 먼 것, 새 규칙은 가까운 것, 조준을 먼 것으로 옮기면 먼 것).
+   - 점검 로그: 콘솔 `Grim.Targeting.LogChoice 1` — 소프트 락온 대상이 바뀔 때 앞 후보 셋의 가운데 각 · 반지름 각 · 갈래 · 퍼즐 표적 · 거리를 `LogGrimTargeting` 에 남긴다(각본 판: `run_tour.ps1 -Extra "0|Grim.Targeting.LogChoice 1"`).
    - 반응하지 않는 사물(종류 `Object`)은 퍼즐 표적이어도 덤을 받지 않는다(지금 마법에 반응하지 않는 것이 적을 가로채지 않게).
    - **이동 기준(`Movement`)에서는 끈다** — 조준점이 아니라 이동 방향이 축이라 「조준점에 둔 것」이 없다. 고정 락온 처음 고르기도 예전 규칙 그대로. 각을 0 으로 하면 예전 동작과 똑같다.
    - 순수 수학 `FGrimTargetingMath::SortAndCap(…, AimHalfAngle, AimKeep)` — 테스트 `Grimoire.Targeting.Priority.Aim`.
@@ -582,6 +584,7 @@ M1 규칙(11행 — 원본은 CSV):
 | `Weights` | Center 1 · Distance 0.5 · Kind 1 · Keep 0.3 · 적 1 · 생물 0.4 · 반응 사물 0.5 · 사물 0.1 | 점수 |
 | `bEnemiesBeforeObjects` | 켬 | 보이는 적 우선(조준점 각 밖) |
 | `AimPriorityHalfAngleDegrees` · `AimPriorityKeepDegrees` · `AimPriorityActorTag` | 9° · 2° · `Grim.Target.Puzzle` | [조준점 우선](#aim-priority) 각(0 = 끔, 예전 동작) · 지금 대상 덤 · 퍼즐 표적 액터 태그 |
+| `bAimPriorityUseApparentRadius` · `AimPriorityRadiusMaxCm` | 켬 · 100 cm | 조준점 각에서 표적의 겉보기 반지름 각을 뺌(가까운 큰 표적이 한 줄 뒤에 지지 않게) · 그 반지름 상한 |
 | `LockedMaxRange` · `LockedOcclusionGraceSeconds` | 3000cm · 1초 | 고정 해제 조건 |
 | `LockCamera*` | 속도 8 · 피치 −5° · −60°~40° | 고정 카메라 |
 | `LockSwitch*` | 문턱 6 · 쉼 0.2초 · 쿨다운 0.35초 · 60° | 옆 대상 넘기기 |

@@ -56,6 +56,8 @@
 
 - 서버만, 보상과 같은 때(세이브에서 되돌린 상태는 새 일이 아니라 다시 내지 않는다). 종 · 아이템 id 가 없으면 경고 로그(`LogGrimDressing`)만 남기고 건너뛴다. 개체는 소품의 보상 난수(`RewardStream`)로 굴려 같은 씨앗이면 같다.
 - 복제하지 않는다(서버만 쓰는 값). 배치 스크립트: `a.set_editor_property("creatures_on_reward", "Jackalope:1")`.
+- 나오는 자리(2026-12-10 9차): 반경 `CreatureSpawnTowardPlayerRadius`(30 m) 안의 가장 가까운 플레이어 쪽 ±35° 로 `CreatureSpawnDistance`(90 cm), 그 사람을 보고 선다. `CreatureSpawnPauseSeconds`(1 초) 동안 멈춰 있다가(생물 기절과 같은 멈춤 — 별 · 소리 없음) 제 성질대로 움직인다. 값은 `DefaultGame.ini` 의 `[/Script/Grimoire.GrimDressingSettings]`. 플레이어가 없으면 아무 쪽. 굴 어귀 풀 너머에 나오면 둔덕에 가려 화면에 안 잡혔다(8차).
+- 들꽃 덤불 `D03_ThirstyBush`(표 행, 2026-12-10): 목마른 들꽃(D03)의 탑 문턱 약초 밭 변형. 피면 솜씨앗 터짐(`NS_Meadow_CottonBurst` — 환경 이펙트는 `EFT_Grim_Ambient` 여야 해서 마법 맞음 효과는 못 쓴다, `Grimoire.Dressing.Tables`) · 꽃 덤불(`AccentMesh` Flower_Clump_1, 핀 때만) · 키가 시든 것의 약 5 배. 들판의 D03 은 그대로다.
 
 ### 걷히는 막 — 몸이 숨으면 안 막는다 {#veil}
 

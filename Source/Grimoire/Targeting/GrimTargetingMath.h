@@ -32,6 +32,8 @@ struct FGrimTargetCandidate
 	bool bIsCurrent = false;
 	/** 퍼즐 표적(액터 태그 UGrimTargetingSettings::AimPriorityActorTag — 신전 촛불 · 덩굴 · 인장, 흥미지점 화로 · 굴 풀) — 조준점 우선을 받는다 */
 	bool bPuzzle = false;
+	/** 표적의 겉보기 반지름 각(도) — 조준점 우선의 각에서 뺀다(0 아래 없음). 0 이면 가운데 각만(UGrimTargetingSettings::bAimPriorityUseApparentRadius) */
+	float RadiusDegrees = 0.f;
 	float Score = 0.f;
 };
 
@@ -41,6 +43,9 @@ struct FGrimTargetCandidate
  */
 struct GRIMOIRE_API FGrimTargetingMath
 {
+	/** 반지름 RadiusCm 인 표적이 DistanceCm 에서 보이는 반지름 각(도) = atan(반지름 / 거리). 거리 0 이하 · 반지름 0 이하면 0 */
+	static float ApparentRadiusDegrees(float RadiusCm, float DistanceCm);
+
 	/** Origin 에서 Point 쪽이 Axis 와 이루는 각(도, 0~180). Axis 가 0 이거나 Point == Origin 이면 0 */
 	static float AngleFromAxisDegrees(const FVector& Origin, const FVector& Axis, const FVector& Point);
 

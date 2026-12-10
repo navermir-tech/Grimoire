@@ -50,6 +50,18 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Respawn", meta = (ClampMin = "0"))
 	float ResourceRespawnGameDays = 3.f;
 
+	/** 자리 값 CreaturesOnReward 로 나온 생물: 이 반경(cm) 안의 가장 가까운 플레이어 쪽에 낸다(굴에서 「튀어나옴」이 보이게). 0 이면 아무 쪽 */
+	UPROPERTY(config, EditAnywhere, Category = "Creatures", meta = (ClampMin = "0"))
+	float CreatureSpawnTowardPlayerRadius = 3000.f;
+
+	/** 그 생물이 소품에서 플레이어 쪽으로 나오는 거리(cm) */
+	UPROPERTY(config, EditAnywhere, Category = "Creatures", meta = (ClampMin = "0"))
+	float CreatureSpawnDistance = 90.f;
+
+	/** 나온 생물이 플레이어를 보고 멈춰 서 있는 시간(초) — 그 뒤 제 성질대로(겁 많으면 달아남). 0 = 바로 */
+	UPROPERTY(config, EditAnywhere, Category = "Creatures", meta = (ClampMin = "0"))
+	float CreatureSpawnPauseSeconds = 1.0f;
+
 	/** 바람에 날려 옮겨 갈 때 아래로 바닥을 찾는 깊이(cm) */
 	UPROPERTY(config, EditAnywhere, Category = "Motion", meta = (ClampMin = "100"))
 	float DriftGroundTraceDepth = 3000.f;

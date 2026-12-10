@@ -168,11 +168,18 @@ lines.append("key F 0.15")
 lines.append("wait 2")
 shot("31_herbs_gather")
 for k in range(3):
-    stand_near(H + f"Thirsty_{k}", 400)
-    cast(H + f"Thirsty_{k}", key="Two")
+    # 3 m · 아래로 20° — 4 m · -12° 에서는 꽃이 조준점 9° 밖이라 곁의 볼퍼팅어가 물을 받았다(8차)
+    stand_near(H + f"Thirsty_{k}", 300)
+    if k == 0:                            # 피는 순간(빛 터짐 · 덤불째 핌)을 바로 찍는다
+        face(H + f"Thirsty_{k}", -20)
+        lines += ["wait 0.4", "key Two 0.15", "wait 0.5"]
+        shot("32_thirsty_bloom_burst")
+        lines.append("wait 1.1")
+    else:
+        cast(H + f"Thirsty_{k}", key="Two", pitch=-20)
 shot("32_thirsty_watered")
-lines.append("wait 3")                    # 피는 데 걸림 — 1.8 배 꽃 · 나비 · 마나초 씨앗(8차 손질)
-face(H + "Thirsty_2", -15)
+lines.append("wait 3")                    # 나비 · 마나초 씨앗(8차 손질)
+face(H + "Thirsty_2", -18)
 shot("33_thirsty_bloomed")
 
 lines.append("say 4 재칼로프 굴")
@@ -183,12 +190,16 @@ shot("40_burrow_approach")
 for k in range(3):
     stand_near(R + f"DryGrass_{k}", 450)
     cast(R + f"DryGrass_{k}")
+    if k == 0:
+        # 마른 풀은 맞고 게임 시간 8 초 뒤 다 탄다(9차 영상 160 장 — 로그의 15 초는 영상 판 벽시계) → 재칼로프가 플레이어 쪽 90 cm 에 나와
+        # 1 초 멈칫, 그 뒤 달아남(ini CreatureSpawn*). cast 가 이미 1.6 초 기다림
+        lines.append("wait 6.7")
+        shot("42_jackalope_pops")
+        lines.append("wait 0.8")
+        shot("43_jackalope_flees")
 lines.append("wait 3")
 face(R + "Mound_0", -10)
 shot("41_burrow_burnt")
-lines.append("wait 2")                    # 다 탄 풀마다 재칼로프가 튀어나와 달아난다(8차 손질 — CreaturesOnReward)
-face(R + "DryGrass_2", -8)
-shot("42_jackalope_flees")
 
 lines.append("say 돌아가기")
 # 굴에서 탑으로 곧장(900, 440)은 연못가 (830, 462) 에서 막혔다(12-09 2차) — 들어온 길을 되짚어 길로 나간다
