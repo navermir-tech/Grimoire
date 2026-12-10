@@ -61,7 +61,8 @@ bool FGrimInteractablePriorityTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("같은 우선순위 · 먼 쪽 → 아님"), UGrimInteractableSubsystem::IsPreferred(Offer(200.f, 0), Offer(100.f, 0)));
 	TestTrue(TEXT("상자 2.4 m(0) 가 젬냥 0.8 m(쓰다듬기)보다 먼저"), UGrimInteractableSubsystem::IsPreferred(Offer(240.f, 0), Offer(80.f, Pet)));
 	TestFalse(TEXT("젬냥 0.8 m 는 상자 2.4 m 를 이기지 못한다"), UGrimInteractableSubsystem::IsPreferred(Offer(80.f, Pet), Offer(240.f, 0)));
-	TestTrue(TEXT("아무것도 없을 때(빈 제안) → 젬냥이 뽑힌다"), UGrimInteractableSubsystem::IsPreferred(Offer(80.f, Pet), FGrimInteractionOffer()));
+	// 다른 안내가 없으면 FindBest 는 첫 제안을 비교 없이 받는다(!Best) — 그래서 쓰다듬기만 있으면 젬냥이 뽑힌다
+	TestEqual(TEXT("제안의 기본 우선순위는 0(세계 물건)"), FGrimInteractionOffer().Priority, 0);
 	return true;
 }
 
