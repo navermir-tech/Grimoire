@@ -63,11 +63,38 @@ def walk_map(points):
         walk_to(*w(u, v), reach=150)
 
 
-def face(label, pitch=-12):
-    x, y, _ = at(label)
+# 어깨 너머 카메라(GrimPlayerCharacter CameraBoom: 팔 270 cm · SocketOffset 오른쪽 55 · 위 65, 캡슐 반 높이 96)
+ARM_CM, CAM_RIGHT_CM, CAM_UP_CM, PAWN_HALF_CM = 270.0, 55.0, 65.0, 96.0
+
+
+def camera_aim(px, py, pz, tx, ty, tz):
+    """카메라 광선이 표적을 지나는 요 · 피치 — 시점이 돌림에 따라 움직이므로 몇 번 되풀이한다.
+    폰에서 잰 요는 3.5 m 앞 표적에서 약 9° 비껴(오른쪽 어깨 55 cm) 조준점 우선 9° 밖이 된다(10차 — 꽃 둘을 놓침)"""
+    yaw = math.atan2(ty - py, tx - px)
+    pit = math.atan2(tz - pz, math.hypot(tx - px, ty - py))
+    for _ in range(8):
+        f = (math.cos(pit) * math.cos(yaw), math.cos(pit) * math.sin(yaw), math.sin(pit))
+        r = (-math.sin(yaw), math.cos(yaw), 0.0)
+        u = (-math.sin(pit) * math.cos(yaw), -math.sin(pit) * math.sin(yaw), math.cos(pit))
+        c = [p - ARM_CM * fv + CAM_RIGHT_CM * rv + CAM_UP_CM * uv for p, fv, rv, uv in zip((px, py, pz), f, r, u)]
+        v = (tx - c[0], ty - c[1], tz - c[2])
+        yaw = math.atan2(v[1], v[0])
+        pit = math.atan2(v[2], math.hypot(v[0], v[1]))
+    return math.degrees(yaw), math.degrees(pit)
+
+
+def face(label, pitch=-12, cam=False, aim_z=20.0):
+    """cam: 피치는 무시하고 카메라 광선이 표적(액터 + aim_z cm)을 지나게 겨눈다 — 마법을 쏘는 겨눔"""
+    x, y, z = at(label)
     global heading
-    yaw = math.degrees(math.atan2(y - pos[1], x - pos[0]))
-    lines.append(f"look {yaw:.0f} {pitch}")
+    if cam:
+        yaw, pitch = camera_aim(pos[0], pos[1], z + PAWN_HALF_CM, x, y, z + aim_z)
+        if heading is None or abs((yaw - heading + 180.0) % 360.0 - 180.0) > 45.0:
+            lines.append(f"look {yaw:.1f} {pitch:.1f}")   # 크게 돌면 look 이 4 초 안에 다 못 돈다(영상 판 — 12차: 162° 돌기가 10° 모자람) → 한 번 더
+        lines.append(f"look {yaw:.1f} {pitch:.1f}")
+    else:
+        yaw = math.degrees(math.atan2(y - pos[1], x - pos[0]))
+        lines.append(f"look {yaw:.0f} {pitch}")
     heading = yaw
 
 
@@ -80,7 +107,7 @@ def stand_near(label, dist_cm, from_label=None, reach=100):
 
 
 def cast(label, key="One", pitch=-12):
-    face(label, pitch)
+    face(label, pitch, cam=True)
     lines.append("wait 0.4")
     lines.append(f"key {key} 0.15")
     lines.append("wait 1.6")
@@ -160,18 +187,30 @@ walk_map([(1015, 625), (975, 640), (935, 655)])
 H = "Poi_PondEast_Herbs_"
 face(H + "HarvestCell", -6)
 shot("30_herbs_from_loop")
-stand_near(H + "HarvestCell", 150)      # 3 m 에서는 F 안내가 안 떴다(12-09 2차)
+stand_near(H + "HarvestCell", 150, reach=45)   # 3 m 에서는 F 안내가 안 떴다(12-09 2차). 닿음 45 — 뒤의 겨눔이 이 자리를 믿는다(11차)
 face(H + "HarvestCell", -30)
 lines.append("key F 0.15")
 lines.append("wait 2")
 lines.append("key F 0.15")
 lines.append("wait 2")
 shot("31_herbs_gather")
+# 10차: 덤불 셋이 한자리(지름 1.6 m)에 모였다 — 가운데 덤불에서 3.5 m 한 자리에 서서 셋을 차례로 겨눈다.
+# 아래로 20° — 4 m · -12° 에서는 꽃이 조준점 9° 밖이라 곁의 볼퍼팅어가 물을 받았다(8차)
+# 덤불 무더기 가운데에서 캔 자리 쪽으로 4.5 m 에 선다 — 캔 자리에서 1.5 m 넘게 떨어져야 돌아서는 방향이 맞다
+# (10차: 닿음 100 이라 캔 자리에 그대로 서서 겨눔이 비낌, 11차: 3.5 m 자리가 캔 자리 0.9 m 옆이라 거꾸로 돌아서서 11 m 헤맴)
+cxs = [at(H + f"Thirsty_{k}") for k in range(3)]
+mx, my = sum(c[0] for c in cxs) / 3, sum(c[1] for c in cxs) / 3
+# 서는 쪽은 캔 자리에 가까운 덤불 꼭짓점 방향 — 셋이 좌우로 벌어져 보인다(다른 쪽이면 둘이 한 줄로 겹쳐, 겉보기 반지름 규칙상 앞의 것만 물을 받음)
+vx, vy = max(((c[0] - mx, c[1] - my) for c in cxs), key=lambda v: (v[0] * (pos[0] - mx) + v[1] * (pos[1] - my)) / (math.hypot(*v) or 1.0))
+vn = math.hypot(vx, vy) or 1.0
+walk_to(mx + vx / vn * 450, my + vy / vn * 450, reach=40)
+# 물 마법을 먼저 한 번 허공에 쏴 「고른 마법」을 물로 바꾼다 — 불이 골라진 채면 덤불이 「사물」(반응 없음)이라 조준점 우선을 못 받아
+# 곁의 볼퍼팅어 · 땅이 물을 받았다(12차 LogChoice). 사람도 처음 2 를 누를 때 같은 일이 난다 — 후속 과제(시전할 마법 기준으로 대상 다시 고르기)
+face(H + "Thirsty_1", -12)
+lines += ["pitch 35", "wait 0.3", "key Two 0.15", "wait 1.2"]
 for k in range(3):
-    # 3 m · 아래로 20° — 4 m · -12° 에서는 꽃이 조준점 9° 밖이라 곁의 볼퍼팅어가 물을 받았다(8차)
-    stand_near(H + f"Thirsty_{k}", 300)
     if k == 0:                            # 피는 순간(빛 터짐 · 덤불째 핌)을 바로 찍는다
-        face(H + f"Thirsty_{k}", -20)
+        face(H + f"Thirsty_{k}", cam=True)
         lines += ["wait 0.4", "key Two 0.15", "wait 0.5"]
         shot("32_thirsty_bloom_burst")
         lines.append("wait 1.1")
@@ -179,7 +218,7 @@ for k in range(3):
         cast(H + f"Thirsty_{k}", key="Two", pitch=-20)
 shot("32_thirsty_watered")
 lines.append("wait 3")                    # 나비 · 마나초 씨앗(8차 손질)
-face(H + "Thirsty_2", -18)
+face(H + "Thirsty_1", -14)
 shot("33_thirsty_bloomed")
 
 lines.append("say 4 재칼로프 굴")
@@ -189,6 +228,9 @@ face(R + "Mound_0", -5)
 shot("40_burrow_approach")
 for k in range(3):
     stand_near(R + f"DryGrass_{k}", 450)
+    if k == 0:                            # 태우기 전 둔덕 · 구멍을 가까이서(10차 — 9차에 구멍이 검은 호로만 보였다)
+        face(R + "Hole_0", -8)
+        shot("40b_burrow_mound")
     cast(R + f"DryGrass_{k}")
     if k == 0:
         # 마른 풀은 맞고 게임 시간 8 초 뒤 다 탄다(9차 영상 160 장 — 로그의 15 초는 영상 판 벽시계) → 재칼로프가 플레이어 쪽 90 cm 에 나와

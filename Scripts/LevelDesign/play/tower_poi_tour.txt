@@ -29,7 +29,7 @@ walk 10539 4923 120
 walk 10300 5650 120
 look 165 -4
 walk 9752 5798 100
-look 141 -12
+look 131.5 -24.9
 wait 0.4
 key One 0.15
 wait 1.6
@@ -39,7 +39,7 @@ look -147 -4
 walk 9450 5600 100
 look 112 -4
 walk 9150 6350 100
-look 135 -12
+look 127.6 -19.0
 wait 0.4
 key One 0.15
 wait 1.6
@@ -51,7 +51,8 @@ look -125 -4
 walk 9201 5247 100
 look -96 -4
 walk 9150 4750 100
-look 152 -12
+look 145.4 -16.8
+look 145.4 -16.8
 wait 0.4
 key One 0.15
 wait 1.6
@@ -83,7 +84,7 @@ walk 17370 4870 120
 walk 18241 5741 120
 walk 19111 6611 120
 walk 19982 7482 100
-look 45 -12
+look 38.0 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
@@ -124,7 +125,7 @@ walk 26230 -6695 120
 walk 24959 -6891 120
 walk 23689 -7086 120
 walk 22419 -7282 120
-walk 21148 -7477 100
+walk 21148 -7477 45
 look -171 -30
 key F 0.15
 wait 2
@@ -132,37 +133,39 @@ key F 0.15
 wait 2
 shot Saved/TowerPoi/play/31_herbs_gather.png
 wait 0.5
-look 50 -4
-walk 21327 -7262 100
-look 50 -20
+look 138 -4
+walk 20993 -7339 40
+look -68 -12
+pitch 35
+wait 0.3
+key Two 0.15
+wait 1.2
+look -58.5 -16.3
 wait 0.4
 key Two 0.15
 wait 0.5
 shot Saved/TowerPoi/play/32_thirsty_bloom_burst.png
 wait 0.5
 wait 1.1
-look -81 -4
-walk 21402 -7741 100
-look -81 -20
+look -74.6 -16.3
 wait 0.4
 key Two 0.15
 wait 1.6
-look 165 -4
-walk 20592 -7524 100
-look 165 -20
+look -68.7 -21.8
 wait 0.4
 key Two 0.15
 wait 1.6
 shot Saved/TowerPoi/play/32_thirsty_watered.png
 wait 0.5
 wait 3
-look 165 -18
+look -68 -14
 shot Saved/TowerPoi/play/33_thirsty_bloomed.png
 wait 0.5
 say 4 재칼로프 굴
-look -127 -4
-walk 19728 -8682 120
-walk 18864 -9841 120
+look -129 -4
+walk 20245 -8255 120
+walk 19496 -9170 120
+walk 18748 -10085 120
 walk 18000 -11000 150
 look -163 -4
 walk 16800 -11360 120
@@ -173,12 +176,15 @@ walk 12000 -12800 150
 look -113 -5
 shot Saved/TowerPoi/play/40_burrow_approach.png
 wait 0.5
-walk 11451 -14117 120
-walk 10902 -15434 120
-walk 10354 -16751 120
-walk 9805 -18068 120
-walk 9256 -19386 100
-look -113 -12
+walk 11434 -14116 120
+walk 10868 -15433 120
+walk 10302 -16749 120
+walk 9737 -18065 120
+walk 9171 -19382 100
+look -103 -8
+shot Saved/TowerPoi/play/40b_burrow_mound.png
+wait 0.5
+look -120.3 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
@@ -188,29 +194,29 @@ wait 0.5
 wait 0.8
 shot Saved/TowerPoi/play/43_jackalope_flees.png
 wait 0.5
-look -73 -4
-walk 9354 -19699 100
-look -73 -12
+look -65 -4
+walk 9362 -19784 100
+look -71.6 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
-look -178 -4
-walk 9042 -19712 100
-look -178 -12
+look 176 -4
+walk 8951 -19756 100
+look 169.1 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
 wait 3
-look -98 -10
+look -79 -10
 shot Saved/TowerPoi/play/41_burrow_burnt.png
 wait 0.5
 say 돌아가기
-look 67 -4
-walk 9535 -18560 120
-walk 10028 -17408 120
-walk 10521 -16256 120
-walk 11014 -15104 120
-walk 11507 -13952 120
+look 66 -4
+walk 9459 -18597 120
+walk 9967 -17437 120
+walk 10475 -16278 120
+walk 10984 -15119 120
+walk 11492 -13959 120
 walk 12000 -12800 150
 look 17 -4
 walk 13200 -12440 120
