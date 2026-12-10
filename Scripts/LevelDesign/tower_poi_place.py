@@ -273,12 +273,14 @@ if not DRY and g is not None:
     try:
         door.set_editor_property("open_fx", unreal.load_asset("/Game/Grimoire/MagicFX/Bolt/Elements/NS_BoltEl_Light_Impact"))
         door.set_editor_property("open_fx_scale", unreal.Vector(2.0, 2.0, 2.0))
-        # 알림 자리 = 문 액터 자리(처음 기둥 가운데 — 땅 아래 rise - 90 + height/2 cm) + 이 값. 솟기 시작할 때 땅 위 30 cm 에서 터지게
-        door.set_editor_property("open_cue_offset", unreal.Vector(0, 0, (rise - 90.0) + height / 2 + 30.0))
+        # 알림 자리 = 문 액터 자리(처음 기둥 가운데 — 땅 아래 rise - 90 + height/2 cm, 몸체만 솟고 액터는 그대로) + 이 값.
+        # 다 솟았을 때 상자 위(땅 위 90 + 60 cm)에서 터지게 — 솟기 시작할 때는 플레이어가 아직 숨은 등잔 쪽을 보고 있다(12-10)
+        door.set_editor_property("open_cue_offset", unreal.Vector(0, 0, (rise - 90.0) + height / 2 + 150.0))
+        door.set_editor_property("open_light_seconds", 1.5)
         door.set_editor_property("open_light_intensity", 45.0)
         door.set_editor_property("open_light_color", unreal.LinearColor(1.0, 0.78, 0.45, 1.0))   # 등잔 불빛과 같은 따뜻한 빛
-        door.set_editor_property("open_cue_when", unreal.GrimDoorCueMoment.ON_START)
-        log("받침 알림: 빛 터짐 · 빛 45 cd(솟기 시작할 때)")
+        door.set_editor_property("open_cue_when", unreal.GrimDoorCueMoment.ON_FULLY_OPEN)
+        log("받침 알림: 빛 터짐 ×2 · 빛 45 cd 1.5 초(다 솟았을 때, 상자 위)")
     except Exception as e:
         log(f"받침 알림 칸 없음 — 건너뜀({e})")   # 엔진 큐브 기본 재질은 어두운 민 상자로 보였다(12-10) — 선돌 · 탑과 같은 돌
     stamp(door, p, "Pillar", "/Play")

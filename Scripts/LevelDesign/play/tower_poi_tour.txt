@@ -52,8 +52,8 @@ look 152 -12
 wait 0.4
 key One 0.15
 wait 1.6
+look 101 -8
 wait 4
-look 84 -4
 walk 9201 5247 100
 look 112 -15
 shot Saved/TowerPoi/play/13_pillar_risen.png

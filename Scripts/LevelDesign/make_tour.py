@@ -122,6 +122,7 @@ walk_to(9450, 5600, reach=100)
 walk_to(9201, 5247, reach=100)         # 틈
 walk_to(9150, 4750, reach=100)
 cast(B + "LampHidden")
+face(B + "Chest", -8)                  # 셋째 불 뒤 곧장 받침 쪽 — 3 초 솟고 다 솟으면 빛이 터진다(문 열림 알림)
 lines.append("wait 4")
 walk_to(9201, 5247, reach=100)         # 틈으로 다시 들어가
 face(B + "Chest", -15)
