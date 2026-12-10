@@ -299,6 +299,16 @@ bool FGrimHunterDecideFightTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("폭주는 한 번"), GrimHunterMath::Decide(Officer, S, AlertSeconds, HomeArrive).bEnrage);
 	TestFalse(TEXT("추적자는 폭주 없음"), GrimHunterMath::Decide(Def, Fighting(1000.f), AlertSeconds, HomeArrive).bEnrage);
 
+	// 혼자면 부하를 줄인다(Q456, QA-DGN-060) — 사람 수 < PartyPlayers 면 MinionCountSolo, -1 이면 그대로
+	FGrimHunterDef Solo = MakeOfficer();
+	TestEqual(TEXT("혼자 칸이 없으면(-1) 혼자도 그대로"), Solo.MinionCountFor(1, 2), 2);
+	Solo.MinionCountSolo = 1;
+	TestEqual(TEXT("혼자면 부하 하나"), Solo.MinionCountFor(1, 2), 1);
+	TestEqual(TEXT("둘이면 부하 둘"), Solo.MinionCountFor(2, 2), 2);
+	TestEqual(TEXT("셋이어도 둘"), Solo.MinionCountFor(3, 2), 2);
+	Solo.MinionCountSolo = 0;
+	TestEqual(TEXT("혼자 0 이면 안 부름"), Solo.MinionCountFor(1, 2), 0);
+
 	FGrimHunterSenses Patrol;
 	Patrol.bHasTarget = true;
 	Patrol.bProvoked = true;
@@ -424,6 +434,15 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("HunterLoot.csv 문제 없음"), Problems.Num(), 0);
 
 	TestEqual(TEXT("사냥꾼 세 종류"), Catalog.Hunters.Num(), 3);
+	if (const FGrimHunterDef* OfficerDef = Catalog.FindHunter(TEXT("Officer")))
+	{
+		TestEqual(TEXT("대장은 혼자면 부하 하나(MinionCountSolo)"), OfficerDef->MinionCountSolo, 1);
+		TestEqual(TEXT("대장은 둘 이상이면 둘"), OfficerDef->MinionCount, 2);
+	}
+	if (const FGrimHunterDef* TrackerDef = Catalog.FindHunter(TEXT("Tracker")))
+	{
+		TestEqual(TEXT("빈 MinionCountSolo 는 -1"), TrackerDef->MinionCountSolo, -1);
+	}
 	const TCHAR* Kinds[] = { TEXT("Tracker"), TEXT("Butcher"), TEXT("Officer") };
 	const EGrimHunterRole Roles[] = { EGrimHunterRole::Tracker, EGrimHunterRole::Butcher, EGrimHunterRole::Officer };
 

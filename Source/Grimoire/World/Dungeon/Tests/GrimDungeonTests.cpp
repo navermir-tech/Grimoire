@@ -10,6 +10,7 @@
 #include "World/Dungeon/GrimDungeonFlash.h"
 #include "GameFramework/PlayerController.h"
 #include "Factions/Hunters/GrimHunter.h"
+#include "Factions/Hunters/GrimHunterSettings.h"
 #include "AIController.h"
 #include "EngineUtils.h"
 #include "Engine/TargetPoint.h"
@@ -507,15 +508,19 @@ bool FGrimDungeonArenaTest::RunTest(const FString& Parameters)
 			Minions.Add(*It);
 		}
 	}
-	TestEqual(TEXT("부하 둘이 방 태그를 물려받는다"), Minions.Num(), 2);
+	// 시험 월드는 게임 상태가 없어 「혼자」 — 대장은 MinionCountSolo 만큼 부른다(Q456)
+	const FGrimHunterDef* OfficerDef = UGrimHunterSettings::GetCatalog().FindHunter(TEXT("Officer"));
+	const int32 Expect = OfficerDef ? OfficerDef->MinionCountFor(1, GetDefault<UGrimDungeonSettings>()->PartyPlayers) : 2;
+	TestEqual(TEXT("혼자: 부하 하나"), Expect, 1);
+	TestEqual(TEXT("부른 부하가 방 태그를 물려받는다"), Minions.Num(), Expect);
 	for (const AGrimHunter* Minion : Minions)
 	{
 		TestFalse(TEXT("부하는 방 태그 말고는 안 물려받는다"), Minion->Tags.Contains(TEXT("Ruin_E")));
 		TestTrue(TEXT("부하는 벽 이쪽(방 안)"), Minion->GetActorLocation().X < Room4.X + 680.0 && Arena4->IsInside(Minion->GetActorLocation()));
 	}
 	Arena4->Evaluate(0.25f);
-	TestEqual(TEXT("방이 부하도 센다"), Arena4->NumEnemiesAlive(), 3);
-	TestEqual(TEXT("HUD 수 3"), Arena4->GetEnemiesLeft(), 3);
+	TestEqual(TEXT("방이 부하도 센다"), Arena4->NumEnemiesAlive(), 1 + Expect);
+	TestEqual(TEXT("HUD 수 = 대장 + 부하"), Arena4->GetEnemiesLeft(), 1 + Expect);
 	// 잠근 뒤 벽 너머로 간(밀려난) 이 방 적은 불러들인다
 	if (Minions.Num() > 0)
 	{
@@ -525,7 +530,7 @@ bool FGrimDungeonArenaTest::RunTest(const FString& Parameters)
 		Minions[0]->ApplyDebugDamage(100000.f);
 	}
 	Arena4->Evaluate(0.25f);
-	TestEqual(TEXT("하나 쓰러지면 HUD 수 2"), Arena4->GetEnemiesLeft(), 2);
+	TestEqual(TEXT("하나 쓰러지면 HUD 수가 준다"), Arena4->GetEnemiesLeft(), Expect);
 	for (AGrimHunter* Minion : Minions)
 	{
 		Minion->ApplyDebugDamage(100000.f);

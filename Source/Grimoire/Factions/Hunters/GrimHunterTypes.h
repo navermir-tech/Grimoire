@@ -134,6 +134,14 @@ struct GRIMOIRE_API FGrimHunterDef
 	/** 처음 싸움에 들어갈 때 부르는 부하 */
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") FName MinionKind;
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") int32 MinionCount = 0;
+	/** 혼자일 때(게임의 사람 수 < UGrimDungeonSettings.PartyPlayers) 부르는 부하 수(Q456 「혼자면 적 수를 줄임」). -1 = MinionCount 그대로 */
+	UPROPERTY(BlueprintReadOnly, Category = "Hunter") int32 MinionCountSolo = -1;
+
+	/** 사람 수에 맞춘 부하 수 — 혼자(Players < PartyPlayers)면 MinionCountSolo(있으면) */
+	int32 MinionCountFor(int32 Players, int32 PartyPlayers) const
+	{
+		return Players < PartyPlayers && MinionCountSolo >= 0 ? MinionCountSolo : MinionCount;
+	}
 
 	/** 몸의 속성(맞을 때 상성 — 비우면 없음). 예: Element.Dark */
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") FName BodyElement;

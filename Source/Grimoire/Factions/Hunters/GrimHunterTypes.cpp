@@ -448,6 +448,7 @@ namespace GrimHunterMath
 			Def.EnrageWindupScale = C.GetFloat(Row, TEXT("EnrageWindupScale"), 1.f);
 			Def.MinionKind = Local::NameOrNone(C.Get(Row, TEXT("MinionKind")));
 			Def.MinionCount = C.GetInt(Row, TEXT("MinionCount"), 0);
+			Def.MinionCountSolo = C.GetInt(Row, TEXT("MinionCountSolo"), -1);
 			Def.BodyElement = Local::NameOrNone(C.Get(Row, TEXT("BodyElement")));
 			Def.AppearanceRule = Local::NameOrNone(C.Get(Row, TEXT("AppearanceRule")));
 			Def.ClothPrimary = Local::NameOrNone(C.Get(Row, TEXT("ClothPrimary")));

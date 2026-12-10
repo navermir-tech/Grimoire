@@ -5,6 +5,7 @@
 #include "Factions/Hunters/GrimHunterSettings.h"
 #include "Factions/Hunters/GrimHunterSpeechWidget.h"
 #include "World/Dungeon/GrimDungeonArena.h"
+#include "World/Dungeon/GrimDungeonSettings.h"
 #include "Appearance/GrimAppearanceComponent.h"
 #include "Appearance/GrimAppearanceSettings.h"
 #include "Appearance/GrimAppearanceTypes.h"
@@ -612,9 +613,13 @@ void AGrimHunter::CallMinionsServer()
 	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 	const UCapsuleComponent* Capsule = GetCapsuleComponent();
 	const FString& TagPrefix = UGrimHunterSettings::Get()->MinionInheritTagPrefix;
-	for (int32 Index = 0; Index < Def->MinionCount; ++Index)
+	// 혼자면 줄인다(Q456) — 12-10 신전 노치트 판 10 · 11: 3서클 혼자 대장 + 추적자 둘에게 15 · 26 초에 쓰러졌다(QA-DGN-060)
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	const int32 Players = GameState ? GameState->PlayerArray.Num() : 1;
+	const int32 Count = Def->MinionCountFor(Players, GetDefault<UGrimDungeonSettings>()->PartyPlayers);
+	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		const float Yaw = GetActorRotation().Yaw + 180.f + (Index - (Def->MinionCount - 1) * 0.5f) * 70.f;
+		const float Yaw = GetActorRotation().Yaw + 180.f + (Index - (Count - 1) * 0.5f) * 70.f;
 		// 바라는 자리(대장 뒤)에서 벽 · 잠긴 방 상자를 따져 고친다 — 벽 너머에 서면 잠긴 방이 안 열렸다(12-10 신전 E1, QA-DGN-059)
 		const FVector Want = Feet + FRotator(0.f, Yaw, 0.f).Vector() * Radius;
 		const FVector Resolved = ResolveMinionSpot(GetWorld(), this, Want, Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight());
