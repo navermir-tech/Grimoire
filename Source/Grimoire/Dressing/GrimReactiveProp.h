@@ -165,6 +165,8 @@ private:
 	/** 표 행을 액터에 입힌다(메시 · 재질 · 상자 · 불 · 상태 컴포넌트의 재질 · 처음 상태). 에디터 · 게임 모두 */
 	void ApplyDefinition();
 	void RefreshPropVisuals();
+	/** 폰을 막을까 — 바뀐 모습이 몸을 숨기면(bAltHidesBody: 걷힌 막 · 다 탄 풀) 막지 않는다. 서버 · 클라이언트 모두 */
+	void UpdateBlocking();
 	void HandlePropStateChanged(UGrimElementalStateComponent* Component, FGameplayTag StateTag, float OldIntensity, float NewIntensity);
 	void SpawnReward();
 	void DriftWithWind();

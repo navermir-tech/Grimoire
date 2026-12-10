@@ -849,4 +849,31 @@ bool FGrimDressingReplicationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDressingVeilTest, "Grimoire.Dressing.Veil", GrimDressingTest::Flags)
+bool FGrimDressingVeilTest::RunTest(const FString& Parameters)
+{
+	// 바람솜 막(D01_CottonVeil): 처음에는 폰을 막고, 바람에 걷히면(몸이 숨는 바뀐 모습) 지나갈 수 있다. 다시 나지 않는다
+	FGrimDressingData::Reset();
+	GrimDressingTest::FScopedGameWorld TestWorld;
+	AGrimReactiveProp* Veil = TestWorld.SpawnProp(TEXT("D01_CottonVeil"), FVector(0.f, 0.f, 0.f));
+	AGrimReactiveProp* Lamp = TestWorld.SpawnProp(TEXT("D04_StoneLamp"), FVector(800.f, 0.f, 0.f));
+	if (!TestNotNull(TEXT("막 행이 있다"), Veil ? Veil->GetRow() : nullptr))
+	{
+		return false;
+	}
+	auto Blocker = [](AGrimReactiveProp* Prop) { return Cast<UBoxComponent>(Prop->GetDefaultSubobjectByName(TEXT("PawnBlocker"))); };
+	TestTrue(TEXT("처음: 폰을 막는다"), Blocker(Veil)->IsCollisionEnabled() && Blocker(Veil)->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block);
+	TestTrue(TEXT("처음: 다시 나지 않는 막"), Veil->GetRow()->ResetRule == EGrimPropReset::Never);
+
+	UGrimElementalStatics::ApplyStimulusToActor(Veil, GrimDressingTest::Stim(GrimTags::Element_Wind, 1.f), nullptr);
+	TestTrue(TEXT("바람: 걷혔다(State.Spent)"), Veil->GetElementalState()->HasState(GrimDressingTags::State_Spent));
+	TestFalse(TEXT("바람: 이제 막지 않는다"), Blocker(Veil)->IsCollisionEnabled());
+
+	// 몸이 숨지 않는 바뀐 모습(등잔 켜짐)은 그대로 막는다 — 등잔은 행 bBlocksPawn(맞음 상자)
+	UGrimElementalStatics::ApplyStimulusToActor(Lamp, GrimDressingTest::Stim(GrimTags::Element_Fire, 1.f), nullptr);
+	const UBoxComponent* LampHit = Cast<UBoxComponent>(Lamp->GetDefaultSubobjectByName(TEXT("HitBox")));
+	TestTrue(TEXT("켜진 등잔은 여전히 폰을 막는다"), LampHit && LampHit->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block);
+	return true;
+}
+
 #endif

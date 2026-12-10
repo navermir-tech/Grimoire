@@ -196,11 +196,10 @@ void AGrimReactiveProp::ApplyDefinition()
 
 	HitBox->SetBoxExtent(Row->HitExtent, false);
 	HitBox->SetRelativeLocation(Row->HitOffset);
-	HitBox->SetCollisionResponseToChannel(ECC_Pawn, Row->bBlocksPawn ? ECR_Block : ECR_Overlap);
 	const bool bHasBlocker = Row->BlockExtent.GetMin() > 0.f;
 	PawnBlocker->SetBoxExtent(bHasBlocker ? Row->BlockExtent : FVector(1.f), false);
 	PawnBlocker->SetRelativeLocation(Row->BlockOffset);
-	PawnBlocker->SetCollisionEnabled(bHasBlocker ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	UpdateBlocking();
 
 	FlameMesh->SetRelativeLocation(Row->FlameOffset);
 	FlameScaleAtOne = Row->FlameScale;
@@ -362,7 +361,22 @@ void AGrimReactiveProp::HandlePropStateChanged(UGrimElementalStateComponent* Com
 	{
 		ScheduleReset();
 	}
+	UpdateBlocking();
 	RefreshPropVisuals();
+}
+
+void AGrimReactiveProp::UpdateBlocking()
+{
+	const FGrimReactivePropRow* Row = GetRow();
+	if (!Row)
+	{
+		return;
+	}
+	// 몸이 숨는 바뀐 모습(바람에 걷힌 솜 막 · 다 탄 마른 풀)이면 지나갈 수 있다
+	const bool bCleared = Row->bAltHidesBody && Row->AltState.IsValid() && ElementalState->HasState(Row->AltState);
+	HitBox->SetCollisionResponseToChannel(ECC_Pawn, Row->bBlocksPawn && !bCleared ? ECR_Block : ECR_Overlap);
+	const bool bHasBlocker = Row->BlockExtent.GetMin() > 0.f;
+	PawnBlocker->SetCollisionEnabled(bHasBlocker && !bCleared ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
 void AGrimReactiveProp::RefreshPropVisuals()
