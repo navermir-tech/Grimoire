@@ -23,6 +23,7 @@ shot Saved/TowerPoi/play/10b_brazier_from_wall_end.png
 wait 0.5
 walk 11539 3098 120
 walk 10778 4196 120
+look 108 -4
 walk 10539 4923 120
 walk 10300 5650 120
 look 165 -4
@@ -47,6 +48,7 @@ look -68 -4
 walk 9450 5600 100
 look -125 -4
 walk 9201 5247 100
+look -96 -4
 walk 9150 4750 100
 look 152 -12
 wait 0.4
@@ -54,6 +56,7 @@ key One 0.15
 wait 1.6
 look 101 -8
 wait 4
+look 84 -4
 walk 9201 5247 100
 look 112 -15
 shot Saved/TowerPoi/play/13_pillar_risen.png

@@ -39,7 +39,7 @@ def turn_toward(x, y):
     if pos is None:
         return
     yaw = math.degrees(math.atan2(y - pos[1], x - pos[0]))
-    if heading is None or abs((yaw - heading + 180.0) % 360.0 - 180.0) > 30.0:
+    if heading is None or abs((yaw - heading + 180.0) % 360.0 - 180.0) > 10.0:   # 30° 로는 28° 비낀 4.5 m 목표를 맴돎(12-10 6차)
         lines.append(f"look {yaw:.0f} -4")
     heading = yaw
 

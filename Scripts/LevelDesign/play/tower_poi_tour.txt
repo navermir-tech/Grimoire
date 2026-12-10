@@ -23,6 +23,7 @@ shot Saved/TowerPoi/play/10b_brazier_from_wall_end.png
 wait 0.5
 walk 11539 3098 120
 walk 10778 4196 120
+look 108 -4
 walk 10539 4923 120
 walk 10300 5650 120
 look 165 -4
@@ -47,6 +48,7 @@ look -68 -4
 walk 9450 5600 100
 look -125 -4
 walk 9201 5247 100
+look -96 -4
 walk 9150 4750 100
 look 152 -12
 wait 0.4
@@ -54,6 +56,7 @@ key One 0.15
 wait 1.6
 look 101 -8
 wait 4
+look 84 -4
 walk 9201 5247 100
 look 112 -15
 shot Saved/TowerPoi/play/13_pillar_risen.png
@@ -67,6 +70,7 @@ wait 0.5
 look -4 -4
 walk 9752 5798 120
 say 2 길손의 돌무더기
+look -15 -4
 walk 11102 5438 120
 walk 12451 5079 120
 walk 13801 4719 120
@@ -106,6 +110,7 @@ walk 22093 5084 120
 walk 22896 3890 120
 walk 23698 2695 120
 walk 24500 1500 150
+look -69 -4
 walk 25000 167 120
 walk 25500 -1167 120
 walk 26000 -2500 150
@@ -229,6 +234,7 @@ walk 12750 2200 120
 walk 11500 1600 120
 walk 10250 1000 120
 walk 9000 400 150
+look -175 -4
 walk 7750 300 120
 walk 6500 200 120
 walk 5250 100 120
