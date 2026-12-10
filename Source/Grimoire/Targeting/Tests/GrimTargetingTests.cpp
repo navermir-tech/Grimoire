@@ -1,6 +1,13 @@
 #include "Misc/AutomationTest.h"
 #include "Targeting/GrimTargetingMath.h"
 #include "Targeting/GrimTargetingSettings.h"
+#include "Interaction/GrimElementalReactionLibrary.h"
+#include "Interaction/GrimInteractionSettings.h"
+#include "Core/GrimElementalTypes.h"
+#include "Core/GrimGameplayTags.h"
+#include "Dressing/GrimDressingTags.h"
+#include "Misc/Paths.h"
+#include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -389,6 +396,53 @@ bool FGrimTargetingAimPriorityTest::RunTest(const FString& Parameters)
 		FGrimTargetingMath::SortAndCap(D, true, 32, Aim, Keep);
 		TestFalse(TEXT("④ 3.5° 차이 — 조준점 쪽으로 넘어감"), D[0].bIsCurrent);
 	}
+	return true;
+}
+
+// 시전할 마법 기준 반응(12-11 탑 문턱 13차): 숫자 키 시전은 고른 마법을 바꾸지 않는다 — 불이 골라진 채 물 슬롯을 눌러도
+// 대상은 「물에 반응하나」로 다시 고른다(UGrimTargetingComponent::GetCurrentAimForSpell). 여기서는 반응 표 → 갈래 → 조준점 우선 사슬을 본다.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimTargetingCastSpellTest, "Grimoire.Targeting.Priority.CastSpell", GrimTargetingTestsPrivate::TestFlags)
+bool FGrimTargetingCastSpellTest::RunTest(const FString& Parameters)
+{
+	using namespace GrimTargetingTestsPrivate;
+	TArray<FString> Problems;
+	TStrongObjectPtr<UDataTable> Table(FGrimElementalReactionLibrary::LoadTableFromCSVFile(
+		FPaths::Combine(FPaths::ProjectContentDir(), GetDefault<UGrimInteractionSettings>()->ReactionTableCSV), Problems));
+	if (!TestNotNull(TEXT("반응 표를 읽는다"), Table.Get()))
+	{
+		return false;
+	}
+	// 시든 목마른 덤불(D03_ThirstyBush): 물에는 규칙(Thirsty_Revive)이 있고 불에는 없다
+	FGrimElementalStateArray Wilted;
+	TArray<FGrimElementalStateChange> Changes;
+	Wilted.SetIntensity(GrimDressingTags::State_Wilted, 1.f, Changes);
+	const FGameplayTagContainer Thirsty(GrimDressingTags::Material_Thirsty);
+	FGrimElementalStimulus Water;
+	Water.Element = GrimTags::Element_Water;
+	FGrimElementalStimulus Fire;
+	Fire.Element = GrimTags::Element_Fire;
+	const bool bReactsWater = FGrimElementalReactionLibrary::FindStimulusRule(Table.Get(), Wilted, Thirsty, Water) != nullptr;
+	const bool bReactsFire = FGrimElementalReactionLibrary::FindStimulusRule(Table.Get(), Wilted, Thirsty, Fire) != nullptr;
+	TestTrue(TEXT("시든 덤불은 물에 반응"), bReactsWater);
+	TestFalse(TEXT("시든 덤불은 불에 반응 없음"), bReactsFire);
+
+	const FGrimTargetScoreWeights Weights;
+	const UGrimTargetingSettings* Settings = GetDefault<UGrimTargetingSettings>();
+	auto Pick = [&](bool bReacts)
+	{
+		TArray<FGrimTargetCandidate> C;
+		FGrimTargetCandidate Bush = MakeCandidate(FGrimTargetingMath::Categorize(EGrimTargetKind::Object, bReacts), 1.f, 450.f, false, Weights);
+		Bush.bPuzzle = true;                 // 조준점 아래(가운데 각 1°, 몸 반지름 4°)
+		Bush.RadiusDegrees = 4.f;
+		C.Add(MakeCandidate(EGrimTargetCategory::Creature, 6.f, 300.f, false, Weights));   // 곁의 볼퍼팅어(6°, 더 가까움)
+		C.Add(Bush);
+		FGrimTargetingMath::SortAndCap(C, true, 32, Settings->AimPriorityHalfAngleDegrees, Settings->AimPriorityKeepDegrees);
+		return C[0].Category;
+	};
+	// 시전할 마법(물) 기준이면 조준점 아래 덤불이 곁의 생물을 이긴다
+	TestEqual(TEXT("물을 시전하면 조준점 아래 물 반응 덤불"), static_cast<int32>(Pick(bReactsWater)), static_cast<int32>(EGrimTargetCategory::ReactiveObject));
+	// 반응 없는 사물(고른 마법 = 불 기준)은 퍼즐이어도 덤이 없다 — 예전 버그의 모습: 곁의 생물이 물을 받았다
+	TestEqual(TEXT("반응 없는 사물은 덤 없음 — 곁의 생물"), static_cast<int32>(Pick(bReactsFire)), static_cast<int32>(EGrimTargetCategory::Creature));
 	return true;
 }
 

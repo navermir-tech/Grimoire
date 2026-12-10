@@ -204,10 +204,8 @@ mx, my = sum(c[0] for c in cxs) / 3, sum(c[1] for c in cxs) / 3
 vx, vy = max(((c[0] - mx, c[1] - my) for c in cxs), key=lambda v: (v[0] * (pos[0] - mx) + v[1] * (pos[1] - my)) / (math.hypot(*v) or 1.0))
 vn = math.hypot(vx, vy) or 1.0
 walk_to(mx + vx / vn * 450, my + vy / vn * 450, reach=40)
-# 물 마법을 먼저 한 번 허공에 쏴 「고른 마법」을 물로 바꾼다 — 불이 골라진 채면 덤불이 「사물」(반응 없음)이라 조준점 우선을 못 받아
-# 곁의 볼퍼팅어 · 땅이 물을 받았다(12차 LogChoice). 사람도 처음 2 를 누를 때 같은 일이 난다 — 후속 과제(시전할 마법 기준으로 대상 다시 고르기)
-face(H + "Thirsty_1", -12)
-lines += ["pitch 35", "wait 0.3", "key Two 0.15", "wait 1.2"]
+# 사람처럼 바로 2(물)를 누른다 — 시전하는 순간 시전할 마법 기준으로 대상을 다시 고르므로(12-11) 불이 골라진 채여도 덤불이 우선.
+# (12 · 13차는 허공에 한 번 쏴 고른 마법을 바꾸려 했으나, 숫자 키 시전은 고른 마법을 바꾸지 않아 소용없었다)
 for k in range(3):
     if k == 0:                            # 피는 순간(빛 터짐 · 덤불째 핌)을 바로 찍는다
         face(H + f"Thirsty_{k}", cam=True)
