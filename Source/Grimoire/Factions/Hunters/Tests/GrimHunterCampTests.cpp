@@ -359,20 +359,48 @@ bool FGrimHunterCampsDataTest::RunTest(const FString& Parameters)
 		{
 			TestNotNull(FString::Printf(TEXT("꾸밈 에셋 %s"), *Row.Asset.ToString()), Row.Asset.TryLoad());
 		}
+		// 팩 NS_Fire 는 그려지지 않을 때가 있어 쓰지 않는다 — 불꽃은 Kind Flame(M_Grim_Flame, 메인 12-11). 되돌아가지 않게
+		TestFalse(FString::Printf(TEXT("꾸밈 줄에 NS_Fire 없음(%s)"), *Row.Note.Left(12)), Row.Asset.ToString().Contains(TEXT("NS_Fire")));
+		if (Row.Kind == EGrimHunterCampDressingKind::Flame)
+		{
+			TestTrue(TEXT("불꽃 줄은 M_Grim_Flame"), Row.Asset.ToString().Contains(TEXT("M_Grim_Flame")));
+			TestTrue(TEXT("불꽃 높이 · 폭 > 0"), Row.Height > 0.f && Row.Value > 0.f);
+		}
+		// 성능 규칙 23 — 작은 불빛(반경 10 m 아래)은 30 m 안에서 끈다
+		if (Row.Kind == EGrimHunterCampDressingKind::Light && Row.Height > 0.f && Row.Height < 1000.f)
+		{
+			TestTrue(FString::Printf(TEXT("작은 불빛 %s 끄는 거리 0 < Far ≤ 30 m"), *Row.Note.Left(12)), Row.Far > 0.f && Row.Far <= 3000.f);
+		}
+		// 성능 규칙 23 예외(메인 12-11) — 길에서 보이는 단서 불빛(반경 10 m 이상)은 150 m 안에서 끈다(그림자는 코드가 늘 끈다), 반경은 15 m 까지
+		if (Row.Kind == EGrimHunterCampDressingKind::Light && Row.Height >= 1000.f)
+		{
+			TestTrue(FString::Printf(TEXT("단서 불빛 %s 0 < Far ≤ 150 m · 반경 ≤ 15 m"), *Row.Note.Left(12)), Row.Far > 0.f && Row.Far <= 15000.f && Row.Height <= 1500.f);
+		}
+	}
+	// 야영지마다 멀리 보이는 단서 불빛은 둘까지(모닥불 하나 + 화톳불대 하나)
+	for (const FGrimHunterCampDef& Def : Defs)
+	{
+		int32 FarLights = 0;
+		for (const FGrimHunterCampDressingRow& Row : Dressing)
+		{
+			FarLights += (Row.Kind == EGrimHunterCampDressingKind::Light && Row.Height >= 1000.f && GrimHunterCampDressingMath::Applies(Row, Def.Row.Size, Def.Id)) ? 1 : 0;
+		}
+		TestTrue(FString::Printf(TEXT("%s 멀리 보이는 불빛 %d ≤ 2"), *Def.Id.ToString(), FarLights), FarLights <= 2);
 	}
 	for (const TCHAR* Size : { TEXT("Small"), TEXT("Medium"), TEXT("Large") })
 	{
-		int32 Blocks = 0, Fx = 0, Lights = 0;
+		int32 Blocks = 0, Fx = 0, Flames = 0, Lights = 0;
 		for (const FGrimHunterCampDressingRow& Row : Dressing)
 		{
 			if (GrimHunterCampDressingMath::Applies(Row, FName(Size)))
 			{
 				Blocks += (Row.Kind == EGrimHunterCampDressingKind::Mesh && Row.bBlock) ? 1 : 0;
 				Fx += Row.Kind == EGrimHunterCampDressingKind::Fx ? 1 : 0;
+				Flames += Row.Kind == EGrimHunterCampDressingKind::Flame ? 1 : 0;
 				Lights += Row.Kind == EGrimHunterCampDressingKind::Light ? 1 : 0;
 			}
 		}
-		TestTrue(FString::Printf(TEXT("%s 꾸밈: 천막 · 상자 %d · 불 · 연기 %d · 불빛 %d"), Size, Blocks, Fx, Lights), Blocks >= 2 && Fx >= 2 && Lights >= 1);
+		TestTrue(FString::Printf(TEXT("%s 꾸밈: 천막 · 상자 %d · 연기 %d · 불꽃 %d · 불빛 %d"), Size, Blocks, Fx, Flames, Lights), Blocks >= 2 && Fx >= 1 && Flames >= 1 && Lights >= 1);
 	}
 	// Size 칸: Any · 크기 · 야영지 이름 가운데 하나. 이름 줄은 그 야영지에만(고목 길목 망보는 불 — 메인 12-11)
 	TSet<FName> KnownSizes = { TEXT("Any"), TEXT("Small"), TEXT("Medium"), TEXT("Large") };
@@ -380,16 +408,19 @@ bool FGrimHunterCampsDataTest::RunTest(const FString& Parameters)
 	{
 		KnownSizes.Add(Def.Id);
 	}
-	int32 WatchFire = 0;
+	int32 WatchFire = 0, GuideFire = 0;
 	for (const FGrimHunterCampDressingRow& Row : Dressing)
 	{
 		TestTrue(FString::Printf(TEXT("꾸밈 Size %s 는 크기나 야영지 이름"), *Row.Size.ToString()), Row.Size.IsNone() || KnownSizes.Contains(Row.Size));
+		WatchFire += Row.Size == TEXT("GiantTreePass") ? 1 : 0;
+		GuideFire += Row.Size == TEXT("RuinGate") ? 1 : 0;
 		if (Row.Size == TEXT("GiantTreePass"))
 		{
-			++WatchFire;
 			TestTrue(TEXT("이름 줄은 그 야영지에"), GrimHunterCampDressingMath::Applies(Row, TEXT("Medium"), TEXT("GiantTreePass")));
 			TestFalse(TEXT("이름 줄은 같은 크기 다른 야영지에 안"), GrimHunterCampDressingMath::Applies(Row, TEXT("Medium"), TEXT("OtherMedium")));
-			// 망보는 불은 사냥꾼이 서는 곳이 아니다 — 집 둘레(반지름 · 순찰 반경 가운데 큰 것) + 10 m 밖(메인 12-11)
+		}
+		// 이름 줄(고목 길목 망보는 불 · 유적 입구 길잡이)은 사냥꾼이 서는 곳이 아니다 — 집 둘레(반지름 · 순찰 반경 가운데 큰 것) + 10 m 밖(메인 12-11)
+		{
 			for (const FGrimHunterCampDef& Def : Defs)
 			{
 				if (Def.Id != Row.Size)
@@ -410,6 +441,7 @@ bool FGrimHunterCampsDataTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestTrue(TEXT("고목 길목 망보는 불 줄 있음"), WatchFire >= 1);
+	TestTrue(TEXT("유적 입구 길잡이 줄 있음"), GuideFire >= 1);
 	return true;
 }
 

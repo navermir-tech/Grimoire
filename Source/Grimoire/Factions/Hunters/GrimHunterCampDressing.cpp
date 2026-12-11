@@ -4,6 +4,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 
@@ -148,8 +150,43 @@ AGrimHunterCampDressing* AGrimHunterCampDressing::SpawnLocal(UWorld* World, FNam
 			Component->SetAttenuationRadius(Row.Height > 0.f ? Row.Height : 800.f);
 			Component->SetLightColor(FLinearColor(1.f, 0.55f, 0.22f));
 			Component->SetCastShadows(false); // 그림자 없는 작은 불빛 — 무게를 늘리지 않게
+			if (Row.Far > 0.f)
+			{
+				Component->MaxDrawDistance = Row.Far;
+			}
 			Component->RegisterComponent();
 			Component->SetWorldLocation(Floor + FVector(0.f, 0.f, Row.Offset.Z));
+			++Dressing->Pieces;
+			break;
+		}
+		case EGrimHunterCampDressingKind::Flame:
+		{
+			// 양초 · 모닥불과 같은 불꽃(GrimElementalObject): 엔진 판 한 장에 M_Grim_Flame — 재질이 판을 카메라 쪽으로 세우고 크기만큼 펼친다
+			static UStaticMesh* const Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+			UMaterialInterface* Material = Cast<UMaterialInterface>(Row.Asset.TryLoad());
+			if (!Plane || !Material)
+			{
+				UE_LOG(LogGrimHunters, Warning, TEXT("야영지 꾸밈 %s: 불꽃 재질 %s 를 못 읽음"), *CampId.ToString(), *Row.Asset.ToString());
+				continue;
+			}
+			UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(Dressing, Name);
+			Component->SetMobility(EComponentMobility::Movable);
+			Component->SetStaticMesh(Plane);
+			Component->SetMaterial(0, Material);
+			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Component->SetCastShadow(false);
+			Component->SetBoundsScale(4.f); // 눕힌 판의 경계로는 세운 불꽃이 화면 끝에서 사라진다(GrimElementalObject 와 같음)
+			Component->SetupAttachment(Dressing->GetRootComponent());
+			Component->RegisterComponent();
+			const float Width = Row.Value > 0.f ? Row.Value : 30.f;
+			const float Tall = Row.Height > 0.f ? Row.Height : 50.f;
+			if (UMaterialInstanceDynamic* Dynamic = Component->CreateDynamicMaterialInstance(0))
+			{
+				// 넓은 불(폭 20 cm 이상)은 모닥불 꼴 — GrimElementalObject 의 WideFlameWidth 와 같은 기준
+				Dynamic->SetScalarParameterValue(TEXT("Wide"), Width >= 20.f ? 1.f : 0.f);
+			}
+			Component->SetWorldLocationAndRotation(Floor + FVector(0.f, 0.f, Row.Offset.Z), Rotation);
+			Component->SetWorldScale3D(FVector(Width / 100.f, Width / 100.f, Tall / 100.f));
 			++Dressing->Pieces;
 			break;
 		}

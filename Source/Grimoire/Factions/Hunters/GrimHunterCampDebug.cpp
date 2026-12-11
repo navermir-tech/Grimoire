@@ -9,6 +9,7 @@
 //   Grim.Hunters.Camp.View <이름> [피치|auto] [거리 m=0] [U V] — 서버: 첫 플레이어를 야영지에서 가장 가까운 길(레이아웃 Paths) 위에(거리 > 0 이면 야영지 쪽으로 그 m 까지, U V 면 그 지도 자리에) 세우고 야영지 땅을 바라보게(그림)
 //   Grim.Hunters.Camp.Probe <U> <V> [반경 m] [간격 m] [야영지 반지름 m] [길 m] [피할 U V m] [최대°] — 서버: 야영지 자리 재기(땅 높이 · 고리 기울기 · 길 · 피할 곳까지 · 길 눈높이에서 보임, 평평한 순 15)
 //   Grim.Hunters.Camp.Descent <목표 U> <목표 V> [최대°] [반경 m] [간격 m] [목표 m] — 서버: 길에서 목표까지 그 기울기 아래로 걸어갈 수 있나(가장 짧은 줄 · 갈림 자리)
+//   Grim.Hunters.Camp.Try <이름> <U> <V> — 각 화면: 야영지를 이 판에서만 옮겨 본다(접고, 땅 · 꾸밈 · 표지를 새 자리로)
 //   Grim.Hunters.Camp.Profile <U0> <V0> <U1> <V1> [간격 m] — 서버: 지도 두 점 사이 땅 높이(길에서 무엇이 가리나)
 //   Grim.Hunters.Camp.Walk <이름> [m/s=5] [반경 m=200] [플레이어 번호=0]
 //                                              — 서버: 야영지를 펼쳐 붙잡고, 레이아웃의 길(Scripts/Terrain/openbeta_layout.json Paths) 가운데 반경 안 구간을
@@ -591,13 +592,215 @@ namespace GrimHunterCampDebugLocal
 		return FVector::Distance(Hit.ImpactPoint, Target) < 150.f;
 	}
 
+	// ── 걸어가는 길 찾기 ── 목표 둘레 격자(간격)에서 길(레이아웃 Paths, 4 m 안) 칸부터, 이웃 칸 사이 기울기 ≤ 최대인 걸음만으로
+	// 목표 둘레(목표 반경 안)까지 가장 짧게. 땅은 랜드스케이프만(나무 · 바위 건너뜀)
+	struct FDescentResult
+	{
+		bool bReached = false;
+		bool bAny = false;
+		FVector2D StartMap = FVector2D::ZeroVector;
+		FVector2D EndMap = FVector2D::ZeroVector;
+		float StartZ = 0.f;
+		float EndZ = 0.f;
+		double EndGap = 0.0;
+		double Walk = 0.0;
+		float Steepest = 0.f;
+		int32 Starts = 0;
+		int32 Missing = 0;
+		FString Marks;
+	};
+
+	void RunDescent(UWorld* World, const TArray<TPair<FString, TArray<FVector2D>>>& Roads, const FVector2D& Goal, float MaxDeg, float Radius, float Step, float GoalRadius,
+		FDescentResult& Out)
+	{
+		Out = FDescentResult();
+		const int32 Half = FMath::CeilToInt32(Radius / Step);
+		const int32 Side = Half * 2 + 1;
+		auto CellAt = [&](int32 Index) { return Goal + FVector2D(Index / Side - Half, Index % Side - Half) * Step; };
+		const float None = TNumericLimits<float>::Lowest();
+		TArray<float> Height;
+		Height.Init(None, Side * Side);
+		for (int32 Index = 0; Index < Side * Side; ++Index)
+		{
+			FVector Ground;
+			if (FVector2D::Distance(CellAt(Index), Goal) > Radius)
+			{
+				continue;
+			}
+			if (LandAt(World, CellAt(Index), 10000.f, Ground))
+			{
+				Height[Index] = Ground.Z;
+			}
+			else
+			{
+				++Out.Missing;
+			}
+		}
+		const double MaxRise = FMath::Tan(FMath::DegreesToRadians(MaxDeg));
+		TArray<double> Dist;
+		Dist.Init(TNumericLimits<double>::Max(), Side * Side);
+		TArray<int32> From;
+		From.Init(INDEX_NONE, Side * Side);
+		TArray<float> StepSlope;
+		StepSlope.Init(0.f, Side * Side);
+		typedef TPair<double, int32> FOpen;
+		TArray<FOpen> Open;
+		auto Less = [](const FOpen& A, const FOpen& B) { return A.Key < B.Key; };
+		for (int32 Index = 0; Index < Side * Side; ++Index)
+		{
+			FVector2D RoadPoint;
+			if (Height[Index] > None && NearestRoadPoint(Roads, CellAt(Index), RoadPoint) <= 400.0)
+			{
+				Dist[Index] = 0.0;
+				Open.HeapPush(FOpen(0.0, Index), Less);
+				++Out.Starts;
+			}
+		}
+		int32 Reached = INDEX_NONE;
+		int32 Closest = INDEX_NONE;
+		double ClosestGap = TNumericLimits<double>::Max();
+		while (Open.Num() > 0)
+		{
+			FOpen Top;
+			Open.HeapPop(Top, Less);
+			const int32 Index = Top.Value;
+			if (Top.Key > Dist[Index])
+			{
+				continue;
+			}
+			const double Gap = FVector2D::Distance(CellAt(Index), Goal);
+			if (Gap < ClosestGap)
+			{
+				ClosestGap = Gap;
+				Closest = Index;
+			}
+			if (Gap <= GoalRadius)
+			{
+				Reached = Index;
+				break;
+			}
+			for (int32 DX = -1; DX <= 1; ++DX)
+			{
+				for (int32 DY = -1; DY <= 1; ++DY)
+				{
+					const int32 NX = Index / Side + DX, NY = Index % Side + DY;
+					if ((DX == 0 && DY == 0) || NX < 0 || NY < 0 || NX >= Side || NY >= Side || Height[NX * Side + NY] <= None)
+					{
+						continue;
+					}
+					const int32 Next = NX * Side + NY;
+					const double Flat = Step * FMath::Sqrt(static_cast<double>(DX * DX + DY * DY));
+					const double Rise = FMath::Abs(Height[Next] - Height[Index]);
+					if (Rise > Flat * MaxRise)
+					{
+						continue;
+					}
+					const double Cost = Dist[Index] + FMath::Sqrt(Flat * Flat + Rise * Rise);
+					if (Cost < Dist[Next])
+					{
+						Dist[Next] = Cost;
+						From[Next] = Index;
+						StepSlope[Next] = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Rise, Flat)));
+						Open.HeapPush(FOpen(Cost, Next), Less);
+					}
+				}
+			}
+		}
+		const int32 End = Reached != INDEX_NONE ? Reached : Closest;
+		if (End == INDEX_NONE)
+		{
+			return;
+		}
+		Out.bAny = true;
+		Out.bReached = Reached != INDEX_NONE;
+		TArray<int32> Chain;
+		for (int32 Index = End; Index != INDEX_NONE; Index = From[Index])
+		{
+			Chain.Insert(Index, 0);
+		}
+		for (const int32 Index : Chain)
+		{
+			Out.Steepest = FMath::Max(Out.Steepest, StepSlope[Index]);
+		}
+		Out.StartMap = WorldToMap(CellAt(Chain[0]));
+		Out.StartZ = Height[Chain[0]];
+		Out.EndMap = WorldToMap(CellAt(End));
+		Out.EndZ = Height[End];
+		Out.EndGap = FVector2D::Distance(CellAt(End), Goal);
+		Out.Walk = Dist[End];
+		double NextMark = 0.0;
+		for (const int32 Index : Chain)
+		{
+			if (Dist[Index] >= NextMark || Index == End)
+			{
+				const FVector2D Map = WorldToMap(CellAt(Index));
+				Out.Marks += FString::Printf(TEXT(" (%.0f,%.0f %.0fm)"), Map.X, Map.Y, Height[Index] / 100.f);
+				NextMark = Dist[Index] + 2000.0;
+			}
+		}
+	}
+
+	FString DescribeDescent(const FDescentResult& R)
+	{
+		if (!R.bAny)
+		{
+			return FString::Printf(TEXT("길 칸 %d · 못 닿음(움직일 칸 없음)"), R.Starts);
+		}
+		return FString::Printf(TEXT("%s — 길에서 갈라짐 (%.0f, %.0f) %.1fm → 끝 (%.0f, %.0f) %.1fm, 목표까지 %.0fm · 걷는 거리 %.0fm · 가장 가파른 걸음 %.1f°"),
+			R.bReached ? TEXT("닿음") : TEXT("못 닿음"), R.StartMap.X, R.StartMap.Y, R.StartZ / 100.f, R.EndMap.X, R.EndMap.Y, R.EndZ / 100.f, R.EndGap / 100.0, R.Walk / 100.0, R.Steepest);
+	}
+
+	void Descent(const TArray<FString>& Args)
+	{
+		if (Args.Num() < 2)
+		{
+			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Descent <목표 U> <목표 V> [최대 기울기°=35] [반경 m=180] [간격 m=3] [목표 m=12]"));
+			return;
+		}
+		const FVector2D GoalMap(FCString::Atof(*Args[0]), FCString::Atof(*Args[1]));
+		const float MaxDeg = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 35.f;
+		const float Radius = (Args.Num() > 3 ? FCString::Atof(*Args[3]) : 180.f) * 100.f;
+		const float Step = FMath::Max(1.f, Args.Num() > 4 ? FCString::Atof(*Args[4]) : 3.f) * 100.f;
+		const float GoalRadius = (Args.Num() > 5 ? FCString::Atof(*Args[5]) : 12.f) * 100.f;
+		TArray<TPair<FString, TArray<FVector2D>>> Roads;
+		LoadRoads(Roads);
+		ForGameWorlds(true, [&](UWorld* World, UGrimHunterCampSubsystem&)
+		{
+			FDescentResult R;
+			RunDescent(World, Roads, MapToWorld(GoalMap), MaxDeg, Radius, Step, GoalRadius, R);
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 목표 지도 (%.0f, %.0f) 최대 %.0f° 반경 %.0fm 간격 %.0fm — 길 칸 %d · 땅 못 찾음 %d · %s"), GoalMap.X, GoalMap.Y, MaxDeg,
+				Radius / 100.f, Step / 100.f, R.Starts, R.Missing, *DescribeDescent(R));
+			if (R.bAny)
+			{
+				UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 자리(20 m 마다, 지도 U,V 높이):%s"), *R.Marks);
+			}
+		});
+	}
+
+	// 야영지를 이 판에서만 지도 (U, V)로 옮겨 본다(표는 그대로 — 자리 고르기 그림용). 꾸밈 · 표지가 새 자리로
+	void Try(const TArray<FString>& Args)
+	{
+		if (Args.Num() < 3)
+		{
+			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Try <이름> <U> <V>"));
+			return;
+		}
+		const FName CampId = ArgName(Args, 0);
+		const FVector2D Map(FCString::Atof(*Args[1]), FCString::Atof(*Args[2]));
+		ForGameWorlds(false, [&](UWorld* World, UGrimHunterCampSubsystem& Camps)
+		{
+			const bool bMoved = Camps.TryMoveCamp(CampId, MapToWorld(Map));
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampTry] %s → 지도 (%.0f, %.0f) %s"), *CampId.ToString(), Map.X, Map.Y, bMoved ? TEXT("옮김(이 판만)") : TEXT("없음"));
+		});
+	}
+
 	// ── 자리 재기(야영지 자리를 고를 때) ── 지도 (U, V) 둘레 격자마다 땅 높이 · 야영지 반지름 고리 8 점의 가장 큰 기울기 · 가장 가까운 길,
 	// 피할 점(동굴 입구 등)에서의 거리, 가장 가까운 길 위 눈높이에서 그 자리 땅 + 2 m 가 보이나
 	void Probe(const TArray<FString>& Args)
 	{
 		if (Args.Num() < 2)
 		{
-			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Probe <U> <V> [반경 m=80] [간격 m=10] [야영지 반지름 m=9] [길 m=44] [피할 U] [피할 V] [피할 m=44] [최대 기울기°=90]"));
+			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Probe <U> <V> [반경 m=80] [간격 m=10] [야영지 반지름 m=9] [길 m=44] [피할 U] [피할 V] [피할 m=44] [최대 기울기°=90] [최저 높이 m] [걸어 닿나 볼 곳 수=0]"));
 			return;
 		}
 		const FVector2D CenterMap(FCString::Atof(*Args[0]), FCString::Atof(*Args[1]));
@@ -609,6 +812,10 @@ namespace GrimHunterCampDebugLocal
 		const FVector2D AvoidMap = bAvoid ? FVector2D(FCString::Atof(*Args[6]), FCString::Atof(*Args[7])) : FVector2D::ZeroVector;
 		const float NeedAvoid = (Args.Num() > 8 ? FCString::Atof(*Args[8]) : 44.f) * 100.f;
 		const float MaxSlope = Args.Num() > 9 ? FCString::Atof(*Args[9]) : 90.f;
+		// 이 높이(m) 아래 땅은 버린다 — 절벽 위 마루만 볼 때(계곡 바닥 빼기)
+		const float MinHeight = Args.Num() > 10 ? FCString::Atof(*Args[10]) * 100.f : TNumericLimits<float>::Lowest();
+		// 위 몇 곳마다 길에서 35° 아래로 걸어 닿나(Descent, 반경 150 m · 3 m 칸 · 목표 8 m)
+		const int32 WalkCheck = Args.Num() > 11 ? FCString::Atoi(*Args[11]) : 0;
 		TArray<TPair<FString, TArray<FVector2D>>> Roads;
 		LoadRoads(Roads);
 		ForGameWorlds(true, [&](UWorld* World, UGrimHunterCampSubsystem&)
@@ -632,6 +839,10 @@ namespace GrimHunterCampDebugLocal
 					if (!LandAt(World, At, 10000.f, Ground))
 					{
 						++Missing;
+						continue;
+					}
+					if (Ground.Z < MinHeight)
+					{
 						continue;
 					}
 					double Slope = 0.0;
@@ -661,7 +872,7 @@ namespace GrimHunterCampDebugLocal
 			int32 Printed = 0;
 			for (const FSpot& Spot : Spots)
 			{
-				if (Spot.Road < NeedRoad || Spot.Avoid < NeedAvoid || Printed >= 15)
+				if (Spot.Road < NeedRoad || Spot.Avoid < NeedAvoid || Spot.Slope > MaxSlope || Printed >= 15)
 				{
 					continue;
 				}
@@ -673,156 +884,13 @@ namespace GrimHunterCampDebugLocal
 				UE_LOG(LogGrimHunters, Display, TEXT("[CampProbe] 지도 (%.0f, %.0f) 높이 %.1fm 기울기 %.1f° 길 %.0fm%s 가운데에서 %.0fm · 길 (%.0f, %.0f) 눈높이에서 %s"), Spot.Map.X, Spot.Map.Y,
 					Spot.Z / 100.0, Spot.Slope, Spot.Road / 100.0, bAvoid ? *FString::Printf(TEXT(" 피할 곳 %.0fm"), Spot.Avoid / 100.0) : TEXT(""),
 					FVector2D::Distance(Spot.Map, CenterMap), RoadMap.X, RoadMap.Y, !bRoadGround ? TEXT("?(길 땅 없음)") : (bSeen ? TEXT("보임") : TEXT("가림")));
-			}
-		});
-	}
-
-	// ── 걸어 내려가는 길 찾기 ── 지도 (U, V) 둘레 격자(간격 m)에서 길(레이아웃 Paths, 4 m 안) 칸부터, 이웃 칸 사이 기울기 ≤ 최대인 걸음만으로
-	// 목표 둘레(목표 m 안)까지 가장 짧게. 갈라지는 길 자리 · 걷는 거리 · 가장 가파른 걸음 · 20 m 마다 자리
-	void Descent(const TArray<FString>& Args)
-	{
-		if (Args.Num() < 2)
-		{
-			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Descent <목표 U> <목표 V> [최대 기울기°=35] [반경 m=180] [간격 m=3] [목표 m=12]"));
-			return;
-		}
-		const FVector2D GoalMap(FCString::Atof(*Args[0]), FCString::Atof(*Args[1]));
-		const float MaxDeg = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 35.f;
-		const float Radius = (Args.Num() > 3 ? FCString::Atof(*Args[3]) : 180.f) * 100.f;
-		const float Step = FMath::Max(1.f, Args.Num() > 4 ? FCString::Atof(*Args[4]) : 3.f) * 100.f;
-		const float GoalRadius = (Args.Num() > 5 ? FCString::Atof(*Args[5]) : 12.f) * 100.f;
-		TArray<TPair<FString, TArray<FVector2D>>> Roads;
-		LoadRoads(Roads);
-		ForGameWorlds(true, [&](UWorld* World, UGrimHunterCampSubsystem&)
-		{
-			const FVector2D Goal = MapToWorld(GoalMap);
-			const int32 Half = FMath::CeilToInt32(Radius / Step);
-			const int32 Side = Half * 2 + 1;
-			auto CellAt = [&](int32 X, int32 Y) { return Goal + FVector2D(X - Half, Y - Half) * Step; };
-			TArray<float> Height;
-			Height.Init(TNumericLimits<float>::Lowest(), Side * Side);
-			int32 Missing = 0;
-			for (int32 X = 0; X < Side; ++X)
-			{
-				for (int32 Y = 0; Y < Side; ++Y)
+				if (Printed <= WalkCheck)
 				{
-					FVector Ground;
-					if (FVector2D::Distance(CellAt(X, Y), Goal) <= Radius && LandAt(World, CellAt(X, Y), 10000.f, Ground))
-					{
-						Height[X * Side + Y] = Ground.Z;
-					}
-					else
-					{
-						Missing += FVector2D::Distance(CellAt(X, Y), Goal) <= Radius ? 1 : 0;
-					}
+					FDescentResult Walk;
+					RunDescent(World, Roads, MapToWorld(Spot.Map), 35.f, 15000.f, 300.f, 800.f, Walk);
+					UE_LOG(LogGrimHunters, Display, TEXT("[CampProbe]   ↳ 길에서 걸어 닿나(35°): %s"), *DescribeDescent(Walk));
 				}
 			}
-			const float MaxRise = FMath::Tan(FMath::DegreesToRadians(MaxDeg));
-			TArray<double> Dist;
-			Dist.Init(TNumericLimits<double>::Max(), Side * Side);
-			TArray<int32> From;
-			From.Init(INDEX_NONE, Side * Side);
-			TArray<float> StepSlope;
-			StepSlope.Init(0.f, Side * Side);
-			typedef TPair<double, int32> FOpen;
-			TArray<FOpen> Open;
-			auto Less = [](const FOpen& A, const FOpen& B) { return A.Key < B.Key; };
-			int32 Starts = 0;
-			for (int32 Index = 0; Index < Side * Side; ++Index)
-			{
-				FVector2D RoadPoint;
-				if (Height[Index] > TNumericLimits<float>::Lowest() && NearestRoadPoint(Roads, CellAt(Index / Side, Index % Side), RoadPoint) <= 400.0)
-				{
-					Dist[Index] = 0.0;
-					Open.HeapPush(FOpen(0.0, Index), Less);
-					++Starts;
-				}
-			}
-			int32 Reached = INDEX_NONE;
-			double ClosestGap = TNumericLimits<double>::Max();
-			int32 Closest = INDEX_NONE;
-			while (Open.Num() > 0)
-			{
-				FOpen Top;
-				Open.HeapPop(Top, Less);
-				const int32 Index = Top.Value;
-				if (Top.Key > Dist[Index])
-				{
-					continue;
-				}
-				const FVector2D At = CellAt(Index / Side, Index % Side);
-				const double Gap = FVector2D::Distance(At, Goal);
-				if (Gap < ClosestGap)
-				{
-					ClosestGap = Gap;
-					Closest = Index;
-				}
-				if (Gap <= GoalRadius)
-				{
-					Reached = Index;
-					break;
-				}
-				for (int32 DX = -1; DX <= 1; ++DX)
-				{
-					for (int32 DY = -1; DY <= 1; ++DY)
-					{
-						const int32 NX = Index / Side + DX, NY = Index % Side + DY;
-						if ((DX == 0 && DY == 0) || NX < 0 || NY < 0 || NX >= Side || NY >= Side || Height[NX * Side + NY] <= TNumericLimits<float>::Lowest())
-						{
-							continue;
-						}
-						const int32 Next = NX * Side + NY;
-						const double Flat = Step * FMath::Sqrt(static_cast<double>(DX * DX + DY * DY));
-						const double Rise = FMath::Abs(Height[Next] - Height[Index]);
-						if (Rise > Flat * MaxRise)
-						{
-							continue;
-						}
-						const double Cost = Dist[Index] + FMath::Sqrt(Flat * Flat + Rise * Rise);
-						if (Cost < Dist[Next])
-						{
-							Dist[Next] = Cost;
-							From[Next] = Index;
-							StepSlope[Next] = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Rise, Flat)));
-							Open.HeapPush(FOpen(Cost, Next), Less);
-						}
-					}
-				}
-			}
-			const int32 End = Reached != INDEX_NONE ? Reached : Closest;
-			UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 목표 지도 (%.0f, %.0f) 최대 %.0f° 반경 %.0fm 간격 %.0fm — 길 칸 %d · 땅 못 찾음 %d · %s"), GoalMap.X, GoalMap.Y, MaxDeg,
-				Radius / 100.f, Step / 100.f, Starts, Missing, Reached != INDEX_NONE ? TEXT("닿음") : TEXT("못 닿음"));
-			if (End == INDEX_NONE)
-			{
-				return;
-			}
-			TArray<int32> Chain;
-			for (int32 Index = End; Index != INDEX_NONE; Index = From[Index])
-			{
-				Chain.Insert(Index, 0);
-			}
-			float Steepest = 0.f;
-			for (const int32 Index : Chain)
-			{
-				Steepest = FMath::Max(Steepest, StepSlope[Index]);
-			}
-			const FVector2D StartMap = WorldToMap(CellAt(Chain[0] / Side, Chain[0] % Side));
-			const FVector2D EndMap = WorldToMap(CellAt(End / Side, End % Side));
-			UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 길에서 갈라짐 지도 (%.0f, %.0f) 높이 %.1fm → 끝 (%.0f, %.0f) 높이 %.1fm, 목표까지 %.0fm · 걷는 거리 %.0fm · 가장 가파른 걸음 %.1f°"),
-				StartMap.X, StartMap.Y, Height[Chain[0]] / 100.f, EndMap.X, EndMap.Y, Height[End] / 100.f, FVector2D::Distance(CellAt(End / Side, End % Side), Goal) / 100.0,
-				Dist[End] / 100.0, Steepest);
-			FString Line;
-			double NextMark = 0.0;
-			for (const int32 Index : Chain)
-			{
-				if (Dist[Index] >= NextMark || Index == End)
-				{
-					const FVector2D Map = WorldToMap(CellAt(Index / Side, Index % Side));
-					Line += FString::Printf(TEXT(" (%.0f,%.0f %.0fm)"), Map.X, Map.Y, Height[Index] / 100.f);
-					NextMark = Dist[Index] + 2000.0;
-				}
-			}
-			UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 자리(20 m 마다, 지도 U,V 높이):%s"), *Line);
 		});
 	}
 
@@ -872,10 +940,12 @@ static FAutoConsoleCommand GGrimHunterCampWalk(TEXT("Grim.Hunters.Camp.Walk"), T
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Walk));
 static FAutoConsoleCommand GGrimHunterCampView(TEXT("Grim.Hunters.Camp.View"), TEXT("<이름> [피치|auto] [거리 m=0] [U V] — 야영지에서 가장 가까운 길 위에(거리 > 0 이면 야영지 가운데에서 그 m, U V 를 주면 그 지도 자리에) 세우고 야영지를 바라보게(그림)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::View));
-static FAutoConsoleCommand GGrimHunterCampProbe(TEXT("Grim.Hunters.Camp.Probe"), TEXT("<U> <V> [반경 m=80] [간격 m=10] [야영지 반지름 m=9] [길 m=44] [피할 U] [피할 V] [피할 m=44] [최대 기울기°=90] — 야영지 자리 재기(땅 높이 · 고리 기울기 · 길 · 길 눈높이에서 보임, 평평한 순)"),
+static FAutoConsoleCommand GGrimHunterCampProbe(TEXT("Grim.Hunters.Camp.Probe"), TEXT("<U> <V> [반경 m=80] [간격 m=10] [야영지 반지름 m=9] [길 m=44] [피할 U] [피할 V] [피할 m=44] [최대 기울기°=90] [최저 높이 m] [걸어 닿나 볼 곳 수=0] — 야영지 자리 재기(땅 높이 · 고리 기울기 · 길 · 길 눈높이에서 보임, 평평한 순)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Probe));
 static FAutoConsoleCommand GGrimHunterCampDescent(TEXT("Grim.Hunters.Camp.Descent"), TEXT("<목표 U> <목표 V> [최대 기울기°=35] [반경 m=180] [간격 m=3] [목표 m=12] — 길에서 목표(야영지)까지 그 기울기 아래로 걸어갈 수 있나(가장 짧은 줄)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Descent));
+static FAutoConsoleCommand GGrimHunterCampTry(TEXT("Grim.Hunters.Camp.Try"), TEXT("<이름> <U> <V> — 야영지를 이 판에서만 지도 (U, V)로 옮겨 본다(꾸밈 · 표지, 표는 그대로 — 자리 고르기 그림)"),
+	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Try));
 static FAutoConsoleCommand GGrimHunterCampProfile(TEXT("Grim.Hunters.Camp.Profile"), TEXT("<U0> <V0> <U1> <V1> [간격 m=5] — 지도 두 점 사이 땅 높이"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Profile));
 static FAutoConsoleCommand GGrimHunterCampReset(TEXT("Grim.Hunters.Camp.Reset"), TEXT("[이름] — 다 잡힘 기록을 지운다"),

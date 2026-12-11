@@ -277,7 +277,8 @@
 | `Grim.Hunters.Camp.Reset [이름]` | (서버) 다 잡힘 기록 지우기 |
 | `Grim.Hunters.Camp.Dressing [show]` | 각 화면: 꾸밈(천막 · 모닥불 · 연기)을 지금 살핌(`show` = 모두 띄움) |
 | `Grim.Hunters.Camp.View <이름> [피치\|auto] [거리 m=0] [U V]` | (서버) 야영지에서 가장 가까운 길 위에 서서(거리 > 0 이면 야영지 가운데에서 그 m, U V 면 그 지도 자리에) 야영지를 바라봄(그림 `Scripts/Factions/shoot_camps.ps1`) |
-| `Grim.Hunters.Camp.Probe <U> <V> [반경 m] [간격 m] [야영지 반지름 m] [길 m] [피할 U] [피할 V] [피할 m] [최대°]` | (서버) 야영지 자리 재기 — 땅 높이 · 고리 기울기 · 길 · 피할 곳까지 · 길에서 보이나, 평평한 순 15 줄 |
+| `Grim.Hunters.Camp.Probe <U> <V> [반경 m] [간격 m] [야영지 반지름 m] [길 m] [피할 U] [피할 V] [피할 m] [최대°] [최저 높이 m] [걸어 닿나 볼 곳 수]` | (서버) 야영지 자리 재기 — 땅 높이 · 고리 기울기 · 길 · 피할 곳까지 · 길에서 보이나, 평평한 순 15 줄 |
+| `Grim.Hunters.Camp.Try <이름> <U> <V>` | 야영지를 이 판에서만 그 지도 자리로 옮겨 봄(꾸밈 · 표지) |
 | `Grim.Hunters.Camp.Descent <목표 U> <목표 V> [최대°] [반경 m] [간격 m] [목표 m]` | (서버) 길에서 목표까지 그 기울기 아래로 걸어갈 수 있나 — 가장 짧은 줄 · 갈림 자리 |
 | `Grim.Hunters.Camp.Profile <U0> <V0> <U1> <V1> [간격 m]` | (서버) 지도 두 점 사이 땅 높이 |
 | `Grim.Hunters.Camp.Walk <이름> [m/s=5] [반경 m=200] [플레이어 번호]` | (서버) 야영지를 펼쳐 둔 채 둘레 길을 걸어 들키나 본다(`[CampWalk]`) |

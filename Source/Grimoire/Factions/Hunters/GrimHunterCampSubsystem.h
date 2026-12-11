@@ -75,6 +75,8 @@ public:
 	/** 서버(시험): 붙잡은 야영지는 사람이 멀어도 접지 않는다 — 길 걷기 확인에서 펼친 채 지나가 보려고 */
 	void SetHoldUnfolded(FName CampId, bool bHold) { if (bHold) { HeldUnfolded.Add(CampId); } else { HeldUnfolded.Remove(CampId); } }
 
+	/** 이 판에서만 야영지 가운데를 옮긴다(자리 고르기 그림 — 표는 그대로). 펼쳐져 있으면 접고, 땅 · 꾸밈 · 표지를 새 자리로 */
+	bool TryMoveCamp(FName CampId, const FVector2D& Center);
 	/** 서버: 다 잡힘 기록을 지운다(None = 모두) */
 	void ResetCleared(FName CampId = NAME_None);
 

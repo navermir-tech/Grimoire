@@ -1,28 +1,47 @@
-Name,Note,Size,Kind,Asset,Offset,Yaw,Height,Value,bBlock
-Fire_Logs,"모든 야영지 가운데 모닥불 장작(M6 갈래 Q — docs/systems/hunters#camps). Offset = 야영지 가운데에서(cm, X = 야영지 Yaw 앞쪽), Height = 메시 높이 · 빛 반경(cm), Value = 빛 세기(cd) · 나이아가라 크기 배수. 값은 잠정 — 길에서 보이는지 화면으로 맞춘다",Any,Mesh,/Game/Grimoire/Dressing/Meshes/SM_Meadow_FireLogs.SM_Meadow_FireLogs,"(X=0,Y=0,Z=0)",0,35,0,False
-Fire_Flame,"불꽃",Any,Fx,/Game/NiagaraExamples/FX_Misc/NS_Fire.NS_Fire,"(X=0,Y=0,Z=10)",0,0,1,False
-Fire_Smoke,"연기 기둥 — 길에서 보이는 첫 단서",Any,Fx,/Game/NiagaraExamples/FX_Smoke/NS_Smoke_Plume.NS_Smoke_Plume,"(X=0,Y=0,Z=120)",0,0,1.5,False
-Fire_Light,"불빛 — 밤에 길에서 보이는 단서. 그림자 없음",Any,Light,,"(X=0,Y=0,Z=90)",0,1200,60,False
-S_Tent0,"소형: 천막 둘 · 상자 · 침낭. 사냥꾼 자리(반지름 0.6 ~ 1.0 = 4 ~ 7 m) 바깥",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=950,Y=350,Z=0)",200,260,0,True
-S_Tent1,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-500,Y=-900,Z=0)",30,260,0,True
-S_Crate0,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=700,Y=-750,Z=0)",15,70,0,True
-S_Bedroll,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-250,Y=250,Z=0)",60,20,0,False
-M_Tent0,"중형: 천막 셋 · 상자 둘 · 침낭 둘. 사냥꾼 자리 5 ~ 9 m 바깥",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=1150,Y=300,Z=0)",195,270,0,True
-M_Tent1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-400,Y=-1150,Z=0)",20,270,0,True
-M_Tent2,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_2/StaticMeshes/SM_Camp_Tent_2.SM_Camp_Tent_2,"(X=-850,Y=800,Z=0)",300,270,0,True
-M_Crate0,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=900,Y=-900,Z=0)",10,70,0,True
-M_Crate1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-1100,Y=-300,Z=0)",75,70,0,True
-M_Bedroll0,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=250,Z=0)",60,20,0,False
-M_Bedroll1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=250,Y=-300,Z=0)",150,20,0,False
-L_Tent0,"대형: 천막 넷 · 상자 셋 · 침낭 둘. 사냥꾼 자리 7 ~ 11 m 바깥",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=1400,Y=400,Z=0)",195,290,0,True
-L_Tent1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-300,Y=-1400,Z=0)",20,290,0,True
-L_Tent2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_2/StaticMeshes/SM_Camp_Tent_2.SM_Camp_Tent_2,"(X=-1250,Y=800,Z=0)",300,290,0,True
-L_Tent3,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1_Thin/StaticMeshes/SM_Camp_Tent_1_Thin.SM_Camp_Tent_1_Thin,"(X=500,Y=1400,Z=0)",250,260,0,True
-L_Crate0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=1100,Y=-1000,Z=0)",10,70,0,True
-L_Crate1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-1350,Y=-300,Z=0)",75,70,0,True
-L_Crate2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=-1250,Y=-500,Z=0)",40,70,0,True
-L_Bedroll0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=300,Z=0)",60,20,0,False
-L_Bedroll1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=300,Y=-300,Z=0)",150,20,0,False
-W_Brazier,"고목 길목만 — 망보는 불(메인 12-11). 야영지가 큰길보다 14 m 높고 길가 둑(길에서 10 m)에 가려 길에서 천막 · 불이 안 보여, 큰길 쪽 40 m(큰길에서 30 m — 둑 너머 눈높이 선이 땅에 닿는 곳, 그보다 멀면 선이 땅 위로 떠 낮은 것이 가린다)에 화톳불대를 세운다. 메시 높이 140 cm. 야영지 Yaw 0 이라 X = 북, Y = 동",GiantTreePass,Mesh,/Game/Grimoire/Environment/Tower/SM_Tower_Brazier/StaticMeshes/SM_Tower_Brazier.SM_Tower_Brazier,"(X=637,Y=-3988,Z=0)",0,140,0,True
-W_Flame,"화톳불대 위 불꽃",GiantTreePass,Fx,/Game/NiagaraExamples/FX_Misc/NS_Fire.NS_Fire,"(X=637,Y=-3988,Z=140)",0,0,0.7,False
-W_Light,"화톳불대 빛 — 밤에 길에서 보이게",GiantTreePass,Light,,"(X=637,Y=-3988,Z=200)",0,1500,80,False
+Name,Note,Size,Kind,Asset,Offset,Yaw,Height,Value,bBlock,Far
+Fire_Logs,"모든 야영지 가운데 모닥불 장작(M6 갈래 Q — docs/systems/hunters#camps). Offset = 야영지 가운데에서(cm, X = 야영지 Yaw 앞쪽), Height = 메시 높이 · 빛 반경(cm), Value = 빛 세기(cd) · 나이아가라 크기 배수 · 불꽃 폭(cm). Kind Flame = 우리 불꽃(M_Grim_Flame, Height = 불꽃 높이, Offset.Z = 불꽃 가운데 높이 — 팩 NS_Fire 는 쓰지 않는다). Far = 빛 끄는 거리(cm) — 횃대 같은 작은 불빛 3000, 길에서 보이는 단서 불빛(모닥불 · 화톳불대) 15000(성능 규칙 23, 야영지 하나에 둘까지). 값은 잠정 — 길에서 보이는지 화면으로 맞춘다",Any,Mesh,/Game/Grimoire/Dressing/Meshes/SM_Meadow_FireLogs.SM_Meadow_FireLogs,"(X=0,Y=0,Z=0)",0,35,0,False,0
+Fire_Flame,"불꽃(양초 · 모닥불과 같은 M_Grim_Flame — 팩 NS_Fire 는 그려지지 않을 때가 있어 쓰지 않는다, 메인 12-11)",Any,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=0,Y=0,Z=60)",0,70,50,False,0
+Fire_Smoke,"연기 기둥 — 길에서 보이는 첫 단서",Any,Fx,/Game/NiagaraExamples/FX_Smoke/NS_Smoke_Plume.NS_Smoke_Plume,"(X=0,Y=0,Z=120)",0,0,1.5,False,0
+Fire_Light,"불빛 — 밤에 길에서 보이는 단서. 그림자 없음",Any,Light,,"(X=0,Y=0,Z=90)",0,1200,60,False,15000
+S_Tent0,"소형: 천막 둘 · 상자 · 침낭. 사냥꾼 자리(반지름 0.6 ~ 1.0 = 4 ~ 7 m) 바깥",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=950,Y=350,Z=0)",200,260,0,True,0
+S_Tent1,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-500,Y=-900,Z=0)",30,260,0,True,0
+S_Crate0,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=700,Y=-750,Z=0)",15,70,0,True,0
+S_Bedroll,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-250,Y=250,Z=0)",60,20,0,False,0
+M_Tent0,"중형: 천막 셋 · 상자 둘 · 침낭 둘. 사냥꾼 자리 5 ~ 9 m 바깥",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=1150,Y=300,Z=0)",195,270,0,True,0
+M_Tent1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-400,Y=-1150,Z=0)",20,270,0,True,0
+M_Tent2,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_2/StaticMeshes/SM_Camp_Tent_2.SM_Camp_Tent_2,"(X=-850,Y=800,Z=0)",300,270,0,True,0
+M_Crate0,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=900,Y=-900,Z=0)",10,70,0,True,0
+M_Crate1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-1100,Y=-300,Z=0)",75,70,0,True,0
+M_Bedroll0,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=250,Z=0)",60,20,0,False,0
+M_Bedroll1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=250,Y=-300,Z=0)",150,20,0,False,0
+L_Tent0,"대형: 천막 넷 · 상자 셋 · 침낭 둘. 사냥꾼 자리 7 ~ 11 m 바깥",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=1400,Y=400,Z=0)",195,290,0,True,0
+L_Tent1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-300,Y=-1400,Z=0)",20,290,0,True,0
+L_Tent2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_2/StaticMeshes/SM_Camp_Tent_2.SM_Camp_Tent_2,"(X=-1250,Y=800,Z=0)",300,290,0,True,0
+L_Tent3,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1_Thin/StaticMeshes/SM_Camp_Tent_1_Thin.SM_Camp_Tent_1_Thin,"(X=500,Y=1400,Z=0)",250,260,0,True,0
+L_Crate0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=1100,Y=-1000,Z=0)",10,70,0,True,0
+L_Crate1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-1350,Y=-300,Z=0)",75,70,0,True,0
+L_Crate2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=-1250,Y=-500,Z=0)",40,70,0,True,0
+L_Bedroll0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=300,Z=0)",60,20,0,False,0
+L_Bedroll1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=300,Y=-300,Z=0)",150,20,0,False,0
+W_Brazier,"고목 길목만 — 망보는 불(메인 12-11). 야영지가 큰길보다 14 m 높고 길가 둑(길에서 10 m)에 가려 길에서 천막 · 불이 안 보여, 큰길 쪽 40 m(큰길에서 30 m — 둑 너머 눈높이 선이 땅에 닿는 곳, 그보다 멀면 선이 땅 위로 떠 낮은 것이 가린다)에 화톳불대를 세운다. 메시 높이 140 cm. 야영지 Yaw 0 이라 X = 북, Y = 동",GiantTreePass,Mesh,/Game/Grimoire/Environment/Tower/SM_Tower_Brazier/StaticMeshes/SM_Tower_Brazier.SM_Tower_Brazier,"(X=637,Y=-3988,Z=0)",0,140,0,True,0
+W_Flame,"화톳불대 위 불꽃",GiantTreePass,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=637,Y=-3988,Z=170)",0,70,45,False,0
+W_Light,"화톳불대 빛 — 밤에 길에서 보이게",GiantTreePass,Light,,"(X=637,Y=-3988,Z=200)",0,1500,200,False,15000
+W_Torch,"화로 곁 선 횃대(2.8 m) — 하늘을 배경으로 윤곽(메인 12-11: 낮에 화로가 풀 위로 겨우 보임). 큰길 방향에 수직으로 1.5 m 옆",GiantTreePass,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=785,Y=-3964,Z=0)",0,280,0,True,0
+W_TorchFlame,"횃대 끝 불꽃(좁은 불 — 촛불 꼴)",GiantTreePass,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=785,Y=-3964,Z=305)",0,60,18,False,0
+W_TorchLight,"횃대 끝 작은 불빛 — 기둥 · 발밑을 밝힌다(그림자 없음, 30 m 에서 끔 — 성능 규칙 23)",GiantTreePass,Light,,"(X=785,Y=-3964,Z=300)",0,650,10,False,3000
+G_Torch0,"유적 입구만 — 길잡이 횃대(메인 12-11). 들머리: 큰길 (1053, 3025) 갈림에서 오르는 줄로 6 m 물림. 큰길 곁이 26 m 절벽이라 마루의 천막 · 불이 길에서 안 보여, 걸어 오르는 줄을 따라 불 셋",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-6986,Y=1191,Z=0)",0,280,0,True,0
+G_Flame0,"들머리 횃대 불꽃 — 굽이 117 m 앞에서 점으로 보이게 고목 길목 횃대(60 × 18)보다 크게(그림 8판)",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-6986,Y=1191,Z=330)",0,110,32,False,0
+G_TorchLight0,"들머리 횃대 작은 불빛(그림자 없음, 30 m 에서 끔)",RuinGate,Light,,"(X=-6986,Y=1191,Z=300)",0,650,10,False,3000
+G_Torch1,"중턱: 줄의 (1029, 3055) 높이 90 m",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-4500,Y=-900,Z=0)",0,280,0,True,0
+G_Flame1,"중턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-4500,Y=-900,Z=330)",0,110,32,False,0
+G_TorchLight1,"중턱 횃대 작은 불빛(그림자 없음, 30 m 에서 끔)",RuinGate,Light,,"(X=-4500,Y=-900,Z=300)",0,650,10,False,3000
+G_Torch2,"턱: 굽이 위 절벽 턱(굽이 → 마루 17 m, 높이 100 m) — 멀리서 하늘을 배경으로 서는 불",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-3031,Y=-1792,Z=0)",0,280,0,True,0
+G_Flame2,"턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-3031,Y=-1792,Z=330)",0,110,32,False,0
+G_TorchLight2,"턱 횃대 작은 불빛(그림자 없음, 30 m 에서 끔)",RuinGate,Light,,"(X=-3031,Y=-1792,Z=300)",0,650,10,False,3000
+G_Brazier,"턱 화톳불대(횃대 곁)",RuinGate,Mesh,/Game/Grimoire/Environment/Tower/SM_Tower_Brazier/StaticMeshes/SM_Tower_Brazier.SM_Tower_Brazier,"(X=-2982,Y=-1606,Z=0)",0,140,0,True,0
+G_BrazierFlame,"턱 화톳불대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-2982,Y=-1606,Z=170)",0,70,45,False,0
+G_Light,"턱 빛 — 밤에 길에서",RuinGate,Light,,"(X=-3031,Y=-1792,Z=250)",0,1500,200,False,15000
+G_Crate0,"들머리 짐 — 낮에 「누가 여기 짐을 부려 놨다」(메인 12-11: 횃대 하나는 40 m 에서 막대 하나). 횃대 곁 절벽 반대쪽(길 쪽) 1.8 m — 절벽 쪽에 두면 60° 벽에 붙음",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=-7078,Y=1036,Z=0)",25,70,0,True,0
+G_Crate1,"들머리 짐 둘째",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-7181,Y=981,Z=0)",70,70,0,True,0
+G_Bedroll,"들머리 짐 꾸러미(침낭)",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-7202,Y=1180,Z=0)",120,20,0,False,0
+G_Smoke,"턱 화톳불대 연기 — 절벽 끝 하늘 위로(야영지 연기는 절벽에 가려, 낮 단서는 이것)",RuinGate,Fx,/Game/NiagaraExamples/FX_Smoke/NS_Smoke_Plume.NS_Smoke_Plume,"(X=-2982,Y=-1606,Z=150)",0,0,1.5,False,0

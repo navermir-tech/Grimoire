@@ -11,10 +11,13 @@ enum class EGrimHunterCampDressingKind : uint8
 {
 	/** 스태틱 메시(천막 · 상자 · 장작 · 침낭). Height = 바운드 높이(cm, 0 = 원래 크기), bBlock = 사람을 막음 */
 	Mesh,
-	/** 나이아가라(불 · 연기). Value = 크기 배수(0 = 1) */
+	/** 나이아가라(연기). Value = 크기 배수(0 = 1). 불꽃은 쓰지 않는다 — 팩 NS_Fire 는 그려지지 않을 때가 있다(아래 Flame) */
 	Fx,
-	/** 포인트 라이트(불빛). Value = 세기(cd), Height = 닿는 반경(cm) */
+	/** 포인트 라이트(불빛, 그림자 없음). Value = 세기(cd), Height = 닿는 반경(cm), Far = 끄는 거리(cm) */
 	Light,
+	/** 불꽃 — 양초 · 모닥불(GrimElementalObject)과 같은 판 한 장 + M_Grim_Flame(Asset). Height = 불꽃 높이(cm), Value = 폭(cm, 20 이상이면 모닥불 꼴).
+	 *  Offset.Z = 불꽃 가운데 높이. 재질이 노출을 되돌려 낮 · 밤 같은 밝기로 보인다 */
+	Flame,
 };
 
 /**
@@ -56,6 +59,10 @@ struct GRIMOIRE_API FGrimHunterCampDressingRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dressing")
 	bool bBlock = false;
+
+	/** 빛을 끄는 거리(cm, 0 = 끄지 않음 — 꾸밈 자체는 300 m 에서 걷는다). 횃대 같은 작은 불빛은 3000(성능 규칙 23 — 모닥불 · 양초 빛은 30 m) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dressing")
+	float Far = 0.f;
 };
 
 namespace GrimHunterCampDressingMath

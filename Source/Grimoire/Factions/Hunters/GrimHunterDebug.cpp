@@ -102,10 +102,12 @@ namespace GrimHunterDebugLocal
 			Hunters.Sort([](const AGrimHunter& A, const AGrimHunter& B) { return A.GetSerial() < B.GetSerial(); });
 			for (const AGrimHunter* Hunter : Hunters)
 			{
-				UE_LOG(LogGrimHunters, Display, TEXT("[HunterDump] %s #%d kind=%s state=%s hp=%.1f/%.1f down=%d enraged=%d casts=%d target=%s dist=%.1f"),
+				UE_LOG(LogGrimHunters, Display, TEXT("[HunterDump] %s #%d kind=%s state=%s hp=%.1f/%.1f down=%d enraged=%d casts=%d target=%s dist=%.1f map=(%.0f,%.0f) z=%.1f"),
 					NetModeName(World), Hunter->GetSerial(), *Hunter->GetKind().ToString(), GrimHunterMath::StateName(Hunter->GetState()),
 					Hunter->GetHealth(), Hunter->GetMaxHealth(), Hunter->IsDown() ? 1 : 0, Hunter->IsEnraged() ? 1 : 0, Hunter->GetCastCount(),
-					*GetNameSafe(Hunter->GetTarget()), Player ? FVector::Dist(Player->GetActorLocation(), Hunter->GetActorLocation()) / 100.f : -1.f);
+					*GetNameSafe(Hunter->GetTarget()), Player ? FVector::Dist(Player->GetActorLocation(), Hunter->GetActorLocation()) / 100.f : -1.f,
+					// 지도 자리(U = Y/100 + 1000, V = X/100 + 380 m)와 높이 m — 마루 싸움에서 절벽으로 떨어지는지 본다(갈래 Q 12-11)
+					Hunter->GetActorLocation().Y / 100.f + 1000.f, Hunter->GetActorLocation().X / 100.f + 380.f, Hunter->GetActorLocation().Z / 100.f);
 			}
 			// 바닥의 줍기 아이템(전리품 비교)
 			TMap<FName, int32> Pickups;

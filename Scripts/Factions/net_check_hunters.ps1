@@ -93,12 +93,19 @@ if ($Set -eq "Camps") {
 	Add-At 378 "Grim.Hunters.Camp.Dump"
 	Add-At 380 "Grim.Hunters.Camp.Walk RuinGate 6 150 0"                              # 큰길 · 유적 입구 길(약 240 m · 40 초)
 	Add-At 428 "Grim.Hunters.Camp.Dump"; Add-At 428 "Grim.Hunters.Camp.Dressing"
-	Add-At 432 "HUNTERCHECK_DONE"
+	# 마루 싸움 → 절벽 아래 길(메인 12-11): 호스트만 벼랑 위 야영지 가운데에서 싸움을 걸고, 절벽 바로 아래 큰길 굽이(1010, 3056 — 가운데에서 52 m ·
+	# 26 m 아래, 60° 벽)로 옮긴다. 사냥꾼이 걸어 내려오나 · 절벽에서 떨어지나 · 마루 끝에 걸려 있나를 덤프의 자리(map · z)로 본다
+	Add-At 430 "Grim.Hunters.Camp.Go RuinGate 0"
+	Add-At 436 "Grim.Hunters.Engage"; Add-At 437 "Grim.Hunters.Dump"; Add-At 437 "Grim.Hunters.Camp.Dump"
+	Add-At 439 "Grim.Terrain.Teleport 267600 1000"
+	foreach ($T in @(445, 455, 465, 475, 485)) { Add-At $T "Grim.Hunters.Dump" }
+	Add-At 485 "Grim.Hunters.Camp.Dump"
+	Add-At 487 "HUNTERCHECK_DONE"
 	$ServerCmds = ($P | Sort-Object { $_[0] } | ForEach-Object { "Grim.Save.AtLogins 1 $($_[0]) $($_[1])" }) -join ","
 	# 참가자: 스승과 대화(자기 화면에서 — 서버가 거리를 본다), 사냥꾼 덤프, 던전 안 미니맵 띠
 	$ClientCmds = (@("Grim.Save.At 195 Grim.Hunters.Dump", "Grim.Save.At 207 Grim.Quest.Run Talk Master", "Grim.Save.At 241 Grim.Hunters.Dump",
 		"Grim.Save.At 267 Grim.Map Where", "Grim.Save.At 297 Grim.Quest.Run Talk Master", "Grim.Save.At 301 Grim.Quest.Dump",
-		"Grim.Save.At 340 Grim.Hunters.Camp.Dressing", "Grim.Save.At 436 Grim.Save.Quit")) -join ","
+		"Grim.Save.At 340 Grim.Hunters.Camp.Dressing", "Grim.Save.At 492 Grim.Save.Quit")) -join ","
 
 	if (-not $AnalyzeOnly) {
 		. "$PSScriptRoot\..\QA\unreal_gate.ps1"
@@ -116,7 +123,7 @@ if ($Set -eq "Camps") {
 	}
 	foreach ($Log in @($ServerLog, $ClientLog)) {
 		"===== $(Split-Path -Leaf $Log)"
-		Select-String -Encoding UTF8 -Path $Log -Pattern "야영지|퀘스트 이벤트|퀘스트 완료|CampDump|CampWalk|QuestDump|폐허 상자|상자 Ruin_|띠 「|Welcomed by server|Error: " | ForEach-Object { $_.Line }
+		Select-String -Encoding UTF8 -Path $Log -Pattern "야영지|퀘스트 이벤트|퀘스트 완료|CampDump|CampWalk|QuestDump|폐허 상자|상자 Ruin_|띠 「|감전|Cast |\[Teleport\]|Welcomed by server|Error: " | ForEach-Object { $_.Line }
 	}
 	$Fail = 0
 	function Test-That([string]$What, $Ok) { if ($Ok) { "PASS $What" } else { $script:Fail++; "FAIL $What" } }
@@ -190,6 +197,19 @@ if ($Set -eq "Camps") {
 		$Slope = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[CampDump\] $Id .* at=(\([^)]*\)) slope=([\d.-]+)/([\d.-]+)deg" | Where-Object { $_.Matches[0].Groups[2].Value -ne "-1.0" } | Select-Object -Last 1
 		"  기울기 $Id : $(if ($Slope) { "가장 큼 $($Slope.Matches[0].Groups[2].Value)° · 평균 $($Slope.Matches[0].Groups[3].Value)° · 땅 $($Slope.Matches[0].Groups[1].Value)" } else { '안 잼' })"
 	}
+	# 마루 싸움 → 절벽 아래 길: 옮긴 뒤 덤프마다 사냥꾼 자리 · 높이(알림 — 떨어짐 · 걸림은 판정하지 않고 한 줄로 적는다)
+	$Moved = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "AtLogins → Grim.Terrain.Teleport" | Select-Object -First 1
+	if ($Moved) {
+		$Ridge = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[HunterDump\] Server #(\d+) kind=(\w+) state=(\w+) hp=([\d.]+)/[\d.]+ .* dist=([\d.-]+) map=\(([\d.-]+),([\d.-]+)\) z=([\d.-]+)" |
+			Where-Object { $_.LineNumber -gt $Moved.LineNumber })
+		$Clear = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "AtLogins → Grim.Hunters.Clear" | Select-Object -First 1
+		if ($Clear) { $Ridge = @($Ridge | Where-Object { $_.LineNumber -lt $Clear.LineNumber }) }
+		$Ridge | Group-Object { $_.Matches[0].Groups[1].Value } | ForEach-Object {
+			$Track = ($_.Group | ForEach-Object { $G = $_.Matches[0].Groups; "($($G[6].Value),$($G[7].Value)) $($G[8].Value)m $($G[3].Value) $($G[5].Value)m" }) -join " → "
+			"  마루 싸움 #$($_.Name) $($_.Group[0].Matches[0].Groups[2].Value): $Track"
+		}
+		Test-That "마루 싸움 덤프가 찍힘($($Ridge.Count) 줄)" ($Ridge.Count -ge 5)
+	} else { Test-That "마루 싸움 — 굽이로 옮김" $false }
 	"NETCHECK_RESULT fail=$Fail"
 	exit
 }

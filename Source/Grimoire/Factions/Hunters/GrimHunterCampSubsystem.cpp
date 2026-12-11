@@ -192,6 +192,30 @@ void UGrimHunterCampSubsystem::UpdateDressing(bool bForceShow)
 	}
 }
 
+bool UGrimHunterCampSubsystem::TryMoveCamp(FName CampId, const FVector2D& Center)
+{
+	FGrimHunterCampRuntime* Camp = FindCampMutable(CampId);
+	if (!Camp)
+	{
+		return false;
+	}
+	if (IsServer() && Camp->State.bUnfolded)
+	{
+		Fold(*Camp);
+	}
+	Camp->Def.Row.Center = FVector(Center, Camp->Def.Row.Center.Z);
+	Camp->Ground = Camp->Def.Row.Center;
+	Camp->bGrounded = false;
+	if (AGrimHunterCampDressing* Dressing = Camp->Dressing.Get())
+	{
+		Dressing->Destroy();
+	}
+	Camp->Dressing.Reset();
+	GroundCamp(*Camp);
+	UpdateDressing(true);
+	return true;
+}
+
 bool UGrimHunterCampSubsystem::GroundCamp(FGrimHunterCampRuntime& Camp)
 {
 	FVector Ground;
