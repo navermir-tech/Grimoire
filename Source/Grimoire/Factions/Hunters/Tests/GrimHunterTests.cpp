@@ -508,11 +508,12 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("DgnOfficer 역할은 대장"), DgnOfficer->Role, EGrimHunterRole::Officer);
 		TestEqual(TEXT("DgnOfficer 완드 빛 1.0"), DgnOfficer->CastWindup, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
-		TestEqual(TEXT("DgnOfficer 부하는 0.5 에(12-11 E1 — 대장 혼자 싸우는 때를 둠)"), DgnOfficer->MinionHealthRatio, 0.5f);
 		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
 		TestEqual(TEXT("DgnOfficer 체력 220(12-11 E1 표본)"), DgnOfficer->MaxHealth, 220.f);
 		TestEqual(TEXT("DgnOfficer 피해는 들판과 같다"), DgnOfficer->Damage, FieldOfficer->Damage);
-		TestEqual(TEXT("DgnOfficer 부하 · 혼자 부하는 들판과 같다"), FIntPoint(DgnOfficer->MinionCount, DgnOfficer->MinionCountSolo), FIntPoint(FieldOfficer->MinionCount, FieldOfficer->MinionCountSolo));
+		// 12-11 E1 표본 2(부하 0.5) Low 0/3 · Mid 0/3 → E1 은 대장 혼자. 2 인 이상은 방에 둔 추적자(HunterSpawn_3, party)만 더해진다
+		TestEqual(TEXT("DgnOfficer 는 혼자 · 여럿 모두 부하를 안 부른다"), FIntPoint(DgnOfficer->MinionCountFor(1, 2), DgnOfficer->MinionCountFor(2, 2)), FIntPoint(0, 0));
+		TestTrue(TEXT("들판 대장은 그대로 부하를 부른다"), FieldOfficer->MinionCountFor(1, 2) > 0 && FieldOfficer->MinionCountFor(2, 2) > 0);
 	}
 	if (const FGrimHunterDef* OfficerDef = Catalog.FindHunter(TEXT("Officer")))
 	{
