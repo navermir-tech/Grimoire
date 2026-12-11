@@ -131,8 +131,17 @@ if os.environ.get("GRIM_YARD_FIX_SIDES", "1") == "1":
 # 원판 북쪽 테 —원판이 땅 골 위에 떠서 방위 −40° ~ +40°(큰길 쪽)의 테가 땅보다 60 ~ 92 cm 높다(check_yard_floor 12-11 before).
 # 걷기 충돌 사본을 넣자 그 테가 넘을 수 없는 벽이 됐다(16차 둘러보기 막힘 — 큰길에서 원판으로 못 올라옴). 숨긴 경사판 넷(22°)을
 # 테 안쪽 r 920 · 원판 윗면 높이에서 바깥으로 내려 땅 밑까지 — 땅이 더 높은 곳은 땅이 먼저 밟힌다. 보이는 뜬 테는 탑 바깥 마감(Q460) 몫.
-RIM = dict(cx=4160.0, cy=0.0, r_top=920.0, top_z=4508.0, deg=22.0, drop=150.0, half_w=210.0, t=20.0, bearings=(-30.0, -10.0, 10.0, 30.0))
-if os.environ.get("GRIM_YARD_FIX_RIM", "1") == "1":
+# 17차: 보이는 돌계단(court_rim_place.py · SM_Tower_CourtSteps, 방위 −3° ~ 33°, 연석 r 9.42 윗면 +0.10 에서 단 0.225 / 0.40 넷)의
+# 단 코 선 — z(r) = 0.10 − (r − 9.42)·0.5625 에서 반 단(0.1125) 내려 디딤 위 ±11 cm(정문 계단 경사판과 같은 규칙). 축대(−33° ~ −3°)
+# 쪽 16b 경사판(±30 · −10)은 걷어 그쪽은 돌아가는 턱이 된다. GRIM_YARD_FIX_RIM=16b 면 옛 경사판 넷.
+STEP_SLOPE = 0.225 / 0.40
+if os.environ.get("GRIM_YARD_FIX_RIM", "steps") == "16b":
+    RIM = dict(cx=4160.0, cy=0.0, r_top=920.0, top_z=4508.0, deg=22.0, drop=150.0, half_w=210.0, t=20.0, bearings=(-30.0, -10.0, 10.0, 30.0), name="CourtRimRamp")
+else:
+    RIM = dict(cx=4160.0, cy=0.0, r_top=930.0, top_z=4500.0 + 100.0 * (0.10 - (9.30 - 9.42) * STEP_SLOPE - 0.1125),
+               deg=math.degrees(math.atan(STEP_SLOPE)), drop=100.0 * (11.6 - 9.30) * STEP_SLOPE, half_w=110.0, t=20.0,
+               bearings=(3.3, 11.1, 18.9, 26.7), name="CourtStepsRamp")
+if os.environ.get("GRIM_YARD_FIX_RIM", "steps") != "0":
     r = RIM
     th = math.radians(r["deg"])
     length = r["drop"] / math.sin(th)
@@ -145,7 +154,7 @@ if os.environ.get("GRIM_YARD_FIX_RIM", "1") == "1":
         nh, nz = math.sin(th), math.cos(th)                  # 윗면 법선(바깥으로 내려가는 면) — 수평 성분은 바깥(ux, uy)
         c = unreal.Vector(mx - ux * nh * r["t"] / 2, my - uy * nh * r["t"] / 2, mz - nz * r["t"] / 2)
         p = sub.spawn_actor_from_class(unreal.StaticMeshActor, c, unreal.Rotator(0.0, -r["deg"], b))
-        lab = f"YardFix_CourtRimRamp_{int(b):+d}"
+        lab = f"YardFix_{r['name']}_{b:+.0f}"
         p.set_actor_label(lab)
         p.set_actor_scale3d(unreal.Vector(length / 100.0, r["half_w"] * 2 / 100.0, r["t"] / 100.0))
         pc = p.static_mesh_component

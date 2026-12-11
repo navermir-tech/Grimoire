@@ -183,7 +183,11 @@ lines.append("wait 1.5")
 shot("23_pot")
 
 lines.append("say 3 빛가루 약초 밭")
-walk_map([(1015, 625), (975, 640), (935, 655)])
+walk_map([(1015, 625)])
+if "Poi_Yard_Cairn_SignHerbs" in placed:      # 16차 — 갈림길 길잡이(작은 돌탑 · 빛 꽃)와 그 너머 서쪽 둘레길
+    face("Poi_Yard_Cairn_SignHerbs", -6)
+    shot("24_sign_to_herbs")
+walk_map([(975, 640), (935, 655)])
 H = "Poi_PondEast_Herbs_"
 face(H + "HarvestCell", -6)
 shot("30_herbs_from_loop")
@@ -223,7 +227,11 @@ shot("33_thirsty_bloomed")
 
 lines.append("say 4 재칼로프 굴")
 R = "Poi_Pond_Burrow_"
-walk_map([(890, 560), (872, 500)])        # 곧장 가면 (853, 514) 큰 나무에 걸린다(12-09 1차) — 동쪽으로 돌아
+walk_map([(890, 560)])
+if "Poi_Trail_FloatStone_Trail" in placed:   # 16차 — 약초 밭 → 굴 들판 길(밟힌 자국 · 돌 길잡이 · 쓰러진 나무 · 레이 선돌 · 떠 있는 돌)
+    face("Poi_Trail_FloatStone_Trail", -6)
+    shot("35_trail_to_burrow")
+walk_map([(872, 500)])        # 곧장 가면 (853, 514) 큰 나무에 걸린다(12-09 1차) — 동쪽으로 돌아
 face(R + "Mound_0", -5)
 shot("40_burrow_approach")
 for k in range(3):
@@ -248,6 +256,67 @@ lines.append("say 돌아가기")
 walk_map([(872, 500), (890, 560), (935, 655), (975, 640), (1015, 625), (1040, 545), (1004, 470), (1000, 420)])
 lines.append("look 0 -3"); heading = 0
 shot("50_back_tower")
+
+# 정문 계단 오르내리기 — 발이 디딤판 위인지 보이게 카메라를 내려 찍는다(12-11 메인: 앞마당 고침 QA-LVL-233 을 눈으로).
+# 계단은 월드 X 3247(아래, z 4506) → 2516(위, z 4950), Y 0 — 숨긴 경사판 YardFix_GateStepsRamp 가 디딤판 가운데를 지난다
+def stair_scene():
+    global heading
+    lines.append("say 정문 계단")
+    walk_to(3600.0, 0.0, reach=80)
+    lines.append("look 180 -22"); heading = 180
+    shot("51_gate_steps_below")
+    walk_to(2900.0, 0.0, reach=150)              # 비탈에선 옆으로 밀려 60 cm 창을 비껴 지나쳤다(16b — 원판까지 내달림)
+    lines.append("look 160 -28"); heading = 160     # 옆에서 비껴 발과 디딤판 모서리가 같이 보이게
+    shot("52_gate_steps_mid_up")
+    lines.append("look 180 -10"); heading = 180
+    walk_to(2480.0, 0.0, reach=80)
+    lines.append("look 0 -30"); heading = 0
+    shot("53_gate_steps_top_down")
+    walk_to(2950.0, 0.0, reach=150)
+    lines.append("look 20 -28"); heading = 20
+    shot("54_gate_steps_mid_down")
+    walk_to(3600.0, 0.0, reach=100)
+    shot("55_gate_steps_back")
+
+
+stair_scene()
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
 print(f"make_tour: {len(lines)} 줄 → {OUT}")
+
+# 앞마당만(짧은 각본 — 원판 · 계단 고침을 둘러보기 전체 없이 확인): 큰길로 50 m 나갔다 돌아와 원판 북쪽 테를 넘고 정문 계단을 오르내린다
+lines = ["# 만든 것: Scripts/LevelDesign/make_tour.py(앞마당만) — 손으로 고치지 않는다", "name later", "wait 2", "say 앞마당"]
+pos, heading = None, None
+walk_to(*w(1002, 430), reach=150)
+walk_map([(1004, 470)])
+lines.append("look 180 -6"); heading = 180
+shot("y0_road_look_tower")
+walk_map([(1001, 440)])
+# 17차 전후 그림: 큰길에서 원판 북쪽 테를 보는 자리(계단 · 축대가 들어갈 곳) · 서쪽 축대를 비껴 보는 자리
+walk_to(6100.0, -700.0, reach=120)            # 큰길 서쪽 떡갈나무(≈ 5725, −530)를 비껴 돈다(17차 첫 판 — 곧장 가다 줄기에 막힘)
+walk_to(5500.0, -1000.0, reach=100)
+lines.append("look 122 -10"); heading = 122
+shot("y06_rim_wall_west")
+walk_to(5700.0, 160.0, reach=100)
+lines.append("look 185 -9"); heading = 185
+shot("y05_road_rim_near")
+# 돌계단 오르내리기(발이 디딤 위인지 — 정문 계단 52 · 54 와 같은 방식) · 원판 위에서 큰길 쪽 내려다보기(계단 윗단과 테가 만나는 선)
+# 돌계단 = 원판 가운데 (4160, 0) 에서 r 9.42 ~ 11.02, 방위 −3° ~ 33° — 방위 8° 줄로 오른다
+walk_to(5170.0, 142.0, reach=60)
+lines.append("look 200 -30"); heading = 200
+shot("y07_court_steps_up_feet")
+lines.append("look 180 -10"); heading = 180
+walk_to(4700.0, 90.0, reach=80)
+lines.append("look 5 -22"); heading = 5
+shot("y08_court_look_road")
+walk_to(5150.0, 140.0, reach=60)
+lines.append("look 20 -30"); heading = 20
+shot("y09_court_steps_down_feet")
+lines.append("look 180 -10"); heading = 180
+walk_to(4000.0, 120.0, reach=120)            # 큰길 축(방위 약 11°)으로 원판 북쪽 테를 넘는다
+lines.append("look 180 -15"); heading = 180
+shot("y1_on_court")
+stair_scene()
+YARD = os.path.join(HERE, "play", "tower_poi_yard.txt")
+open(YARD, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+print(f"make_tour: 앞마당만 {len(lines)} 줄 → {YARD}")

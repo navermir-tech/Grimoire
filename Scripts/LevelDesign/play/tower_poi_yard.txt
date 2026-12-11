@@ -1,0 +1,68 @@
+# 만든 것: Scripts/LevelDesign/make_tour.py(앞마당만) — 손으로 고치지 않는다
+name later
+wait 2
+say 앞마당
+walk 5000 200 150
+look 3 -4
+walk 6333 267 120
+walk 7667 333 120
+walk 9000 400 150
+look 180 -6
+shot Saved/TowerPoi/play/y0_road_look_tower.png
+wait 0.5
+walk 8000 300 120
+walk 7000 200 120
+walk 6000 100 150
+look -83 -4
+walk 6100 -700 120
+look -153 -4
+walk 5500 -1000 100
+look 122 -10
+shot Saved/TowerPoi/play/y06_rim_wall_west.png
+wait 0.5
+look 80 -4
+walk 5700 160 100
+look 185 -9
+shot Saved/TowerPoi/play/y05_road_rim_near.png
+wait 0.5
+walk 5170 142 60
+look 200 -30
+shot Saved/TowerPoi/play/y07_court_steps_up_feet.png
+wait 0.5
+look 180 -10
+walk 4700 90 80
+look 5 -22
+shot Saved/TowerPoi/play/y08_court_look_road.png
+wait 0.5
+walk 5150 140 60
+look 20 -30
+shot Saved/TowerPoi/play/y09_court_steps_down_feet.png
+wait 0.5
+look 180 -10
+walk 4000 120 120
+look 180 -15
+shot Saved/TowerPoi/play/y1_on_court.png
+wait 0.5
+say 정문 계단
+look -163 -4
+walk 3600 0 80
+look 180 -22
+shot Saved/TowerPoi/play/51_gate_steps_below.png
+wait 0.5
+walk 2900 0 150
+look 160 -28
+shot Saved/TowerPoi/play/52_gate_steps_mid_up.png
+wait 0.5
+look 180 -10
+walk 2480 0 80
+look 0 -30
+shot Saved/TowerPoi/play/53_gate_steps_top_down.png
+wait 0.5
+walk 2950 0 150
+look 20 -28
+shot Saved/TowerPoi/play/54_gate_steps_mid_down.png
+wait 0.5
+look 0 -4
+walk 3600 0 100
+shot Saved/TowerPoi/play/55_gate_steps_back.png
+wait 0.5
