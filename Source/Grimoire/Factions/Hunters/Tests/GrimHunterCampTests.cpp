@@ -374,6 +374,42 @@ bool FGrimHunterCampsDataTest::RunTest(const FString& Parameters)
 		}
 		TestTrue(FString::Printf(TEXT("%s 꾸밈: 천막 · 상자 %d · 불 · 연기 %d · 불빛 %d"), Size, Blocks, Fx, Lights), Blocks >= 2 && Fx >= 2 && Lights >= 1);
 	}
+	// Size 칸: Any · 크기 · 야영지 이름 가운데 하나. 이름 줄은 그 야영지에만(고목 길목 망보는 불 — 메인 12-11)
+	TSet<FName> KnownSizes = { TEXT("Any"), TEXT("Small"), TEXT("Medium"), TEXT("Large") };
+	for (const FGrimHunterCampDef& Def : Defs)
+	{
+		KnownSizes.Add(Def.Id);
+	}
+	int32 WatchFire = 0;
+	for (const FGrimHunterCampDressingRow& Row : Dressing)
+	{
+		TestTrue(FString::Printf(TEXT("꾸밈 Size %s 는 크기나 야영지 이름"), *Row.Size.ToString()), Row.Size.IsNone() || KnownSizes.Contains(Row.Size));
+		if (Row.Size == TEXT("GiantTreePass"))
+		{
+			++WatchFire;
+			TestTrue(TEXT("이름 줄은 그 야영지에"), GrimHunterCampDressingMath::Applies(Row, TEXT("Medium"), TEXT("GiantTreePass")));
+			TestFalse(TEXT("이름 줄은 같은 크기 다른 야영지에 안"), GrimHunterCampDressingMath::Applies(Row, TEXT("Medium"), TEXT("OtherMedium")));
+			// 망보는 불은 사냥꾼이 서는 곳이 아니다 — 집 둘레(반지름 · 순찰 반경 가운데 큰 것) + 10 m 밖(메인 12-11)
+			for (const FGrimHunterCampDef& Def : Defs)
+			{
+				if (Def.Id != Row.Size)
+				{
+					continue;
+				}
+				float Spread = Def.Row.Radius;
+				for (const FGrimHunterCampMember& Member : Def.Members)
+				{
+					if (const FGrimHunterDef* Hunter = Catalog.FindHunter(Member.Kind))
+					{
+						Spread = FMath::Max(Spread, Hunter->PatrolRadius);
+					}
+				}
+				const float Away = FVector2D(Row.Offset.X, Row.Offset.Y).Size();
+				TestTrue(FString::Printf(TEXT("%s 꾸밈 %s 가운데에서 %.0f m ≥ 사냥꾼 퍼짐 %.0f + 10 m"), *Def.Id.ToString(), *Row.Note.Left(12), Away / 100.f, Spread / 100.f), Away >= Spread + 1000.f);
+			}
+		}
+	}
+	TestTrue(TEXT("고목 길목 망보는 불 줄 있음"), WatchFire >= 1);
 	return true;
 }
 

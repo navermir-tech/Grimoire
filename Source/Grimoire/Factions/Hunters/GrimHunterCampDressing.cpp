@@ -32,10 +32,10 @@ namespace GrimHunterCampDressingMath
 		return Out.Num() > Before;
 	}
 
-	bool Applies(const FGrimHunterCampDressingRow& Row, FName CampSize)
+	bool Applies(const FGrimHunterCampDressingRow& Row, FName CampSize, FName CampId)
 	{
 		static const FName Any(TEXT("Any"));
-		return Row.Size.IsNone() || Row.Size == Any || Row.Size == CampSize;
+		return Row.Size.IsNone() || Row.Size == Any || Row.Size == CampSize || (!CampId.IsNone() && Row.Size == CampId);
 	}
 }
 
@@ -71,7 +71,7 @@ AGrimHunterCampDressing* AGrimHunterCampDressing::SpawnLocal(UWorld* World, FNam
 	int32 Index = 0;
 	for (const FGrimHunterCampDressingRow& Row : Rows)
 	{
-		if (!GrimHunterCampDressingMath::Applies(Row, CampSize))
+		if (!GrimHunterCampDressingMath::Applies(Row, CampSize, CampId))
 		{
 			continue;
 		}

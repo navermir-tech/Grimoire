@@ -276,6 +276,10 @@
 | `Grim.Hunters.Camp.Kill <이름> [플레이어 번호]` | (서버) 야영지 사냥꾼 모두 쓰러뜨림(그 플레이어가 친 것으로) |
 | `Grim.Hunters.Camp.Reset [이름]` | (서버) 다 잡힘 기록 지우기 |
 | `Grim.Hunters.Camp.Dressing [show]` | 각 화면: 꾸밈(천막 · 모닥불 · 연기)을 지금 살핌(`show` = 모두 띄움) |
+| `Grim.Hunters.Camp.View <이름> [피치\|auto] [거리 m=0] [U V]` | (서버) 야영지에서 가장 가까운 길 위에 서서(거리 > 0 이면 야영지 가운데에서 그 m, U V 면 그 지도 자리에) 야영지를 바라봄(그림 `Scripts/Factions/shoot_camps.ps1`) |
+| `Grim.Hunters.Camp.Probe <U> <V> [반경 m] [간격 m] [야영지 반지름 m] [길 m] [피할 U] [피할 V] [피할 m] [최대°]` | (서버) 야영지 자리 재기 — 땅 높이 · 고리 기울기 · 길 · 피할 곳까지 · 길에서 보이나, 평평한 순 15 줄 |
+| `Grim.Hunters.Camp.Descent <목표 U> <목표 V> [최대°] [반경 m] [간격 m] [목표 m]` | (서버) 길에서 목표까지 그 기울기 아래로 걸어갈 수 있나 — 가장 짧은 줄 · 갈림 자리 |
+| `Grim.Hunters.Camp.Profile <U0> <V0> <U1> <V1> [간격 m]` | (서버) 지도 두 점 사이 땅 높이 |
 | `Grim.Hunters.Camp.Walk <이름> [m/s=5] [반경 m=200] [플레이어 번호]` | (서버) 야영지를 펼쳐 둔 채 둘레 길을 걸어 들키나 본다(`[CampWalk]`) |
 | `Grim.Ruins.Chests.Dump` · `Place` | 폐허 상자 일곱의 놓음 · 열림 · 자리 / (서버) 지금 놓기 |
 | `Grim.Ruins.Chests.Go <줄\|ChestId> [남쪽 m=3]` | (서버) 첫 플레이어를 그 상자 앞으로 |

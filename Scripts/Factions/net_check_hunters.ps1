@@ -140,29 +140,30 @@ if ($Set -eq "Camps") {
 		Test-That "QA-HUN-011 탑 앞에서 맞음 0($Hits)" ($Hits -eq 0)
 		# 동쪽 둑
 		$East = Get-CampLines $ServerLog "EastBank"
-		Test-That "동쪽 둑 폄 — 셋(소형 추적자 2 · 도살자 1): $(($East | ForEach-Object { "u$($_.Unfolded)c$($_.Cleared)a$($_.Alive)" }) -join ' ')" (($East | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -eq 3 }).Count -ge 1)
-		Test-That "동쪽 둑 다 잡힘" (($East | Where-Object { $_.Cleared -eq "1" }).Count -ge 1)
+		Test-That "동쪽 둑 폄 — 셋(소형 추적자 2 · 도살자 1): $(($East | ForEach-Object { "u$($_.Unfolded)c$($_.Cleared)a$($_.Alive)" }) -join ' ')" (@($East | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -eq 3 }).Count -ge 1)
+		Test-That "동쪽 둑 다 잡힘" (@($East | Where-Object { $_.Cleared -eq "1" }).Count -ge 1)
 		$ClientHunters = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[HunterDump\] Client count=(\d+)" | Select-Object -First 1
 		Test-That "참가자도 야영지 사냥꾼을 봄(count=$(if ($ClientHunters) { $ClientHunters.Matches[0].Groups[1].Value } else { '없음' }))" ($ClientHunters -and [int]$ClientHunters.Matches[0].Groups[1].Value -ge 3)
 		$Shared = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "퀘스트 이벤트 HunterCamp\.Cleared\.EastBank")
 		"  다 잡힘 이벤트 줄: $($Shared.Count)"
 		# 중형 · 접힘 · 대형
 		$Tree = Get-CampLines $ServerLog "GiantTreePass"
-		Test-That "고목 길목 폄 — 5 ~ 6: $(($Tree | ForEach-Object { "u$($_.Unfolded)a$($_.Alive)" }) -join ' ')" (($Tree | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -ge 5 -and $_.Alive -le 6 }).Count -ge 1)
+		Test-That "고목 길목 폄 — 5 ~ 6: $(($Tree | ForEach-Object { "u$($_.Unfolded)a$($_.Alive)" }) -join ' ')" (@($Tree | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -ge 5 -and $_.Alive -le 6 }).Count -ge 1)
 		$Folded = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "야영지 GiantTreePass 접음 — 지운 사냥꾼 (\d+)" | Select-Object -First 1
 		Test-That "QA-HUN-014 멀어지면 고목 길목 접힘(지운 사냥꾼 $(if ($Folded) { $Folded.Matches[0].Groups[1].Value } else { '없음' }))" ($Folded -and [int]$Folded.Matches[0].Groups[1].Value -ge 5)
 		Test-That "QA-HUN-014 접힌 뒤 고목 길목 산 사냥꾼 0" (($Tree | Select-Object -Last 1).Alive -eq 0 -and ($Tree | Select-Object -Last 1).Unfolded -eq "0")
 		$Ruin = Get-CampLines $ServerLog "RuinGate"
-		Test-That "유적 입구 폄 — 다섯(대장 + 추적자 2 + 도살자 2): $(($Ruin | ForEach-Object { "u$($_.Unfolded)c$($_.Cleared)a$($_.Alive)" }) -join ' ')" (($Ruin | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -eq 5 }).Count -ge 1)
-		Test-That "유적 입구 다 잡힘(부른 부하까지)" (($Ruin | Where-Object { $_.Cleared -eq "1" }).Count -ge 1)
+		Test-That "유적 입구 폄 — 다섯(대장 + 추적자 2 + 도살자 2): $(($Ruin | ForEach-Object { "u$($_.Unfolded)c$($_.Cleared)a$($_.Alive)" }) -join ' ')" (@($Ruin | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -eq 5 }).Count -ge 1)
+		Test-That "유적 입구 다 잡힘(부른 부하까지)" (@($Ruin | Where-Object { $_.Cleared -eq "1" }).Count -ge 1)
 	}
 	# 퀘스트 줄기 — 둘 다, 퀘스트마다 완료 한 번
 	foreach ($Quest in @("Hunter_CampRaid", "Hunter_FindRuin", "Hunter_RuinGuardian")) {
 		$Done = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "퀘스트 완료: $Quest$")
 		Test-That "QA-HUN-012 $Quest — 둘 다 끝, 한 번씩($($Done.Count))" ($Done.Count -eq 2)
 	}
-	$Band = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "던전 .*띠 「([^」]*)」" | Select-Object -First 1
-	Test-That "QA-DGN-070 던전 안 참가자 미니맵 띠 = 「$(if ($Band) { $Band.Matches[0].Groups[1].Value } else { '없음' })」" ($Band -and $Band.Matches[0].Groups[1].Value -like "*유적*")
+	# 미니맵 위젯은 그려질 때만 살펴 헤드리스에선 띠가 빈다 — 같은 판정(FindDungeonAt)을 Grim.Map Where 가 「던전 판정」으로 적는다. 화면 띠는 그림으로 본다
+	$Band = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[Client\] 지도 .*던전 판정 「([^」]*)」" | Select-Object -First 1
+	Test-That "QA-DGN-070 던전 안 참가자 — 미니맵 띠 판정 = 「$(if ($Band) { $Band.Matches[0].Groups[1].Value } else { '없음' })」(헤드리스라 그린 띠는 아님)" ($Band -and $Band.Matches[0].Groups[1].Value -like "*유적*")
 	$Chest = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "상자 Ruin_Beacon — .* 가 엶" | Select-Object -First 1
 	Test-That "폐허 상자(비탈의 돌집 터)를 호스트가 엶" ($Chest)
 	$Book = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "Skillbook_Pactum_Ignis" | Where-Object { $Chest -and $_.LineNumber -gt $Chest.LineNumber } | Select-Object -First 1
@@ -182,7 +183,7 @@ if ($Set -eq "Camps") {
 	}
 	$ClientDressed = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[Client\] 야영지 EastBank 꾸밈 띄움 — 조각 (\d+)" | Select-Object -First 1
 	Test-That "참가자 화면에도 동쪽 둑 꾸밈(조각 $(if ($ClientDressed) { $ClientDressed.Matches[0].Groups[1].Value } else { '없음' }))" ($ClientDressed -and [int]$ClientDressed.Matches[0].Groups[1].Value -ge 6)
-	$Trace = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[Server\] Teleport \S+ → \S+ 곁 X=([\d.-]+) Y=([\d.-]+)" | Select-Object -First 1   # 첫 Teleport = 150 초의 Hunter_Camp
+	$Trace = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[Server\] Teleport \S+ → \S+ 곁 V\(X=([\d.-]+), Y=([\d.-]+)" | Select-Object -First 1   # 첫 Teleport = 150 초의 Hunter_Camp
 	"  흔적 야영지(Hunter_Camp) 자리: $(if ($Trace) { $X = [double]$Trace.Matches[0].Groups[1].Value; $Y = [double]$Trace.Matches[0].Groups[2].Value; "X=$X Y=$Y — 탑에서 $([math]::Round([math]::Sqrt($X * $X + $Y * $Y) / 100)) m" } else { '못 찾음' })"
 	# 땅 기울기(알림만 — 자리를 고를 때 본다)
 	foreach ($Id in @("EastBank", "GiantTreePass", "RuinGate")) {

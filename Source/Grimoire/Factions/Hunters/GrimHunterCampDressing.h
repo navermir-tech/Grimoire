@@ -29,7 +29,7 @@ struct GRIMOIRE_API FGrimHunterCampDressingRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dressing")
 	FString Note;
 
-	/** 이 크기의 야영지에만(Small · Medium · Large, HunterCamps.csv 의 Size). Any = 모두 */
+	/** 이 크기의 야영지에만(Small · Medium · Large, HunterCamps.csv 의 Size). Any = 모두. 야영지 이름(HunterCamps.csv 의 Name)을 적으면 그 야영지에만 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dressing")
 	FName Size;
 
@@ -63,8 +63,8 @@ namespace GrimHunterCampDressingMath
 	/** 표를 읽는다(줄 이름 순서) */
 	GRIMOIRE_API bool LoadFromCSV(const FString& CSV, TArray<FGrimHunterCampDressingRow>& Out, TArray<FString>& OutProblems);
 
-	/** 이 크기 야영지에 놓을 줄인가 */
-	GRIMOIRE_API bool Applies(const FGrimHunterCampDressingRow& Row, FName CampSize);
+	/** 이 야영지(크기 · 이름)에 놓을 줄인가 */
+	GRIMOIRE_API bool Applies(const FGrimHunterCampDressingRow& Row, FName CampSize, FName CampId = NAME_None);
 }
 
 /**

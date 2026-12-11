@@ -5,6 +5,8 @@
 #include "World/GrimMapMarkerComponent.h"
 #include "World/GrimMapSettings.h"
 #include "World/GrimMapSubsystem.h"
+#include "World/Dungeon/GrimDungeonSubsystem.h"
+#include "World/Dungeon/GrimDungeonTypes.h"
 #include "UI/GrimMinimapWidget.h"
 #include "UI/GrimUISubsystem.h"
 #include "UI/GrimWorldMapWidget.h"
@@ -200,11 +202,15 @@ namespace GrimMapDebugLocal
 					const FGrimMapInteriorDef& Def = Data.Interiors[Hit.Interior];
 					Interior = FString::Printf(TEXT("%s %s(바닥 위 %.1f m)"), *Def.Label.ToString(), *Def.Floors[Hit.Floor].Label.ToString(), (Location.Z - 90.f - Def.GroundZ) / 100.f);
 				}
-				UE_LOG(LogGrimMap, Display, TEXT("[%s] 지도 %s · 자리 U %.1f V %.1f · Z %.0f cm · %s · 가 본 곳 %d/%d · 핀 %d(모두 %d) · 아이콘 일행 %d NPC %d 적 %d 선공 %d 비선공 %d 내 생물 %d 목표 %d · 띠 「%s」"),
+				// 미니맵은 그려질 때만 살핀다(NativeTick) — 헤드리스(-nullrhi)에선 띠가 비므로 같은 판정(FindDungeonAt)을 따로 적는다(QA-DGN-070)
+				const UGrimDungeonSubsystem* Dungeons = World->GetSubsystem<UGrimDungeonSubsystem>();
+				const FGrimDungeonRow* DungeonHere = Dungeons ? Dungeons->FindDungeonAt(Location) : nullptr;
+				const FString DungeonName = DungeonHere ? DungeonHere->DisplayName.ToString() : FString();
+				UE_LOG(LogGrimMap, Display, TEXT("[%s] 지도 %s · 자리 U %.1f V %.1f · Z %.0f cm · %s · 가 본 곳 %d/%d · 핀 %d(모두 %d) · 아이콘 일행 %d NPC %d 적 %d 선공 %d 비선공 %d 내 생물 %d 목표 %d · 띠 「%s」 · 던전 판정 「%s」"),
 					World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), *MapSystem->GetShortMapName(), Map.X, Map.Y, Location.Z, *Interior,
 					MapComponent ? MapComponent->GetRevealed().Num() : -1, Data.Markers.Num(), MapComponent ? MapComponent->GetPins().Num() : -1, AllPins,
 					Counts[(int32)EGrimMapIconKind::Party], Counts[(int32)EGrimMapIconKind::Npc], Counts[(int32)EGrimMapIconKind::Enemy],
-					Counts[(int32)EGrimMapIconKind::CreatureHostile], Counts[(int32)EGrimMapIconKind::CreatureCalm], Counts[(int32)EGrimMapIconKind::Companion], Counts[(int32)EGrimMapIconKind::Quest], *Band);
+					Counts[(int32)EGrimMapIconKind::CreatureHostile], Counts[(int32)EGrimMapIconKind::CreatureCalm], Counts[(int32)EGrimMapIconKind::Companion], Counts[(int32)EGrimMapIconKind::Quest], *Band, *DungeonName);
 				return;
 			}
 			if (Sub.Equals(TEXT("Spawn"), ESearchCase::IgnoreCase))

@@ -23,3 +23,6 @@ L_Crate1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticM
 L_Crate2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=-1250,Y=-500,Z=0)",40,70,0,True
 L_Bedroll0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=300,Z=0)",60,20,0,False
 L_Bedroll1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=300,Y=-300,Z=0)",150,20,0,False
+W_Brazier,"고목 길목만 — 망보는 불(메인 12-11). 야영지가 큰길보다 14 m 높고 길가 둑(길에서 10 m)에 가려 길에서 천막 · 불이 안 보여, 큰길 쪽 40 m(큰길에서 30 m — 둑 너머 눈높이 선이 땅에 닿는 곳, 그보다 멀면 선이 땅 위로 떠 낮은 것이 가린다)에 화톳불대를 세운다. 메시 높이 140 cm. 야영지 Yaw 0 이라 X = 북, Y = 동",GiantTreePass,Mesh,/Game/Grimoire/Environment/Tower/SM_Tower_Brazier/StaticMeshes/SM_Tower_Brazier.SM_Tower_Brazier,"(X=637,Y=-3988,Z=0)",0,140,0,True
+W_Flame,"화톳불대 위 불꽃",GiantTreePass,Fx,/Game/NiagaraExamples/FX_Misc/NS_Fire.NS_Fire,"(X=637,Y=-3988,Z=140)",0,0,0.7,False
+W_Light,"화톳불대 빛 — 밤에 길에서 보이게",GiantTreePass,Light,,"(X=637,Y=-3988,Z=200)",0,1500,80,False
