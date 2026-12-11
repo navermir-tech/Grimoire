@@ -192,6 +192,8 @@ namespace GrimBotLocal
 		int32 BoundHits = 0;
 		bool bInBoundZone = false;
 		int32 LedgeStops = 0;
+		/** 마나가 가장 싼 주문 값 아래로 처음 내려간 때(싸움 시작에서 초, 없으면 -1) — 12-11 메인: 개 표본 마나 고갈 시각 */
+		double LowManaAt = -1.0;
 		/** 생물 갈래: 노린 생물이 가려 다가간 시간(초) — 판 끝에 남긴다 */
 		double HiddenSeconds = 0.0;
 		/** 가린 생물 쫓기: 다음 자리 기록 · 막힘 판정 시각, 막혔을 때 비켜 걷는 방향 · 끝 시각 */
@@ -720,6 +722,7 @@ namespace GrimBotLocal
 			BoundHits = 0;
 			bInBoundZone = false;
 			LedgeStops = 0;
+			LowManaAt = -1.0;
 			HiddenSeconds = 0.0;
 			NextHiddenLog = 0.0;
 			HiddenCheckAt = 0.0;
@@ -813,6 +816,18 @@ namespace GrimBotLocal
 			if (Stage == EStage::Fight && Data.NewValue < Data.OldValue)
 			{
 				Run.ManaSpent += Data.OldValue - Data.NewValue;
+				float Cheapest = TNumericLimits<float>::Max();
+				for (const FSpellInfo& Info : Spells)
+				{
+					if (Info.Def.IsValid() && Info.ManaCost > 0.f)
+					{
+						Cheapest = FMath::Min(Cheapest, Info.ManaCost);
+					}
+				}
+				if (LowManaAt < 0.0 && Cheapest < TNumericLimits<float>::Max() && Data.NewValue < Cheapest)
+				{
+					LowManaAt = Now() - FightStart;
+				}
 			}
 		}
 
@@ -1557,6 +1572,7 @@ namespace GrimBotLocal
 			if (bHereCreatures)
 			{
 				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가린 생물에게 다가감 %.1f 초"), HiddenSeconds);
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 마나 가장 싼 주문 값 아래 처음 %s"), LowManaAt < 0.0 ? TEXT("없음") : *FString::Printf(TEXT("%.1f 초"), LowManaAt));
 				FString BlockText;
 				for (const TPair<FString, int32>& Pair : FireBlockers)
 				{

@@ -268,7 +268,78 @@ if "waterfight" in sys.argv[1:]:
     sys.exit(0)
 
 # 물 섬 개 싸움 표본(12-11 메인): E1 표본처럼 길은 치트로 가고 섬 앞 둑길에서 치트를 꺼 가득 쉰 뒤, 섬 들머리에서
-# 표준 자동 플레이어 Creatures 로 한 판 — dogs <Low|Mid> <번호>. 개는 하나가 북쪽 둑 서편(들머리에서 4 m), 하나가 동편(14 m)이라 둑길(섬 끝에서 9 m)에서 쉰다
+# 표준 자동 플레이어 Creatures 로 한 판 — dogs <Low|Mid> <번호>. 개는 하나가 북쪽 둑 서편(들머리에서 4 m), 둘이 동편(14 ~ 17 m)이라 둑길(섬 끝에서 9 m)에서 쉰다
+# 수호자 표본(12-11 메인, Q451 「Mid 반쯤 이김 · 2.5 분 안팎」): 퍼즐 · 길은 건너뛰고 수호자 섬 앞(11300, 0)에 놓은 뒤 치트를 꺼
+# 가득 찰 때까지 쉬고 표준 봇이 E1 표본처럼 싸운다 — guardian <Low|Mid> <번호>. 수호자는 거리로만 깬다(GrimBossAIController WakeRadius)
+if "guardian" in sys.argv[1:]:
+    _i = sys.argv.index("guardian")
+    tier, num = sys.argv[_i + 1], int(sys.argv[_i + 2])
+    lines.append("wait 2")
+    lines.append(f"cmd BugItGo {11300 + OX:.0f} {0 + OY:.0f} {110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 2")
+    lines.append("look 0 0")
+    mark("수호자앞_쉼")
+    lines.append("cmd GrimSuperCheat 0")
+    lines.append("rest 240")
+    lines.append(f"walk {w(11800, 0)}")
+    mark("수호자_싸움")
+    lines.append(f"bot {tier} Boss 20 300 temple_guardian_{tier.lower()}{num}")
+    lines.append("wait 2")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", f"temple_guardian_{tier.lower()}{num}.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 사람 화면 한 장(12-11 메인): 조준점은 개 위에 열려 있는데 완드 끝 주문이 웅덩이 난간에 막히는 장면 — 「사람도 겪는가」의 근거. aimblock
+# 섬 서쪽 둑(4700, -3200)에서 웅덩이 건너 북쪽 둑 동편 개 D2(6100, -2600, 들머리에서 15 m · 깨움 8 m 밖이라 제자리)를 본다 —
+# 카메라(바닥 위 약 2.3 m)는 120 cm 웅덩이 난간 너머를 보지만 완드 끝(약 1.2 m)은 난간 높이다. 치트는 켠 채(맞아도 안 죽음)
+if "aimblock" in sys.argv[1:]:
+    walk((4700, 0), (4700, -1050), (4700, -1500), (4700, -2450), (4700, -3200))
+    mark("서쪽_둑")
+    lines.append("wait 2")
+    for n in range(3):
+        lines.append(f"lookat {6100 + OX:.0f} {-2600 + OY:.0f} {-600 + 50 + OZ:.0f}")
+        lines.append("wait 0.4")
+        lines.append(f"shot Saved/QA/play/temple_aimblock_{n}_aim.png")
+        lines.append("key One 0.15")
+        lines.append("wait 0.25")
+        lines.append(f"shot Saved/QA/play/temple_aimblock_{n}_fly.png")
+        lines.append("wait 2.5")
+    lines.append("wait 1")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_aimblock.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 숨은 상자(QA-DGN-068, 12-11 메인): 아래 물길 상자 OldRuin_Hidden 곁에 놓고 F 로 연다 → 곧바로 다시(비어 있어야) → 하루를 넘겨 다시(차야).
+# 하루 넘기기 = 하루 길이를 0.05 분(3 초)으로 줄이고 5 초 기다림. 로그 「상자 OldRuin_Hidden — … 가 엶(N일째)」이 두 번이어야 한다. hiddenchest
+if "hiddenchest" in sys.argv[1:]:
+    lines.append("wait 2")
+    lines.append(f"cmd BugItGo {4200 + OX:.0f} {-1750 + OY:.0f} {-940 + 110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 2")
+    for tag in ("first", "again", "nextday"):
+        if tag == "nextday":
+            lines.append("cmd grim.Time.DayLength 0.05")
+            lines.append("wait 5")
+            lines.append("cmd grim.Time.DayLength 48")
+            lines.append("wait 1")
+        lines.append(f"lookat {4270 + OX:.0f} {-1600 + OY:.0f} {-940 + 40 + OZ:.0f}")
+        lines.append("wait 0.5")
+        mark(f"숨은상자_{tag}")
+        lines.append("key F 0.15")
+        lines.append("wait 1.5")
+        lines.append(f"shot Saved/QA/play/temple_hiddenchest_{tag}.png")
+        lines.append("wait 4")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_hiddenchest.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
 if "dogs" in sys.argv[1:]:
     _i = sys.argv.index("dogs")
     tier, num = sys.argv[_i + 1], int(sys.argv[_i + 2])
@@ -278,7 +349,7 @@ if "dogs" in sys.argv[1:]:
     lines.append("rest 240")
     walk((4700, -2450))
     mark("물섬_싸움")
-    lines.append(f"bot {tier} Creatures 22 150 temple_dogs_{tier.lower()}{num}")  # 22 m: 엇갈린 둘째(D2, 들머리에서 14 m)까지 센다
+    lines.append(f"bot {tier} Creatures 22 150 temple_dogs_{tier.lower()}{num}")  # 22 m: 엇갈린 둘(D2 · D3, 들머리에서 14 ~ 17 m)까지 센다
     lines.append("wait 2")
     lines.append("quit")
     out = os.path.join(os.path.dirname(__file__), "play", f"temple_dogs_{tier.lower()}{num}.txt")
