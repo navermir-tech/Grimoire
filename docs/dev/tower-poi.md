@@ -72,7 +72,7 @@
 | 블록아웃 | 끝 — `L_OpenBeta` 에 놓음 129(15차 기준 — 처음 48: 기본 도형 · 탑 키트 33, 반응 소품 12, 돌 받침 문 · 상자 · 채집 셀), 그 자리 그레이박스 POI 블록 33 과 그 표시(`DevLabels/Poi/<이름>` 원판 · 기둥 · 글씨) 12 를 숨김(모두 45, 지우지 않음), 검사 FAIL 0 | `tower_poi_place.py` · `run_place.ps1` · 숨긴 목록 `tower_poi_hidden.json` |
 | 기능 | 거의 이미 있는 것 — 보탠 C++: 반응 소품 자리 값 `ExtraRewards` · `CreaturesOnReward`([초원 꾸밈](../systems/meadow-dressing)), F 안내 우선순위(동행 양보), 소프트 락온 조준점 우선 · 퍼즐 표적 · 겉보기 반지름 · 지금 대상 덤 한계 · 시전할 마법 기준 다시 고르기 · 점검 로그([magic#aim-priority](../systems/magic#aim-priority)). 표 줄 셋(`Chests.csv` `TowerYard_Brazier`, `Journal.csv` `Page_TowerMap`, `CreatureHabitats.csv` `OpenBeta_Jackalope_TowerBurrow`) | 위 「놀이 — 이미 있는 것으로」 |
 | 재미 시험 | **15차 판정(Claude 12-11)** — 1 제단 ✅ · 2 돌무더기 ✅ · 3 약초 밭 ✅(보랏빛 덤불 셋을 옆으로 한 줄, 불이 골라진 채 바로 물을 눌러도 셋 다 핌) · 4 굴 ✅(짙은 흙 둔덕의 검은 굴 입이 길에서 보임), [「14~15차」](#fun14) · [「10~13차」](#fun10) · [「9차」](#fun9).
-| 남은 메모(12-11) | 사용자 컨펌 때 더 다듬을지 묻는다 — 둔덕 몸 · 앞 비탈이 두 겹으로 보임(다듬으면 Blender 한 덩이 둔덕 메시, 그때 정함) · 돌무더기 깃발 천이 역광에 검음 · 둘레길에서 약초 밭이 안 보임(QA-LVL-218 3 — 높은 표지) · 렌더 예산(QA-LVL-215 GPU · 드로 콜 — 성능 세션 몫) · 사람 손맛(사용자가 직접 한 바퀴). 앞마당 숨긴 충돌(`YardFix_*` — 정문 앞 원판 · 꽃밭 · 장작 헛간 · 정문 계단 경사판, QA-LVL-232 ~ 234 · 원판 북쪽 테 경사판 QA-LVL-236 · 정문 계단 옆 막음판 QA-LVL-237)은 임시 — 탑 바깥 마감 세션(Q460, 흥미지점 뒤)이 `SM_Tower3_Collision_*` · 키트 충돌에 제대로 넣고 걷는다 | QA-LVL-215 · 218 · 232 ~ 235 |
+| 남은 메모(12-11) | 사용자 컨펌 때 더 다듬을지 묻는다 — 둔덕 몸 · 앞 비탈이 두 겹으로 보임(다듬으면 Blender 한 덩이 둔덕 메시, 그때 정함) · 돌무더기 깃발 천이 역광에 검음 · 둘레길에서 약초 밭이 안 보임(QA-LVL-218 3 — 높은 표지) · 렌더 예산(QA-LVL-215 GPU · 드로 콜 — 성능 세션 몫) · 사람 손맛(사용자가 직접 한 바퀴). 앞마당 숨긴 충돌(`YardFix_*` — 정문 앞 원판 · 꽃밭 · 장작 헛간 · 정문 계단 경사판, QA-LVL-232 ~ 234 · 원판 북쪽 돌계단 단 코 선 경사판 QA-LVL-236 · 239 · 정문 계단 옆 막음판 QA-LVL-237)은 임시 — 탑 바깥 마감 세션(Q460, 흥미지점 뒤)이 `SM_Tower3_Collision_*` · 키트 충돌에 제대로 넣고 걷는다 | QA-LVL-215 · 218 · 232 ~ 235 |
 | 트라이포 | 재미 확인 뒤, 사용자 허락을 받고서만 | — |
 
 배치 스크립트 쓰는 법:
@@ -120,6 +120,24 @@ powershell -File Scripts\LevelDesign\run_tour.ps1 -Video      # 프레임마다 
 | 머무는 시간 | 곳마다 1~5분(중형) — 1분 아래면 놀 것이 모자라고, 5분 넘으면 막힌 것 |
 | 풀었나 | 1 의 퍼즐을 안내 없이 푼다. 막힌 곳 · 까닭을 적는다 |
 | 한 바퀴 | 7~12분 |
+
+## 앞마당 원판 북쪽 테 — 돌계단 · 축대(17차) {#court-rim}
+
+정문 앞 원판(`TA_Tower_Court_00`)이 큰길 쪽(방위 −40° ~ +40°)에서 땅 골 위에 떠, 테 밑에 60 ~ 92 cm 그림자 틈이 보였다. 앞마당 고침(QA-LVL-232)의 걷기 충돌이 그 테를 넘을 수 없는 턱으로 만들어 16차 막힘 13 이 났다. 16b 는 숨긴 경사판으로 걷기만 풀었고(QA-LVL-236), 17차에서 **보이는 돌로 메웠다**.
+
+- 메시 `art/tools/blender_court_rim.py` → `art/env/court-rim/*.glb` → `Scripts/LevelDesign/court_rim_place.py`(가져오기 · 놓기, `/Game/Grimoire/Environment/Tower/CourtRim/`). 돌은 탑 기단과 같은 `kit_stone` 마름돌 · 정점 색 `MI_GrimEnv_StoneTint`(계단 윗켜는 다듬은 돌 색 `PALETTE_DRESSED`, 밑은 기단 색).
+- **돌계단** `SM_Tower_CourtSteps` — 큰길이 닿는 방위 −3° ~ 33°(큰길 축 11° · 폭 4 m + 동쪽 화단 끝까지 붙여 화단과 테 사이 끼임 틈(5013, 491)을 없앰). 디딤 넷, 단 높이 22.5 · 너비 40 cm(정문 계단 25 / 40 과 같은 결). 맨땅 재기(`Scripts/QA/probe_court_rim.py` → `Saved/QA/court_rim_probe.md`)에서 큰길 쪽 땅이 원판 바닥보다 0.98 ~ 1.06 m 낮아 셋이면 마지막 단이 45 cm 라 넷으로. 각 단은 땅 밑 1.3 m 까지 찬 돌.
+- **걷기 충돌**은 메시가 아니라 단 코 선을 따라 반 단 내린 숨긴 경사판 `YardFix_CourtStepsRamp_*` 넷(29.4°, 디딤 위 ±11 cm — 정문 계단 경사판과 같은 규칙, `yard_floor_fix.py`). 16b 경사판 넷은 걷었다.
+- **축대** — 연석 밑 `SM_Tower_CourtWall`(−33° ~ −3°, 겉면 r 9.40 에서 밑으로 갈수록 12 cm 나오는 비탈), 화단 바깥 밑 `SM_Tower_BedWall` 15° 조각 셋씩(±33° ~ ±78° — 맨땅 재기에서 화단 돌 테 밑 틈이 ±78° 까지 남음), 화단 끝 막음벽 `SM_Tower_BedEndWall` 둘. 축대 쪽은 돌아가는 턱(그 앞으로는 오르지 않음).
+- 발: 돌계단을 오르며(`y07_court_steps_up_feet`) · 내리며(`y09_court_steps_down_feet`) 발이 디딤 위, 원판 위에서 큰길 쪽(`y08`) · 서쪽 축대 비껴(`y06`) — `Saved/TowerPoi/run17b/after/`. 앞마당만 각본 `play/tower_poi_yard.txt`(큰길 50 m 나갔다 돌아와 테 넘기 · 돌계단 · 정문 계단).
+- 정문 계단 옆 틈(QA-LVL-237)은 앞에서 안 보이는 좁은 틈이라 숨긴 막음판 그대로 두고, 돌로 메우는 것은 탑 바깥 마감(Q460) 몫.
+
+| 큰길에서 다가오며 — 전 | 후 |
+|---|---|
+| ![17차 전 — 원판 테 밑 그림자 틈](/art/level/tower-poi-court-rim-before.jpg) | ![17차 후 — 돌계단 넷 · 화단 밑 축대](/art/level/tower-poi-court-rim-after.jpg) |
+
+- 「밖에서 올라서기」 검사 `Scripts/QA/check_yard_approach.py`(QA-LVL-238): 열린 줄(원판 0° · 15° · 30° · ±90° · 180° · 큰길 축) 모두 PASS — 가장 큰 턱 16 cm · 가장 좁은 폭 150 cm. 막힌 줄은 설계대로(원판 ±45° 화단 턱 86 · 90 cm, 원판 135° 광장 턱 92 cm, 광장 0° · 315° 구슬등 기둥, 광장 180° · 225° 탑 기단) — 표 `Saved/QA/yard_approach_run17.md`. 명령줄 도구에서는 정적 메시 선 쏘기가 맞지 않아 충돌 메시 삼각형을 10 cm 칸에 깔아 재고, 돌 사이 줄눈(20 cm 아래)은 메운다.
+- 둘러보기 막힘 0, 정문 앞 드로 콜 1,410 / 7.15 ms(GPU 5.87 — 16차 1,368).
 
 ## 재미 판정 — 7차(12-10) {#fun}
 
