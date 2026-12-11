@@ -19,6 +19,8 @@
 | 무엇이든 합침 | [개발 기록](./history)에 한 줄 — 날짜 · 무엇을 · 어떻게 · 어디에 · 합치기 커밋 |
 | 새 문서 페이지 | `docs/.vitepress/config.mts` 의 sidebar 에 한 줄 |
 
+- **그림**: 원본은 저장소(`docs/public/`)에 그대로 둔다. 배포 때만 CI 가 dist 안 그림을 줄인다(긴 변 1600 · JPG 품질 82 · 10 % 넘게 줄 때만 · GIF 는 그대로 — [배포 때 그림 줄이기](./docs-site#slim)). 배포 묶음 크기 때문에 그림을 다시 압축해 커밋하지 않는다(「큰 그림은 줄여서 넣는다」는 그대로 — [문서 추가하기](./docs-site#문서-추가하기)). `Scripts/Docs/slim_dist.py` 나 규칙 값을 바꾸면 그 절과 [QA-DOC-035](../qa/docs-site)를 고친다.
+
 ## 적는 법
 
 - 코드 위치는 **저장소 루트 기준 전체 경로**를 백틱 안에: `` `Source/Grimoire/Magic/GrimSpellAbility.h` ``. 폴더는 끝에 `/`. 에셋은 확장자 없이 `` `Content/Grimoire/Maps/L_Tower` ``.

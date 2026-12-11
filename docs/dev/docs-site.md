@@ -60,6 +60,22 @@ npm run docs:dev
 - 저장소 설정 Settings → Pages → Build and deployment → Source 가 **GitHub Actions** 여야 한다(처음 한 번).
 - 손으로 다시 돌리기: Actions → docs → Run workflow, 또는 `gh workflow run docs.yml`.
 
+### 배포 때 그림 줄이기 {#slim}
+
+배포 묶음이 크면 `actions/deploy-pages` 가 10분 제한(늘릴 수 없음)에 걸려 배포가 취소된다. 2026-12-11 에 묶음 509 MiB 로 세 번 연속 그랬다. GitHub 쪽 속도가 들쭉날쭉해, 같은 크기로 27초에 끝난 날도 있다. 그래서 build 잡이 `npm run docs:build` 뒤 · 올리기 앞에서 **dist 안 그림만** 줄인다.
+
+- **저장소의 원본 그림은 그대로 둔다.** 다시 압축해 커밋하면 git 기록이 영구히 불어나고 원본 품질을 잃는다. 로컬 `npm run docs:build` 도 줄이지 않는다.
+- 스크립트: `Scripts/Docs/slim_dist.py`(Pillow — CI 는 `actions/setup-python` 뒤 `pip install pillow`, npm 의존성은 더하지 않는다).
+- 규칙(값은 워크플로의 인자 · 스크립트 머리 상수):
+  - JPG: 긴 변이 **1600 화소**를 넘으면 줄인다(키우지 않음). 품질 **82** · progressive 로 저장하고 EXIF 방향은 화소에 반영한다.
+  - PNG: 긴 변 1600 로 줄이고 optimize. 투명 · 팔레트 형식은 그대로다.
+  - 결과가 원본보다 **10 % 넘게** 작을 때만 바꾼다. 그림 하나가 실패해도 건너뛰고 빌드는 계속한다.
+  - 파일 이름 · 확장자 · 경로가 그대로라 링크는 바뀌지 않는다.
+  - GIF 는 `--gif` 일 때만 줄이고, CI 는 켜지 않는다. Pillow 로 줄이면 색 띠가 생기고, 화질을 지키면 거의 줄지 않는다(원본이 이미 잘 최적화돼 있음).
+  - 로그 끝줄: `slim_dist(…): 앞 → 뒤 MiB · 바꾼 N 장 · 그대로 N 장 · 건너뛴 N 장`.
+- 12-11 측정(로컬 Pillow 13, `3ead0fbd0` 빌드의 사본): dist 540.4 → **467.4 MiB**(GIF 136 MiB 그대로). 줄이기는 12초 걸렸다. 다른 값의 합계 · 견줌은 [QA-DOC-035](../qa/docs-site).
+- 사이트의 [그림 확대](#그림-확대)로 크게 볼 때, 긴 변 1600 를 넘던 큰 보드는 원본만큼의 세부가 없다. 원본이 필요하면 저장소의 `docs/public/` 파일을 본다.
+
 ### 확인 · 문제
 
 - Actions 탭의 docs 실행 로그를 본다. 로컬에서 `npm run docs:build` 가 되면 워크플로에서도 된다.
