@@ -443,23 +443,36 @@ def pool_walls(folder, pool, top):
         size = (T, b - a, z1 - z0) if axis == "x" else (b - a, T, z1 - z0)
         block(base, folder, center, size, MATS[mat])
 
+    def rail_run(side, axis, value, a, b):
+        """난간 한 줄 — low_rail = [[변, 자리, 폭, 높이]] 구간은 낮은 난간(내려다보는 자리, 들쭉날쭉 없음)"""
+        lows = sorted((l[1] - l[2] / 2, l[1] + l[2] / 2, l[3]) for l in pool.get("low_rail", []) if l[0] == side)
+        at = a
+        for la, lb, h in lows:
+            la, lb = max(la, a), min(lb, b)
+            if lb <= la:
+                continue
+            piece(axis, value, at, la, top, top + rail, "DgnPoolRail", "trim")
+            piece(axis, value, la, lb, top, top + h, "DgnPoolRailLow", "trim")
+            at = lb
+        piece(axis, value, at, b, top, top + rail, "DgnPoolRail", "trim")
+
     for side, (axis, value, lo, hi) in sides.items():
         gaps = sorted((g[1] - g[2] / 2, g[1] + g[2] / 2, g[3], g[4]) for g in pool.get("gaps", []) if g[0] == side)
         at = lo
         for a, b, g0, g1 in gaps:
             piece(axis, value, at, a, bed - T, top)
             if rail:
-                piece(axis, value, at, a, top, top + rail, "DgnPoolRail", "trim")
+                rail_run(side, axis, value, at, a)
             piece(axis, value, a, b, bed - T, bed + g0)          # 구멍 밑(굴 바닥)
             piece(axis, value, a, b, bed + g1, top)             # 구멍 위
             if rail and g1 < depth:
                 # 바닥까지 안 트인 구멍(굴 어귀) 위는 난간을 잇는다 — 12-11 영상 판 2: 물 섬 서쪽 굴 어귀(260 cm) 위에 난간이 없어
                 # 첫 촛불 자리에서 동쪽으로 가다 5 m 아래 웅덩이로 떨어져 갇혔다(수문이 닫혀 못 나옴)
-                piece(axis, value, a, b, top, top + rail, "DgnPoolRail", "trim")
+                rail_run(side, axis, value, a, b)
             at = b
         piece(axis, value, at, hi, bed - T, top)
         if rail:
-            piece(axis, value, at, hi, top, top + rail, "DgnPoolRail", "trim")
+            rail_run(side, axis, value, at, hi)
 
 
 for isl in PLAN.get("islands", []):
@@ -492,6 +505,16 @@ for isl in PLAN.get("islands", []):
                 for ga, gb in chunks(by0, by1):
                     block("DgnIsland", folder, ((fa + fb) / 2, (ga + gb) / 2, top - T / 2), (fb - fa, gb - ga, T), pave((fa + fb) / 2, (ga + gb) / 2))
         under_body(folder, isl["box"], top, isl.get("under", []), start=(top - pool["depth"] - T) if pool else None)
+        # 섬 가장자리 낮은 난간: edge_rail = [[변 N|S|E|W, 시작, 끝, 높이]] — 싸움이 붙는 자리에서 물러서다 구름 바다로 떨어지지 않게(전망은 남김).
+        # 변 안쪽 테에 얹는다(바닥 밖으로 나가지 않게). 다리 어귀는 시작 · 끝으로 비운다
+        for side, a, b, h in isl.get("edge_rail", []):
+            lo, hi = min(a, b), max(a, b)
+            if side in ("N", "S"):
+                y = y1 - T / 2 if side == "N" else y0 + T / 2
+                block("DgnEdgeRail", folder, ((lo + hi) / 2, y, top + h / 2), (hi - lo, T, h), MATS["trim"])
+            else:
+                x = x0 + T / 2 if side == "W" else x1 - T / 2
+                block("DgnEdgeRail", folder, (x, (lo + hi) / 2, top + h / 2), (T, hi - lo, h), MATS["trim"])
     log(f"섬 {isl['id']} 높이 {top / 100:+.0f} m")
 
 if arena.get("under"):

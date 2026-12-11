@@ -1,7 +1,7 @@
 // 자동 플레이테스트 — 실제 플레이어 캐릭터를 키 · 마우스 입력(APlayerController::InputKey — 실제 키보드 · 마우스가 지나는 길)으로
 // 움직이고 주문을 쏘아 사냥꾼 · 보스와 싸우고, 판마다 결과를 잰다. docs/dev/playtest.
 //   Grim.Bot.Run <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초 0=없음] [끝나면 끄기 0|1]
-//   Grim.Bot.Here <실력> <Hunters|Boss> [반경 m] [시간 끝 초] [결과 이름]   — 지금 자리에서 한 판(신전 각본의 bot 줄)
+//   Grim.Bot.Here <실력> <Hunters|Boss|Creatures> [반경 m] [시간 끝 초] [결과 이름]   — 지금 자리에서 한 판(신전 각본의 bot 줄)
 //   Grim.Bot.Stop
 // 값(마나 · 재사용 대기 · 피해 · 맞음)은 게임의 GAS · 서버 판정 그대로다. 치트로 값을 고정하지 않는다. 판 사이에만 HP · 마나 · 생존 값을 되돌린다.
 // 사람이 보는 것만 본다: 보스의 공격 상태(복제) · 사냥꾼의 완드 빛(복제 CastRep — 반사로 읽는다, 사냥꾼 코드는 고치지 않음).
@@ -17,10 +17,14 @@
 #include "Creatures/Boss/GrimBossSettings.h"
 #include "Creatures/Boss/GrimBossSubsystem.h"
 #include "Factions/Hunters/GrimHunter.h"
+#include "Creatures/GrimCreature.h"
 #include "Magic/GrimMagicAttributeSet.h"
 #include "Magic/GrimProgressionComponent.h"
 #include "Magic/GrimSpellDefinition.h"
 #include "Magic/GrimSpellbookComponent.h"
+#include "Magic/GrimWand.h"
+#include "Magic/GrimSpellProjectile.h"
+#include "Items/GrimItemPickup.h"
 #include "Progression/GrimLevelComponent.h"
 #include "Survival/GrimSurvivalComponent.h"
 #include "Survival/GrimVitalAttributeSet.h"
@@ -53,6 +57,11 @@
 #if !UE_BUILD_SHIPPING
 
 DEFINE_LOG_CATEGORY_STATIC(LogGrimBot, Log, All);
+
+// 가장자리 막기(12-11 메인 결정): 기본은 Here 의 Creatures 갈래만 — Hunters · Boss 는 지금까지 잰 E1 · 수호자 표본과 같은 봇으로 둔다
+static TAutoConsoleVariable<int32> CVarBotLedgeGuard(
+	TEXT("Grim.Bot.LedgeGuard"), -1,
+	TEXT("봇 가장자리 막기: -1 = Here Creatures 갈래만(기본), 0 = 끔, 1 = 모든 갈래"));
 
 namespace GrimBotLocal
 {
@@ -128,6 +137,10 @@ namespace GrimBotLocal
 		/** 「여기서 싸우기」(Grim.Bot.Here — 신전 각본이 싸움만 맡긴다): 바닥 · 순간이동 · 레벨 · 주문 배우기 · 적 부르기 없이 지금 자리에서,
 		 *  지금 슬롯의 주문으로, 반경 안의 적만 세어 한 판 싸우고 멈춘다(끄지 않음) */
 		bool bHere = false;
+		/** 여기서 싸우기 · 생물(Grim.Bot.Here <실력> Creatures — 12-11 신전 물 섬 검은 개): 반경 안의 사나운 생물(타깃 종류 Enemy)과 싸운다.
+		 *  생물 물기는 예고가 없어 「예고」 · 「맞음」 칸에 생물에게 맞은 횟수를 같이 적는다(ByKind Bite) */
+		bool bHereCreatures = false;
+		TArray<AGrimCreature*> CreaturesAlive;
 		float HereRadiusCm = 2000.f;
 		FGrimBotScenario HereScenario;
 
@@ -178,6 +191,24 @@ namespace GrimBotLocal
 		int32 LeashBreaks = 0;
 		int32 BoundHits = 0;
 		bool bInBoundZone = false;
+		int32 LedgeStops = 0;
+		/** 마나가 가장 싼 주문 값 아래로 처음 내려간 때(싸움 시작에서 초, 없으면 -1) — 12-11 메인: 개 표본 마나 고갈 시각 */
+		double LowManaAt = -1.0;
+		/** 생물 갈래: 노린 생물이 가려 다가간 시간(초) — 판 끝에 남긴다 */
+		double HiddenSeconds = 0.0;
+		/** 가린 생물 쫓기: 다음 자리 기록 · 막힘 판정 시각, 막혔을 때 비켜 걷는 방향 · 끝 시각 */
+		double NextHiddenLog = 0.0;
+		double HiddenCheckAt = 0.0;
+		FVector HiddenCheckFrom = FVector::ZeroVector;
+		FVector HiddenSlip = FVector::ZeroVector;
+		double HiddenSlipUntil = 0.0;
+		FString HiddenBlocker;
+		/** 생물 갈래: 눈엔 보이나 완드 끝 → 생물 선이 막혀 쏘지 않은 시간(초)과 막은 것 */
+		double FireBlockedSeconds = 0.0;
+		/** 쏘는 선이 막힌 채 이어진 시간 — 1.5 초 넘으면 옆걸음 쪽을 바꾼다 */
+		double FireBlockedRun = 0.0;
+		TMap<FString, int32> FireBlockers;
+		bool bAtLedge = false;
 		float StartHour = -1.f;
 		TMap<TWeakObjectPtr<AGrimHunter>, EGrimHunterState> HunterStates;
 		FDelegateHandle HealthHandle;
@@ -690,6 +721,16 @@ namespace GrimBotLocal
 			LeashBreaks = 0;
 			BoundHits = 0;
 			bInBoundZone = false;
+			LedgeStops = 0;
+			LowManaAt = -1.0;
+			HiddenSeconds = 0.0;
+			NextHiddenLog = 0.0;
+			HiddenCheckAt = 0.0;
+			HiddenSlipUntil = 0.0;
+			FireBlockedSeconds = 0.0;
+			FireBlockedRun = 0.0;
+			FireBlockers.Reset();
+			bAtLedge = false;
 			HunterStates.Reset();
 			StartHour = -1.f;
 			if (const UGrimTimeOfDaySubsystem* TimeOfDay = World.IsValid() ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr)
@@ -748,6 +789,16 @@ namespace GrimBotLocal
 					Source = Context.GetInstigator();
 				}
 			}
+			// 생물 물기는 예고가 없다 — 맞을 때마다 예고 · 맞음 하나씩(ByKind Bite)
+			if (bHereCreatures && Cast<AGrimCreature>(Source))
+			{
+				++Run.Telegraphs;
+				++Run.Hits;
+				FIntPoint& Bite = Run.ByKind.FindOrAdd(TEXT("Bite"));
+				++Bite.X;
+				++Bite.Y;
+				return;
+			}
 			// 가장 이른 열린 예고(같은 출처)에 맞음 표시
 			const double T = Now();
 			for (FTelegraph& Telegraph : Telegraphs)
@@ -765,6 +816,18 @@ namespace GrimBotLocal
 			if (Stage == EStage::Fight && Data.NewValue < Data.OldValue)
 			{
 				Run.ManaSpent += Data.OldValue - Data.NewValue;
+				float Cheapest = TNumericLimits<float>::Max();
+				for (const FSpellInfo& Info : Spells)
+				{
+					if (Info.Def.IsValid() && Info.ManaCost > 0.f)
+					{
+						Cheapest = FMath::Min(Cheapest, Info.ManaCost);
+					}
+				}
+				if (LowManaAt < 0.0 && Cheapest < TNumericLimits<float>::Max() && Data.NewValue < Cheapest)
+				{
+					LowManaAt = Now() - FightStart;
+				}
 			}
 		}
 
@@ -982,8 +1045,21 @@ namespace GrimBotLocal
 						Alive.Add(*It);
 					}
 				}
-				MaxHunters = FMath::Max(MaxHunters, Alive.Num());
-				bFirstHuntersSeen |= Alive.Num() > 0;
+				CreaturesAlive.Reset();
+				if (bHereCreatures)
+				{
+					for (TActorIterator<AGrimCreature> It(Live); It; ++It)
+					{
+						AGrimCreature* Creature = *It;
+						if (!Creature->IsDead() && Creature->GetTargetKind() == EGrimTargetKind::Enemy && Creature->CanBeTargetedBy(Pawn)
+							&& FVector::Dist2D(Creature->GetActorLocation(), Origin) <= HereRadiusCm && FMath::Abs(Creature->GetActorLocation().Z - Origin.Z) < 1000.f)
+						{
+							CreaturesAlive.Add(Creature);
+						}
+					}
+				}
+				MaxHunters = FMath::Max(MaxHunters, Alive.Num() + CreaturesAlive.Num());
+				bFirstHuntersSeen |= Alive.Num() + CreaturesAlive.Num() > 0;
 				// 싸우던 사냥꾼이 리쉬로 돌아감(싸움이 끊김)
 				for (AGrimHunter* Hunter : Alive)
 				{
@@ -1009,7 +1085,7 @@ namespace GrimBotLocal
 			}
 			else
 			{
-				bWin = bFirstHuntersSeen && Alive.Num() == 0;
+				bWin = bFirstHuntersSeen && Alive.Num() == 0 && CreaturesAlive.Num() == 0;
 			}
 			if (bDown || bWin || Elapsed > Scenario->TimeoutSeconds)
 			{
@@ -1078,6 +1154,8 @@ namespace GrimBotLocal
 			FVector AimPoint = FVector::ZeroVector;
 			float Distance = 0.f;
 			bool bTargetIsButcher = false;
+			bool bTargetHidden = false;
+			bool bFireBlocked = false;
 			if (Boss)
 			{
 				Target = Boss;
@@ -1112,6 +1190,86 @@ namespace GrimBotLocal
 					AimPoint = Hunter->GetTargetPoint();
 					Distance = FVector::Dist2D(Player, Hunter->GetActorLocation());
 					bTargetIsButcher = Hunter->GetKind() == TEXT("Butcher");
+				}
+			}
+			else if (CreaturesAlive.Num() > 0)
+			{
+				// 생물: 보이는 것 중 가장 가까운 것, 보이는 게 없으면 가장 가까운 것. 물기(근접)라 사냥꾼과 같은 원거리 거리 띠로 물러서며 쏜다.
+				// 가려진 생물에겐 쏘지 않고 다가간다(12-11 물 섬 개 표본 열 판: 첫 개를 잡은 뒤 남은 둘이 웅덩이 난간 모서리 · 섬 끝 너머에
+				// 가려 깨지도 않았고, 봇은 거리 띠에 서서 난간만 150 초 쐈다 — 사람은 남은 개에게 걸어간다)
+				const FVector Eye = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : Player;
+				UWorld* SightWorld = Pawn->GetWorld();
+				float Best = TNumericLimits<float>::Max();
+				bool bBestSeen = false;
+				for (AGrimCreature* Creature : CreaturesAlive)
+				{
+					FCollisionQueryParams SightQuery(SCENE_QUERY_STAT(GrimBotSight), false, Pawn);
+					SightQuery.AddIgnoredActor(Creature);
+					FHitResult SightHit;
+					const bool bSeen = !SightWorld->LineTraceSingleByChannel(SightHit, Eye, Creature->GetTargetPoint(), ECC_Visibility, SightQuery);
+					const float D = FVector::Dist2D(Player, Creature->GetActorLocation());
+					if ((bSeen && !bBestSeen) || (bSeen == bBestSeen && D < Best))
+					{
+						Best = D;
+						bBestSeen = bSeen;
+						Target = Creature;
+						HiddenBlocker = bSeen ? FString() : GetNameSafe(SightHit.GetActor());
+					}
+				}
+				if (const AGrimCreature* Creature = Cast<AGrimCreature>(Target))
+				{
+					AimPoint = Creature->GetTargetPoint();
+					Distance = Best;
+					bTargetHidden = !bBestSeen;
+					// 쏘는 선: 마법은 완드 끝에서 나간다(GrimSpellAbility::ComputeLaunch). 눈(카메라)엔 보여도 완드 끝이 낮아 난간 · 연석 · 흉벽에 맞는다 —
+					// 12-11 사슬 53 Mid 1: 개를 노린 시전 40 번 중 6 번만 개에, 31 번은 연석 · 웅덩이 난간 · 흉벽에. 사람은 헛맞는 걸 보고 한 걸음 옮겨 쏜다
+					const AGrimPlayerState* BotState = PC->GetPlayerState<AGrimPlayerState>();
+					const UGrimSpellbookComponent* BotBook = BotState ? BotState->GetSpellbook() : nullptr;
+					const AGrimWand* BotWand = BotBook ? BotBook->GetWand() : nullptr;
+					if (!bTargetHidden && BotWand)
+					{
+						FCollisionQueryParams FireQuery(SCENE_QUERY_STAT(GrimBotFireLine), false, Pawn);
+						FireQuery.AddIgnoredActor(Creature);
+						FireQuery.AddIgnoredActor(BotWand);
+						// 투사체처럼: 구(작은 주문 Radius, 없으면 10 cm — GrimSpellProjectile 기본)를 투사체 채널(WorldDynamic)로 쓸어 막는 것만 본다.
+						// 선(Visibility)은 기운 웅덩이 난간 갓(DgnPoolRailCap)을 놓쳤고(사슬 57), 물체 종류로 쓸면 겹침 상자(DgnRespawnD)까지 막힘으로 셌다(사슬 58).
+						// 시작부터 겹친 것(완드 끝 곁 벽)은 투사체도 지나가므로 뺀다
+						float BoltRadius = 0.f;
+						for (const FSpellInfo& Info : Spells)
+						{
+							if (Info.Def.IsValid() && Info.Def->Radius > 0.f)
+							{
+								BoltRadius = BoltRadius > 0.f ? FMath::Min(BoltRadius, Info.Def->Radius) : Info.Def->Radius;
+							}
+						}
+						BoltRadius = BoltRadius > 0.f ? BoltRadius : 10.f;
+						// 움직이는 것(다른 생물 · 날아가는 투사체 · 떨어진 전리품)은 막음이 아니다 — 맞히거나 곧 비켜난다(사슬 59: 이 셋을 막힘으로 세 쓰러짐).
+						// 그런 것에 막히면 빼고 다시 쓴다(최대 6 번)
+						FHitResult FireHit;
+						const FVector Muzzle = BotWand->GetMuzzleTransform().GetLocation();
+						for (int32 Pass = 0; Pass < 6; ++Pass)
+						{
+							bFireBlocked = SightWorld->SweepSingleByChannel(FireHit, Muzzle, AimPoint, FQuat::Identity, ECC_WorldDynamic, FCollisionShape::MakeSphere(BoltRadius), FireQuery)
+								&& !FireHit.bStartPenetrating;
+							AActor* HitActor = FireHit.GetActor();
+							if (!bFireBlocked || !HitActor || !(HitActor->IsA<APawn>() || HitActor->IsA<AGrimSpellProjectile>() || HitActor->IsA<AGrimItemPickup>()))
+							{
+								break;
+							}
+							FireQuery.AddIgnoredActor(HitActor);
+							bFireBlocked = false;
+						}
+						if (bFireBlocked)
+						{
+							FString Blocker = GetNameSafe(FireHit.GetActor());
+							int32 Cut = INDEX_NONE;
+							if (Blocker.FindLastChar(TEXT('_'), Cut))
+							{
+								Blocker.LeftInline(Cut);
+							}
+							++FireBlockers.FindOrAdd(Blocker);
+						}
+					}
 				}
 			}
 
@@ -1156,6 +1314,58 @@ namespace GrimBotLocal
 				{
 					MoveDir = Strafe;
 				}
+				// 가려진 생물: 거리 띠를 버리고 옆걸음 섞어 다가간다(난간에 정면으로 막히면 옆걸음이 모서리를 돌게 한다)
+				if (bTargetHidden)
+				{
+					MoveDir = (Toward + Strafe * 0.5f).GetSafeNormal2D();
+					bSprint = false;
+					HiddenSeconds += DeltaSeconds;
+					// 2 초에 50 cm 도 못 갔으면 막힌 것 — 1 초 동안 옆 · 뒤 아무 쪽으로 비켜 걷는다
+					if (T >= HiddenCheckAt)
+					{
+						if (HiddenCheckAt > 0.0 && FVector::Dist2D(Player, HiddenCheckFrom) < 50.f)
+						{
+							HiddenSlip = Toward.RotateAngleAxis(Rng.FRandRange(100.f, 260.f), FVector::UpVector);
+							HiddenSlipUntil = T + 1.0;
+						}
+						HiddenCheckAt = T + 2.0;
+						HiddenCheckFrom = Player;
+					}
+					if (T < HiddenSlipUntil)
+					{
+						MoveDir = HiddenSlip;
+					}
+					if (T >= NextHiddenLog)
+					{
+						NextHiddenLog = T + 5.0;
+						UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가린 생물 쫓기 — 나 %s · %s %s · 거리 %.0f cm · 가린 것 %s"),
+							*Player.ToCompactString(), *GetNameSafe(Target), *Target->GetActorLocation().ToCompactString(), Distance, *HiddenBlocker);
+					}
+				}
+				else
+				{
+					HiddenCheckAt = 0.0;
+				}
+				// 쏘는 선이 막힘: 쏘지 않고 옆걸음으로 선을 연다 — 멀면 반 걸음 앞으로, 거리 띠 안쪽(물리는 거리)이면 뛰어 물러서며.
+				// 12-11 사슬 55 Mid 쓰러짐 둘: 웅덩이 난간에 등을 대고 붙은 개 쪽으로 옆걸음하다 쏘지도 못하고 물렸다. 1.5 초 넘게 막히면 옆걸음 쪽을 바꾼다
+				if (!bTargetHidden && bFireBlocked)
+				{
+					const bool bClose = Distance < Band.X;
+					MoveDir = (Strafe + Toward * (bClose ? -0.6f : 0.5f)).GetSafeNormal2D();
+					bSprint = bClose;
+					FireBlockedSeconds += DeltaSeconds;
+					FireBlockedRun += DeltaSeconds;
+					if (FireBlockedRun > 1.5)
+					{
+						StrafeSide = -StrafeSide;
+						NextStrafeFlip = T + 2.0;
+						FireBlockedRun = 0.0;
+					}
+				}
+				else
+				{
+					FireBlockedRun = 0.0;
+				}
 				// 보스 방 밖으로 나가지 않게
 				if (Boss)
 				{
@@ -1183,6 +1393,33 @@ namespace GrimBotLocal
 				BoundHits += (bInZone && !bInBoundZone) ? 1 : 0;
 				bInBoundZone = bInZone;
 			}
+
+			// 가장자리 막기(12-11): 물 섬 개 표본 Low 다섯 판이 모두 섬 북쪽 끝(난간 없음)에서 개에게서 곧게 물러서다 구름 바다로 떨어졌다.
+			// 사람은 발밑을 보고 둑을 따라 돈다 — 가려는 쪽 1.5 m 앞 아래 4 m 안에 바닥이 없으면 그쪽을 버리고 옆(좌 · 우 중 바닥 있는 쪽)으로, 둘 다 없으면 멈춘다
+			const int32 LedgeMode = CVarBotLedgeGuard.GetValueOnGameThread();
+			const bool bLedgeGuard = LedgeMode > 0 || (LedgeMode < 0 && bHere && bHereCreatures);
+			bool bLedgeNow = false;
+			if (bLedgeGuard && !MoveDir.IsNearlyZero())
+			{
+				UWorld* LedgeWorld = Pawn->GetWorld();
+				FCollisionQueryParams Query(SCENE_QUERY_STAT(GrimBotLedge), false, Pawn);
+				auto HasFloor = [&](const FVector& Dir)
+				{
+					const FVector Ahead = Player + Dir.GetSafeNormal2D() * 150.f;
+					FHitResult Hit;
+					return LedgeWorld->LineTraceSingleByChannel(Hit, Ahead + FVector(0, 0, 50.f), Ahead - FVector(0, 0, 400.f), ECC_Visibility, Query);
+				};
+				if (!HasFloor(MoveDir))
+				{
+					const FVector Side = FVector::CrossProduct(FVector::UpVector, MoveDir.GetSafeNormal2D());
+					const FVector Pick = HasFloor(Side) ? Side : HasFloor(-Side) ? -Side : FVector::ZeroVector;
+					bLedgeNow = true;
+					MoveDir = Pick;
+				}
+			}
+			// 막은 횟수 = 가장자리에 새로 닿은 번수(틱마다 세지 않는다)
+			LedgeStops += (bLedgeNow && !bAtLedge) ? 1 : 0;
+			bAtLedge = bLedgeNow;
 
 			// 보스 방에서 아직 깨어나지 않았으면 가운데로 걸어 들어간다
 			if (Boss && Boss->GetPhase() == EGrimBossPhase::Asleep)
@@ -1213,7 +1450,7 @@ namespace GrimBotLocal
 
 			// 주문
 			const bool bAsleep = Boss && Boss->GetPhase() == EGrimBossPhase::Asleep;
-			if (Target && bAimed && !bAsleep && T >= NextCastTime && (!bDodging || Tier->bCastWhileDodging))
+			if (Target && bAimed && !bAsleep && !bTargetHidden && !bFireBlocked && T >= NextCastTime && (!bDodging || Tier->bCastWhileDodging))
 			{
 				const float Mana = ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetManaAttribute());
 				int32 Pick = INDEX_NONE;
@@ -1284,7 +1521,13 @@ namespace GrimBotLocal
 					Left += Hunter->GetHealth();
 					Max += Hunter->GetMaxHealth();
 				}
-				Run.EnemyLeft = Alive.Num();
+				for (const AGrimCreature* Creature : CreaturesAlive)
+				{
+					// 생물은 남은 비율만 알면 되니 한 마리 = 1 로 센다
+					Left += Creature->GetHealthRatio();
+					Max += 1.f;
+				}
+				Run.EnemyLeft = Alive.Num() + CreaturesAlive.Num();
 				Run.EnemyHealthLeft = Max > 0.f ? Left / Max : 0.f;
 			}
 			Run.InCombatShare = CombatSamples > 0.0 ? static_cast<float>(CombatOn / CombatSamples) : 0.f;
@@ -1325,6 +1568,18 @@ namespace GrimBotLocal
 				Run.Telegraphs, Run.Hits, Run.Tried, Run.EnemyLeft, Run.EnemyHealthLeft, Run.Casts[0], Run.Casts[1], Run.Casts[2], Run.HornBonus,
 				Run.InCombatShare, MaxHunters, *ByKind, WandLeft(), bFell ? 1 : 0, MaxFieldMeters, LeashBreaks, BoundHits, StartHour, *InvalidText);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] RESULT %s"), *Line);
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가장자리 막음 %d 번%s"), LedgeStops, bFell ? TEXT(" · 떨어짐 있음 → 무효") : TEXT(""));
+			if (bHereCreatures)
+			{
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가린 생물에게 다가감 %.1f 초"), HiddenSeconds);
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 마나 가장 싼 주문 값 아래 처음 %s"), LowManaAt < 0.0 ? TEXT("없음") : *FString::Printf(TEXT("%.1f 초"), LowManaAt));
+				FString BlockText;
+				for (const TPair<FString, int32>& Pair : FireBlockers)
+				{
+					BlockText += FString::Printf(TEXT(" %s:%d"), *Pair.Key, Pair.Value);
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 쏘는 선 막혀 기다림 %.1f 초 —%s"), FireBlockedSeconds, BlockText.IsEmpty() ? TEXT(" 없음") : *BlockText);
+			}
 			const FString& Csv = CsvPath;
 			if (!IFileManager::Get().FileExists(*Csv))
 			{
@@ -1531,14 +1786,14 @@ namespace GrimBotLocal
 		TEXT("자동 플레이어로 싸워 잰다: <판+판…> <실력+실력…> <판마다 몇 번> [결과 이름] [영상 초 0=없음] [끝나면 끄기 0|1] — docs/dev/playtest"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunCommand));
 
-	/** Grim.Bot.Here <실력> <Hunters|Boss> [반경 m=20] [시간 끝 초=300] [결과 이름] — 지금 자리에서 한 판(신전 각본의 bot 줄) */
+	/** Grim.Bot.Here <실력> <Hunters|Boss|Creatures> [반경 m=20] [시간 끝 초=300] [결과 이름] — 지금 자리에서 한 판(신전 각본의 bot 줄) */
 	void HereCommand(const TArray<FString>& Args, UWorld* World)
 	{
 		const UGrimPlaytestSettings* Settings = UGrimPlaytestSettings::Get();
 		const FGrimBotTier* Tier = Args.Num() >= 2 ? Settings->FindTier(FName(*Args[0])) : nullptr;
 		if (!World || !Tier)
 		{
-			UE_LOG(LogGrimBot, Warning, TEXT("사용: Grim.Bot.Here <실력> <Hunters|Boss> [반경 m] [시간 끝 초] [결과 이름]"));
+			UE_LOG(LogGrimBot, Warning, TEXT("사용: Grim.Bot.Here <실력> <Hunters|Boss|Creatures> [반경 m] [시간 끝 초] [결과 이름]"));
 			return;
 		}
 		if (TSharedPtr<FBot> Old = GActive.Pin())
@@ -1549,8 +1804,9 @@ namespace GrimBotLocal
 		Bot->World = World;
 		Bot->bHere = true;
 		const bool bBoss = Args[1].Equals(TEXT("Boss"), ESearchCase::IgnoreCase);
+		Bot->bHereCreatures = Args[1].Equals(TEXT("Creatures"), ESearchCase::IgnoreCase);
 		Bot->HereRadiusCm = (Args.IsValidIndex(2) ? FCString::Atof(*Args[2]) : 20.f) * 100.f;
-		Bot->HereScenario.Name = FName(bBoss ? TEXT("HereBoss") : TEXT("HereHunters"));
+		Bot->HereScenario.Name = FName(bBoss ? TEXT("HereBoss") : Bot->bHereCreatures ? TEXT("HereCreatures") : TEXT("HereHunters"));
 		Bot->HereScenario.Hunters = bBoss ? FString() : FString(TEXT("here"));
 		Bot->HereScenario.TimeoutSeconds = Args.IsValidIndex(3) ? FCString::Atof(*Args[3]) : 300.f;
 		Bot->Scenario = &Bot->HereScenario;
@@ -1562,13 +1818,13 @@ namespace GrimBotLocal
 		IFileManager::Get().MakeDirectory(*OutDir, true);
 		Bot->CsvPath = FPaths::ConvertRelativePathToFull(OutDir / (Bot->OutName + TEXT(".csv")));
 		GActive = Bot;
-		UE_LOG(LogGrimBot, Display, TEXT("[Bot] 여기서 시작 %s — 실력 %s · %s"), *Bot->OutName, *Tier->Name.ToString(), bBoss ? TEXT("보스") : TEXT("사냥꾼"));
+		UE_LOG(LogGrimBot, Display, TEXT("[Bot] 여기서 시작 %s — 실력 %s · %s"), *Bot->OutName, *Tier->Name.ToString(), bBoss ? TEXT("보스") : Bot->bHereCreatures ? TEXT("생물") : TEXT("사냥꾼"));
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Bot](float DeltaSeconds) { return Bot->Tick(DeltaSeconds); }));
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs GHereCommand(
 		TEXT("Grim.Bot.Here"),
-		TEXT("자동 플레이어가 지금 자리에서 한 판 싸운다(바닥 · 레벨 · 주문 · 적 부르기 없이, 반경 안 적만): <실력> <Hunters|Boss> [반경 m=20] [시간 끝 초=300] [결과 이름]"),
+		TEXT("자동 플레이어가 지금 자리에서 한 판 싸운다(바닥 · 레벨 · 주문 · 적 부르기 없이, 반경 안 적만): <실력> <Hunters|Boss|Creatures> [반경 m=20] [시간 끝 초=300] [결과 이름]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&HereCommand));
 
 	FAutoConsoleCommand GStopCommand(

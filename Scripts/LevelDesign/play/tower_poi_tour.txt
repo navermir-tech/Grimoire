@@ -111,6 +111,9 @@ walk 22093 5084 120
 walk 22896 3890 120
 walk 23698 2695 120
 walk 24500 1500 150
+look -112 -6
+shot Saved/TowerPoi/play/24_sign_to_herbs.png
+wait 0.5
 look -69 -4
 walk 25000 167 120
 walk 25500 -1167 120
@@ -163,7 +166,9 @@ walk 20181 -8302 120
 walk 19454 -9201 120
 walk 18727 -10101 120
 walk 18000 -11000 150
-look -163 -4
+look -169 -6
+shot Saved/TowerPoi/play/35_trail_to_burrow.png
+wait 0.5
 walk 16800 -11360 120
 walk 15600 -11720 120
 walk 14400 -12080 120
@@ -172,15 +177,15 @@ walk 12000 -12800 150
 look -113 -5
 shot Saved/TowerPoi/play/40_burrow_approach.png
 wait 0.5
-walk 11435 -14116 120
-walk 10869 -15431 120
-walk 10304 -16747 120
-walk 9738 -18062 120
-walk 9173 -19378 100
-look -103 -8
+walk 11436 -14108 120
+walk 10872 -15415 120
+walk 10308 -16723 120
+walk 9743 -18030 120
+walk 9179 -19338 100
+look -102 -8
 shot Saved/TowerPoi/play/40b_burrow_mound.png
 wait 0.5
-look -120.3 -17.9
+look -120.4 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
@@ -191,28 +196,28 @@ wait 0.8
 shot Saved/TowerPoi/play/43_jackalope_flees.png
 wait 0.5
 look -65 -4
-walk 9363 -19779 100
-look -71.7 -17.9
+walk 9369 -19753 100
+look -72.5 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
-look 176 -4
-walk 8952 -19752 100
-look 169.2 -17.9
+look 177 -4
+walk 8972 -19734 100
+look 170.2 -17.9
 wait 0.4
 key One 0.15
 wait 1.6
 wait 3
-look -79 -10
+look -84 -10
 shot Saved/TowerPoi/play/41_burrow_burnt.png
 wait 0.5
 say 돌아가기
 look 66 -4
-walk 9460 -18594 120
-walk 9968 -17435 120
-walk 10476 -16276 120
-walk 10984 -15117 120
-walk 11492 -13959 120
+walk 9477 -18578 120
+walk 9982 -17422 120
+walk 10486 -16267 120
+walk 10991 -15111 120
+walk 11495 -13956 120
 walk 12000 -12800 150
 look 17 -4
 walk 13200 -12440 120
@@ -256,4 +261,27 @@ walk 5250 100 120
 walk 4000 0 150
 look 0 -3
 shot Saved/TowerPoi/play/50_back_tower.png
+wait 0.5
+say 정문 계단
+look 180 -4
+walk 3600 0 80
+look 180 -22
+shot Saved/TowerPoi/play/51_gate_steps_below.png
+wait 0.5
+walk 2900 0 150
+look 160 -28
+shot Saved/TowerPoi/play/52_gate_steps_mid_up.png
+wait 0.5
+look 180 -10
+walk 2480 0 80
+look 0 -30
+shot Saved/TowerPoi/play/53_gate_steps_top_down.png
+wait 0.5
+walk 2950 0 150
+look 20 -28
+shot Saved/TowerPoi/play/54_gate_steps_mid_down.png
+wait 0.5
+look 0 -4
+walk 3600 0 100
+shot Saved/TowerPoi/play/55_gate_steps_back.png
 wait 0.5

@@ -109,6 +109,43 @@ def mark(name):
     lines.append(f"mark {name}")
 
 
+# 카메라 자기 숨김 전 · 후(QA-CHR-026, 12-11): 영상 판 3 E1 싸움 끝 자리 — E1 남서 구석(벽에서 42 cm)에서 북쪽을 본다. c3 camhide
+if "camhide" in sys.argv[1:]:
+    mark("시작_도착")
+    lines.append("wait 2")
+    lines.append(f"cmd BugItGo {7868 + OX:.0f} {2692 + OY:.0f} {-400 + 110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 2")
+    lines.append("look 73 0")
+    lines.append("wait 1")
+    for label, value in (("끔", 0), ("켬", 1)):
+        lines.append(f"cmd Grim.Camera.SelfHide {value}")
+        lines.append("wait 1.5")
+        mark(f"구석_숨김_{label}")
+        lines.append(f"shot Saved/QA/play/temple_camhide_{'off' if value == 0 else 'on'}.png")
+    state["pos"], state["yaw"] = (7868.0, 2692.0), 73.0
+    walk((8200, 3400))
+    lines.append("look 73 0")
+    lines.append("wait 1.5")
+    mark("방_가운데")
+    lines.append("shot Saved/QA/play/temple_camhide_center.png")
+    # 그림자(12-11 메인): 숨긴 동안 내 화면에서 몸 그림자도 빠지는지 — 밝은 테라스에서 늘 숨김(2) · 끔(0)을 네 방향으로
+    lines.append(f"cmd BugItGo {4300 + OX:.0f} {0 + OY:.0f} {110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 2")
+    for yaw in (0, 90, 180, 270):
+        lines.append(f"look {yaw} -35")
+        for value, tag in ((0, "show"), (2, "hide")):
+            lines.append(f"cmd Grim.Camera.SelfHide {value}")
+            lines.append("wait 1")
+            lines.append(f"shot Saved/QA/play/temple_camshadow_{yaw}_{tag}.png")
+    lines.append("cmd Grim.Camera.SelfHide -1")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_camhide.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
 mark("시작_도착")
 lines.append("wait 2")
 walk((950, 0), (1750, -100))
@@ -156,6 +193,166 @@ if "poolcheck" in sys.argv[1:]:
     lines.append("wait 1")
     lines.append("quit")
     out = os.path.join(os.path.dirname(__file__), "play", "temple_poolcheck.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 낮은 난간 뛰어넘기(12-11 메인): F3 앞 동쪽 난간(70 cm)을 넘어 웅덩이로 뛰어들면 수문이 닫힌 동안 섬 입구로 되돌아오는지. lowrail
+# 각본은 키를 하나씩만 누르므로 W 로 달리다 떼자마자 Space(감속 0.25 초 안 — 앞으로 가는 힘이 남는다), 공중에서 다시 W
+if "lowrail" in sys.argv[1:]:
+    walk((4700, 0), (4700, -1050), (4700, -2450), (4700, -2600))
+    mark("물섬_도착")
+    # F3 받침(6650, -3600) 남쪽 1.5 m — 낮은 난간(y -3850 ~ -3350, 둑 벽 윗면 x 6400 ~ 6500) 앞
+    walk((6800, -2550), (6800, -3050), (6800, -3750), (6620, -3750))
+    lines.append("look 180 -10")
+    lines.append("wait 1")
+    lines.append("shot Saved/QA/play/temple_lowrail_before.png")
+    lines.append("key W 0.25")
+    lines.append("key SpaceBar 0.15")
+    lines.append("key W 1.2")
+    lines.append("wait 6")
+    mark("낮은난간_넘은_뒤")
+    lines.append("shot Saved/QA/play/temple_lowrail_after.png")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_lowrail.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# F3 푸는 순간(QA-DGN-051, 12-11 메인 「푸는 순간 물낯이 화면에 들어오는 그림」): 판 46 은 개 싸움 중 빗나간 불이 F3 을 먼저 켜
+# 그림이 물 빠진 뒤였다 — 섬에 닿자마자 F1 · F2 를 켜고 F3 앞에서 맞힐 때마다 1 · 3 · 6 · 10 초 뒤 그림. f3moment
+if "f3moment" in sys.argv[1:]:
+    walk((4700, 0), (4700, -1050), (4700, -2450), (4700, -2600))
+    mark("물섬_도착")
+    walk((4800, -3100), r=30)
+    aim(4800, -3100, -600, 4800, -3450, -480)
+    cast("One", 3, gap=3)
+    walk((4800, -2600), (6800, -2550), (6800, -3050), (6650, -3050))
+    aim(6650, -3050, -600, 6650, -2700, -480)
+    cast("One", 3, gap=3)
+    walk((6800, -3050), (6820, -3600))
+    aim(6820, -3600, -600, 6650, -3600, -480)
+    lines.append("shot Saved/QA/play/temple_f3m_0_before.png")
+    for hit in range(3):
+        mark(f"F3_맞힘_{hit + 1}")
+        lines.append("key One 0.15")
+        at = 0
+        for t in (1, 3, 6, 10):
+            lines.append(f"wait {t - at}")
+            lines.append(f"shot Saved/QA/play/temple_f3m_{hit + 1}_{t:02d}s.png")
+            at = t
+    mark("F3_끝")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_f3moment.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 물 섬 개 싸움만(QA-DGN-053, 12-11 메인): 영상 판 3 에서 락온이 개 대신 등잔 F1 을 40 번 잡았다 —
+# 「개가 후보인데 짐」인지 「개가 후보가 아님(가림 · 원뿔 밖)」인지 LogChoice 2 의 적 후보 표로 센다. c3 waterfight
+if "waterfight" in sys.argv[1:]:
+    lines.append("cmd Grim.Targeting.LogChoice 2")
+    walk((4700, 0), (4700, -1050), (4700, -2450), (4700, -2600))
+    mark("물섬_도착")
+    fight(4700, -2600, -600, 5300, -2650, -500, 30)
+    mark("물섬_싸움_30초")
+    fight(4700, -2600, -600, 5000, -2700, -500, 30)
+    mark("물섬_싸움_60초")
+    fight(4700, -2600, -600, 5600, -2650, -500, 30)
+    mark("물섬_싸움끝")
+    lines.append("wait 1")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_waterfight.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 물 섬 개 싸움 표본(12-11 메인): E1 표본처럼 길은 치트로 가고 섬 앞 둑길에서 치트를 꺼 가득 쉰 뒤, 섬 들머리에서
+# 표준 자동 플레이어 Creatures 로 한 판 — dogs <Low|Mid> <번호>. 개는 하나가 북쪽 둑 서편(들머리에서 4 m), 둘이 동편(14 ~ 17 m)이라 둑길(섬 끝에서 9 m)에서 쉰다
+# 수호자 표본(12-11 메인, Q451 「Mid 반쯤 이김 · 2.5 분 안팎」): 퍼즐 · 길은 건너뛰고 수호자 섬 앞(11300, 0)에 놓은 뒤 치트를 꺼
+# 가득 찰 때까지 쉬고 표준 봇이 E1 표본처럼 싸운다 — guardian <Low|Mid> <번호>. 수호자는 거리로만 깬다(GrimBossAIController WakeRadius)
+if "guardian" in sys.argv[1:]:
+    _i = sys.argv.index("guardian")
+    tier, num = sys.argv[_i + 1], int(sys.argv[_i + 2])
+    lines.append("wait 2")
+    lines.append(f"cmd BugItGo {11300 + OX:.0f} {0 + OY:.0f} {110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 2")
+    lines.append("look 0 0")
+    mark("수호자앞_쉼")
+    lines.append("cmd GrimSuperCheat 0")
+    lines.append("rest 240")
+    lines.append(f"walk {w(11800, 0)}")
+    mark("수호자_싸움")
+    lines.append(f"bot {tier} Boss 20 300 temple_guardian_{tier.lower()}{num}")
+    lines.append("wait 2")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", f"temple_guardian_{tier.lower()}{num}.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 사람 화면 한 장(12-11 메인): 조준점은 개 위에 열려 있는데 완드 끝 주문이 웅덩이 난간에 막히는 장면 — 「사람도 겪는가」의 근거. aimblock
+# 섬 서쪽 둑(4700, -3200)에서 웅덩이 건너 북쪽 둑 동편 개 D2(6100, -2600, 들머리에서 15 m · 깨움 8 m 밖이라 제자리)를 본다 —
+# 카메라(바닥 위 약 2.3 m)는 120 cm 웅덩이 난간 너머를 보지만 완드 끝(약 1.2 m)은 난간 높이다. 치트는 켠 채(맞아도 안 죽음)
+if "aimblock" in sys.argv[1:]:
+    walk((4700, 0), (4700, -1050), (4700, -1500), (4700, -2450), (4700, -3200))
+    mark("서쪽_둑")
+    lines.append("wait 2")
+    for n in range(3):
+        lines.append(f"lookat {6100 + OX:.0f} {-2600 + OY:.0f} {-600 + 50 + OZ:.0f}")
+        lines.append("wait 0.4")
+        lines.append(f"shot Saved/QA/play/temple_aimblock_{n}_aim.png")
+        lines.append("key One 0.15")
+        lines.append("wait 0.25")
+        lines.append(f"shot Saved/QA/play/temple_aimblock_{n}_fly.png")
+        lines.append("wait 2.5")
+    lines.append("wait 1")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_aimblock.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+# 숨은 상자(QA-DGN-068, 12-11 메인): 아래 물길 상자 OldRuin_Hidden 곁에 놓고 F 로 연다 → 곧바로 다시(비어 있어야) → 하루를 넘겨 다시(차야).
+# 하루 넘기기 = 하루 길이를 0.05 분(3 초)으로 줄이고 5 초 기다림. 로그 「상자 OldRuin_Hidden — … 가 엶(N일째)」이 두 번이어야 한다. hiddenchest
+if "hiddenchest" in sys.argv[1:]:
+    lines.append("wait 2")
+    lines.append(f"cmd BugItGo {4200 + OX:.0f} {-1750 + OY:.0f} {-940 + 110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 2")
+    for tag in ("first", "again", "nextday"):
+        if tag == "nextday":
+            lines.append("cmd grim.Time.DayLength 0.05")
+            lines.append("wait 5")
+            lines.append("cmd grim.Time.DayLength 48")
+            lines.append("wait 1")
+        lines.append(f"lookat {4270 + OX:.0f} {-1600 + OY:.0f} {-940 + 40 + OZ:.0f}")
+        lines.append("wait 0.5")
+        mark(f"숨은상자_{tag}")
+        lines.append("key F 0.15")
+        lines.append("wait 1.5")
+        lines.append(f"shot Saved/QA/play/temple_hiddenchest_{tag}.png")
+        lines.append("wait 4")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_hiddenchest.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
+if "dogs" in sys.argv[1:]:
+    _i = sys.argv.index("dogs")
+    tier, num = sys.argv[_i + 1], int(sys.argv[_i + 2])
+    walk((4700, 0), (4700, -1050), (4700, -1500))
+    mark("물섬_앞_쉼")
+    lines.append("cmd GrimSuperCheat 0")
+    lines.append("rest 240")
+    walk((4700, -2450))
+    mark("물섬_싸움")
+    lines.append(f"bot {tier} Creatures 22 150 temple_dogs_{tier.lower()}{num}")  # 22 m: 엇갈린 둘(D2 · D3, 들머리에서 14 ~ 17 m)까지 센다
+    lines.append("wait 2")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", f"temple_dogs_{tier.lower()}{num}.txt")
     open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
     print(f"{out}: {len(lines)} 줄")
     sys.exit(0)
@@ -273,13 +470,13 @@ mark("테라스_돌아옴")
 # ── 물 섬: 검은 개 · 젖은 촛불 셋 → 물 빠짐 → 굴 어귀 화로(물의 인장) → 굴 → 서고 ──
 walk((4700, 0), (4700, -1050), (4700, -2450), (4700, -2600))
 mark("물섬_도착")
-# 검은 개 셋 — 12-10 4회차: 20 초에 하나만 쓰러져, 셋째 촛불을 쏠 때 락온이 남은 개를 잡아 수문이 안 열렸다. 다 쓰러뜨릴 때까지(둘레를 돌며)
+# 검은 개 셋(12-11 북쪽 둑 서편으로 — 들머리에서 동쪽을 보고 싸운다) — 12-10 4회차: 20 초에 하나만 쓰러져, 셋째 촛불을 쏠 때 락온이 남은 개를 잡아 수문이 안 열렸다. 다 쓰러뜨릴 때까지(둘레를 돌며)
 if not PUZZLE_FIRST:
-    fight(4700, -2600, -600, 5600, -4200, -500, 30)
+    fight(4700, -2600, -600, 5300, -2650, -500, 30)
     mark("물섬_싸움_30초")
-    fight(4700, -2600, -600, 5200, -4200, -500, 30)
+    fight(4700, -2600, -600, 5000, -2700, -500, 30)
     mark("물섬_싸움_60초")
-    fight(4700, -2600, -600, 6000, -4200, -500, 30)
+    fight(4700, -2600, -600, 5600, -2650, -500, 30)
     mark("물섬_싸움끝")
 walk((4800, -3100), r=30)
 aim(4800, -3100, -600, 4800, -3450, -480)
@@ -288,14 +485,21 @@ cast("One", 3, gap=3)
 walk((4800, -2600), (6800, -2550), (6800, -3050), (6650, -3050))
 aim(6650, -3050, -600, 6650, -2700, -480)
 cast("One", 3, gap=3)
-walk((6800, -3050), (6800, -3800), (6650, -3800))
-aim(6650, -3800, -600, 6650, -4150, -480)
-cast("One", 3, gap=3)
+# 12-11 F3 을 동쪽 둑 가운데(6650, -3600)로 — 동쪽에서 서쪽을 보고 켜야 등잔 너머로 물 빠짐이 화면에 든다(QA-DGN-051)
+walk((6800, -3050), (6820, -3600))
+aim(6820, -3600, -600, 6650, -3600, -480)
+# 푸는 순간 물낯이 화면에 드는지(QA-DGN-051) — 맞힐 때마다 1.5 · 3 초 뒤 그림. 앞의 70 cm 낮은 난간 너머로 웅덩이가 보여야 한다
+for hit in range(3):
+    lines.append("key One 0.15")
+    lines.append("wait 1.5")
+    lines.append(f"shot Saved/QA/play/temple_f3_hit{hit + 1}_a.png")
+    lines.append("wait 1.5")
+    lines.append(f"shot Saved/QA/play/temple_f3_hit{hit + 1}_b.png")
 if PUZZLE_FIRST:
     # 촛불을 먼저 켠 뒤 개 셋과 싸운다(웅덩이 남쪽 둑 쪽)
-    fight(6650, -3800, -600, 5600, -4200, -500, 30)
+    fight(6820, -3600, -600, 5600, -2650, -500, 30)
     mark("물섬_싸움_30초")
-    fight(6650, -3800, -600, 6000, -4300, -500, 30)
+    fight(6820, -3600, -600, 5000, -2700, -500, 30)
     mark("물섬_싸움끝")
 lines.append("wait 10")
 mark("물빠짐")

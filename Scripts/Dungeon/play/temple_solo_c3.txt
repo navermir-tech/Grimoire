@@ -1174,7 +1174,7 @@ walk 3200 450
 walk 3200 -950
 walk 3200 -1100
 mark 물섬_도착
-lookat 4100 -2700 -200500
+lookat 3800 -1150 -200500
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1289,7 +1289,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark 물섬_싸움_30초
-lookat 3700 -2700 -200500
+lookat 3500 -1200 -200500
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1404,7 +1404,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark 물섬_싸움_60초
-lookat 4500 -2700 -200500
+lookat 4100 -1150 -200500
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1519,6 +1519,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark 물섬_싸움끝
+look -79 0
 walk 3300 -1600 30
 lookat 3300 -1950 -200480
 wait 0.2
@@ -1546,22 +1547,29 @@ key One 0.15
 wait 3
 look 0 0
 walk 5300 -1550
-look -90 0
-walk 5300 -2300
-look 180 0
-walk 5150 -2300
-lookat 5150 -2650 -200480
+look -88 0
+walk 5320 -2100
+lookat 5150 -2100 -200480
 wait 0.2
 key One 0.15
-wait 3
+wait 1.5
+shot Saved/QA/play/temple_f3_hit1_a.png
+wait 1.5
+shot Saved/QA/play/temple_f3_hit1_b.png
 key One 0.15
-wait 3
+wait 1.5
+shot Saved/QA/play/temple_f3_hit2_a.png
+wait 1.5
+shot Saved/QA/play/temple_f3_hit2_b.png
 key One 0.15
-wait 3
+wait 1.5
+shot Saved/QA/play/temple_f3_hit3_a.png
+wait 1.5
+shot Saved/QA/play/temple_f3_hit3_b.png
 wait 10
 mark 물빠짐
 shot Saved/QA/play/temple_drained.png
-look 79 0
+look 92 0
 walk 5300 -1550
 look 180 0
 walk 5000 -1550
