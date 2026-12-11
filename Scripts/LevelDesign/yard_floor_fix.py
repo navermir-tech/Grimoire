@@ -108,6 +108,54 @@ if os.environ.get("GRIM_YARD_FIX_RAMP", "1") == "1":
     p.set_folder_path("TowerPoi/YardFix")
     report.append({"label": "GateStepsRamp", "x": [round(xa), round(xb)], "pitch": round(-math.degrees(th), 2), "length": round(length), "center": [round(cx), 0, round(cz)]})
     log(f"정문 계단 경사판: x {xa:.0f} → {xb:.0f}, 기울기 {math.degrees(th):.1f}°, 길이 {length:.0f} cm")
+
+# 정문 계단 옆 — 계단 볼(옆 난간벽, |y| 400 ~ 450)과 밑동 비탈 돌이 만나는 곳에 좁은 틈이 있어 걸어 들어가면 계단 판 밑 빈 속으로 빠진다
+# (16b 둘러보기 — 계단을 내려오다 비껴 옆으로 돌아 들어감, 카메라가 돌 속). 탑 충돌(SM_Tower3_Collision_Base)은 그대로 두고 숨긴 판 둘로 막는다.
+SIDES = dict(x0=2380.0, x1=3270.0, y_mid=440.0, half_t=15.0, z0=4470.0, z1=5000.0)
+if os.environ.get("GRIM_YARD_FIX_SIDES", "1") == "1":
+    r = SIDES
+    for sgn, nm in ((1, "R"), (-1, "L")):
+        c = unreal.Vector((r["x0"] + r["x1"]) / 2, sgn * r["y_mid"], (r["z0"] + r["z1"]) / 2)
+        p = sub.spawn_actor_from_class(unreal.StaticMeshActor, c, unreal.Rotator(0.0, 0.0, 0.0))
+        p.set_actor_label(f"YardFix_GateStepsSide_{nm}")
+        p.set_actor_scale3d(unreal.Vector((r["x1"] - r["x0"]) / 100.0, r["half_t"] * 2 / 100.0, (r["z1"] - r["z0"]) / 100.0))
+        pc = p.static_mesh_component
+        pc.set_editor_property("static_mesh", unreal.load_asset("/Engine/BasicShapes/Cube"))
+        pc.set_collision_profile_name("BlockAll")
+        pc.set_editor_property("cast_shadow", False)
+        p.set_actor_hidden_in_game(True)
+        p.set_folder_path("TowerPoi/YardFix")
+        report.append({"label": f"GateStepsSide_{nm}", "x": [r["x0"], r["x1"]], "y": sgn * r["y_mid"], "z": [r["z0"], r["z1"]]})
+    log(f"정문 계단 옆 막음판 둘: x {SIDES['x0']:.0f} ~ {SIDES['x1']:.0f}, |y| {SIDES['y_mid'] - SIDES['half_t']:.0f} ~ {SIDES['y_mid'] + SIDES['half_t']:.0f}")
+
+# 원판 북쪽 테 —원판이 땅 골 위에 떠서 방위 −40° ~ +40°(큰길 쪽)의 테가 땅보다 60 ~ 92 cm 높다(check_yard_floor 12-11 before).
+# 걷기 충돌 사본을 넣자 그 테가 넘을 수 없는 벽이 됐다(16차 둘러보기 막힘 — 큰길에서 원판으로 못 올라옴). 숨긴 경사판 넷(22°)을
+# 테 안쪽 r 920 · 원판 윗면 높이에서 바깥으로 내려 땅 밑까지 — 땅이 더 높은 곳은 땅이 먼저 밟힌다. 보이는 뜬 테는 탑 바깥 마감(Q460) 몫.
+RIM = dict(cx=4160.0, cy=0.0, r_top=920.0, top_z=4508.0, deg=22.0, drop=150.0, half_w=210.0, t=20.0, bearings=(-30.0, -10.0, 10.0, 30.0))
+if os.environ.get("GRIM_YARD_FIX_RIM", "1") == "1":
+    r = RIM
+    th = math.radians(r["deg"])
+    length = r["drop"] / math.sin(th)
+    for b in r["bearings"]:
+        ux, uy = math.cos(math.radians(b)), math.sin(math.radians(b))
+        s = length / 2
+        mx = r["cx"] + ux * (r["r_top"] + s * math.cos(th))
+        my = r["cy"] + uy * (r["r_top"] + s * math.cos(th))
+        mz = r["top_z"] - s * math.sin(th)
+        nh, nz = math.sin(th), math.cos(th)                  # 윗면 법선(바깥으로 내려가는 면) — 수평 성분은 바깥(ux, uy)
+        c = unreal.Vector(mx - ux * nh * r["t"] / 2, my - uy * nh * r["t"] / 2, mz - nz * r["t"] / 2)
+        p = sub.spawn_actor_from_class(unreal.StaticMeshActor, c, unreal.Rotator(0.0, -r["deg"], b))
+        lab = f"YardFix_CourtRimRamp_{int(b):+d}"
+        p.set_actor_label(lab)
+        p.set_actor_scale3d(unreal.Vector(length / 100.0, r["half_w"] * 2 / 100.0, r["t"] / 100.0))
+        pc = p.static_mesh_component
+        pc.set_editor_property("static_mesh", unreal.load_asset("/Engine/BasicShapes/Cube"))
+        pc.set_collision_profile_name("BlockAll")
+        pc.set_editor_property("cast_shadow", False)
+        p.set_actor_hidden_in_game(True)
+        p.set_folder_path("TowerPoi/YardFix")
+        report.append({"label": lab, "bearing": b, "pitch": -r["deg"], "length": round(length), "center": [round(c.x), round(c.y), round(c.z)]})
+    log(f"원판 북쪽 테 경사판 {len(r['bearings'])}: r {r['r_top']:.0f} · 높이 {r['top_z']:.0f} 에서 {r['deg']:.0f}° 로 {r['drop']:.0f} cm 내려감, 길이 {length:.0f} cm")
 json.dump(report, open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if report:
     if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
