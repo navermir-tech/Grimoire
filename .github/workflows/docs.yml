@@ -11,6 +11,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/docs.yml'
       - 'Scripts/Docs/slim_dist.py'
+      - 'Scripts/Docs/slim_keep.txt'
   workflow_dispatch:
 
 permissions:
@@ -38,12 +39,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run docs:build
-      # 배포 묶음(dist)의 그림만 줄인다 — 저장소 원본은 그대로. deploy-pages 10분 제한 때문(docs/dev/docs-site.md#slim)
+      # 배포 묶음(dist)에서 안 쓰는 그림을 빼고 남은 그림을 줄인다 — 저장소 원본은 그대로. deploy-pages 10분 제한 때문(docs/dev/docs-site.md#slim)
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install "pillow>=11"
-      - run: python Scripts/Docs/slim_dist.py docs/.vitepress/dist --max-side 1600 --quality 82
+      - run: python Scripts/Docs/slim_dist.py docs/.vitepress/dist --prune-unreferenced --max-side 1600 --quality 82
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
