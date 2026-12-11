@@ -1,0 +1,23 @@
+# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)
+mark 시작_도착
+wait 2
+cmd BugItGo 6368 4192 -200290
+cmd Walk
+wait 2
+look 73 0
+wait 1
+cmd Grim.Camera.SelfHide 0
+wait 1.5
+mark 구석_숨김_끔
+shot Saved/QA/play/temple_camhide_off.png
+cmd Grim.Camera.SelfHide 1
+wait 1.5
+mark 구석_숨김_켬
+shot Saved/QA/play/temple_camhide_on.png
+walk 6700 4900
+look 73 0
+wait 1.5
+mark 방_가운데
+shot Saved/QA/play/temple_camhide_center.png
+cmd Grim.Camera.SelfHide -1
+quit

@@ -16,6 +16,7 @@
 | QA-CHR-006 | R27 | 숫자키 1 = 슬롯 1 마법(불씨)을 **바로** 시전 | ④ 51초 `Grim.Input.Press Slot1` | 클라이언트 `Press Input.Spell.Slot1 → DA_Spell_Ember`, 가짜 볼트 즉시, 양초 `Burning=1` 양쪽 | ✅ 11-06 | `controls.txt` |
 | QA-CHR-007 | R27 | 슬롯 세트 2 로 바꾸면 빈 칸, 1 로 돌아오면 첫 세 칸 = 불씨 · 물줄기 · 미풍 | ④ 69~76초 | 서버가 본 클라이언트 `세트=2 … Ember=-`, 다시 `세트=1 … Ember=Slot1 WaterJet=Slot2 Breeze=Slot3` | ✅ 11-06 | `controls.txt` |
 | QA-CHR-008 | R27 | 실제 키보드 · 마우스 · 패드로 누르는 손맛(달리기 Shift · 휠 · 패드 R2 콤보) | 사람 손 | — | ⏸ 실제 장치 입력은 자동화가 안 됨(콘솔 `Grim.Input.Press` 는 같은 길을 타지만 키 이벤트는 아님) | — |
+| QA-CHR-026 | R27 | 카메라 자기 숨김([설계](../systems/magic#camera-self-hide)): 벽을 등져 카메라가 캡슐 겉면 55 cm 안으로 들어오면 내 화면에서만 몸 · 완드 · 그리모어가 사라지고, 70 cm 밖으로 나가면 다시 보인다. 평소 · 줌 구도에선 숨지 않는다 | ① `Grimoire.Character.CameraSelfHide` ② 신전 E1 남서 구석(벽에서 42 cm, 북쪽을 봄)에 세운 전 · 후 그림(같은 자리, `bSelfHide` 끔 · 켬) + 로그 `카메라 자기 숨김 켬` ③ 방 가운데로 걸어 나오면 `끔` | ① 통과 ② 끔 = 허리주머니 · 옷자락이 화면을 덮음, 켬 = 벽 · 바닥만 보이고 몸 없음 ③ 몸이 다시 보임 | ✅ 12-11 — ① 통과(Character · Dungeon · Targeting 27/27) ② 구석(6368, 4192): 끔 = 허리주머니가 화면 가득, 켬 = 방 · 기둥 · 대장이 보이고 몸 없음, 로그 `켬 (캡슐 겉면 -9 cm)` ③ 방 가운데에서 `끔 (캡슐 겉면 71 cm)`, 몸 다시 보임 | `Saved\QA\play\temple_camhide_off.png` · `_on.png` · `_center.png`, 각본 `Scripts/Dungeon/play/temple_camhide.txt`(`make_temple_play.py c3 camhide`) |
 
 ## 조준 (R17 · R24)
 

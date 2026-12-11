@@ -575,6 +575,17 @@ M1 규칙(11행 — 원본은 CSV):
 - **`State.Aiming`**(`GrimMagicFXTags`) — 줌 동안 폰의 ASC(플레이어 스테이트)에 루스 태그 1개. 서버는 `TagOnly` 복제(모두에게 — 다른 사람 화면의 그리모어), 소유 클라이언트는 바로 붙인다(서버 복제가 같은 값으로 덮는다). 그리모어가 탈것 위에서도 떠오르는 판정(Q25)이 읽는다.
 - **임시 화면 표시**(디버그 캔버스 `UDebugDrawService` "Game", 출시 빌드엔 안 그려짐): 화면 가운데 흰 **원 조준점**(반지름 `ZoomReticleRadius` 9px · 세로 1080 기준), 조준점 아래 대상에 **흰 링**(`ZoomHoverRingRadius` 26px) + 그 아래 **속성 상태 글자**(`ZoomStateLabels` — 기본 `State.Wet` 「젖음」 · `State.Burning` 「불붙음」 · `State.Charred` 「다 탐」, `UGrimElementalStatics::GetStateIntensity` 가 `ZoomStateMinIntensity` 0.05 넘는 것만 「·」로 잇는다). 줌 중에는 평소 대상 표식(속성색 링)을 그리지 않는다. 투명도는 카메라 보간을 따른다. 정식은 하얀 외곽선 — HUD 작업 때 `OnTargetChanged` · `IsZoomAiming` · `GetZoomBlendAlpha` 를 읽는다.
 
+### 카메라 자기 숨김 {#camera-self-hide}
+
+> 12-11 갈래 R(메인 결정). 벽을 등지면 스프링암 충돌이 카메라를 피벗(캡슐 가운데 — 바닥 위 98 cm, 허리 높이)까지 당겨 화면이 허리주머니 · 옷자락 속이 된다 — 신전 영상 판 3 에서 E1 남서 구석(벽에서 42 cm)에 선 봇. 사람도 똑같이 겪고, 탑 안 · 좁은 길 어디서나.
+
+- **무엇**: 카메라가 캡슐 겉면에서 `HideBelowCm`(55) 안이면 **내 화면에서만** 내 몸을 숨기고, `ShowAboveCm`(70) 밖으로 나가야 다시 보인다(문턱 둘 — 깜빡임 막기). 평소 구도(붐 오른쪽 55 · 위 65 · 뒤 270)와 피벗은 그대로.
+- **어떻게**: `UGrimCameraSelfHideComponent`(`Character/GrimCameraSelfHide.h`, 캐릭터 하위 객체 `CameraSelfHide`)가 `TG_PostUpdateWork` 틱에서 카메라 매니저 자리 ↔ 캡슐 거리(`FGrimCameraSelfHideMath::DistanceToCapsule`)로 판정(`ShouldHide`). 로컬 컨트롤러가 이 캐릭터를 시야 대상으로 볼 때만 — 관전 · 다른 시야 대상이면 숨기지 않고 되돌린다.
+- **숨기는 것**: 캐릭터와 붙은 액터(완드 · 그리모어 — `Owner` 가 캐릭터) 의 모든 `UMeshComponent` 에 `OwnerNoSee` 를 켠다. 숨긴 동안 새로 붙은 메시(꾸밈 조각 바꿈 · 완드 꺼냄)도 틱마다 더한다. 이 컴포넌트가 켠 것만 되돌린다. 서버 · 다른 플레이어 화면 · 그림자는 그대로(복제 없음 · 꾸밈).
+- **다른 카메라와**: 줌인 조준(붐 160)은 겉면 약 120 cm 라 문턱 밖, 탑승은 붐이 더 길다. 숨김 판정은 카메라 매니저의 실제 자리라 줌 · 탑승 · 쓰러짐 연출이 붐을 바꿔도 그대로 따른다.
+- **수치**: `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimCameraSettings]`(`bSelfHide` · `HideBelowCm` · `ShowAboveCm`). 바뀔 때 로그 `카메라 자기 숨김 켬/끔 (캡슐 겉면 N cm)`.
+- **테스트**: `Grimoire.Character.CameraSelfHide`(겉면 거리 · 평소 · 줌 구도는 숨기지 않음 · 문턱 둘 · 문턱을 거꾸로 적어도 깜빡이지 않음). 화면 [QA-CHR-026](../qa/character).
+
 ### 수치 (`UGrimTargetingSettings`)
 
 | 항목 | 기본 | 뜻 |

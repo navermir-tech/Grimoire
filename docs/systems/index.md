@@ -80,7 +80,7 @@
 | `AGrimGameMode` | 서버 규칙, 폰 · 컨트롤러 지정 | 서버 전용 | 구현: `Source/Grimoire/Core/GrimGameMode.h` |
 | `AGrimGameState` | 빈 껍데기 — 시간 · 날씨는 각 시스템의 복제 액터가 든다 | 모두에게 | 구현: `Source/Grimoire/Core/GrimGameState.h` |
 | `AGrimPlayerState` | **ASC 소유**, 어트리뷰트(`VitalSet` · `MagicSet`), 마법서 · 서클 · 생존 · 레벨 · 성장 트리 · 외형 컴포넌트 | 소유자 + 일부 공개 | 구현: `Source/Grimoire/Core/GrimPlayerState.h` |
-| `AGrimPlayerCharacter` | 이동 · 입력 · 완드 · 그리모어 책 · 카메라 | 모두에게 | 구현: `Source/Grimoire/Character/GrimPlayerCharacter.h` |
+| `AGrimPlayerCharacter` | 이동 · 입력 · 완드 · 그리모어 책 · 카메라(벽을 등지면 내 화면에서만 몸 숨김 — [카메라 자기 숨김](magic#camera-self-hide)) | 모두에게 | 구현: `Source/Grimoire/Character/GrimPlayerCharacter.h` |
 | `AGrimPlayerController` | 조준(`UGrimTargetingComponent`), 치트 서버 RPC, 개발 빌드 CheatManager | 소유자 | 구현: `Source/Grimoire/Character/GrimPlayerController.h` |
 | `AGrimWand` | 완드 장비 액터, 시전 소켓, 속성 친화 · 마나 절약 | 모두에게 | 구현: `Source/Grimoire/Magic/GrimWand.h` |
 | `UGrimAbilitySystemComponent` | GAS ASC 확장 — 입력 태그(`Input.*`)로 어빌리티 발동 | GAS 규칙 | 구현: `Source/Grimoire/Core/GrimAbilitySystemComponent.h` |

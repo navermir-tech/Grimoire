@@ -144,6 +144,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Grimoire|Camera")
 	TObjectPtr<UCameraComponent> FollowCamera;
 
+	/** 카메라가 너무 가까우면(벽을 등짐) 내 화면에서만 내 몸을 숨긴다 — Character/GrimCameraSelfHide.h */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Grimoire|Camera")
+	TObjectPtr<class UGrimCameraSelfHideComponent> CameraSelfHide;
+
 	// 입력 액션. 매핑(키)은 컨트롤러가 붙이는 매핑 컨텍스트에 있다.
 	UPROPERTY(EditDefaultsOnly, Category = "Grimoire|Input")
 	TSoftObjectPtr<UInputAction> MoveAction;
