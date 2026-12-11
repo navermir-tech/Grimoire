@@ -46,7 +46,8 @@ struct GRIMOIRE_API FGrimCameraSelfHideMath
 
 /**
  * 로컬 플레이어 캐릭터에 붙는다(꾸밈 — 서버 · 다른 화면엔 아무것도 안 바뀐다).
- * 숨길 때 몸 · 꾸밈 조각 · 붙은 액터(완드 · 그리모어)의 메시에 OwnerNoSee 를 켠다 — 다른 플레이어 화면과 그림자는 그대로.
+ * 숨길 때 몸 · 꾸밈 조각 · 붙은 액터(완드 · 그리모어)의 메시에 OwnerNoSee 를 켠다 — 다른 플레이어 화면은 그대로.
+ * 그림자는 남긴다 — 그림자를 드리우던 메시에 bCastHiddenShadow 를 같이 켜고 되돌릴 때 끈다(OwnerNoSee 만 켜면 내 화면에서 그림자도 사라졌다, 12-11 테라스 그림 180°).
  * 이 컴포넌트가 켠 것만 되돌린다(원래 OwnerNoSee 인 것은 손대지 않음).
  */
 UCLASS(ClassGroup = (Grimoire), meta = (BlueprintSpawnableComponent))
@@ -69,4 +70,6 @@ private:
 
 	/** 숨기며 OwnerNoSee 를 켠 메시(되돌릴 것) */
 	TArray<TWeakObjectPtr<UMeshComponent>> HiddenMeshes;
+	/** 숨기며 bCastHiddenShadow 를 켠 메시 — 되돌릴 때 이것만 끈다 */
+	TArray<TWeakObjectPtr<UMeshComponent>> ShadowMeshes;
 };

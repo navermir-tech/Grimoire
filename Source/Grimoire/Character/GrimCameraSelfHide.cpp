@@ -10,11 +10,11 @@
 
 namespace GrimCameraSelfHidePrivate
 {
-	// 전 · 후 그림(QA-CHR-026)용 — -1 = ini 대로, 0 = 끔, 1 = 켬
+	// 전 · 후 그림(QA-CHR-026)용 — -1 = ini 대로, 0 = 끔, 1 = 켬, 2 = 늘 숨김(밝은 곳에서 그림자 확인)
 	TAutoConsoleVariable<int32> CVarSelfHide(
 		TEXT("Grim.Camera.SelfHide"),
 		-1,
-		TEXT("카메라 자기 숨김: -1 = DefaultGame.ini 의 bSelfHide 대로, 0 = 끔, 1 = 켬"),
+		TEXT("카메라 자기 숨김: -1 = DefaultGame.ini 의 bSelfHide 대로, 0 = 끔, 1 = 켬, 2 = 거리와 상관없이 늘 숨김(그림자 확인용)"),
 		ECVF_Cheat);
 }
 
@@ -64,7 +64,7 @@ void UGrimCameraSelfHideComponent::TickComponent(float DeltaTime, ELevelTick Tic
 	const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
 	const float Distance = FGrimCameraSelfHideMath::DistanceToCapsule(PC->PlayerCameraManager->GetCameraLocation(), Capsule->GetComponentLocation(),
 		Capsule->GetScaledCapsuleHalfHeight(), Capsule->GetScaledCapsuleRadius());
-	const bool bWant = FGrimCameraSelfHideMath::ShouldHide(bHidden, Distance, Settings->HideBelowCm, Settings->ShowAboveCm);
+	const bool bWant = Override == 2 || FGrimCameraSelfHideMath::ShouldHide(bHidden, Distance, Settings->HideBelowCm, Settings->ShowAboveCm);
 	if (bWant != bHidden)
 	{
 		UE_LOG(LogGrimoire, Log, TEXT("%s: 카메라 자기 숨김 %s (캡슐 겉면 %.0f cm)"), *GetNameSafe(Character), bWant ? TEXT("켬") : TEXT("끔"), Distance);
@@ -99,6 +99,14 @@ void UGrimCameraSelfHideComponent::ApplyHidden(bool bHide)
 			}
 		}
 		HiddenMeshes.Reset();
+		for (const TWeakObjectPtr<UMeshComponent>& Mesh : ShadowMeshes)
+		{
+			if (Mesh.IsValid())
+			{
+				Mesh->SetCastHiddenShadow(false);
+			}
+		}
+		ShadowMeshes.Reset();
 		return;
 	}
 
@@ -123,6 +131,12 @@ void UGrimCameraSelfHideComponent::ApplyHidden(bool bHide)
 			{
 				Mesh->SetOwnerNoSee(true);
 				HiddenMeshes.Add(Mesh);
+				// 몸이 사라져도 그림자는 남긴다 — bCastHiddenShadow 는 OwnerNoSee 보다 앞선다(FPrimitiveSceneProxy::IsShadowCast)
+				if (Mesh->CastShadow && !Mesh->bCastHiddenShadow)
+				{
+					Mesh->SetCastHiddenShadow(true);
+					ShadowMeshes.Add(Mesh);
+				}
 			}
 		}
 	}

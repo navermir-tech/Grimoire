@@ -581,9 +581,10 @@ M1 규칙(11행 — 원본은 CSV):
 
 - **무엇**: 카메라가 캡슐 겉면에서 `HideBelowCm`(55) 안이면 **내 화면에서만** 내 몸을 숨기고, `ShowAboveCm`(70) 밖으로 나가야 다시 보인다(문턱 둘 — 깜빡임 막기). 평소 구도(붐 오른쪽 55 · 위 65 · 뒤 270)와 피벗은 그대로.
 - **어떻게**: `UGrimCameraSelfHideComponent`(`Character/GrimCameraSelfHide.h`, 캐릭터 하위 객체 `CameraSelfHide`)가 `TG_PostUpdateWork` 틱에서 카메라 매니저 자리 ↔ 캡슐 거리(`FGrimCameraSelfHideMath::DistanceToCapsule`)로 판정(`ShouldHide`). 로컬 컨트롤러가 이 캐릭터를 시야 대상으로 볼 때만 — 관전 · 다른 시야 대상이면 숨기지 않고 되돌린다.
-- **숨기는 것**: 캐릭터와 붙은 액터(완드 · 그리모어 — `Owner` 가 캐릭터) 의 모든 `UMeshComponent` 에 `OwnerNoSee` 를 켠다. 숨긴 동안 새로 붙은 메시(꾸밈 조각 바꿈 · 완드 꺼냄)도 틱마다 더한다. 이 컴포넌트가 켠 것만 되돌린다. 서버 · 다른 플레이어 화면 · 그림자는 그대로(복제 없음 · 꾸밈).
+- **숨기는 것**: 캐릭터와 붙은 액터(완드 · 그리모어 — `Owner` 가 캐릭터) 의 모든 `UMeshComponent` 에 `OwnerNoSee` 를 켠다. 숨긴 동안 새로 붙은 메시(꾸밈 조각 바꿈 · 완드 꺼냄)도 틱마다 더한다. 이 컴포넌트가 켠 것만 되돌린다. 서버 · 다른 플레이어 화면은 그대로(복제 없음 · 꾸밈).
+- **그림자는 남긴다**: `OwnerNoSee` 만 켜면 내 화면에서 그림자도 같이 사라졌다(12-11 테라스 `temple_camshadow_*` 그림). 그림자를 드리우던 메시(`CastShadow`)에 `bCastHiddenShadow` 를 같이 켜고 되돌릴 때 끈다 — 엔진 `FPrimitiveSceneProxy::IsShadowCast` 에서 이 값이 OwnerNoSee 보다 앞선다. 몸 없이 그림자만 남는 쪽이 덜 어색하다(메인 결정 12-11).
 - **다른 카메라와**: 줌인 조준(붐 160)은 겉면 약 120 cm 라 문턱 밖, 탑승은 붐이 더 길다. 숨김 판정은 카메라 매니저의 실제 자리라 줌 · 탑승 · 쓰러짐 연출이 붐을 바꿔도 그대로 따른다.
-- **수치**: `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimCameraSettings]`(`bSelfHide` · `HideBelowCm` · `ShowAboveCm`). 바뀔 때 로그 `카메라 자기 숨김 켬/끔 (캡슐 겉면 N cm)`.
+- **수치**: `Config/DefaultGame.ini` 의 `[/Script/Grimoire.GrimCameraSettings]`(`bSelfHide` · `HideBelowCm` · `ShowAboveCm`). 바뀔 때 로그 `카메라 자기 숨김 켬/끔 (캡슐 겉면 N cm)`. 콘솔 `Grim.Camera.SelfHide`(개발 빌드): -1 = ini 대로, 0 = 끔, 1 = 켬, 2 = 거리와 상관없이 늘 숨김(밝은 곳에서 그림자 확인).
 - **테스트**: `Grimoire.Character.CameraSelfHide`(겉면 거리 · 평소 · 줌 구도는 숨기지 않음 · 문턱 둘 · 문턱을 거꾸로 적어도 깜빡이지 않음). 화면 [QA-CHR-026](../qa/character).
 
 ### 수치 (`UGrimTargetingSettings`)
