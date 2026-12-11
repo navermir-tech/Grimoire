@@ -505,6 +505,16 @@ for isl in PLAN.get("islands", []):
                 for ga, gb in chunks(by0, by1):
                     block("DgnIsland", folder, ((fa + fb) / 2, (ga + gb) / 2, top - T / 2), (fb - fa, gb - ga, T), pave((fa + fb) / 2, (ga + gb) / 2))
         under_body(folder, isl["box"], top, isl.get("under", []), start=(top - pool["depth"] - T) if pool else None)
+        # 섬 가장자리 낮은 난간: edge_rail = [[변 N|S|E|W, 시작, 끝, 높이]] — 싸움이 붙는 자리에서 물러서다 구름 바다로 떨어지지 않게(전망은 남김).
+        # 변 안쪽 테에 얹는다(바닥 밖으로 나가지 않게). 다리 어귀는 시작 · 끝으로 비운다
+        for side, a, b, h in isl.get("edge_rail", []):
+            lo, hi = min(a, b), max(a, b)
+            if side in ("N", "S"):
+                y = y1 - T / 2 if side == "N" else y0 + T / 2
+                block("DgnEdgeRail", folder, ((lo + hi) / 2, y, top + h / 2), (hi - lo, T, h), MATS["trim"])
+            else:
+                x = x0 + T / 2 if side == "W" else x1 - T / 2
+                block("DgnEdgeRail", folder, (x, (lo + hi) / 2, top + h / 2), (T, hi - lo, h), MATS["trim"])
     log(f"섬 {isl['id']} 높이 {top / 100:+.0f} m")
 
 if arena.get("under"):

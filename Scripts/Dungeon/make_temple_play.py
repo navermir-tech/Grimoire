@@ -268,7 +268,7 @@ if "waterfight" in sys.argv[1:]:
     sys.exit(0)
 
 # 물 섬 개 싸움 표본(12-11 메인): E1 표본처럼 길은 치트로 가고 섬 앞 둑길에서 치트를 꺼 가득 쉰 뒤, 섬 들머리에서
-# 표준 자동 플레이어 Creatures 로 한 판 — dogs <Low|Mid> <번호>. 개는 북쪽 둑 서편(들머리에서 6 ~ 9 m)이라 둑길(섬 끝에서 9 m)에서 쉰다
+# 표준 자동 플레이어 Creatures 로 한 판 — dogs <Low|Mid> <번호>. 개는 하나가 북쪽 둑 서편(들머리에서 4 m), 하나가 동편(14 m)이라 둑길(섬 끝에서 9 m)에서 쉰다
 if "dogs" in sys.argv[1:]:
     _i = sys.argv.index("dogs")
     tier, num = sys.argv[_i + 1], int(sys.argv[_i + 2])
@@ -278,7 +278,7 @@ if "dogs" in sys.argv[1:]:
     lines.append("rest 240")
     walk((4700, -2450))
     mark("물섬_싸움")
-    lines.append(f"bot {tier} Creatures 15 150 temple_dogs_{tier.lower()}{num}")
+    lines.append(f"bot {tier} Creatures 22 150 temple_dogs_{tier.lower()}{num}")  # 22 m: 엇갈린 둘째(D2, 들머리에서 14 m)까지 센다
     lines.append("wait 2")
     lines.append("quit")
     out = os.path.join(os.path.dirname(__file__), "play", f"temple_dogs_{tier.lower()}{num}.txt")

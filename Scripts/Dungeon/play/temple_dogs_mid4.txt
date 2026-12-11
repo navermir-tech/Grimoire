@@ -44,6 +44,6 @@ cmd GrimSuperCheat 0
 rest 240
 walk 3200 -950
 mark 물섬_싸움
-bot Mid Creatures 15 150 temple_dogs_mid4
+bot Mid Creatures 22 150 temple_dogs_mid4
 wait 2
 quit
