@@ -2,4 +2,7 @@ Name,Title,Summary,Kind,AutoStart,TrialCircle,RequireCircleConditions,RequiresQu
 Tutorial,"마법탑의 견습","탑에서 깨어나 마법을 배우고, 첫 밤을 넘기고, 첫 거점을 세운다",Main,True,0,False,None,0,100,None,None,30,
 Trial_Circle2,"2서클 승급 시험","시험의 방에서 제한 시간 안에 양초 셋을 켠다",Trial,False,2,True,Tutorial,22,30,Fireball,None,50,Wand_Oak:1
 Trial_Circle3,"3서클 승급 시험","움직이는 표적을 맞히고 젖은 양초를 말려 켠다",Trial,False,3,True,Tutorial,22,50,Fulmen,None,80,
-Hunter_FirstEncounter,"사냥꾼의 흔적","사냥꾼 거점에서 본 것을 마법탑에 알린다",Main,False,0,False,Tutorial,999,0,None,None,40,
+Hunter_FirstEncounter,"사냥꾼의 흔적","사냥꾼 거점에서 본 것을 마법탑에 알린다",Main,False,0,False,Tutorial,999,0,None,Hunter_CampRaid,40,
+Hunter_CampRaid,"사냥꾼 야영지","탑 동쪽 둑에 자리 잡은 사냥꾼 야영지를 쳐서 흩어 놓는다",Main,False,0,False,Hunter_FirstEncounter,999,80,None,Hunter_FindRuin,60,
+Hunter_FindRuin,"유적의 그림자","사냥꾼 대장이 지키는 남쪽 유적을 찾아 안으로 들어간다",Main,False,0,False,Hunter_CampRaid,999,100,None,Hunter_RuinGuardian,40,
+Hunter_RuinGuardian,"유적의 수호자","유적 깊은 곳의 수호자를 이기고 스승에게 알린다",Main,False,0,False,Hunter_FindRuin,999,200,None,None,150,

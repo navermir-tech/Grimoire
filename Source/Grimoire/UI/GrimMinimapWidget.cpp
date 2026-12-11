@@ -4,6 +4,8 @@
 #include "World/GrimMapComponent.h"
 #include "World/GrimMapSettings.h"
 #include "World/GrimZoneSubsystem.h"
+#include "World/Dungeon/GrimDungeonSubsystem.h"
+#include "World/Dungeon/GrimDungeonTypes.h"
 #include "Creatures/GrimMountComponent.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "Camera/PlayerCameraManager.h"
@@ -75,15 +77,31 @@ void UGrimMinimapWidget::Gather()
 	if (!Pawn || !MapSystem)
 	{
 		Interior = FGrimMapInteriorHit();
+		bInDungeon = false;
 		return;
 	}
 	MapSystem->GatherIcons(PC, Icons);
 	Interior = MapSystem->FindInteriorAt(FeetOf(Pawn));
 
-	// 아래 띠: 실내면 「마법탑 · 3층」, 밖이면 큰 구역 · 소구역
+	// 던전(땅 아래 따로 읽힌 레벨) 안이면 바깥 골짜기가 아니라 그 던전 — 띠는 던전 이름, 바깥 것은 그리지 않는다
+	const UGrimDungeonSubsystem* Dungeons = World->GetSubsystem<UGrimDungeonSubsystem>();
+	const FGrimDungeonRow* Dungeon = Dungeons ? Dungeons->FindDungeonAt(Pawn->GetActorLocation()) : nullptr;
+	bInDungeon = Dungeon != nullptr;
+	if (bInDungeon)
+	{
+		Interior = FGrimMapInteriorHit();
+		const double Below = Pawn->GetActorLocation().Z;
+		Icons.RemoveAll([Below](const FGrimMapIcon& Icon) { return FMath::Abs(Icon.World.Z - Below) > 50000.0; });
+	}
+
+	// 아래 띠: 던전이면 「옛 마법사 유적」, 실내면 「마법탑 · 3층」, 밖이면 큰 구역 · 소구역
 	ZoneText = FText::GetEmpty();
 	const FGrimMapData& Data = MapSystem->GetMapData();
-	if (Interior.IsValid())
+	if (Dungeon)
+	{
+		ZoneText = Dungeon->DisplayName;
+	}
+	else if (Interior.IsValid())
 	{
 		const FGrimMapInteriorDef& Def = Data.Interiors[Interior.Interior];
 		ZoneText = FText::Format(NSLOCTEXT("GrimMap", "InteriorBand", "{0} · {1}"), Def.Label, Def.Floors[Interior.Floor].Label);
@@ -173,7 +191,7 @@ int32 UGrimMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 		FSlateDrawElement::MakeBox(OutDrawElements, ++Layer, AllottedGeometry.ToPaintGeometry(FVector2f(R * 2.f, R * 2.f), FSlateLayoutTransform(FVector2f(C - FVector2D(R, R)))),
 			Paper, ESlateDrawEffect::None, Settings->PaperColor.CopyWithNewOpacity(Alpha));
 	}
-	const FSlateBrush* MapBrush = bHasMap ? GrimMapDraw::GetImageBrush(D.Image) : nullptr;
+	const FSlateBrush* MapBrush = bHasMap && !bInDungeon ? GrimMapDraw::GetImageBrush(D.Image) : nullptr;
 	if (MapBrush)
 	{
 		const float Dim = bInterior ? 1.f - Settings->InteriorOutsideDim : 1.f;
@@ -243,7 +261,7 @@ int32 UGrimMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 		return true;
 	};
 
-	if (!bInterior)
+	if (!bInterior && !bInDungeon)
 	{
 		// 가 본 표식(Q168) — 소유 클라이언트에만 있는 기록
 		if (const UGrimMapComponent* MyMap = UGrimMapComponent::FindForActor(PC))

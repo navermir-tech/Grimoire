@@ -175,11 +175,39 @@
 - 2인 점검 `Scripts/World/net_check_dungeon.ps1`(보스는 `-Boss`), 세이브 점검 `Scripts/World/check_dungeon_save.ps1`, 자동화 테스트 `Grimoire.Dungeon.*`. 본 것은 [QA — 던전](../qa/dungeon).
 - 유적 맵 `Content/Grimoire/Maps/L_Dungeon_OldRuin`(방 여섯)은 `Scripts/Dungeon/build_ruin.py` 가 방 목록 `ruin_rooms.json` 대로 만든다 — [옛 마법사 유적 — 방 여섯](../dev/ruin-rooms). 예전의 빈 방 스크립트 `Scripts/World/make_dungeon_map.py` 는 다시 돌리지 않는다(방 여섯이 빈 방 하나로 돌아간다).
 
+## 폐허의 돌 상자 {#ruin-chests}
+
+> M6 갈래 Q(2026-12-11). 값은 잠정.
+
+던전 상자(`AGrimChest`)를 **들판의 폐허 일곱 곳**에 표로 띄운다. 맵에 놓지 않는다 — 서버의 월드 서브시스템 `UGrimRuinChestSubsystem`(`Source/Grimoire/World/Ruins/GrimRuinChest.*`)이 `Content/Grimoire/Data/RuinChests.csv` 의 이 맵 줄마다, 사람이 `PlaceRadius`(150 m) 안에 오면 땅을 찾아 상자 하나(`AGrimRuinChest` — `AGrimChest` 의 자식, 스폰 직전에 표의 `ChestId` 를 적는다)를 놓는다. 한 번 놓으면 그대로 두고 세이브에 남기지 않는다(다시 켜면 다시 놓음).
+
+- **나오는 것**은 던전 상자와 같은 `Chests.csv`(`Ruin_*` 행) · 같은 규칙: 사람마다 게임 하루에 한 번(`ResetDays` 1), 처음 열 때만 `FirstItems`. 누가 언제 열었는지는 사람마다(`UGrimDungeonRewardComponent`).
+- **책**([Q400](../spec/decisions#q400)): 비탈의 돌집 터(`Ruin_Beacon`, 곁에 여우불 여우) → 파크툼 이그니스, 고목 곁 돌 상자(`Ruin_TreeChest`, 곁에 언덕 멧돼지) → 파크툼 테라. 나머지 다섯은 솔 3 ~ 6(고개 초소 4 ~ 8)과 작은 것 하나(물약 · 곡식 · 약초).
+- **자리**: 흥미지점(`Scripts/Terrain/openbeta_layout.json` 의 `Kind: Ruin`) 가운데를 월드 좌표로(`X = (v − 380) × 100`, `Y = (u − 1000) × 100`). 높이는 서버가 랜드스케이프를 찾고, 그 위 `FloorSearchHeight`(1.5 m) 안의 평평한 돌바닥이 있으면 그 위에 놓는다(무너진 벽 꼭대기에는 안 올린다). 폐허 그레이박스가 가운데를 막으면 상자가 벽 속에 들 수 있다 — 화면으로 본 곳은 [QA — 사냥꾼](../qa/hunters) 의 QA-HUN-015.
+
+| 줄 | 흥미지점 | 지도 (u, v) | 처음 열면 |
+|---|---|---|---|
+| `RuinChest_FloatRuin` | 무너진 관측소 | (520, 690) | — |
+| `RuinChest_Beacon` | 비탈의 돌집 터 | (800, 880) | 파크툼 이그니스 |
+| `RuinChest_WindmillHut` | 무너진 방앗간 오두막 | (1530, 790) | — |
+| `RuinChest_BoundaryStone` | 쓰러진 경계석과 무너진 담 | (824, 1407) | — |
+| `RuinChest_TreeChest` | 고목 곁 돌 상자 | (930, 2400) | 파크툼 테라 |
+| `RuinChest_RiverWatch` | 감시탑 아래 무너진 초소 | (1500, 2110) | — |
+| `RuinChest_PassWatchpost` | 고개를 지키던 무너진 초소 | (690, 3463) | — |
+
+| 콘솔(개발 빌드) | 하는 일 |
+|---|---|
+| `Grim.Ruins.Chests.Dump` | `[RuinChestDump]` 줄마다 놓음 · 열림 · 자리 |
+| `Grim.Ruins.Chests.Place` | 서버: 사람이 없어도 지금 놓는다(땅이 읽힌 곳만) |
+| `Grim.Ruins.Chests.Go <줄\|ChestId> [남쪽 m=3]` | 서버: 첫 플레이어를 그 상자 앞으로(북쪽을 봄). 이어서 `Grim.Meadow Interact` = F |
+
+설정 `[/Script/Grimoire.GrimRuinChestSettings]`. 확인은 자동화 `Grimoire.Ruins.Chests`(일곱 · 행이 `Chests.csv` 에 · 두 책) · `Grimoire.Magic.SkillbookSources`(두 책에 얻는 길이 생김), 2인 `net_check_hunters.ps1 -Set Camps` 끝의 상자 열기.
+
 ## 지금의 한계 {#limits}
 
 - 한 번에 던전 하나만 열린다. 오픈 베타에는 던전이 하나라 문제가 없다.
 - (12-09 에 풀림) 수호자의 임시 방은 꺼졌다 — 수호자는 유적의 수호자의 방(던전 원점 + (12300, 0))에 있고 들머리에서 걸어서 닿는다. [유적 수호자 — 지금의 한계](./ruin-guardian#limits).
-- 안에 있어도 미니맵과 구역 이름은 위의 그늘 계곡을 보여 준다.
+- (12-11 에 풀림, 갈래 Q) 안에서는 미니맵 띠가 던전 이름(「옛 마법사 유적」)이고 바깥 골짜기 지형 · 가 본 표식 · 핀 · 땅 위 아이콘을 그리지 않는다(QA-DGN-070). 방 지도는 아직 없다(「있으면 좋음」). 화면 위 구역 이름 띠(배너)는 그대로 — 들어가도 새 구역 배너가 뜨지 않는다.
 - `L_OpenBeta` 의 회색 동굴 입구는 절벽 중턱에 있어 걸어서 못 닿는다. 맵을 고치지 않고 문을 절벽 아래 길에 세웠다.
 - 드나들기(`AGrimDungeonTicket`)는 순간이동이 막히면 아직 검사 없이 넣는다(데이터 자리 + 100, 맵에서는 [QA-DGN-002](../qa/dungeon) 로 2 cm 확인). 떨어짐 되돌리기와 같은 「위로 비키기」는 통합 단계 또는 Q 에서 한다(12-11).
 

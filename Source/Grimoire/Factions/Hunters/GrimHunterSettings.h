@@ -166,4 +166,41 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Speech", meta = (Units = "cm"))
 	float SpeechHeight = 120.f;
+
+	// ── 야영지(M6 갈래 Q — docs/systems/hunters#camps) ──
+
+	/** 야영지 표(Content 아래 상대 경로) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp")
+	FString CampsCSV = TEXT("Grimoire/Data/HunterCamps.csv");
+
+	/** 서버가 야영지를 살피는 간격 */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp", meta = (ClampMin = "0.1", Units = "s"))
+	float CampUpdateInterval = 1.f;
+
+	/** 이 거리 안에 서 있는 사람이 오면 편다 · 모두 이보다 멀면 접는다(표의 줄이 0 일 때) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp", meta = (Units = "cm"))
+	float CampUnfoldRadius = 7000.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Camp", meta = (Units = "cm"))
+	float CampFoldRadius = 9000.f;
+
+	/** 야영지 사냥꾼 · 퀘스트 표지에 붙는 태그 머리(뒤에 야영지 이름). 표지 하나는 태그 그대로 — 퀘스트 위치 목표가 찾는다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp")
+	FString CampTagPrefix = TEXT("HunterCamp_");
+
+	/** 야영지를 다 잡았을 때의 퀘스트 이벤트 머리(뒤에 야영지 이름) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp")
+	FString CampClearedEventPrefix = TEXT("HunterCamp.Cleared.");
+
+	/** 사냥꾼이 쓰러졌을 때의 퀘스트 이벤트 머리(뒤에 Hunters.csv 줄 — Tracker · Butcher · Officer) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp")
+	FString DefeatedEventPrefix = TEXT("Hunter.Defeated.");
+
+	/** 쓰러진 사냥꾼(또는 다 잡힌 야영지 가운데)에서 이 거리 안의 사람 모두에게 퀘스트 이벤트 — 참가자가 잡아도 함께 있는 사람의 목표가 오른다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp", meta = (Units = "cm"))
+	float QuestShareRadius = 6000.f;
+
+	/** 다 잡힌 야영지를 그 야영지의 퀘스트 목표를 기다리는 사람이 펴는 거리 안에 오면 바로 다시 나오게(퀘스트가 하루 막히지 않게) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp")
+	bool bCampRespawnForQuest = true;
 };

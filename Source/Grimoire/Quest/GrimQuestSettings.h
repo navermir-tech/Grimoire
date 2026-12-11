@@ -78,6 +78,24 @@ public:
 	/** 마법 ID 의 에셋 경로 */
 	static FString GetSpellAssetPath(FName SpellId);
 
+	// ───── 세계 이벤트(M6 갈래 Q — UGrimQuestWorldEvents) ─────
+
+	/** 보스가 죽었을 때 이벤트 머리(뒤에 Bosses.csv 줄 — Boss.Defeated.RuinGuardian) */
+	UPROPERTY(Config, EditAnywhere, Category = "WorldEvents")
+	FString BossDefeatedEventPrefix = TEXT("Boss.Defeated.");
+
+	/** 던전 밖에서 보스가 죽으면(시험 맵) 이 거리 안의 사람에게 */
+	UPROPERTY(Config, EditAnywhere, Category = "WorldEvents", meta = (Units = "cm"))
+	float BossShareRadius = 6000.f;
+
+	/** 던전 안에 들어섰을 때 이벤트 머리(뒤에 Dungeons.csv 줄 — Dungeon.Entered.OldRuin) */
+	UPROPERTY(Config, EditAnywhere, Category = "WorldEvents")
+	FString DungeonEnteredEventPrefix = TEXT("Dungeon.Entered.");
+
+	/** 던전 입구 퀘스트 표지의 태그 머리(뒤에 던전 이름 — 위치 목표 DungeonGate_OldRuin) */
+	UPROPERTY(Config, EditAnywhere, Category = "WorldEvents")
+	FString DungeonGateTagPrefix = TEXT("DungeonGate_");
+
 	// ───── 마법탑 NPC ─────
 
 	/** 대화 키 — 침대와 같이 「다가가 키」(마법 상호작용의 예외). 정식 상호작용 키는 조작 갈래 몫. */

@@ -27,6 +27,9 @@ public:
 	int32 GetLastIconCount() const { return LastDrawnIcons; }
 	const FGrimMapInteriorHit& GetLastInterior() const { return Interior; }
 	float GetLastRadiusMeters() const { return LastRadiusMeters; }
+	/** 던전 안이면 그 던전 이름을 띠에, 바깥 지형 · 가 본 표식 · 핀 · 바깥 아이콘은 그리지 않는다(QA-DGN-070) */
+	bool IsInDungeonView() const { return bInDungeon; }
+	const FText& GetLastZoneText() const { return ZoneText; }
 
 protected:
 	virtual void NativeConstruct() override;
@@ -41,6 +44,7 @@ private:
 	FGrimMapInteriorHit Interior;
 	FText ZoneText;
 	FText TimeText;
+	bool bInDungeon = false;
 	float GatherTimer = 0.f;
 	float BlinkClock = 0.f;
 	int32 ZoomOverride = -1;

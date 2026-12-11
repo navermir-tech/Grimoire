@@ -264,6 +264,20 @@
 | `Grim.Quest.Dump` | 플레이어별 퀘스트 진행 로그 |
 | `Grim.Quest.Reload` | 퀘스트 · NPC · 대사 표 다시 읽기 |
 
+### 사냥꾼 야영지 · 폐허 상자 (M6 갈래 Q)
+
+코드 `Source/Grimoire/Factions/Hunters/GrimHunterCampDebug.cpp` · `Source/Grimoire/World/Ruins/GrimRuinChest.cpp`. 확인 `Scripts/Factions/net_check_hunters.ps1 -Set Camps`. 자세히는 [사냥꾼 — 야영지](../systems/hunters#camps) · [던전 — 폐허 상자](../systems/dungeon#ruin-chests).
+
+| 명령 | 효과 |
+|---|---|
+| `Grim.Hunters.Camp.Dump` | 야영지마다 폄 · 잡힘 · 산 사냥꾼 · 가장 가까운 사람 · 다시 나올 때까지 |
+| `Grim.Hunters.Camp.Go <이름> [남쪽 m=0] [all]` | (서버) 첫 플레이어(`all` = 모두)를 야영지로 |
+| `Grim.Hunters.Camp.Unfold <이름>` · `Fold <이름>` · `Update` | (서버) 지금 펴기 · 접기 · 한 번 살피기 |
+| `Grim.Hunters.Camp.Kill <이름> [플레이어 번호]` | (서버) 야영지 사냥꾼 모두 쓰러뜨림(그 플레이어가 친 것으로) |
+| `Grim.Hunters.Camp.Reset [이름]` | (서버) 다 잡힘 기록 지우기 |
+| `Grim.Ruins.Chests.Dump` · `Place` | 폐허 상자 일곱의 놓음 · 열림 · 자리 / (서버) 지금 놓기 |
+| `Grim.Ruins.Chests.Go <줄\|ChestId> [남쪽 m=3]` | (서버) 첫 플레이어를 그 상자 앞으로 |
+
 ## 지형 · 개발 글씨
 
 코드 `Source/Grimoire/World/GrimTerrainDebug.cpp` · `GrimDevLabel.cpp`. 확인 `Scripts/Terrain/check_openbeta.ps1` · `shoot_openbeta.ps1`.

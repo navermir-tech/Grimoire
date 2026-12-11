@@ -1,0 +1,8 @@
+Name,Note,Map,Poi,ChestId,Location,Yaw
+RuinChest_FloatRuin,"무너진 관측소(부유석 연구가의 집). 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_Float_Ruin,Ruin_FloatRuin,"(X=31000,Y=-48000,Z=6000)",0
+RuinChest_Beacon,"비탈의 돌집 터 — 처음 열면 파크툼 이그니스(Q400, 곁에 여우불 여우). 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_Beacon_Chest,Ruin_Beacon,"(X=50000,Y=-20000,Z=6000)",0
+RuinChest_WindmillHut,"무너진 방앗간 오두막. 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_Windmill_Hut,Ruin_WindmillHut,"(X=41000,Y=53000,Z=6000)",0
+RuinChest_BoundaryStone,"쓰러진 경계석과 무너진 담. 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_Pasture_BoundaryStone,Ruin_BoundaryStone,"(X=102700,Y=-17600,Z=6000)",0
+RuinChest_TreeChest,"고목 곁 돌 상자 — 처음 열면 파크툼 테라(Q400, 곁에 언덕 멧돼지). 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_Tree_Chest,Ruin_TreeChest,"(X=202000,Y=-7000,Z=6000)",0
+RuinChest_RiverWatch,"감시탑 아래 무너진 초소. 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_River_WatchRuin,Ruin_RiverWatch,"(X=173000,Y=50000,Z=6000)",0
+RuinChest_PassWatchpost,"고개를 지키던 무너진 초소. 자리는 흥미지점 가운데(지도 좌표 → 월드), 높이는 서버가 땅 · 돌바닥에서 찾는다",L_OpenBeta,Poi_Pass_Watchpost,Ruin_PassWatchpost,"(X=308300,Y=-31000,Z=6000)",0

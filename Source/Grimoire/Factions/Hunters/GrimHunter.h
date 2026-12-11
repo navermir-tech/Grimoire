@@ -19,7 +19,12 @@ class UStaticMeshComponent;
 class UWidgetComponent;
 class AGrimFXPulse;
 class AGrimWand;
+class UGrimMapMarkerComponent;
 struct FOnAttributeChangeData;
+class AGrimHunter;
+
+/** 서버: 사냥꾼이 쓰러졌다(Killer = 마지막으로 친 것, 없을 수 있음) — 야영지 · 퀘스트가 듣는다(M6 갈래 Q) */
+DECLARE_MULTICAST_DELEGATE_TwoParams(FGrimOnHunterDown, AGrimHunter* /*Hunter*/, AActor* /*Killer*/);
 
 /** 시전 복제 — 완드 빛을 모든 화면에(Serial 이 바뀌면 새 시전) */
 USTRUCT()
@@ -62,6 +67,9 @@ class GRIMOIRE_API AGrimHunter : public ACharacter, public IAbilitySystemInterfa
 public:
 	AGrimHunter(const FObjectInitializer& ObjectInitializer);
 
+	/** 서버: 어느 사냥꾼이든 쓰러질 때(GoDownServer). 야영지 기록 · 퀘스트 이벤트 */
+	static FGrimOnHunterDown OnAnyHunterDown;
+
 	/** 서버: 종류 Kind 를 FootLocation 에 세운다. Home 이 0 이면 선 자리가 집 */
 	static AGrimHunter* SpawnHunter(UWorld* World, FName Kind, const FVector& FootLocation, float Yaw, const FVector& Home = FVector::ZeroVector);
 
@@ -90,6 +98,8 @@ public:
 	float GetHealth() const;
 	float GetMaxHealth() const;
 	AActor* GetTarget() const { return Target.Get(); }
+	/** 서버: 마지막으로 친 플레이어(전리품 먼저 · 퀘스트 몫) */
+	APlayerState* GetLastPlayerDamager() const { return LastPlayerDamager.Get(); }
 	const FVector& GetHome() const { return Home; }
 	int32 GetCastCount() const { return CastCount; }
 
@@ -177,6 +187,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Hunter")
 	TObjectPtr<UStaticMeshComponent> HipHanger;
+
+	/** 지도 빨간 세모(Q169) — 복제 안 함, 각 화면이 그린다. 쓰러지면 끈다 */
+	UPROPERTY(VisibleAnywhere, Category = "Hunter")
+	TObjectPtr<UGrimMapMarkerComponent> MapMarker;
 
 	/** 말풍선 — 화면이 있는 쪽에서 처음 말할 때 만든다 */
 	UPROPERTY(Transient)

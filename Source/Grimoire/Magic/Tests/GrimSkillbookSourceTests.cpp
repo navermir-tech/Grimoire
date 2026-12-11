@@ -35,8 +35,8 @@ namespace GrimSkillbookSourceTestsLocal // 유니티 빌드에서 다른 테스�
 		{ TEXT("Skillbook_Cure"), false },
 		{ TEXT("Skillbook_Fireball"), false },
 		{ TEXT("Skillbook_Fulmen"), false },
-		{ TEXT("Skillbook_Pactum_Ignis"), true },
-		{ TEXT("Skillbook_Pactum_Terra"), true },
+		{ TEXT("Skillbook_Pactum_Ignis"), false }, // 폐허 상자 Ruin_Beacon(M6 갈래 Q)
+		{ TEXT("Skillbook_Pactum_Terra"), false }, // 폐허 상자 Ruin_TreeChest(M6 갈래 Q)
 		{ TEXT("Skillbook_Pactum_Umbra"), false },
 		{ TEXT("Skillbook_Macula"), false },
 	};

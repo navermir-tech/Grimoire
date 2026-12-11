@@ -52,8 +52,21 @@
 | `Cooking.IngredientsAdded` · `Cooking.Completed` · `Food.Eaten` | 아궁이 위 냄비(`Tut_CookingPot`, `AGrimCookingPot`)에 재료를 넣음 · 요리 완성(넣은 사람들) · 음식을 먹음 | 있음(갈래 I) |
 | `Alchemy.IngredientsAdded` · `Alchemy.Completed` · `Potion.Drunk` | 연금 솥(`AGrimCauldron`, Q231)에 약초를 넣음 · 물약 완성(넣은 사람들) · 물약을 마심. 튜토리얼 요리 단계(`Cooking.*`)와 섞이지 않게 이름을 나눴다 | 있음(쓰는 퀘스트는 아직 없음) |
 | `Base.CorePlaced` | 거점 핵을 놓은 플레이어 — `UGrimBuilderComponent::PlacePiece`(이름 `GrimBaseEvents::CorePlaced`) | 있음(M4) |
+| `HunterCamp.Cleared.<야영지>` | 야영지 사람이 모두 쓰러짐 — `UGrimHunterCampSubsystem`. 야영지 곁(`QuestShareRadius` 60 m 와 접는 거리 중 큰 것) 사람 모두 + 쓰러뜨린 사람 | 있음(M6 갈래 Q) |
+| `Hunter.Defeated.<종류>` | 사냥꾼 하나가 쓰러짐(`Tracker` · `Butcher` · `Officer` …) — `UGrimQuestWorldEvents`. 쓰러진 자리 60 m 안 사람 모두 + 쓰러뜨린 사람 + 마지막으로 친 사람 | 있음(M6 갈래 Q) |
+| `Dungeon.Entered.<던전>` | 던전(땅 아래 레벨)에 새로 들어온 사람 — `UGrimQuestWorldEvents` 가 1초마다 본다 | 있음(M6 갈래 Q) |
+| `Boss.Defeated.<보스>` | 보스가 쓰러짐(`AGrimCreature::OnCreatureDiedNative`) — 던전 안이면 그 던전 안 사람 모두, 밖이면 60 m 안 + 쓰러뜨린 사람 | 있음(M6 갈래 Q) |
 
 없는 신호는 콘솔 `Grim.Quest.At <초> Event <ID>` 로 채운다.
+
+### 세계 이벤트 — 함께 싸운 사람 {#world-events}
+
+사냥꾼 · 야영지 · 던전 · 보스의 이벤트는 **곁에 있던 사람 모두**에게 간다(M6 갈래 Q — 참가자가 쓰러뜨려도 함께 있던 호스트의 목표가 오른다). 서버의 월드 서브시스템 `UGrimQuestWorldEvents`(`Source/Grimoire/Quest/GrimQuestWorldEvents.*`)가 사냥꾼 쓰러짐(`AGrimHunter::OnAnyHunterDown`) · 보스 죽음 · 던전 들어감을 듣고 `NotifyPlayersNear` 로 나눈다. 한 사람에게 한 이벤트는 한 번(겹친 사람 셈 없음). 퀘스트 보상은 퀘스트가 끝날 때 한 번이라 여럿이 받아도 사람마다 한 번이다.
+
+- **퀘스트 표지** `AGrimQuestAnchor`: 맵에 놓지 않고 각 컴퓨터가 띄우는 보이지 않는 액터(복제 안 함). 던전 문(`DungeonGate_<던전>`, 자리 = `Dungeons.csv` 의 `Entrance`)과 야영지 가운데(`HunterCamp_<야영지>`)에 하나씩. 태그에 그곳의 이벤트 이름(`Dungeon.Entered.OldRuin` · 그 던전 보스의 `Boss.Defeated.RuinGuardian` · `HunterCamp.Cleared.EastBank` · 그 야영지 종류의 `Hunter.Defeated.*`)도 붙는다.
+- **지도**: 추적 중인 퀘스트의 `Event` 목표는 그 이벤트 이름을 태그로 가진 퀘스트 표지에 퀘스트 아이콘을 띄운다(`UGrimMapSubsystem` — 위치 · 대화 목표처럼). 그래서 「동쪽 둑 야영지 사냥꾼 모두」 목표에도 지도에 갈 곳이 보인다.
+- 설정 `[/Script/Grimoire.GrimQuestSettings]` 의 `BossDefeatedEventPrefix` · `BossShareRadius` · `DungeonEnteredEventPrefix` · `DungeonGateTagPrefix`, 사냥꾼 쪽은 `GrimHunterSettings` 의 `DefeatedEventPrefix` · `QuestShareRadius`.
+- 서버 로그 `[Server] 퀘스트 이벤트 <ID> → <사람 수> 명(반경 … m)` · `→ 던전 안 <n> 명` 으로 몇 사람이 받았는지 본다.
 
 ## 튜토리얼 흐름 (Tutorial)
 
@@ -87,7 +100,22 @@
   - **멀티**: 핵을 놓은 사람의 퀘스트만 넘어간다. 핵끼리 50 m(`CoreSpacing`) 떨어져야 하므로 둘째 사람은 밧줄을 두른 터가 아닌 다른 곳에 놓아야 한다 — 24 단계는 자리를 보지 않는다.
   - 끝나면 경험치 100 · 솔 30. 이어지는 퀘스트(`NextQuest`)는 없고 사냥꾼 첫 등장이 열린다.
 - **승급 시험**(튜토리얼 밖, 스승의 서비스 「서클 승급 시험」 — 첫 밤 뒤): `Trial_Circle2` = 시험의 방으로 → 40초 안에 양초 셋(소품 `Trial2_Prop` 을 처음 상태로), 보상 이그니스 스킬북. `Trial_Circle3` = 60초 안에 움직이는 표적 세 번 + 젖은 양초(젖음 2) 말려 켜기. 통과 = `UGrimProgressionComponent::TryCircleUp(강제)`. 시험을 청할 때 승급 자격(Q122 — 2서클 = 숙련도 C 이상 마법 둘, 3서클 = B 이상 둘, 그중 지금 서클 마법 하나 이상)을 본다(`RequireCircleConditions = True`). 모자라면 스승 대사 `Trial.NotReady` + HUD 위쪽 까닭 한 줄(마법 실패 알림 `PromotionGrade` · `PromotionCurrentCircle`) — [마법 — 서클](./magic#승급-—-숙련도-자격-시험-q122).
-- **사냥꾼 첫 등장**(`Hunter_FirstEncounter`): 튜토리얼을 끝낸 뒤 사냥꾼 거점의 발동 볼륨에 들어가면 시작 → 거점 살펴보기 → 스승에게 알리기. 이야기는 다음 묶음에서.
+- **사냥꾼 첫 등장**(`Hunter_FirstEncounter`): 튜토리얼을 끝낸 뒤 사냥꾼 거점(탑 곁 130 m 의 빈 거점 — 싸우는 사냥꾼은 없다)의 발동 볼륨에 들어가면 시작 → 거점 살펴보기 → 스승에게 알리기. 스승이 동쪽 둑 야영지를 일러 주며 아래 줄기로 이어진다.
+
+### 사냥꾼 줄기 — 야영지 → 유적 → 수호자 {#hunter-chain}
+
+M6 갈래 Q(2026-12-11). 모두 `Main`, 앞 퀘스트가 끝나면 `NextQuest` 로 저절로 시작한다. 목표는 모두 `Event`(위 [세계 이벤트](#world-events)) · `TalkToNpc` 라 함께 싸운 사람 모두가 넘어간다. 야영지 자리는 [사냥꾼 — 야영지](./hunters#camps).
+
+| 퀘스트 | 단계 | 목표 | 보상(잠정) |
+|---|---|---|---|
+| `Hunter_FirstEncounter` 사냥꾼의 흔적 | 0 거점 살펴보기 · 1 스승에게 | ReachLocation `Hunter_Camp` · TalkToNpc | 솔 40 |
+| `Hunter_CampRaid` 사냥꾼 야영지 | 0 동쪽 둑 야영지 사냥꾼 모두 · 1 스승에게 | Event `HunterCamp.Cleared.EastBank` · TalkToNpc | 경험치 80 · 솔 60 |
+| `Hunter_FindRuin` 유적의 그림자 | 0 유적 입구 야영지의 대장 · 1 유적 안으로 | Event `Hunter.Defeated.Officer` · Event `Dungeon.Entered.OldRuin` | 경험치 100 · 솔 40 |
+| `Hunter_RuinGuardian` 유적의 수호자 | 0 수호자 이기기 · 1 스승에게 | Event `Boss.Defeated.RuinGuardian` · TalkToNpc | 경험치 200 · 솔 150 |
+
+- 대사(`TowerDialogue.csv` 의 `Master_Hunter1` · `Master_Camp*` · `Master_Ruin*` · `Master_Guardian*` · `Master_HunterDone`)가 다음 자리와 대장의 약점(빛 · 신성 — 몸이 어둠)을 일러 준다.
+- 퀘스트 없이 유적에 먼저 들어가도 된다(m6-plan). 그때는 대장 단계 뒤에 한 번 더 들어가면 넘어간다. 퀘스트 단계보다 먼저 대장을 쓰러뜨렸으면, 유적 입구 야영지가 다 잡힌 채라도 그 사람이 가까이 오면 바로 다시 나온다([야영지 — 퀘스트 막힘 방지](./hunters#camps)).
+- 자동화 `Grimoire.Quest.TutorialFlow` 가 튜토리얼 · 시험 · 사냥꾼 넷을 끝까지 밟는다(다른 야영지 · 사냥꾼 하나로는 안 넘어감, 대장 전에 들어간 것은 안 셈, 끝낸 퀘스트는 다시 못 함).
 
 ## 마법탑 NPC · 서비스
 

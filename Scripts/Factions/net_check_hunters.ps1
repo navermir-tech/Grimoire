@@ -1,6 +1,7 @@
 ﻿# 사냥꾼 2인 점검 — 헤드리스 리슨 서버 + 참가자(docs/systems/hunters 「확인」, QA-HUN-002 · 003).
 #
 #   powershell -File Scripts\Factions\net_check_hunters.ps1      # 끝에 NETCHECK_RESULT fail=0
+#   powershell -File Scripts\Factions\net_check_hunters.ps1 -Set Camps   # 야영지 · 퀘스트 줄기 · 폐허 상자(M6 갈래 Q, 아래 -Set Camps)
 #
 # 순서(서버 시계 = 참가자 접속 뒤 초):
 #   ① 추적자 하나를 호스트 앞 15 m 에 세우고 싸움 → 맞음(호스트 체력이 준다)
@@ -15,7 +16,9 @@ param(
 	[int]$TimeoutSeconds = 400,
 	# 띄우지 않고 남은 로그만 다시 판정(-LogDir 로 다른 폴더)
 	[switch]$AnalyzeOnly,
-	[string]$LogDir = ""
+	[string]$LogDir = "",
+	# Fight = 사냥꾼 싸움(L_M1_Sandbox, 위 ① ~ ⑤) · Camps = 야영지 · 퀘스트 줄기 · 폐허 상자(L_OpenBeta, 아래 -Set Camps)
+	[ValidateSet("Fight", "Camps")][string]$Set = "Fight"
 )
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -40,6 +43,123 @@ function Wait-Log([string]$Log, [string]$Pattern, [int]$Seconds) {
 	}
 	Write-Host "  (로그에서 '$Pattern' 을 못 봄)"
 	$false
+}
+
+# ───────── -Set Camps: 야영지 · 퀘스트 줄기 · 폐허 상자(M6 갈래 Q — QA-HUN-011 · 012 · 014 · QA-DGN-070) ─────────
+# L_OpenBeta 를 리슨 서버로 띄우고 참가자 하나. 서버 시계 = 참가자 접속 뒤 초.
+#   0 ~ 180  새로 시작한 둘이 탑 앞에 3 분 — 야영지가 하나도 안 펴지고 사냥꾼 0 (QA-HUN-011)
+#   튜토리얼 · 「사냥꾼의 흔적」 을 건너뛰어 「사냥꾼 야영지」 부터
+#   동쪽 둑(소형) 폄 → 참가자가 모두 쓰러뜨림 → 둘 다 다음 단계(함께 싸운 사람) → 스승
+#   고목 길목(중형) 폄 → 유적 입구로 옮기면 고목 길목은 접히고(QA-HUN-014) 유적 입구(대형) 폄 → 대장을 쓰러뜨림
+#   던전에 들어감(미니맵 띠 = 유적, QA-DGN-070) → 수호자 쓰러뜨림 → 나와서 스승 → 둘 다 줄기 끝, 퀘스트마다 완료 한 번(QA-HUN-012)
+#   폐허 상자(비탈의 돌집 터) 앞에서 호스트가 F → 파크툼 이그니스
+if ($Set -eq "Camps") {
+	$Map = "/Game/Grimoire/Maps/L_OpenBeta"
+	$ServerLog = Join-Path $OutDir "camps_server.log"
+	$ClientLog = Join-Path $OutDir "camps_client.log"
+	$P = [System.Collections.Generic.List[object]]::new()
+	function Add-At([double]$T, [string]$Cmd) { $P.Add(@($T, $Cmd)) }
+	foreach ($T in @(5, 60, 120, 178)) { Add-At $T "Grim.Hunters.Camp.Dump"; Add-At $T "Grim.Hunters.Dump" }   # 탑 앞
+	for ($i = 0; $i -lt 26; $i++) { Add-At (10 + $i * 0.5) "Grim.Quest.Run Skip Tutorial" }
+	Add-At 25 "Grim.Quest.Run Start Hunter_FirstEncounter"; Add-At 26 "Grim.Quest.Run Skip Hunter_FirstEncounter"; Add-At 27 "Grim.Quest.Run Skip Hunter_FirstEncounter"
+	Add-At 30 "Grim.Quest.Dump"
+	Add-At 181 "GrimSuperCheat 1"
+	Add-At 182 "Grim.Hunters.Camp.Go EastBank 40 all"
+	Add-At 194 "Grim.Hunters.Camp.Dump"; Add-At 194 "Grim.Hunters.Dump"            # 동쪽 둑 폄
+	Add-At 196 "Grim.Hunters.Camp.Kill EastBank 1"                                    # 참가자가 친 것으로
+	Add-At 200 "Grim.Hunters.Camp.Dump"; Add-At 200 "Grim.Quest.Dump"
+	Add-At 202 "Grim.Quest.Run Teleport Master 150"; Add-At 206 "Grim.Quest.Run Talk Master"
+	Add-At 210 "Grim.Quest.Dump"
+	Add-At 212 "Grim.Hunters.Camp.Go GiantTreePass 40 all"
+	Add-At 224 "Grim.Hunters.Camp.Dump"
+	Add-At 226 "Grim.Hunters.Camp.Go RuinGate 40 all"
+	Add-At 240 "Grim.Hunters.Camp.Dump"; Add-At 240 "Grim.Hunters.Dump"            # 고목 길목 접힘 · 유적 입구 폄
+	Add-At 242 "Grim.Hunters.Camp.Kill RuinGate 0"; Add-At 245 "Grim.Hunters.Camp.Kill RuinGate 0"; Add-At 248 "Grim.Hunters.Camp.Kill RuinGate 0"
+	Add-At 252 "Grim.Hunters.Camp.Dump"; Add-At 252 "Grim.Quest.Dump"
+	Add-At 254 "Grim.Dungeon.Enter all"
+	Add-At 266 "Grim.Quest.Dump"; Add-At 266 "Grim.Map Where"
+	Add-At 268 "Grim.Boss.Go all"; Add-At 274 "Grim.Boss.Kill"
+	Add-At 280 "Grim.Quest.Dump"
+	Add-At 282 "Grim.Dungeon.Leave all"
+	Add-At 292 "Grim.Quest.Run Teleport Master 150"; Add-At 296 "Grim.Quest.Run Talk Master"
+	Add-At 300 "Grim.Quest.Dump"
+	Add-At 302 "Grim.Ruins.Chests.Go RuinChest_Beacon 3"; Add-At 314 "Grim.Ruins.Chests.Go RuinChest_Beacon 1.2"; Add-At 317 "Grim.Meadow Interact"
+	Add-At 320 "Grim.Ruins.Chests.Dump"; Add-At 320 "Grim.Items.Dump"
+	Add-At 322 "HUNTERCHECK_DONE"
+	$ServerCmds = ($P | Sort-Object { $_[0] } | ForEach-Object { "Grim.Save.AtLogins 1 $($_[0]) $($_[1])" }) -join ","
+	# 참가자: 스승과 대화(자기 화면에서 — 서버가 거리를 본다), 사냥꾼 덤프, 던전 안 미니맵 띠
+	$ClientCmds = (@("Grim.Save.At 195 Grim.Hunters.Dump", "Grim.Save.At 207 Grim.Quest.Run Talk Master", "Grim.Save.At 241 Grim.Hunters.Dump",
+		"Grim.Save.At 267 Grim.Map Where", "Grim.Save.At 297 Grim.Quest.Run Talk Master", "Grim.Save.At 301 Grim.Quest.Dump", "Grim.Save.At 326 Grim.Save.Quit")) -join ","
+
+	if (-not $AnalyzeOnly) {
+		. "$PSScriptRoot\..\QA\unreal_gate.ps1"
+		Enter-UnrealGate -Map $Map
+		try {
+			Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
+			$Server = Start-Game "$Map`?listen" $ServerLog $ServerCmds @("-port=$Port", "-GrimPlayerId=CampHost")
+			$null = Wait-Log $ServerLog "Bringing up level for play|LogLoad: Took .* seconds to LoadMap" 400
+			Start-Sleep -Seconds 5
+			$Client = Start-Game "127.0.0.1:$Port" $ClientLog $ClientCmds @("-GrimPlayerId=CampGuest")
+			$null = Wait-Log $ServerLog "AtLogins → HUNTERCHECK_DONE" ($TimeoutSeconds + 400)
+			$null = $Client.WaitForExit(30000)
+			Start-Sleep -Seconds 2
+		} finally { Exit-UnrealGate $Client, $Server }
+	}
+	foreach ($Log in @($ServerLog, $ClientLog)) {
+		"===== $(Split-Path -Leaf $Log)"
+		Select-String -Encoding UTF8 -Path $Log -Pattern "야영지|퀘스트 이벤트|퀘스트 완료|CampDump|QuestDump|폐허 상자|상자 Ruin_|띠 「|Welcomed by server|Error: " | ForEach-Object { $_.Line }
+	}
+	$Fail = 0
+	function Test-That([string]$What, $Ok) { if ($Ok) { "PASS $What" } else { $script:Fail++; "FAIL $What" } }
+	function Get-CampTotals([string]$Log) {
+		@(Select-String -Encoding UTF8 -Path $Log -Pattern "\[CampDump\] camps=(\d+) campAlive=(\d+) huntersInWorld=(\d+)" -ErrorAction SilentlyContinue |
+			ForEach-Object { [pscustomobject]@{ Camps = [int]$_.Matches[0].Groups[1].Value; Alive = [int]$_.Matches[0].Groups[2].Value; World = [int]$_.Matches[0].Groups[3].Value; LineNo = $_.LineNumber } })
+	}
+	function Get-CampLines([string]$Log, [string]$Id) {
+		@(Select-String -Encoding UTF8 -Path $Log -Pattern "\[CampDump\] $Id size=\w+ unfolded=(\d) cleared=(\d) alive=(\d+)" -ErrorAction SilentlyContinue |
+			ForEach-Object { [pscustomobject]@{ Unfolded = $_.Matches[0].Groups[1].Value; Cleared = $_.Matches[0].Groups[2].Value; Alive = [int]$_.Matches[0].Groups[3].Value; LineNo = $_.LineNumber } })
+	}
+	$Totals = Get-CampTotals $ServerLog
+	Test-That "야영지 덤프가 찍힘($($Totals.Count))" ($Totals.Count -ge 10)
+	if ($Totals.Count -ge 10) {
+		# QA-HUN-011 — 탑 앞 3 분
+		$Tower = $Totals[0..3]
+		Test-That "QA-HUN-011 탑 앞 3 분 동안 야영지 셋 · 사냥꾼 0($(($Tower | ForEach-Object { "$($_.Camps)/$($_.World)" }) -join ' '))" (($Tower | Where-Object { $_.Camps -ne 3 -or $_.World -ne 0 }).Count -eq 0)
+		$FirstUnfold = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "야영지 \w+ 폄" | Select-Object -First 1
+		Test-That "첫 폄은 옮긴 뒤(줄 $($FirstUnfold.LineNumber) > $($Tower[3].LineNo))" ($FirstUnfold -and $FirstUnfold.LineNumber -gt $Tower[3].LineNo)
+		$Hits = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "사냥꾼 #\d+ .*(맞힘|명중)" | Where-Object { $_.LineNumber -lt $Tower[3].LineNo }).Count
+		Test-That "QA-HUN-011 탑 앞에서 맞음 0($Hits)" ($Hits -eq 0)
+		# 동쪽 둑
+		$East = Get-CampLines $ServerLog "EastBank"
+		Test-That "동쪽 둑 폄 — 셋(소형 추적자 2 · 도살자 1): $(($East | ForEach-Object { "u$($_.Unfolded)c$($_.Cleared)a$($_.Alive)" }) -join ' ')" (($East | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -eq 3 }).Count -ge 1)
+		Test-That "동쪽 둑 다 잡힘" (($East | Where-Object { $_.Cleared -eq "1" }).Count -ge 1)
+		$ClientHunters = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[HunterDump\] Client count=(\d+)" | Select-Object -First 1
+		Test-That "참가자도 야영지 사냥꾼을 봄(count=$(if ($ClientHunters) { $ClientHunters.Matches[0].Groups[1].Value } else { '없음' }))" ($ClientHunters -and [int]$ClientHunters.Matches[0].Groups[1].Value -ge 3)
+		$Shared = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "퀘스트 이벤트 HunterCamp\.Cleared\.EastBank")
+		"  다 잡힘 이벤트 줄: $($Shared.Count)"
+		# 중형 · 접힘 · 대형
+		$Tree = Get-CampLines $ServerLog "GiantTreePass"
+		Test-That "고목 길목 폄 — 5 ~ 6: $(($Tree | ForEach-Object { "u$($_.Unfolded)a$($_.Alive)" }) -join ' ')" (($Tree | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -ge 5 -and $_.Alive -le 6 }).Count -ge 1)
+		$Folded = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "야영지 GiantTreePass 접음 — 지운 사냥꾼 (\d+)" | Select-Object -First 1
+		Test-That "QA-HUN-014 멀어지면 고목 길목 접힘(지운 사냥꾼 $(if ($Folded) { $Folded.Matches[0].Groups[1].Value } else { '없음' }))" ($Folded -and [int]$Folded.Matches[0].Groups[1].Value -ge 5)
+		Test-That "QA-HUN-014 접힌 뒤 고목 길목 산 사냥꾼 0" (($Tree | Select-Object -Last 1).Alive -eq 0 -and ($Tree | Select-Object -Last 1).Unfolded -eq "0")
+		$Ruin = Get-CampLines $ServerLog "RuinGate"
+		Test-That "유적 입구 폄 — 다섯(대장 + 추적자 2 + 도살자 2): $(($Ruin | ForEach-Object { "u$($_.Unfolded)c$($_.Cleared)a$($_.Alive)" }) -join ' ')" (($Ruin | Where-Object { $_.Unfolded -eq "1" -and $_.Alive -eq 5 }).Count -ge 1)
+		Test-That "유적 입구 다 잡힘(부른 부하까지)" (($Ruin | Where-Object { $_.Cleared -eq "1" }).Count -ge 1)
+	}
+	# 퀘스트 줄기 — 둘 다, 퀘스트마다 완료 한 번
+	foreach ($Quest in @("Hunter_CampRaid", "Hunter_FindRuin", "Hunter_RuinGuardian")) {
+		$Done = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "퀘스트 완료: $Quest$")
+		Test-That "QA-HUN-012 $Quest — 둘 다 끝, 한 번씩($($Done.Count))" ($Done.Count -eq 2)
+	}
+	$Band = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "던전 .*띠 「([^」]*)」" | Select-Object -First 1
+	Test-That "QA-DGN-070 던전 안 참가자 미니맵 띠 = 「$(if ($Band) { $Band.Matches[0].Groups[1].Value } else { '없음' })」" ($Band -and $Band.Matches[0].Groups[1].Value -like "*유적*")
+	$Chest = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "상자 Ruin_Beacon — .* 가 엶" | Select-Object -First 1
+	Test-That "폐허 상자(비탈의 돌집 터)를 호스트가 엶" ($Chest)
+	$Book = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "Skillbook_Pactum_Ignis" | Where-Object { $Chest -and $_.LineNumber -gt $Chest.LineNumber } | Select-Object -First 1
+	Test-That "파크툼 이그니스가 가방에(Grim.Items.Dump)" ($Book)
+	"NETCHECK_RESULT fail=$Fail"
+	exit
 }
 
 # 서버 명령: 「원격 접속 1 번 뒤 N 초」

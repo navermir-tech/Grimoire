@@ -10,6 +10,7 @@
 #include "Factions/GrimTowerNPC.h"
 #include "Quest/GrimQuestComponent.h"
 #include "Quest/GrimQuestSettings.h"
+#include "Quest/GrimQuestWorldEvents.h"
 #include "Survival/GrimSurvivalComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -325,6 +326,17 @@ void UGrimMapSubsystem::GatherQuestTargets(const APlayerController* Viewer, TArr
 			case EGrimQuestObjectiveType::HitTarget:
 			case EGrimQuestObjectiveType::BreakTarget:
 				for (TActorIterator<AActor> It(World); It; ++It)
+				{
+					if (It->ActorHasTag(Objective.Target))
+					{
+						QuestCache.Actors.Add(*It);
+						QuestCache.Labels.Add(FText::FromString(Objective.Text));
+					}
+				}
+				break;
+			case EGrimQuestObjectiveType::Event:
+				// 세계 이벤트(야영지 · 사냥꾼 · 던전 · 보스) — 그 이벤트 이름을 태그로 가진 퀘스트 표지(AGrimQuestAnchor)만
+				for (TActorIterator<AGrimQuestAnchor> It(World); It; ++It)
 				{
 					if (It->ActorHasTag(Objective.Target))
 					{

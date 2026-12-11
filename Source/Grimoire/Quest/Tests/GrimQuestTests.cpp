@@ -670,6 +670,37 @@ bool FGrimQuestTutorialFlowTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("사냥꾼 단계 1 — 스승에게"), StepOf(Log, TEXT("Hunter_FirstEncounter")), 1);
 	Talk();
 	TestTrue(TEXT("사냥꾼 퀘스트 끝"), Log.IsCompleted(TEXT("Hunter_FirstEncounter")));
+
+	// 사냥꾼 퀘스트 셋(M6 갈래 Q — 야영지 → 유적 → 수호자 → 스승). 세계 이벤트는 UGrimQuestWorldEvents · 야영지 서브시스템이 곁의 사람 모두에게 보낸다.
+	TestTrue(TEXT("흔적 다음은 야영지 치기"), Log.IsActive(TEXT("Hunter_CampRaid")));
+	TestEqual(TEXT("야영지 단계 0"), StepOf(Log, TEXT("Hunter_CampRaid")), 0);
+	Event(TEXT("Hunter.Defeated.Tracker"));
+	Event(TEXT("HunterCamp.Cleared.GiantTreePass"));
+	TestEqual(TEXT("다른 야영지 · 사냥꾼 하나로는 안 넘어감"), StepOf(Log, TEXT("Hunter_CampRaid")), 0);
+	Event(TEXT("HunterCamp.Cleared.EastBank"));
+	TestEqual(TEXT("야영지 단계 1 — 스승에게"), StepOf(Log, TEXT("Hunter_CampRaid")), 1);
+	Talk();
+	TestTrue(TEXT("야영지 치기 끝"), Log.IsCompleted(TEXT("Hunter_CampRaid")));
+	TestTrue(TEXT("다음은 유적 찾기"), Log.IsActive(TEXT("Hunter_FindRuin")));
+	Event(TEXT("Dungeon.Entered.OldRuin"));
+	TestEqual(TEXT("대장 전에 들어간 것은 세지 않음"), StepOf(Log, TEXT("Hunter_FindRuin")), 0);
+	Event(TEXT("Hunter.Defeated.Officer"));
+	TestEqual(TEXT("유적 단계 1 — 들어가기"), StepOf(Log, TEXT("Hunter_FindRuin")), 1);
+	Event(TEXT("Dungeon.Entered.OldRuin"));
+	TestTrue(TEXT("유적 찾기 끝"), Log.IsCompleted(TEXT("Hunter_FindRuin")));
+	TestTrue(TEXT("다음은 수호자"), Log.IsActive(TEXT("Hunter_RuinGuardian")));
+	Talk();
+	TestEqual(TEXT("수호자 전엔 스승에게 알려도 안 넘어감"), StepOf(Log, TEXT("Hunter_RuinGuardian")), 0);
+	Event(TEXT("Boss.Defeated.RuinGuardian"));
+	TestEqual(TEXT("수호자 단계 1 — 스승에게"), StepOf(Log, TEXT("Hunter_RuinGuardian")), 1);
+	Talk();
+	TestTrue(TEXT("수호자 끝 — 사냥꾼 줄기 끝"), Log.IsCompleted(TEXT("Hunter_RuinGuardian")) && Log.Active.Num() == 0);
+	// 보상은 한 번: 끝낸 퀘스트는 다시 시작 못 하고, 같은 이벤트가 또 와도 진행이 없다
+	TestTrue(TEXT("끝낸 퀘스트는 다시 못 함"), FGrimQuestModel::CanStart(Database, Log, TEXT("Hunter_CampRaid")) == EGrimQuestStartResult::AlreadyCompleted);
+	const int32 CompletedBefore = Log.Completed.Num();
+	Event(TEXT("HunterCamp.Cleared.EastBank"));
+	Event(TEXT("Boss.Defeated.RuinGuardian"));
+	TestEqual(TEXT("또 와도 그대로"), Log.Completed.Num(), CompletedBefore);
 	return true;
 }
 

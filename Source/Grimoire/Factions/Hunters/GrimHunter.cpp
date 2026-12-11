@@ -6,6 +6,7 @@
 #include "Factions/Hunters/GrimHunterSpeechWidget.h"
 #include "World/Dungeon/GrimDungeonArena.h"
 #include "World/Dungeon/GrimDungeonSettings.h"
+#include "World/GrimMapMarkerComponent.h"
 #include "Appearance/GrimAppearanceComponent.h"
 #include "Appearance/GrimAppearanceSettings.h"
 #include "Appearance/GrimAppearanceTypes.h"
@@ -86,6 +87,8 @@ namespace GrimHunterLocal
 #endif
 }
 
+FGrimOnHunterDown AGrimHunter::OnAnyHunterDown;
+
 AGrimHunter::AGrimHunter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
@@ -136,6 +139,9 @@ AGrimHunter::AGrimHunter(const FObjectInitializer& ObjectInitializer)
 	HipBook = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HipBook"));
 	HipBook->SetupAttachment(GetMesh());
 	HipBook->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	MapMarker = CreateDefaultSubobject<UGrimMapMarkerComponent>(TEXT("MapMarker"));
+	MapMarker->Kind = EGrimMapIconKind::Enemy;
 }
 
 AGrimHunter* AGrimHunter::SpawnHunter(UWorld* World, FName InKind, const FVector& FootLocation, float Yaw, const FVector& InHome)
@@ -1064,6 +1070,7 @@ void AGrimHunter::GoDownServer(AActor* Killer)
 	{
 		OnRep_Down();
 	}
+	OnAnyHunterDown.Broadcast(this, Killer);
 	ForceNetUpdate();
 	GetWorldTimerManager().SetTimer(VanishTimer, this, &AGrimHunter::VanishServer, UGrimHunterSettings::Get()->VanishSeconds, false);
 }
@@ -1213,6 +1220,10 @@ void AGrimHunter::OnRep_Down()
 	}
 	AGrimThreatRing::ClearFrom(GetWorld(), this, true);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (MapMarker)
+	{
+		MapMarker->bVisibleOnMap = false;
+	}
 	UE_LOG(LogGrimHunters, Display, TEXT("[%s] 사냥꾼 #%d 쓰러짐 — 사라지는 연출 시작"), GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), Serial);
 }
 
@@ -1261,6 +1272,12 @@ void AGrimHunter::TickVanishLocal(float DeltaSeconds)
 	{
 		bVanishEmbersPlayed = true;
 		Body->SetVisibility(false, true);
+		// 말풍선도 몸과 함께 거둔다 — 전에는 SpeechSeconds(3초)를 다 채워 사라진 뒤 1.5초까지 허공에 남았다(H 가 남김)
+		SpeechHideTime = 0.0;
+		if (Speech)
+		{
+			Speech->SetVisibility(false);
+		}
 		UE_LOG(LogGrimHunters, Display, TEXT("[%s] 사냥꾼 #%d 사라짐 %.2f초(몸 숨김 · 불티)"), GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), Serial, T);
 		if (UNiagaraSystem* Embers = Settings->VanishEmbers.LoadSynchronous())
 		{

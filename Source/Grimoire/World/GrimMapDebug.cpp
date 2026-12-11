@@ -186,16 +186,25 @@ namespace GrimMapDebugLocal
 					}
 				}
 				FString Interior = TEXT("밖");
+				FString Band;
+				UGrimUISubsystem::ForEach([&Band, &Interior](UGrimUISubsystem& UI)
+				{
+					if (const UGrimMinimapWidget* Minimap = UI.GetMinimap())
+					{
+						Band = Minimap->GetLastZoneText().ToString();
+						Interior = Minimap->IsInDungeonView() ? TEXT("던전") : Interior;
+					}
+				});
 				if (Hit.IsValid())
 				{
 					const FGrimMapInteriorDef& Def = Data.Interiors[Hit.Interior];
 					Interior = FString::Printf(TEXT("%s %s(바닥 위 %.1f m)"), *Def.Label.ToString(), *Def.Floors[Hit.Floor].Label.ToString(), (Location.Z - 90.f - Def.GroundZ) / 100.f);
 				}
-				UE_LOG(LogGrimMap, Display, TEXT("[%s] 지도 %s · 자리 U %.1f V %.1f · Z %.0f cm · %s · 가 본 곳 %d/%d · 핀 %d(모두 %d) · 아이콘 일행 %d NPC %d 적 %d 선공 %d 비선공 %d 내 생물 %d 목표 %d"),
+				UE_LOG(LogGrimMap, Display, TEXT("[%s] 지도 %s · 자리 U %.1f V %.1f · Z %.0f cm · %s · 가 본 곳 %d/%d · 핀 %d(모두 %d) · 아이콘 일행 %d NPC %d 적 %d 선공 %d 비선공 %d 내 생물 %d 목표 %d · 띠 「%s」"),
 					World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), *MapSystem->GetShortMapName(), Map.X, Map.Y, Location.Z, *Interior,
 					MapComponent ? MapComponent->GetRevealed().Num() : -1, Data.Markers.Num(), MapComponent ? MapComponent->GetPins().Num() : -1, AllPins,
 					Counts[(int32)EGrimMapIconKind::Party], Counts[(int32)EGrimMapIconKind::Npc], Counts[(int32)EGrimMapIconKind::Enemy],
-					Counts[(int32)EGrimMapIconKind::CreatureHostile], Counts[(int32)EGrimMapIconKind::CreatureCalm], Counts[(int32)EGrimMapIconKind::Companion], Counts[(int32)EGrimMapIconKind::Quest]);
+					Counts[(int32)EGrimMapIconKind::CreatureHostile], Counts[(int32)EGrimMapIconKind::CreatureCalm], Counts[(int32)EGrimMapIconKind::Companion], Counts[(int32)EGrimMapIconKind::Quest], *Band);
 				return;
 			}
 			if (Sub.Equals(TEXT("Spawn"), ESearchCase::IgnoreCase))
