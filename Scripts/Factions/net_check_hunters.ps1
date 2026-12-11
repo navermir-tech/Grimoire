@@ -45,7 +45,7 @@ function Wait-Log([string]$Log, [string]$Pattern, [int]$Seconds) {
 	$false
 }
 
-# ───────── -Set Camps: 야영지 · 퀘스트 줄기 · 폐허 상자(M6 갈래 Q — QA-HUN-011 · 012 · 014 · QA-DGN-070) ─────────
+# ───────── -Set Camps: 야영지 · 퀘스트 줄기 · 폐허 상자(M6 갈래 Q — QA-HUN-011 · 012 · 014 · 016 · QA-DGN-070) ─────────
 # L_OpenBeta 를 리슨 서버로 띄우고 참가자 하나. 서버 시계 = 참가자 접속 뒤 초.
 #   0 ~ 180  새로 시작한 둘이 탑 앞에 3 분 — 야영지가 하나도 안 펴지고 사냥꾼 0 (QA-HUN-011)
 #   튜토리얼 · 「사냥꾼의 흔적」 을 건너뛰어 「사냥꾼 야영지」 부터
@@ -53,6 +53,7 @@ function Wait-Log([string]$Log, [string]$Pattern, [int]$Seconds) {
 #   고목 길목(중형) 폄 → 유적 입구로 옮기면 고목 길목은 접히고(QA-HUN-014) 유적 입구(대형) 폄 → 대장을 쓰러뜨림
 #   던전에 들어감(미니맵 띠 = 유적, QA-DGN-070) → 수호자 쓰러뜨림 → 나와서 스승 → 둘 다 줄기 끝, 퀘스트마다 완료 한 번(QA-HUN-012)
 #   폐허 상자(비탈의 돌집 터) 앞에서 호스트가 F → 파크툼 이그니스
+#   둘을 동쪽 둑 남쪽 150 m 로(참가자 화면에 꾸밈) → 호스트가 고목 길목 · 유적 입구 둘레 150 m 의 길을 6 m/s 로 걸음 — 펼쳐 둔 사냥꾼에게 들킴 0(QA-HUN-016)
 if ($Set -eq "Camps") {
 	$Map = "/Game/Grimoire/Maps/L_OpenBeta"
 	$ServerLog = Join-Path $OutDir "camps_server.log"
@@ -63,6 +64,8 @@ if ($Set -eq "Camps") {
 	for ($i = 0; $i -lt 26; $i++) { Add-At (10 + $i * 0.5) "Grim.Quest.Run Skip Tutorial" }
 	Add-At 25 "Grim.Quest.Run Start Hunter_FirstEncounter"; Add-At 26 "Grim.Quest.Run Skip Hunter_FirstEncounter"; Add-At 27 "Grim.Quest.Run Skip Hunter_FirstEncounter"
 	Add-At 30 "Grim.Quest.Dump"
+	Add-At 150 "Grim.Quest.Run Teleport Hunter_Camp 0"                              # 흔적 야영지의 실제 자리(탑에서 130 m 인지)
+	Add-At 165 "Grim.Quest.Run Teleport Master 150"
 	Add-At 181 "GrimSuperCheat 1"
 	Add-At 182 "Grim.Hunters.Camp.Go EastBank 40 all"
 	Add-At 194 "Grim.Hunters.Camp.Dump"; Add-At 194 "Grim.Hunters.Dump"            # 동쪽 둑 폄
@@ -85,11 +88,17 @@ if ($Set -eq "Camps") {
 	Add-At 300 "Grim.Quest.Dump"
 	Add-At 302 "Grim.Ruins.Chests.Go RuinChest_Beacon 3"; Add-At 314 "Grim.Ruins.Chests.Go RuinChest_Beacon 1.2"; Add-At 317 "Grim.Meadow Interact"
 	Add-At 320 "Grim.Ruins.Chests.Dump"; Add-At 320 "Grim.Items.Dump"
-	Add-At 322 "HUNTERCHECK_DONE"
+	Add-At 322 "Grim.Hunters.Camp.Go EastBank 150 all"
+	Add-At 326 "Grim.Hunters.Camp.Walk GiantTreePass 6 150 0"                         # 큰길 · 고목 길목(약 270 m · 45 초)
+	Add-At 378 "Grim.Hunters.Camp.Dump"
+	Add-At 380 "Grim.Hunters.Camp.Walk RuinGate 6 150 0"                              # 큰길 · 유적 입구 길(약 240 m · 40 초)
+	Add-At 428 "Grim.Hunters.Camp.Dump"; Add-At 428 "Grim.Hunters.Camp.Dressing"
+	Add-At 432 "HUNTERCHECK_DONE"
 	$ServerCmds = ($P | Sort-Object { $_[0] } | ForEach-Object { "Grim.Save.AtLogins 1 $($_[0]) $($_[1])" }) -join ","
 	# 참가자: 스승과 대화(자기 화면에서 — 서버가 거리를 본다), 사냥꾼 덤프, 던전 안 미니맵 띠
 	$ClientCmds = (@("Grim.Save.At 195 Grim.Hunters.Dump", "Grim.Save.At 207 Grim.Quest.Run Talk Master", "Grim.Save.At 241 Grim.Hunters.Dump",
-		"Grim.Save.At 267 Grim.Map Where", "Grim.Save.At 297 Grim.Quest.Run Talk Master", "Grim.Save.At 301 Grim.Quest.Dump", "Grim.Save.At 326 Grim.Save.Quit")) -join ","
+		"Grim.Save.At 267 Grim.Map Where", "Grim.Save.At 297 Grim.Quest.Run Talk Master", "Grim.Save.At 301 Grim.Quest.Dump",
+		"Grim.Save.At 340 Grim.Hunters.Camp.Dressing", "Grim.Save.At 436 Grim.Save.Quit")) -join ","
 
 	if (-not $AnalyzeOnly) {
 		. "$PSScriptRoot\..\QA\unreal_gate.ps1"
@@ -107,7 +116,7 @@ if ($Set -eq "Camps") {
 	}
 	foreach ($Log in @($ServerLog, $ClientLog)) {
 		"===== $(Split-Path -Leaf $Log)"
-		Select-String -Encoding UTF8 -Path $Log -Pattern "야영지|퀘스트 이벤트|퀘스트 완료|CampDump|QuestDump|폐허 상자|상자 Ruin_|띠 「|Welcomed by server|Error: " | ForEach-Object { $_.Line }
+		Select-String -Encoding UTF8 -Path $Log -Pattern "야영지|퀘스트 이벤트|퀘스트 완료|CampDump|CampWalk|QuestDump|폐허 상자|상자 Ruin_|띠 「|Welcomed by server|Error: " | ForEach-Object { $_.Line }
 	}
 	$Fail = 0
 	function Test-That([string]$What, $Ok) { if ($Ok) { "PASS $What" } else { $script:Fail++; "FAIL $What" } }
@@ -158,6 +167,28 @@ if ($Set -eq "Camps") {
 	Test-That "폐허 상자(비탈의 돌집 터)를 호스트가 엶" ($Chest)
 	$Book = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "Skillbook_Pactum_Ignis" | Where-Object { $Chest -and $_.LineNumber -gt $Chest.LineNumber } | Select-Object -First 1
 	Test-That "파크툼 이그니스가 가방에(Grim.Items.Dump)" ($Book)
+	# QA-HUN-016 — 길에서 들키지 않음(펼쳐 둔 채 둘레 길을 걸음)
+	foreach ($Id in @("GiantTreePass", "RuinGate")) {
+		$Walk = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[CampWalk\] $Id done legs=(\d+) walked=(\d+)m nearest=([\d.-]+)m detected=(\d+)" | Select-Object -Last 1
+		if ($Walk) {
+			$G = $Walk.Matches[0].Groups
+			Test-That "QA-HUN-016 $Id 둘레 길 $($G[2].Value) m 걸음 · 가장 가까운 사냥꾼 $($G[3].Value) m · 들킴 $($G[4].Value)" ([int]$G[2].Value -ge 100 -and [int]$G[4].Value -eq 0)
+		} else { Test-That "QA-HUN-016 $Id 길 걷기 끝 줄" $false }
+	}
+	# 꾸밈(길에서 보이는 단서) — 서버 화면은 세 곳, 참가자 화면은 동쪽 둑
+	foreach ($Id in @("EastBank", "GiantTreePass", "RuinGate")) {
+		$Dressed = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[Server\] 야영지 $Id 꾸밈 띄움 — 조각 (\d+)" | Select-Object -First 1
+		Test-That "$Id 꾸밈 띄움(서버 화면, 조각 $(if ($Dressed) { $Dressed.Matches[0].Groups[1].Value } else { '없음' }))" ($Dressed -and [int]$Dressed.Matches[0].Groups[1].Value -ge 6)
+	}
+	$ClientDressed = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[Client\] 야영지 EastBank 꾸밈 띄움 — 조각 (\d+)" | Select-Object -First 1
+	Test-That "참가자 화면에도 동쪽 둑 꾸밈(조각 $(if ($ClientDressed) { $ClientDressed.Matches[0].Groups[1].Value } else { '없음' }))" ($ClientDressed -and [int]$ClientDressed.Matches[0].Groups[1].Value -ge 6)
+	$Trace = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[Server\] Teleport \S+ → \S+ 곁 X=([\d.-]+) Y=([\d.-]+)" | Select-Object -First 1   # 첫 Teleport = 150 초의 Hunter_Camp
+	"  흔적 야영지(Hunter_Camp) 자리: $(if ($Trace) { $X = [double]$Trace.Matches[0].Groups[1].Value; $Y = [double]$Trace.Matches[0].Groups[2].Value; "X=$X Y=$Y — 탑에서 $([math]::Round([math]::Sqrt($X * $X + $Y * $Y) / 100)) m" } else { '못 찾음' })"
+	# 땅 기울기(알림만 — 자리를 고를 때 본다)
+	foreach ($Id in @("EastBank", "GiantTreePass", "RuinGate")) {
+		$Slope = Select-String -Encoding UTF8 -Path $ServerLog -Pattern "\[CampDump\] $Id .* at=(\([^)]*\)) slope=([\d.-]+)/([\d.-]+)deg" | Where-Object { $_.Matches[0].Groups[2].Value -ne "-1.0" } | Select-Object -Last 1
+		"  기울기 $Id : $(if ($Slope) { "가장 큼 $($Slope.Matches[0].Groups[2].Value)° · 평균 $($Slope.Matches[0].Groups[3].Value)° · 땅 $($Slope.Matches[0].Groups[1].Value)" } else { '안 잼' })"
+	}
 	"NETCHECK_RESULT fail=$Fail"
 	exit
 }

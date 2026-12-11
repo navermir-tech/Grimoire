@@ -69,6 +69,12 @@ void UGrimHunterCampSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	LoadCamps(UGameplayStatics::GetCurrentLevelName(&InWorld, true));
+	if (InWorld.GetNetMode() != NM_DedicatedServer)
+	{
+		// 꾸밈은 각 화면이 자기 사람 거리로(복제 안 함)
+		InWorld.GetTimerManager().SetTimer(DressingTimer, FTimerDelegate::CreateUObject(this, &UGrimHunterCampSubsystem::UpdateDressing, false),
+			FMath::Max(0.1f, UGrimHunterSettings::Get()->CampUpdateInterval), true);
+	}
 	if (!IsServer())
 	{
 		return;
@@ -83,6 +89,14 @@ void UGrimHunterCampSubsystem::Deinitialize()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(UpdateTimer);
+		World->GetTimerManager().ClearTimer(DressingTimer);
+	}
+	for (FGrimHunterCampRuntime& Camp : Camps)
+	{
+		if (AGrimHunterCampDressing* Dressing = Camp.Dressing.Get())
+		{
+			Dressing->Destroy();
+		}
 	}
 	Camps.Reset();
 	Super::Deinitialize();
@@ -107,6 +121,110 @@ void UGrimHunterCampSubsystem::LoadCamps(const FString& MapName)
 		UE_LOG(LogGrimHunters, Warning, TEXT("야영지 표 %s: %s"), *Settings->CampsCSV, *Problem);
 	}
 	SetCamps(Defs, MapName);
+	LoadDressing();
+}
+
+void UGrimHunterCampSubsystem::LoadDressing()
+{
+	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
+	DressingRows.Reset();
+	FString CSV;
+	if (Settings->CampDressingCSV.IsEmpty() || !UGrimItemSettings::LoadContentFile(Settings->CampDressingCSV, CSV))
+	{
+		return;
+	}
+	TArray<FString> Problems;
+	GrimHunterCampDressingMath::LoadFromCSV(CSV, DressingRows, Problems);
+	for (const FString& Problem : Problems)
+	{
+		UE_LOG(LogGrimHunters, Warning, TEXT("야영지 꾸밈 표 %s: %s"), *Settings->CampDressingCSV, *Problem);
+	}
+}
+
+void UGrimHunterCampSubsystem::UpdateDressing(bool bForceShow)
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer || DressingRows.Num() == 0)
+	{
+		return;
+	}
+	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
+	TArray<FVector, TInlineAllocator<4>> Locals;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* PC = It->Get();
+		if (const APawn* Pawn = (PC && PC->IsLocalController()) ? PC->GetPawn() : nullptr)
+		{
+			Locals.Add(Pawn->GetActorLocation());
+		}
+	}
+	for (FGrimHunterCampRuntime& Camp : Camps)
+	{
+		const FVector Center = Camp.bGrounded ? Camp.Ground : Camp.Def.Row.Center;
+		Camp.NearestLocal = TNumericLimits<float>::Max();
+		for (const FVector& Player : Locals)
+		{
+			// 던전(땅 아래 2 km)에 있는 사람은 멂 — 서버 살핌과 같은 규칙
+			if (FMath::Abs(Player.Z - Center.Z) <= 50000.f)
+			{
+				Camp.NearestLocal = FMath::Min(Camp.NearestLocal, static_cast<float>(FVector::Dist2D(Player, Center)));
+			}
+		}
+		AGrimHunterCampDressing* Dressing = Camp.Dressing.Get();
+		if (!Dressing && (bForceShow || Camp.NearestLocal <= Settings->CampDressingShowRadius))
+		{
+			if (!Camp.bGrounded && !GroundCamp(Camp))
+			{
+				continue; // 땅이 아직 안 읽혔다 — 다음에
+			}
+			Dressing = AGrimHunterCampDressing::SpawnLocal(World, Camp.Def.Id, Camp.Def.Row.Size, Camp.Ground, Camp.Def.Row.Yaw, DressingRows,
+				[this](const FVector& Around, FVector& Out) { return FindCampGround(Around, Out); });
+			Camp.Dressing = Dressing;
+			UE_LOG(LogGrimHunters, Display, TEXT("[%s] 야영지 %s 꾸밈 띄움 — 조각 %d, 가장 가까운 사람 %.0f m"), World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"),
+				*Camp.Def.Id.ToString(), Dressing ? Dressing->CountPieces() : 0, Camp.NearestLocal >= TNumericLimits<float>::Max() ? -1.f : Camp.NearestLocal / 100.f);
+		}
+		else if (Dressing && !bForceShow && Camp.NearestLocal > Settings->CampDressingHideRadius)
+		{
+			Dressing->Destroy();
+			Camp.Dressing.Reset();
+			UE_LOG(LogGrimHunters, Display, TEXT("[%s] 야영지 %s 꾸밈 걷음"), World->GetNetMode() == NM_Client ? TEXT("Client") : TEXT("Server"), *Camp.Def.Id.ToString());
+		}
+	}
+}
+
+bool UGrimHunterCampSubsystem::GroundCamp(FGrimHunterCampRuntime& Camp)
+{
+	FVector Ground;
+	if (!FindCampGround(Camp.Def.Row.Center, Ground))
+	{
+		return false;
+	}
+	Camp.Ground = Ground;
+	Camp.bGrounded = true;
+	if (AGrimQuestAnchor* Anchor = Camp.Anchor.Get())
+	{
+		Anchor->SetActorLocation(Ground + FVector(0.f, 0.f, 100.f));
+		Anchor->bGrounded = true;
+	}
+	// 기울기: 반지름 고리 여덟 점(땅을 못 찾은 점은 뺌)
+	const float Radius = FMath::Max(Camp.Def.Row.Radius, 100.f);
+	float Max = 0.f, Sum = 0.f;
+	int32 Count = 0;
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		const float Angle = Index * PI / 4.f;
+		FVector Point;
+		if (FindCampGround(Ground + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.f), Point))
+		{
+			const float Deg = FMath::RadiansToDegrees(FMath::Atan2(FMath::Abs(Point.Z - Ground.Z), Radius));
+			Max = FMath::Max(Max, Deg);
+			Sum += Deg;
+			++Count;
+		}
+	}
+	Camp.MaxSlopeDeg = Count > 0 ? Max : -1.f;
+	Camp.MeanSlopeDeg = Count > 0 ? Sum / Count : -1.f;
+	return true;
 }
 
 void UGrimHunterCampSubsystem::SetCamps(const TArray<FGrimHunterCampDef>& Defs, const FString& MapName)
@@ -156,6 +274,17 @@ void UGrimHunterCampSubsystem::SetCamps(const TArray<FGrimHunterCampDef>& Defs, 
 			for (const FGrimHunterCampMember& Member : Def.Members)
 			{
 				Anchor->Tags.AddUnique(GrimHunterCampMath::MakeEventName(Settings->DefeatedEventPrefix, Member.Kind));
+			}
+		}
+	}
+	// 표에서 빠진 야영지의 꾸밈은 걷는다
+	for (TPair<FName, FGrimHunterCampRuntime>& Pair : Old)
+	{
+		if (!FindCamp(Pair.Key))
+		{
+			if (AGrimHunterCampDressing* Dressing = Pair.Value.Dressing.Get())
+			{
+				Dressing->Destroy();
 			}
 		}
 	}
@@ -211,17 +340,7 @@ void UGrimHunterCampSubsystem::UpdateNow()
 		else if (!Camp.bGrounded && Camp.NearestPlayer <= Camp.GetUnfoldRadius())
 		{
 			// 다 잡혀 펴지 않아도 퀘스트 표지(위치 목표 · 3D 거리)는 땅 위로
-			FVector Ground;
-			if (FindCampGround(Camp.Def.Row.Center, Ground))
-			{
-				Camp.Ground = Ground;
-				Camp.bGrounded = true;
-				if (AGrimQuestAnchor* Anchor = Camp.Anchor.Get())
-				{
-					Anchor->SetActorLocation(Ground + FVector(0.f, 0.f, 100.f));
-					Anchor->bGrounded = true;
-				}
-			}
+			GroundCamp(Camp);
 		}
 		const bool bQuestWants = Camp.State.IsCleared() && UGrimHunterSettings::Get()->bCampRespawnForQuest && IsQuestWaiting(Camp);
 		switch (GrimHunterCampMath::Decide(Camp.State, Now, Camp.Def.Row.RespawnDays, Camp.NearestPlayer, Camp.GetUnfoldRadius(), Camp.GetFoldRadius(), bQuestWants))
@@ -234,7 +353,10 @@ void UGrimHunterCampSubsystem::UpdateNow()
 			Unfold(Camp);
 			break;
 		case EGrimHunterCampAction::Fold:
-			Fold(Camp);
+			if (!HeldUnfolded.Contains(Camp.Def.Id))
+			{
+				Fold(Camp);
+			}
 			break;
 		default:
 			break;
@@ -286,20 +408,13 @@ void UGrimHunterCampSubsystem::Unfold(FGrimHunterCampRuntime& Camp)
 {
 	UWorld* World = GetWorld();
 	const FGrimHunterCampRow& Row = Camp.Def.Row;
-	FVector Center;
-	if (!FindCampGround(Row.Center, Center))
+	if (!GroundCamp(Camp))
 	{
 		// 땅이 아직 안 읽혔다(월드 파티션) — 다음에
 		UE_LOG(LogGrimHunters, Verbose, TEXT("[Server] 야영지 %s 땅을 못 찾음 — 다음에 편다"), *Camp.Def.Id.ToString());
 		return;
 	}
-	Camp.Ground = Center;
-	Camp.bGrounded = true;
-	if (AGrimQuestAnchor* Anchor = Camp.Anchor.Get())
-	{
-		Anchor->SetActorLocation(Center + FVector(0.f, 0.f, 100.f));
-		Anchor->bGrounded = true;
-	}
+	const FVector Center = Camp.Ground;
 	FRandomStream Rng(Row.Seed * 7919 + (++Camp.Generation));
 	const TArray<FName> Kinds = GrimHunterCampMath::RollMembers(Camp.Def.Members, Rng);
 	const FName Tag = Camp.GetTag();
@@ -509,11 +624,13 @@ TArray<FString> UGrimHunterCampSubsystem::Describe() const
 	for (const FGrimHunterCampRuntime& Camp : Camps)
 	{
 		Alive += Camp.CountAlive();
-		Lines.Add(FString::Printf(TEXT("[CampDump] %s size=%s unfolded=%d cleared=%d alive=%d members=%d nearest=%.0fm respawnIn=%.2fd at=(%.0f,%.0f,%.0f)"),
+		const AGrimHunterCampDressing* Dressing = Camp.Dressing.Get();
+		Lines.Add(FString::Printf(TEXT("[CampDump] %s size=%s unfolded=%d cleared=%d alive=%d members=%d nearest=%.0fm respawnIn=%.2fd at=(%.0f,%.0f,%.0f) slope=%.1f/%.1fdeg dressing=%d local=%.0fm"),
 			*Camp.Def.Id.ToString(), *Camp.Def.Row.Size.ToString(), Camp.State.bUnfolded ? 1 : 0, Camp.State.IsCleared() ? 1 : 0, Camp.CountAlive(), Camp.Members.Num(),
 			Camp.NearestPlayer >= TNumericLimits<float>::Max() ? -1.f : Camp.NearestPlayer / 100.f,
 			Camp.State.IsCleared() ? FMath::Max(0.0, Camp.State.ClearedAtDays + Camp.Def.Row.RespawnDays - Now) : 0.0,
-			Camp.Ground.X, Camp.Ground.Y, Camp.Ground.Z));
+			Camp.Ground.X, Camp.Ground.Y, Camp.Ground.Z, Camp.MaxSlopeDeg, Camp.MeanSlopeDeg, Dressing ? Dressing->CountPieces() : 0,
+			Camp.NearestLocal >= TNumericLimits<float>::Max() ? -1.f : Camp.NearestLocal / 100.f));
 	}
 	int32 HuntersInWorld = 0;
 	if (const UWorld* World = GetWorld())

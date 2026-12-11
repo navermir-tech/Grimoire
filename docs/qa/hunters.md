@@ -1,6 +1,6 @@
 # QA — 사냥꾼
 
-> 2026-12-06 사냥꾼(M6 갈래 H)에서 본 것이다. 어떻게 만들었는지는 [사냥꾼](../systems/hunters), 계획은 [M6 갈래 H](../systems/m6-plan#lane-h). 야영지 · 퀘스트 줄기 · 폐허 상자는 [갈래 Q](../systems/m6-plan#lane-q)가 QA-HUN-011 · 012 · 014 · 015 로(계획의 010 은 예고 고리가 먼저 써서 014 로), 쫓아옴은 [갈래 S](../systems/m6-plan#lane-s)가 020 부터 채운다. 절차는 [QA 절차](../dev/qa).
+> 2026-12-06 사냥꾼(M6 갈래 H)에서 본 것이다. 어떻게 만들었는지는 [사냥꾼](../systems/hunters), 계획은 [M6 갈래 H](../systems/m6-plan#lane-h). 야영지 · 퀘스트 줄기 · 폐허 상자는 [갈래 Q](../systems/m6-plan#lane-q)가 QA-HUN-011 · 012 · 014 · 015 · 016 으로(계획의 010 은 예고 고리가 먼저 써서 014 로), 쫓아옴은 [갈래 S](../systems/m6-plan#lane-s)가 020 부터 채운다. 절차는 [QA 절차](../dev/qa).
 >
 > 모두 12-06 언리얼로 돌렸다(문지기를 거쳐, 언리얼은 한 번에 하나 — 2인 확인 · 무게만 둘). 돌리다 찾아 고친 것: 마법 정의 경로가 `DA_HunterSpell_0` 이 되던 것, 함께 쏜 사냥꾼 볼트끼리 맞아 하나가 사라지던 것, 완드가 없어 빛이 손 앞 허공에 뜨던 것 — [사냥꾼 — 확인](../systems/hunters#check).
 
@@ -21,3 +21,4 @@
 | QA-HUN-012 | R09 · R31 | **M6 완료** — 두 사람이 퀘스트만 따라 사냥꾼의 흔적 → 사냥꾼 야영지 → 유적의 그림자 → 유적의 수호자 → 스승. 참가자가 잡아도 함께 있던 호스트의 목표가 오르고, 퀘스트마다 보상은 사람마다 한 번 | ① `Grimoire.Quest.TutorialFlow`(줄기 · 보상 한 번). ② `net_check_hunters.ps1 -Set Camps`(치트로 빠르게 — 튜토리얼 건너뜀 · `Grim.Hunters.Camp.Kill` · `Grim.Boss.Kill`) | 「퀘스트 완료: Hunter_CampRaid · Hunter_FindRuin · Hunter_RuinGuardian」 이 각각 2 줄(두 사람 한 번씩) | 확인 안 됨 | 같음 |
 | QA-HUN-014 | R09 | 야영지가 펴지고 접힌다 — 70 m 안에 오면 표의 수만큼 서고, 모두 90 m 밖이면 산 사냥꾼을 지운다. 다 잡으면 게임 하루 뒤 다시 | ① `Grimoire.Hunters.Camps.Math` · `World`(폄 · 접음 · 잡힘 · 세이브 · 하루 뒤). ② `net_check_hunters.ps1 -Set Camps`(동쪽 둑 셋 · 고목 길목 5 ~ 6 → 유적 입구로 옮기면 접힘 · 유적 입구 다섯) | 접힌 뒤 고목 길목 산 사냥꾼 0, 지운 수 = 편 수. 참가자도 같은 사냥꾼을 봄 | 확인 안 됨 | 같음 |
 | QA-HUN-015 | — | 폐허의 돌 상자 일곱이 땅(돌바닥) 위에 서고, 비탈의 돌집 터에서 파크툼 이그니스 · 고목 곁에서 파크툼 테라가 처음 열 때 나온다 | ① `Grimoire.Ruins.Chests` · `Grimoire.Magic.SkillbookSources`. ② `net_check_hunters.ps1 -Set Camps` 끝(호스트가 비탈의 돌집 터 상자를 F). ③ 상자마다 화면(`Grim.Ruins.Chests.Go`) | 상자 열림 줄 · 가방에 책. 화면: 벽 속 · 공중에 뜬 상자 없음 | 확인 안 됨 | — |
+| QA-HUN-016 | R09 | 큰길과 유적 입구 길을 따라 걸으면 고목 길목 · 유적 입구 야영지에 들키지 않는다(싸우지 않고 유적 문에 닿음). 길에서는 야영지의 연기 · 불빛 · 천막이 보인다 | ① `Grimoire.Hunters.Camps.Data`(길 가운데 ≥ 퍼짐 + 가장 큰 시야 + 10 m, 꾸밈 표의 에셋). ② `net_check_hunters.ps1 -Set Camps` 끝 — 두 야영지를 펼쳐 둔 채 호스트가 둘레 150 m 의 길을 6 m/s 로 걸음(`Grim.Hunters.Camp.Walk`), 꾸밈 띄움 줄(서버 · 참가자). ③ 길 위에서 야영지 쪽 화면(낮 · 밤) | `[CampWalk] … detected=0`, 걸은 거리 ≥ 100 m. 꾸밈 조각 ≥ 6. 화면: 길에서 연기 · 천막이 보임 | 확인 안 됨 | `Saved/NetCheck/camps_server.log` |

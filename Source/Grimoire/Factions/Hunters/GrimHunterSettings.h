@@ -203,4 +203,16 @@ public:
 	/** 다 잡힌 야영지를 그 야영지의 퀘스트 목표를 기다리는 사람이 펴는 거리 안에 오면 바로 다시 나오게(퀘스트가 하루 막히지 않게) */
 	UPROPERTY(Config, EditAnywhere, Category = "Camp")
 	bool bCampRespawnForQuest = true;
+
+	/** 야영지 꾸밈(천막 · 모닥불 · 연기 · 불빛) 표 — 크기별 놓을 것. 각 컴퓨터가 자기 화면용으로 띄운다(복제 안 함) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp|Dressing")
+	FString CampDressingCSV = TEXT("Grimoire/Data/HunterCampDressing.csv");
+
+	/** 이 컴퓨터의 사람이 이 거리(평면) 안이면 꾸밈을 띄운다 — 길에서 연기 · 불빛이 보이게 펴는 거리보다 멀리 */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp|Dressing", meta = (Units = "cm"))
+	float CampDressingShowRadius = 25000.f;
+
+	/** 띄운 꾸밈을 이 거리 밖이면 걷는다(띄우는 거리와의 사이는 깜박임 막기) */
+	UPROPERTY(Config, EditAnywhere, Category = "Camp|Dressing", meta = (Units = "cm"))
+	float CampDressingHideRadius = 30000.f;
 };

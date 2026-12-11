@@ -1,0 +1,25 @@
+Name,Note,Size,Kind,Asset,Offset,Yaw,Height,Value,bBlock
+Fire_Logs,"모든 야영지 가운데 모닥불 장작(M6 갈래 Q — docs/systems/hunters#camps). Offset = 야영지 가운데에서(cm, X = 야영지 Yaw 앞쪽), Height = 메시 높이 · 빛 반경(cm), Value = 빛 세기(cd) · 나이아가라 크기 배수. 값은 잠정 — 길에서 보이는지 화면으로 맞춘다",Any,Mesh,/Game/Grimoire/Dressing/Meshes/SM_Meadow_FireLogs.SM_Meadow_FireLogs,"(X=0,Y=0,Z=0)",0,35,0,False
+Fire_Flame,"불꽃",Any,Fx,/Game/NiagaraExamples/FX_Misc/NS_Fire.NS_Fire,"(X=0,Y=0,Z=10)",0,0,1,False
+Fire_Smoke,"연기 기둥 — 길에서 보이는 첫 단서",Any,Fx,/Game/NiagaraExamples/FX_Smoke/NS_Smoke_Plume.NS_Smoke_Plume,"(X=0,Y=0,Z=120)",0,0,1.5,False
+Fire_Light,"불빛 — 밤에 길에서 보이는 단서. 그림자 없음",Any,Light,,"(X=0,Y=0,Z=90)",0,1200,60,False
+S_Tent0,"소형: 천막 둘 · 상자 · 침낭. 사냥꾼 자리(반지름 0.6 ~ 1.0 = 4 ~ 7 m) 바깥",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=950,Y=350,Z=0)",200,260,0,True
+S_Tent1,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-500,Y=-900,Z=0)",30,260,0,True
+S_Crate0,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=700,Y=-750,Z=0)",15,70,0,True
+S_Bedroll,"",Small,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-250,Y=250,Z=0)",60,20,0,False
+M_Tent0,"중형: 천막 셋 · 상자 둘 · 침낭 둘. 사냥꾼 자리 5 ~ 9 m 바깥",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=1150,Y=300,Z=0)",195,270,0,True
+M_Tent1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-400,Y=-1150,Z=0)",20,270,0,True
+M_Tent2,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_2/StaticMeshes/SM_Camp_Tent_2.SM_Camp_Tent_2,"(X=-850,Y=800,Z=0)",300,270,0,True
+M_Crate0,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=900,Y=-900,Z=0)",10,70,0,True
+M_Crate1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-1100,Y=-300,Z=0)",75,70,0,True
+M_Bedroll0,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=250,Z=0)",60,20,0,False
+M_Bedroll1,"",Medium,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=250,Y=-300,Z=0)",150,20,0,False
+L_Tent0,"대형: 천막 넷 · 상자 셋 · 침낭 둘. 사냥꾼 자리 7 ~ 11 m 바깥",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_0/StaticMeshes/SM_Camp_Tent_0.SM_Camp_Tent_0,"(X=1400,Y=400,Z=0)",195,290,0,True
+L_Tent1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1/StaticMeshes/SM_Camp_Tent_1.SM_Camp_Tent_1,"(X=-300,Y=-1400,Z=0)",20,290,0,True
+L_Tent2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_2/StaticMeshes/SM_Camp_Tent_2.SM_Camp_Tent_2,"(X=-1250,Y=800,Z=0)",300,290,0,True
+L_Tent3,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Tent_1_Thin/StaticMeshes/SM_Camp_Tent_1_Thin.SM_Camp_Tent_1_Thin,"(X=500,Y=1400,Z=0)",250,260,0,True
+L_Crate0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=1100,Y=-1000,Z=0)",10,70,0,True
+L_Crate1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-1350,Y=-300,Z=0)",75,70,0,True
+L_Crate2,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=-1250,Y=-500,Z=0)",40,70,0,True
+L_Bedroll0,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-300,Y=300,Z=0)",60,20,0,False
+L_Bedroll1,"",Large,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=300,Y=-300,Z=0)",150,20,0,False

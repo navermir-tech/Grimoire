@@ -4,6 +4,7 @@
 
 // 사냥꾼 야영지(M6 갈래 Q — docs/systems/hunters#camps): 사냥꾼 줄 읽기 · 수 굴림 · 자리 · 펴기 / 접기 / 다시 나옴 판단 · 표(Q438 · Q441 그대로) · 시험 세계에서 폄 · 접음 · 다 잡힘 · 세이브.
 #include "Factions/Hunters/GrimHunter.h"
+#include "Factions/Hunters/GrimHunterCampDressing.h"
 #include "Factions/Hunters/GrimHunterCampSubsystem.h"
 #include "Factions/Hunters/GrimHunterCampTypes.h"
 #include "Factions/Hunters/GrimHunterSettings.h"
@@ -21,6 +22,11 @@
 #include "GameFramework/WorldSettings.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace GrimHunterCampTestsLocal // 유니티 빌드에서 다른 테스트 파일과 이름이 부딪히지 않게
 {
@@ -263,6 +269,111 @@ bool FGrimHunterCampsDataTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%s 탑에서 %.0f m — 300 m + 펴는 거리 밖"), *Def.Id.ToString(), FromTower / 100.f), FromTower - Unfold >= 30000.f);
 		TestEqual(FString::Printf(TEXT("%s 다 잡고 하루 뒤 다시"), *Def.Id.ToString()), Def.Row.RespawnDays, 1.f);
 	}
+	// 길에서 들키지 않게(QA-HUN-016): 길 가운데가 「퍼짐(야영지 반지름 · 순찰 반경 중 큰 것) + 그 야영지 사냥꾼 가운데 가장 큰 시야 + 10 m」 밖.
+	// 길은 지형 레이아웃(Scripts/Terrain/openbeta_layout.json 의 Paths, 지도 m — 월드 X = (v − 380)·100, Y = (u − 1000)·100)
+	FString LayoutText;
+	if (!FFileHelper::LoadFileToString(LayoutText, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Scripts/Terrain/openbeta_layout.json"))))
+	{
+		AddError(TEXT("openbeta_layout.json 을 못 읽음"));
+		return true;
+	}
+	TSharedPtr<FJsonObject> Layout;
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(LayoutText);
+	const TArray<TSharedPtr<FJsonValue>>* Paths = nullptr;
+	if (!FJsonSerializer::Deserialize(Reader, Layout) || !Layout.IsValid() || !Layout->TryGetArrayField(TEXT("Paths"), Paths) || Paths->Num() == 0)
+	{
+		AddError(TEXT("레이아웃에 길(Paths)이 없음"));
+		return true;
+	}
+	TArray<TPair<FString, TArray<FVector2D>>> Roads;
+	for (const TSharedPtr<FJsonValue>& Value : *Paths)
+	{
+		const TSharedPtr<FJsonObject> Road = Value->AsObject();
+		const TArray<TSharedPtr<FJsonValue>>* Points = nullptr;
+		if (!Road.IsValid() || !Road->TryGetArrayField(TEXT("Points"), Points))
+		{
+			continue;
+		}
+		TPair<FString, TArray<FVector2D>>& Entry = Roads.AddDefaulted_GetRef();
+		Road->TryGetStringField(TEXT("Name"), Entry.Key);
+		for (const TSharedPtr<FJsonValue>& PointValue : *Points)
+		{
+			const TSharedPtr<FJsonObject> Point = PointValue->AsObject();
+			const double U = Point->GetNumberField(TEXT("X"));
+			const double V = Point->GetNumberField(TEXT("Y"));
+			Entry.Value.Add(FVector2D((V - 380.0) * 100.0, (U - 1000.0) * 100.0));
+		}
+	}
+	const FGrimHunterCatalog& Catalog = UGrimHunterSettings::GetCatalog();
+	for (const FGrimHunterCampDef& Def : Defs)
+	{
+		if (Def.Row.Map != TEXT("L_OpenBeta"))
+		{
+			continue;
+		}
+		float Spread = Def.Row.Radius;
+		float Sight = 0.f;
+		for (const FGrimHunterCampMember& Member : Def.Members)
+		{
+			if (const FGrimHunterDef* Hunter = Catalog.FindHunter(Member.Kind))
+			{
+				Spread = FMath::Max(Spread, Hunter->PatrolRadius);
+				Sight = FMath::Max(Sight, Hunter->SightRadius);
+			}
+		}
+		const FVector2D Center(Def.Row.Center.X, Def.Row.Center.Y);
+		float Nearest = TNumericLimits<float>::Max();
+		FString NearestRoad;
+		for (const TPair<FString, TArray<FVector2D>>& Road : Roads)
+		{
+			for (int32 Index = 0; Index + 1 < Road.Value.Num(); ++Index)
+			{
+				const FVector2D Closest = FMath::ClosestPointOnSegment2D(Center, Road.Value[Index], Road.Value[Index + 1]);
+				const float Gap = FVector2D::Distance(Center, Closest);
+				if (Gap < Nearest)
+				{
+					Nearest = Gap;
+					NearestRoad = Road.Key;
+				}
+			}
+		}
+		const float Need = Spread + Sight + 1000.f;
+		TestTrue(FString::Printf(TEXT("%s 가장 가까운 길 %s %.0f m ≥ 퍼짐 %.0f + 시야 %.0f + 10 m"), *Def.Id.ToString(), *NearestRoad, Nearest / 100.f, Spread / 100.f, Sight / 100.f), Nearest >= Need);
+	}
+	// 꾸밈 표(길에서 보이는 단서): 에셋이 모두 읽히고, 크기마다 천막(막는 메시) · 연기(나이아가라) · 불빛이 있다
+	FString DressingCSV;
+	if (!TestTrue(TEXT("꾸밈 표를 읽음"), UGrimItemSettings::LoadContentFile(Settings->CampDressingCSV, DressingCSV)))
+	{
+		return true;
+	}
+	TArray<FGrimHunterCampDressingRow> Dressing;
+	TArray<FString> DressingProblems;
+	GrimHunterCampDressingMath::LoadFromCSV(DressingCSV, Dressing, DressingProblems);
+	for (const FString& Problem : DressingProblems)
+	{
+		AddError(FString::Printf(TEXT("꾸밈 표: %s"), *Problem));
+	}
+	for (const FGrimHunterCampDressingRow& Row : Dressing)
+	{
+		if (Row.Kind != EGrimHunterCampDressingKind::Light)
+		{
+			TestNotNull(FString::Printf(TEXT("꾸밈 에셋 %s"), *Row.Asset.ToString()), Row.Asset.TryLoad());
+		}
+	}
+	for (const TCHAR* Size : { TEXT("Small"), TEXT("Medium"), TEXT("Large") })
+	{
+		int32 Blocks = 0, Fx = 0, Lights = 0;
+		for (const FGrimHunterCampDressingRow& Row : Dressing)
+		{
+			if (GrimHunterCampDressingMath::Applies(Row, FName(Size)))
+			{
+				Blocks += (Row.Kind == EGrimHunterCampDressingKind::Mesh && Row.bBlock) ? 1 : 0;
+				Fx += Row.Kind == EGrimHunterCampDressingKind::Fx ? 1 : 0;
+				Lights += Row.Kind == EGrimHunterCampDressingKind::Light ? 1 : 0;
+			}
+		}
+		TestTrue(FString::Printf(TEXT("%s 꾸밈: 천막 · 상자 %d · 불 · 연기 %d · 불빛 %d"), Size, Blocks, Fx, Lights), Blocks >= 2 && Fx >= 2 && Lights >= 1);
+	}
 	return true;
 }
 
@@ -319,6 +430,24 @@ bool FGrimHunterCampsWorldTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("야영지 반지름 안"), FVector::Dist2D(It->GetActorLocation(), FVector(1000.f, 0.f, 0.f)) <= 750.f);
 		TestTrue(TEXT("집 = 야영지 가운데"), FVector::Dist2D(It->GetHome(), FVector(1000.f, 0.f, 0.f)) < 5.f);
 		TestTrue(TEXT("HunterCamp 태그"), It->ActorHasTag(TEXT("HunterCamp")));
+	}
+
+	// 꾸밈(이 컴퓨터용): 띄우면 소형 줄(공통 넷 + 소형 넷)이 땅 위에, 기울기를 쟀다(평평한 큐브 = 0도)
+	if (Camps->GetDressingRowCount() > 0)
+	{
+		Camps->UpdateDressing(true);
+		const FGrimHunterCampRuntime* Dressed = Camps->FindCamp(CampId);
+		const AGrimHunterCampDressing* Dressing = Dressed ? Dressed->Dressing.Get() : nullptr;
+		if (TestNotNull(TEXT("꾸밈을 띄움"), Dressing))
+		{
+			TestTrue(FString::Printf(TEXT("꾸밈 조각 %d ≥ 6"), Dressing->CountPieces()), Dressing->CountPieces() >= 6);
+			TestTrue(TEXT("꾸밈 = 야영지 가운데"), FVector::Dist2D(Dressing->GetActorLocation(), FVector(1000.f, 0.f, 0.f)) < 5.f);
+		}
+		TestTrue(FString::Printf(TEXT("기울기 %.1f도 — 평평한 땅"), Dressed ? Dressed->MaxSlopeDeg : -1.f), Dressed && Dressed->MaxSlopeDeg >= 0.f && Dressed->MaxSlopeDeg < 1.f);
+	}
+	else
+	{
+		AddWarning(TEXT("꾸밈 표를 못 읽어 꾸밈을 건너뜀"));
 	}
 
 	// 접는다: 살아 있는 사냥꾼을 지운다, 잡힘 기록 없음

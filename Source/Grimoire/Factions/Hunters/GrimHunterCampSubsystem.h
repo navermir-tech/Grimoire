@@ -3,11 +3,13 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Core/GrimSaveTypes.h"
+#include "Factions/Hunters/GrimHunterCampDressing.h"
 #include "Factions/Hunters/GrimHunterCampTypes.h"
 #include "GrimHunterCampSubsystem.generated.h"
 
 class AGrimHunter;
 class AGrimQuestAnchor;
+class AGrimHunterCampDressing;
 
 /** 야영지 하나의 실행 상태(서버) */
 struct FGrimHunterCampRuntime
@@ -22,6 +24,13 @@ struct FGrimHunterCampRuntime
 	FVector Ground = FVector::ZeroVector;
 	bool bGrounded = false;
 	float NearestPlayer = TNumericLimits<float>::Max();
+	/** 땅을 찾을 때 잰 기울기 — 가운데와 반지름 고리 여덟 점의 높이 차(도). 음수 = 아직 안 잼 */
+	float MaxSlopeDeg = -1.f;
+	float MeanSlopeDeg = -1.f;
+	/** 이 컴퓨터의 꾸밈(천막 · 모닥불 · 연기 · 불빛) */
+	TWeakObjectPtr<AGrimHunterCampDressing> Dressing;
+	/** 이 컴퓨터의 사람 가운데 가장 가까운 거리(꾸밈용) */
+	float NearestLocal = TNumericLimits<float>::Max();
 
 	FName GetTag() const;
 	float GetUnfoldRadius() const;
@@ -63,11 +72,20 @@ public:
 	bool ForceUnfold(FName CampId);
 	bool ForceFold(FName CampId);
 
+	/** 서버(시험): 붙잡은 야영지는 사람이 멀어도 접지 않는다 — 길 걷기 확인에서 펼친 채 지나가 보려고 */
+	void SetHoldUnfolded(FName CampId, bool bHold) { if (bHold) { HeldUnfolded.Add(CampId); } else { HeldUnfolded.Remove(CampId); } }
+
 	/** 서버: 다 잡힘 기록을 지운다(None = 모두) */
 	void ResetCleared(FName CampId = NAME_None);
 
 	const TArray<FGrimHunterCampRuntime>& GetCamps() const { return Camps; }
 	const FGrimHunterCampRuntime* FindCamp(FName CampId) const;
+
+	/** 이 컴퓨터: 꾸밈을 한 번 살핀다(타이머 · 콘솔). bForce = 거리와 상관없이 모두 띄움 */
+	void UpdateDressing(bool bForceShow = false);
+
+	/** 꾸밈 표 줄 수 */
+	int32 GetDressingRowCount() const { return DressingRows.Num(); }
 
 	/** [CampDump] 줄들 */
 	TArray<FString> Describe() const;
@@ -92,6 +110,9 @@ private:
 	void Fold(FGrimHunterCampRuntime& Camp);
 	void MarkCleared(FGrimHunterCampRuntime& Camp, AActor* Killer);
 	bool FindCampGround(const FVector& Around, FVector& OutGround) const;
+	/** 가운데 땅을 찾아 Ground · 표지 · 기울기를 맞춘다 */
+	bool GroundCamp(FGrimHunterCampRuntime& Camp);
+	void LoadDressing();
 	bool IsQuestWaiting(const FGrimHunterCampRuntime& Camp) const;
 	void AdoptMinions(FGrimHunterCampRuntime& Camp);
 	void HandleHunterDown(AGrimHunter* Hunter, AActor* Killer);
@@ -100,7 +121,10 @@ private:
 	/** 세이브에서 읽었는데 아직 표에 없는 기록(표가 늦게 읽힐 때) */
 	TMap<FName, double> PendingCleared;
 	FTimerHandle UpdateTimer;
+	FTimerHandle DressingTimer;
+	TArray<FGrimHunterCampDressingRow> DressingRows;
 	FDelegateHandle HunterDownHandle;
 	TArray<FVector> PlayerLocations;
 	double NowDaysOverride = -1.0;
+	TSet<FName> HeldUnfolded;
 };

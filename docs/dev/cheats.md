@@ -275,6 +275,8 @@
 | `Grim.Hunters.Camp.Unfold <이름>` · `Fold <이름>` · `Update` | (서버) 지금 펴기 · 접기 · 한 번 살피기 |
 | `Grim.Hunters.Camp.Kill <이름> [플레이어 번호]` | (서버) 야영지 사냥꾼 모두 쓰러뜨림(그 플레이어가 친 것으로) |
 | `Grim.Hunters.Camp.Reset [이름]` | (서버) 다 잡힘 기록 지우기 |
+| `Grim.Hunters.Camp.Dressing [show]` | 각 화면: 꾸밈(천막 · 모닥불 · 연기)을 지금 살핌(`show` = 모두 띄움) |
+| `Grim.Hunters.Camp.Walk <이름> [m/s=5] [반경 m=200] [플레이어 번호]` | (서버) 야영지를 펼쳐 둔 채 둘레 길을 걸어 들키나 본다(`[CampWalk]`) |
 | `Grim.Ruins.Chests.Dump` · `Place` | 폐허 상자 일곱의 놓음 · 열림 · 자리 / (서버) 지금 놓기 |
 | `Grim.Ruins.Chests.Go <줄\|ChestId> [남쪽 m=3]` | (서버) 첫 플레이어를 그 상자 앞으로 |
 
