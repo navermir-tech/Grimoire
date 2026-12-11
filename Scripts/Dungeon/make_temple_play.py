@@ -24,6 +24,7 @@ if "e1" in sys.argv[1:]:
     BOT, BOT_TIER = True, E1ONLY[0]
 
 OX, OY = -1500.0, 1500.0
+OZ = -200000.0  # 던전 자리(build_ruin.py) — 각본 Z 는 바닥 기준
 EYE = 160.0
 lines = ["# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)"]
 # 지금 자리 · 시선 — 길이 30° 넘게 꺾이면 걷기 전에 제자리에서 먼저 돈다.
@@ -63,7 +64,9 @@ def aim(fx, fy, fz, tx, ty, tz):
         cz = fz + EYE + CAM[2]
         yaw = math.degrees(math.atan2(ty - cy, tx - cx))
         pitch = math.degrees(math.atan2(tz - cz, math.hypot(tx - cx, ty - cy)))
-    lines.append(f"look {yaw:.1f} {pitch:.1f}")
+    # 12-11 영상 판 2: 위 값은 계획한 자리에서 잰 것이라 닿음(30 cm) 안 비껴 서면 3.4 m 앞 촛불을 5.7° 비껴 락온이 마른 풀을 잡았다 —
+    # 게임이 지금 카메라 자리에서 점을 다시 재는 lookat 을 쓴다(Z 는 던전 바닥 기준 + OZ). yaw 는 다음 걸음의 꺾임 판단에만 쓴다
+    lines.append(f"lookat {tx + OX:.0f} {ty + OY:.0f} {tz + OZ:.0f}")
     # 고른 대상이 바뀐 뒤 쏜다(락온 고르기 주기 0.05 초)
     lines.append("wait 0.2")
     state["yaw"] = yaw
@@ -132,6 +135,30 @@ lines.append("look 0 2")
 state["yaw"] = 0.0
 lines.append("wait 3")
 lines.append("shot Saved/QA/play/temple_terrace.png")
+
+# 웅덩이 떨어짐 확인(QA-DGN-066, 12-11): 물이 빠지기 전(수문 닫힘) 물 섬 웅덩이에 들어가면 섬 입구로 되돌아오는지. poolcheck
+# 난간(115 ~ 160 cm)은 걸어서도 뛰어서도 못 넘게 지었으므로, 「넘어 들어간」 경우는 BugItGo 로 만든다 —
+# ① 웅덩이 위 공중(바닥 면 + 200)에서 떨어뜨리기(뛰어넘기 · 다른 각도) ② 웅덩이 바닥에 바로 놓기(굴 어귀 쪽)
+if "poolcheck" in sys.argv[1:]:
+    walk((4700, 0), (4700, -1050), (4700, -2450), (4700, -2600))
+    mark("물섬_도착")
+    lines.append("wait 2")
+    for label, shot, (px, py, pz) in (("웅덩이_위에서", "air", (5700, -3500, -400)), ("웅덩이_바닥", "bed", (5300, -3200, -1000))):
+        lines.append(f"cmd BugItGo {px + OX:.0f} {py + OY:.0f} {pz + OZ:.0f}")
+        # BugItGo 는 유령(충돌 끔 · 날기)으로 남긴다 — 걷기로 되돌려야 떨어지고 상자에 닿는다(12-11 첫 웅덩이 판: 되돌림 0)
+        lines.append("cmd Walk")
+        lines.append("wait 6")
+        mark(f"{label}_뒤")
+        lines.append(f"shot Saved/QA/play/temple_pool_{shot}.png")
+    state["pos"] = (4700.0, -2450.0)
+    walk((4700, -2600))
+    mark("섬입구_걸음")
+    lines.append("wait 1")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_poolcheck.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
 
 # ── 불 섬: 사냥꾼 추적자 둘 · 덩굴 문 · 감실 화로(불의 인장) ──
 walk((4700, 0), (4700, 1050), (4700, 2550), (4700, 3400))
@@ -257,7 +284,8 @@ if not PUZZLE_FIRST:
 walk((4800, -3100), r=30)
 aim(4800, -3100, -600, 4800, -3450, -480)
 cast("One", 3, gap=3)
-walk((6800, -2550), (6800, -3050), (6650, -3050))
+# 12-11 영상 판 2: 첫 촛불 자리에서 둘째로 비스듬히 가다 남쪽 2.6 m 로 휘어 수문 경사로(DgnRamp_5)로 내려가 갇혔다 — 둑 위(도착 줄)로 먼저 올라 동쪽으로
+walk((4800, -2600), (6800, -2550), (6800, -3050), (6650, -3050))
 aim(6650, -3050, -600, 6650, -2700, -480)
 cast("One", 3, gap=3)
 walk((6800, -3050), (6800, -3800), (6650, -3800))

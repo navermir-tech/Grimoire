@@ -1,4 +1,5 @@
 #include "World/Dungeon/GrimDungeonFall.h"
+#include "World/Dungeon/GrimDungeonDoor.h"
 #include "World/Dungeon/GrimDungeonMath.h"
 #include "World/Dungeon/GrimDungeonSettings.h"
 #include "World/Dungeon/GrimDungeonSubsystem.h"
@@ -167,9 +168,17 @@ void AGrimDungeonFallVolume::BeginPlay()
 	}
 }
 
+bool AGrimDungeonFallVolume::IsActive() const
+{
+	return !ActiveWhileClosed || !ActiveWhileClosed->IsOpen();
+}
+
 void AGrimDungeonFallVolume::HandleOverlap(UPrimitiveComponent*, AActor* OtherActor, UPrimitiveComponent*, int32, bool, const FHitResult&)
 {
-	Recover(Cast<APawn>(OtherActor));
+	if (IsActive())
+	{
+		Recover(Cast<APawn>(OtherActor));
+	}
 }
 
 bool AGrimDungeonFallVolume::Recover(APawn* Pawn)

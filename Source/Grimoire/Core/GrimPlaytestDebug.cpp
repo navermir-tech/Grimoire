@@ -10,6 +10,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Containers/Ticker.h"
@@ -139,7 +140,7 @@ namespace GrimPlaytestLocal
 		return Out;
 	}
 
-	/** 각본 한 번 — 줄: walk X Y [닿음 cm] · look 요 피치 · pitch 피치 · key 키 [누르는 초] · wait 초 · shot 파일 · say 글 · name 이름|later(젬냥 이름 창) · quit(게임을 스스로 닫는다 — 밖에서 끄지 않게) */
+	/** 각본 한 번 — 줄: walk X Y [닿음 cm] · look 요 피치 · lookat X Y Z(카메라에서 그 점) · pitch 피치 ·key 키 [누르는 초] · wait 초 · shot 파일 · say 글 · name 이름|later(젬냥 이름 창) · quit(게임을 스스로 닫는다 — 밖에서 끄지 않게) */
 	struct FRun
 	{
 		TWeakObjectPtr<UWorld> World;
@@ -288,6 +289,15 @@ namespace GrimPlaytestLocal
 			else if (S[0] == TEXT("look"))
 			{
 				bDone = Look(PC, Num(1, 0.f), Num(2, 0.f)) || T > 4.0;
+			}
+			else if (S[0] == TEXT("lookat"))
+			{
+				// lookat X Y Z — 지금 카메라 자리에서 그 점을 본다. 12-11 영상 판 2: 각본이 미리 잰 요 · 피치는 닿음 30 cm 안 비껴 선 자리에서
+				// 3.4 m 앞 촛불을 5.7° 비껴, 락온이 4.4° 의 마른 풀을 잡아 물 섬 촛불이 안 켜졌다
+				const FVector Target(Num(1, 0.f), Num(2, 0.f), Num(3, 0.f));
+				const FVector Eye = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : PC->GetPawn()->GetPawnViewLocation();
+				const FRotator Want = (Target - Eye).Rotation();
+				bDone = Look(PC, Want.Yaw, Want.Pitch) || T > 4.0;
 			}
 			else if (S[0] == TEXT("pitch"))
 			{

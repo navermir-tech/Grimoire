@@ -7,6 +7,7 @@
 
 class UBoxComponent;
 class UArrowComponent;
+class AGrimDungeonDoor;
 
 /**
  * 섬 입구 표지(docs/systems/dungeon 「떨어짐 되돌리기」). 상자에 들어선 사람의 「마지막 섬」이 된다.
@@ -51,6 +52,18 @@ public:
 
 	/** 서버: 이 폰을 되돌린다. 옮겼으면 true(테스트도 부른다) */
 	static bool Recover(APawn* Pawn);
+
+	/** 지금 잡는가 — ActiveWhileClosed 가 비었거나 그 문이 닫혀 있으면 */
+	bool IsActive() const;
+
+	/**
+	 * 이 문이 닫힌 동안만 잡는다(비면 늘). 물 빠지기 전의 웅덩이(신전 물 섬): 수문이 닫힌 동안 빠지면 섬 입구로 되돌리고,
+	 * 물이 빠져 수문이 열리면 걸어 내려가는 퍼즐 길이 된다(docs/systems/dungeon 「떨어짐 되돌리기」)
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fall")
+	TObjectPtr<AGrimDungeonDoor> ActiveWhileClosed;
+
+	UBoxComponent* GetArea() const { return Area; }
 
 protected:
 	virtual void BeginPlay() override;

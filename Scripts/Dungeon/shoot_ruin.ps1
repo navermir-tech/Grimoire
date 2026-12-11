@@ -57,12 +57,15 @@ function Stand([double]$x, [double]$y, [double]$tx, [double]$ty, [double]$tz = 6
 # 차례표: @(앞 일과의 간격(초), 명령) — "SHOT <이름>" 이면 그때 찍는다
 $Enter = @(
 	@(0, "GrimSuperCheat 1"),
+	@(0, "Grim.Appearance.Randomize 3"),  # 늘 같은 사람(물결 머리 — play_temple.ps1 · 흥미지점 둘러보기와 같음)
 	@(1, "Grim.Dungeon.Enter"),
 	@(9, "Grim.Dungeon.Dump")
 )
 
 # 별빛 신전(docs/dev/ruin-temple) — 높이: 테라스 · 성소 · 수호자 0, 불 섬 · 바람 섬 -400, 물 섬 -600(웅덩이 바닥 -1100), 탑 꼭대기 +1400
 $RoomSteps = @(
+	# 방 그림은 깨끗하게 — 사냥꾼 시전 효과(예고 고리 · 불 · 바람 빛)가 벽에 번져 방 빛을 못 봤다(12-10 메인 e1-eye 검토). 싸움은 play_temple.ps1 에서 본다
+	@(0.5, "Grim.Hunters.Damage 9999 All"),
 	@(0.5, "SHOT r1-arrival"),
 	@(0.5, (Cam 850 -620 430 -300 150 60 90)),
 	@(2, "SHOT r1-overview"),
@@ -122,7 +125,8 @@ $PuzzleA = @(
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
 	@(4, "Grim.Dungeon.Dump"),
 	@(0.5, "SHOT pa-corridor"),
-	# 불 — 덩굴 문을 태우고 감실 화로(불의 인장)
+	# 불 — 덩굴 문을 태우고 감실 화로(불의 인장). 사냥꾼(표지로 섬 — 12-10 합침)을 먼저 치운다: 소프트 락온이 덩굴 대신 사냥꾼을 잡는다(싸움은 재미 판에서)
+	@(0.5, "Grim.Hunters.Damage 9999 All"),
 	@(0.5, (Stand 5800 3400 6220 3400 -380 -400)),
 	@(1.5, "Grim.Magic.Cast Ember None 0.2"),
 	@(6, "Grim.Dungeon.Dump"),

@@ -4,25 +4,25 @@ wait 2
 walk -550 1500
 walk 250 1400
 mark 회랑
-look -17.9 -8.8
+lookat 650 1325 -199880
 wait 0.2
 key One 0.15
 wait 1.4
 look 68 0
 walk 350 1650
-look -54.0 -8.4
+lookat 650 1325 -199880
 wait 0.2
 key One 0.15
 wait 1.4
 look -10 0
 walk 1000 1540
-look 13.3 -10.1
+lookat 1350 1675 -199890
 wait 0.2
 key One 0.15
 wait 1.4
 look -90 0
 walk 1000 1460
-look -28.9 -10.1
+lookat 1350 1325 -199890
 wait 0.2
 key One 0.15
 wait 1.4
@@ -43,7 +43,7 @@ walk 3200 4900
 mark 불섬_도착
 look 0 0
 walk 4400 4900
-look -8.9 -17.5
+lookat 4720 4900 -200360
 wait 0.2
 key One 0.15
 wait 3
@@ -54,7 +54,7 @@ wait 3
 wait 3
 walk 4850 4900
 walk 4950 4900
-look -12.8 -18.4
+lookat 5150 4900 -200330
 wait 0.2
 key One 0.15
 wait 3
@@ -62,7 +62,7 @@ key One 0.15
 wait 3
 wait 6
 mark 불인장_다리
-look 161.2 -5.2
+lookat 3900 5200 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -177,7 +177,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark 불섬_둘째
-look 158.9 -4.0
+lookat 3500 5400 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -303,7 +303,7 @@ walk 6350 4550
 look 0 0
 walk 6600 4550
 mark E1_싸움
-look 59.1 -10.9
+lookat 6750 4900 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -498,7 +498,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark E1_싸움_50초
-look 32.3 -10.8
+lookat 6900 4800 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -693,7 +693,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark E1_싸움_100초
-look 66.7 -7.9
+lookat 6800 5150 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -888,7 +888,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark E1_대장끝
-look 141.6 -9.8
+lookat 6400 4650 -200260
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -922,7 +922,7 @@ key LeftMouseButton 0.1
 wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
-look 104.8 -5.7
+lookat 6400 5100 -200260
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -956,7 +956,7 @@ key LeftMouseButton 0.1
 wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
-look 82.1 -4.8
+lookat 6650 5300 -200260
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -990,7 +990,7 @@ key LeftMouseButton 0.1
 wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
-look 54.3 -4.7
+lookat 7000 5200 -200260
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1024,7 +1024,7 @@ key LeftMouseButton 0.1
 wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
-look 12.1 -6.5
+lookat 7050 4700 -200260
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1058,7 +1058,7 @@ key LeftMouseButton 0.1
 wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
-look -38.4 -9.8
+lookat 6800 4450 -200260
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1127,7 +1127,7 @@ wait 3
 shot Saved/QA/play/temple_tower_top.png
 look 35 0
 walk 7800 4650 30
-look -137.7 -13.6
+lookat 7650 4450 -198500
 wait 0.2
 key Three 0.15
 wait 2.5
@@ -1139,7 +1139,7 @@ key One 0.15
 wait 2.5
 look 146 0
 walk 7650 4750 30
-look 21.3 -12.6
+lookat 7900 4900 -198500
 wait 0.2
 key Three 0.15
 wait 2.5
@@ -1151,7 +1151,7 @@ key One 0.15
 wait 2.5
 look -14 0
 walk 7850 4700 30
-look 112.4 -10.6
+lookat 7650 5050 -198500
 wait 0.2
 key Three 0.15
 wait 2.5
@@ -1176,7 +1176,7 @@ walk 3200 -950
 walk 3200 -1100
 mark 물섬_도착
 walk 3300 -1600 30
-look -98.3 -9.7
+lookat 3300 -1950 -200480
 wait 0.2
 key One 0.15
 wait 3
@@ -1184,13 +1184,15 @@ key One 0.15
 wait 3
 key One 0.15
 wait 3
-look 15 0
+look 90 0
+walk 3300 -1100
+look 1 0
 walk 5300 -1050
 look -90 0
 walk 5300 -1550
 look 180 0
 walk 5150 -1550
-look 81.7 -9.7
+lookat 5150 -1200 -200480
 wait 0.2
 key One 0.15
 wait 3
@@ -1204,7 +1206,7 @@ look -90 0
 walk 5300 -2300
 look 180 0
 walk 5150 -2300
-look -98.3 -9.7
+lookat 5150 -2650 -200480
 wait 0.2
 key One 0.15
 wait 3
@@ -1212,7 +1214,7 @@ key One 0.15
 wait 3
 key One 0.15
 wait 3
-look -161.9 -5.1
+lookat 4100 -2700 -200500
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1327,7 +1329,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark 물섬_싸움_30초
-look -146.2 -6.6
+lookat 4500 -2800 -200500
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1455,7 +1457,7 @@ walk 3900 -1800
 look 166 0
 walk 3500 -1700
 walk 3400 -1700
-look -160.5 -17.5
+lookat 3150 -1840 -201050
 wait 0.2
 key One 0.15
 wait 3
@@ -1501,7 +1503,7 @@ mark 수호자앞
 rest 240
 walk 10300 1500
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1529,7 +1531,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1557,7 +1559,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1585,7 +1587,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1614,7 +1616,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_1바퀴
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1642,7 +1644,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1670,7 +1672,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1698,7 +1700,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1727,7 +1729,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_2바퀴
 walk 10300 1500
-look -43.5 -6.6
+lookat 10800 1100 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1755,7 +1757,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -43.5 -6.6
+lookat 10800 1100 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1783,7 +1785,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -43.5 -6.6
+lookat 10800 1100 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1811,7 +1813,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -43.5 -6.6
+lookat 10800 1100 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1840,7 +1842,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_3바퀴
 walk 10300 1500
-look 48.2 -9.5
+lookat 10500 1800 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1868,7 +1870,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 48.2 -9.5
+lookat 10500 1800 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1896,7 +1898,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 48.2 -9.5
+lookat 10500 1800 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1924,7 +1926,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 48.2 -9.5
+lookat 10500 1800 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1953,7 +1955,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_4바퀴
 walk 10300 1500
-look -64.4 -9.5
+lookat 10500 1200 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -1981,7 +1983,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -64.4 -9.5
+lookat 10500 1200 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2009,7 +2011,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -64.4 -9.5
+lookat 10500 1200 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2037,7 +2039,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -64.4 -9.5
+lookat 10500 1200 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2066,7 +2068,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_5바퀴
 walk 10300 1500
-look -4.4 -6.2
+lookat 11000 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2094,7 +2096,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -4.4 -6.2
+lookat 11000 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2122,7 +2124,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -4.4 -6.2
+lookat 11000 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2150,7 +2152,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -4.4 -6.2
+lookat 11000 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2179,7 +2181,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_6바퀴
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2207,7 +2209,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2235,7 +2237,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2263,7 +2265,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look -6.0 -7.8
+lookat 10800 1500 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2292,7 +2294,7 @@ key LeftMouseButton 0.1
 wait 0.35
 mark 수호자_싸움_7바퀴
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2320,7 +2322,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2348,7 +2350,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -2376,7 +2378,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 walk 10300 1500
-look 33.9 -6.6
+lookat 10800 1900 -199880
 wait 0.2
 key Four 0.15
 wait 0.35

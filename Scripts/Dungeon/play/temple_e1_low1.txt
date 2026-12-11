@@ -4,25 +4,25 @@ wait 2
 walk -550 1500
 walk 250 1400
 mark 회랑
-look -17.9 -8.8
+lookat 650 1325 -199880
 wait 0.2
 key One 0.15
 wait 1.4
 look 68 0
 walk 350 1650
-look -54.0 -8.4
+lookat 650 1325 -199880
 wait 0.2
 key One 0.15
 wait 1.4
 look -10 0
 walk 1000 1540
-look 13.3 -10.1
+lookat 1350 1675 -199890
 wait 0.2
 key One 0.15
 wait 1.4
 look -90 0
 walk 1000 1460
-look -28.9 -10.1
+lookat 1350 1325 -199890
 wait 0.2
 key One 0.15
 wait 1.4
@@ -41,7 +41,7 @@ walk 3200 2550
 walk 3200 4050
 walk 3200 4900
 mark 불섬_도착
-look 106.2 -8.8
+lookat 3000 5400 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -156,7 +156,7 @@ wait 0.35
 key LeftMouseButton 0.1
 wait 0.35
 mark 불섬_둘째
-look 79.0 -6.6
+lookat 3300 5700 -200300
 wait 0.2
 key Four 0.15
 wait 0.35
@@ -273,7 +273,7 @@ wait 0.35
 mark 불섬_싸움끝
 look 0 0
 walk 4400 4900
-look -8.9 -17.5
+lookat 4720 4900 -200360
 wait 0.2
 key One 0.15
 wait 3
@@ -284,7 +284,7 @@ wait 3
 wait 3
 walk 4850 4900
 walk 4950 4900
-look -12.8 -18.4
+lookat 5150 4900 -200330
 wait 0.2
 key One 0.15
 wait 3

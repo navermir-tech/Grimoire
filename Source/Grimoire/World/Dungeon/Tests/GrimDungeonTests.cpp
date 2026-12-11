@@ -619,6 +619,54 @@ bool FGrimDungeonFallFloorTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonFallGateTest, "Grimoire.Dungeon.FallGate",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonFallGateTest::RunTest(const FString& Parameters)
+{
+	// 12-11 신전 영상 판 2: 물 빠지기 전 웅덩이에 떨어져 수문이 닫힌 채 갇혔다(QA-DGN-066).
+	// 웅덩이 떨어짐 상자는 수문이 닫힌 동안만 잡고, 열리면(물 빠짐) 내려가는 길이라 안 잡는다. 문을 안 이은 상자(구름 바다)는 늘 잡는다
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonFallGateWorld"));
+	UWorld* World = Scoped.World;
+	World->GetSubsystem<UGrimDungeonSubsystem>();
+	AGrimDungeonRespawnPoint* Point = World->SpawnActor<AGrimDungeonRespawnPoint>(AGrimDungeonRespawnPoint::StaticClass(), FTransform(FVector(0.0, 0.0, 150.0)));
+	AGrimDungeonDoor* Sluice = World->SpawnActor<AGrimDungeonDoor>(AGrimDungeonDoor::StaticClass(), FTransform(FVector(3000.0, 0.0, 0.0)));
+	AGrimDungeonFallVolume* Sea = World->SpawnActor<AGrimDungeonFallVolume>(AGrimDungeonFallVolume::StaticClass(), FTransform(FVector(0.0, 0.0, -20000.0)));
+	AGrimDungeonFallVolume* Pool = World->SpawnActor<AGrimDungeonFallVolume>(AGrimDungeonFallVolume::StaticClass(), FTransform(FVector(5000.0, 0.0, -1000.0)));
+	if (!TestNotNull(TEXT("문 · 상자"), Sluice) || !TestNotNull(TEXT("웅덩이 상자"), Pool) || !Point || !Sea)
+	{
+		return false;
+	}
+	Pool->GetArea()->SetBoxExtent(FVector(500.0, 500.0, 200.0), false);
+	Pool->ActiveWhileClosed = Sluice;
+	TestTrue(TEXT("구름 바다는 늘 잡는다"), Sea->IsActive());
+	TestTrue(TEXT("수문이 닫힌 동안 웅덩이는 잡는다"), Pool->IsActive());
+
+	ACharacter* Faller = Scoped.SpawnPlayer(FVector(5000.0, 0.0, -1000.0), true);
+	FHitResult None;
+	UBoxComponent* Area = Pool->GetArea();
+	if (Area->OnComponentBeginOverlap.IsBound())
+	{
+		Area->OnComponentBeginOverlap.Broadcast(Area, Faller, Faller->GetCapsuleComponent(), 0, false, None);
+		TestTrue(TEXT("닫힌 동안 빠지면 섬 입구로"), FVector::Dist2D(Faller->GetActorLocation(), Point->GetActorLocation()) < 50.0);
+	}
+	else
+	{
+		AddInfo(TEXT("시험 월드에서 겹침이 안 이어짐 — IsActive 만 본다(맵 판 QA-DGN-066)"));
+	}
+
+	Sluice->SetOpen(true);
+	TestFalse(TEXT("수문이 열리면(물 빠짐) 웅덩이는 안 잡는다"), Pool->IsActive());
+	TestTrue(TEXT("구름 바다는 그대로 잡는다"), Sea->IsActive());
+	Faller->SetActorLocation(FVector(5000.0, 0.0, -1000.0));
+	if (Area->OnComponentBeginOverlap.IsBound())
+	{
+		Area->OnComponentBeginOverlap.Broadcast(Area, Faller, Faller->GetCapsuleComponent(), 0, false, None);
+		TestTrue(TEXT("열린 뒤 내려가면 그 자리 그대로"), FVector::Dist2D(Faller->GetActorLocation(), FVector(5000.0, 0.0, 0.0)) < 1.0);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonFlashTest, "Grimoire.Dungeon.Flash",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
