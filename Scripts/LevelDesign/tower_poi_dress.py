@@ -13,7 +13,7 @@ FOL_DIR = "/Game/Grimoire/LevelDesign/TowerPoi/Foliage"
 MAT_DIR = "/Game/Grimoire/Environment/Materials"
 K2 = "/Game/Grimoire/Environment/Tower2/{0}/StaticMeshes/{0}"
 BIG = {"OakMid", "OakSmall", "Blossom", "RockL", "RockC1", "RockC2", "Boulder", "Trunk", "Ley"}
-DECAL_ORDER = {"Dirt": 0, "Path": 1, "Gravel": 2, "Moss": 3, "Ash": 4}
+DECAL_ORDER = {"Dirt": 0, "Path": 1, "Trail": 1, "Gravel": 2, "Moss": 3, "Ash": 4}
 
 
 def run(g):
@@ -158,8 +158,10 @@ def run(g):
             continue
         sx, sy = polar(6.6 + rng.uniform(-0.15, 0.15), t)
         fol(p, rng.choice(STONES), sx, sy, size_m=rng.uniform(0.45, 0.7), sink_m=0.12)
-    decal(p, "Gravel", 0.0, 2.0, 12.5, 11.5, label="GroundPlatform")       # 단 바닥 — 고운 자갈 · 흙
-    decal(p, "Ash", 0.0, 5.0, 3.2, 2.8, label="GroundBrazierAsh")
+    # 단 바닥 — 밟힌 흙. 17b 까지는 고운 자갈(Gravel, 12.5 × 11.5 m)이었는데 데칼이 풀잎에도 찍혀 밝은 자갈 결이 풀을 서리 낀 듯
+    # 하얗게 만들었다(그림 11 — 붙인 티 ✗). 돌무더기 야영 마당과 같은 흙(밟힌 풀로 읽힘)으로, 화로 · 돌기둥 둘레만
+    decal(p, "Dirt", 0.0, 2.0, 7.5, 7.0, label="GroundPlatform")
+    decal(p, "Ash", 0.0, 5.0, 2.0, 1.8, label="GroundBrazierAsh")
     decal(p, "Dirt", 0.0, -1.0, 3.6, 3.0, label="GroundPillar")
     # 선돌 발치: 이끼 · 들꽃 · 풀(틈 쪽은 비운다). 숨은 등잔(195°)을 가리는 선돌 바깥은 건드리지 않는다
     for k in range(6):
@@ -225,7 +227,7 @@ def run(g):
     loop = (935 - p["Center"]["X"], 655 - p["Center"]["Y"])              # 둘레길 점 (10, 65)
     gap_deg = 3 * 360.0 / 14                                              # 둘레길 쪽 틈(77°)
     gap = polar(6.2, gap_deg)
-    trail(p, [(loop[0] - 0.5, loop[1] - 3.5), ((loop[0] + gap[0]) / 2 + 1.5, (loop[1] + gap[1]) / 2), gap], width=(1.4, 1.9))
+    trail(p, [(loop[0] - 0.5, loop[1] - 3.5), ((loop[0] + gap[0]) / 2 + 1.5, (loop[1] + gap[1]) / 2), gap], kind="Trail", width=(1.4, 1.9))   # 17d: 비탈 흔적 — 마른 풀빛 · 옅게(풀잎 위 갈색 막 ✗)
     stepping(p, polar(13.5, gap_deg + 3), polar(6.4, gap_deg))
     decal(p, "Dirt", 0.0, 0.0, 9.6, 9.2, label="GroundBed")
     decal(p, "Dirt", 0.6, -0.4, 6.5, 6.0, label="GroundBed2")
@@ -293,7 +295,7 @@ def run(g):
             count(T, "prop")
     # 약초 밭 → 굴: 길이 없다 — 옅게 밟힌 흙 자국 · 돌 무더기 길잡이(25 m 마다) · 쓰러진 나무 쉼터 · 레이 선돌(마법 길잡이)
     route = [tl(918.0, 584.0), tl(890.0, 560.0), tl(872.0, 500.0), tl(812.0, 476.0)]
-    trail(T, route, step=5.0, width=(1.1, 1.5))
+    trail(T, route, kind="Trail", step=5.0, width=(1.1, 1.5))
     for (ax, ay), (bx, by) in zip(route, route[1:]):
         d = math.hypot(bx - ax, by - ay)
         for k in range(1, int(d / 25.0) + 1):

@@ -331,6 +331,15 @@ for k in range(6):
         a_deg + 90 + rng.uniform(-10, 10), rng.uniform(0.95, 1.15))
 shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15, mat="MI_GrimEnv_Flagstone")       # 화로 받침(낮은 원통) — 윗면 땅 위 0.2 m
 brazier = prop(p, "D20_Campfire", "Brazier", 0.0, 5.0, scale=1.3, z_off=0.2)
+# 17d: 식은 화로에서 가는 연기 — 큰길(56 m)에서 돌담 너머로 보이는 자연 단서(표지판 없이). 에셋은 tower_poi_assets.py(NS_TowerPoi_BrazierSmoke)
+smoke_sys = unreal.load_asset("/Game/Grimoire/LevelDesign/TowerPoi/FX/NS_TowerPoi_BrazierSmoke") if not DRY else None
+if brazier and smoke_sys:
+    bl = brazier.get_actor_location()
+    sm = actors.spawn_actor_from_class(unreal.NiagaraActor, unreal.Vector(bl.x, bl.y, bl.z + 45.0), unreal.Rotator(0, 0, 0))
+    sm.niagara_component.set_asset(smoke_sys)
+    stamp(sm, p, "BrazierSmoke", "/Play")
+elif not DRY:
+    log("경고: 화로 연기 에셋 없음 — run_place.ps1 -Assets 먼저")
 lamp_a = prop(p, "D04_StoneLamp", "LampSeen", 6.5, -1.5, yaw=0)
 lamp_b = prop(p, "D04_StoneLamp", "LampHidden", (ring_r + 1.6) * math.cos(math.radians(lamp_hidden_deg)), (ring_r + 1.6) * math.sin(math.radians(lamp_hidden_deg)), yaw=0)
 door_spec = next(x for x in p["Pieces"] if x["Use"] == "Door")

@@ -113,6 +113,8 @@ DECALS = {
     "MI_GrimEnv_GroundGravel": {"ColorDark": (0.07, 0.065, 0.06), "ColorLight": (0.33, 0.31, 0.28), "Amount": 1.1, "GrainTiling": 16.0, "GrainGloss": 0.3},
     "MI_GrimEnv_GroundMoss":   {"ColorDark": (0.035, 0.06, 0.015), "ColorLight": (0.12, 0.19, 0.04), "Amount": 0.9, "GrainTiling": 5.0},
     "MI_GrimEnv_GroundAsh":    {"ColorDark": (0.02, 0.02, 0.022), "ColorLight": (0.13, 0.13, 0.14), "Amount": 1.2, "GrainTiling": 8.0},
+    # 17d: 들판을 가로지르는 흔적 길 — 들판 풀이 데칼을 받으므로(메인 12-11, 밟힌 풀 · 마법 자국) 풀잎에 찍혀도 읽히는 마른 풀빛 · 옅게
+    "MI_GrimEnv_GroundTrail":  {"ColorDark": (0.11, 0.10, 0.045), "ColorLight": (0.30, 0.27, 0.13), "Amount": 0.55, "GrainTiling": 9.0},
 }
 CHANNELS = {"A": (1, 0, 0), "B": (0, 1, 0), "C": (0, 0, 1)}      # 모양 셋 — 같은 종류가 나란히 놓여도 같은 꼴이 되풀이되지 않게
 for base, values in DECALS.items():
@@ -229,6 +231,7 @@ for name, (mesh_path, cull_m, block, shadow, mat) in FT.items():
     ci.set_editor_property("max", int(cull_m * 100))
     ft.set_editor_property("cull_distance", ci)
     ft.set_editor_property("cast_shadow", shadow)
+    ft.set_editor_property("receives_decals", False)   # 17d(기본값도 끔 — 못 박기): 이 갈래 꽃 · 덤불 · 고사리 · 돌에 땅 패치 흙빛이 묻지 않게(들판 풀 GT_Dress_Meadow 는 받는다 — 밟힌 풀 · 마법 자국, 메인 12-11)
     eal.save_loaded_asset(ft, False)
     made += 1
 # 재질을 덮어 쓴 타입은 통째로 복사(외딴 꽃나무 분홍 — 들판의 노랑 · 흰 꽃 속에서 약초 밭 표지, 마나꽃 — 빛가루)
@@ -238,7 +241,64 @@ for name, src in {"Blossom": "/Game/Grimoire/Dressing/Foliage/FT_Meadow_BlossomP
         if eal.duplicate_asset(src, dst) is None:
             log(f"경고: 복사 못 함 {src}")
             continue
+    ft = unreal.load_asset(dst)
+    if ft:
+        ft.set_editor_property("receives_decals", False)
+        eal.save_loaded_asset(ft, False)
     made += 1
 log(f"폴리지 타입 {made}/{len(FT) + 2}")
+
+# ───── 17d: 꺼진 화로의 가는 연기(큰길에서 돌담 너머로 보이는 자연 단서 — 메인 12-11) ─────
+# 입자 = 초당 2.0 × 수명 12~15 s ≈ 27(환경 이펙트 곳당 30 아래). 솜 송이 재질(M_Meadow_Puff — 빛 안 받는 반투명)을 회색 · 옅게.
+# 17e: 17d 는 끌림 0.35 가 오름 속도를 40 cm/s 로 묶어 기둥이 3 m 에 그쳐 큰길(그림 10)에서 나무 갓에 가렸다 →
+#      끌림 0.1 · 위로 12 cm/s² · 첫 속도 70~95 → 끝 속도 120 cm/s, 14 s 동안 약 14 m 오르며 퍼진다(나무 갓 위로). 가까이(그림 11)는 옅게 시작
+# 큰길(제단에서 56 m)에서 보여야 해서 환경 이펙트 거리 컬 60 m(EFT_Grim_Ambient) 대신 그 사본 EFT_Grim_AmbientFar(150 m · 시스템 4)
+import sys
+sys.path.insert(0, os.path.join(ROOT, "Scripts", "MagicFX"))
+import fx_niagara_builder as fx  # noqa: E402
+FX_DIR = "/Game/Grimoire/LevelDesign/TowerPoi/FX"
+EFT_SRC = "/Game/Grimoire/Environment/FX/EFT_Grim_Ambient"
+EFT_FAR = "/Game/Grimoire/Environment/FX/EFT_Grim_AmbientFar"
+if not eal.does_asset_exist(EFT_FAR):
+    eal.duplicate_asset(EFT_SRC, EFT_FAR)
+eft = unreal.load_asset(EFT_FAR)
+if eft:
+    arr = eft.get_editor_property("system_scalability_settings")
+    settings = list(arr.get_editor_property("settings"))
+    for st in settings:
+        st.set_editor_property("max_distance", 15000.0)
+        st.set_editor_property("max_instances", 8)
+        st.set_editor_property("max_system_instances", 4)
+    arr.set_editor_property("settings", settings)
+    eft.set_editor_property("system_scalability_settings", arr)
+    eal.save_loaded_asset(eft, False)
+puff = unreal.load_asset("/Game/Grimoire/Dressing/Materials/M_Meadow_Puff")
+fade = "saturate(min(Particles.NormalizedAge * 6.0, (1.0 - Particles.NormalizedAge) * 1.6))"
+smoke = [{
+    "template": "Fountain", "name": "Smoke", "loop": "infinite", "rate": 2.0, "lifetime": (12.0, 15.0),
+    "size": (60.0, 90.0), "speed": (70.0, 95.0), "cone": 6.0, "axis": (0.18, 0.06, 1), "radius": 15.0, "gravity": 12.0, "drag": 0.1,
+    "color": (0.84, 0.83, 0.81, 0.42), "alpha": fade, "grow": "1.0 + Particles.NormalizedAge * 5.0",
+    "material": puff.get_path_name() if puff else "", "rotation": True, "spin": 10.0, "local": False,
+}]
+if puff is None:
+    log("경고: M_Meadow_Puff 없음 — 화로 연기 건너뜀")
+else:
+    fx.build_system(FX_DIR, "NS_TowerPoi_BrazierSmoke", smoke)
+    ns = unreal.load_asset(f"{FX_DIR}/NS_TowerPoi_BrazierSmoke")
+    if ns and eft:
+        ns.set_editor_property("effect_type", eft)
+        eal.save_loaded_asset(ns, False)
+    log(f"화로 연기: {'있음' if ns else '못 만듦'} · 효과 종류 {'EFT_Grim_AmbientFar' if eft else '없음'}")
+    for line in fx.LOG:
+        if "!!" in line:
+            log("FX " + line)
+
+# ───── 공용인지 확인: 이 묶음이 만든 재질 넷을 누가 쓰나(메인 12-11 질문) ─────
+reg = unreal.AssetRegistryHelpers.get_asset_registry()
+opts = unreal.AssetRegistryDependencyOptions()
+for pkg in ("/Game/Grimoire/Dressing/Materials/MI_Grim_FlowerViolet", "/Game/Grimoire/Environment/Materials/MI_GrimEnv_BannerRed",
+            "/Game/Grimoire/Environment/Materials/MI_GrimEnv_HoleDark", "/Game/Grimoire/Environment/Materials/MI_GrimEnv_SoilDark"):
+    refs = reg.get_referencers(pkg, opts) or []
+    log(f"참조 {pkg.rsplit('/', 1)[1]}: {len(refs)} — " + ", ".join(sorted(str(r) for r in refs))[:900])
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 log("끝")

@@ -124,7 +124,7 @@
 ### 렌더 · 연출
 
 23. 동적 광원: 그림자 내는 점 · 스포트 광원은 화면에 4개 이하, 나머지는 그림자 끔 + `Max Draw Distance`. 모닥불 · 양초 빛은 30 m 에서 끈다.
-24. **Niagara**: 모든 시스템에 Effect Type(확장성 · 거리 컬 · 중요도 예산)을 준다 — 마법 = `EFT_Grim_Spell`, 날씨 = `EFT_Grim_Weather`, 환경 = `EFT_Grim_Ambient`.
+24. **Niagara**: 모든 시스템에 Effect Type(확장성 · 거리 컬 · 중요도 예산)을 준다 — 마법 = `EFT_Grim_Spell`, 날씨 = `EFT_Grim_Weather`, 환경 = `EFT_Grim_Ambient`(거리 컬 60 m). 멀리서 보여야 하는 길잡이 환경 이펙트(탑 문턱 꺼진 화로 연기 — 큰길에서 56 m)만 그 사본 `EFT_Grim_AmbientFar`(150 m · 시스템 4 · 입자 곳당 30 이하).
     입자 수 상한: 마법 하나 2,000, 비 · 눈 20,000(GPU 시뮬), 화면 전체 50,000. 자주 나는 이펙트는 풀링(`ENCPoolMethod::AutoRelease`).
 25. 반투명은 겹침이 비싸다 — 큰 반투명 판(안개 판 · 빛줄기)은 화면에 몇 장 이하, 월드 공간 위젯(개발 글씨)은 거리 · 화면 밖에서 그리지 않는다.
 26. 확장성(Scalability) 그룹은 `Config/DefaultScalability.ini`(아직 없음 — 다음 할 일 3)에서만 손댄다 — 코드에서 `r.` 변수를 직접 바꾸지 않는다(사용자 옵션이 덮인다).
