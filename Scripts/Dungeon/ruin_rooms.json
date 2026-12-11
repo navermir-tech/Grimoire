@@ -47,7 +47,7 @@
   "islands": [
     {"id": "B", "name": "별빛 테라스", "z": 0, "box": [3700, 5300, -1100, 1100], "floor_mat": "temple_floor", "under": [[0.0, 300]], "marker": [4000, 0, 0], "note": "하늘이 처음 보이는 자리 — 가운데 성소 · 수호자의 섬이 보인다", "floor_mats": ["temple_floor", "temple_floor", "floor"]},
     {"id": "C", "name": "불 — 무너진 열주", "z": -400, "box": [3900, 6900, 2400, 4400], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [5800, 3400, -400]},
-    {"id": "D", "name": "물 — 잠긴 정원", "z": -600, "box": [4500, 6900, -4400, -2400], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [5800, -2600, -600], "pool": {"box": [5000, 6400, -4000, -2900], "depth": 500, "rail": 120, "gaps": [["W", -3200, 260, 0, 300], ["E", -3050, 240, 0, 600]], "rail_jitter": true, "fall_until": "DoorSluice", "_fall_note": "물 빠지기 전(수문 닫힘) 웅덩이에 빠지면 섬 입구로 — 12-11 영상 판 2 소프트락. 물이 빠지면 내려가는 퍼즐 길"}, "floor_mats": ["floor", "temple_floor", "floor"]},
+    {"id": "D", "name": "물 — 잠긴 정원", "z": -600, "box": [4500, 6900, -4400, -2400], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [5800, -2600, -600], "pool": {"box": [5000, 6400, -4000, -2900], "depth": 500, "rail": 120, "gaps": [["W", -3200, 260, 0, 300], ["E", -3050, 240, 0, 600]], "rail_jitter": true, "low_rail": [["E", -3600, 500, 70]], "_low_rail_note": "등잔 F3 앞 동쪽 난간 5 m 를 70 cm 로 — 서서 보는 카메라(바닥 위 약 1.6 m)가 115 ~ 160 cm 난간 너머 물낯을 못 봐 물 빠짐이 화면에 없었다(12-11 퍼즐 길 판 44, QA-DGN-051). 넘어 뛰어들어도 수문이 닫힌 동안은 DgnPoolFall_D 가 섬 입구로", "fall_until": "DoorSluice", "_fall_note": "물 빠지기 전(수문 닫힘) 웅덩이에 빠지면 섬 입구로 — 12-11 영상 판 2 소프트락. 물이 빠지면 내려가는 퍼즐 길"}, "floor_mats": ["floor", "temple_floor", "floor"]},
     {"id": "E", "name": "바람 — 부서진 탑", "z": -400, "box": [7700, 9900, 2600, 4200], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.18, 700], [0.4, 1100]], "marker": [7900, 3400, -400]},
     {"id": "F", "name": "가운데 성소", "z": 0, "circle": [8600, 0, 900], "floor_mat": "temple_floor", "under": [[0.0, 400], [0.2, 800], [0.45, 1200]], "marker": [8000, 0, 0]}
   ],
@@ -312,7 +312,7 @@
     {"name": "LampC4", "kind": "stonelamp", "at": [2850, -175, 95], "stand": true},
     {"name": "LampF1", "kind": "candle", "wet": 2, "at": [4800, -3450, 0], "floor": -600, "stand": true, "note": "웅덩이 서쪽 둑"},
     {"name": "LampF2", "kind": "candle", "wet": 2, "at": [6650, -2700, 0], "floor": -600, "stand": true},
-    {"name": "LampF3", "kind": "candle", "wet": 2, "at": [6650, -4150, 0], "floor": -600, "stand": true},
+    {"name": "LampF3", "kind": "candle", "wet": 2, "at": [6650, -3600, 0], "floor": -600, "stand": true, "note": "동쪽 둑 가운데 — 동쪽에서 켜면 등잔 너머로 웅덩이가 보인다(물 빠짐이 화면에). 12-11 영상 판 3: 남동 구석 (6650, -4150) 은 남쪽을 보고 켜 물 빠짐이 화면 밖(QA-DGN-051)"},
     {"name": "LampSealC", "kind": "campfire", "at": [6650, 3400, -400], "note": "불의 인장(화로)"},
     {"name": "LampSealD", "kind": "campfire", "at": [4650, -3340, -1100], "note": "물의 인장 — 물이 빠진 웅덩이 바닥에서 드는 굴 어귀(지붕 밑 — 물 위에서 쏘아 켤 수 없게)"},
     {"name": "LampWindA", "kind": "stonelamp", "wet": 2, "at": [9150, 2950, 0], "floor": 1400, "stand": true, "note": "바람의 인장 — 탑 꼭대기 젖은 돌 등잔 셋"},
@@ -327,7 +327,7 @@
     {"name": "CandleCb", "kind": "candle", "lit": 1, "at": [5000, 3900, 0], "floor": -400, "stand": true},
     {"name": "BrazierB1", "kind": "campfire", "lit": 1, "at": [5150, 500, 0], "note": "테라스 끝 화로 — 가운데 다리 자리"},
     {"name": "BrazierB2", "kind": "campfire", "lit": 1, "at": [5150, -500, 0]},
-    {"name": "CandleW", "kind": "candle", "lit": 1, "at": [4120, -1600, 0], "floor": -940.0, "stand": "low", "note": "물길 가운데 — 숨은 상자 자리 곁 빛"},
+    {"name": "CandleW", "kind": "candle", "lit": 1, "at": [4095, -1750, 0], "floor": -940.0, "stand": "low", "note": "물길 서쪽 벽 곁 — 숨은 상자 자리(동쪽 4270, -1600) 곁 빛. 12-11 영상 판 3: 가운데 쪽 x 4120 에선 받침이 걷는 줄(x 4200)에 걸려 3 번 · 36 초 막힘 → 벽 쪽 · 상자와 엇갈리게"},
     {"name": "HearthF", "kind": "campfire", "lit": 1, "at": [8300, 350, 0], "shadow": true, "note": "성소 쉼터 모닥불"},
     {"name": "BrazierG1", "kind": "campfire", "lit": 1, "at": [10850, 520, 0]},
     {"name": "BrazierG2", "kind": "campfire", "lit": 1, "at": [10850, -520, 0]}
@@ -371,7 +371,7 @@
     {"name": "HiddenChestSpot", "at": [4270, -1600, -940], "tags": ["HiddenChest"], "note": "숨은 상자 자리 — Chests.csv 줄을 메인에 청함(줄이 생기면 chests 로)"}
   ],
   "habitats": [
-    {"name": "HabitatD", "species": "DA_Creature_BlackDog", "count": 3, "center": [5600, -4200, -350], "extent": [400, 120, 300], "_moved": "웅덩이 남쪽 둑(12-10 메인 ② — 동쪽 둑 촛불 곁이면 락온이 개를 잡았다)", "seed": 405, "note": "물의 정원 동쪽 둑 — 검은 개 셋"}
+    {"name": "HabitatD", "species": "DA_Creature_BlackDog", "count": 3, "center": [5300, -2650, -350], "extent": [300, 150, 300], "_moved": "12-10 메인 ②: 동쪽 둑 촛불 곁이면 락온이 개를 잡아 남쪽 둑으로 → 12-11 LogChoice 2 측정: 남쪽 둑 개는 곧게 쫓다 웅덩이 난간에 막혀 안 오고(나를 맞힘 0) 16 ~ 25 m 너머라 원뿔 밖, 등잔 F1 이 고른 시전 33 번 중 32 번은 개가 후보가 아님 → 들머리 쪽 북쪽 둑 서편(등잔 F1 · F2 · F3 에서 9 m 넘게, 들머리와 사이에 난간 없음)", "seed": 405, "note": "물의 정원 북쪽 둑 서편 — 검은 개 셋"}
   ],
   "chests": [
     {"name": "DgnChest", "id": "OldRuin_Library", "at": [4150, 3600, -400], "yaw": 0, "folder": "C1_불 — 옛 서고", "note": "서고 상자 — 1서클 혼자 기준(QA-DGN-057)"}

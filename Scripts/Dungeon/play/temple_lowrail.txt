@@ -1,0 +1,60 @@
+# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)
+mark 시작_도착
+wait 2
+walk -550 1500
+walk 250 1400
+mark 회랑
+lookat 650 1325 -199880
+wait 0.2
+key One 0.15
+wait 1.4
+look 68 0
+walk 350 1650
+lookat 650 1325 -199880
+wait 0.2
+key One 0.15
+wait 1.4
+look -10 0
+walk 1000 1540
+lookat 1350 1675 -199890
+wait 0.2
+key One 0.15
+wait 1.4
+look -90 0
+walk 1000 1460
+lookat 1350 1325 -199890
+wait 0.2
+key One 0.15
+wait 1.4
+wait 4
+look 7 0
+walk 1350 1500
+walk 2150 1500
+walk 2800 1500
+mark 테라스
+look 0 2
+wait 3
+shot Saved/QA/play/temple_terrace.png
+walk 3200 1500
+look -90 0
+walk 3200 450
+walk 3200 -950
+walk 3200 -1100
+mark 물섬_도착
+look 1 0
+walk 5300 -1050
+look -90 0
+walk 5300 -1550
+walk 5300 -2250
+look 180 0
+walk 5120 -2250
+look 180 -10
+wait 1
+shot Saved/QA/play/temple_lowrail_before.png
+key W 0.25
+key SpaceBar 0.15
+key W 1.2
+wait 6
+mark 낮은난간_넘은_뒤
+shot Saved/QA/play/temple_lowrail_after.png
+quit
