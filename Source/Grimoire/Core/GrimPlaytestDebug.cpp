@@ -253,8 +253,18 @@ namespace GrimPlaytestLocal
 					LastPos = Here;
 					LastMovedAt = Now;
 				}
-				Look(PC, static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X))), TOptional<float>());
-				Hold(PC, EKeys::W);
+				const float WantYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)));
+				Look(PC, WantYaw, TOptional<float>());
+				// 목표가 옆 · 뒤면(50° 넘게) W 를 떼고 제자리에서 돈다 — 12-11 영상 판(-benchmark 20 fps, 틱마다 25 cm): 화로에 비껴 45 cm 안에 못 들고
+				// 목표 둘레를 맴돌다 3.6 m 다리 옆으로 떨어졌다. 마우스 돌기는 틱마다 제한되어 걸으면서 돌면 원을 그린다
+				if (FMath::Abs(FMath::FindDeltaAngleDegrees(PC->GetControlRotation().Yaw, WantYaw)) > 50.f)
+				{
+					Release(PC);
+				}
+				else
+				{
+					Hold(PC, EKeys::W);
+				}
 				bDone = Delta.Size2D() < Num(3, 45.f);
 				// 진단: Grim.Play.Trace 초마다, 또는 1 초 넘게 제자리면 1 초마다
 				const float Every = CVarTrace.GetValueOnGameThread();

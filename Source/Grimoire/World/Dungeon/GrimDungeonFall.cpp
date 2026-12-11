@@ -10,6 +10,8 @@
 #include "AbilitySystemComponent.h"
 #include "Components/ArrowComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -45,11 +47,43 @@ namespace GrimDungeonFallLocal
 		Box->SetCanEverAffectNavigation(false);
 	}
 
+	/** 비켜 다시 해 보는 걸음(cm) · 횟수 — TeleportTo 가 겹쳐 실패하면 위로 */
+	constexpr double LiftStep = 50.0;
+	constexpr int32 LiftTries = 6;
+	/** 바닥 찾기: 표지 상자 위에서 상자 아래 이만큼 더(cm)까지 */
+	constexpr double FloorSearchBelow = 400.0;
+	/** 캡슐 밑과 바닥 사이 여유(cm) */
+	constexpr double FloorClearance = 5.0;
+
+	/** From 에서 아래로 사람이 밟는 것(Pawn 채널을 막는 것)을 찾는다. Ignore 는 빼고 */
+	bool FindFloor(const UWorld* World, const FVector& From, double Down, const AActor* Ignore, FVector& OutFeet)
+	{
+		if (!World)
+		{
+			return false;
+		}
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimDungeonRespawnFloor), false, Ignore);
+		FHitResult Hit;
+		if (World->LineTraceSingleByChannel(Hit, From, From - FVector(0.0, 0.0, Down), ECC_Pawn, Params) && !Cast<APawn>(Hit.GetActor()))
+		{
+			OutFeet = Hit.ImpactPoint;
+			return true;
+		}
+		return false;
+	}
+
 	bool MoveTo(APawn* Pawn, const FVector& Location, float Yaw)
 	{
 		const FRotator Facing(0.f, Yaw, 0.f);
-		if (!Pawn->TeleportTo(Location, Facing))
+		// 겹치면 바닥 속에 넣지 않고 위로 조금씩 비켜 다시 해 본다 — 12-11 신전 영상 판: 표지가 바닥 높이라 검사 없이 넣어 바닥 50 cm 속에 끼었다
+		bool bMoved = false;
+		for (int32 Try = 0; Try <= LiftTries && !bMoved; ++Try)
 		{
+			bMoved = Pawn->TeleportTo(Location + FVector(0.0, 0.0, LiftStep * Try), Facing);
+		}
+		if (!bMoved)
+		{
+			UE_LOG(LogGrimDungeon, Warning, TEXT("[Server] %s 되돌릴 자리 %s 가 %d 번 비켜도 막혀 검사 없이 넣음"), *GetNameSafe(Pawn), *Location.ToCompactString(), LiftTries);
 			Pawn->TeleportTo(Location, Facing, false, true);
 		}
 		if (ACharacter* Character = Cast<ACharacter>(Pawn))
@@ -90,9 +124,13 @@ void AGrimDungeonRespawnPoint::BeginPlay()
 
 FTransform AGrimDungeonRespawnPoint::GetReturnTransform() const
 {
-	// 상자 바닥 가운데에 선다
-	const FVector Feet = GetActorLocation() - FVector(0.0, 0.0, Trigger->GetScaledBoxExtent().Z);
-	return FTransform(FRotator(0.f, GetActorRotation().Yaw, 0.f), Feet + FVector(0.0, 0.0, GrimDungeonFallLocal::StandHeight));
+	// 표지 상자 위에서 아래로 쏘아 밟을 바닥을 찾는다 — 표지를 바닥 높이 · 상자 가운데 · 더 위 어디에 두어도 바닥 위에 선다(12-11).
+	// 못 찾으면 상자 바닥 가운데
+	using namespace GrimDungeonFallLocal;
+	const double Half = Trigger->GetScaledBoxExtent().Z;
+	FVector Feet = GetActorLocation() - FVector(0.0, 0.0, Half);
+	FindFloor(GetWorld(), GetActorLocation() + FVector(0.0, 0.0, Half), Half * 2.0 + FloorSearchBelow, this, Feet);
+	return FTransform(FRotator(0.f, GetActorRotation().Yaw, 0.f), Feet + FVector(0.0, 0.0, StandHeight));
 }
 
 void AGrimDungeonRespawnPoint::HandleOverlap(UPrimitiveComponent*, AActor* OtherActor, UPrimitiveComponent*, int32, bool, const FHitResult&)
@@ -182,7 +220,13 @@ bool AGrimDungeonFallVolume::Recover(APawn* Pawn)
 		return false;
 	}
 	const FTransform Return = Point->GetReturnTransform();
-	MoveTo(Pawn, Return.GetLocation(), Return.Rotator().Yaw);
+	// 캡슐 반높이 + 여유만큼 바닥 위(표지는 StandHeight 를 가정한다)
+	FVector At = Return.GetLocation();
+	if (const ACharacter* Character = Cast<ACharacter>(Pawn); Character && Character->GetCapsuleComponent())
+	{
+		At.Z += Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + FloorClearance - StandHeight;
+	}
+	MoveTo(Pawn, At, Return.Rotator().Yaw);
 
 	if (UAbilitySystemComponent* ASC = UGrimSpellAbility::FindTargetASC(Pawn))
 	{

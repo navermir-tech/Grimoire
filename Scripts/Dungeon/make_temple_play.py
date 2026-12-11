@@ -160,6 +160,26 @@ if PUZZLE_FIRST:
     fight(6450, 3400, -400, 5000, 3900, -300, 30)
     mark("불섬_싸움끝")
 
+# 떨어짐 확인(QA-DGN-065, 12-11): 솟은 불 다리(폭 360, y 3220 ~ 3580) 옆으로 일부러 걸어 떨어진다 → 구름 바다에서 섬 입구 C 로 되돌림 →
+# 그 자리에서 다시 걸어지는지(바닥 속에 끼지 않는지). fallcheck
+if "fallcheck" in sys.argv[1:]:
+    walk((6900, 3400), (7300, 3400))
+    # 북쪽(+Y)을 보고 W 를 1.5 초 — walk 는 되돌린 뒤에도 같은 목표로 걸어 다시 떨어지므로 키로만
+    lines.append("look 90 0")
+    lines.append("key W 1.5")
+    state["yaw"] = 90.0
+    lines.append("wait 8")
+    mark("떨어짐_뒤")
+    lines.append("shot Saved/QA/play/temple_fall_respawn.png")
+    walk((4700, 3300))
+    mark("섬입구_걸음")
+    lines.append("wait 1")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_fallcheck.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
 # ── 탑 밑 방(잠기는 싸움 방 — 사냥꾼 대장) → 바람 탑 ──
 # 문 바로 안의 가림 벽(x 7950)을 남쪽으로 돌아 든다
 # 문 앞에서 숨 고르기 — 사람은 마나가 바닥인 채 잠기는 방에 들지 않는다. 12-11 판 13: 각본이 불섬에서 적이 다 쓰러진 뒤에도
