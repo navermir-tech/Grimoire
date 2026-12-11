@@ -24,6 +24,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Creatures/Boss/GrimBossChest.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
@@ -578,6 +579,43 @@ bool FGrimDungeonFallTest::RunTest(const FString& Parameters)
 	// 사람이 아닌 것(주인 없는 폰)은 옮기지 않는다
 	ACharacter* Stray = World->SpawnActor<ACharacter>(ACharacter::StaticClass(), FTransform(FVector(0.0, 0.0, -3000.0)));
 	TestFalse(TEXT("사람 아닌 폰은 그대로 떨어진다"), AGrimDungeonFallVolume::Recover(Stray));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimDungeonFallFloorTest, "Grimoire.Dungeon.FallFloor",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGrimDungeonFallFloorTest::RunTest(const FString& Parameters)
+{
+	// 12-11 신전 영상 판: 섬 입구 표지가 바닥 높이에 놓여 떨어진 사람이 바닥 50 cm 속에 끼었다(QA-DGN-046 · 065).
+	// 표지를 바닥 · 바닥 + 150(상자 가운데) · 바닥 + 300 어디에 두어도 되돌린 사람은 바닥 위에 선다
+	GrimDungeonTestLocal::FScopedWorld Scoped(TEXT("GrimDungeonFallFloorWorld"));
+	UWorld* World = Scoped.World;
+	World->GetSubsystem<UGrimDungeonSubsystem>();
+	AStaticMeshActor* Floor = World->SpawnActor<AStaticMeshActor>(FVector(0.0, 0.0, -50.0), FRotator::ZeroRotator);
+	Floor->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Floor->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Floor->SetActorScale3D(FVector(300.0, 60.0, 1.0)); // 윗면 z 0, x ±15000
+	Floor->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+
+	const double Heights[] = { 0.0, 150.0, 300.0 };
+	for (int32 i = 0; i < UE_ARRAY_COUNT(Heights); ++i)
+	{
+		const double X = -6000.0 + 6000.0 * i;
+		AGrimDungeonRespawnPoint* Point = World->SpawnActor<AGrimDungeonRespawnPoint>(AGrimDungeonRespawnPoint::StaticClass(), FTransform(FVector(X, 0.0, Heights[i])));
+		const FString What = FString::Printf(TEXT("표지 바닥 + %.0f"), Heights[i]);
+		TestEqual(What + TEXT(": 돌아올 자리의 발은 바닥(z 0)"), Point->GetReturnTransform().GetLocation().Z - 100.0, 0.0, 1.0);
+		// 사람마다 새로(앞 사람이 다른 표지 상자에 들어가 「마지막 섬」이 되지 않게)
+		ACharacter* Faller = Scoped.SpawnPlayer(FVector(X + 200.0, 0.0, -3000.0), true);
+		TestTrue(What + TEXT(": 되돌림"), AGrimDungeonFallVolume::Recover(Faller));
+		const double Bottom = Faller->GetActorLocation().Z - Faller->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		TestTrue(What + FString::Printf(TEXT(": 캡슐 밑(%.1f)이 바닥 위 0 ~ 60 cm"), Bottom), Bottom >= -1.0 && Bottom <= 60.0);
+		TestTrue(What + TEXT(": 표지 곁(2D 50 cm 안)"), FVector::Dist2D(Faller->GetActorLocation(), Point->GetActorLocation()) < 50.0);
+	}
+
+	// 바닥이 없으면 예전대로 상자 바닥 가운데(표지 − 150) + 100
+	AGrimDungeonRespawnPoint* Air = World->SpawnActor<AGrimDungeonRespawnPoint>(AGrimDungeonRespawnPoint::StaticClass(), FTransform(FVector(40000.0, 0.0, 5000.0)));
+	TestEqual(TEXT("바닥이 없으면 상자 바닥 + 100"), Air->GetReturnTransform().GetLocation().Z, 5000.0 - 150.0 + 100.0, 1.0);
 	return true;
 }
 
