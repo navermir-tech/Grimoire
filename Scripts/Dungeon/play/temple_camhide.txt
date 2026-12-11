@@ -19,5 +19,36 @@ look 73 0
 wait 1.5
 mark 방_가운데
 shot Saved/QA/play/temple_camhide_center.png
+cmd BugItGo 2800 1500 -199890
+cmd Walk
+wait 2
+look 0 -35
+cmd Grim.Camera.SelfHide 0
+wait 1
+shot Saved/QA/play/temple_camshadow_0_show.png
+cmd Grim.Camera.SelfHide 2
+wait 1
+shot Saved/QA/play/temple_camshadow_0_hide.png
+look 90 -35
+cmd Grim.Camera.SelfHide 0
+wait 1
+shot Saved/QA/play/temple_camshadow_90_show.png
+cmd Grim.Camera.SelfHide 2
+wait 1
+shot Saved/QA/play/temple_camshadow_90_hide.png
+look 180 -35
+cmd Grim.Camera.SelfHide 0
+wait 1
+shot Saved/QA/play/temple_camshadow_180_show.png
+cmd Grim.Camera.SelfHide 2
+wait 1
+shot Saved/QA/play/temple_camshadow_180_hide.png
+look 270 -35
+cmd Grim.Camera.SelfHide 0
+wait 1
+shot Saved/QA/play/temple_camshadow_270_show.png
+cmd Grim.Camera.SelfHide 2
+wait 1
+shot Saved/QA/play/temple_camshadow_270_hide.png
 cmd Grim.Camera.SelfHide -1
 quit
