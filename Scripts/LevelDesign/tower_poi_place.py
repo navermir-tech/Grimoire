@@ -23,8 +23,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "Terrain"))
 import landmark_greybox  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tower_poi_dress  # noqa: E402  — 16차 꾸밈(둘레 지형 · 곳 사이)
 
 MAP_PATH = "/Game/Grimoire/Maps/L_OpenBeta"
+if os.path.exists(os.path.join(ROOT, "Saved", "TowerPoi", "HOLD")):     # 잠깐 멈춤(다른 차례가 먼저 — 파일을 지우면 다시 놓는다)
+    raise RuntimeError("Saved/TowerPoi/HOLD — 놓기 보류")
 TAG = "TowerPoi"
 REVERT = os.environ.get("GRIM_TOWER_POI_REVERT") == "1"
 DRY = os.environ.get("GRIM_TOWER_POI_DRY") == "1"
@@ -78,6 +82,14 @@ if not DRY:
         if package.startswith("/Game/__ExternalActors__/"):
             old_files.append(os.path.join(ROOT, "Content", *package[len("/Game/"):].split("/")) + ".uasset")
         actors.destroy_actor(a)
+    # 꾸밈 폴리지(이 스크립트 몫 타입 FT_TowerPoi_* 만 — 들판 꾸밈 FT_Meadow_* 등은 건드리지 않는다)
+    n_ft = 0
+    for asset_path in eal.list_assets(tower_poi_dress.FOL_DIR, False, False):
+        ft = unreal.load_asset(asset_path.split(".")[0])
+        if ft:
+            unreal.InstancedFoliageActor.remove_all_instances(world, ft)
+            n_ft += 1
+    log(f"꾸밈 폴리지 타입 {n_ft} 인스턴스 걷음")
     hidden_prev = json.load(open(HIDDEN_JSON, encoding="utf-8")) if os.path.exists(HIDDEN_JSON) else []
     for label in hidden_prev:
         if label in by_label:
@@ -319,6 +331,15 @@ for k in range(6):
         a_deg + 90 + rng.uniform(-10, 10), rng.uniform(0.95, 1.15))
 shape(p, "Cylinder", "BrazierBase", 0.0, 5.0, 1.8, 1.8, 0.35, sink=0.15, mat="MI_GrimEnv_Flagstone")       # 화로 받침(낮은 원통) — 윗면 땅 위 0.2 m
 brazier = prop(p, "D20_Campfire", "Brazier", 0.0, 5.0, scale=1.3, z_off=0.2)
+# 17d: 식은 화로에서 가는 연기 — 큰길(56 m)에서 돌담 너머로 보이는 자연 단서(표지판 없이). 에셋은 tower_poi_assets.py(NS_TowerPoi_BrazierSmoke)
+smoke_sys = unreal.load_asset("/Game/Grimoire/LevelDesign/TowerPoi/FX/NS_TowerPoi_BrazierSmoke") if not DRY else None
+if brazier and smoke_sys:
+    bl = brazier.get_actor_location()
+    sm = actors.spawn_actor_from_class(unreal.NiagaraActor, unreal.Vector(bl.x, bl.y, bl.z + 45.0), unreal.Rotator(0, 0, 0))
+    sm.niagara_component.set_asset(smoke_sys)
+    stamp(sm, p, "BrazierSmoke", "/Play")
+elif not DRY:
+    log("경고: 화로 연기 에셋 없음 — run_place.ps1 -Assets 먼저")
 lamp_a = prop(p, "D04_StoneLamp", "LampSeen", 6.5, -1.5, yaw=0)
 lamp_b = prop(p, "D04_StoneLamp", "LampHidden", (ring_r + 1.6) * math.cos(math.radians(lamp_hidden_deg)), (ring_r + 1.6) * math.sin(math.radians(lamp_hidden_deg)), yaw=0)
 door_spec = next(x for x in p["Pieces"] if x["Use"] == "Door")
@@ -388,9 +409,14 @@ mesh_fit(p, "/Game/Grimoire/Environment/Tower2/SM_Camp_Waystone/StaticMeshes/SM_
 # 깃대 6.5 m + 붉은 천(나무 · 깃발 재질) — 표지 돌보다 높고 색이 들판에서 튄다
 shape(p, "Cylinder", "FlagPole", -1.4, 3.2, 0.12, 0.12, 6.5, sink=0.3, mat="MI_GrimEnv_Wood")
 # 천은 역광에서 검은 네모였다(8차) — 깃발 무늬를 회색으로 빼고 붉게 물들여 약하게 빛낸다
-flag_mat = derived_mi("MI_GrimEnv_BannerRed", "MI_GrimEnv_Banner", vectors=[("Tint", (0.80, 0.12, 0.07)), ("EmissiveColor", (0.95, 0.16, 0.08))],
-                      scalars=[("Desaturate", 1.0), ("EmissiveStrength", 0.35)])
-shape(p, "Cube", "FlagCloth", -1.4, 3.2 + 0.55, 0.04, 1.0, 1.3, z_off=4.8, block=False, mat=flag_mat)
+# 16차(남은 메모 「깃발 역광」): 15차까지 천이 큰길에서 보면 해를 등져 검은 네모였다 → 빛을 더 내고(천을 비친 빛 — 0.35 → 1.1),
+# 천 넓은 면이 큰길(서남서)을 보게 돌린다(전엔 X 축 두께 — 큰길에서 모서리에 가깝게 보였다). 둘째 천(조금 작고 아래로 처짐)으로 날리는 꼴
+flag_mat = derived_mi("MI_GrimEnv_BannerRed", "MI_GrimEnv_Banner", vectors=[("Tint", (0.85, 0.13, 0.07)), ("EmissiveColor", (1.0, 0.20, 0.09))],
+                      scalars=[("Desaturate", 1.0), ("EmissiveStrength", 1.1)])
+road_yaw = math.degrees(math.atan2(1040 - (p["Center"]["X"] - 1.4), 545 - (p["Center"]["Y"] + 3.2)))   # 깃대 → 큰길 점(월드 X = 북)
+fx, fy = math.cos(math.radians(road_yaw + 90)) * 0.55, math.sin(math.radians(road_yaw + 90)) * 0.55       # 천 가운데 = 깃대에서 면을 따라 0.55 m
+shape(p, "Cube", "FlagCloth", -1.4 + fy, 3.2 + fx, 0.04, 1.0, 1.3, z_off=4.8, yaw=road_yaw, block=False, mat=flag_mat)
+shape(p, "Cube", "FlagTail", -1.4 + fy * 2.6, 3.2 + fx * 2.6, 0.04, 0.6, 0.9, z_off=4.85, yaw=road_yaw + 12, pitch=0, block=False, mat=flag_mat)
 
 # ═════ 3. 빛가루 약초 밭 ═════
 p = POIS["Poi_PondEast_Herbs"]
@@ -454,76 +480,37 @@ hole_mat = derived_mi("MI_GrimEnv_HoleDark", "MI_GrimEnv_StoneDark", vectors=[("
 # 10차(메인 9차 검토): 매끈한 베이지 빵 덩어리 · 풀 안 보임 · 구멍이 둔덕 위 검은 호 → 어두운 흙 · 둘레 아래 풀 · 한쪽이 솟은 등 · 다가오는 쪽 옆면의 40~50 cm 구멍
 # MI_GrimEnv_Soil 은 이미 Tint 0.36 · 0.26 · 0.18(돌 결 · 탈색 0.3) — 같은 값 근처로는 그대로 베이지였다(10차). 탈색을 다 하고 어둡게, 결(Macro)을 세게
 soil_mat = derived_mi("MI_GrimEnv_SoilDark", "MI_GrimEnv_Soil", vectors=[("Tint", (0.15, 0.10, 0.065))], scalars=[("Desaturate", 1.0), ("MacroStrength", 0.8), ("MossAmount", 0.3)])
-GRASS = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Grass_Flowers_Foliage/Meshes/SM_Fol_Grass_Clump_{0}"
-ROCK = "/Game/Grimoire/Environment/Rocks/SM_Rock_MeadowA/StaticMeshes/SM_Rock_MeadowA"
-for k, (off_side, off_back, s) in enumerate([(0.0, 0.0, 1.0), (5.0, 1.2, 0.8), (-4.8, 0.9, 0.75)]):
+# 16차(남은 메모 「둔덕 두 겹」): 타원체 셋 · 원판 구멍 블록아웃 → 블렌더로 짠 한 덩이 둔덕 메시(art/tools/blender_burrow_mound.py — 메타볼로 녹인 몸 ·
+# 솟은 등 · 앞 비탈, 불리언으로 둔덕 속까지 판 굴). 굴 입은 메시 +X(원점에서 1.85 m · 높이 22 cm) — 다가오는 쪽을 보게 요 = face_yaw.
+# 둘레 풀 · 마른 풀 · 돌은 tower_poi_dress.py(폴리지 인스턴스)
+BURROW_MOUNDS = [(0.0, 0.0, 1.0), (5.0, 1.2, 0.8), (-4.8, 0.9, 0.75)]
+burrow_dir = (du, dv)
+HOLE_LOCAL = (1.85, 0.0, 0.22)       # m — 메시 지역(굴 입 가운데)
+for k, (off_side, off_back, s) in enumerate(BURROW_MOUNDS):
     lx, ly = pu * off_side - du * off_back, pv * off_side - dv * off_back
     sgn = 1 if k % 2 == 0 else -1
 
     def at_m(a, b):           # 둔덕 지역(옆 a · 앞 b, m) → 흥미지점 지역 좌표
         return lx + pu * a + du * b, ly + pv * a + dv * b
 
-    # 둔덕 = 타원체 셋의 합: 몸 · 솟은 등(뒤 · 한쪽으로 치우쳐 몸을 거의 덮음) · 넓은 앞 비탈(구멍이 서는 가파른 면)
-    ra, rb, h, sink = 2.0 * s, 1.5 * s, 0.75 * s, 0.2 * s
-    parts = [(0.0, 0.0, ra, rb, h, sink),
-             (ra * 0.2 * sgn, -rb * 0.25, 0.8 * ra, 0.75 * rb, h + 0.25 * s, sink),
-             (0.0, rb * 0.72, 0.85 * ra, 0.45 * s, 0.62 * s, 0.05 * s)]
-
-    def surf(a, b):           # 그 자리 둔덕 겉 높이(m, 땅 위) — 없으면 음수
-        best = -1.0
-        for (ca, cb, xa, xb, hh, sk) in parts:
-            q = ((a - ca) / xa) ** 2 + ((b - cb) / xb) ** 2
-            if q < 1.0:
-                best = max(best, hh * math.sqrt(1.0 - q) - sk)
-        return best
-
-    for j, (ca, cb, xa, xb, hh, sk) in enumerate(parts):
-        x_, y_ = at_m(ca, cb)
-        shape(p, "Sphere", ("Mound_{0}", "MoundHump_{0}", "MoundFront_{0}")[j].format(k), x_, y_, 2 * xa, 2 * xb, 2 * hh, yaw=side_yaw, sink=sk, block=True, mat=soil_mat)
-    for j in range(12):              # 둔덕 아래 둘레를 두르는 풀 — 땅에 서서 흙의 아랫단을 가린다(구멍 앞은 비움)
-        t = (j + rng.uniform(-0.3, 0.3)) * math.tau / 12
-        if math.cos(t) > 0.8:
-            continue
-        fr = rng.uniform(0.92, 1.08)
-        x_, y_ = at_m(fr * ra * math.sin(t), fr * rb * math.cos(t))
-        mesh_fit(p, GRASS.format(rng.choice((1, 2, 3))), f"MoundGrass_{k}_{j}", x_, y_, rng.uniform(1.1, 1.6) * s, sink=0.05)
-    # 겉의 매끈한 반죽 느낌을 깬다(11차 메인 검토): 등 · 옆에 작은 풀 더미와 잔돌
-    for j in range(5):
-        for _ in range(20):
-            a, b = rng.uniform(-0.75, 0.75) * ra, rng.uniform(-0.8, 0.35) * rb
-            z = surf(a, b)
-            if z > 0.15:
-                break
-        x_, y_ = at_m(a, b)
-        mesh_fit(p, GRASS.format(rng.choice((1, 2, 3))), f"MoundTopGrass_{k}_{j}", x_, y_, rng.uniform(0.5, 0.8) * s, sink=0.0, z_off=z - 0.06)
-    for j in range(3):
-        for _ in range(20):
-            a, b = rng.uniform(-0.85, 0.85) * ra, rng.uniform(-0.85, 0.3) * rb
-            z = surf(a, b)
-            if z > 0.1:
-                break
-        x_, y_ = at_m(a, b)
-        mesh_fit(p, ROCK, f"MoundPebble_{k}_{j}", x_, y_, rng.uniform(0.22, 0.38) * s, sink=0.0, z_off=z - 0.06)
-    # 굴 어귀(11차엔 좁은 앞턱이 둔덕 밖으로 튀어나와 묻힌 토관 끝으로 읽힘 → 13차 넓은 앞 비탈 + 흙 턱 셋은 턱이 손가락처럼 보이고 구멍을 가림)
-    # 14차: 흙 턱 없이, 넓은 앞 비탈의 아래 가파른 곳(약 66°)에 옆으로 넓은 검은 타원 — 아랫단이 땅에 닿는 굴 입
-    ca, cb, xa, xb, hh, sk = parts[2]
-    f = 0.85
-    hz = hh * math.sqrt(1.0 - f * f) - sk
-    slope = math.atan2(hh * f, xb * math.sqrt(1.0 - f * f))     # 그 자리 비탈(수평에서, 라디안)
-    nb, nz = math.sin(slope), math.cos(slope)                    # 바깥 법선(앞 · 위)
-    tb, tz = -math.cos(slope), math.sin(slope)                   # 면을 따라 위로
-    hb = cb + xb * f
-    x_, y_ = at_m(0.0, hb + 0.015 * nb)
-    # 원판 지역 X = 비탈을 따라(높이), Y = 옆(너비) — 요가 다가오는 쪽, 피치가 X 를 기울인다
-    shape(p, "Cylinder", f"Hole_{k}", x_, y_, 0.5 * s, 0.78 * s, 0.01, z_off=hz + 0.015 * nz, yaw=face_yaw, pitch=-math.degrees(slope), block=False, mat=hole_mat)
-    # 파낸 흙더미 — 구멍 곁 낮은 무더기(굴이라는 표시)
-    x_, y_ = at_m(0.75 * s * sgn, hb + 0.35)
-    shape(p, "Sphere", f"Spoil_{k}", x_, y_, 0.9 * s, 0.7 * s, 0.4 * s, yaw=side_yaw + 25, sink=0.08, block=False, mat=soil_mat)
-    # 마른 풀은 구멍 앞이 아니라 옆(흙더미 반대쪽) — 10차엔 앞을 가려 구멍이 안 보였다
-    x_, y_ = at_m(-0.85 * sgn, hb + 0.45)
+    mound = mesh_fit(p, f"/Game/Grimoire/Environment/Burrow/SM_BurrowMound_{'AB'[k % 2]}/StaticMeshes/SM_BurrowMound_{'AB'[k % 2]}", f"Mound_{k}", lx, ly, 0, yaw=face_yaw, sink=0.08 * s, block=True, scale=s)
+    if mound:
+        mound.static_mesh_component.set_collision_profile_name("BlockAll")
+    # 굴 입 자리(각본 make_tour 가 겨누는 점) — 액터 없이 보고에만
+    hx, hy = at_m(0.0, HOLE_LOCAL[0] * s)
+    wx, wy = local(p, hx, hy)
+    gz = ground_at(wx, wy)
+    if gz is not None:
+        report["placed"].append({"poi": p["Name"], "label": f"{TAG}_{p['Name']}_Hole_{k}", "class": "Point", "x": round(wx), "y": round(wy),
+                                 "z": round(gz + (HOLE_LOCAL[2] - 0.08) * s * 100.0)})
+    # 마른 풀은 굴 입 앞이 아니라 옆 — 10차엔 앞을 가려 구멍이 안 보였다
+    x_, y_ = at_m(-0.95 * sgn * s, 2.3 * s)
     grass = prop(p, "D02_DryGrass", f"DryGrass_{k}", x_, y_)
     if grass:      # 다 타면 굴에서 재칼로프가 튀어나와(겁 많음) 멈칫했다 달아난다 — 자리 값, C++ CreaturesOnReward(플레이어 쪽에 나옴, ini CreatureSpawn*)
         set_prop_extra(grass, "creatures_on_reward", "Jackalope:1")
+
+# ═════ 꾸밈(16차~) — 둘레 지형 · 곳 사이 ═════
+tower_poi_dress.run(globals())
 
 # ───── 저장 · 보고 ─────
 if not DRY:
