@@ -83,7 +83,10 @@ namespace GrimHunterLocal
 #if !UE_BUILD_SHIPPING
 	/** 시험(피하기 확인 — QA-HUN-002): 사냥꾼이 쏜 직후 대상 플레이어를 이만큼 옆으로 옮긴다. 0 = 끔 */
 	TAutoConsoleVariable<float> CVarAutoDodge(TEXT("grim.Hunters.AutoDodge"), 0.f,
-		TEXT("시험: 사냥꾼이 쏜 0.1초 뒤 대상 플레이어를 이만큼(cm) 옆으로 옮긴다(피하기 확인). 0 = 끔"));
+		TEXT("시험: 사냥꾼이 쏜 0.1초 뒤 대상 플레이어를 이만큼(cm) 옆으로 옮긴다(피하기 확인, 왼쪽 · 오른쪽 번갈아). 0 = 끔"));
+
+	/** 시험 피하기 방향 — 한쪽으로만 옮기면 몇 번 뒤 벽에 막혀(쓸기) 못 피한다 */
+	bool bDodgeLeft = false;
 #endif
 }
 
@@ -236,6 +239,14 @@ void AGrimHunter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UGrimVitalAttributeSet::GetHealthAttribute()).Remove(HealthChangedHandle);
 	}
+	if (AbilitySystem)
+	{
+		for (const TPair<FGameplayTag, FDelegateHandle>& Pair : StunTagHandles)
+		{
+			AbilitySystem->RegisterGameplayTagEvent(Pair.Key, EGameplayTagEventType::NewOrRemoved).Remove(Pair.Value);
+		}
+	}
+	StunTagHandles.Reset();
 	if (AGrimFXPulse* Glow = WandGlow.Get())
 	{
 		Glow->Destroy();
@@ -285,6 +296,17 @@ void AGrimHunter::InitServer()
 		}
 	}
 	CastHandle = AbilitySystem->GiveAbility(FGameplayAbilitySpec(UGrimHunterCastAbility::StaticClass(), 1, INDEX_NONE, this));
+	// 감전(풀멘이 젖은 대상에) · 맨드레이크 기절 — 붙으면 예고를 끊고 새 시전을 안 한다(태그 목록은 ini)
+	for (const FName& Name : UGrimHunterSettings::Get()->StunTags)
+	{
+		const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(Name, false);
+		if (!Tag.IsValid())
+		{
+			UE_LOG(LogGrimHunters, Warning, TEXT("StunTags: 태그 %s 가 없다"), *Name.ToString());
+			continue;
+		}
+		StunTagHandles.Emplace(Tag, AbilitySystem->RegisterGameplayTagEvent(Tag, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AGrimHunter::HandleStunTagChanged));
+	}
 
 	// 겉모습: 탑 NPC 와 같은 몸, 표의 옷 색 · 안감 속성 · 고리 수
 	const FGrimAppearanceCatalog& Catalog = UGrimAppearanceSettings::GetCatalog();
@@ -588,7 +610,7 @@ void AGrimHunter::ApplyDecision(const FGrimHunterDecision& Decision)
 			}
 		}
 	}
-	if (Decision.bCast && !bCasting && Def && !Def->Spells.IsEmpty() && AbilitySystem)
+	if (Decision.bCast && CanStartCastServer() && Def && !Def->Spells.IsEmpty() && AbilitySystem)
 	{
 		AbilitySystem->TryActivateAbility(CastHandle);
 	}
@@ -852,6 +874,70 @@ void AGrimHunter::Tick(float DeltaSeconds)
 	}
 }
 
+// ───────────────────────── 감전 · 기절(서버) ─────────────────────────
+
+void AGrimHunter::HandleStunTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	UpdateStunServer();
+}
+
+void AGrimHunter::UpdateStunServer()
+{
+	const FGrimHunterDef* Def = GetDef();
+	UWorld* World = GetWorld();
+	if (!AbilitySystem || !World || !HasAuthority())
+	{
+		return;
+	}
+	bool bTagged = false;
+	for (const TPair<FGameplayTag, FDelegateHandle>& Pair : StunTagHandles)
+	{
+		bTagged = bTagged || AbilitySystem->HasMatchingGameplayTag(Pair.Key);
+	}
+	const double Now = World->GetTimeSeconds();
+	if (bTagged && !bStunned)
+	{
+		if (Now < StunImmuneUntil)
+		{
+			if (!bStunIgnored)
+			{
+				bStunIgnored = true;
+				++StunIgnoredCount;
+				UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 감전 — 면역으로 막힘(남은 %.1f초, 막힘 %d · 끊김 %d)"), *GetName(), StunImmuneUntil - Now, StunIgnoredCount, StunInterruptCount);
+			}
+			return;
+		}
+		bStunned = true;
+		if (bCasting)
+		{
+			++StunInterruptCount;
+			UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 감전 — 예고 끊김(끊김 %d · 막힘 %d)"), *GetName(), StunInterruptCount, StunIgnoredCount);
+			// 끊긴 시전은 EndAbility → EndCastServer 로 완드 빛을 끈다. 재사용 대기(NextCastTime)는 시작할 때 이미 잡혀 그대로 돈다
+			AbilitySystem->CancelAbilityHandle(CastHandle);
+		}
+		else
+		{
+			UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 감전 — 시전 멈춤"), *GetName());
+		}
+	}
+	else if (!bTagged)
+	{
+		if (bStunned)
+		{
+			bStunned = false;
+			const float Immune = Def ? Def->ShockImmuneSeconds : 0.f;
+			StunImmuneUntil = Now + Immune;
+			UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 감전 풀림 — 면역 %.1f초"), *GetName(), Immune);
+		}
+		bStunIgnored = false;
+	}
+}
+
+bool AGrimHunter::TryCastForTest()
+{
+	return CanStartCastServer() && AbilitySystem && AbilitySystem->TryActivateAbility(CastHandle);
+}
+
 // ───────────────────────── 시전(서버) ─────────────────────────
 
 float AGrimHunter::BeginCastServer()
@@ -943,7 +1029,8 @@ bool AGrimHunter::ReleaseCastServer()
 	{
 		// 쏜 뒤에 옆으로 걸어 피한 것처럼(유도가 없으니 빗나가야 한다)
 		TWeakObjectPtr<AActor> WeakGoal(Goal);
-		const FVector Side = FVector::CrossProduct(FVector::UpVector, Direction.GetSafeNormal2D()) * Dodge;
+		GrimHunterLocal::bDodgeLeft = !GrimHunterLocal::bDodgeLeft;
+		const FVector Side = FVector::CrossProduct(FVector::UpVector, Direction.GetSafeNormal2D()) * (GrimHunterLocal::bDodgeLeft ? -Dodge : Dodge);
 		FTimerHandle DodgeTimer;
 		GetWorldTimerManager().SetTimer(DodgeTimer, FTimerDelegate::CreateWeakLambda(this, [WeakGoal, Side]()
 		{

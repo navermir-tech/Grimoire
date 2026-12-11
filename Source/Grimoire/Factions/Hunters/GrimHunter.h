@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
 #include "GameplayAbilitySpecHandle.h"
+#include "GameplayTagContainer.h"
 #include "Core/GrimTargetingTypes.h"
 #include "Core/GrimAttackGuard.h"
 #include "Factions/Hunters/GrimHunterTypes.h"
@@ -112,6 +113,18 @@ public:
 	/** 서버: 지금 부하를 부른다(시험용 — 싸움 시작 때와 같은 길. 한 판에 한 번) */
 	void CallMinionsForTest() { CallMinionsServer(); }
 
+	// ── 감전 · 기절(UGrimHunterSettings::StunTags, 서버) ──
+	/** 지금 움직이지 못하는 상태를 따르는 중(면역으로 무시한 것은 아님) */
+	bool IsStunnedServer() const { return bStunned; }
+	bool IsCastingServer() const { return bCasting; }
+	/** 새 시전을 시작할 수 있나 — 시전 중 · 감전 중이 아님. Think 와 시험이 같이 쓴다 */
+	bool CanStartCastServer() const { return !bCasting && !bStunned && !bDown; }
+	/** 감전으로 예고를 끊은 수 · 면역으로 따르지 않은 수(로그 · 시험) */
+	int32 GetStunInterruptCount() const { return StunInterruptCount; }
+	int32 GetStunIgnoredCount() const { return StunIgnoredCount; }
+	/** 시험: Think 를 거치지 않고 지금 시전을 시작한다(CanStartCastServer 가 거짓이면 안 함) */
+	bool TryCastForTest();
+
 	// ── 시전(UGrimHunterCastAbility 가 부른다, 서버) ──
 	/** 완드 빛 시작. 돌려주는 값 = 완드 빛 시간 */
 	float BeginCastServer();
@@ -134,6 +147,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void InitServer();
+	void HandleStunTagChanged(const FGameplayTag Tag, int32 NewCount);
+	/** 태그를 다시 보고 감전에 들거나(예고 끊음) 풀린다(면역 시작) */
+	void UpdateStunServer();
 	void SetupLooks();
 	void AttachHipBook();
 	/** 각 화면: 손(WandBone)에 보이기만 하는 완드(복제 안 함) — 완드 빛 · 볼트가 그 끝에서 나온다 */
@@ -237,6 +253,14 @@ protected:
 	FTimerHandle ThinkTimer;
 	FTimerHandle VanishTimer;
 	FDelegateHandle HealthChangedHandle;
+	/** 감전 · 기절 — 태그가 붙거나 떨어질 때(StunTags 마다 하나) */
+	TArray<TPair<FGameplayTag, FDelegateHandle>> StunTagHandles;
+	bool bStunned = false;
+	/** 면역 동안 붙은 것 — 떨어질 때까지 한 번만 센다 */
+	bool bStunIgnored = false;
+	double StunImmuneUntil = -1.0;
+	int32 StunInterruptCount = 0;
+	int32 StunIgnoredCount = 0;
 	TArray<FGrimHunterLootDrop> LastLoot;
 
 	/** 움직임: Think 가 정하고 Tick 이 걷는다 */

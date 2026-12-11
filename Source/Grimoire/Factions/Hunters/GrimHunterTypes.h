@@ -122,6 +122,11 @@ struct GRIMOIRE_API FGrimHunterDef
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float CastWindup = 0.8f;
 	/** 쏜 뒤 다음 시전까지 */
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float CastCooldown = 2.5f;
+	/**
+	 * 감전 · 기절(UGrimHunterSettings::StunTags)이 풀린 뒤 이 초 동안은 다시 걸려도 예고를 끊지 않고 시전도 막지 않는다(걸음은 마법 쪽이 멈춘다).
+	 * 0 = 없음. 대장은 임시 6 초(메인 12-11) — 풀멘을 예고에 맞춰 쓰면 공격 대부분을 지울 수 있어서. 풀멘을 쓰는 봇이 생기면 잰다
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Hunter") float ShockImmuneSeconds = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Hunter") EGrimHunterCreaturePolicy Creatures = EGrimHunterCreaturePolicy::Ignore;
 

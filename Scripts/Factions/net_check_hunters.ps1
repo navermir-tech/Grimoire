@@ -6,9 +6,10 @@
 # 순서(서버 시계 = 참가자 접속 뒤 초):
 #   ① 추적자 하나를 호스트 앞 15 m 에 세우고 싸움 → 맞음(호스트 체력이 준다)
 #   ② 방어막(State.Shielded) 폄 → 볼트가 막힘(막은 수가 늘고 체력 그대로)
-#   ③ 방어막 걷고 시험 피하기(grim.Hunters.AutoDodge — 쏜 뒤 옆으로 4 m) → 빗나감(체력 그대로)
+#   ③ 방어막 걷고 시험 피하기(grim.Hunters.AutoDodge — 쏜 뒤 옆으로 4 m, 왼쪽 · 오른쪽 번갈아) → 빗나감(체력 그대로)
 #   ④ 추적자를 쓰러뜨림 → 순간이동처럼 사라지고 전리품(솔 등)이 두 쪽 바닥에 같게, 한 번만
 #   ⑤ 대장을 세우고 반까지 깎음 → 폭주 · 추적자 둘을 부름(두 쪽 같게) → 모두 쓰러뜨림
+#   ⑥ 감전(QA-HUN-017 ③) — 대장 하나를 워터젯으로 적시고 풀멘: 감전 → 6 초 면역 안 번개는 막힘 → 다시 감전
 # 덤프([HunterDump])는 사냥꾼 체력이 바뀌지 않는 틈에 찍어 두 쪽을 견준다.
 param(
 	[int]$Port = 17811,
@@ -229,18 +230,25 @@ $Plan = @(
 	@(78, "Grim.Hunters.Damage 10000 All"),
 	@(86, "Grim.Hunters.Dump"),                                   # ⑤ 모두 쓰러짐
 	@(88, "Grim.Hunters.Loot Tracker 2000"), @(88, "Grim.Hunters.Loot Butcher 2000"), @(88, "Grim.Hunters.Loot Officer 2000"),
-	@(92, "HUNTERCHECK_DONE"))
+	# ⑥ 감전(QA-HUN-017 ③): 사냥꾼을 비우고 대장 하나 — 워터젯으로 적시고 풀멘. 첫 번개 = 감전(예고 끊김 · 시전 멈춤), 풀린 뒤 6 초 안 번개 = 면역으로 막힘,
+	# 다시 적신 뒤 번개 = 감전 2. 시험 피하기는 끄고(③ 부터 켜져 있으면 호스트가 밀려 벽이 사이에 낀다) 대장은 8 m 앞에. 번개는 3.3 초마다(풀멘 재사용 대기 — 1.5 초 뒤는 「발동=0」) 셋씩 두 번: 한 번 겨눠 곧게 쏘므로 움직이는 대장에게 빗나갈 때가 있다(2인 판 5 · 6). 풀멘은 스킬북을 읽고 서클을 3 으로 올려 쥔다. 대상은 Grim.Magic.Cast 의 GrimHunter(사냥꾼이 하나뿐이라 그 대장)
+	@(92, "Grim.Hunters.Clear"), @(92, "grim.Hunters.AutoDodge 0"), @(93, "Grim.Magic.SpawnSkillbook Fulmen 150"), @(95, "Grim.Magic.ReadSkillbook"), @(96, "Grim.Magic.CircleUp 1"), @(97, "Grim.Magic.CircleUp 1"),
+	@(98, "Grim.Magic.Proficiency"), @(99, "Grim.Hunters.Spawn Officer 8"), @(100, "Grim.Hunters.Engage"),
+	@(102, "Grim.Magic.Cast WaterJet GrimHunter 1.5"), @(105, "Grim.Magic.Cast Fulmen GrimHunter 0"), @(108.3, "Grim.Magic.Cast Fulmen GrimHunter 0"), @(111.6, "Grim.Magic.Cast Fulmen GrimHunter 0"),
+	@(114, "Grim.Magic.Cast WaterJet GrimHunter 1.5"), @(117.5, "Grim.Magic.Cast Fulmen GrimHunter 0"), @(120.8, "Grim.Magic.Cast Fulmen GrimHunter 0"), @(124.1, "Grim.Magic.Cast Fulmen GrimHunter 0"),
+	@(126, "Grim.Hunters.Dump"),
+	@(128, "HUNTERCHECK_DONE"))
 $ServerCmds = ($Plan | ForEach-Object { "Grim.Save.AtLogins 1 $($_[0]) $($_[1])" }) -join ","
 # 참가자 시계는 서버 「접속 뒤 N 초」와 0.5 초 안팎만 어긋난다(12-06 2인 확인) — 그래서 서버 명령 바로 뒤가 아니라
 # 앞뒤 서버 명령에서 2 초 넘게 떨어진 조용한 틈 가운데에 찍는다: [1] 30(방어막 23~39) · [5] 60(사라짐 끝 ~58 ~ 대장 64) · [6] 75(폭주 70 ~ 모두 쓰러뜨림 78)
-$ClientCmds = (@(22, 30, 40, 48, 52, 60, 75, 88) | ForEach-Object { "Grim.Save.At $_ Grim.Hunters.Dump" }) + @("Grim.Save.At 96 Grim.Save.Quit") -join ","
+$ClientCmds = (@(22, 30, 40, 48, 52, 60, 75, 88) | ForEach-Object { "Grim.Save.At $_ Grim.Hunters.Dump" }) + @("Grim.Save.At 132 Grim.Save.Quit") -join ","
 
 if (-not $AnalyzeOnly) {
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 Enter-UnrealGate -Map $Map
 try {
 	Remove-Item $ServerLog, $ClientLog -ErrorAction SilentlyContinue
-	$Server = Start-Game "$Map`?listen" $ServerLog $ServerCmds @("-port=$Port", "-GrimPlayerId=HunterHost")
+	$Server = Start-Game "$Map`?listen" $ServerLog $ServerCmds @("-port=$Port", "-GrimPlayerId=HunterHost", "-GrimStartingSpells")
 	$null = Wait-Log $ServerLog "Bringing up level for play|LogLoad: Took .* seconds to LoadMap" 300
 	Start-Sleep -Seconds 5
 	$Client = Start-Game "127.0.0.1:$Port" $ClientLog $ClientCmds @("-GrimPlayerId=HunterGuest")
@@ -315,7 +323,7 @@ if ($S.Count -ge 8 -and $C.Count -ge 8) {
 	Test-That "⑤ 대장이 추적자 둘을 부름(서버 $($S[6].Count))" ($S[6].Count -eq 3)
 	Test-That "⑤ 두 쪽 같음: 서버 [$(Format-Hunters $SE)] · 참가자 [$(Format-Hunters $CE)]" ($SE.Count -gt 0 -and (Format-Hunters $SE) -eq (Format-Hunters $CE))
 	# 서버 8 번째 덤프(86 초)와 참가자 마지막 덤프(88 초)
-	$SLast = $S[$S.Count - 1]; $CLast = $C[$C.Count - 1]
+	$SLast = $S[[math]::Min(7, $S.Count - 1)]; $CLast = $C[$C.Count - 1]   # 서버 9 번째 덤프(126 초)는 ⑥ 감전 대장
 	Test-That "⑤ 모두 쓰러뜨림(서버 $($SLast.Count) · 참가자 $($CLast.Count)), 전리품 같음 {$($SLast.Pickups)} = {$($CLast.Pickups)}" ($S.Count -ge 8 -and $SLast.Count -eq 0 -and $CLast.Count -eq 0 -and $SLast.Pickups -eq $CLast.Pickups)
 	$ClientCast = Select-String -Encoding UTF8 -Path $ClientLog -Pattern "\[Client\] 사냥꾼 #\d+ 완드 빛 ([\d.]+)초" | Select-Object -First 1
 	Test-That "참가자에게도 완드 빛이 먼저 보임 — $(if ($ClientCast) { $ClientCast.Matches[0].Groups[1].Value } else { '없음' })초" ($ClientCast -and [double]$ClientCast.Matches[0].Groups[1].Value -ge 0.5)
@@ -328,4 +336,10 @@ if ($S.Count -ge 8 -and $C.Count -ge 8) {
 	$Targets = @($ClientRings | ForEach-Object { $_.Matches[0].Groups[2].Value } | Sort-Object -Unique)
 	"  참가자 화면에서 고리가 뜬 사람: $($Targets -join ', ')"
 }
+# ⑥ 감전(QA-HUN-017 ③)
+$Shock = @(Select-String -Encoding UTF8 -Path $ServerLog -Pattern "사냥꾼 \S+ 감전 — (예고 끊김|시전 멈춤|면역으로 막힘)" -ErrorAction SilentlyContinue)
+"  감전 줄: $(($Shock | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join ' → ')"
+$ShockHit = @($Shock | Where-Object { $_.Matches[0].Groups[1].Value -ne "면역으로 막힘" }).Count
+$ShockBlocked = @($Shock | Where-Object { $_.Matches[0].Groups[1].Value -eq "면역으로 막힘" }).Count
+Test-That "⑥ QA-HUN-017 ③ 젖은 대장에게 풀멘 — 감전 $ShockHit · 면역으로 막힘 $ShockBlocked" ($ShockHit -ge 2 -and $ShockBlocked -ge 1)
 "NETCHECK_RESULT fail=$Fail"

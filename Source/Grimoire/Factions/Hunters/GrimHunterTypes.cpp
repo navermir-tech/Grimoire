@@ -442,6 +442,7 @@ namespace GrimHunterMath
 			{
 				OutProblems.Add(FString::Printf(TEXT("%s: Creatures '%s' 을(를) 모른다"), *Name, *Creatures));
 			}
+			Def.ShockImmuneSeconds = FMath::Max(0.f, C.GetFloat(Row, TEXT("ShockImmuneSeconds"), 0.f));
 			Def.EnrageHealthRatio = C.GetFloat(Row, TEXT("EnrageHealthRatio"), 0.f);
 			Def.EnrageCooldownScale = C.GetFloat(Row, TEXT("EnrageCooldownScale"), 1.f);
 			Def.EnrageDamageScale = C.GetFloat(Row, TEXT("EnrageDamageScale"), 1.f);

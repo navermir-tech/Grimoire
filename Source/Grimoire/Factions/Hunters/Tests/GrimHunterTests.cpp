@@ -657,4 +657,81 @@ bool FGrimHunterWorldTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 감전 · 기절(StunTags): 붙으면 예고를 끊고 새 시전을 안 한다. 풀린 뒤 ShockImmuneSeconds(대장 6 · 추적자 0) 동안 다시 걸리면 안 끊긴다(메인 12-11)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimHunterStunTest, "Grimoire.Hunters.Stun", GrimHunterTestsLocal::WorldFlags)
+bool FGrimHunterStunTest::RunTest(const FString& Parameters)
+{
+	using namespace GrimHunterTestsLocal;
+	UGrimHunterSettings::ReloadCatalog();
+	const FGameplayTag Stunned = FGameplayTag::RequestGameplayTag(TEXT("Status.Stunned"), false);
+	const FGameplayTag Shocked = FGameplayTag::RequestGameplayTag(TEXT("Status.Shocked"), false);
+	if (!TestTrue(TEXT("Status.Stunned · Status.Shocked 태그 있음"), Stunned.IsValid() && Shocked.IsValid()))
+	{
+		return false;
+	}
+	TestTrue(TEXT("ini StunTags 에 Status.Stunned"), UGrimHunterSettings::Get()->StunTags.Contains(FName(TEXT("Status.Stunned"))));
+	TestTrue(TEXT("ini StunTags 에 Status.Shocked"), UGrimHunterSettings::Get()->StunTags.Contains(FName(TEXT("Status.Shocked"))));
+	FHunterTestWorld Test;
+
+	// 대장: 면역 6 초
+	AGrimHunter* Officer = AGrimHunter::SpawnHunter(Test.World, TEXT("Officer"), FVector(0.f, 0.f, 0.f), 0.f);
+	if (!TestNotNull(TEXT("대장 섬"), Officer) || !TestNotNull(TEXT("대장 표"), Officer->GetDef()))
+	{
+		return false;
+	}
+	const float Immune = Officer->GetDef()->ShockImmuneSeconds;
+	TestEqual(TEXT("대장 면역 = 표(임시 6 초)"), Immune, 6.f);
+	UAbilitySystemComponent* ASC = Officer->GetAbilitySystemComponent();
+	TestTrue(TEXT("시전 시작"), Officer->TryCastForTest());
+	TestTrue(TEXT("예고 중"), Officer->IsCastingServer());
+	ASC->AddLooseGameplayTag(Stunned);
+	TestTrue(TEXT("감전 따름"), Officer->IsStunnedServer());
+	TestFalse(TEXT("예고 끊김"), Officer->IsCastingServer());
+	TestEqual(TEXT("끊김 1"), Officer->GetStunInterruptCount(), 1);
+	TestFalse(TEXT("감전 중 새 시전 없음"), Officer->TryCastForTest());
+	ASC->RemoveLooseGameplayTag(Stunned);
+	TestFalse(TEXT("풀림"), Officer->IsStunnedServer());
+
+	// 면역 안(1 초 뒤): 다시 걸려도 안 끊김 — 따르지 않으니 시전도 그대로
+	Test.Tick(1.f);
+	TestTrue(TEXT("면역 안 — 다시 시전"), Officer->TryCastForTest());
+	ASC->AddLooseGameplayTag(Shocked);
+	TestFalse(TEXT("면역 안 — 감전 안 따름"), Officer->IsStunnedServer());
+	TestTrue(TEXT("면역 안 — 예고 그대로"), Officer->IsCastingServer());
+	TestEqual(TEXT("막힘 1"), Officer->GetStunIgnoredCount(), 1);
+	TestEqual(TEXT("끊김 그대로 1"), Officer->GetStunInterruptCount(), 1);
+	ASC->RemoveLooseGameplayTag(Shocked);
+
+	// 면역이 지난 뒤: 면역 안에서 그대로 둔 예고가 다시 걸린 감전에 끊긴다.
+	// (시험 세계는 GFrameCounter 가 늘지 않아 타이머가 한 번만 돈다 — 예고가 저절로 끝나지 않으므로 그 예고를 그대로 쓴다)
+	Test.Tick(Immune + 0.1f);
+	TestTrue(TEXT("면역 뒤 — 예고 아직"), Officer->IsCastingServer());
+	ASC->AddLooseGameplayTag(Stunned);
+	TestFalse(TEXT("면역 뒤 — 예고 끊김"), Officer->IsCastingServer());
+	TestEqual(TEXT("끊김 2"), Officer->GetStunInterruptCount(), 2);
+	ASC->RemoveLooseGameplayTag(Stunned);
+
+	// 추적자: 면역 0 — 풀리자마자 다시 걸어도 끊김. 감전(GE)은 두 태그를 같이 붙인다
+	AGrimHunter* Tracker = AGrimHunter::SpawnHunter(Test.World, TEXT("Tracker"), FVector(1500.f, 0.f, 0.f), 0.f);
+	if (!TestNotNull(TEXT("추적자 섬"), Tracker))
+	{
+		return false;
+	}
+	TestEqual(TEXT("추적자 면역 0"), Tracker->GetDef() ? Tracker->GetDef()->ShockImmuneSeconds : -1.f, 0.f);
+	UAbilitySystemComponent* TrackerASC = Tracker->GetAbilitySystemComponent();
+	for (int32 Round = 1; Round <= 2; ++Round)
+	{
+		TestTrue(FString::Printf(TEXT("추적자 시전 %d"), Round), Tracker->TryCastForTest());
+		TrackerASC->AddLooseGameplayTag(Shocked);
+		TrackerASC->AddLooseGameplayTag(Stunned);
+		TestFalse(FString::Printf(TEXT("추적자 예고 끊김 %d"), Round), Tracker->IsCastingServer());
+		TrackerASC->RemoveLooseGameplayTag(Stunned);
+		TestTrue(TEXT("한 태그가 남으면 아직 감전"), Tracker->IsStunnedServer());
+		TrackerASC->RemoveLooseGameplayTag(Shocked);
+		TestFalse(TEXT("둘 다 떨어지면 풀림"), Tracker->IsStunnedServer());
+	}
+	TestEqual(TEXT("추적자 끊김 2(면역 없음)"), Tracker->GetStunInterruptCount(), 2);
+	return true;
+}
+
 #endif

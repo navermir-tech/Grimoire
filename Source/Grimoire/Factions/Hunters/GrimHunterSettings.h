@@ -153,6 +153,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Cast")
 	EGrimAttackGuard BoltGuard = EGrimAttackGuard::Blockable;
 
+	/**
+	 * 「움직이지 못하는 상태」 태그 — 이 가운데 하나라도 붙으면 사냥꾼은 예고 중이던 시전을 끊고(재사용 대기는 그대로) 새 시전을 하지 않는다.
+	 * 감전(풀멘이 젖은 대상에 — UGrimGE_Shock)과 맨드레이크 기절(UGrimCreatureStunEffect)이 실제로 붙이는 태그. 걸음은 마법 쪽이 멈춘다.
+	 * 풀린 뒤 줄별 ShockImmuneSeconds 동안은 다시 걸려도 따르지 않는다(Hunters.csv)
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Cast")
+	TArray<FName> StunTags;
+
 	/** 완드를 쥔 뼈. 완드 끝 = 그 뼈 자리 + 몸 방향 기준 WandTipOffset(X 앞 · Y 오른쪽 · Z 위) */
 	UPROPERTY(Config, EditAnywhere, Category = "Cast")
 	FName WandBone = TEXT("hand_r");
