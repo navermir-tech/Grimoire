@@ -33,8 +33,8 @@ G_Torch0,"유적 입구만 — 길잡이 횃대 셋(메인 12-12: 큰길 굽이 
 G_Flame0,"들머리 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=11559,Y=11541,Z=330)",0,110,32,False,0
 G_Torch1,"중턱: 칸 #20 (1095, 3157)에서 2 m 비킴",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=5559,Y=5841,Z=0)",0,280,0,True,0
 G_Flame1,"중턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=5559,Y=5841,Z=330)",0,110,32,False,0
-G_Torch3,"마루 끝: 칸 #35 (1050, 3112)에서 2 m 비킴 — 마루에 올라서는 자리",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=1059,Y=1341,Z=0)",0,280,0,True,0
-G_Flame3,"마루 끝 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=1059,Y=1341,Z=330)",0,110,32,False,0
+G_Torch3,"마루 끝: 칸 #33 (1056, 3118)에서 2 m 비킴 — 마루에 올라서는 자리. 가운데에서 25.5 m(이름 줄은 사냥꾼 퍼짐 11 + 10 m 밖 — 칸 #35 는 17 m 라 자동화가 막음)",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=1659,Y=1941,Z=0)",0,280,0,True,0
+G_Flame3,"마루 끝 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=1659,Y=1941,Z=330)",0,110,32,False,0
 G_Torch2,"턱: 굽이 위 절벽 턱(굽이 → 마루 17 m, 높이 100 m) — 멀리서 하늘을 배경으로 서는 불",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-3031,Y=-1792,Z=0)",0,280,0,True,0
 G_Flame2,"턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-3031,Y=-1792,Z=330)",0,110,32,False,0
 G_TorchLight2,"턱 횃대 작은 불빛(그림자 없음, 30 m 에서 끔)",RuinGate,Light,,"(X=-3031,Y=-1792,Z=300)",0,650,10,False,3000
