@@ -94,13 +94,14 @@ $Cmds = @("DisableAllScreenMessages", "r.MotionBlurQuality 0", "Grim.At $($Start
 if ($ExtraCmds) { $Cmds = "$Cmds,$ExtraCmds" }
 $MapUrl = $Map
 if ($Guest) {
-	# 참가자도 같은 준비(12-12 메인): 스킬북은 서버가 모든 플레이어 앞에 놓으니, 읽기 · 승급 · 숙련도만 서버가 참가자에게 같은 시각 + 0.2 초에 해 준다
-	$GuestPrep = @("Grim.At $($Start + 2.2) Grim.Bot.GuestPrep read")
+	# 참가자도 같은 준비(12-12 메인): 승급 · 숙련도만 서버가 참가자에게 같은 시각 + 0.2 초에 해 준다.
+	# 스킬북은 Grim.Magic.SpawnSkillbook 이 모든 플레이어 앞에 놓고 곧바로 배우게 해(로그 「GrimPlayerState_1 스킬북 … → Learned」) 따로 읽지 않는다 — 사슬 69 의 「스킬북 None」 두 줄은 읽을 책이 이미 없다는 뜻
+	$GuestPrep = @()
 	if ($Circle -ge 3) {
-		$GuestPrep += @("Grim.At $($Start + 3.2) Grim.Bot.GuestPrep circle", "Grim.At $($Start + 4.2) Grim.Bot.GuestPrep circle", "Grim.At $($Start + 7.2) Grim.Bot.GuestPrep read",
+		$GuestPrep += @("Grim.At $($Start + 3.2) Grim.Bot.GuestPrep circle", "Grim.At $($Start + 4.2) Grim.Bot.GuestPrep circle",
 			"Grim.At $($Start + 9.2) Grim.Bot.GuestPrep xp Fireball 480", "Grim.At $($Start + 9.2) Grim.Bot.GuestPrep xp Ember 300")
 	}
-	$Cmds = "$Cmds,Grim.Bot.GuestFollow 1," + ($GuestPrep -join ",")
+	$Cmds = "$Cmds,Grim.Bot.GuestFollow 1" + $(if ($GuestPrep.Count -gt 0) { "," + ($GuestPrep -join ",") } else { "" })
 	$MapUrl = "$Map`?listen"
 	# 참가자: 깨어 싸우는 적이 곁에 오면 스스로 봇을 켠다(Grim.Bot.GuestAuto) — 시험 판처럼 -GuestCmds 를 주면 그것만
 	if (-not $GuestCmds) { $GuestCmds = "Grim.Bot.GuestAuto $GuestTier 20" }

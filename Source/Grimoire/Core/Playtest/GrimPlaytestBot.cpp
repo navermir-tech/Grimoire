@@ -2371,6 +2371,18 @@ namespace GrimBotLocal
 		}
 	}
 
+	/** 찍는 판 그림 쌓기 켜고 끄기(12-12 갈래 R): -dumpmovie 는 처음부터 끝까지 쌓아, 높은 고정 걸음(-fps=180, 안 찍는 판 ~194 fps 와 봇 반응을 맞춤)에서는
+	 *  판 전체가 수십 GB 가 된다 — 시작에 끄고 싸움 앞에서 켠다. 명령 줄에 -dumpmovie 가 있어야 창 그리기 방식이 맞는다(GameEngine) */
+	FAutoConsoleCommand GDumpMovieCommand(
+		TEXT("Grim.Bot.DumpMovie"),
+		TEXT("찍는 판(-dumpmovie): 1 = 그림 쌓기 켬, 0 = 끔 — 높은 고정 걸음에서 싸움 구간만 쌓는다"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			const bool bOn = Args.Num() > 0 && FCString::Atoi(*Args[0]) > 0;
+			GIsDumpingMovie = bOn ? -1 : 0;
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 그림 쌓기 %s"), bOn ? TEXT("켬") : TEXT("끔"));
+		}));
+
 	FAutoConsoleCommandWithWorldAndArgs GGuestPrepCommand(
 		TEXT("Grim.Bot.GuestPrep"),
 		TEXT("서버: 원격 플레이어(2인 판 참가자)에게 준비 한 단계 — read(곁 스킬북 읽기) · circle(강제 승급) · xp <마법 이름 일부> <양>"),
@@ -2384,8 +2396,16 @@ namespace GrimBotLocal
 		bool bTicking = false;
 		int32 Starts = 0;
 		double QuietUntil = 0.0;
+		double NextSeenLog = 0.0;
 	};
 	FGuestAuto GGuestAuto;
+
+	/** 참가자가 붙을 「깨어 싸우는」 생물 상태 — Fight · Hunt 에 더해 Wary(거리 두고 지켜봄 — 검은 개는 맞으면 먼저 이렇게) · Flee(맞고 달아남).
+	 *  사슬 74: 호스트가 첫 개와 싸우는 동안 참가자 쪽에서 그 개는 Sleep → Wary → Flee 로만 보여 둘째 개가 깰 때까지 16 초 늦게 켜졌다 */
+	bool GuestAutoAwake(EGrimCreatureAIState State)
+	{
+		return State == EGrimCreatureAIState::Fight || State == EGrimCreatureAIState::Hunt || State == EGrimCreatureAIState::Wary || State == EGrimCreatureAIState::Flee;
+	}
 
 	bool GuestAutoTick(float)
 	{
@@ -2426,7 +2446,7 @@ namespace GrimBotLocal
 			for (TActorIterator<AGrimCreature> It(World); It && !Kind; ++It)
 			{
 				const EGrimCreatureAIState State = It->GetAIState();
-				if (!It->IsA<AGrimBossCreature>() && (State == EGrimCreatureAIState::Fight || State == EGrimCreatureAIState::Hunt) && FVector::DistSquared(It->GetActorLocation(), At) <= R2)
+				if (!It->IsA<AGrimBossCreature>() && GuestAutoAwake(State) && FVector::DistSquared(It->GetActorLocation(), At) <= R2)
 				{
 					Kind = TEXT("Creatures");
 				}
@@ -2438,6 +2458,31 @@ namespace GrimBotLocal
 				{
 					Kind = TEXT("Hunters");
 				}
+			}
+			if (!Kind && FPlatformTime::Seconds() >= GGuestAuto.NextSeenLog)
+			{
+				// 참가자 봇이 늦게 켜지는 까닭 보기(12-12 갈래 R): 참가자 화면에서 본 가장 가까운 생물 · 사냥꾼의 거리 · 상태
+				GGuestAuto.NextSeenLog = FPlatformTime::Seconds() + 2.0;
+				const AGrimCreature* NearC = nullptr;
+				for (TActorIterator<AGrimCreature> It(World); It; ++It)
+				{
+					if (!It->IsA<AGrimBossCreature>() && It->GetAIState() != EGrimCreatureAIState::Dead
+						&& (!NearC || FVector::DistSquared(It->GetActorLocation(), At) < FVector::DistSquared(NearC->GetActorLocation(), At)))
+					{
+						NearC = *It;
+					}
+				}
+				const AGrimHunter* NearH = nullptr;
+				for (TActorIterator<AGrimHunter> It(World); It; ++It)
+				{
+					if (!It->IsDown() && (!NearH || FVector::DistSquared(It->GetActorLocation(), At) < FVector::DistSquared(NearH->GetActorLocation(), At)))
+					{
+						NearH = *It;
+					}
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 곁 보기 — 나 %s · 생물 %s %.0f cm %s · 사냥꾼 %s %.0f cm %s"), *At.ToCompactString(),
+					*GetNameSafe(NearC), NearC ? FVector::Dist(NearC->GetActorLocation(), At) : -1.f, NearC ? *UEnum::GetValueAsString(NearC->GetAIState()) : TEXT("-"),
+					*GetNameSafe(NearH), NearH ? FVector::Dist(NearH->GetActorLocation(), At) : -1.f, NearH ? *UEnum::GetValueAsString(NearH->GetState()) : TEXT("-"));
 			}
 			if (Kind)
 			{
@@ -2454,7 +2499,7 @@ namespace GrimBotLocal
 
 	FAutoConsoleCommand GGuestAutoCommand(
 		TEXT("Grim.Bot.GuestAuto"),
-		TEXT("2인 판 참가자: <실력|off> [반경 m=20] — 0.5 초마다 깨어 싸우는 적(생물 Fight · Hunt, 사냥꾼 Alert · Fight, 깬 수호자는 반경 ×2)이 곁에 있고 봇이 안 돌면 그 갈래로 Grim.Bot.Here 를 켠다"),
+		TEXT("2인 판 참가자: <실력|off> [반경 m=20] — 0.5 초마다 깨어 싸우는 적(생물 Fight · Hunt · Wary · Flee, 사냥꾼 Alert · Fight, 깬 수호자는 반경 ×2)이 곁에 있고 봇이 안 돌면 그 갈래로 Grim.Bot.Here 를 켠다"),
 		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 		{
 			if (Args.Num() < 1 || Args[0].Equals(TEXT("off"), ESearchCase::IgnoreCase))
