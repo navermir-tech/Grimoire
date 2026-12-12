@@ -26,7 +26,9 @@ if "e1" in sys.argv[1:]:
 OX, OY = -1500.0, 1500.0
 OZ = -200000.0  # 던전 자리(build_ruin.py) — 각본 Z 는 바닥 기준
 EYE = 160.0
-lines = ["# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)"]
+lines = ["# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)",
+         # 신전은 어디나 가장자리가 낭떠러지 — 봇 판은 갈래(사냥꾼 · 생물 · 수호자) 상관없이 가장자리 막기(12-12 메인 ④: 사슬 69 감실 판 · 레인 Q 판이 떨어져 무효)
+         "cmd Grim.Bot.LedgeGuard 1"]
 # 지금 자리 · 시선 — 길이 30° 넘게 꺾이면 걷기 전에 제자리에서 먼저 돈다.
 # 영상 판(-benchmark -fps=20)은 틱마다 25 cm 를 가는데 마우스 돌기는 틱마다 제한되어, 비스듬한 가까운 목표 둘레를 맴돈다(흥미지점 세션 12-10)
 state = {"pos": (0.0, 0.0), "yaw": 0.0}
@@ -416,8 +418,6 @@ if "c3tracker" in sys.argv[1:]:
     lines.append("wait 4")
     mark("덩굴_탄_4초_뒤")
     lines.append("cmd GrimSuperCheat 0")
-    # 불 섬은 가장자리가 낭떠러지 — 사냥꾼 갈래도 가장자리 막기(사슬 69: 기본 −1 이라 막음 0 번, 물러서다 떨어져 무효)
-    lines.append("cmd Grim.Bot.LedgeGuard 1")
     lines.append("bot Mid Hunters 20 150 temple_c3tracker")
     lines.append("wait 2")
     mark("감실_싸움끝")

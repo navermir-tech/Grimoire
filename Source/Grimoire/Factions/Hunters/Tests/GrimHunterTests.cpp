@@ -356,6 +356,16 @@ bool FGrimHunterDecideFightTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("셋이어도 둘"), Solo.MinionCountFor(3, 2), 2);
 	Solo.MinionCountSolo = 0;
 	TestEqual(TEXT("혼자 0 이면 안 부름"), Solo.MinionCountFor(1, 2), 0);
+	// 혼자만 부르는 줄(DgnOfficer 꼴 — 여럿 0 · 혼자 1)도 부를 때가 된다(12-12 사슬 69: 예전엔 MinionCount > 0 만 봐 안 불렀다)
+	FGrimHunterDef SoloOnly = MakeOfficer();
+	SoloOnly.MinionCount = 0;
+	SoloOnly.MinionCountSolo = 1;
+	SoloOnly.MinionHealthRatio = 0.5f;
+	TestTrue(TEXT("여럿 0 · 혼자 1 도 체력 문턱 아래면 부른다"), SoloOnly.WantsMinions(false, 0.4f));
+	TestFalse(TEXT("문턱 위면 아직"), SoloOnly.WantsMinions(false, 0.6f));
+	TestEqual(TEXT("여럿 0 · 혼자 1 — 혼자면 하나 · 둘이면 0"), FIntPoint(SoloOnly.MinionCountFor(1, 2), SoloOnly.MinionCountFor(2, 2)), FIntPoint(1, 0));
+	SoloOnly.MinionCountSolo = 0;
+	TestFalse(TEXT("둘 다 0 이면 안 부른다"), SoloOnly.WantsMinions(false, 0.1f));
 
 	FGrimHunterSenses Patrol;
 	Patrol.bHasTarget = true;

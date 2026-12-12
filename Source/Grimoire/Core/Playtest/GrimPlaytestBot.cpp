@@ -73,6 +73,12 @@ static TAutoConsoleVariable<int32> CVarBotEngagedFirst(
 	TEXT("Grim.Bot.EngagedFirst"), 1,
 	TEXT("봇 생물 대상 고르기: 1 = 싸우는 중인 생물 먼저(기본), 0 = 사슬 63 고르기(보이는 것 먼저 · 가장 가까운 것)"));
 
+// 서서 쏠 때 벽 떨어지기(12-12 메인 ③, 사슬 69 E1 — 벽 등지기는 움직일 때만 걸려 서서 쏘는 봇이 남쪽 벽에 붙어 붐 150 cm 아래 65 ~ 87 %):
+// 뒤(카메라 쪽) 팔 길이 안에 카메라를 막는 것이 있고 대상이 거리 띠 안쪽 끝보다 멀면, 서 있을 때도 대상 쪽으로 걷는다. 결과가 이상하면 0 으로 끄고 한 판으로 가린다
+static TAutoConsoleVariable<int32> CVarBotWallStep(
+	TEXT("Grim.Bot.WallStep"), 1,
+	TEXT("봇 서서 쏠 때 벽 떨어지기: 1 = 켬(기본), 0 = 끔(사슬 69 봇). Here 모드 사냥꾼 · 생물, 수호자 판은 그대로"));
+
 // 2인 영상 판(QA-DGN-033 · 056, 12-12 메인): 그림 그리는 리슨 서버 호스트가 각본을 돌고, 헤드리스 참가자는 이것으로 따라다닌다(봇 행동은 안 바꿈)
 static TAutoConsoleVariable<int32> CVarBotGuestFollow(
 	TEXT("Grim.Bot.GuestFollow"), 0,
@@ -334,6 +340,8 @@ namespace GrimBotLocal
 		double LowManaSeconds = 0.0;
 		/** 벽 등지기(12-12 메인 ② — E1 영상 싸움 18 장 모두 캐릭터가 안 보임): 뒤 3 m 에 카메라를 막는 것이 있어 물러서지 않고 옆걸음한 초 · 붐 당겨진 번수 · 붐 150 cm 아래 초 */
 		double WallBackSeconds = 0.0;
+		/** 서서 쏘다 뒤 벽이 팔 길이 안이라 대상 쪽으로 걸은 초(Grim.Bot.WallStep, 12-12 메인 ③) */
+		double WallStepSeconds = 0.0;
 		int32 BoomPulls = 0;
 		bool bBoomPulled = false;
 		double BoomShortSeconds = 0.0;
@@ -918,6 +926,7 @@ namespace GrimBotLocal
 			OffAimSeconds = 0.0;
 			LowManaSeconds = 0.0;
 			WallBackSeconds = 0.0;
+			WallStepSeconds = 0.0;
 			BoomPulls = 0;
 			bBoomPulled = false;
 			BoomShortSeconds = 0.0;
@@ -1707,6 +1716,27 @@ namespace GrimBotLocal
 					WallBackSeconds += DeltaSeconds;
 				}
 			}
+			// 서서 쏠 때 벽 떨어지기(12-12 메인 ③): 위 옆걸음은 움직일 때만 — 거리 띠 안에서 서 있으면 벽에 붙은 채였다(사슬 69 E1).
+			// 뒤 팔 길이(스프링 암 TargetArmLength, 없으면 270) 안에 카메라를 막는 것이 있고 대상이 띠 안쪽 끝 + 0.5 m 보다 멀면 대상 쪽으로 걷는다
+			else if (bHere && !Boss && Target && !bDodging && !bTargetHidden && MoveDir.IsNearlyZero() && CVarBotWallStep.GetValueOnGameThread() != 0)
+			{
+				const FVector2D StepBand = Scenario->KeepMeters.Y > 0.0 ? Scenario->KeepMeters : Settings->KeepMetersRanged;
+				if (Distance > StepBand.X * 100.0 + 50.0)
+				{
+					const USpringArmComponent* StepArm = Pawn->FindComponentByClass<USpringArmComponent>();
+					const float ArmLength = StepArm ? StepArm->TargetArmLength : 270.f;
+					const FVector Toward = (Target->GetActorLocation() - Player).GetSafeNormal2D();
+					const FVector Chest = Player + FVector(0.f, 0.f, 40.f);
+					FCollisionQueryParams StepQuery(SCENE_QUERY_STAT(GrimBotWallStep), false, Pawn);
+					StepQuery.AddIgnoredActor(Target);
+					FHitResult StepHit;
+					if (Pawn->GetWorld()->LineTraceSingleByChannel(StepHit, Chest, Chest - Toward * ArmLength, ECC_Camera, StepQuery))
+					{
+						MoveDir = Toward;
+						WallStepSeconds += DeltaSeconds;
+					}
+				}
+			}
 
 			// 생물 갈래 높이 띠(12-12 메인 ①, 사슬 66 L1 — 가린 D2 를 쫓다 비탈로 6.5 m 윗단에 올라 흉벽 뒤 126 초): 시작 높이 ±2 m 안에서만 쫓는다.
 			// 벗어나면 띠 안 발자취를 거꾸로 밟아 돌아온다(곧게 시작 자리로 가면 흉벽에 다시 막힌다). 피하기는 그대로
@@ -1970,7 +2000,7 @@ namespace GrimBotLocal
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] RESULT %s"), *Line);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가장자리 막음 %d 번%s"), LedgeStops, bFell ? TEXT(" · 떨어짐 있음 → 무효") : TEXT(""));
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 겨눔 — 대상 보이고 선 열림인데 3° 밖 %.1f 초 · 마나 가장 싼 주문 값 + 예비 아래 %.1f 초"), OffAimSeconds, LowManaSeconds);
-			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 카메라 붐 — 당겨짐(60 %% 아래로) %d 번 · 150 cm 아래 %.1f 초 / 대상 있던 %.1f 초 · 벽 등져 옆걸음 %.1f 초"), BoomPulls, BoomShortSeconds, BoomFightSeconds, WallBackSeconds);
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 카메라 붐 — 당겨짐(60 %% 아래로) %d 번 · 150 cm 아래 %.1f 초 / 대상 있던 %.1f 초 · 벽 등져 옆걸음 %.1f 초 · 서서 벽 떨어지기 %.1f 초"), BoomPulls, BoomShortSeconds, BoomFightSeconds, WallBackSeconds, WallStepSeconds);
 			if (bHereCreatures)
 			{
 				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 높이 띠 벗어남 %d 번 · 선 막혀 자리 옮김 %d 번"), BandExits, Relocates);

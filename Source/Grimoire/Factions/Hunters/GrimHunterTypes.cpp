@@ -478,7 +478,7 @@ namespace GrimHunterMath
 		// 부하 종류가 표에 있나
 		for (const TPair<FName, FGrimHunterDef>& Pair : Out)
 		{
-			if (Pair.Value.MinionCount > 0 && !Out.Contains(Pair.Value.MinionKind))
+			if ((Pair.Value.MinionCount > 0 || Pair.Value.MinionCountSolo > 0) && !Out.Contains(Pair.Value.MinionKind))
 			{
 				OutProblems.Add(FString::Printf(TEXT("%s: 부하 %s 가 표에 없다"), *Pair.Key.ToString(), *Pair.Value.MinionKind.ToString()));
 			}
