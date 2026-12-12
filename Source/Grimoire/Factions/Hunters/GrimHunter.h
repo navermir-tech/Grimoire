@@ -160,6 +160,10 @@ protected:
 	void SetStateServer(EGrimHunterState NewState);
 	void SayServer(EGrimHunterLine Line);
 	void CallMinionsServer();
+	/** 갇혀 집에 못 가는 사냥꾼을 집 자리(바닥)로 옮긴다 — 서버 */
+	void WarpHomeServer(float NearestPlayerDistance);
+	/** 가장 가까운 플레이어 폰까지(−1 = 없음) */
+	float GetNearestPlayerDistance() const;
 	void TickMovementServer(float DeltaSeconds);
 	FVector PickPatrolPoint();
 	bool IsCombatBlockedWith(const AActor* Other) const;
@@ -246,6 +250,9 @@ protected:
 	double NextCastTime = 0.0;
 	bool bCasting = false;
 	bool bMinionsCalled = false;
+	/** 돌아가다 갇힘(ReturnStuckSeconds) — 집에 닿거나 옮겨질 때까지 */
+	bool bStranded = false;
+	FGrimHunterReturnWatch ReturnWatch;
 	bool bServerInitialized = false;
 	int32 SpellCursor = 0;
 	int32 CastCount = 0;

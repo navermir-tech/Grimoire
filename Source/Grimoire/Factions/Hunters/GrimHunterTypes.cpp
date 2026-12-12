@@ -27,7 +27,23 @@ const FString& FGrimHunterDef::GetLine(EGrimHunterLine Line) const
 
 namespace GrimHunterMath
 {
-	FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& S, float AlertSeconds, float HomeArriveRadius, float LeashReengageMargin)
+	bool UpdateReturnWatch(FGrimHunterReturnWatch& Watch, float HomeDistance, double Now, float StuckSeconds, float ProgressDistance)
+	{
+		if (StuckSeconds <= 0.f)
+		{
+			return false;
+		}
+		if (Watch.BestDistance < 0.f || HomeDistance < Watch.BestDistance - FMath::Max(0.f, ProgressDistance))
+		{
+			Watch.BestDistance = HomeDistance;
+			Watch.Since = Now;
+			return false;
+		}
+		return Now - Watch.Since >= StuckSeconds;
+	}
+
+	FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& S, float AlertSeconds, float HomeArriveRadius, float LeashReengageMargin,
+		float StrandedWarpClearRadius)
 	{
 		FGrimHunterDecision D;
 		D.State = S.State;
@@ -109,7 +125,8 @@ namespace GrimHunterMath
 			// 잠긴 싸움 방 안에서는 대상이 아예 없을 때만 돌아간다 — 기둥 뒤로 8 초 못 봤다고 방 안 집으로 가 싸움이 멎던 것(12-11 신전 E1 표본 Low4 · Mid3)
 			const bool bLost = !S.bHasTarget
 				|| (!S.bArenaLocked && !S.bTargetVisible && !S.bProvoked && (S.SecondsSinceSeen < 0.f || S.SecondsSinceSeen >= Def.LoseSightSeconds));
-			if (bLost || (bBeyondLeash && !S.bArenaLocked))
+			// 갇힌 사냥꾼은 줄을 넘어도 돌아가지 않는다 — 돌아갈 길이 없어 싸움 ↔ 돌아감만 오간다(12-12 C3 일곱째 판)
+			if (bLost || (bBeyondLeash && !S.bArenaLocked && !S.bStranded))
 			{
 				EnterReturn();
 				break;
@@ -146,13 +163,21 @@ namespace GrimHunterMath
 		}
 
 		case EGrimHunterState::Return:
-			if (S.bHasTarget && (S.bArenaLocked || (S.bProvoked && bInsideReengage)))
+			// 갇힌 사냥꾼은 맞으면 줄과 상관없이 다시 싸운다 — 곁의 플레이어에게 맞고도 서 있기만 하던 것(12-12 C3 일곱째 판)
+			if (S.bHasTarget && (S.bArenaLocked || (S.bProvoked && (bInsideReengage || S.bStranded))))
 			{
 				EnterFight();
 				D.Move = EGrimHunterMove::Approach;
 			}
 			else if (S.HomeDistance <= HomeArriveRadius)
 			{
+				D.State = EGrimHunterState::Patrol;
+				D.Move = EGrimHunterMove::Wander;
+			}
+			else if (S.bStranded && (S.NearestPlayerDistance < 0.f || S.NearestPlayerDistance > StrandedWarpClearRadius))
+			{
+				// 돌아갈 길이 없다 — 보는 플레이어가 없을 때 집 자리로 옮겨 순찰
+				D.bWarpHome = true;
 				D.State = EGrimHunterState::Patrol;
 				D.Move = EGrimHunterMove::Wander;
 			}

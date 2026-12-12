@@ -17,6 +17,7 @@
 #include "Factions/Hunters/GrimHunter.h"
 #include "Factions/Hunters/GrimHunterCampSubsystem.h"
 #include "Factions/Hunters/GrimHunterSettings.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -1043,6 +1044,55 @@ namespace GrimHunterCampDebugLocal
 		});
 	}
 
+	// 야영지 사냥꾼(산 것)을 지도 (U, V) 둘레 2 m 고리로 옮긴다 — 상태는 그대로. 미끄럼 비탈 밑 「돌아가다 갇힘」을 확인 판에서 다시 만들 때(12-12 C3 일곱째 판)
+	void Move(const TArray<FString>& Args)
+	{
+		if (Args.Num() < 3)
+		{
+			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Move <이름> <U> <V>"));
+			return;
+		}
+		const FName CampId = ArgName(Args, 0);
+		const FVector2D At = MapToWorld(FVector2D(FCString::Atof(*Args[1]), FCString::Atof(*Args[2])));
+		ForGameWorlds(true, [&](UWorld* World, UGrimHunterCampSubsystem& Camps)
+		{
+			const FGrimHunterCampRuntime* Camp = Camps.FindCamp(CampId);
+			if (!Camp)
+			{
+				UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Move: 야영지 %s 가 없다"), *CampId.ToString());
+				return;
+			}
+			const FName Tag = Camp->GetTag();
+			TArray<AGrimHunter*> Hunters;
+			for (TActorIterator<AGrimHunter> It(World); It; ++It)
+			{
+				if (!It->IsDown() && It->ActorHasTag(Tag))
+				{
+					Hunters.Add(*It);
+				}
+			}
+			int32 Moved = 0;
+			for (int32 Index = 0; Index < Hunters.Num(); ++Index)
+			{
+				const FVector2D Spot = At + FVector2D(FRotator(0.f, 360.f * Index / FMath::Max(1, Hunters.Num()), 0.f).Vector()) * 200.f;
+				FVector Ground;
+				if (!LandAt(World, Spot, Camp->Ground.Z, Ground))
+				{
+					continue;
+				}
+				AGrimHunter* Hunter = Hunters[Index];
+				const float HalfHeight = Hunter->GetCapsuleComponent() ? Hunter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 98.f;
+				if (Hunter->TeleportTo(Ground + FVector(0.f, 0.f, HalfHeight + 5.f), Hunter->GetActorRotation()))
+				{
+					++Moved;
+					UE_LOG(LogGrimHunters, Display, TEXT("Grim.Hunters.Camp.Move %s → %s(%s · 집에서 %.1f m)"), *Hunter->GetName(), *Hunter->GetActorLocation().ToCompactString(),
+						GrimHunterMath::StateName(Hunter->GetState()), FVector::Dist2D(Hunter->GetActorLocation(), FVector(Camp->Def.Row.Center.X, Camp->Def.Row.Center.Y, 0.f)) / 100.f);
+				}
+			}
+			UE_LOG(LogGrimHunters, Display, TEXT("Grim.Hunters.Camp.Move %s — 지도 (%s, %s) 둘레로 %d / %d 명"), *CampId.ToString(), *Args[1], *Args[2], Moved, Hunters.Num());
+		});
+	}
+
 	// ── 걸어서 닿나(Reach) ── 야영지 가운데에서 격자(간격)로 8 방향 퍼져 나간다. 칸이 걸을 수 있음 = 랜드스케이프 바닥 법선 Z ≥ 걷기 한계(플레이어 CharacterMovement,
 	// 없으면 0.710), 이웃 칸으로 가는 높이 차 ≤ 걷기 한계 비탈 또는 턱 높이. 길(레이아웃 Paths 의 그 이름, 4 m 안)의 칸에 닿으면 가장 짧은 줄,
 	// 못 닿으면 닿은 칸 가운데 길에 가장 가까운 칸 · 길 쪽에서 걸을 수 있게 이어진 칸과의 가장 좁은 틈(거리 · 높이 차 · 그 사이 바닥 비탈)
@@ -1050,7 +1100,7 @@ namespace GrimHunterCampDebugLocal
 	{
 		if (Args.Num() < 1)
 		{
-			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Reach <야영지> [반경 m=300] [간격 m=3] [길 이름=Path_Main|any]"));
+			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Reach <야영지> [반경 m=300] [간격 m=3] [길 이름=Path_Main|any] [시작 U] [시작 V]"));
 			return;
 		}
 		const FName CampId = ArgName(Args, 0);
@@ -1089,7 +1139,13 @@ namespace GrimHunterCampDebugLocal
 				}
 			}
 			const double MaxTan = FMath::Tan(FMath::Acos(static_cast<double>(WalkZ)));
-			const FVector2D Center(Camp->Def.Row.Center.X, Camp->Def.Row.Center.Y);
+			FVector2D Center(Camp->Def.Row.Center.X, Camp->Def.Row.Center.Y);
+			if (Args.Num() > 5)
+			{
+				// 야영지 가운데 대신 지도 (U, V)에서 퍼진다 — 비탈 밑에 떨어진 사람이 걸어 나오나(12-12 C3 일곱째 판)
+				Center = MapToWorld(FVector2D(FCString::Atof(*Args[4]), FCString::Atof(*Args[5])));
+				UE_LOG(LogGrimHunters, Display, TEXT("[CampReach] 시작 자리 지도 (%s, %s) — 야영지 %s 가운데 대신"), *Args[4], *Args[5], *CampId.ToString());
+			}
 			const float NearZ = Camp->Ground.Z;
 			const int32 Half = FMath::CeilToInt32(Radius / Step);
 			const int32 Side = Half * 2 + 1;
@@ -1344,6 +1400,8 @@ static FAutoConsoleCommand GGrimHunterCampFold(TEXT("Grim.Hunters.Camp.Fold"), T
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Fold));
 static FAutoConsoleCommand GGrimHunterCampKill(TEXT("Grim.Hunters.Camp.Kill"), TEXT("<이름> [플레이어 번호=0] — 야영지 사냥꾼 모두에게 큰 피해"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Kill));
+static FAutoConsoleCommand GGrimHunterCampMove(TEXT("Grim.Hunters.Camp.Move"), TEXT("<이름> <U> <V> — 서버: 야영지 사냥꾼(산 것)을 지도 (U, V) 둘레 2 m 고리로 옮긴다(상태 그대로)"),
+	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Move));
 static FAutoConsoleCommand GGrimHunterCampDressing(TEXT("Grim.Hunters.Camp.Dressing"), TEXT("[show] — 꾸밈을 지금 살핀다(show = 모두 띄움)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Dressing));
 static FAutoConsoleCommand GGrimHunterCampWalk(TEXT("Grim.Hunters.Camp.Walk"), TEXT("<이름> [m/s=5] [반경 m=200] [플레이어 번호=0] — 펼쳐 둔 채 그 둘레 길을 걸어 들키나 본다"),
@@ -1356,7 +1414,7 @@ static FAutoConsoleCommand GGrimHunterCampDescent(TEXT("Grim.Hunters.Camp.Descen
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Descent));
 static FAutoConsoleCommand GGrimHunterCampTry(TEXT("Grim.Hunters.Camp.Try"), TEXT("<이름> <U> <V> — 야영지를 이 판에서만 지도 (U, V)로 옮겨 본다(꾸밈 · 표지, 표는 그대로 — 자리 고르기 그림)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Try));
-static FAutoConsoleCommand GGrimHunterCampReach(TEXT("Grim.Hunters.Camp.Reach"), TEXT("<야영지> [반경 m=300] [간격 m=3] [길 이름=Path_Main|any] — 야영지 가운데에서 걸을 수 있는 칸(바닥 법선 ≥ 걷기 한계 · 이웃 높이 차 ≤ 비탈 한계/턱)만으로 길에 닿나 — 닿으면 칸 목록, 못 닿으면 가장 좁은 틈"),
+static FAutoConsoleCommand GGrimHunterCampReach(TEXT("Grim.Hunters.Camp.Reach"), TEXT("<야영지> [반경 m=300] [간격 m=3] [길 이름=Path_Main|any] [시작 U] [시작 V] — 야영지 가운데에서 걸을 수 있는 칸(바닥 법선 ≥ 걷기 한계 · 이웃 높이 차 ≤ 비탈 한계/턱)만으로 길에 닿나 — 닿으면 칸 목록, 못 닿으면 가장 좁은 틈"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Reach));
 static FAutoConsoleCommand GGrimHunterCampWatchFall(TEXT("Grim.Hunters.Camp.WatchFall"), TEXT("[초=300] — 지금 플레이어 자리 기준으로 그 초 동안 떨어진 자리(기준 Z - 10 m) · 2 초 발자취를 찍는다(봇 Fell 자리 찾기)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::WatchFall));

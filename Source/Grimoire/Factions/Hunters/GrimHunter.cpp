@@ -547,7 +547,56 @@ void AGrimHunter::Think()
 	}
 	Senses.bCasting = bCasting;
 	Senses.bCastReady = !bCasting && Now >= NextCastTime;
-	ApplyDecision(GrimHunterMath::Decide(*Def, Senses, Settings->AlertSeconds, Settings->HomeArriveRadius, Settings->LeashReengageMargin));
+	// 돌아가다 갇힘: 집에 가까워지지 못하는 채 ReturnStuckSeconds — 미끄럼 비탈 밑 등(12-12 C3 일곱째 판)
+	if (State == EGrimHunterState::Return && !bStranded
+		&& GrimHunterMath::UpdateReturnWatch(ReturnWatch, Senses.HomeDistance, Now, Settings->ReturnStuckSeconds, Settings->ReturnProgressDistance))
+	{
+		bStranded = true;
+		UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 돌아가다 갇힘 — %.0f 초 동안 집에 %.0f m 도 못 가까워짐 · 집에서 %.1f m · 자리 %s"),
+			*GetName(), Settings->ReturnStuckSeconds, Settings->ReturnProgressDistance / 100.f, Senses.HomeDistance / 100.f, *GetActorLocation().ToCompactString());
+	}
+	Senses.bStranded = bStranded;
+	Senses.NearestPlayerDistance = GetNearestPlayerDistance();
+	ApplyDecision(GrimHunterMath::Decide(*Def, Senses, Settings->AlertSeconds, Settings->HomeArriveRadius, Settings->LeashReengageMargin, Settings->StrandedWarpClearRadius));
+}
+
+float AGrimHunter::GetNearestPlayerDistance() const
+{
+	float Best = -1.f;
+	if (const AGameStateBase* GameState = GetWorld()->GetGameState())
+	{
+		for (const APlayerState* Member : GameState->PlayerArray)
+		{
+			if (const APawn* Pawn = Member ? Member->GetPawn() : nullptr)
+			{
+				const float Distance = FVector::Dist(GetActorLocation(), Pawn->GetActorLocation());
+				Best = Best < 0.f ? Distance : FMath::Min(Best, Distance);
+			}
+		}
+	}
+	return Best;
+}
+
+void AGrimHunter::WarpHomeServer(float NearestPlayerDistance)
+{
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const FVector From = GetActorLocation();
+	// 집 자리 바닥 위 캡슐 반 높이 — 막혔으면 TeleportTo 가 곁으로 비켜 세운다
+	const FVector Spot = UGrimItemStatics::FindDropLocation(GetWorld(), Home + FVector(0.f, 0.f, 100.f), Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 98.f, this);
+	if (!TeleportTo(Spot, FRotator(0.f, GetActorRotation().Yaw, 0.f)))
+	{
+		SetActorLocation(Spot, false, nullptr, ETeleportType::TeleportPhysics);
+	}
+	if (UCharacterMovementComponent* MoveComponent = GetCharacterMovement())
+	{
+		MoveComponent->StopMovementImmediately();
+	}
+	PatrolPoint = PickPatrolPoint();
+	StuckCheckLocation = GetActorLocation();
+	StuckCheckTime = GetWorld()->GetTimeSeconds();
+	UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 집으로 옮김 — 갇힌 자리 %s → %s · 가장 가까운 플레이어 %s"),
+		*GetName(), *From.ToCompactString(), *GetActorLocation().ToCompactString(),
+		NearestPlayerDistance < 0.f ? TEXT("없음") : *FString::Printf(TEXT("%.1f m"), NearestPlayerDistance / 100.f));
 }
 
 void AGrimHunter::SetStateServer(EGrimHunterState NewState)
@@ -559,6 +608,12 @@ void AGrimHunter::SetStateServer(EGrimHunterState NewState)
 	UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s %s → %s 대상 %s"), *GetName(), GrimHunterMath::StateName(State), GrimHunterMath::StateName(NewState), *GetNameSafe(Target.Get()));
 	State = NewState;
 	StateEnterTime = GetWorld()->GetTimeSeconds();
+	// 돌아감마다 새로 잰다. 순찰(집에 닿음 · 옮겨짐)이면 갇힘도 푼다
+	ReturnWatch.Reset();
+	if (NewState == EGrimHunterState::Patrol)
+	{
+		bStranded = false;
+	}
 	if (UCharacterMovementComponent* MoveComponent = GetCharacterMovement())
 	{
 		// 싸울 때는 대상을 보며 옆걸음 · 뒷걸음 — 몸을 걷는 쪽으로 돌리지 않는다
@@ -578,6 +633,10 @@ void AGrimHunter::ApplyDecision(const FGrimHunterDecision& Decision)
 	{
 		bEnraged = true;
 		UE_LOG(LogGrimHunters, Display, TEXT("[Server] 사냥꾼 %s 폭주(체력 %.0f/%.0f)"), *GetName(), GetHealth(), GetMaxHealth());
+	}
+	if (Decision.bWarpHome)
+	{
+		WarpHomeServer(GetNearestPlayerDistance());
 	}
 	SetStateServer(Decision.State);
 	if (Decision.Line != EGrimHunterLine::None)

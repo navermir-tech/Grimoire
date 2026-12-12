@@ -65,6 +65,24 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
 	float LeashReengageMargin = 800.f;
 
+	/**
+	 * 돌아가다 갇힘: 돌아감(Return)에서 이 시간 동안 집에 ReturnProgressDistance 만큼도 가까워지지 못하면 「갇힘」.
+	 * 12-12 갈래 Q C3 일곱째 판 — 유적 입구 마루에서 미끄럼 비탈로 쫓아 내려간 셋이 250 초 동안 싸우지도 돌아가지도 못했다. 0 이면 안 본다
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
+	float ReturnStuckSeconds = 15.f;
+
+	/** 돌아가다 갇힘: 이만큼 집에 가까워지면 다시 센다 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float ReturnProgressDistance = 300.f;
+
+	/**
+	 * 갇힌 사냥꾼은 가장 가까운 플레이어가 이보다 멀 때만 집 자리로 옮겨 순찰로 돌아간다(보는 앞에서 사라지지 않게).
+	 * 그 안에 플레이어가 있는 동안은 맞으면 줄과 상관없이 다시 싸우고, 싸우다 줄을 넘어도 돌아가지 않는다
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "cm"))
+	float StrandedWarpClearRadius = 3000.f;
+
 	/** 나를 친 이를 기억하는 시간 */
 	UPROPERTY(Config, EditAnywhere, Category = "Think", meta = (ClampMin = "0", Units = "s"))
 	float ProvokedMemorySeconds = 10.f;

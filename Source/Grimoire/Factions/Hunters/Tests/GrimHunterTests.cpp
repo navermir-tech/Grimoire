@@ -298,6 +298,86 @@ bool FGrimHunterDecideArenaTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 돌아가다 갇힘(12-12 갈래 Q C3 일곱째 판): 유적 입구 마루에서 미끄럼 비탈로 쫓아 내려간 셋이 줄(40 m) 밖 비탈 밑에서
+// 250 초 동안 돌아감인 채 — 집 쪽으로는 못 오르고, 곁의 플레이어에게 맞아도 줄 밖이라 다시 싸우지 않았다.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimHunterDecideStrandedTest, "Grimoire.Hunters.Decide.Stranded", GrimHunterTestsLocal::PureFlags)
+bool FGrimHunterDecideStrandedTest::RunTest(const FString& Parameters)
+{
+	using namespace GrimHunterTestsLocal;
+	const FGrimHunterDef Def = MakeTracker();
+	constexpr float Margin = 800.f;
+	constexpr float Clear = 3000.f;
+
+	// 살핌: 집에 가까워지면 다시 세고, 못 가까워진 채 정한 시간이면 갇힘
+	{
+		FGrimHunterReturnWatch Watch;
+		TestFalse(TEXT("처음 본 때는 갇힘 아님"), GrimHunterMath::UpdateReturnWatch(Watch, 4900.f, 0.0, 15.f, 300.f));
+		TestFalse(TEXT("14 초 — 아직"), GrimHunterMath::UpdateReturnWatch(Watch, 4950.f, 14.0, 15.f, 300.f));
+		TestTrue(TEXT("15 초 동안 3 m 도 못 가까워지면 갇힘"), GrimHunterMath::UpdateReturnWatch(Watch, 4800.f, 15.0, 15.f, 300.f));
+		Watch.Reset();
+		GrimHunterMath::UpdateReturnWatch(Watch, 4900.f, 0.0, 15.f, 300.f);
+		TestFalse(TEXT("10 초에 4 m 가까워짐 — 다시 셈"), GrimHunterMath::UpdateReturnWatch(Watch, 4500.f, 10.0, 15.f, 300.f));
+		TestFalse(TEXT("다시 센 뒤 14 초 — 아직"), GrimHunterMath::UpdateReturnWatch(Watch, 4500.f, 24.0, 15.f, 300.f));
+		TestTrue(TEXT("다시 센 뒤 15 초 — 갇힘"), GrimHunterMath::UpdateReturnWatch(Watch, 4500.f, 25.0, 15.f, 300.f));
+		FGrimHunterReturnWatch Off;
+		GrimHunterMath::UpdateReturnWatch(Off, 4900.f, 0.0, 0.f, 300.f);
+		TestFalse(TEXT("시간 0 이면 안 봄"), GrimHunterMath::UpdateReturnWatch(Off, 4900.f, 999.0, 0.f, 300.f));
+	}
+
+	// 줄 밖 비탈 밑, 돌아감
+	FGrimHunterSenses Back;
+	Back.State = EGrimHunterState::Return;
+	Back.HomeDistance = Def.LeashRadius + 900.f;
+	Back.bHasTarget = true;
+	Back.bProvoked = true;
+	Back.NearestPlayerDistance = 300.f;
+	FGrimHunterDecision D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive, Margin, Clear);
+	TestEqual(TEXT("안 갇힘: 줄 밖에서 맞아도 계속 돌아감(예전대로)"), D.State, EGrimHunterState::Return);
+	TestFalse(TEXT("안 갇힘: 옮기지 않음"), D.bWarpHome);
+
+	Back.bStranded = true;
+	D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive, Margin, Clear);
+	TestEqual(TEXT("갇힘: 줄 밖이어도 맞으면 다시 싸움"), D.State, EGrimHunterState::Fight);
+	TestFalse(TEXT("갇힘 + 싸움: 옮기지 않음"), D.bWarpHome);
+
+	Back.bProvoked = false;
+	D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive, Margin, Clear);
+	TestEqual(TEXT("갇힘 · 플레이어 3 m: 안 맞으면 돌아감 그대로(눈앞에서 사라지지 않음)"), D.State, EGrimHunterState::Return);
+	TestFalse(TEXT("갇힘 · 플레이어 3 m: 옮기지 않음"), D.bWarpHome);
+
+	Back.NearestPlayerDistance = Clear + 100.f;
+	D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive, Margin, Clear);
+	TestTrue(TEXT("갇힘 · 플레이어 31 m: 집으로 옮김"), D.bWarpHome);
+	TestEqual(TEXT("옮기면 순찰"), D.State, EGrimHunterState::Patrol);
+	TestEqual(TEXT("옮기면 거닒"), D.Move, EGrimHunterMove::Wander);
+
+	Back.NearestPlayerDistance = -1.f;
+	Back.bHasTarget = false;
+	TestTrue(TEXT("갇힘 · 플레이어 없음: 집으로 옮김"), GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive, Margin, Clear).bWarpHome);
+
+	// 싸움: 갇힌 사냥꾼은 줄 밖이라고 돌아가지 않는다(싸움 ↔ 돌아감 오감 막기), 놓치면 돌아간다
+	FGrimHunterSenses Fight = Fighting(800.f);
+	Fight.HomeDistance = Def.LeashRadius + 900.f;
+	TestEqual(TEXT("안 갇힘: 줄 밖이면 돌아감(예전대로)"), GrimHunterMath::Decide(Def, Fight, AlertSeconds, HomeArrive, Margin, Clear).State, EGrimHunterState::Return);
+	Fight.bStranded = true;
+	TestEqual(TEXT("갇힘: 줄 밖이어도 계속 싸움"), GrimHunterMath::Decide(Def, Fight, AlertSeconds, HomeArrive, Margin, Clear).State, EGrimHunterState::Fight);
+	Fight.bHasTarget = false;
+	TestEqual(TEXT("갇힘: 대상이 없어지면 돌아감"), GrimHunterMath::Decide(Def, Fight, AlertSeconds, HomeArrive, Margin, Clear).State, EGrimHunterState::Return);
+
+	// 집에 닿으면 갇힘과 상관없이 순찰(옮기지 않음)
+	Back.HomeDistance = HomeArrive * 0.5f;
+	D = GrimHunterMath::Decide(Def, Back, AlertSeconds, HomeArrive, Margin, Clear);
+	TestEqual(TEXT("집에 닿으면 순찰"), D.State, EGrimHunterState::Patrol);
+	TestFalse(TEXT("집에 닿으면 옮기지 않음"), D.bWarpHome);
+
+	// 값은 ini(DefaultGame.ini) — 코드에 숫자를 적지 않는다
+	const UGrimHunterSettings* Settings = UGrimHunterSettings::Get();
+	TestTrue(TEXT("ReturnStuckSeconds > 0"), Settings->ReturnStuckSeconds > 0.f);
+	TestTrue(TEXT("ReturnProgressDistance > 0"), Settings->ReturnProgressDistance > 0.f);
+	TestTrue(TEXT("StrandedWarpClearRadius ≥ 사냥꾼 가장 큰 시야(Tracker 25 m)보다 큼"), Settings->StrandedWarpClearRadius > Def.SightRadius);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimHunterDecideFightTest, "Grimoire.Hunters.Decide.Fight", GrimHunterTestsLocal::PureFlags)
 bool FGrimHunterDecideFightTest::RunTest(const FString& Parameters)
 {

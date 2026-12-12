@@ -258,6 +258,11 @@ struct GRIMOIRE_API FGrimHunterSenses
 	bool bCasting = false;
 	/** 나나 대상이 전투 금지 구역(Zone.NoCombat) */
 	bool bCombatBlocked = false;
+
+	/** 돌아가다 갇혔다(ReturnStuckSeconds 동안 집에 못 가까워짐) — 집에 닿거나 옮겨질 때까지 붙는다 */
+	bool bStranded = false;
+	/** 가장 가까운 플레이어까지(−1 = 없음) */
+	float NearestPlayerDistance = -1.f;
 };
 
 /** 생각 한 번의 결과 */
@@ -268,7 +273,20 @@ struct GRIMOIRE_API FGrimHunterDecision
 	bool bCast = false;
 	bool bEnrage = false;
 	bool bCallMinions = false;
+	/** 갇혀 집에 못 가니 집 자리로 옮긴다(서버) */
+	bool bWarpHome = false;
 	EGrimHunterLine Line = EGrimHunterLine::None;
+};
+
+/** 돌아감에서 집에 가까워지는지 본다(GrimHunterMath::UpdateReturnWatch) */
+struct GRIMOIRE_API FGrimHunterReturnWatch
+{
+	/** 지금까지 가장 가까웠던 집 거리(−1 = 아직 안 봄) */
+	float BestDistance = -1.f;
+	/** 그 거리를 처음 찍은 때 */
+	double Since = 0.0;
+
+	void Reset() { BestDistance = -1.f; Since = 0.0; }
 };
 
 /** 대상 후보 하나(보는 거리 안에 있는 것만 넣는다) */
@@ -288,7 +306,11 @@ namespace GrimHunterMath
 {
 	/** 생각 한 번. AlertSeconds = 알아챔에 머무는 시간, HomeArriveRadius = 집에 왔다고 보는 거리,
 	 *  LeashReengageMargin = 줄 밖으로 나가 돌아가는 사냥꾼이 다시 싸우려면 줄보다 이만큼 더 안쪽이어야 한다(줄 끝에서 싸움 ↔ 돌아감이 오가지 않게) */
-	GRIMOIRE_API FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& Senses, float AlertSeconds, float HomeArriveRadius, float LeashReengageMargin = 0.f);
+	GRIMOIRE_API FGrimHunterDecision Decide(const FGrimHunterDef& Def, const FGrimHunterSenses& Senses, float AlertSeconds, float HomeArriveRadius, float LeashReengageMargin = 0.f,
+		float StrandedWarpClearRadius = 0.f);
+
+	/** 돌아감 한 번 살핌: 집 거리가 지금까지 가장 가까운 것보다 ProgressDistance 넘게 줄면 다시 세고, StuckSeconds 동안 못 줄면 참(갇힘). StuckSeconds ≤ 0 이면 늘 거짓 */
+	GRIMOIRE_API bool UpdateReturnWatch(FGrimHunterReturnWatch& Watch, float HomeDistance, double Now, float StuckSeconds, float ProgressDistance);
 
 	/** 대상 고르기: 나를 친 이 → 지금 대상 → 종류의 규칙(생물 먼저 / 플레이어만). 없으면 INDEX_NONE */
 	GRIMOIRE_API int32 ChooseTarget(EGrimHunterCreaturePolicy Policy, const TArray<FGrimHunterCandidate>& Candidates);
