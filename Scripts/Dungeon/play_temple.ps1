@@ -33,6 +33,36 @@ param(
 	[string]$GuestTier = "Mid"
 )
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
+# 판마다 양보(12-12 메인): 사슬이 잠금을 쥔 채 판을 잇따라 돌리면 다른 갈래(명령줄에 laneq_ 가 든 powershell)가 두 시간 넘게 굶는다.
+# 부른 쪽이 잡은 잠금(GRIM_UNREAL_LOCK)으로 도는 판이고 laneq_ 가 살아 있으면 — 잠금을 내주고 그 프로세스들이 끝날 때까지 15 초 간격으로 기다린 뒤
+# 같은 주인 글로 다시 잡는다(사슬의 잠금 갱신이 그대로 맞게). 40 분을 넘기면 기다림을 그만두고 차례만 다시 기다린다. 메모리 문턱은 그대로
+function Wait-YieldToLaneQ {
+	$LockPath = "C:\Dev\Grimoire-local\locks\unreal.lock"
+	$Mine = "$env:GRIM_UNREAL_LOCK".Trim()
+	if (-not $Mine) { return }
+	$Busy = { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'laneq_' }) }
+	$Q = & $Busy
+	if (-not $Q.Count) { return }
+	if ("$(Get-Content $LockPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim() -ne $Mine) { return }
+	$Since = Get-Date
+	Write-Output "[play_temple] 양보: laneq_ $(($Q | ForEach-Object { "PID $($_.ProcessId)" }) -join ', ') 가 기다림 — 잠금을 내주고 끝나길 기다림 $(Get-Date -Format HH:mm:ss)"
+	Unlock-Unreal $LockPath $Mine
+	while ((& $Busy).Count) {
+		if (((Get-Date) - $Since).TotalMinutes -ge 40) { Write-Output "[play_temple] 양보 40 분 넘음 — 기다림을 그만두고 차례를 다시 기다림"; break }
+		Start-Sleep -Seconds 15
+	}
+	$MinFreeGb = [double](Get-UnrealMinFreeGb)
+	$Last = ""
+	while ($true) {
+		$Refusal = Request-UnrealTurn $MinFreeGb $LockPath $Mine 30
+		if (-not $Refusal) { break }
+		$Kind = "$Refusal" -replace "[\d.]+", ""
+		if ($Kind -ne $Last) { Write-Output "[play_temple] 양보 뒤 차례 기다림: $Refusal"; $Last = $Kind }
+		Start-Sleep -Seconds 5
+	}
+	Write-Output "[play_temple] 양보 끝 — 잠금 다시 잡음, $([int]((Get-Date) - $Since).TotalMinutes) 분 $(Get-Date -Format HH:mm:ss)"
+}
+Wait-YieldToLaneQ
 # 참가자가 붙은 뒤에 들어가야 둘이 같이 들어간다 — 시작을 늦춘다(-Start 를 주면 그대로)
 if ($Guest -and -not $PSBoundParameters.ContainsKey("Start")) { $Start = 100 }
 $UE = "C:\Program Files\Epic Games\UE_5.8"

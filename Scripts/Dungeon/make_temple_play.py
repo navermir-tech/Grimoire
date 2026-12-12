@@ -416,6 +416,8 @@ if "c3tracker" in sys.argv[1:]:
     lines.append("wait 4")
     mark("덩굴_탄_4초_뒤")
     lines.append("cmd GrimSuperCheat 0")
+    # 불 섬은 가장자리가 낭떠러지 — 사냥꾼 갈래도 가장자리 막기(사슬 69: 기본 −1 이라 막음 0 번, 물러서다 떨어져 무효)
+    lines.append("cmd Grim.Bot.LedgeGuard 1")
     lines.append("bot Mid Hunters 20 150 temple_c3tracker")
     lines.append("wait 2")
     mark("감실_싸움끝")

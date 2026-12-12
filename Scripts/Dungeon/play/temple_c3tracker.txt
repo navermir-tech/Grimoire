@@ -57,6 +57,7 @@ mark 덩굴_탄_뒤
 wait 4
 mark 덩굴_탄_4초_뒤
 cmd GrimSuperCheat 0
+cmd Grim.Bot.LedgeGuard 1
 bot Mid Hunters 20 150 temple_c3tracker
 wait 2
 mark 감실_싸움끝
