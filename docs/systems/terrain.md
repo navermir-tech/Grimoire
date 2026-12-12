@@ -331,6 +331,8 @@ powershell -File Scripts\Terrain\shoot_openbeta.ps1          # 스크린숏 → 
 
 지금 랜드스케이프 재질은 **`Dress/M_Terrain_Dress`**(레벨 아트 1차 — 같은 규칙에 StyleHex 지형 텍스처, [레벨 디자인 「8」](../dev/level-design#_8-레벨-아트-1차-—-fab-팩-시험-적용-2026-11-08)). `build_openbeta.py` 는 그 재질이 있으면 **처음부터 그것으로** 랜드스케이프를 만든다(연 맵의 재질을 바꿔 저장하면 풀 지도가 틀어진다 — 같은 절 「풀 지도」). `GRIM_TERRAIN_GREYBOX=1` 이면 아래 그레이박스 재질.
 
+**알려진 문제 — 가파른 면의 바위**(12-12 갈래 Q 진단, 고치지 않음): `M_Terrain_Dress` 의 바위는 `LandscapeLayerCoords`(위에서 내려 찍음, 7 m) + 색 텍스처뿐이라 무늬가 1 / cos(기울기)만큼 늘어난다 — 54° 1.7 배 · 70° 2.9 배 · 80° 5.8 배. 바위 섞임(`RockSlopeStart 0.235` · `Width 0.09` = 40 ~ 47.5°)은 정점 법선으로 정해져, 1 m 칸 하나 사이에 꺾이는 벽 밑동 · 위 끝에서 칸 삼각형 톱니가 된다. 안식각(`TalusAngleDeg`)은 마탑 구간 사각형에만 돌아 계곡 북쪽 벽(약 2 km · 높이 70 ~ 99 m · 가운데값 70°)은 그대로이고, 큰길 절벽 길 0.9 km 가 그 곁을 지난다. 숫자 · 그림 · 고치는 길 후보는 [사냥꾼 — 야영지](./hunters#camps)의 「진단」 줄.
+
 `M_Terrain_Auto` — 경사(약 28° 부터 흙, 45° 부터 바위) · 높이(90 m 위로 흙 섞임) · 레이어(`Shore` 모래 · `Path` 길 · `Forest` 계곡 숲 바닥) · 풀 출력(`GT_Terrain_Meadow`). 단색 `M_Terrain_Color` + `MI_Terrain_*`(나무 · 덤불 · 바위 · 풀, 그리고 2차의 돌 · 어두운 돌 · 나무판 · 폭포 · 깃발 · 고목 잎 · 고목 껍질 · 돛 · 지붕 · 검정 · 흙 · 뼈 · 풀 덩이), 물 `M_Terrain_Water`. 북부 고지(88 m 위)는 높이 규칙 때문에 흙빛이 섞인다.
 
 ## 물 — 단순 평면 + 물리 볼륨
