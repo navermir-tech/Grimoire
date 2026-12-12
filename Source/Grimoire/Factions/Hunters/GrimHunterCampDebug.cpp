@@ -20,6 +20,8 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -282,6 +284,26 @@ namespace GrimHunterCampDebugLocal
 			Params.AddIgnoredActor(Hit.GetActor());
 		}
 		return false;
+	}
+
+	/** 그 자리 랜드스케이프 바닥 법선 Z(1 = 평평, cos(비탈)). 못 찾으면 -1 */
+	float LandNormalZAt(UWorld* World, const FVector2D& At, float NearZ)
+	{
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(GrimCampLandNormal), false);
+		for (int32 Try = 0; Try < 6; ++Try)
+		{
+			FHitResult Hit;
+			if (!World->LineTraceSingleByObjectType(Hit, FVector(At, NearZ + 20000.f), FVector(At, NearZ - 30000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+			{
+				return -1.f;
+			}
+			if (Cast<ALandscapeProxy>(Hit.GetActor()))
+			{
+				return Hit.ImpactNormal.Z;
+			}
+			Params.AddIgnoredActor(Hit.GetActor());
+		}
+		return -1.f;
 	}
 
 	void FinishLeg(FWalkRun& Run)
@@ -608,6 +630,8 @@ namespace GrimHunterCampDebugLocal
 		int32 Starts = 0;
 		int32 Missing = 0;
 		FString Marks;
+		/** 칸 전부(길머리부터): 번호 · 지도 U,V · 월드 X,Y · 높이 · 앞 칸에서 오는 걸음 기울기 · 바닥 법선 Z — 칸 따라 걷기 각본용 */
+		TArray<FString> Cells;
 	};
 
 	void RunDescent(UWorld* World, const TArray<TPair<FString, TArray<FVector2D>>>& Roads, const FVector2D& Goal, float MaxDeg, float Radius, float Step, float GoalRadius,
@@ -738,6 +762,15 @@ namespace GrimHunterCampDebugLocal
 				NextMark = Dist[Index] + 2000.0;
 			}
 		}
+		for (int32 Number = 0; Number < Chain.Num(); ++Number)
+		{
+			const int32 Index = Chain[Number];
+			const FVector2D World2D = CellAt(Index);
+			const FVector2D Map = WorldToMap(World2D);
+			const float NormalZ = LandNormalZAt(World, World2D, Height[Index]);
+			Out.Cells.Add(FString::Printf(TEXT("#%d 지도 (%.1f, %.1f) 월드 %.0f %.0f 높이 %.1fm 걸음 %.1f° 법선Z %.2f(%.0f°) 누적 %.0fm"), Number, Map.X, Map.Y, World2D.X, World2D.Y,
+				Height[Index] / 100.f, StepSlope[Index], NormalZ, NormalZ >= 0.f ? FMath::RadiansToDegrees(FMath::Acos(FMath::Min(1.f, NormalZ))) : -1.f, Dist[Index] / 100.0));
+		}
 	}
 
 	FString DescribeDescent(const FDescentResult& R)
@@ -773,6 +806,20 @@ namespace GrimHunterCampDebugLocal
 			if (R.bAny)
 			{
 				UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 자리(20 m 마다, 지도 U,V 높이):%s"), *R.Marks);
+				for (const FString& Cell : R.Cells)
+				{
+					UE_LOG(LogGrimHunters, Display, TEXT("[CampDescentCell] %s"), *Cell);
+				}
+			}
+			// 길 찾기의 최대 기울기와 견줄 캐릭터 걷기 한계(CharacterMovement 의 WalkableFloorAngle)
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				const ACharacter* Character = It->IsValid() ? Cast<ACharacter>((*It)->GetPawn()) : nullptr;
+				if (Character && Character->GetCharacterMovement())
+				{
+					UE_LOG(LogGrimHunters, Display, TEXT("[CampDescent] 걷기 한계 %s: WalkableFloorAngle %.2f° (법선 Z %.3f) · 턱 높이 %.0fcm"), *Character->GetName(),
+						Character->GetCharacterMovement()->GetWalkableFloorAngle(), Character->GetCharacterMovement()->GetWalkableFloorZ(), Character->GetCharacterMovement()->MaxStepHeight);
+				}
 			}
 		});
 	}
@@ -920,6 +967,82 @@ namespace GrimHunterCampDebugLocal
 		});
 	}
 
+	// ── 떨어짐 지켜보기 ── 봇 RESULT 의 Fell 은 「시작 자리보다 10 m 아래로 내려간 적 있음」만 남겨(GrimPlaytestBot) 어디서 떨어졌는지 모른다.
+	// 지금 플레이어 자리를 기준으로 0.25 초마다 자리를 보고, 2 초마다 발자취 한 줄 · 기준 Z - 10 m 아래로 처음 내려간 순간(그 직전 자리 포함)을 찍는다
+	struct FFallWatch
+	{
+		TWeakObjectPtr<UWorld> World;
+		FTimerHandle Timer;
+		FVector Origin = FVector::ZeroVector;
+		FVector Last = FVector::ZeroVector;
+		float Elapsed = 0.f;
+		float Seconds = 0.f;
+		float NextTrail = 0.f;
+		float Farthest = 0.f;
+		bool bFell = false;
+	};
+	TUniquePtr<FFallWatch> GFall;
+
+	void StepFall()
+	{
+		UWorld* World = GFall ? GFall->World.Get() : nullptr;
+		APawn* Pawn = World ? FindPlayerPawn(World, 0) : nullptr;
+		if (!Pawn)
+		{
+			return;
+		}
+		FFallWatch& Watch = *GFall;
+		Watch.Elapsed += 0.25f;
+		const FVector At = Pawn->GetActorLocation();
+		const FVector2D Map = WorldToMap(FVector2D(At));
+		const float Away = FVector::Dist2D(At, Watch.Origin) / 100.f;
+		Watch.Farthest = FMath::Max(Watch.Farthest, Away);
+		if (!Watch.bFell && At.Z < Watch.Origin.Z - 1000.f)
+		{
+			Watch.bFell = true;
+			const FVector2D LastMap = WorldToMap(FVector2D(Watch.Last));
+			UE_LOG(LogGrimHunters, Warning, TEXT("[CampFall] %.2f 초 떨어짐 — 자리 %.0f %.0f %.0f(지도 %.1f, %.1f) 기준보다 %.1fm 아래 · 기준에서 %.1fm · 직전 자리 %.0f %.0f %.0f(지도 %.1f, %.1f)"),
+				Watch.Elapsed, At.X, At.Y, At.Z, Map.X, Map.Y, (Watch.Origin.Z - At.Z) / 100.f, Away, Watch.Last.X, Watch.Last.Y, Watch.Last.Z, LastMap.X, LastMap.Y);
+		}
+		if (Watch.Elapsed >= Watch.NextTrail)
+		{
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampFallTrail] %.1f 초 지도 (%.1f, %.1f) 높이 %.1fm · 기준에서 %.1fm"), Watch.Elapsed, Map.X, Map.Y, At.Z / 100.f, Away);
+			Watch.NextTrail += 2.f;
+		}
+		Watch.Last = At;
+		if (Watch.Elapsed >= Watch.Seconds)
+		{
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampFall] 끝 %.0f 초 — 떨어짐 %d · 가장 먼 %.1fm"), Watch.Seconds, Watch.bFell ? 1 : 0, Watch.Farthest);
+			World->GetTimerManager().ClearTimer(Watch.Timer);
+			GFall.Reset();
+		}
+	}
+
+	void WatchFall(const TArray<FString>& Args)
+	{
+		const float Seconds = Args.Num() > 0 ? FCString::Atof(*Args[0]) : 300.f;
+		ForGameWorlds(true, [&](UWorld* World, UGrimHunterCampSubsystem&)
+		{
+			APawn* Pawn = FindPlayerPawn(World, 0);
+			if (!Pawn)
+			{
+				return;
+			}
+			if (GFall && GFall->World.IsValid())
+			{
+				GFall->World->GetTimerManager().ClearTimer(GFall->Timer);
+			}
+			GFall = MakeUnique<FFallWatch>();
+			GFall->World = World;
+			GFall->Seconds = Seconds;
+			GFall->Origin = GFall->Last = Pawn->GetActorLocation();
+			const FVector2D Map = WorldToMap(FVector2D(GFall->Origin));
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampFall] 지켜봄 %.0f 초 — 기준 %.0f %.0f %.0f(지도 %.1f, %.1f), 기준 Z - 10 m 아래면 떨어짐(봇 Fell 과 같은 잣대)"), Seconds,
+				GFall->Origin.X, GFall->Origin.Y, GFall->Origin.Z, Map.X, Map.Y);
+			World->GetTimerManager().SetTimer(GFall->Timer, FTimerDelegate::CreateStatic(&StepFall), 0.25f, true);
+		});
+	}
+
 }
 
 static FAutoConsoleCommand GGrimHunterCampDump(TEXT("Grim.Hunters.Camp.Dump"), TEXT("야영지 상태([CampDump])"),
@@ -946,6 +1069,8 @@ static FAutoConsoleCommand GGrimHunterCampDescent(TEXT("Grim.Hunters.Camp.Descen
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Descent));
 static FAutoConsoleCommand GGrimHunterCampTry(TEXT("Grim.Hunters.Camp.Try"), TEXT("<이름> <U> <V> — 야영지를 이 판에서만 지도 (U, V)로 옮겨 본다(꾸밈 · 표지, 표는 그대로 — 자리 고르기 그림)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Try));
+static FAutoConsoleCommand GGrimHunterCampWatchFall(TEXT("Grim.Hunters.Camp.WatchFall"), TEXT("[초=300] — 지금 플레이어 자리 기준으로 그 초 동안 떨어진 자리(기준 Z - 10 m) · 2 초 발자취를 찍는다(봇 Fell 자리 찾기)"),
+	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::WatchFall));
 static FAutoConsoleCommand GGrimHunterCampProfile(TEXT("Grim.Hunters.Camp.Profile"), TEXT("<U0> <V0> <U1> <V1> [간격 m=5] — 지도 두 점 사이 땅 높이"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Profile));
 static FAutoConsoleCommand GGrimHunterCampReset(TEXT("Grim.Hunters.Camp.Reset"), TEXT("[이름] — 다 잡힘 기록을 지운다"),

@@ -25,6 +25,14 @@ strips = editor.strips if hasattr(editor, "strips") else editor.sequences
 strip = strips.new_image(name="frames", filepath=os.path.join(src, files[0]), channel=1, frame_start=1)
 for name in files[1:]:
     strip.elements.append(name)
+# 그림 그대로 굽는다 — --factory-startup 의 기본 보기 변환(AgX)이 먹으면 하늘이 회색, 대비 · 채도가 낮아진다
+# (12-12 갈래 Q: 원본 평균 RGB 보다 10 · 21 · 6 낮음). 그 전에 구운 영상은 색이 바래 있다
+strip.colorspace_settings.name = "sRGB"
+scene.view_settings.view_transform = "Standard"
+scene.view_settings.look = "None"
+scene.view_settings.exposure = 0.0
+scene.view_settings.gamma = 1.0
+scene.sequencer_colorspace_settings.name = "sRGB"
 
 first = bpy.data.images.load(os.path.join(src, files[0]))
 width, height = first.size
