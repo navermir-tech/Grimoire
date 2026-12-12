@@ -66,7 +66,12 @@ public:
 private:
 	void ApplyHidden(bool bHide);
 
+	/** Grim.Camera.LogClip: 카메라가 들어가 있는 소품(정적 메시 경계 상자 안)을 로그로 — 영상에서 카메라가 벽 · 상자에 파묻히는 까닭 찾기(12-12 메인, E1 영상) */
+	void LogCameraInside(const FVector& CameraLocation) const;
+
 	bool bHidden = false;
+	/** 다음 LogClip 검사 시각(게임 초) */
+	double NextClipCheck = 0.0;
 
 	/** 숨기며 OwnerNoSee 를 켠 메시(되돌릴 것) */
 	TArray<TWeakObjectPtr<UMeshComponent>> HiddenMeshes;

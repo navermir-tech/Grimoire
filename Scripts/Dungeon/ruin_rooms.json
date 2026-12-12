@@ -211,7 +211,7 @@
     {"base": "DgnGardenObelisk", "folder": "D_물 — 잠긴 정원", "at": [5800, -4200, -100], "size": [130, 130, 760], "mat": "stone"},
     {"base": "DgnGardenObelisk", "folder": "D_물 — 잠긴 정원", "at": [5800, -4200, 300], "size": [100, 100, 100], "rot": [45, 45, 0], "mat": "stone"},
     {"base": "DgnGardenRune", "folder": "D_물 — 잠긴 정원", "at": [5800, -4200, -80], "size": [136, 136, 24], "mat": "rune_blue", "collide": false},
-    {"base": "DgnGardenStatue", "folder": "D_물 — 잠긴 정원", "at": [4750, -4150, -540], "size": [260, 260, 120], "mat": "trim"},
+    {"base": "DgnGardenStatue", "folder": "D_물 — 잠긴 정원", "at": [4750, -4150, -540], "size": [260, 260, 120], "mat": "trim", "cylinder": true, "note": "받침 — 원통(12-12 사슬 66 L4: 네모 받침 모서리에 곧게 다가오는 개가 55 초 걸림. 엄폐물로 남긴다)"},
     {"base": "DgnGardenStatue", "folder": "D_물 — 잠긴 정원", "at": [4750, -4150, -320], "size": [180, 180, 320], "mat": "stone", "cylinder": true},
     {"base": "DgnGardenStatue", "folder": "D_물 — 잠긴 정원", "at": [4750, -4150, -40], "size": [130, 130, 240], "mat": "stone", "cylinder": true},
     {"base": "DgnGardenStatue", "folder": "D_물 — 잠긴 정원", "at": [4750, -4150, 120], "size": [220, 90, 80], "mat": "stone"},
@@ -361,8 +361,8 @@
     {"name": "LightTowerIn2", "at": [9250, 3400, 1000], "color": [0.8, 0.8, 1.0], "candela": 25, "radius": 900, "shadow": false}
   ],
   "hunters": [
-    {"name": "HunterSpawn_0", "kind": "Tracker", "at": [4500, 3900, -400], "yaw": 270, "note": "서쪽 둑 — 싸움과 퍼즐 분리(12-10 메인 ②: 덩굴 곁이면 락온이 추적자를 잡아 덩굴에 불이 안 갔다)", "tags": ["Ruin_C"]},
-    {"name": "HunterSpawn_1", "kind": "Tracker", "at": [4800, 4200, -400], "yaw": 270, "tags": ["Ruin_C"]},
+    {"name": "HunterSpawn_0", "kind": "DgnTracker", "at": [6550, 3250, -400], "yaw": 180, "note": "감실 C2(불의 인장 방) 안 — 인장을 지키는 둘이 닫힌 덩굴 문 뒤에(12-12 메인 안 D + C: 서고 안이면 1서클이 상자 앞에서 알아채여 맞았다 QA-DGN-057). 불 섬이 30 × 20 m 라 서고 길에서 30 m 를 거리로는 못 지켜 감실 벽 · 덩굴 문으로 가린다. 순찰 반지름 1 m(DgnTracker). 옛 자리 (4500, 3900) 서쪽 둑", "tags": ["Ruin_C"]},
+    {"name": "HunterSpawn_1", "kind": "DgnTracker", "at": [6650, 3550, -400], "yaw": 180, "note": "감실 C2 안 둘째 — 옛 자리 (4800, 4200)", "tags": ["Ruin_C"]},
     {"name": "HunterSpawn_2", "kind": "DgnOfficer", "at": [8200, 3400, -400], "yaw": 180, "note": "방 가운데 — 순찰 반지름 600 이라 동쪽 문 곁(8350)이면 탑 쪽으로 걸어 나가 방이 「적 0」으로 열렸다(12-10 3회차)", "tags": ["Ruin_E", "LockRoom_E1"]},
     {"name": "HunterSpawn_3", "kind": "Tracker", "at": [8300, 3100, -400], "yaw": 150, "party": true, "tags": ["Ruin_E", "LockRoom_E1"], "note": "2인 이상만(Q-T4) — 혼자면 대장 하나"}
   ],
