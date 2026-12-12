@@ -2,6 +2,24 @@
 #include "Creatures/Boss/GrimBossMath.h"
 #include "Creatures/Boss/GrimBossTypes.h"
 
+bool FGrimBotMath::AimTick(double& Accum, float DeltaSeconds)
+{
+	Accum += FMath::Max(0.0, static_cast<double>(DeltaSeconds));
+	if (Accum + 1e-6 < AimStepInterval)
+	{
+		return false;
+	}
+	// 한 걸음만 — 남은 시간은 다음 주기 안으로(끊김 프레임의 몫을 모아 두었다 몰아 쏘지 않는다)
+	Accum = FMath::Min(Accum - AimStepInterval, AimStepInterval - 1e-6);
+	Accum = FMath::Max(0.0, Accum);
+	return true;
+}
+
+float FGrimBotMath::AimStepAmount(float DeltaDegrees)
+{
+	return FMath::Clamp(DeltaDegrees * 0.35f, -14.f, 14.f);
+}
+
 void FGrimBotMath::MoveKeys(const FVector& WorldDir, float ControlYaw, bool& bW, bool& bS, bool& bA, bool& bD)
 {
 	bW = bS = bA = bD = false;

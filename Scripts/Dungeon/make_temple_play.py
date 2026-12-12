@@ -295,12 +295,16 @@ if "guardian" in sys.argv[1:]:
 # 사람 화면 한 장(12-11 메인): 조준점은 개 위에 열려 있는데 완드 끝 주문이 웅덩이 난간에 막히는 장면 — 「사람도 겪는가」의 근거. aimblock
 # 섬 서쪽 둑(4700, -3200)에서 웅덩이 건너 북쪽 둑 동편 개 D2(6100, -2600, 들머리에서 15 m · 깨움 8 m 밖이라 제자리)를 본다 —
 # 카메라(바닥 위 약 2.3 m)는 120 cm 웅덩이 난간 너머를 보지만 완드 끝(약 1.2 m)은 난간 높이다. 치트는 켠 채(맞아도 안 죽음)
+# 12-11 첫 판: 서쪽 둑에서는 락온이 개 대신 등잔 F3 을 잡았다 → 남쪽 둑(5950, -4250)에서 웅덩이 건너 북쪽 둑 D1(5100, -2600, 17 m)을 본다 —
+# 등잔 F1 · F3 은 시선에서 28 ° · 74 ° 밖, 주문은 북쪽 웅덩이 난간(120 cm) 높이로 낮아져 막힌다. 들어가는 길은 BugItGo(섬 길 걷기 없이)
 if "aimblock" in sys.argv[1:]:
-    walk((4700, 0), (4700, -1050), (4700, -1500), (4700, -2450), (4700, -3200))
-    mark("서쪽_둑")
     lines.append("wait 2")
+    lines.append(f"cmd BugItGo {5950 + OX:.0f} {-4250 + OY:.0f} {-600 + 110 + OZ:.0f}")
+    lines.append("cmd Walk")
+    lines.append("wait 3")
+    mark("남쪽_둑")
     for n in range(3):
-        lines.append(f"lookat {6100 + OX:.0f} {-2600 + OY:.0f} {-600 + 50 + OZ:.0f}")
+        lines.append(f"lookat {5100 + OX:.0f} {-2600 + OY:.0f} {-600 + 50 + OZ:.0f}")
         lines.append("wait 0.4")
         lines.append(f"shot Saved/QA/play/temple_aimblock_{n}_aim.png")
         lines.append("key One 0.15")
