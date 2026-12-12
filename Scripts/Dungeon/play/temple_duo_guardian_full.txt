@@ -1,0 +1,16 @@
+# 2인 수호자 판 — 지팡이 가득(사슬 82, 손으로 씀). temple_duo_guardian.txt 에서 지팡이 닳게 하기만 뺐다
+cmd Grim.Bot.LedgeGuard 1
+mark 시작_도착
+wait 2
+cmd BugItGo 9800 1500 -199890
+cmd Walk
+wait 2
+look 0 0
+mark 수호자앞_쉼
+rest 240
+walk 10300 1500
+mark 수호자_싸움
+bot Mid Boss 20 300 temple_duo_guardian_full
+wait 2
+mark 수호자_싸움끝
+quit
