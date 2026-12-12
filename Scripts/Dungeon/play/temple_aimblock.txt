@@ -35,29 +35,26 @@ mark 테라스
 look 0 2
 wait 3
 shot Saved/QA/play/temple_terrace.png
-walk 3200 1500
-look -90 0
-walk 3200 450
-walk 3200 0
-walk 3200 -950
-walk 3200 -1700
-mark 서쪽_둑
 wait 2
-lookat 4600 -1100 -200550
+cmd BugItGo 4450 -2750 -200490
+cmd Walk
+wait 3
+mark 남쪽_둑
+lookat 3600 -1100 -200550
 wait 0.4
 shot Saved/QA/play/temple_aimblock_0_aim.png
 key One 0.15
 wait 0.25
 shot Saved/QA/play/temple_aimblock_0_fly.png
 wait 2.5
-lookat 4600 -1100 -200550
+lookat 3600 -1100 -200550
 wait 0.4
 shot Saved/QA/play/temple_aimblock_1_aim.png
 key One 0.15
 wait 0.25
 shot Saved/QA/play/temple_aimblock_1_fly.png
 wait 2.5
-lookat 4600 -1100 -200550
+lookat 3600 -1100 -200550
 wait 0.4
 shot Saved/QA/play/temple_aimblock_2_aim.png
 key One 0.15

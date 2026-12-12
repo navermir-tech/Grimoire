@@ -21,7 +21,9 @@ param(
 	# 쓰면 판 기록에 「구조」로 적는다. 0 = 안 씀
 	[double]$RescueAt = 0,
 	# 늘 같은 사람(씨앗 3 = 물결 머리 — 흥미지점 둘러보기와 같음). 사용자가 보는 그림 · 영상의 캐릭터가 판마다 바뀌지 않게
-	[int]$AppearanceSeed = 3
+	[int]$AppearanceSeed = 3,
+	# 시작 때 더 줄 콘솔 명령(쉼표로 여럿) — 예: 대조 판 "Grim.Bot.EngagedFirst 0"
+	[string]$ExtraCmds = ""
 )
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
 $UE = "C:\Program Files\Epic Games\UE_5.8"
@@ -37,17 +39,20 @@ $ShotRoot = Join-Path $Root "Saved\Screenshots"
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 if (-not $Script) { $Script = if ($Circle -ge 3) { "Scripts/Dungeon/play/temple_solo_c3.txt" } else { "Scripts/Dungeon/play/temple_solo.txt" } }
-$Prep = @()
-$T = $Start + 1
+# 기본 공격(마나 없는 완드 탄)은 튜토리얼의 「기본 공격 스킬북」으로 배운다(시작 지급 없음 — GrimPlayerCharacter 주먹질). 튜토리얼을 마친 사람과 같게 모든 서클에서 읽힌다.
+# 12-12: 이것이 없어 사슬 63(개) · 64(수호자) 봇이 왼쪽 단추로 주먹질만 했다(docs/dev/playtest 「함정」)
+$Prep = @("Grim.At $($Start + 0.5) Grim.Magic.SpawnSkillbook BasicAttack 120", "Grim.At $($Start + 2) Grim.Magic.ReadSkillbook")
+$T = $Start + 3
 if ($Circle -ge 3) {
 	# 승급 둘(강제) → 스킬북을 앞에 놓고 읽어 이그니스를 배움 → 숙련도 B(이그니스 480 · 플라미스 300, docs/dev/playtest#standard)
-	$Prep = @("Grim.At $($Start + 1) Grim.Magic.CircleUp 1", "Grim.At $($Start + 2) Grim.Magic.CircleUp 1", "Grim.At $($Start + 3) Grim.Magic.SpawnSkillbook Fireball 120",
-		"Grim.At $($Start + 5) Grim.Magic.ReadSkillbook", "Grim.At $($Start + 7) Grim.Magic.AddXP Fireball 480", "Grim.At $($Start + 7) Grim.Magic.AddXP Ember 300")
-	$T = $Start + 9
+	$Prep += @("Grim.At $($Start + 3) Grim.Magic.CircleUp 1", "Grim.At $($Start + 4) Grim.Magic.CircleUp 1", "Grim.At $($Start + 5) Grim.Magic.SpawnSkillbook Fireball 120",
+		"Grim.At $($Start + 7) Grim.Magic.ReadSkillbook", "Grim.At $($Start + 9) Grim.Magic.AddXP Fireball 480", "Grim.At $($Start + 9) Grim.Magic.AddXP Ember 300")
+	$T = $Start + 11
 }
 $Cheat = if ($NoCheat) { @() } else { @("Grim.At $($Start) GrimSuperCheat 1") }
 $Cmds = @("DisableAllScreenMessages", "r.MotionBlurQuality 0", "Grim.At $($Start - 1.5) Grim.Appearance.Randomize $AppearanceSeed") + $Cheat + $Prep + @("Grim.At $T Grim.Dungeon.Enter",
 	"Grim.At $($T + 9) Grim.Input.Dump", "Grim.At $($T + 9) Grim.Targeting.LogChoice 1", "Grim.At $($T + 11) Grim.Play.Run $Script") + $(if ($RescueAt -gt 0) { @("Grim.At $($T + 11 + $RescueAt) Grim.Hunters.Damage 9999 All") } else { @() }) -join ","
+if ($ExtraCmds) { $Cmds = "$Cmds,$ExtraCmds" }
 $GameArgs = @("`"$Root\Grimoire.uproject`"", $Map, "-game", "-GrimStartingSpells", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen",
 	"-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 if ($Video) { $GameArgs += @("-benchmark", "-fps=$Fps", "-dumpmovie") }   # 고정 걸음 — 그림 한 장 = 게임 1/Fps 초
@@ -91,6 +96,19 @@ if ($Video) {
 	# -dumpmovie 그림 — 각본이 돈 뒤 것만(들어가기 · 불러오기는 뺀다), PartSeconds 씩 나눠 굽는다
 	$Frames = @(Get-ChildItem -Path $ShotRoot -Recurse -Include *.png, *.bmp -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before } | Sort-Object LastWriteTime)
 	if ($PlayStart) { $Frames = @($Frames | Where-Object { $_.LastWriteTime -ge $PlayStart.AddSeconds(-6) }) }
+	# 앞의 빈 화면(맵 · 방 불러오기를 기다리는 동안 — 12-12 메인: 수호자 영상 첫 토막 앞 40 ~ 50 초가 빈 화면) 자르기:
+	# 한 가지 색 화면은 PNG 가 아주 작다 — 앞에서부터 중앙값의 20 % 보다 작은 그림은 버린다(가운데 · 뒤는 건드리지 않음)
+	if ($Frames.Count -gt 20) {
+		$Sizes = @($Frames | ForEach-Object { $_.Length } | Sort-Object)
+		$Cut = $Sizes[[int]($Sizes.Count / 2)] * 0.2
+		$Lead = 0
+		while ($Lead -lt $Frames.Count -and $Frames[$Lead].Length -lt $Cut) { $Lead++ }
+		if ($Lead -gt 0 -and $Lead -lt $Frames.Count) {
+			$Frames[0..($Lead - 1)] | Remove-Item -ErrorAction SilentlyContinue
+			$Frames = @($Frames[$Lead..($Frames.Count - 1)])
+			Write-Output "[play_temple] 앞 빈 화면 $Lead 장($([Math]::Round($Lead / [double]$Fps, 1)) 초) 자름"
+		}
+	}
 	Write-Output "[play_temple] 영상 그림 $($Frames.Count) 장"
 	$VideoDir = "C:\Dev\Grimoire-local\playtest\$(Get-Date -Format 'yyyy-MM-dd')"
 	New-Item -ItemType Directory -Force $VideoDir | Out-Null
