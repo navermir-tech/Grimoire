@@ -2373,14 +2373,41 @@ namespace GrimBotLocal
 
 	/** 찍는 판 그림 쌓기 켜고 끄기(12-12 갈래 R): -dumpmovie 는 처음부터 끝까지 쌓아, 높은 고정 걸음(-fps=180, 안 찍는 판 ~194 fps 와 봇 반응을 맞춤)에서는
 	 *  판 전체가 수십 GB 가 된다 — 시작에 끄고 싸움 앞에서 켠다. 명령 줄에 -dumpmovie 가 있어야 창 그리기 방식이 맞는다(GameEngine) */
+	struct FDumpEvery
+	{
+		int32 Every = 1;
+		int64 Frame = 0;
+		bool bTicking = false;
+	};
+	FDumpEvery GDumpEvery;
+
+	/** 프레임마다: N 장에 한 장만 쌓는다(GIsDumpingMovie > 0 은 「그만큼 더 쌓고 꺼짐」 — UnrealClient) */
+	bool DumpEveryTick(float)
+	{
+		if (GDumpEvery.Every <= 1)
+		{
+			GDumpEvery.bTicking = false;
+			return false;
+		}
+		GIsDumpingMovie = (GDumpEvery.Frame++ % GDumpEvery.Every) == 0 ? 1 : 0;
+		return true;
+	}
+
 	FAutoConsoleCommand GDumpMovieCommand(
 		TEXT("Grim.Bot.DumpMovie"),
-		TEXT("찍는 판(-dumpmovie): 1 = 그림 쌓기 켬, 0 = 끔 — 높은 고정 걸음에서 싸움 구간만 쌓는다"),
+		TEXT("찍는 판(-dumpmovie): <1|0> [N=1] — 1 = 그림 쌓기 켬(N 장마다 한 장), 0 = 끔. 높은 고정 걸음에서 싸움 구간만 쌓는다"),
 		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 		{
 			const bool bOn = Args.Num() > 0 && FCString::Atoi(*Args[0]) > 0;
-			GIsDumpingMovie = bOn ? -1 : 0;
-			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 그림 쌓기 %s"), bOn ? TEXT("켬") : TEXT("끔"));
+			GDumpEvery.Every = bOn && Args.IsValidIndex(1) ? FMath::Max(1, FCString::Atoi(*Args[1])) : 1;
+			GDumpEvery.Frame = 0;
+			GIsDumpingMovie = bOn ? (GDumpEvery.Every > 1 ? 1 : -1) : 0;
+			if (GDumpEvery.Every > 1 && !GDumpEvery.bTicking)
+			{
+				GDumpEvery.bTicking = true;
+				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&DumpEveryTick), 0.f);
+			}
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 그림 쌓기 %s"), bOn ? *FString::Printf(TEXT("켬(%d 장마다 한 장)"), GDumpEvery.Every) : TEXT("끔"));
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GGuestPrepCommand(
@@ -2429,6 +2456,13 @@ namespace GrimBotLocal
 			APlayerController* PC = World && World->IsGameWorld() ? World->GetFirstPlayerController() : nullptr;
 			const APawn* Me = PC && PC->IsLocalController() ? PC->GetPawn() : nullptr;
 			if (!Me)
+			{
+				continue;
+			}
+			// 쓰러진 동안은 켜지 않는다(사슬 77: 수호자에게 쓰러진 참가자가 0.5 초마다 0 초짜리 Down 판을 70 번 켬)
+			const AGrimPlayerState* MyPS = PC->GetPlayerState<AGrimPlayerState>();
+			const UGrimSurvivalComponent* MySurvival = MyPS ? MyPS->GetSurvival() : nullptr;
+			if (MySurvival && MySurvival->IsDowned())
 			{
 				continue;
 			}

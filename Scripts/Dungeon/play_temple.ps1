@@ -11,6 +11,8 @@ param(
 	[double]$Start = 40,
 	[switch]$Video,
 	[int]$Fps = 20,
+	# 영상 굽기 fps(0 = Fps) — 각본이 Grim.Bot.DumpMovie 1 <N> 으로 N 장마다 한 장만 쌓으면 Fps / N(12-12 사슬 77: -Fps 180 · N 6 → 30)
+	[int]$MovieFps = 0,
 	[int]$ResX = 1280,
 	[int]$ResY = 720,
 	[int]$PartSeconds = 120,
@@ -104,7 +106,7 @@ if ($Guest) {
 	$Cmds = "$Cmds,Grim.Bot.GuestFollow 1" + $(if ($GuestPrep.Count -gt 0) { "," + ($GuestPrep -join ",") } else { "" })
 	$MapUrl = "$Map`?listen"
 	# 참가자: 깨어 싸우는 적이 곁에 오면 스스로 봇을 켠다(Grim.Bot.GuestAuto) — 시험 판처럼 -GuestCmds 를 주면 그것만
-	if (-not $GuestCmds) { $GuestCmds = "Grim.Bot.GuestAuto $GuestTier 20" }
+	if (-not $GuestCmds) { $GuestCmds = "Grim.Bot.LedgeGuard 1,Grim.Bot.GuestAuto $GuestTier 20" }   # 가장자리 막기는 호스트 각본만 켜서 참가자 봇이 물 섬에서 떨어짐(사슬 77)
 }
 $GameArgs = @("`"$Root\Grimoire.uproject`"", $MapUrl, "-game", "-GrimStartingSpells", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen",
 	"-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
@@ -190,7 +192,8 @@ if ($Video) {
 	Write-Output "[play_temple] 영상 그림 $($Frames.Count) 장"
 	$VideoDir = "C:\Dev\Grimoire-local\playtest\$(Get-Date -Format 'yyyy-MM-dd')"
 	New-Item -ItemType Directory -Force $VideoDir | Out-Null
-	$Per = $Fps * $PartSeconds
+	$BakeFps = if ($MovieFps -gt 0) { $MovieFps } else { $Fps }
+	$Per = $BakeFps * $PartSeconds
 	$Parts = [Math]::Ceiling($Frames.Count / [double]$Per)
 	for ($p = 0; $p -lt $Parts; $p++) {
 		$Dir = Join-Path $OutDir "frames_$Name`_$($p + 1)"
@@ -202,7 +205,7 @@ if ($Video) {
 		}
 		$Mp4 = Join-Path $VideoDir "$Name`_part$($p + 1).mp4"
 		$Mp4Py = Join-Path $Root "Scripts\QA\frames_to_mp4.py"   # 색 고친 판(보기 변환 Standard — 갈래 Q, 12-12)
-		& $Blender -b --factory-startup --python $Mp4Py -- $Dir $Mp4 $Fps 2>&1 | Select-String "frames_to_mp4|Error" | ForEach-Object { $_.Line }
+		& $Blender -b --factory-startup --python $Mp4Py -- $Dir $Mp4 $BakeFps 2>&1 | Select-String "frames_to_mp4|Error" | ForEach-Object { $_.Line }
 		if (Test-Path $Mp4) { Write-Output "[play_temple] 영상 $Mp4 ($([Math]::Round((Get-Item $Mp4).Length / 1MB, 1)) MB, $k 장)" }
 		# 프레임은 남긴다 — 조각마다 원본 그림과 평균 색을 견주고(±3), 사용자가 영상을 확인한 뒤 지운다(12-12 메인)
 		Write-Output "[play_temple] 프레임 남김 $Dir"
