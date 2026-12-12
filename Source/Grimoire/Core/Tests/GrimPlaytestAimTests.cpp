@@ -94,4 +94,46 @@ bool FGrimPlaytestAimStepTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 2026-12-12(메인 ②, 레인 Q C3 여섯째 판): Here 판 이김이 원 안 · 지금 사냥꾼만 세서, 원 밖에 산 대장 · 추적자가 남았는데 Win 이었다.
+// 상대 = 원 안에서 한 번이라도 산 적 — 원 밖으로 나간 산 상대가 있으면 이김 아님
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrimPlaytestFoeTallyTest, "Grimoire.Core.Playtest.FoeTally",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FGrimPlaytestFoeTallyTest::RunTest(const FString& Parameters)
+{
+	FGrimBotFoeTally Foes;
+	TestFalse(TEXT("상대가 없으면 이김 아님"), Foes.AllDown());
+	// 처음: 대장(1) · 추적자(2)는 원 안, 다른 섬 추적자(9)는 원 밖
+	Foes.BeginTick();
+	Foes.Observe(1, true, false);
+	Foes.Observe(2, true, false);
+	Foes.Observe(9, false, false);
+	Foes.EndTick();
+	TestEqual(TEXT("원 안의 둘만 상대"), Foes.Total(), 2);
+	// 추적자는 쓰러지고, 대장은 산 채 원 밖으로(집으로) 나감
+	Foes.BeginTick();
+	Foes.Observe(1, false, false);
+	Foes.Observe(2, true, true);
+	Foes.Observe(9, false, false);
+	Foes.EndTick();
+	TestFalse(TEXT("원 밖으로 나간 산 상대가 있으면 이김 아님"), Foes.AllDown());
+	TestEqual(TEXT("쓰러뜨림 1 · 남음 1"), FIntPoint(Foes.Downed(), Foes.Alive()), FIntPoint(1, 1));
+	// 나중에 불려 온 부하(3)도 원 안에 들어오면 상대
+	Foes.BeginTick();
+	Foes.Observe(1, false, false);
+	Foes.Observe(2, true, true);
+	Foes.Observe(3, true, false);
+	Foes.EndTick();
+	TestEqual(TEXT("부하가 더해져 셋"), Foes.Total(), 3);
+	// 대장 · 부하가 쓰러지고 추적자는 지워짐(안 보임 = 쓰러짐)
+	Foes.BeginTick();
+	Foes.Observe(1, false, true);
+	Foes.Observe(3, true, true);
+	Foes.EndTick();
+	TestTrue(TEXT("상대가 다 쓰러지면 이김"), Foes.AllDown());
+	TestEqual(TEXT("상대 셋 중 셋"), FIntPoint(Foes.Total(), Foes.Downed()), FIntPoint(3, 3));
+	Foes.Reset();
+	TestEqual(TEXT("판 시작에 비움"), Foes.Total(), 0);
+	return true;
+}
+
 #endif

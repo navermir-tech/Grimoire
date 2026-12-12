@@ -133,3 +133,44 @@ FVector FGrimBotMath::PlanBeamEscape(const FGrimBossAttack& Attack, float Elapse
 	}
 	return OutSafe ? Best : LatestPoint;
 }
+
+void FGrimBotFoeTally::BeginTick()
+{
+	for (TPair<uint32, FFoe>& Pair : Foes)
+	{
+		Pair.Value.bSeen = false;
+	}
+}
+
+void FGrimBotFoeTally::Observe(uint32 Id, bool bInCircle, bool bDown)
+{
+	if (FFoe* Foe = Foes.Find(Id))
+	{
+		Foe->bSeen = true;
+		Foe->bDown |= bDown;
+		return;
+	}
+	// 처음 보는 적은 원 안에서 살아 있을 때만 상대가 된다(다른 섬 · 방의 적, 이미 쓰러진 적은 아님)
+	if (bInCircle && !bDown)
+	{
+		Foes.Add(Id).bSeen = true;
+	}
+}
+
+void FGrimBotFoeTally::EndTick()
+{
+	for (TPair<uint32, FFoe>& Pair : Foes)
+	{
+		Pair.Value.bDown |= !Pair.Value.bSeen;
+	}
+}
+
+int32 FGrimBotFoeTally::Downed() const
+{
+	int32 Count = 0;
+	for (const TPair<uint32, FFoe>& Pair : Foes)
+	{
+		Count += Pair.Value.bDown ? 1 : 0;
+	}
+	return Count;
+}

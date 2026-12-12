@@ -342,6 +342,8 @@ namespace GrimBotLocal
 		double WallBackSeconds = 0.0;
 		/** 서서 쏘다 뒤 벽이 팔 길이 안이라 대상 쪽으로 걸은 초(Grim.Bot.WallStep, 12-12 메인 ③) */
 		double WallStepSeconds = 0.0;
+		/** 싸움 상대 모음(이김 판정, 12-12 메인 — 레인 Q C3 여섯째 판: 원 안 사냥꾼만 세서 원 밖에 산 대장 · 추적자가 남았는데 Win) */
+		FGrimBotFoeTally Foes;
 		int32 BoomPulls = 0;
 		bool bBoomPulled = false;
 		double BoomShortSeconds = 0.0;
@@ -927,6 +929,7 @@ namespace GrimBotLocal
 			LowManaSeconds = 0.0;
 			WallBackSeconds = 0.0;
 			WallStepSeconds = 0.0;
+			Foes.Reset();
 			BoomPulls = 0;
 			bBoomPulled = false;
 			BoomShortSeconds = 0.0;
@@ -1243,10 +1246,14 @@ namespace GrimBotLocal
 			TArray<AGrimHunter*> Alive;
 			if (!bBossFight)
 			{
+				Foes.BeginTick();
 				for (TActorIterator<AGrimHunter> It(Live); It; ++It)
 				{
 					// 여기서 싸우기: 다른 섬 · 방의 사냥꾼은 세지 않는다(반경 · 높이 10 m 안만)
-					if (!It->IsDown() && (!bHere || (FVector::Dist2D(It->GetActorLocation(), Origin) <= HereRadiusCm && FMath::Abs(It->GetActorLocation().Z - Origin.Z) < 1000.f)))
+					const bool bInCircle = !bHere || (FVector::Dist2D(It->GetActorLocation(), Origin) <= HereRadiusCm && FMath::Abs(It->GetActorLocation().Z - Origin.Z) < 1000.f);
+					// 싸움 상대 모음: 원 안에서 한 번이라도 산 것(나중에 불려 온 부하 포함) — 원 밖으로 나가도 빠지지 않는다
+					Foes.Observe(It->GetUniqueID(), bInCircle, It->IsDown());
+					if (!It->IsDown() && bInCircle)
 					{
 						Alive.Add(*It);
 					}
@@ -1257,6 +1264,10 @@ namespace GrimBotLocal
 					for (TActorIterator<AGrimCreature> It(Live); It; ++It)
 					{
 						AGrimCreature* Creature = *It;
+						if (Creature->GetTargetKind() == EGrimTargetKind::Enemy)
+						{
+							Foes.Observe(Creature->GetUniqueID(), Creature->CanBeTargetedBy(Pawn) && FVector::Dist2D(Creature->GetActorLocation(), Origin) <= HereRadiusCm && FMath::Abs(Creature->GetActorLocation().Z - Origin.Z) < 1000.f, Creature->IsDead());
+						}
 						if (!Creature->IsDead() && Creature->GetTargetKind() == EGrimTargetKind::Enemy && Creature->CanBeTargetedBy(Pawn)
 							&& FVector::Dist2D(Creature->GetActorLocation(), Origin) <= HereRadiusCm && FMath::Abs(Creature->GetActorLocation().Z - Origin.Z) < 1000.f)
 						{
@@ -1286,6 +1297,7 @@ namespace GrimBotLocal
 						}
 					}
 				}
+				Foes.EndTick();
 				MaxHunters = FMath::Max(MaxHunters, Alive.Num() + CreaturesAlive.Num());
 				bFirstHuntersSeen |= Alive.Num() + CreaturesAlive.Num() > 0;
 				// 싸우던 사냥꾼이 리쉬로 돌아감(싸움이 끊김)
@@ -1313,7 +1325,8 @@ namespace GrimBotLocal
 			}
 			else
 			{
-				bWin = bFirstHuntersSeen && Alive.Num() == 0 && CreaturesAlive.Num() == 0;
+				// 원 안 · 지금만 세면 원 밖에 산 상대가 남아도 이겼다(12-12 레인 Q C3 여섯째 판 — 다섯 중 셋) — 상대 모음이 다 쓰러져야 이김
+				bWin = bFirstHuntersSeen && Foes.AllDown() && Alive.Num() == 0 && CreaturesAlive.Num() == 0;
 			}
 			if (bDown || bWin || Elapsed > Scenario->TimeoutSeconds)
 			{
@@ -1957,7 +1970,7 @@ namespace GrimBotLocal
 					Left += Creature->GetHealthRatio();
 					Max += 1.f;
 				}
-				Run.EnemyLeft = Alive.Num() + CreaturesAlive.Num();
+				Run.EnemyLeft = FMath::Max(Alive.Num() + CreaturesAlive.Num(), Foes.Alive());
 				Run.EnemyHealthLeft = Max > 0.f ? Left / Max : 0.f;
 			}
 			Run.InCombatShare = CombatSamples > 0.0 ? static_cast<float>(CombatOn / CombatSamples) : 0.f;
@@ -1998,6 +2011,10 @@ namespace GrimBotLocal
 				Run.Telegraphs, Run.Hits, Run.Tried, Run.EnemyLeft, Run.EnemyHealthLeft, Run.Casts[0], Run.Casts[1], Run.Casts[2], Run.HornBonus,
 				Run.InCombatShare, MaxHunters, *ByKind, WandLeft(), bFell ? 1 : 0, MaxFieldMeters, LeashBreaks, BoundHits, StartHour, *InvalidText);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] RESULT %s"), *Line);
+			if (!Boss)
+			{
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 상대 %d 중 쓰러뜨림 %d · 원 밖에 산 상대 %d"), Foes.Total(), Foes.Downed(), FMath::Max(0, Foes.Alive() - Alive.Num() - CreaturesAlive.Num()));
+			}
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가장자리 막음 %d 번%s"), LedgeStops, bFell ? TEXT(" · 떨어짐 있음 → 무효") : TEXT(""));
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 겨눔 — 대상 보이고 선 열림인데 3° 밖 %.1f 초 · 마나 가장 싼 주문 값 + 예비 아래 %.1f 초"), OffAimSeconds, LowManaSeconds);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 카메라 붐 — 당겨짐(60 %% 아래로) %d 번 · 150 cm 아래 %.1f 초 / 대상 있던 %.1f 초 · 벽 등져 옆걸음 %.1f 초 · 서서 벽 떨어지기 %.1f 초"), BoomPulls, BoomShortSeconds, BoomFightSeconds, WallBackSeconds, WallStepSeconds);

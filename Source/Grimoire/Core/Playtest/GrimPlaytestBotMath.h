@@ -39,3 +39,29 @@ struct GRIMOIRE_API FGrimBotMath
 	static bool WouldBeamHit(const FGrimBossAttack& Attack, float Elapsed, const FVector& HornOrigin, float BossYaw, const FVector& Start, const FVector& Goal,
 		float Speed, const TArray<FVector>& Pillars, float PillarRadius, float* OutHitTime = nullptr);
 };
+
+/**
+ * 여기서 싸우기(Here) 판의 싸움 상대 — 이김 판정(12-12 메인, 레인 Q C3 여섯째 판: 원 안 · 지금 사냥꾼만 세서 원 밖에 산 대장 · 추적자가 남았는데 Win).
+ * 상대 = 시작부터 지금까지 한 번이라도 원 안에서 살아 있던 적(나중에 불려 온 부하 포함). 원 밖으로 나가도 빠지지 않는다.
+ * 틱마다 BeginTick → 보이는 적마다 Observe → EndTick(이번 틱에 안 보인 상대 = 쓰러진 뒤 지워짐 → 쓰러짐). 한 번 쓰러지면 쓰러짐
+ */
+struct GRIMOIRE_API FGrimBotFoeTally
+{
+	void Reset() { Foes.Reset(); }
+	void BeginTick();
+	void Observe(uint32 Id, bool bInCircle, bool bDown);
+	void EndTick();
+	int32 Total() const { return Foes.Num(); }
+	int32 Downed() const;
+	int32 Alive() const { return Total() - Downed(); }
+	/** 상대가 있었고 모두 쓰러졌나 */
+	bool AllDown() const { return Total() > 0 && Downed() == Total(); }
+
+private:
+	struct FFoe
+	{
+		bool bDown = false;
+		bool bSeen = false;
+	};
+	TMap<uint32, FFoe> Foes;
+};
