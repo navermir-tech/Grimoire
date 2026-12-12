@@ -244,7 +244,7 @@ TArray<FString> UGrimRuinChestSubsystem::Describe() const
 // ───────────────────────── 콘솔(개발 빌드) ─────────────────────────
 //   Grim.Ruins.Chests.Dump               — [RuinChestDump] 줄마다 놓음 · 열림 · 자리
 //   Grim.Ruins.Chests.Place              — 서버: 사람이 없어도 지금 놓는다(땅이 읽힌 곳만)
-//   Grim.Ruins.Chests.Go <이름> [남쪽 m=3] — 서버: 첫 플레이어를 그 상자 앞으로
+//   Grim.Ruins.Chests.Go <이름> [거리 m=3] [방위°=180(남)] [피치=-15] — 서버: 첫 플레이어를 그 상자 옆(방위 0 북 · 90 동)에 세워 상자를 보게
 #if !UE_BUILD_SHIPPING
 #include "Engine/Engine.h"
 #include "GameFramework/GameStateBase.h"
@@ -294,7 +294,10 @@ namespace GrimRuinChestDebugLocal
 	void Go(const TArray<FString>& Args)
 	{
 		const FName Name = Args.Num() > 0 ? FName(*Args[0]) : NAME_None;
-		const float South = (Args.Num() > 1 ? FCString::Atof(*Args[1]) : 3.f) * 100.f;
+		const float Distance = (Args.Num() > 1 ? FCString::Atof(*Args[1]) : 3.f) * 100.f;
+		// 설 방위(상자에서 본 쪽, 0 = 북 +X · 90 = 동 +Y · 180 = 남) — 임시물에 덜 가리는 옆에서 찍게(12-12 메인)
+		const float Bearing = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 180.f;
+		const float Pitch = Args.Num() > 3 ? FCString::Atof(*Args[3]) : -15.f;
 		ForGameWorlds([&](UWorld* World, UGrimRuinChestSubsystem& Ruins)
 		{
 			const FGrimRuinChestRuntime* Entry = Ruins.GetChests().FindByPredicate([Name](const FGrimRuinChestRuntime& E) { return E.Name == Name || E.Row.ChestId == Name; });
@@ -307,13 +310,26 @@ namespace GrimRuinChestDebugLocal
 			}
 			const AGrimRuinChest* Chest = Entry->Chest.Get();
 			const FVector At = Chest ? Chest->GetActorLocation() : Entry->Row.Location;
-			// 상자 앞(남쪽 = -X)에 서서 북쪽(상자)을 본다. 땅을 모르면 높이 떨어뜨린다
-			Player->TeleportTo(At + FVector(-South, 0.f, Chest ? 150.f : 3000.f), FRotator::ZeroRotator);
+			const FVector Side = FRotator(0.f, Bearing, 0.f).Vector() * Distance;
+			// 상자 옆에 서서 상자를 본다. 상자가 아직 없으면(땅이 안 읽힘) 표의 Z 는 땅이 아니다 — PassWatchpost 는 표 60 m · 땅 118.6 m 라
+			// 표 Z + 30 m 에 세우면 땅 속에서 세상 밑으로 떨어졌다(12-12 v2). 땅을 쏘아 보고, 못 찾으면 하늘 높이(+400 m)에서 떨어뜨린다
+			FVector Spot = At + Side + FVector(0.f, 0.f, 150.f);
+			if (!Chest)
+			{
+				FHitResult Hit;
+				const FVector Column = At + Side;
+				Spot = World->LineTraceSingleByChannel(Hit, Column + FVector(0.f, 0.f, 50000.f), Column - FVector(0.f, 0.f, 50000.f), ECC_Visibility)
+					? Hit.ImpactPoint + FVector(0.f, 0.f, 150.f)
+					: Column + FVector(0.f, 0.f, 40000.f);
+			}
+			const FRotator Facing(0.f, Bearing + 180.f, 0.f);
+			Player->TeleportTo(Spot, Facing);
 			if (APlayerController* Controller = Cast<APlayerController>(Player->GetController()))
 			{
-				Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
+				Controller->SetControlRotation(FRotator(Pitch, Facing.Yaw, 0.f));
 			}
-			UE_LOG(LogGrimRuins, Display, TEXT("Grim.Ruins.Chests.Go %s → %s"), *Name.ToString(), *At.ToCompactString());
+			UE_LOG(LogGrimRuins, Display, TEXT("Grim.Ruins.Chests.Go %s → %s (상자 %s · 선 자리 %s)"), *Name.ToString(), *At.ToCompactString(),
+				Chest ? TEXT("있음") : TEXT("아직 없음"), *Spot.ToCompactString());
 		});
 	}
 }
@@ -322,6 +338,6 @@ static FAutoConsoleCommand GGrimRuinChestsDump(TEXT("Grim.Ruins.Chests.Dump"), T
 	FConsoleCommandDelegate::CreateStatic(&GrimRuinChestDebugLocal::Dump));
 static FAutoConsoleCommand GGrimRuinChestsPlace(TEXT("Grim.Ruins.Chests.Place"), TEXT("폐허 상자를 지금 놓는다"),
 	FConsoleCommandDelegate::CreateStatic(&GrimRuinChestDebugLocal::Place));
-static FAutoConsoleCommand GGrimRuinChestsGo(TEXT("Grim.Ruins.Chests.Go"), TEXT("<이름|ChestId> [남쪽 m=3] — 첫 플레이어를 상자 앞으로"),
+static FAutoConsoleCommand GGrimRuinChestsGo(TEXT("Grim.Ruins.Chests.Go"), TEXT("<이름|ChestId> [거리 m=3] [방위°=180] [피치=-15] — 첫 플레이어를 상자 옆으로"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimRuinChestDebugLocal::Go));
 #endif

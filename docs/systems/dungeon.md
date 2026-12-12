@@ -184,12 +184,13 @@
 - **나오는 것**은 던전 상자와 같은 `Chests.csv`(`Ruin_*` 행) · 같은 규칙: 사람마다 게임 하루에 한 번(`ResetDays` 1), 처음 열 때만 `FirstItems`. 누가 언제 열었는지는 사람마다(`UGrimDungeonRewardComponent`).
 - **책**([Q400](../spec/decisions#q400)): 비탈의 돌집 터(`Ruin_Beacon`, 곁에 여우불 여우) → 파크툼 이그니스, 고목 곁 돌 상자(`Ruin_TreeChest`, 곁에 언덕 멧돼지) → 파크툼 테라. 나머지 다섯은 솔 3 ~ 6(고개 초소 4 ~ 8)과 작은 것 하나(물약 · 곡식 · 약초).
 - **자리**: 흥미지점(`Scripts/Terrain/openbeta_layout.json` 의 `Kind: Ruin`) 가운데를 월드 좌표로(`X = (v − 380) × 100`, `Y = (u − 1000) × 100`). 높이는 서버가 랜드스케이프를 찾고, 그 위 `FloorSearchHeight`(1.5 m) 안의 평평한 돌바닥이 있으면 그 위에 놓는다(무너진 벽 꼭대기에는 안 올린다). 폐허 그레이박스가 가운데를 막으면 상자가 벽 속에 들 수 있다 — 화면으로 본 곳은 [QA — 사냥꾼](../qa/hunters) 의 QA-HUN-015.
+  - **방앗간 오두막만 가운데에서 북쪽 2.5 m**(12-12 메인 결정): 가운데는 그레이박스 벽(`landmark_greybox.py` `poi_ruin` 의 WallA — Yaw 160 이라 상자 남쪽 2.8 m 를 동서로 5 m 막음)에 막혀 남쪽에서 F 가 닿지 않았다(확인 촬영 s1). 퀘스트(`Hunter_CampRaid` 단계 1)가 이 오두막으로 보내므로 표의 `Location` 만 옮겼다. 나머지 여섯은 상자 그림을 보고 막힌 자리만 같은 식으로 옮긴다.
 
 | 줄 | 흥미지점 | 지도 (u, v) | 처음 열면 |
 |---|---|---|---|
 | `RuinChest_FloatRuin` | 무너진 관측소 | (520, 690) | — |
 | `RuinChest_Beacon` | 비탈의 돌집 터 | (800, 880) | 파크툼 이그니스 |
-| `RuinChest_WindmillHut` | 무너진 방앗간 오두막 | (1530, 790) | — |
+| `RuinChest_WindmillHut` | 무너진 방앗간 오두막 | (1530, 790) — 상자는 북쪽 2.5 m(월드 X 41250) | — |
 | `RuinChest_BoundaryStone` | 쓰러진 경계석과 무너진 담 | (824, 1407) | — |
 | `RuinChest_TreeChest` | 고목 곁 돌 상자 | (930, 2400) | 파크툼 테라 |
 | `RuinChest_RiverWatch` | 감시탑 아래 무너진 초소 | (1500, 2110) | — |
@@ -199,9 +200,11 @@
 |---|---|
 | `Grim.Ruins.Chests.Dump` | `[RuinChestDump]` 줄마다 놓음 · 열림 · 자리 |
 | `Grim.Ruins.Chests.Place` | 서버: 사람이 없어도 지금 놓는다(땅이 읽힌 곳만) |
-| `Grim.Ruins.Chests.Go <줄\|ChestId> [남쪽 m=3]` | 서버: 첫 플레이어를 그 상자 앞으로(북쪽을 봄). 이어서 `Grim.Meadow Interact` = F |
+| `Grim.Ruins.Chests.Go <줄\|ChestId> [거리 m=3] [방위°=180] [피치=-15]` | 서버: 첫 플레이어를 그 상자 옆(방위 0 북 · 90 동 · 180 남 = 예전 「앞」)에 세워 상자를 보게. 상자가 아직 없으면 표 Z 가 아니라 땅을 쏘아 선다(12-12: PassWatchpost 가 표 60 m · 땅 118.6 m 라 세상 밑으로 떨어졌음). 이어서 `Grim.Meadow Interact` = F |
 
 설정 `[/Script/Grimoire.GrimRuinChestSettings]`. 확인은 자동화 `Grimoire.Ruins.Chests`(일곱 · 행이 `Chests.csv` 에 · 두 책) · `Grimoire.Magic.SkillbookSources`(두 책에 얻는 길이 생김), 2인 `net_check_hunters.ps1 -Set Camps` 끝의 상자 열기.
+
+- **알려진 것 — 폐허 그레이박스**(12-12, 레벨 쪽 할 일 · 갈래 Q 는 건드리지 않음): 폐허 자리마다 그레이박스의 가짜 돌 상자(어두운 큐브 1.4 × 0.9 × 0.85 m)가 진짜 상자 1 m 곁에 있어 어느 것이 상자인지 헷갈린다. 마탑 구간 폐허(무너진 관측소 · 비탈의 돌집 터 · 방앗간 오두막)에는 종류 블록(보라 원판 · 기둥 — `landmark_greybox.py` 「개발 표시」)이 그대로 서 있고, `Grim.DevLabels 0` 으로도 꺼지지 않아 출시 빌드에 남는다. 오두막을 제대로 세우는 것은 아트 목록의 `lm-windmill`(무너진 방앗간 오두막 키트).
 
 ## 지금의 한계 {#limits}
 
