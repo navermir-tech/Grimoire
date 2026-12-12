@@ -173,6 +173,26 @@ state["yaw"] = 0.0
 lines.append("wait 3")
 lines.append("shot Saved/QA/play/temple_terrace.png")
 
+# 1서클 혼자 옛 서고(QA-DGN-057, 12-12 메인): 들머리 → 회랑 → 테라스 → 불 섬 남쪽 문 → 서고 상자 OldRuin_Library 를 F 로 연다.
+# 싸우지 않고 걷기만 한다(추적자 둘이 서고 안 서쪽 둑에 있다 — 덤비는지 · 상자까지 닿는지를 본다). play_temple -Circle 1 -NoCheat 로 돈다. c1library
+if "c1library" in sys.argv[1:]:
+    walk((4700, 0), (4700, 1050), (4700, 2550))
+    mark("서고_문")
+    walk((4700, 3000), (4320, 3600))
+    lines.append(f"lookat {4150 + OX:.0f} {3600 + OY:.0f} {-400 + 40 + OZ:.0f}")
+    lines.append("wait 0.5")
+    mark("서고_상자")
+    lines.append("key F 0.15")
+    lines.append("wait 1.5")
+    lines.append("shot Saved/QA/play/temple_c1library_chest.png")
+    lines.append("wait 10")
+    mark("서고_10초_뒤")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_c1library.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
 # 웅덩이 떨어짐 확인(QA-DGN-066, 12-11): 물이 빠지기 전(수문 닫힘) 물 섬 웅덩이에 들어가면 섬 입구로 되돌아오는지. poolcheck
 # 난간(115 ~ 160 cm)은 걸어서도 뛰어서도 못 넘게 지었으므로, 「넘어 들어간」 경우는 BugItGo 로 만든다 —
 # ① 웅덩이 위 공중(바닥 면 + 200)에서 떨어뜨리기(뛰어넘기 · 다른 각도) ② 웅덩이 바닥에 바로 놓기(굴 어귀 쪽)
