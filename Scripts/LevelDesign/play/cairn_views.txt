@@ -1,0 +1,47 @@
+# 길손의 돌무더기 다시 다듬기(12-12, docs/dev/tower-poi.md#cairn) 전 · 뒤 같은 자리 · 같은 각도 — 고정 카메라(Grim.Cam X Y Z 피치 요 FOV, 월드 cm).
+#   powershell -File Scripts\LevelDesign\run_tour.ps1 -Script Scripts/LevelDesign/play/cairn_views.txt -Name cairn_views
+# 그림은 Saved/TowerPoi/cairn/ — 판마다 before · after 폴더로 옮긴다. 플레이어는 큰길 카메라 뒤(남서)에 세워 그림에 안 든다.
+# 돌무더기 월드 (20500, 7500), 땅 약 3112 · 큰길 쪽은 남서(요 73°), 땅은 동쪽(+Y)으로 m 당 약 10 cm 오른다.
+name later
+wait 2
+cmd Grim.Terrain.Teleport 19100 2900
+wait 8
+say 낮
+cmd Grim.Cam 19230 3360 3110 0 72.9 60
+wait 5
+shot Saved/TowerPoi/cairn/1_road_day.png
+wait 0.5
+cmd Grim.Cam 19948 6391 3156 2 63.5 60
+wait 4
+shot Saved/TowerPoi/cairn/2_approach_day.png
+wait 0.5
+cmd Grim.Cam 20470 7100 3235 -6 85.7 60
+wait 4
+shot Saved/TowerPoi/cairn/3_close_day.png
+wait 0.5
+cmd Grim.Cam 20800 7950 3330 -13 236.3 60
+wait 4
+shot Saved/TowerPoi/cairn/4_back_day.png
+wait 0.5
+say 저녁
+cmd grim.Time.Set 19
+wait 8
+cmd Grim.Cam 19230 3360 3110 0 72.9 60
+wait 5
+shot Saved/TowerPoi/cairn/1_road_eve.png
+wait 0.5
+cmd Grim.Cam 19948 6391 3156 2 63.5 60
+wait 4
+shot Saved/TowerPoi/cairn/2_approach_eve.png
+wait 0.5
+cmd Grim.Cam 20470 7100 3235 -6 85.7 60
+wait 4
+shot Saved/TowerPoi/cairn/3_close_eve.png
+wait 0.5
+cmd Grim.Cam 20800 7950 3330 -13 236.3 60
+wait 4
+shot Saved/TowerPoi/cairn/4_back_eve.png
+wait 1
+cmd Grim.Cam
+say 끝
+quit

@@ -172,6 +172,50 @@ for name in ("SM_BurrowMound_A", "SM_BurrowMound_B"):
     size = box.max - box.min
     log(f"{mesh.get_path_name()} 크기 {size.x:.0f}×{size.y:.0f}×{size.z:.0f} cm, 칸 {[str(s.get_editor_property('material_slot_name')) for s in mats]}")
 
+# ───── 2b. 길손의 돌무더기 SM_TravelerCairn(12-12 다시 다듬기 — art/tools/blender_traveler_cairn.py 의 GLB) ─────
+# 칸 이름 = 탑 키트 슬롯(Stone · StoneDark · Wood → MI_GrimEnv_*, Banner → 붉은 깃발 MI_GrimEnv_BannerRed — tower_poi_place.py 가 만든 것, 없으면 MI_GrimEnv_Banner)
+# 정점 색 R(돌마다 밝기) · G(돌 안 높이 — 이끼 · 때)는 마스터 재질이 쓴다. 나나이트, 복잡 충돌(돌무더기에 올라설 수 있고 깃대 · 천도 막힘)
+CAIRN_DIR = "/Game/Grimoire/Environment/Cairn"
+cairn_mis = {k: unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_{k}") for k in ("Stone", "StoneDark", "Wood")}
+cairn_mis["Banner"] = unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_BannerRed") or unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_Banner")
+if any(v is None for v in cairn_mis.values()):
+    raise RuntimeError(f"돌무더기 재질 없음 {[k for k, v in cairn_mis.items() if v is None]}")
+task = unreal.AssetImportTask()
+task.set_editor_property("filename", os.path.join(ROOT, "art", "env", "traveler-cairn", "SM_TravelerCairn.glb"))
+task.set_editor_property("destination_path", CAIRN_DIR)
+task.set_editor_property("destination_name", "SM_TravelerCairn")
+task.set_editor_property("automated", True)
+task.set_editor_property("replace_existing", True)
+task.set_editor_property("save", True)
+tools.import_asset_tasks([task])
+imported = [unreal.load_asset(p) for p in task.get_editor_property("imported_object_paths")]
+meshes = [a for a in imported if isinstance(a, unreal.StaticMesh)]
+if not meshes:
+    raise RuntimeError(f"SM_TravelerCairn: 정적 메시가 안 나왔다 {[str(p) for p in task.get_editor_property('imported_object_paths')]}")
+mesh = meshes[0]
+mats = mesh.get_editor_property("static_materials")
+for i, sm in enumerate(mats):
+    slot = str(sm.get_editor_property("material_slot_name")).split(".")[0]
+    if slot not in cairn_mis:
+        raise RuntimeError(f"SM_TravelerCairn: 모르는 칸 {slot}")
+    sm.set_editor_property("material_interface", cairn_mis[slot])
+    mats[i] = sm
+mesh.set_editor_property("static_materials", mats)
+nanite = mesh.get_editor_property("nanite_settings")
+nanite.set_editor_property("enabled", True)
+mesh.set_editor_property("nanite_settings", nanite)
+body = mesh.get_editor_property("body_setup")
+if body:
+    body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+eal.save_loaded_asset(mesh, False)
+for p in task.get_editor_property("imported_object_paths"):
+    a = unreal.load_asset(p)
+    if a and not isinstance(a, unreal.StaticMesh):
+        eal.delete_asset(str(p).split(".")[0])
+box = mesh.get_bounding_box()
+size = box.max - box.min
+log(f"{mesh.get_path_name()} 크기 {size.x:.0f}×{size.y:.0f}×{size.z:.0f} cm, 칸 {[str(s.get_editor_property('material_slot_name')) for s in mats]}")
+
 # ───── 3. 폴리지 타입(이 스크립트 몫) ─────
 # (이름, 메시, 끝 컬 m, 막음, 그림자, 재질 덮기) — 컬은 docs/dev/level-design.md「성능」규칙(풀 45 · 꽃 65 · 덤불 120 · 작은 돌 120 · 바위 200 · 나무 300 m)
 SHF = "/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Grass_Flowers_Foliage/Meshes"

@@ -1,0 +1,36 @@
+# 길손의 돌무더기 다시 다듬기(12-12, docs/dev/tower-poi.md#cairn) — 큰길에서 지나가다 오솔길로 들어가 돌무더기를 한 바퀴 반쯤 보는 짧은 영상.
+#   powershell -File Scripts\LevelDesign\run_tour.ps1 -Video -Script Scripts/LevelDesign/play/cairn_walk.txt -Name cairn_walk
+# 좌표는 월드 cm(돌무더기 20500, 7500 · 큰길에서 가장 가까운 점 19148, 3172 · 오솔길 데칼 GroundPath_1~10).
+name later
+wait 2
+cmd Grim.Terrain.Teleport 17600 3700
+wait 6
+say 큰길 — 돌무더기 쪽
+look 50 -3
+wait 2.5
+walk 18400 3420 150
+walk 19148 3172 150
+look 73 -3
+wait 2.5
+say 오솔길
+walk 19378 4028 120
+walk 19602 4819 120
+walk 19789 5599 120
+walk 19948 6391 120
+look 64 -6
+wait 2
+walk 20130 7000 120
+look 64 -10
+wait 1.5
+walk 20450 7120 100
+look 82 -10
+wait 2.5
+say 둘레
+walk 20800 7250 100
+look 140 -10
+wait 2.5
+walk 20880 7650 100
+look -158 -10
+wait 2.5
+say 끝
+quit

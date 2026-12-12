@@ -396,7 +396,14 @@ report["pois"][p["Name"]] = {"lamps": 3, "rise_cm": rise}
 
 # ═════ 2. 길손의 돌무더기 ═════
 p = POIS["Poi_Yard_Cairn"]
-kit(p, "SM_Tower2_Cairn", "Cairn", 0.0, 0.0, rng.uniform(0, 360), 1.2, sink=0.1)
+# 12-12 다시 다듬기(사용자 「탑 둘레 꾸밈에서 돌무더기 부분이 가장 어색해」, docs/dev/tower-poi.md#cairn):
+# 옛 키트 SM_Tower2_Cairn(매끈한 구 여섯 · 1.2 m · 옆으로 삐진 남색 원통) + 따로 선 길 표지 기둥 4.2 m + 맨 원기둥 깃대 · 상자 천 둘이
+# 「돌무더기」 셋으로 흩어져 보였다 → 한 덩이 SM_TravelerCairn(단을 둘러 쌓은 돌무더기 2.2 m + 뒤 비탈에 꽂은 깃대 6.4 m · 붉은 천 둘,
+# art/tools/blender_traveler_cairn.py). 앞(+X)과 천 넓은 면이 큰길을 본다. 자리 비탈(동 11 · 북 8 cm/m)은 메시에 구워 넣어 낮은 쪽 발치도 땅에 닿는다
+CAIRN_MESH = "/Game/Grimoire/Environment/Cairn/SM_TravelerCairn/StaticMeshes/SM_TravelerCairn"
+cairn_yaw = math.degrees(math.atan2(1040 - p["Center"]["X"], 545 - p["Center"]["Y"]))   # 돌무더기 → 큰길 점(월드 X = 북) — 메시를 구운 요(−139°)와 같다
+rng.uniform(0, 360)        # 옛 돌무더기 요를 뽑던 자리 — 뒤 흥미지점(약초 밭 · 굴)의 난수가 그대로이게 소비만 한다
+mesh_fit(p, CAIRN_MESH, "Cairn", 0.0, 0.0, 2.4, yaw=cairn_yaw, sink=0.03, block=True, scale=1.0)
 prop(p, "D20_Campfire", "Campfire", 3.0, -2.0)
 for k in range(6):     # 모닥불 돌 고리(덩어리)
     a_deg = k * 60.0
@@ -404,19 +411,11 @@ for k in range(6):     # 모닥불 돌 고리(덩어리)
 prop(p, "D21_Page", "MapScrap", 1.5, 1.2, journal="Page_TowerMap")
 prop(p, "D07_CrackedPot", "Pot", -2.5, 1.0)
 mesh_fit(p, "/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll", "Bedroll", -1.0, -2.6, 0, yaw=rng.uniform(-20, 20), sink=0.0, scale=1.0)   # 길손의 말아 둔 깔개(0.85 m — 1.9 m 로 키우면 돌 무늬 거대한 원통 · 끈이 파란 원반으로 보였다, 8차)
-# 큰길에서 보이는 높은 표지(12-10 메인 검토 — 돌무더기가 낮아 3390 프레임에서 안 보임): 길 표지 돌(깎은 돌 세 단 · 푸른 룬 구슬) 4.2 m
-mesh_fit(p, "/Game/Grimoire/Environment/Tower2/SM_Camp_Waystone/StaticMeshes/SM_Camp_Waystone", "Marker", -2.2, 2.4, 0, yaw=rng.uniform(0, 360), sink=0.1, block=True, height_m=4.2)
-# 깃대 6.5 m + 붉은 천(나무 · 깃발 재질) — 표지 돌보다 높고 색이 들판에서 튄다
-shape(p, "Cylinder", "FlagPole", -1.4, 3.2, 0.12, 0.12, 6.5, sink=0.3, mat="MI_GrimEnv_Wood")
-# 천은 역광에서 검은 네모였다(8차) — 깃발 무늬를 회색으로 빼고 붉게 물들여 약하게 빛낸다
-# 16차(남은 메모 「깃발 역광」): 15차까지 천이 큰길에서 보면 해를 등져 검은 네모였다 → 빛을 더 내고(천을 비친 빛 — 0.35 → 1.1),
-# 천 넓은 면이 큰길(서남서)을 보게 돌린다(전엔 X 축 두께 — 큰길에서 모서리에 가깝게 보였다). 둘째 천(조금 작고 아래로 처짐)으로 날리는 꼴
+# 큰길에서 보이는 높은 표지(12-10 메인 검토 — 돌무더기가 낮아 안 보임)는 12-12 부터 돌무더기에 꽂은 깃대 · 천(메시 안) — 따로 선 길 표지 기둥(Marker) · 원기둥 깃대 · 상자 천은 걷었다
+rng.uniform(0, 360)        # 옛 길 표지 기둥 요 — 소비만(위와 같은 까닭)
+# 천 재질: 깃발 무늬를 회색으로 빼고 붉게 물들여 약하게 빛낸다(8 · 16차 — 역광에서 검은 네모였다). 돌무더기 메시의 Banner 칸이 쓴다(tower_poi_assets.py)
 flag_mat = derived_mi("MI_GrimEnv_BannerRed", "MI_GrimEnv_Banner", vectors=[("Tint", (0.85, 0.13, 0.07)), ("EmissiveColor", (1.0, 0.20, 0.09))],
                       scalars=[("Desaturate", 1.0), ("EmissiveStrength", 1.1)])
-road_yaw = math.degrees(math.atan2(1040 - (p["Center"]["X"] - 1.4), 545 - (p["Center"]["Y"] + 3.2)))   # 깃대 → 큰길 점(월드 X = 북)
-fx, fy = math.cos(math.radians(road_yaw + 90)) * 0.55, math.sin(math.radians(road_yaw + 90)) * 0.55       # 천 가운데 = 깃대에서 면을 따라 0.55 m
-shape(p, "Cube", "FlagCloth", -1.4 + fy, 3.2 + fx, 0.04, 1.0, 1.3, z_off=4.8, yaw=road_yaw, block=False, mat=flag_mat)
-shape(p, "Cube", "FlagTail", -1.4 + fy * 2.6, 3.2 + fx * 2.6, 0.04, 0.6, 0.9, z_off=4.85, yaw=road_yaw + 12, pitch=0, block=False, mat=flag_mat)
 
 # ═════ 3. 빛가루 약초 밭 ═════
 p = POIS["Poi_PondEast_Herbs"]
