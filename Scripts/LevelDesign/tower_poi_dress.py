@@ -197,7 +197,7 @@ def run(g):
     trail(p, [start, (start[0] * 0.5 - 1.0, start[1] * 0.5 - 1.5), (-1.5, -3.2)])
     decal(p, "Dirt", 1.5, -1.2, 9.0, 7.5, label="GroundCamp")
     decal(p, "Ash", 3.0, -2.0, 2.6, 2.4, label="GroundFireAsh")
-    decal(p, "Gravel", -0.3, 0.6, 3.4, 3.0, label="GroundCairn")
+    decal(p, "Gravel", 0.0, 0.0, 4.8, 4.4, label="GroundCairn")         # 12-12: 3.4 × 3.0 · (−0.3, 0.6) → 새 돌무더기(발치 지름 약 4 m) 밑동 가운데로
     log_seats = [("SM_Camp_LogSeat_0", 5.3, -1.1), ("SM_Camp_LogSeat_1", 3.3, -4.5)]
     for mesh, lx, ly in log_seats:
         yaw_w = math.degrees(math.atan2(3.0 - lx, -2.0 - ly)) + 90.0      # 긴 쪽이 모닥불을 비껴 — 앉으면 불을 본다(월드 X = 북)
@@ -205,6 +205,15 @@ def run(g):
             count(p, "actor")
     if kit(p, "SM_Tower2_Woodpile", "Woodpile", -3.9, -2.4, rng.uniform(0, 360), 0.9, sink=0.05):
         count(p, "actor")
+    # 12-12 돌무더기 밑동(메인 「밑동이 풀에 묻히는 자리 — 흙 · 자갈 테, 밟힌 풀」): 밟혀 다져진 흙 테 + 발치에서 굴러 나온 돌멩이.
+    # 들판 풀(GT_Dress_Meadow)은 데칼을 받아 흙빛 · 자갈빛으로 밟힌 풀처럼 물든다. 뒤 흥미지점 꾸밈이 그대로이게 난수 상태를 되돌린다.
+    rng_state = rng.getstate()
+    decal(p, "Dirt", 0.0, 0.0, 6.6, 6.2, label="GroundCairnDirt")
+    for k in range(14):
+        t = (k + rng.uniform(-0.4, 0.4)) * math.tau / 14
+        rr = rng.uniform(2.0, 2.9)
+        fol(p, rng.choice(STONES + ("Pebble1", "Pebble2")), rr * math.cos(t), rr * math.sin(t), size_m=rng.uniform(0.18, 0.42), sink_m=0.05)
+    rng.setstate(rng_state)
     # 둘레: 그늘 나무 · 뒤 바위 · 풀 고리(큰길 쪽은 비움)
     toward_road = math.atan2(start[1], start[0])
     fol(p, "OakSmall", 7.0, 3.5, height_m=6.5, sink_m=0.2)

@@ -508,6 +508,44 @@ for k, (off_side, off_back, s) in enumerate(BURROW_MOUNDS):
     if grass:      # 다 타면 굴에서 재칼로프가 튀어나와(겁 많음) 멈칫했다 달아난다 — 자리 값, C++ CreaturesOnReward(플레이어 쪽에 나옴, ini CreatureSpawn*)
         set_prop_extra(grass, "creatures_on_reward", "Jackalope:1")
 
+# ═════ 큰길 → 돌무더기 시선 트기(12-12) ═════
+# 메인 「큰길에서 돌무더기가 안 보인다」 — tower_poi_sight.py 로 재 보니 큰길에서 가장 가까운 토막(24~32 m)의 시선을 오솔길 들머리의
+# 작은 참나무 하나(FT_GrimOak_Small1, 높이 8.9 m — 스크립트 없이 놓인 들판 나무)가 혼자 가렸다. 그 나무만 길 옆으로 10 m(북쪽 — 탑에서
+# 오는 길손이 들머리를 지난 뒤 쪽) 옮긴다. 폴리지 API 는 「타입 전부 걷기 · 더하기」뿐이라 그 타입 인스턴스를 모두 모아 다시 더한다
+# (자리 · 크기 · 요는 그대로, 하나만 옮김). 다시 돌려도 같다 — 옛 자리에 없고 새 자리에 있으면 「이미 옮김」.
+BLOCK_TREE_FT = "/Game/Grimoire/Environment/Trees/FT_GrimOak_Small1"
+BLOCK_TREE_MESH = "SM_GrimOak_Small1"
+BLOCK_TREE_FROM = (19699.0, 4811.0)
+BLOCK_TREE_TO = (20654.0, 4513.0)        # 큰길 → 돌무더기 선에 수직으로 10 m · 큰길에서 17 m
+tree_ft = unreal.load_asset(BLOCK_TREE_FT)
+if tree_ft and not DRY:
+    # 이 갈래 폴리지(FT_TowerPoi_*)는 위에서 다 걷었다 — 남은 같은 메시 인스턴스는 모두 FT_GrimOak_Small1 몫
+    trs = []
+    for ifa in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.InstancedFoliageActor):
+        for c in ifa.get_components_by_class(unreal.InstancedStaticMeshComponent):
+            m = c.get_editor_property("static_mesh")
+            if m and m.get_name() == BLOCK_TREE_MESH:
+                for i in range(c.get_instance_count()):
+                    t = c.get_instance_transform(i, True)
+                    trs.append(t[1] if isinstance(t, tuple) else t)
+    near = lambda t, p: math.hypot(t.translation.x - p[0], t.translation.y - p[1]) < 150.0      # noqa: E731
+    k_from = [k for k, t in enumerate(trs) if near(t, BLOCK_TREE_FROM)]
+    if len(k_from) == 1:
+        t = trs[k_from[0]]
+        g0, g1 = ground_at(*BLOCK_TREE_FROM), ground_at(*BLOCK_TREE_TO)
+        dz = (t.translation.z - g0) if g0 is not None else -20.0
+        trs[k_from[0]] = unreal.Transform(unreal.Vector(BLOCK_TREE_TO[0], BLOCK_TREE_TO[1], g1 + dz), t.rotation.rotator(), t.scale3d)
+        unreal.InstancedFoliageActor.remove_all_instances(world, tree_ft)
+        unreal.InstancedFoliageActor.add_instances(world, tree_ft, trs)
+        log(f"시선 트기: {BLOCK_TREE_MESH} 하나 {BLOCK_TREE_FROM} → {BLOCK_TREE_TO}(땅 {g1:.0f}, 묻힘 {dz:.0f} cm) · 같은 타입 {len(trs)} 개 다시 더함")
+        report["sight_tree_moved"] = {"from": BLOCK_TREE_FROM, "to": BLOCK_TREE_TO, "instances": len(trs)}     # checks 는 FAIL 만 — 넣지 않는다
+    elif not k_from and any(near(t, BLOCK_TREE_TO) for t in trs):
+        log(f"시선 트기: 이미 옮김({BLOCK_TREE_TO}) · 같은 타입 {len(trs)} 개")
+    else:
+        log(f"경고: 시선 트기 — 옛 자리 나무 {len(k_from)} 개(1 이어야), 건너뜀")
+elif not tree_ft:
+    log(f"경고: {BLOCK_TREE_FT} 없음 — 시선 트기 건너뜀")
+
 # ═════ 꾸밈(16차~) — 둘레 지형 · 곳 사이 ═════
 tower_poi_dress.run(globals())
 

@@ -173,10 +173,25 @@ for name in ("SM_BurrowMound_A", "SM_BurrowMound_B"):
     log(f"{mesh.get_path_name()} 크기 {size.x:.0f}×{size.y:.0f}×{size.z:.0f} cm, 칸 {[str(s.get_editor_property('material_slot_name')) for s in mats]}")
 
 # ───── 2b. 길손의 돌무더기 SM_TravelerCairn(12-12 다시 다듬기 — art/tools/blender_traveler_cairn.py 의 GLB) ─────
-# 칸 이름 = 탑 키트 슬롯(Stone · StoneDark · Wood → MI_GrimEnv_*, Banner → 붉은 깃발 MI_GrimEnv_BannerRed — tower_poi_place.py 가 만든 것, 없으면 MI_GrimEnv_Banner)
+# 칸 이름 = 탑 키트 슬롯(Stone · StoneDark → 돌무더기 몫 MI 둘, Wood → MI_GrimEnv_Wood, Banner → 붉은 깃발 MI_GrimEnv_BannerRed — tower_poi_place.py 가 만든 것, 없으면 MI_GrimEnv_Banner)
 # 정점 색 R(돌마다 밝기) · G(돌 안 높이 — 이끼 · 때)는 마스터 재질이 쓴다. 나나이트, 복잡 충돌(돌무더기에 올라설 수 있고 깃대 · 천도 막힘)
 CAIRN_DIR = "/Game/Grimoire/Environment/Cairn"
-cairn_mis = {k: unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_{k}") for k in ("Stone", "StoneDark", "Wood")}
+# 돌 칸은 돌무더기 몫 MI 둘(탑 돌 MI 의 자식 — 색 · 이끼만): 탑 양피지 돌(Tint 0.9)을 그대로 쓰니 저녁 해에 돌무더기가 하얗게 떠 보였다(12-12 1단계)
+#   → 둘레 들 바위 · 모닥불 돌 고리 쪽으로 낮춘 따뜻한 회색 · 위 면 이끼를 늘림
+def cairn_mi(name, parent, tint, moss):
+    path = f"{MAT_DIR}/{name}"
+    mi = eal.load_asset(path) if eal.does_asset_exist(path) else tools.create_asset(name, MAT_DIR, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, unreal.load_asset(f"{MAT_DIR}/{parent}"))
+    mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(tint[0], tint[1], tint[2], 1.0))
+    mel.set_material_instance_scalar_parameter_value(mi, "MossAmount", moss)
+    mel.update_material_instance(mi)
+    eal.save_loaded_asset(mi, False)
+    return mi
+
+
+cairn_mis = {"Stone": cairn_mi("MI_GrimEnv_CairnStoneLight", "MI_GrimEnv_Stone", (0.58, 0.53, 0.45), 1.0),
+             "StoneDark": cairn_mi("MI_GrimEnv_CairnStone", "MI_GrimEnv_StoneDark", (0.43, 0.41, 0.37), 1.0),
+             "Wood": unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_Wood")}
 cairn_mis["Banner"] = unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_BannerRed") or unreal.load_asset(f"{MAT_DIR}/MI_GrimEnv_Banner")
 if any(v is None for v in cairn_mis.values()):
     raise RuntimeError(f"돌무더기 재질 없음 {[k for k, v in cairn_mis.items() if v is None]}")

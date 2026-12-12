@@ -51,7 +51,7 @@ def commit():
     pending["verts"], pending["polys"] = [], []
 
 
-def rubble(L, D, H):
+def rubble(L, D, H, ends=False):
     """깨진 납작 들돌: 타원체(길이 L · 폭 D) 위아래를 결 따라 쪼갠 평평한 면(H 두께) + 끝 · 옆을 1~3 번 깬 면, 결 노이즈.
     상자에서 깎은 돌(옛 첫 판)은 두꺼운 상자 · 접힌 주름으로 보여서 — 둥근 닳은 테 + 날 선 깬 면이 콘셉트 돌에 가깝다."""
     bm = bmesh.new()
@@ -74,7 +74,11 @@ def rubble(L, D, H):
     for sgn in (1, -1):                                          # 결 따라 쪼갠 윗면 · 밑면
         n = Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), sgn))
         cut(n, H / 2 * rng.uniform(0.86, 0.96))
-    for _ in range(rng.choice((2, 2, 3, 3, 4))):                  # 깬 면(끝 · 옆)
+    if ends:                                                     # 단 돌: 두 끝을 깬 면으로 뭉툭하게(둥근 끝은 옆에서 소시지 · 빵처럼 보였다 — 12-12 1단계 그림)
+        for sx in (1, -1):
+            n = Vector((sx, rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.2)))
+            cut(n, reach(n) * rng.uniform(0.74, 0.86))
+    for _ in range(rng.choice((1, 2, 2, 3)) if ends else rng.choice((2, 2, 3, 3, 4))):   # 깬 면(끝 · 옆)
         a = rng.uniform(0, math.tau)
         n = Vector((math.cos(a), math.sin(a), rng.uniform(-0.35, 0.35)))
         cut(n, reach(n) * rng.uniform(0.55, 0.8))
@@ -152,7 +156,7 @@ for k, (r_out, h) in enumerate(COURSES):
         circ = 2 * math.pi * row_r
         lengths = []
         while sum(lengths) < circ * 1.1 or len(lengths) < 3:      # 크고 작은 돌을 섞어 둘레를 채움(고른 소시지 고리가 아니게)
-            lengths.append(0.5 * rng.choice((0.65, 0.8, 1.0, 1.15, 1.35)))
+            lengths.append(0.5 * rng.choice((0.6, 0.75, 0.9, 1.0, 1.15)))
         k_fit = circ * 1.25 / sum(lengths)                       # 이웃과 살짝 겹침
         a = a0 + rng.uniform(0, 30)
         for L in lengths:
@@ -161,7 +165,7 @@ for k, (r_out, h) in enumerate(COURSES):
             am = a + span / 2
             a += span
             r = row_r * rng.uniform(2.0 - jit, jit)
-            bm = rubble(L, row_d * rng.uniform(0.85, 1.05), h * rng.uniform(0.8, 1.3))
+            bm = rubble(L / 0.8, row_d * rng.uniform(0.85, 1.05), h * rng.uniform(0.9, 1.35), ends=True)   # 끝을 깨면 길이가 약 0.8 배
             drop(bm, r * math.cos(math.radians(am)), r * math.sin(math.radians(am)), am + 90 + rng.uniform(-14, 14), am, range(-6, 8, 2), stone_mat(), sink=0.12, spread=0)
     a0 += rng.uniform(25, 50)
     commit()
@@ -188,7 +192,7 @@ for v in core.verts:
 kit.add(core, Matrix.Translation(Vector((0, 0, -0.12 - 0.62 * math.hypot(SLOPE_X, SLOPE_Y)))), "StoneDark")
 
 # ── 3b. 단 턱에 얹은 작은 돌(길손이 하나씩 올린 돌) ──
-for k in range(12):
+for k in range(0):      # 12-12 1단계: 턱 위 작은 돌이 가장자리에 걸쳐 뿔처럼 튀어나와 보여 뺐다
     ang = rng.uniform(0, 360)
     r = rng.uniform(0.3, 1.0)
     sz = rng.uniform(0.13, 0.22)
