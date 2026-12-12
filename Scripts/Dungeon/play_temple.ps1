@@ -23,9 +23,18 @@ param(
 	# 늘 같은 사람(씨앗 3 = 물결 머리 — 흥미지점 둘러보기와 같음). 사용자가 보는 그림 · 영상의 캐릭터가 판마다 바뀌지 않게
 	[int]$AppearanceSeed = 3,
 	# 시작 때 더 줄 콘솔 명령(쉼표로 여럿) — 예: 대조 판 "Grim.Bot.EngagedFirst 0"
-	[string]$ExtraCmds = ""
+	[string]$ExtraCmds = "",
+	# 2인 판(QA-DGN-033 · 056): 이 게임을 리슨 서버 호스트로 띄우고(그림 · 영상은 호스트), 헤드리스 참가자 하나를 붙인다.
+	# 참가자는 Grim.Bot.GuestFollow 로 호스트 곁에 옮겨질 뿐 싸우지 않는다. 언리얼 둘이라 여유 메모리 12 GB 를 기다린다(문지기 Enter-UnrealGate)
+	[switch]$Guest,
+	# 참가자 콘솔 명령(쉼표로 여럿, 참가자 세계 시각 기준 Grim.At) — 예: 시험 판의 "Grim.At 150 Grim.Bot.Here Mid Creatures 60 120 temple_guest"
+	[string]$GuestCmds = "",
+	# 참가자 봇 실력(Grim.Bot.GuestAuto)
+	[string]$GuestTier = "Mid"
 )
 . "$PSScriptRoot\..\QA\unreal_gate.ps1"
+# 참가자가 붙은 뒤에 들어가야 둘이 같이 들어간다 — 시작을 늦춘다(-Start 를 주면 그대로)
+if ($Guest -and -not $PSBoundParameters.ContainsKey("Start")) { $Start = 100 }
 $UE = "C:\Program Files\Epic Games\UE_5.8"
 $Exe = "$UE\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -53,11 +62,43 @@ $Cheat = if ($NoCheat) { @() } else { @("Grim.At $($Start) GrimSuperCheat 1") }
 $Cmds = @("DisableAllScreenMessages", "r.MotionBlurQuality 0", "Grim.At $($Start - 1.5) Grim.Appearance.Randomize $AppearanceSeed") + $Cheat + $Prep + @("Grim.At $T Grim.Dungeon.Enter",
 	"Grim.At $($T + 9) Grim.Input.Dump", "Grim.At $($T + 9) Grim.Targeting.LogChoice 1", "Grim.At $($T + 11) Grim.Play.Run $Script") + $(if ($RescueAt -gt 0) { @("Grim.At $($T + 11 + $RescueAt) Grim.Hunters.Damage 9999 All") } else { @() }) -join ","
 if ($ExtraCmds) { $Cmds = "$Cmds,$ExtraCmds" }
-$GameArgs = @("`"$Root\Grimoire.uproject`"", $Map, "-game", "-GrimStartingSpells", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen",
+$MapUrl = $Map
+if ($Guest) {
+	# 참가자도 같은 준비(12-12 메인): 스킬북은 서버가 모든 플레이어 앞에 놓으니, 읽기 · 승급 · 숙련도만 서버가 참가자에게 같은 시각 + 0.2 초에 해 준다
+	$GuestPrep = @("Grim.At $($Start + 2.2) Grim.Bot.GuestPrep read")
+	if ($Circle -ge 3) {
+		$GuestPrep += @("Grim.At $($Start + 3.2) Grim.Bot.GuestPrep circle", "Grim.At $($Start + 4.2) Grim.Bot.GuestPrep circle", "Grim.At $($Start + 7.2) Grim.Bot.GuestPrep read",
+			"Grim.At $($Start + 9.2) Grim.Bot.GuestPrep xp Fireball 480", "Grim.At $($Start + 9.2) Grim.Bot.GuestPrep xp Ember 300")
+	}
+	$Cmds = "$Cmds,Grim.Bot.GuestFollow 1," + ($GuestPrep -join ",")
+	$MapUrl = "$Map`?listen"
+	# 참가자: 깨어 싸우는 적이 곁에 오면 스스로 봇을 켠다(Grim.Bot.GuestAuto) — 시험 판처럼 -GuestCmds 를 주면 그것만
+	if (-not $GuestCmds) { $GuestCmds = "Grim.Bot.GuestAuto $GuestTier 20" }
+}
+$GameArgs = @("`"$Root\Grimoire.uproject`"", $MapUrl, "-game", "-GrimStartingSpells", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-RenderOffscreen",
 	"-nosound", "-unattended", "-nosplash", "-nop4", "-log", "-abslog=`"$Log`"", "-ExecCmds=`"$Cmds`"")
 if ($Video) { $GameArgs += @("-benchmark", "-fps=$Fps", "-dumpmovie") }   # 고정 걸음 — 그림 한 장 = 게임 1/Fps 초
 
-$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
+$GuestProc = $null
+if ($Guest) {
+	$GameArgs += @("-port=7777", "-GrimPlayerId=TempleHost")
+	Enter-UnrealGate -MinFreeGb 12   # 거절되면 종료 코드 3(아무것도 안 띄움) — 부른 쪽이 기다렸다 다시 부른다
+	$Before = Get-Date
+	$Game = Start-Process -FilePath $Exe -PassThru -ArgumentList $GameArgs
+	$GuestLog = Join-Path $OutDir "$Name`_guest.log"
+	Remove-Item $GuestLog -ErrorAction SilentlyContinue
+	# 호스트 맵이 다 뜬 뒤에 붙는다(바깥 시간 제한 없음 — 호스트가 꺼지면 그만)
+	while (-not $Game.HasExited -and -not ((Test-Path $Log) -and (Select-String -Path $Log -Encoding UTF8 -Pattern "Bringing up level for play" -Quiet))) { Start-Sleep -Seconds 2 }
+	if (-not $Game.HasExited) {
+		$GuestArgs = @("`"$Root\Grimoire.uproject`"", "127.0.0.1:7777", "-game", "-GrimStartingSpells", "-GrimPlayerId=TempleGuest",
+			"-nullrhi", "-nosound", "-unattended", "-nosplash", "-nop4", "-windowed", "-ResX=320", "-ResY=240", "-log", "-abslog=`"$GuestLog`"")
+		if ($GuestCmds) { $GuestArgs += "-ExecCmds=`"$GuestCmds`"" }
+		$GuestProc = Start-Process -FilePath $Exe -PassThru -ArgumentList $GuestArgs
+		Write-Output "[play_temple] 참가자 띄움 PID $($GuestProc.Id) — $([int]((Get-Date) - $Before).TotalSeconds) 초"
+	}
+} else {
+	$Game = Start-GrimUnreal -FilePath $Exe -PassThru -BeforeLaunch { $script:Before = Get-Date } -ArgumentList $GameArgs
+}
 $PlayStart = $null
 # 각본이 끝나면(「[Play …] 끝」) 게임을 닫는다 — 끝 줄이 없으면 그대로 기다린다(바깥 시간 제한 없음)
 while (-not $Game.HasExited) {
@@ -66,6 +107,12 @@ while (-not $Game.HasExited) {
 	if (Select-String -Path $Log -Encoding UTF8 -Pattern "\[Play .*\] 끝" -Quiet -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 4; break }
 }
 if (-not $Game.HasExited) { Stop-Process -Id $Game.Id -Force }   # 이 스크립트가 띄운 게임만
+if ($Guest) {
+	Exit-UnrealGate $GuestProc, $Game   # 이 스크립트가 띄운 둘만 끄고 잠금을 푼다
+	if ($GuestLog -and (Test-Path $GuestLog)) {
+		Write-Output "[play_temple] 참가자 — $(@(Select-String -Path $GuestLog -Encoding UTF8 -Pattern 'Welcomed by server|Join succeeded' | Select-Object -First 1 | ForEach-Object { ($_.Line -split 'Log\w+: ')[-1] }) -join '') · 따라 옮김 $(@(Select-String -Path $Log -Encoding UTF8 -Pattern '\[Guest\]').Count) 줄"
+	}
+}
 Write-Output "[play_temple] 게임 닫힘 — $([int]((Get-Date) - $Before).TotalSeconds) 초"
 
 # 주문 슬롯 확인 · 구간 시간 · 막힌 곳
@@ -123,9 +170,11 @@ if ($Video) {
 			Move-Item $F.FullName (Join-Path $Dir ("{0:00000}.png" -f $k++))
 		}
 		$Mp4 = Join-Path $VideoDir "$Name`_part$($p + 1).mp4"
-		& $Blender -b --factory-startup --python (Join-Path $Root "Scripts\QA\frames_to_mp4.py") -- $Dir $Mp4 $Fps 2>&1 | Select-String "frames_to_mp4|Error" | ForEach-Object { $_.Line }
+		$Mp4Py = Join-Path $Root "Scripts\QA\frames_to_mp4.py"   # 색 고친 판(보기 변환 Standard — 갈래 Q, 12-12)
+		& $Blender -b --factory-startup --python $Mp4Py -- $Dir $Mp4 $Fps 2>&1 | Select-String "frames_to_mp4|Error" | ForEach-Object { $_.Line }
 		if (Test-Path $Mp4) { Write-Output "[play_temple] 영상 $Mp4 ($([Math]::Round((Get-Item $Mp4).Length / 1MB, 1)) MB, $k 장)" }
-		Remove-Item $Dir -Recurse -Force -ErrorAction SilentlyContinue
+		# 프레임은 남긴다 — 조각마다 원본 그림과 평균 색을 견주고(±3), 사용자가 영상을 확인한 뒤 지운다(12-12 메인)
+		Write-Output "[play_temple] 프레임 남김 $Dir"
 	}
 	# 남은 -dumpmovie 그림(각본 앞 · 불러오기)은 지운다 — 이 실행이 만든 것만
 	Get-ChildItem -Path $ShotRoot -Recurse -Include *.png, *.bmp -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $Before -and $_.Name -like "*MovieFrame*" } | Remove-Item -ErrorAction SilentlyContinue

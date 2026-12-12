@@ -175,6 +175,18 @@ lines.append("shot Saved/QA/play/temple_terrace.png")
 
 # 1서클 혼자 옛 서고(QA-DGN-057, 12-12 메인): 들머리 → 회랑 → 테라스 → 불 섬 남쪽 문 → 서고 상자 OldRuin_Library 를 F 로 연다.
 # 싸우지 않고 걷기만 한다(추적자 둘이 서고 안 서쪽 둑에 있다 — 덤비는지 · 상자까지 닿는지를 본다). play_temple -Circle 1 -NoCheat 로 돈다. c1library
+# 회랑 → 테라스 흰 막 가리기(12-12 메인): c1library 와 같은 길을 테라스까지만 걷고 5 초 서 있다 끝. 판마다 -ExtraCmds 로 견준다:
+# 그대로 + Grim.Camera.LogClip 2 / ShowFlag.EyeAdaptation 0 / ShowFlag.Fog 0 · ShowFlag.VolumetricFog 0. corridorexit
+if "corridorexit" in sys.argv[1:]:
+    walk((4700, 0))
+    mark("테라스_안")
+    lines.append("wait 5")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_corridorexit.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+
 if "c1library" in sys.argv[1:]:
     walk((4700, 0), (4700, 1050), (4700, 2550))
     mark("서고_문")
@@ -381,32 +393,54 @@ if "dogs" in sys.argv[1:]:
     print(f"{out}: {len(lines)} 줄")
     sys.exit(0)
 
-# ── 불 섬: 사냥꾼 추적자 둘 · 덩굴 문 · 감실 화로(불의 인장) ──
+# ── 불 섬: 덩굴 문 · 감실(사냥꾼 추적자 둘이 불의 인장을 지킨다) · 감실 화로(불의 인장) ──
+# 12-12 메인(QA-DGN-057 안 D + C): 추적자 둘은 서고 북쪽이 아니라 덩굴 문 뒤 감실 C2 안 (6550, 3250) · (6650, 3550) 의 DgnTracker
 walk((4700, 0), (4700, 1050), (4700, 2550), (4700, 3400))
 mark("불섬_도착")
-# 추적자 둘 — 한 놈씩 그쪽을 보고(12-10 첫 판: 25 초에 하나만 쓰러지고 남은 하나가 덩굴 쪽에 남았다)
-# 12-10 메인 ②: 추적자 집을 서쪽 둑(4500, 3900) · (4800, 4200)으로 — 덩굴(6220)에서 1400 ~ 1700 떨어짐
-if not PUZZLE_FIRST:
-    fight(4700, 3400, -400, 4500, 3900, -300, 30)
-    mark("불섬_둘째")
-    fight(4700, 3400, -400, 4800, 4200, -300, 30)
-    mark("불섬_싸움끝")
+if E1ONLY:
+    # E1 만 재는 판: 감실 추적자는 치트 피해로 쓰러뜨려 둔다(E1 숫자에 섞이지 않게 — 따라오면 잠긴 방 적이 늘어난다). 종류 피해는 가장 가까운 하나씩
+    lines.append("cmd Grim.Hunters.Damage 9999 DgnTracker")
+    lines.append("wait 0.5")
+    lines.append("cmd Grim.Hunters.Damage 9999 DgnTracker")
+    lines.append("wait 0.5")
 # 덩굴 앞(덩굴은 x 6220 — 지나치면 문에 붙어 문 몸만 맞는다)에서 세 번
 walk((5900, 3400))
+mark("덩굴_앞")
 aim(5900, 3400, -400, 6220, 3400, -360)
 cast("One", 3, gap=3)
 lines.append("wait 3")
+mark("덩굴_탄_뒤")
+# 3서클 감실 추적자 구간(12-12 메인 사슬 69 ④): 덩굴이 타는 순간 둘이 어떻게 반응하는지 · 문틈에 끼는지 · 싸움이 어디서 벌어지는지를
+# 영상으로 — 싸움은 봇(Here Hunters Mid, 반경 20 m)이 한다. 감실을 열고 열주 쪽으로 끌어내는 것은 봇 거리 띠에 맡긴다. c3tracker
+if "c3tracker" in sys.argv[1:]:
+    lines.append("wait 4")
+    mark("덩굴_탄_4초_뒤")
+    lines.append("cmd GrimSuperCheat 0")
+    lines.append("bot Mid Hunters 20 150 temple_c3tracker")
+    lines.append("wait 2")
+    mark("감실_싸움끝")
+    walk((6350, 3400), (6450, 3400))
+    aim(6450, 3400, -400, 6650, 3400, -330)
+    cast("One", 2, gap=3)
+    lines.append("wait 6")
+    mark("불인장_다리")
+    lines.append("wait 2")
+    lines.append("quit")
+    out = os.path.join(os.path.dirname(__file__), "play", "temple_c3tracker.txt")
+    open(out, "w", encoding="utf-8").write(NL.join(lines) + NL)
+    print(f"{out}: {len(lines)} 줄")
+    sys.exit(0)
+if not E1ONLY:
+    # 감실 추적자 둘 — 덩굴이 타 열린 감실 쪽을 보고(한 바퀴 각본 판)
+    fight(5900, 3400, -400, 6550, 3250, -300, 30)
+    mark("불섬_둘째")
+    fight(5900, 3400, -400, 6650, 3550, -300, 30)
+    mark("불섬_싸움끝")
 walk((6350, 3400), (6450, 3400))
 aim(6450, 3400, -400, 6650, 3400, -330)
 cast("One", 2, gap=3)
 lines.append("wait 6")
 mark("불인장_다리")
-if PUZZLE_FIRST:
-    # 퍼즐을 먼저 푼 뒤 따라온 추적자 둘과 싸운다(서쪽 둑 쪽을 보고)
-    fight(6450, 3400, -400, 5400, 3700, -300, 30)
-    mark("불섬_둘째")
-    fight(6450, 3400, -400, 5000, 3900, -300, 30)
-    mark("불섬_싸움끝")
 
 # 떨어짐 확인(QA-DGN-065, 12-11): 솟은 불 다리(폭 360, y 3220 ~ 3580) 옆으로 일부러 걸어 떨어진다 → 구름 바다에서 섬 입구 C 로 되돌림 →
 # 그 자리에서 다시 걸어지는지(바닥 속에 끼지 않는지). fallcheck

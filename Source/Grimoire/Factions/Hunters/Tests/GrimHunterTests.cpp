@@ -499,7 +499,17 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("HunterLoot.csv 읽힘"), UGrimItemSettings::LoadContentFile(Settings->HunterLootCSV, Text) && GrimHunterMath::ParseLootCSV(Text, ParsedLoot, Problems));
 	TestEqual(TEXT("HunterLoot.csv 문제 없음"), Problems.Num(), 0);
 
-	TestEqual(TEXT("사냥꾼 네 줄(신전 대장 DgnOfficer 포함)"), Catalog.Hunters.Num(), 4);
+	TestEqual(TEXT("사냥꾼 다섯 줄(신전 대장 DgnOfficer · 신전 추적자 DgnTracker 포함)"), Catalog.Hunters.Num(), 5);
+	// 신전 감실 C2 추적자(12-12) — Tracker 와 같고 순찰 반지름만 짧다(좁은 감실 벽 밖 점을 고르지 않게)
+	const FGrimHunterDef* FieldTracker = Catalog.FindHunter(TEXT("Tracker"));
+	const FGrimHunterDef* DgnTracker = Catalog.FindHunter(TEXT("DgnTracker"));
+	if (TestNotNull(TEXT("DgnTracker 줄"), DgnTracker) && FieldTracker)
+	{
+		TestEqual(TEXT("DgnTracker 역할은 추적자"), DgnTracker->Role, EGrimHunterRole::Tracker);
+		TestTrue(TEXT("DgnTracker 순찰 반지름 2 m 이하"), DgnTracker->PatrolRadius <= 200.f);
+		TestEqual(TEXT("DgnTracker 시야는 들판과 같다"), DgnTracker->SightRadius, FieldTracker->SightRadius);
+		TestEqual(TEXT("DgnTracker 피해는 들판과 같다"), DgnTracker->Damage, FieldTracker->Damage);
+	}
 	// 신전 E1 전용 대장(12-11) — Officer 와 같고 완드 빛 · 폭주 완드 빛 배율 · 부하 문턱만 다르다
 	const FGrimHunterDef* FieldOfficer = Catalog.FindHunter(TEXT("Officer"));
 	const FGrimHunterDef* DgnOfficer = Catalog.FindHunter(TEXT("DgnOfficer"));
@@ -509,10 +519,11 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("DgnOfficer 완드 빛 1.0"), DgnOfficer->CastWindup, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
-		TestEqual(TEXT("DgnOfficer 체력 220(12-11 E1 표본)"), DgnOfficer->MaxHealth, 220.f);
+		TestEqual(TEXT("DgnOfficer 체력 300(12-12 메인 — 겨눔 고친 봇에 220 은 쉬움)"), DgnOfficer->MaxHealth, 300.f);
 		TestEqual(TEXT("DgnOfficer 피해는 들판과 같다"), DgnOfficer->Damage, FieldOfficer->Damage);
 		// 12-11 E1 표본 2(부하 0.5) Low 0/3 · Mid 0/3 → E1 은 대장 혼자. 2 인 이상은 방에 둔 추적자(HunterSpawn_3, party)만 더해진다
-		TestEqual(TEXT("DgnOfficer 는 혼자 · 여럿 모두 부하를 안 부른다"), FIntPoint(DgnOfficer->MinionCountFor(1, 2), DgnOfficer->MinionCountFor(2, 2)), FIntPoint(0, 0));
+		// 12-12 메인: 사슬 66 E1 10/10 · 이긴 판 11 ~ 25 초(너무 쉬움) → 혼자면 부하 하나(반 체력)로 되돌림, 여럿은 그대로 안 부름
+		TestEqual(TEXT("DgnOfficer 는 혼자 부하 하나 · 여럿은 안 부른다"), FIntPoint(DgnOfficer->MinionCountFor(1, 2), DgnOfficer->MinionCountFor(2, 2)), FIntPoint(1, 0));
 		TestTrue(TEXT("들판 대장은 그대로 부하를 부른다"), FieldOfficer->MinionCountFor(1, 2) > 0 && FieldOfficer->MinionCountFor(2, 2) > 0);
 	}
 	if (const FGrimHunterDef* OfficerDef = Catalog.FindHunter(TEXT("Officer")))

@@ -23,6 +23,7 @@
 #include "Magic/GrimMagicAttributeSet.h"
 #include "Magic/GrimProgressionComponent.h"
 #include "Magic/GrimSpellDefinition.h"
+#include "Magic/GrimSkillbook.h"
 #include "Magic/GrimSpellbookComponent.h"
 #include "Magic/GrimWand.h"
 #include "Magic/GrimSpellProjectile.h"
@@ -44,6 +45,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameplayEffectExtension.h"
@@ -70,6 +72,92 @@ static TAutoConsoleVariable<int32> CVarBotLedgeGuard(
 static TAutoConsoleVariable<int32> CVarBotEngagedFirst(
 	TEXT("Grim.Bot.EngagedFirst"), 1,
 	TEXT("봇 생물 대상 고르기: 1 = 싸우는 중인 생물 먼저(기본), 0 = 사슬 63 고르기(보이는 것 먼저 · 가장 가까운 것)"));
+
+// 2인 영상 판(QA-DGN-033 · 056, 12-12 메인): 그림 그리는 리슨 서버 호스트가 각본을 돌고, 헤드리스 참가자는 이것으로 따라다닌다(봇 행동은 안 바꿈)
+static TAutoConsoleVariable<int32> CVarBotGuestFollow(
+	TEXT("Grim.Bot.GuestFollow"), 0,
+	TEXT("서버: 1 = 0.5 초마다 참가자(원격 플레이어)가 호스트에서 6 m(높이 3 m) 넘게 떨어져 있으면 호스트 등 뒤 3 m 로 옮긴다. 0 = 끔(기본)"));
+
+namespace GrimBotGuest
+{
+	bool bTicking = false;
+	int32 Moves = 0;
+
+	bool Tick(float)
+	{
+		if (CVarBotGuestFollow.GetValueOnGameThread() <= 0 || !GEngine)
+		{
+			bTicking = false;
+			return false;
+		}
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			UWorld* World = Context.World();
+			if (!World || !World->IsGameWorld() || World->GetNetMode() == NM_Client)
+			{
+				continue;
+			}
+			APawn* Host = nullptr;
+			TArray<APawn*> Guests;
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				APlayerController* PC = It->Get();
+				APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+				if (Pawn)
+				{
+					if (PC->IsLocalController()) { Host = Pawn; } else { Guests.Add(Pawn); }
+				}
+			}
+			if (!Host)
+			{
+				continue;
+			}
+			const FVector At = Host->GetActorLocation();
+			const FVector Back = -Host->GetActorForwardVector().GetSafeNormal2D();
+			const FVector Side = FVector::CrossProduct(FVector::UpVector, Back);
+			for (APawn* Guest : Guests)
+			{
+				const FVector D = Guest->GetActorLocation() - At;
+				if (D.Size2D() <= 600.f && FMath::Abs(D.Z) <= 300.f)
+				{
+					continue;
+				}
+				// 등 뒤 → 오른쪽 → 왼쪽 → 머리 위(벽 속이면 TeleportTo 가 거절한다)
+				const FVector Tries[] = { At + Back * 300.f + FVector(0, 0, 20.f), At + Side * 200.f + FVector(0, 0, 20.f), At - Side * 200.f + FVector(0, 0, 20.f), At + FVector(0, 0, 220.f) };
+				bool bMoved = false;
+				for (const FVector& Try : Tries)
+				{
+					if (Guest->TeleportTo(Try, Host->GetActorRotation(), false, false))
+					{
+						bMoved = true;
+						break;
+					}
+				}
+				++Moves;
+				if (!bMoved || Moves <= 3 || Moves % 25 == 0)
+				{
+					UE_LOG(LogGrimBot, Display, TEXT("[Guest] %s 따라 옮김 %d 번째 %s (호스트와 %.0f cm)"), *Guest->GetName(), Moves, bMoved ? TEXT("됨") : TEXT("못 함 — 자리 없음"), D.Size());
+				}
+			}
+		}
+		return true;
+	}
+
+	struct FInit
+	{
+		FInit()
+		{
+			CVarBotGuestFollow.AsVariable()->SetOnChangedCallback(FConsoleVariableDelegate::CreateLambda([](IConsoleVariable* Var)
+			{
+				if (Var->GetInt() > 0 && !bTicking)
+				{
+					bTicking = true;
+					FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick), 0.5f);
+				}
+			}));
+		}
+	} GInit;
+}
 
 namespace GrimBotLocal
 {
@@ -231,6 +319,25 @@ namespace GrimBotLocal
 		double FireBlockedRun = 0.0;
 		TMap<FString, int32> FireBlockers;
 		bool bAtLedge = false;
+		/** 생물 갈래 높이 띠(12-12 메인 ①, 사슬 66 L1): 시작 높이 ±2 m 안에서 1 초마다 남긴 발자취 — 띠를 벗어나면 거꾸로 밟아 돌아온다 */
+		TArray<FVector> BandCrumbs;
+		double NextCrumbAt = 0.0;
+		int32 BandExits = 0;
+		bool bOutOfBand = false;
+		/** 생물 갈래(사슬 66 L4): 쏘는 선이 막힌 채 이어진 시간(옆걸음 바꿈과 따로) — 6 초 넘으면 선이 열리는 자리로 옮긴다 */
+		double FireBlockedStreak = 0.0;
+		FVector RelocateTo = FVector::ZeroVector;
+		double RelocateUntil = 0.0;
+		int32 Relocates = 0;
+		/** 겨눔 로그(행동 안 바꿈, 12-12 메인): 대상 보이고 선 열렸는데 3° 밖이던 초 · 마나가 가장 싼 주문 값 + 예비 아래이던 초 */
+		double OffAimSeconds = 0.0;
+		double LowManaSeconds = 0.0;
+		/** 벽 등지기(12-12 메인 ② — E1 영상 싸움 18 장 모두 캐릭터가 안 보임): 뒤 3 m 에 카메라를 막는 것이 있어 물러서지 않고 옆걸음한 초 · 붐 당겨진 번수 · 붐 150 cm 아래 초 */
+		double WallBackSeconds = 0.0;
+		int32 BoomPulls = 0;
+		bool bBoomPulled = false;
+		double BoomShortSeconds = 0.0;
+		double BoomFightSeconds = 0.0;
 		float StartHour = -1.f;
 		TMap<TWeakObjectPtr<AGrimHunter>, EGrimHunterState> HunterStates;
 		FDelegateHandle HealthHandle;
@@ -801,6 +908,20 @@ namespace GrimBotLocal
 			FireBlockedRun = 0.0;
 			FireBlockers.Reset();
 			bAtLedge = false;
+			BandCrumbs.Reset();
+			NextCrumbAt = 0.0;
+			BandExits = 0;
+			bOutOfBand = false;
+			FireBlockedStreak = 0.0;
+			RelocateUntil = 0.0;
+			Relocates = 0;
+			OffAimSeconds = 0.0;
+			LowManaSeconds = 0.0;
+			WallBackSeconds = 0.0;
+			BoomPulls = 0;
+			bBoomPulled = false;
+			BoomShortSeconds = 0.0;
+			BoomFightSeconds = 0.0;
 			HunterStates.Reset();
 			StartHour = -1.f;
 			if (const UGrimTimeOfDaySubsystem* TimeOfDay = World.IsValid() ? World->GetSubsystem<UGrimTimeOfDaySubsystem>() : nullptr)
@@ -1482,6 +1603,56 @@ namespace GrimBotLocal
 				{
 					FireBlockedRun = 0.0;
 				}
+				// 생물 갈래(12-12 메인 ①, 사슬 66 L4 — 약해진 개가 조각상 건너편에 서 55 초 선이 막힘): 쏘는 선이 6 초 넘게 이어 막히면
+				// 대상 둘레(지금 거리를 거리 띠 안으로)에서 바닥이 있고 · 선이 열리고 · 지금 자리에서 곧게 닿는 곳을 골라 4 초 동안 그리로 걷는다(사람은 기둥을 돌아 선다)
+				if (bHereCreatures)
+				{
+					FireBlockedStreak = (!bTargetHidden && bFireBlocked) ? FireBlockedStreak + DeltaSeconds : 0.0;
+					if (FireBlockedStreak > 6.0 && T >= RelocateUntil)
+					{
+						FireBlockedStreak = 0.0;
+						UWorld* SpotWorld = Pawn->GetWorld();
+						FCollisionQueryParams SpotQuery(SCENE_QUERY_STAT(GrimBotSpot), false, Pawn);
+						SpotQuery.AddIgnoredActor(Target);
+						const FVector Center = Target->GetActorLocation();
+						const FVector From = (Player - Center).GetSafeNormal2D();
+						const float Radius = FMath::Clamp(static_cast<float>(Distance), static_cast<float>(Band.X) + 100.f, FMath::Max(static_cast<float>(Band.X) + 100.f, static_cast<float>(Band.Y) - 100.f));
+						bool bPicked = false;
+						for (const float Angle : { 50.f, -50.f, 90.f, -90.f, 130.f, -130.f })
+						{
+							const FVector Spot = FVector(Center.X, Center.Y, Player.Z) + From.RotateAngleAxis(Angle, FVector::UpVector) * Radius;
+							FHitResult SpotHit;
+							const bool bFloor = SpotWorld->LineTraceSingleByChannel(SpotHit, Spot + FVector(0, 0, 50.f), Spot - FVector(0, 0, 250.f), ECC_Visibility, SpotQuery);
+							const bool bOpen = !SpotWorld->LineTraceSingleByChannel(SpotHit, Spot + FVector(0, 0, 60.f), Center + FVector(0, 0, 40.f), ECC_WorldDynamic, SpotQuery);
+							const bool bReach = !SpotWorld->LineTraceSingleByChannel(SpotHit, Player, Spot, ECC_Visibility, SpotQuery);
+							if (bFloor && bOpen && bReach)
+							{
+								RelocateTo = Spot;
+								RelocateUntil = T + 4.0;
+								++Relocates;
+								bPicked = true;
+								UE_LOG(LogGrimBot, Display, TEXT("[Bot] 선 막힘 6 초 → 자리 옮김 %d 번째 %s (대상 둘레 %.0f°, %.0f cm)"), Relocates, *Spot.ToCompactString(), Angle, Radius);
+								break;
+							}
+						}
+						if (!bPicked)
+						{
+							UE_LOG(LogGrimBot, Display, TEXT("[Bot] 선 막힘 6 초 → 옮길 자리 없음(둘레 여섯 곳 모두 바닥 · 선 · 길 중 하나가 막힘)"));
+						}
+					}
+					if (T < RelocateUntil)
+					{
+						if (FVector::Dist2D(Player, RelocateTo) < 80.f || (!bFireBlocked && !bTargetHidden))
+						{
+							RelocateUntil = 0.0;
+						}
+						else
+						{
+							MoveDir = (RelocateTo - Player).GetSafeNormal2D();
+							bSprint = false;
+						}
+					}
+				}
 				// 보스 방 밖으로 나가지 않게
 				if (Boss)
 				{
@@ -1510,6 +1681,71 @@ namespace GrimBotLocal
 				bInBoundZone = bInZone;
 			}
 
+			// 벽 등지기(12-12 메인 ②, Here 모드 사냥꾼 · 생물 — 수호자 판은 그대로): 사람은 화면이 벽으로 차면 벽에서 떨어져 선다.
+			// 대상 반대쪽(카메라가 있는 쪽) 가슴 높이로 3 m 선을 카메라 채널로 긋고, 막히면 뒤로 가지 않고 선이 열린 쪽 옆걸음(벽을 따라).
+			// 이미 벽 3 m 안이면 대상과 거리 띠 안쪽 끝보다 멀 때만 벽에서 떨어지는 쪽(벽 겉면 방향)을 섞는다. 아래 높이 띠 · 가장자리 막기가 이것보다 먼저다
+			if (bHere && !Boss && Target && !bDodging && !bTargetHidden && !MoveDir.IsNearlyZero())
+			{
+				const FVector Toward = (Target->GetActorLocation() - Player).GetSafeNormal2D();
+				const FVector Chest = Player + FVector(0.f, 0.f, 40.f);
+				FCollisionQueryParams WallQuery(SCENE_QUERY_STAT(GrimBotWallBack), false, Pawn);
+				WallQuery.AddIgnoredActor(Target);
+				FHitResult WallHit;
+				if (Pawn->GetWorld()->LineTraceSingleByChannel(WallHit, Chest, Chest - Toward * 300.f, ECC_Camera, WallQuery))
+				{
+					const FVector Side = FVector::CrossProduct(FVector::UpVector, Toward);
+					auto Open = [&](const FVector& Dir)
+					{
+						FHitResult SideHit;
+						return !Pawn->GetWorld()->LineTraceSingleByChannel(SideHit, Chest, Chest + Dir * 300.f, ECC_Camera, WallQuery);
+					};
+					const FVector Mine = Side * StrafeSide;
+					FVector Along = Open(Mine) ? Mine : Open(-Mine) ? -Mine : Mine;
+					const FVector2D WallBand = Scenario->KeepMeters.Y > 0.0 ? Scenario->KeepMeters : Settings->KeepMetersRanged;
+					const FVector Away = FVector(WallHit.ImpactNormal.X, WallHit.ImpactNormal.Y, 0.f).GetSafeNormal();
+					MoveDir = (Distance > WallBand.X * 100.0 ? (Along + Away * 0.6f) : Along).GetSafeNormal2D();
+					WallBackSeconds += DeltaSeconds;
+				}
+			}
+
+			// 생물 갈래 높이 띠(12-12 메인 ①, 사슬 66 L1 — 가린 D2 를 쫓다 비탈로 6.5 m 윗단에 올라 흉벽 뒤 126 초): 시작 높이 ±2 m 안에서만 쫓는다.
+			// 벗어나면 띠 안 발자취를 거꾸로 밟아 돌아온다(곧게 시작 자리로 가면 흉벽에 다시 막힌다). 피하기는 그대로
+			if (bHere && bHereCreatures && bOriginSet && !bDodging)
+			{
+				const bool bInBand = FMath::Abs(Player.Z - Origin.Z) <= 200.f;
+				if (bInBand)
+				{
+					if (T >= NextCrumbAt)
+					{
+						NextCrumbAt = T + 1.0;
+						if (BandCrumbs.Num() == 0 || FVector::Dist2D(BandCrumbs.Last(), Player) > 100.f)
+						{
+							BandCrumbs.Add(Player);
+							if (BandCrumbs.Num() > 40)
+							{
+								BandCrumbs.RemoveAt(0);
+							}
+						}
+					}
+				}
+				else
+				{
+					if (!bOutOfBand)
+					{
+						++BandExits;
+						UE_LOG(LogGrimBot, Display, TEXT("[Bot] 높이 띠 벗어남 %d 번째 — 나 %s · 시작보다 %.0f cm → 발자취 %d 개 거꾸로"), BandExits, *Player.ToCompactString(), Player.Z - Origin.Z, BandCrumbs.Num());
+					}
+					while (BandCrumbs.Num() > 1 && FVector::Dist2D(BandCrumbs.Last(), Player) < 80.f)
+					{
+						BandCrumbs.Pop();
+					}
+					const FVector Back = BandCrumbs.Num() ? BandCrumbs.Last() : Origin;
+					MoveDir = (Back - Player).GetSafeNormal2D();
+					bSprint = false;
+				}
+				bOutOfBand = !bInBand;
+			}
+
 			// 가장자리 막기(12-11): 물 섬 개 표본 Low 다섯 판이 모두 섬 북쪽 끝(난간 없음)에서 개에게서 곧게 물러서다 구름 바다로 떨어졌다.
 			// 사람은 발밑을 보고 둑을 따라 돈다 — 가려는 쪽 1.5 m 앞 아래 4 m 안에 바닥이 없으면 그쪽을 버리고 옆(좌 · 우 중 바닥 있는 쪽)으로, 둘 다 없으면 멈춘다
 			const int32 LedgeMode = CVarBotLedgeGuard.GetValueOnGameThread();
@@ -1521,9 +1757,22 @@ namespace GrimBotLocal
 				FCollisionQueryParams Query(SCENE_QUERY_STAT(GrimBotLedge), false, Pawn);
 				auto HasFloor = [&](const FVector& Dir)
 				{
-					const FVector Ahead = Player + Dir.GetSafeNormal2D() * 150.f;
-					FHitResult Hit;
-					return LedgeWorld->LineTraceSingleByChannel(Hit, Ahead + FVector(0, 0, 50.f), Ahead - FVector(0, 0, 400.f), ECC_Visibility, Query);
+					// 12-12 사슬 66 M2: 발보다 1.2 m 넘게 아래 바닥(턱 · 섬 밑 바위)은 바닥으로 치지 않는다 — 4 m 안이면 받아 주다 섬 남쪽 끝(난간 없음)에서 떨어졌다
+					// 12-12 사슬 68 Low4 · Mid2(메인 ③): 같은 끝에서 또 떨어짐 — 1.5 m 한 점만 보고, 발 기준이라 한 단씩 내려가면 매번 받아 줬다.
+					// 0.5 · 1.0 · 1.5 m 세 점이 모두 바닥이어야 하고, 바닥이 시작 자리 발보다 2 m 넘게 아래면(높이 띠와 같은 값) 바닥으로 치지 않는다. 맵 좌표는 쓰지 않는다
+					const float HalfHeight = Pawn->GetSimpleCollisionHalfHeight();
+					for (const float Step : { 50.f, 100.f, 150.f })
+					{
+						const FVector Ahead = Player + Dir.GetSafeNormal2D() * Step;
+						FHitResult Hit;
+						if (!LedgeWorld->LineTraceSingleByChannel(Hit, Ahead + FVector(0, 0, 50.f), Ahead - FVector(0, 0, 400.f), ECC_Visibility, Query)
+							|| Hit.ImpactPoint.Z < Player.Z - HalfHeight - 120.f
+							|| (bOriginSet && Hit.ImpactPoint.Z < Origin.Z - HalfHeight - 200.f))
+						{
+							return false;
+						}
+					}
+					return true;
 				};
 				if (!HasFloor(MoveDir))
 				{
@@ -1552,6 +1801,40 @@ namespace GrimBotLocal
 				const FRotator Want = ((AimPoint + AimOffset) - Camera).Rotation();
 				const UWorld* AimWorld = World.Get();
 				bAimed = Look(PC, Want.Yaw, FMath::Clamp(Want.Pitch, -60.f, 60.f), AimWorld ? AimWorld->GetDeltaSeconds() : FGrimBotMath::AimStepInterval, AimAccum);
+			}
+
+			// 겨눔 로그(12-12 메인 승인 — 행동 안 바꿈): 대상이 보이고 쏘는 선도 열렸는데 3° 밖이던 초 · 마나가 가장 싼 주문 값 + 예비 아래이던 초
+			if (Target && !bTargetHidden && !bFireBlocked && !bAimed && !(Boss && Boss->GetPhase() == EGrimBossPhase::Asleep))
+			{
+				OffAimSeconds += DeltaSeconds;
+			}
+			{
+				float Cheapest = -1.f;
+				for (const FSpellInfo& Info : Spells)
+				{
+					if (Info.Def.IsValid())
+					{
+						Cheapest = Cheapest < 0.f ? Info.ManaCost : FMath::Min(Cheapest, static_cast<float>(Info.ManaCost));
+					}
+				}
+				if (Cheapest >= 0.f && ASC->GetNumericAttribute(UGrimMagicAttributeSet::GetManaAttribute()) < Cheapest + Settings->ManaReserve)
+				{
+					LowManaSeconds += DeltaSeconds;
+				}
+			}
+
+			// 붐 길이(12-12 메인 ② 재는 값 — 행동 안 바꿈): 싸우는 동안 붐이 목표 길이 60 % 아래로 당겨진 번수 · 150 cm 아래이던 초
+			if (Target)
+			{
+				if (const USpringArmComponent* Arm = Pawn->FindComponentByClass<USpringArmComponent>())
+				{
+					const float ArmNow = FVector::Dist(Arm->GetSocketLocation(USpringArmComponent::SocketName), Arm->GetComponentLocation());
+					const bool bPulled = ArmNow < Arm->TargetArmLength * 0.6f;
+					BoomPulls += (bPulled && !bBoomPulled) ? 1 : 0;
+					bBoomPulled = bPulled;
+					BoomShortSeconds += ArmNow < 150.f ? DeltaSeconds : 0.0;
+					BoomFightSeconds += DeltaSeconds;
+				}
 			}
 
 			// 이동 키
@@ -1686,6 +1969,12 @@ namespace GrimBotLocal
 				Run.InCombatShare, MaxHunters, *ByKind, WandLeft(), bFell ? 1 : 0, MaxFieldMeters, LeashBreaks, BoundHits, StartHour, *InvalidText);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] RESULT %s"), *Line);
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가장자리 막음 %d 번%s"), LedgeStops, bFell ? TEXT(" · 떨어짐 있음 → 무효") : TEXT(""));
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 겨눔 — 대상 보이고 선 열림인데 3° 밖 %.1f 초 · 마나 가장 싼 주문 값 + 예비 아래 %.1f 초"), OffAimSeconds, LowManaSeconds);
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 카메라 붐 — 당겨짐(60 %% 아래로) %d 번 · 150 cm 아래 %.1f 초 / 대상 있던 %.1f 초 · 벽 등져 옆걸음 %.1f 초"), BoomPulls, BoomShortSeconds, BoomFightSeconds, WallBackSeconds);
+			if (bHereCreatures)
+			{
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 높이 띠 벗어남 %d 번 · 선 막혀 자리 옮김 %d 번"), BandExits, Relocates);
+			}
 			if (bHereCreatures)
 			{
 				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 가린 생물에게 다가감 %.1f 초"), HiddenSeconds);
@@ -1975,6 +2264,165 @@ namespace GrimBotLocal
 			if (TSharedPtr<FBot> Bot = GActive.Pin())
 			{
 				Bot->bStop = true;
+			}
+		}));
+
+	// ── 2인 영상 판의 참가자(12-12 메인: 참가자도 3서클 준비하고 싸움 구간에서 봇으로 싸운다) ──
+
+	/** 서버: 원격 플레이어(참가자)에게 호스트 준비와 같은 것을 서버에서 해 준다 — Grim.Magic.* 준비 명령은 로컬 플레이어만 */
+	void GuestPrepCommand(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client || Args.Num() < 1)
+		{
+			UE_LOG(LogGrimBot, Warning, TEXT("사용(서버): Grim.Bot.GuestPrep <read | circle | xp <마법 이름 일부> <양>>"));
+			return;
+		}
+		const FString Step = Args[0];
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			APlayerController* PC = It->Get();
+			AGrimPlayerState* PlayerState = PC ? PC->GetPlayerState<AGrimPlayerState>() : nullptr;
+			if (!PlayerState || PC->IsLocalController())
+			{
+				continue;
+			}
+			if (Step == TEXT("read"))
+			{
+				AGrimSkillbook* Book = AGrimSkillbook::FindNearestReadable(PlayerState->GetPawn());
+				if (Book && PlayerState->GetSpellbook())
+				{
+					PlayerState->GetSpellbook()->RequestPickUpSkillbook(Book);
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 준비 %s — 스킬북 %s"), *GetNameSafe(PlayerState), *GetNameSafe(Book));
+			}
+			else if (Step == TEXT("circle"))
+			{
+				if (UGrimProgressionComponent* Progression = PlayerState->GetProgression())
+				{
+					Progression->RequestCircleUp(true);
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 준비 %s — 승급"), *GetNameSafe(PlayerState));
+			}
+			else if (Step == TEXT("xp") && Args.Num() >= 3)
+			{
+				UGrimSpellbookComponent* Spellbook = PlayerState->GetSpellbook();
+				const UGrimSpellDefinition* Found = nullptr;
+				for (const TObjectPtr<UGrimSpellDefinition>& Spell : Spellbook ? Spellbook->GetKnownSpells() : TArray<TObjectPtr<UGrimSpellDefinition>>())
+				{
+					if (Spell && Spell->GetName().Contains(Args[1]))
+					{
+						Found = Spell;
+						break;
+					}
+				}
+				if (Found)
+				{
+					Spellbook->AddProficiencyXP(Found, FCString::Atof(*Args[2]));
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 준비 %s — 숙련도 %s +%s"), *GetNameSafe(PlayerState), *GetNameSafe(Found), *Args[2]);
+			}
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GGuestPrepCommand(
+		TEXT("Grim.Bot.GuestPrep"),
+		TEXT("서버: 원격 플레이어(2인 판 참가자)에게 준비 한 단계 — read(곁 스킬북 읽기) · circle(강제 승급) · xp <마법 이름 일부> <양>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GuestPrepCommand));
+
+	/** 참가자 스스로 켜기: 「깨어 싸우는」 적이 곁에 있고 봇이 안 돌면 그 갈래로 Grim.Bot.Here 를 켠다(잠든 적은 건드리지 않음 — 호스트가 먼저 깨운 싸움에만 붙는다) */
+	struct FGuestAuto
+	{
+		FName Tier;
+		float RadiusCm = 2000.f;
+		bool bTicking = false;
+		int32 Starts = 0;
+		double QuietUntil = 0.0;
+	};
+	FGuestAuto GGuestAuto;
+
+	bool GuestAutoTick(float)
+	{
+		if (GGuestAuto.Tier.IsNone() || !GEngine)
+		{
+			GGuestAuto.bTicking = false;
+			return false;
+		}
+		if (GActive.IsValid())
+		{
+			GGuestAuto.QuietUntil = FPlatformTime::Seconds() + 3.0;   // 봇이 끝난 뒤 3 초는 다시 켜지 않는다
+			return true;
+		}
+		if (FPlatformTime::Seconds() < GGuestAuto.QuietUntil)
+		{
+			return true;
+		}
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			UWorld* World = Context.World();
+			APlayerController* PC = World && World->IsGameWorld() ? World->GetFirstPlayerController() : nullptr;
+			const APawn* Me = PC && PC->IsLocalController() ? PC->GetPawn() : nullptr;
+			if (!Me)
+			{
+				continue;
+			}
+			const FVector At = Me->GetActorLocation();
+			const float R2 = FMath::Square(GGuestAuto.RadiusCm);
+			const TCHAR* Kind = nullptr;
+			for (TActorIterator<AGrimBossCreature> It(World); It && !Kind; ++It)
+			{
+				const EGrimBossPhase Phase = It->GetPhase();
+				if (Phase != EGrimBossPhase::Asleep && Phase != EGrimBossPhase::Dead && FVector::DistSquared(It->GetActorLocation(), At) <= R2 * 4.f)
+				{
+					Kind = TEXT("Boss");
+				}
+			}
+			for (TActorIterator<AGrimCreature> It(World); It && !Kind; ++It)
+			{
+				const EGrimCreatureAIState State = It->GetAIState();
+				if (!It->IsA<AGrimBossCreature>() && (State == EGrimCreatureAIState::Fight || State == EGrimCreatureAIState::Hunt) && FVector::DistSquared(It->GetActorLocation(), At) <= R2)
+				{
+					Kind = TEXT("Creatures");
+				}
+			}
+			for (TActorIterator<AGrimHunter> It(World); It && !Kind; ++It)
+			{
+				const EGrimHunterState State = It->GetState();
+				if (!It->IsDown() && (State == EGrimHunterState::Alert || State == EGrimHunterState::Fight) && FVector::DistSquared(It->GetActorLocation(), At) <= R2)
+				{
+					Kind = TEXT("Hunters");
+				}
+			}
+			if (Kind)
+			{
+				++GGuestAuto.Starts;
+				const FString Name = FString::Printf(TEXT("guest_%s_%d"), Kind, GGuestAuto.Starts);
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 깨어 싸우는 적 곁 → 봇 켬 %s (%s)"), *Name, Kind);
+				const FString Radius = FString::Printf(TEXT("%.0f"), GGuestAuto.RadiusCm / 100.f);
+				HereCommand({ GGuestAuto.Tier.ToString(), Kind, Radius, TEXT("300"), Name }, World);
+				return true;
+			}
+		}
+		return true;
+	}
+
+	FAutoConsoleCommand GGuestAutoCommand(
+		TEXT("Grim.Bot.GuestAuto"),
+		TEXT("2인 판 참가자: <실력|off> [반경 m=20] — 0.5 초마다 깨어 싸우는 적(생물 Fight · Hunt, 사냥꾼 Alert · Fight, 깬 수호자는 반경 ×2)이 곁에 있고 봇이 안 돌면 그 갈래로 Grim.Bot.Here 를 켠다"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			if (Args.Num() < 1 || Args[0].Equals(TEXT("off"), ESearchCase::IgnoreCase))
+			{
+				GGuestAuto.Tier = NAME_None;
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 스스로 켜기 끔"));
+				return;
+			}
+			GGuestAuto.Tier = FName(*Args[0]);
+			GGuestAuto.RadiusCm = (Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 20.f) * 100.f;
+			UE_LOG(LogGrimBot, Display, TEXT("[Guest] 스스로 켜기 — 실력 %s · 반경 %.0f m"), *Args[0], GGuestAuto.RadiusCm / 100.f);
+			if (!GGuestAuto.bTicking)
+			{
+				GGuestAuto.bTicking = true;
+				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&GuestAutoTick), 0.5f);
 			}
 		}));
 }

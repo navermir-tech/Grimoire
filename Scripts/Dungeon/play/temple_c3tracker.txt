@@ -1,0 +1,74 @@
+# 별빛 신전 1인 재미 판 — make_temple_play.py 가 만든다(손으로 고치지 않는다)
+mark 시작_도착
+wait 2
+walk -550 1500
+walk 250 1400
+mark 회랑
+lookat 650 1325 -199880
+wait 0.2
+key One 0.15
+wait 1.4
+look 68 0
+walk 350 1650
+lookat 650 1325 -199880
+wait 0.2
+key One 0.15
+wait 1.4
+look -10 0
+walk 1000 1540
+lookat 1350 1675 -199890
+wait 0.2
+key One 0.15
+wait 1.4
+look -90 0
+walk 1000 1460
+lookat 1350 1325 -199890
+wait 0.2
+key One 0.15
+wait 1.4
+wait 4
+look 7 0
+walk 1350 1500
+walk 2150 1500
+walk 2800 1500
+mark 테라스
+look 0 2
+wait 3
+shot Saved/QA/play/temple_terrace.png
+walk 3200 1500
+look 90 0
+walk 3200 2550
+walk 3200 4050
+walk 3200 4900
+mark 불섬_도착
+look 0 0
+walk 4400 4900
+mark 덩굴_앞
+lookat 4720 4900 -200360
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+wait 3
+mark 덩굴_탄_뒤
+wait 4
+mark 덩굴_탄_4초_뒤
+cmd GrimSuperCheat 0
+bot Mid Hunters 20 150 temple_c3tracker
+wait 2
+mark 감실_싸움끝
+walk 4850 4900
+walk 4950 4900
+lookat 5150 4900 -200330
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+wait 6
+mark 불인장_다리
+wait 2
+quit
