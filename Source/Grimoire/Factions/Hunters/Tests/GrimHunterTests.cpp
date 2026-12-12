@@ -529,7 +529,7 @@ bool FGrimHunterDataTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("DgnOfficer 완드 빛 1.0"), DgnOfficer->CastWindup, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주해도 완드 빛 그대로"), DgnOfficer->EnrageWindupScale, 1.f);
 		TestEqual(TEXT("DgnOfficer 폭주는 0.3 에(12-11 판 17)"), DgnOfficer->EnrageHealthRatio, 0.3f);
-		TestEqual(TEXT("DgnOfficer 체력 300(12-12 메인 — 겨눔 고친 봇에 220 은 쉬움)"), DgnOfficer->MaxHealth, 300.f);
+		TestEqual(TEXT("DgnOfficer 체력 260(12-12 메인 — 220 은 쉬움 · 300 은 부하 붙어 길고 빠듯함)"), DgnOfficer->MaxHealth, 260.f);
 		TestEqual(TEXT("DgnOfficer 피해는 들판과 같다"), DgnOfficer->Damage, FieldOfficer->Damage);
 		// 12-11 E1 표본 2(부하 0.5) Low 0/3 · Mid 0/3 → E1 은 대장 혼자. 2 인 이상은 방에 둔 추적자(HunterSpawn_3, party)만 더해진다
 		// 12-12 메인: 사슬 66 E1 10/10 · 이긴 판 11 ~ 25 초(너무 쉬움) → 혼자면 부하 하나(반 체력)로 되돌림, 여럿은 그대로 안 부름
