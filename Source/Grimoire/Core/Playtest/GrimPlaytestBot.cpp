@@ -959,7 +959,7 @@ namespace GrimBotLocal
 			// 보스의 뿔 보너스 합은 보스가 사는 동안 쌓인다(쓰러진 뒤 잠들어도 같은 보스) — 판마다 시작 값을 빼서 적는다
 			const AGrimBossCreature* StartBoss = Scenario->Hunters.IsEmpty() ? UGrimBossSubsystem::FindBoss(World.Get()) : nullptr;
 			HornBonusAtStart = StartBoss ? StartBoss->GetTotalBonus() : 0.f;
-			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 판 시작 %s · %s · %d/%d"), *Scenario->Name.ToString(), *Tier->Name.ToString(), RunIndex + 1, RunsEach);
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 판 시작 %s · %s · %d/%d · 지팡이 %.0f"), *Scenario->Name.ToString(), *Tier->Name.ToString(), RunIndex + 1, RunsEach, WandLeft());
 		}
 
 		void Unbind()
@@ -2321,7 +2321,7 @@ namespace GrimBotLocal
 	{
 		if (!World || World->GetNetMode() == NM_Client || Args.Num() < 1)
 		{
-			UE_LOG(LogGrimBot, Warning, TEXT("사용(서버): Grim.Bot.GuestPrep <read | circle | xp <마법 이름 일부> <양>>"));
+			UE_LOG(LogGrimBot, Warning, TEXT("사용(서버): Grim.Bot.GuestPrep <read | circle | xp <마법 이름 일부> <양> | wear <양>>"));
 			return;
 		}
 		const FString Step = Args[0];
@@ -2368,6 +2368,17 @@ namespace GrimBotLocal
 				}
 				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 준비 %s — 숙련도 %s +%s"), *GetNameSafe(PlayerState), *GetNameSafe(Found), *Args[2]);
 			}
+			else if (Step == TEXT("wear") && Args.Num() >= 2)
+			{
+				// 한 바퀴 끝에 닿았을 때처럼 지팡이를 닳게 한다(사슬 79 — 수호자 앞에서 시작하는 2인 판)
+				UGrimEquipmentComponent* Equipment = UGrimEquipmentComponent::FindForActor(PlayerState);
+				if (Equipment)
+				{
+					Equipment->Wear(EGrimEquipSlot::Wand, FCString::Atof(*Args[1]));
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Guest] 준비 %s — 지팡이 −%s → %.0f"), *GetNameSafe(PlayerState), *Args[1],
+					Equipment ? UGrimEquipmentComponent::GetDurability(Equipment->GetSlot(EGrimEquipSlot::Wand)) : -1.f);
+			}
 		}
 	}
 
@@ -2412,7 +2423,7 @@ namespace GrimBotLocal
 
 	FAutoConsoleCommandWithWorldAndArgs GGuestPrepCommand(
 		TEXT("Grim.Bot.GuestPrep"),
-		TEXT("서버: 원격 플레이어(2인 판 참가자)에게 준비 한 단계 — read(곁 스킬북 읽기) · circle(강제 승급) · xp <마법 이름 일부> <양>"),
+		TEXT("서버: 원격 플레이어(2인 판 참가자)에게 준비 한 단계 — read(곁 스킬북 읽기) · circle(강제 승급) · xp <마법 이름 일부> <양> · wear <양>(지팡이 닳게)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GuestPrepCommand));
 
 	/** 참가자 스스로 켜기: 「깨어 싸우는」 적이 곁에 있고 봇이 안 돌면 그 갈래로 Grim.Bot.Here 를 켠다(잠든 적은 건드리지 않음 — 호스트가 먼저 깨운 싸움에만 붙는다) */

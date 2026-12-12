@@ -1,0 +1,18 @@
+# 2인 수호자 판(사슬 79, 손으로 씀) — 한 바퀴를 돌지 않고 수호자 섬 앞에서 시작한다.
+# 준비는 한 바퀴 끝에 닿았을 때처럼: 체력 · 마나 가득(쉼), 지팡이 호스트 130 · 참가자 305(사슬 77 수호자 앞 값 — 참가자는 play_temple -ExtraCmds 의 Grim.Bot.GuestPrep wear 95)
+cmd Grim.Bot.LedgeGuard 1
+mark 시작_도착
+wait 2
+cmd BugItGo 9800 1500 -199890
+cmd Walk
+wait 2
+look 0 0
+cmd Grim.Base.Wear 0 270
+mark 수호자앞_쉼
+rest 240
+walk 10300 1500
+mark 수호자_싸움
+bot Mid Boss 20 300 temple_duo_guardian
+wait 2
+mark 수호자_싸움끝
+quit
