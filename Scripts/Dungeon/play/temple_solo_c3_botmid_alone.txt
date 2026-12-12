@@ -1,0 +1,849 @@
+# 혼자 한 바퀴(사슬 83, temple_solo_c3_botmid.txt 에서 한 곳만 바꿈): E1 문 앞의 감실 추적자 둘을 봇이 먼저 싸운다 — 2인 판은 참가자 봇이 잡았고, 혼자면 쉬는 동안 추적자가 쳐서 쓰러졌다(사슬 83 첫 판)
+cmd Grim.Bot.LedgeGuard 1
+mark 시작_도착
+wait 2
+walk -550 1500
+walk 250 1400
+mark 회랑
+lookat 650 1325 -199880
+wait 0.2
+key One 0.15
+wait 1.4
+look 68 0
+walk 350 1650
+lookat 650 1325 -199880
+wait 0.2
+key One 0.15
+wait 1.4
+look -10 0
+walk 1000 1540
+lookat 1350 1675 -199890
+wait 0.2
+key One 0.15
+wait 1.4
+look -90 0
+walk 1000 1460
+lookat 1350 1325 -199890
+wait 0.2
+key One 0.15
+wait 1.4
+wait 4
+look 7 0
+walk 1350 1500
+walk 2150 1500
+walk 2800 1500
+mark 테라스
+look 0 2
+wait 3
+shot Saved/QA/play/temple_terrace.png
+walk 3200 1500
+look 90 0
+walk 3200 2550
+walk 3200 4050
+walk 3200 4900
+mark 불섬_도착
+lookat 3000 5400 -200300
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 불섬_둘째
+lookat 3300 5700 -200300
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 불섬_싸움끝
+look 0 0
+walk 4400 4900
+lookat 4720 4900 -200360
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+wait 3
+walk 4850 4900
+walk 4950 4900
+lookat 5150 4900 -200330
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+wait 6
+mark 불인장_다리
+walk 5400 4900
+mark 추적자_싸움
+wait 1
+bot Mid Hunters 12 240 temple_trackers
+mark 추적자_싸움끝
+walk 5400 4900
+mark E1_문앞_쉼
+rest 240
+walk 6250 4900
+walk 6350 4900
+look -90 0
+walk 6350 4550
+look 0 0
+walk 6600 4550
+mark E1_싸움
+bot Mid Hunters 12 240 temple_e1
+look 0 -5
+mark E1_싸움끝
+look 74 0
+walk 6700 4900
+look 0 -5
+wait 1.5
+shot Saved/QA/play/temple_e1_after.png
+walk 6950 4900
+walk 7200 4900
+walk 7350 4900
+look -90 0
+walk 7350 4500
+mark 탑_오름
+look 0 0
+walk 8150 4500
+look 90 0
+walk 8150 5300
+look 180 0
+walk 7350 5300
+look -90 0
+walk 7350 4500
+look 0 0
+walk 8150 4500
+look 90 0
+walk 8150 5300
+look 180 0
+walk 7350 5300
+look -90 0
+walk 7350 4500
+walk 7300 4300
+mark 탑_꼭대기
+look 180 -5
+wait 3
+shot Saved/QA/play/temple_tower_top.png
+look 35 0
+walk 7800 4650 30
+lookat 7650 4450 -198500
+wait 0.2
+key Three 0.15
+wait 2.5
+key Three 0.15
+wait 2.5
+key One 0.15
+wait 2.5
+key One 0.15
+wait 2.5
+look 146 0
+walk 7650 4750 30
+lookat 7900 4900 -198500
+wait 0.2
+key Three 0.15
+wait 2.5
+key Three 0.15
+wait 2.5
+key One 0.15
+wait 2.5
+key One 0.15
+wait 2.5
+look -14 0
+walk 7850 4700 30
+lookat 7650 5050 -198500
+wait 0.2
+key Three 0.15
+wait 2.5
+key Three 0.15
+wait 2.5
+key One 0.15
+wait 2.5
+key One 0.15
+wait 2.5
+wait 8
+mark 바람인장_다리
+look -144 0
+walk 7300 4300
+walk 7120 4205
+walk 3650 2200
+walk 3400 2100
+mark 테라스_돌아옴
+look -108 0
+walk 3200 1500
+walk 3200 450
+walk 3200 -950
+walk 3200 -1100
+mark 물섬_도착
+lookat 3800 -1150 -200500
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 물섬_싸움_30초
+lookat 3500 -1200 -200500
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 물섬_싸움_60초
+lookat 4100 -1150 -200500
+wait 0.2
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key Four 0.15
+wait 0.35
+key One 0.15
+wait 0.4
+key A 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+key One 0.15
+wait 0.4
+key D 0.6
+key LeftMouseButton 0.1
+wait 0.35
+key LeftMouseButton 0.1
+wait 0.35
+mark 물섬_싸움끝
+look -79 0
+walk 3300 -1600 30
+lookat 3300 -1950 -200480
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+look 90 0
+walk 3300 -1100
+look 1 0
+walk 5300 -1050
+look -90 0
+walk 5300 -1550
+look 180 0
+walk 5150 -1550
+lookat 5150 -1200 -200480
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+look 0 0
+walk 5300 -1550
+look -88 0
+walk 5320 -2100
+lookat 5150 -2100 -200480
+wait 0.2
+key One 0.15
+wait 1.5
+shot Saved/QA/play/temple_f3_hit1_a.png
+wait 1.5
+shot Saved/QA/play/temple_f3_hit1_b.png
+key One 0.15
+wait 1.5
+shot Saved/QA/play/temple_f3_hit2_a.png
+wait 1.5
+shot Saved/QA/play/temple_f3_hit2_b.png
+key One 0.15
+wait 1.5
+shot Saved/QA/play/temple_f3_hit3_a.png
+wait 1.5
+shot Saved/QA/play/temple_f3_hit3_b.png
+wait 10
+mark 물빠짐
+shot Saved/QA/play/temple_drained.png
+look 92 0
+walk 5300 -1550
+look 180 0
+walk 5000 -1550
+walk 4000 -1550
+look -112 0
+walk 3900 -1800
+look 166 0
+walk 3500 -1700
+walk 3400 -1700
+lookat 3150 -1840 -201050
+wait 0.2
+key One 0.15
+wait 3
+key One 0.15
+wait 3
+mark 물인장
+walk 2950 -1700
+walk 2700 -1700
+look 90 0
+walk 2700 2600
+walk 2700 3900
+walk 2700 4400
+mark 서고_도착
+look 0 0
+walk 3200 4400
+look -90 0
+walk 3200 4050
+walk 3200 2550
+walk 3200 1500
+mark 테라스_셋째
+look 0 0
+walk 3750 1500
+walk 6250 1500
+walk 6600 1500
+look -60 0
+walk 6800 1150
+look 0 0
+walk 7400 1150
+look 60 0
+walk 7600 1500
+look 0 0
+walk 8000 1500
+mark 성소
+look 0 5
+wait 3
+shot Saved/QA/play/temple_sanctum.png
+walk 9050 1500
+walk 9800 1500
+mark 수호자섬
+wait 4
+shot Saved/QA/play/temple_guardian.png
+mark 수호자앞
+rest 240
+walk 10300 1500
+bot Mid Boss 20 300 temple_guardian
+mark 수호자_싸움끝
+shot Saved/QA/play/temple_guardian_after.png
+mark 끝_수호자

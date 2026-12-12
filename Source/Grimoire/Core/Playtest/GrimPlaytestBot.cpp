@@ -33,6 +33,7 @@
 #include "Survival/GrimVitalAttributeSet.h"
 #include "Environment/GrimTimeOfDaySubsystem.h"
 #include "AbilitySystemComponent.h"
+#include "GameplayEffectExtension.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -2419,6 +2420,101 @@ namespace GrimBotLocal
 				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&DumpEveryTick), 0.f);
 			}
 			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 그림 쌓기 %s"), bOn ? *FString::Printf(TEXT("켬(%d 장마다 한 장)"), GDumpEvery.Every) : TEXT("끔"));
+		}));
+
+	/** 수호자 최대 체력 덮어쓰기(사슬 83 — 「일으키기 없이 2인 배율만 낮추면」을 재려고, 표 · 코드 값은 그대로): 서버에서 보스가 깨어날 때마다 최대 체력을 이 값으로 */
+	struct FBossMaxOverride
+	{
+		float MaxHealth = 0.f;
+		bool bApplied = false;
+		bool bTicking = false;
+		// 누가 보스에게 피해를 얼마나 줬나(2인 판 참가자 몫) — 5 초마다 바뀌었으면 한 줄
+		TWeakObjectPtr<AGrimBossCreature> Bound;
+		FDelegateHandle Handle;
+		TMap<FString, float> By;
+		bool bChanged = false;
+		double NextLog = 0.0;
+	};
+	FBossMaxOverride GBossMax;
+
+	bool BossMaxTick(float)
+	{
+		if (GBossMax.MaxHealth < 0.f || !GEngine)
+		{
+			GBossMax.bTicking = false;
+			return false;
+		}
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			UWorld* World = Context.World();
+			if (!World || !World->IsGameWorld() || World->GetNetMode() == NM_Client)
+			{
+				continue;
+			}
+			AGrimBossCreature* Boss = UGrimBossSubsystem::FindBoss(World);
+			if (!Boss)
+			{
+				continue;
+			}
+			if (GBossMax.Bound.Get() != Boss)
+			{
+				if (UAbilitySystemComponent* BossASC = Boss->GetAbilitySystemComponent())
+				{
+					GBossMax.Bound = Boss;
+					GBossMax.By.Reset();
+					GBossMax.Handle = BossASC->GetGameplayAttributeValueChangeDelegate(UGrimVitalAttributeSet::GetHealthAttribute()).AddLambda([](const FOnAttributeChangeData& Data)
+					{
+						if (Data.GEModData && Data.NewValue < Data.OldValue)
+						{
+							const UAbilitySystemComponent* From = Data.GEModData->EffectSpec.GetEffectContext().GetInstigatorAbilitySystemComponent();
+							GBossMax.By.FindOrAdd(From ? GetNameSafe(From->GetOwner()) : FString(TEXT("기타"))) += Data.OldValue - Data.NewValue;
+							GBossMax.bChanged = true;
+						}
+					});
+				}
+			}
+			if (GBossMax.bChanged && FPlatformTime::Seconds() >= GBossMax.NextLog)
+			{
+				GBossMax.bChanged = false;
+				GBossMax.NextLog = FPlatformTime::Seconds() + 5.0;
+				FString Parts;
+				for (const TPair<FString, float>& Pair : GBossMax.By)
+				{
+					Parts += FString::Printf(TEXT("%s%s %.0f"), Parts.IsEmpty() ? TEXT("") : TEXT(" · "), *Pair.Key, Pair.Value);
+				}
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 보스가 받은 피해 합 — %s"), *Parts);
+			}
+			const EGrimBossPhase Phase = Boss->GetPhase();
+			if (Phase == EGrimBossPhase::Asleep || Phase == EGrimBossPhase::Dead)
+			{
+				GBossMax.bApplied = false;
+				continue;
+			}
+			if (!GBossMax.bApplied && GBossMax.MaxHealth > 1.f)
+			{
+				const UAbilitySystemComponent* ASC = Boss->GetAbilitySystemComponent();
+				const float Before = ASC ? ASC->GetNumericAttribute(UGrimVitalAttributeSet::GetMaxHealthAttribute()) : -1.f;
+				Boss->SetBossMaxHealth(GBossMax.MaxHealth);
+				GBossMax.bApplied = true;
+				UE_LOG(LogGrimBot, Display, TEXT("[Bot] 보스 최대 체력 덮어씀 %.0f → %.0f (깨어남 뒤, 개발 판만)"), Before, GBossMax.MaxHealth);
+			}
+		}
+		return true;
+	}
+
+	FAutoConsoleCommand GBossMaxCommand(
+		TEXT("Grim.Bot.BossMaxHealth"),
+		TEXT("서버 · 개발 판: <체력|1|-1> — 보스가 깨어날 때마다 최대 체력을 이 값으로 덮어쓴다(사람 수 배율 대신, 표 값은 그대로). 1 = 덮어쓰지 않고 누가 준 피해만 5 초마다 적음, -1 = 끔"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			GBossMax.MaxHealth = Args.Num() > 0 ? FCString::Atof(*Args[0]) : -1.f;
+			GBossMax.bApplied = false;
+			if (GBossMax.MaxHealth >= 0.f && !GBossMax.bTicking)
+			{
+				GBossMax.bTicking = true;
+				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&BossMaxTick), 0.f);
+			}
+			UE_LOG(LogGrimBot, Display, TEXT("[Bot] 보스 최대 체력 덮어쓰기 %s"), GBossMax.MaxHealth > 1.f ? *FString::Printf(TEXT("%.0f · 받은 피해 적음"), GBossMax.MaxHealth) : GBossMax.MaxHealth >= 0.f ? TEXT("안 함 · 받은 피해만 적음") : TEXT("끔"));
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GGuestPrepCommand(
