@@ -1043,6 +1043,293 @@ namespace GrimHunterCampDebugLocal
 		});
 	}
 
+	// ── 걸어서 닿나(Reach) ── 야영지 가운데에서 격자(간격)로 8 방향 퍼져 나간다. 칸이 걸을 수 있음 = 랜드스케이프 바닥 법선 Z ≥ 걷기 한계(플레이어 CharacterMovement,
+	// 없으면 0.710), 이웃 칸으로 가는 높이 차 ≤ 걷기 한계 비탈 또는 턱 높이. 길(레이아웃 Paths 의 그 이름, 4 m 안)의 칸에 닿으면 가장 짧은 줄,
+	// 못 닿으면 닿은 칸 가운데 길에 가장 가까운 칸 · 길 쪽에서 걸을 수 있게 이어진 칸과의 가장 좁은 틈(거리 · 높이 차 · 그 사이 바닥 비탈)
+	void Reach(const TArray<FString>& Args)
+	{
+		if (Args.Num() < 1)
+		{
+			UE_LOG(LogGrimHunters, Warning, TEXT("Grim.Hunters.Camp.Reach <야영지> [반경 m=300] [간격 m=3] [길 이름=Path_Main|any]"));
+			return;
+		}
+		const FName CampId = ArgName(Args, 0);
+		const float Radius = (Args.Num() > 1 ? FCString::Atof(*Args[1]) : 300.f) * 100.f;
+		const float Step = FMath::Max(1.f, Args.Num() > 2 ? FCString::Atof(*Args[2]) : 3.f) * 100.f;
+		const FString RoadName = Args.Num() > 3 ? Args[3] : FString(TEXT("Path_Main"));
+		TArray<TPair<FString, TArray<FVector2D>>> AllRoads, Roads;
+		LoadRoads(AllRoads);
+		for (const TPair<FString, TArray<FVector2D>>& Road : AllRoads)
+		{
+			if (RoadName.Equals(TEXT("any"), ESearchCase::IgnoreCase) || Road.Key == RoadName)
+			{
+				Roads.Add(Road);
+			}
+		}
+		if (Roads.Num() == 0)
+		{
+			UE_LOG(LogGrimHunters, Warning, TEXT("[CampReach] 길 %s 이 레이아웃에 없다"), *RoadName);
+			return;
+		}
+		ForGameWorlds(true, [&](UWorld* World, UGrimHunterCampSubsystem& Camps)
+		{
+			const FGrimHunterCampRuntime* Camp = Camps.FindCamp(CampId);
+			if (!Camp)
+			{
+				UE_LOG(LogGrimHunters, Warning, TEXT("[CampReach] 야영지 %s 가 없다"), *CampId.ToString());
+				return;
+			}
+			float WalkZ = 0.710f, StepUp = 45.f;
+			if (const ACharacter* Character = Cast<ACharacter>(FindPlayerPawn(World, 0)))
+			{
+				if (const UCharacterMovementComponent* Move = Character->GetCharacterMovement())
+				{
+					WalkZ = Move->GetWalkableFloorZ();
+					StepUp = Move->MaxStepHeight;
+				}
+			}
+			const double MaxTan = FMath::Tan(FMath::Acos(static_cast<double>(WalkZ)));
+			const FVector2D Center(Camp->Def.Row.Center.X, Camp->Def.Row.Center.Y);
+			const float NearZ = Camp->Ground.Z;
+			const int32 Half = FMath::CeilToInt32(Radius / Step);
+			const int32 Side = Half * 2 + 1;
+			const int32 Count = Side * Side;
+			auto CellAt = [&](int32 Index) { return Center + FVector2D(Index / Side - Half, Index % Side - Half) * Step; };
+			const float None = TNumericLimits<float>::Lowest();
+			TArray<float> Height, NormalZ;
+			Height.Init(None, Count);
+			NormalZ.Init(-1.f, Count);
+			int32 Missing = 0, Walkable = 0;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				if (FVector2D::Distance(CellAt(Index), Center) > Radius)
+				{
+					continue;
+				}
+				FVector Ground;
+				if (LandAt(World, CellAt(Index), NearZ, Ground))
+				{
+					Height[Index] = Ground.Z;
+					NormalZ[Index] = LandNormalZAt(World, CellAt(Index), Ground.Z);
+					Walkable += NormalZ[Index] >= WalkZ ? 1 : 0;
+				}
+				else
+				{
+					++Missing;
+				}
+			}
+			auto IsWalkable = [&](int32 Index) { return Height[Index] > None && NormalZ[Index] >= WalkZ; };
+			auto Angle = [](float Z) { return Z >= 0.f ? FMath::RadiansToDegrees(FMath::Acos(FMath::Min(1.f, Z))) : -1.f; };
+			// 이웃 걸음 — 걸을 수 있는 두 칸 사이 높이 차가 비탈 한계 · 턱 높이 안
+			auto Flood = [&](const TArray<int32>& Seeds, TArray<double>& Dist, TArray<int32>& From, TFunctionRef<bool(int32)> Stop) -> int32
+			{
+				Dist.Init(TNumericLimits<double>::Max(), Count);
+				From.Init(INDEX_NONE, Count);
+				typedef TPair<double, int32> FOpen;
+				TArray<FOpen> Open;
+				auto Less = [](const FOpen& A, const FOpen& B) { return A.Key < B.Key; };
+				for (const int32 Seed : Seeds)
+				{
+					Dist[Seed] = 0.0;
+					Open.HeapPush(FOpen(0.0, Seed), Less);
+				}
+				while (Open.Num() > 0)
+				{
+					FOpen Top;
+					Open.HeapPop(Top, Less);
+					const int32 Index = Top.Value;
+					if (Top.Key > Dist[Index])
+					{
+						continue;
+					}
+					if (Stop(Index))
+					{
+						return Index;
+					}
+					for (int32 DX = -1; DX <= 1; ++DX)
+					{
+						for (int32 DY = -1; DY <= 1; ++DY)
+						{
+							const int32 NX = Index / Side + DX, NY = Index % Side + DY;
+							if ((DX == 0 && DY == 0) || NX < 0 || NY < 0 || NX >= Side || NY >= Side || !IsWalkable(NX * Side + NY))
+							{
+								continue;
+							}
+							const int32 Next = NX * Side + NY;
+							const double Flat = Step * FMath::Sqrt(static_cast<double>(DX * DX + DY * DY));
+							const double Rise = FMath::Abs(Height[Next] - Height[Index]);
+							if (Rise > FMath::Max(Flat * MaxTan, static_cast<double>(StepUp)))
+							{
+								continue;
+							}
+							const double Cost = Dist[Index] + FMath::Sqrt(Flat * Flat + Rise * Rise);
+							if (Cost < Dist[Next])
+							{
+								Dist[Next] = Cost;
+								From[Next] = Index;
+								Open.HeapPush(FOpen(Cost, Next), Less);
+							}
+						}
+					}
+				}
+				return INDEX_NONE;
+			};
+			TArray<bool> OnRoad;
+			OnRoad.Init(false, Count);
+			TArray<int32> RoadSeeds;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				FVector2D RoadPoint;
+				if (IsWalkable(Index) && NearestRoadPoint(Roads, CellAt(Index), RoadPoint) <= 400.0)
+				{
+					OnRoad[Index] = true;
+					RoadSeeds.Add(Index);
+				}
+			}
+			// 시작 칸: 가운데에서 가장 가까운 걸을 수 있는 칸(9 m 안)
+			int32 Start = INDEX_NONE;
+			double StartGap = 900.0;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const double Gap = FVector2D::Distance(CellAt(Index), Center);
+				if (IsWalkable(Index) && Gap <= StartGap)
+				{
+					StartGap = Gap;
+					Start = Index;
+				}
+			}
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampReach] %s 가운데 지도 (%.1f, %.1f) · 반경 %.0fm 간격 %.0fm · 길 %s — 칸 %d 중 걸을 수 있음 %d · 땅 못 찾음 %d · 길 칸 %d · 걷기 한계 법선 Z %.3f(%.2f°) · 턱 %.0fcm"),
+				*CampId.ToString(), WorldToMap(Center).X, WorldToMap(Center).Y, Radius / 100.f, Step / 100.f, *RoadName, Count, Walkable, Missing, RoadSeeds.Num(), WalkZ, Angle(WalkZ), StepUp);
+			if (Start == INDEX_NONE)
+			{
+				UE_LOG(LogGrimHunters, Warning, TEXT("[CampReach] %s 가운데 9 m 안에 걸을 수 있는 칸이 없다"), *CampId.ToString());
+				return;
+			}
+			TArray<double> Dist;
+			TArray<int32> From;
+			const int32 Hit = Flood({ Start }, Dist, From, [&](int32 Index) { return OnRoad[Index]; });
+			int32 Reached = 0;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Reached += Dist[Index] < TNumericLimits<double>::Max() ? 1 : 0;
+			}
+			if (Hit != INDEX_NONE)
+			{
+				// 길 → 야영지 순(걷는 차례)
+				TArray<int32> Chain;
+				for (int32 Index = Hit; Index != INDEX_NONE; Index = From[Index])
+				{
+					Chain.Add(Index);
+				}
+				float WorstNormal = 1.f, WorstStep = 0.f;
+				for (int32 Number = 0; Number < Chain.Num(); ++Number)
+				{
+					WorstNormal = FMath::Min(WorstNormal, NormalZ[Chain[Number]]);
+					if (Number + 1 < Chain.Num())
+					{
+						const double Flat = FVector2D::Distance(CellAt(Chain[Number]), CellAt(Chain[Number + 1]));
+						WorstStep = FMath::Max(WorstStep, static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(FMath::Abs(Height[Chain[Number]] - Height[Chain[Number + 1]]), Flat))));
+					}
+				}
+				const FVector2D HitMap = WorldToMap(CellAt(Hit));
+				UE_LOG(LogGrimHunters, Display, TEXT("[CampReach] %s 닿음 — 길 칸 지도 (%.1f, %.1f) 높이 %.1fm → 가운데, 걷는 거리 %.0fm · 칸 %d · 가장 가파른 바닥 %.1f° · 가장 가파른 걸음 %.1f° (퍼진 칸 %d)"),
+					*CampId.ToString(), HitMap.X, HitMap.Y, Height[Hit] / 100.f, Dist[Hit] / 100.0, Chain.Num(), Angle(WorstNormal), WorstStep, Reached);
+				for (int32 Number = 0; Number < Chain.Num(); ++Number)
+				{
+					const int32 Index = Chain[Number];
+					const FVector2D Map = WorldToMap(CellAt(Index));
+					UE_LOG(LogGrimHunters, Display, TEXT("[CampReachCell] %s #%d 지도 (%.1f, %.1f) 월드 %.0f %.0f 높이 %.1fm 바닥 %.1f° 남은 %.0fm"), *CampId.ToString(), Number, Map.X, Map.Y,
+						CellAt(Index).X, CellAt(Index).Y, Height[Index] / 100.f, Angle(NormalZ[Index]), Dist[Index] / 100.0);
+				}
+				return;
+			}
+			// 못 닿음 — 야영지 쪽(A)에서 길에 가장 가까운 칸
+			int32 Nearest = INDEX_NONE;
+			double NearestGap = TNumericLimits<double>::Max();
+			FVector2D NearestRoad = FVector2D::ZeroVector;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				FVector2D RoadPoint = FVector2D::ZeroVector;
+				const double Gap = Dist[Index] < TNumericLimits<double>::Max() ? NearestRoadPoint(Roads, CellAt(Index), RoadPoint) : TNumericLimits<double>::Max();
+				if (Gap < NearestGap)
+				{
+					NearestGap = Gap;
+					Nearest = Index;
+					NearestRoad = RoadPoint;
+				}
+			}
+			// 길 쪽(B): 길 칸에서 걸어서 이어지는 칸 — 두 무리 사이 가장 좁은 틈
+			TArray<double> DistB;
+			TArray<int32> FromB;
+			Flood(RoadSeeds, DistB, FromB, [](int32) { return false; });
+			int32 GapA = INDEX_NONE, GapB = INDEX_NONE, RoadSide = 0;
+			double Narrowest = TNumericLimits<double>::Max();
+			TArray<int32> BCells;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				if (DistB[Index] < TNumericLimits<double>::Max())
+				{
+					BCells.Add(Index);
+				}
+			}
+			RoadSide = BCells.Num();
+			for (int32 A = 0; A < Count; ++A)
+			{
+				if (Dist[A] >= TNumericLimits<double>::Max())
+				{
+					continue;
+				}
+				// A 의 둘레(틈 후보가 될 만큼 — 지금 가장 좁은 틈 안)만 본다
+				const int32 Window = FMath::Min(Half * 2, FMath::CeilToInt32(FMath::Min(Narrowest, static_cast<double>(Radius)) / Step));
+				const int32 AX = A / Side, AY = A % Side;
+				for (int32 BX = FMath::Max(0, AX - Window); BX <= FMath::Min(Side - 1, AX + Window); ++BX)
+				{
+					for (int32 BY = FMath::Max(0, AY - Window); BY <= FMath::Min(Side - 1, AY + Window); ++BY)
+					{
+						const int32 B = BX * Side + BY;
+						if (DistB[B] < TNumericLimits<double>::Max())
+						{
+							const double Gap = FVector2D::Distance(CellAt(A), CellAt(B));
+							if (Gap < Narrowest)
+							{
+								Narrowest = Gap;
+								GapA = A;
+								GapB = B;
+							}
+						}
+					}
+				}
+			}
+			const FVector2D NearMap = Nearest != INDEX_NONE ? WorldToMap(CellAt(Nearest)) : FVector2D::ZeroVector;
+			const FVector2D NearRoadMap = WorldToMap(NearestRoad);
+			UE_LOG(LogGrimHunters, Display, TEXT("[CampReach] %s 못 닿음 — 퍼진 칸 %d · 길 쪽에서 이어진 칸 %d. 길에 가장 가까운 칸 지도 (%.1f, %.1f) 높이 %.1fm → 길 (%.1f, %.1f) %.1fm"),
+				*CampId.ToString(), Reached, RoadSide, NearMap.X, NearMap.Y, Nearest != INDEX_NONE ? Height[Nearest] / 100.f : 0.f, NearRoadMap.X, NearRoadMap.Y, NearestGap / 100.0);
+			if (GapA != INDEX_NONE)
+			{
+				// 틈 사이를 1 m 마다 — 가장 가파른 바닥 · 높이 줄
+				const FVector2D PA = CellAt(GapA), PB = CellAt(GapB);
+				const int32 Samples = FMath::Max(1, FMath::CeilToInt32(Narrowest / 100.0));
+				float Worst = 1.f;
+				FString Line;
+				for (int32 S = 0; S <= Samples; ++S)
+				{
+					const FVector2D P = FMath::Lerp(PA, PB, static_cast<double>(S) / Samples);
+					FVector Ground;
+					if (LandAt(World, P, NearZ, Ground))
+					{
+						const float Z = LandNormalZAt(World, P, Ground.Z);
+						Worst = FMath::Min(Worst, Z);
+						Line += FString::Printf(TEXT(" %d:%.1f/%.0f°"), S, Ground.Z / 100.f, Angle(Z));
+					}
+				}
+				const double Rise = Height[GapB] - Height[GapA];
+				UE_LOG(LogGrimHunters, Display, TEXT("[CampReach] %s 가장 좁은 틈 — 야영지 쪽 (%.1f, %.1f) %.1fm ↔ 길 쪽 (%.1f, %.1f) %.1fm: %.1fm · 높이 차 %.1fm(평균 %.1f°) · 사이 가장 가파른 바닥 %.1f° · m:높이/바닥%s"),
+					*CampId.ToString(), WorldToMap(PA).X, WorldToMap(PA).Y, Height[GapA] / 100.f, WorldToMap(PB).X, WorldToMap(PB).Y, Height[GapB] / 100.f, Narrowest / 100.0,
+					Rise / 100.0, FMath::RadiansToDegrees(FMath::Atan2(FMath::Abs(Rise), Narrowest)), Angle(Worst), *Line);
+			}
+		});
+	}
+
 }
 
 static FAutoConsoleCommand GGrimHunterCampDump(TEXT("Grim.Hunters.Camp.Dump"), TEXT("야영지 상태([CampDump])"),
@@ -1069,6 +1356,8 @@ static FAutoConsoleCommand GGrimHunterCampDescent(TEXT("Grim.Hunters.Camp.Descen
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Descent));
 static FAutoConsoleCommand GGrimHunterCampTry(TEXT("Grim.Hunters.Camp.Try"), TEXT("<이름> <U> <V> — 야영지를 이 판에서만 지도 (U, V)로 옮겨 본다(꾸밈 · 표지, 표는 그대로 — 자리 고르기 그림)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Try));
+static FAutoConsoleCommand GGrimHunterCampReach(TEXT("Grim.Hunters.Camp.Reach"), TEXT("<야영지> [반경 m=300] [간격 m=3] [길 이름=Path_Main|any] — 야영지 가운데에서 걸을 수 있는 칸(바닥 법선 ≥ 걷기 한계 · 이웃 높이 차 ≤ 비탈 한계/턱)만으로 길에 닿나 — 닿으면 칸 목록, 못 닿으면 가장 좁은 틈"),
+	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::Reach));
 static FAutoConsoleCommand GGrimHunterCampWatchFall(TEXT("Grim.Hunters.Camp.WatchFall"), TEXT("[초=300] — 지금 플레이어 자리 기준으로 그 초 동안 떨어진 자리(기준 Z - 10 m) · 2 초 발자취를 찍는다(봇 Fell 자리 찾기)"),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&GrimHunterCampDebugLocal::WatchFall));
 static FAutoConsoleCommand GGrimHunterCampProfile(TEXT("Grim.Hunters.Camp.Profile"), TEXT("<U0> <V0> <U1> <V1> [간격 m=5] — 지도 두 점 사이 땅 높이"),

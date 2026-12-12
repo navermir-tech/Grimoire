@@ -29,17 +29,19 @@ W_Light,"화톳불대 빛 — 밤에 길에서 보이게",GiantTreePass,Light,,"
 W_Torch,"화로 곁 선 횃대(2.8 m) — 하늘을 배경으로 윤곽(메인 12-11: 낮에 화로가 풀 위로 겨우 보임). 큰길 방향에 수직으로 1.5 m 옆",GiantTreePass,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=785,Y=-3964,Z=0)",0,280,0,True,0
 W_TorchFlame,"횃대 끝 불꽃(좁은 불 — 촛불 꼴)",GiantTreePass,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=785,Y=-3964,Z=305)",0,60,18,False,0
 W_TorchLight,"횃대 끝 작은 불빛 — 기둥 · 발밑을 밝힌다(그림자 없음, 30 m 에서 끔 — 성능 규칙 23)",GiantTreePass,Light,,"(X=785,Y=-3964,Z=300)",0,650,10,False,3000
-G_Torch0,"유적 입구만 — 길잡이 횃대(메인 12-11). 들머리: 큰길 (1053, 3025) 갈림에서 오르는 줄로 6 m 물림 — 줄 위에 서서 걸어 오르기를 막아(12-12 s4 막힘) 줄에서 절벽 반대쪽(길 쪽)으로 2 m 비킴(메인 12-12; 짐 · 침낭도 같은 2 m). 큰길 곁이 26 m 절벽이라 마루의 천막 · 불이 길에서 안 보여, 걸어 오르는 줄을 따라 불 셋",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-7089,Y=1020,Z=0)",0,280,0,True,0
-G_Flame0,"들머리 횃대 불꽃 — 굽이 117 m 앞에서 점으로 보이게 고목 길목 횃대(60 × 18)보다 크게(그림 8판)",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-7089,Y=1020,Z=330)",0,110,32,False,0
-G_Torch1,"중턱: 줄의 (1029, 3055) 높이 90 m — 줄 위라 절벽 반대쪽(내리막)으로 2 m 비킴(메인 12-12)",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-4641,Y=-1041,Z=0)",0,280,0,True,0
-G_Flame1,"중턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-4641,Y=-1041,Z=330)",0,110,32,False,0
+G_Torch0,"유적 입구만 — 길잡이 횃대 셋(메인 12-12: 큰길 굽이 쪽 절벽 줄은 54 ~ 72° 라 못 올라 뺌). 오르는 길은 `Grim.Hunters.Camp.Reach RuinGate 300 3 any` 가 찾은 Path_Highland (1152, 3217)에서 마루까지 40 칸(165 m · 바닥 ≤ 36.5°). 들머리: 칸 #0(Highland 길 곁)에서 길 반대쪽으로 2 m 비킴 — 줄 위에 서지 않게",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=11559,Y=11541,Z=0)",0,280,0,True,0
+G_Flame0,"들머리 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=11559,Y=11541,Z=330)",0,110,32,False,0
+G_Torch1,"중턱: 칸 #20 (1095, 3157)에서 2 m 비킴",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=5559,Y=5841,Z=0)",0,280,0,True,0
+G_Flame1,"중턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=5559,Y=5841,Z=330)",0,110,32,False,0
+G_Torch3,"마루 끝: 칸 #33 (1056, 3118)에서 2 m 비킴 — 마루에 올라서는 자리. 가운데에서 25.5 m(이름 줄은 사냥꾼 퍼짐 11 + 10 m 밖 — 칸 #35 는 17 m 라 자동화가 막음)",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=1659,Y=1941,Z=0)",0,280,0,True,0
+G_Flame3,"마루 끝 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=1659,Y=1941,Z=330)",0,110,32,False,0
 G_Torch2,"턱: 굽이 위 절벽 턱(굽이 → 마루 17 m, 높이 100 m) — 멀리서 하늘을 배경으로 서는 불",RuinGate,Mesh,/Game/NiagaraExamples/Gallery/StaticMesh/SM_TorchBase.SM_TorchBase,"(X=-3031,Y=-1792,Z=0)",0,280,0,True,0
 G_Flame2,"턱 횃대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-3031,Y=-1792,Z=330)",0,110,32,False,0
 G_TorchLight2,"턱 횃대 작은 불빛(그림자 없음, 30 m 에서 끔)",RuinGate,Light,,"(X=-3031,Y=-1792,Z=300)",0,650,10,False,3000
 G_Brazier,"턱 화톳불대(횃대 곁)",RuinGate,Mesh,/Game/Grimoire/Environment/Tower/SM_Tower_Brazier/StaticMeshes/SM_Tower_Brazier.SM_Tower_Brazier,"(X=-2982,Y=-1606,Z=0)",0,140,0,True,0
 G_BrazierFlame,"턱 화톳불대 불꽃",RuinGate,Flame,/Game/Grimoire/Environment/FX/M_Grim_Flame.M_Grim_Flame,"(X=-2982,Y=-1606,Z=170)",0,70,45,False,0
 G_Light,"턱 빛 — 밤에 길에서",RuinGate,Light,,"(X=-3031,Y=-1792,Z=250)",0,1500,200,False,15000
-G_Crate0,"들머리 짐 — 낮에 「누가 여기 짐을 부려 놨다」(메인 12-11: 횃대 하나는 40 m 에서 막대 하나). 횃대 곁 절벽 반대쪽(길 쪽) 1.8 m — 절벽 쪽에 두면 60° 벽에 붙음",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=-7181,Y=865,Z=0)",25,70,0,True,0
-G_Crate1,"들머리 짐 둘째",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=-7284,Y=810,Z=0)",70,70,0,True,0
-G_Bedroll,"들머리 짐 꾸러미(침낭)",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=-7305,Y=1009,Z=0)",120,20,0,False,0
 G_Smoke,"턱 화톳불대 연기 — 절벽 끝 하늘 위로(야영지 연기는 절벽에 가려, 낮 단서는 이것)",RuinGate,Fx,/Game/NiagaraExamples/FX_Smoke/NS_Smoke_Plume.NS_Smoke_Plume,"(X=-2982,Y=-1606,Z=150)",0,0,1.5,False,0
+G_Crate0,"들머리 짐 — 낮에 「누가 여기 짐을 부려 놨다」(메인 12-11). 새 들머리(Highland) 횃대 곁, 줄에서 길 반대쪽 2.8 m",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_0/StaticMeshes/SM_Camp_Crate_0.SM_Camp_Crate_0,"(X=11573,Y=11669,Z=0)",25,70,0,True,0
+G_Crate1,"들머리 짐 둘째",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Crate_1/StaticMeshes/SM_Camp_Crate_1.SM_Camp_Crate_1,"(X=11432,Y=11584,Z=0)",70,70,0,True,0
+G_Bedroll,"들머리 짐 꾸러미(침낭)",RuinGate,Mesh,/Game/Grimoire/Environment/Tower2/SM_Camp_Bedroll/StaticMeshes/SM_Camp_Bedroll.SM_Camp_Bedroll,"(X=11424,Y=11464,Z=0)",120,20,0,False,0

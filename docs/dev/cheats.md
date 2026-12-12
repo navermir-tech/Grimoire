@@ -289,6 +289,7 @@
 | `Grim.Hunters.Camp.Try <이름> <U> <V>` | 야영지를 이 판에서만 그 지도 자리로 옮겨 봄(꾸밈 · 표지) |
 | `Grim.Hunters.Camp.Descent <목표 U> <목표 V> [최대°] [반경 m] [간격 m] [목표 m]` | (서버) 길에서 목표까지 그 기울기 아래로 걸어갈 수 있나 — 가장 짧은 줄 · 갈림 자리 · 칸 전부(`[CampDescentCell]`, 바닥 법선 Z 포함) · 걷기 한계. 칸 사이 높이 차만 보므로 바닥이 걷기 한계보다 가파른 줄이 나올 수 있다 |
 | `Grim.Hunters.Camp.WatchFall [초=300]` | 지금 자리 기준 그 초 동안 10 m 아래로 떨어진 자리 · 직전 자리 · 2 초 발자취를 로그에(봇 `Fell` 자리 찾기) |
+| `Grim.Hunters.Camp.Reach <야영지> [반경 m=300] [간격 m=3] [길 이름\|any]` | (서버) 야영지에서 그 길까지 걸어 닿나 — 바닥 비탈(44.77°) · 턱(45 cm)으로 퍼짐, 닿으면 칸 줄(`[CampReachCell]`), 못 닿으면 가장 좁은 틈 |
 | `Grim.Hunters.Camp.Profile <U0> <V0> <U1> <V1> [간격 m]` | (서버) 지도 두 점 사이 땅 높이 |
 | `Grim.Hunters.Camp.Walk <이름> [m/s=5] [반경 m=200] [플레이어 번호]` | (서버) 야영지를 펼쳐 둔 채 둘레 길을 걸어 들키나 본다(`[CampWalk]`) |
 | `Grim.Ruins.Chests.Dump` · `Place` | 폐허 상자 일곱의 놓음 · 열림 · 자리 / (서버) 지금 놓기 |
